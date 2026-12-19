@@ -1,8 +1,8 @@
 /** Surges from the bot's minute counts, their events and the 24-hour preview (contracts/games.md). */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import { withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { handlePlatformEvent } from "../src/consumer.js";
 import {
   DATABASE_URL,

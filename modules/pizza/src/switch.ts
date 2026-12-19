@@ -3,7 +3,7 @@
  * pages answer "not at this event" and its scheduler leaves the event's orders alone; its data
  * stays, so switching it on again finds everything as it was. A flag never set is on.
  */
-import type { TenantContext } from "@canccu/kit";
+import type { TenantContext } from "@lanstage/kit";
 
 export const FOOD_FLAG = "pizza.enabled";
 

@@ -13,11 +13,11 @@
 "use strict";
 
 (() => {
-  const LIVE = "canccu-theme-live";
-  const root = document.querySelector(".canccu-studio");
+  const LIVE = "lanstage-theme-live";
+  const root = document.querySelector(".lanstage-studio");
   if (root === null) return;
   const RADIUS = { square: "0", soft: "0.5rem", round: "1rem", pill: "2.5rem" };
-  const PLATES = { light: "#f7f7f8", dark: "#121317", surface: "var(--canccu-color-surface)" };
+  const PLATES = { light: "#f7f7f8", dark: "#121317", surface: "var(--lanstage-color-surface)" };
   const PADDING = { small: "0.08", medium: "0.15", large: "0.25" };
   /** The draft as the server last answered; `version` undefined: there is none. */
   const draft = { version: Number(root.dataset.draftVersion) || undefined };
@@ -63,12 +63,12 @@
     root.dataset.previewStale = "1";
     for (const b of document.querySelectorAll('[data-action="publish"], [data-action="light-ask"]'))
       b.disabled = true;
-    const hint = document.querySelector(".canccu-studio-publish-hint");
+    const hint = document.querySelector(".lanstage-studio-publish-hint");
     if (hint !== null) hint.textContent = why;
   }
 
   // studio.js and studio-advanced.js hand every save's answer here, and read the version from here.
-  window.canccuStudioDraft = {
+  window.lanstageStudioDraft = {
     version: () => draft.version,
     /** A save is sent now: it carries every edit made so far. */
     sending: () => void (covers = edits),
@@ -103,10 +103,10 @@
   function varsOf(el) {
     const form = el.form;
     if (el.matches("input[data-hex-for]")) {
-      return { [`--canccu-color-${el.dataset.hexFor.replace("_", "-")}`]: el.value };
+      return { [`--lanstage-color-${el.dataset.hexFor.replace("_", "-")}`]: el.value };
     }
-    if (el.matches(".canccu-studio-colour__hex") && /^#[0-9a-fA-F]{6}$/.test(el.value)) {
-      return { [`--canccu-color-${el.name.replace("_", "-")}`]: el.value.toLowerCase() };
+    if (el.matches(".lanstage-studio-colour__hex") && /^#[0-9a-fA-F]{6}$/.test(el.value)) {
+      return { [`--lanstage-color-${el.name.replace("_", "-")}`]: el.value.toLowerCase() };
     }
     if (form === null) return undefined;
     if (el.name.startsWith("plate_")) {
@@ -114,26 +114,26 @@
       const circle = checked(form, "plate_shape") === "circle";
       if (kind === "none" || PLATES[kind] === undefined) {
         return Object.fromEntries(
-          ["", "-radius", "-padding", "-aspect"].map((s) => [`--canccu-logo-plate${s}`, null]),
+          ["", "-radius", "-padding", "-aspect"].map((s) => [`--lanstage-logo-plate${s}`, null]),
         );
       }
       return {
-        "--canccu-logo-plate": PLATES[kind],
-        "--canccu-logo-plate-radius": circle ? "50%" : "var(--canccu-radius)",
-        "--canccu-logo-plate-padding": PADDING[checked(form, "plate_padding")] ?? "0.15",
-        "--canccu-logo-plate-aspect": circle ? "1" : null,
+        "--lanstage-logo-plate": PLATES[kind],
+        "--lanstage-logo-plate-radius": circle ? "50%" : "var(--lanstage-radius)",
+        "--lanstage-logo-plate-padding": PADDING[checked(form, "plate_padding")] ?? "0.15",
+        "--lanstage-logo-plate-aspect": circle ? "1" : null,
       };
     }
-    if (el.name === "roundness") return { "--canccu-radius": RADIUS[el.value] ?? "0.5rem" };
+    if (el.name === "roundness") return { "--lanstage-radius": RADIUS[el.value] ?? "0.5rem" };
     // The value as asked: the save answers with it raised where the colours need it.
-    if (el.name === "box_opacity") return { "--canccu-box-opacity": el.value };
+    if (el.name === "box_opacity") return { "--lanstage-box-opacity": el.value };
     if (el.name === "font_pair") {
       const { heading, body } = el.dataset;
       const stack = (f) => (f === undefined ? null : family(f));
       return {
-        "--canccu-font-heading": stack(heading),
-        "--canccu-font-display": stack(heading),
-        "--canccu-font-body": stack(body),
+        "--lanstage-font-heading": stack(heading),
+        "--lanstage-font-display": stack(heading),
+        "--lanstage-font-body": stack(body),
       };
     }
     return undefined;
@@ -146,7 +146,7 @@
   document.addEventListener("input", onEdit);
   document.addEventListener("change", (event) => {
     const el = event.target;
-    const chip = /^canccu-live-(scene|daypart)$/.exec(el.name ?? "");
+    const chip = /^lanstage-live-(scene|daypart)$/.exec(el.name ?? "");
     if (chip !== null) {
       moment[chip[1]] = el.value;
       for (const frame of frames().filter(isScreen)) postTo(frame, { type: LIVE, state: moment });
@@ -156,28 +156,28 @@
   });
   // A save draws the chips again (the background's switches change what answers): the moment
   // being tried stays chosen.
-  document.addEventListener("canccu-studio-redraw", () => {
+  document.addEventListener("lanstage-studio-redraw", () => {
     for (const [key, value] of Object.entries(moment)) {
-      const chip = document.querySelector(`input[name="canccu-live-${key}"][value="${value}"]`);
+      const chip = document.querySelector(`input[name="lanstage-live-${key}"][value="${value}"]`);
       if (chip !== null && !chip.disabled) chip.checked = true;
     }
   });
   // Advanced's controls as they change (studio-advanced.js).
-  document.addEventListener("canccu-studio-look", (event) => tryVars(event.detail));
+  document.addEventListener("lanstage-studio-look", (event) => tryVars(event.detail));
 
   /** The label says the save state; the server draws "Saved", so a redraw is said again (#958). */
   function savedLabel() {
     const state = root.dataset.saveState;
     if (state === undefined) return;
     const text = state === "saving" ? "Saving…" : state === "saved" ? "Saved" : "Not saved";
-    for (const el of document.querySelectorAll(".canccu-studio-saved"))
+    for (const el of document.querySelectorAll(".lanstage-studio-saved"))
       el.lastChild.textContent = text;
   }
   new MutationObserver(savedLabel).observe(root, {
     attributes: true,
     attributeFilter: ["data-save-state"],
   });
-  document.addEventListener("canccu-studio-redraw", savedLabel);
+  document.addEventListener("lanstage-studio-redraw", savedLabel);
 
   const hasFile = (el) =>
     [...el.querySelectorAll('input[type="file"]')].some((input) => input.files.length > 0);
@@ -194,7 +194,7 @@
     // studio.js says so and the next save reads it again.
     if (!res.ok) throw new Error(`The page could not be read (${res.status}).`);
     const doc = new DOMParser().parseFromString(await res.text(), "text/html");
-    const next = doc.querySelector(".canccu-studio");
+    const next = doc.querySelector(".lanstage-studio");
     // The draft went meanwhile (discarded, published): the tab draws its start, with no version
     // (#898), and this page's controls belong to a draft that is no more.
     if (next?.dataset.draftVersion === undefined) {
@@ -204,7 +204,7 @@
     // No save of this page runs now, so any other version is another organiser's. The form still
     // holds the old values, so taking the version would let the next save undo theirs without a 409.
     if (Number(next.dataset.draftVersion) !== draft.version) {
-      document.dispatchEvent(new Event("canccu-studio-conflict"));
+      document.dispatchEvent(new Event("lanstage-studio-conflict"));
       return false;
     }
     for (const el of document.querySelectorAll("[data-refresh]")) {
@@ -230,7 +230,7 @@
     else root.dataset.ownWork = next.dataset.ownWork;
     // What the save sent is now saved; an edit made after it was sent is still tried.
     for (const [name, { edit }] of trying) if (edit <= covers) trying.delete(name);
-    document.dispatchEvent(new CustomEvent("canccu-studio-redraw", { detail: doc }));
+    document.dispatchEvent(new CustomEvent("lanstage-studio-redraw", { detail: doc }));
     drawAll();
     return true;
   }

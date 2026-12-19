@@ -30,7 +30,7 @@ const FONTS = Promise.all([
 ]).then(
   (faces) =>
     faces.join("") +
-    ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-display";--canccu-font-display:"t-display"}',
+    ':root{--lanstage-font-body:"t-body";--lanstage-font-heading:"t-display";--lanstage-font-display:"t-display"}',
 );
 
 const browser = await launch();
@@ -65,11 +65,11 @@ async function outOf(index: number, box: "hero" | "rail", role?: string | null):
   await draw(page, state);
   await page.waitForTimeout(500);
   await tick(page, 0);
-  const out = await page.$eval(`.canccu-region--${box}`, (region) => {
-    const card = region.querySelector(":scope > .canccu-widget--countdown");
+  const out = await page.$eval(`.lanstage-region--${box}`, (region) => {
+    const card = region.querySelector(":scope > .lanstage-widget--countdown");
     if (card === null) return ["no countdown"];
     const r = card.getBoundingClientRect();
-    const bar = region.querySelector(":scope > .canccu-rotation")?.getBoundingClientRect().top;
+    const bar = region.querySelector(":scope > .lanstage-rotation")?.getBoundingClientRect().top;
     const bottom = Math.min(r.bottom, bar ?? Infinity) + 1;
     return [...card.children]
       .map((el) => [el.className, el.getBoundingClientRect()] as const)
@@ -120,10 +120,10 @@ describe.skipIf(browser === undefined)("the Dashboard's countdowns", { timeout: 
     const page = await screenPage(browser, code, [1920, 1080], now, await FONTS);
     await draw(page, state);
     await tick(page, ((22_000 - (now % 22_000)) % 22_000) + 500); // the Next page (run-of-show.ts)
-    const got = await page.$eval(".canccu-region--rail", (region) => {
-      const day = region.querySelector<HTMLElement>(".canccu-widget__day");
+    const got = await page.$eval(".lanstage-region--rail", (region) => {
+      const day = region.querySelector<HTMLElement>(".lanstage-widget__day");
       const card = day?.parentElement;
-      const starts = card?.querySelector(":scope > .canccu-widget__starts");
+      const starts = card?.querySelector(":scope > .lanstage-widget__starts");
       if (!day || !card || !starts) return null;
       const [d, c, s] = [day, card, starts].map((el) => el.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect]; // prettier-ignore
       return {

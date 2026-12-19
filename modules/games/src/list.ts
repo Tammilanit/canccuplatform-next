@@ -5,7 +5,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 
 /** Discord's detectable list: no auth, about 25,800 entries and 13.5 MB (checked 2026-12-17). */
 export const DISCORD_LIST_URL = "https://discord.com/api/v10/applications/detectable";

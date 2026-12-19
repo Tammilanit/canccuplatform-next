@@ -21,13 +21,13 @@ const MOVE: readonly TreeNode[] = [
   sec(
     "tag",
     el("span", null, [f("tag")], {
-      class: [t("canccu-widget__tag canccu-widget__tag--"), f("tag")],
+      class: [t("lanstage-widget__tag lanstage-widget__tag--"), f("tag")],
     }),
   ),
   sec(
     "move",
     el("span", null, [f("moved")], {
-      class: [t("canccu-widget__move canccu-widget__move--"), f("move")],
+      class: [t("lanstage-widget__move lanstage-widget__move--"), f("move")],
     }),
   ),
 ];
@@ -79,7 +79,7 @@ const HOT_GAME: readonly TreeNode[] = [
           sec(
             "bars",
             el("span", null, [], {
-              class: [t("canccu-widget__hot-bar canccu-widget__hot-bar--"), f("level"), sec("hot", t(" canccu-widget__hot-bar--hot"))], // prettier-ignore
+              class: [t("lanstage-widget__hot-bar lanstage-widget__hot-bar--"), f("level"), sec("hot", t(" lanstage-widget__hot-bar--hot"))], // prettier-ignore
             }),
           ),
         ]),
@@ -156,7 +156,7 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
             // Never drawn (games.css): the games it holds, for rows-fit.ts's "+N more games".
             sec("game_count", el("span", "unlisted", [f("game_count")])),
           ],
-          { class: [t("canccu-widget__row canccu-widget__row--others")] },
+          { class: [t("lanstage-widget__row lanstage-widget__row--others")] },
         ),
       ),
     ]),
@@ -195,7 +195,7 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
           "li",
           null,
           [el("strong", "name", [t("Other games")]), el("span", "meta", [f("hours"), t(" h")])],
-          { class: [t("canccu-widget__row canccu-widget__row--others")] },
+          { class: [t("lanstage-widget__row lanstage-widget__row--others")] },
         ),
       ),
     ]),

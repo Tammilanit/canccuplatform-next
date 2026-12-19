@@ -16,15 +16,15 @@ describe("the scene on a screen", () => {
       }),
     ).toEqual({
       vars: {
-        "--canccu-scene-blend": "30s",
-        "--canccu-stage-beat": "5s",
-        "--canccu-color-primary": "#112233",
+        "--lanstage-scene-blend": "30s",
+        "--lanstage-stage-beat": "5s",
+        "--lanstage-color-primary": "#112233",
       },
       quiet: true,
     });
     expect(sceneStyle(undefined)).toEqual({ vars: {}, quiet: false });
     // Out of range from an older or broken server: the heartbeat stays between 4 and 30 a minute.
-    expect(sceneStyle({ heartbeat_bpm: 1000 }).vars["--canccu-stage-beat"]).toBe("2s");
+    expect(sceneStyle({ heartbeat_bpm: 1000 }).vars["--lanstage-stage-beat"]).toBe("2s");
   });
 
   it("puts the scene on the body and takes all of it off again", () => {
@@ -36,14 +36,14 @@ describe("the scene on a screen", () => {
       blend_seconds: 0,
       heartbeat_bpm: 8,
     });
-    expect(body.classList.contains("canccu-scene")).toBe(true);
-    expect(body.classList.contains("canccu-scene--quiet")).toBe(true);
-    expect(body.style.getPropertyValue("--canccu-color-accent")).toBe("#abcdef");
+    expect(body.classList.contains("lanstage-scene")).toBe(true);
+    expect(body.classList.contains("lanstage-scene--quiet")).toBe(true);
+    expect(body.style.getPropertyValue("--lanstage-color-accent")).toBe("#abcdef");
     layer.apply({ palette: null, quiet: false, blend_seconds: 0, heartbeat_bpm: 8 });
-    expect(body.style.getPropertyValue("--canccu-color-accent")).toBe("");
-    expect(body.classList.contains("canccu-scene--quiet")).toBe(false);
+    expect(body.style.getPropertyValue("--lanstage-color-accent")).toBe("");
+    expect(body.classList.contains("lanstage-scene--quiet")).toBe(false);
     layer.apply(undefined);
-    expect(body.classList.contains("canccu-scene")).toBe(false);
-    expect(body.style.getPropertyValue("--canccu-stage-beat")).toBe("");
+    expect(body.classList.contains("lanstage-scene")).toBe(false);
+    expect(body.style.getPropertyValue("--lanstage-stage-beat")).toBe("");
   });
 });

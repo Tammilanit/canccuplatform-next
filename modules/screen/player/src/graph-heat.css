@@ -2,112 +2,112 @@
  * The activity graph's hour by day (design v8 sheet 16; #987; templates-graphs.ts, HEAT), and the
  * top games' players beside their hours. Colours are the theme's tokens (graphs.css).
  */
-@layer canccu-base {
+@layer lanstage-base {
   /*
    * Hour by day: a row a day, its weekday in a gutter as wide as the scale's, 24 cells beside it,
    * each the primary over the surface as strong as its level; the busiest ringed in the accent,
    * the hours to come faint.
    */
-  .canccu-widget__heat {
+  .lanstage-widget__heat {
     display: flex;
     flex: 1;
     flex-direction: column;
     /* A day's window draws two rows at their tallest: the rows and their hours as one group in
        the middle of the box, never over an empty foot (#980; a third of the Pulse hero). */
     justify-content: center;
-    gap: calc(0.5 * var(--canccu-u));
+    gap: calc(0.5 * var(--lanstage-u));
     min-height: 0;
-    padding-top: calc(1.5 * var(--canccu-u));
+    padding-top: calc(1.5 * var(--lanstage-u));
   }
 
-  .canccu-widget__heat:not(:has(.canccu-widget__day)) {
+  .lanstage-widget__heat:not(:has(.lanstage-widget__day)) {
     display: none;
   }
 
-  .canccu-widget__day {
+  .lanstage-widget__day {
     display: grid;
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: a day's 24 hours */
-    grid-template-columns: calc(6 * var(--canccu-u)) repeat(24, minmax(0, 1fr));
+    /* lanstage-grid: fixed screen — the player's or a layout's own grid: a day's 24 hours */
+    grid-template-columns: calc(6 * var(--lanstage-u)) repeat(24, minmax(0, 1fr));
     flex: 1;
-    gap: calc(0.3 * var(--canccu-u));
+    gap: calc(0.3 * var(--lanstage-u));
     align-items: stretch;
-    max-height: calc(16 * var(--canccu-u));
-    min-height: calc(2 * var(--canccu-u));
+    max-height: calc(16 * var(--lanstage-u));
+    min-height: calc(2 * var(--lanstage-u));
   }
 
-  .canccu-widget__day-name {
+  .lanstage-widget__day-name {
     align-self: center;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
   }
 
-  .canccu-widget__cell {
-    --canccu-heat: 0;
-    border-radius: calc(0.3 * var(--canccu-u));
+  .lanstage-widget__cell {
+    --lanstage-heat: 0;
+    border-radius: calc(0.3 * var(--lanstage-u));
     background: color-mix(
       in srgb,
-      var(--canccu-color-primary) calc(8% + var(--canccu-heat) * 9.2%),
-      var(--canccu-color-surface)
+      var(--lanstage-color-primary) calc(8% + var(--lanstage-heat) * 9.2%),
+      var(--lanstage-color-surface)
     );
   }
 
-  .canccu-widget__cell--none {
-    background: color-mix(in srgb, var(--canccu-color-text-muted) 12%, transparent);
+  .lanstage-widget__cell--none {
+    background: color-mix(in srgb, var(--lanstage-color-text-muted) 12%, transparent);
   }
 
-  .canccu-widget__cell--ahead {
-    background: color-mix(in srgb, var(--canccu-color-text-muted) 12%, transparent);
+  .lanstage-widget__cell--ahead {
+    background: color-mix(in srgb, var(--lanstage-color-text-muted) 12%, transparent);
     opacity: 0.35;
   }
 
-  .canccu-widget__cell--peak {
-    outline: max(2px, calc(0.35 * var(--canccu-u))) solid var(--canccu-color-accent);
-    outline-offset: calc(0.1 * var(--canccu-u));
+  .lanstage-widget__cell--peak {
+    outline: max(2px, calc(0.35 * var(--lanstage-u))) solid var(--lanstage-color-accent);
+    outline-offset: calc(0.1 * var(--lanstage-u));
   }
 
-  .canccu-widget__cell--1 {
-    --canccu-heat: 1;
+  .lanstage-widget__cell--1 {
+    --lanstage-heat: 1;
   }
-  .canccu-widget__cell--2 {
-    --canccu-heat: 2;
+  .lanstage-widget__cell--2 {
+    --lanstage-heat: 2;
   }
-  .canccu-widget__cell--3 {
-    --canccu-heat: 3;
+  .lanstage-widget__cell--3 {
+    --lanstage-heat: 3;
   }
-  .canccu-widget__cell--4 {
-    --canccu-heat: 4;
+  .lanstage-widget__cell--4 {
+    --lanstage-heat: 4;
   }
-  .canccu-widget__cell--5 {
-    --canccu-heat: 5;
+  .lanstage-widget__cell--5 {
+    --lanstage-heat: 5;
   }
-  .canccu-widget__cell--6 {
-    --canccu-heat: 6;
+  .lanstage-widget__cell--6 {
+    --lanstage-heat: 6;
   }
-  .canccu-widget__cell--7 {
-    --canccu-heat: 7;
+  .lanstage-widget__cell--7 {
+    --lanstage-heat: 7;
   }
-  .canccu-widget__cell--8 {
-    --canccu-heat: 8;
+  .lanstage-widget__cell--8 {
+    --lanstage-heat: 8;
   }
-  .canccu-widget__cell--9 {
-    --canccu-heat: 9;
+  .lanstage-widget__cell--9 {
+    --lanstage-heat: 9;
   }
-  .canccu-widget__cell--10 {
-    --canccu-heat: 10;
+  .lanstage-widget__cell--10 {
+    --lanstage-heat: 10;
   }
 
-  .canccu-widget__heat-hours {
+  .lanstage-widget__heat-hours {
     display: flex;
     justify-content: space-between;
-    padding-left: calc(6.3 * var(--canccu-u));
+    padding-left: calc(6.3 * var(--lanstage-u));
     font-variant-numeric: tabular-nums;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
   }
 
   /* "peak: 4 players", its own column after the move (#1030); its size is the scale's meta step. */
-  .canccu-widget--top_games .canccu-widget__peak {
+  .lanstage-widget--top_games .lanstage-widget__peak {
     min-width: 9em;
     font-weight: 500;
     text-align: end;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
   }
 }

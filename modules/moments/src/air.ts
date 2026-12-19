@@ -7,7 +7,7 @@
  */
 import { overrideHints } from "./announce/chain.js";
 import { isDeepStrictEqual } from "node:util";
-import type { Outbox, SqlClient } from "@canccu/kit";
+import type { Outbox, SqlClient } from "@lanstage/kit";
 import { adoptionOf, endOld, slotsEverywhere } from "./air-adopt.js";
 import { drainOnZone } from "./air-drain.js";
 import { planZone } from "./air-plan.js";

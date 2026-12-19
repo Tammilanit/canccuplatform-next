@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Every gutter scales with the screen (#900 A): the theme's `gap` and `safe_inset` are lengths at
 // 1080p, and the screen multiplies them by its short side over 1080 px, so at 2K and 4K the boxes
-// stand as far apart as on a 1080p kiosk (screen.css, `--canccu-screen-scale`).
+// stand as far apart as on a 1080p kiosk (screen.css, `--lanstage-screen-scale`).
 import { afterEach, describe, expect, it } from "vitest";
 import { screenScale } from "../src/display.js";
 import { Screen } from "../src/screen.js";
@@ -39,10 +39,10 @@ describe("the screen's scale (#900 A)", () => {
       resize(3840, 2160);
       const screen = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false });
       const root = screen.draw(screenState());
-      expect(root.style.getPropertyValue("--canccu-screen-scale")).toBe("2");
+      expect(root.style.getPropertyValue("--lanstage-screen-scale")).toBe("2");
       resize(2560, 1440);
       screen.tick();
-      expect(Number(root.style.getPropertyValue("--canccu-screen-scale"))).toBeCloseTo(4 / 3, 6);
+      expect(Number(root.style.getPropertyValue("--lanstage-screen-scale"))).toBeCloseTo(4 / 3, 6);
     });
   });
 });

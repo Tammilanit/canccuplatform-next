@@ -3,115 +3,115 @@
  * its own, and a full-screen card that keeps the ticker ends short of it. While an overlay claim
  * shows, the player gives the grid's last row the band's height and the band that row
  * (overlay-room.ts); the boxes reaching into it end above it, and what lies wholly in it, the
- * ticker, waits under the band (`data-under-bar`). In `canccu-base` like screen.css, so a theme
+ * ticker, waits under the band (`data-under-bar`). In `lanstage-base` like screen.css, so a theme
  * restyles all of it, the band's height too.
  */
-@layer canccu-base {
-  .canccu-layout {
+@layer lanstage-base {
+  .lanstage-layout {
     /* The layout's short side, as the boxes measure their unit (screen.css' 1cqmin). */
-    --canccu-overlay-side: min(
+    --lanstage-overlay-side: min(
       100vw,
-      100vh * var(--canccu-layout-ratio),
+      100vh * var(--lanstage-layout-ratio),
       100vh,
-      100vw / var(--canccu-layout-ratio)
+      100vw / var(--lanstage-layout-ratio)
     );
     /* Two lines at the band's type: its heading and the sentence. */
-    --canccu-overlay-floor: calc(0.14 * var(--canccu-overlay-side));
+    --lanstage-overlay-floor: calc(0.14 * var(--lanstage-overlay-side));
     /* The floor, or what the bar's content needs when that is more (fitBand, overlay-room.ts). */
-    --canccu-overlay-band: max(var(--canccu-overlay-floor), var(--canccu-overlay-grow, 0px));
+    --lanstage-overlay-band: max(var(--lanstage-overlay-floor), var(--lanstage-overlay-grow, 0px));
   }
 
   /* Portrait is too narrow for the sentence on one line: the names take a line of their own, so
      the band holds three. Decided by the layout's own aspect (`data-portrait`, screen.ts), not the
      viewport's: a 9:16 layout letterboxed on a landscape display is portrait too. */
-  .canccu-layout[data-portrait] {
-    --canccu-overlay-floor: calc(0.22 * var(--canccu-overlay-side));
+  .lanstage-layout[data-portrait] {
+    --lanstage-overlay-floor: calc(0.22 * var(--lanstage-overlay-side));
   }
 
-  .canccu-layout[data-portrait] .canccu-region--_overlay .canccu-widget__big {
+  .lanstage-layout[data-portrait] .lanstage-region--_overlay .lanstage-widget__big {
     flex-basis: 100%;
   }
 
   /* After the takeover's rules, which show a kept ticker again (claims.css). */
-  .canccu-layout > .canccu-region[data-under-bar],
-  .canccu-layout[data-takeover] > .canccu-region[data-under-bar] {
+  .lanstage-layout > .lanstage-region[data-under-bar],
+  .lanstage-layout[data-takeover] > .lanstage-region[data-under-bar] {
     visibility: hidden;
   }
 
   /* A grid too coarse for a row of its own (overlay-room.ts): the bar at the foot over the boxes. */
-  .canccu-layout:not([data-bar-room]) > .canccu-region--_overlay > .canccu-widget {
+  .lanstage-layout:not([data-bar-room]) > .lanstage-region--_overlay > .lanstage-widget {
     inset: auto 0 0;
     min-height: 16%;
   }
 
   /* The band: its heading on its own line, the rest after it. The band is the primary colour with
      the theme's text for it, the pair the contrast rules check. */
-  .canccu-region--_overlay > .canccu-widget {
+  .lanstage-region--_overlay > .lanstage-widget {
     flex-flow: row wrap;
     /* Every line on the heading's left edge, wrapped or not. */
     justify-content: flex-start;
     /* Safe: a taller content runs past the foot, where fitBand measures it, never off the top. */
     align-content: safe center;
     align-items: baseline;
-    column-gap: calc(2 * var(--canccu-u));
-    row-gap: calc(0.6 * var(--canccu-u));
-    border-color: var(--canccu-color-primary);
-    background: var(--canccu-color-primary);
-    color: var(--canccu-color-primary-text);
+    column-gap: calc(2 * var(--lanstage-u));
+    row-gap: calc(0.6 * var(--lanstage-u));
+    border-color: var(--lanstage-color-primary);
+    background: var(--lanstage-color-primary);
+    color: var(--lanstage-color-primary-text);
   }
 
-  .canccu-region--_overlay .canccu-widget__title,
-  .canccu-region--_overlay .canccu-widget__kicker,
-  .canccu-region--_overlay .canccu-widget__meta,
-  .canccu-region--_overlay .canccu-widget__state {
+  .lanstage-region--_overlay .lanstage-widget__title,
+  .lanstage-region--_overlay .lanstage-widget__kicker,
+  .lanstage-region--_overlay .lanstage-widget__meta,
+  .lanstage-region--_overlay .lanstage-widget__state {
     color: inherit;
   }
 
-  .canccu-region--_overlay .canccu-widget__title {
+  .lanstage-region--_overlay .lanstage-widget__title {
     flex-basis: 100%;
     font-weight: 700;
   }
 
-  .canccu-region--_overlay .canccu-widget__big,
-  .canccu-region--_overlay .canccu-widget__meta,
-  .canccu-region--_overlay .canccu-widget__name {
-    font-size: calc(4.4 * var(--canccu-u));
+  .lanstage-region--_overlay .lanstage-widget__big,
+  .lanstage-region--_overlay .lanstage-widget__meta,
+  .lanstage-region--_overlay .lanstage-widget__name {
+    font-size: calc(4.4 * var(--lanstage-u));
   }
 
   /* A pizza rule put in the band: food.css's muted note, sized for a box, would read small and
      grey on the band's colour, so it takes the band's words as the rest of the line does. */
-  .canccu-region--_overlay
-    > .canccu-widget--food_status
-    .canccu-widget__row
-    .canccu-widget__detail {
-    font-size: calc(4.4 * var(--canccu-u));
+  .lanstage-region--_overlay
+    > .lanstage-widget--food_status
+    .lanstage-widget__row
+    .lanstage-widget__detail {
+    font-size: calc(4.4 * var(--lanstage-u));
     color: inherit;
   }
 
   /* One sentence on one line: "Team Alpha vs Team Gamma · Go to Stage 2 · Voice: Match 7". */
-  .canccu-layout:not([data-portrait])
-    .canccu-region--_overlay
-    .canccu-widget__big:not(:empty)
-    + .canccu-widget__meta:not(:empty)::before {
+  .lanstage-layout:not([data-portrait])
+    .lanstage-region--_overlay
+    .lanstage-widget__big:not(:empty)
+    + .lanstage-widget__meta:not(:empty)::before {
     content: "· ";
     /* Into the band's column gap, so the dot stands a space from the words on both sides. */
-    margin-inline-start: calc(-0.8 * var(--canccu-u));
+    margin-inline-start: calc(-0.8 * var(--lanstage-u));
   }
 
-  .canccu-region--_overlay .canccu-widget__body {
+  .lanstage-region--_overlay .lanstage-widget__body {
     flex-direction: row;
-    gap: calc(2 * var(--canccu-u));
+    gap: calc(2 * var(--lanstage-u));
     color: inherit;
   }
 
   /* A full-screen card runs past its region to the screen's edges (hero.css), except where it
      gives up the kept ticker's rows: its frame lay over the ticker's text (overlay-room.ts marks
      the edge it stops short of). */
-  .canccu-layout > .canccu-region--_full[data-short-bottom] > .canccu-widget {
+  .lanstage-layout > .lanstage-region--_full[data-short-bottom] > .lanstage-widget {
     bottom: 0;
   }
 
-  .canccu-layout > .canccu-region--_full[data-short-top] > .canccu-widget {
+  .lanstage-layout > .lanstage-region--_full[data-short-top] > .lanstage-widget {
     top: 0;
   }
 }

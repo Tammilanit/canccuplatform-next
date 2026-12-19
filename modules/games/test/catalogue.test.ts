@@ -168,7 +168,7 @@ describe.skipIf(!DATABASE_URL)("the event's catalogue", () => {
         [RACING, 100],
       ]),
     );
-    await pool.query("SELECT set_config('canccu.tenant', 'demo', false)");
+    await pool.query("SELECT set_config('lanstage.tenant', 'demo', false)");
     await pool.query(
       "UPDATE games_event SET snapshot = $1, catalogue_version = catalogue_version + 1",
       [["g_100000000000000008", BLOCKS]],

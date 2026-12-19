@@ -5,8 +5,8 @@
  * marked rows. After Score ready the page shows the result, its versions and, for the lead, the
  * correction with a reason (D7). Pure: the page gives it the API's answers.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { form } from "./kit.js";
 import {
   draftsCard,
@@ -63,7 +63,7 @@ function awardForm(base: string, r: RowJson, types: FullSheet["award_types"]): H
   const id = `trn-aw-${r.key.replace(/[^A-Za-z0-9_-]/g, "_")}`;
   return html`<details class="trn-sc__award">
     <summary
-      class="canccu-button canccu-button--secondary canccu-button--sm"
+      class="lanstage-button lanstage-button--secondary lanstage-button--sm"
       aria-label="Give ${r.person?.name ?? ""} an award"
     >
       ⭐
@@ -77,12 +77,12 @@ function awardForm(base: string, r: RowJson, types: FullSheet["award_types"]): H
             value="${r.key}"
           />
           <label for="${id}-type">Award</label>
-          <select id="${id}-type" name="award" class="canccu-input">
+          <select id="${id}-type" name="award" class="lanstage-input">
             ${types.map((t) => html`<option value="${t.id}">${t.name} (+${String(t.points)})</option>`)}
             <option value="">Other: name it below</option>
           </select>
           <label for="${id}-name">Name (for other)</label>
-          <input id="${id}-name" name="name" class="canccu-input" maxlength="40" />
+          <input id="${id}-name" name="name" class="lanstage-input" maxlength="40" />
           <label for="${id}-points">Points (empty: the award's own)</label>
           <input
             id="${id}-points"
@@ -90,11 +90,14 @@ function awardForm(base: string, r: RowJson, types: FullSheet["award_types"]): H
             type="number"
             min="-100"
             max="100"
-            class="canccu-input"
+            class="lanstage-input"
           />
           <label for="${id}-reason">Reason (one line on the hall screens)</label>
-          <input id="${id}-reason" name="reason" class="canccu-input" maxlength="80" />
-          <button class="canccu-button canccu-button--primary canccu-button--sm" type="submit">
+          <input id="${id}-reason" name="reason" class="lanstage-input" maxlength="80" />
+          <button
+            class="lanstage-button lanstage-button--primary lanstage-button--sm"
+            type="submit"
+          >
             Add award
           </button>`,
       )}
@@ -108,7 +111,7 @@ function fixForm(base: string, r: RowJson, people: RowJson[]): Html {
   const id = `trn-fix-${r.key.replace(/[^A-Za-z0-9_-]/g, "_")}`;
   const name = (r.screen_name ?? "").trim().toLowerCase();
   return html`<details class="trn-sc__award">
-    <summary class="canccu-button canccu-button--secondary canccu-button--sm">Fix</summary>
+    <summary class="lanstage-button lanstage-button--secondary lanstage-button--sm">Fix</summary>
     <div class="trn-sc__awardbox">
       ${
         name === ""
@@ -121,18 +124,18 @@ function fixForm(base: string, r: RowJson, people: RowJson[]): Html {
                   value="${name}"
                 />
                 <label for="${id}">“${r.screen_name ?? ""}” is</label>
-                <select id="${id}" name="user" class="canccu-input">
+                <select id="${id}" name="user" class="lanstage-input">
                   ${people.map((p) => html`<option value="${p.person?.user_id ?? ""}">${p.person?.name ?? ""}</option>`)}
                 </select>
                 <button
-                  class="canccu-button canccu-button--primary canccu-button--sm"
+                  class="lanstage-button lanstage-button--primary lanstage-button--sm"
                   type="submit"
                 >
                   Link the name
                 </button>`,
             )
       }
-      ${r.person === null ? "" : html`<div class="canccu-cluster">${op(base, "Played", { op: "row", key: r.key, status: "played" })}${op(base, "No-show", { op: "row", key: r.key, status: "no_show" })}</div>`}
+      ${r.person === null ? "" : html`<div class="lanstage-cluster">${op(base, "Played", { op: "row", key: r.key, status: "played" })}${op(base, "No-show", { op: "row", key: r.key, status: "no_show" })}</div>`}
     </div>
   </details>`;
 }
@@ -155,13 +158,13 @@ function actions(base: string, r: RowJson, sheet: FullSheet, people: RowJson[]):
           teams
             ? html`<select
                 name="side"
-                class="canccu-input trn-sc__sidepick"
+                class="lanstage-input trn-sc__sidepick"
                 aria-label="Their team"
               >
                 ${sheet.match.sides.map((s) => html`<option value="${s.side_id}">${s.name}</option>`)}
               </select>`
             : ""
-        }<button class="canccu-button canccu-button--primary canccu-button--sm" type="submit">
+        }<button class="lanstage-button lanstage-button--primary lanstage-button--sm" type="submit">
           Score
         </button>`,
       "trn-press",
@@ -199,11 +202,11 @@ export function scoringBody(base: string, sheet: FullSheet, zone: string): Html 
   const awards = sheet.rows.flatMap((r) => r.awards.map((a, i) => ({ r, a, i })));
   return html`<div class="trn-sc">
     <div class="trn-sc__main">
-      ${sheet.warnings.length === 0 ? "" : html`<p class="canccu-notice canccu-notice--warn">${sheet.warnings.includes("no_roster") ? "No voice roster was taken: voice counts against nobody. " : ""}${sheet.warnings.includes("no_screenshot") ? "No screenshot is read yet: add one, or score by hand." : ""}</p>`}
-      <div class="trn-sc__top canccu-grid">
+      ${sheet.warnings.length === 0 ? "" : html`<p class="lanstage-notice lanstage-notice--warn">${sheet.warnings.includes("no_roster") ? "No voice roster was taken: voice counts against nobody. " : ""}${sheet.warnings.includes("no_screenshot") ? "No screenshot is read yet: add one, or score by hand." : ""}</p>`}
+      <div class="trn-sc__top lanstage-grid">
         ${screensCard(base, sheet)}${draftsCard(base, sheet, zone)}${resultCard(base, sheet)}
       </div>
-      <section class="canccu-card trn-sc__card" aria-labelledby="trn-sc-people">
+      <section class="lanstage-card trn-sc__card" aria-labelledby="trn-sc-people">
         <h2 class="trn-sc__h" id="trn-sc-people">Who played</h2>
         <table class="trn-sc__table">
           <thead>
@@ -222,7 +225,7 @@ export function scoringBody(base: string, sheet: FullSheet, zone: string): Html 
         </table>
         ${awards.length === 0 ? "" : html`<p class="trn-sc__sub">Awards: ${awards.map(({ r, a }) => html`<span class="trn-sc__chip">⭐ ${a.name} · ${r.person?.name ?? ""}</span>`)} ${op(base, "Remove the last award", { op: "unaward" })}</p>`}
       </section>
-      <div class="trn-sc__more canccu-grid">
+      <div class="trn-sc__more lanstage-grid">
         ${suggestionsCard(base, sheet, rowOf)}${previewCard(sheet)}
         <section class="trn-sc__notes">
           <h2 class="trn-sc__h">Notes for the reader</h2>
@@ -241,14 +244,14 @@ export function scoringBody(base: string, sheet: FullSheet, zone: string): Html 
           <p>In-game names are remembered per person and game once linked.</p>
         </section>
       </div>
-      <div class="canccu-card trn-sc__ready">
+      <div class="lanstage-card trn-sc__ready">
         <div>
           <b>Score ready shows the reveal on the hall screen and updates the standings.</b>
           <small
             >${sheet.open === 0 ? "Every row is settled. A later change is a correction with a reason." : `It waits for the ${String(sheet.open)} marked ${sheet.open === 1 ? "row" : "rows"}. A later change is a correction with a reason.`}</small
           >
         </div>
-        ${op(base, "Score ready", { op: "ready" }, "primary", { disabled: sheet.open > 0, cls: "canccu-button--lg" })}
+        ${op(base, "Score ready", { op: "ready" }, "primary", { disabled: sheet.open > 0, cls: "lanstage-button--lg" })}
       </div>
     </div>
   </div>`;

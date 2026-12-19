@@ -268,7 +268,7 @@
         $ref: "../tenants.openapi.yaml#/components/responses/BadRequest"
       "409":
         $ref: "../tenants.openapi.yaml#/components/responses/Conflict"
-        description: "`provider_disabled`: the provider is not in `CANCCU_SIGN_IN_PROVIDERS`."
+        description: "`provider_disabled`: the provider is not in `LANSTAGE_SIGN_IN_PROVIDERS`."
 /internal/tenants/storage/reserve:
   parameters:
     - $ref: "../tenants.openapi.yaml#/components/parameters/TenantQuery"

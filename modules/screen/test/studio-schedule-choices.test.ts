@@ -5,8 +5,8 @@
  * screen's `agenda_now` gives it, and only the editor's page stops text selection on the grid.
  */
 import { readFile } from "node:fs/promises";
-import { withTenant } from "@canccu/kit";
-import { html } from "@canccu/ui";
+import { withTenant } from "@lanstage/kit";
+import { html } from "@lanstage/ui";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyAgendaEvent, loadAgendaChoices } from "../src/content/agenda.js";
 import { railAt } from "../src/compose/agenda-rows.js";
@@ -128,11 +128,11 @@ describe("text selection on the grid", () => {
     );
 
   it("stops it only where the editor drags, so readers can still copy the calendar", async () => {
-    expect(view(true)).toContain("canccu-sched__grid--edit");
-    expect(view(false)).not.toContain("canccu-sched__grid--edit");
+    expect(view(true)).toContain("lanstage-sched__grid--edit");
+    expect(view(false)).not.toContain("lanstage-sched__grid--edit");
     const css = await readFile(new URL("../static/studio-schedule.css", import.meta.url), "utf8");
     const rules = [...css.matchAll(/([^{}]+)\{[^}]*user-select:\s*none/g)].map((m) => m[1]?.trim());
-    expect(rules).toEqual([".canccu-sched__grid--edit .canccu-sched__body"]);
+    expect(rules).toEqual([".lanstage-sched__grid--edit .lanstage-sched__body"]);
   });
 });
 

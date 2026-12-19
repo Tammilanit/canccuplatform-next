@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import * as L from '@canccu/tourney-core/ladder';
+import * as L from '@lanstage/tourney-core/ladder';
 
 const ids = [1, 2, 3, 4, 5, 6, 7, 8];
 

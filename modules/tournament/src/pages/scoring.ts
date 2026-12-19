@@ -5,8 +5,8 @@
  * page then shows the sheet again with its preview.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import { html } from "@canccu/ui";
+import { KitError } from "@lanstage/kit";
+import { html } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import type { Decisions } from "../scoring-sheet.js";
 import { back, crewCtx, crewPage, formText, isLead, must, PREFIX, sending, viaApi } from "./kit.js";

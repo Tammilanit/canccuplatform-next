@@ -1,5 +1,5 @@
 /** The event's entries and its catalogue version, in the caller's tenant transaction. */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { conflict } from "./errors.js";
 import { listGame } from "./list.js";
 import type { ListGame } from "./list.js";

@@ -4,7 +4,7 @@
  * `screen.pin.changed`, so retention never prunes either. The freeze itself is screen's (#190);
  * theming honours it by keeping and serving what it pins.
  */
-import type { Bus, Event, TenantSubscription } from "@canccu/kit";
+import type { Bus, Event, TenantSubscription } from "@lanstage/kit";
 import { isObject } from "./checks.js";
 import { lockHistory } from "./publish.js";
 import { pruneQuietly } from "./retention.js";

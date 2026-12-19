@@ -1,5 +1,5 @@
 {
-  "name": "@canccu/tournament",
+  "name": "@lanstage/tournament",
   "version": "0.1.0",
   "private": true,
   "description": "The tournament module: tournaments, sessions, solo sign-up, the game master's crew page, season points, standings, the grand final and the champions (contracts/tournament.md).",
@@ -17,9 +17,9 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.12.0",
-    "@canccu/kit": "file:../../packages/kit-ts",
-    "@canccu/tourney-core": "file:../../packages/tourney-core",
-    "@canccu/ui": "file:../../packages/ui",
+    "@lanstage/kit": "file:../../packages/kit-ts",
+    "@lanstage/tourney-core": "file:../../packages/tourney-core",
+    "@lanstage/ui": "file:../../packages/ui",
     "@fastify/multipart": "10.1.8",
     "fastify": "5.12.8",
     "pg": "8.23.1",

@@ -4,7 +4,7 @@
 -- sessions admin's dev sign-in minted for the run (dev only, ended by the run's cleanup); `memo`
 -- what the simulator did (its sessions, shots and times), so a restart never does a step twice.
 CREATE TABLE tournament_test_runs (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   tournament_id text NOT NULL,
   scenario text NOT NULL,
@@ -30,5 +30,5 @@ CREATE TABLE tournament_test_runs (
 CREATE UNIQUE INDEX tournament_test_runs_one ON tournament_test_runs (tenant_id) WHERE state <> 'cleaned';
 ALTER TABLE tournament_test_runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_test_runs FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_test_runs USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
-GRANT SELECT, INSERT, UPDATE, DELETE ON tournament_test_runs TO canccu_tournament_app;
+CREATE POLICY lanstage_tenant ON tournament_test_runs USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
+GRANT SELECT, INSERT, UPDATE, DELETE ON tournament_test_runs TO lanstage_tournament_app;

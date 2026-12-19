@@ -4,10 +4,10 @@ Discord id from the sign-in lives until #150 brings users and identities here.""
 from __future__ import annotations
 
 import httpx
-from canccu_kit import SERVICE_HEADER, ServiceIdentity
 from conftest import SERVICE_KEY, Env
+from lanstage_kit import SERVICE_HEADER, ServiceIdentity
 
-from canccu_tenants.users import AdminUser, AdminUsers
+from lanstage_tenants.users import AdminUser, AdminUsers
 
 ORG = "u_01a2269c-4cc0-7f26-b879-2246e171a28a"  # admin's ids: `u_` and a UUID
 

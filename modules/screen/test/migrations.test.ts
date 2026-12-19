@@ -1,7 +1,7 @@
 import { cp, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runMigrations } from "@canccu/kit";
+import { runMigrations } from "@lanstage/kit";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { APP_ROLE, MIGRATIONS_DIR } from "../src/db.js";
@@ -23,7 +23,7 @@ describe.skipIf(!DATABASE_URL)("migrations", () => {
     admin = new pg.Client({ connectionString: DATABASE_URL });
     await admin.connect();
     await dropTables(admin);
-    dir = await mkdtemp(join(tmpdir(), "canccu-screen-migrations-"));
+    dir = await mkdtemp(join(tmpdir(), "lanstage-screen-migrations-"));
   });
   afterAll(async () => {
     await admin.end();

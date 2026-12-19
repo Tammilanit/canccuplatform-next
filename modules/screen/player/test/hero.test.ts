@@ -86,7 +86,7 @@ function state(layout: typeof LANDSCAPE, regions: Region[]): ScreenState {
 
 /** The texts a region draws now, each widget's, the fading ones too. */
 const drawn = (screen: Screen, id: string) =>
-  [...(screen.root.querySelector(`.canccu-region--${id}`)?.children ?? [])].map((el) =>
+  [...(screen.root.querySelector(`.lanstage-region--${id}`)?.children ?? [])].map((el) =>
     el.textContent.replace(/\s+/g, " ").trim(),
   );
 
@@ -129,7 +129,7 @@ describe("a storyboard's steps on the screen", () => {
     await vi.advanceTimersByTimeAsync(4000);
     for (const s of [main, entrance]) {
       expect(
-        s.root.querySelector(".canccu-region--_full .canccu-widget--countdown"),
+        s.root.querySelector(".lanstage-region--_full .lanstage-widget--countdown"),
       ).not.toBeNull();
       expect(s.root.dataset.takeover).toBe("");
     }
@@ -138,11 +138,11 @@ describe("a storyboard's steps on the screen", () => {
       ["main", main],
       ["entrance", entrance],
     ] as const) {
-      const sting = s.root.querySelector(".canccu-region--_full > .canccu-widget--sting");
+      const sting = s.root.querySelector(".lanstage-region--_full > .lanstage-widget--sting");
       expect(sting, name).not.toBeNull();
-      expect(sting?.classList.contains("canccu-slot--in"), name).toBe(false);
+      expect(sting?.classList.contains("lanstage-slot--in"), name).toBe(false);
       expect(
-        s.root.querySelector(".canccu-region--_full .canccu-widget--countdown"),
+        s.root.querySelector(".lanstage-region--_full .lanstage-widget--countdown"),
         name,
       ).toBeNull();
     }
@@ -155,12 +155,12 @@ describe("a story's countdown and the urgent card", () => {
   it("counts a story's last hour in minutes and seconds, and keeps the hours elsewhere", () => {
     const view = { label: "Demo Cup, final", target_at: iso(MIDNIGHT), ends_text: "Stage" };
     const step = drawWidget("countdown", null, view, null);
-    step.classList.add("canccu-is-claim");
+    step.classList.add("lanstage-is-claim");
     const pulse = drawWidget("countdown", null, view, null);
     const root = document.createElement("main");
     root.append(step, pulse);
     fillCountdowns(root, MIDNIGHT - 294_000);
-    const big = (el: Element) => el.querySelector(".canccu-widget__count .canccu-widget__big");
+    const big = (el: Element) => el.querySelector(".lanstage-widget__count .lanstage-widget__big");
     expect(big(step)?.textContent).toBe("04:54");
     expect(big(pulse)?.textContent).toBe("00:04:54");
     fillCountdowns(root, MIDNIGHT - 3_725_000);
@@ -179,7 +179,7 @@ describe("a story's countdown and the urgent card", () => {
     );
     const shown = claimShown(c, MIDNIGHT - 50_000);
     const el = drawWidget("countdown", null, shown?.view ?? {}, null);
-    expect(el.querySelector(".canccu-widget__description")?.textContent).toBe(
+    expect(el.querySelector(".lanstage-widget__description")?.textContent).toBe(
       "Stage · in 5 minutes",
     );
     // Premiere's own description stays; an empty line draws nothing.
@@ -209,9 +209,11 @@ describe("a story's countdown and the urgent card", () => {
       );
     const urgent = card("urgent");
     expect(
-      urgent.querySelector(".canccu-widget__level--urgent .canccu-widget__urgent")?.textContent,
+      urgent.querySelector(".lanstage-widget__level--urgent .lanstage-widget__urgent")?.textContent,
     ).toBe("Urgent");
-    expect(card("info").querySelector(".canccu-widget__kicker")?.textContent).toContain("Info");
-    expect(card("urgent", { from_crew: true }).querySelector(".canccu-widget__urgent")).toBeNull();
+    expect(card("info").querySelector(".lanstage-widget__kicker")?.textContent).toContain("Info");
+    expect(
+      card("urgent", { from_crew: true }).querySelector(".lanstage-widget__urgent"),
+    ).toBeNull();
   });
 });

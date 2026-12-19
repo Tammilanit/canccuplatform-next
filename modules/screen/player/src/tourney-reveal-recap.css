@@ -3,166 +3,166 @@
  * awards, its best stat and its muted best clip. The unit, colours, podium and icons are set in
  * tourney-reveal.css.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* 09a: the recap in the zone. The podium and who took part, the awards, best stat and clip. */
-  .canccu-widget__tr-recap {
+  .lanstage-widget__tr-recap {
     flex: 1;
     min-height: 0;
     display: flex;
-    gap: calc(3.7 * var(--canccu-u));
+    gap: calc(3.7 * var(--lanstage-u));
   }
-  .canccu-widget__tr-recap-main {
+  .lanstage-widget__tr-recap-main {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
   }
-  .canccu-widget__tr-recap-head {
+  .lanstage-widget__tr-recap-head {
     display: flex;
     align-items: center;
-    gap: calc(2 * var(--canccu-u));
+    gap: calc(2 * var(--lanstage-u));
   }
-  .canccu-widget__tourney--reveal .canccu-widget__tw-chip {
+  .lanstage-widget__tourney--reveal .lanstage-widget__tw-chip {
     background: var(--tr-gold);
   }
-  .canccu-widget .canccu-widget__tr-recap-over {
-    font-size: max(var(--tr-min), calc(3.1 * var(--canccu-u)));
+  .lanstage-widget .lanstage-widget__tr-recap-over {
+    font-size: max(var(--tr-min), calc(3.1 * var(--lanstage-u)));
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--tr-pink);
   }
-  .canccu-widget .canccu-widget__tr-recap-heading {
-    font-family: var(--canccu-font-display, inherit);
-    font-size: calc(10 * var(--canccu-u));
+  .lanstage-widget .lanstage-widget__tr-recap-heading {
+    font-family: var(--lanstage-font-display, inherit);
+    font-size: calc(10 * var(--lanstage-u));
   }
   /* The recap's column is narrower than the places frame: who took part wraps, never cut. */
-  .canccu-widget .canccu-widget__tr-recap .canccu-widget__tr-took {
+  .lanstage-widget .lanstage-widget__tr-recap .lanstage-widget__tr-took {
     white-space: normal;
   }
   /* 09a: the podium fills the column under the heading, each place a face, its place in its
      colour, the name and the points; no blocks, the winner standing higher. */
-  .canccu-widget__tr-recap .canccu-widget__tr-podium {
+  .lanstage-widget__tr-recap .lanstage-widget__tr-podium {
     align-items: flex-end;
-    gap: calc(4 * var(--canccu-u));
+    gap: calc(4 * var(--lanstage-u));
   }
-  .canccu-widget__tr-recap .canccu-widget__tr-step {
-    width: calc(30 * var(--canccu-u));
+  .lanstage-widget__tr-recap .lanstage-widget__tr-step {
+    width: calc(30 * var(--lanstage-u));
   }
-  .canccu-widget__tr-recap .canccu-widget__tr-step--first {
-    padding-bottom: calc(5 * var(--canccu-u));
+  .lanstage-widget__tr-recap .lanstage-widget__tr-step--first {
+    padding-bottom: calc(5 * var(--lanstage-u));
   }
-  .canccu-widget__tr-recap .canccu-widget__tr-step > .canccu-widget__tr-face {
-    font-size: calc(10.4 * var(--canccu-u));
+  .lanstage-widget__tr-recap .lanstage-widget__tr-step > .lanstage-widget__tr-face {
+    font-size: calc(10.4 * var(--lanstage-u));
   }
-  .canccu-widget__tr-recap .canccu-widget__tr-step--first > .canccu-widget__tr-face {
-    font-size: calc(14 * var(--canccu-u));
+  .lanstage-widget__tr-recap .lanstage-widget__tr-step--first > .lanstage-widget__tr-face {
+    font-size: calc(14 * var(--lanstage-u));
   }
-  .canccu-widget__tr-recap .canccu-widget__tr-step-name {
+  .lanstage-widget__tr-recap .lanstage-widget__tr-step-name {
     margin-top: 0;
-    font-size: calc(5.5 * var(--canccu-u));
+    font-size: calc(5.5 * var(--lanstage-u));
   }
-  .canccu-widget__tr-recap .canccu-widget__tr-step-points {
+  .lanstage-widget__tr-recap .lanstage-widget__tr-step-points {
     order: 3;
     font-family: inherit;
     font-weight: 700;
-    font-size: max(var(--tr-min), calc(5 * var(--canccu-u)));
+    font-size: max(var(--tr-min), calc(5 * var(--lanstage-u)));
   }
-  .canccu-widget .canccu-widget__tr-recap .canccu-widget__tr-block {
+  .lanstage-widget .lanstage-widget__tr-recap .lanstage-widget__tr-block {
     order: 1;
     width: auto;
     height: auto;
-    margin-top: calc(0.6 * var(--canccu-u));
+    margin-top: calc(0.6 * var(--lanstage-u));
     padding: 0;
     background: none;
     mask-image: none;
-    font-size: calc(5 * var(--canccu-u));
+    font-size: calc(5 * var(--lanstage-u));
     line-height: 1.1;
     color: var(--tr-step);
   }
-  .canccu-widget__tr-recap .canccu-widget__tr-step-name {
+  .lanstage-widget__tr-recap .lanstage-widget__tr-step-name {
     order: 2;
   }
-  .canccu-widget__tr-recap-side {
+  .lanstage-widget__tr-recap-side {
     flex: none;
-    width: calc(83 * var(--canccu-u));
+    width: calc(83 * var(--lanstage-u));
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: calc(1.7 * var(--canccu-u));
+    gap: calc(1.7 * var(--lanstage-u));
   }
-  .canccu-widget__tr-recap-award,
-  .canccu-widget__tr-recap-stat {
+  .lanstage-widget__tr-recap-award,
+  .lanstage-widget__tr-recap-stat {
     display: flex;
     align-items: center;
-    gap: calc(1.9 * var(--canccu-u));
-    padding: calc(1.5 * var(--canccu-u)) calc(2 * var(--canccu-u));
-    border-radius: calc(1.5 * var(--canccu-u));
+    gap: calc(1.9 * var(--lanstage-u));
+    padding: calc(1.5 * var(--lanstage-u)) calc(2 * var(--lanstage-u));
+    border-radius: calc(1.5 * var(--lanstage-u));
     border: 2px solid color-mix(in srgb, var(--tr-c, var(--tr-cyan)) 60%, transparent);
     background: rgb(18 7 36 / 75%);
-    font-size: max(var(--tr-min), calc(3.1 * var(--canccu-u)));
+    font-size: max(var(--tr-min), calc(3.1 * var(--lanstage-u)));
   }
-  .canccu-widget__tr-recap-award > .canccu-widget__tr-icon {
-    font-size: calc(6 * var(--canccu-u));
+  .lanstage-widget__tr-recap-award > .lanstage-widget__tr-icon {
+    font-size: calc(6 * var(--lanstage-u));
   }
-  .canccu-widget__tr-recap-award-text,
-  .canccu-widget__tr-recap-stat > div {
+  .lanstage-widget__tr-recap-award-text,
+  .lanstage-widget__tr-recap-stat > div {
     min-width: 0;
   }
-  .canccu-widget .canccu-widget__tr-recap-award-label,
-  .canccu-widget .canccu-widget__tr-stat-label {
+  .lanstage-widget .lanstage-widget__tr-recap-award-label,
+  .lanstage-widget .lanstage-widget__tr-stat-label {
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--tr-c, var(--tr-cyan));
     white-space: nowrap;
   }
-  .canccu-widget .canccu-widget__tr-recap-award-who,
-  .canccu-widget .canccu-widget__tr-stat-name {
-    font-size: calc(4.4 * var(--canccu-u));
+  .lanstage-widget .lanstage-widget__tr-recap-award-who,
+  .lanstage-widget .lanstage-widget__tr-stat-name {
+    font-size: calc(4.4 * var(--lanstage-u));
     font-weight: 700;
   }
-  .canccu-widget .canccu-widget__tr-recap-award-reason {
+  .lanstage-widget .lanstage-widget__tr-recap-award-reason {
     color: var(--tr-muted);
     white-space: nowrap;
     overflow: clip;
     text-overflow: ellipsis;
   }
-  .canccu-widget .canccu-widget__tr-stat-value {
+  .lanstage-widget .lanstage-widget__tr-stat-value {
     flex: none;
-    font-family: var(--canccu-font-display, inherit);
-    font-size: calc(5.9 * var(--canccu-u));
+    font-family: var(--lanstage-font-display, inherit);
+    font-size: calc(5.9 * var(--lanstage-u));
     color: var(--tr-cyan);
   }
-  .canccu-widget__tr-clip {
+  .lanstage-widget__tr-clip {
     position: relative;
     flex: 1;
-    min-height: calc(12 * var(--canccu-u));
+    min-height: calc(12 * var(--lanstage-u));
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    border-radius: calc(1.5 * var(--canccu-u));
+    border-radius: calc(1.5 * var(--lanstage-u));
     border: 2px solid color-mix(in srgb, var(--tr-pink) 60%, transparent);
     overflow: hidden;
   }
-  .canccu-widget__tr-clip > .canccu-widget__footage {
+  .lanstage-widget__tr-clip > .lanstage-widget__footage {
     position: absolute;
     inset: 0;
   }
-  .canccu-widget__tr-clip .canccu-widget__footage-media {
+  .lanstage-widget__tr-clip .lanstage-widget__footage-media {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
-  .canccu-widget .canccu-widget__tr-clip > .canccu-widget__tourney-footage-by {
+  .lanstage-widget .lanstage-widget__tr-clip > .lanstage-widget__tourney-footage-by {
     /* The live card's credit sits in a corner box (tourney-live.css); here it spans the foot. */
     position: relative;
     max-width: none;
     border-radius: 0;
     text-align: left;
-    padding: calc(0.9 * var(--canccu-u)) calc(1.9 * var(--canccu-u));
+    padding: calc(0.9 * var(--lanstage-u)) calc(1.9 * var(--lanstage-u));
     background: linear-gradient(180deg, transparent, rgb(18 7 36 / 92%) 40%);
-    font-size: max(var(--tr-min), calc(2.8 * var(--canccu-u)));
+    font-size: max(var(--tr-min), calc(2.8 * var(--lanstage-u)));
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;

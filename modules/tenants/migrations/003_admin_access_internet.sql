@@ -14,7 +14,7 @@ DECLARE
   t record;
 BEGIN
   FOR t IN SELECT id FROM tenants WHERE admin_access = 'restricted' ORDER BY id LOOP
-    PERFORM set_config('canccu.tenant', t.id, true);
+    PERFORM set_config('lanstage.tenant', t.id, true);
     CONTINUE WHEN EXISTS (
       SELECT 1 FROM audit
       WHERE tenant_id = t.id AND action = 'tenants.tenant.changed' AND changes ? 'admin_access'
@@ -29,6 +29,6 @@ BEGIN
       'the platform default changed to internet (#778); the event never chose a value'
     );
   END LOOP;
-  PERFORM set_config('canccu.tenant', '', true);
+  PERFORM set_config('lanstage.tenant', '', true);
 END
 $$;

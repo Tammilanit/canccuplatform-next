@@ -5,7 +5,7 @@
  * (#1184). Through Screen's internal paths with the kit's service identity; Moments never reads
  * Screen's data.
  */
-import type { ServiceIdentity } from "@canccu/kit";
+import type { ServiceIdentity } from "@lanstage/kit";
 import type { Energy } from "./decide.js";
 
 export interface ZoneSoundStatus {

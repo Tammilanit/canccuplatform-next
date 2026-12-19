@@ -6,7 +6,7 @@
 
 **Architecture:** The cascade becomes one pure planner (`fit-cascade.ts`: numbers in, a plan out, unit-tested without a DOM). A thin DOM driver (`fit-engine.ts`) measures each box, applies the plan as data attributes and custom properties, and replaces the per-widget fits now in `screen.ts`. Which steps a widget may take is a table of profiles, keyed by its stable class, so theme templates fit the same way. The look is one base-layer sheet written against the theme tokens. Compose gains the run of show's two pages and the header chips as additive view-model fields. The shot suite gains a fit sweep that checks pages without taking PNGs, in the style of the #1007 guard run.
 
-**Tech stack:** TypeScript and CSS in `@layer canccu-base` (the player bundle, `modules/screen/player`), compose (`modules/screen/src/compose`), vitest (unit tests and Chromium browser tests), and the demo stack's guard run (`modules/screen/test/stack/guard.mjs`) with `packages/ui/src/layout-guard.ts`.
+**Tech stack:** TypeScript and CSS in `@layer lanstage-base` (the player bundle, `modules/screen/player`), compose (`modules/screen/src/compose`), vitest (unit tests and Chromium browser tests), and the demo stack's guard run (`modules/screen/test/stack/guard.mjs`) with `packages/ui/src/layout-guard.ts`.
 
 **Spec:** [issue #1088](https://github.com/Tammilanit/canccuplatform-next/issues/1088), the lead's handover `plans/s1-redesign/`: `FINAL.md` (the current frame for each item), `r2-style.md` (the style spec, including the trend marker and the header chips), `notes.md` and `r2-notes.md` (the cascade's exact rule, r2 §1; Playing now's rule, r2 §4), and `decisions-2026-12-11-redesign.md`. The type scale of [issue-1030](issue-1030.md) (§3) and the layout guard (#1007) are the base this builds on.
 
@@ -19,13 +19,13 @@
 - **Playing now:** sorted by players, then rows shrink to the floor (**112 px** in a hero, **92 px** in a small box, at 1080 high: 11.4u and 9.35u), then one line "+N more games · M playing". No pages.
 - **Run of show:** page "Next" **12 s**, page "Hours" **10 s**.
 - **Header chips:** at most **2**, nearest first, turning every **8 s**. A chip appears **30 min** before its time and leaves when its item is done. A chip never covers the clock: it shrinks to its floor first, then drops its detail.
-- **Trend marker:** up `--canccu-color-status-ok`, down `--canccu-color-status-down`, **nothing** for no change (decision rq3). Shape 0.62 em × 0.56 em, gap 0.22 em, raised 0.065 em inline; small form 0.55 em of a big number; glow 0.12 em; count Titillium 700 at 0.8 em, tabular. Never a font glyph.
-- **The polish** maps `r2-style.md`'s names to the tokens: `--primary` → `--canccu-color-primary`, `--accent` → `-accent`, `--ok` → `-status-ok`, `--warn` → `-status-degraded`, `--down` → `-status-down`, `--text` → `-text`, `--muted` → `-text-muted`, `--bg` → `-background`. Colours are mixed with `color-mix(in srgb, … N%, transparent)`, so every preset gets the treatment in its own colours. Glows are never clipped: `overflow: hidden` goes only on text that is actually ellipsized.
+- **Trend marker:** up `--lanstage-color-status-ok`, down `--lanstage-color-status-down`, **nothing** for no change (decision rq3). Shape 0.62 em × 0.56 em, gap 0.22 em, raised 0.065 em inline; small form 0.55 em of a big number; glow 0.12 em; count Titillium 700 at 0.8 em, tabular. Never a font glyph.
+- **The polish** maps `r2-style.md`'s names to the tokens: `--primary` → `--lanstage-color-primary`, `--accent` → `-accent`, `--ok` → `-status-ok`, `--warn` → `-status-degraded`, `--down` → `-status-down`, `--text` → `-text`, `--muted` → `-text-muted`, `--bg` → `-background`. Colours are mixed with `color-mix(in srgb, … N%, transparent)`, so every preset gets the treatment in its own colours. Glows are never clipped: `overflow: hidden` goes only on text that is actually ellipsized.
 - Same rules on Dashboard, Pulse, a rail and the full zone, at 1920 × 1080 and 2560 × 1440.
 - Risk: **normal**. Every contract change is additive (screen.md, Widgets): new view-model fields for `agenda_now` and `clock`, and the built-in layouts' Director list. No migration.
 
 ## Review focus
-1. **A theme's own template** (theme JSON `templates`) for a list widget: the engine must find its rows by the stable classes (`canccu-widget__row`, `__name`) and fit them, or leave the box as drawn, but never break it. Test: `fit-engine.browser.test.ts` › "a theme template's rows fit by their stable classes".
+1. **A theme's own template** (theme JSON `templates`) for a list widget: the engine must find its rows by the stable classes (`lanstage-widget__row`, `__name`) and fit them, or leave the box as drawn, but never break it. Test: `fit-engine.browser.test.ts` › "a theme template's rows fit by their stable classes".
 2. **A late web font or a theme switch** mid-page: the box must be measured again (`measureEpoch`), and the page index must not jump back to page 1. Test: › "a restyle re-plans and keeps the page".
 3. **Mirrors and previews:** two screens of a zone must show the same page and the same chip. The page index comes from the server clock (the epoch rule), never from the moment a page was drawn. Test: `fit-cascade.test.ts` › "pageAt is the same for one server time".
 4. **A list that changes while paging** (Playing now counts, "still missing" shrinking): the plan is recomputed, the page index is clamped to the new page count, and "+N more" is recounted. Test: › "fewer items clamp the page".
@@ -95,7 +95,7 @@
 
 **Interfaces:**
 - Consumes `planCascade`, `pageAt` (Task 1), and `measureEpoch` (`fit.ts`).
-- Produces `fitAll(root: ParentNode, serverMs: number): void`, which `screen.ts` calls in place of `fitGameRows`, `growRows`, `fitAgendaRows` and, after Task 3, `fitTyped`, `fitAnnouncements` and `fitHeads`. `PROFILES: Record<string, Profile>` maps a widget type to its profile. The box gets `data-fit-stage`, `data-fit-lean`, `data-fit-page` and the custom properties `--canccu-fit-step` and `--canccu-fit-cols`. Rows off the page get `canccu-widget__row--off`, as now. The "+N more" row is `canccu-widget__row--more`.
+- Produces `fitAll(root: ParentNode, serverMs: number): void`, which `screen.ts` calls in place of `fitGameRows`, `growRows`, `fitAgendaRows` and, after Task 3, `fitTyped`, `fitAnnouncements` and `fitHeads`. `PROFILES: Record<string, Profile>` maps a widget type to its profile. The box gets `data-fit-stage`, `data-fit-lean`, `data-fit-page` and the custom properties `--lanstage-fit-step` and `--lanstage-fit-cols`. Rows off the page get `lanstage-widget__row--off`, as now. The "+N more" row is `lanstage-widget__row--more`.
 - Profiles: `now_playing` (rows on art, `columns: false`, `pages: false`, `minRow` 11.4u in a hero and 9.35u in a box); `top_games` (`pages: false`; "Other games" stays the "+N more" row it is now); `voice_rooms`, `leaderboard` and the lobby list (`columns: true`, `pages: true`); `agenda_now`'s schedule (`columns: false`, `pages: false`, "+N more on <day>"). A type without a profile falls back to the text profile (Task 3).
 
 - [ ] **Step 1: Write the failing browser tests.** Draw the default template in a 1920 × 1080 page with the fixtures of Task 7, then check:
@@ -123,7 +123,7 @@
 
 **Files:** create `trend.css` and `assets/trend.svg` (a soft-cornered equilateral triangle, as `src/trend.mjs` in the handover draws it); modify `widgets.css`, `games.css`, `show.css`, `tourney-moments.css`, `templates-show.ts` and `templates-games.ts`; test `player/test/trend-marker.browser.test.ts`.
 
-**Interfaces:** a stable class `canccu-trend` with `data-trend="up|down"`, an optional `canccu-trend__count`, and a `canccu-trend--small` form after a big number. The shape is a `mask-image: url(trend.svg)` on `::before` (a bundle file, so the CSP needs no `data:`), filled with `currentColor`. The glow is `filter: drop-shadow(0 0 0.12em currentColor)` on the element, not on the masked pseudo-element, so it is not clipped. Down is the same mask turned 180°. With no change the template draws nothing (the move field is absent).
+**Interfaces:** a stable class `lanstage-trend` with `data-trend="up|down"`, an optional `lanstage-trend__count`, and a `lanstage-trend--small` form after a big number. The shape is a `mask-image: url(trend.svg)` on `::before` (a bundle file, so the CSP needs no `data:`), filled with `currentColor`. The glow is `filter: drop-shadow(0 0 0.12em currentColor)` on the element, not on the masked pseudo-element, so it is not clipped. Down is the same mask turned 180°. With no change the template draws nothing (the move field is absent).
 
 - [ ] **Step 1: Failing tests:** "no ▲▼– glyph is drawn on any widget" (a scan of every rendered text and of every `::before`/`::after` `content` for `▲`, `▼` and `–` used as a trend); "the marker centres in the cap band" (its centre within 0.08 em of the text's cap-band middle); "no change draws nothing"; "none level swaps without motion".
 - [ ] **Step 2:** FAIL. **Step 3:** Implement, and replace each glyph in the files above. **Step 4:** PASS. Commit `feat(screen): one drawn trend marker in place of ▲▼– (#1088)`.
@@ -132,7 +132,7 @@
 
 **Files:** `templates-games.ts`, `games.css` (split `games-banner.css` if it passes 400 lines), `src/compose/widgets.ts` (the view gives each game `art_url`, two `facts` and the first two nicks, where it has them; all additive), and tests `test/compose-playing.test.ts` and `player/test/fit-engine.browser.test.ts`.
 
-**Interfaces:** each row: the art (the game's cover, as `hot_game` and the stage read it), the name in the display font, the count with `canccu-trend--small`, two facts, letter avatars and the first two nicks plus "+N" (only where the zone allows names, as now). Sorted by players. The "+N more games · M playing" row names the next two games when in a hero.
+**Interfaces:** each row: the art (the game's cover, as `hot_game` and the stage read it), the name in the display font, the count with `lanstage-trend--small`, two facts, letter avatars and the first two nicks plus "+N" (only where the zone allows names, as now). Sorted by players. The "+N more games · M playing" row names the next two games when in a hero.
 
 - [ ] **Step 1: Failing tests:** compose sorts by players and passes `art_url`; the browser test checks 5 games all fit in the Pulse hero, 8 games show 5 rows and "+3 more games" (frame r2-10b), 8 games in a small Dashboard box show 2 rows and "+6 more games" (r2-10c), and 8 in the Pulse rail show 3 rows and "+5 more games" (r2-10d).
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS. Commit `feat(screen): Playing now as art banners (#1088)`.
@@ -159,9 +159,9 @@
 
 ### Task 8: The polish on every widget, in every theme
 
-**Files:** create `polish.css` (split by part if it passes 400 lines) in `@layer canccu-base`, imported last in `player.css`; touch theme CSS in `events/demo/themes/*/css/` only where a theme's own rule blocks the base look it should keep (name each one in the PR).
+**Files:** create `polish.css` (split by part if it passes 400 lines) in `@layer lanstage-base`, imported last in `player.css`; touch theme CSS in `events/demo/themes/*/css/` only where a theme's own rule blocks the base look it should keep (name each one in the PR).
 
-**What:** `r2-style.md`'s Boxes, Cards, Bars, Text and glow, Chips, and Avatars sections, with the token map in the Global constraints: the 135° tinted fill at 84 %, the 2 px border and glow by role (story, peak, announcement), gradient bars with glow (tracks at 14 %, slot bars, chart bars), heading glow, big-number glow, avatars with a ring, and phase chips. The stage's sky and glows apply only where the theme has no backdrop of its own. The motion section rides on the existing levels (`--canccu-fx-*`).
+**What:** `r2-style.md`'s Boxes, Cards, Bars, Text and glow, Chips, and Avatars sections, with the token map in the Global constraints: the 135° tinted fill at 84 %, the 2 px border and glow by role (story, peak, announcement), gradient bars with glow (tracks at 14 %, slot bars, chart bars), heading glow, big-number glow, avatars with a ring, and phase chips. The stage's sky and glows apply only where the theme has no backdrop of its own. The motion section rides on the existing levels (`--lanstage-fx-*`).
 - [ ] **Step 1: Failing test** in `player/test/polish.browser.test.ts`: in each of the 8 presets, a box's computed `background-image` is a gradient, its `box-shadow` is not `none`, and no element with a text-shadow sits under an `overflow: hidden` ancestor unless it is ellipsized.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS. Commit `feat(screen,theming): the redesign's polish on every widget (#1088)`.
 

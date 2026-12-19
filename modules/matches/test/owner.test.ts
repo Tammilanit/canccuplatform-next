@@ -1,5 +1,5 @@
 // The owner's internal API, the preview, tenant isolation, privacy and score screenshots.
-import { assertTenantIsolation } from "@canccu/kit/testing";
+import { assertTenantIsolation } from "@lanstage/kit/testing";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {

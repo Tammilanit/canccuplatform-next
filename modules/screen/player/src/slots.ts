@@ -36,11 +36,11 @@ export function enterSlot(
     if (drawn.marks !== null) region.append(drawn.marks);
     return;
   }
-  incoming.classList.add("canccu-slot--in");
+  incoming.classList.add("lanstage-slot--in");
   // Content waits for the outgoing's to leave, unless nothing leaves (a first draw).
-  const leaving = [...region.children].some((c) => c.classList.contains("canccu-widget"));
-  if (leaving && !cut) incoming.classList.add("canccu-slot--hold");
-  region.style.setProperty("--canccu-half-fade", `${String(fadeMs / 2)}ms`);
+  const leaving = [...region.children].some((c) => c.classList.contains("lanstage-widget"));
+  if (leaving && !cut) incoming.classList.add("lanstage-slot--hold");
+  region.style.setProperty("--lanstage-half-fade", `${String(fadeMs / 2)}ms`);
   region.append(incoming);
   // Images, a video's first frame, a frame's page: each settles once it can be drawn or fails.
   const media = [...incoming.querySelectorAll("img, video, iframe")].map(whenReady);
@@ -52,25 +52,25 @@ export function enterSlot(
     // A later change took the region meanwhile: it fades from what is on screen, not this.
     if (drawn.slot !== incoming) return;
     incoming.getBoundingClientRect(); // Lay out the invisible start, so the fade runs from it.
-    incoming.classList.remove("canccu-slot--in");
-    if (incoming.classList.contains("canccu-slot--hold")) {
+    incoming.classList.remove("lanstage-slot--in");
+    if (incoming.classList.contains("lanstage-slot--hold")) {
       setTimeout(() => {
-        incoming.classList.replace("canccu-slot--hold", "canccu-slot--show");
+        incoming.classList.replace("lanstage-slot--hold", "lanstage-slot--show");
         setTimeout(() => {
-          incoming.classList.remove("canccu-slot--show");
+          incoming.classList.remove("lanstage-slot--show");
         }, fadeMs / 2);
       }, fadeMs / 2);
     }
     for (const old of [...region.children]) {
       // Only widgets leave: the marks and the slideshow's band (lower-third.ts) are the box's.
       if (old === incoming || !(old instanceof HTMLElement)) continue;
-      if (!old.classList.contains("canccu-widget")) continue;
+      if (!old.classList.contains("lanstage-widget")) continue;
       if (cut) {
         old.remove();
         continue;
       }
-      old.classList.remove("canccu-is-active");
-      old.classList.add("canccu-slot--out");
+      old.classList.remove("lanstage-is-active");
+      old.classList.add("lanstage-slot--out");
       setTimeout(() => {
         old.remove();
       }, fadeMs);
@@ -85,7 +85,7 @@ export function enterSlot(
  * the header's chips and centre line, the shape marks); a mark kept from the last data held the
  * box in that data's fit (#1136). Copying the fresh widget's attributes drops every mark, also a
  * new pass's, with no list to keep. Kept, as they are the claim's time and not the data's fit: a
- * fade still under way (`canccu-slot--in`, `--hold`, `--show`, enterSlot), or it pops in; an
+ * fade still under way (`lanstage-slot--in`, `--hold`, `--show`, enterSlot), or it pops in; an
  * announcement's motion (announce-motion.ts): its phase (ANN_SINCE), its beat's classes and its
  * ambient layer, left in the box; the cue's picture (cues.ts), and the countdown's spotlight and
  * the motion's layers, its tracing border with them (motion.ts), left after the content. A class dropped for a moment, or the layer drawn again, starts its CSS animation
@@ -99,14 +99,14 @@ export function enterSlot(
 export function refillSlot(slot: HTMLElement, fresh: HTMLElement): void {
   const kept = [...slot.classList].filter((c) => KEPT.some((k) => c.startsWith(k)));
   const style = [ANN_SINCE, ...CUE_VARS].map((v) => [v, slot.style.getPropertyValue(v)] as const);
-  const cue = slot.dataset.canccuCue;
+  const cue = slot.dataset.lanstageCue;
   const ambient = slot.querySelector(`:scope > .${AMBIENT}`);
-  const layers = [...slot.querySelectorAll(":scope > .canccu-fx-layer")];
+  const layers = [...slot.querySelectorAll(":scope > .lanstage-fx-layer")];
   noteRows(slot);
   // On the fresh widget first, so the slot's class and style are each set once, never without them.
-  fresh.classList.add("canccu-is-active", ...kept);
+  fresh.classList.add("lanstage-is-active", ...kept);
   for (const [v, value] of style) if (value !== "") fresh.style.setProperty(v, value);
-  if (cue !== undefined) fresh.dataset.canccuCue = cue;
+  if (cue !== undefined) fresh.dataset.lanstageCue = cue;
   if (PATCHED.some((c) => fresh.classList.contains(c) && slot.classList.contains(c))) {
     patchChildren(slot, fresh);
   } else {
@@ -126,7 +126,7 @@ export function refillSlot(slot: HTMLElement, fresh: HTMLElement): void {
  * number in again and start its rings over mid-hold. A new mark is a new thing (widget.ts,
  * identity), so it still fades in and rolls anew.
  */
-const PATCHED = ["canccu-widget--tournament", "canccu-widget--milestone"];
+const PATCHED = ["lanstage-widget--tournament", "lanstage-widget--milestone"];
 
 /** The slot's classes a refill keeps, by prefix (refillSlot). */
-const KEPT = ["canccu-slot--", "canccu-ann--", "canccu-cue", "canccu-spotlight"];
+const KEPT = ["lanstage-slot--", "lanstage-ann--", "lanstage-cue", "lanstage-spotlight"];

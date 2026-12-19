@@ -74,50 +74,53 @@ const texts = (el: ParentNode, sel: string) => [...el.querySelectorAll(sel)].map
 describe("the reveal's frames in the player (#1090)", () => {
   it("draws each frame of the run and shows the one the clock is in", () => {
     const el = drawn(2);
-    const frames = [...el.querySelectorAll(".canccu-widget__tr-frame")];
-    expect(frames.map((f) => [...f.classList].find((c) => c.startsWith("canccu-widget__tr-frame--")))).toEqual([
-      "canccu-widget__tr-frame--winner",
-      "canccu-widget__tr-frame--places",
-      "canccu-widget__tr-frame--awards",
-      "canccu-widget__tr-frame--standings",
+    const frames = [...el.querySelectorAll(".lanstage-widget__tr-frame")];
+    expect(frames.map((f) => [...f.classList].find((c) => c.startsWith("lanstage-widget__tr-frame--")))).toEqual([
+      "lanstage-widget__tr-frame--winner",
+      "lanstage-widget__tr-frame--places",
+      "lanstage-widget__tr-frame--awards",
+      "lanstage-widget__tr-frame--standings",
     ]); // prettier-ignore
-    expect(texts(el, ".canccu-widget__tr-winner .canccu-widget__tr-name")).toEqual(["Nova"]);
-    expect(texts(el, ".canccu-widget__tr-line")).toEqual(["then 2nd Pike · 3rd Kestrel · and 2 who took part"]); // prettier-ignore
+    expect(texts(el, ".lanstage-widget__tr-winner .lanstage-widget__tr-name")).toEqual(["Nova"]);
+    expect(texts(el, ".lanstage-widget__tr-line")).toEqual(["then 2nd Pike · 3rd Kestrel · and 2 who took part"]); // prettier-ignore
     // No cup line over the frames: each frame has its own kicker.
-    expect(el.querySelector(".canccu-widget__tourney-over")).toBeNull();
-    const on = () => texts(el, ".canccu-widget__tr-frame.canccu-is-on .canccu-widget__tr-kicker");
+    expect(el.querySelector(".lanstage-widget__tourney-over")).toBeNull();
+    const on = () =>
+      texts(el, ".lanstage-widget__tr-frame.lanstage-is-on .lanstage-widget__tr-kicker");
     turnFrames(el, NOW.getTime() + 2000);
     expect(on()).toEqual(["Demo Game Warm-up · result"]);
     turnFrames(el, NOW.getTime() + 20_000);
     expect(on()).toEqual(["Demo Game Warm-up · award"]);
     // Past the run, the last frame holds until the zone is built again.
     turnFrames(el, NOW.getTime() + 60_000);
-    expect(el.querySelector(".canccu-is-on .canccu-widget__tr-board-title")?.textContent).toBe("The cup"); // prettier-ignore
+    expect(el.querySelector(".lanstage-is-on .lanstage-widget__tr-board-title")?.textContent).toBe("The cup"); // prettier-ignore
   });
 
   it("draws a solo 1v1 match's score and where its winner goes", () => {
     const match = { ...REVEAL, results: REVEAL.results.slice(0, 2).map((r) => ({ ...r, points: null })), score: { winner: 2, other: 1 }, advances_to: "the final" }; // prettier-ignore
     const el = drawn(2, match);
-    const winner = el.querySelector(".canccu-widget__tr-frame--winner") as HTMLElement;
-    expect(texts(winner, ".canccu-widget__tr-slam .canccu-widget__tr-score")).toEqual(["2 – 1"]);
-    expect(texts(winner, ".canccu-widget__tr-line")).toEqual(["→ the final"]);
+    const winner = el.querySelector(".lanstage-widget__tr-frame--winner") as HTMLElement;
+    expect(texts(winner, ".lanstage-widget__tr-slam .lanstage-widget__tr-score")).toEqual([
+      "2 – 1",
+    ]);
+    expect(texts(winner, ".lanstage-widget__tr-line")).toEqual(["→ the final"]);
   });
 
   it("draws the award with its icon, and the standings with the move, the mark and the cut", () => {
     const el = drawn(2);
-    expect(el.querySelector(".canccu-widget__tr-award-one--star .canccu-widget__tr-medallion--star")).not.toBeNull(); // prettier-ignore
-    expect(texts(el, ".canccu-widget__tr-award-reason")).toEqual(["24 overtakes, the most"]);
-    const rows = [...el.querySelectorAll(".canccu-widget__tr-board .canccu-widget__tr-row")];
-    expect(rows[0]?.querySelector(".canccu-widget__move--up")?.textContent).toBe("1");
-    expect(rows[1]?.querySelector(".canccu-widget__tr-mark--star.canccu-widget__tr-mark--fresh")).not.toBeNull(); // prettier-ignore
-    expect(texts(el, ".canccu-widget__tr-board .canccu-widget__tr-cut")).toEqual([
+    expect(el.querySelector(".lanstage-widget__tr-award-one--star .lanstage-widget__tr-medallion--star")).not.toBeNull(); // prettier-ignore
+    expect(texts(el, ".lanstage-widget__tr-award-reason")).toEqual(["24 overtakes, the most"]);
+    const rows = [...el.querySelectorAll(".lanstage-widget__tr-board .lanstage-widget__tr-row")];
+    expect(rows[0]?.querySelector(".lanstage-widget__move--up")?.textContent).toBe("1");
+    expect(rows[1]?.querySelector(".lanstage-widget__tr-mark--star.lanstage-widget__tr-mark--fresh")).not.toBeNull(); // prettier-ignore
+    expect(texts(el, ".lanstage-widget__tr-board .lanstage-widget__tr-cut")).toEqual([
       "The cut · top 2",
     ]);
-    expect(rows[2]?.querySelector(".canccu-widget__tr-cut")).not.toBeNull();
+    expect(rows[2]?.querySelector(".lanstage-widget__tr-cut")).not.toBeNull();
     // No change is a "–" (08t3); only two rows moved, so each says where it was.
-    expect(rows[3]?.querySelector(".canccu-widget__move--flat")?.textContent).toBe("–");
-    expect(texts(el, ".canccu-widget__tr-board .canccu-widget__tr-was")).toEqual(["was 2nd", "was 1st", "", "", ""]); // prettier-ignore
-    expect(el.querySelector(".canccu-widget__tr-line-strong")?.textContent).toBe("2nd Pike · 3rd Kestrel"); // prettier-ignore
+    expect(rows[3]?.querySelector(".lanstage-widget__move--flat")?.textContent).toBe("–");
+    expect(texts(el, ".lanstage-widget__tr-board .lanstage-widget__tr-was")).toEqual(["was 2nd", "was 1st", "", "", ""]); // prettier-ignore
+    expect(el.querySelector(".lanstage-widget__tr-line-strong")?.textContent).toBe("2nd Pike · 3rd Kestrel"); // prettier-ignore
   });
 
   it("slides each moved standings row from its row in the old order, across the columns too", () => {
@@ -125,13 +128,13 @@ describe("the reveal's frames in the player (#1090)", () => {
     const before = [2, 3, 4, 5, 1];
     const rows = REVEAL.standings.rows.map((r, i) => ({ ...r, before: before[i] }));
     const el = drawn(30, { ...REVEAL, standings: { ...REVEAL.standings, rows } });
-    const board = [...el.querySelectorAll<HTMLElement>(".canccu-widget__tr-board .canccu-widget__tr-row")]; // prettier-ignore
+    const board = [...el.querySelectorAll<HTMLElement>(".lanstage-widget__tr-board .lanstage-widget__tr-row")]; // prettier-ignore
     // Two columns of three and two: each row's place at rest in the frame's units.
     board.forEach((row, i) => {
       const place = { offsetLeft: i < 3 ? 0 : 600, offsetTop: (i % 3) * 100, offsetWidth: 500, offsetHeight: 80, offsetParent: null }; // prettier-ignore
       for (const [k, v] of Object.entries(place)) Object.defineProperty(row, k, { value: v });
     });
-    const slid = () => board.map((r) => [r.style.getPropertyValue("--canccu-tr-dx"), r.style.getPropertyValue("--canccu-tr-dy")]); // prettier-ignore
+    const slid = () => board.map((r) => [r.style.getPropertyValue("--lanstage-tr-dx"), r.style.getPropertyValue("--lanstage-tr-dy")]); // prettier-ignore
     // Not on yet, or on but not on the page yet: nothing measured.
     const none = () => slid().flat().every((v) => v === ""); // prettier-ignore
     turnFrames(el, NOW.getTime() + 2000);
@@ -153,21 +156,21 @@ describe("the reveal's frames in the player (#1090)", () => {
 
   it("after the run draws the recap with its clip and the standings as pages", () => {
     const el = drawn(45);
-    expect(el.querySelector(".canccu-widget__tr-seq")).toBeNull();
-    expect([...el.querySelectorAll(".canccu-widget__tw-page")].map((p) => p.className)).toEqual([
-      "canccu-widget__tw-page canccu-widget__tw-page--recap",
-      "canccu-widget__tw-page canccu-widget__tw-page--standings",
+    expect(el.querySelector(".lanstage-widget__tr-seq")).toBeNull();
+    expect([...el.querySelectorAll(".lanstage-widget__tw-page")].map((p) => p.className)).toEqual([
+      "lanstage-widget__tw-page lanstage-widget__tw-page--recap",
+      "lanstage-widget__tw-page lanstage-widget__tw-page--standings",
     ]);
-    expect(el.querySelector(".canccu-widget__tr-clip video")).not.toBeNull();
-    expect(texts(el, ".canccu-widget__tr-standings-cup")).toEqual(["Demo Game Cup"]);
+    expect(el.querySelector(".lanstage-widget__tr-clip video")).not.toBeNull();
+    expect(texts(el, ".lanstage-widget__tr-standings-cup")).toEqual(["Demo Game Cup"]);
   });
 
   it("turns the pages from the run's end: the recap first, from its start", () => {
     const el = drawn(45);
     const on = (s: number) => {
       turnPages(el, NOW.getTime() + s * 1000);
-      const page = el.querySelector<HTMLElement>(".canccu-widget__tw-page.canccu-is-on");
-      return [[...(page?.classList ?? [])].find((c) => c.includes("--"))?.split("--")[1], Number(page?.style.getPropertyValue("--canccu-tw-progress"))]; // prettier-ignore
+      const page = el.querySelector<HTMLElement>(".lanstage-widget__tw-page.lanstage-is-on");
+      return [[...(page?.classList ?? [])].find((c) => c.includes("--"))?.split("--")[1], Number(page?.style.getPropertyValue("--lanstage-tw-progress"))]; // prettier-ignore
     };
     // The run is 41 s; the recap holds 20 s, the standings 15 s.
     expect(on(41)).toEqual(["recap", 0]);

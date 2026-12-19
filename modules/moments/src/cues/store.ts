@@ -1,5 +1,5 @@
 /** The cues' rows (migrations/003_cues.sql), read and written in the caller's tenant transaction. */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { BUILTIN_CUES, DEFAULT_SOUND_SETTINGS, PACK } from "./catalog.js";
 import type { Cue, SoundSettings } from "./catalog.js";
 import { EMPTY_ZONE } from "./decide.js";

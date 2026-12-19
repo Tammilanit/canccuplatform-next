@@ -8,7 +8,7 @@
 import type { FastifyInstance } from "fastify";
 import sharp from "sharp";
 import type { Metadata } from "sharp";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 
 export const PHOTO_TYPES: Record<string, { ext: string; format: "jpeg" | "png" | "webp" }> = {
   "image/jpeg": { ext: "jpg", format: "jpeg" },

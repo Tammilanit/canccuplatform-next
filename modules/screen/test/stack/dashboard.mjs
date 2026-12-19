@@ -14,22 +14,22 @@
 export async function boxesGivenAway(page) {
   const drawn = await page.evaluate(() => {
     const box = (sel) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
-    const statBox = document.querySelector(".canccu-region > .canccu-widget--stats")?.parentElement ?? null;
+    const statBox = document.querySelector(".lanstage-region > .lanstage-widget--stats")?.parentElement ?? null;
     const [frame, hero, stat, stats] = [
-      box(".canccu-layout"),
-      box(".canccu-region--hero"),
-      statBox?.querySelector(".canccu-widget__stat")?.getBoundingClientRect() ?? null,
+      box(".lanstage-layout"),
+      box(".lanstage-region--hero"),
+      statBox?.querySelector(".lanstage-widget__stat")?.getBoundingClientRect() ?? null,
       statBox?.getBoundingClientRect() ?? null,
     ];
     const middle = (r) => r.left + r.width / 2;
-    const content = [...document.querySelectorAll(".canccu-layout > .canccu-region:not([hidden])")]
+    const content = [...document.querySelectorAll(".lanstage-layout > .lanstage-region:not([hidden])")]
       .filter((r) => !["header", "ticker", "full", "overlay"].includes(r.dataset.role ?? ""))
-      .map((r) => r.querySelector(":scope > .canccu-widget.canccu-is-active")?.className.match(/canccu-widget--([a-z_]+)/)?.[1] ?? "");
+      .map((r) => r.querySelector(":scope > .lanstage-widget.lanstage-is-active")?.className.match(/lanstage-widget--([a-z_]+)/)?.[1] ?? "");
     return {
-      waiting: document.querySelectorAll(".canccu-region--top_games, .canccu-region--online, .canccu-region--voice").length,
+      waiting: document.querySelectorAll(".lanstage-region--top_games, .lanstage-region--online, .lanstage-region--voice").length,
       shown: content,
-      stats: document.querySelectorAll(".canccu-region > .canccu-widget--stats").length,
-      logos: document.querySelectorAll('.canccu-region:not([data-role="header"]) > .canccu-widget--logo').length,
+      stats: document.querySelectorAll(".lanstage-region > .lanstage-widget--stats").length,
+      logos: document.querySelectorAll('.lanstage-region:not([data-role="header"]) > .lanstage-widget--logo').length,
       heroGrown: frame !== null && hero !== null && hero.width > frame.width / 2 && hero.height > frame.height / 2,
       centred: stat !== null && stats !== null && Math.abs(middle(stat) - middle(stats)) < stats.width * 0.05,
     };
@@ -47,10 +47,10 @@ export async function boxesGivenAway(page) {
 
 /** A strip's countdown says what it counts down to: its name drawn whole inside the strip. */
 export async function stripNamesCountdown(page) {
-  const sel = ".canccu-region--rail > .canccu-widget--countdown.canccu-is-active";
+  const sel = ".lanstage-region--rail > .lanstage-widget--countdown.lanstage-is-active";
   await page.waitForSelector(sel, { timeout: 40_000 });
   const fits = await page.$eval(sel, (card) => {
-    const name = card.querySelector(".canccu-widget__headline");
+    const name = card.querySelector(".lanstage-widget__headline");
     if (name === null || name.textContent.trim() === "") return false;
     const [c, n] = [card.getBoundingClientRect(), name.getBoundingClientRect()];
     return n.height > 0 && n.top >= c.top && n.bottom <= c.bottom;
@@ -68,11 +68,15 @@ export async function stripNamesCountdown(page) {
  * running one counts. Runs in the page, so it closes over nothing.
  */
 export function drawnWhole(doc = document) {
-  if (doc.querySelector(".canccu-region > .canccu-slot--in, .canccu-region > .canccu-slot--out"))
+  if (
+    doc.querySelector(
+      ".lanstage-region > .lanstage-slot--in, .lanstage-region > .lanstage-slot--out",
+    )
+  )
     return false;
-  const rail = doc.querySelector(".canccu-region--rail");
+  const rail = doc.querySelector(".lanstage-region--rail");
   if (rail === null) return true;
-  const shown = [...rail.children].filter((el) => el.classList.contains("canccu-widget"));
+  const shown = [...rail.children].filter((el) => el.classList.contains("lanstage-widget"));
   if (shown.length > 1) return false;
   const moving = shown[0]?.getAnimations({ subtree: true }) ?? [];
   // An endless one never ends, and one of 3 s or more is no turn but a hold's own motion (the run
@@ -94,7 +98,7 @@ export async function turnsSettled(page) {
  * An item's extent is what it draws, which may spill past its own box.
  */
 export async function statsApart(page) {
-  await page.waitForSelector(".canccu-widget--stats .canccu-widget__trend--up");
+  await page.waitForSelector(".lanstage-widget--stats .lanstage-widget__trend--up");
   // The player fits the numbers on its next tick after a theme face loads or the data changes
   // (fit.ts statsCrowded), so a measure taken in between sees the step before it: measure again
   // for a few ticks, and only the last one counts.
@@ -113,7 +117,7 @@ async function crowdedNow(page) {
     // wide as their column, so their own boxes say nothing about the text in them.
     const extent = (item) => {
       const walk = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
-      const rects = [...item.querySelectorAll(".canccu-widget__trend")].map((a) => a.getBoundingClientRect());
+      const rects = [...item.querySelectorAll(".lanstage-widget__trend")].map((a) => a.getBoundingClientRect());
       for (let text = walk.nextNode(); text !== null; text = walk.nextNode()) {
         const range = document.createRange();
         range.selectNodeContents(text);
@@ -125,11 +129,11 @@ async function crowdedNow(page) {
         top: Math.min(...drawn.map((r) => r.top)), bottom: Math.max(...drawn.map((r) => r.bottom)),
       };
     };
-    const items = (box) => [...box.querySelectorAll(".canccu-widget__stat")].map(extent);
-    const unit = getComputedStyle(document.querySelector(".canccu-layout > *")).getPropertyValue("--canccu-u");
-    return { boxes: [...document.querySelectorAll(".canccu-widget--stats")].map(items), u: parseFloat(unit) };
+    const items = (box) => [...box.querySelectorAll(".lanstage-widget__stat")].map(extent);
+    const unit = getComputedStyle(document.querySelector(".lanstage-layout > *")).getPropertyValue("--lanstage-u");
+    return { boxes: [...document.querySelectorAll(".lanstage-widget--stats")].map(items), u: parseFloat(unit) };
   }); // prettier-ignore
-  if (!(u > 0)) throw new Error("the layout's --canccu-u is not a length");
+  if (!(u > 0)) throw new Error("the layout's --lanstage-u is not a length");
   return crowded(boxes, u);
 }
 
@@ -168,8 +172,8 @@ export function crowded(boxes, gap) {
  */
 export async function graphsScaled(page) {
   const graphs = await page.evaluate(() =>
-    [...document.querySelectorAll(".canccu-widget.canccu-is-active .canccu-widget__graph")].map((graph) => {
-      const card = graph.closest(".canccu-widget").getBoundingClientRect();
+    [...document.querySelectorAll(".lanstage-widget.lanstage-is-active .lanstage-widget__graph")].map((graph) => {
+      const card = graph.closest(".lanstage-widget").getBoundingClientRect();
       const inside = (el) => {
         const r = el.getBoundingClientRect();
         return el.textContent.trim() !== "" && r.width > 0 && r.left >= card.left - 1 &&
@@ -180,18 +184,18 @@ export async function graphsScaled(page) {
         const r = el.getBoundingClientRect();
         return (r.top + r.bottom) / 2;
       };
-      const lines = [...graph.querySelectorAll(".canccu-widget__gridline")];
-      const feet = Math.max(...[...graph.querySelectorAll(".canccu-widget__point")].map((p) => p.getBoundingClientRect().bottom));
+      const lines = [...graph.querySelectorAll(".lanstage-widget__gridline")];
+      const feet = Math.max(...[...graph.querySelectorAll(".lanstage-widget__point")].map((p) => p.getBoundingClientRect().bottom));
       const top = graph.getBoundingClientRect().top + parseFloat(getComputedStyle(graph).paddingTop);
       return {
-        lines: count(".canccu-widget__gridline"), hours: count(".canccu-widget__hour"),
+        lines: count(".lanstage-widget__gridline"), hours: count(".lanstage-widget__hour"),
         topOff: lines.length ? Math.round(middle(lines[0]) - top) : null,
         baseOff: lines.length ? Math.round(middle(lines[lines.length - 1]) - feet) : null,
       };
     }),
   ); // prettier-ignore
   // One peak on the Dashboard, Right now's (#918): the graph shows its scale instead.
-  if ((await page.$(".canccu-widget--activity_graph .canccu-widget__peak")) !== null)
+  if ((await page.$(".lanstage-widget--activity_graph .lanstage-widget__peak")) !== null)
     throw new Error("the activity graph draws a peak of its own beside Right now's");
   const bare = graphs.filter((g) => g.lines < 3 || g.hours < 1);
   if (bare.length > 0)
@@ -216,15 +220,15 @@ const REFIT_MS = 4000;
 export async function heroInItsBox(page) {
   await page.waitForTimeout(REFIT_MS);
   const out = await page.evaluate(() => {
-    const hero = document.querySelector(".canccu-region--hero");
-    const card = hero?.querySelector(":scope > .canccu-widget.canccu-is-active:not(.canccu-is-claim)");
+    const hero = document.querySelector(".lanstage-region--hero");
+    const card = hero?.querySelector(":scope > .lanstage-widget.lanstage-is-active:not(.lanstage-is-claim)");
     if (!hero || !card) return [];
     const box = card.getBoundingClientRect();
     const top = box.top + parseFloat(getComputedStyle(card).paddingTop) - 1;
-    const bar = hero.querySelector(":scope > .canccu-rotation")?.getBoundingClientRect().top ?? Infinity;
+    const bar = hero.querySelector(":scope > .lanstage-rotation")?.getBoundingClientRect().top ?? Infinity;
     // The theme's glow band drawn as the card's ground (box-fill.css, #980) lies under all of
     // it, padding and turn marks too; what is drawn on the card keeps in the box.
-    const ground = (el) => el.matches(".canccu-widget__band--theme") && getComputedStyle(el).position === "absolute";
+    const ground = (el) => el.matches(".lanstage-widget__band--theme") && getComputedStyle(el).position === "absolute";
     return [...card.children]
       .filter((el) => !ground(el))
       .map((el) => [el.className, el.getBoundingClientRect()])

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Admin's checks against the running stack; CI runs it through scripts/stack-smoke (docs/ci.md#compose).
 set -euo pipefail
-base=$CANCCU_SMOKE_BASE_URL
+base=$LANSTAGE_SMOKE_BASE_URL
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 
 echo "-- admin health through Caddy is ok"
 curl -fsS "$base/api/admin/health" | tee "$t/r.json"; echo
 jq -e '.status == "ok" and .module == "admin" and .checks.postgres.status == "ok"' "$t/r.json"
 
-# The dev sign-in (#1035): the stack runs CANCCU_VERSION dev, and this runner reaches Caddy from
+# The dev sign-in (#1035): the stack runs LANSTAGE_VERSION dev, and this runner reaches Caddy from
 # Docker's gateway, never from the tailnet.
 echo "-- the dev sign-in refuses a client off the tailnet through Caddy"
 code=$(curl -sS -o "$t/r.json" -w '%{http_code}' -X POST -H 'content-type: application/json' \
@@ -16,7 +16,7 @@ code=$(curl -sS -o "$t/r.json" -w '%{http_code}' -X POST -H 'content-type: appli
 cat "$t/r.json"; echo
 [ "$code" = 403 ] && jq -e '.error.code == "not_on_tailnet"' "$t/r.json"
 echo "-- from a tailnet address a simulated player and the crew lead sign in; the revoke ends them"
-read -ra compose <<< "$CANCCU_SMOKE_COMPOSE_ARGS"
+read -ra compose <<< "$LANSTAGE_SMOKE_COMPOSE_ARGS"
 # On admin's own port, with the one X-Forwarded-For Caddy would write for a tailnet client.
 docker compose "${compose[@]}" exec -T admin python - <<'PY'
 import json
@@ -28,7 +28,7 @@ TAILNET = {"x-forwarded-for": "100.101.102.103", "content-type": "application/js
 
 
 def call(method, path, body=None, cookie=None):
-    headers = dict(TAILNET, **({"cookie": f"canccu_session={cookie}"} if cookie else {}))
+    headers = dict(TAILNET, **({"cookie": f"lanstage_session={cookie}"} if cookie else {}))
     data = b"{}" if body is None else json.dumps(body).encode()
     request = urllib.request.Request(BASE + path, data if method == "POST" else None, headers)
     request.method = method
@@ -55,7 +55,7 @@ PY
 
 # The superadmin hostname (#1301), where CI's stack names one (deploy/compose.ci.yml): through Caddy
 # from Docker's gateway it answers nothing but 403, and from a tailnet client only its sign-in.
-sa=$(docker compose "${compose[@]}" exec -T admin printenv CANCCU_SUPERADMIN_HOSTNAME || true)
+sa=$(docker compose "${compose[@]}" exec -T admin printenv LANSTAGE_SUPERADMIN_HOSTNAME || true)
 if [ -n "$sa" ]; then
   echo "-- the superadmin hostname refuses a client off the tailnet through Caddy"
   code=$(curl -sS -o "$t/sa.json" -w '%{http_code}' -H "host: $sa" "$base/admin/sign-in")

@@ -5,101 +5,101 @@
  * a dashed gold line before the first one out. Two columns up to 16, three at the floor up to 40,
  * without faces. The unit, colours and icons are set in tourney-reveal.css.
  */
-@layer canccu-base {
-  .canccu-widget__tr-board,
-  .canccu-widget__tr-standings {
+@layer lanstage-base {
+  .lanstage-widget__tr-board,
+  .lanstage-widget__tr-standings {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: calc(1.5 * var(--canccu-u));
+    gap: calc(1.5 * var(--lanstage-u));
   }
-  .canccu-widget__tr-board-head,
-  .canccu-widget__tr-standings-head {
+  .lanstage-widget__tr-board-head,
+  .lanstage-widget__tr-standings-head {
     display: flex;
     align-items: baseline;
-    gap: calc(2.8 * var(--canccu-u));
+    gap: calc(2.8 * var(--lanstage-u));
     min-width: 0;
   }
-  .canccu-widget__tr-standings-head {
+  .lanstage-widget__tr-standings-head {
     align-items: center;
   }
-  .canccu-widget .canccu-widget__tr-board-title {
+  .lanstage-widget .lanstage-widget__tr-board-title {
     flex: none;
-    font-family: var(--canccu-font-display, inherit);
-    font-size: calc(7 * var(--canccu-u));
+    font-family: var(--lanstage-font-display, inherit);
+    font-size: calc(7 * var(--lanstage-u));
   }
-  .canccu-widget .canccu-widget__tr-board-sub {
+  .lanstage-widget .lanstage-widget__tr-board-sub {
     min-width: 0;
-    font-size: max(var(--tr-min), calc(3.1 * var(--canccu-u)));
+    font-size: max(var(--tr-min), calc(3.1 * var(--lanstage-u)));
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--tr-pink);
   }
-  .canccu-widget .canccu-widget__tr-standings-cup {
+  .lanstage-widget .lanstage-widget__tr-standings-cup {
     flex: none;
-    font-family: var(--canccu-font-display, inherit);
-    font-size: calc(5.2 * var(--canccu-u));
+    font-family: var(--lanstage-font-display, inherit);
+    font-size: calc(5.2 * var(--lanstage-u));
   }
-  .canccu-widget .canccu-widget__tr-standings-final {
+  .lanstage-widget .lanstage-widget__tr-standings-final {
     margin-inline-start: auto;
     min-width: 0;
-    font-size: max(var(--tr-min), calc(3.3 * var(--canccu-u)));
+    font-size: max(var(--tr-min), calc(3.3 * var(--lanstage-u)));
     color: var(--tr-muted);
   }
 
-  .canccu-widget__tr-cols {
+  .lanstage-widget__tr-cols {
     flex: 1;
     min-height: 0;
     display: flex;
-    gap: calc(3.7 * var(--canccu-u));
+    gap: calc(3.7 * var(--lanstage-u));
   }
-  .canccu-widget__tr-col {
+  .lanstage-widget__tr-col {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: calc(0.9 * var(--canccu-u));
+    gap: calc(0.9 * var(--lanstage-u));
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .canccu-widget__tr-row {
-    --tr-row: calc(6.9 * var(--canccu-u));
-    --tr-fs: calc(3.7 * var(--canccu-u));
+  .lanstage-widget__tr-row {
+    --tr-row: calc(6.9 * var(--lanstage-u));
+    --tr-fs: calc(3.7 * var(--lanstage-u));
     position: relative;
     display: flex;
     align-items: center;
-    gap: calc(1.3 * var(--canccu-u));
+    gap: calc(1.3 * var(--lanstage-u));
     height: var(--tr-row);
     flex: none;
-    padding: 0 calc(1.7 * var(--canccu-u));
-    border-radius: calc(1.3 * var(--canccu-u));
+    padding: 0 calc(1.7 * var(--lanstage-u));
+    border-radius: calc(1.3 * var(--lanstage-u));
     border: 2px solid color-mix(in srgb, var(--tr-violet) 30%, transparent);
     background: rgb(18 7 36 / 72%);
     font-size: max(var(--tr-min), var(--tr-fs));
     font-weight: 700;
   }
-  .canccu-widget__tr-row--lit {
-    border-color: var(--canccu-color-primary);
-    background: color-mix(in srgb, var(--canccu-color-primary) 22%, rgb(18 7 36 / 72%));
-    box-shadow: 0 0 calc(2.4 * var(--canccu-u))
-      color-mix(in srgb, var(--canccu-color-primary) 50%, transparent);
+  .lanstage-widget__tr-row--lit {
+    border-color: var(--lanstage-color-primary);
+    background: color-mix(in srgb, var(--lanstage-color-primary) 22%, rgb(18 7 36 / 72%));
+    box-shadow: 0 0 calc(2.4 * var(--lanstage-u))
+      color-mix(in srgb, var(--lanstage-color-primary) 50%, transparent);
   }
   /* The cut: room above the first one out for the dashed line and its label. */
-  .canccu-widget__tr-row:has(> .canccu-widget__tr-cut) {
-    margin-top: calc(4.4 * var(--canccu-u));
+  .lanstage-widget__tr-row:has(> .lanstage-widget__tr-cut) {
+    margin-top: calc(4.4 * var(--lanstage-u));
   }
-  .canccu-widget .canccu-widget__tr-cut {
+  .lanstage-widget .lanstage-widget__tr-cut {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: calc(100% + 0.9 * var(--canccu-u));
+    bottom: calc(100% + 0.9 * var(--lanstage-u));
     display: flex;
     align-items: center;
-    gap: calc(1.1 * var(--canccu-u));
-    font-size: max(var(--tr-min), calc(2.6 * var(--canccu-u)));
+    gap: calc(1.1 * var(--lanstage-u));
+    font-size: max(var(--tr-min), calc(2.6 * var(--lanstage-u)));
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -107,63 +107,63 @@
     color: var(--tr-gold);
     line-height: 1;
   }
-  .canccu-widget__tr-cut::before {
+  .lanstage-widget__tr-cut::before {
     content: "";
     flex: 1;
-    border-top: calc(0.37 * var(--canccu-u)) dashed var(--tr-gold);
+    border-top: calc(0.37 * var(--lanstage-u)) dashed var(--tr-gold);
   }
-  .canccu-widget__tr-rank {
+  .lanstage-widget__tr-rank {
     flex: none;
     /* Two digits whatever the face: a display face's slashed 0 is wider than its other digits. */
     width: 2.1em;
     white-space: nowrap;
     text-align: right;
-    font-family: var(--canccu-font-display, inherit);
+    font-family: var(--lanstage-font-display, inherit);
     font-variant-numeric: tabular-nums;
     color: var(--tr-muted);
   }
-  .canccu-widget__tr-row--in .canccu-widget__tr-rank {
+  .lanstage-widget__tr-row--in .lanstage-widget__tr-rank {
     color: var(--tr-gold);
   }
-  .canccu-widget__tr-move-col {
+  .lanstage-widget__tr-move-col {
     flex: none;
     width: 1.9em;
     font-size: max(var(--tr-min), 0.85em);
   }
-  .canccu-widget__tr-move-col .canccu-widget__move--up {
-    color: var(--canccu-color-status-ok, #4cf2a7);
+  .lanstage-widget__tr-move-col .lanstage-widget__move--up {
+    color: var(--lanstage-color-status-ok, #4cf2a7);
   }
-  .canccu-widget__tr-move-col .canccu-widget__move--down {
-    color: var(--canccu-color-status-down, #ff5c7a);
+  .lanstage-widget__tr-move-col .lanstage-widget__move--down {
+    color: var(--lanstage-color-status-down, #ff5c7a);
   }
   /* No change is a quiet "–" here (r3-08s4, 08t3, r3-09b), not hidden as elsewhere (games.css). */
-  .canccu-widget__tr-move-col .canccu-widget__move--flat {
+  .lanstage-widget__tr-move-col .lanstage-widget__move--flat {
     display: inline;
     font-size: 1em;
     color: var(--tr-muted);
   }
   /* 08t3: where a row that swapped was, quiet beside its points. */
-  .canccu-widget__tr-was {
+  .lanstage-widget__tr-was {
     flex: none;
     font-size: 0.8em;
     font-weight: 400;
     color: var(--tr-muted);
   }
-  .canccu-widget__tr-was:empty {
+  .lanstage-widget__tr-was:empty {
     display: none;
   }
-  .canccu-widget__tr-row > .canccu-widget__tr-face {
+  .lanstage-widget__tr-row > .lanstage-widget__tr-face {
     font-size: 0.85em;
   }
-  .canccu-widget__tr-row-name {
+  .lanstage-widget__tr-row-name {
     flex: 0 1 auto;
   }
-  .canccu-widget__tr-marks {
+  .lanstage-widget__tr-marks {
     flex: 1 0 auto;
     display: flex;
-    gap: calc(0.6 * var(--canccu-u));
+    gap: calc(0.6 * var(--lanstage-u));
   }
-  .canccu-widget__tr-mark {
+  .lanstage-widget__tr-mark {
     box-sizing: border-box;
     width: 1.1em;
     height: 1.1em;
@@ -171,23 +171,23 @@
     border-radius: 50%;
     background: rgb(251 239 255 / 6%);
   }
-  .canccu-widget__tr-mark--fresh {
+  .lanstage-widget__tr-mark--fresh {
     background: color-mix(in srgb, var(--tr-c) 20%, transparent);
     border: 2px solid var(--tr-c);
-    box-shadow: 0 0 calc(1.5 * var(--canccu-u)) var(--tr-c);
+    box-shadow: 0 0 calc(1.5 * var(--lanstage-u)) var(--tr-c);
   }
-  .canccu-widget__tr-gain {
+  .lanstage-widget__tr-gain {
     flex: none;
     min-width: 2em;
     text-align: right;
     font-size: 0.9em;
     color: var(--tr-cyan);
   }
-  .canccu-widget__tr-row-points {
+  .lanstage-widget__tr-row-points {
     flex: none;
     min-width: 1.8em;
     text-align: right;
-    font-family: var(--canccu-font-display, inherit);
+    font-family: var(--lanstage-font-display, inherit);
     font-variant-numeric: tabular-nums;
   }
   /* In the zone (r3-09b, 09c): the rows share the box's height down to the legend at its foot
@@ -196,179 +196,182 @@
      Nine"), from a row of a column without the cut: the column's height (all columns are as tall)
      over the first column's rows, the longest; a row of the cut's column is a little lower and
      still holds it. --tr-k is the text's share of that row: the frames draw 40 nearly row-high. */
-  .canccu-widget__tr-standings .canccu-widget__tr-col {
-    --tr-gap: calc(0.9 * var(--canccu-u));
+  .lanstage-widget__tr-standings .lanstage-widget__tr-col {
+    --tr-gap: calc(0.9 * var(--lanstage-u));
     gap: var(--tr-gap);
     container-type: size;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols {
     --tr-n: 1;
     --tr-k: 0.6;
   }
   /* The first column's rows, counted (two columns hold up to 8 each, three up to 14). */
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(2)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(2)) {
     --tr-n: 2;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(3)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(3)) {
     --tr-n: 3;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(4)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(4)) {
     --tr-n: 4;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(5)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(5)) {
     --tr-n: 5;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(6)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(6)) {
     --tr-n: 6;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(7)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(7)) {
     --tr-n: 7;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(8)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(8)) {
     --tr-n: 8;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(9)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(9)) {
     --tr-n: 9;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(10)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(10)) {
     --tr-n: 10;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(11)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(11)) {
     --tr-n: 11;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(12)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(12)) {
     --tr-n: 12;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(13)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(13)) {
     --tr-n: 13;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols:has(> :first-child > :nth-child(14)) {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols:has(> :first-child > :nth-child(14)) {
     --tr-n: 14;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-row {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-row {
     --tr-row: auto;
     /* Resolved in the row's children, where the nearest size container is the column. */
     --tr-h: min(
-      calc(11 * var(--canccu-u)),
+      calc(11 * var(--lanstage-u)),
       (100cqh - (var(--tr-n) - 1) * var(--tr-gap)) / var(--tr-n)
     );
     flex: 1 1 0;
     min-height: 0;
-    max-height: calc(11 * var(--canccu-u));
+    max-height: calc(11 * var(--lanstage-u));
     border-color: transparent;
     background: rgb(251 239 255 / 4%);
     box-shadow: none;
     line-height: 1.1;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-row > :not(.canccu-widget__tr-cut) {
-    font-size: max(var(--tr-min), min(calc(6 * var(--canccu-u)), var(--tr-k) * var(--tr-h)));
+  .lanstage-widget__tr-standings .lanstage-widget__tr-row > :not(.lanstage-widget__tr-cut) {
+    font-size: max(var(--tr-min), min(calc(6 * var(--lanstage-u)), var(--tr-k) * var(--tr-h)));
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-row > .canccu-widget__tr-face {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-row > .lanstage-widget__tr-face {
     font-size: max(
       var(--tr-min),
-      min(calc(5.1 * var(--canccu-u)), 0.85 * var(--tr-k) * var(--tr-h))
+      min(calc(5.1 * var(--lanstage-u)), 0.85 * var(--tr-k) * var(--tr-h))
     );
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-move-col {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-move-col {
     order: 1;
-    font-size: max(var(--tr-min), min(calc(5 * var(--canccu-u)), 0.83 * var(--tr-k) * var(--tr-h)));
+    font-size: max(
+      var(--tr-min),
+      min(calc(5 * var(--lanstage-u)), 0.83 * var(--tr-k) * var(--tr-h))
+    );
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-row-points {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-row-points {
     order: 2;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-was {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-was {
     display: none;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-row--in {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-row--in {
     background: color-mix(in srgb, var(--tr-gold) 13%, transparent);
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-gain {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-gain {
     display: none;
   }
   /* Three columns at the floor (09c): one screen for 40, no faces. */
-  .canccu-widget__tr-cols--three .canccu-widget__tr-col {
-    gap: calc(0.3 * var(--canccu-u));
+  .lanstage-widget__tr-cols--three .lanstage-widget__tr-col {
+    gap: calc(0.3 * var(--lanstage-u));
   }
-  .canccu-widget__tr-cols--three .canccu-widget__tr-row {
-    --tr-row: calc(4.26 * var(--canccu-u));
-    --tr-fs: calc(3.06 * var(--canccu-u));
-    padding: 0 calc(1 * var(--canccu-u));
-    gap: calc(0.9 * var(--canccu-u));
+  .lanstage-widget__tr-cols--three .lanstage-widget__tr-row {
+    --tr-row: calc(4.26 * var(--lanstage-u));
+    --tr-fs: calc(3.06 * var(--lanstage-u));
+    padding: 0 calc(1 * var(--lanstage-u));
+    gap: calc(0.9 * var(--lanstage-u));
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols--three {
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols--three {
     --tr-k: 0.82;
   }
-  .canccu-widget__tr-standings .canccu-widget__tr-cols--three .canccu-widget__tr-col {
-    --tr-gap: calc(0.3 * var(--canccu-u));
+  .lanstage-widget__tr-standings .lanstage-widget__tr-cols--three .lanstage-widget__tr-col {
+    --tr-gap: calc(0.3 * var(--lanstage-u));
   }
-  .canccu-widget__tr-cols--three .canccu-widget__tr-face,
-  .canccu-widget__tr-cols--three .canccu-widget__tr-gain {
+  .lanstage-widget__tr-cols--three .lanstage-widget__tr-face,
+  .lanstage-widget__tr-cols--three .lanstage-widget__tr-gain {
     display: none;
   }
-  .canccu-widget__tr-cols--three .canccu-widget__tr-row:has(> .canccu-widget__tr-cut) {
-    margin-top: calc(3.3 * var(--canccu-u));
+  .lanstage-widget__tr-cols--three .lanstage-widget__tr-row:has(> .lanstage-widget__tr-cut) {
+    margin-top: calc(3.3 * var(--lanstage-u));
   }
-  .canccu-widget .canccu-widget__tr-more,
-  .canccu-widget .canccu-widget__tr-legend {
-    font-size: max(var(--tr-min), calc(3.1 * var(--canccu-u)));
+  .lanstage-widget .lanstage-widget__tr-more,
+  .lanstage-widget .lanstage-widget__tr-legend {
+    font-size: max(var(--tr-min), calc(3.1 * var(--lanstage-u)));
     line-height: 1.3;
     padding-bottom: 0.2em;
     color: var(--tr-muted);
   }
   /* The pages share one cell no wider than the zone: a nowrap line's width must not widen it. */
-  .canccu-widget__tourney--reveal .canccu-widget__tw-cycle {
-    /* canccu-grid: fixed screen — the recap and standings pages stacked in one cell */
+  .lanstage-widget__tourney--reveal .lanstage-widget__tw-cycle {
+    /* lanstage-grid: fixed screen — the recap and standings pages stacked in one cell */
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   }
-  .canccu-widget__tr-legend {
+  .lanstage-widget__tr-legend {
     display: flex;
-    gap: calc(2.2 * var(--canccu-u));
+    gap: calc(2.2 * var(--lanstage-u));
     white-space: nowrap;
   }
-  .canccu-widget__tr-legend:empty {
+  .lanstage-widget__tr-legend:empty {
     display: none;
   }
-  .canccu-widget .canccu-widget__tr-callout {
+  .lanstage-widget .lanstage-widget__tr-callout {
     align-self: center;
     max-width: 100%;
-    padding: calc(0.7 * var(--canccu-u)) calc(3.7 * var(--canccu-u));
+    padding: calc(0.7 * var(--lanstage-u)) calc(3.7 * var(--lanstage-u));
     border-radius: 999px;
     border: 2px solid color-mix(in srgb, var(--tr-gold) 60%, transparent);
     background: rgb(18 7 36 / 85%);
-    font-size: max(var(--tr-min), calc(3.7 * var(--canccu-u)));
+    font-size: max(var(--tr-min), calc(3.7 * var(--lanstage-u)));
     font-weight: 700;
     white-space: nowrap;
     overflow: clip;
     text-overflow: ellipsis;
   }
-  .canccu-widget__tr-callout-award + .canccu-widget__tr-callout-award::before {
+  .lanstage-widget__tr-callout-award + .lanstage-widget__tr-callout-award::before {
     content: " · ";
   }
 
   /* A lit row that keeps its row (a new award, a newcomer) fades in with a lift. */
-  @keyframes canccu-tr-row {
+  @keyframes lanstage-tr-row {
     from {
       opacity: 0;
       transform: translateY(40%);
     }
   }
-  .canccu-layout:not([data-motion="none"]) .canccu-is-on .canccu-widget__tr-row--lit {
-    animation: canccu-tr-row 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 600ms both;
+  .lanstage-layout:not([data-motion="none"]) .lanstage-is-on .lanstage-widget__tr-row--lit {
+    animation: lanstage-tr-row 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 600ms both;
   }
   /*
    * The standings frame's moved rows slide from their row in the old order to the new (r3-08s4),
    * over the rows they pass; tourney-motion.ts measures how far, across the columns too. At the
    * `none` level they sit in the new order.
    */
-  @keyframes canccu-tr-slide {
+  @keyframes lanstage-tr-slide {
     from {
-      transform: translate(var(--canccu-tr-dx, 0), var(--canccu-tr-dy, 0));
+      transform: translate(var(--lanstage-tr-dx, 0), var(--lanstage-tr-dy, 0));
     }
   }
-  .canccu-layout:not([data-motion="none"])
-    .canccu-widget__tr-frame.canccu-is-on
-    .canccu-widget__tr-row[class*="canccu-widget__tr-row--from-"] {
+  .lanstage-layout:not([data-motion="none"])
+    .lanstage-widget__tr-frame.lanstage-is-on
+    .lanstage-widget__tr-row[class*="lanstage-widget__tr-row--from-"] {
     z-index: 1;
-    animation: canccu-tr-slide 1400ms cubic-bezier(0.45, 0, 0.2, 1) 700ms both;
+    animation: lanstage-tr-slide 1400ms cubic-bezier(0.45, 0, 0.2, 1) 700ms both;
   }
 }

@@ -5,8 +5,8 @@
  * before the video's moment is asked for (its content names the muted zones) and started only
  * once it is: a refused video holds and counts nothing (#605).
  */
-import type { SqlClient } from "@canccu/kit";
-import { requireTenant } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
+import { requireTenant } from "@lanstage/kit";
 import { VIDEO_CUE } from "./decide.js";
 import { gateEnergy } from "./screen.js";
 import type { ScreenClient } from "./screen.js";

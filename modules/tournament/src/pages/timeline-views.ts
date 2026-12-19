@@ -6,8 +6,8 @@
  * phone's: CSS folds the done steps behind "N steps done · Show" and frames the current one as a
  * large NOW card. Pure: the page gives it the session and its run.
  */
-import { button, html, icon, timeLabel } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { button, html, icon, timeLabel } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { Loaded } from "../store.js";
 import type { RunMatch, RunStep, RunView } from "../types.js";
 import { isBracket, singleMatchId } from "../views.js";
@@ -87,7 +87,7 @@ function stepAction(base: string, s: RunStep, title: string, o: Row, shown: stri
         ? press(base, "Take again", { fields })
         : "";
   if (o.current && o.teamMaker !== undefined)
-    return html`<a class="canccu-button canccu-button--primary" href="${o.teamMaker}"
+    return html`<a class="lanstage-button lanstage-button--primary" href="${o.teamMaker}"
       >Open the team maker</a
     >`;
   // Dimmed until its turn: a later step is shown, not pressable.
@@ -227,12 +227,12 @@ function matchCard(
     m.state === "waiting" || run.state === "cancelled"
       ? ""
       : html`<a
-          class="canccu-button canccu-button--${ended ? "secondary" : "primary"}"
+          class="lanstage-button lanstage-button--${ended ? "secondary" : "primary"}"
           href="${PREFIX}${base}/score/${scoreId}"
           >${ended ? "The result" : "Open the scoring page"}</a
         >`;
   const pendingAt = ended ? -1 : m.steps.findIndex((s) => s.state === "pending");
-  return html`<article class="canccu-card trn-match trn-match--${m.state}">
+  return html`<article class="lanstage-card trn-match trn-match--${m.state}">
     <h3 class="trn-match__title">${m.label}</h3>
     <p class="trn-match__sides">
       ${m.sides.map((s) => s.name).join(" vs ")}${m.winner === null ? "" : html` · winner <b>${m.sides.find((s) => s.side_id === m.winner)?.name ?? ""}</b>`}
@@ -251,7 +251,7 @@ export function resultForm(base: string, m: RunMatch): Html {
     (side, i) =>
       html`<label class="trn-place"
         >${side.name}
-        <select name="place_${side.side_id}" class="canccu-input">
+        <select name="place_${side.side_id}" class="lanstage-input">
           ${m.sides.map((_x, j) => html`<option value="${String(j + 1)}" ${i === j ? html` selected` : ""}>${String(j + 1)}.</option>`)}
         </select></label
       >`,
@@ -293,7 +293,7 @@ export function timeline(l: Loaded, run: RunView, zone: string, me: string): Htm
   const play = bracket
     ? html`<section class="trn-play" aria-label="Play">
         <h2 class="trn-section">Round ${String(lastRound)} · matches side by side</h2>
-        <div class="canccu-grid trn-matches">
+        <div class="lanstage-grid trn-matches">
           ${run.matches.filter((m) => m.round === lastRound).map((m) => matchCard(base, run, m, row, me, m.id))}
         </div>
         ${run.next_round_open ? press(base, "Next round", { variant: "primary", fields: { op: "next_round" } }) : ""}

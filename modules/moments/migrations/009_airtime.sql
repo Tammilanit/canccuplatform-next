@@ -14,7 +14,7 @@ ALTER TABLE moments ADD COLUMN planned_ms bigint;
 
 -- One moment on one zone: its place in the zone's queue and its on-air clock.
 CREATE TABLE moment_slots (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   moment_id text NOT NULL,
   zone_key text NOT NULL,
   queued_since timestamptz NOT NULL,
@@ -41,7 +41,7 @@ CREATE INDEX moment_slots_zone ON moment_slots (tenant_id, zone_key);
 
 -- Each zone's hero: who holds it, and since when it is free (the breathing gap).
 CREATE TABLE moments_zone_air (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   zone_key text NOT NULL,
   holder text,
   free_since timestamptz,
@@ -50,9 +50,9 @@ CREATE TABLE moments_zone_air (
 
 ALTER TABLE moment_slots ENABLE ROW LEVEL SECURITY;
 ALTER TABLE moment_slots FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON moment_slots USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON moment_slots USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 ALTER TABLE moments_zone_air ENABLE ROW LEVEL SECURITY;
 ALTER TABLE moments_zone_air FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON moments_zone_air USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON moments_zone_air USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON moment_slots, moments_zone_air TO canccu_moments_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON moment_slots, moments_zone_air TO lanstage_moments_app;

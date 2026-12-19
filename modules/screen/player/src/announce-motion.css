@@ -2,38 +2,38 @@
  * An announcement's motion (contracts/screen.md, Announcements by level, #780; D10, D11): the
  * entrance per level, the pulsing border of an alarm, and a full screen that stays alive. The beat
  * classes are announce-motion.ts's, from the claim's `starts_at`; the endless pictures start at
- * `--canccu-ann-since` into their cycle, so every screen of a zone shows the same frame. The motion
+ * `--lanstage-ann-since` into their cycle, so every screen of a zone shows the same frame. The motion
  * level is the class on <body> (motion.ts): `calm` fades and halves the pace, `none` (also reduced
  * motion) moves nothing. As motion.css, only opacity and transform move.
  */
-@layer canccu-base {
-  .canccu-widget--announcement.canccu-is-claim {
-    --canccu-ann-delay: calc(-1 * var(--canccu-ann-since, 0s));
+@layer lanstage-base {
+  .lanstage-widget--announcement.lanstage-is-claim {
+    --lanstage-ann-delay: calc(-1 * var(--lanstage-ann-since, 0s));
   }
 
   /* The frame's light: the info card's glow, an alarm's pulsing border, a full screen's breath. */
-  .canccu-widget--announcement.canccu-is-claim::after {
+  .lanstage-widget--announcement.lanstage-is-claim::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: 0;
     border-radius: inherit;
     box-shadow:
-      inset 0 0 0 calc(0.6 * var(--canccu-u)) var(--canccu-ann-ink),
-      inset 0 0 calc(4 * var(--canccu-u)) calc(0.6 * var(--canccu-u)) var(--canccu-ann-ink);
+      inset 0 0 0 calc(0.6 * var(--lanstage-u)) var(--lanstage-ann-ink),
+      inset 0 0 calc(4 * var(--lanstage-u)) calc(0.6 * var(--lanstage-u)) var(--lanstage-ann-ink);
     opacity: 0;
     pointer-events: none;
   }
 
   /* The sweep in the accent across the block, at the break-in and lighter at each re-emphasis. */
-  .canccu-widget--announcement .canccu-widget__level::after {
+  .lanstage-widget--announcement .lanstage-widget__level::after {
     content: "";
     position: absolute;
     inset: 0 -40%;
     background: linear-gradient(
       100deg,
       transparent 35%,
-      color-mix(in srgb, var(--canccu-color-accent) 55%, transparent) 50%,
+      color-mix(in srgb, var(--lanstage-color-accent) 55%, transparent) 50%,
       transparent 65%
     );
     opacity: 0;
@@ -42,34 +42,34 @@
   }
 
   /* Entrances (D10), at `lively` and `party`. */
-  :is(.canccu-motion--lively, .canccu-motion--party)
-    .canccu-ann--entering:has(.canccu-widget__level--info) {
-    animation: canccu-ann-slide 600ms var(--canccu-fx-ease, ease-out) both;
+  :is(.lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-ann--entering:has(.lanstage-widget__level--info) {
+    animation: lanstage-ann-slide 600ms var(--lanstage-fx-ease, ease-out) both;
   }
 
-  :is(.canccu-motion--lively, .canccu-motion--party)
-    .canccu-ann--entering:has(.canccu-widget__level--info)::after {
-    animation: canccu-ann-flash 2s ease-out both;
+  :is(.lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-ann--entering:has(.lanstage-widget__level--info)::after {
+    animation: lanstage-ann-flash 2s ease-out both;
   }
 
-  :is(.canccu-motion--lively, .canccu-motion--party)
-    .canccu-ann--entering:has(.canccu-widget__level--important) {
-    animation: canccu-ann-break-in 1s var(--canccu-fx-ease, ease-out) both;
+  :is(.lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-ann--entering:has(.lanstage-widget__level--important) {
+    animation: lanstage-ann-break-in 1s var(--lanstage-fx-ease, ease-out) both;
   }
 
-  :is(.canccu-motion--lively, .canccu-motion--party)
-    .canccu-ann--entering:has(.canccu-widget__level--important)
-    .canccu-widget__level::after {
-    animation: canccu-ann-sweep 1s ease-in-out both;
+  :is(.lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-ann--entering:has(.lanstage-widget__level--important)
+    .lanstage-widget__level::after {
+    animation: lanstage-ann-sweep 1s ease-in-out both;
   }
 
   /* `calm` fades in, with no slide, scale or sweep; urgent and the emergency always cut. */
-  .canccu-motion--calm
-    .canccu-ann--entering:is(
-      :has(.canccu-widget__level--info),
-      :has(.canccu-widget__level--important)
+  .lanstage-motion--calm
+    .lanstage-ann--entering:is(
+      :has(.lanstage-widget__level--info),
+      :has(.lanstage-widget__level--important)
     ) {
-    animation: canccu-ann-fade 1s ease-out both;
+    animation: lanstage-ann-fade 1s ease-out both;
   }
 
   /*
@@ -78,50 +78,50 @@
    * (a theme's sun) never shows through (#1183). A cued region's ::after is its cue's frame and
    * glow (cues.css), so it takes no veil while its cue lasts.
    */
-  .canccu-layout > .canccu-region:not(.canccu-cue)::after {
+  .lanstage-layout > .lanstage-region:not(.lanstage-cue)::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: 20;
-    border-radius: var(--canccu-card-radius);
-    background: var(--canccu-color-background);
+    border-radius: var(--lanstage-card-radius);
+    background: var(--lanstage-color-background);
     opacity: 0;
     pointer-events: none;
   }
 
-  :is(.canccu-motion--lively, .canccu-motion--party)
-    .canccu-layout
-    > .canccu-region:not(.canccu-cue)::after {
+  :is(.lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-layout
+    > .lanstage-region:not(.lanstage-cue)::after {
     transition: opacity 300ms ease;
   }
 
-  .canccu-layout[data-breakin]
-    > .canccu-region:not(.canccu-cue, :has(.canccu-ann--entering))::after {
+  .lanstage-layout[data-breakin]
+    > .lanstage-region:not(.lanstage-cue, :has(.lanstage-ann--entering))::after {
     opacity: 0.45;
   }
 
   /* An alarm's pulsing border: steady at `none`, slower at `calm`. */
-  .canccu-widget--announcement.canccu-is-claim:is(
-      :has(.canccu-widget__level--urgent),
-      :has(.canccu-widget__level--emergency)
+  .lanstage-widget--announcement.lanstage-is-claim:is(
+      :has(.lanstage-widget__level--urgent),
+      :has(.lanstage-widget__level--emergency)
     )::after {
     opacity: 1;
   }
 
-  :is(.canccu-motion--lively, .canccu-motion--party)
-    .canccu-widget--announcement.canccu-is-claim:is(
-      :has(.canccu-widget__level--urgent),
-      :has(.canccu-widget__level--emergency)
+  :is(.lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-widget--announcement.lanstage-is-claim:is(
+      :has(.lanstage-widget__level--urgent),
+      :has(.lanstage-widget__level--emergency)
     )::after {
-    animation: canccu-ann-pulse 1.4s ease-in-out infinite;
+    animation: lanstage-ann-pulse 1.4s ease-in-out infinite;
   }
 
-  .canccu-motion--calm
-    .canccu-widget--announcement.canccu-is-claim:is(
-      :has(.canccu-widget__level--urgent),
-      :has(.canccu-widget__level--emergency)
+  .lanstage-motion--calm
+    .lanstage-widget--announcement.lanstage-is-claim:is(
+      :has(.lanstage-widget__level--urgent),
+      :has(.lanstage-widget__level--emergency)
     )::after {
-    animation: canccu-ann-pulse 2.8s ease-in-out infinite;
+    animation: lanstage-ann-pulse 2.8s ease-in-out infinite;
   }
 
   /*
@@ -129,7 +129,7 @@
    * and the particles sit in their own clipped layer, so their moves never count as the card's
    * overflow, which would step its type down to the floor (fit-text.ts).
    */
-  .canccu-widget__ambient {
+  .lanstage-widget__ambient {
     position: absolute;
     inset: 0;
     z-index: 0;
@@ -137,118 +137,120 @@
     pointer-events: none;
   }
 
-  .canccu-ann--alive > .canccu-widget__ambient::before {
+  .lanstage-ann--alive > .lanstage-widget__ambient::before {
     content: "";
     position: absolute;
     inset: -30%;
     background:
       radial-gradient(
         circle at 30% 35%,
-        color-mix(in srgb, var(--canccu-color-accent) 18%, transparent),
+        color-mix(in srgb, var(--lanstage-color-accent) 18%, transparent),
         transparent 45%
       ),
       radial-gradient(
         circle at 75% 70%,
-        color-mix(in srgb, var(--canccu-color-primary) 16%, transparent),
+        color-mix(in srgb, var(--lanstage-color-primary) 16%, transparent),
         transparent 45%
       );
-    animation: canccu-ann-drift 120s ease-in-out var(--canccu-ann-delay) infinite alternate;
+    animation: lanstage-ann-drift 120s ease-in-out var(--lanstage-ann-delay) infinite alternate;
   }
 
-  .canccu-ann--alive::after {
-    animation: canccu-ann-breathe 8s ease-in-out var(--canccu-ann-delay) infinite;
+  .lanstage-ann--alive::after {
+    animation: lanstage-ann-breathe 8s ease-in-out var(--lanstage-ann-delay) infinite;
   }
 
-  .canccu-motion--calm .canccu-ann--alive > .canccu-widget__ambient::before {
+  .lanstage-motion--calm .lanstage-ann--alive > .lanstage-widget__ambient::before {
     animation-duration: 240s;
   }
 
-  .canccu-motion--calm .canccu-ann--alive::after {
+  .lanstage-motion--calm .lanstage-ann--alive::after {
     animation-duration: 16s;
   }
 
   /* Every 25 s the title pulses once and the sweep replays lightly; at `calm` a soft fade. */
-  :is(.canccu-motion--lively, .canccu-motion--party) .canccu-ann--reemphasis .canccu-widget__title {
+  :is(.lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-ann--reemphasis
+    .lanstage-widget__title {
     transform-origin: left center;
-    animation: canccu-ann-pop 800ms ease-in-out;
+    animation: lanstage-ann-pop 800ms ease-in-out;
   }
 
-  :is(.canccu-motion--lively, .canccu-motion--party)
-    .canccu-ann--reemphasis
-    .canccu-widget__level::after {
-    animation: canccu-ann-sweep-light 1s ease-in-out;
+  :is(.lanstage-motion--lively, .lanstage-motion--party)
+    .lanstage-ann--reemphasis
+    .lanstage-widget__level::after {
+    animation: lanstage-ann-sweep-light 1s ease-in-out;
   }
 
-  .canccu-motion--calm .canccu-ann--reemphasis .canccu-widget__title {
-    animation: canccu-ann-dip 1s ease-in-out;
+  .lanstage-motion--calm .lanstage-ann--reemphasis .lanstage-widget__title {
+    animation: lanstage-ann-dip 1s ease-in-out;
   }
 
   /* The second beat: the secondary line fades in 12 s into each 30 s, for 8 s. */
-  .canccu-ann--alive .canccu-widget__second {
+  .lanstage-ann--alive .lanstage-widget__second {
     opacity: 0;
     transition: opacity 900ms ease;
   }
 
-  .canccu-ann--alive.canccu-ann--second .canccu-widget__second {
+  .lanstage-ann--alive.lanstage-ann--second .lanstage-widget__second {
     opacity: 1;
   }
 
   /* Soft particles in the accent: 26 at `party`, the first 14 at `lively`, none at `calm`. */
-  .canccu-widget__ambient > i {
+  .lanstage-widget__ambient > i {
     position: absolute;
     bottom: -4%;
     left: calc(var(--i, 0) * 3.7% + 2%);
-    width: calc(0.9 * var(--canccu-u));
-    height: calc(0.9 * var(--canccu-u));
+    width: calc(0.9 * var(--lanstage-u));
+    height: calc(0.9 * var(--lanstage-u));
     border-radius: 50%;
-    background: var(--canccu-color-accent);
+    background: var(--lanstage-color-accent);
     opacity: 0;
-    animation: canccu-ann-rise 19s linear infinite;
+    animation: lanstage-ann-rise 19s linear infinite;
   }
 
-  .canccu-widget__ambient > i:nth-child(3n) {
-    width: calc(1.4 * var(--canccu-u));
-    height: calc(1.4 * var(--canccu-u));
+  .lanstage-widget__ambient > i:nth-child(3n) {
+    width: calc(1.4 * var(--lanstage-u));
+    height: calc(1.4 * var(--lanstage-u));
     animation-duration: 25s;
   }
 
-  .canccu-widget__ambient > i:nth-child(4n + 1) {
+  .lanstage-widget__ambient > i:nth-child(4n + 1) {
     animation-duration: 15s;
   }
 
-  .canccu-motion--lively .canccu-widget__ambient > i:nth-child(n + 15),
-  :is(.canccu-motion--calm, .canccu-motion--none) .canccu-widget__ambient > i {
+  .lanstage-motion--lively .lanstage-widget__ambient > i:nth-child(n + 15),
+  :is(.lanstage-motion--calm, .lanstage-motion--none) .lanstage-widget__ambient > i {
     display: none;
   }
 }
 
-@keyframes canccu-ann-slide {
+@keyframes lanstage-ann-slide {
   from {
     opacity: 0;
     transform: translateX(8%);
   }
 }
 
-@keyframes canccu-ann-fade {
+@keyframes lanstage-ann-fade {
   from {
     opacity: 0;
   }
 }
 
-@keyframes canccu-ann-flash {
+@keyframes lanstage-ann-flash {
   25% {
     opacity: 1;
   }
 }
 
-@keyframes canccu-ann-break-in {
+@keyframes lanstage-ann-break-in {
   from {
     opacity: 0;
     transform: scale(0.9);
   }
 }
 
-@keyframes canccu-ann-sweep {
+@keyframes lanstage-ann-sweep {
   from {
     opacity: 1;
     transform: translateX(-100%);
@@ -260,7 +262,7 @@
   }
 }
 
-@keyframes canccu-ann-sweep-light {
+@keyframes lanstage-ann-sweep-light {
   from {
     opacity: 0.4;
     transform: translateX(-100%);
@@ -272,37 +274,37 @@
   }
 }
 
-@keyframes canccu-ann-pulse {
+@keyframes lanstage-ann-pulse {
   50% {
     opacity: 0.25;
   }
 }
 
-@keyframes canccu-ann-breathe {
+@keyframes lanstage-ann-breathe {
   50% {
     opacity: 0.6;
   }
 }
 
-@keyframes canccu-ann-drift {
+@keyframes lanstage-ann-drift {
   to {
     transform: translate(12%, -8%) rotate(8deg);
   }
 }
 
-@keyframes canccu-ann-pop {
+@keyframes lanstage-ann-pop {
   45% {
     transform: scale(1.05);
   }
 }
 
-@keyframes canccu-ann-dip {
+@keyframes lanstage-ann-dip {
   50% {
     opacity: 0.55;
   }
 }
 
-@keyframes canccu-ann-rise {
+@keyframes lanstage-ann-rise {
   10% {
     opacity: 0.55;
   }

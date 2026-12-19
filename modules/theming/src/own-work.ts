@@ -6,7 +6,7 @@
  * it through Import. A saved preset (D18) is compared the same way, with the files it holds.
  */
 import { isDeepStrictEqual } from "node:util";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { isObject } from "./checks.js";
 import type { Manifest } from "./checks.js";
 import { embedHoldings } from "./embeds.js";

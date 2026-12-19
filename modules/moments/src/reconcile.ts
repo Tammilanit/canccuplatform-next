@@ -2,7 +2,7 @@
  * The engine's (engine.ts) way out: what a moment's row now wants, sent as override events
  * in the caller's tenant transaction, so the events commit with the write (the kit's Outbox).
  */
-import type { Outbox, SqlClient } from "@canccu/kit";
+import type { Outbox, SqlClient } from "@lanstage/kit";
 import { desiredOverrides, overrideChanges } from "./arbiter.js";
 import type { Orders, SentOverride, WantedOverride } from "./arbiter.js";
 import { dropPlacements, endOverride, liveOverrides, putOverride, splitZones } from "./store.js";

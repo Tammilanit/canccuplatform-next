@@ -1,6 +1,6 @@
 // The test run's world (#1041): the module's test world with a fake dev sign-in whose people are
 // the helpers' (`p<n>` players, `lead` the Test crew, `p20` the PO), and a run row to drive.
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { type DriverDeps, tickTestRun } from "../src/test-run/driver.js";
 import type { AdminDev } from "../src/test-run/people.js";
 import { type TestRun, insertRun, runById } from "../src/test-run/store.js";

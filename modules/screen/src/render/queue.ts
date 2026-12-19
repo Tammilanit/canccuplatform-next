@@ -9,7 +9,7 @@
  * it (`reconcile` in jobs.ts). Members of the global sets are `<tenant>/<job id>`; neither id can
  * hold a `/`.
  */
-import { isTenantId, platformKey, tenantKey, withTenant } from "@canccu/kit";
+import { isTenantId, platformKey, tenantKey, withTenant } from "@lanstage/kit";
 import type { Valkey } from "iovalkey";
 
 export interface QueuedJob {

@@ -264,9 +264,9 @@ describe("admin access", () => {
     }).not.toThrow();
   });
 
-  it("reads the Tailscale prefixes from CANCCU_TAILSCALE_CIDRS", () => {
+  it("reads the Tailscale prefixes from LANSTAGE_TAILSCALE_CIDRS", () => {
     expect(tailscaleCidrs({})).toEqual(DEFAULT_TAILSCALE_CIDRS);
-    expect(tailscaleCidrs({ CANCCU_TAILSCALE_CIDRS: " 10.0.0.0/8 , fd00::/8 " })).toEqual([
+    expect(tailscaleCidrs({ LANSTAGE_TAILSCALE_CIDRS: " 10.0.0.0/8 , fd00::/8 " })).toEqual([
       "10.0.0.0/8",
       "fd00::/8",
     ]);

@@ -5,7 +5,7 @@
   // Call mode (mockup 08): ticks live only on this phone, so a dropped call starts where it stopped.
   var call = document.querySelector("[data-call]");
   if (call) {
-    var key = "canccu-pizza-call-" + call.getAttribute("data-call");
+    var key = "lanstage-pizza-call-" + call.getAttribute("data-call");
     var ticked = {};
     try {
       ticked = JSON.parse(localStorage.getItem(key) || "{}");
@@ -32,7 +32,7 @@
     if (!text || !navigator.clipboard) return;
     var button = document.createElement("button");
     button.type = "button";
-    button.className = "canccu-button canccu-button--secondary canccu-button--sm";
+    button.className = "lanstage-button lanstage-button--secondary lanstage-button--sm";
     button.textContent = details.querySelector("summary").textContent;
     button.addEventListener("click", function () {
       navigator.clipboard.writeText(text.value).then(function () {
@@ -86,7 +86,7 @@
       words.textContent = everyone.getAttribute("data-everyone");
       var undo = document.createElement("button");
       undo.type = "button";
-      undo.className = "canccu-button canccu-button--ghost";
+      undo.className = "lanstage-button lanstage-button--ghost";
       undo.textContent = everyone.getAttribute("data-undo");
       undo.addEventListener("click", function () {
         clearTimeout(pending);
@@ -127,12 +127,12 @@
   // admin's settings forms do. Without the script the number field is typed.
   document.addEventListener("click", function (event) {
     var button =
-      event.target.closest("[data-canccu-pick]") || event.target.closest("[data-canccu-step]");
-    var input = button && document.getElementById(button.getAttribute("data-canccu-for"));
+      event.target.closest("[data-lanstage-pick]") || event.target.closest("[data-lanstage-step]");
+    var input = button && document.getElementById(button.getAttribute("data-lanstage-for"));
     if (!input || input.disabled) return;
-    if (button.hasAttribute("data-canccu-pick"))
-      input.value = button.getAttribute("data-canccu-pick");
-    else if (button.getAttribute("data-canccu-step") === "-1") input.stepDown();
+    if (button.hasAttribute("data-lanstage-pick"))
+      input.value = button.getAttribute("data-lanstage-pick");
+    else if (button.getAttribute("data-lanstage-step") === "-1") input.stepDown();
     else input.stepUp();
   });
 })();

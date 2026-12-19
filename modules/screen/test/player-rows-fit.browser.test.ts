@@ -93,22 +93,22 @@ async function rowsOf(
     await page.waitForTimeout(500);
     await tick(page, 0);
   }
-  const drawn = await page.$eval(`.canccu-widget--${widget}`, (box) => ({
+  const drawn = await page.$eval(`.lanstage-widget--${widget}`, (box) => ({
     fits: box.scrollHeight <= box.clientHeight,
-    more: box.querySelector(".canccu-widget__row--more")?.textContent ?? null,
-    rows: [...box.querySelectorAll(".canccu-widget__row:not(.canccu-widget__row--more)")].map(
+    more: box.querySelector(".lanstage-widget__row--more")?.textContent ?? null,
+    rows: [...box.querySelectorAll(".lanstage-widget__row:not(.lanstage-widget__row--more)")].map(
       (row) => ({
         shown: getComputedStyle(row).display !== "none",
-        others: row.classList.contains("canccu-widget__row--others"),
-        text: (row.querySelector(".canccu-widget__meta")?.textContent ?? "").trim(),
-        name: (row.querySelector(".canccu-widget__name")?.textContent ?? "").trim(),
+        others: row.classList.contains("lanstage-widget__row--others"),
+        text: (row.querySelector(".lanstage-widget__meta")?.textContent ?? "").trim(),
+        name: (row.querySelector(".lanstage-widget__name")?.textContent ?? "").trim(),
         size: parseFloat(
-          getComputedStyle(row.querySelector(".canccu-widget__name") ?? row).fontSize,
+          getComputedStyle(row.querySelector(".lanstage-widget__name") ?? row).fontSize,
         ),
       }),
     ),
     steps: ["row", "meta"].map((step) =>
-      parseFloat(getComputedStyle(box).getPropertyValue(`--canccu-type-${step}`)),
+      parseFloat(getComputedStyle(box).getPropertyValue(`--lanstage-type-${step}`)),
     ),
   }));
   await page.close();
@@ -217,24 +217,24 @@ describe.skipIf(browser === undefined)("a run of show in any box", { timeout: 60
       rows: 1,
     });
     try {
-      const before = await page.$eval(".canccu-widget--agenda_now", (box) => {
+      const before = await page.$eval(".lanstage-widget--agenda_now", (box) => {
         const seen = { changes: 0 };
         new MutationObserver((records) => {
           // A countdown rewrites its own text on every tick (widget.ts, fillCountdowns).
           const own = (n: Node) =>
-            (n instanceof Element ? n : n.parentElement)?.closest("time[data-canccu-countdown]");
+            (n instanceof Element ? n : n.parentElement)?.closest("time[data-lanstage-countdown]");
           seen.changes += records.filter((r) => !own(r.target)).length;
         }).observe(box, { subtree: true, childList: true, attributes: true, characterData: true });
-        (window as unknown as { canccuSeen: typeof seen }).canccuSeen = seen;
+        (window as unknown as { lanstageSeen: typeof seen }).lanstageSeen = seen;
         return { over: box.scrollHeight > box.clientHeight, html: box.innerHTML };
       });
       expect(before.over).toBe(true);
       for (let i = 0; i < 3; i++) await tick(page, 1000);
       const changes = await page.evaluate(
-        () => (window as unknown as { canccuSeen: { changes: number } }).canccuSeen.changes,
+        () => (window as unknown as { lanstageSeen: { changes: number } }).lanstageSeen.changes,
       );
       expect(changes).toBe(0);
-      expect(await page.$eval(".canccu-widget--agenda_now", (box) => box.innerHTML)).toBe(
+      expect(await page.$eval(".lanstage-widget--agenda_now", (box) => box.innerHTML)).toBe(
         before.html,
       );
     } finally {

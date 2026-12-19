@@ -4,8 +4,8 @@
  * opens its own small form. Every control is a plain form field, so the builder saves without the
  * script; a chip is a `<details>`, so it opens without it too.
  */
-import type { Html } from "@canccu/ui";
-import { html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 
 export const str = (v: unknown): string =>
   typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
@@ -22,12 +22,12 @@ export function field(
   o: { name?: string; for?: string; hint?: Html | string; wide?: boolean } = {},
 ): Html {
   return html`<div
-    class="canccu-field moments-field${o.wide === true ? " moments-field--wide" : ""}"
+    class="lanstage-field moments-field${o.wide === true ? " moments-field--wide" : ""}"
     ${o.name === undefined ? "" : html`data-field="${o.name}"`}
     ${o.for === undefined ? "" : html`data-for="${o.for}"`}
   >
-    <label class="canccu-field__label" for="${id}">${label}</label>${input}${
-      o.hint === undefined ? "" : html`<p class="canccu-field__hint">${o.hint}</p>`
+    <label class="lanstage-field__label" for="${id}">${label}</label>${input}${
+      o.hint === undefined ? "" : html`<p class="lanstage-field__hint">${o.hint}</p>`
     }
   </div>`;
 }
@@ -39,7 +39,7 @@ export function textInput(
   o: { placeholder?: string; mono?: boolean; number?: boolean; form?: string } = {},
 ): Html {
   return html`<input
-    class="canccu-input${o.mono === true ? " moments-mono" : ""}"
+    class="lanstage-input${o.mono === true ? " moments-mono" : ""}"
     id="${id}"
     name="${name}"
     value="${value === null || value === undefined ? "" : String(value)}"
@@ -55,7 +55,7 @@ export function select(
   options: readonly (readonly [string, string])[],
   current: string | null | undefined,
 ): Html {
-  return html`<select class="canccu-input" id="${id}" name="${name}">
+  return html`<select class="lanstage-input" id="${id}" name="${name}">
     ${options.map(([v, l]) => opt(v, l, current))}
   </select>`;
 }
@@ -123,14 +123,14 @@ export function chip(face: Html | string, body: Html, o: { add?: boolean; title?
 export function chipRow(label: string, sub: string, chips: Html | Html[]): Html {
   return html`<div class="moments-chiprow">
     <div class="moments-chiprow__label">
-      <strong>${label}</strong><span class="canccu-small canccu-muted">${sub}</span>
+      <strong>${label}</strong><span class="lanstage-small lanstage-muted">${sub}</span>
     </div>
     <div class="moments-chiprow__chips">${chips}</div>
   </div>`;
 }
 
 /** A submit button that saves the form with one change (remove, add, move). */
-export const change = (name: string, value: string, label: string, cls = "canccu-danger-link") =>
+export const change = (name: string, value: string, label: string, cls = "lanstage-danger-link") =>
   html`<button class="${cls} moments-change" type="submit" name="${name}" value="${value}">
     ${label}
   </button>`;

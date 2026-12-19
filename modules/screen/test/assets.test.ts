@@ -312,7 +312,7 @@ describe.skipIf(!DATABASE_URL)("assets", () => {
       headers: {
         host: "alpha.test",
         "x-forwarded-for": "10.0.0.5",
-        cookie: "canccu_session=admin",
+        cookie: "lanstage_session=admin",
         range: "bytes=0-7",
       },
     });
@@ -325,7 +325,7 @@ describe.skipIf(!DATABASE_URL)("assets", () => {
       headers: {
         host: "alpha.test",
         "x-forwarded-for": "10.0.0.5",
-        cookie: "canccu_session=admin",
+        cookie: "lanstage_session=admin",
         range: "bytes=999999-",
       },
     });
@@ -336,13 +336,13 @@ describe.skipIf(!DATABASE_URL)("assets", () => {
     expect((await get({})).statusCode).toBe(401);
     expect((await get({ host: "beta.test", session: "admin" })).statusCode).toBe(404);
     const device = await pairDevice(h);
-    expect((await get({ cookies: { canccu_device: device.token } })).statusCode).toBe(200);
+    expect((await get({ cookies: { lanstage_device: device.token } })).statusCode).toBe(200);
     expect(
-      (await get({ cookies: { canccu_device: device.token }, ip: "192.0.2.9" })).statusCode,
+      (await get({ cookies: { lanstage_device: device.token }, ip: "192.0.2.9" })).statusCode,
     ).toBe(403);
-    expect((await get({ cookies: { canccu_device: "forged" }, session: "admin" })).statusCode).toBe(
-      401,
-    );
+    expect(
+      (await get({ cookies: { lanstage_device: "forged" }, session: "admin" })).statusCode,
+    ).toBe(401);
     const unknown = `/api/screen/files/${"0".repeat(64)}.png`;
     expect((await call(h, "GET", unknown, admin())).statusCode).toBe(404);
   });

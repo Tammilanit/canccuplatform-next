@@ -39,7 +39,7 @@ Joining happens in the app. The platform adds doors to it, never a second sign-u
 - **B.** The hub's tile only.
 - **Recommendation: A** ([mockup 03](03-discord.svg), [mockup 12](12-venue-screen.svg)). The exit criterion asks for one sign-up through the hub's link and one through `/finals`; the QR is how the hall finds the tile. The tile and the QR link to plain URLs with no token in them (0010); the hub's tile goes through a platform route that makes the person's link at that moment (D18).
 
-*Refresh (#1310):* **Still open; main changes its shape.** The hub's front door on main has no tiles: it is one "At the event" list of links (Food, Play, Games), each shown while its module's `<module>.enabled` flag is on (`modules/notify/src/canccu_notify/front_door_views.py:15-23` and `:189-199`). So the tile becomes one row in that list, shown while an app is set; [sheet 18](18-hub-tile-and-handoff.svg) panel 1 is redrawn to it. A signed-out visitor goes through the sign-in first, as the Games pages do (`modules/games/src/pages/kit.ts:16-22`).
+*Refresh (#1310):* **Still open; main changes its shape.** The hub's front door on main has no tiles: it is one "At the event" list of links (Food, Play, Games), each shown while its module's `<module>.enabled` flag is on (`modules/notify/src/lanstage_notify/front_door_views.py:15-23` and `:189-199`). So the tile becomes one row in that list, shown while an app is set; [sheet 18](18-hub-tile-and-handoff.svg) panel 1 is redrawn to it. A signed-out visitor goes through the sign-in first, as the Games pages do (`modules/games/src/pages/kit.ts:16-22`).
 
 ### U3. Solo, teams or both
 > **Dropped (0030):** The app keeps its modes and its team builder as they are. Kept below as the record of what was weighed.
@@ -88,7 +88,7 @@ The legacy: the teams in a match report the order; two matching reports from dif
 - **B.** Only the Discord posts, as the legacy.
 - **Recommendation: A.** People choose their channels in the hub. **Contract:** the topic in notify.md's registry.
 
-*Refresh (#1310):* **Still open.** Notify's registry has no `finals` topic (`contracts/notify.md:36-56`); `finals` is already one of the sources Notify accepts (`modules/notify/src/canccu_notify/consumer.py:24`). A topic's triggers must be events its owner module emits (`contracts/notify.md:291`), and there is no `finals` module, so who republishes the app's news as `finals.*` is [D19](#d19-where-the-events-finals-connection-lives).
+*Refresh (#1310):* **Still open.** Notify's registry has no `finals` topic (`contracts/notify.md:36-56`); `finals` is already one of the sources Notify accepts (`modules/notify/src/lanstage_notify/consumer.py:24`). A topic's triggers must be events its owner module emits (`contracts/notify.md:291`), and there is no `finals` module, so who republishes the app's news as `finals.*` is [D19](#d19-where-the-events-finals-connection-lives).
 
 ### U10. Spectators
 The app closes every page and read to anyone without a session (its read gate), because it is public on the internet.
@@ -141,7 +141,7 @@ The legacy listed players left out when a season started early, and had a live s
 - **B.** Subcommands, as the stub reads.
 - **Recommendation: A** ([mockup 03](03-discord.svg)). Players already use it; buttons need no typing on a phone; the stub's words follow the code. The switch to the new bot (#121) needs the same shape so nothing is lost. If the app later adds the person's team and next match to its status read, the line may show it; nothing waits for that.
 
-*Refresh (#1310):* **Answered (the product owner, 2026-11-28, in epic #161):** A. `/finals` works exactly like the legacy bot's at `12f2b03` (status line, link button, Register with the cleaned server nickname and the name form, Withdraw with its Yes / No, the provider's error replies), with the legacy command's tests ported as equivalence tests; the switch must not be felt. Main has every part the command needs from the framework (#840: `Caller` with the nickname and role ids, `modules/bot/src/canccu_bot/framework.py:55-63`; stateless buttons, `components.py`; link buttons that expire; the provider call, `providers.py:106`; the guard, `guard.py`), proved by the test command `/trial` (`modules/bot/tests/trial.py`). The switch runbook lists the behaviours to hold the two commands against (`modules/bot/README.md`, The switch, item 1). Only the command itself is left.
+*Refresh (#1310):* **Answered (the product owner, 2026-11-28, in epic #161):** A. `/finals` works exactly like the legacy bot's at `12f2b03` (status line, link button, Register with the cleaned server nickname and the name form, Withdraw with its Yes / No, the provider's error replies), with the legacy command's tests ported as equivalence tests; the switch must not be felt. Main has every part the command needs from the framework (#840: `Caller` with the nickname and role ids, `modules/bot/src/lanstage_bot/framework.py:55-63`; stateless buttons, `components.py`; link buttons that expire; the provider call, `providers.py:106`; the guard, `guard.py`), proved by the test command `/trial` (`modules/bot/tests/trial.py`). The switch runbook lists the behaviours to hold the two commands against (`modules/bot/README.md`, The switch, item 1). Only the command itself is left.
 
 ### U18. Availability voting
 > **Dropped (0030):** The app keeps availability voting. Kept below as the record of what was weighed.
@@ -251,7 +251,7 @@ New in the refresh (#1310). Main raised it: since the pack, every screen box fol
 - **B.** The platform forks it.
 - **Recommendation: A.** A fork is the vendored copy 0025 rules out. v1.0.1 lacks the reshuffle's bound and still exports `TEAMS_PER_SEASON` ([E9](#e9-the-format-mix-up-and-the-reshuffle)); those go upstream in a new tag.
 
-*Refresh (#1310):* the general core is built in this repo as `@canccu/tourney-core` 2.0.0 (#952), from finals-core v1.0.1 with its ISC licence and its author's attribution (`packages/tourney-core/README.md:5`), with the THE FINALS preset (`src/presets/finals.ts`); Tournament and Matches use it. The app is still on its own pin.
+*Refresh (#1310):* the general core is built in this repo as `@lanstage/tourney-core` 2.0.0 (#952), from finals-core v1.0.1 with its ISC licence and its author's attribution (`packages/tourney-core/README.md:5`), with the THE FINALS preset (`src/presets/finals.ts`); Tournament and Matches use it. The app is still on its own pin.
 
 ### D2. Git tag or npm
 > **Dropped (0030):** See D1: the platform pins no core. Kept below as the record of what was weighed.
@@ -293,7 +293,7 @@ The live provider (the app) answers under `/api/provider` with a bearer secret; 
 - **B.** Keep one root and the fixed suffix.
 - **Recommendation: A.** It is the smallest change to the live client (it drops the fixed suffix) and the one place that knows the app's address and secret. The stub marks its base provisional, so removing it is not a breaking change to a released contract, but the review should look at it **Contract:** finals.md.
 
-*Refresh (#1310):* **Answered in part.** The bot's provider client on main already takes a full base from its caller and adds the bearer (`modules/bot/src/canccu_bot/providers.py:106-124`), so A is how the client works; and the bot already holds a bearer secret per event and provider, write-only and sealed (`PUT /api/bot/providers/{provider}/secret`, `contracts/bot.md:116-119`). Left: the app's address and public origin (main has no setting for them), and removing the stub's platform base (`contracts/finals.md:16-22` already marks it superseded).
+*Refresh (#1310):* **Answered in part.** The bot's provider client on main already takes a full base from its caller and adds the bearer (`modules/bot/src/lanstage_bot/providers.py:106-124`), so A is how the client works; and the bot already holds a bearer secret per event and provider, write-only and sealed (`PUT /api/bot/providers/{provider}/secret`, `contracts/bot.md:116-119`). Left: the app's address and public origin (main has no setting for them), and removing the stub's platform base (`contracts/finals.md:16-22` already marks it superseded).
 
 ### D8. The full finals contract
 - **A.** `contracts/finals.md` becomes the contract of an external app (the mini tourney): the provider part as the app answers it today, with fixtures (D14); the reads and events the app exposes (D9); the events the platform republishes; the settings (O4). Shared OpenAPI components keep it small.
@@ -356,7 +356,7 @@ The app's `test/provider.test.js` already pins the live behaviour: the bearer on
 - **B.** The contract adds a call the platform makes when it erases a user, and the app deletes or anonymises that person.
 - **Recommendation: A now.** B is a request to the app's author and a new record, not this track's; a `Roadmap note:` if the product owner wants it.
 
-*Refresh (#1310):* **Still open.** The hub's privacy page exists, as static text (`/notify/privacy`, `modules/notify/src/canccu_notify/checkin_page.py:236-258`); a Finals line can go there now. Export and delete in the hub wait for step 11's privacy centre (roadmap, step 11, item 5). [0034](../../decisions/0034-names-are-public.md) keeps export, delete and retention as they were.
+*Refresh (#1310):* **Still open.** The hub's privacy page exists, as static text (`/notify/privacy`, `modules/notify/src/lanstage_notify/checkin_page.py:236-258`); a Finals line can go there now. Export and delete in the hub wait for step 11's privacy centre (roadmap, step 11, item 5). [0034](../../decisions/0034-names-are-public.md) keeps export, delete and retention as they were.
 
 ### D17. How the platform gets the app's news
 - **A.** The app posts signed events to a platform endpoint (the Apps track's level-3 connection, #193), which republishes them as `finals.*`.
@@ -375,7 +375,7 @@ What the link call needs for a caller that is not the bot is listed in [the brie
 - **C.** None from the hub: its link is never admin, and Finals admins come in through `/finals`.
 - **Recommendation: C first, then A.** C needs nothing new and admins already use `/finals`; A adds admin from the hub once the bot module has the guild, without a new sign-in scope. B asks every attendee for a wider Discord permission for one app.
 
-*Refresh (#1310):* **Still decided; the open part is narrower.** Main settles three things around it. The person's Discord id is there: any Discord user can sign in through admin's sign-in, which the hub's pages already use (`modules/admin/src/canccu_admin/auth.py:222-257`, `modules/games/src/pages/kit.ts:16`), and modules read the id with `GET /internal/tenants/users/{user_id}` (`contracts/tenants.md:157`). The sign-in asks Discord for `identify` only, no guilds (`modules/admin/src/canccu_admin/discord.py:12-13`); #52 adds `guilds.members.read` only if role sync needs it. The bot keeps no member's roles that another module could read (`live.py` holds status, activities and voice; rights from roles, #763, are not built). So A and B both need new work, and C is the only one available today. Where the bearer for the call lives is [D19](#d19-where-the-events-finals-connection-lives).
+*Refresh (#1310):* **Still decided; the open part is narrower.** Main settles three things around it. The person's Discord id is there: any Discord user can sign in through admin's sign-in, which the hub's pages already use (`modules/admin/src/lanstage_admin/auth.py:222-257`, `modules/games/src/pages/kit.ts:16`), and modules read the id with `GET /internal/tenants/users/{user_id}` (`contracts/tenants.md:157`). The sign-in asks Discord for `identify` only, no guilds (`modules/admin/src/lanstage_admin/discord.py:12-13`); #52 adds `guilds.members.read` only if role sync needs it. The bot keeps no member's roles that another module could read (`live.py` holds status, activities and voice; rights from roles, #763, are not built). So A and B both need new work, and C is the only one available today. Where the bearer for the call lives is [D19](#d19-where-the-events-finals-connection-lives).
 
 ### D19. Where the event's Finals connection lives
 New in the refresh (#1310). Main raised it: the bot already holds a bearer secret per event and provider, write-only, sealed and bound to the event and the provider (`PUT /api/bot/providers/{provider}/secret`, `contracts/bot.md:116-119`, #840), but three callers need the app: the bot's `/finals`, the hub's link (D18) and the reads for the screen and Moments (D9, D17). A secret sealed in one module opens nowhere else, and a Notify topic can only be fed by events its owner module emits (`contracts/notify.md:291`), while there is no `finals` module to own `finals.*` (0030).
@@ -425,7 +425,7 @@ The legacy did not revert ranking changes when a season was deleted.
 - **A.** `/finals` says "try again later" (one sentence for every failure); the screen shows the last Finals card until its window ends and nothing else for Finals; the hub's tile needs no bot. The app's page is no door on its own (its read gate shows nothing to a visitor without a session), so when the platform cannot reach the app there is no link to offer: the fallback is `/finals` in Discord while the bot runs, and otherwise a plain "Finals is unavailable right now" state; the app works without the platform.
 - **Recommendation: A** ([mockup 18](18-hub-tile-and-handoff.svg), [mockup 03](03-discord.svg)).
 
-*Refresh (#1310):* **Still open.** The bot's client already turns a 5xx or a network failure into `Unreachable` and a 4xx code into `Refused` (`modules/bot/src/canccu_bot/providers.py:106-124`), which is A's one "try again later".
+*Refresh (#1310):* **Still open.** The bot's client already turns a 5xx or a network failure into `Unreachable` and a 4xx code into `Refused` (`modules/bot/src/lanstage_bot/providers.py:106-124`), which is A's one "try again later".
 
 ### E8. Names
 - **A.** The bot cleans the nickname to the live rule (letters, digits, spaces, `_ - .`, 18 at most) and sends it; the app is the final judge, and its reason or the name dialog is shown. The platform keeps no name rule of its own.
@@ -464,7 +464,7 @@ The app cancels a season while open or running and keeps it in history.
 - **B.** Only event members.
 - **Recommendation: A.**
 
-*Refresh (#1310):* **Still open.** On main nobody is gated by membership yet: Notify counts every valid session as a member until #150 (`modules/notify/src/canccu_notify/access.py:57-63`), and the Games pages are open to guests (`contracts/notify.md:363`). A matches main.
+*Refresh (#1310):* **Still open.** On main nobody is gated by membership yet: Notify counts every valid session as a member until #150 (`modules/notify/src/lanstage_notify/access.py:57-63`), and the Games pages are open to guests (`contracts/notify.md:363`). A matches main.
 
 ### E14. Clone and archive
 > **Dropped (0030):** No clone or archive: the platform holds no Finals data. Kept below as the record of what was weighed.
@@ -564,7 +564,7 @@ The core is released and the provider contract is implemented and live; what is 
 - **B.** The platform builds only on what the app answers today.
 - **Recommendation: A.** B gives the screen cards and no bracket (D9 B).
 
-*Refresh (#1310):* **Answered in part.** The two core fixes are made in our core: `@canccu/tourney-core` 2.0.0 (#952) never guesses `fourqc` (`packages/tourney-core/src/presets/finals.ts:139-145`), bounds the reshuffle (`NO_REPEAT_TRIES`, `src/engine.ts:7`) and drops `TEAMS_PER_SEASON`; the app takes them when it moves to the core, which it chooses (0030). What the app must expose (D9) and the fixtures (D14) are still to agree with its author.
+*Refresh (#1310):* **Answered in part.** The two core fixes are made in our core: `@lanstage/tourney-core` 2.0.0 (#952) never guesses `fourqc` (`packages/tourney-core/src/presets/finals.ts:139-145`), bounds the reshuffle (`NO_REPEAT_TRIES`, `src/engine.ts:7`) and drops `TEAMS_PER_SEASON`; the app takes them when it moves to the core, which it chooses (0030). What the app must expose (D9) and the fixtures (D14) are still to agree with its author.
 
 ### P5. Order against the bot, the hub and the Apps track
 The bot module (step 6), the hub's frame (App track) and the pilot (#193) are not built; Moments, Screen and Notify are.

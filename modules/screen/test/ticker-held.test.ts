@@ -4,7 +4,7 @@
  * an announcement's line or an urgent card stands in its place.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { newId, withTenant } from "@canccu/kit";
+import { newId, withTenant } from "@lanstage/kit";
 import { applyOverrideEvent } from "../src/compose/overrides.js";
 import { DATABASE_URL, call, harness, pairDevice } from "./helpers.js";
 import type { Harness } from "./helpers.js";
@@ -82,7 +82,7 @@ describe.skipIf(!DATABASE_URL)("what holds the ticker", () => {
     );
   /** The zone's screens compose it, as a device's read does. */
   const composed = () =>
-    call(h, "GET", "/api/screen/device/state", { cookies: { canccu_device: token } });
+    call(h, "GET", "/api/screen/device/state", { cookies: { lanstage_device: token } });
   const ticker = async () =>
     (await call(h, "GET", "/api/screen/ticker", LINE)).json<{ held: unknown[] }>();
 

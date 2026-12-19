@@ -2,7 +2,7 @@
  * An event's content as the pure scheduler and playback cores take it: one read shared by the
  * tick and simulate, so "what would play" is worked out from exactly what the tick plays.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { loadAgendaItems } from "../content/agenda.js";
 import { loadPlaylists, type PlaylistView } from "../content/playlists.js";
 import { activePushes, type ActivePush } from "../content/push.js";

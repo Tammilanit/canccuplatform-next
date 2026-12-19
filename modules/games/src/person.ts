@@ -6,7 +6,7 @@
  * own and games keeps no list of who follows what (contracts/games.md, Following a game).
  */
 import { request } from "node:http";
-import type { Logger } from "@canccu/kit";
+import type { Logger } from "@lanstage/kit";
 
 /** The page's request: the event's hostname and the person's cookie. */
 export interface Asker {

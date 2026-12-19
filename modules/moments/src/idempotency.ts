@@ -4,7 +4,7 @@
  * transaction, so a second request with the key waits on the first and then reads its answer,
  * and an action that failed (rolled back) leaves no key behind.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { invalid } from "./content.js";
 
 export interface Answer {

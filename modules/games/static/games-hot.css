@@ -1,7 +1,7 @@
 /* The Games page's Hot games tab (#1266, the pack's sheet 06): the settings and the 24-hour
    preview, whose day line places each hot game in one of 24 hour classes (no inline style passes
    the page's CSP). */
-@layer canccu-module {
+@layer lanstage-module {
   .gms-hot {
     max-width: 48rem;
   }
@@ -12,7 +12,7 @@
   }
   .gms-range {
     width: 100%;
-    accent-color: var(--canccu-color-primary);
+    accent-color: var(--lanstage-color-primary);
   }
   .gms-range__ends {
     display: flex;
@@ -25,18 +25,18 @@
     display: grid;
     gap: 0.5rem;
     padding: 1rem;
-    border-radius: var(--canccu-radius);
-    background: var(--canccu-tint, var(--canccu-color-background));
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-tint, var(--lanstage-color-background));
   }
   /* The badge keeps its own width in the preview's grid. */
-  .gms-preview > .canccu-badge {
+  .gms-preview > .lanstage-badge {
     justify-self: start;
     margin: 0;
   }
   .gms-preview__title {
     margin: 0;
-    font-size: var(--canccu-text-sm);
-    color: var(--canccu-ink-muted);
+    font-size: var(--lanstage-text-sm);
+    color: var(--lanstage-ink-muted);
   }
   .gms-preview__count {
     display: flex;
@@ -46,16 +46,16 @@
   }
   /* The plan's big number in the text's colour, its words beside it. */
   .gms-preview__n {
-    font-size: calc(var(--canccu-text-2xl) * 1.75);
+    font-size: calc(var(--lanstage-text-2xl) * 1.75);
     font-weight: 400;
     line-height: 1;
-    color: var(--canccu-color-text);
+    color: var(--lanstage-color-text);
   }
   .gms-preview__words {
     display: grid;
   }
   .gms-preview__what {
-    font-size: var(--canccu-text-lg);
+    font-size: var(--lanstage-text-lg);
   }
   /* The day as one line: each hot game a dot at its hour, its time and name under it. */
   .gms-day {
@@ -64,7 +64,7 @@
     margin: 0.5rem 0 0;
     padding: 0;
     list-style: none;
-    border-top: 2px solid var(--canccu-color-border);
+    border-top: 2px solid var(--lanstage-color-border);
   }
   .gms-day__mark {
     position: absolute;
@@ -72,22 +72,22 @@
     display: grid;
     justify-items: start;
     max-width: 8rem;
-    font-size: var(--canccu-text-xs);
-    color: var(--canccu-ink-muted);
+    font-size: var(--lanstage-text-xs);
+    color: var(--lanstage-ink-muted);
   }
   .gms-day__dot {
     width: 0.7rem;
     height: 0.7rem;
     border-radius: 50%;
-    background: var(--canccu-color-accent);
+    background: var(--lanstage-color-accent);
   }
   .gms-day__tick {
     position: absolute;
     top: 0;
     translate: -50% 0;
     padding-top: 0.5rem;
-    font-size: var(--canccu-text-xs);
-    color: var(--canccu-ink-muted);
+    font-size: var(--lanstage-text-xs);
+    color: var(--lanstage-ink-muted);
   }
   .gms-day__tick::before {
     content: "";
@@ -96,7 +96,7 @@
     left: 50%;
     width: 2px;
     height: 0.6rem;
-    background: var(--canccu-color-border);
+    background: var(--lanstage-color-border);
   }
   .gms-tick-0 {
     left: 0%;

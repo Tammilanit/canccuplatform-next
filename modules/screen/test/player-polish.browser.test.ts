@@ -42,13 +42,13 @@ const lookOf = (css: string, entry: Record<string, unknown>): Promise<Look> =>
     (page) =>
       page.evaluate(() => {
         const box = document.querySelector<HTMLElement>(
-          ".canccu-region--right_now > .canccu-widget",
+          ".lanstage-region--right_now > .lanstage-widget",
         );
         if (box === null) throw new Error("no box");
-        const heading = box.querySelector<HTMLElement>(".canccu-widget__title");
+        const heading = box.querySelector<HTMLElement>(".lanstage-widget__title");
         // The theme's own border colour, resolved the way the box's would be.
         const probe = document.createElement("i");
-        probe.style.color = "var(--canccu-color-border)";
+        probe.style.color = "var(--lanstage-color-border)";
         document.body.append(probe);
         const plainBorder = getComputedStyle(probe).color;
         probe.remove();

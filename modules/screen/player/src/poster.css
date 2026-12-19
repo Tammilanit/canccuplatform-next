@@ -3,147 +3,147 @@
  * the top with its hold's bar (drain.css) under it, the food art at the left, the counts, the
  * "Collect at" panel and the order's names as chips in the middle, the "Your order" QR at the
  * right. The effects layer (fx.css) plays behind it. Sizes are the frame's pixels over 10.8 at
- * 1920 × 1080 (`--canccu-u` is 1 % of the region's short side). Nothing here moves: the motion is
+ * 1920 × 1080 (`--lanstage-u` is 1 % of the region's short side). Nothing here moves: the motion is
  * the effects canvas's, which motion `none` stills.
  */
-@layer canccu-base {
-  .canccu-widget--announcement > .canccu-widget__poster {
+@layer lanstage-base {
+  .lanstage-widget--announcement > .lanstage-widget__poster {
     position: relative;
     z-index: 1;
     display: grid;
-    /* canccu-grid: fixed screen — the poster's food art, middle panel and QR, as the frame sets them */
+    /* lanstage-grid: fixed screen — the poster's food art, middle panel and QR, as the frame sets them */
     grid-template-columns: minmax(0, 30%) minmax(0, 1fr) auto;
     grid-template-rows: auto auto auto 1fr;
-    column-gap: calc(3.6 * var(--canccu-u));
-    row-gap: calc(1.6 * var(--canccu-u));
+    column-gap: calc(3.6 * var(--lanstage-u));
+    row-gap: calc(1.6 * var(--lanstage-u));
     width: 100%;
     height: 100%;
-    padding: calc(4 * var(--canccu-u)) calc(10 * var(--canccu-u)) calc(2 * var(--canccu-u));
+    padding: calc(4 * var(--lanstage-u)) calc(10 * var(--lanstage-u)) calc(2 * var(--lanstage-u));
     box-sizing: border-box;
   }
-  .canccu-widget__poster > .canccu-widget__poster-head,
-  .canccu-widget__poster > .canccu-widget__poster-title,
-  .canccu-widget__poster > .canccu-widget__drain {
+  .lanstage-widget__poster > .lanstage-widget__poster-head,
+  .lanstage-widget__poster > .lanstage-widget__poster-title,
+  .lanstage-widget__poster > .lanstage-widget__drain {
     grid-column: 1 / -1;
     margin: 0;
   }
-  .canccu-widget__poster-head {
+  .lanstage-widget__poster-head {
     display: flex;
     align-items: center;
-    gap: calc(2 * var(--canccu-u));
-    font-size: calc(2.8 * var(--canccu-u));
+    gap: calc(2 * var(--lanstage-u));
+    font-size: calc(2.8 * var(--lanstage-u));
     font-weight: 800;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--canccu-color-accent);
+    color: var(--lanstage-color-accent);
   }
-  .canccu-widget__poster-chip {
-    padding: calc(0.6 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
-    border-radius: calc(3 * var(--canccu-u));
-    background: var(--canccu-color-primary);
-    color: var(--canccu-color-background);
+  .lanstage-widget__poster-chip {
+    padding: calc(0.6 * var(--lanstage-u)) calc(1.6 * var(--lanstage-u));
+    border-radius: calc(3 * var(--lanstage-u));
+    background: var(--lanstage-color-primary);
+    color: var(--lanstage-color-background);
   }
-  .canccu-widget__poster-title {
-    font-family: var(--canccu-font-display);
-    font-size: calc(14 * var(--canccu-u));
+  .lanstage-widget__poster-title {
+    font-family: var(--lanstage-font-display);
+    font-size: calc(14 * var(--lanstage-u));
     font-weight: 800;
     line-height: 1;
-    color: var(--canccu-color-primary);
-    text-shadow: 0 0 calc(2.4 * var(--canccu-u))
-      color-mix(in srgb, var(--canccu-color-primary) 60%, transparent);
+    color: var(--lanstage-color-primary);
+    text-shadow: 0 0 calc(2.4 * var(--lanstage-u))
+      color-mix(in srgb, var(--lanstage-color-primary) 60%, transparent);
   }
-  .canccu-widget__poster > .canccu-widget__poster-art {
+  .lanstage-widget__poster > .lanstage-widget__poster-art {
     grid-column: 1;
     grid-row: 4;
     align-self: center;
     aspect-ratio: 1;
-    background: var(--canccu-color-primary);
-    mask: var(--canccu-ann-picture) center / contain no-repeat;
+    background: var(--lanstage-color-primary);
+    mask: var(--lanstage-ann-picture) center / contain no-repeat;
   }
-  .canccu-widget__poster-main {
+  .lanstage-widget__poster-main {
     grid-column: 2;
     grid-row: 4;
     display: flex;
     flex-direction: column;
-    gap: calc(1.8 * var(--canccu-u));
+    gap: calc(1.8 * var(--lanstage-u));
     min-width: 0;
   }
-  .canccu-widget__poster-counts,
-  .canccu-widget__poster-in,
-  .canccu-widget__poster-more {
+  .lanstage-widget__poster-counts,
+  .lanstage-widget__poster-in,
+  .lanstage-widget__poster-more {
     margin: 0;
   }
-  .canccu-widget__poster-counts {
-    font-size: calc(4.4 * var(--canccu-u));
-    color: var(--canccu-color-text-muted, currentColor);
+  .lanstage-widget__poster-counts {
+    font-size: calc(4.4 * var(--lanstage-u));
+    color: var(--lanstage-color-text-muted, currentColor);
   }
-  .canccu-widget__poster-counts > strong {
-    color: var(--canccu-color-text);
+  .lanstage-widget__poster-counts > strong {
+    color: var(--lanstage-color-text);
   }
-  .canccu-widget__poster-pickup {
+  .lanstage-widget__poster-pickup {
     display: flex;
     flex-direction: column;
-    padding: calc(1.6 * var(--canccu-u)) calc(3.6 * var(--canccu-u));
-    border: calc(0.15 * var(--canccu-u)) solid var(--canccu-color-accent);
-    border-radius: var(--canccu-radius, calc(1.4 * var(--canccu-u)));
-    background: var(--canccu-fx-ground);
+    padding: calc(1.6 * var(--lanstage-u)) calc(3.6 * var(--lanstage-u));
+    border: calc(0.15 * var(--lanstage-u)) solid var(--lanstage-color-accent);
+    border-radius: var(--lanstage-radius, calc(1.4 * var(--lanstage-u)));
+    background: var(--lanstage-fx-ground);
   }
-  .canccu-widget__poster-pickup-label {
-    font-size: calc(3.2 * var(--canccu-u));
+  .lanstage-widget__poster-pickup-label {
+    font-size: calc(3.2 * var(--lanstage-u));
     font-weight: 700;
     opacity: 0.85;
   }
-  .canccu-widget__poster-pickup-place {
-    font-size: calc(7 * var(--canccu-u));
+  .lanstage-widget__poster-pickup-place {
+    font-size: calc(7 * var(--lanstage-u));
     line-height: 1.1;
-    color: var(--canccu-color-accent);
+    color: var(--lanstage-color-accent);
   }
-  .canccu-widget__poster-in {
-    font-size: calc(3 * var(--canccu-u));
+  .lanstage-widget__poster-in {
+    font-size: calc(3 * var(--lanstage-u));
     font-weight: 700;
     opacity: 0.85;
   }
-  .canccu-widget__poster-names {
+  .lanstage-widget__poster-names {
     display: flex;
     flex-wrap: wrap;
-    gap: calc(1.2 * var(--canccu-u));
+    gap: calc(1.2 * var(--lanstage-u));
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .canccu-widget__poster-names > li {
-    padding: calc(0.5 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
-    border: calc(0.15 * var(--canccu-u)) solid var(--canccu-color-border);
-    border-radius: calc(3 * var(--canccu-u));
-    background: var(--canccu-fx-ground);
-    font-size: calc(3.2 * var(--canccu-u));
+  .lanstage-widget__poster-names > li {
+    padding: calc(0.5 * var(--lanstage-u)) calc(1.6 * var(--lanstage-u));
+    border: calc(0.15 * var(--lanstage-u)) solid var(--lanstage-color-border);
+    border-radius: calc(3 * var(--lanstage-u));
+    background: var(--lanstage-fx-ground);
+    font-size: calc(3.2 * var(--lanstage-u));
     font-weight: 700;
   }
-  .canccu-widget__poster-more {
-    font-size: calc(3.2 * var(--canccu-u));
+  .lanstage-widget__poster-more {
+    font-size: calc(3.2 * var(--lanstage-u));
     font-weight: 700;
-    color: var(--canccu-color-accent);
+    color: var(--lanstage-color-accent);
   }
-  .canccu-widget__poster > .canccu-widget__poster-qr {
+  .lanstage-widget__poster > .lanstage-widget__poster-qr {
     grid-column: 3;
     grid-row: 4;
     align-self: end;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: calc(0.8 * var(--canccu-u));
+    gap: calc(0.8 * var(--lanstage-u));
     margin: 0;
-    padding: calc(1.6 * var(--canccu-u));
-    border: calc(0.15 * var(--canccu-u)) solid var(--canccu-color-border);
-    border-radius: var(--canccu-radius, calc(1.4 * var(--canccu-u)));
-    background: var(--canccu-color-background);
+    padding: calc(1.6 * var(--lanstage-u));
+    border: calc(0.15 * var(--lanstage-u)) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius, calc(1.4 * var(--lanstage-u)));
+    background: var(--lanstage-color-background);
   }
-  .canccu-widget__poster-qr > img {
-    width: calc(14 * var(--canccu-u));
-    height: calc(14 * var(--canccu-u));
+  .lanstage-widget__poster-qr > img {
+    width: calc(14 * var(--lanstage-u));
+    height: calc(14 * var(--lanstage-u));
   }
-  .canccu-widget__poster-qr > .canccu-widget__caption {
-    font-size: calc(2.8 * var(--canccu-u));
+  .lanstage-widget__poster-qr > .lanstage-widget__caption {
+    font-size: calc(2.8 * var(--lanstage-u));
     font-weight: 700;
   }
 }

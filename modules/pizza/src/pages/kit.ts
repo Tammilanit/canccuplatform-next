@@ -8,10 +8,10 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { KitError, NotSignedIn, eventPageCsp, newNonce } from "@canccu/kit";
-import type { Session } from "@canccu/kit";
-import { attrs, errorTitle, errorView, html, shellPage } from "@canccu/ui";
-import type { EventInfo, Html, Slot, Tab } from "@canccu/ui";
+import { KitError, NotSignedIn, eventPageCsp, newNonce } from "@lanstage/kit";
+import type { Session } from "@lanstage/kit";
+import { attrs, errorTitle, errorView, html, shellPage } from "@lanstage/ui";
+import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
 import { tenantOf, whoIs } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { MANAGE, MENU_WRITE, RECORD_READ } from "../policy.js";
@@ -127,7 +127,7 @@ export async function hubPage(
         <link rel="stylesheet" href="${PREFIX}static/reads.css" />
       </head>
       <body
-        class="canccu-page canccu-surface canccu-surface--hub pizza-hub pizza-hub--${o.layout ?? "column"}"
+        class="lanstage-page lanstage-surface lanstage-surface--hub pizza-hub pizza-hub--${o.layout ?? "column"}"
       >
         ${frame(event, c.t, c.signedIn !== false, `${SIGN_IN}?next=${encodeURIComponent(PREFIX)}`)}
         <div class="pizza-hub__head">
@@ -290,7 +290,7 @@ export function staticRoutes(app: FastifyInstance): void {
       // ui.css is packages/ui's own, so these pages look like every other platform page.
       const path =
         name === "ui.css"
-          ? createRequire(import.meta.url).resolve("@canccu/ui/ui.css")
+          ? createRequire(import.meta.url).resolve("@lanstage/ui/ui.css")
           : new URL(name, STATIC);
       bytes = readFile(path).catch((err: unknown) => {
         files.delete(name);

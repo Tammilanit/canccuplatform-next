@@ -12,9 +12,9 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
-import { screenStill } from "@canccu/ui/layout-guard.js";
-import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
-import { headerProblems } from "@canccu/ui/layout-guard-lines.js";
+import { screenStill } from "@lanstage/ui/layout-guard.js";
+import type { LayoutProblem } from "@lanstage/ui/layout-guard.js";
+import { headerProblems } from "@lanstage/ui/layout-guard-lines.js";
 import {
   bundle,
   draw,
@@ -80,7 +80,7 @@ async function cozyCss(): Promise<string> {
     face("nunito-400.woff2", "Nunito", 400),
     face("nunito-700.woff2", "Nunito", 700),
   ]);
-  const fonts = ':root{--canccu-font-body:"Nunito";--canccu-font-heading:"Fredoka";--canccu-font-display:"Nunito"}'; // prettier-ignore
+  const fonts = ':root{--lanstage-font-body:"Nunito";--lanstage-font-heading:"Fredoka";--lanstage-font-display:"Nunito"}'; // prettier-ignore
   return (await presetCss("cozy-lan")) + faces.join("") + fonts;
 }
 
@@ -122,7 +122,7 @@ describe.skipIf(browser === undefined)("the header's centre line", { timeout: 12
         await page.waitForFunction(screenStill, undefined, { timeout: 20_000, polling: 100 });
         await settled(page);
         const shown = await page.$$eval(
-          ".canccu-region--header-2 .canccu-widget__chip",
+          ".lanstage-region--header-2 .lanstage-widget__chip",
           (els) => els.filter((e) => e.getClientRects().length > 0).length,
         );
         if (chip) expect(shown).toBeGreaterThan(0);

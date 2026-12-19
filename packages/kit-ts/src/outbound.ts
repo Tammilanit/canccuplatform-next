@@ -158,7 +158,7 @@ export function httpStatus(
       url,
       {
         method: "GET",
-        headers: { "user-agent": "canccu-link-check", accept: "text/html" },
+        headers: { "user-agent": "lanstage-link-check", accept: "text/html" },
         // The connection goes to the address the guard checked, never to a second lookup.
         lookup: (_host, opts, cb) => {
           const family = isIP(address);

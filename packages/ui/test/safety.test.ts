@@ -1,7 +1,7 @@
 /**
  * The safety rules (contracts/theming.md, Advanced mode): the pairing code, the offline marker and
  * the privacy link keep their look whatever a theme's layer says, because every declaration of
- * theirs is `!important` in `canccu-base`, the first layer. That a theme cannot hide them in a
+ * theirs is `!important` in `lanstage-base`, the first layer. That a theme cannot hide them in a
  * browser is proven by modules/theming/test/safety.browser.test.ts, with theming's own compile.
  */
 import { describe, expect, it } from "vitest";
@@ -10,9 +10,9 @@ import { pkgFile } from "./helpers.js";
 
 const css = pkgFile("ui.css").replace(/\/\*[\s\S]*?\*\//g, "");
 
-/** The declarations of every rule whose selector list is exactly `selector`, in canccu-base. */
+/** The declarations of every rule whose selector list is exactly `selector`, in lanstage-base. */
 function declarations(selector: RegExp): string[] {
-  const base = /@layer canccu-base \{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? "";
+  const base = /@layer lanstage-base \{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? "";
   const out: string[] = [];
   for (const m of base.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (!selector.test((m[1] ?? "").trim())) continue;
@@ -26,13 +26,13 @@ function declarations(selector: RegExp): string[] {
   return out;
 }
 
-describe("the safety rules in canccu-base", () => {
+describe("the safety rules in lanstage-base", () => {
   it("names the four safety elements", () => {
     expect(SAFETY_CLASSES).toEqual([
-      "canccu-pairing-code",
-      "canccu-offline-marker",
-      "canccu-preview-mark",
-      "canccu-privacy-link",
+      "lanstage-pairing-code",
+      "lanstage-offline-marker",
+      "lanstage-preview-mark",
+      "lanstage-privacy-link",
     ]);
   });
 
@@ -56,19 +56,19 @@ describe("the safety rules in canccu-base", () => {
   it("puts the Preview mark flush in the top left corner, inside the screen's safe inset", () => {
     // Set in from the edges it covered the header's logo; 1.7em of a 0.42-inset font stays under
     // the three quarters of the inset that the layout's burn-in drift leaves free.
-    const own = declarations(/^\.canccu-preview-mark$/);
+    const own = declarations(/^\.lanstage-preview-mark$/);
     expect(own).toEqual(
       expect.arrayContaining([
         "top: 0 !important",
         "left: 0 !important",
         "padding: 0.25em 1.2em !important",
-        "font-size: clamp(16px, calc(var(--canccu-safe-inset, 48px) * 0.42), 3.9vmin) !important",
+        "font-size: clamp(16px, calc(var(--lanstage-safe-inset, 48px) * 0.42), 3.9vmin) !important",
       ]),
     );
   });
 
   it("keeps the page and the root from hiding, moving or covering what they hold", () => {
-    const guard = declarations(/^:root,\s*\.canccu-page$/);
+    const guard = declarations(/^:root,\s*\.lanstage-page$/);
     for (const d of guard) expect(d).toMatch(/!important$/);
     for (const property of [
       "display",
@@ -91,7 +91,7 @@ describe("the safety rules in canccu-base", () => {
       expect(guard.some((d) => d.startsWith(`${property}:`))).toBe(true);
     }
     expect(declarations(/^:root::before,\s*:root::after$/)).toContain("content: none !important");
-    expect(declarations(/^\.canccu-page::before,\s*\.canccu-page::after$/)).toContain(
+    expect(declarations(/^\.lanstage-page::before,\s*\.lanstage-page::after$/)).toContain(
       "z-index: auto !important",
     );
   });

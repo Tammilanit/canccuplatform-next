@@ -13,7 +13,7 @@ const desk = (id: string) =>
   w.app.inject({
     method: "GET",
     url: `/crew/sessions/${id}`,
-    headers: { host: "demo.test", cookie: "canccu_session=mika" },
+    headers: { host: "demo.test", cookie: "lanstage_session=mika" },
   });
 
 const person = (n: number, team: string, room: string) => ({

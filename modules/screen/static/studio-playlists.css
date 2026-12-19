@@ -4,115 +4,115 @@
 
 /* The shell holds its content to 64rem whatever the window, so the column follows the room the
    page has, not the window: beside the library once there are 52rem, as mockup 10 sets them. */
-.canccu-studio-content {
-  container: canccu-content / inline-size;
+.lanstage-studio-content {
+  container: lanstage-content / inline-size;
 }
 
-.canccu-studio-content__grid {
+.lanstage-studio-content__grid {
   display: grid;
   gap: 1.5rem;
   align-items: start;
 }
 
-.canccu-studio-content__main,
-.canccu-studio-content__side {
+.lanstage-studio-content__main,
+.lanstage-studio-content__side {
   min-width: 0;
 }
 
-.canccu-studio-content__side {
+.lanstage-studio-content__side {
   display: grid;
   gap: 1rem;
 }
 
-@container canccu-content (min-width: 52rem) {
-  .canccu-studio-content__grid {
-    /* canccu-grid: fixed master-detail — shows the picked item beside its list: the library beside the playlist builder */
+@container lanstage-content (min-width: 52rem) {
+  .lanstage-studio-content__grid {
+    /* lanstage-grid: fixed master-detail — shows the picked item beside its list: the library beside the playlist builder */
     grid-template-columns: minmax(0, 1fr) minmax(22rem, 42%);
   }
 }
 
-.canccu-studio-asset[draggable="true"] {
+.lanstage-studio-asset[draggable="true"] {
   cursor: grab;
 }
 
-.canccu-card.canccu-studio-panel {
+.lanstage-card.lanstage-studio-panel {
   display: grid;
   gap: 0.75rem;
   padding: 1rem;
 }
 
-.canccu-studio-panel--push {
-  border-color: var(--canccu-color-primary);
+.lanstage-studio-panel--push {
+  border-color: var(--lanstage-color-primary);
 }
 
-.canccu-studio-panel__head {
+.lanstage-studio-panel__head {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
 
-.canccu-studio-panel__title {
+.lanstage-studio-panel__title {
   margin: 0 auto 0 0;
-  font-size: var(--canccu-text-lg);
+  font-size: var(--lanstage-text-lg);
 }
 
-.canccu-studio-panel p {
+.lanstage-studio-panel p {
   margin: 0;
 }
 
-.canccu-studio-pick .canccu-input {
+.lanstage-studio-pick .lanstage-input {
   width: auto;
   max-width: 14rem;
 }
 
 /* New playlist: a button that opens its short form in place. */
-.canccu-studio-new summary {
+.lanstage-studio-new summary {
   list-style: none;
 }
 
-.canccu-studio-new summary::-webkit-details-marker {
+.lanstage-studio-new summary::-webkit-details-marker {
   display: none;
 }
 
-.canccu-studio-new__form {
+.lanstage-studio-new__form {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
 
-.canccu-studio-new__form .canccu-input {
+.lanstage-studio-new__form .lanstage-input {
   width: auto;
   flex: 1 1 8rem;
 }
 
-.canccu-studio-builder {
+.lanstage-studio-builder {
   display: grid;
   gap: 0.75rem;
 }
 
-.canccu-studio-builder h3 {
+.lanstage-studio-builder h3 {
   margin: 0.25rem 0 0;
 }
 
-.canccu-studio-builder__settings {
+.lanstage-studio-builder__settings {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
 }
 
-.canccu-studio-builder__settings .canccu-field {
+.lanstage-studio-builder__settings .lanstage-field {
   flex: 1 1 6rem;
   margin: 0;
 }
 
-.canccu-studio-builder__settings .canccu-field:first-child {
+.lanstage-studio-builder__settings .lanstage-field:first-child {
   flex-basis: 12rem;
 }
 
 /* The items, each a white row with its handle, title, fields and length (mockup 10). */
-.canccu-studio-items {
+.lanstage-studio-items {
   display: grid;
   gap: 0.5rem;
   margin: 0;
@@ -120,189 +120,189 @@
   list-style: none;
 }
 
-.canccu-studio-items.canccu-is-active,
-.canccu-studio-builder__drop.canccu-is-active {
-  outline: calc(var(--canccu-border-width) * 2) dashed var(--canccu-color-primary);
+.lanstage-studio-items.lanstage-is-active,
+.lanstage-studio-builder__drop.lanstage-is-active {
+  outline: calc(var(--lanstage-border-width) * 2) dashed var(--lanstage-color-primary);
   outline-offset: 0.25rem;
 }
 
-.canccu-studio-item {
+.lanstage-studio-item {
   display: grid;
-  /* canccu-grid: fixed row — lays out one item's own parts: an item and its tools */
+  /* lanstage-grid: fixed row — lays out one item's own parts: an item and its tools */
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.25rem 0.5rem;
   align-items: center;
   padding: 0.5rem 0.625rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
 }
 
 /* An editor's row: the handle, the title, its length and tools; its fields and any refusal below. */
-.canccu-studio-item--edit {
-  /* canccu-grid: fixed row — lays out one item's own parts: handle, title, length, tools */
+.lanstage-studio-item--edit {
+  /* lanstage-grid: fixed row — lays out one item's own parts: handle, title, length, tools */
   grid-template-columns: auto minmax(0, 1fr) auto auto;
 }
 
-.canccu-studio-item--edit > .canccu-studio-item__fields,
-.canccu-studio-item--edit > .canccu-studio-refused {
+.lanstage-studio-item--edit > .lanstage-studio-item__fields,
+.lanstage-studio-item--edit > .lanstage-studio-refused {
   grid-column: 2 / -1;
 }
 
-.canccu-studio-item > .canccu-studio-refused {
+.lanstage-studio-item > .lanstage-studio-refused {
   grid-column: 1 / -1;
   margin: 0;
 }
 
-.canccu-studio-item__handle[draggable="true"] {
+.lanstage-studio-item__handle[draggable="true"] {
   cursor: grab;
 }
 
-.canccu-studio-item__handle {
-  color: var(--canccu-color-text-muted);
+.lanstage-studio-item__handle {
+  color: var(--lanstage-color-text-muted);
   letter-spacing: -0.2em;
 }
 
-.canccu-studio-item__main {
+.lanstage-studio-item__main {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.canccu-studio-item__title {
+.lanstage-studio-item__title {
   font-weight: 600;
 }
 
-.canccu-studio-item__fields {
+.lanstage-studio-item__fields {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
   align-items: center;
 }
 
-.canccu-input.canccu-studio-item__num {
+.lanstage-input.lanstage-studio-item__num {
   width: 4.5rem;
   min-height: 2rem;
   padding-block: 0.125rem;
 }
 
-.canccu-studio-item__length {
-  color: var(--canccu-color-text-muted);
+.lanstage-studio-item__length {
+  color: var(--lanstage-color-text-muted);
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
 
-.canccu-studio-item__tools {
+.lanstage-studio-item__tools {
   display: flex;
 }
 
-.canccu-studio-builder__drop {
+.lanstage-studio-builder__drop {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
   padding: 0.5rem 0.625rem;
-  border: calc(var(--canccu-border-width) * 2) dashed var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
+  border: calc(var(--lanstage-border-width) * 2) dashed var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
 }
 
-.canccu-studio-builder__drop .canccu-input {
+.lanstage-studio-builder__drop .lanstage-input {
   width: auto;
   max-width: 14rem;
 }
 
 /* The run order: when each item starts in a cycle. */
-.canccu-studio-run {
+.lanstage-studio-run {
   display: grid;
   gap: 0.125rem;
   margin: 0;
   padding: 0;
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
   list-style: none;
 }
 
-.canccu-studio-run li {
+.lanstage-studio-run li {
   display: grid;
-  /* canccu-grid: fixed row — lays out one item's own parts: a run's time, title and length */
+  /* lanstage-grid: fixed row — lays out one item's own parts: a run's time, title and length */
   grid-template-columns: 3.5rem minmax(0, 1fr) auto;
   gap: 0.5rem;
   font-variant-numeric: tabular-nums;
 }
 
-.canccu-studio-run li > span:nth-child(2) {
+.lanstage-studio-run li > span:nth-child(2) {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.canccu-studio-builder__foot {
+.lanstage-studio-builder__foot {
   justify-content: flex-start;
 }
 
-.canccu-studio-builder__foot .canccu-button--danger-ghost {
+.lanstage-studio-builder__foot .lanstage-button--danger-ghost {
   margin-left: auto;
 }
 
 /* Push now: what, where and until, as chips (mockup 10). */
-.canccu-studio-push {
+.lanstage-studio-push {
   display: grid;
   gap: 0.75rem;
 }
 
-.canccu-studio-push .canccu-field {
+.lanstage-studio-push .lanstage-field {
   margin: 0;
 }
 
-.canccu-studio-push__set {
+.lanstage-studio-push__set {
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.canccu-studio-chip {
+.lanstage-studio-chip {
   display: inline-flex;
   gap: 0.375rem;
   align-items: center;
   min-height: 2.25rem;
   padding: 0.25rem 0.75rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
   cursor: pointer;
 }
 
-.canccu-studio-chip:has(input:checked) {
-  border-color: var(--canccu-color-primary);
-  background: color-mix(in srgb, var(--canccu-color-primary) 12%, transparent);
+.lanstage-studio-chip:has(input:checked) {
+  border-color: var(--lanstage-color-primary);
+  background: color-mix(in srgb, var(--lanstage-color-primary) 12%, transparent);
 }
 
-.canccu-studio-chip[hidden] {
+.lanstage-studio-chip[hidden] {
   display: none;
 }
 
-.canccu-input.canccu-studio-push__at {
+.lanstage-input.lanstage-studio-push__at {
   width: auto;
   min-height: 1.75rem;
   padding-block: 0;
 }
 
-.canccu-studio-push > .canccu-button {
+.lanstage-studio-push > .lanstage-button {
   justify-self: end;
 }
 
-.canccu-studio-pushes {
+.lanstage-studio-pushes {
   display: grid;
   gap: 0.5rem;
   padding-top: 0.75rem;
-  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
 
-.canccu-studio-pushes h3 {
+.lanstage-studio-pushes h3 {
   margin: 0;
 }
 
-.canccu-studio-pushes__list {
+.lanstage-studio-pushes__list {
   display: grid;
   gap: 0.5rem;
   margin: 0;
@@ -310,13 +310,13 @@
   list-style: none;
 }
 
-.canccu-studio-pushes__row {
+.lanstage-studio-pushes__row {
   display: flex;
   gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
 }
 
-.canccu-studio-pushes__row > span {
+.lanstage-studio-pushes__row > span {
   display: grid;
 }

@@ -1,4 +1,4 @@
-// The platform's bundle version on a dev server (#1024): every deploy there runs CANCCU_VERSION
+// The platform's bundle version on a dev server (#1024): every deploy there runs LANSTAGE_VERSION
 // `dev`, so the version a kiosk compares (contracts/screen.md, The screen updates itself) comes
 // from the build instead, or a dev server's screens would never reload into a new player.
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -23,7 +23,7 @@ async function build(js: string, css = "body {}\n", sw = "self;\n"): Promise<str
 }
 
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "canccu-screen-bundle-version-"));
+  root = await mkdtemp(join(tmpdir(), "lanstage-screen-bundle-version-"));
 });
 afterAll(async () => {
   await rm(root, { recursive: true, force: true });

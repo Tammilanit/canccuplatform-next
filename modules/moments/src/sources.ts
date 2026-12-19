@@ -4,7 +4,7 @@
  * the view-models a bound moment shows. When a source changes, every moment bound to it gets the
  * new content through `.changed`. Until the source has spoken, a placeholder says so.
  */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import type { Engine } from "./engine.js";
 import { runningMoments } from "./store.js";
 import type { Binding, MomentRow } from "./store.js";

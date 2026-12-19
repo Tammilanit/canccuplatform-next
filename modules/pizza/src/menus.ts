@@ -4,7 +4,7 @@
  * the menu hidden, never deleted (the legacy rule); the base and toppings are replaced as a set.
  * Ordered rows keep their snapshot (D15). The preview runs the same plan without writing.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { newId } from "./ids.js";
 import type { MenuInput } from "./model.js";
 import { menuEntries } from "./store.js";

@@ -10,14 +10,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from canccu_kit import Event, tenant_scope
 from conftest import NOW, Env, at
+from lanstage_kit import Event, tenant_scope
 from test_edit_pages import variant
 from test_items import add
 from test_timers import run_at
 from test_undo import undo_id
 
-from canccu_agenda import timers
+from lanstage_agenda import timers
 
 NOTIFY = Path(__file__).resolve().parents[3] / "contracts" / "notify.md"
 

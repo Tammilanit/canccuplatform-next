@@ -142,7 +142,7 @@ export interface CheckEnv {
 export class CheckPage {
   /** Read before anything on the page could have been tapped. */
   private readonly withoutTap = audioSettled();
-  private readonly list = el("ul", "canccu-selfcheck");
+  private readonly list = el("ul", "lanstage-selfcheck");
   /** The latest check started; a tap's check may overlap the timed one, and the later wins. */
   private latest = 0;
   /** The server's clock against this one and the event's time zone, once a check has read them. */
@@ -160,11 +160,11 @@ export class CheckPage {
   }
 
   async start(): Promise<void> {
-    const page = el("main", "canccu-frame canccu-frame--check");
+    const page = el("main", "lanstage-frame lanstage-frame--check");
     page.dataset.frame = "check";
     const head = frameHead({ where: "Kiosk check" });
-    const body = el("section", "canccu-frame__body");
-    const button = el("button", "canccu-selfcheck__unlock", "Tap to test the sound");
+    const body = el("section", "lanstage-frame__body");
+    const button = el("button", "lanstage-selfcheck__unlock", "Tap to test the sound");
     button.type = "button";
     button.addEventListener("click", () => {
       void unlockAudio().then(() => {
@@ -172,10 +172,10 @@ export class CheckPage {
         return this.run();
       });
     });
-    body.append(el("h1", "canccu-frame__title", "Kiosk check"), this.list, button);
+    body.append(el("h1", "lanstage-frame__title", "Kiosk check"), this.list, button);
     const foot = el(
       "footer",
-      "canccu-frame__foot",
+      "lanstage-frame__foot",
       "Checks again every 5 s · the kiosk guide: docs/screen-kiosk.md",
     );
     page.append(head, body, foot);
@@ -213,12 +213,12 @@ export class CheckPage {
       ...rows.map((r) => {
         const row = el(
           "li",
-          `canccu-selfcheck__row canccu-selfcheck__row--${r.ok ? "ok" : "warn"}`,
+          `lanstage-selfcheck__row lanstage-selfcheck__row--${r.ok ? "ok" : "warn"}`,
         );
         row.append(
-          el("span", "canccu-selfcheck__mark", r.ok ? "✓" : "!"),
-          el("span", "canccu-selfcheck__name", r.name),
-          el("span", "canccu-selfcheck__value", r.value),
+          el("span", "lanstage-selfcheck__mark", r.ok ? "✓" : "!"),
+          el("span", "lanstage-selfcheck__name", r.name),
+          el("span", "lanstage-selfcheck__value", r.value),
         );
         return row;
       }),

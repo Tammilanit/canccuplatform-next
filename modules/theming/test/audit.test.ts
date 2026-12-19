@@ -1,6 +1,6 @@
 /** Audit entries go to `POST /internal/tenants/audit` as theming (contracts/tenants.md, Audit log). */
 import { describe, expect, it } from "vitest";
-import { KitError, ServiceIdentity } from "@canccu/kit";
+import { KitError, ServiceIdentity } from "@lanstage/kit";
 import { tenantsAudit } from "../src/audit.js";
 
 const KEY = "k".repeat(32);
@@ -23,7 +23,7 @@ describe("tenantsAudit", () => {
         const headers = init?.headers as Record<string, string>;
         seen = {
           url: url as string,
-          caller: tenants.verify(headers["x-canccu-service"]),
+          caller: tenants.verify(headers["x-lanstage-service"]),
           body: JSON.parse(init?.body as string) as unknown,
         };
         return Promise.resolve(new Response(null, { status: 201 }));

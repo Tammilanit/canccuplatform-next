@@ -1,7 +1,7 @@
 /** The tournament's Fastify app: health, its API and pages on an event's hostname. */
 import Fastify from "fastify";
 import type { FastifyInstance } from "fastify";
-import { install, installTenancy } from "@canccu/kit/fastify";
+import { install, installTenancy } from "@lanstage/kit/fastify";
 import { noteTenant } from "./db.js";
 import type { AppDeps } from "./http.js";
 import { cloneRoutes } from "./clone.js";

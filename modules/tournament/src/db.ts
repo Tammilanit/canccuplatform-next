@@ -1,9 +1,9 @@
 /** Postgres access: every piece of work runs in one transaction as the tournament app role. */
 import type pg from "pg";
-import { requireTenant, tenantTransaction, trackTransactions } from "@canccu/kit";
-import type { OutboxDb, SqlClient } from "@canccu/kit";
+import { requireTenant, tenantTransaction, trackTransactions } from "@lanstage/kit";
+import type { OutboxDb, SqlClient } from "@lanstage/kit";
 
-export const APP_ROLE = "canccu_tournament_app";
+export const APP_ROLE = "lanstage_tournament_app";
 export const MIGRATIONS_DIR = new URL("../migrations/", import.meta.url).pathname;
 
 export type Db = OutboxDb;

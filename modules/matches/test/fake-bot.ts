@@ -4,8 +4,8 @@
  * TS has no fake bot in the kit (kit-py's fake Discord is a REST and gateway double), so this one
  * answers on the bus's terms: the bot's events, delivered to matches' consumer in their tenant.
  */
-import type { Event } from "@canccu/kit";
-import { deliverAs, tenantEvent } from "@canccu/kit/testing";
+import type { Event } from "@lanstage/kit";
+import { deliverAs, tenantEvent } from "@lanstage/kit/testing";
 import { handleBotEvent } from "../src/answers.js";
 import type { World } from "./helpers.js";
 

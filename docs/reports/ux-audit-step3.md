@@ -60,7 +60,7 @@ Severity: **high** = looks broken or blocks a task; **medium** = clearly inconsi
 ## A. Admin pages (step 2)
 
 ### A1
-**A1 · high · The admin pages are unstyled and not phone-ready.** Sign-in, settings, health, profile and people use none of `packages/ui`. They are white browser-default pages: bold black serif-less headings, blue underlined links, grey system buttons and bordered HTML tables. All other pages are dark and themed. The frame has no `<meta name="viewport">`, so a phone renders it 980 px wide and shrinks the text to about 6 px. The cause is `modules/admin/src/canccu_admin/pages.py`, which writes its own `<body style='font-family:sans-serif;max-width:48rem'>`. The sign-in page is the first thing an organiser sees.
+**A1 · high · The admin pages are unstyled and not phone-ready.** Sign-in, settings, health, profile and people use none of `packages/ui`. They are white browser-default pages: bold black serif-less headings, blue underlined links, grey system buttons and bordered HTML tables. All other pages are dark and themed. The frame has no `<meta name="viewport">`, so a phone renders it 980 px wide and shrinks the text to about 6 px. The cause is `modules/admin/src/lanstage_admin/pages.py`, which writes its own `<body style='font-family:sans-serif;max-width:48rem'>`. The sign-in page is the first thing an organiser sees.
 
 | Desktop | Phone |
 |---|---|
@@ -74,7 +74,7 @@ Severity: **high** = looks broken or blocks a task; **medium** = clearly inconsi
 - Health shows the module id, `ok` and `dev`, with an empty Detail column.
 - Fix: names ("Run of show"), a status badge (`packages/ui` has `healthBadge`) and a readable version.
 
-**A3 · medium · Health shows 4 of 8 modules (including the test module `hello`).** The page polls only what `CANCCU_HEALTH_TARGETS` lists in `deploy/compose.yml` (`hello`, `screen` and `theming`) and adds a row for admin itself. agenda, notify, tenants and screen-render are missing, so a stopped run of show reads as healthy ([05](ux-audit-step3/05-admin-health.png)). `hello` is a test module and shows too.
+**A3 · medium · Health shows 4 of 8 modules (including the test module `hello`).** The page polls only what `LANSTAGE_HEALTH_TARGETS` lists in `deploy/compose.yml` (`hello`, `screen` and `theming`) and adds a row for admin itself. agenda, notify, tenants and screen-render are missing, so a stopped run of show reads as healthy ([05](ux-audit-step3/05-admin-health.png)). `hello` is a test module and shows too.
 
 ![Health](ux-audit-step3/05-admin-health.png)
 
@@ -88,12 +88,12 @@ Severity: **high** = looks broken or blocks a task; **medium** = clearly inconsi
 **A5 · low · Profile and people.**
 - Profile is two stacked grey buttons, with "Loaded Demo Event" as bold text ([06](ux-audit-step3/06-admin-profile.png)).
 - People is an empty two-column table with no empty state.
-- The sign-in page tells the organiser to set `CANCCU_DISCORD_CLIENT_ID`, `CANCCU_DISCORD_CLIENT_SECRET` and `CANCCU_PUBLIC_URL`, which is operator wording on a user page.
+- The sign-in page tells the organiser to set `LANSTAGE_DISCORD_CLIENT_ID`, `LANSTAGE_DISCORD_CLIENT_SECRET` and `LANSTAGE_PUBLIC_URL`, which is operator wording on a user page.
 
 ## B. Shared frame of the event pages
 
 ### B1
-**B1 · high · Link buttons lose their label.** `ui.css` styles `.canccu-page a { color: primary }`. That selector (one class, one element) outranks `.canccu-button--primary { color: primary-text }` (one class). Any `<a class="canccu-button …">` therefore gets primary-coloured text:
+**B1 · high · Link buttons lose their label.** `ui.css` styles `.lanstage-page a { color: primary }`. That selector (one class, one element) outranks `.lanstage-button--primary { color: primary-text }` (one class). Any `<a class="lanstage-button …">` therefore gets primary-coloured text:
 - on a primary button the text is invisible;
 - on a danger button it is blue on red;
 - on a secondary button it is underlined link text.
@@ -102,7 +102,7 @@ Seen on:
 - run of show: "Quick add" in the bottom bar, "Delay" on an item, "Cancel…", "Show on screens now", "Edit or move" ([13](ux-audit-step3/13-agenda-day.png), [15](ux-audit-step3/15-agenda-item.png), [16](ux-audit-step3/16-agenda-item-phone.png));
 - templates: "New template" ([19](ux-audit-step3/19-agenda-templates.png)).
 
-The fix belongs in `packages/ui`, so every module gets it. It should remove the cause, not add a rule on top: `.canccu-page a.canccu-button { color: inherit }` would itself outrank the variant rules (two classes and an element against one class), so every variant would need declaring again. Scoping the link rule instead (`.canccu-page a:not(.canccu-button)`, or `:where(.canccu-page) a`) lets the button variants win.
+The fix belongs in `packages/ui`, so every module gets it. It should remove the cause, not add a rule on top: `.lanstage-page a.lanstage-button { color: inherit }` would itself outrank the variant rules (two classes and an element against one class), so every variant would need declaring again. Scoping the link rule instead (`.lanstage-page a:not(.lanstage-button)`, or `:where(.lanstage-page) a`) lets the button variants win.
 
 | Run of show: empty blue button at the bottom | Item: blank "Delay", unreadable "Cancel…" |
 |---|---|
@@ -221,8 +221,8 @@ The frames follow [mockup 05](../briefs/step-3-screen/05-device-states.svg) clos
 **D1 · medium · Two backgrounds.** Pairing and refused draw on the player's fallback near-black `#0f1115` (`player.css`), because no theme is loaded in those states. Not-assigned, Pulse and every themed page draw on the theme background (`#0f172a` in the default theme). A screen that goes from pairing to not-assigned to Pulse changes colour twice. The fallback could be `ui.css`'s default token, so the change is invisible.
 
 **D2 · medium · The safety elements do not use `packages/ui`'s safety classes.**
-- `ui.css` defines `canccu-pairing-code` and `canccu-offline-marker` as protected elements: fixed look, top right for the marker ([README](../../packages/ui/README.md), [theming contract](../../contracts/theming.md#advanced-mode)).
-- The player draws its own `canccu-frame__code` and `canccu-offline-mark` (`modules/screen/player/src/frames.ts`).
+- `ui.css` defines `lanstage-pairing-code` and `lanstage-offline-marker` as protected elements: fixed look, top right for the marker ([README](../../packages/ui/README.md), [theming contract](../../contracts/theming.md#advanced-mode)).
+- The player draws its own `lanstage-frame__code` and `lanstage-offline-mark` (`modules/screen/player/src/frames.ts`).
 - So the mark sits bottom right in muted grey ([42](ux-audit-step3/42-screen-offline.png)), where [mockup 05](../briefs/step-3-screen/05-device-states.svg) shows an amber mark top right. A theme could also restyle them.
 - The safety classes and mockup 05 do not agree either. `ui.css` resets both classes with `all: initial !important`, draws them white on black, and centres the pairing code with `position: fixed; inset: 0`. So the player cannot adopt the classes and keep mockup 05's look (the amber mark, the code inside the frame's layout) without changing `ui.css` and the theming contract's safety rule, or the mockup.
 - Contract compliance is for the reviewer of the fix; here it is the visible inconsistency.
@@ -294,7 +294,7 @@ Each line names the findings it closes. Contracts and migrations are not touched
 
 1. **`fix(ui): one admin shell for every organiser page`** (module:ui, module:admin, module:kit, module:deploy, plus agenda, notify and theming for adoption):
    - admin's pages move onto `packages/ui`'s `page()`, with the viewport meta (A1, A4, A5);
-   - names and badges on settings and health, and every module in the health list through `CANCCU_HEALTH_TARGETS` in `deploy/compose.yml` (A2, A3);
+   - names and badges on settings and health, and every module in the health list through `LANSTAGE_HEALTH_TARGETS` in `deploy/compose.yml` (A2, A3);
    - the link-button fix in `ui.css` (B1);
    - one Event menu component with the event name, current page and Sign out (B2);
    - one error page component with plain wording by case and no right ids, including the network refusal worded by the kit's access helpers (B3);
@@ -328,7 +328,7 @@ Each line names the findings it closes. Contracts and migrations are not touched
 
 1. Start the stack with `docker compose -f deploy/compose.yml -f deploy/compose.ci.yml up -d --build --wait` ([docs/ci.md](../ci.md#demo-stack)), under its own project name and port.
 2. Add a local overlay (never committed) that:
-   - points theming, agenda, notify and tenants at `session-stub` (`CANCCU_ADMIN_URL`) and gives them screen's `CANCCU_TAILSCALE_CIDRS`;
+   - points theming, agenda, notify and tenants at `session-stub` (`LANSTAGE_ADMIN_URL`) and gives them screen's `LANSTAGE_TAILSCALE_CIDRS`;
    - lists every right the pages check in the stub's `demo-ci` answer;
    - answers a second cookie with a session that holds no rights, for the "no access" pages.
 3. Load the profile on `/admin/profile`, and add run-of-show items through `POST /api/agenda/items` (one delayed).

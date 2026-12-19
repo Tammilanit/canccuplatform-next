@@ -15,7 +15,7 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
     return call(h, "POST", "/api/screen/pairing", {
       host,
       ...(ip ? { ip } : {}),
-      ...(pairingCookie ? { cookies: { canccu_pairing: pairingCookie } } : {}),
+      ...(pairingCookie ? { cookies: { lanstage_pairing: pairingCookie } } : {}),
     });
   }
 
@@ -28,10 +28,10 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
     expect(Date.parse(body.expires_at) - h.clock.now).toBe(10 * 60_000);
     const header = String(res.headers["set-cookie"]);
     expect(header).toMatch(
-      /^canccu_pairing=pr_[^;]+; Path=\/; Max-Age=600; HttpOnly; Secure; SameSite=Strict$/,
+      /^lanstage_pairing=pr_[^;]+; Path=\/; Max-Age=600; HttpOnly; Secure; SameSite=Strict$/,
     );
     // A reload with the cookie gets the same code back, so it uses up no second one.
-    const again = await start("beta.test", undefined, setCookie(res, "canccu_pairing"));
+    const again = await start("beta.test", undefined, setCookie(res, "lanstage_pairing"));
     expect(again.json<{ code: string }>().code).toBe(body.code);
   });
 
@@ -56,15 +56,15 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
     const collected = await call(h, "GET", `/api/screen/pairing/${pairing_id}`, {
       host: "open.test",
       ip: OUTSIDE_IP,
-      cookies: { canccu_pairing: setCookie(res, "canccu_pairing") ?? "" },
+      cookies: { lanstage_pairing: setCookie(res, "lanstage_pairing") ?? "" },
     });
     expect(collected.json()).toMatchObject({ status: "paired" });
-    const token = setCookie(collected, "canccu_device") ?? "";
+    const token = setCookie(collected, "lanstage_device") ?? "";
     const plays = (ip: string) =>
       call(h, "GET", "/api/screen/device/state", {
         host: "open.test",
         ip,
-        cookies: { canccu_device: token },
+        cookies: { lanstage_device: token },
       });
     expect((await plays(OUTSIDE_IP)).statusCode).toBe(200);
     expect((await plays("198.51.100.20")).statusCode).toBe(200);
@@ -96,10 +96,10 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
   it("pairs end to end: claim by code, then the kiosk collects its device cookie", async () => {
     const res = await start();
     const { pairing_id, code: shown } = res.json<{ pairing_id: string; code: string }>();
-    const pairingCookie = setCookie(res, "canccu_pairing") ?? "";
+    const pairingCookie = setCookie(res, "lanstage_pairing") ?? "";
     const poll = () =>
       call(h, "GET", `/api/screen/pairing/${pairing_id}`, {
-        cookies: { canccu_pairing: pairingCookie },
+        cookies: { lanstage_pairing: pairingCookie },
       });
     expect((await poll()).json()).toEqual({ status: "waiting" });
 
@@ -126,10 +126,10 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
     expect(collected.json()).toMatchObject({ status: "paired", device: { id: device.id } });
     const header = [collected.headers["set-cookie"] ?? []].flat().join("\n");
     expect(header).toMatch(
-      /canccu_device=[A-Za-z0-9_-]{43}; Path=\/; Max-Age=34560000; HttpOnly; Secure; SameSite=Strict/,
+      /lanstage_device=[A-Za-z0-9_-]{43}; Path=\/; Max-Age=34560000; HttpOnly; Secure; SameSite=Strict/,
     );
-    expect(header).toMatch(/canccu_pairing=; Path=\/; Max-Age=0/);
-    const token = setCookie(collected, "canccu_device") ?? "";
+    expect(header).toMatch(/lanstage_pairing=; Path=\/; Max-Age=0/);
+    const token = setCookie(collected, "lanstage_device") ?? "";
     const { rows } = await h.pool.query<{ token_hash: string }>(
       "SELECT token_hash FROM devices WHERE id = $1",
       [device.id],
@@ -148,7 +148,7 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
     const res = await start();
     const { pairing_id } = res.json<{ pairing_id: string }>();
     const forged = `${pairing_id}.not-the-secret`;
-    for (const cookies of [{}, { canccu_pairing: forged }]) {
+    for (const cookies of [{}, { lanstage_pairing: forged }]) {
       expect(
         (await call(h, "GET", `/api/screen/pairing/${pairing_id}`, { cookies })).statusCode,
       ).toBe(404);
@@ -181,7 +181,7 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
     const { pairing_id, code: old } = first.json<{ pairing_id: string; code: string }>();
     h.clock.now += 10 * 60_000;
     const late = await call(h, "GET", `/api/screen/pairing/${pairing_id}`, {
-      cookies: { canccu_pairing: setCookie(first, "canccu_pairing") ?? "" },
+      cookies: { lanstage_pairing: setCookie(first, "lanstage_pairing") ?? "" },
     });
     expect(late.json()).toEqual({ status: "expired" });
     expect(
@@ -213,7 +213,7 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
   it("lets a kiosk that reloads between the claim and its next poll still collect", async () => {
     const res = await start();
     const { pairing_id, code: shown } = res.json<{ pairing_id: string; code: string }>();
-    const pairingCookie = setCookie(res, "canccu_pairing") ?? "";
+    const pairingCookie = setCookie(res, "lanstage_pairing") ?? "";
     await call(h, "POST", "/api/screen/devices", {
       session: "admin",
       body: { code: shown, name: "Reload" },
@@ -221,7 +221,7 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
     const reloaded = await start("alpha.test", undefined, pairingCookie);
     expect(reloaded.json<{ pairing_id: string }>().pairing_id).toBe(pairing_id);
     const poll = await call(h, "GET", `/api/screen/pairing/${pairing_id}`, {
-      cookies: { canccu_pairing: pairingCookie },
+      cookies: { lanstage_pairing: pairingCookie },
     });
     expect(poll.json()).toMatchObject({ status: "paired" });
   });
@@ -251,23 +251,23 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
   it("lets the same browser collect again when its answer was lost, for a minute only", async () => {
     const res = await start();
     const { pairing_id, code: shown } = res.json<{ pairing_id: string; code: string }>();
-    const pairingCookie = setCookie(res, "canccu_pairing") ?? "";
+    const pairingCookie = setCookie(res, "lanstage_pairing") ?? "";
     await call(h, "POST", "/api/screen/devices", {
       session: "admin",
       body: { code: shown, name: "Lost" },
     });
     const poll = () =>
       call(h, "GET", `/api/screen/pairing/${pairing_id}`, {
-        cookies: { canccu_pairing: pairingCookie },
+        cookies: { lanstage_pairing: pairingCookie },
       });
-    const first = setCookie(await poll(), "canccu_device") ?? "";
+    const first = setCookie(await poll(), "lanstage_device") ?? "";
     const again = await poll();
     expect(again.json()).toMatchObject({ status: "paired" });
-    const second = setCookie(again, "canccu_device") ?? "";
+    const second = setCookie(again, "lanstage_device") ?? "";
     expect(second).not.toBe(first);
     // The first token was replaced, never both valid at once.
     const probe = (token: string) =>
-      call(h, "GET", "/api/screen/device/_probe", { cookies: { canccu_device: token } });
+      call(h, "GET", "/api/screen/device/_probe", { cookies: { lanstage_device: token } });
     expect(code(await probe(first))).toBe("device_unknown");
     expect((await probe(second)).statusCode).toBe(200);
     h.clock.now += 60_001;
@@ -276,14 +276,14 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
   it("keeps the winner's record when two polls of one browser overlap", async () => {
     const res = await start();
     const { pairing_id, code: shown } = res.json<{ pairing_id: string; code: string }>();
-    const pairingCookie = setCookie(res, "canccu_pairing") ?? "";
+    const pairingCookie = setCookie(res, "lanstage_pairing") ?? "";
     await call(h, "POST", "/api/screen/devices", {
       session: "admin",
       body: { code: shown, name: "Overlap" },
     });
     const poll = () =>
       call(h, "GET", `/api/screen/pairing/${pairing_id}`, {
-        cookies: { canccu_pairing: pairingCookie },
+        cookies: { lanstage_pairing: pairingCookie },
       });
     expect((await poll()).json()).toMatchObject({ status: "paired" });
     // The loser read the record before the winner wrote `issued_hash`, so its collection fails.
@@ -310,14 +310,14 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
   it("forgets a collected pairing whose issued token was never stored, so a reload asks again", async () => {
     const res = await start();
     const { pairing_id, code: shown } = res.json<{ pairing_id: string; code: string }>();
-    const pairingCookie = setCookie(res, "canccu_pairing") ?? "";
+    const pairingCookie = setCookie(res, "lanstage_pairing") ?? "";
     await call(h, "POST", "/api/screen/devices", {
       session: "admin",
       body: { code: shown, name: "Lost write" },
     });
     const poll = () =>
       call(h, "GET", `/api/screen/pairing/${pairing_id}`, {
-        cookies: { canccu_pairing: pairingCookie },
+        cookies: { lanstage_pairing: pairingCookie },
       });
     // The collection commits, then Valkey loses the write of `issued_hash`.
     const set = h.kv.set.bind(h.kv);
@@ -342,14 +342,14 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
   it("keeps the winner's record when its write lands between the loser's re-read and delete", async () => {
     const res = await start();
     const { pairing_id, code: shown } = res.json<{ pairing_id: string; code: string }>();
-    const pairingCookie = setCookie(res, "canccu_pairing") ?? "";
+    const pairingCookie = setCookie(res, "lanstage_pairing") ?? "";
     await call(h, "POST", "/api/screen/devices", {
       session: "admin",
       body: { code: shown, name: "Late write" },
     });
     const poll = () =>
       call(h, "GET", `/api/screen/pairing/${pairing_id}`, {
-        cookies: { canccu_pairing: pairingCookie },
+        cookies: { lanstage_pairing: pairingCookie },
       });
     expect((await poll()).json()).toMatchObject({ status: "paired" });
     // Both reads of the loser see the record from before the winner wrote `issued_hash`.
@@ -375,7 +375,7 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
   it("forgets the pairing of a revoked device, so a reload asks for a new code", async () => {
     const res = await start();
     const { pairing_id, code: shown } = res.json<{ pairing_id: string; code: string }>();
-    const pairingCookie = setCookie(res, "canccu_pairing") ?? "";
+    const pairingCookie = setCookie(res, "lanstage_pairing") ?? "";
     const { id } = (
       await call(h, "POST", "/api/screen/devices", {
         session: "admin",
@@ -384,7 +384,7 @@ describe.skipIf(!DATABASE_URL)("pairing", () => {
     ).json<{ id: string }>();
     await call(h, "POST", `/api/screen/devices/${id}/revoke`, { session: "admin" });
     const poll = await call(h, "GET", `/api/screen/pairing/${pairing_id}`, {
-      cookies: { canccu_pairing: pairingCookie },
+      cookies: { lanstage_pairing: pairingCookie },
     });
     expect(poll.statusCode).toBe(404);
     const reloaded = await start("alpha.test", undefined, pairingCookie);

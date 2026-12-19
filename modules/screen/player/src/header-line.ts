@@ -12,7 +12,7 @@
  */
 import { measureEpoch } from "./fit.js";
 
-const HEADERS = '.canccu-region[data-role="header"] > .canccu-widget';
+const HEADERS = '.lanstage-region[data-role="header"] > .lanstage-widget';
 /** Under half a pixel is rounding, not an offset: no move. */
 const SLACK = 0.5;
 
@@ -68,9 +68,9 @@ function entering(box: HTMLElement): Animation[] {
 export function fitHeaderLine(root: ParentNode): void {
   // The player hands its root, which is the layout itself: a search under it finds nothing.
   const layout =
-    root instanceof HTMLElement && root.matches(".canccu-layout")
+    root instanceof HTMLElement && root.matches(".lanstage-layout")
       ? root
-      : root.querySelector<HTMLElement>(".canccu-layout");
+      : root.querySelector<HTMLElement>(".lanstage-layout");
   if (layout === null) return;
   const portrait = layout.clientHeight > layout.clientWidth;
   for (const box of root.querySelectorAll<HTMLElement>(HEADERS)) {

@@ -6,7 +6,7 @@ import {
   checkInfoAccess,
   isTenantId,
   withTenant,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import type {
   AdminClient,
   Health,
@@ -19,9 +19,9 @@ import type {
   Session,
   TenantContext,
   TenantResolver,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import type { FastifyRequest } from "fastify";
-import type { Pictures } from "@canccu/kit/art";
+import type { Pictures } from "@lanstage/kit/art";
 import type { Audit } from "./audit.js";
 import type { PersonReads } from "./person.js";
 import type { Cache } from "./cache.js";
@@ -66,7 +66,7 @@ export interface AppDeps {
     sleep: (ms: number) => Promise<void>;
   };
   /**
-   * The CI stack's knob (`CANCCU_GAMES_SHOT_STATES`): `/games/?state=down` draws Games down for its
+   * The CI stack's knob (`LANSTAGE_GAMES_SHOT_STATES`): `/games/?state=down` draws Games down for its
    * screenshot, which no shot can cause on a running stack. Never set in production.
    */
   shotStates?: boolean;

@@ -5,7 +5,7 @@
  * ask, an arrival: Screen's held copy may not have followed a change yet.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { DATABASE_URL, SERVICE_KEY, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 

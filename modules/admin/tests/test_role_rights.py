@@ -16,10 +16,10 @@ from pathlib import Path
 import pytest
 from conftest import ROOT, World, owner_and_member
 
-from canccu_admin.roles import ROLE_RIGHTS
+from lanstage_admin.roles import ROLE_RIGHTS
 
 # The file that holds the list under test: scanning it would make the list prove itself.
-ROLE_LIST = ROOT / "modules/admin/src/canccu_admin/roles.py"
+ROLE_LIST = ROOT / "modules/admin/src/lanstage_admin/roles.py"
 CODE_SUFFIXES = (".py", ".ts")
 TOKEN = re.compile(r"`([a-z][a-z_]*(?:\.[a-z_]+)+)`")
 # "Right `x`", "rights `x`": how the contracts' paths name the right they need.

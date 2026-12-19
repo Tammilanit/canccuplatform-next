@@ -2,8 +2,8 @@
  * Pizzerias and menus (mockup 11 A–C): the event's pizzerias, one pizzeria with its menu, and the
  * menu CSV's preview before anything changes; reading a menu photo (11 D) is in menu-read.ts.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { euros } from "../csv.js";
 import type { MenuFile } from "../menu-csv.js";
 import { flash } from "./order-view.js";
@@ -54,24 +54,24 @@ const host = (url: string) => {
 /** Mockup 11 A. */
 export function pizzeriasView(c: PageCtx, list: PizzeriaView[], error?: string): Html {
   return html`${flash(error)}
-    <div class="canccu-cluster pizza-menu-tools">
-      <a class="canccu-button canccu-button--secondary canccu-button--sm" href="${P}/import"
+    <div class="lanstage-cluster pizza-menu-tools">
+      <a class="lanstage-button lanstage-button--secondary lanstage-button--sm" href="${P}/import"
         >${c.t("menus.import")}</a
       >
-      <a class="canccu-button canccu-button--secondary canccu-button--sm" href="${P}/menu.csv"
+      <a class="lanstage-button lanstage-button--secondary lanstage-button--sm" href="${P}/menu.csv"
         >${c.t("menus.download_all")}</a
       >
     </div>
-    <p class="canccu-overline">${c.t("menus.count", { n: list.length })}</p>
-    <ul class="canccu-card canccu-card--flush canccu-list">
+    <p class="lanstage-overline">${c.t("menus.count", { n: list.length })}</p>
+    <ul class="lanstage-card lanstage-card--flush lanstage-list">
       ${list.map(
         (p) =>
           html`<li>
-            <a class="canccu-list__row" href="${P}/${p.id}">
-              <div class="canccu-list__main">
-                <p class="canccu-list__title">${p.name}</p>
-                <p class="canccu-list__meta">${summary(c, p)}</p>
-                <p class="canccu-list__meta">
+            <a class="lanstage-list__row" href="${P}/${p.id}">
+              <div class="lanstage-list__main">
+                <p class="lanstage-list__title">${p.name}</p>
+                <p class="lanstage-list__meta">${summary(c, p)}</p>
+                <p class="lanstage-list__meta">
                   ${p.website === null ? c.t("menus.no_web") : `${host(p.website)} ↗`}
                 </p>
               </div>
@@ -80,19 +80,19 @@ export function pizzeriasView(c: PageCtx, list: PizzeriaView[], error?: string):
       )}
     </ul>
     <details class="pizza-details">
-      <summary class="canccu-button canccu-button--secondary">+ ${c.t("menus.add")}</summary>
+      <summary class="lanstage-button lanstage-button--secondary">+ ${c.t("menus.add")}</summary>
       <form method="post" action="${P}" class="pizza-form">
         ${formKey()}
-        <label class="canccu-field"
-          ><span class="canccu-field__label">${c.t("menus.name")}</span
-          ><input class="canccu-input" name="name" maxlength="80" required
+        <label class="lanstage-field"
+          ><span class="lanstage-field__label">${c.t("menus.name")}</span
+          ><input class="lanstage-input" name="name" maxlength="80" required
         /></label>
-        <button class="canccu-button canccu-button--primary" type="submit">
+        <button class="lanstage-button lanstage-button--primary" type="submit">
           ${c.t("menus.add")}
         </button>
       </form>
     </details>
-    <p class="canccu-muted canccu-small">${c.t("menus.profile_note")}</p>`;
+    <p class="lanstage-muted lanstage-small">${c.t("menus.profile_note")}</p>`;
 }
 
 /** Mockup 11 B: one pizzeria, its details and its menu. */
@@ -108,23 +108,23 @@ export function pizzeriaView(c: PageCtx, p: PizzeriaView, error?: string, reader
   return html`${flash(error)}
     <form method="post" action="${P}/${p.id}" class="pizza-part pizza-form">
       ${formKey()}
-      <label class="canccu-field"
-        ><span class="canccu-field__label">${c.t("menus.name")}</span
-        ><input class="canccu-input" name="name" maxlength="80" required value="${p.name}"
+      <label class="lanstage-field"
+        ><span class="lanstage-field__label">${c.t("menus.name")}</span
+        ><input class="lanstage-input" name="name" maxlength="80" required value="${p.name}"
       /></label>
-      <label class="canccu-field"
-        ><span class="canccu-field__label">${c.t("menus.phone")}</span
+      <label class="lanstage-field"
+        ><span class="lanstage-field__label">${c.t("menus.phone")}</span
         ><input
-          class="canccu-input"
+          class="lanstage-input"
           name="phone"
           maxlength="40"
           value="${p.phone ?? ""}"
           inputmode="tel"
       /></label>
-      <label class="canccu-field"
-        ><span class="canccu-field__label">${c.t("menus.web")}</span
+      <label class="lanstage-field"
+        ><span class="lanstage-field__label">${c.t("menus.web")}</span
         ><input
-          class="canccu-input"
+          class="lanstage-input"
           name="website"
           type="url"
           maxlength="300"
@@ -132,20 +132,25 @@ export function pizzeriaView(c: PageCtx, p: PizzeriaView, error?: string, reader
           placeholder="https://"
       /></label>
       <fieldset class="pizza-fieldset">
-        <legend class="canccu-field__label">${c.t("menus.service")}</legend>
+        <legend class="lanstage-field__label">${c.t("menus.service")}</legend>
         <div class="pizza-choices pizza-choices--two">
           ${radio("delivery", c.t("menus.delivers"))}${radio("takeaway", c.t("menus.takeaway"))}
         </div>
       </fieldset>
-      <p class="canccu-muted canccu-small">
+      <p class="lanstage-muted lanstage-small">
         ${menu.base === null ? c.t("menus.no_own") : c.t("menus.own", { n: menu.toppings.filter((t) => t.hidden !== true).length })}
       </p>
-      <div class="canccu-cluster">
-        <button class="canccu-button canccu-button--primary" type="submit" name="do" value="save">
+      <div class="lanstage-cluster">
+        <button
+          class="lanstage-button lanstage-button--primary"
+          type="submit"
+          name="do"
+          value="save"
+        >
           ${c.t("menus.save")}
         </button>
         <button
-          class="canccu-button canccu-button--danger-ghost"
+          class="lanstage-button lanstage-button--danger-ghost"
           type="submit"
           name="do"
           value="hide"
@@ -154,36 +159,36 @@ export function pizzeriaView(c: PageCtx, p: PizzeriaView, error?: string, reader
         </button>
       </div>
     </form>
-    <p class="canccu-overline">${c.t("menus.menu", { n: shown.length })}</p>
-    <div class="canccu-cluster pizza-menu-tools">
-      <a class="canccu-button canccu-button--secondary canccu-button--sm" href="${P}/import"
+    <p class="lanstage-overline">${c.t("menus.menu", { n: shown.length })}</p>
+    <div class="lanstage-cluster pizza-menu-tools">
+      <a class="lanstage-button lanstage-button--secondary lanstage-button--sm" href="${P}/import"
         >${c.t("menus.import_short")}</a
       >
       <a
-        class="canccu-button canccu-button--secondary canccu-button--sm"
+        class="lanstage-button lanstage-button--secondary lanstage-button--sm"
         href="${P}/menu.csv?pizzeria_id=${p.id}"
         >${c.t("menus.download")}</a
       >
       ${
         reader
           ? html`<a
-              class="canccu-button canccu-button--secondary canccu-button--sm"
+              class="lanstage-button lanstage-button--secondary lanstage-button--sm"
               href="${P}/${p.id}/read"
               >${c.t("read.button")}</a
             >`
           : ""
       }
     </div>
-    <ul class="canccu-card canccu-card--flush canccu-list">
+    <ul class="lanstage-card lanstage-card--flush lanstage-list">
       ${menu.items.map(
         (
           i,
-        ) => html`<li${attrs({ class: i.hidden === true ? "canccu-list__row pizza-hidden" : "canccu-list__row" })}>
-          <div class="canccu-list__main">
-            <p class="canccu-list__title">${i.number ?? ""} ${i.name}</p>
-            <p class="canccu-list__meta">${i.hidden === true ? c.t("menus.hidden") : (i.description ?? "")}</p>
+        ) => html`<li${attrs({ class: i.hidden === true ? "lanstage-list__row pizza-hidden" : "lanstage-list__row" })}>
+          <div class="lanstage-list__main">
+            <p class="lanstage-list__title">${i.number ?? ""} ${i.name}</p>
+            <p class="lanstage-list__meta">${i.hidden === true ? c.t("menus.hidden") : (i.description ?? "")}</p>
           </div>
-          <span class="canccu-list__end canccu-num">${i.hidden === true ? "" : price(i.price_cents)}</span>
+          <span class="lanstage-list__end lanstage-num">${i.hidden === true ? "" : price(i.price_cents)}</span>
         </li>`,
       )}
     </ul>`;
@@ -194,22 +199,22 @@ export function importView(c: PageCtx, error?: string): Html {
   return html`${flash(error)}
     <form method="post" action="${P}/import" class="pizza-part pizza-form" data-csv>
       ${formKey()}
-      <label class="canccu-field"
-        ><span class="canccu-field__label">${c.t("import.file")}</span
-        ><input class="canccu-input" type="file" accept=".csv,text/csv" data-csv-file
+      <label class="lanstage-field"
+        ><span class="lanstage-field__label">${c.t("import.file")}</span
+        ><input class="lanstage-input" type="file" accept=".csv,text/csv" data-csv-file
       /></label>
-      <label class="canccu-field"
-        ><span class="canccu-field__label">${c.t("import.text")}</span
+      <label class="lanstage-field"
+        ><span class="lanstage-field__label">${c.t("import.text")}</span
         ><textarea
-          class="canccu-input pizza-csv"
+          class="lanstage-input pizza-csv"
           name="csv"
           rows="8"
           required
           spellcheck="false"
         ></textarea>
       </label>
-      <p class="canccu-muted canccu-small">${c.t("import.spec")}</p>
-      <button class="canccu-button canccu-button--primary" type="submit">
+      <p class="lanstage-muted lanstage-small">${c.t("import.spec")}</p>
+      <button class="lanstage-button lanstage-button--primary" type="submit">
         ${c.t("import.preview")}
       </button>
     </form>`;
@@ -298,9 +303,9 @@ export function previewView(
     </section>
     ${
       blocked
-        ? html`<div class="canccu-notice canccu-notice--down" role="alert">
-            <div class="canccu-notice__body">
-              <p class="canccu-notice__title">${c.t("import.errors")}</p>
+        ? html`<div class="lanstage-notice lanstage-notice--down" role="alert">
+            <div class="lanstage-notice__body">
+              <p class="lanstage-notice__title">${c.t("import.errors")}</p>
               <ul>
                 ${file.errors.map(issue)}
               </ul>
@@ -310,9 +315,9 @@ export function previewView(
     }
     ${
       file.warnings.length > 0
-        ? html`<div class="canccu-notice canccu-notice--warn">
-            <div class="canccu-notice__body">
-              <p class="canccu-notice__title">${c.t("import.warnings")}</p>
+        ? html`<div class="lanstage-notice lanstage-notice--warn">
+            <div class="lanstage-notice__body">
+              <p class="lanstage-notice__title">${c.t("import.warnings")}</p>
               <ul>
                 ${file.warnings.map(issue)}
               </ul>
@@ -320,17 +325,17 @@ export function previewView(
           </div>`
         : ""
     }
-    <p class="canccu-overline">${c.t("import.changes", { n: changes.length })}</p>
-    <ul class="canccu-card canccu-card--flush canccu-list">
+    <p class="lanstage-overline">${c.t("import.changes", { n: changes.length })}</p>
+    <ul class="lanstage-card lanstage-card--flush lanstage-list">
       ${
         changes.length === 0
-          ? html`<li class="canccu-list__row canccu-muted">${c.t("import.nothing")}</li>`
+          ? html`<li class="lanstage-list__row lanstage-muted">${c.t("import.nothing")}</li>`
           : changes.map(
               (ch) =>
-                html`<li class="canccu-list__row">
-                  <div class="canccu-list__main">
-                    <p class="canccu-list__title">${ch.title}</p>
-                    <p class="canccu-list__meta pizza-change pizza-change--${ch.kind}">
+                html`<li class="lanstage-list__row">
+                  <div class="lanstage-list__main">
+                    <p class="lanstage-list__title">${ch.title}</p>
+                    <p class="lanstage-list__meta pizza-change pizza-change--${ch.kind}">
                       ${file.pizzerias.length > 1 ? `${ch.pizzeria} · ` : ""}${ch.what}
                     </p>
                   </div>
@@ -338,15 +343,15 @@ export function previewView(
             )
       }
     </ul>
-    <form method="post" action="${P}/import/apply" class="canccu-savebar">
+    <form method="post" action="${P}/import/apply" class="lanstage-savebar">
       ${formKey()}
       <textarea name="csv" hidden>${csv}</textarea>
-      <span class="canccu-savebar__text">${c.t("import.changes", { n: changes.length })}</span>
-      <a class="canccu-button canccu-button--secondary" href="${P}/import"
+      <span class="lanstage-savebar__text">${c.t("import.changes", { n: changes.length })}</span>
+      <a class="lanstage-button lanstage-button--secondary" href="${P}/import"
         >${c.t("import.cancel")}</a
       >
       <button
-        class="canccu-button canccu-button--primary"
+        class="lanstage-button lanstage-button--primary"
         type="submit"
         ${blocked ? "disabled" : ""}
       >

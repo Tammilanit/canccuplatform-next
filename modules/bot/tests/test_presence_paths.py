@@ -8,11 +8,11 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from canccu_kit import ServiceIdentity
 from conftest import NOW, SHARED_ID, Env
+from lanstage_kit import ServiceIdentity
 
-from canccu_bot.catalogue import Catalogue
-from canccu_bot.live import GuildLive
+from lanstage_bot.catalogue import Catalogue
+from lanstage_bot.live import GuildLive
 
 KEY = b"k" * 32
 GUILD = "300000000000000001"

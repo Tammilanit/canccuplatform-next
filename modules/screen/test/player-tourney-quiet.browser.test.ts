@@ -32,7 +32,7 @@ afterAll(async () => {
   await browser?.close();
 });
 
-const STAGE = ".canccu-region--_full > .canccu-widget--tournament";
+const STAGE = ".lanstage-region--_full > .lanstage-widget--tournament";
 
 /** The view's phase drawn at `level`, its first entrance played out. */
 async function open(view: string, level = "party"): Promise<{ page: Page; state: State }> {
@@ -98,11 +98,11 @@ const running = (page: Page) =>
   }, STAGE);
 
 const ENTRANCES = [
-  "canccu-tourney-in",
-  "canccu-pop",
-  "canccu-burst",
-  "canccu-sweep",
-  "canccu-tilt",
+  "lanstage-tourney-in",
+  "lanstage-pop",
+  "lanstage-burst",
+  "lanstage-sweep",
+  "lanstage-tilt",
 ];
 
 describe.skipIf(browser === undefined)("quiet tournament updates", () => {
@@ -110,7 +110,7 @@ describe.skipIf(browser === undefined)("quiet tournament updates", () => {
     const { page, state } = await open("pvb-tourney-r2-02-last-call");
     try {
       await settle(page);
-      const bursts = await page.locator(`${STAGE} .canccu-fx-layer--burst`).count();
+      const bursts = await page.locator(`${STAGE} .lanstage-fx-layer--burst`).count();
       await update(page, state, (o) => ({ ...o, registered_count: 10, bar: 12, slots: (o.slots as unknown[]).map((_, i) => ({ state: i < 10 ? "filled" : "open" })), left_text: "6 places left of 16" })); // prettier-ignore
       const now = await running(page);
       expect(
@@ -118,17 +118,17 @@ describe.skipIf(browser === undefined)("quiet tournament updates", () => {
         JSON.stringify(now),
       ).toEqual([]);
       // The spent burst of the entrance may go with the redraw; no new one plays.
-      expect(await page.locator(`${STAGE} .canccu-fx-layer--burst`).count()).toBeLessThanOrEqual(
+      expect(await page.locator(`${STAGE} .lanstage-fx-layer--burst`).count()).toBeLessThanOrEqual(
         bursts,
       );
       // The tenth slot changes, and only it among the slots.
       const slots = now.filter((a) => a.target.includes("tw-slot"));
       expect(slots.length, JSON.stringify(now)).toBe(1);
-      const tenth = await page.$eval(`${STAGE} .canccu-widget__tw-slots > :nth-child(10)`, (el) => el.getAnimations().length); // prettier-ignore
+      const tenth = await page.$eval(`${STAGE} .lanstage-widget__tw-slots > :nth-child(10)`, (el) => el.getAnimations().length); // prettier-ignore
       expect(tenth).toBe(1);
       // The count rolls to its new value.
       expect(
-        now.some((a) => a.name === "canccu-roll"),
+        now.some((a) => a.name === "lanstage-roll"),
         JSON.stringify(now),
       ).toBe(true);
     } finally {
@@ -140,7 +140,7 @@ describe.skipIf(browser === undefined)("quiet tournament updates", () => {
     const { page, state } = await open("pvb-tourney-r2-03a-lobby-12");
     try {
       await settle(page);
-      const first = await page.$eval(`${STAGE} .canccu-widget__tourney-names > li`, (el) => el.textContent); // prettier-ignore
+      const first = await page.$eval(`${STAGE} .lanstage-widget__tourney-names > li`, (el) => el.textContent); // prettier-ignore
       await update(page, state, (o) => {
         const here = o.here as { count: number; of: number };
         return { ...o, here: { ...here, count: here.count + 1 }, waiting: { count: (o.missing as unknown[]).length - 1 }, missing: (o.missing as unknown[]).slice(1) }; // prettier-ignore
@@ -150,7 +150,7 @@ describe.skipIf(browser === undefined)("quiet tournament updates", () => {
         now.filter((a) => ENTRANCES.includes(a.name)),
         JSON.stringify(now),
       ).toEqual([]);
-      const names = await page.$$eval(`${STAGE} .canccu-widget__tourney-names > li`, (els) => els.map((el) => el.textContent)); // prettier-ignore
+      const names = await page.$$eval(`${STAGE} .lanstage-widget__tourney-names > li`, (els) => els.map((el) => el.textContent)); // prettier-ignore
       expect(names).not.toContain(first);
     } finally {
       await page.close();
@@ -161,7 +161,7 @@ describe.skipIf(browser === undefined)("quiet tournament updates", () => {
     const { page } = await open("pvb-tourney-r2-04-teams-revealed");
     try {
       const now = await running(page);
-      const cards = now.filter((a) => /(^| )canccu-widget__tw-team( |$)/.test(a.target));
+      const cards = now.filter((a) => /(^| )lanstage-widget__tw-team( |$)/.test(a.target));
       expect(cards.length, JSON.stringify(now)).toBeGreaterThan(3);
       expect(new Set(cards.map((a) => a.delay)).size).toBe(cards.length);
       const discs = now.filter((a) => a.target.includes("tw-voice--in"));
@@ -186,7 +186,7 @@ describe.skipIf(browser === undefined)("quiet tournament updates", () => {
         now.map((a) => a.target),
         JSON.stringify(now),
       ).toEqual([expect.stringContaining("tw-voice--in")]);
-      const pike = await page.$eval(`${STAGE} .canccu-widget__tw-voice--in`, () => true);
+      const pike = await page.$eval(`${STAGE} .lanstage-widget__tw-voice--in`, () => true);
       expect(pike).toBe(true);
     } finally {
       await page.close();
@@ -214,7 +214,7 @@ describe.skipIf(browser === undefined)("quiet tournament updates", () => {
   it("grows the race's bars from the left, and slides the rows on a rank change", async () => {
     const { page, state } = await open("pvb-tourney-r4-06c-race-tip");
     try {
-      const grow = await page.$$eval(`${STAGE} .canccu-is-on .canccu-widget__tw-bar`, (bars) =>
+      const grow = await page.$$eval(`${STAGE} .lanstage-is-on .lanstage-widget__tw-bar`, (bars) =>
         bars.map((b) => b.getAnimations().length),
       );
       expect(grow.length).toBeGreaterThan(3);
@@ -224,7 +224,7 @@ describe.skipIf(browser === undefined)("quiet tournament updates", () => {
         page.$eval(
           STAGE,
           (box, name) => {
-            const row = [...box.querySelectorAll(".canccu-is-on .canccu-widget__tw-race-row")].find((r) => r.querySelector(".canccu-widget__tw-bar-name")?.textContent === name); // prettier-ignore
+            const row = [...box.querySelectorAll(".lanstage-is-on .lanstage-widget__tw-race-row")].find((r) => r.querySelector(".lanstage-widget__tw-bar-name")?.textContent === name); // prettier-ignore
             if (row === undefined) throw new Error(`no row ${name}`);
             for (const a of row.getAnimations()) {
               a.pause();
@@ -262,7 +262,7 @@ describe.skipIf(browser === undefined)("quiet tournament updates", () => {
     const { page } = await open("pvb-tourney-06a-live-now-playing");
     try {
       const pulses = await page.$eval(
-        `${STAGE} .canccu-is-on .canccu-widget__tw-now-title > .canccu-widget__tw-chip`,
+        `${STAGE} .lanstage-is-on .lanstage-widget__tw-now-title > .lanstage-widget__tw-chip`,
         (chip) =>
           // prettier-ignore
           document.getAnimations().filter((a) => {

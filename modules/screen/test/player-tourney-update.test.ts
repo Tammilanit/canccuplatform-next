@@ -46,7 +46,7 @@ function drawn(phase: Record<string, unknown>): HTMLElement {
   const claim = tourneyClaim(facts(phase));
   if (claim === null) throw new Error("no claim");
   const el = drawWidget("tournament", null, { qr: null, stale: false, empty: false, ...claim.content }, []); // prettier-ignore
-  el.classList.add("canccu-is-active");
+  el.classList.add("lanstage-is-active");
   return el;
 }
 
@@ -55,7 +55,7 @@ const people = (n: number) =>
 const lobby = (here: number) => ({ kind: "lobby", present: people(here), missing: people(2) });
 const signUp = (count: number) => ({ kind: "last_call", closes_at: "2026-11-21T18:00:00Z", registered_count: count, places: 16, join_path: "/tournament/", already_in: [], already_more: 0 }); // prettier-ignore
 const count = (el: HTMLElement) =>
-  el.querySelector<HTMLElement>(".canccu-widget__tw-big-line .canccu-widget__tourney-count");
+  el.querySelector<HTMLElement>(".lanstage-widget__tw-big-line .lanstage-widget__tourney-count");
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -77,7 +77,7 @@ describe("a tournament update in place", () => {
       // The motion layer rolls the changed number (motion.ts), as Right now's.
       const want = String(name === "a sign-up" ? 10 : 9);
       expect(count(slot)?.textContent).toBe(want);
-      expect(count(slot)?.dataset.canccuCounted).toBe(want);
+      expect(count(slot)?.dataset.lanstageCounted).toBe(want);
     });
   }
 
@@ -88,21 +88,21 @@ describe("a tournament update in place", () => {
     refillSlot(slot, drawn(signUp(10)));
     countUps(slot, false);
     // The motion layer's roll on the changed number (motion.ts, play) is the screen's, not data.
-    count(slot)?.classList.add("canccu-fx", "canccu-fx--roll", "canccu-fx--inline");
+    count(slot)?.classList.add("lanstage-fx", "lanstage-fx--roll", "lanstage-fx--inline");
     refillSlot(slot, drawn(signUp(11)));
     countUps(slot, false);
     expect(count(slot)?.textContent).toBe("11");
-    expect(count(slot)?.dataset.canccuCounted).toBe("11");
-    expect(count(slot)?.classList.contains("canccu-is-changed")).toBe(false);
+    expect(count(slot)?.dataset.lanstageCounted).toBe("11");
+    expect(count(slot)?.classList.contains("lanstage-is-changed")).toBe(false);
   });
 
   it("counts up again when the phase changes: its entrance", () => {
     const slot = drawn(signUp(9));
     document.body.append(slot);
     countUps(slot, true);
-    expect(count(slot)?.dataset.canccuCounted).toBe("9");
+    expect(count(slot)?.dataset.lanstageCounted).toBe("9");
     refillSlot(slot, drawn(lobby(9)));
-    expect(count(slot)?.dataset.canccuCounted).toBeUndefined();
+    expect(count(slot)?.dataset.lanstageCounted).toBeUndefined();
     countUps(slot, false);
     expect(count(slot)?.textContent).toBe("0");
   });
@@ -111,12 +111,12 @@ describe("a tournament update in place", () => {
     const slot = drawn(lobby(8));
     document.body.append(slot);
     const trace = document.createElement("span");
-    trace.className = "canccu-fx-layer canccu-fx-layer--trace";
+    trace.className = "lanstage-fx-layer lanstage-fx-layer--trace";
     trace.append(document.createElement("i"));
     slot.append(trace);
     const ring = trace.firstChild;
     refillSlot(slot, drawn(lobby(9)));
-    expect(slot.querySelector(":scope > .canccu-fx-layer--trace")).toBe(trace);
+    expect(slot.querySelector(":scope > .lanstage-fx-layer--trace")).toBe(trace);
     expect(trace.firstChild).toBe(ring);
     expect(slot.lastElementChild).toBe(trace);
   });
@@ -154,7 +154,7 @@ describe("the finalist deal", () => {
   const cards = ["Nova", "Kestrel", "Juno"].map((name, i) => ({ name, initial: name[0], badges: [], points: 14 - i, best: null, photo_url: null })); // prettier-ignore
   const finalists = { kind: "finalists", hype: "building", cards };
   const on = (el: HTMLElement) =>
-    [...el.querySelectorAll(".canccu-is-on .canccu-widget__tourney-deal-place")].map((n) => n.textContent.trim()); // prettier-ignore
+    [...el.querySelectorAll(".lanstage-is-on .lanstage-widget__tourney-deal-place")].map((n) => n.textContent.trim()); // prettier-ignore
 
   it("gives the first card a whole 10 s, whenever in the clock's slot the deck first shows", () => {
     const slot = drawn(finalists);

@@ -1,6 +1,6 @@
 /**
  * The event's dates, state and clock as the organiser shell shows them (docs/design/mockups.html,
- * sheet 2): English 24-hour times in the event's time zone. kit-py's `canccu_kit.ui_base` writes
+ * sheet 2): English 24-hour times in the event's time zone. kit-py's `lanstage_kit.ui_base` writes
  * the same.
  */
 import { html, type Html } from "./html.js";
@@ -72,19 +72,19 @@ function zoneLabel(at: Date, timeZone: string): string {
 export function eventClock(event: EventInfo, now: Date = new Date()): Html {
   if (upcoming(event, now)) return html``;
   const at = now.toISOString();
-  return html`<time class="canccu-clock" datetime="${at}">${timeLabel(at, event.timeZone)}<small>${zoneLabel(now, event.timeZone)}</small></time>`;
+  return html`<time class="lanstage-clock" datetime="${at}">${timeLabel(at, event.timeZone)}<small>${zoneLabel(now, event.timeZone)}</small></time>`;
 }
 
 /** Live, Starts <day>, Archived or Draft, as a badge. */
 export function stateBadge(event: EventInfo, now: Date = new Date()): Html {
   const badge = (kind: string, text: string): Html =>
-    html`<span class="${kind ? `canccu-badge ${kind}` : "canccu-badge"}">${text}</span>`;
-  if (event.status === "archived") return badge("canccu-badge--plain", "Archived");
+    html`<span class="${kind ? `lanstage-badge ${kind}` : "lanstage-badge"}">${text}</span>`;
+  if (event.status === "archived") return badge("lanstage-badge--plain", "Archived");
   if (event.startsAt && upcoming(event, now)) {
     return badge(
-      "canccu-badge--primary",
+      "lanstage-badge--primary",
       `Starts ${parts(event.startsAt, event.timeZone).weekday}`,
     );
   }
-  return event.status === "live" ? badge("canccu-badge--ok", "Live") : badge("", "Draft");
+  return event.status === "live" ? badge("lanstage-badge--ok", "Live") : badge("", "Draft");
 }

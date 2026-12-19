@@ -6,7 +6,7 @@
  * (compose-turns-guard.test.ts) checks the turns compose plans; this finds the ones it does not,
  * so a new time-dependent text fails here instead of in a review.
  */
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { noSources } from "../src/compose/sources.js";
 import { keepPresence } from "../src/compose/stats.js";

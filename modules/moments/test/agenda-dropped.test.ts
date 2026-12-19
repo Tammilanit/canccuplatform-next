@@ -1,7 +1,7 @@
 // The items the test-run cleanup dropped from moments' copy of the agenda (#1191): agenda drops
 // them later, at a new version, so until then a read of the same version (a late `agenda.*` event,
 // the tick's first read after a restart) must not bring them back for the tick to fire again.
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { agendaItems } from "../src/scene-store.js";

@@ -7,7 +7,7 @@ import { html, raw, type Html } from "../src/html.js";
 describe("pageProblems (#782)", () => {
   it("names what a page lacks", () => {
     const bare =
-      '<main><div class="canccu-pagehead"><h1>X</h1></div><span class="canccu-badge canccu-badge--down">Down</span>' +
+      '<main><div class="lanstage-pagehead"><h1>X</h1></div><span class="lanstage-badge lanstage-badge--down">Down</span>' +
       '<button aria-label="Less">&minus;</button><button>Save</button></main>';
     expect(pageProblems(bare)).toEqual([
       "no page description",
@@ -27,7 +27,7 @@ describe("pageProblems (#782)", () => {
   });
 
   it("leaves out a chip inside a link, which is part of the link's text", () => {
-    const chip = '<span class="canccu-badge canccu-badge--down">Off</span>';
+    const chip = '<span class="lanstage-badge lanstage-badge--down">Off</span>';
     const row = raw(`<a class="row" href="/i">Dinner ${chip}</a>`);
     const page = (body: Html) => String(shellPage({ title: "X", description: "For X.", body }));
     expect(pageProblems(page(row))).toEqual([]);

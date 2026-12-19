@@ -19,7 +19,7 @@ const ctx = new Proxy(
 );
 
 function layer(): HTMLElement {
-  document.body.innerHTML = `<div class="root"><time class="canccu-widget__fx canccu-widget__fx--confetti" datetime="2026-01-01T00:00:00Z"></time></div>`; // prettier-ignore
+  document.body.innerHTML = `<div class="root"><time class="lanstage-widget__fx lanstage-widget__fx--confetti" datetime="2026-01-01T00:00:00Z"></time></div>`; // prettier-ignore
   const el = document.querySelector<HTMLElement>("time");
   if (el === null) throw new Error("no layer");
   el.getBoundingClientRect = () => ({ width: 640, height: 360 }) as DOMRect;
@@ -51,13 +51,13 @@ describe("the effects' layer", () => {
     // On the layer itself: happy-dom's computed style inherits no custom property.
     const el = layer();
     const root = document.querySelector(".root") as HTMLElement;
-    el.style.setProperty("--canccu-color-primary", "#ff00ff");
+    el.style.setProperty("--lanstage-color-primary", "#ff00ff");
     syncEffects(root, "none");
     fxFrame(root, 0);
     const first = drawn;
     fxFrame(root, 0);
     expect(drawn).toBe(first);
-    el.style.setProperty("--canccu-color-primary", "#0b63ce");
+    el.style.setProperty("--lanstage-color-primary", "#0b63ce");
     syncEffects(root, "none");
     fxFrame(root, 0);
     expect(drawn).toBeGreaterThan(first);

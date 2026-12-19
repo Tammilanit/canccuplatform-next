@@ -15,4 +15,4 @@ CREATE TABLE IF NOT EXISTS admin_acting_tokens (
 );
 CREATE INDEX IF NOT EXISTS admin_acting_tokens_expiry ON admin_acting_tokens (expires_at);
 
-GRANT SELECT, INSERT, DELETE ON admin_acting_tokens TO canccu_admin_app;
+GRANT SELECT, INSERT, DELETE ON admin_acting_tokens TO lanstage_admin_app;

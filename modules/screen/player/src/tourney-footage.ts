@@ -13,11 +13,11 @@ export function drawFootage(view: Record<string, unknown>, o: MediaOptions): HTM
     { kind?: unknown; url?: unknown; muted?: unknown; volume?: unknown } | null | undefined;
   if (typeof f?.url !== "string" || !OWN.test(f.url)) return null;
   const box = document.createElement("div");
-  box.className = "canccu-widget__footage";
+  box.className = "lanstage-widget__footage";
   box.setAttribute("aria-hidden", "true");
   if (f.kind === "photo") {
     const img = document.createElement("img");
-    img.className = "canccu-widget__footage-media";
+    img.className = "lanstage-widget__footage-media";
     img.alt = "";
     img.src = f.url;
     box.append(img);
@@ -25,7 +25,7 @@ export function drawFootage(view: Record<string, unknown>, o: MediaOptions): HTM
   }
   if (f.kind !== "clip") return null;
   const video = document.createElement("video");
-  video.className = "canccu-widget__footage-media";
+  video.className = "lanstage-widget__footage-media";
   // Autoplay with sound needs a gesture a kiosk never makes, and only the sound device may sound.
   video.muted = f.muted !== false || !o.sound;
   video.volume = typeof f.volume === "number" ? Math.max(0, Math.min(1, f.volume)) : 0;

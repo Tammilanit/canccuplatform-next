@@ -13,7 +13,7 @@ Start the browser full screen on the event's screen page, with sound allowed and
 ```sh
 chromium --kiosk https://<event hostname>/screen/ \
   --autoplay-policy=no-user-gesture-required --no-first-run \
-  --user-data-dir="$HOME/.config/canccu-kiosk"
+  --user-data-dir="$HOME/.config/lanstage-kiosk"
 ```
 
 Never a guest or incognito window: it forgets the screen's pairing at every restart. The full list of flags (crash bubbles, background throttling, touch screens, the Windows and Edge lines) is in [screen-kiosk.md](../screen-kiosk.md#the-browsers-flags).

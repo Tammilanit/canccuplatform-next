@@ -3,7 +3,7 @@
  * the caller at this event, so each place the delete (privacy.ts) clears is shown here. The privacy
  * sweep (test/privacy-sweep.test.ts) fails on a place that holds the person and is not exported.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { footageOfPerson } from "./footage.js";
 
 export async function mine(c: SqlClient, user: string) {

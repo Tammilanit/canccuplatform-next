@@ -4,7 +4,7 @@
 // and the residue found the new run and its history. The cleanup drops the run's items from the
 // copy, and a tick in flight never fires from a copy read before the cleanup. Domain events and
 // crew takes wait out the cleanup, and start nothing afterwards for a source it removed.
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { handleTenantEvent } from "../src/consumer.js";

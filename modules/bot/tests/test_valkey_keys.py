@@ -1,6 +1,6 @@
 """The lease and status keys on a real Valkey: only the holder renews or releases a lease.
 
-Skipped unless CANCCU_VALKEY_URL is set; CI runs them in the `module (bot)` job."""
+Skipped unless LANSTAGE_VALKEY_URL is set; CI runs them in the `module (bot)` job."""
 
 from __future__ import annotations
 
@@ -11,15 +11,15 @@ from collections.abc import AsyncIterator
 
 import pytest
 
-from canccu_bot.lease import ValkeyKeys
+from lanstage_bot.lease import ValkeyKeys
 
-URL = os.environ.get("CANCCU_VALKEY_URL")
+URL = os.environ.get("LANSTAGE_VALKEY_URL")
 
 
 @pytest.fixture
 async def keys() -> AsyncIterator[ValkeyKeys]:
     if not URL:
-        pytest.skip("needs CANCCU_VALKEY_URL")
+        pytest.skip("needs LANSTAGE_VALKEY_URL")
     keys = ValkeyKeys.from_url(URL)
     yield keys
     await keys.close()

@@ -170,7 +170,7 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
       const f = await filled(box, { entry: VIEWS.stats() });
       balanced(f, box);
       const numbers = partsOf(f, "big");
-      const arrows = f.parts.filter((p) => p.classes.includes("canccu-widget__trend--"));
+      const arrows = f.parts.filter((p) => p.classes.includes("lanstage-widget__trend--"));
       expect(arrows).toHaveLength(2);
       for (const arrow of arrows) {
         // Its number: the nearest on its line to its left.

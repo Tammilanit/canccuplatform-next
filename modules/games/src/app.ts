@@ -1,7 +1,7 @@
 /** The games module's Fastify app: health, the API on an event's hostname, the bot's reads. */
 import Fastify from "fastify";
 import type { FastifyInstance } from "fastify";
-import { install, installServiceIdentity, installTenancy } from "@canccu/kit/fastify";
+import { install, installServiceIdentity, installTenancy } from "@lanstage/kit/fastify";
 import type { AppDeps } from "./http.js";
 import { artRoutes } from "./art.js";
 import { routes } from "./routes.js";

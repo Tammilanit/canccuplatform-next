@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLOR_TOKENS } from "@canccu/ui";
+import { COLOR_TOKENS } from "@lanstage/ui";
 import { generateColors } from "../src/brand.js";
 import { contrastFailures, contrastRatio } from "../src/contrast.js";
 

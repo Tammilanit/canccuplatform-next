@@ -33,7 +33,7 @@ SOURCE_RE = re.compile(r"^modules/[a-z][a-z0-9_]*/src/.+\.(ts|tsx|js|mjs|py)$")
 RAW_KEY_RE = re.compile(r"""["'`](events|t):""")
 # `"<module>:…"` is what `platformKey` builds, in kit-ts only: kit-py has no counterpart yet.
 PLATFORM_KEY_SOURCE = (".ts", ".tsx", ".js", ".mjs")
-TENANT_SETTING = "current_setting('canccu.tenant'"
+TENANT_SETTING = "current_setting('lanstage.tenant'"
 IDENT = r'(?:"[^"]+"|[A-Za-z_][A-Za-z0-9_$]*)'
 NAME = rf"((?:{IDENT}\.)?{IDENT})"
 
@@ -378,7 +378,7 @@ def check(root: Path) -> list[str]:
 
 GOOD = """
 CREATE TABLE lists (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL, venue_id text REFERENCES venues (id), note text DEFAULT 'a;b' CHECK (note <> ''),
   PRIMARY KEY (tenant_id, id)
 );
@@ -394,8 +394,8 @@ DO $$ BEGIN PERFORM 1; END $$;
 RLS = """
 ALTER TABLE {t} ENABLE ROW LEVEL SECURITY;
 ALTER TABLE {t} FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON {t} USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''))
-  WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON {t} USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''))
+  WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 """
 GLOBALS = "# module table reason\nm venues global registry of venues\nscreen devices device rows\n"
 
@@ -417,8 +417,8 @@ def self_test() -> int:
         ("entry without a reason", {"m.sql": "CREATE TABLE settings (id text PRIMARY KEY);", "globals": "m settings\n"}, "entry without a reason"),
         ("permissive policy without the setting", {"m.sql": "CREATE POLICY open ON lists USING (true);"}, "lists: permissive policy open without the tenant setting"),
         ("restrictive policy without the setting narrows only", {"m.sql": "CREATE POLICY no_archived ON lists AS RESTRICTIVE USING (id <> 'x');"}, None),
-        ("tenant policy for SELECT only", {"m.sql": "CREATE TABLE x (tenant_id text);\nALTER TABLE x ENABLE ROW LEVEL SECURITY;\nALTER TABLE x FORCE ROW LEVEL SECURITY;\nCREATE POLICY p ON x FOR SELECT USING (tenant_id = current_setting('canccu.tenant', true));"}, "x: no policy for all commands"),
-        ("dropped policy", {"m.sql": "DROP POLICY canccu_tenant ON lists;"}, "lists: drops policy canccu_tenant"),
+        ("tenant policy for SELECT only", {"m.sql": "CREATE TABLE x (tenant_id text);\nALTER TABLE x ENABLE ROW LEVEL SECURITY;\nALTER TABLE x FORCE ROW LEVEL SECURITY;\nCREATE POLICY p ON x FOR SELECT USING (tenant_id = current_setting('lanstage.tenant', true));"}, "x: no policy for all commands"),
+        ("dropped policy", {"m.sql": "DROP POLICY lanstage_tenant ON lists;"}, "lists: drops policy lanstage_tenant"),
         ("dropped tenant_id", {"m.sql": "ALTER TABLE lists DROP COLUMN tenant_id;"}, "lists: drops tenant_id"),
         ("dropped constraint", {"m.sql": "ALTER TABLE items DROP CONSTRAINT items_list;"}, "items: drops constraint items_list, not known as a CHECK"),
         ("a CHECK dropped and added back", {"m.sql": "ALTER TABLE lists DROP CONSTRAINT lists_note_check;\nALTER TABLE lists ADD CONSTRAINT lists_note_check CHECK (note ~ 'x');\nALTER TABLE items DROP CONSTRAINT IF EXISTS items_id, ADD CONSTRAINT items_id CHECK (id ~ 'x');"}, None),

@@ -1,5 +1,5 @@
-import { html, icon } from "@canccu/ui";
-import type { EventInfo, Html } from "@canccu/ui";
+import { html, icon } from "@lanstage/ui";
+import type { EventInfo, Html } from "@lanstage/ui";
 import type { Translate } from "./messages.js";
 
 /** Theming's one address for the event's logo, its initials without one (contracts/theming.md). */

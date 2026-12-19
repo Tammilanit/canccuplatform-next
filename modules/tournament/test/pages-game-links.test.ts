@@ -19,7 +19,7 @@ const page = (who: string | null, url: string) =>
   w.app.inject({
     method: "GET",
     url,
-    headers: { host: "demo.test", ...(who === null ? {} : { cookie: `canccu_session=${who}` }) },
+    headers: { host: "demo.test", ...(who === null ? {} : { cookie: `lanstage_session=${who}` }) },
   });
 
 describe.skipIf(!DATABASE_URL)("the session's game links and notes", () => {
@@ -47,7 +47,7 @@ describe.skipIf(!DATABASE_URL)("the session's game links and notes", () => {
     expect(r.body).toContain('href="https://wiki.example.org/wiki/Demo_Game"');
     expect(r.body).toContain("<strong>Server:</strong> demo.example.org");
     expect(r.body).toContain("<li>Bring a headset</li>");
-    expect(w.linksAsked).toEqual([{ id: "g_demo", cookie: "canccu_session=p1" }]);
+    expect(w.linksAsked).toEqual([{ id: "g_demo", cookie: "lanstage_session=p1" }]);
   });
 
   test("a guest and a non-member get none of them", async () => {

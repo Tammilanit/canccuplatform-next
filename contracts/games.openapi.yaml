@@ -596,7 +596,7 @@ components:
     session:
       type: apiKey
       in: cookie
-      name: canccu_session
+      name: lanstage_session
       description: Opaque session id (contracts/admin.md, Session and rights). Rights are checked through admin.
   parameters:
     GameId:

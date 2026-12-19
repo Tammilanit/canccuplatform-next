@@ -1,10 +1,10 @@
--- The matches module's tables (contracts/matches.md). Requests run as canccu_matches_app (SET
+-- The matches module's tables (contracts/matches.md). Requests run as lanstage_matches_app (SET
 -- LOCAL ROLE), which RLS binds on every tenant table. Runs once: kit-ts runMigrations records it.
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'canccu_matches_app') THEN
-    CREATE ROLE canccu_matches_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'lanstage_matches_app') THEN
+    CREATE ROLE lanstage_matches_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
   END IF;
 END
 $$;
@@ -12,7 +12,7 @@ $$;
 -- One row per run. Every write to a run or anything in it locks this row first (FOR UPDATE) and
 -- bumps `revision`, so two crew members' presses are taken one after the other (E12).
 CREATE TABLE matches_runs (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   purpose text NOT NULL CHECK (purpose IN ('tournament_session')),
   owner_module text NOT NULL,
@@ -49,7 +49,7 @@ CREATE INDEX matches_runs_game ON matches_runs (tenant_id, game_key, created_at)
 
 -- The people a run plays with, as the owner signed them up. Names are kept as they were then.
 CREATE TABLE matches_entrants (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   run_id text NOT NULL,
   id text NOT NULL,
   user_id text,
@@ -63,7 +63,7 @@ CREATE UNIQUE INDEX matches_entrants_user ON matches_entrants (tenant_id, run_id
   WHERE user_id IS NOT NULL;
 
 CREATE TABLE matches_teams (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   run_id text NOT NULL,
   id text NOT NULL,
   number integer NOT NULL,
@@ -75,7 +75,7 @@ CREATE TABLE matches_teams (
 
 -- One team per entrant at most; who is in none is a leftover.
 CREATE TABLE matches_team_members (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   run_id text NOT NULL,
   entrant_id text NOT NULL,
   team_id text NOT NULL,
@@ -87,7 +87,7 @@ CREATE TABLE matches_team_members (
 
 -- Keep-apart pairs of one run, each pair once (a < b).
 CREATE TABLE matches_keep_apart (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   run_id text NOT NULL,
   a text NOT NULL,
   b text NOT NULL,
@@ -98,7 +98,7 @@ CREATE TABLE matches_keep_apart (
 );
 
 CREATE TABLE matches_rounds (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   run_id text NOT NULL,
   number integer NOT NULL,
   -- The seed of this round's draw (D18), so it can be replayed.
@@ -109,7 +109,7 @@ CREATE TABLE matches_rounds (
 );
 
 CREATE TABLE matches_matches (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   run_id text NOT NULL,
   id text NOT NULL,
   round integer NOT NULL,
@@ -129,7 +129,7 @@ CREATE TABLE matches_matches (
 
 -- Each game a match played: its finishing order, ids from 1st place down.
 CREATE TABLE matches_games (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   match_id text NOT NULL,
   number integer NOT NULL,
   result jsonb NOT NULL,
@@ -141,7 +141,7 @@ CREATE TABLE matches_games (
 
 -- The timeline: the run's steps (scope '') and each bracket match's (scope = the match id).
 CREATE TABLE matches_steps (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   run_id text NOT NULL,
   scope text NOT NULL,
   step text NOT NULL,
@@ -156,7 +156,7 @@ CREATE TABLE matches_steps (
 
 -- What the run asked of the bot, and its answer: the desk's "ask the bot again" (E3).
 CREATE TABLE matches_requests (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   run_id text NOT NULL,
   id text NOT NULL,
   -- The order they were sent in, also within one write.
@@ -174,7 +174,7 @@ CREATE TABLE matches_requests (
 
 -- Voice rooms the bot made for a run: its lobby and one per team.
 CREATE TABLE matches_rooms (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   run_id text NOT NULL,
   room_key text NOT NULL,
   channel_id text NOT NULL,
@@ -185,7 +185,7 @@ CREATE TABLE matches_rooms (
 
 -- Roster snapshots (presence data): who was where at "take the roster" and at Lock.
 CREATE TABLE matches_rosters (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   run_id text NOT NULL,
   id text NOT NULL,
   kind text NOT NULL CHECK (kind IN ('lobby', 'lock')),
@@ -199,7 +199,7 @@ CREATE INDEX matches_rosters_run ON matches_rosters (tenant_id, run_id, captured
 
 -- Score screenshots: drafts until the runner saves them (D26 B).
 CREATE TABLE matches_screenshots (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   run_id text NOT NULL,
   id text NOT NULL,
   match_id text NOT NULL,
@@ -218,7 +218,7 @@ CREATE TABLE matches_screenshots (
 
 -- Idempotent writes (E2): a key's answer for 24 hours, per caller.
 CREATE TABLE matches_idempotency (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   caller text NOT NULL,
   key text NOT NULL,
   at timestamptz NOT NULL,
@@ -229,7 +229,7 @@ CREATE TABLE matches_idempotency (
 
 -- The kit's outbox (E12): events stored in the write's transaction, sent after it commits.
 CREATE TABLE matches_outbox (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   seq bigint GENERATED ALWAYS AS IDENTITY,
   event text NOT NULL,
   PRIMARY KEY (tenant_id, seq)
@@ -237,68 +237,68 @@ CREATE TABLE matches_outbox (
 
 ALTER TABLE matches_runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_runs FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_runs USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_runs USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_entrants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_entrants FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_entrants USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_entrants USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_teams ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_teams FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_teams USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_teams USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_team_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_team_members FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_team_members USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_team_members USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_keep_apart ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_keep_apart FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_keep_apart USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_keep_apart USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_rounds ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_rounds FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_rounds USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_rounds USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_matches FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_matches USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_matches USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_games ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_games FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_games USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_games USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_steps ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_steps FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_steps USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_steps USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_requests FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_requests USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_requests USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_rooms ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_rooms FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_rooms USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_rooms USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_rosters ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_rosters FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_rosters USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_rosters USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_screenshots ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_screenshots FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_screenshots USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_screenshots USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_idempotency ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_idempotency FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_idempotency USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_idempotency USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE matches_outbox ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches_outbox FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON matches_outbox USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON matches_outbox USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON matches_runs, matches_entrants, matches_teams,
   matches_team_members, matches_keep_apart, matches_rounds, matches_matches, matches_games,
   matches_steps, matches_requests, matches_rooms, matches_rosters, matches_screenshots,
-  matches_idempotency, matches_outbox TO canccu_matches_app;
+  matches_idempotency, matches_outbox TO lanstage_matches_app;
 
 -- Global: the events with pending outbox rows, so the sender finds them without a tenant set.
 CREATE TABLE matches_outbox_tenants (
@@ -308,4 +308,4 @@ CREATE TABLE matches_outbox_tenants (
 CREATE TABLE matches_tenants (
   tenant_id text PRIMARY KEY
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON matches_outbox_tenants, matches_tenants TO canccu_matches_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON matches_outbox_tenants, matches_tenants TO lanstage_matches_app;

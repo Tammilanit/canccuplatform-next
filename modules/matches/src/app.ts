@@ -1,8 +1,8 @@
 /** The matches module's Fastify app: health, the crew's API on an event's hostname, the owner's internal API. */
 import Fastify from "fastify";
-import { isTenantId } from "@canccu/kit";
+import { isTenantId } from "@lanstage/kit";
 import type { FastifyInstance } from "fastify";
-import { install, installServiceIdentity, installTenancy } from "@canccu/kit/fastify";
+import { install, installServiceIdentity, installTenancy } from "@lanstage/kit/fastify";
 import { noteTenant } from "./db.js";
 import type { AppDeps } from "./http.js";
 import { privacyRoutes } from "./privacy.js";

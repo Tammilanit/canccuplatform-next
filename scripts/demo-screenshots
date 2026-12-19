@@ -22,12 +22,12 @@
 #   --part I/N     the I-th of N cuts of the rest (a screens shard of the full run);
 #                  the other groups run whole (scripts/demo-screenshots.mjs, docs/ci.md#tiers).
 # BASE_URL is Caddy's address as seen from inside the Caddy container (so not a remote or
-# host-published address); the pages open on the demo event's hostname CANCCU_DEMO_HOST (default
+# host-published address); the pages open on the demo event's hostname LANSTAGE_DEMO_HOST (default
 # demo.localhost; the CI stack has two events, so IP mode serves none) at its port.
 # Needs Docker (the dry run only node). The run happens in Playwright's image, which ships Chromium
 # and its system libraries: installing them with apt on the runner failed CI whenever the Ubuntu
 # mirrors were down (#378). The image joins the network namespace of the stack's Caddy container,
-# found through CANCCU_DEMO_COMPOSE (default `docker compose -f deploy/compose.yml -f
+# found through LANSTAGE_DEMO_COMPOSE (default `docker compose -f deploy/compose.yml -f
 # deploy/compose.ci.yml`, as in scripts/demo-stack-test). The browser then comes from the
 # loopback, an address of the demo venue, which the venue IP check needs before a screen pairs or
 # plays (contracts/screen.md); from the host, Docker's gateway is the source.
@@ -65,7 +65,7 @@ BASE=${1:-http://127.0.0.1}
 OUT=${2:-screenshots}
 
 # The modules' dev-seed commands (#715, #788), in the order setup/deploy runs them.
-SEEDS=("admin python -m canccu_admin dev-seed" "agenda python -m canccu_agenda dev-seed"
+SEEDS=("admin python -m lanstage_admin dev-seed" "agenda python -m lanstage_agenda dev-seed"
   "pizza node dist/dev-seed-cli.js" "moments node dist/dev-seed-cli.js"
   "screen node dist/dev-seed-cli.js")
 # The seeds' first run. On the dev-seed shard's own stack the demo event is as the stack made it,
@@ -97,12 +97,12 @@ if [ "$dry" = 1 ]; then
 fi
 
 command -v docker >/dev/null || { echo "error: docker not found" >&2; exit 2; }
-read -ra COMPOSE <<< "${CANCCU_DEMO_COMPOSE:-docker compose -f deploy/compose.yml -f deploy/compose.ci.yml}"
+read -ra COMPOSE <<< "${LANSTAGE_DEMO_COMPOSE:-docker compose -f deploy/compose.yml -f deploy/compose.ci.yml}"
 caddy=$("${COMPOSE[@]}" ps -q caddy 2>/dev/null | head -n1)
 if [ -z "$caddy" ]; then
   echo "error: the stack's caddy container is not running; start the stack first:" >&2
   echo "  docker compose -f deploy/compose.yml -f deploy/compose.ci.yml up -d --build --wait" >&2
-  echo "  (another project or files: set CANCCU_DEMO_COMPOSE to its compose command)" >&2
+  echo "  (another project or files: set LANSTAGE_DEMO_COMPOSE to its compose command)" >&2
   exit 1
 fi
 
@@ -144,7 +144,7 @@ if ! docker run --rm -u "$user" -e HOME=/tmp -v "$work:/work" -w /work "$IMAGE" 
 fi
 shoot() {
   docker run --rm --network "container:$caddy" -u "$user" -e HOME=/tmp \
-    -e CANCCU_DEMO_HOST -e DEMO_SESSION -v "$work:/work" -v "$out:/out" -w /work "$IMAGE" \
+    -e LANSTAGE_DEMO_HOST -e DEMO_SESSION -v "$work:/work" -v "$out:/out" -w /work "$IMAGE" \
     node "scripts/$1" --base "$BASE" --out /out "${picks[@]}" "${@:2}"
 }
 # Whether a pass takes a shot in the chosen groups: its dry run, in the image as the pass runs.
@@ -179,7 +179,7 @@ fi
 # The Games pages (#1267) need hours played at the event, which only the bot counts from Discord:
 # demo-screenshots-games.sql gives them, after the main pass, so no screen shot sees them.
 if takes demo-screenshots-games.mjs '\.png '; then
-  if "${COMPOSE[@]}" exec -T postgres psql -U canccu -d canccu -v ON_ERROR_STOP=1 -q \
+  if "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -v ON_ERROR_STOP=1 -q \
     < scripts/demo-screenshots-games.sql; then
     shoot demo-screenshots-games.mjs || status=1
   else
@@ -191,7 +191,7 @@ fi
 # minute counts run only minutes past now, so its pass follows at once. Before the front pass
 # binds the demo event's Discord.
 if takes demo-screenshots-games-crew.mjs '\.png '; then
-  if "${COMPOSE[@]}" exec -T postgres psql -U canccu -d canccu -v ON_ERROR_STOP=1 -q \
+  if "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -v ON_ERROR_STOP=1 -q \
     < scripts/demo-screenshots-games-crew.sql; then
     shoot demo-screenshots-games-crew.mjs || status=1
   else
@@ -214,7 +214,7 @@ if ! bot_guild=$("${COMPOSE[@]}" exec -T fake-discord python -I -c "$make_guild"
   echo "error: the fake Discord made no guild for the Discord page's screenshots" >&2
   exit 1
 fi
-if ! "${COMPOSE[@]}" exec -T postgres psql -U canccu -d canccu -v ON_ERROR_STOP=1 -q \
+if ! "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -v ON_ERROR_STOP=1 -q \
   -v bot_guild="$bot_guild" < scripts/demo-screenshots-front.sql; then
   echo "error: could not seed the front-door screenshots" >&2
   exit 1

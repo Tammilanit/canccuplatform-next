@@ -22,7 +22,7 @@ Not a gap, but to settle: the QR on the kiosk opens "Studio's pair dialog … co
 ## Size by area (source plus tests, estimated)
 | Area | Lines |
 |---|---|
-| A. Module skeleton: Fastify on `@canccu/kit`, `pg`, a `runMigrations` in kit-ts, Dockerfile, Compose service, Caddy routes, README, health (`postgres`, `valkey`), settings declaration (`heartbeat_seconds`, `offline_after_seconds`) | 600 |
+| A. Module skeleton: Fastify on `@lanstage/kit`, `pg`, a `runMigrations` in kit-ts, Dockerfile, Compose service, Caddy routes, README, health (`postgres`, `valkey`), settings declaration (`heartbeat_seconds`, `offline_after_seconds`) | 600 |
 | B. Devices and pairing: the global `devices` table; start, poll, claim and clear pairing with the limits and both cookies; the device check with the contract's codes; list, rename, revoke; audit; events | 1,400 |
 | C. Zones (with epoch, revision, the `main` zone, sound device), assignments, mirroring, parked devices, `zone_in_use`, commands `reload` and `identify` | 1,300 |
 | D. Moving: the registry, transfer codes, superseded tokens, `device/home`, `device/transfer`, released and moved events, no dangling references on move, revoke and delete | 1,200 |
@@ -33,7 +33,7 @@ Not a gap, but to settle: the QR on the kiosk opens "Studio's pair dialog … co
 ## Design (holds for every split)
 | # | Decision | Reason |
 |---|---|---|
-| D1 | **TypeScript:** Node 22, Fastify 5, `pg`, vitest, on `@canccu/kit` and `@canccu/kit/fastify`, the pins and lint setup of `modules/hello` | [0006](../decisions/0006-stack.md); the same choice as #108's plan, so one module has one stack |
+| D1 | **TypeScript:** Node 22, Fastify 5, `pg`, vitest, on `@lanstage/kit` and `@lanstage/kit/fastify`, the pins and lint setup of `modules/hello` | [0006](../decisions/0006-stack.md); the same choice as #108's plan, so one module has one stack |
 | D2 | **Migrations** through a `runMigrations` in kit-ts that behaves like kit-py's `run_migrations` (ledger `screen_migrations`, advisory lock, app role, grant to the login role) | kit-ts has none; #108 and agenda need the same runner |
 | D3 | **Tables.** Global `devices`, exactly the contract's columns (`superseded_token_hashes` as `jsonb`, each `{hash, expires_at}`); it is already on `scripts/tenancy-global-tables.txt` as `screen devices`. The ledger `screen_migrations` gets its line there, as admin's and tenants' have. Per tenant under RLS: `screen_zones` (`key`, `name`, `layout_id`, `regions`, `sound`, `revision`, `epoch`), `screen_assignments` (`device_id`, `zone_key` or a mirror target, `paired_at`) | 0013 items 5–7 and 34: nothing of an event on the global row |
 | D4 | **One gate for event routes:** every `/api/screen/devices/{device_id}…` handler loads the device through one function that matches `current_tenant_id` to the request's tenant and answers 404 `not_found` otherwise; the global table has no RLS, so this function is the only reader on event routes, and a leak test drives every route through it | The contract's "event routes see only the event's devices" |

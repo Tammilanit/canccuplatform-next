@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import type { IncomingHttpHeaders, Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createLogger } from "@canccu/kit";
+import { createLogger } from "@lanstage/kit";
 import { httpPerson } from "../src/person.js";
 
 const seen: { method: string; url: string; headers: IncomingHttpHeaders }[] = [];
@@ -50,13 +50,13 @@ afterAll(() => {
 });
 
 const person = () => httpPerson({ botUrl: base, notifyUrl: base, log: createLogger("games") });
-const asker = { host: "demo.example.org", cookie: "canccu_session=abc" };
+const asker = { host: "demo.example.org", cookie: "lanstage_session=abc" };
 
 describe("the person's reads", () => {
   it("reads the follows on the event's hostname with the person's cookie", async () => {
     expect(await person().follows(asker)).toEqual(new Set(["g_100000000000000002"]));
     expect(seen.at(-1)?.headers.host).toBe("demo.example.org");
-    expect(seen.at(-1)?.headers.cookie).toBe("canccu_session=abc");
+    expect(seen.at(-1)?.headers.cookie).toBe("lanstage_session=abc");
   });
 
   it("follows and unfollows through Notify", async () => {

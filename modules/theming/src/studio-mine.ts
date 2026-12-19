@@ -5,8 +5,8 @@
  * Delete that asks first.
  * static/studio-mine.js opens the dialogs and sends the name.
  */
-import { attrs, html, icon } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html, icon } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { plateOf } from "./logo-plate.js";
 import type { MyPreset } from "./my-presets.js";
 import { presetThumbnail } from "./preset-thumbs.js";
@@ -16,43 +16,43 @@ import { colorVars } from "./studio-gallery.js";
 
 export const saveMineButton = html`<button
   type="button"
-  class="canccu-button canccu-button--secondary"
-  data-mine-ask="canccu-studio-mine-save"
+  class="lanstage-button lanstage-button--secondary"
+  data-mine-ask="lanstage-studio-mine-save"
 >
   ${icon("plus")}Save as my look…
 </button>`;
 
 export const saveMineDialog = html`<dialog
-  class="canccu-studio-dialog"
-  id="canccu-studio-mine-save"
-  aria-labelledby="canccu-studio-mine-save-title"
+  class="lanstage-studio-dialog"
+  id="lanstage-studio-mine-save"
+  aria-labelledby="lanstage-studio-mine-save-title"
 >
-  <form class="canccu-studio-form" data-mine-save>
-    <h2 id="canccu-studio-mine-save-title" class="canccu-card__title">Save as my look</h2>
+  <form class="lanstage-studio-form" data-mine-save>
+    <h2 id="lanstage-studio-mine-save-title" class="lanstage-card__title">Save as my look</h2>
     <p>Saved looks show under Your looks in Pick a look.</p>
-    <label class="canccu-field">
-      <span class="canccu-field__label">Name</span>
-      <input class="canccu-input" name="name" maxlength="60" required autocomplete="off" />
+    <label class="lanstage-field">
+      <span class="lanstage-field__label">Name</span>
+      <input class="lanstage-input" name="name" maxlength="60" required autocomplete="off" />
     </label>
-    <p class="canccu-studio-mine-error canccu-field__error" role="alert" hidden></p>
-    <div class="canccu-studio-row canccu-studio-dialog__actions">
+    <p class="lanstage-studio-mine-error lanstage-field__error" role="alert" hidden></p>
+    <div class="lanstage-studio-row lanstage-studio-dialog__actions">
       ${actionButton("Cancel", { "data-action": "dialog-close" }, "ghost")}
-      <button type="submit" class="canccu-button canccu-button--primary">Save look</button>
+      <button type="submit" class="lanstage-button lanstage-button--primary">Save look</button>
     </div>
   </form>
 </dialog>`;
 
 const deleteDialog = html`<dialog
-  class="canccu-studio-dialog"
-  id="canccu-studio-mine-delete"
-  aria-labelledby="canccu-studio-mine-delete-title"
+  class="lanstage-studio-dialog"
+  id="lanstage-studio-mine-delete"
+  aria-labelledby="lanstage-studio-mine-delete-title"
 >
-  <h2 id="canccu-studio-mine-delete-title" class="canccu-card__title">Delete this look?</h2>
+  <h2 id="lanstage-studio-mine-delete-title" class="lanstage-card__title">Delete this look?</h2>
   <p>
-    <strong class="canccu-studio-mine-name"></strong> goes from Your looks. A draft made from it
+    <strong class="lanstage-studio-mine-name"></strong> goes from Your looks. A draft made from it
     keeps its look.
   </p>
-  <div class="canccu-studio-row canccu-studio-dialog__actions">
+  <div class="lanstage-studio-row lanstage-studio-dialog__actions">
     ${actionButton("Keep it", { "data-action": "dialog-close" })}
     ${actionButton("Delete", { "data-action": "mine-delete" }, "danger")}
   </div>
@@ -60,16 +60,16 @@ const deleteDialog = html`<dialog
 
 function mineButton(state: StudioState, p: MyPreset, chosen: boolean, allowed: boolean): Html {
   const thumb = presetThumbnail(p.colors, {
-    id: `canccu-thumb-mine-${p.id.slice(p.id.indexOf(":") + 1)}`,
+    id: `lanstage-thumb-mine-${p.id.slice(p.id.indexOf(":") + 1)}`,
     logoUrl: state.logoUrl,
     plate: state.draft === undefined ? undefined : plateOf(state.draft.manifest),
     headingFamily: "system-ui",
     radius: 3,
   });
   // prettier-ignore
-  return html`<div class="canccu-studio-mine">
-    <button${attrs({ type: "button", class: "canccu-studio-scheme", "data-action": "preset", "data-preset": p.id, "data-vars": colorVars(p.colors), "aria-pressed": chosen ? "true" : "false", disabled: !allowed })}>${thumb}<span class="canccu-studio-scheme__name">${p.name}${chosen ? icon("check") : ""}</span></button>
-    <button${attrs({ type: "button", class: "canccu-studio-danger-link canccu-small", "data-mine-ask": "canccu-studio-mine-delete", "data-id": p.id, "data-name": p.name, "aria-label": `Delete ${p.name}` })}>Delete</button>
+  return html`<div class="lanstage-studio-mine">
+    <button${attrs({ type: "button", class: "lanstage-studio-scheme", "data-action": "preset", "data-preset": p.id, "data-vars": colorVars(p.colors), "aria-pressed": chosen ? "true" : "false", disabled: !allowed })}>${thumb}<span class="lanstage-studio-scheme__name">${p.name}${chosen ? icon("check") : ""}</span></button>
+    <button${attrs({ type: "button", class: "lanstage-studio-danger-link lanstage-small", "data-mine-ask": "lanstage-studio-mine-delete", "data-id": p.id, "data-name": p.name, "aria-label": `Delete ${p.name}` })}>Delete</button>
   </div>`;
 }
 
@@ -81,7 +81,7 @@ export function mineSection(
 ): Html {
   const body =
     state.mine.length === 0
-      ? html`<p class="canccu-field__hint">
+      ? html`<p class="lanstage-field__hint">
           ${
             state.draft === undefined
               ? html`Pick a look below and make it yours, then save it with Save as my look.`
@@ -89,15 +89,15 @@ export function mineSection(
                   to use it again later.`
           }
         </p>`
-      : html`<div class="canccu-studio-schemes">
+      : html`<div class="lanstage-studio-schemes">
           ${state.mine.map((p) =>
             mineButton(state, p, chosen === `${p.id}/own`, embedsAllowed || !p.embeds),
           )}
         </div>`;
-  return html`<section class="canccu-studio-preset" id="canccu-studio-mine">
-    <h2 class="canccu-studio-preset__title">
+  return html`<section class="lanstage-studio-preset" id="lanstage-studio-mine">
+    <h2 class="lanstage-studio-preset__title">
       Your looks
-      <span class="canccu-small canccu-muted">Saved from this event's drafts.</span>
+      <span class="lanstage-small lanstage-muted">Saved from this event's drafts.</span>
     </h2>
     ${body}${deleteDialog}
   </section>`;

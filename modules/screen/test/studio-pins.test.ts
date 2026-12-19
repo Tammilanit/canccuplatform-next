@@ -56,7 +56,7 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
       expect(res.body).toContain("Theme revision 5");
       expect(res.body).toContain("Follows the platform version");
       expect(res.body).toContain("Follows the published theme");
-      expect(res.body).toMatch(/<nav class="canccu-tabs"[^>]*>.*>Pins<.*<\/nav>/s);
+      expect(res.body).toMatch(/<nav class="lanstage-tabs"[^>]*>.*>Pins<.*<\/nav>/s);
     }
     for (const session of ["ticker", "zoner"]) {
       expect((await page("/admin/screen/pins", session)).statusCode, session).toBe(403);
@@ -74,7 +74,7 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
       ends_at: ENDS,
     };
     const admin = (await page("/admin/screen/pins", "admin")).body;
-    expect(admin).toContain('<span class="canccu-header__title">Demo Party</span>');
+    expect(admin).toContain('<span class="lanstage-header__title">Demo Party</span>');
     expect(admin).toContain(
       `data-body="${JSON.stringify({ freeze: true, until: ENDS }).replace(/"/g, "&quot;")}"`,
     );
@@ -107,7 +107,7 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
   it("shows a plain banner on every Studio page while frozen, and Unfreeze on Pins", async () => {
     for (const url of ["live", "devices", "zones", "ticker", "pins"]) {
       expect((await page(`/admin/screen/${url}`, "admin")).body).not.toContain(
-        "canccu-studio-frozen",
+        "lanstage-studio-frozen",
       );
     }
     expect((await put({ freeze: true, until: ENDS })).statusCode).toBe(200);
@@ -115,14 +115,16 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
       "Bundle test and theme revision 5 are held until Sun 4 Jan 16:00 (set by admin).";
     for (const url of ["live", "devices", "zones", "ticker", "pins"]) {
       const body = (await page(`/admin/screen/${url}`, "admin")).body;
-      expect(body, url).toContain("canccu-studio-frozen");
+      expect(body, url).toContain("lanstage-studio-frozen");
       expect(body, url).toContain(banner);
       // The title says the screens are frozen; the line under it only says what is held (#414).
-      expect(body, url).toContain('<p class="canccu-notice__title">Screens are frozen</p>');
+      expect(body, url).toContain('<p class="lanstage-notice__title">Screens are frozen</p>');
       expect(body, url).not.toContain("<p>Screens are frozen");
     }
     // The banner says what GET /api/screen/pin says: never to someone without its read rights.
-    expect((await page("/admin/screen/zones", "zoner")).body).not.toContain("canccu-studio-frozen");
+    expect((await page("/admin/screen/zones", "zoner")).body).not.toContain(
+      "lanstage-studio-frozen",
+    );
     const pins = (await page("/admin/screen/pins", "admin")).body;
     expect(pins).toContain("Unfreeze");
     expect(pins).toContain(

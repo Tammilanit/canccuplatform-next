@@ -1,6 +1,6 @@
 /**
  * A theme's CSS (contracts/theming.md, Advanced mode, CSS rules): checked with a CSS parser at
- * upload, every failure `css_forbidden`, and compiled into one file in `@layer canccu-theme`.
+ * upload, every failure `css_forbidden`, and compiled into one file in `@layer lanstage-theme`.
  */
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
@@ -34,7 +34,7 @@ describe("checkCss", () => {
   it("answers the package files url() names, from inside and outside @font-face", () => {
     const result = check(`
       @font-face { font-family: "T"; src: url(fonts/t.woff2) format("woff2"); }
-      .canccu-page { background: url("images/bg.png") no-repeat; }
+      .lanstage-page { background: url("images/bg.png") no-repeat; }
       .t-x { --t-art: url('images/art.svg'); background-image: image-set(url(images/bg.png) 1x); }
       .t-y { background-image: image-set(url(images/bg.png) type("image/png") 1x); }`);
     expect(result).toMatchObject({
@@ -80,7 +80,7 @@ describe("checkCss", () => {
     ["a string URL in src()", `.t-a { background: src("images/a.png"); }`, "src()"],
     [
       "a custom property's string in image-set()",
-      `:root{--u:"https://tracker.example/p.png"} .canccu-page{background-image:image-set(var(--u) 1x)}`,
+      `:root{--u:"https://tracker.example/p.png"} .lanstage-page{background-image:image-set(var(--u) 1x)}`,
       "not var()",
     ],
     [
@@ -123,18 +123,18 @@ describe("checkCss", () => {
 
   it("takes the contract's motion, stage and announcement classes as stable", () => {
     const result = check(`
-      .canccu-motion--lively .canccu-stage__glow::before { opacity: 0.5; }
-      .canccu-motion-pack--arcade .canccu-spotlight--glow { opacity: 1; }
-      .canccu-stage--kind-match .canccu-widget__art, .canccu-stage--phase-final { opacity: 1; }
-      .canccu-fx--roll .canccu-widget__kicker { opacity: 1; }`);
+      .lanstage-motion--lively .lanstage-stage__glow::before { opacity: 0.5; }
+      .lanstage-motion-pack--arcade .lanstage-spotlight--glow { opacity: 1; }
+      .lanstage-stage--kind-match .lanstage-widget__art, .lanstage-stage--phase-final { opacity: 1; }
+      .lanstage-fx--roll .lanstage-widget__kicker { opacity: 1; }`);
     expect(result).toMatchObject({ ok: true, warnings: [] });
   });
 
   it("warns, never refuses, for classes neither stable nor t-", () => {
     const result = check(`
-      .canccu-widget--agenda_now .canccu-widget__title, .canccu-layout--main, .t-own { color: red; }
-      .canccu-is-active:not(.legacy-box) .other { color: blue; }
-      .canccu-buttonx { color: green; }`);
+      .lanstage-widget--agenda_now .lanstage-widget__title, .lanstage-layout--main, .t-own { color: red; }
+      .lanstage-is-active:not(.legacy-box) .other { color: blue; }
+      .lanstage-buttonx { color: green; }`);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.warnings).toHaveLength(1);
@@ -143,7 +143,7 @@ describe("checkCss", () => {
       code: "class_unstable",
       path: "css/theme.css",
     });
-    for (const name of ["legacy-box", "other", "canccu-buttonx"]) {
+    for (const name of ["legacy-box", "other", "lanstage-buttonx"]) {
       expect(result.warnings[0]?.message).toContain(name);
     }
   });
@@ -153,7 +153,7 @@ describe("compileCss", () => {
   const served = (path: string): string | undefined =>
     ({ "images/bg.png": "/theming/a/aaaa.png", "fonts/t.woff2": "/theming/a/bbbb.woff2" })[path];
 
-  it("puts every file, in order, into @layer canccu-theme with url() rewritten", () => {
+  it("puts every file, in order, into @layer lanstage-theme with url() rewritten", () => {
     const css = compileCss(
       [
         {
@@ -171,7 +171,7 @@ describe("compileCss", () => {
       ],
       served,
     );
-    expect(css.startsWith("@layer canccu-theme{")).toBe(true);
+    expect(css.startsWith("@layer lanstage-theme{")).toBe(true);
     expect(css.endsWith("}")).toBe(true);
     expect(css).toContain("url(/theming/a/aaaa.png)");
     expect(css).toContain("url(/theming/a/bbbb.woff2)");
@@ -181,17 +181,19 @@ describe("compileCss", () => {
     expect(css.indexOf(".t-a")).toBeLessThan(css.indexOf(".t-b"));
   });
 
-  it("keeps a theme's own layers inside canccu-theme, and nothing escapes it", () => {
+  it("keeps a theme's own layers inside lanstage-theme, and nothing escapes it", () => {
     const css = compileCss(
       [
         {
           path: "css/a.css",
-          bytes: Buffer.from(`@layer canccu-base { .canccu-page { color: red !important; } }`),
+          bytes: Buffer.from(`@layer lanstage-base { .lanstage-page { color: red !important; } }`),
         },
       ],
       served,
     );
-    expect(css).toBe("@layer canccu-theme{@layer canccu-base{.canccu-page{color:red!important}}}");
+    expect(css).toBe(
+      "@layer lanstage-theme{@layer lanstage-base{.lanstage-page{color:red!important}}}",
+    );
   });
 
   it("refuses to compile CSS that fails its checks or names a file it cannot serve", () => {

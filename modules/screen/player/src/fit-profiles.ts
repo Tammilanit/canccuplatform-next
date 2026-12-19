@@ -27,13 +27,13 @@ export const PROFILES: Readonly<Record<string, Profile>> = {
  * A panel of names inside a widget the engine fits as a box of its own: the tournament lobby's
  * "Still missing" (the lead's frame r2-01-rules-b draws that very list at five sizes).
  */
-export const PANELS = ".canccu-widget__tourney--lobby .canccu-widget__tourney-panel";
+export const PANELS = ".lanstage-widget__tourney--lobby .lanstage-widget__tourney-panel";
 
 /** The boxes the engine fits: a widget of a profiled type, outside the header and the ticker. */
 export const FITTED = [
   ...Object.keys(PROFILES).map(
     (type) =>
-      `.canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--${type}`,
+      `.lanstage-region:not([data-role="header"], [data-role="ticker"]) > .lanstage-widget--${type}`,
   ),
   PANELS,
 ].join(", ");
@@ -42,6 +42,6 @@ export const FITTED = [
 export function profileOf(box: Element): Profile | undefined {
   if (box.matches(PANELS)) return PANEL;
   for (const [type, profile] of Object.entries(PROFILES))
-    if (box.classList.contains(`canccu-widget--${type}`)) return profile;
+    if (box.classList.contains(`lanstage-widget--${type}`)) return profile;
   return undefined;
 }

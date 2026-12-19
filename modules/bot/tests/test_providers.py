@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from conftest import Env
 
-from canccu_bot.providers import bearer, secret_aad
+from lanstage_bot.providers import bearer, secret_aad
 
 PATH = "/api/bot/providers/finals/secret"
 

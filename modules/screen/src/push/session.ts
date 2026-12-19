@@ -5,8 +5,8 @@
  * `checkin_qr` widget never carries its live code there: its code proves presence at the venue
  * only while it stays on the venue's screens.
  */
-import { checkAdminAccess } from "@canccu/kit";
-import type { RightsChecker, TenantContext } from "@canccu/kit";
+import { checkAdminAccess } from "@lanstage/kit";
+import type { RightsChecker, TenantContext } from "@lanstage/kit";
 import type { RegionView } from "../compose/build.js";
 import { assemble, refreshZone } from "./device-state.js";
 import { Feed } from "./feed.js";

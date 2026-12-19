@@ -1,5 +1,5 @@
 /** The team maker's and the seeding's API (crew, before Lock). */
-import { rng_from_seed } from "@canccu/tourney-core";
+import { rng_from_seed } from "@lanstage/tourney-core";
 import type { FastifyInstance } from "fastify";
 import type { Work } from "./act.js";
 import { checkSeeding, newSeed } from "./bracket.js";

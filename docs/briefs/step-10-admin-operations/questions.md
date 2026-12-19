@@ -20,7 +20,7 @@ Words used here: a **part** is one of the stack's containers (a module, or a sha
 - **B. The control room:** an operations console with on-call rotas, escalation chains, runbooks, log search, metrics graphs and maintenance windows.
 - **C. The calm crew desk:** problems in plain words with the next step, one voice per audience, fixes that try themselves first, and the next event started from the last one in one guided flow.
 - **Recommendation: C.** See [Three directions](../step-10-admin-operations.md#three-directions).
-- **Status · Needs you:** steps 3–7 built toward C: Health speaks in words with "What to check" ([health_view.py](../../../modules/admin/src/canccu_admin/health_view.py)), the bot edits its living messages in place, Screen's fixes are typed commands, and the [control room pack](../admin-control-room.md) leaves "needs you" to this step. **Recommendation: C, unchanged.** It needs you because every other answer follows from it.
+- **Status · Needs you:** steps 3–7 built toward C: Health speaks in words with "What to check" ([health_view.py](../../../modules/admin/src/lanstage_admin/health_view.py)), the bot edits its living messages in place, Screen's fixes are typed commands, and the [control room pack](../admin-control-room.md) leaves "needs you" to this step. **Recommendation: C, unchanged.** It needs you because every other answer follows from it.
 
 ### P2. The issue set
 The epic (#62) has no children yet; the pack proposes five ([Proposed issue changes](../step-10-admin-operations.md#proposed-issue-changes)).
@@ -44,7 +44,7 @@ The tenants part of series and clone is #150 (Go public), which waits for the ce
 - **B.** Step 10 takes series and clone out of #150 and builds both.
 - **C.** Step 10 drops series and clone; Go public does all of it.
 - **Recommendation: A.** #150 already holds the tenants part; the next-event issue is blocked by it, and the alerts issues are not, so the step can start without it.
-- **Status · Needs you:** updated. [#150](https://github.com/Tammilanit/canccuplatform-next/issues/150) and [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52) are both still open and blocked; every superadmin session fails closed until [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52) ([auth.py](../../../modules/admin/src/canccu_admin/auth.py)). Since the pack, the bot's clone ([clone.py](../../../modules/bot/src/canccu_bot/clone.py)) and the tournament's ([clone.ts](../../../modules/tournament/src/clone.ts)) are built; tenants' is not. Options: **A** as above, the next-event and venues issues wait inside step 10 and its checkpoint waits for them; **A2** step 10 closes on alerts, Discord, fixes and the crew desk, and the next-event and venues issues go to the Go-public track's order, after [#150](https://github.com/Tammilanit/canccuplatform-next/issues/150); **B**, **C** as above. **Recommendation: A2:** the exit "an alert reaches Discord and can be acked" needs nothing from [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52), and a step held open by another track's blocker stalls its checkpoint. It needs you because it changes what the step 10 checkpoint shows.
+- **Status · Needs you:** updated. [#150](https://github.com/Tammilanit/canccuplatform-next/issues/150) and [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52) are both still open and blocked; every superadmin session fails closed until [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52) ([auth.py](../../../modules/admin/src/lanstage_admin/auth.py)). Since the pack, the bot's clone ([clone.py](../../../modules/bot/src/lanstage_bot/clone.py)) and the tournament's ([clone.ts](../../../modules/tournament/src/clone.ts)) are built; tenants' is not. Options: **A** as above, the next-event and venues issues wait inside step 10 and its checkpoint waits for them; **A2** step 10 closes on alerts, Discord, fixes and the crew desk, and the next-event and venues issues go to the Go-public track's order, after [#150](https://github.com/Tammilanit/canccuplatform-next/issues/150); **B**, **C** as above. **Recommendation: A2:** the exit "an alert reaches Discord and can be acked" needs nothing from [#52](https://github.com/Tammilanit/canccuplatform-next/issues/52), and a step held open by another track's blocker stalls its checkpoint. It needs you because it changes what the step 10 checkpoint shows.
 
 ### P5. Risk classes
 - **A.** Everything normal (docs and features inside admin).
@@ -67,7 +67,7 @@ Today Health opens with `admin.settings.read`.
 - **B.** New rights: `admin.health.read` (Health and incidents), `admin.alerts.ack`, `admin.alerts.mute` and `admin.alerts.write` (alert settings), with a preset `on_duty` that grants the first three.
 - **C.** Event admins only.
 - **Recommendation: B.** A crew member on duty should ack a dark screen without seeing the settings.
-- **Status · Recommended:** B, on the built presets: `on_duty` joins `screen_crew`, `moments_crew`, `tournament_lead` and `tournament_crew` in [presets.py](../../../modules/admin/src/canccu_admin/presets.py) ([#965](https://github.com/Tammilanit/canccuplatform-next/issues/965)). Every role that holds `admin.settings.read` today also gets `admin.health.read`, so nobody loses Health. Additive rights; no clash with #746's settings rights.
+- **Status · Recommended:** B, on the built presets: `on_duty` joins `screen_crew`, `moments_crew`, `tournament_lead` and `tournament_crew` in [presets.py](../../../modules/admin/src/lanstage_admin/presets.py) ([#965](https://github.com/Tammilanit/canccuplatform-next/issues/965)). Every role that holds `admin.settings.read` today also gets `admin.health.read`, so nobody loses Health. Additive rights; no clash with #746's settings rights.
 
 ### U2. What event crew see of the platform
 On one shared stack a part serves every event (TI1).
@@ -75,7 +75,7 @@ On one shared stack a part serves every event (TI1).
 - **B.** The event's own facts (its screens, its bot, its food, its storage) and one coarse platform word (ok, slow, down) without internals.
 - **C.** Only the event's facts.
 - **Recommendation: B,** from TI1: the crew learns that a problem is not theirs to fix, and nothing about other events leaks.
-- **Status · Needs you:** the built Health shows every part, with its version, answer time and log name, to anyone with `admin.settings.read` ([health_view.py](../../../modules/admin/src/canccu_admin/health_view.py)). B takes that away from event crew. Options A, B, C as above. **Recommendation: B** with D18 A. It needs you because it removes something organisers see today.
+- **Status · Needs you:** the built Health shows every part, with its version, answer time and log name, to anyone with `admin.settings.read` ([health_view.py](../../../modules/admin/src/lanstage_admin/health_view.py)). B takes that away from event crew. Options A, B, C as above. **Recommendation: B** with D18 A. It needs you because it removes something organisers see today.
 
 ### U3. Who hears an alert in Discord
 - **A.** The event's alert channel only.
@@ -115,7 +115,7 @@ In step 5 the product owner chose B: venue staff get nothing of their own.
 - **A.** The same here: venue staff who help are crew members with a preset (`screen_crew`, `on_duty`).
 - **B.** A venue role that sees every alert about the venue's screens, across events.
 - **Recommendation: A.** One kind of person per event; the venue's lasting facts are in the venue profile.
-- **Status · Built:** decided in step 5 (B) and built as crew presets ([presets.py](../../../modules/admin/src/canccu_admin/presets.py), [#965](https://github.com/Tammilanit/canccuplatform-next/issues/965)); `on_duty` joins them (U1).
+- **Status · Built:** decided in step 5 (B) and built as crew presets ([presets.py](../../../modules/admin/src/lanstage_admin/presets.py), [#965](https://github.com/Tammilanit/canccuplatform-next/issues/965)); `on_duty` joins them (U1).
 
 ### U9. Attendees
 - **A.** Nothing of operations: a feature that is down shows its own state on its own page (Food says ordering is paused).
@@ -158,7 +158,7 @@ Today the contract says "the admin client then runs each module's clone".
 - **A.** The superadmin (as contracted); event admins edit their event's copy and can copy again.
 - **B.** Event admins may also save their copy back to the venue.
 - **Recommendation: A.** One owner for the venue's lasting data; an event's edits are for that event.
-- **Status · Built:** venues are the superadmin's ([venues.py](../../../modules/tenants/src/canccu_tenants/venues.py)); each event's venue info is its own copy with read, edit and "copy again" ([venue_info.py](../../../modules/tenants/src/canccu_tenants/venue_info.py)), shown on admin's Event page ([event_venue.py](../../../modules/admin/src/canccu_admin/event_venue.py)). A is what is built.
+- **Status · Built:** venues are the superadmin's ([venues.py](../../../modules/tenants/src/lanstage_tenants/venues.py)); each event's venue info is its own copy with read, edit and "copy again" ([venue_info.py](../../../modules/tenants/src/lanstage_tenants/venue_info.py)), shown on admin's Event page ([event_venue.py](../../../modules/admin/src/lanstage_admin/event_venue.py)). A is what is built.
 
 ### U16. `/platform status`
 - **A.** In an event's guild: the event's view, for crew with `admin.health.read`; in the platform guild: the stack, for superadmins. Answers only the asker (ephemeral).
@@ -191,7 +191,7 @@ It cleared the bot's stats and trends between events.
 - **A.** Each alert kind has a written title, a "what still works" line and a "what to check" list, with the facts filled in.
 - **B.** The raw check name and message (legacy `<check>: <message>`).
 - **Recommendation: A,** with the raw text one click away for the superadmin.
-- **Status · Recommended:** A, grown from what is built: Health's "What it says", what a down part means and "What to check" per part ([health_view.py](../../../modules/admin/src/canccu_admin/health_view.py)).
+- **Status · Recommended:** A, grown from what is built: Health's "What it says", what a down part means and "What to check" per part ([health_view.py](../../../modules/admin/src/lanstage_admin/health_view.py)).
 
 ### L3. The incident page
 - **A.** A timeline (opened, told, reminded, acked, fixes tried, recovered), the actions and "what to check" ([mockup 03](03-incident.svg)).
@@ -209,7 +209,7 @@ It cleared the bot's stats and trends between events.
 - **A.** Acknowledge, Mute 1 h, Open in admin.
 - **B.** Acknowledge only.
 - **Recommendation: A.**
-- **Status · Recommended:** A; the buttons carry the bot's built signed custom ids ([components.py](../../../modules/bot/src/canccu_bot/components.py)).
+- **Status · Recommended:** A; the buttons carry the bot's built signed custom ids ([components.py](../../../modules/bot/src/lanstage_bot/components.py)).
 
 ### L6. A new incident while Health is open
 - **A.** The card appears, the tab title shows "(1)", no sound.
@@ -276,8 +276,8 @@ It cleared the bot's stats and trends between events.
 ### D6. The webhook fallback
 - **A.** One Discord webhook URL per audience, a secret set in Admin → Integrations like step 5's AI key: write-only, encrypted at rest, last four characters shown, replace and revoke audited.
 - **B.** An environment variable (legacy).
-- **Recommendation: A** for events; the platform's webhook is the environment variable `CANCCU_PLATFORM_ALERT_WEBHOOK` (setup holds it).
-- **Status · Recommended:** A, on the built pattern: pizza's and the tournament's reader keys are write-only, sealed with the kit's secrets ([secrets.py](../../../packages/kit-py/src/canccu_kit/secrets.py)), last four shown, audited ([integrations.ts](../../../modules/pizza/src/pages/integrations.ts)). There is no admin-wide Integrations page yet: the menu's Integrations opens pizza's. The webhook is admin's own secret on that pattern, listed on the same page. `CANCCU_PLATFORM_ALERT_WEBHOOK` is asked by `setup/install` and kept in `deploy/.env` like the service key it now generates ([#1062](https://github.com/Tammilanit/canccuplatform-next/issues/1062)); empty means no platform fallback.
+- **Recommendation: A** for events; the platform's webhook is the environment variable `LANSTAGE_PLATFORM_ALERT_WEBHOOK` (setup holds it).
+- **Status · Recommended:** A, on the built pattern: pizza's and the tournament's reader keys are write-only, sealed with the kit's secrets ([secrets.py](../../../packages/kit-py/src/lanstage_kit/secrets.py)), last four shown, audited ([integrations.ts](../../../modules/pizza/src/pages/integrations.ts)). There is no admin-wide Integrations page yet: the menu's Integrations opens pizza's. The webhook is admin's own secret on that pattern, listed on the same page. `LANSTAGE_PLATFORM_ALERT_WEBHOOK` is asked by `setup/install` and kept in `deploy/.env` like the service key it now generates ([#1062](https://github.com/Tammilanit/canccuplatform-next/issues/1062)); empty means no platform fallback.
 
 ### D7. Where incidents live
 - **A.** Event incidents in admin's tenant tables under RLS; platform incidents in one global table on the kit's allow-list.
@@ -300,10 +300,10 @@ It cleared the bot's stats and trends between events.
 ### D10. The executor
 The roadmap: "the executor is designed new".
 - **A.** No container executor: Docker restarts crashed containers; admin only reports and sends typed commands to modules (reload a screen, reconnect the bot).
-- **B.** A: plus a small `ops` sidecar that alone talks to Docker, through a socket proxy that allows only `restart`, `inspect` and `logs` of containers labelled `canccu.part`; admin calls it on the internal network with its service identity; superadmin only.
+- **B.** A: plus a small `ops` sidecar that alone talks to Docker, through a socket proxy that allows only `restart`, `inspect` and `logs` of containers labelled `lanstage.part`; admin calls it on the internal network with its service identity; superadmin only.
 - **C.** A host agent installed by `setup/` (systemd).
 - **Recommendation: B** ([mockup 07](07-fixes.svg)). It is the only way to restart a part that is up but wrong, with the Docker socket fenced to three verbs; no free-text command exists anywhere (legacy P13).
-- **Status · Needs you:** nothing built: no socket proxy, no sidecar, no `canccu.part` labels in `deploy/`. Options A, B, C as above. **Recommendation: B.** It needs you because it puts the Docker socket behind a container on the shared VM (security), and A costs a fraction of it.
+- **Status · Needs you:** nothing built: no socket proxy, no sidecar, no `lanstage.part` labels in `deploy/`. Options A, B, C as above. **Recommendation: B.** It needs you because it puts the Docker socket behind a container on the shared VM (security), and A costs a fraction of it.
 
 ### D11. The action catalog
 - **A.** Typed actions only: screen Identify and Reload (built), bot Reconnect (bot, additive), part Restart and part Logs (the sidecar), and Retry for a failed clone part. Each names its right, its guard and its audit entry.
@@ -426,7 +426,7 @@ The roadmap: "the executor is designed new".
 ### E13. A Discord user who is no platform user
 - **A.** The bot answers only them: "Sign in once at the event's admin to act from Discord."
 - **Recommendation: A.**
-- **Status · Built:** the bot answers 404 `no_account` and 403 `not_a_member` privately with a sign-in link ([acting.py](../../../modules/bot/src/canccu_bot/acting.py); [admin.md](../../../contracts/admin.md#the-acting-token)).
+- **Status · Built:** the bot answers 404 `no_account` and 403 `not_a_member` privately with a sign-in link ([acting.py](../../../modules/bot/src/lanstage_bot/acting.py); [admin.md](../../../contracts/admin.md#the-acting-token)).
 
 ### E14. A mute ends while the subject is still not ok
 - **A.** A reminder at once, saying it was muted until now.
@@ -436,7 +436,7 @@ The roadmap: "the executor is designed new".
 ### E15. Restarts of admin and several admin containers
 - **A.** Incidents, timers and fix counters in Postgres; one alert engine at a time through a Valkey lease (like the bot's clients).
 - **Recommendation: A** (0007).
-- **Status · Recommended:** A; the bot's Valkey lease is the built pattern ([lease.py](../../../modules/bot/src/canccu_bot/lease.py)).
+- **Status · Recommended:** A; the bot's Valkey lease is the built pattern ([lease.py](../../../modules/bot/src/lanstage_bot/lease.py)).
 
 ### E16. The venue's address changes
 - **A.** A `screens_refused` kind when screens of the event are refused by the venue IP check for 2 min, pointing to the emergency switch; Screen emits the fact (additive).
@@ -456,7 +456,7 @@ The bot contract's clone moves the source's Discord connection and binding to th
 ### O1. Check interval
 - **A.** Parts every 10 s (built); event facts from events.
 - **Recommendation: A.**
-- **Status · Built:** parts every 10 s ([health.py](../../../modules/admin/src/canccu_admin/health.py)).
+- **Status · Built:** parts every 10 s ([health.py](../../../modules/admin/src/lanstage_admin/health.py)).
 
 ### O2. Where the engine runs
 - **A.** In admin, beside the Health checks; only Docker access is apart (D10).

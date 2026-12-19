@@ -26,7 +26,7 @@ import { MAX_PAGES, PAGE_COST_MICRO_USD } from "./reader.js";
 import type { Page } from "./reader.js";
 import { getPizzeria } from "./store.js";
 import { InvalidBody } from "./validate.js";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 
 const tooMany = () => new InvalidBody("page", `at most ${MAX_PAGES} pages in one read`);
 

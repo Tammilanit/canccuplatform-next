@@ -8,16 +8,16 @@
 "use strict";
 
 (() => {
-  const root = document.querySelector(".canccu-studio");
-  const tokensForm = document.getElementById("canccu-studio-tokens");
-  const studio = window.canccuStudio;
+  const root = document.querySelector(".lanstage-studio");
+  const tokensForm = document.getElementById("lanstage-studio-tokens");
+  const studio = window.lanstageStudio;
   if (root === null || tokensForm === null || studio === undefined) return;
   const { call, query, draftVersion, Invalid, Reload } = studio;
   const IMAGE_EXTS = { png: "png", jpg: "jpg", jpeg: "jpg", webp: "webp" };
   const VIDEO_EXTS = { mp4: "mp4", webm: "webm" };
 
   const setVersion = (draft) => {
-    window.canccuStudioDraft?.answered(draft.draft_version);
+    window.lanstageStudioDraft?.answered(draft.draft_version);
     return draft;
   };
 
@@ -38,7 +38,7 @@
   function onEdit(event) {
     const vars = varsOf(event.target);
     if (vars !== undefined)
-      document.dispatchEvent(new CustomEvent("canccu-studio-look", { detail: vars }));
+      document.dispatchEvent(new CustomEvent("lanstage-studio-look", { detail: vars }));
   }
   document.addEventListener("input", onEdit);
   document.addEventListener("change", onEdit);
@@ -231,12 +231,12 @@
           looks: { [form.dataset.widget]: form.dataset.name },
         };
     setVersion(await parts(v, edit));
-    window.history.replaceState(null, "", `?${query({ edit: path })}#canccu-studio-editor`);
+    window.history.replaceState(null, "", `?${query({ edit: path })}#lanstage-studio-editor`);
     throw new Reload();
   }
   saveFile.live = true;
 
-  window.canccuStudioActions = {
+  window.lanstageStudioActions = {
     tokens: saveTokens,
     "font-add": addFont,
     "backdrop-image": usePicture,

@@ -3,8 +3,8 @@
  * the hot card, Following, Main games and Most played here. The form is a ranked list, not a grid
  * (L2 A): the order is the information. Words per L7, with "Main games" for Featured.
  */
-import { html } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { html } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import type { Game } from "../model.js";
 import type { Row } from "./data.js";
 import { PREFIX, signInTo } from "./kit.js";
@@ -65,7 +65,7 @@ export const searchForm = (q: string): Html =>
   html`<form class="games-search" method="get" action="${PREFIX}" role="search">
     <label class="games-vh" for="games-q">Find any game to follow</label>
     <input
-      class="canccu-input"
+      class="lanstage-input"
       id="games-q"
       name="q"
       type="search"
@@ -78,7 +78,7 @@ export const searchForm = (q: string): Html =>
         ? ""
         : html`<a class="games-search__clear" href="${PREFIX}" aria-label="Clear the search">✕</a>`
     }
-    <button class="canccu-button canccu-button--secondary" type="submit">Search</button>
+    <button class="lanstage-button lanstage-button--secondary" type="submit">Search</button>
   </form>`;
 
 /**
@@ -102,7 +102,7 @@ export function hotCard(r: Row, followed: boolean | null): Html {
 export const signInCard = (): Html =>
   html`<div class="games-signin">
     <p><b>Follow games you like</b><br />Sign in to hear when they get hot here.</p>
-    <a class="canccu-button canccu-button--primary" href="${signInTo()}">Sign in</a>
+    <a class="lanstage-button lanstage-button--primary" href="${signInTo()}">Sign in</a>
   </div>`;
 
 /** How the person hears a followed game: the `game` topic's personal part (notify.md). */
@@ -135,7 +135,7 @@ export const followedNote = (g: Game, here: boolean, event: string, hearing: Hea
       <input type="hidden" name="sent" value="1" />
       ${toggle("push", "Push on this phone", hearing.push)}
       ${toggle("discord_dm", "Discord message", hearing.discord_dm)}
-      <button class="canccu-button canccu-button--primary canccu-button--block" type="submit">
+      <button class="lanstage-button lanstage-button--primary lanstage-button--block" type="submit">
         Done
       </button>
     </form>
@@ -143,18 +143,18 @@ export const followedNote = (g: Game, here: boolean, event: string, hearing: Hea
 
 /** A follow or unfollow Notify refused (the follow limit) or did not answer: nothing changed. */
 export const notSavedNote = (name: string, on: boolean): Html =>
-  html`<div class="canccu-notice canccu-notice--warn games-followed-warn" role="alert">
-    <div class="canccu-notice__body">
-      <p class="canccu-notice__title">Couldn't ${on ? "follow" : "unfollow"} ${name}</p>
+  html`<div class="lanstage-notice lanstage-notice--warn games-followed-warn" role="alert">
+    <div class="lanstage-notice__body">
+      <p class="lanstage-notice__title">Couldn't ${on ? "follow" : "unfollow"} ${name}</p>
       <p>Nothing changed. Try again in a minute.</p>
     </div>
   </div>`;
 
 /** Done's save Notify refused or did not answer. */
 export const hearingNotSaved = (): Html =>
-  html`<div class="canccu-notice canccu-notice--warn games-followed-warn" role="alert">
-    <div class="canccu-notice__body">
-      <p class="canccu-notice__title">Couldn't save how you hear it</p>
+  html`<div class="lanstage-notice lanstage-notice--warn games-followed-warn" role="alert">
+    <div class="lanstage-notice__body">
+      <p class="lanstage-notice__title">Couldn't save how you hear it</p>
       <p>You still follow the game. Try again in a minute.</p>
     </div>
   </div>`;

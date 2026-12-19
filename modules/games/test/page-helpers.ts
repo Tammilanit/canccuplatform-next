@@ -3,7 +3,7 @@ import type { LightMyRequestResponse } from "fastify";
 import type { World } from "./helpers.js";
 
 const cookieOf = (who: string | null): Record<string, string> =>
-  who === null ? {} : { cookie: `canccu_session=${who}` };
+  who === null ? {} : { cookie: `lanstage_session=${who}` };
 
 /** A page read; the module's own paths start at `/` (Caddy strips `/games`). */
 export const open = (
@@ -44,7 +44,7 @@ export const upload = (
   url: string,
   file: { name: string; type: string; data: Buffer },
 ): Promise<LightMyRequestResponse> => {
-  const boundary = "----canccu-games-test";
+  const boundary = "----lanstage-games-test";
   const head = Buffer.from(
     `--${boundary}\r\nContent-Disposition: form-data; name="${file.name}"; filename="art"\r\n` +
       `Content-Type: ${file.type}\r\n\r\n`,

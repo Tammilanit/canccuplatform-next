@@ -1,8 +1,8 @@
 /** On air, the emergency and the spotlight form (mockups 03, 04, 07): server-drawn, phone-first, `packages/ui` classes. */
 import type { ZoneQueue } from "./queue-data.js";
 import { queueView } from "./queue-views.js";
-import type { Html } from "@canccu/ui";
-import { html, notice, statusChip } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html, notice, statusChip } from "@lanstage/ui";
 import type { Class } from "./arbiter.js";
 import type { ScreenImage } from "./cues/screen.js";
 import { PREFIX, formKey } from "./page-kit.js";
@@ -77,7 +77,7 @@ function momentRow(m: MomentView, zone: string, now: Date, canAct: boolean): Htm
           : "";
   const actions =
     canAct && m.class !== "emergency"
-      ? html`<div class="canccu-cluster moments-actions">
+      ? html`<div class="lanstage-cluster moments-actions">
           ${m.expires_at === null ? "" : actionForm("extend", m.id, zone, "Extend +5")}
           ${actionForm("end", m.id, zone, "End in zone")}
         </div>`
@@ -86,7 +86,7 @@ function momentRow(m: MomentView, zone: string, now: Date, canAct: boolean): Htm
     <div class="moments-item__head">
       ${
         p?.role
-          ? html`<span class="canccu-badge${state === "placed" ? " canccu-badge--primary" : ""}"
+          ? html`<span class="lanstage-badge${state === "placed" ? " lanstage-badge--primary" : ""}"
               >${p.role}</span
             >`
           : ""
@@ -94,10 +94,10 @@ function momentRow(m: MomentView, zone: string, now: Date, canAct: boolean): Htm
       ${STATES[state] === undefined ? "" : statusChip("late", STATES[state], STATE_TIPS[state] ?? "")}
     </div>
     <p class="moments-item__title">${m.title}</p>
-    <p class="canccu-small canccu-muted">
+    <p class="lanstage-small lanstage-muted">
       ${CLASS_NAMES[m.class]} · ${m.who} · ${left(m.expires_at, now)}
     </p>
-    ${waits === "" ? "" : html`<p class="canccu-small">${waits}</p>`} ${actions}
+    ${waits === "" ? "" : html`<p class="lanstage-small">${waits}</p>`} ${actions}
   </li>`;
 }
 
@@ -114,7 +114,7 @@ export function actionForm(
       value="${zone}"
     />
     <button
-      class="canccu-button canccu-button--${action === "end" ? "danger-ghost" : "secondary"} canccu-button--sm"
+      class="lanstage-button lanstage-button--${action === "end" ? "danger-ghost" : "secondary"} lanstage-button--sm"
       type="submit"
     >
       ${label}
@@ -179,12 +179,12 @@ export function onAirView(o: {
       .join(" · ");
     const row = (m: MomentView) => momentRow(m, zone, o.now, o.canTake && !o.archived);
     const more = here.slice(ZONE_ROWS);
-    return html`<li class="canccu-card moments-zone">
-      <h2 class="canccu-card__title">${zone === "—" ? "No zones yet" : o.zoneName(zone)}</h2>
-      ${summary === "" ? "" : html`<p class="canccu-small canccu-muted">${summary}</p>`}
+    return html`<li class="lanstage-card moments-zone">
+      <h2 class="lanstage-card__title">${zone === "—" ? "No zones yet" : o.zoneName(zone)}</h2>
+      ${summary === "" ? "" : html`<p class="lanstage-small lanstage-muted">${summary}</p>`}
       ${
         here.length === 0
-          ? html`<p class="canccu-muted canccu-small">
+          ? html`<p class="lanstage-muted lanstage-small">
               Nothing on air: the zone plays its rotation.
             </p>`
           : html`<ul class="moments-list">
@@ -195,7 +195,7 @@ export function onAirView(o: {
         more.length === 0
           ? ""
           : html`<details class="moments-more">
-              <summary class="canccu-small">+${String(more.length)} more</summary>
+              <summary class="lanstage-small">+${String(more.length)} more</summary>
               <ul class="moments-list">
                 ${more.map(row)}
               </ul>
@@ -207,24 +207,24 @@ export function onAirView(o: {
   const crew =
     o.archived || !(o.canTake || o.canAnnounce || o.canEmergency)
       ? ""
-      : html`<section class="canccu-card moments-onair__crew">
-          <h2 class="canccu-card__title">Crew actions</h2>
+      : html`<section class="lanstage-card moments-onair__crew">
+          <h2 class="lanstage-card__title">Crew actions</h2>
           <div class="moments-onair__buttons">
-            ${o.canAnnounce ? html`<a class="canccu-button canccu-button--primary" href="${PREFIX}announce">Announce…</a>` : ""}
-            ${o.canTake ? html`<a class="canccu-button canccu-button--secondary" href="${PREFIX}spotlight">Spotlight…</a>` : ""}
+            ${o.canAnnounce ? html`<a class="lanstage-button lanstage-button--primary" href="${PREFIX}announce">Announce…</a>` : ""}
+            ${o.canTake ? html`<a class="lanstage-button lanstage-button--secondary" href="${PREFIX}spotlight">Spotlight…</a>` : ""}
           </div>
           ${o.canEmergency ? emergencyBox(emergency) : ""}
         </section>`;
   return html`${flash}
     <div class="moments-onair">
       ${crew}
-      <ul class="canccu-grid moments-onair__zones">
+      <ul class="lanstage-grid moments-onair__zones">
         ${cards}
       </ul>
-      <div class="canccu-band moments-onair__panels">
+      <div class="lanstage-band moments-onair__panels">
         ${o.stories ?? ""}
-        <section class="canccu-card moments-onair__scenes">
-          <h2 class="canccu-card__title">Scenes</h2>
+        <section class="lanstage-card moments-onair__scenes">
+          <h2 class="lanstage-card__title">Scenes</h2>
           ${o.scenes}
         </section>
       </div>
@@ -240,20 +240,20 @@ function emergencyBox(running: MomentView | undefined): Html {
     >
       ${formKey()}
       <p class="moments-emergency__title">Emergency on air</p>
-      <p class="canccu-small">${running.title}</p>
-      <div class="canccu-field canccu-field--check">
+      <p class="lanstage-small">${running.title}</p>
+      <div class="lanstage-field lanstage-field--check">
         <input
-          class="canccu-check"
+          class="lanstage-check"
           type="checkbox"
           id="all-clear"
           name="all_clear"
           value="true"
           checked
         />
-        <label class="canccu-field__label" for="all-clear">Show "All clear" for 60 s</label>
+        <label class="lanstage-field__label" for="all-clear">Show "All clear" for 60 s</label>
       </div>
       <button
-        class="canccu-button canccu-button--danger canccu-button--block canccu-button--lg"
+        class="lanstage-button lanstage-button--danger lanstage-button--block lanstage-button--lg"
         type="submit"
       >
         End emergency
@@ -269,10 +269,10 @@ function emergencyBox(running: MomentView | undefined): Html {
     ${formKey()}
     <div class="moments-emergency__text">
       <p class="moments-emergency__title">Emergency</p>
-      <p class="canccu-small">Every zone, full screen. Nothing outranks it.</p>
+      <p class="lanstage-small">Every zone, full screen. Nothing outranks it.</p>
     </div>
     <button
-      class="canccu-button canccu-button--danger canccu-button--block canccu-button--lg moments-hold"
+      class="lanstage-button lanstage-button--danger lanstage-button--block lanstage-button--lg moments-hold"
       type="submit"
       data-hold-ms="2000"
     >
@@ -292,10 +292,10 @@ export function confirmEmergency(key: string): Html {
     <p class="moments-emergency__title">
       Every zone goes full screen, with the alarm. Nothing outranks it.
     </p>
-    <div class="canccu-cluster">
-      <button class="canccu-button canccu-button--danger canccu-button--lg" type="submit">
+    <div class="lanstage-cluster">
+      <button class="lanstage-button lanstage-button--danger lanstage-button--lg" type="submit">
         Start the emergency</button
-      ><a class="canccu-button canccu-button--ghost" href="${PREFIX}on-air">Cancel</a>
+      ><a class="lanstage-button lanstage-button--ghost" href="${PREFIX}on-air">Cancel</a>
     </div>
   </form>`;
 }
@@ -308,20 +308,20 @@ export function spotlightView(o: {
   images: ScreenImage[];
   error?: string | undefined;
 }): Html {
-  const zoneChecks = html`<span class="canccu-chips"
+  const zoneChecks = html`<span class="lanstage-chips"
     >${o.zones.map(
       (z) =>
-        html`<label class="canccu-chip"
+        html`<label class="lanstage-chip"
           ><input type="checkbox" name="zone" value="${z}" />${o.zoneName(z)}</label
         >`,
     )}</span
   >`;
   const photos =
     o.images.length === 0
-      ? html`<p class="canccu-small canccu-muted">
+      ? html`<p class="lanstage-small lanstage-muted">
           No images yet: add them in Screen studio → Content.
         </p>`
-      : html`<div class="canccu-grid canccu-grid--tile moments-photos">
+      : html`<div class="lanstage-grid lanstage-grid--tile moments-photos">
           ${o.images.map(
             (i) =>
               html`<label class="moments-photo"
@@ -335,52 +335,53 @@ export function spotlightView(o: {
         </div>`;
   const option = (v: string, label: string) => html`<option value="${v}">${label}</option>`;
   return html`${o.error ? notice({ kind: "down", title: "Not started", text: o.error }) : ""}
-    <form class="canccu-form moments-form" method="post" action="${PREFIX}spotlight">
+    <form class="lanstage-form moments-form" method="post" action="${PREFIX}spotlight">
       ${formKey()}
-      <div class="canccu-field">
-        <label class="canccu-field__label" for="show">What it shows</label>
-        <select class="canccu-input" id="show" name="show">
+      <div class="lanstage-field">
+        <label class="lanstage-field__label" for="show">What it shows</label>
+        <select class="lanstage-input" id="show" name="show">
           ${option("message", "A message")}${option("standings", "The standings")}${option("bracket", "A bracket")}${option("photo", "A photo")}
         </select>
       </div>
-      <div class="canccu-field">
-        <label class="canccu-field__label" for="title">Message</label
-        ><input class="canccu-input" id="title" name="title" maxlength="80" />
+      <div class="lanstage-field">
+        <label class="lanstage-field__label" for="title">Message</label
+        ><input class="lanstage-input" id="title" name="title" maxlength="80" />
       </div>
-      <div class="canccu-field">
-        <label class="canccu-field__label" for="body">More (optional)</label
-        ><input class="canccu-input" id="body" name="body" maxlength="280" />
+      <div class="lanstage-field">
+        <label class="lanstage-field__label" for="body">More (optional)</label
+        ><input class="lanstage-input" id="body" name="body" maxlength="280" />
       </div>
-      <div class="canccu-field">
-        <label class="canccu-field__label" for="session_id">Bracket of</label>
-        <select class="canccu-input" id="session_id" name="session_id">
+      <div class="lanstage-field">
+        <label class="lanstage-field__label" for="session_id">Bracket of</label>
+        <select class="lanstage-input" id="session_id" name="session_id">
           ${o.sessions.length === 0 ? option("", "No sessions yet") : o.sessions.map((s) => option(s.id, s.name))}
         </select>
       </div>
       <fieldset class="moments-fieldset">
-        <legend class="canccu-field__label">Photo</legend>
+        <legend class="lanstage-field__label">Photo</legend>
         ${photos}
       </fieldset>
       <fieldset class="moments-fieldset">
-        <legend class="canccu-field__label">Zones (none ticked: every zone)</legend>
+        <legend class="lanstage-field__label">Zones (none ticked: every zone)</legend>
         ${zoneChecks}
       </fieldset>
-      <div class="canccu-field">
-        <label class="canccu-field__label" for="duration">For</label>
-        <select class="canccu-input" id="duration" name="duration_seconds">
+      <div class="lanstage-field">
+        <label class="lanstage-field__label" for="duration">For</label>
+        <select class="lanstage-input" id="duration" name="duration_seconds">
           ${option("300", "5 min")}${option("600", "10 min")}${option("900", "15 min")}${option("1800", "30 min")}
         </select>
       </div>
-      <div class="canccu-field canccu-field--check">
-        <input class="canccu-check" id="hub_qr" type="checkbox" name="hub_qr" value="yes" />
-        <label class="canccu-field__label" for="hub_qr">Show the QR to the phone hub</label>
+      <div class="lanstage-field lanstage-field--check">
+        <input class="lanstage-check" id="hub_qr" type="checkbox" name="hub_qr" value="yes" />
+        <label class="lanstage-field__label" for="hub_qr">Show the QR to the phone hub</label>
       </div>
-      <p class="canccu-small canccu-muted">
+      <p class="lanstage-small lanstage-muted">
         The screens say "From the crew"; the history keeps your name.
       </p>
-      <div class="canccu-cluster">
-        <button class="canccu-button canccu-button--primary" type="submit">Start spotlight</button
-        ><a class="canccu-button canccu-button--ghost" href="${PREFIX}on-air">Cancel</a>
+      <div class="lanstage-cluster">
+        <button class="lanstage-button lanstage-button--primary" type="submit">
+          Start spotlight</button
+        ><a class="lanstage-button lanstage-button--ghost" href="${PREFIX}on-air">Cancel</a>
       </div>
     </form>`;
 }

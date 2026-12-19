@@ -126,7 +126,7 @@ export function showWay(region) {
   const mode = modeOf(region);
   region
     .querySelector("[data-widgets]")
-    .classList.toggle("canccu-studio-widgets--layout", mode === null && !hasOwnList(region));
+    .classList.toggle("lanstage-studio-widgets--layout", mode === null && !hasOwnList(region));
   region.querySelector("[data-own-list]").hidden = mode !== null && mode !== "own";
 }
 
@@ -137,7 +137,9 @@ export function showWay(region) {
 export function tileText(tile, region, say) {
   const mode = modeOf(region);
   const names = [
-    ...region.querySelectorAll("li:not(.canccu-studio-widget--off) .canccu-studio-widget__name"),
+    ...region.querySelectorAll(
+      "li:not(.lanstage-studio-widget--off) .lanstage-studio-widget__name",
+    ),
   ].map((n) => n.textContent);
   tile.textContent =
     mode === "auto"
@@ -150,5 +152,5 @@ export function tileText(tile, region, say) {
             ? names.join(" → ")
             : say("zone.region_empty");
   for (const way of ["auto", "pin", "own"])
-    tile.classList.toggle(`canccu-studio-map__shows--${way}`, mode === way);
+    tile.classList.toggle(`lanstage-studio-map__shows--${way}`, mode === way);
 }

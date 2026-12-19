@@ -31,55 +31,55 @@ describe("the coming hours", () => {
 
   it("draws each item as a block in its lane, by its start and length, with its time range", () => {
     const box = draw("agenda_timeline", view);
-    expect(box.querySelector(".canccu-widget__title")?.textContent).toBe("The coming hours");
-    expect(box.querySelector(".canccu-widget__subtitle")?.textContent).toBe(
+    expect(box.querySelector(".lanstage-widget__title")?.textContent).toBe("The coming hours");
+    expect(box.querySelector(".lanstage-widget__subtitle")?.textContent).toBe(
       "Tonight from now to midnight",
     );
-    expect(box.querySelector(".canccu-widget__track")?.className).toContain(
-      "canccu-widget__track--h6",
+    expect(box.querySelector(".lanstage-widget__track")?.className).toContain(
+      "lanstage-widget__track--h6",
     );
-    const spans = [...box.querySelectorAll(".canccu-widget__lanes .canccu-widget__span")];
-    expect(spans.map((s) => s.querySelector(".canccu-widget__name")?.textContent)).toEqual([
+    const spans = [...box.querySelectorAll(".lanstage-widget__lanes .lanstage-widget__span")];
+    expect(spans.map((s) => s.querySelector(".lanstage-widget__name")?.textContent)).toEqual([
       "Dinner",
       "Finals",
     ]);
     // The label takes the room the server gave it; the box beside it, the item's own columns.
     expect(spans[1]?.className.split(" ")).toEqual(
       expect.arrayContaining([
-        "canccu-widget__col-31",
-        "canccu-widget__cols-6",
-        "canccu-widget__lane-2",
-        "canccu-widget__span--end",
-        "canccu-widget__span--tournament",
+        "lanstage-widget__col-31",
+        "lanstage-widget__cols-6",
+        "lanstage-widget__lane-2",
+        "lanstage-widget__span--end",
+        "lanstage-widget__span--tournament",
       ]),
     );
-    const boxes = [...box.querySelectorAll(".canccu-widget__lanes .canccu-widget__block")];
+    const boxes = [...box.querySelectorAll(".lanstage-widget__lanes .lanstage-widget__block")];
     expect(boxes[1]?.className.split(" ")).toEqual(
       expect.arrayContaining([
-        "canccu-widget__col-34",
-        "canccu-widget__cols-3",
-        "canccu-widget__lane-2",
+        "lanstage-widget__col-34",
+        "lanstage-widget__cols-3",
+        "lanstage-widget__lane-2",
       ]),
     );
-    expect(spans[1]?.querySelector(".canccu-widget__range")?.textContent).toBe("22:15–00:00");
+    expect(spans[1]?.querySelector(".lanstage-widget__range")?.textContent).toBe("22:15–00:00");
   });
 
   it("draws the hour axis, and the food mark small on it, apart from the lanes", () => {
     const box = draw("agenda_timeline", view);
-    const ticks = [...box.querySelectorAll(".canccu-widget__axis .canccu-widget__tick")];
+    const ticks = [...box.querySelectorAll(".lanstage-widget__axis .lanstage-widget__tick")];
     expect(ticks.map((t) => t.textContent)).toEqual(view.ticks.map((t) => t.text));
-    const mark = box.querySelector(".canccu-widget__marks .canccu-widget__mark");
-    expect(mark?.className).toContain("canccu-widget__col-4");
+    const mark = box.querySelector(".lanstage-widget__marks .lanstage-widget__mark");
+    expect(mark?.className).toContain("lanstage-widget__col-4");
     expect(mark?.textContent).toBe("Pizza order closes18:30");
-    expect(mark?.closest(".canccu-widget__lanes")).toBeNull();
+    expect(mark?.closest(".lanstage-widget__lanes")).toBeNull();
   });
 
   it("moves its now line and pill with the clock, across the whole line", () => {
     const box = draw("agenda_timeline", view);
-    const now = box.querySelector<HTMLElement>(".canccu-widget__now");
+    const now = box.querySelector<HTMLElement>(".lanstage-widget__now");
     fillCountdowns(box, Date.parse("2026-03-14T21:00:00Z"));
-    expect(now?.style.getPropertyValue("--canccu-progress")).toBe("0.5");
-    expect(now?.querySelector(".canccu-widget__now-pill")?.textContent).toBe("now");
+    expect(now?.style.getPropertyValue("--lanstage-progress")).toBe("0.5");
+    expect(now?.querySelector(".lanstage-widget__now-pill")?.textContent).toBe("now");
   });
 });
 
@@ -93,11 +93,11 @@ describe("the food item in the hero", () => {
       join: { url: "https://demo.example/pizza/orders/po_1", label: "Join the order", image_url: "data:image/svg+xml;base64,AA==" },
       countdown_at: "2026-03-14T18:30:00Z",
     }); // prettier-ignore
-    const join = box.querySelector(".canccu-widget__join");
+    const join = box.querySelector(".lanstage-widget__join");
     expect(join?.querySelector("img")?.getAttribute("src")).toBe("data:image/svg+xml;base64,AA==");
     expect(join?.textContent).toBe("Join the order");
     fillCountdowns(box, Date.parse("2026-03-14T18:18:00Z"));
-    expect(box.querySelector(".canccu-widget__countdown")?.textContent).toBe("00:12:00");
+    expect(box.querySelector(".lanstage-widget__countdown")?.textContent).toBe("00:12:00");
   });
 
   // #982: two big times stood unlabelled, and the row said the lead's words again.
@@ -110,15 +110,15 @@ describe("the food item in the hero", () => {
       countdown_at: "2026-03-14T18:30:00Z",
       orders: [{ pizzeria_name: "Demo Pizzeria", status_text: "Open · closes 18:30 · 9 pizzas", detail_text: "9 pizzas" }],
     }); // prettier-ignore
-    expect(box.querySelector(".canccu-widget__lead")?.textContent).toBe("Order closes at18:30");
-    const clock = box.querySelector(".canccu-widget__clock");
-    expect(clock?.querySelector(".canccu-widget__clock-label")?.textContent).toBe("Closes in");
-    expect(clock?.querySelector("time.canccu-widget__countdown")).not.toBeNull();
-    const row = box.querySelector(".canccu-widget__row");
-    expect(row?.querySelector(".canccu-widget__meta")?.textContent).toBe(
+    expect(box.querySelector(".lanstage-widget__lead")?.textContent).toBe("Order closes at18:30");
+    const clock = box.querySelector(".lanstage-widget__clock");
+    expect(clock?.querySelector(".lanstage-widget__clock-label")?.textContent).toBe("Closes in");
+    expect(clock?.querySelector("time.lanstage-widget__countdown")).not.toBeNull();
+    const row = box.querySelector(".lanstage-widget__row");
+    expect(row?.querySelector(".lanstage-widget__meta")?.textContent).toBe(
       "Open · closes 18:30 · 9 pizzas",
     );
-    expect(row?.querySelector(".canccu-widget__detail")?.textContent).toBe("9 pizzas");
+    expect(row?.querySelector(".lanstage-widget__detail")?.textContent).toBe("9 pizzas");
   });
 
   it("draws no detail where the lead says it all", () => {
@@ -126,13 +126,13 @@ describe("the food item in the hero", () => {
       title: "Food",
       orders: [{ pizzeria_name: "Demo Pizzeria", status_text: "On the way · about 19:31", detail_text: null }],
     }); // prettier-ignore
-    expect(box.querySelector(".canccu-widget__detail")).toBeNull();
+    expect(box.querySelector(".lanstage-widget__detail")).toBeNull();
   });
 
   it("draws neither while no order is open to join or counting down", () => {
     const box = draw("food_status", { title: "Food", orders: [], join: null, countdown_at: null });
-    expect(box.querySelector(".canccu-widget__join")).toBeNull();
-    expect(box.querySelector(".canccu-widget__countdown")).toBeNull();
-    expect(box.querySelector(".canccu-widget__clock")).toBeNull();
+    expect(box.querySelector(".lanstage-widget__join")).toBeNull();
+    expect(box.querySelector(".lanstage-widget__countdown")).toBeNull();
+    expect(box.querySelector(".lanstage-widget__clock")).toBeNull();
   });
 });

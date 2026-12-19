@@ -1,6 +1,6 @@
 /** The history page (plan issue-185 D8): newest first, restore and export. */
-import { attrs, html, statusChip } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html, statusChip } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { STUDIO, actionButton } from "./studio-views.js";
 
 interface RevisionSummary {
@@ -30,8 +30,8 @@ export function historyView(
             "data-action": "restore",
             "data-revision": String(r.revision),
           });
-    return html`<li class="canccu-studio-revision"><span class="canccu-studio-revision__title">Revision ${r.revision}</span> ${r.name ?? ""} · ${r.mode} · <time${attrs({ datetime: r.published_at })}>${r.published_at.slice(0, 16).replace("T", " ")}</time>${r.actor_user_id === null ? "" : ` · ${r.actor_user_id}`}${r.restored_from === undefined ? "" : ` · restored from ${r.restored_from}`}${r.pinned ? html` · ${statusChip("degraded", "Pinned", "Screens are pinned to this revision, so it is kept and not cleaned away.")}` : ""}
-<span class="canccu-studio-row">${restore} <a${attrs({ href: `/api/theming/revisions/${r.revision}/package` })}>Export</a></span></li>`;
+    return html`<li class="lanstage-studio-revision"><span class="lanstage-studio-revision__title">Revision ${r.revision}</span> ${r.name ?? ""} · ${r.mode} · <time${attrs({ datetime: r.published_at })}>${r.published_at.slice(0, 16).replace("T", " ")}</time>${r.actor_user_id === null ? "" : ` · ${r.actor_user_id}`}${r.restored_from === undefined ? "" : ` · restored from ${r.restored_from}`}${r.pinned ? html` · ${statusChip("degraded", "Pinned", "Screens are pinned to this revision, so it is kept and not cleaned away.")}` : ""}
+<span class="lanstage-studio-row">${restore} <a${attrs({ href: `/api/theming/revisions/${r.revision}/package` })}>Export</a></span></li>`;
   });
   const last = revisions.at(-1);
   const more =
@@ -42,7 +42,7 @@ export function historyView(
     before === undefined
       ? html`<p>Nothing published yet: screens show the event profile's look.</p>`
       : html`<p>No older revisions. <a href="${STUDIO}history">Newest revisions</a></p>`;
-  return html`<div class="canccu-studio" ${attrs({ "data-current-revision": current })}>
+  return html`<div class="lanstage-studio" ${attrs({ "data-current-revision": current })}>
     ${
       revisions.length === 0
         ? empty
@@ -50,7 +50,7 @@ export function historyView(
               Restore publishes a copy of an earlier revision as a new one; history only grows. The
               last 20 revisions are kept, and every pinned one.
             </p>
-            <ol class="canccu-studio-revisions">
+            <ol class="lanstage-studio-revisions">
               ${rows}
             </ol>`
     }${more}

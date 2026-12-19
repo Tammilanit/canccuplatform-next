@@ -56,13 +56,13 @@ export interface Call {
 /** The zone page with its scripts run, as a browser loads it. */
 export async function open(z: Zone, edit: string | null = null) {
   const text = JSON.stringify(Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(k)])));
-  document.body.innerHTML = `<script type="application/json" id="canccu-studio-text">${text}</script>
-    <p class="canccu-studio-notice" role="status" hidden></p>
+  document.body.innerHTML = `<script type="application/json" id="lanstage-studio-text">${text}</script>
+    <p class="lanstage-studio-notice" role="status" hidden></p>
     ${String(zoneEditorView(c, z, BUILT_IN_LAYOUTS, [], [z], z.layout_id, edit)).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
   win.eval(STUDIO_JS);
   const calls: Call[] = [];
   // studio-zone.js takes the helpers as it starts, so they are replaced before it runs.
-  Object.assign((win as unknown as { canccuStudio: object }).canccuStudio, {
+  Object.assign((win as unknown as { lanstageStudio: object }).lanstageStudio, {
     api: (method: string, url: string, body: Record<string, unknown>) => {
       // The running previews' notice reads them as the page opens (studio-screen-preview.js).
       if (method === "GET")
@@ -81,7 +81,7 @@ export async function open(z: Zone, edit: string | null = null) {
   return {
     form,
     calls,
-    notice: document.querySelector(".canccu-studio-notice") as HTMLElement,
+    notice: document.querySelector(".lanstage-studio-notice") as HTMLElement,
     region: (id: string) => form.querySelector(`[data-region="${id}"]`) as HTMLElement,
     changes: () =>
       [...form.querySelectorAll("[data-changes] li")].map((li) => li.textContent.trim()),

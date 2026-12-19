@@ -4,8 +4,8 @@
  * three ways (automatic, a pin, its own list) with what fits it, and the zone's pool, a row and a
  * switch per widget with what it is doing now.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { ownLayoutId } from "../compose/box-settings.js";
 import type { Area, Layout, LayoutRegion, Role } from "../compose/layouts.js";
 import { POOL, POOL_TYPES, boxPixels, fits, poolBox } from "../compose/pool.js";
@@ -75,18 +75,18 @@ export function layoutTabs(
           ? t("editing.portrait")
           : "";
     return html`<a
-      ${attrs({ class: "canccu-studio-tab", href: own ? "?" : `?edit=${encodeURIComponent(l.id)}`, "aria-current": l.id === editing.id ? "page" : undefined, "data-edit-tab": l.id })}
-      ><span class="canccu-studio-tab__name"
-        >${l.name}${set ? html`<span class="canccu-studio-tab__dot" title="${t("editing.set")}" aria-label="${t("editing.set")}">●</span>` : ""}</span
-      >${sub === "" ? "" : html`<span class="canccu-studio-tab__sub">${sub}</span>`}</a
+      ${attrs({ class: "lanstage-studio-tab", href: own ? "?" : `?edit=${encodeURIComponent(l.id)}`, "aria-current": l.id === editing.id ? "page" : undefined, "data-edit-tab": l.id })}
+      ><span class="lanstage-studio-tab__name"
+        >${l.name}${set ? html`<span class="lanstage-studio-tab__dot" title="${t("editing.set")}" aria-label="${t("editing.set")}">●</span>` : ""}</span
+      >${sub === "" ? "" : html`<span class="lanstage-studio-tab__sub">${sub}</span>`}</a
     >`;
   });
-  return html`<section class="canccu-studio-editing" aria-label="${t("editing.title")}">
-    <div class="canccu-studio-editing__row">
-      <span class="canccu-studio-editing__label">${t("editing.title")}</span>
-      <nav class="canccu-studio-tabs" aria-label="${t("editing.title")}">${tabs}</nav>
+  return html`<section class="lanstage-studio-editing" aria-label="${t("editing.title")}">
+    <div class="lanstage-studio-editing__row">
+      <span class="lanstage-studio-editing__label">${t("editing.title")}</span>
+      <nav class="lanstage-studio-tabs" aria-label="${t("editing.title")}">${tabs}</nav>
     </div>
-    <p class="canccu-small canccu-muted">${t("editing.hint", { layout: editing.name })}</p>
+    <p class="lanstage-small lanstage-muted">${t("editing.hint", { layout: editing.name })}</p>
   </section>`;
 }
 
@@ -131,7 +131,7 @@ export function modesPart(
   const pin = settings.pin;
   const current =
     typeof pin === "object" && pin !== null ? String((pin as { widget?: unknown }).widget) : "";
-  const f = `canccu-studio-r-${id}`;
+  const f = `lanstage-studio-r-${id}`;
   // A pin set through the API may be a type that does not fit the box: it stays an option, so a
   // save never drops it; its stored entry (props too) is kept as is while it stays selected.
   const stored = current === "" ? null : pin;
@@ -142,26 +142,26 @@ export function modesPart(
       </option>`,
   );
   const card = (value: BoxMode, extra: Html | string = "") =>
-    html`<div class="canccu-studio-mode">
+    html`<div class="lanstage-studio-mode">
       <input
-        class="canccu-studio-mode__radio"
+        class="lanstage-studio-mode__radio"
         type="radio"
         ${attrs({ id: `${f}-${value}`, name: `mode_${id}`, value, checked: mode === value, "data-mode": value })}
-      /><label class="canccu-studio-mode__text" for="${f}-${value}"
-        ><span class="canccu-studio-mode__name">${t(`mode.${value}`)}</span
-        ><span class="canccu-small canccu-muted">${t(`mode.${value}_hint`)}</span></label
+      /><label class="lanstage-studio-mode__text" for="${f}-${value}"
+        ><span class="lanstage-studio-mode__name">${t(`mode.${value}`)}</span
+        ><span class="lanstage-small lanstage-muted">${t(`mode.${value}_hint`)}</span></label
       >${extra}
     </div>`;
   const picker = html`<select
-    class="canccu-input canccu-studio-mode__pick"
+    class="lanstage-input lanstage-studio-mode__pick"
     name="pin"
     data-pin
     ${attrs({ "aria-label": t("mode.pin_widget"), "data-stored": stored ? JSON.stringify(stored) : undefined })}
   >
     ${options}
   </select>`;
-  return html`<fieldset class="canccu-studio-modes" data-modes>
-    <legend class="canccu-field__label">${t("mode.title")}</legend>
+  return html`<fieldset class="lanstage-studio-modes" data-modes>
+    <legend class="lanstage-field__label">${t("mode.title")}</legend>
     ${card("auto")}${card("pin", picker)}${card("own")}
   </fieldset>`;
 }
@@ -173,30 +173,30 @@ const SHOWN_FITS = 4;
 export function fitsPart(c: ViewContext, area: Area, layout: Layout): Html {
   const { t } = c;
   const chips = (list: readonly string[]) =>
-    list.map((type) => html`<span class="canccu-chip">${nameOf(t, "widget", type)}</span>`);
+    list.map((type) => html`<span class="lanstage-chip">${nameOf(t, "widget", type)}</span>`);
   const types = fittingTypes(area, layout);
   const not = POOL_TYPES.filter((type) => !types.includes(type)).map((type) => {
     const min = POOL.find((p) => p.widget === type)?.min ?? { width: 0, height: 0 };
     const size = `${String(min.width)} × ${String(min.height)}`;
     return t("fits.not", { widget: nameOf(t, "widget", type), size });
   });
-  return html`<div class="canccu-studio-fits" data-fits>
-    <span class="canccu-field__label">${t("fits.title")}</span>
+  return html`<div class="lanstage-studio-fits" data-fits>
+    <span class="lanstage-field__label">${t("fits.title")}</span>
     ${
       types.length === 0
-        ? html`<p class="canccu-field__hint">${t("fits.none")}</p>`
-        : html`<div class="canccu-studio-fits__chips">
+        ? html`<p class="lanstage-field__hint">${t("fits.none")}</p>`
+        : html`<div class="lanstage-studio-fits__chips">
             ${chips(types.slice(0, SHOWN_FITS))}${
               types.length > SHOWN_FITS
-                ? html`<details class="canccu-studio-fits__more">
-                    <summary class="canccu-chip">+${types.length - SHOWN_FITS}</summary>
+                ? html`<details class="lanstage-studio-fits__more">
+                    <summary class="lanstage-chip">+${types.length - SHOWN_FITS}</summary>
                     ${chips(types.slice(SHOWN_FITS))}
                   </details>`
                 : ""
             }
           </div>`
     }
-    ${not.length === 0 ? "" : html`<p class="canccu-field__hint">${not.join(" ")}</p>`}
+    ${not.length === 0 ? "" : html`<p class="lanstage-field__hint">${not.join(" ")}</p>`}
   </div>`;
 }
 
@@ -257,17 +257,19 @@ export function poolCard(
   const { t } = c;
   const rows = POOL_TYPES.map((type) => {
     const min = POOL.find((p) => p.widget === type)?.min ?? { width: 0, height: 0 };
-    const f = `canccu-studio-pool-${type}`;
+    const f = `lanstage-studio-pool-${type}`;
     const name = nameOf(t, "widget", type);
     const [now, look] = nowOf(c, zone, layouts, live, type);
-    return html`<li class="canccu-studio-pool__row">
-      <span class="canccu-studio-pool__text"
-        ><label class="canccu-studio-pool__name" for="${f}">${name}</label
-        ><span class="canccu-studio-pool__now canccu-studio-pool__now--${look}">${now}</span></span
-      ><span class="canccu-studio-pool__size"
+    return html`<li class="lanstage-studio-pool__row">
+      <span class="lanstage-studio-pool__text"
+        ><label class="lanstage-studio-pool__name" for="${f}">${name}</label
+        ><span class="lanstage-studio-pool__now lanstage-studio-pool__now--${look}"
+          >${now}</span
+        ></span
+      ><span class="lanstage-studio-pool__size"
         >${t(`pool.size.${sizeOf(min)}` as "pool.size.small")}</span
       ><input
-        class="canccu-switch"
+        class="lanstage-switch"
         type="checkbox"
         role="switch"
         id="${f}"
@@ -276,12 +278,12 @@ export function poolCard(
       />
     </li>`;
   });
-  return html`<section class="canccu-studio-pool" data-pool>
-    <div class="canccu-studio-pool__head">
-      <h2 class="canccu-card__title">${t("pool.title")}</h2>
-      <p class="canccu-small canccu-muted">${t("pool.hint")}</p>
+  return html`<section class="lanstage-studio-pool" data-pool>
+    <div class="lanstage-studio-pool__head">
+      <h2 class="lanstage-card__title">${t("pool.title")}</h2>
+      <p class="lanstage-small lanstage-muted">${t("pool.hint")}</p>
     </div>
-    <ul class="canccu-grid canccu-studio-pool__list">
+    <ul class="lanstage-grid lanstage-studio-pool__list">
       ${rows}
     </ul>
   </section>`;

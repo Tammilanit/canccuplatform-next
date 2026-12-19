@@ -1,16 +1,16 @@
-# @canccu/ui
+# @lanstage/ui
 
 The shared look for platform pages. It has three parts:
 
 - **`ui.css`**: one stylesheet. It declares every theme token as a CSS custom property with its default, plus the component classes.
 - **Theme helpers:** they read the event profile's `theme` and `logos` ([contracts/profile.md](../../contracts/profile.md)).
 - **Six components:** button, form field, card, page layout, health badge and the `embed` widget. Each is a function that returns escaped HTML, rendered on the server.
-- **`embedWidget({ frameUrl, logoUrl })`** ([contracts/theming.md](../../contracts/theming.md#embeds-custom-html-and-js)): an embed's `frame_url` from the current theme in `<iframe class="canccu-embed" sandbox="allow-scripts" allow="" referrerpolicy="no-referrer">`, over a still (the logo on the theme background). It frames only same-host sandbox paths (`/theming/sandbox/…`). The frame is transparent until the embed paints, so a frame that fails, a sandbox refusal or a script that dies before it draws leaves the still showing; under `prefers-reduced-motion: reduce` `ui.css` hides the frame (`!important` in the base layer, so no theme CSS brings it back).
+- **`embedWidget({ frameUrl, logoUrl })`** ([contracts/theming.md](../../contracts/theming.md#embeds-custom-html-and-js)): an embed's `frame_url` from the current theme in `<iframe class="lanstage-embed" sandbox="allow-scripts" allow="" referrerpolicy="no-referrer">`, over a still (the logo on the theme background). It frames only same-host sandbox paths (`/theming/sandbox/…`). The frame is transparent until the embed paints, so a frame that fails, a sandbox refusal or a script that dies before it draws leaves the still showing; under `prefers-reduced-motion: reduce` `ui.css` hides the frame (`!important` in the base layer, so no theme CSS brings it back).
 
 - **The motion vocabulary** (`MOTION_STYLE`, `motionStyleOf`, `MOTION_LEVELS`, `legacyMotion`; [contracts/theming.md](../../contracts/theming.md), Motion vocabulary; [contracts/screen.md](../../contracts/screen.md), Motion and burn-in drift): the `motion_style` token's choices (default first) and the energy levels with their three-way form for older players and transitions. Theming's tokens and Studio, Screen's composed state and the player all read this one copy, so a new value reaches each of them.
-- **The screens' layout guard** (`@canccu/ui/layout-guard.js`: `layoutProblems(doc)` and `layoutSummary(problems)`, #1007): what a theme must never do to a screen's boxes, checked in the browser on a rendered screen: text cut inside its box with no "…" (a line clamp cuts only whole lines, never a line across), text that runs past its box's edge where nothing clips it, content out of its box or off the screen, box headings (each box's first title, heading or kicker; a claim's kicker; not the hero's claim) that differ in font family, size or weight or stand at another height in their boxes (#1023), content within 0.4 % of the short side of its box's edge, and turn marks over text or each other. Text an endless animation moves (a ticker's crawl) is left alone. The demo stack's guard run (`modules/screen/test/stack/guard.mjs`, [docs/ci.md](../../docs/ci.md#tiers)) evaluates it in each screen page, and the Theme studio's preview runs it on its screen frame; `layoutProblems` closes over nothing, since Playwright sends its text to the page. `test/layout-guard.browser.test.ts` holds each rule in Chromium.
+- **The screens' layout guard** (`@lanstage/ui/layout-guard.js`: `layoutProblems(doc)` and `layoutSummary(problems)`, #1007): what a theme must never do to a screen's boxes, checked in the browser on a rendered screen: text cut inside its box with no "…" (a line clamp cuts only whole lines, never a line across), text that runs past its box's edge where nothing clips it, content out of its box or off the screen, box headings (each box's first title, heading or kicker; a claim's kicker; not the hero's claim) that differ in font family, size or weight or stand at another height in their boxes (#1023), content within 0.4 % of the short side of its box's edge, and turn marks over text or each other. Text an endless animation moves (a ticker's crawl) is left alone. The demo stack's guard run (`modules/screen/test/stack/guard.mjs`, [docs/ci.md](../../docs/ci.md#tiers)) evaluates it in each screen page, and the Theme studio's preview runs it on its screen frame; `layoutProblems` closes over nothing, since Playwright sends its text to the page. `test/layout-guard.browser.test.ts` holds each rule in Chromium.
 - **The guard's line checks** (`src/layout-guard-lines.ts`: `axisProblems(doc)` and `headerProblems(doc)`, #1102, #1107): beside `layoutProblems`, which judges a box by its widget alone, a turning region's foot (its progress bar and dots) over its widget's text, a chart's axis label (an hour, a tick, any SVG text) running into another text or within a third of its height of the next label, and a header item whose visual centre (its capitals' middle over the baseline; an image's or a chip's box) stands more than 2 px off its box's centre line (landscape only). The demo stack's guard run evaluates them in each screen page with `layoutProblems`; each closes over nothing, as Playwright sends a function's text alone.
-- **The safety elements** (`SAFETY_CLASSES`, [contracts/theming.md](../../contracts/theming.md#advanced-mode)): `canccu-pairing-code` (a device's pairing code, centred), `canccu-offline-marker` (top right) and `canccu-privacy-link` (bottom right, on public pages: a small tag in a 44 px target, whose transparent border is the rest of the target; a front page given `privacy` keeps a free row for it). `ui.css` draws them in `canccu-base` with every declaration `!important`, starting with `all: initial`, in fixed colours and fonts, so no theme layer can hide, move, cover or restyle them. That holds only for an element that is a direct child of `<body class="canccu-page">`, after its other children, holding text only: `ui.css` also guards the root and the page (no `display: none`, opacity, filter, transform, offset path, 3D context, zoom, clipping, masking, blending or containment on them, no `:root::before`/`::after`, the page's pseudo-elements at `z-index: auto`), but no other ancestor. These classes are not stable classes for themes: a theme that styles them gets `class_unstable`, and its rules lose. `modules/theming/test/safety.browser.test.ts` proves it in Chromium with theming's own compile, down to the pixels the screen shows.
+- **The safety elements** (`SAFETY_CLASSES`, [contracts/theming.md](../../contracts/theming.md#advanced-mode)): `lanstage-pairing-code` (a device's pairing code, centred), `lanstage-offline-marker` (top right) and `lanstage-privacy-link` (bottom right, on public pages: a small tag in a 44 px target, whose transparent border is the rest of the target; a front page given `privacy` keeps a free row for it). `ui.css` draws them in `lanstage-base` with every declaration `!important`, starting with `all: initial`, in fixed colours and fonts, so no theme layer can hide, move, cover or restyle them. That holds only for an element that is a direct child of `<body class="lanstage-page">`, after its other children, holding text only: `ui.css` also guards the root and the page (no `display: none`, opacity, filter, transform, offset path, 3D context, zoom, clipping, masking, blending or containment on them, no `:root::before`/`::after`, the page's pseudo-elements at `z-index: auto`), but no other ancestor. These classes are not stable classes for themes: a theme that styles them gets `class_unstable`, and its rules lose. `modules/theming/test/safety.browser.test.ts` proves it in Chromium with theming's own compile, down to the pixels the screen shows.
 
 There's no framework, and no client JS but the screens' layout guard and its line checks above, which run in the browser (the demo stack's guard run, the Theme studio's preview).
 
@@ -19,14 +19,14 @@ The classes and custom properties listed in the [theming contract](../../contrac
 ## Install (from a module)
 
 ```json
-{ "dependencies": { "@canccu/ui": "file:../../packages/ui" } }
+{ "dependencies": { "@lanstage/ui": "file:../../packages/ui" } }
 ```
 
 `npm install` builds the package (`prepare`). It needs Node 22.13+ and is ESM only.
 
 ## Tokens
 
-A profile sets tokens by name under `theme.colors` (`#rrggbb` or `#rrggbbaa`) and `theme.fonts` (a family name). Everything it leaves out keeps the default. Unknown keys are ignored. A bad value falls back to the default: a colour that doesn't match the pattern, or a font outside `[A-Za-z0-9 _-]`. A token named `text_muted` becomes the CSS variable `--canccu-color-text-muted`.
+A profile sets tokens by name under `theme.colors` (`#rrggbb` or `#rrggbbaa`) and `theme.fonts` (a family name). Everything it leaves out keeps the default. Unknown keys are ignored. A bad value falls back to the default: a colour that doesn't match the pattern, or a font outside `[A-Za-z0-9 _-]`. A token named `text_muted` becomes the CSS variable `--lanstage-color-text-muted`.
 
 | `theme.colors`    | Default   | Used for                                   |
 | ----------------- | --------- | ------------------------------------------ |
@@ -49,24 +49,24 @@ A profile sets tokens by name under `theme.colors` (`#rrggbb` or `#rrggbbaa`) an
 | `display`     | `system-ui`    | Big screen text (follows `heading` in `ui.css`) |
 | `mono`        | `ui-monospace` | `code`                                          |
 
-| `theme.sizes`  | Default  | Custom property         | Used for                  |
-| -------------- | -------- | ----------------------- | ------------------------- |
-| `radius`       | `0.5rem` | `--canccu-radius`       | Corner radius             |
-| `border_width` | `1px`    | `--canccu-border-width` | Card, input, header lines |
-| `gap`          | `1rem`   | `--canccu-gap`          | Page grid gap             |
-| `safe_inset`   | `48px`   | `--canccu-safe-inset`   | Screen edge margin        |
+| `theme.sizes`  | Default  | Custom property           | Used for                  |
+| -------------- | -------- | ------------------------- | ------------------------- |
+| `radius`       | `0.5rem` | `--lanstage-radius`       | Corner radius             |
+| `border_width` | `1px`    | `--lanstage-border-width` | Card, input, header lines |
+| `gap`          | `1rem`   | `--lanstage-gap`          | Page grid gap             |
+| `safe_inset`   | `48px`   | `--lanstage-safe-inset`   | Screen edge margin        |
 
-Sizes are lengths like `0`, `1px`, `0.5rem` (the `$defs.length` pattern of `contracts/theme.schema.json`); other values are dropped. `ui.css` wraps everything in `@layer canccu-base`. `page()` takes `surface` (`screen`, `hub`, `info`, `admin`; default `admin`) and an optional CSP `nonce`; `themeStyle(profile, nonce)` returns the theme `<style>` element.
+Sizes are lengths like `0`, `1px`, `0.5rem` (the `$defs.length` pattern of `contracts/theme.schema.json`); other values are dropped. `ui.css` wraps everything in `@layer lanstage-base`. `page()` takes `surface` (`screen`, `hub`, `info`, `admin`; default `admin`) and an optional CSP `nonce`; `themeStyle(profile, nonce)` returns the theme `<style>` element.
 
 ## Usage (TypeScript, Fastify)
 
 ```ts
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { button, card, field, healthBadge, html, logoPath, page } from "@canccu/ui";
+import { button, card, field, healthBadge, html, logoPath, page } from "@lanstage/ui";
 
 // Serve ui.css from this module's own image; no module hosts it for another.
-const css = readFileSync(createRequire(import.meta.url).resolve("@canccu/ui/ui.css"), "utf8");
+const css = readFileSync(createRequire(import.meta.url).resolve("@lanstage/ui/ui.css"), "utf8");
 app.get("/ui/ui.css", (_req, reply) => reply.type("text/css").send(css));
 
 app.get("/", (_req, reply) => {
@@ -90,15 +90,15 @@ app.get("/", (_req, reply) => {
 
 ## The organiser shell
 
-Every organiser page sits in one shell ([docs/design/mockups.html](../../docs/design/mockups.html), sheets 2, 3, 7 and 8). `src/shell.ts` draws it for the TypeScript modules; kit-py's `canccu_kit.ui` writes the same markup for the Python ones, and its tests hold its menu to `src/menu.json`.
+Every organiser page sits in one shell ([docs/design/mockups.html](../../docs/design/mockups.html), sheets 2, 3, 7 and 8). `src/shell.ts` draws it for the TypeScript modules; kit-py's `lanstage_kit.ui` writes the same markup for the Python ones, and its tests hold its menu to `src/menu.json`.
 
 - **`shellPage({ title, body, session, current, event, … })`:** the event's header (name, dates, state badge, the event clock with its zone), the Event menu with only the pages the session's rights open and `current` marked, the page title with an optional crumb, description and actions, sub-page `tabs`, one content width (`width: "narrow"` for forms, `width: "wide"`, up to 120rem, for a collection, a board or a master–detail editor; amendment 3) and, under 1100 px, the bottom bar (the pages used most, Quick add raised in the middle, More last; fewer rights, fewer slots) whose More opens the rest of the menu as a sheet without script. Without a session (a refusal before sign-in) the page has no menu. The header starts with the event's logo, theming's `/theming/logo` (`LOGO_URL`; the event's initials without a logo), and so does `frontPage`'s poster. On a phone three `tabs` show, the current one among them, and the rest open from "N more" (a popover), never a sideways scroll. An archived event gets a read-only banner and no Quick add in the bar.
 - **`src/menu.json`:** the menu's groups, each page's id, label, address, icon and the rights of which any one opens it, plus Quick add, the bottom bar's slots (`bar`) and Sign out. A new organiser page joins here (and kit-py's copy).
 - **`frontPage({ title, card, event })`:** the front door (sign-in, first run, check-in): the event's poster beside or above one card.
 - **`errorView(err, context)` and `errorTitle(err)`:** the error page family (No access, Not found, Venue network only, Event archived, Something went wrong, Couldn't do that), chosen by status and code, each with one plain sentence, the next step and a way on: without a `retry` (after a form post, which a link cannot send again) or, on Not found, without a session's first page, the `back` it is given. A right's id, a path or an address never reaches the page; it goes to the server log.
-- **`.canccu-grid` (`--small`, `--tile`), `.canccu-band`:** a collection in one auto-fill grid of three sizes (card 18rem, small 10rem, tile 7rem), a card in it a column whose `.canccu-card__foot` sits at its foot; related panels under a collection in a wrapping band, each 22–48rem (amendment 3, `docs/design/README.md`). `test/grid-rule.ts` fails any other column list in `modules/` and `packages/ui/` unless it carries `/* canccu-grid: fixed <kind> — <reason> */`.
-- **`.canccu-split`, `.canccu-history`:** a form page with a side column shown from 1440 px (Settings' last changes), and a dated list of changes.
-- **`.canccu-switch`, `.canccu-stepper`, `.canccu-swatch`, `.canccu-field__picks`, `.canccu-field__preview`:** form controls: on/off as a switch (a checkbox with `role=switch`), a whole number with Less and More beside it, a colour as a swatch (`type=color`), quick picks under a field (chips), and the page a link field holds; a `fieldset.canccu-field` holds a group of chips with its `legend` as the label (admin's settings forms, #732).
+- **`.lanstage-grid` (`--small`, `--tile`), `.lanstage-band`:** a collection in one auto-fill grid of three sizes (card 18rem, small 10rem, tile 7rem), a card in it a column whose `.lanstage-card__foot` sits at its foot; related panels under a collection in a wrapping band, each 22–48rem (amendment 3, `docs/design/README.md`). `test/grid-rule.ts` fails any other column list in `modules/` and `packages/ui/` unless it carries `/* lanstage-grid: fixed <kind> — <reason> */`.
+- **`.lanstage-split`, `.lanstage-history`:** a form page with a side column shown from 1440 px (Settings' last changes), and a dated list of changes.
+- **`.lanstage-switch`, `.lanstage-stepper`, `.lanstage-swatch`, `.lanstage-field__picks`, `.lanstage-field__preview`:** form controls: on/off as a switch (a checkbox with `role=switch`), a whole number with Less and More beside it, a colour as a swatch (`type=color`), quick picks under a field (chips), and the page a link field holds; a `fieldset.lanstage-field` holds a group of chips with its `legend` as the label (admin's settings forms, #732).
 - **`emptyState`, `notice`, `icon`:** what is missing and the one next step; a status notice; a decorative icon from `ui.css`.
 - **`timeLabel`, `dayLabel`, `dateRange`, `stateBadge`, `eventClock` (`src/event.ts`):** times in the event's zone, 24-hour, in English until the event's language decides it.
 
@@ -106,15 +106,15 @@ The event comes from the kit's `TenantResolver.event(host)` (`GET /api/tenants/c
 
 ## Markup (any language)
 
-A Python module with pages copies `ui.css` into its image, links it and writes the same markup. To apply the profile theme, it emits a `<style>:root { --canccu-color-primary: …; }</style>` block, holding only values that match the rules above.
+A Python module with pages copies `ui.css` into its image, links it and writes the same markup. To apply the profile theme, it emits a `<style>:root { --lanstage-color-primary: …; }</style>` block, holding only values that match the rules above.
 
 ```html
-<body class="canccu-page">
-  <header class="canccu-header"><img class="canccu-header__logo" src="…" alt=""><span class="canccu-header__title">Admin</span></header>
-  <main class="canccu-main">
-    <section class="canccu-card"><h2 class="canccu-card__title">Health</h2><span class="canccu-badge canccu-badge--ok">ok</span></section>
-    <div class="canccu-field"><label class="canccu-field__label" for="f">Title</label><input class="canccu-input" id="f" name="title"><p class="canccu-field__hint">…</p></div>
-    <button class="canccu-button canccu-button--primary">Save</button>  <!-- --secondary, --danger -->
+<body class="lanstage-page">
+  <header class="lanstage-header"><img class="lanstage-header__logo" src="…" alt=""><span class="lanstage-header__title">Admin</span></header>
+  <main class="lanstage-main">
+    <section class="lanstage-card"><h2 class="lanstage-card__title">Health</h2><span class="lanstage-badge lanstage-badge--ok">ok</span></section>
+    <div class="lanstage-field"><label class="lanstage-field__label" for="f">Title</label><input class="lanstage-input" id="f" name="title"><p class="lanstage-field__hint">…</p></div>
+    <button class="lanstage-button lanstage-button--primary">Save</button>  <!-- --secondary, --danger -->
   </main>
 </body>
 ```

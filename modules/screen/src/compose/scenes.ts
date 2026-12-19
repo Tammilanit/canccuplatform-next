@@ -5,7 +5,7 @@
  * twice and out of turn (main reads the moments streams from their start at every boot): the
  * newest event id decides, as for overrides (overrides.ts).
  */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import type { Db } from "../db.js";
 import { isMotionLevel } from "./motion.js";
 import type { MotionLevel, MotionPhase } from "./motion.js";

@@ -3,7 +3,7 @@
  * one tenant transaction that bumps `catalogue_version`, writes the audit entry and stores its
  * events in the outbox before it commits, so nothing changes unrecorded (pizza's audit rule).
  */
-import type { Session, SqlClient } from "@canccu/kit";
+import type { Session, SqlClient } from "@lanstage/kit";
 import { conflict, invalid, notFound } from "./errors.js";
 import type { AppDeps } from "./http.js";
 import { keyOf, listGame } from "./list.js";

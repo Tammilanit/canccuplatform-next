@@ -3,7 +3,7 @@
  * 32 characters whatever the box type's length, so its upload and its PATCH agree, and the editor
  * keeps a file's leading empty line.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
 import type { DraftRow } from "../src/drafts.js";
 import type { FileStore } from "../src/files.js";

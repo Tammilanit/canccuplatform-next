@@ -5,7 +5,7 @@
  * minutes, whichever is first (U6), so quiet hours never deliver a stale one. Follows move with
  * a merge. Sent at every start by every container (idempotent).
  */
-import type { Logger, ServiceIdentity } from "@canccu/kit";
+import type { Logger, ServiceIdentity } from "@lanstage/kit";
 
 /** Exactly the contract's JSON block (test/topic.test.ts holds the two together). */
 export const GAME_TOPIC = {

@@ -16,17 +16,17 @@ const browser = await start();
 afterAll(stop);
 
 const GEOMETRY =
-  ":root{--canccu-radius:14px;--canccu-border-width:2px;--canccu-gap:1rem;--canccu-safe-inset:48px}";
+  ":root{--lanstage-radius:14px;--lanstage-border-width:2px;--lanstage-gap:1rem;--lanstage-safe-inset:48px}";
 /** A rank in the wide display face, as Arcade sets its figures: two digits take twice one. */
-const WIDE_RANKS = ".canccu-widget__rank{font-family:var(--canccu-font-display)}";
+const WIDE_RANKS = ".lanstage-widget__rank{font-family:var(--lanstage-font-display)}";
 
 /** The names cut on each page of the board in the right_now box, its pages turned by the clock. */
 async function cutPerPage(page: Page): Promise<string[][]> {
   const read = () =>
     page.evaluate(() => {
-      const box = document.querySelector<HTMLElement>(".canccu-region--right_now > .canccu-widget--leaderboard"); // prettier-ignore
+      const box = document.querySelector<HTMLElement>(".lanstage-region--right_now > .lanstage-widget--leaderboard"); // prettier-ignore
       if (box === null) throw new Error("no leaderboard");
-      const shown = [...box.querySelectorAll<HTMLElement>(".canccu-widget__row:not([data-fit-away], .canccu-widget__row--off) .canccu-widget__name")]; // prettier-ignore
+      const shown = [...box.querySelectorAll<HTMLElement>(".lanstage-widget__row:not([data-fit-away], .lanstage-widget__row--off) .lanstage-widget__name")]; // prettier-ignore
       const cut = shown.filter((n) => n.getClientRects().length > 0 && n.scrollWidth > n.clientWidth + 1); // prettier-ignore
       return { pages: Number(box.dataset.fitPages ?? 1), cut: cut.map((n) => n.textContent) };
     });

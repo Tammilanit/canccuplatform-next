@@ -34,7 +34,7 @@ export function putPackage(
     headers: {
       host: opts.host ?? "alpha.test",
       "x-forwarded-for": VENUE_IP,
-      cookie: `canccu_session=${opts.session ?? "admin"}`,
+      cookie: `lanstage_session=${opts.session ?? "admin"}`,
       "content-type": "application/zip",
     },
     payload: zip,

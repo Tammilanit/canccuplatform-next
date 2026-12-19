@@ -6,10 +6,10 @@ import re
 from datetime import timedelta
 
 import pytest
-from canccu_kit import tenant_scope
 from conftest import START, World, owner_and_member
+from lanstage_kit import tenant_scope
 
-from canccu_admin.health import Check, Part
+from lanstage_admin.health import Check, Part
 
 TROUBLE = Check(
     START,
@@ -28,11 +28,11 @@ async def test_pages_are_in_the_shell_with_the_event_and_menu(
     owner, _ = await owner_and_member(world, caplog)
     r = await world.browser(owner).get("/admin/settings")
     assert '<meta name="viewport"' in r.text and 'href="/admin/static/ui.css"' in r.text
-    assert '<span class="canccu-header__title">Demo Event</span>' in r.text
+    assert '<span class="lanstage-header__title">Demo Event</span>' in r.text
     assert 'href="/admin/settings" aria-current="page"' in r.text
     # Parts by name, not by module id (UX audit A2).
     assert ">General</p>" in r.text and ">Run of show</p>" in r.text and ">admin<" not in r.text
-    assert (await world.client.get("/admin/static/ui.css")).text.startswith("/* @canccu/ui")
+    assert (await world.client.get("/admin/static/ui.css")).text.startswith("/* @lanstage/ui")
 
 
 async def test_a_draft_event_s_header_names_it_to_its_organiser(
@@ -41,7 +41,7 @@ async def test_a_draft_event_s_header_names_it_to_its_organiser(
     world.event["status"] = "draft"
     owner, _ = await owner_and_member(world, caplog)
     r = await world.browser(owner).get("/admin/settings")
-    assert '<span class="canccu-header__title">Demo Event</span>' in r.text
+    assert '<span class="lanstage-header__title">Demo Event</span>' in r.text
 
 
 async def test_settings_fields_have_units_and_hints(
@@ -49,9 +49,9 @@ async def test_settings_fields_have_units_and_hints(
 ) -> None:
     owner, _ = await owner_and_member(world, caplog)
     r = await world.browser(owner).get("/admin/settings/screen")
-    assert '<span class="canccu-inputgroup__add">seconds</span>' in r.text
+    assert '<span class="lanstage-inputgroup__add">seconds</span>' in r.text
     assert "From 5 to 60." in r.text and ">High contrast</option>" in r.text
-    assert 'class="canccu-crumb" href="/admin/settings"' in r.text
+    assert 'class="lanstage-crumb" href="/admin/settings"' in r.text
 
 
 async def test_health_names_every_part_with_a_badge(
@@ -61,7 +61,7 @@ async def test_health_names_every_part_with_a_badge(
     r = await world.browser(owner).get("/admin/health-view")
     assert "<b>Admin</b>" in r.text
     assert re.search(
-        r'canccu-badge--ok" tabindex="0" aria-describedby="[^"]+">Running</span>', r.text
+        r'lanstage-badge--ok" tabindex="0" aria-describedby="[^"]+">Running</span>', r.text
     )
 
 
@@ -84,7 +84,7 @@ async def test_an_unknown_settings_page_is_not_found_in_words(
 ) -> None:
     owner, _ = await owner_and_member(world, caplog)
     r = await world.browser(owner).get("/admin/settings/nope")
-    assert r.status_code == 404 and 'canccu-error__title">Not found' in r.text
+    assert r.status_code == 404 and 'lanstage-error__title">Not found' in r.text
     assert "unknown module" not in r.text
 
 
@@ -142,12 +142,12 @@ async def test_health_counts_parts_and_says_when_it_last_checked(
     world.watch.latest = TROUBLE
     text = (await world.browser(owner).get("/admin/health-view")).text
     for value, label in (("4", "parts"), ("2", "running"), ("1", "slow"), ("1", "down")):
-        assert f'stat__value">{value}</p><p class="canccu-stat__label">{label}</p>' in text
-    last = '<span data-canccu-live="last-check">Last check 12:00:00.</span>'
+        assert f'stat__value">{value}</p><p class="lanstage-stat__label">{label}</p>' in text
+    last = '<span data-lanstage-live="last-check">Last check 12:00:00.</span>'
     assert f"checked every 10 seconds. {last}" in text
     # health.js follows the checks by swapping only these, never by reloading the page.
-    assert '<div class="canccu-stats" data-canccu-live="tiles">' in text
-    assert 'data-canccu-live="parts"><table class="canccu-table">' in text
+    assert '<div class="lanstage-stats" data-lanstage-live="tiles">' in text
+    assert 'data-lanstage-live="parts"><table class="lanstage-table">' in text
     assert '<script src="/admin/static/health.js" defer></script>' in text
     assert 'href="/admin/health-view?check=now"' in text
 
@@ -160,8 +160,8 @@ async def test_health_says_what_each_part_does_and_how_fast_it_answered(
     text = (await world.browser(owner).get("/admin/health-view")).text
     assert "<b>Screen rendering</b>" in text and "Turns decks into slides" in text
     assert "<b>Admin</b>" in text and "Sign-in, settings, people" in text
-    assert 'canccu-num">3 ms</td>' in text and ">no answer</td>" in text
-    assert '<code class="canccu-muted">screen-render</code>' in text
+    assert 'lanstage-num">3 ms</td>' in text and ">no answer</td>" in text
+    assert '<code class="lanstage-muted">screen-render</code>' in text
     # Trouble first: the part that is down leads.
     assert (
         text.index("<b>Notifications</b>")
@@ -178,7 +178,9 @@ async def test_a_part_in_trouble_says_what_it_means_and_offers_a_way_on(
     text = (await world.browser(owner).get("/admin/health-view")).text
     assert "No answer since 11:57. Messages wait and go out when it is back." in text
     # Keyed by part, so an open one stays open when health.js swaps the table.
-    way = '<details class="canccu-way" data-canccu-part="notify"><summary>What to check</summary>'
+    way = (
+        '<details class="lanstage-way" data-lanstage-part="notify"><summary>What to check</summary>'
+    )
     assert way in text
     assert "<code>notify</code>" in text
     assert "valkey: slow" in text
@@ -214,7 +216,7 @@ async def test_the_menu_says_when_health_needs_a_look(
     owner, _ = await owner_and_member(world, caplog)
     world.watch.latest = TROUBLE
     text = (await world.browser(owner).get("/admin/settings")).text
-    assert 'Health<span class="canccu-badge canccu-badge--down">1 down, 1 slow</span>' in text
+    assert 'Health<span class="lanstage-badge lanstage-badge--down">1 down, 1 slow</span>' in text
     world.watch.latest = Check(START, (Part("admin", "ok"),))
     text = (await world.browser(owner).get("/admin/settings")).text
     assert "Health</a>" in text

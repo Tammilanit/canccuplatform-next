@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { DEFAULT_ORDER } from "../src/arbiter.js";
 import { applyClaims } from "../src/placements.js";
 import { addZone } from "../src/store.js";
@@ -78,7 +78,7 @@ run("the moments API", () => {
       url: "/api/moments/spotlight",
       headers: {
         host: "demo.test",
-        cookie: "canccu_session=crew",
+        cookie: "lanstage_session=crew",
         "content-type": "application/json",
       },
       payload: JSON.stringify(body),

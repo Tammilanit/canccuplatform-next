@@ -3,7 +3,7 @@
 // its bytes, with the upkeep's sweep once its grace is over. Nothing is undone inline.
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { PENDING_GRACE_MS, sweepFiles } from "../src/file-drops.js";

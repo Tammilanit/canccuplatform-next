@@ -67,7 +67,7 @@
   function button(text, mark, onClick) {
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "canccu-button canccu-button--ghost pizza-thumbs__button";
+    b.className = "lanstage-button lanstage-button--ghost pizza-thumbs__button";
     b.textContent = mark;
     b.setAttribute("aria-label", text);
     b.title = text;

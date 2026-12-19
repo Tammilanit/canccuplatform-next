@@ -4,8 +4,8 @@
  * game master's decisions with their live standings preview, and saving them. Nothing here counts
  * until Score ready (`score-ready.ts`); before it the sheet is a draft any crew member may change.
  */
-import { KitError } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { notFound } from "./errors.js";
 import type { AppDeps } from "./http.js";
 import type { AsPerson } from "./matches-client.js";
@@ -26,7 +26,7 @@ import type {
 } from "./scoring-sheet.js";
 import { mustSession } from "./store.js";
 import type { Loaded } from "./store.js";
-import { points as pointsOf } from "@canccu/tourney-core";
+import { points as pointsOf } from "@lanstage/tourney-core";
 import type { RunMatch, RunView } from "./types.js";
 import { isBracket, sessionName, singleMatchId } from "./views.js";
 

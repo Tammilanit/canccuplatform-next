@@ -6,8 +6,8 @@
  * Without a script every button posts the table (`menu-table.ts`); static/menu-table.js adds,
  * deletes and merges rows in place. The CSV stays, to download or to edit and import.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { euros } from "../csv.js";
 import { rowsToCsv } from "../menu-rows.js";
 import type { MenuRow } from "../reader.js";
@@ -33,7 +33,7 @@ const field = (
   o: Record<string, string | undefined> = {},
 ): Html =>
   html`<td data-label="${c.t(label)}">
-    <input${attrs({ class: "canccu-input", name: `row[${i}][${name}]`, value, "aria-label": c.t(label), ...o })} />
+    <input${attrs({ class: "lanstage-input", name: `row[${i}][${name}]`, value, "aria-label": c.t(label), ...o })} />
   </td>`;
 
 /** Each row's fields the visible inputs do not carry, inside a cell (inputs belong in cells). */
@@ -49,7 +49,7 @@ function hidden(r: MenuRow, i: number | string, visible: string[], conflict: boo
 function rowEnd(c: PageCtx, i: number | string, above: number | undefined, fields: Html[]): Html {
   const button = (value: string, label: MessageKey, mark: string, hide = false) =>
     html`<button${attrs({
-      class: "canccu-button canccu-button--ghost pizza-table__button",
+      class: "lanstage-button lanstage-button--ghost pizza-table__button",
       type: "submit",
       name: "do",
       value,
@@ -93,7 +93,7 @@ export function tableView(
   const price = (r: MenuRow, i: number | string) =>
     html`<td data-label="${c.t("menuread.price")}">
       <input${attrs({
-        class: `canccu-input pizza-table__price${conflicts.includes(Number(i)) ? " pizza-unsure" : ""}`,
+        class: `lanstage-input pizza-table__price${conflicts.includes(Number(i)) ? " pizza-unsure" : ""}`,
         name: `row[${i}][price]`,
         value: priceText(c, r.price_cents),
         inputmode: "decimal",
@@ -110,16 +110,16 @@ export function tableView(
   const itemRow = (r: MenuRow, i: number | string, above: number | undefined) =>
     html`<tr${attrs({ class: r.unsure ? "pizza-unsure" : undefined, "data-row": String(i) })}>
       ${field(c, i, "number", "menuread.number", r.number ?? "", {
-        class: "canccu-input pizza-table__number",
+        class: "lanstage-input pizza-table__number",
       })}
       ${field(c, i, "name", "menuread.name", r.name)}
       ${field(c, i, "description", "menuread.toppings", r.description ?? "")}
       ${price(r, i)}
       ${field(c, i, "category", "menuread.category", r.category ?? "", {
-        class: "canccu-input pizza-table__category",
+        class: "lanstage-input pizza-table__category",
       })}
       ${field(c, i, "page", "menuread.page", String(r.page), {
-        class: "canccu-input pizza-table__page",
+        class: "lanstage-input pizza-table__page",
         inputmode: "numeric",
       })}
       ${rowEnd(
@@ -142,10 +142,10 @@ export function tableView(
       ${field(c, i, "name", "menuread.name", r.name)} ${price(r, i)}
       ${
         base
-          ? html`${field(c, i, "included", "menuread.included", r.included_toppings === null ? "" : String(r.included_toppings), { class: "canccu-input pizza-table__page", inputmode: "numeric" })}
-            ${field(c, i, "extra", "menuread.extra", priceText(c, r.extra_topping_cents), { class: "canccu-input pizza-table__price", inputmode: "decimal" })}`
+          ? html`${field(c, i, "included", "menuread.included", r.included_toppings === null ? "" : String(r.included_toppings), { class: "lanstage-input pizza-table__page", inputmode: "numeric" })}
+            ${field(c, i, "extra", "menuread.extra", priceText(c, r.extra_topping_cents), { class: "lanstage-input pizza-table__price", inputmode: "decimal" })}`
           : html`<td data-label="${c.t("menuread.tier")}" colspan="2">
-              <select class="canccu-input" name="row[${i}][tier]" aria-label="${c.t("menuread.tier")}">
+              <select class="lanstage-input" name="row[${i}][tier]" aria-label="${c.t("menuread.tier")}">
                 <option${attrs({ value: "normal", selected: r.tier === "special" ? undefined : "" })}>${c.t("menuread.tier_normal")}</option>
                 <option${attrs({ value: "special", selected: r.tier === "special" ? "" : undefined })}>${c.t("menuread.tier_special")}</option>
               </select>
@@ -180,7 +180,7 @@ export function tableView(
     ${
       notes.length === 0
         ? ""
-        : html`<section class="canccu-notice pizza-menu-notes" role="note">
+        : html`<section class="lanstage-notice pizza-menu-notes" role="note">
             <p>${c.t("menuread.notes")}</p>
             <ul>
               ${notes.map(
@@ -195,7 +195,7 @@ export function tableView(
         : html`<p class="pizza-badge pizza-badge--warn">${c.t("menuread.conflicts")}</p>`
     }
     ${o.failure === null || o.failure === undefined ? "" : readErrorView(c, o.failure, {})}
-    <p class="canccu-muted canccu-small">${c.t("menuread.fix")}</p>
+    <p class="lanstage-muted lanstage-small">${c.t("menuread.fix")}</p>
     <!-- Enter in a field shows the table again with the edits, never a row's delete. -->
     <form${attrs({
       method: "post",
@@ -251,27 +251,27 @@ export function tableView(
           : html`<p class="pizza-badge pizza-badge--warn">${c.t("menuread.gathered")}</p>
               ${ownTable(gathered, false)}`
       }
-      <div class="canccu-cluster">
-        <button class="canccu-button canccu-button--secondary" type="submit" name="do" value="add" data-plain>
+      <div class="lanstage-cluster">
+        <button class="lanstage-button lanstage-button--secondary" type="submit" name="do" value="add" data-plain>
           ${c.t("menuread.add")}
         </button>
       </div>
       <fieldset class="pizza-menu-more">
         <legend>${c.t("menuread.more")}</legend>
-        <p class="canccu-muted canccu-small">${c.t("menuread.more_hint")}</p>
+        <p class="lanstage-muted lanstage-small">${c.t("menuread.more_hint")}</p>
         <input
-          class="canccu-input"
+          class="lanstage-input"
           type="file"
           name="photo"
           accept="image/jpeg,image/png,image/webp"
           multiple
           aria-label="${c.t("menuread.more")}"
         />
-        <button class="canccu-button canccu-button--secondary" type="submit" name="do" value="more">
+        <button class="lanstage-button lanstage-button--secondary" type="submit" name="do" value="more">
           ${c.t("menuread.more")}
         </button>
       </fieldset>
-      <button class="canccu-button canccu-button--primary pizza-wide" type="submit" name="do" value="check" data-plain>
+      <button class="lanstage-button lanstage-button--primary pizza-wide" type="submit" name="do" value="check" data-plain>
         ${c.t("menuread.check")}
       </button>
     </form>
@@ -279,12 +279,12 @@ export function tableView(
       <summary>${c.t("menuread.csv")}</summary>
       <form method="post" action="${PREFIX}crew/pizzerias/import" class="pizza-form">
         ${formKey()}
-        <textarea class="canccu-input pizza-csv" name="csv" rows="${Math.min(rows.length + 2, 20)}" spellcheck="false">
+        <textarea class="lanstage-input pizza-csv" name="csv" rows="${Math.min(rows.length + 2, 20)}" spellcheck="false">
 ${csv}</textarea>
-        <div class="canccu-cluster">
-          <button class="canccu-button canccu-button--secondary" type="submit">${c.t("read.use")}</button>
+        <div class="lanstage-cluster">
+          <button class="lanstage-button lanstage-button--secondary" type="submit">${c.t("read.use")}</button>
           <a
-            class="canccu-button canccu-button--secondary"
+            class="lanstage-button lanstage-button--secondary"
             download="menu.csv"
             href="data:text/csv;charset=utf-8,${encodeURIComponent(csv)}"
             >${c.t("read.download")}</a

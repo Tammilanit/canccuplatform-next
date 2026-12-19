@@ -4,8 +4,8 @@
  * suggestions with their grounds and the live standings preview. Every control is a plain form
  * posting one operation to the page; nothing here counts until Score ready.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { PREFIX, form } from "./kit.js";
 
 export interface ScreenJson {
@@ -70,7 +70,7 @@ export const op = (
     base,
     html`${Object.entries(fields).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}" />`)}<button${attrs(
       {
-        class: `canccu-button canccu-button--${variant} canccu-button--sm${o.cls === undefined ? "" : ` ${o.cls}`}`,
+        class: `lanstage-button lanstage-button--${variant} lanstage-button--sm${o.cls === undefined ? "" : ` ${o.cls}`}`,
         type: "submit",
         disabled: o.disabled,
       },
@@ -97,7 +97,7 @@ function screenTile(base: string, s: ScreenJson, n: number, reader: boolean): Ht
       >
       ${sending ? html`<span class="trn-sc__tag">Sending…</span>` : s.leads ? html`<span class="trn-sc__tag trn-sc__tag--ok">Leads</span>` : s.merged ? html`<span class="trn-sc__tag">Merged</span>` : ""}
     </figcaption>
-    <div class="canccu-cluster trn-sc__shotacts">
+    <div class="lanstage-cluster trn-sc__shotacts">
       ${reader && !sending ? op(base, s.read === null ? "Read it" : "Read again", { op: "read", screen: s.id }, s.read === null ? "primary" : "secondary") : ""}
       ${s.merged && !s.leads ? op(base, "Lead the merge", { op: "lead", screen: s.id }, "ghost") : ""}
     </div>
@@ -109,13 +109,13 @@ export function screensCard(base: string, sheet: SheetJson): Html {
   const saved = sheet.screens.filter(
     (s) => s.state === "saved" || (s.state === "registering" && s.source === "crew"),
   );
-  return html`<section class="canccu-card trn-sc__card" aria-labelledby="trn-sc-shots">
+  return html`<section class="lanstage-card trn-sc__card" aria-labelledby="trn-sc-shots">
     <h2 class="trn-sc__h" id="trn-sc-shots">Screenshots</h2>
     <p class="trn-sc__sub">
       Merged; the most complete
       leads${sheet.reader.available ? "" : ". The AI reader is off: score by hand"}
     </p>
-    <div class="trn-sc__shots canccu-grid canccu-grid--small">
+    <div class="trn-sc__shots lanstage-grid lanstage-grid--small">
       ${saved.map((s, i) => screenTile(base, s, i + 1, sheet.reader.available))}
     </div>
     <form
@@ -125,7 +125,7 @@ export function screensCard(base: string, sheet: SheetJson): Html {
       class="trn-sc__upload"
       data-autosubmit
     >
-      <label class="canccu-button canccu-button--secondary canccu-button--sm"
+      <label class="lanstage-button lanstage-button--secondary lanstage-button--sm"
         ><input
           class="trn-tile__file"
           type="file"
@@ -134,7 +134,7 @@ export function screensCard(base: string, sheet: SheetJson): Html {
           required
         />Add a score screen</label
       ><button
-        class="canccu-button canccu-button--secondary canccu-button--sm"
+        class="lanstage-button lanstage-button--secondary lanstage-button--sm"
         type="submit"
         data-js-hide
       >
@@ -153,7 +153,7 @@ export function draftsCard(base: string, sheet: SheetJson, zone: string): Html |
       new Date(iso),
     );
   return html`<section
-    class="canccu-card trn-sc__card trn-sc__card--draft"
+    class="lanstage-card trn-sc__card trn-sc__card--draft"
     aria-labelledby="trn-sc-drafts"
   >
     <h2 class="trn-sc__h" id="trn-sc-drafts">A player's screenshot: draft</h2>
@@ -173,7 +173,7 @@ export function draftsCard(base: string, sheet: SheetJson, zone: string): Html |
                 >Counts only if you add it</span
               >
             </p>
-            <div class="canccu-cluster">
+            <div class="lanstage-cluster">
               ${op(base, "Add to the merge", { op: "decide", screen: s.id, decision: "saved" }, "primary")}
               ${op(base, "Dismiss", { op: "decide", screen: s.id, decision: "discarded" })}
             </div>
@@ -225,7 +225,7 @@ function series(base: string, sheet: SheetJson): Html {
     <p class="trn-sc__sub">
       Game ${String(next)} of best of ${String(sheet.match.best_of)}: who won?
     </p>
-    <div class="canccu-cluster">
+    <div class="lanstage-cluster">
       ${sheet.match.sides.map((s) => op(base, s.name, { op: "game", side: s.side_id }, "secondary"))}
       ${sheet.games.length > 0 ? op(base, "Take back the last game", { op: "ungame" }, "ghost") : ""}
     </div>`;
@@ -241,7 +241,7 @@ function rounds(base: string, sheet: SheetJson): Html {
       round.
     </p>
     ${placements(base, sheet)}
-    <div class="canccu-cluster">
+    <div class="lanstage-cluster">
       ${op(base, `Save round ${String(sheet.games.length + 1)}`, { op: "round" }, "primary", { disabled: sheet.order.length === 0 })}
       ${sheet.games.length > 0 ? op(base, "Take back the last round", { op: "ungame" }, "ghost") : ""}
     </div>
@@ -263,7 +263,7 @@ export function resultCard(base: string, sheet: SheetJson): Html {
       : sheet.order_from === "crew"
         ? "Placed by you"
         : "Nothing placed yet";
-  return html`<section class="canccu-card trn-sc__card" aria-labelledby="trn-sc-result">
+  return html`<section class="lanstage-card trn-sc__card" aria-labelledby="trn-sc-result">
     <h2 class="trn-sc__h" id="trn-sc-result">The result</h2>
     <p class="trn-sc__sub">
       ${sheet.match.kind === "placements" ? from : sheet.match.kind === "series" ? "Map wins, game by game" : "Solo rounds, summed or averaged"}
@@ -284,12 +284,14 @@ export function suggestionsCard(
   sheet: SheetJson,
   rowOf: (name: string) => { key: string; person: { name: string } | null } | undefined,
 ): Html {
-  return html`<section class="canccu-card trn-sc__card" aria-labelledby="trn-sc-ai">
+  return html`<section class="lanstage-card trn-sc__card" aria-labelledby="trn-sc-ai">
     <h2 class="trn-sc__h" id="trn-sc-ai">Suggested by the AI reader</h2>
     <p class="trn-sc__sub">With its grounds. You decide.</p>
     ${
       sheet.suggestions.length === 0
-        ? html`<p class="canccu-muted">No suggestions: the screenshots show no stats to go by.</p>`
+        ? html`<p class="lanstage-muted">
+            No suggestions: the screenshots show no stats to go by.
+          </p>`
         : sheet.suggestions.map((s) => {
             const r = rowOf(s.name);
             const key = r?.key ?? null;
@@ -311,11 +313,11 @@ export function suggestionsCard(
 
 /** The standings as they would be with this sheet, per person: rank before → after. */
 export function previewCard(sheet: SheetJson): Html {
-  return html`<section class="canccu-card trn-sc__card" aria-labelledby="trn-sc-preview">
+  return html`<section class="lanstage-card trn-sc__card" aria-labelledby="trn-sc-preview">
     <h2 class="trn-sc__h" id="trn-sc-preview">The standings preview</h2>
     ${
       sheet.preview.length === 0
-        ? html`<p class="canccu-muted">Shown once people are placed.</p>`
+        ? html`<p class="lanstage-muted">Shown once people are placed.</p>`
         : html`<ol class="trn-sc__moves">
             ${sheet.preview.map((p) => {
               const move = p.before === null ? 0 : p.before.rank - p.after.rank;

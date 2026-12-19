@@ -7,7 +7,7 @@
  * a little back, a state drawn again): it waits for the clock to catch up.
  */
 
-const ATTR = "data-canccu-glide";
+const ATTR = "data-lanstage-glide";
 
 /** `fill` grows from 0 to 1 over the span; `left` counts down from 1 to 0. */
 type Way = "fill" | "left";

@@ -1,36 +1,36 @@
 /* The zone editor's sheet 01 parts (static/studio-zone.css imports it; #923). */
 /* Sheet 01 (#923): the layout tabs, the box map beside the chosen box, the zone's pool and the
    save bar make the main view; the zone's own settings follow below. */
-.canccu-studio-editor__main {
+.lanstage-studio-editor__main {
   container-type: inline-size;
-  /* canccu-grid: fixed master-detail — shows the picked item beside its list: one column that never grows past its track, so the tabs scroll instead */
+  /* lanstage-grid: fixed master-detail — shows the picked item beside its list: one column that never grows past its track, so the tabs scroll instead */
   grid-template-columns: minmax(0, 1fr);
 }
 
 /* The tabs span the editor and its preview, so every layout's card fits one row at 1280 px. */
-.canccu-studio-editing {
+.lanstage-studio-editing {
   grid-column: 1 / -1;
   min-width: 0;
 }
 
-.canccu-studio-editing__row {
+.lanstage-studio-editing__row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 
-.canccu-studio-editing__label {
+.lanstage-studio-editing__label {
   flex: none;
-  font-size: var(--canccu-text-sm);
-  color: var(--canccu-ink-muted);
+  font-size: var(--lanstage-text-sm);
+  color: var(--lanstage-ink-muted);
 }
 
-.canccu-studio-editing > p {
+.lanstage-studio-editing > p {
   margin: 0.5rem 0 0;
 }
 
 /* One row of cards; a narrow screen scrolls it sideways rather than wrapping. */
-.canccu-studio-tabs {
+.lanstage-studio-tabs {
   display: flex;
   gap: 0.5rem;
   min-width: 0;
@@ -38,77 +38,77 @@
   padding: 2px;
 }
 
-.canccu-studio-tab {
+.lanstage-studio-tab {
   flex: none;
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
   min-width: 5.5rem;
   padding: 0.5rem 0.75rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
-  color: var(--canccu-color-text);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
+  color: var(--lanstage-color-text);
   text-decoration: none;
   white-space: nowrap;
 }
 
-.canccu-studio-tab:hover {
-  border-color: var(--canccu-color-primary);
+.lanstage-studio-tab:hover {
+  border-color: var(--lanstage-color-primary);
 }
 
-.canccu-studio-tab[aria-current="page"] {
-  border-color: var(--canccu-color-primary);
-  box-shadow: inset 0 0 0 1px var(--canccu-color-primary);
-  background: color-mix(in srgb, var(--canccu-color-primary) 10%, var(--canccu-color-surface));
+.lanstage-studio-tab[aria-current="page"] {
+  border-color: var(--lanstage-color-primary);
+  box-shadow: inset 0 0 0 1px var(--lanstage-color-primary);
+  background: color-mix(in srgb, var(--lanstage-color-primary) 10%, var(--lanstage-color-surface));
 }
 
-.canccu-studio-tab__name {
+.lanstage-studio-tab__name {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
   font-weight: 600;
 }
 
-.canccu-studio-tab__sub {
-  font-size: var(--canccu-text-xs);
-  color: var(--canccu-ink-muted);
+.lanstage-studio-tab__sub {
+  font-size: var(--lanstage-text-xs);
+  color: var(--lanstage-ink-muted);
 }
 
-.canccu-studio-tab__dot {
+.lanstage-studio-tab__dot {
   font-size: 0.625rem;
-  color: var(--canccu-color-status-ok);
+  color: var(--lanstage-color-status-ok);
 }
 
 /* The map beside the chosen box from a wide enough column; one above the other below it. */
-.canccu-studio-work {
+.lanstage-studio-work {
   display: grid;
   gap: 1rem;
   align-items: start;
 }
 
 @container (min-width: 38rem) {
-  .canccu-studio-work {
-    /* canccu-grid: fixed master-detail — shows the picked item beside its list: the box map beside the chosen box */
+  .lanstage-studio-work {
+    /* lanstage-grid: fixed master-detail — shows the picked item beside its list: the box map beside the chosen box */
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .canccu-studio-work > .canccu-card:first-child {
+  .lanstage-studio-work > .lanstage-card:first-child {
     position: sticky;
     top: 1rem;
   }
 
   /* Half the column is a small screen: each row keeps a line's height, so a one-row header or
      ticker and a small box still read their names. */
-  .canccu-studio-work .canccu-studio-boxes:not(.canccu-studio-map--portrait) {
-    --canccu-studio-row: 1rem;
+  .lanstage-studio-work .lanstage-studio-boxes:not(.lanstage-studio-map--portrait) {
+    --lanstage-studio-row: 1rem;
     aspect-ratio: auto;
   }
 }
 
-.canccu-studio-region__title {
+.lanstage-studio-region__title {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -116,39 +116,39 @@
 }
 
 /* The frame's boxes (the header, the ticker) are a row high on the map: their names say enough. */
-.canccu-studio-map__region[data-frame] {
+.lanstage-studio-map__region[data-frame] {
   align-content: center;
   min-height: 0;
   padding-block: 0;
   line-height: 1;
 }
 
-.canccu-studio-map__region[data-frame] .canccu-studio-map__name {
-  font-size: var(--canccu-text-xs);
+.lanstage-studio-map__region[data-frame] .lanstage-studio-map__name {
+  font-size: var(--lanstage-text-xs);
 }
 
-.canccu-studio-map__region[data-frame] .canccu-studio-map__shows {
+.lanstage-studio-map__region[data-frame] .lanstage-studio-map__shows {
   display: none;
 }
 
-.canccu-studio-map__shows {
+.lanstage-studio-map__shows {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
 
-.canccu-studio-map__shows--auto {
-  color: var(--canccu-ink-ok);
+.lanstage-studio-map__shows--auto {
+  color: var(--lanstage-ink-ok);
 }
 
-.canccu-studio-map__shows--pin,
-.canccu-studio-map__shows--own {
-  color: var(--canccu-ink-degraded);
+.lanstage-studio-map__shows--pin,
+.lanstage-studio-map__shows--own {
+  color: var(--lanstage-ink-degraded);
 }
 
 /* A box's three ways as radio cards; the pin's picker sits in its card. */
-.canccu-studio-modes {
+.lanstage-studio-modes {
   display: grid;
   gap: 0.5rem;
   margin: 0;
@@ -157,36 +157,36 @@
   min-width: 0;
 }
 
-.canccu-studio-modes > legend {
+.lanstage-studio-modes > legend {
   padding: 0;
   margin-bottom: 0.5rem;
 }
 
-.canccu-studio-mode {
+.lanstage-studio-mode {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
   padding: 0.5rem 0.75rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
 }
 
-.canccu-studio-mode:has(> input:checked) {
-  border-color: var(--canccu-color-primary);
-  box-shadow: inset 0 0 0 1px var(--canccu-color-primary);
+.lanstage-studio-mode:has(> input:checked) {
+  border-color: var(--lanstage-color-primary);
+  box-shadow: inset 0 0 0 1px var(--lanstage-color-primary);
 }
 
-.canccu-studio-mode__radio {
+.lanstage-studio-mode__radio {
   flex: none;
   width: 1.125rem;
   height: 1.125rem;
   margin: 0;
-  accent-color: var(--canccu-color-primary);
+  accent-color: var(--lanstage-color-primary);
 }
 
-.canccu-studio-mode__text {
+.lanstage-studio-mode__text {
   flex: 1 1 10rem;
   display: grid;
   gap: 0.125rem;
@@ -194,48 +194,48 @@
   cursor: pointer;
 }
 
-.canccu-studio-mode__name {
+.lanstage-studio-mode__name {
   font-weight: 600;
 }
 
-.canccu-studio-mode__pick {
+.lanstage-studio-mode__pick {
   flex: 1 1 9rem;
   width: auto;
   max-width: 14rem;
   margin-left: auto;
 }
 
-.canccu-studio-fits__chips,
-.canccu-studio-fits__more[open] {
+.lanstage-studio-fits__chips,
+.lanstage-studio-fits__more[open] {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.canccu-studio-fits__chips {
+.lanstage-studio-fits__chips {
   margin-top: 0.5rem;
 }
 
-.canccu-studio-fits__more > summary {
+.lanstage-studio-fits__more > summary {
   cursor: pointer;
   list-style: none;
 }
 
-.canccu-studio-fits__more > summary::-webkit-details-marker {
+.lanstage-studio-fits__more > summary::-webkit-details-marker {
   display: none;
 }
 
-.canccu-studio-fits__chips .canccu-chip {
+.lanstage-studio-fits__chips .lanstage-chip {
   min-height: 1.75rem;
-  font-size: var(--canccu-text-xs);
+  font-size: var(--lanstage-text-xs);
 }
 
-.canccu-studio-fits .canccu-field__hint {
+.lanstage-studio-fits .lanstage-field__hint {
   margin-top: 0.5rem;
 }
 
-/* The pool: two columns of rows from a wide enough column (canccu-grid's own minimum). */
-.canccu-studio-pool__head {
+/* The pool: two columns of rows from a wide enough column (lanstage-grid's own minimum). */
+.lanstage-studio-pool__head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -243,98 +243,98 @@
   margin-bottom: 0.75rem;
 }
 
-.canccu-studio-pool__head > * {
+.lanstage-studio-pool__head > * {
   margin: 0;
 }
 
-.canccu-studio-pool__list {
+.lanstage-studio-pool__list {
   gap: 0.5rem 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.canccu-studio-pool__row {
+.lanstage-studio-pool__row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   min-height: 3.25rem;
   padding: 0.5rem 0.75rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
 }
 
-.canccu-studio-pool__text {
+.lanstage-studio-pool__text {
   flex: 1;
   display: grid;
   min-width: 0;
 }
 
-.canccu-studio-pool__name {
+.lanstage-studio-pool__name {
   font-weight: 600;
 }
 
-.canccu-studio-pool__now {
-  font-size: var(--canccu-text-xs);
-  color: var(--canccu-ink-muted);
+.lanstage-studio-pool__now {
+  font-size: var(--lanstage-text-xs);
+  color: var(--lanstage-ink-muted);
 }
 
-.canccu-studio-pool__now--showing {
-  color: var(--canccu-ink-ok);
+.lanstage-studio-pool__now--showing {
+  color: var(--lanstage-ink-ok);
 }
 
-.canccu-studio-pool__now--pinned {
-  color: var(--canccu-ink-primary);
+.lanstage-studio-pool__now--pinned {
+  color: var(--lanstage-ink-primary);
 }
 
-.canccu-studio-pool__now--news {
-  color: var(--canccu-color-accent);
+.lanstage-studio-pool__now--news {
+  color: var(--lanstage-color-accent);
 }
 
-.canccu-studio-pool__now--empty {
-  color: var(--canccu-ink-degraded);
+.lanstage-studio-pool__now--empty {
+  color: var(--lanstage-ink-degraded);
 }
 
-.canccu-studio-pool__now--off {
-  color: var(--canccu-ink-down);
+.lanstage-studio-pool__now--off {
+  color: var(--lanstage-ink-down);
 }
 
-.canccu-studio-pool__size {
+.lanstage-studio-pool__size {
   flex: none;
-  font-size: var(--canccu-text-xs);
-  color: var(--canccu-ink-muted);
+  font-size: var(--lanstage-text-xs);
+  color: var(--lanstage-ink-muted);
 }
 
-.canccu-studio-pool__row .canccu-switch {
+.lanstage-studio-pool__row .lanstage-switch {
   flex: none;
 }
 
 /* The chosen box beside the map is a narrow column: a widget row puts its name on a line of its
    own and its seconds, switch and buttons on the next, so nothing runs out of the card. */
-.canccu-studio-work__box {
-  container: canccu-studio-box / inline-size;
+.lanstage-studio-work__box {
+  container: lanstage-studio-box / inline-size;
   min-width: 0;
 }
 
-@container canccu-studio-box (max-width: 26rem) {
-  .canccu-studio-widget {
+@container lanstage-studio-box (max-width: 26rem) {
+  .lanstage-studio-widget {
     flex-wrap: wrap;
     padding-block: 0.25rem;
   }
 
-  .canccu-studio-widget__name {
+  .lanstage-studio-widget__name {
     flex: 1 1 calc(100% - 1.5rem);
     min-width: 0;
   }
 
-  .canccu-studio-widget__meta {
+  .lanstage-studio-widget__meta {
     flex: 1 1 auto;
     flex-basis: auto;
     order: 0;
   }
 
-  .canccu-studio-widget .canccu-studio-icon {
+  .lanstage-studio-widget .lanstage-studio-icon {
     min-width: 2.25rem;
   }
 }

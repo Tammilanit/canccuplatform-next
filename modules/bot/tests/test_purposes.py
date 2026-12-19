@@ -8,13 +8,13 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from canccu_kit import KitError, tenant_scope
-from canccu_kit.testing.discord import FakeGuild
 from conftest import SHARED_ID, Env
+from lanstage_kit import KitError, tenant_scope
+from lanstage_kit.testing.discord import FakeGuild
 from test_guild import bound
 
-from canccu_bot import purposes
-from canccu_bot.perms import (
+from lanstage_bot import purposes
+from lanstage_bot.perms import (
     EMBED_LINKS,
     MANAGE_CHANNELS,
     MANAGE_ROLES,

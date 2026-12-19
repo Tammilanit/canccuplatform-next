@@ -40,12 +40,15 @@ const same = (a: Area, b: Area): boolean =>
 
 /** The cascade-fitted list a region shows now, not one on its way out. */
 const fittedOf = (el: HTMLElement): HTMLElement | null =>
-  el.querySelector<HTMLElement>(":scope > .canccu-widget[data-fit-stage]:not(.canccu-slot--out)");
+  el.querySelector<HTMLElement>(
+    ":scope > .lanstage-widget[data-fit-stage]:not(.lanstage-slot--out)",
+  );
 
 /** A region that shows nothing: collapsed, no widget, or only an empty view. */
 const showsNothing = (el: HTMLElement): boolean =>
   el.hidden !== false ||
-  el.querySelector(":scope > .canccu-widget:not(.canccu-is-empty, .canccu-slot--out)") === null;
+  el.querySelector(":scope > .lanstage-widget:not(.lanstage-is-empty, .lanstage-slot--out)") ===
+    null;
 
 /**
  * The box right above, else right below `a`'s over exactly its columns, on its layer, that shows

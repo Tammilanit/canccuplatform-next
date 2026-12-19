@@ -15,10 +15,10 @@ describe("a cue on a claimed box", () => {
   it("names the effect and how far into it the box is", () => {
     const el = document.createElement("div");
     applyCue(el, claim(RIPPLE), START + 30_000);
-    expect([...el.classList]).toEqual(["canccu-cue", "canccu-cue--ripple"]);
-    expect(el.style.getPropertyValue("--canccu-cue-delay")).toBe("-30s");
-    expect(el.style.getPropertyValue("--canccu-cue-hold")).toBe("90s");
-    expect(el.style.getPropertyValue("--canccu-cue-fade")).toBe("10s");
+    expect([...el.classList]).toEqual(["lanstage-cue", "lanstage-cue--ripple"]);
+    expect(el.style.getPropertyValue("--lanstage-cue-delay")).toBe("-30s");
+    expect(el.style.getPropertyValue("--lanstage-cue-hold")).toBe("90s");
+    expect(el.style.getPropertyValue("--lanstage-cue-fade")).toBe("10s");
   });
 
   it("leaves the box once the hold and the fade are over", () => {
@@ -26,7 +26,7 @@ describe("a cue on a claimed box", () => {
     applyCue(el, claim(RIPPLE), START + 30_000);
     applyCue(el, claim(RIPPLE), START + 100_000);
     expect(el.classList.length).toBe(0);
-    expect(el.style.getPropertyValue("--canccu-cue-delay")).toBe("");
+    expect(el.style.getPropertyValue("--lanstage-cue-delay")).toBe("");
   });
 
   it("draws nothing for a claim without an effect, or an effect this player does not know", () => {
@@ -40,21 +40,21 @@ describe("a cue on a claimed box", () => {
     const el = document.createElement("div");
     applyCue(el, claim(RIPPLE), START);
     applyCue(el, claim({ name: "pop", hold_seconds: 60, fade_seconds: 10 }), START + 1000);
-    expect([...el.classList]).toEqual(["canccu-cue", "canccu-cue--pop"]);
+    expect([...el.classList]).toEqual(["lanstage-cue", "lanstage-cue--pop"]);
   });
 
   it("leaves a running cue alone on every redraw, so its animation never jumps", () => {
     const el = document.createElement("div");
     applyCue(el, claim(RIPPLE), START + 30_000);
     applyCue(el, claim(RIPPLE), START + 31_000);
-    expect(el.style.getPropertyValue("--canccu-cue-delay")).toBe("-30s");
+    expect(el.style.getPropertyValue("--lanstage-cue-delay")).toBe("-30s");
   });
 
   it("keeps the box's own classes", () => {
     const el = document.createElement("div");
-    el.className = "canccu-region canccu-region--rail";
+    el.className = "lanstage-region lanstage-region--rail";
     applyCue(el, claim(RIPPLE), START);
     applyCue(el, null, START);
-    expect(el.className).toBe("canccu-region canccu-region--rail");
+    expect(el.className).toBe("lanstage-region lanstage-region--rail");
   });
 });

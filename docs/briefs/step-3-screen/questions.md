@@ -300,7 +300,7 @@ Every screen is then refused.
 - **Recommendation: A and B**, never C (the address check exists to stop exactly that). The refused screen tells the crew what to do ([mockup 05](05-device-states.svg)).
 
 ### E5. A theme publish breaks the screen (CSS hides everything)
-- **A.** Restore the previous revision in one click; the safety elements in `canccu-base` stay visible whatever the CSS says.
+- **A.** Restore the previous revision in one click; the safety elements in `lanstage-base` stay visible whatever the CSS says.
 - **B.** A, plus a preview step that Studio requires before publishing a theme with changed CSS.
 - **Recommendation: B.**
 

@@ -32,16 +32,16 @@ export async function untouched({ demo, open, at, shot, cookie }, view, size) {
   }
   await page.goto(at(view === "check" ? "/screen/check" : "/screen/"));
   const ready = {
-    pairing: ".canccu-pairing-code",
-    check: ".canccu-selfcheck__row",
-    unreachable: ".canccu-frame__foot:not(:empty)",
+    pairing: ".lanstage-pairing-code",
+    check: ".lanstage-selfcheck__row",
+    unreachable: ".lanstage-frame__foot:not(:empty)",
   };
-  await page.waitForSelector(ready[view] ?? `.canccu-frame--${view}`);
+  await page.waitForSelector(ready[view] ?? `.lanstage-frame--${view}`);
   await page.waitForTimeout(300);
   if (view === "pairing") await expiryLast(page);
   // Refused before any state, the screen knows no event, so its header names the product (0035).
   if (view === "refused") {
-    const mark = await page.textContent(".canccu-frame__event");
+    const mark = await page.textContent(".lanstage-frame__event");
     if (mark !== "LANstage")
       throw new Error(`the refused frame's header says "${mark}", not LANstage`);
   }

@@ -3,8 +3,8 @@
  * and the superadmin's venue-wide emergency on the superadmin hostname (contracts/moments.md).
  */
 import type { FastifyInstance } from "fastify";
-import { KitError, isTenantId, withTenant } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError, isTenantId, withTenant } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { isClass } from "./arbiter.js";
 import { invalid, qrOf, qrView, zonesOf } from "./content.js";
 import { answerOf, send } from "./http.js";

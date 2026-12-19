@@ -3,7 +3,7 @@ own reads with its bearer token, and the private answers to interactions."""
 
 from __future__ import annotations
 
-from canccu_kit.testing.discord import MANAGE_GUILD, FakeDiscord
+from lanstage_kit.testing.discord import MANAGE_GUILD, FakeDiscord
 
 API = "https://discord.test/api/v10"
 

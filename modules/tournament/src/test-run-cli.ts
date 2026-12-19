@@ -18,7 +18,7 @@ import {
   serviceKeyFromEnv,
   tenantsStorage,
   withTenant,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import { poolDb } from "./db.js";
 import { httpMatches } from "./matches-client.js";
 import { moduleCleaner } from "./test-cleanup/clients.js";
@@ -41,7 +41,7 @@ const USAGE = `usage: node dist/test-run-cli.js <command> [--tenant <id>]
   status | next | pause | resume | cleanup [--run <id>] [--force]`;
 
 const urlOf = (module: string) =>
-  process.env[`CANCCU_${module.toUpperCase()}_URL`] ?? `http://${module}:8080`;
+  process.env[`LANSTAGE_${module.toUpperCase()}_URL`] ?? `http://${module}:8080`;
 
 /** `--name value` pairs after the command, and the `--force` flag. */
 function options(args: string[]): Record<string, string> {
@@ -71,14 +71,14 @@ const LINKS = (t: string) => [
 async function run(command: string, o: Record<string, string>): Promise<boolean> {
   const config = loadConfig();
   if (config.version !== "dev")
-    throw new Refused(`CANCCU_VERSION is ${config.version}, not dev: nothing changed`);
-  const need = ["CANCCU_DATABASE_URL", "CANCCU_TENANTS_URL"];
+    throw new Refused(`LANSTAGE_VERSION is ${config.version}, not dev: nothing changed`);
+  const need = ["LANSTAGE_DATABASE_URL", "LANSTAGE_TENANTS_URL"];
   const missing = need.filter((n) => !process.env[n]);
   if (missing.length > 0) throw new Error(`missing environment variable(s): ${missing.join(", ")}`);
   const tenant = o.tenant ?? DEMO_TENANT;
   const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
-  const tenantsUrl = process.env.CANCCU_TENANTS_URL ?? "";
-  const pool = new pg.Pool({ connectionString: process.env.CANCCU_DATABASE_URL });
+  const tenantsUrl = process.env.LANSTAGE_TENANTS_URL ?? "";
+  const pool = new pg.Pool({ connectionString: process.env.LANSTAGE_DATABASE_URL });
   const db = poolDb(pool);
   const out = (s: string) => process.stdout.write(`${s}\n`);
   try {

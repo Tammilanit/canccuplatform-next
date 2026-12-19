@@ -16,7 +16,7 @@ import {
   runMigrations,
   serviceKeyFromEnv,
   valkeyCheck,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import { buildApp } from "./app.js";
 import { tenantsAudit } from "./audit.js";
 import {
@@ -64,9 +64,9 @@ async function migrate(url: string, loginRole: string): Promise<void> {
 async function main(): Promise<void> {
   const config = loadConfig();
   const log = createLogger(config.module);
-  const databaseUrl = env("CANCCU_DATABASE_URL");
+  const databaseUrl = env("LANSTAGE_DATABASE_URL");
   await migrate(
-    env("CANCCU_MIGRATE_DATABASE_URL"),
+    env("LANSTAGE_MIGRATE_DATABASE_URL"),
     decodeURIComponent(new URL(databaseUrl).username),
   );
 
@@ -90,25 +90,25 @@ async function main(): Promise<void> {
   const [platformBus, tenantBus, replayBus] = listenStores.map(
     (s) => new Bus(s, config.module, log),
   ) as [Bus, Bus, Bus];
-  const tenantsUrl = env("CANCCU_TENANTS_URL");
-  const superadminHost = process.env.CANCCU_SUPERADMIN_HOSTNAME || undefined;
+  const tenantsUrl = env("LANSTAGE_TENANTS_URL");
+  const superadminHost = process.env.LANSTAGE_SUPERADMIN_HOSTNAME || undefined;
   const tenants = new TenantResolver({
     tenantsUrl,
     service,
-    platformHosts: [process.env.CANCCU_SIGNIN_HOSTNAME, superadminHost].filter(
+    platformHosts: [process.env.LANSTAGE_SIGNIN_HOSTNAME, superadminHost].filter(
       (h): h is string => !!h,
     ),
-    ...(process.env.CANCCU_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
+    ...(process.env.LANSTAGE_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
   const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
   const db = poolDb(pool);
   const outbox = new Outbox(new Bus(store, config.module, log), db, { log });
   const counters = ValkeyCounters.fromUrl(config.valkeyUrl);
-  const screen = screenClient(env("CANCCU_SCREEN_URL"), service);
+  const screen = screenClient(env("LANSTAGE_SCREEN_URL"), service);
   const cues = new Cues({ outbox, counters, screen });
   const engine = new Engine(outbox, cues);
   const now = () => new Date();
-  const agenda = httpAgenda(env("CANCCU_AGENDA_URL"), service);
+  const agenda = httpAgenda(env("LANSTAGE_AGENDA_URL"), service);
   const timeZoneOf = timeZones(tenants);
   const scenes = new SceneTicker();
   // A read that fails counts Food on, its default (contracts/flags.yaml).
@@ -165,7 +165,7 @@ async function main(): Promise<void> {
   await app.listen({ host: "0.0.0.0", port: PORT });
   log.info({ port: PORT, version: config.version }, "moments started");
   // Notify may start after Moments; the registration waits for it without holding the start up.
-  void registerTopic(process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080", service, { log });
+  void registerTopic(process.env.LANSTAGE_NOTIFY_URL ?? "http://notify:8080", service, { log });
 
   const statuses = new StatusTicker(async (t) => (await tenants.byId(t))?.status ?? null);
   // The tick owns every TTL and patience (E2); one pass at a time, never overlapping itself.

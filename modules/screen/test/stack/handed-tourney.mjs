@@ -126,13 +126,19 @@ const EVERYONE = ["Nova", "Kestrel", "Juno", "Pike", "Vega", "Orion", "Lyra", "T
 
 /** What each view draws before its shot: the phase's own section on the whole stage. */
 export const TOURNEY_DRAWN = Object.fromEntries([
-  ...KINDS.map((kind) => [viewOf(kind), `.canccu-region--_full .canccu-widget__tourney--${kind.replace("_", "-")}`]), // prettier-ignore
-  [FOOTAGE_VIEW, ".canccu-region--_full .canccu-widget__tw-footage .canccu-widget__footage-media"],
-  ["tourney-last-call-box", ".canccu-region--hero .canccu-widget__tourney--last-call"],
-  ["tourney-last-call-final", ".canccu-region--_full .canccu-widget__tw-everyone-names li"],
-  [SIXTY, ".canccu-region--_full .canccu-widget__tw-everyone-more"],
-  ...PAGE_VIEWS.map((view) => [view, ".canccu-region--_full .canccu-widget__tourney--live"]),
-  [LIVE_FOOTAGE, ".canccu-region--_full .canccu-widget__tw-shot .canccu-widget__footage-media"],
+  ...KINDS.map((kind) => [viewOf(kind), `.lanstage-region--_full .lanstage-widget__tourney--${kind.replace("_", "-")}`]), // prettier-ignore
+  [
+    FOOTAGE_VIEW,
+    ".lanstage-region--_full .lanstage-widget__tw-footage .lanstage-widget__footage-media",
+  ],
+  ["tourney-last-call-box", ".lanstage-region--hero .lanstage-widget__tourney--last-call"],
+  ["tourney-last-call-final", ".lanstage-region--_full .lanstage-widget__tw-everyone-names li"],
+  [SIXTY, ".lanstage-region--_full .lanstage-widget__tw-everyone-more"],
+  ...PAGE_VIEWS.map((view) => [view, ".lanstage-region--_full .lanstage-widget__tourney--live"]),
+  [
+    LIVE_FOOTAGE,
+    ".lanstage-region--_full .lanstage-widget__tw-shot .lanstage-widget__footage-media",
+  ],
 ]);
 
 /**
@@ -152,7 +158,7 @@ const TEAM_PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 90
 /** The photo has loaded: the shot never shows its box empty. */
 async function footageLoaded(page) {
   await page.waitForFunction(() => {
-    const img = document.querySelector(".canccu-widget__footage-media");
+    const img = document.querySelector(".lanstage-widget__footage-media");
     return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
   });
 }
@@ -167,7 +173,7 @@ async function footageLoaded(page) {
 export const TOURNEY_CHECKS = {
   // Wrapped: the runner hands a check the theme second (screens.mjs), which noCutText would take for its scope.
   ...Object.fromEntries([...KINDS.map(viewOf), "tourney-last-call-final", SIXTY, ...PAGE_VIEWS].map((v) => [v, (page) => noCutText(page)])), // prettier-ignore
-  "tourney-last-call-box": (page) => noCutText(page, ".canccu-region--hero"),
+  "tourney-last-call-box": (page) => noCutText(page, ".lanstage-region--hero"),
   ...Object.fromEntries(
     [FOOTAGE_VIEW, LIVE_FOOTAGE].map((v) => [
       v,
@@ -180,11 +186,11 @@ export const TOURNEY_CHECKS = {
 };
 
 /** The framed cards a phase draws: a team's, a called match's. */
-const FRAMED = ".canccu-widget__tw-team, .canccu-widget__tw-match";
+const FRAMED = ".lanstage-widget__tw-team, .lanstage-widget__tw-match";
 /** A nick: one line, its "…" on purpose; the reveal's names are nicks too (#1090). */
-export const REVEAL_NICKS = ["tr-name", "tr-step-name", "tr-award-player", "tr-row-name", "tr-recap-award-who", "tr-stat-name"].map((c) => `canccu-widget__${c}`); // prettier-ignore
+export const REVEAL_NICKS = ["tr-name", "tr-step-name", "tr-award-player", "tr-row-name", "tr-recap-award-who", "tr-stat-name"].map((c) => `lanstage-widget__${c}`); // prettier-ignore
 // The final stretch's names are nicks too: a long one ellipsised as elsewhere (#1184, r5-09c).
-const NICKS = ["canccu-widget__tw-nick", "canccu-widget__tw-everyone-name", ...REVEAL_NICKS];
+const NICKS = ["lanstage-widget__tw-nick", "lanstage-widget__tw-everyone-name", ...REVEAL_NICKS];
 
 /**
  * The stage's own motion over (#1090): a frame's slam, a podium's rise or a card dealt 1.5 s after
@@ -193,10 +199,10 @@ const NICKS = ["canccu-widget__tw-nick", "canccu-widget__tw-everyone-name", ...R
  * `drawnWhole` (dashboard.mjs) says. A background's transition moves no box: the live cycle's
  * progress bar eases its fill every second (tourney-window-live.css), so it is never still.
  */
-export async function stageStill(page, scope = ".canccu-region--_full") {
+export async function stageStill(page, scope = ".lanstage-region--_full") {
   await page.waitForFunction(
     (scope) => {
-      const stage = document.querySelector(`${scope} .canccu-widget--tournament`);
+      const stage = document.querySelector(`${scope} .lanstage-widget--tournament`);
       return (stage?.getAnimations({ subtree: true }) ?? []).every((a) => {
         const t = a.effect?.getTiming();
         return (
@@ -216,7 +222,7 @@ export async function stageStill(page, scope = ".canccu-region--_full") {
  * What the stage's `body` draws past its foot, each part by its class and how many px: the boxes
  * of its parts and their lines of text, less what a part between them and the body clips. Taken
  * from what is laid out, never the body's `scrollHeight`: Chrome keeps a transform's scrollable
- * overflow until the next layout, so the last frames of a card's rise (`canccu-tr-rise`, which
+ * overflow until the next layout, so the last frames of a card's rise (`lanstage-tr-rise`, which
  * only move it) left the frame "taller than its stage" by a few px for seconds after the card had
  * come to rest (#1326). Runs in the page, so it closes over nothing.
  */
@@ -245,18 +251,18 @@ export function pastFoot(body) {
 
 /** The stage's body "taller than its stage" when it draws past its foot (pastFoot). */
 export async function tallBody(page, scope, what) {
-  const body = await page.$(`${scope} .canccu-widget__tourney-body`);
+  const body = await page.$(`${scope} .lanstage-widget__tourney-body`);
   const over = body === null ? [] : await body.evaluate(pastFoot);
   return over.length > 0 ? [`${what}: taller than its stage (past its foot: ${over.slice(0, 4).join(", ")})`] : []; // prettier-ignore
 }
 
-export async function noCutText(page, scope = ".canccu-region--_full") {
+export async function noCutText(page, scope = ".lanstage-region--_full") {
   await stageStill(page, scope);
   const tall = await tallBody(page, scope, "the phase");
   const cut = await page.$$eval(
-    `${scope} .canccu-widget__tourney *`,
+    `${scope} .lanstage-widget__tourney *`,
     (els, [scope, FRAMED, NICKS]) => {
-      const stage = document.querySelector(`${scope} .canccu-widget--tournament`);
+      const stage = document.querySelector(`${scope} .lanstage-widget--tournament`);
       const foot = stage.getBoundingClientRect().bottom;
       return els
         .filter((el) => {

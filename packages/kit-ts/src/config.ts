@@ -1,10 +1,10 @@
 /** Configuration from the environment. */
 
 export const ENV_VARS = [
-  "CANCCU_MODULE",
-  "CANCCU_VERSION",
-  "CANCCU_VALKEY_URL",
-  "CANCCU_ADMIN_URL",
+  "LANSTAGE_MODULE",
+  "LANSTAGE_VERSION",
+  "LANSTAGE_VALKEY_URL",
+  "LANSTAGE_ADMIN_URL",
 ] as const;
 
 export class ConfigError extends Error {
@@ -26,9 +26,9 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   }
   const get = (name: (typeof ENV_VARS)[number]): string => env[name] ?? "";
   return {
-    module: get("CANCCU_MODULE"),
-    version: get("CANCCU_VERSION"),
-    valkeyUrl: get("CANCCU_VALKEY_URL"),
-    adminUrl: get("CANCCU_ADMIN_URL").replace(/\/+$/, ""),
+    module: get("LANSTAGE_MODULE"),
+    version: get("LANSTAGE_VERSION"),
+    valkeyUrl: get("LANSTAGE_VALKEY_URL"),
+    adminUrl: get("LANSTAGE_ADMIN_URL").replace(/\/+$/, ""),
   };
 }

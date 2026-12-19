@@ -4,9 +4,9 @@
  * `{name}`s its texts use, so the organiser defines one by writing it.
  */
 import type { FastifyInstance } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
-import { requireRight } from "@canccu/kit/fastify";
+import { KitError } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
+import { requireRight } from "@lanstage/kit/fastify";
 import { invalid } from "../content.js";
 import { ANNOUNCE, SETTINGS, actorOf, archivedError, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";

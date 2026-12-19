@@ -15,16 +15,16 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from canccu_kit import ServiceIdentity
 from conftest import Env
 from fakes import FakeSettings
+from lanstage_kit import ServiceIdentity
 from test_guild import bound
 from test_pages import page, ready, words
 from test_presence_paths import KEY
 from test_stats import HOUR, hour, played
 from test_stats_window import internal, stats
 
-from canccu_bot import stats as stats_routes
+from lanstage_bot import stats as stats_routes
 
 # The event's own window: 3 hours (07:00 to 10:00), counted from the reset at 05:00.
 OWN = {"stats_window_hours": 3, "stats_since": "2026-11-27T05:00:00Z"}
@@ -99,7 +99,7 @@ async def overview(env: Env) -> dict[str, Any]:
     if "Statistics on the screens" not in text:
         return {}
     section = text.split("Statistics on the screens", 1)[1].split("</section>", 1)[0]
-    line = section.split('<p class="canccu-muted">', 1)[1].split("</p>", 1)[0]
+    line = section.split('<p class="lanstage-muted">', 1)[1].split("</p>", 1)[0]
     return {"statistics": line}
 
 

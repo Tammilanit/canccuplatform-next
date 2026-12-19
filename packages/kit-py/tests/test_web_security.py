@@ -9,8 +9,8 @@ from starlette.responses import PlainTextResponse, Response
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
-from canccu_kit import OriginRefused, check_origin, event_page_csp, new_nonce
-from canccu_kit.starlette import install
+from lanstage_kit import OriginRefused, check_origin, event_page_csp, new_nonce
+from lanstage_kit.starlette import install
 
 NONCE = "AAAAAAAAAAAAAAAAAAAAAA=="
 

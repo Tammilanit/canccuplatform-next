@@ -3,8 +3,8 @@
  * a claim's end rebuilds its zone, one failed read of the pinned theme keeps the pinned look, a
  * database blip still serves the kiosk loader, and one failing tick step never lets ticks overlap.
  */
-import { newId, withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { newId, withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { applyAgendaEvent, loadAgendaItems, loadAgendaLabels } from "../src/content/agenda.js";
 import { applyOverrideEvent } from "../src/compose/overrides.js";

@@ -16,7 +16,7 @@ page.getElementById = (id) => byId[id] ?? null;
 page.querySelector = (sel) =>
   selected[sel] ?? (sel.startsWith("form") ? form : null);
 page.querySelectorAll = (sel) =>
-  sel === "select[data-canccu-zones]" ? zoneSelects : [];
+  sel === "select[data-lanstage-zones]" ? zoneSelects : [];
 page.createElement = (tag) => ({ tag, value: "", textContent: "" });
 
 globalThis.document = page;
@@ -32,7 +32,7 @@ function field(control) {
     control.type === "number"
       ? [
           {
-            dataset: { canccuStripUnit: "min" },
+            dataset: { lanstageStripUnit: "min" },
             textContent: `${control.value} min`,
           },
         ]
@@ -42,13 +42,13 @@ function field(control) {
     preview,
     strip,
     querySelectorAll: (sel) =>
-      sel === "[data-canccu-strip-value]" ? strip : [],
+      sel === "[data-lanstage-strip-value]" ? strip : [],
     querySelector: (sel) =>
-      ({ "[data-canccu-was-hint]": hint, "[data-canccu-preview]": preview })[
+      ({ "[data-lanstage-was-hint]": hint, "[data-lanstage-preview]": preview })[
         sel
       ] ?? null,
   };
-  control.closest = (sel) => (sel === ".canccu-field" ? box : null);
+  control.closest = (sel) => (sel === ".lanstage-field" ? box : null);
   return box;
 }
 
@@ -58,7 +58,7 @@ function number(id, value) {
     type: "number",
     value,
     step: 1,
-    dataset: { canccuWas: value },
+    dataset: { lanstageWas: value },
     validity: {},
     checkValidity: () => true,
     removeAttribute() {},
@@ -86,7 +86,7 @@ const chips = [
 ];
 const fieldset = {
   tagName: "FIELDSET",
-  dataset: { canccuWas: "screen, push" },
+  dataset: { lanstageWas: "screen, push" },
   validity: {},
   checkValidity: () => true,
   removeAttribute() {},
@@ -94,11 +94,11 @@ const fieldset = {
   querySelectorAll: (sel) =>
     sel === "input:checked" ? chips.filter((c) => c.checked) : chips,
 };
-const offline = number("canccu-field-offline", "45");
+const offline = number("lanstage-field-offline", "45");
 const link = {
   type: "url",
   value: "",
-  dataset: { canccuWas: "" },
+  dataset: { lanstageWas: "" },
   validity: {},
   checkValidity: () => true,
   removeAttribute() {},
@@ -112,13 +112,13 @@ const save = { disabled: false, textContent: "Save" };
 const unanswered = { hidden: true };
 form = {
   querySelectorAll: (sel) =>
-    sel === "[data-canccu-was]" ? [offline, fieldset, link] : [],
+    sel === "[data-lanstage-was]" ? [offline, fieldset, link] : [],
   querySelector: (sel) =>
     ({
-      "[data-canccu-count]": count,
-      "[data-canccu-savebar]": bar,
-      "[data-canccu-save]": save,
-      "[data-canccu-unanswered]": unanswered,
+      "[data-lanstage-count]": count,
+      "[data-lanstage-savebar]": bar,
+      "[data-lanstage-save]": save,
+      "[data-lanstage-unanswered]": unanswered,
     })[sel] ?? null,
 };
 
@@ -157,8 +157,8 @@ const click = (target) => {
 const button = (data) => ({
   dataset: data,
   closest(sel) {
-    if (sel === "[data-canccu-pick]" && "canccuPick" in data) return this;
-    if (sel === "[data-canccu-step]" && "canccuStep" in data) return this;
+    if (sel === "[data-lanstage-pick]" && "lanstagePick" in data) return this;
+    if (sel === "[data-lanstage-step]" && "lanstageStep" in data) return this;
     return null;
   },
 });
@@ -173,15 +173,15 @@ assert.equal(suggested.items[1].textContent, "Europe / Helsinki (this device)");
 // Nothing differs yet: the bar waits.
 assert.equal(bar.hidden, true);
 
-click(button({ canccuPick: "120", canccuFor: "canccu-field-offline" }));
+click(button({ lanstagePick: "120", lanstageFor: "lanstage-field-offline" }));
 assert.equal(offline.value, "120");
 assert.equal(count.textContent, "1 change not saved");
 assert.equal(fields[0].hint.hidden, false);
 
-click(button({ canccuStep: "1", canccuFor: "canccu-field-offline" }));
+click(button({ lanstageStep: "1", lanstageFor: "lanstage-field-offline" }));
 assert.equal(offline.value, "121");
-click(button({ canccuStep: "-1", canccuFor: "canccu-field-offline" }));
-click(button({ canccuStep: "-1", canccuFor: "canccu-field-offline" }));
+click(button({ lanstageStep: "-1", lanstageFor: "lanstage-field-offline" }));
+click(button({ lanstageStep: "-1", lanstageFor: "lanstage-field-offline" }));
 assert.equal(offline.value, "119");
 assert.equal(fields[0].strip[0].textContent, "119 min");
 
@@ -214,7 +214,7 @@ assert.equal(fields[2].preview.textContent, "Open https://example.org/info");
 // Undo puts every control back, the chips included.
 const undo = {
   closest: (sel) =>
-    sel.endsWith("[data-canccu-undo]")
+    sel.endsWith("[data-lanstage-undo]")
       ? undo
       : sel.startsWith("form")
         ? form

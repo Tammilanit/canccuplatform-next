@@ -4,7 +4,7 @@
 - **Date:** 2026-12-09
 
 ## Context
-[0004](0004-nothing-migrated.md) started the platform empty with one exception: at the switch the legacy bot's data moved into its event. Step 6 built that import (#125): `python -m canccu_bot import-legacy` read the legacy `.env` and data directory and moved the token, two channels, two settings and the finals state, the last two into a table of their own (`bot_legacy`) for the Finals module to take later. History from the old platform was to follow (#389).
+[0004](0004-nothing-migrated.md) started the platform empty with one exception: at the switch the legacy bot's data moved into its event. Step 6 built that import (#125): `python -m lanstage_bot import-legacy` read the legacy `.env` and data directory and moved the token, two channels, two settings and the finals state, the last two into a table of their own (`bot_legacy`) for the Finals module to take later. History from the old platform was to follow (#389).
 
 On 2026-12-09 the product owner decided that the platform starts from scratch: no legacy data is migrated, the legacy bot's included. Finals keeps its own data ([0030](0030-finals-integrated-one-tourney-core.md)), the event admin picks the channels in setup in a minute, and the import was code, a table and a contract row kept for one run. #389 (the history import) is closed for the same reason.
 

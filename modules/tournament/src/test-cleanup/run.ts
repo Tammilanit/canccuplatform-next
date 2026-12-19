@@ -5,7 +5,7 @@
  * other's data, AGENTS.md); then every module reports what it still holds of the run's ids. H1's
  * test-run command calls `cleanTestRun`; `test-cleanup-cli.ts` is its command line.
  */
-import type { StreamStore } from "@canccu/kit";
+import type { StreamStore } from "@lanstage/kit";
 import type { AppDeps } from "../http.js";
 import { leaderboardChanged } from "../points.js";
 import { deleteRunRows, ownResidue, removeRunFiles, removeRunSessions } from "./own.js";

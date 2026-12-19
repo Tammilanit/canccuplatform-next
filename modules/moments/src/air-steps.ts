@@ -2,7 +2,7 @@
  * What an airtime pass (air.ts) adds to a plan's slots: a condensed round's steps (rule 6), and the
  * history's line for a moment that stepped down from the hero (#787 D7).
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { SlotOut } from "./air-plan.js";
 import type { AirSettings } from "./air-settings.js";
 import { titleOf, writeHistory } from "./store.js";

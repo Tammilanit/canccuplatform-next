@@ -23,7 +23,7 @@ export async function eventDraft(s: ReturnType<typeof studioSuite>): Promise<voi
     `${s.origin}/api/theming/draft/file?path=images%2Flogo.svg&draft_version=${version}`,
     {
       method: "PUT",
-      headers: { cookie: "canccu_session=embedder", origin: s.origin },
+      headers: { cookie: "lanstage_session=embedder", origin: s.origin },
       body: new Uint8Array(await readFile(BLACK_LOGO)),
     },
   );
@@ -40,4 +40,4 @@ export async function frame(page: Page, selector: string): Promise<Frame> {
 export const cssVar = (f: Frame, name: string) =>
   f.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
 
-export const saveState = (page: Page) => page.getAttribute(".canccu-studio", "data-save-state");
+export const saveState = (page: Page) => page.getAttribute(".lanstage-studio", "data-save-state");

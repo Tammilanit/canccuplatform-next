@@ -3,7 +3,7 @@
  * `/ticker` and Studio say when a person's line shows instead of "on every screen". Read from each
  * zone's stored landscape view, the one `screen.claims.changed` reports: what its screens draw.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Claim } from "../compose/claims.js";
 import { endOf, overrideOf } from "../compose/claims.js";
 import type { Override } from "../compose/claims.js";

@@ -1,4 +1,4 @@
-"""`python -m canccu_tenants dev-hostnames`: the dev server's own names for the demo event
+"""`python -m lanstage_tenants dev-hostnames`: the dev server's own names for the demo event
 (issue #709). Dev mode only; running it again changes nothing."""
 
 from __future__ import annotations
@@ -9,10 +9,10 @@ from typing import cast
 
 import pytest
 import yaml
-from canccu_kit.access import TenantContext, VenueIpRefused, check_screen_access
 from conftest import Env, make_tenant
+from lanstage_kit.access import TenantContext, VenueIpRefused, check_screen_access
 
-from canccu_tenants import dev_seed, seed
+from lanstage_tenants import dev_seed, seed
 
 # Fully qualified: resolving takes no single-label name (HostnameValue in the OpenAPI file).
 SHORT, FULL = "devbox.lan", "devbox.private.example.test"
@@ -120,8 +120,8 @@ async def test_shell_commands_migrate_as_the_migration_role(
     migrates as it fails before doing anything (found running dev-hostnames in a container)."""
     import argparse
 
-    from canccu_tenants import __main__ as shell
-    from canccu_tenants.db import Db
+    from lanstage_tenants import __main__ as shell
+    from lanstage_tenants.db import Db
 
     seen: dict[str, object] = {}
 
@@ -129,14 +129,14 @@ async def test_shell_commands_migrate_as_the_migration_role(
         seen.update(url=url, migrate_url=migrate_url)
         raise RuntimeError("stop here")
 
-    monkeypatch.setenv("CANCCU_DATABASE_URL", "postgres://app@db/canccu")
-    monkeypatch.setenv("CANCCU_MIGRATE_DATABASE_URL", "postgres://migrator@db/canccu")
+    monkeypatch.setenv("LANSTAGE_DATABASE_URL", "postgres://app@db/lanstage")
+    monkeypatch.setenv("LANSTAGE_MIGRATE_DATABASE_URL", "postgres://migrator@db/lanstage")
     monkeypatch.setattr(Db, "connect", connect)
     with pytest.raises(RuntimeError, match="stop here"):
         await shell.run(argparse.Namespace(command="dev-hostnames", hosts=[FULL]))
     assert seen == {
-        "url": "postgres://app@db/canccu",
-        "migrate_url": "postgres://migrator@db/canccu",
+        "url": "postgres://app@db/lanstage",
+        "migrate_url": "postgres://migrator@db/lanstage",
     }
 
 
@@ -247,7 +247,7 @@ async def test_the_dev_hostnames_command_seeds_the_venue_too(
 ) -> None:
     """The deploy runs one tenants command (setup/deploy, dev_seed); a venue left alone is no
     failure, so the deploy still loads the demo profile after it."""
-    from canccu_tenants import __main__ as shell
+    from lanstage_tenants import __main__ as shell
 
     seen: dict[str, object] = {}
 
@@ -265,13 +265,13 @@ async def test_the_dev_hostnames_command_seeds_the_venue_too(
         return ["screen.photos"]
 
     for name, value in {
-        "CANCCU_FLAGS_FILE": str(Path(__file__).parents[3] / "contracts" / "flags.yaml"),
-        "CANCCU_MODULE": "tenants",
-        "CANCCU_VERSION": "dev",
-        "CANCCU_VALKEY_URL": "redis://127.0.0.1:1",
-        "CANCCU_ADMIN_URL": "http://admin:8080",
-        "CANCCU_DATABASE_URL": "postgres://app@db/canccu",
-        "CANCCU_TAILSCALE_CIDRS": "100.64.0.0/10, fd7a:115c:a1e0::/48",
+        "LANSTAGE_FLAGS_FILE": str(Path(__file__).parents[3] / "contracts" / "flags.yaml"),
+        "LANSTAGE_MODULE": "tenants",
+        "LANSTAGE_VERSION": "dev",
+        "LANSTAGE_VALKEY_URL": "redis://127.0.0.1:1",
+        "LANSTAGE_ADMIN_URL": "http://admin:8080",
+        "LANSTAGE_DATABASE_URL": "postgres://app@db/lanstage",
+        "LANSTAGE_TAILSCALE_CIDRS": "100.64.0.0/10, fd7a:115c:a1e0::/48",
     }.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(dev_seed, "dev_hostnames", hostnames)

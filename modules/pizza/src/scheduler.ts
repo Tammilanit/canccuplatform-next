@@ -7,8 +7,8 @@
  * outbox: a step happens once into the outbox, which sends it at least once (agenda's timers do
  * the same). So a restart loses nothing and two replicas never take one step twice.
  */
-import { withTenant } from "@canccu/kit";
-import type { CheckFn, CheckResult, SqlClient } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { CheckFn, CheckResult, SqlClient } from "@lanstage/kit";
 import { dueSteps, staleReason } from "./due.js";
 import type { Due, Remind } from "./due.js";
 import { emitOrder } from "./events.js";
@@ -121,7 +121,7 @@ export class Scheduler {
    */
   private async plan(c: SqlClient, settings: PizzaSettings, zone: string): Promise<void> {
     const { rows } = await c.query(
-      `SELECT pg_try_advisory_xact_lock(hashtext(current_setting('canccu.tenant') || ':pizza-due')) AS mine`,
+      `SELECT pg_try_advisory_xact_lock(hashtext(current_setting('lanstage.tenant') || ':pizza-due')) AS mine`,
       [],
     );
     if (!(rows[0] as { mine: boolean }).mine) return;

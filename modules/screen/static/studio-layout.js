@@ -14,10 +14,10 @@ const place = (a) => `${a.row} / ${a.column} / span ${a.rows} / span ${a.columns
 export function boxEditor(form, { say, counted, tell, changed }) {
   for (const g of document.querySelectorAll("[data-grid]")) {
     const [columns, rows] = g.dataset.grid.split(" ").map(Number);
-    // canccu-grid: fixed screen — the player's or a layout's own grid: the layout map and gallery boxes
+    // lanstage-grid: fixed screen — the player's or a layout's own grid: the layout map and gallery boxes
     g.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
     // On a phone a row keeps a tappable height (studio-layout.css), else the grid is to scale.
-    g.style.gridTemplateRows = `repeat(${rows}, minmax(var(--canccu-studio-row, 0px), 1fr))`;
+    g.style.gridTemplateRows = `repeat(${rows}, minmax(var(--lanstage-studio-row, 0px), 1fr))`;
   }
   for (const el of document.querySelectorAll("[data-area]")) el.style.gridArea = el.dataset.area;
 
@@ -47,7 +47,7 @@ export function boxEditor(form, { say, counted, tell, changed }) {
     for (const el of map.querySelectorAll("[data-gap]")) el.remove();
     for (const g of found) {
       const shade = document.createElement("i");
-      shade.className = "canccu-studio-gap";
+      shade.className = "lanstage-studio-gap";
       shade.dataset.gap = "";
       shade.setAttribute("aria-hidden", "true");
       shade.style.gridArea = place(g.area);
@@ -213,9 +213,9 @@ export function boxEditor(form, { say, counted, tell, changed }) {
         if (also.length)
           text = say("gap.also", { gap: text, boxes: list.format(also.map(nameOf)) });
         const li = document.createElement("li");
-        li.className = "canccu-notice canccu-notice--warn canccu-studio-changes__gap";
+        li.className = "lanstage-notice lanstage-notice--warn lanstage-studio-changes__gap";
         const icon = document.createElement("span");
-        icon.className = "canccu-i canccu-i--warn";
+        icon.className = "lanstage-i lanstage-i--warn";
         icon.setAttribute("aria-hidden", "true");
         const words = document.createElement("span");
         words.textContent = text;
@@ -223,7 +223,7 @@ export function boxEditor(form, { say, counted, tell, changed }) {
         if (g.fills) {
           const button = document.createElement("button");
           button.type = "button";
-          button.className = "canccu-button canccu-button--secondary canccu-button--sm";
+          button.className = "lanstage-button lanstage-button--secondary lanstage-button--sm";
           button.dataset.fillGap = String(i);
           button.textContent = say("gap.fill");
           li.append(button);

@@ -6,7 +6,7 @@
 import { rm } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { stringify } from "yaml";
-import { tenantFile, withTenant } from "@canccu/kit";
+import { tenantFile, withTenant } from "@lanstage/kit";
 import { DATABASE_URL, caller, code, get, send } from "./helpers.js";
 import { draftFiles, png } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
@@ -92,7 +92,7 @@ describe.skipIf(!DATABASE_URL)("CSS and templates", () => {
     const css = await put(
       "css/theme.css",
       draft.draft_version,
-      Buffer.from(`.canccu-page { background: url(images/bg.png); } .legacy { color: red; }`),
+      Buffer.from(`.lanstage-page { background: url(images/bg.png); } .legacy { color: red; }`),
     );
     const one = css.json<DraftBody>();
     expect(one.mode).toBe("advanced");
@@ -153,7 +153,7 @@ describe.skipIf(!DATABASE_URL)("CSS and templates", () => {
           templates: { card: { widget: "clock", file: "templates/card.mustache" } },
         }),
         "images/bg.png": await png(),
-        "css/a.css": `@charset "UTF-8";\n.canccu-page { background: url(images/bg.png); }`,
+        "css/a.css": `@charset "UTF-8";\n.lanstage-page { background: url(images/bg.png); }`,
         "css/b.css": `.t-card { color: red; }`,
         "templates/card.mustache": `<div class="t-card">{{#on}}<img src="images/bg.png" alt="">{{/on}}<time datetime="{{iso}}">{{time}}</time></div>`,
       }),
@@ -166,7 +166,7 @@ describe.skipIf(!DATABASE_URL)("CSS and templates", () => {
     return (await get(d.h, "/api/theming/current")).json();
   }
 
-  it("publishes the CSS compiled into @layer canccu-theme, and the parsed templates", async () => {
+  it("publishes the CSS compiled into @layer lanstage-theme, and the parsed templates", async () => {
     const current = await publishStyled();
     // Surfaces that follow the event load the CSS without reading `current` again.
     expect(d.h.events("alpha").at(-1)?.data.css_url).toBe(current.css_url);
@@ -175,7 +175,7 @@ describe.skipIf(!DATABASE_URL)("CSS and templates", () => {
     expect(served.statusCode).toBe(200);
     expect(served.headers["content-type"]).toBe("text/css; charset=utf-8");
     expect(served.body).toBe(
-      `@layer canccu-theme{.canccu-page{background:url(${image})}\n.t-card{color:red}}`,
+      `@layer lanstage-theme{.lanstage-page{background:url(${image})}\n.t-card{color:red}}`,
     );
     expect((await get(d.h, image)).statusCode).toBe(200);
     expect(current.templates).toEqual([

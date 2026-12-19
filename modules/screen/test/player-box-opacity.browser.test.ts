@@ -2,7 +2,7 @@
 /**
  * Box transparency (contracts/theming.md, Brand kit: `box_opacity`; plan issue-785 D11), in
  * Chromium, since happy-dom computes no `color-mix()`: a screen's box is its surface colour at the
- * theme's `--canccu-box-opacity`, a plain alpha with no backdrop filter, and opaque without one.
+ * theme's `--lanstage-box-opacity`, a plain alpha with no backdrop filter, and opaque without one.
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
@@ -26,7 +26,7 @@ async function railBox(tokens: string): Promise<{ alpha: number; filter: string 
   const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), tokens);
   await draw(page, state);
   const out = await page.evaluate(() => {
-    const box = document.querySelector(".canccu-widget--agenda_now");
+    const box = document.querySelector(".lanstage-widget--agenda_now");
     if (box === null) throw new Error("no agenda_now box");
     const style = getComputedStyle(box);
     return { background: style.backgroundColor, filter: style.backdropFilter };
@@ -40,12 +40,12 @@ async function railBox(tokens: string): Promise<{ alpha: number; filter: string 
 
 describe.skipIf(browser === undefined)("a screen's boxes", { timeout: 60_000 }, () => {
   it("let the background show through at the theme's box opacity, with no backdrop filter", async () => {
-    const box = await railBox(":root{--canccu-color-surface:#204060;--canccu-box-opacity:0.6}");
+    const box = await railBox(":root{--lanstage-color-surface:#204060;--lanstage-box-opacity:0.6}");
     expect(box.alpha).toBeCloseTo(0.6, 2);
     expect(box.filter).toBe("none");
   });
 
   it("stay opaque when the theme's CSS has no box opacity", async () => {
-    expect((await railBox(":root{--canccu-color-surface:#204060}")).alpha).toBe(1);
+    expect((await railBox(":root{--lanstage-color-surface:#204060}")).alpha).toBe(1);
   });
 });

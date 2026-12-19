@@ -74,7 +74,7 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
     "an agenda change runs agenda's API tests and only the run of show's shots",
     () =>
       assert.deepEqual(
-        pr("modules/agenda/src/canccu_agenda/app.py", "docs/ci.md"),
+        pr("modules/agenda/src/lanstage_agenda/app.py", "docs/ci.md"),
         {
           tier: "module",
           api: "agenda",
@@ -220,7 +220,7 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
     }
   });
   check("demo-stack-test refuses tags out of step with its tests", () => {
-    const dir = mkdtempSync(join(tmpdir(), "canccu-tags-"));
+    const dir = mkdtempSync(join(tmpdir(), "lanstage-tags-"));
     try {
       mkdirSync(join(dir, "scripts"));
       const copy = join(dir, "scripts/demo-stack-test");
@@ -240,7 +240,7 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
   for (const path of [
     "packages/ui/ui.css",
     "packages/kit-ts/src/index.ts",
-    "packages/kit-py/canccu_kit/x.py",
+    "packages/kit-py/lanstage_kit/x.py",
     "modules/theming/src/x.ts",
     "modules/screen/test/stack/screens.mjs",
     "deploy/compose.yml",
@@ -342,7 +342,7 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
     },
   );
   check("a file moved out of a shared path into one module runs full", () => {
-    const dir = mkdtempSync(join(tmpdir(), "canccu-plan-"));
+    const dir = mkdtempSync(join(tmpdir(), "lanstage-plan-"));
     const git = (...args) =>
       execFileSync(
         "git",

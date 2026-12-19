@@ -1,10 +1,10 @@
--- The games module's tables (contracts/games.md). Requests run as canccu_games_app (SET LOCAL
+-- The games module's tables (contracts/games.md). Requests run as lanstage_games_app (SET LOCAL
 -- ROLE), which RLS binds on every tenant table. Runs once: kit-ts runMigrations records it.
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'canccu_games_app') THEN
-    CREATE ROLE canccu_games_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'lanstage_games_app') THEN
+    CREATE ROLE lanstage_games_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
   END IF;
 END
 $$;
@@ -40,7 +40,7 @@ INSERT INTO games_list_state DEFAULT VALUES;
 -- game or ignored). The id is fixed by the list's application id (`g_<id>`), the same at every
 -- event and before anyone plays it. Discord's identifiers are copied in, so a merge can move them.
 CREATE TABLE games_entries (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   list_id text NOT NULL,
   -- Discord's name, renamed by the daily refresh; `own_name` is the organiser's, which wins (E6).
@@ -66,7 +66,7 @@ CREATE UNIQUE INDEX games_entries_list ON games_entries (tenant_id, list_id);
 
 -- One row per event: the catalogue's version and the clone's snapshot of the source's order.
 CREATE TABLE games_event (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   catalogue_version integer NOT NULL DEFAULT 0,
   -- Game ids in the order the source event had at the clone (D6 A); the order's last key.
   snapshot text[] NOT NULL DEFAULT '{}',
@@ -76,7 +76,7 @@ CREATE TABLE games_event (
 
 -- The kit's outbox: events stored in the write's transaction, sent after it commits.
 CREATE TABLE games_outbox (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   seq bigint GENERATED ALWAYS AS IDENTITY,
   event text NOT NULL,
   PRIMARY KEY (tenant_id, seq)
@@ -84,24 +84,24 @@ CREATE TABLE games_outbox (
 
 ALTER TABLE games_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE games_entries FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON games_entries USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON games_entries USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE games_event ENABLE ROW LEVEL SECURITY;
 ALTER TABLE games_event FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON games_event USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON games_event USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE games_outbox ENABLE ROW LEVEL SECURITY;
 ALTER TABLE games_outbox FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON games_outbox USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON games_outbox USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON games_entries, games_event TO canccu_games_app;
-GRANT SELECT, INSERT, DELETE ON games_outbox TO canccu_games_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON games_entries, games_event TO lanstage_games_app;
+GRANT SELECT, INSERT, DELETE ON games_outbox TO lanstage_games_app;
 
 -- Global: the events with pending outbox rows, so the sender finds them without a tenant set.
 CREATE TABLE games_outbox_tenants (tenant_id text PRIMARY KEY);
 -- Global: every event games served, so the daily refresh renames each one's entries.
 CREATE TABLE games_tenants (tenant_id text PRIMARY KEY);
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON games_list, games_list_state TO canccu_games_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON games_list, games_list_state TO lanstage_games_app;
 -- UPDATE only because row locks (FOR KEY SHARE, FOR UPDATE) need it.
-GRANT SELECT, INSERT, UPDATE, DELETE ON games_outbox_tenants, games_tenants TO canccu_games_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON games_outbox_tenants, games_tenants TO lanstage_games_app;

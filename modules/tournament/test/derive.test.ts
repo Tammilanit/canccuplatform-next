@@ -146,7 +146,7 @@ describe.skipIf(!DATABASE_URL)("the run's events as the tournament's", () => {
     const s = await createSession(w);
     await signUp(w, s.id, "p1", "p2");
     const e = await w.matches.emit(s.run_id, "matches.run.locked");
-    const { deliverAs } = await import("@canccu/kit/testing");
+    const { deliverAs } = await import("@lanstage/kit/testing");
     const { handleMatchesEvent } = await import("../src/derive.js");
     await deliverAs((x) => handleMatchesEvent(w.deps, x), e);
     expect(w.typed("tournament.match.called")).toHaveLength(1);

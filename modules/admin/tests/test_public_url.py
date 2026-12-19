@@ -1,12 +1,12 @@
-"""CANCCU_PUBLIC_URL is normalised before it is compared with a browser's Origin (issue #142)."""
+"""LANSTAGE_PUBLIC_URL is normalised before it is compared with a browser's Origin (issue #142)."""
 
 from __future__ import annotations
 
 import pytest
 from conftest import World
 
-from canccu_admin.auth import Auth, normalize_public_url
-from canccu_admin.main import public_url
+from lanstage_admin.auth import Auth, normalize_public_url
+from lanstage_admin.main import public_url
 
 
 @pytest.mark.parametrize(
@@ -37,15 +37,15 @@ def test_public_url_is_normalised(raw: str, normal: str) -> None:
     ],
 )
 def test_bad_public_url_is_refused_at_start(raw: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CANCCU_PUBLIC_URL", raw)
-    with pytest.raises(SystemExit, match="CANCCU_PUBLIC_URL"):
+    monkeypatch.setenv("LANSTAGE_PUBLIC_URL", raw)
+    with pytest.raises(SystemExit, match="LANSTAGE_PUBLIC_URL"):
         public_url()
 
 
 def test_start_normalises_the_public_url(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CANCCU_PUBLIC_URL", " HTTPS://Admin.Example.TEST:443/ ")
+    monkeypatch.setenv("LANSTAGE_PUBLIC_URL", " HTTPS://Admin.Example.TEST:443/ ")
     assert public_url() == "https://admin.example.test"
-    monkeypatch.setenv("CANCCU_PUBLIC_URL", "")
+    monkeypatch.setenv("LANSTAGE_PUBLIC_URL", "")
     assert public_url() is None
 
 

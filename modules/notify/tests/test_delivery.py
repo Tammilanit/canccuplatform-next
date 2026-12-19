@@ -9,7 +9,7 @@ from typing import Any
 from conftest import Env
 from topics import alert, play, reminder, schedule
 
-from canccu_notify import delivery
+from lanstage_notify import delivery
 
 
 async def raise_alert(env: Env, n: int, *, urgent: bool = False, vis: str = "public") -> None:

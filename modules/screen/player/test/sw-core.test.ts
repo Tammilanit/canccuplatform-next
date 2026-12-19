@@ -87,7 +87,7 @@ describe("the screen's service worker", () => {
     net.files.set("/screen/b/2.0.0/player.css", "css");
     const shell = await caches.open(SHELL_CACHE);
     await shell.put("/screen/b/1.0.0/player.js", new Response("old"));
-    await caches.open("canccu-screen-old");
+    await caches.open("lanstage-screen-old");
     await caches.open(STATE_CACHE);
     await sw.install();
     await sw.activate();

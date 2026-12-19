@@ -50,12 +50,12 @@ const at = (screen: Screen, ms: number) => {
   vi.setSystemTime(T0 + ms);
   screen.tick();
 };
-const box = (root: ParentNode, id: string) => root.querySelector(`.canccu-region--${id}`);
+const box = (root: ParentNode, id: string) => root.querySelector(`.lanstage-region--${id}`);
 /** The widget a box turned to last: a turn crossfades also at `none` (#787 D5). */
 const line = (root: ParentNode, id: string) =>
-  [...(box(root, id)?.querySelectorAll(":scope > .canccu-widget.canccu-is-active") ?? [])]
+  [...(box(root, id)?.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active") ?? [])]
     .at(-1)
-    ?.querySelector(".canccu-widget__line")?.textContent;
+    ?.querySelector(".lanstage-widget__line")?.textContent;
 
 describe("a held turn", () => {
   beforeEach(() => {
@@ -71,13 +71,13 @@ describe("a held turn", () => {
     at(screen, 8000);
     at(screen, 10_000);
     expect(line(root, "hero")).toBe("a");
-    const marks = box(root, "hero")?.querySelector<HTMLElement>(".canccu-rotation");
+    const marks = box(root, "hero")?.querySelector<HTMLElement>(".lanstage-rotation");
     const lit = () =>
-      [...(marks?.querySelectorAll(".canccu-rotation__dot") ?? [])].map((d) =>
-        d.classList.contains("canccu-is-active"),
+      [...(marks?.querySelectorAll(".lanstage-rotation__dot") ?? [])].map((d) =>
+        d.classList.contains("lanstage-is-active"),
       );
     expect(lit()).toEqual([true, false]);
-    expect(marks?.style.getPropertyValue("--canccu-progress")).toBe("1");
+    expect(marks?.style.getPropertyValue("--lanstage-progress")).toBe("1");
     at(screen, 11_000);
     expect(line(root, "hero")).toBe("b");
     expect(lit()).toEqual([false, true]);
@@ -102,7 +102,7 @@ describe("a held turn", () => {
     // Held on the photo; the photo is removed and the wall leads with another.
     screen.draw(state([hero("two"), early]));
     const html =
-      [...(box(root, "hero")?.querySelectorAll(":scope > .canccu-widget") ?? [])].at(-1)
+      [...(box(root, "hero")?.querySelectorAll(":scope > .lanstage-widget") ?? [])].at(-1)
         ?.innerHTML ?? "";
     expect(html).toContain("/f/two.jpg");
     expect(html).not.toContain("/f/one.jpg");
@@ -120,7 +120,7 @@ describe("a held turn", () => {
     screen.draw(state([region("hero", { order: [1], widgets: [gone, ticker("b")] }), early]));
     at(screen, 10_100);
     expect(line(root, "hero")).toBe("b");
-    expect(box(root, "hero")?.querySelector(".canccu-is-active.canccu-is-empty")).toBeNull();
+    expect(box(root, "hero")?.querySelector(".lanstage-is-active.lanstage-is-empty")).toBeNull();
   });
 });
 
@@ -131,7 +131,7 @@ describe("the hero and the rail joined on what is shown", () => {
   ]; // prettier-ignore
   const semis = { label: "Semis", target_at: SEMIS, ends_text: "21:00" };
   const names = (root: ParentNode) =>
-    [...(box(root, "rail")?.querySelectorAll(".canccu-widget__name") ?? [])].map(
+    [...(box(root, "rail")?.querySelectorAll(".lanstage-widget__name") ?? [])].map(
       (n) => n.textContent,
     );
 
@@ -151,7 +151,7 @@ describe("the hero and the rail joined on what is shown", () => {
     at(screen, 8000);
     at(screen, 10_000);
     // The hero still counts down to the semis: never on both boxes.
-    expect(box(root, "hero")?.querySelector(".canccu-widget--countdown")).not.toBeNull();
+    expect(box(root, "hero")?.querySelector(".lanstage-widget--countdown")).not.toBeNull();
     expect(names(root)).toEqual(["Dinner"]);
     at(screen, 11_000);
     expect(line(root, "hero")).toBe("b");
@@ -169,7 +169,7 @@ describe("the hero and the rail joined on what is shown", () => {
     expect(line(root, "hero")).toBe("a");
     expect(names(root)).toEqual(["Dinner", "Semis"]);
     at(screen, 11_000);
-    expect(box(root, "hero")?.querySelector(".canccu-widget--countdown")).not.toBeNull();
+    expect(box(root, "hero")?.querySelector(".lanstage-widget--countdown")).not.toBeNull();
     expect(names(root)).toEqual(["Dinner"]);
   });
 
@@ -183,11 +183,11 @@ describe("the hero and the rail joined on what is shown", () => {
       idle_view: idleView,
     });
     const root = new Screen(host).draw(state([hero, rail]));
-    expect(box(root, "rail")?.querySelector(".canccu-widget--countdown")).toBeNull();
-    expect(box(root, "rail")?.querySelector(".canccu-widget--logo")).not.toBeNull();
+    expect(box(root, "rail")?.querySelector(".lanstage-widget--countdown")).toBeNull();
+    expect(box(root, "rail")?.querySelector(".lanstage-widget--logo")).not.toBeNull();
     // Another item's idle countdown still counts down.
     const other = { ...idleView, view: { ...idleView.view, label: "Final", target_at: "2026-03-14T21:15:00Z" } }; // prettier-ignore
     const again = new Screen(host).draw(state([hero, { ...rail, idle_view: other }]));
-    expect(box(again, "rail")?.querySelector(".canccu-widget--countdown")).not.toBeNull();
+    expect(box(again, "rail")?.querySelector(".lanstage-widget--countdown")).not.toBeNull();
   });
 });

@@ -1,14 +1,14 @@
 /**
  * The fair render queue (plan #184, R8): events served in turn, one running job at a time, an
  * event waiting behind at most one job of each other event. The same cases run on the in-memory
- * queue and, with `CANCCU_VALKEY_URL`, on the Lua scripts against a real Valkey.
+ * queue and, with `LANSTAGE_VALKEY_URL`, on the Lua scripts against a real Valkey.
  */
 import { Valkey } from "iovalkey";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRenderQueue, ValkeyRenderQueue } from "../src/render/queue.js";
 import type { RenderQueue } from "../src/render/queue.js";
 
-const VALKEY_URL = process.env.CANCCU_VALKEY_URL;
+const VALKEY_URL = process.env.LANSTAGE_VALKEY_URL;
 /** A database of its own, emptied before each case, so the run never touches the stack's keys. */
 const TEST_DB = 15;
 const LEASE = 30_000;

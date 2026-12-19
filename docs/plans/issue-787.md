@@ -112,7 +112,7 @@ Each package carries its contract additions (0029), its CI shots at 1080p and po
 - [ ] **C5 · Checks** of moments and screen.
 
 ## Global constraints
-- Names: `canccu_` and `canccu-` prefixes in CSS and SQL, `CANCCU_` env vars (`scripts/check-naming`).
+- Names: `lanstage_` and `lanstage-` prefixes in CSS and SQL, `LANSTAGE_` env vars (`scripts/check-naming`).
 - About 400 lines at most per source file; no new size exemption.
 - The comment rule: the why, never the what.
 - No event names: the demo event only (Demo Event, Demo Pizzeria, Demo Cup, Team Aurora and the other demo teams).

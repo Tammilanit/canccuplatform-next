@@ -4,7 +4,7 @@
 // and `screen.pin.changed` survives a bus that is down at the time, through the outbox.
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Outbox, withTenant } from "@canccu/kit";
+import { Outbox, withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { takeCommands } from "../src/assignments.js";
 import type { ThemeNow } from "../src/compose/sources.js";
@@ -43,7 +43,7 @@ describe.skipIf(!DATABASE_URL)("what the pin reports", () => {
     (
       await call(h, "GET", "/api/screen/device/state", {
         host: "alpha.test",
-        cookies: { canccu_device: device.token },
+        cookies: { lanstage_device: device.token },
       })
     ).json<{ bundle: { version: string } }>();
   const keepBundle = async (version: string) => {

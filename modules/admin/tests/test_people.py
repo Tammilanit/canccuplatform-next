@@ -9,10 +9,10 @@ import json
 from datetime import timedelta
 
 import pytest
-from canccu_kit import NotSignedIn
 from conftest import START, World, first_run_code, owner_and_member
+from lanstage_kit import NotSignedIn
 
-from canccu_admin.auth_db import User
+from lanstage_admin.auth_db import User
 
 
 async def _owner(world: World, caplog: pytest.LogCaptureFixture) -> None:
@@ -39,7 +39,7 @@ async def test_people_shows_handle_last_here_and_who_you_are(
     assert "alexandria.vm" in page and 'title="Alexandria Vanderbilt-Montgomery"' in page
     assert "· you" in page and "Owner" in page
     assert "Last here" in page and ">12:00<" in page  # Alexandria signed in at START, UTC
-    assert "Copy the sign-in link" in page and 'data-canccu-copy="/admin/sign-in"' in page
+    assert "Copy the sign-in link" in page and 'data-lanstage-copy="/admin/sign-in"' in page
 
 
 async def test_search_and_the_role_filter(world: World, caplog: pytest.LogCaptureFixture) -> None:
@@ -63,10 +63,10 @@ async def test_show_n_more_then_all(world: World, caplog: pytest.LogCaptureFixtu
     for n in range(30):
         await _user(world, f"3{n:03}", f"Player {n:02}", f"p{n}")
     page = (await world.client.get("/admin/people")).text
-    assert page.count('class="canccu-people__row"') == 25
+    assert page.count('class="lanstage-people__row"') == 25
     assert "6 more people" in page and 'href="/admin/people?show=all"' in page
     every = (await world.client.get("/admin/people", params={"show": "all"})).text
-    assert every.count('class="canccu-people__row"') == 31
+    assert every.count('class="lanstage-people__row"') == 31
     assert "All 31 people shown" in every and "Back to top" in every
 
 
@@ -81,7 +81,7 @@ async def test_a_role_change_applies_at_once_with_undo(
     page = html.unescape((await world.client.get(r.headers["location"])).text)
     assert "Aino is now an Admin" in page
     assert f'action="/admin/people/{aino.id}"' in page and 'name="undo"' in page
-    assert await world.checker.check(f"canccu_session={member}", "admin.settings.write")
+    assert await world.checker.check(f"lanstage_session={member}", "admin.settings.write")
     undo = await world.client.post(f"/admin/people/{aino.id}", data={"role": "none", "undo": "1"})
     assert undo.headers["location"] == "/admin/people"
     assert await world.store.get_role(aino.id) == (aino, None)
@@ -104,12 +104,12 @@ async def test_remove_asks_first_then_signs_them_out(
     _, member = await owner_and_member(world, caplog)
     aino = next(u for u, _ in await world.store.list_users() if u.name == "Aino")
     await world.auth.set_role(aino.id, "admin", "u_owner")
-    member_cookie = f"canccu_session={member}"
+    member_cookie = f"lanstage_session={member}"
     await world.checker.check(member_cookie, "admin.settings.read")  # fills the kit's cache
     ask = html.unescape((await world.client.get(f"/admin/people/{aino.id}/remove")).text)
     assert "Remove Aino?" in ask and "They are signed out at once and lose their Admin role" in ask
     assert "Their past changes stay in the history." in ask and "Keep them" in ask
-    assert "canccu-button--danger" in ask
+    assert "lanstage-button--danger" in ask
     r = await world.client.post(f"/admin/people/{aino.id}/remove")
     assert r.status_code == 303 and r.headers["location"] == f"/admin/people?removed={aino.id}"
     with pytest.raises(NotSignedIn):
@@ -158,8 +158,8 @@ async def test_the_person_sheet(world: World, caplog: pytest.LogCaptureFixture) 
     page = html.unescape((await world.client.get(f"/admin/people/{alex.id}")).text)
     assert "Alexandria Vanderbilt-Montgomery" in page and "alexandria.vm · last here" in page
     # Name and "handle · last here" share a column that may shrink, so a long one wraps inside
-    # the card on a phone instead of running past it (#476; ui.css .canccu-person).
-    assert '<span class="canccu-people__names"><b>Alexandria Vanderbilt-Montgomery</b>' in page
+    # the card on a phone instead of running past it (#476; ui.css .lanstage-person).
+    assert '<span class="lanstage-people__names"><b>Alexandria Vanderbilt-Montgomery</b>' in page
     assert 'aria-pressed="true">No role<' in page and ">Admin<" in page
     assert f'href="/admin/people/{alex.id}/remove"' in page and "Remove from Demo Event" in page
     assert (await world.client.get("/admin/people/u_unknown")).status_code == 404
@@ -171,6 +171,6 @@ async def test_with_nobody_else_the_page_offers_the_sign_in_link(
     await _owner(world, caplog)
     page = (await world.client.get("/admin/people")).text
     assert "Only you so far" in page
-    assert page.count('data-canccu-copy="/admin/sign-in"') == 2  # the header and the empty state
+    assert page.count('data-lanstage-copy="/admin/sign-in"') == 2  # the header and the empty state
     assert 'src="/admin/static/people.js"' in page
     assert (await world.client.get("/admin/static/people.js")).status_code == 200

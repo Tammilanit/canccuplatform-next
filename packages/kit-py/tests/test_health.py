@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 import yaml
 
-from canccu_kit import Check, CheckResult, Health, postgres_check, valkey_check
-from canccu_kit.testing import MemoryStreamStore
+from lanstage_kit import Check, CheckResult, Health, postgres_check, valkey_check
+from lanstage_kit.testing import MemoryStreamStore
 
 
 def _contract() -> Path:

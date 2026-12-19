@@ -6,7 +6,7 @@
  */
 import * as csstree from "css-tree";
 import type { CssNode, Declaration, StyleSheet } from "css-tree";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Manifest, Problem } from "./checks.js";
 import { list } from "./checks.js";
 
@@ -39,7 +39,7 @@ const KEYWORDS: Record<string, number> = {
   "xxx-large": 48,
 };
 
-const SURFACE = /^canccu-surface--(.+)$/;
+const SURFACE = /^lanstage-surface--(.+)$/;
 const ROOT = /^(:root|html)$/i;
 
 /** False when a top-level compound names another surface's class: `<body>` carries exactly one. */

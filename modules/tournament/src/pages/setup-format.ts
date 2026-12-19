@@ -5,8 +5,8 @@
  * size's cards are in the page; CSS shows the chosen size's (the radios are before them), and each
  * size has its own `template_<size>` radios, which the form's handler reads for the chosen size.
  */
-import { attrs, html, raw } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html, raw } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 
 export interface Format {
   template: { kind: string };

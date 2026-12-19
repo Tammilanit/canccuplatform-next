@@ -68,18 +68,18 @@ async def test_the_list_shows_the_day_with_now_delays_and_cancellations(env: Env
         crew_only = await add(c, h, title="Briefing", visibility="crew", starts_at=at(30))
         response = await c.get("/?earlier=1", headers=h)  # Doors is over: opened from the fold
     assert response.status_code == 200
-    text = response.text.split('class="canccu-card canccu-card--flush canccu-agenda-list"')[1]
+    text = response.text.split('class="lanstage-card lanstage-card--flush lanstage-agenda-list"')[1]
     order = ["Doors", "Dinner", "Now 17:00", "Briefing", "Gone", "Show"]  # Show is +15
     assert [text.index(t) for t in order] == sorted(text.index(t) for t in order)
     assert f'href="/agenda/?earlier=1&amp;item={dinner["id"]}#r-{dinner["id"]}"' in text
-    assert "canccu-agenda-row--running" in text and "canccu-agenda-row--cancelled" in text
+    assert "lanstage-agenda-row--running" in text and "lanstage-agenda-row--cancelled" in text
     # The item that slipped carries the badge; its planned time stands struck through in Was.
-    assert "+15 min" in text and '<s class="canccu-agenda-was">18:30</s>' in text
+    assert "+15 min" in text and '<s class="lanstage-agenda-was">18:30</s>' in text
     assert "Crew only" in text and crew_only["id"] in text
     # Each row is one link and one tab stop, and a tap opens it: its chips are its text, with no
     # tab stop or tooltip of their own.
-    rows = re.findall(r'<a class="canccu-agenda-row.*?</a>', text, re.S)
-    assert rows and not any("tabindex" in r or "canccu-tip" in r for r in rows)
+    rows = re.findall(r'<a class="lanstage-agenda-row.*?</a>', text, re.S)
+    assert rows and not any("tabindex" in r or "lanstage-tip" in r for r in rows)
     assert any(">Cancelled</span>" in r for r in rows)
 
 
@@ -101,7 +101,7 @@ async def test_the_day_view_has_on_now_the_day_list_and_a_selected_item(env: Env
         text = (await c.get("/", headers=h)).text
         chosen = (await c.get(f"/?item={dinner['id']}", headers=h)).text
         crew = (await c.get("/", headers=env.rights.sign_in("u_crew", CREW))).text
-    hero, rest = text.split('class="canccu-agenda-hero"')[1].split("</section>", 1)
+    hero, rest = text.split('class="lanstage-agenda-hero"')[1].split("</section>", 1)
     # On now (sheet 5): its end, the delay of that end, the delay chips and Show on screens now.
     assert "On now · 1 h 5 min left" in hero and ">Dinner</h2>" in hero
     assert "Café · until 18:05 <s>17:50</s>" in hero and "+15 min" in hero
@@ -118,16 +118,16 @@ async def test_the_day_view_has_on_now_the_day_list_and_a_selected_item(env: Env
     assert 'href="#now"' in rest and 'id="now"' in rest
     for column in ("Time", "Was", "What", "Where", "For"):
         assert f"<span>{column}</span>" in rest
-    assert "canccu-agenda-row--running" in rest and ">Meal<" in rest and ">crew<" in rest
+    assert "lanstage-agenda-row--running" in rest and ">Meal<" in rest and ">crew<" in rest
     # Beside the list, the item that comes next is selected, with its actions.
-    side = rest.split('class="canccu-card canccu-agenda-side')[1].split("</aside>")[0]
+    side = rest.split('class="lanstage-card lanstage-agenda-side')[1].split("</aside>")[0]
     assert ">Briefing</a></h2>" in side and f"/agenda/items/{brief['id']}/edit" in side
     assert f"?delay={brief['id']}&amp;minutes=10" in side
     assert "Cancel this item…" in side and "Close" not in side
     # A row picks the item; then the panel opens over the day with a way to close it.
-    assert 'canccu-agenda-side is-open"' in chosen
-    assert f'canccu-agenda-close" href="/agenda/#r-{dinner["id"]}"' in chosen
-    assert ">Dinner</a></h2>" in chosen.split("canccu-agenda-side")[1]
+    assert 'lanstage-agenda-side is-open"' in chosen
+    assert f'lanstage-agenda-close" href="/agenda/#r-{dinner["id"]}"' in chosen
+    assert ">Dinner</a></h2>" in chosen.split("lanstage-agenda-side")[1]
     # Crew who only read see the day, without the actions or the screens they may not read.
     assert "On now · 1 h 5 min left" in crew
     assert "/delay" not in crew and "delay=" not in crew and "/screen/zones/" not in crew
@@ -252,7 +252,7 @@ async def test_the_stylesheets_are_served(env: Env) -> None:
         ui = await c.get("/static/ui.css")
         own = await c.get("/static/agenda.css")
         other = await c.get("/static/app.py")
-    assert ui.status_code == 200 and "--canccu-color-primary" in ui.text
+    assert ui.status_code == 200 and "--lanstage-color-primary" in ui.text
     assert own.status_code == 200 and own.headers["content-type"].startswith("text/css")
     assert other.status_code == 404
 
@@ -261,7 +261,7 @@ async def test_every_menu_link_reaches_a_page_and_readers_get_no_writer_links(en
     h = env.writer()
     crew = env.rights.sign_in("u_crew", CREW)
     async with env.client() as c:
-        tabs = (await c.get("/", headers=h)).text.split('class="canccu-tabs"')[1]
+        tabs = (await c.get("/", headers=h)).text.split('class="lanstage-tabs"')[1]
         hrefs = [part.split('"')[0] for part in tabs.split("</nav>")[0].split('href="')[1:]]
         # Quick add is the page's button, not a tab as well (sheet 2: nothing twice).
         assert hrefs == ["/agenda/", "/agenda/templates"]
@@ -324,7 +324,7 @@ async def test_every_agenda_page_has_the_events_header(env: Env) -> None:
         pages = {p: await c.get(p, headers=h) for p in paths}
     for path, response in pages.items():
         assert response.status_code == 200, path
-        header = response.text.split('<header class="canccu-header">')[1].split("</header>")[0]
-        assert '<span class="canccu-header__title">Demo Event</span>' in header, path
+        header = response.text.split('<header class="lanstage-header">')[1].split("</header>")[0]
+        assert '<span class="lanstage-header__title">Demo Event</span>' in header, path
         assert "Fri 2 Jan" in header and ">Live</span>" in header, path
-        assert 'class="canccu-clock"' in header, path
+        assert 'class="lanstage-clock"' in header, path

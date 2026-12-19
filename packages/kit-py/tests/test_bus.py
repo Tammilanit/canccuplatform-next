@@ -9,9 +9,9 @@ from datetime import datetime
 
 import pytest
 
-from canccu_kit import STREAM_MAXLEN, Bus, Event, InvalidEventType, correlation
-from canccu_kit.bus import HANDLER_TRIES, InvalidEnvelope, parse_envelope
-from canccu_kit.testing import MemoryStreamStore
+from lanstage_kit import STREAM_MAXLEN, Bus, Event, InvalidEventType, correlation
+from lanstage_kit.bus import HANDLER_TRIES, InvalidEnvelope, parse_envelope
+from lanstage_kit.testing import MemoryStreamStore
 
 TIME_RE = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$")
 
@@ -237,7 +237,7 @@ async def test_close_stops_retrying(store: MemoryStreamStore) -> None:
 def test_the_valkey_read_timeout_outlasts_the_blocking_read() -> None:
     # valkey-py's default socket timeout is 5 s, the bus's XREAD blocks 5 s: they raced and the
     # demo stack logged `bus read failed … Timeout` every few seconds.
-    from canccu_kit.store import READ_TIMEOUT_S, ValkeyStreamStore
+    from lanstage_kit.store import READ_TIMEOUT_S, ValkeyStreamStore
 
     store = ValkeyStreamStore.from_url("redis://valkey:6379")
     kwargs = store._client.connection_pool.connection_kwargs
@@ -246,7 +246,7 @@ def test_the_valkey_read_timeout_outlasts_the_blocking_read() -> None:
 
 
 async def test_a_block_too_close_to_the_read_timeout_is_refused() -> None:
-    from canccu_kit.store import ValkeyStreamStore
+    from lanstage_kit.store import ValkeyStreamStore
 
     store = ValkeyStreamStore.from_url("redis://valkey:6379", read_timeout_s=10)
     with pytest.raises(ValueError):

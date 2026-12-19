@@ -27,10 +27,10 @@ describe.skipIf(browser === undefined)("a sparse list in its box", { timeout: 30
     expect(f.emptyAcross, "the widest empty band across").toBeLessThanOrEqual(0.4);
     expect(f.problems, "the screen's text, as the screen shots judge it").toEqual([]);
     // Grown with the room: the rows' names larger than a full list's 40 px rows (widgets.md).
-    const names = f.parts.filter((p) => p.classes.includes("canccu-widget__name"));
+    const names = f.parts.filter((p) => p.classes.includes("lanstage-widget__name"));
     expect(Math.min(...names.map((p) => p.size)) / f.unit).toBeGreaterThanOrEqual(5);
     // A lone row's count reads as a stat: the number step, the display step in the large hero.
-    const counts = f.parts.filter((p) => p.classes.includes("canccu-widget__meta"));
+    const counts = f.parts.filter((p) => p.classes.includes("lanstage-widget__meta"));
     if (rows === 1) expect((counts[0]?.size ?? 0) / f.unit).toBeCloseTo(box === "Pulse hero" ? 16 : 8, 1); // prettier-ignore
   });
 });

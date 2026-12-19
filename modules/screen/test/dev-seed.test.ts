@@ -55,7 +55,7 @@ describe.skipIf(!DATABASE_URL)("the dev seed's screen content", () => {
 
   const seed = (o: { force?: boolean; version?: string; host?: string } = {}) =>
     seedDemoScreen(
-      injectApi(h.app, { host: o.host ?? HOST, cookie: "canccu_session=admin", ip: VENUE_IP }),
+      injectApi(h.app, { host: o.host ?? HOST, cookie: "lanstage_session=admin", ip: VENUE_IP }),
       {
         version: o.version ?? "dev",
         media: MEDIA,

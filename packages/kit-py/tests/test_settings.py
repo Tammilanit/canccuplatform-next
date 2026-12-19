@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 
-from canccu_kit import (
+from lanstage_kit import (
     SERVICE_HEADER,
     AdminError,
     NoTenant,
@@ -13,7 +13,7 @@ from canccu_kit import (
     SettingsClient,
     tenant_scope,
 )
-from canccu_kit.bus import Event
+from lanstage_kit.bus import Event
 
 from .conftest import FakeAdmin, json_response
 
@@ -104,7 +104,7 @@ async def test_change_event_rereads_only_its_tenant_for_a_newer_version(admin: F
     seen: list[tuple[str | None, list[str]]] = []
 
     async def on_change(keys: list[str]) -> None:
-        from canccu_kit import current_tenant
+        from lanstage_kit import current_tenant
 
         seen.append((current_tenant(), keys))
 
@@ -128,7 +128,7 @@ async def test_change_event_rereads_only_its_tenant_for_a_newer_version(admin: F
 async def test_concurrent_first_loads_share_one_read() -> None:
     import asyncio
 
-    from canccu_kit import AdminClient
+    from lanstage_kit import AdminClient
 
     stored, seen = Stored(demo=(2, {"a": 1})), []
 

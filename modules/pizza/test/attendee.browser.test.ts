@@ -8,7 +8,7 @@
 import type pg from "pg";
 import type { Browser } from "playwright-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { Bus } from "@canccu/kit";
+import { Bus } from "@lanstage/kit";
 import { HOSTS, serve, signedIn } from "./browser.js";
 import type { Served } from "./browser.js";
 import { launch } from "./chromium.js";

@@ -1,13 +1,13 @@
 /**
  * Reduced motion keeps the reveal's frames still (#1090): every animation of the reveal's looks
- * plays only under `.canccu-layout:not([data-motion="none"])`, so at the `none` level the slam, the
+ * plays only under `.lanstage-layout:not([data-motion="none"])`, so at the `none` level the slam, the
  * podium's rise, the cards' deal, the medal's ripple and the standings' slide stay put.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const DIR = new URL("../player/src/", import.meta.url);
-const GATE = '.canccu-layout:not([data-motion="none"])';
+const GATE = '.lanstage-layout:not([data-motion="none"])';
 
 /** Each `animation` or `animation-name` declaration with the selectors of the rules around it. */
 function animated(css: string): { decl: string; selectors: string[] }[] {

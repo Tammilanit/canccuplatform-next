@@ -6,11 +6,11 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from canccu_kit.page_check import page_problems
-from canccu_kit.rights import Session
 from conftest import World, owner_and_member
+from lanstage_kit.page_check import page_problems
+from lanstage_kit.rights import Session
 
-from canccu_admin.home_page import home_view
+from lanstage_admin.home_page import home_view
 
 
 def session(*rights: str) -> Session:
@@ -28,7 +28,7 @@ async def test_home_lists_each_zone_with_its_live_view(
     assert r.text.count("Open the live view") == 2
     # Read as admin's service, for the request's own event.
     asked = world.screen.seen[-1]
-    assert asked.url.params["tenant_id"] == "demo" and "x-canccu-service" in asked.headers
+    assert asked.url.params["tenant_id"] == "demo" and "x-lanstage-service" in asked.headers
     assert page_problems(r.text) == []
 
 

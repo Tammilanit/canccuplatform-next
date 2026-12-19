@@ -8,13 +8,13 @@ import { DESK, PHONE, WIDE, firstLine } from "./demo-screenshots-shot.mjs";
 // with the item beside the list and the live miniature of the main zone, which the shot waits for,
 // an item a row picks, over the day, and the delay confirm a chip opens over the day. `pick` and
 // `delay` name the fixture's item.
-const MINI = ".canccu-agenda-mini iframe";
+const MINI = ".lanstage-agenda-mini iframe";
 const miniDrawn = async (page) => {
   await page
     .frameLocator(MINI)
     // The rail picks from the zone's pool by the clock (#923): any widget but its idle logo.
     .locator(
-      ".canccu-region--rail > .canccu-widget.canccu-is-active:not(.canccu-widget--logo)",
+      ".lanstage-region--rail > .lanstage-widget.lanstage-is-active:not(.lanstage-widget--logo)",
     )
     .waitFor({ timeout: 40000 });
   await page.waitForTimeout(1500);
@@ -25,9 +25,9 @@ const miniDrawn = async (page) => {
 // The next gap, past the now line when it falls there (the gap comes after it, #480).
 const gapAfter = (page, title) =>
   page
-    .locator(".canccu-agenda-row", { hasText: title })
+    .locator(".lanstage-agenda-row", { hasText: title })
     .locator(
-      "xpath=../following-sibling::li[not(contains(@class, 'canccu-agenda-nowline'))][1]",
+      "xpath=../following-sibling::li[not(contains(@class, 'lanstage-agenda-nowline'))][1]",
     );
 const pointGap = async (page) => {
   await gapAfter(page, "Dinner").locator("a").hover();
@@ -47,13 +47,13 @@ const pressGap = async (page) => {
     await touch("touchEnd", []);
   };
   // A press on a day's line, more than a row from any gap, shows none (#481).
-  await press(page.locator(".canccu-agenda-dayline").first(), 0.5);
+  await press(page.locator(".lanstage-agenda-dayline").first(), 0.5);
   await page.waitForTimeout(300);
-  if (await page.locator(".canccu-agenda-gap.is-shown").count()) {
+  if (await page.locator(".lanstage-agenda-gap.is-shown").count()) {
     throw new Error("a long press far from a gap showed one");
   }
   await press(gapAfter(page, "Dinner"), 0);
-  await page.locator(".canccu-agenda-gap.is-shown").waitFor({ timeout: 5000 });
+  await page.locator(".lanstage-agenda-gap.is-shown").waitFor({ timeout: 5000 });
   await page.waitForTimeout(300);
 };
 export const DAY_VIEW = [
@@ -96,7 +96,7 @@ async function menuFootAtEnd(page) {
   await page.waitForTimeout(300);
   const { scrolled, foot, height } = await page.evaluate(() => ({
     scrolled: window.scrollY,
-    foot: document.querySelector(".canccu-menu__foot")?.getBoundingClientRect(),
+    foot: document.querySelector(".lanstage-menu__foot")?.getBoundingClientRect(),
     height: window.innerHeight,
   }));
   if (scrolled === 0) throw new Error("the page is too short to scroll");
@@ -106,7 +106,7 @@ async function menuFootAtEnd(page) {
 async function scrollPast(page) {
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page
-    .locator(".canccu-agenda-strip.is-shown")
+    .locator(".lanstage-agenda-strip.is-shown")
     .waitFor({ timeout: 5000 });
   await page.waitForTimeout(300);
 }

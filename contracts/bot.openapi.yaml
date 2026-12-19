@@ -46,7 +46,7 @@ paths:
       summary: The event's connection, client status and binding
       description: |
         Right `bot.connection.read`. Never returns a credential's value. 503 `discord_not_configured` for an
-        event on the shared bot when the platform runs none (no `CANCCU_BOT_*`).
+        event on the shared bot when the platform runs none (no `LANSTAGE_BOT_*`).
       responses:
         "200":
           description: The connection.
@@ -659,7 +659,7 @@ paths:
         detected (an activity with an application id) is its own entry, with `game_id: null`, its `application_id`
         and its Discord name (additive, #916). Bots are counted nowhere; every person
         is counted. `available: false` with an empty list when no guild is bound, the client is not ready, the presence
-        feed's flag is off or the event is archived. No session: the kit's service identity (`x-canccu-service`,
+        feed's flag is off or the event is archived. No session: the kit's service identity (`x-lanstage-service`,
         contracts/README.md, Conventions); only the screen module may call it (403 `service_forbidden`). Internal
         network only.
       security:
@@ -820,7 +820,7 @@ components:
           schema:
             $ref: "common.openapi.yaml#/components/schemas/Error"
     ServiceUnauthenticated:
-      description: "`service_unauthenticated`: no valid `x-canccu-service` header (an internal path, no session)."
+      description: "`service_unauthenticated`: no valid `x-lanstage-service` header (an internal path, no session)."
       content:
         application/json:
           schema:
@@ -1479,5 +1479,5 @@ components:
     session:
       type: apiKey
       in: cookie
-      name: canccu_session
+      name: lanstage_session
       description: Opaque session id (contracts/admin.md, Session and rights). Rights are checked through admin.

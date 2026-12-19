@@ -5,7 +5,7 @@
  * start at every boot and every container reads every event, so the newest event id decides, as
  * for the overrides (compose/overrides.ts).
  */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import type { Db } from "./db.js";
 
 export interface Play {

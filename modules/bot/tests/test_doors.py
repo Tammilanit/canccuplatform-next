@@ -58,7 +58,7 @@ async def test_food_shows_the_open_orders_and_links_to_the_page(world: World) ->
     assert links["My order"]["url"] == f"https://{HOST}/pizza/orders/o2"
     assert all(b["style"] == 5 for b in links.values())
     [call] = world.outside.calls
-    assert call.headers["x-canccu-acting"] == "acting-100000000000000901"
+    assert call.headers["x-lanstage-acting"] == "acting-100000000000000901"
 
 
 async def test_food_with_no_order_open_links_the_food_page(world: World) -> None:
@@ -172,7 +172,7 @@ async def test_a_slow_module_says_nothing_was_sent(world: World) -> None:
 
 
 def registered(world: World) -> list[str]:
-    from canccu_bot import commands
+    from lanstage_bot import commands
 
     d: Any = type("D", (), {"commands": commands.COMMANDS})()
     return [c["name"] for c in commands.wanted(d, world.env.contexts["ev-a"])]

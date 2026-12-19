@@ -1,5 +1,5 @@
 /** The Run shape of the API and of every `matches.*` event (contracts/matches.md, The Run). */
-import { group_winner, next } from "@canccu/tourney-core";
+import { group_winner, next } from "@lanstage/tourney-core";
 import { coreGames } from "./store.js";
 import type { MatchRow, RequestRow, Run, StepRow } from "./types.js";
 

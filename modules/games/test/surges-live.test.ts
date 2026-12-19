@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { DATABASE_URL, PAINTER, RACING, SERVICE_KEY, TRUNCATE, freshDatabase, world } from "./helpers.js"; // prettier-ignore
 import type { World } from "./helpers.js";
 

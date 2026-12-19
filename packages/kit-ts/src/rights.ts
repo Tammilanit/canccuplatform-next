@@ -11,9 +11,9 @@ import { MissingRight, NotSignedIn } from "./errors.js";
 import { SERVICE_HEADER, type ServiceIdentity } from "./service.js";
 import { currentTenant } from "./tenant.js";
 
-export const SESSION_COOKIE = "canccu_session";
+export const SESSION_COOKIE = "lanstage_session";
 export const CACHE_MS = 30_000;
-export const ACTING_HEADER = "x-canccu-acting";
+export const ACTING_HEADER = "x-lanstage-acting";
 /** The only module that may bring an acting token: the bot gains no rights of its own (D2). */
 const ACTING_CALLER = "bot";
 
@@ -29,7 +29,7 @@ export interface Session {
   superadmin: boolean;
 }
 
-/** The canccu_session value from a Cookie header, or undefined. */
+/** The lanstage_session value from a Cookie header, or undefined. */
 export function sessionIdFromCookie(cookieHeader: string | undefined | null): string | undefined {
   if (!cookieHeader) return undefined;
   for (const part of cookieHeader.split(";")) {

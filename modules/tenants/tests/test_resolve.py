@@ -7,7 +7,7 @@ import json
 
 from conftest import SUPERADMIN_HOST, Env, make_tenant, make_user, sign_in_superadmin
 
-from canccu_tenants import timers
+from lanstage_tenants import timers
 
 
 async def test_resolve_gives_the_context_of_an_active_hostname(env: Env) -> None:
@@ -92,7 +92,7 @@ async def test_hostname_lifecycle(env: Env) -> None:
         token = custom.json()["verification"]["txt_value"]
         failed = await c.post("/api/tenants/hostnames/lan.example.org/verify", headers=cookie)
         assert failed.json()["error"]["code"] == "verification_failed"
-        env.txt["_canccu-verify.lan.example.org"] = [token]
+        env.txt["_lanstage-verify.lan.example.org"] = [token]
         verified = await c.post("/api/tenants/hostnames/lan.example.org/verify", headers=cookie)
         assert verified.json()["status"] == "active"
         reserved = await c.post(url, json={"hostname": SUPERADMIN_HOST}, headers=cookie)
@@ -157,7 +157,7 @@ async def test_a_verified_hostname_becomes_primary_when_none_is_active(env: Env)
             json={"hostname": "x.example.org"},
             headers=cookie,
         )
-        env.txt["_canccu-verify.x.example.org"] = [added.json()["verification"]["txt_value"]]
+        env.txt["_lanstage-verify.x.example.org"] = [added.json()["verification"]["txt_value"]]
         verified = await c.post("/api/tenants/hostnames/x.example.org/verify", headers=cookie)
         tenant = (await c.get("/api/tenants/registry/alpha", headers=cookie)).json()
     assert verified.json()["primary"] is True
@@ -207,7 +207,7 @@ async def test_create_refuses_an_end_before_the_start(env: Env) -> None:
 async def test_ip_mode_serves_the_demo_tenant_on_an_ip_host(env: Env) -> None:
     from pathlib import Path
 
-    from canccu_tenants import seed
+    from lanstage_tenants import seed
 
     await seed.seed_demo(env.db, env.deps.files, Path("/nonexistent/profile.yaml"), None)
     env.app = env.app_with(ip_mode=True)

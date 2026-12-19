@@ -5,7 +5,7 @@
  * zone's version, or `refreshZone` keeps the old record and an open screen stays in the first
  * stage; and the record it stores then is the new layout.
  */
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { noSources } from "../src/compose/sources.js";
 import { keepPresence } from "../src/compose/stats.js";

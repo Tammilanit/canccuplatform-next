@@ -7,8 +7,8 @@
 import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { KitError, tenantFile } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError, tenantFile } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { notFound, ok, tenantOf, whoIs, write } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { Conflict, cannot } from "./conflicts.js";

@@ -12,7 +12,7 @@ acting_seeded=0
 # shellcheck disable=SC2329
 acting_seed() {
   [ "$acting_seeded" = 1 ] && return 0
-  "${COMPOSE[@]}" exec -T postgres psql -U canccu -d canccu -v ON_ERROR_STOP=1 -q -c "BEGIN;
+  "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -v ON_ERROR_STOP=1 -q -c "BEGIN;
 INSERT INTO admin_users (id, discord_id, name, handle, created_at, last_seen_at)
   VALUES ('u_demo_acting', '$ACTING_DISCORD_ID', 'Acting Tester', 'acting.tester', now(), now())
   ON CONFLICT (discord_id) DO UPDATE SET removed_at = NULL;
@@ -21,7 +21,7 @@ INSERT INTO admin_roles (user_id, role, granted_at) VALUES ('u_demo_acting', 'ad
 COMMIT;" > "$TMP/body" 2>&1 && acting_seeded=1
 }
 
-# acting MODULE PATH: from the bot's container, as the bot does it (canccu_bot.acting): mint the
+# acting MODULE PATH: from the bot's container, as the bot does it (lanstage_bot.acting): mint the
 # token for MODULE, GET PATH with it signed as the bot, then signed as another module.
 # shellcheck disable=SC2329
 acting() {
@@ -33,7 +33,7 @@ acting() {
 import sys
 
 import httpx
-from canccu_kit import (
+from lanstage_kit import (
     ACTING_HEADER,
     ServiceIdentity,
     bot_admin_key_from_env,
@@ -47,7 +47,7 @@ mint = httpx.post(
     "http://admin:8080/internal/admin/acting-tokens",
     params={"tenant_id": "demo"},
     json={"discord_user_id": discord_id, "module": module},
-    headers={**bot.headers("admin"), "x-canccu-bot-admin-key": bot_admin_key_from_env().decode()},
+    headers={**bot.headers("admin"), "x-lanstage-bot-admin-key": bot_admin_key_from_env().decode()},
 )
 print("mint", mint.status_code, mint.text[:200])
 assert mint.status_code == 201, "admin minted no token"

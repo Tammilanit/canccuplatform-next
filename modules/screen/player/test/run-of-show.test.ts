@@ -77,15 +77,15 @@ describe("the run of show's footer", () => {
       ["agenda_timeline", { ...HOURS, pages: pages(1) }, "Hours"],
     ] as const) {
       const box = draw(type, view);
-      expect(box.querySelector(".canccu-widget__page-label")?.textContent, type).toBe(label);
-      const dots = [...box.querySelectorAll(".canccu-widget__dot")].map((d) => d.className);
+      expect(box.querySelector(".lanstage-widget__page-label")?.textContent, type).toBe(label);
+      const dots = [...box.querySelectorAll(".lanstage-widget__dot")].map((d) => d.className);
       expect(dots.map((d) => d.includes("--on")), type).toEqual(label === "Next" ? [true, false] : [false, true]); // prettier-ignore
     }
   });
 
   it("draws no footer for the one-page box", () => {
     const box = draw("agenda_now", { items: [row] });
-    expect(box.querySelector(".canccu-widget__pages")).toBeNull();
+    expect(box.querySelector(".lanstage-widget__pages")).toBeNull();
   });
 });
 
@@ -189,7 +189,7 @@ describe("the run of show across midnight", () => {
     const view = nextOnly(rail(10), { ...NEXT, later }, LAYOUT, now, "UTC");
     const root = document.createElement("div");
     root.append(...renderTree(DEFAULT_TEMPLATES.agenda_now ?? [], view));
-    const rows = [...root.querySelectorAll(".canccu-widget__row")];
-    expect(rows.map((r) => r.querySelector(".canccu-widget__day")?.textContent ?? null)).toEqual([null, "Sunday", null]); // prettier-ignore
+    const rows = [...root.querySelectorAll(".lanstage-widget__row")];
+    expect(rows.map((r) => r.querySelector(".lanstage-widget__day")?.textContent ?? null)).toEqual([null, "Sunday", null]); // prettier-ignore
   });
 });

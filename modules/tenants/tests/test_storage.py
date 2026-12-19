@@ -10,7 +10,7 @@ import httpx
 import pytest
 from conftest import Env, make_tenant
 
-from canccu_tenants import storage
+from lanstage_tenants import storage
 
 GIB2 = 2_147_483_648
 

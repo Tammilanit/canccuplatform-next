@@ -7,12 +7,12 @@ import json
 from pathlib import Path
 
 import httpx
-from canccu_kit import DEMO_TENANT
-from canccu_kit.access import VenueIpRefused, check_screen_access
 from conftest import Env, make_tenant
+from lanstage_kit import DEMO_TENANT
+from lanstage_kit.access import VenueIpRefused, check_screen_access
 
-from canccu_tenants.core import Files
-from canccu_tenants.seed import seed_demo
+from lanstage_tenants.core import Files
+from lanstage_tenants.seed import seed_demo
 
 HOST = "alpha.example.org"
 PROFILE = Path(__file__).parents[3] / "events/demo/profile.yaml"

@@ -6,8 +6,8 @@
  * sound desk shows them ("this minute", "this hour").
  */
 import { Valkey } from "iovalkey";
-import { tenantKey } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { tenantKey } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { afterCommit } from "../db.js";
 
 export interface Counters {

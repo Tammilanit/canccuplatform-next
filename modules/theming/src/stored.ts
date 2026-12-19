@@ -4,8 +4,8 @@
  * bytes share one file and one count; a file and its count go when nothing refers to it any more,
  * or when the write that placed it rolls back.
  */
-import { holdCount, releaseHeld } from "@canccu/kit";
-import type { Logger, SqlClient, StorageQuota } from "@canccu/kit";
+import { holdCount, releaseHeld } from "@lanstage/kit";
+import type { Logger, SqlClient, StorageQuota } from "@lanstage/kit";
 import type { Db } from "./db.js";
 import { fileName, lockFiles } from "./files.js";
 import type { EmbedExt, FileStore, StoredExt } from "./files.js";

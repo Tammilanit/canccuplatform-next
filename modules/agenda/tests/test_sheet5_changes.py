@@ -129,7 +129,7 @@ async def test_a_delay_of_one_item_warns_of_the_overlap_it_makes(env: Env) -> No
         await add(c, h, title="Board games", kind="other", starts_at=at(105), ends_at=at(165))
         query = {"delay": show["id"], "minutes": "10"}
         text = (await c.get("/", params=query, headers=h)).text
-    sheet = text.split('<dialog open class="canccu-agenda-sheet"')[1].split("</dialog>")[0]
+    sheet = text.split('<dialog open class="lanstage-agenda-sheet"')[1].split("</dialog>")[0]
     alone = variant(sheet, 0, 1)
     assert (
         "<dt>The day</dt><dd>The item after it keeps its time."
@@ -159,7 +159,7 @@ async def test_cancel_offers_bring_back_until_the_event_ends(
     assert "<dt>Undo</dt><dd>Changes → Bring back, until the event ends.</dd>" in confirm
     assert "Cancelling is final" not in confirm and ">Keep the item</a>" in confirm
     action = f'action="/agenda/items/{quiz["id"]}/bring-back"'
-    assert action in side.split("canccu-agenda-side")[1] and action in item_page
+    assert action in side.split("lanstage-agenda-side")[1] and action in item_page
     assert ">Bring back</button>" in item_page
     assert back.status_code == 303 and "done=brought_back" in back.headers["location"]
     assert again["title"] == "Quiz" and again["status"] == "scheduled"
@@ -176,7 +176,7 @@ async def test_date_inputs_use_the_events_date_format(env: Env) -> None:
         new = (await c.get("/items/new", headers=h)).text
         edit = (await c.get(f"/items/{item['id']}/edit", headers=h)).text
     assert "type=date" not in new and "type=date" not in edit
-    assert '<select class="canccu-input" name=starts_day aria-label="Starts: day">' in new
+    assert '<select class="lanstage-input" name=starts_day aria-label="Starts: day">' in new
     assert '<option value="2026-11-20" selected>Fri 20 Nov</option>' in new
     assert '<option value="2026-11-21">Sat 21 Nov</option>' in new
     ends = edit.split("name=ends_day")[1].split("</select>")[0]
@@ -232,8 +232,8 @@ async def test_an_archived_event_is_read_only(env: Env, monkeypatch: pytest.Monk
     why = "The event is archived, so this item can't be delayed, edited or cancelled."
     main = day.split("</header>")[1]
     assert "/agenda/add" not in main and "Full form" not in main
-    assert "canccu-agenda-gap" not in day and "Add item on" not in day
+    assert "lanstage-agenda-gap" not in day and "Add item on" not in day
     assert "delay=" not in day and "/edit" not in day and "/cancel" not in day
-    assert why in day.split("canccu-agenda-side")[1] and why in item
+    assert why in day.split("lanstage-agenda-side")[1] and why in item
     assert "/delay" not in item and "/edit" not in item and "/cancel" not in item
     assert add_page.status_code == 409 and "Event archived" in add_page.text

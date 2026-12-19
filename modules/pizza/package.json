@@ -1,5 +1,5 @@
 {
-  "name": "@canccu/pizza",
+  "name": "@lanstage/pizza",
   "version": "0.1.0",
   "private": true,
   "description": "The pizza module: group food orders, their lifecycle, rights, menus, money and the two CSV formats (contracts/pizza.md).",
@@ -17,8 +17,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.12.0",
-    "@canccu/kit": "file:../../packages/kit-ts",
-    "@canccu/ui": "file:../../packages/ui",
+    "@lanstage/kit": "file:../../packages/kit-ts",
+    "@lanstage/ui": "file:../../packages/ui",
     "@fastify/multipart": "10.1.8",
     "fastify": "5.12.8",
     "pg": "8.23.1",

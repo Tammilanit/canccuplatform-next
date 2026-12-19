@@ -103,12 +103,12 @@ components:
     session:
       type: apiKey
       in: cookie
-      name: canccu_session
+      name: lanstage_session
       description: Opaque session id (contracts/admin.md, Session and rights). Rights are checked through admin.
     service:
       type: apiKey
       in: header
-      name: x-canccu-service
+      name: x-lanstage-service
       description: The calling module's service identity (contracts/README.md, Conventions); the owner's paths only.
   parameters:
     RunId:

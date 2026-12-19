@@ -78,7 +78,7 @@ test("weekly.yml runs screens on a pull request only when the scope says so, and
 });
 
 test("the CLI reads a pull request's changed paths and prints screens=true|false", () => {
-  const dir = mkdtempSync(join(tmpdir(), "canccu-weekly-scope-"));
+  const dir = mkdtempSync(join(tmpdir(), "lanstage-weekly-scope-"));
   const git = (...args) =>
     execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: dir, stdio: "pipe" });
   const write = (path) => {

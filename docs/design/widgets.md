@@ -11,7 +11,7 @@ One entry per widget a screen can show. A widget is drawn by a theme template fr
 - **Numbers roll; they never jump.** A changed number rolls to its new value in 0.7 s. At the none level it swaps.
 - **Trend markers.** A statistic that rose or fell carries the trend marker: a drawn triangle, never a ▲ or ▼ glyph, up in the theme's ok colour and down in its down colour, with a soft glow, centred in its text's cap band (#1088, [r3-trend-marker](screen-redesign/r3-trend-marker.webp), [r2-style.md](screen-redesign/r2-style.md#component-the-trend-marker-round-3-frame-r3-trend-marker)). With no change nothing is drawn. The marker compares the average of the last 10 minutes with the 10 minutes before. It turns only when the change is 3 % or more (and at least 2 in absolute terms), and then holds for at least 60 s, so it never flickers. Shape carries the meaning; colour backs it up.
 - **Spotlight.** A widget may ask for the screen's spotlight; the screen grants one at a time, at most one every 10 s.
-- **Theme hooks.** Every widget has the stable class `canccu-widget--<type>` and uses the theme's colours, fonts, motion speed and intensity. The effect names below are the ones on the "Screens in motion" sheet.
+- **Theme hooks.** Every widget has the stable class `lanstage-widget--<type>` and uses the theme's colours, fonts, motion speed and intensity. The effect names below are the ones on the "Screens in motion" sheet.
 
 ## Fit rules
 

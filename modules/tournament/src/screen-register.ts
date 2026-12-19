@@ -14,7 +14,7 @@
  * goes is at most a draft that counts for nothing.
  */
 import { createHash } from "node:crypto";
-import { KitError, requireTenant } from "@canccu/kit";
+import { KitError, requireTenant } from "@lanstage/kit";
 import type { AppDeps } from "./http.js";
 import { dropLater } from "./file-drops.js";
 import { crewOk } from "./matches-client.js";

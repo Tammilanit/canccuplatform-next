@@ -4,7 +4,7 @@
  * loses it and the change waits for the 10 s refresh. A container that loses the claim keeps the
  * zone planned, and the tick's stored playback reaches every container's streams.
  */
-import { platformKey, tenantKey, withTenant } from "@canccu/kit";
+import { platformKey, tenantKey, withTenant } from "@lanstage/kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COALESCE_MS, FOLLOW_MS, PushHub } from "../src/push/hub.js";
 import type { HubDeps } from "../src/push/hub.js";

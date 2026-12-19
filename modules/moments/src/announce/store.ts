@@ -1,5 +1,5 @@
 /** The announcements' rows and the run-of-show items they read (contracts/moments.md, Announcements). */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Actor } from "../store.js";
 import type { Icon, Level, Placement } from "./chain.js";
 

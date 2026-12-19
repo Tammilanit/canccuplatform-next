@@ -9,15 +9,15 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import pytest
-from canccu_kit import Event
 from conftest import NOW, Env
 from fakes import FakeSettings
+from lanstage_kit import Event
 from test_framework import FakeLook
 from test_guild import bound
 
-from canccu_bot import colors, posts
-from canccu_bot.deps import Deps
-from canccu_bot.guild import unbind
+from lanstage_bot import colors, posts
+from lanstage_bot.deps import Deps
+from lanstage_bot.guild import unbind
 
 HOST = "a.example.test"
 SENT: dict[str, Any] = {

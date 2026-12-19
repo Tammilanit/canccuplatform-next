@@ -1,6 +1,6 @@
 /** Admin's `PATCH /internal/admin/settings/screen` as the harness fakes it (contracts/admin.md, Settings). */
-import { AdminError } from "@canccu/kit";
-import type { SettingValue } from "@canccu/kit";
+import { AdminError } from "@lanstage/kit";
+import type { SettingValue } from "@lanstage/kit";
 import type { SettingsWrite } from "../src/motion-routes.js";
 
 export interface SettingsWrites {

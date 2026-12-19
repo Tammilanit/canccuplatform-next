@@ -22,7 +22,7 @@ import { GROUPS, pickGroups } from "./demo-screenshots-groups.mjs";
 import { DESK, PHONE, firstLine, shooter } from "./demo-screenshots-shot.mjs";
 import { api, page } from "./demo-screenshots-tournament-http.mjs";
 
-const PLAYER = "canccu_session=demo-player-1";
+const PLAYER = "lanstage_session=demo-player-1";
 const GUEST = null;
 const TENANT = "demo";
 const RACING = "g_100000000000000001";

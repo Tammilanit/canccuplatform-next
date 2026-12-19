@@ -3,7 +3,7 @@
  * shows every `heartbeat_seconds`, and gets the server time back for its clock offset.
  */
 import type { FastifyInstance } from "fastify";
-import type { Bus, Logger } from "@canccu/kit";
+import type { Bus, Logger } from "@lanstage/kit";
 import type { Db } from "./db.js";
 import { requireDevice } from "./device-access.js";
 import { recordHeartbeat } from "./health.js";

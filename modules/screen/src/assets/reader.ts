@@ -2,7 +2,7 @@
  * The playable facts of assets (kind, length, slides, health) as the tick, simulate and the
  * content checks take them: the current version's length and the slide count of its render.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Assets, PlaybackAsset } from "../playback/timeline.js";
 import { ASSET_SELECT, type AssetRow } from "./store.js";
 

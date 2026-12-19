@@ -3,7 +3,7 @@ import { constants } from "node:fs";
 import { access } from "node:fs/promises";
 import Fastify from "fastify";
 import type { FastifyInstance, FastifyServerOptions } from "fastify";
-import { createHealth, postgresCheck, valkeyCheck } from "@canccu/kit";
+import { createHealth, postgresCheck, valkeyCheck } from "@lanstage/kit";
 import type {
   Bus,
   CheckFn,
@@ -14,8 +14,8 @@ import type {
   StorageQuota,
   StreamStore,
   TenantResolver,
-} from "@canccu/kit";
-import { install, installServiceIdentity, installTenancy } from "@canccu/kit/fastify";
+} from "@lanstage/kit";
+import { install, installServiceIdentity, installTenancy } from "@lanstage/kit/fastify";
 import type { Audit } from "./audit.js";
 import type { Db } from "./db.js";
 import { brandRoutes } from "./brand-routes.js";

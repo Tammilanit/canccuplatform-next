@@ -12,7 +12,7 @@ export function upload(
   filename: string,
   c: Call & { title?: string; fields?: Record<string, string> } = {},
 ): Promise<LightMyRequestResponse> {
-  const boundary = "canccu-test-boundary";
+  const boundary = "lanstage-test-boundary";
   const parts: Buffer[] = [];
   const fields = { ...(c.title === undefined ? {} : { title: c.title }), ...c.fields };
   for (const [name, value] of Object.entries(fields)) {
@@ -36,7 +36,7 @@ export function upload(
     headers: {
       host: c.host ?? "alpha.test",
       "x-forwarded-for": c.ip ?? VENUE_IP,
-      cookie: c.session ? `canccu_session=${c.session}` : "",
+      cookie: c.session ? `lanstage_session=${c.session}` : "",
       "content-type": `multipart/form-data; boundary=${boundary}`,
     },
     payload: Buffer.concat(parts),

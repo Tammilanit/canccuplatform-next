@@ -16,9 +16,9 @@ from fakes import FakeSettings
 from test_presence_paths import screen
 from test_stats import catalogue, hour, played
 
-from canccu_bot.catalogue import Catalogue
-from canccu_bot.counts import iso
-from canccu_bot.play_time import tally
+from lanstage_bot.catalogue import Catalogue
+from lanstage_bot.counts import iso
+from lanstage_bot.play_time import tally
 
 HOUR = NOW.replace(minute=0)
 
@@ -284,7 +284,7 @@ async def test_admin_not_answering_falls_back_to_the_default_window_and_logs_onc
     await internal(env)  # a read that works first, so nothing is left from another test
     kept.down = True
     await played(env, HOUR - timedelta(hours=50), "Rocket Game", "900", 60)
-    with caplog.at_level(logging.WARNING, "canccu_bot.play_time"):
+    with caplog.at_level(logging.WARNING, "lanstage_bot.play_time"):
         body = await stats(env)
         r = await internal(env)
     # Said as the default, never as the event's own: no reset, and the flag (#990).
@@ -301,7 +301,7 @@ async def test_admin_not_answering_falls_back_to_the_default_window_and_logs_onc
     kept.down = False
     assert (await stats(env))["window_hours"] == 3
     kept.down = True
-    with caplog.at_level(logging.WARNING, "canccu_bot.play_time"):
+    with caplog.at_level(logging.WARNING, "lanstage_bot.play_time"):
         await stats(env)
     assert len([rec for rec in caplog.records if rec.levelno == logging.WARNING]) == 2
 

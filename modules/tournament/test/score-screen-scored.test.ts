@@ -77,7 +77,7 @@ describe.skipIf(!DATABASE_URL)("a score screen of a scored match", () => {
         await w.app.inject({
           method: "GET",
           url: `/crew/sessions/${heat.s.id}/score/${heat.match}`,
-          headers: { host: "demo.test", cookie: "canccu_session=mika" },
+          headers: { host: "demo.test", cookie: "lanstage_session=mika" },
         })
       ).body;
     const before = await scoringPage();

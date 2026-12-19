@@ -4,8 +4,8 @@
  * (panel 3) with the event's export and its hosts and limits (panels 5 and 7). Plain forms
  * throughout: a file input takes a dropped file on a PC as it is.
  */
-import { button, emptyState, field, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { button, emptyState, field, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { FootageView, Settings, State } from "../footage.js";
 import { PREFIX, form, formKey, press } from "./kit.js";
 
@@ -33,14 +33,14 @@ const SOURCE = { hub: "upload", discord: "#tournaments", photos: "#photos" } as 
 /** Where an item stands, in the sender's words (panel 4). */
 function standing(f: FootageView): Html {
   if (f.state === "approved")
-    return html`<span class="canccu-badge canccu-badge--ok"
+    return html`<span class="lanstage-badge lanstage-badge--ok"
       >Approved: it can show on the screen</span
     >`;
   if (f.state === "rejected")
-    return html`<span class="canccu-badge canccu-badge--down"
+    return html`<span class="lanstage-badge lanstage-badge--down"
       >Rejected${f.reason === null ? "" : `: ${f.reason}`}</span
     >`;
-  return html`<span class="canccu-badge canccu-badge--late">Waiting for the crew</span>`;
+  return html`<span class="lanstage-badge lanstage-badge--late">Waiting for the crew</span>`;
 }
 
 function title(f: FootageView): string {
@@ -53,12 +53,12 @@ export function footageAsk(sessions: { id: string; name: string }[]): Html {
   if (sessions.length === 0) return html``;
   return html`${sessions.map(
     (s) =>
-      html`<div class="canccu-notice canccu-notice--ok trn-footage-ask" role="status">
-        <div class="canccu-notice__body">
-          <p class="canccu-notice__title">${s.name}: the scores are being settled</p>
+      html`<div class="lanstage-notice lanstage-notice--ok trn-footage-ask" role="status">
+        <div class="lanstage-notice__body">
+          <p class="lanstage-notice__title">${s.name}: the scores are being settled</p>
           <p>Got a photo or a clip from it? Share it: the crew puts the best on the screens.</p>
         </div>
-        <a class="canccu-button canccu-button--primary" href="${PREFIX}footage?session=${s.id}"
+        <a class="lanstage-button lanstage-button--primary" href="${PREFIX}footage?session=${s.id}"
           >Share a moment</a
         >
       </div>`,
@@ -92,7 +92,7 @@ export function shareView(o: {
               label: `${s.name} · ${hhmm(s.starts_at, o.zone)}`,
             })),
           })}
-          <button class="canccu-button canccu-button--secondary" type="submit" data-js-hide>
+          <button class="lanstage-button lanstage-button--secondary" type="submit" data-js-hide>
             Show its players
           </button>
         </form>`
@@ -104,10 +104,10 @@ export function shareView(o: {
           method="post"
           action="${PREFIX}footage"
           enctype="multipart/form-data"
-          class="canccu-card trn-footage__form"
+          class="lanstage-card trn-footage__form"
         >
           ${formKey()}<input type="hidden" name="session_id" value="${o.chosen.id}" />
-          <h2 class="canccu-card__title">Add a clip or photo</h2>
+          <h2 class="lanstage-card__title">Add a clip or photo</h2>
           <label class="trn-drop-zone">
             <input
               class="trn-drop-zone__file"
@@ -122,10 +122,10 @@ export function shareView(o: {
             >
           </label>
           <p class="trn-footage__or">or</p>
-          <div class="canccu-field">
-            <label class="canccu-field__label" for="trn-footage-link">Paste a link</label>
+          <div class="lanstage-field">
+            <label class="lanstage-field__label" for="trn-footage-link">Paste a link</label>
             <input
-              class="canccu-input"
+              class="lanstage-input"
               id="trn-footage-link"
               type="url"
               name="link"
@@ -133,7 +133,7 @@ export function shareView(o: {
               placeholder="https://cdn.steamusercontent.com/ugc/…"
               aria-describedby="trn-footage-link-hint"
             />
-            <p class="canccu-field__hint" id="trn-footage-link-hint">
+            <p class="lanstage-field__hint" id="trn-footage-link-hint">
               YouTube, Twitch, Medal or Steam link. We try to save a copy when you send it; if we
               cannot (Steam links expire), we ask you for the file.
             </p>
@@ -144,12 +144,12 @@ export function shareView(o: {
           ${
             o.players.length === 0
               ? ""
-              : html`<fieldset class="canccu-fieldset trn-footage__tags">
-                  <legend class="canccu-field__label">Tag people (optional)</legend>
-                  <div class="canccu-chips">
+              : html`<fieldset class="lanstage-fieldset trn-footage__tags">
+                  <legend class="lanstage-field__label">Tag people (optional)</legend>
+                  <div class="lanstage-chips">
                     ${o.players.map(
                       (p) =>
-                        html`<label class="canccu-chip"
+                        html`<label class="lanstage-chip"
                           ><input type="checkbox" name="tagged" value="${p.user_id}" />
                           ${p.name}</label
                         >`,
@@ -161,22 +161,24 @@ export function shareView(o: {
           ${button({ label: "Send to the crew" })}
         </form>`;
   return html`${pick}${send}
-    <section class="canccu-card">
-      <h2 class="canccu-card__title">Your clips and photos</h2>
+    <section class="lanstage-card">
+      <h2 class="lanstage-card__title">Your clips and photos</h2>
       ${
         o.mine.length === 0
           ? html`<p class="trn-hint">What you send shows here, with where it stands.</p>`
-          : html`<ul class="canccu-list trn-footage__mine">
+          : html`<ul class="lanstage-list trn-footage__mine">
                 ${o.mine.map(
                   (f) =>
-                    html`<li class="canccu-list__row">
-                      <span class="canccu-list__icon" aria-hidden="true">${KIND_ICON[f.kind]}</span>
-                      <div class="canccu-list__main">
-                        <p class="canccu-list__title">${title(f)}</p>
-                        <p class="canccu-list__meta">
+                    html`<li class="lanstage-list__row">
+                      <span class="lanstage-list__icon" aria-hidden="true"
+                        >${KIND_ICON[f.kind]}</span
+                      >
+                      <div class="lanstage-list__main">
+                        <p class="lanstage-list__title">${title(f)}</p>
+                        <p class="lanstage-list__meta">
                           ${f.session?.name ?? "No session"}${f.tagged.length === 0 ? "" : ` · tags: ${f.tagged.map((t) => t.name).join(", ")}`}
                         </p>
-                        ${f.copy === "failed" ? html`<p class="canccu-list__meta">We could not save a copy of the link: please send the file too.</p>` : ""}
+                        ${f.copy === "failed" ? html`<p class="lanstage-list__meta">We could not save a copy of the link: please send the file too.</p>` : ""}
                         <p class="trn-footage__standing">${standing(f)}</p>
                       </div>
                     </li>`,
@@ -220,7 +222,7 @@ function rowActions(f: FootageView): Html {
         name="state"
         value="${f.state}"
       /><input
-        class="canccu-input"
+        class="lanstage-input"
         name="reason"
         maxlength="200"
         placeholder="Reason (optional)"
@@ -243,11 +245,11 @@ export function queueView(o: {
   counts: Record<State, number>;
   zone: string;
 }): Html {
-  const tabs = html`<nav class="canccu-chips trn-footage__states" aria-label="Footage">
+  const tabs = html`<nav class="lanstage-chips trn-footage__states" aria-label="Footage">
     ${STATE_TABS.map(
       ([s, label]) =>
         html`<a
-          class="canccu-chip"
+          class="lanstage-chip"
           ${s === o.state ? html` aria-current="page"` : ""}
           href="${PREFIX}crew/footage?state=${s}"
           >${label} · ${String(o.counts[s])}</a
@@ -264,7 +266,7 @@ export function queueView(o: {
                 ${preview(f)}
                 <div class="trn-footage__about">
                   <p class="trn-footage__name">
-                    ${title(f)}${f.pinned ? html` <span class="canccu-badge canccu-badge--primary">Pinned</span>` : ""}
+                    ${title(f)}${f.pinned ? html` <span class="lanstage-badge lanstage-badge--primary">Pinned</span>` : ""}
                   </p>
                   <p class="trn-footage__meta">
                     ${f.session?.name ?? "No session"} ·
@@ -281,7 +283,7 @@ export function queueView(o: {
               </li>`,
           )}
         </ul>`;
-  return html`<section class="canccu-card">
+  return html`<section class="lanstage-card">
     ${tabs}${rows}
     <p class="trn-hint">
       Approved: it goes to the screens while a session is scored, at most a few times an hour, muted
@@ -296,31 +298,31 @@ export function organiserView(o: {
   settings: Settings;
   size: { files: number; bytes: number; links: number };
 }): Html {
-  return html`<section class="canccu-card">
-      <h2 class="canccu-card__title">Export footage</h2>
+  return html`<section class="lanstage-card">
+      <h2 class="lanstage-card__title">Export footage</h2>
       <p class="trn-hint">
         Every clip and photo, shown or not, and links.csv with each item's session, game, who and
         time: ${String(o.size.files)} files + links.csv (${String(o.size.links)} links) ·
         ${mb(o.size.bytes)}.
       </p>
       <a
-        class="canccu-button canccu-button--secondary"
+        class="lanstage-button lanstage-button--secondary"
         href="/api/tournament/footage/export"
         download
         >Export footage</a
       >
     </section>
-    <section class="canccu-card">
-      <h2 class="canccu-card__title">Links and limits</h2>
+    <section class="lanstage-card">
+      <h2 class="lanstage-card__title">Links and limits</h2>
       ${form(
         "crew/footage/settings",
-        html`<div class="canccu-field">
-            <label class="canccu-field__label" for="trn-footage-hosts"
+        html`<div class="lanstage-field">
+            <label class="lanstage-field__label" for="trn-footage-hosts"
               >Hosts the event accepts links from</label
             >
-            <textarea class="canccu-input" id="trn-footage-hosts" name="hosts" rows="6">
+            <textarea class="lanstage-input" id="trn-footage-hosts" name="hosts" rows="6">
 ${o.settings.hosts.join("\n")}</textarea>
-            <p class="canccu-field__hint">
+            <p class="lanstage-field__hint">
               One per line. The platform copies only from these hosts.
             </p>
           </div>

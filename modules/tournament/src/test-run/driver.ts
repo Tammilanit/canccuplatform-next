@@ -6,7 +6,7 @@
  * paused run's tick only holds its sessions (hold.ts).
  */
 import type { FastifyInstance } from "fastify";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type { AppDeps } from "../http.js";
 import { screenFeed } from "../screen-feed.js";
 import { stageOf } from "./actor.js";

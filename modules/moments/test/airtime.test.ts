@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import type { MomentRequest } from "../src/engine.js";
 import { applyClaims } from "../src/placements.js";
 import { tickTenant } from "../src/tick.js";

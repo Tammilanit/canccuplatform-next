@@ -2,7 +2,7 @@
  * What a zone's state reads of its devices: the zone a device draws, and whether its header names
  * the zone, its row and the layout its schedule picks (contracts/screen.md, Composed state).
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { ZoneRow } from "./state.js";
 import { loadAgendaItems } from "../content/agenda.js";
 import { resolveWinner } from "../schedule/winner.js";

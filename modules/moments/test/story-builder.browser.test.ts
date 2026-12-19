@@ -19,7 +19,7 @@ import { launch } from "./chromium.js";
 const browser = await launch();
 const file = (url: URL | string) => readFileSync(url, "utf8");
 const css = [
-  file(createRequire(import.meta.url).resolve("@canccu/ui/ui.css")),
+  file(createRequire(import.meta.url).resolve("@lanstage/ui/ui.css")),
   file(new URL("../static/moments.css", import.meta.url)),
   file(new URL("../static/organiser.css", import.meta.url)),
   ...["story-controls", "story-round", "story-side", "story-builder"].map((n) =>
@@ -61,7 +61,7 @@ async function open(width: number, key = "starting_soon"): Promise<Page> {
     route.request().url().includes("/moments/storyboards")
       ? route.fulfill({
           contentType: "text/html; charset=utf-8",
-          body: `<!doctype html><html><head><style>${css}</style></head><body class="canccu-page"><main class="canccu-main"><div class="canccu-pagehead"><p>${head.description}</p>${String(head.actions)}</div>${String(body)}</main><script>${script}</script></body></html>`,
+          body: `<!doctype html><html><head><style>${css}</style></head><body class="lanstage-page"><main class="lanstage-main"><div class="lanstage-pagehead"><p>${head.description}</p>${String(head.actions)}</div>${String(body)}</main><script>${script}</script></body></html>`,
         })
       : route.fulfill({ status: 404, body: "" }),
   );

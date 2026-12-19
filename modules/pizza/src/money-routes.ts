@@ -4,7 +4,7 @@
  * and the people whose amount it changed are told with `pizza.amount.changed`, without the amounts.
  */
 import type { FastifyInstance } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { body, notFound, ok, tenantOf, whoIs, write } from "./http.js";
 import type { AppDeps, WriteCtx } from "./http.js";
 import { Conflict, cannot } from "./conflicts.js";

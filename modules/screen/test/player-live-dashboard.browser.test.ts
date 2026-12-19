@@ -7,8 +7,8 @@
  * its box, and every box heading in one face, one size and at one height in its box.
  */
 import { readFile } from "node:fs/promises";
-import { layoutProblems, screenStill } from "@canccu/ui/layout-guard.js";
-import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
+import { layoutProblems, screenStill } from "@lanstage/ui/layout-guard.js";
+import type { LayoutProblem } from "@lanstage/ui/layout-guard.js";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
 import { timelineFields } from "../src/compose/timeline.js";
@@ -106,7 +106,7 @@ describe.skipIf(browser === undefined)("the live Dashboard of #1023", { timeout:
       const p = await drawn(look, size);
       const problems = await p.evaluate(inPage);
       // The Info box's body: whole, or clamped with its "…" (the ticker carries the whole text).
-      const body = await p.$eval(".canccu-region--rail .canccu-widget__body", (b) => {
+      const body = await p.$eval(".lanstage-region--rail .lanstage-widget__body", (b) => {
         const s = getComputedStyle(b);
         return { shown: b.getClientRects().length > 0, clamp: s.webkitLineClamp };
       });
@@ -121,10 +121,10 @@ describe.skipIf(browser === undefined)("the live Dashboard of #1023", { timeout:
     async (_, [look, size]) => {
       const p = await drawn(look, size);
       const sizes = await p.$$eval(
-        ".canccu-region > .canccu-widget--stats .canccu-widget__big",
+        ".lanstage-region > .lanstage-widget--stats .lanstage-widget__big",
         (bigs) =>
           bigs.map((big) => {
-            const u = parseFloat(getComputedStyle(big).getPropertyValue("--canccu-u"));
+            const u = parseFloat(getComputedStyle(big).getPropertyValue("--lanstage-u"));
             return (parseFloat(getComputedStyle(big).fontSize) / u).toFixed(1);
           }),
       );
@@ -136,10 +136,10 @@ describe.skipIf(browser === undefined)("the live Dashboard of #1023", { timeout:
 
   it("steps the Info box's title and line by whole steps of the type scale (#1030 D3)", async () => {
     const p = await drawn("default", [1920, 1080]);
-    const sizes = await p.$eval(".canccu-region--rail .canccu-widget--announcement", (box) => {
-      const u = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
+    const sizes = await p.$eval(".lanstage-region--rail .lanstage-widget--announcement", (box) => {
+      const u = parseFloat(getComputedStyle(box).getPropertyValue("--lanstage-u"));
       const at = (part: string) => {
-        const el = box.querySelector(`.canccu-widget__${part}`);
+        const el = box.querySelector(`.lanstage-widget__${part}`);
         return el === null ? "" : (parseFloat(getComputedStyle(el).fontSize) / u).toFixed(1);
       };
       return { title: at("title"), body: at("body") };
@@ -152,14 +152,14 @@ describe.skipIf(browser === undefined)("the live Dashboard of #1023", { timeout:
 
   it("a refit of the Info box comes back to the fit of a fresh one", async () => {
     const railFit = (p: Page) =>
-      p.$eval(".canccu-region--rail .canccu-widget--announcement", (box) => ({
-        fit: getComputedStyle(box).getPropertyValue("--canccu-fit"),
+      p.$eval(".lanstage-region--rail .lanstage-widget--announcement", (box) => ({
+        fit: getComputedStyle(box).getPropertyValue("--lanstage-fit"),
         clamps: [...box.querySelectorAll("[data-clamp]")].map((e) => `${e.className}:${e.getAttribute("data-clamp") ?? ""}`), // prettier-ignore
       }));
     const p = await drawn("synthwave", [1920, 1080]);
     const fresh = await railFit(p);
     // A font load or a restyle drops the cached key; the last fit's clamps are still on the text.
-    await p.$eval(".canccu-region--rail .canccu-widget--announcement", (box) => {
+    await p.$eval(".lanstage-region--rail .lanstage-widget--announcement", (box) => {
       (box as HTMLElement).dataset.fit = "";
     });
     await tick(p, 0);

@@ -4,8 +4,8 @@
  * event's cues, so nothing is typed. Server-drawn; the slider's value line is kept live by
  * static/moments.js and reads right without it.
  */
-import type { Html } from "@canccu/ui";
-import { html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 import { CLASSES } from "./arbiter.js";
 import { cueTitle } from "./cues/names.js";
 import { PREFIX } from "./page-kit.js";
@@ -45,10 +45,10 @@ function chips(
   on: readonly string[],
   disabled: string,
 ): Html {
-  return html`<span class="canccu-chips"
+  return html`<span class="lanstage-chips"
     >${values.map(
       ([v, label]) =>
-        html`<label class="canccu-chip"
+        html`<label class="lanstage-chip"
           ><input
             type="checkbox"
             name="${name}"
@@ -83,28 +83,28 @@ function ruleRow(r: RuleView, o: RulesOptions): Html {
       value="${r.template}"
     />
     <div class="moments-rule__name">
-      <div class="canccu-field canccu-field--check">
+      <div class="lanstage-field lanstage-field--check">
         <input
-          class="canccu-check"
+          class="lanstage-check"
           type="checkbox"
           id="on-${id}"
           name="enabled"
           value="true"
           ${r.enabled ? " checked" : ""}${dis}
         />
-        <label class="canccu-field__label" for="on-${id}">${id.replaceAll("_", " ")}</label>
+        <label class="lanstage-field__label" for="on-${id}">${id.replaceAll("_", " ")}</label>
       </div>
-      <p class="canccu-small canccu-muted">
+      <p class="lanstage-small lanstage-muted">
         On ${r.on.map((t, i) => html`${i === 0 ? "" : ", "}${eventName(t)}`)}
       </p>
     </div>
-    <label class="moments-rule__class canccu-small"
+    <label class="moments-rule__class lanstage-small"
       >As
-      <select class="canccu-input" name="class" ${dis}>
+      <select class="lanstage-input" name="class" ${dis}>
         ${classes}
       </select></label
     >
-    <div class="moments-rule__seconds canccu-small">
+    <div class="moments-rule__seconds lanstage-small">
       <label for="ttl-${id}">Shows for</label>
       <input
         class="moments-range"
@@ -119,31 +119,31 @@ function ruleRow(r: RuleView, o: RulesOptions): Html {
       />
       <output for="ttl-${id}" data-seconds-out>${secondsText(r.ttl_seconds)}</output>
     </div>
-    <label class="moments-rule__cue canccu-small"
+    <label class="moments-rule__cue lanstage-small"
       >Cue
-      <select class="canccu-input" name="cue" ${dis}>
+      <select class="lanstage-input" name="cue" ${dis}>
         <option value="">No cue</option>
         ${cues.map((c) => html`<option value="${c}" ${c === r.cue ? " selected" : ""}>${cueTitle(c)}</option>`)}
       </select></label
     >
     <fieldset class="moments-fieldset moments-rule__regions">
-      <legend class="canccu-small">Regions</legend>
+      <legend class="lanstage-small">Regions</legend>
       ${chips("regions", REGIONS, r.regions, dis)}
     </fieldset>
     <fieldset class="moments-fieldset moments-rule__zones">
-      <legend class="canccu-small">
-        Zones <span class="canccu-muted">(none: every zone)</span>
+      <legend class="lanstage-small">
+        Zones <span class="lanstage-muted">(none: every zone)</span>
       </legend>
       ${chips("zones", zones, r.zones, dis)}
     </fieldset>
-    ${o.canWrite ? html`<button class="canccu-button canccu-button--secondary canccu-button--sm moments-rule__save" type="submit">Save</button>` : ""}
+    ${o.canWrite ? html`<button class="lanstage-button lanstage-button--secondary lanstage-button--sm moments-rule__save" type="submit">Save</button>` : ""}
   </form>`;
 }
 
 export function rulesView(rules: RuleView[], o: RulesOptions): Html {
-  return html`<section class="canccu-card moments-rules">
-    <h2 class="canccu-card__title">Built-in rules</h2>
-    <p class="canccu-small canccu-muted">
+  return html`<section class="lanstage-card moments-rules">
+    <h2 class="lanstage-card__title">Built-in rules</h2>
+    <p class="lanstage-small lanstage-muted">
       What fires by itself when the tournament, pizza and games modules report. Each rule's cue is
       set up on the Cues tab: its picture and its sound.
     </p>

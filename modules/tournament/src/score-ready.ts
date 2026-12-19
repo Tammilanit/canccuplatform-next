@@ -6,7 +6,7 @@
  * reveal and the standings (`settle.ts`). The published sheet is committed before matches is
  * called, so the settlement always finds it; a refusal from matches takes it back.
  */
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import type { FastifyRequest } from "fastify";
 import { conflict } from "./errors.js";
 import { keyFor, tenantOf } from "./http.js";

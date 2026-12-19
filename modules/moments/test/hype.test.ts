@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import { heldHype, hypeOf } from "../src/hype.js";
 import type { Hype } from "../src/hype.js";
 import type { AgendaItem } from "../src/scene-eval.js";

@@ -5,8 +5,8 @@
  * whose content changed, and the countdown's spotlight in its last five minutes. The looks are CSS
  * (motion.css); this decides what plays when, so the one-spotlight and 10-second rules hold.
  */
-import { MOTION_LEVELS } from "@canccu/ui";
-import type { MotionLevel, MotionStyle } from "@canccu/ui";
+import { MOTION_LEVELS } from "@lanstage/ui";
+import type { MotionLevel, MotionStyle } from "@lanstage/ui";
 import { ChangeGlow } from "./change-glow.js";
 
 // The level names and the style's choices are the shared vocabulary's (packages/ui, motion.ts).
@@ -48,7 +48,7 @@ const LIVE = new Set(["clock", "ticker"]);
 const QUIET = new Set(["tournament"]);
 
 const isCountdown = (el: Element): boolean =>
-  el.matches("time[data-canccu-countdown], .canccu-widget__bar, .canccu-widget__bar *");
+  el.matches("time[data-lanstage-countdown], .lanstage-widget__bar, .lanstage-widget__bar *");
 
 /** An element's own text, its children's left out: a number beside its trend arrow or move. */
 const ownText = (el: Element): string =>
@@ -68,16 +68,16 @@ function holders(box: Element): Element[] {
     (el) =>
       (el.childElementCount === 0 || ownText(el) !== "") &&
       !isCountdown(el) &&
-      !el.closest(".canccu-fx-layer"),
+      !el.closest(".lanstage-fx-layer"),
   );
 }
 
-const ROW = ".canccu-widget__row, .canccu-widget__tw-race-row";
-const NAME = ".canccu-widget__name, .canccu-widget__tw-bar-name";
+const ROW = ".lanstage-widget__row, .lanstage-widget__tw-race-row";
+const NAME = ".lanstage-widget__name, .lanstage-widget__tw-bar-name";
 
 /** A holder's own classes: not the motion's (a value still rolling) nor the marks of an update. */
 const roleOf = (el: Element): string =>
-  [...el.classList].filter((c) => !c.startsWith("canccu-fx") && !c.startsWith("canccu-is-")).join(" "); // prettier-ignore
+  [...el.classList].filter((c) => !c.startsWith("lanstage-fx") && !c.startsWith("lanstage-is-")).join(" "); // prettier-ignore
 
 /**
  * Each holder's key, so a value is matched with its own before a redraw though the list grew or
@@ -141,13 +141,13 @@ export function holderKeys(
 }
 
 function typeOf(box: Element): string {
-  const cls = [...box.classList].find((c) => c.startsWith("canccu-widget--"));
-  return cls === undefined ? "" : cls.slice("canccu-widget--".length);
+  const cls = [...box.classList].find((c) => c.startsWith("lanstage-widget--"));
+  return cls === undefined ? "" : cls.slice("lanstage-widget--".length);
 }
 
 /** The start of the running countdown in a box, if it starts within the lead. */
 function countdownIn(box: Element, now: number): number | null {
-  for (const el of box.querySelectorAll("time[data-canccu-countdown][datetime]")) {
+  for (const el of box.querySelectorAll("time[data-lanstage-countdown][datetime]")) {
     const start = Date.parse(el.getAttribute("datetime") ?? "");
     const left = start - now;
     if (left > 0 && left <= SPOTLIGHT_LEAD_MS) return start;
@@ -194,9 +194,9 @@ export class MotionLayer {
     // A box still waiting to fade in is not shown yet: its spotlight starts when it is. A box's
     // shown chip comes first: "next starts in" owns the 5-minute spotlight (widgets.md, #919).
     const boxes = [
-      ...root.querySelectorAll(".canccu-region__chip:not([hidden]) > .canccu-widget"),
+      ...root.querySelectorAll(".lanstage-region__chip:not([hidden]) > .lanstage-widget"),
       ...root.querySelectorAll(
-        ".canccu-region > .canccu-widget.canccu-is-active:not(.canccu-slot--in)",
+        ".lanstage-region > .lanstage-widget.lanstage-is-active:not(.lanstage-slot--in)",
       ),
     ];
     for (const box of boxes) this.changes(box, level, style, now);
@@ -215,11 +215,11 @@ export class MotionLayer {
     return effect === "sweep" ? h === "building" || h === "live" : h === "live";
   }
 
-  /** The level and pack the body draws (`canccu-motion--<level>`, `canccu-motion-pack--<pack>`). */
+  /** The level and pack the body draws (`lanstage-motion--<level>`, `lanstage-motion-pack--<pack>`). */
   mark(level: Level, style: MotionStyle): void {
-    const want = [`canccu-motion--${level}`, `canccu-motion-pack--${style.pack}`];
+    const want = [`lanstage-motion--${level}`, `lanstage-motion-pack--${style.pack}`];
     for (const cls of [...this.body.classList]) {
-      if (cls.startsWith("canccu-motion") && !want.includes(cls)) this.body.classList.remove(cls);
+      if (cls.startsWith("lanstage-motion") && !want.includes(cls)) this.body.classList.remove(cls);
     }
     this.body.classList.add(...want);
   }
@@ -290,7 +290,7 @@ export class MotionLayer {
       }
     }
     if (held !== null && held.box !== box) {
-      held.box.classList.remove("canccu-spotlight", ...SPOTLIGHT_PARTS.map(part));
+      held.box.classList.remove("lanstage-spotlight", ...SPOTLIGHT_PARTS.map(part));
       traceOn(held.box, false);
       this.countdown = null;
     }
@@ -298,7 +298,7 @@ export class MotionLayer {
     if (this.countdown === null) {
       if (now - this.lastSpotlight < SPOTLIGHT_GAP_MS) return;
       this.lastSpotlight = now;
-    } else if (this.countdown.level === level && box.classList.contains("canccu-spotlight")) {
+    } else if (this.countdown.level === level && box.classList.contains("lanstage-spotlight")) {
       // An in-place redraw (screen.ts) takes the box's layers: the trace's goes on again.
       traceOn(box, box.classList.contains(part("trace")));
       return;
@@ -307,7 +307,7 @@ export class MotionLayer {
       (p) => (p !== "pop" && p !== "burst") || this.allows("pop"),
     );
     box.classList.remove(...SPOTLIGHT_PARTS.map(part));
-    box.classList.add("canccu-spotlight", ...parts.map(part));
+    box.classList.add("lanstage-spotlight", ...parts.map(part));
     traceOn(box, parts.includes("trace"));
     // The ring burst at the 5-minute mark is a layer of its own, gone once played: beside the
     // box in its region, as the box clips what it holds and the ring spreads out from its edge.
@@ -320,7 +320,7 @@ export class MotionLayer {
   }
 
   private play(el: Element, kinds: string[], ms: number, style: MotionStyle): void {
-    const classes = ["canccu-fx", ...kinds.map((k) => `canccu-fx--${k}`)];
+    const classes = ["lanstage-fx", ...kinds.map((k) => `lanstage-fx--${k}`)];
     el.classList.remove(...classes);
     el.classList.add(...classes);
     setTimeout(() => {
@@ -330,7 +330,7 @@ export class MotionLayer {
 
   private layer(box: Element, kind: string, ms: number, style: MotionStyle): HTMLElement {
     const span = box.ownerDocument.createElement("span");
-    span.className = `canccu-fx-layer canccu-fx-layer--${kind}`;
+    span.className = `lanstage-fx-layer lanstage-fx-layer--${kind}`;
     span.setAttribute("aria-hidden", "true");
     box.append(span);
     setTimeout(() => {
@@ -340,8 +340,8 @@ export class MotionLayer {
   }
 }
 
-const part = (p: string): string => `canccu-spotlight--${p}`;
-const TRACE = "canccu-fx-layer--trace";
+const part = (p: string): string => `lanstage-spotlight--${p}`;
+const TRACE = "lanstage-fx-layer--trace";
 
 /** The tracing border's layer in the box, on or off: a ring along its edge, its light turning. */
 function traceOn(box: Element, on: boolean): void {
@@ -352,7 +352,7 @@ function traceOn(box: Element, on: boolean): void {
   }
   if (layer !== null) return;
   const span = box.ownerDocument.createElement("span");
-  span.className = `canccu-fx-layer ${TRACE}`;
+  span.className = `lanstage-fx-layer ${TRACE}`;
   span.setAttribute("aria-hidden", "true");
   span.append(box.ownerDocument.createElement("i"));
   box.append(span);
@@ -367,8 +367,8 @@ function spread(ring: HTMLElement, box: Element): void {
   const grid = box.parentElement?.parentElement;
   const gap = grid == null ? 0 : parseFloat(getComputedStyle(grid).columnGap) || 0;
   if (b.width <= 0 || b.height <= 0 || gap <= 0) return;
-  ring.style.setProperty("--canccu-burst-x", String(1 + (1.8 * gap) / b.width));
-  ring.style.setProperty("--canccu-burst-y", String(1 + (1.8 * gap) / b.height));
+  ring.style.setProperty("--lanstage-burst-x", String(1 + (1.8 * gap) / b.width));
+  ring.style.setProperty("--lanstage-burst-y", String(1 + (1.8 * gap) / b.height));
 }
 
 /** What the countdown's spotlight draws at a level: a steady outline at none and calm. */

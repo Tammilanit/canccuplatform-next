@@ -4,7 +4,7 @@
 .moments-builder__preview .moments-preview__frame {
   margin: 0.75rem 0 0.5rem;
   overflow: hidden;
-  border-radius: var(--canccu-radius);
+  border-radius: var(--lanstage-radius);
 }
 .moments-scrub {
   position: relative;
@@ -16,16 +16,16 @@
   display: block;
 }
 .moments-scrub__part {
-  fill: var(--canccu-color-primary);
+  fill: var(--lanstage-color-primary);
 }
 .moments-scrub__part--sting {
-  fill: var(--canccu-color-accent);
+  fill: var(--lanstage-color-accent);
 }
 .moments-scrub__part--countdown {
-  fill: var(--canccu-color-status-degraded);
+  fill: var(--lanstage-color-status-degraded);
 }
 .moments-scrub__part--qr {
-  fill: var(--canccu-color-status-ok);
+  fill: var(--lanstage-color-status-ok);
 }
 .moments-scrub__range {
   position: absolute;
@@ -45,20 +45,20 @@
   width: 1.125rem;
   height: 1.125rem;
   margin-top: 0.1875rem;
-  border: 3px solid var(--canccu-color-primary);
+  border: 3px solid var(--lanstage-color-primary);
   border-radius: 50%;
-  background: var(--canccu-color-text);
+  background: var(--lanstage-color-text);
   appearance: none;
 }
 .moments-scrub__range::-moz-range-thumb {
   width: 0.75rem;
   height: 0.75rem;
-  border: 3px solid var(--canccu-color-primary);
+  border: 3px solid var(--lanstage-color-primary);
   border-radius: 50%;
-  background: var(--canccu-color-text);
+  background: var(--lanstage-color-text);
 }
 .moments-scrub__range:focus-visible {
-  outline: 2px solid var(--canccu-ink-primary);
+  outline: 2px solid var(--lanstage-ink-primary);
 }
 .moments-scrub__meta {
   display: flex;
@@ -86,16 +86,16 @@
   display: block;
 }
 .moments-meter__track {
-  fill: color-mix(in srgb, var(--canccu-color-text) 14%, transparent);
+  fill: color-mix(in srgb, var(--lanstage-color-text) 14%, transparent);
 }
 .moments-meter__fill {
-  fill: var(--canccu-color-primary);
+  fill: var(--lanstage-color-primary);
 }
 .moments-meter__fill--over {
-  fill: var(--canccu-color-status-degraded);
+  fill: var(--lanstage-color-status-degraded);
 }
 .moments-meter__cap {
-  stroke: var(--canccu-color-text);
+  stroke: var(--lanstage-color-text);
   stroke-width: 2;
 }
 .moments-builder__checks > p {
@@ -110,11 +110,11 @@
 }
 .moments-storychecks__item {
   display: grid;
-  /* canccu-grid: fixed row — lays out one item's own parts: a check's icon and sentence */
+  /* lanstage-grid: fixed row — lays out one item's own parts: a check's icon and sentence */
   grid-template-columns: 1.125rem minmax(0, 1fr);
   gap: 0.5rem;
   align-items: start;
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
 }
 .moments-storychecks__mark {
   display: grid;
@@ -122,15 +122,15 @@
   width: 1.125rem;
   height: 1.125rem;
   border-radius: 50%;
-  background: var(--canccu-color-status-ok);
-  color: var(--canccu-color-background);
+  background: var(--lanstage-color-status-ok);
+  color: var(--lanstage-color-background);
   font-size: 0.6875rem;
   font-weight: 800;
 }
 .moments-storychecks__item--look {
-  color: var(--canccu-ink-degraded);
+  color: var(--lanstage-ink-degraded);
 }
 .moments-storychecks__item--look .moments-storychecks__mark,
 .moments-builder__checkline--look .moments-storychecks__mark {
-  background: var(--canccu-color-status-degraded);
+  background: var(--lanstage-color-status-degraded);
 }

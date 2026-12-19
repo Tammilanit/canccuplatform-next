@@ -164,7 +164,7 @@ The roadmap lists "the admin simplification pass, theme, and Finnish". Step 3 bu
 - **Recommendation: A**, measured in every drill and shown in Health ([mockup 05](05-backups-and-drills.svg)).
 
 ### D3. The emergency kit?
-- **A.** One encrypted file (`canccu-emergency-kit.age`: the secrets key, retired keys, `deploy/.env`, the backup target's read key, the watchdog's webhook) with a passphrase kept by two people; printed recovery sheet with the passphrase's hint and the steps.
+- **A.** One encrypted file (`lanstage-emergency-kit.age`: the secrets key, retired keys, `deploy/.env`, the backup target's read key, the watchdog's webhook) with a passphrase kept by two people; printed recovery sheet with the passphrase's hint and the steps.
 - **B.** The files as they are on a USB stick with the laptop.
 - **C.** In a password manager.
 - **Recommendation: A.** 0013 item 26 says apart from the dump and with the fallback laptop; encryption makes a lost stick harmless; `age` is one static binary (D4). **high** (secrets).

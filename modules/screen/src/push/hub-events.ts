@@ -2,7 +2,7 @@
  * Which events of the tenant streams make the hub (hub.ts) rebuild, recheck or end streams, and
  * the counts it keeps from them.
  */
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import { keepVoice, playingMoved, voiceOf } from "../compose/bot-live.js";
 import { gamesMoved } from "../compose/games-read.js";
 import { keepMessages, messagesOf } from "../compose/messages.js";

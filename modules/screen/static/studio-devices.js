@@ -6,7 +6,7 @@
  * plain words with what to do, and a done pair opens the page on the new screen's live panel.
  */
 
-const PAIR_KEY = "canccu-studio-pair";
+const PAIR_KEY = "lanstage-studio-pair";
 
 /** The message key for a refused pair, or null for one the server's own words say best. */
 export function pairErrorKey(r) {
@@ -34,7 +34,7 @@ export function pairing(doc, win, helpers) {
   if (!win.isSecureContext) {
     for (const node of doc.querySelectorAll("[data-insecure]")) node.hidden = false;
   }
-  const dialog = doc.getElementById("canccu-studio-pair");
+  const dialog = doc.getElementById("lanstage-studio-pair");
   const kept = win.sessionStorage.getItem(PAIR_KEY);
   win.sessionStorage.removeItem(PAIR_KEY);
   if (!dialog) return;
@@ -79,6 +79,6 @@ export function pairing(doc, win, helpers) {
   });
 }
 
-if (typeof window !== "undefined" && window.canccuStudio) {
-  pairing(document, window, window.canccuStudio);
+if (typeof window !== "undefined" && window.lanstageStudio) {
+  pairing(document, window, window.lanstageStudio);
 }

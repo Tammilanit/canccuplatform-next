@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { rankingDeltas, clamp } from '@canccu/tourney-core/rankings';
+import { rankingDeltas, clamp } from '@lanstage/tourney-core/rankings';
 
 const m = (round, teams, result) => ({ round, teams, result });
 

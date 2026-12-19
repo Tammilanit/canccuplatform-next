@@ -1,6 +1,6 @@
 /** A storage quota held in memory, as tenants holds it (contracts/tenants.md, Storage quota). */
-import { KitError, requireTenant } from "@canccu/kit";
-import type { StorageQuota } from "@canccu/kit";
+import { KitError, requireTenant } from "@lanstage/kit";
+import type { StorageQuota } from "@lanstage/kit";
 
 export interface FakeQuota {
   /** Bytes per tenant, and the limit each gets (default 2 GiB). */

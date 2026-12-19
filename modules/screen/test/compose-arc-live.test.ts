@@ -4,7 +4,7 @@
  * screen stays on the opening's full screen through the box and the final stretch.
  */
 import { randomUUID } from "node:crypto";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyOverrideEvent } from "../src/compose/overrides.js";
 import { noSources } from "../src/compose/sources.js";

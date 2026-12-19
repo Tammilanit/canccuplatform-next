@@ -12,7 +12,7 @@ import { el, f, not, sec, t } from "./tree-build.js";
 const hidden = { "aria-hidden": [t("true")] };
 /** A class with one value, or two (a template cannot branch on a value, the look can). */
 const cls = (base: string, ...fields: string[]) => ({
-  class: fields.flatMap((field, i) => [t(`${i === 0 ? "" : " "}canccu-widget__${base} canccu-widget__${base}--`), f(field)]), // prettier-ignore
+  class: fields.flatMap((field, i) => [t(`${i === 0 ? "" : " "}lanstage-widget__${base} lanstage-widget__${base}--`), f(field)]), // prettier-ignore
 });
 const face = (field = "initial") => el("span", "tr-face", [f(field)], hidden);
 /** An award's icon, drawn by the look from its name (star, crosshair, bolt, medal). */

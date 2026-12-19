@@ -45,7 +45,7 @@ beforeEach(() => {
     );
   });
   Object.assign(win, {
-    canccuStudio: {
+    lanstageStudio: {
       api,
       failure: () => "failed",
       reloadWith: (message: string) => shown.push(`reload: ${message}`),

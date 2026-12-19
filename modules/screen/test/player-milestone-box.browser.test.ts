@@ -8,8 +8,8 @@
  * The CI's own hand (handed-pops.mjs, milestone-party).
  */
 import { readFile } from "node:fs/promises";
-import { layoutProblems, screenStill } from "@canccu/ui/layout-guard.js";
-import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
+import { layoutProblems, screenStill } from "@lanstage/ui/layout-guard.js";
+import type { LayoutProblem } from "@lanstage/ui/layout-guard.js";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
 import {
@@ -45,13 +45,13 @@ const THEMES: [string, () => Promise<string>][] = [
   ["default", () => presetCss("default")],
   ["daylight", () => presetCss("daylight")],
 ];
-const BOX = ".canccu-region--rail > .canccu-widget--milestone";
+const BOX = ".lanstage-region--rail > .lanstage-widget--milestone";
 
 /** The box's number in `u`. */
 const bigU = (page: Page) =>
   page.$eval(BOX, (box) => {
-    const u = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
-    const big = box.querySelector(".canccu-widget__big");
+    const u = parseFloat(getComputedStyle(box).getPropertyValue("--lanstage-u"));
+    const big = box.querySelector(".lanstage-widget__big");
     return big === null
       ? 0
       : Math.round((parseFloat(getComputedStyle(big).fontSize) / u) * 100) / 100;
@@ -98,9 +98,9 @@ describe.skipIf(browser === undefined)("a milestone's box as r5-04", { timeout: 
     const [page] = await open(() => synthwaveCss());
     try {
       const got = await page.$eval(BOX, (box) => {
-        const u = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
+        const u = parseFloat(getComputedStyle(box).getPropertyValue("--lanstage-u"));
         const style = (part: string) => {
-          const el = box.querySelector(`.canccu-widget__${part}`);
+          const el = box.querySelector(`.lanstage-widget__${part}`);
           if (el === null) throw new Error(`no ${part}`);
           return getComputedStyle(el);
         };
@@ -148,8 +148,8 @@ describe.skipIf(browser === undefined)("a milestone's box as r5-04", { timeout: 
     const [page, rail] = await open(() => synthwaveCss(), "1,000,000");
     try {
       const got = await page.$eval(BOX, (box) => {
-        const u = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
-        const big = box.querySelector(".canccu-widget__big");
+        const u = parseFloat(getComputedStyle(box).getPropertyValue("--lanstage-u"));
+        const big = box.querySelector(".lanstage-widget__big");
         return big === null ? 0 : parseFloat(getComputedStyle(big).fontSize) / u;
       });
       expect(Math.round(got * 100) / 100).toBe(8);
@@ -186,7 +186,7 @@ describe.skipIf(browser === undefined)("a milestone's box as r5-04", { timeout: 
     const [page] = await open(() => synthwaveCss());
     try {
       await page.$eval(BOX, (box) => {
-        (box.querySelector(".canccu-widget__kicker") as HTMLElement).style.letterSpacing = "4em";
+        (box.querySelector(".lanstage-widget__kicker") as HTMLElement).style.letterSpacing = "4em";
       });
       await refit(page);
       expect(await bigU(page)).toBe(16);
@@ -202,9 +202,9 @@ describe.skipIf(browser === undefined)("a milestone's box as r5-04", { timeout: 
     try {
       const got = await page.$eval(BOX, (box) => {
         const s = getComputedStyle(box);
-        const u = parseFloat(s.getPropertyValue("--canccu-u"));
+        const u = parseFloat(s.getPropertyValue("--lanstage-u"));
         const top = box.getBoundingClientRect().top + parseFloat(s.borderTopWidth) + parseFloat(s.paddingTop); // prettier-ignore
-        const rect = (part: string) => box.querySelector(`.canccu-widget__${part}`)?.getBoundingClientRect(); // prettier-ignore
+        const rect = (part: string) => box.querySelector(`.lanstage-widget__${part}`)?.getBoundingClientRect(); // prettier-ignore
         return {
           bar: rect("drain")?.height ?? 0,
           head: ((rect("kicker")?.top ?? NaN) - top) / u,

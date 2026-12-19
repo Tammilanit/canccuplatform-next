@@ -17,7 +17,7 @@ describe("the graphs' labels", () => {
   });
 
   it.each(["legend", "initial", "day-name", "heat-hours"])("the %s is meta", (part) => {
-    const meta = scale.match(/:is\(([^)]*)\)\s*\{\s*font-size: var\(--canccu-type-meta\)/)?.[1];
-    expect(meta).toContain(`.canccu-widget__${part}`);
+    const meta = scale.match(/:is\(([^)]*)\)\s*\{\s*font-size: var\(--lanstage-type-meta\)/)?.[1];
+    expect(meta).toContain(`.lanstage-widget__${part}`);
   });
 });

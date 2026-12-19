@@ -5,9 +5,9 @@
  * 1.5 times its width); otherwise the ground is the game's generated art with the icon on it at
  * its real size, never upscaled. The letters stand in only for a game with no art at all.
  */
-import { fitsWidth } from "@canccu/kit/art";
-import { html, initials } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { fitsWidth } from "@lanstage/kit/art";
+import { html, initials } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { Game } from "../model.js";
 
 /** FNV-1a: a stable 32-bit seed from the name, the same everywhere. */

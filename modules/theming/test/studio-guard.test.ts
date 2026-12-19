@@ -78,7 +78,7 @@ function page() {
     show(doc: Doc) {
       frame.contentDocument = doc;
     },
-    drawn: () => frame.dispatchEvent(new Event("canccu-screen-drawn")),
+    drawn: () => frame.dispatchEvent(new Event("lanstage-screen-drawn")),
     load: () => frame.dispatchEvent(new Event("load")),
     /** Time passes: every running check's turns in it, as the browser runs them. */
     async pass(ms: number) {

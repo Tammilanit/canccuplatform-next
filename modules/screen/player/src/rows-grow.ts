@@ -10,7 +10,7 @@ import { scaleOf } from "./fit.js";
 import { overflows } from "./rows-fit.js";
 
 // Voice rooms fit by the cascade (fit-engine.ts, #1088).
-const LISTS = ".canccu-widget--now_playing, .canccu-widget--top_games";
+const LISTS = ".lanstage-widget--now_playing, .lanstage-widget--top_games";
 /** Up to two rows step up to the scale's title step (#1030 D4); more stay at its row step. */
 const FEW = 2;
 
@@ -22,11 +22,11 @@ const FEW = 2;
 function cut(box: HTMLElement, lines: number): boolean {
   // One layout px as drawn: the rects below are drawn at the box's scale (fit.ts `scaleOf`).
   const px = scaleOf(box);
-  for (const name of box.querySelectorAll<HTMLElement>(".canccu-widget__name")) {
+  for (const name of box.querySelectorAll<HTMLElement>(".lanstage-widget__name")) {
     if (name.getClientRects().length === 0) continue;
     if (name.scrollWidth > name.clientWidth + 1) return true;
     // A card's name (sparse-lists.css) is as wide as its text, so it runs past its row instead.
-    const row = name.closest(".canccu-widget__row")?.getBoundingClientRect();
+    const row = name.closest(".lanstage-widget__row")?.getBoundingClientRect();
     const own = name.getBoundingClientRect();
     if (row !== undefined && (own.left < row.left - px || own.right > row.right + px)) return true;
     const text = name.ownerDocument.createRange();
@@ -37,9 +37,9 @@ function cut(box: HTMLElement, lines: number): boolean {
   // A lone row's count at the number step (sparse-lists.css) is centred and as wide as its text:
   // a long count in a narrow box ran out at both sides.
   for (const meta of box.querySelectorAll<HTMLElement>(
-    ".canccu-widget__row .canccu-widget__meta",
+    ".lanstage-widget__row .lanstage-widget__meta",
   )) {
-    const row = meta.closest(".canccu-widget__row")?.getBoundingClientRect();
+    const row = meta.closest(".lanstage-widget__row")?.getBoundingClientRect();
     const own = meta.getBoundingClientRect();
     if (row === undefined || own.width === 0) continue;
     if (own.left < row.left - px || own.right > row.right + px) return true;
@@ -50,19 +50,19 @@ function cut(box: HTMLElement, lines: number): boolean {
 export function growRows(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(LISTS)) {
     if (box.clientHeight === 0) continue;
-    const rows = box.querySelectorAll(".canccu-widget__row").length;
+    const rows = box.querySelectorAll(".lanstage-widget__row").length;
     const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${String(rows)}`;
     if (box.dataset.rowsGrow === key) continue;
     // A list the fit folded or drew closer is full: it has no room to grow into.
     const full =
       rows > FEW ||
-      box.querySelector(".canccu-widget__row--off") !== null ||
+      box.querySelector(".lanstage-widget__row--off") !== null ||
       box.dataset.rowsTight !== undefined;
     delete box.dataset.rowsGrown;
     if (!full) {
       // Two top games or two rooms: a name beside its rank, or on half the box, may take two lines.
-      const pair = box.matches(".canccu-widget--top_games") ? rows <= 2 : rows === 2;
-      const lines = pair && !box.matches(".canccu-widget--now_playing") ? 2 : 1;
+      const pair = box.matches(".lanstage-widget--top_games") ? rows <= 2 : rows === 2;
+      const lines = pair && !box.matches(".lanstage-widget--now_playing") ? 2 : 1;
       const fits = () => !overflows(box) && !cut(box, lines);
       // One step up, never between (type-scale.css): the rows at title, a lone row's count at
       // number, kept only while every row still fits and every name stays whole.

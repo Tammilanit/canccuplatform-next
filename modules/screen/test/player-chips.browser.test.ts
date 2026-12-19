@@ -50,7 +50,7 @@ async function looksOf(id: string): Promise<Look> {
             id,
             files.map((f) => f[1] ?? ""),
           ),
-    vars: `:root{${colours.map(([, k, v]) => `--canccu-color-${String(k).replace("_", "-")}:${String(v)};`).join("")}${opacity === undefined ? "" : `--canccu-box-opacity:${opacity};`}}`,
+    vars: `:root{${colours.map(([, k, v]) => `--lanstage-color-${String(k).replace("_", "-")}:${String(v)};`).join("")}${opacity === undefined ? "" : `--lanstage-box-opacity:${opacity};`}}`,
   };
 }
 
@@ -81,7 +81,7 @@ async function changed(a: Buffer, b: Buffer): Promise<number> {
 }
 
 /** The screen after a chip is clicked: the mark, the next tick, then the 3 s a person waits. */
-async function after(page: Page, key: "canccuScene" | "canccuDaypart", value: string) {
+async function after(page: Page, key: "lanstageScene" | "lanstageDaypart", value: string) {
   await page.evaluate(([k, v]) => (document.body.dataset[k] = v), [key, value] as const);
   await tick(page, 1000);
   await page.waitForTimeout(3000);
@@ -106,13 +106,13 @@ describe.skipIf(browser === undefined)("the preview chips on each built-in look"
         await draw(page, state);
         await page.waitForTimeout(800);
         // The time of day held at day while How busy is tried, and How busy at live after.
-        await page.evaluate(() => (document.body.dataset.canccuDaypart = "day"));
-        const quiet = await after(page, "canccuScene", "quiet");
+        await page.evaluate(() => (document.body.dataset.lanstageDaypart = "day"));
+        const quiet = await after(page, "lanstageScene", "quiet");
         // What moves on its own meanwhile (the ticker's crawl, the drifting looks): no chip's.
-        const still = await changed(quiet, await after(page, "canccuScene", "quiet"));
-        const live = await after(page, "canccuScene", "live");
-        const morning = await after(page, "canccuDaypart", "morning");
-        const late = await after(page, "canccuDaypart", "late");
+        const still = await changed(quiet, await after(page, "lanstageScene", "quiet"));
+        const live = await after(page, "lanstageScene", "live");
+        const morning = await after(page, "lanstageDaypart", "morning");
+        const late = await after(page, "lanstageDaypart", "late");
         expect(await changed(quiet, live), "Quiet → Live").toBeGreaterThan(still + SHARE);
         expect(await changed(morning, late), "Morning → Late night").toBeGreaterThan(still + SHARE);
       } finally {

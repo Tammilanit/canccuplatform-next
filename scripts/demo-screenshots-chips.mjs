@@ -58,7 +58,7 @@ const still = async (page) => {
       const frame = document.querySelector(sel);
       return (
         frame?.getAttribute("src")?.startsWith("/screen/zones/") &&
-        frame.contentDocument?.querySelector(".canccu-stage") != null
+        frame.contentDocument?.querySelector(".lanstage-stage") != null
       );
     },
     SCREEN_PREVIEW,
@@ -66,7 +66,7 @@ const still = async (page) => {
   );
   for (const name of ["scene", "daypart"]) {
     await page
-      .locator(`fieldset:disabled input[name="canccu-live-${name}"]`)
+      .locator(`fieldset:disabled input[name="lanstage-live-${name}"]`)
       .first()
       .waitFor({ state: "attached", timeout: 15000 });
   }
@@ -86,23 +86,23 @@ const reached = (looks, chips) => async (page) => {
   );
   for (const [name, value] of Object.entries(chips)) {
     await page
-      .locator(`input[name="canccu-live-${name}"][value="${value}"]`)
+      .locator(`input[name="lanstage-live-${name}"][value="${value}"]`)
       .check({ force: true });
   }
-  const stage = page.frameLocator(SCREEN_PREVIEW).locator(".canccu-stage");
+  const stage = page.frameLocator(SCREEN_PREVIEW).locator(".lanstage-stage");
   const want = [
-    `canccu-stage--hype-${chips.scene}`,
-    `canccu-stage--daylight-${chips.daypart}`,
+    `lanstage-stage--hype-${chips.scene}`,
+    `lanstage-stage--daylight-${chips.daypart}`,
   ];
   try {
     await page.waitForFunction(
       ({ sel, want, looks }) => {
         const doc = document.querySelector(sel)?.contentDocument;
-        const classes = doc?.querySelector(".canccu-stage")?.classList;
+        const classes = doc?.querySelector(".lanstage-stage")?.classList;
         return (
           classes !== undefined &&
           want.every((c) => classes.contains(c)) &&
-          looks.some((l) => classes.contains(`canccu-stage--look-${l}`))
+          looks.some((l) => classes.contains(`lanstage-stage--look-${l}`))
         );
       },
       { sel: SCREEN_PREVIEW, want, looks },

@@ -6,7 +6,7 @@
  * (hot-game.css, `data-art`). Chosen after each layout, so a box that grows or shrinks chooses again.
  */
 
-/** The art order's limit (kit-ts `@canccu/kit/art`, MAX_UPSCALE): the same rule as the server's. */
+/** The art order's limit (kit-ts `@lanstage/kit/art`, MAX_UPSCALE): the same rule as the server's. */
 export const MAX_UPSCALE = 1.5;
 
 export const fitsWidth = (own: number | null, drawn: number): boolean =>
@@ -27,13 +27,13 @@ function show(el: HTMLElement, url: string, generated: boolean): void {
     if (el.getAttribute("src") !== url) el.setAttribute("src", url);
   } else {
     el.style.backgroundImage = `url("${url.replace(/["\\]/g, "\\$&")}")`;
-    if (generated) el.style.setProperty("--canccu-card-veil", GENERATED_VEIL);
-    else if (el.dataset.artVeil !== undefined) el.style.setProperty("--canccu-card-veil", el.dataset.artVeil); // prettier-ignore
+    if (generated) el.style.setProperty("--lanstage-card-veil", GENERATED_VEIL);
+    else if (el.dataset.artVeil !== undefined) el.style.setProperty("--lanstage-card-veil", el.dataset.artVeil); // prettier-ignore
   }
   el.dataset.artChosen = generated ? "generated" : "picture";
   // A card's ground tells its widget, which shows the icon beside the name on generated art.
-  if (el.classList.contains("canccu-widget__art")) {
-    const widget = el.closest<HTMLElement>(".canccu-widget");
+  if (el.classList.contains("lanstage-widget__art")) {
+    const widget = el.closest<HTMLElement>(".lanstage-widget");
     if (widget !== null) widget.dataset.art = generated ? "generated" : "picture";
   }
 }

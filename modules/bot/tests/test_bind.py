@@ -7,8 +7,8 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-from canccu_kit.testing.discord import MANAGE_GUILD, FakeGuild, FakeUser
 from conftest import SHARED_ID, SIGNIN, Env
+from lanstage_kit.testing.discord import MANAGE_GUILD, FakeGuild, FakeUser
 
 
 async def start(env: Env, host: str = "a.example.test", **body: Any) -> Any:
@@ -225,7 +225,7 @@ async def test_an_own_application_binds_with_its_own_secret(env: Env) -> None:
 
 
 async def test_without_a_callback_address_the_start_is_503(env: Env) -> None:
-    from canccu_bot.config import Hosts
+    from lanstage_bot.config import Hosts
 
     env.deps.hosts = Hosts(signin=None, superadmin=None, public_url=None)
     r = await start(env)
@@ -242,9 +242,9 @@ def test_the_invite_asks_for_what_setup_needs() -> None:
     """#893 item 1: the bot's role gets, from Add to Discord itself, what the purposes of today's
     features need in their channels and what creating them takes; Discord's authorize page lets
     an admin untick any of it, and the check's fixes are then the way."""
-    from canccu_bot.bind import BOT_PERMISSIONS
-    from canccu_bot.perms import MANAGE_CHANNELS, MANAGE_ROLES, PIN_MESSAGES
-    from canccu_bot.purposes import CATALOGUE
+    from lanstage_bot.bind import BOT_PERMISSIONS
+    from lanstage_bot.perms import MANAGE_CHANNELS, MANAGE_ROLES, PIN_MESSAGES
+    from lanstage_bot.purposes import CATALOGUE
 
     assert BOT_PERMISSIONS & MANAGE_CHANNELS and BOT_PERMISSIONS & MANAGE_ROLES
     assert BOT_PERMISSIONS & PIN_MESSAGES
@@ -255,7 +255,7 @@ def test_the_invite_asks_for_what_setup_needs() -> None:
 
 
 async def test_the_start_asks_discord_for_those_permissions(env: Env) -> None:
-    from canccu_bot.bind import BOT_PERMISSIONS
+    from lanstage_bot.bind import BOT_PERMISSIONS
 
     query = parse_qs(urlsplit((await start(env)).json()["authorize_url"]).query)
     assert query["permissions"] == [str(BOT_PERMISSIONS)]

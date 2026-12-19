@@ -23,7 +23,7 @@ describe.skipIf(browser === undefined)("the live preview in Chromium", { timeout
     const before = (await draft()).draft_version;
     await page.click('[data-action="preset"][data-preset="default"][data-scheme="daylight"]');
     const screen = await frame(page, SCREEN);
-    await expect.poll(() => cssVar(screen, "--canccu-color-background")).toBe("#f5f6fb");
+    await expect.poll(() => cssVar(screen, "--lanstage-color-background")).toBe("#f5f6fb");
     await savedAfter(page, before);
     expect(loads).toBe(0);
     expect((await draft()).manifest.preset).toEqual({ id: "default", scheme: "daylight" });
@@ -46,7 +46,7 @@ describe.skipIf(browser === undefined)("the live preview in Chromium", { timeout
     const brand = (await draft()).manifest.brand as { logo_plate?: { kind: string } };
     expect(brand.logo_plate?.kind).toBe("light");
     const screen = await frame(page, SCREEN);
-    await expect.poll(() => cssVar(screen, "--canccu-logo-plate")).toBe("#f7f7f8");
+    await expect.poll(() => cssVar(screen, "--lanstage-logo-plate")).toBe("#f7f7f8");
     // Once on a plate, the check has nothing more to say.
     await expect.poll(() => page.locator('[data-action="plate-suggest"]').count()).toBe(0);
   });
@@ -62,13 +62,13 @@ describe.skipIf(browser === undefined)("the live preview in Chromium", { timeout
     await page.locator('input[data-hex-for="primary"]').fill("#ff7a45");
     for (const selector of [SCREEN, PHONE, HUB]) {
       const f = await frame(page, selector);
-      await expect.poll(() => cssVar(f, "--canccu-color-primary")).toBe("#ff7a45");
+      await expect.poll(() => cssVar(f, "--lanstage-color-primary")).toBe("#ff7a45");
     }
     await expect.poll(() => held.length).toBe(1);
-    expect(await page.getAttribute(".canccu-studio", "data-save-state")).toBe("saving");
+    expect(await page.getAttribute(".lanstage-studio", "data-save-state")).toBe("saving");
     await held[0]?.continue();
     await page.waitForFunction(
-      () => document.querySelector<HTMLElement>(".canccu-studio")?.dataset.saveState === "saved",
+      () => document.querySelector<HTMLElement>(".lanstage-studio")?.dataset.saveState === "saved",
     );
     expect((await draft()).manifest.brand).toMatchObject({ primary: "#ff7a45" });
   });
@@ -88,7 +88,7 @@ describe.skipIf(browser === undefined)("the live preview in Chromium", { timeout
     await Promise.all(held.map((r) => r.continue()));
     for (const selector of [PHONE, HUB]) {
       const f = await frame(page, selector);
-      await expect.poll(() => cssVar(f, "--canccu-color-accent")).toBe("#22aa88");
+      await expect.poll(() => cssVar(f, "--lanstage-color-accent")).toBe("#22aa88");
     }
   });
 
@@ -102,9 +102,10 @@ describe.skipIf(browser === undefined)("the live preview in Chromium", { timeout
     const saved = await draft();
     await second.click('input[name="roundness"][value="square"]', { force: true });
     await second.waitForFunction(
-      () => document.querySelector<HTMLElement>(".canccu-studio")?.dataset.saveState === "conflict",
+      () =>
+        document.querySelector<HTMLElement>(".lanstage-studio")?.dataset.saveState === "conflict",
     );
-    expect(await second.textContent(".canccu-studio-notice")).toContain("Another organiser");
+    expect(await second.textContent(".lanstage-studio-notice")).toContain("Another organiser");
     expect(await draft()).toEqual(saved);
   });
 
@@ -118,7 +119,7 @@ describe.skipIf(browser === undefined)("the live preview in Chromium", { timeout
     });
     expect(applied.status).toBe(200);
     const page = await open("/theming/studio/yours");
-    const publish = page.locator('.canccu-pagehead [data-action="publish"]');
+    const publish = page.locator('.lanstage-pagehead [data-action="publish"]');
     await expect.poll(() => publish.isDisabled()).toBe(false);
     const held: Route[] = [];
     let holding = true;
@@ -141,7 +142,7 @@ describe.skipIf(browser === undefined)("the live preview in Chromium", { timeout
     const before = (await draft()).draft_version;
     await page.locator('input[name="box_opacity"]').fill("1");
     const screen = await frame(page, SCREEN);
-    await expect.poll(() => cssVar(screen, "--canccu-box-opacity")).toBe("1");
+    await expect.poll(() => cssVar(screen, "--lanstage-box-opacity")).toBe("1");
     await savedAfter(page, before);
     expect((await draft()).manifest.brand).toMatchObject({ box_opacity: 1 });
   });
@@ -153,7 +154,7 @@ describe.skipIf(browser === undefined)("the live preview in Chromium", { timeout
     const box = () =>
       page.evaluate((sel) => {
         const frame = document.querySelector(sel)?.getBoundingClientRect();
-        const column = document.querySelector(".canccu-studio-column")?.getBoundingClientRect();
+        const column = document.querySelector(".lanstage-studio-column")?.getBoundingClientRect();
         return frame && column
           ? { x: frame.x - column.x, y: frame.y - column.y, w: frame.width, h: frame.height }
           : undefined;
@@ -164,7 +165,7 @@ describe.skipIf(browser === undefined)("the live preview in Chromium", { timeout
     await savedAfter(page, before);
     expect(await box()).toEqual(at);
     const screen = await frame(page, SCREEN);
-    await expect.poll(() => cssVar(screen, "--canccu-font-heading")).toContain("Space Grotesk");
+    await expect.poll(() => cssVar(screen, "--lanstage-font-heading")).toContain("Space Grotesk");
   });
   it("keeps the preset's pair and corners through the next edit after Reset", async () => {
     await eventDraft();
@@ -181,7 +182,7 @@ describe.skipIf(browser === undefined)("the live preview in Chromium", { timeout
     await page.click('[data-action="reset-ask"]');
     await Promise.all([
       page.waitForEvent("load"),
-      page.click('#canccu-studio-reset [data-action="preset"]'),
+      page.click('#lanstage-studio-reset [data-action="preset"]'),
     ]);
     before = (await draft()).draft_version;
     await page.click('[data-action="plate-suggest"]');
@@ -198,31 +199,31 @@ describe.skipIf(browser === undefined)("the live preview in Chromium", { timeout
     const before = (await draft()).draft_version;
     await page.click('[data-action="preset"][data-preset="default"][data-scheme="daylight"]');
     await savedAfter(page, before);
-    const publish = page.locator('.canccu-pagehead [data-action="light-ask"]');
+    const publish = page.locator('.lanstage-pagehead [data-action="light-ask"]');
     await expect.poll(() => publish.isDisabled()).toBe(false);
     await publish.click();
-    await expect.poll(() => page.isVisible("#canccu-studio-light")).toBe(true);
+    await expect.poll(() => page.isVisible("#lanstage-studio-light")).toBe(true);
   });
 
   it("names the loss in Reset's dialog when the draft holds its own CSS", async () => {
     await eventDraft();
     const page = await open("/theming/studio/yours");
-    const note = page.locator("#canccu-studio-reset .canccu-studio-own-note");
+    const note = page.locator("#lanstage-studio-reset .lanstage-studio-own-note");
     await page.click('[data-action="reset-ask"]');
     expect(await note.isVisible()).toBe(false);
-    await page.click('#canccu-studio-reset [data-action="dialog-close"]');
+    await page.click('#lanstage-studio-reset [data-action="dialog-close"]');
     const css = await fetch(
       `${s.origin}/api/theming/draft/file?path=css%2Fextra.css&draft_version=${(await draft()).draft_version}`,
       {
         method: "PUT",
-        headers: { cookie: "canccu_session=embedder", origin: s.origin },
+        headers: { cookie: "lanstage_session=embedder", origin: s.origin },
         body: "a { color: red; }",
       },
     );
     expect(css.status).toBe(200);
     const again = await open("/theming/studio/yours");
     await again.click('[data-action="reset-ask"]');
-    const named = again.locator("#canccu-studio-reset .canccu-studio-own-note");
+    const named = again.locator("#lanstage-studio-reset .lanstage-studio-own-note");
     expect(await named.isVisible()).toBe(true);
     expect(await named.textContent()).toContain("own CSS");
   });

@@ -10,14 +10,14 @@ const T0 = Date.parse("2026-03-14T18:42:00Z");
 
 function setup(api: FakeApi) {
   document.body.replaceChildren();
-  document.body.className = "canccu-page canccu-surface canccu-surface--screen";
+  document.body.className = "lanstage-page lanstage-surface lanstage-surface--screen";
   return new Player({ fetch: api.fetch, nav: fakeNav(""), root: document.body, bundle: "0.4.0" });
 }
 const settle = async (ms = 0): Promise<void> => {
   await vi.advanceTimersByTimeAsync(ms);
 };
 const part = (cls: string): string | undefined =>
-  document.querySelector(`.canccu-frame__${cls}`)?.textContent ?? undefined;
+  document.querySelector(`.lanstage-frame__${cls}`)?.textContent ?? undefined;
 /** packages/ui's rule for a safety element: a child of the page, after the rest, text only. */
 function holdsAsSafety(cls: string): void {
   const node = document.querySelector(`.${cls}`);
@@ -52,14 +52,14 @@ describe("the device frames as one family", () => {
   it("shows the pairing code as packages/ui's safety element", async () => {
     await setup(pairing()).start();
     await settle();
-    expect(document.querySelector(".canccu-pairing-code")?.textContent).toBe("K7Q4 9WXP");
-    holdsAsSafety("canccu-pairing-code");
+    expect(document.querySelector(".lanstage-pairing-code")?.textContent).toBe("K7Q4 9WXP");
+    holdsAsSafety("lanstage-pairing-code");
   });
 
   it("sends the organiser to Screen studio's pair dialog, which exists now (#190, #783)", async () => {
     await setup(pairing()).start();
     await settle();
-    const qr = document.querySelector<HTMLElement>(".canccu-frame__qr");
+    const qr = document.querySelector<HTMLElement>(".lanstage-frame__qr");
     expect(qr?.dataset.url).toMatch(/\/admin\/screen\/devices#pair=[A-Z2-9]{8}$/);
     expect(document.body.textContent).toContain("Screen studio → Devices");
     expect(document.body.textContent).toContain("Waiting for an organiser…");
@@ -74,10 +74,10 @@ describe("the device frames as one family", () => {
     );
     await setup(api).start();
     await settle();
-    expect(document.querySelector(".canccu-frame__logo")?.getAttribute("src")).toBe("/l.svg");
+    expect(document.querySelector(".lanstage-frame__logo")?.getAttribute("src")).toBe("/l.svg");
     expect(part("event")).toBe("Demo Event");
     // Named once: the title, not the header too.
-    expect(document.querySelector(".canccu-frame__where")).toBeNull();
+    expect(document.querySelector(".lanstage-frame__where")).toBeNull();
     expect(part("date")).toBe("Sat 14 Mar");
     expect(part("clock")).toBe("18:42");
     expect(part("title")).toBe("Hall left");
@@ -104,10 +104,10 @@ describe("the device frames as one family", () => {
     api.streamAnswer = () => Promise.reject(new TypeError("offline"));
     api.dropStream();
     await settle(OFFLINE_AFTER_MS);
-    expect(document.querySelector(".canccu-offline-marker")?.textContent).toBe(
+    expect(document.querySelector(".lanstage-offline-marker")?.textContent).toBe(
       "offline since 18:42",
     );
-    holdsAsSafety("canccu-offline-marker");
+    holdsAsSafety("lanstage-offline-marker");
   });
 
   it("identifies the screen by its zone and its real version", async () => {
@@ -117,15 +117,15 @@ describe("the device frames as one family", () => {
     await settle();
     api.send("command", { command: "identify", expires_at: new Date(T0 + 60_000).toISOString() });
     await settle();
-    expect(document.querySelector(".canccu-identify__kicker")?.textContent).toBe("Identify");
-    expect(document.querySelector(".canccu-identify__zone")?.textContent).toBe(
+    expect(document.querySelector(".lanstage-identify__kicker")?.textContent).toBe("Identify");
+    expect(document.querySelector(".lanstage-identify__zone")?.textContent).toBe(
       "Main hall · version 0.4.0",
     );
-    expect(document.querySelector(".canccu-identify__left")?.textContent).toBe("15 s left");
+    expect(document.querySelector(".lanstage-identify__left")?.textContent).toBe("15 s left");
     api.streamAnswer = () => Promise.reject(new TypeError("offline"));
     api.dropStream();
     await settle(OFFLINE_AFTER_MS);
-    holdsAsSafety("canccu-offline-marker");
+    holdsAsSafety("lanstage-offline-marker");
   });
 
   it("words the refused, ended and unreachable states as sheet 9 does", async () => {

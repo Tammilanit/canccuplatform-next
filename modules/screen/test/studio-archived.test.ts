@@ -4,7 +4,7 @@
  * and one line says why. The API refuses the changes anyway (`event_archived`).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import { DATABASE_URL, TENANTS, call, context, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
@@ -42,7 +42,7 @@ describe.skipIf(!DATABASE_URL)("an archived event's Studio", () => {
       expect(body.split(WHY)).toHaveLength(2);
     }
     expect(live).not.toContain("#pair=");
-    expect(devices).not.toContain('id="canccu-studio-pair"');
+    expect(devices).not.toContain('id="lanstage-studio-pair"');
     expect(zones).not.toContain("data-new-zone");
     expect(zones).toContain('href="/admin/screen/zones/hall"');
     expect(zone).not.toContain("data-save");

@@ -1,7 +1,7 @@
 """The app against a real Postgres (RLS cannot be faked), with a fake admin session, settings and
 tenants module.
 
-Skipped unless CANCCU_DATABASE_URL is set; CI runs them in the `module (agenda)` job.
+Skipped unless LANSTAGE_DATABASE_URL is set; CI runs them in the `module (agenda)` job.
 """
 
 from __future__ import annotations
@@ -15,18 +15,18 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit import Bus, Health, ServiceIdentity, TenantResolver, current_tenant
-from canccu_kit.access import TenantContext
-from canccu_kit.errors import AdminUnavailable, NotSignedIn
-from canccu_kit.rights import Session, session_id_from_cookie
-from canccu_kit.testing import MemoryStreamStore, require_test_database_url
+from lanstage_kit import Bus, Health, ServiceIdentity, TenantResolver, current_tenant
+from lanstage_kit.access import TenantContext
+from lanstage_kit.errors import AdminUnavailable, NotSignedIn
+from lanstage_kit.rights import Session, session_id_from_cookie
+from lanstage_kit.testing import MemoryStreamStore, require_test_database_url
 
-from canccu_agenda import posts
-from canccu_agenda.app import create_app
-from canccu_agenda.db import Db
-from canccu_agenda.deps import Deps
+from lanstage_agenda import posts
+from lanstage_agenda.app import create_app
+from lanstage_agenda.db import Db
+from lanstage_agenda.deps import Deps
 
-URL = os.environ.get("CANCCU_DATABASE_URL")
+URL = os.environ.get("LANSTAGE_DATABASE_URL")
 NOW = datetime(2026, 11, 20, 17, 0, tzinfo=UTC)
 WRITE = "agenda.items.write"
 CREW = "agenda.crew.read"
@@ -62,7 +62,7 @@ class FakeRights:
     def sign_in(self, user_id: str, *rights: str) -> dict[str, str]:
         expires = NOW + timedelta(days=30)
         self.sessions[user_id] = Session(user_id, user_id, frozenset(rights), expires)
-        return {"cookie": f"canccu_session={user_id}"}
+        return {"cookie": f"lanstage_session={user_id}"}
 
 
 @dataclass
@@ -129,7 +129,7 @@ EVENT = {
 @pytest.fixture
 async def env() -> AsyncIterator[Env]:
     if not URL:
-        pytest.skip("needs CANCCU_DATABASE_URL")
+        pytest.skip("needs LANSTAGE_DATABASE_URL")
     await require_test_database_url(URL)  # before connect: it migrates
     db = await Db.connect(URL)
     async with db.pool.acquire() as conn:  # the login role: RLS does not bind it

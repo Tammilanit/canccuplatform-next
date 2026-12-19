@@ -131,7 +131,7 @@ async def test_templates_are_added_edited_and_removed(env: Env) -> None:
     assert item["visibility"] == "attendees" and item["location"] == "Info desk"
     assert item["reminder_leads_minutes"] == [5] and item["notify"] == ["discord_channel"]
     assert 'value="Info desk"' in edit.text and 'value="5"' in edit.text
-    assert 'Raffle</p><p class="canccu-list__meta">Activity · a moment' in after
+    assert 'Raffle</p><p class="lanstage-list__meta">Activity · a moment' in after
     assert quiet.status_code == 400 and "needs a length" in quiet.text
     assert gone.status_code == 404
 
@@ -166,6 +166,6 @@ async def test_quick_add_offers_an_announcement_to_those_who_may_announce(env: E
     async with env.client() as c:
         may = (await c.get("/add", headers=env.writer("moments.announce"))).text
         may_not = (await c.get("/add", headers=env.writer())).text
-    entry = '<a class="canccu-button canccu-button--secondary" href="/moments/announce">'
+    entry = '<a class="lanstage-button lanstage-button--secondary" href="/moments/announce">'
     assert entry + "Announce something instead</a>" in may
     assert entry not in may_not

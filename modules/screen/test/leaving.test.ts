@@ -3,7 +3,7 @@
  * the after-commit work fail, the health a late heartbeat must not bring back, and what the
  * registry audits (#316).
  */
-import { TenantResolver, withTenant } from "@canccu/kit";
+import { TenantResolver, withTenant } from "@lanstage/kit";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { healthOf, recordHeartbeat } from "../src/health.js";
 import {
@@ -35,7 +35,7 @@ describe.skipIf(!DATABASE_URL)("a device leaving an event", () => {
   const beat = { state_version: 1, bundle_version: "b1", theme_revision: 1 };
   const heartbeat = (token: string) =>
     call(h, "POST", "/api/screen/device/heartbeat", {
-      cookies: { canccu_device: token },
+      cookies: { lanstage_device: token },
       body: beat,
     });
   const revoke = (id: string) =>
@@ -148,7 +148,7 @@ describe.skipIf(!DATABASE_URL)("a device leaving an event", () => {
       const res = await h.app.inject({
         method: "PATCH",
         url: "/api/screen/registry/devices/dv_x",
-        headers: { host: "alpha.test", "content-type": type, cookie: "canccu_session=root" },
+        headers: { host: "alpha.test", "content-type": type, cookie: "lanstage_session=root" },
         payload,
       });
       expect([res.statusCode, code(res)]).toEqual([404, "not_found"]);

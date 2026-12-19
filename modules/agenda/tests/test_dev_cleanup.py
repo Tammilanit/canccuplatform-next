@@ -6,11 +6,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from canccu_kit import Health, ServiceIdentity
 from conftest import KEY, Env
+from lanstage_kit import Health, ServiceIdentity
 from test_mirror import feed, items, session
 
-from canccu_agenda.app import create_app
+from lanstage_agenda.app import create_app
 
 TOURNAMENT = ServiceIdentity("tournament", KEY)
 SCOPE: dict[str, Any] = {

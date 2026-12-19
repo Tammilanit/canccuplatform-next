@@ -7,8 +7,8 @@
 import { scaleOf } from "./fit.js";
 import { overflows } from "./rows-fit.js";
 
-const AXIS = ".canccu-widget--agenda_timeline .canccu-widget__axis";
-const OFF = "canccu-widget__tick--off";
+const AXIS = ".lanstage-widget--agenda_timeline .lanstage-widget__axis";
+const OFF = "lanstage-widget__tick--off";
 /** The air left between two times, in em: half a letter's height, so two reads as two. */
 const GAP_EM = 0.5;
 const STRIDES = [1, 2, 3, 4, 6];
@@ -35,7 +35,7 @@ function touching(ticks: readonly HTMLElement[]): boolean {
 
 export function fitTimelineAxis(root: ParentNode): void {
   for (const axis of root.querySelectorAll<HTMLElement>(AXIS)) {
-    const ticks = [...axis.querySelectorAll<HTMLElement>(".canccu-widget__tick")];
+    const ticks = [...axis.querySelectorAll<HTMLElement>(".lanstage-widget__tick")];
     // Not laid out yet: it waits for a tick on the page.
     if (ticks.length < 2 || axis.clientWidth === 0) continue;
     // The first time's width stands for the font: a web font that arrives late changes it.
@@ -60,8 +60,8 @@ export function fitTimelineAxis(root: ParentNode): void {
  * (`data-form="names"`), then turns the widget into its day schedule (timeline.css,
  * `data-form="list"`); its rows the box has no room for fold from the last.
  */
-const WIDGET = ".canccu-widget--agenda_timeline";
-const SLOT_OFF = "canccu-widget__slot--off";
+const WIDGET = ".lanstage-widget--agenda_timeline";
+const SLOT_OFF = "lanstage-widget__slot--off";
 
 const shown = (e: Element): boolean => getComputedStyle(e).display !== "none";
 /**
@@ -79,13 +79,13 @@ const roomy = (label: Element): boolean =>
 function lineFits(widget: HTMLElement): boolean {
   if (overflows(widget)) return false;
   // A stair's rows stand in for the lanes, which are not drawn then (timeline-stair.css).
-  const stair = widget.querySelector(".canccu-widget__stair > li") !== null;
+  const stair = widget.querySelector(".lanstage-widget__stair > li") !== null;
   // The lanes' own row is the bound, not the box's: under it are the marks and the hours, which a
   // label that runs past it would cover (the guard's axis check, #1109). foldStair keeps a stair's.
   const bottom = (
-    (stair ? null : widget.querySelector(".canccu-widget__lanes")) ?? widget
+    (stair ? null : widget.querySelector(".lanstage-widget__lanes")) ?? widget
   ).getBoundingClientRect().bottom;
-  const labels = stair ? ".canccu-widget__stair-label" : ".canccu-widget__span";
+  const labels = stair ? ".lanstage-widget__stair-label" : ".lanstage-widget__span";
   const px = scaleOf(widget);
   return [...widget.querySelectorAll(labels)].every(
     (span) =>
@@ -94,7 +94,7 @@ function lineFits(widget: HTMLElement): boolean {
       // A stair's label is its own one line (placeStair): a name wider than its whole row ends in
       // "…" (the cascade's rule 7, #1088) while its room holds a word, so the Hours page stays a
       // timeline (frame 10b).
-      (stair ? [span].filter((l) => !roomy(l)) : [...span.querySelectorAll(".canccu-widget__name, .canccu-widget__range")]) // prettier-ignore
+      (stair ? [span].filter((l) => !roomy(l)) : [...span.querySelectorAll(".lanstage-widget__name, .lanstage-widget__range")]) // prettier-ignore
         .filter(shown)
         .every((part) => !cut(part)),
   );
@@ -112,15 +112,15 @@ function fontsIn(doc: Document): number {
   return n;
 }
 
-const STAIR_OFF = "canccu-widget__stair-row--off";
+const STAIR_OFF = "lanstage-widget__stair-row--off";
 
 /**
  * A stair's rows the box has no room for fold from the last, two kept, as the day schedule's do:
  * in a 640 × 450 box the fourth row ran onto the axis and pushed the footer out (brief E).
  */
 function foldStair(widget: HTMLElement): void {
-  const rows = [...widget.querySelectorAll<HTMLElement>(".canccu-widget__stair > li")];
-  const axis = widget.querySelector(".canccu-widget__axis");
+  const rows = [...widget.querySelectorAll<HTMLElement>(".lanstage-widget__stair > li")];
+  const axis = widget.querySelector(".lanstage-widget__axis");
   if (rows.length === 0 || axis === null) return;
   const px = scaleOf(widget);
   const over = (): boolean => {
@@ -137,9 +137,9 @@ function foldStair(widget: HTMLElement): void {
  * row; only a name wider than its row ends in "…" (#1088).
  */
 function placeStair(widget: HTMLElement): void {
-  for (const row of widget.querySelectorAll<HTMLElement>(".canccu-widget__stair > li")) {
-    const bar = row.querySelector(".canccu-widget__block");
-    const label = row.querySelector<HTMLElement>(".canccu-widget__stair-label");
+  for (const row of widget.querySelectorAll<HTMLElement>(".lanstage-widget__stair > li")) {
+    const bar = row.querySelector(".lanstage-widget__block");
+    const label = row.querySelector<HTMLElement>(".lanstage-widget__stair-label");
     if (bar === null || label === null) continue;
     label.style.removeProperty("grid-column");
     label.style.removeProperty("text-align");
@@ -171,7 +171,7 @@ export function fitTimelineForm(root: ParentNode): void {
     const key = `${String(widget.clientWidth)}x${String(widget.clientHeight)}:${String(fontsIn(widget.ownerDocument))}:${widget.textContent}`;
     if (widget.dataset.formFit === key) continue;
     delete widget.dataset.form;
-    const slots = [...widget.querySelectorAll<HTMLElement>(".canccu-widget__slot")];
+    const slots = [...widget.querySelectorAll<HTMLElement>(".lanstage-widget__slot")];
     for (const slot of slots) slot.classList.remove(SLOT_OFF);
     // The rows folded at the last fit shown first: hidden, placeStair found nothing to place.
     for (const row of widget.querySelectorAll(`.${STAIR_OFF}`)) row.classList.remove(STAIR_OFF);

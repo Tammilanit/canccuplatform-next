@@ -1,17 +1,17 @@
--- The tournament module's tables (contracts/tournament.md). Requests run as canccu_tournament_app
+-- The tournament module's tables (contracts/tournament.md). Requests run as lanstage_tournament_app
 -- (SET LOCAL ROLE), which RLS binds on every tenant table. Runs once: kit-ts runMigrations records it.
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'canccu_tournament_app') THEN
-    CREATE ROLE canccu_tournament_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'lanstage_tournament_app') THEN
+    CREATE ROLE lanstage_tournament_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
   END IF;
 END
 $$;
 
 -- An event's tournaments; one is the default (P8).
 CREATE TABLE tournament_tournaments (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   name text NOT NULL,
   is_default boolean NOT NULL,
@@ -28,7 +28,7 @@ CREATE UNIQUE INDEX tournament_tournaments_default ON tournament_tournaments (te
 -- One row per session. Every write to a session locks this row first (FOR UPDATE) and bumps
 -- `revision`; the scheduler takes due rows with FOR UPDATE SKIP LOCKED (O1).
 CREATE TABLE tournament_sessions (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   tournament_id text NOT NULL,
   game_id text,
@@ -71,7 +71,7 @@ CREATE INDEX tournament_sessions_starts ON tournament_sessions (tenant_id, start
 
 -- Solo sign-ups (U2): one per person and session.
 CREATE TABLE tournament_registrations (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   session_id text NOT NULL,
   user_id text NOT NULL,
   discord_user_id text,
@@ -85,7 +85,7 @@ CREATE TABLE tournament_registrations (
 );
 -- "Remind me" (U20): reminded at the last call while not signed up.
 CREATE TABLE tournament_interests (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   session_id text NOT NULL,
   user_id text NOT NULL,
   discord_user_id text,
@@ -96,7 +96,7 @@ CREATE TABLE tournament_interests (
 );
 -- "Ask to join" after the close (U20).
 CREATE TABLE tournament_join_requests (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   session_id text NOT NULL,
   user_id text NOT NULL,
@@ -112,7 +112,7 @@ CREATE TABLE tournament_join_requests (
 );
 -- A session's matches as the tournament's events name them, with the times each was reached.
 CREATE TABLE tournament_matches (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   session_id text NOT NULL,
   id text NOT NULL,
   label text NOT NULL,
@@ -127,7 +127,7 @@ CREATE TABLE tournament_matches (
 );
 -- Season points per person and finished session: the run's placement through the tournament's table.
 CREATE TABLE tournament_points (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   session_id text NOT NULL,
   position integer NOT NULL,
   -- Null once the person deleted their data: the row keeps the points and counts (D16).
@@ -147,7 +147,7 @@ CREATE INDEX tournament_points_user ON tournament_points (tenant_id, user_id);
 
 -- The grand final's players as the lead confirmed them (E5).
 CREATE TABLE tournament_finalists (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   tournament_id text NOT NULL,
   position integer NOT NULL,
   user_id text,
@@ -160,7 +160,7 @@ CREATE TABLE tournament_finalists (
 );
 -- The champions page's photos (D9): four slots per tournament, on the files volume.
 CREATE TABLE tournament_photos (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   tournament_id text NOT NULL,
   slot text NOT NULL CHECK (slot IN ('winner', 'second', 'third', 'moment')),
@@ -175,7 +175,7 @@ CREATE TABLE tournament_photos (
 );
 -- The lead's, the crew's and the scheduler's changes (D7).
 CREATE TABLE tournament_history (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id bigint GENERATED ALWAYS AS IDENTITY,
   tournament_id text NOT NULL,
   session_id text,
@@ -191,14 +191,14 @@ CREATE INDEX tournament_history_tournament ON tournament_history (tenant_id, tou
 
 -- The matches events already applied: delivery is at least once (E12). Pruned after two days.
 CREATE TABLE tournament_seen (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   event_id text NOT NULL,
   at timestamptz NOT NULL,
   PRIMARY KEY (tenant_id, event_id)
 );
 -- Idempotent writes (E2): a key's answer for 24 hours, per caller.
 CREATE TABLE tournament_idempotency (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   caller text NOT NULL,
   key text NOT NULL,
   at timestamptz NOT NULL,
@@ -208,64 +208,64 @@ CREATE TABLE tournament_idempotency (
 );
 -- The kit's outbox (E12): events stored in the write's transaction, sent after it commits.
 CREATE TABLE tournament_outbox (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   seq bigint GENERATED ALWAYS AS IDENTITY,
   event text NOT NULL,
   PRIMARY KEY (tenant_id, seq)
 );
 ALTER TABLE tournament_tournaments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_tournaments FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_tournaments USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_tournaments USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_sessions FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_sessions USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_sessions USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_registrations FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_registrations USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_registrations USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_interests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_interests FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_interests USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_interests USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_join_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_join_requests FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_join_requests USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_join_requests USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_matches FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_matches USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_matches USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_points ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_points FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_points USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_points USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_finalists ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_finalists FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_finalists USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_finalists USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_photos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_photos FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_photos USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_photos USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_history FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_history USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_history USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_seen ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_seen FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_seen USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_seen USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_idempotency ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_idempotency FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_idempotency USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_idempotency USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_outbox ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_outbox FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_outbox USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_outbox USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON tournament_tournaments, tournament_sessions, tournament_registrations, tournament_interests, tournament_join_requests, tournament_matches, tournament_points, tournament_finalists, tournament_photos, tournament_history, tournament_seen, tournament_idempotency, tournament_outbox TO canccu_tournament_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON tournament_tournaments, tournament_sessions, tournament_registrations, tournament_interests, tournament_join_requests, tournament_matches, tournament_points, tournament_finalists, tournament_photos, tournament_history, tournament_seen, tournament_idempotency, tournament_outbox TO lanstage_tournament_app;
 
 -- Global: the events with pending outbox rows, so the sender finds them without a tenant set.
 CREATE TABLE tournament_outbox_tenants (
@@ -275,4 +275,4 @@ CREATE TABLE tournament_outbox_tenants (
 CREATE TABLE tournament_tenants (
   tenant_id text PRIMARY KEY
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON tournament_outbox_tenants, tournament_tenants TO canccu_tournament_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON tournament_outbox_tenants, tournament_tenants TO lanstage_tournament_app;

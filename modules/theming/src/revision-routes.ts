@@ -1,6 +1,6 @@
 /** Publish, restore, the history and the pinned read (contracts/theming.openapi.yaml, draft and revisions). */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { ServiceForbidden, isTenantId, requireTenant, withTenant } from "@canccu/kit";
+import { ServiceForbidden, isTenantId, requireTenant, withTenant } from "@lanstage/kit";
 import type {
   Bus,
   Logger,
@@ -8,7 +8,7 @@ import type {
   SqlClient,
   StorageQuota,
   TenantResolver,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import type { Audit } from "./audit.js";
 import { hasError } from "./checks.js";
 import type { Manifest } from "./checks.js";

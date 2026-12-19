@@ -12,21 +12,21 @@ from pathlib import Path
 import httpx
 import pytest
 import yaml
-from canccu_kit import Bus, Health, MissingRight, NotSignedIn, ServiceIdentity, tenant_scope
-from canccu_kit.rights import Session
-from canccu_kit.testing import MemoryStreamStore
 from conftest import SERVICE_KEY, fake_resolver
 from fakes import FakeTenants
+from lanstage_kit import Bus, Health, MissingRight, NotSignedIn, ServiceIdentity, tenant_scope
+from lanstage_kit.rights import Session
+from lanstage_kit.testing import MemoryStreamStore
 
-from canccu_admin.app import create_app
-from canccu_admin.auth import Auth
-from canccu_admin.auth_memory import MemoryAuthStore
-from canccu_admin.db import MemoryStore, PgStore
-from canccu_admin.declarations import load_declarations
-from canccu_admin.event_owners import TenantsApi
-from canccu_admin.health import HealthWatch
-from canccu_admin.profile import make_validator
-from canccu_admin.service import Service
+from lanstage_admin.app import create_app
+from lanstage_admin.auth import Auth
+from lanstage_admin.auth_memory import MemoryAuthStore
+from lanstage_admin.db import MemoryStore, PgStore
+from lanstage_admin.declarations import load_declarations
+from lanstage_admin.event_owners import TenantsApi
+from lanstage_admin.health import HealthWatch
+from lanstage_admin.profile import make_validator
+from lanstage_admin.service import Service
 
 ROOT = Path(__file__).resolve().parents[3]
 RIGHTS = {
@@ -99,7 +99,9 @@ def parts(tmp_path: Path, tenants: FakeTenants) -> Parts:
         ),
     )
     client = httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://t", cookies={"canccu_session": "s"}
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://t",
+        cookies={"lanstage_session": "s"},
     )
     return client, service, streams, event
 
@@ -244,7 +246,7 @@ async def test_load_rejects_too_new_and_invalid(parts: Parts, demo: None) -> Non
 async def test_upgrade_older_version(
     parts: Parts, monkeypatch: pytest.MonkeyPatch, demo: None
 ) -> None:
-    from canccu_admin import profile
+    from lanstage_admin import profile
 
     _, service, _, _event = parts
     monkeypatch.setattr(profile, "CURRENT_VERSION", 2)

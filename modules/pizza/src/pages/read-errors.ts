@@ -6,9 +6,9 @@
  * taken from it, and the words are the page's own, except the reader's reason for an unreadable
  * photo, which is shown as text.
  */
-import { attrs, html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
 import { timeoutFor } from "../reader.js";
-import type { Html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
 import { SETTINGS_WRITE, backTo, formKey } from "./kit.js";
 import type { ApiAnswer, PageCtx } from "./kit.js";
 import type { MessageKey } from "./messages.js";
@@ -141,13 +141,13 @@ export function readErrorView(
             name="tries"
             value="${f.tries + 1}"
           />
-          <button class="canccu-button canccu-button--primary" type="submit">
+          <button class="lanstage-button lanstage-button--primary" type="submit">
             ${c.t("readerr.try_again")}
           </button>
           <span class="pizza-muted" data-countdown-note role="status"></span>
         </form>`
       : "";
-  return html`<section class="canccu-notice canccu-notice--down pizza-read-error" role="alert">
+  return html`<section class="lanstage-notice lanstage-notice--down pizza-read-error" role="alert">
     <p class="pizza-title">${c.t("readerr.title")}</p>
     <p>${unreadable ? f.why : c.t(`readerr.${f.failed}` as MessageKey)}</p>
     ${TOLD.has(f.failed) ? html`<p>${c.t("readerr.told")}</p>` : ""}
@@ -179,7 +179,7 @@ export function readErrorView(
       ${
         ways.type === undefined
           ? ""
-          : html`<a class="canccu-button canccu-button--secondary" href="${ways.type}"
+          : html`<a class="lanstage-button lanstage-button--secondary" href="${ways.type}"
               >${ways.typeLabel ?? c.t("readerr.type")}</a
             >`
       }

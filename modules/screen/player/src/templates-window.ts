@@ -11,7 +11,7 @@ import { el, f, img, not, sec, t } from "./tree-build.js";
 
 /** A class with a value in it: a template cannot branch on a value, the look can. */
 const cls = (base: string, field: string) => ({
-  class: [t(`canccu-widget__${base} canccu-widget__${base}--`), f(field)],
+  class: [t(`lanstage-widget__${base} lanstage-widget__${base}--`), f(field)],
 });
 const hidden = { "aria-hidden": [t("true")] };
 /** "Starts 23:00 · in 04:47": the absolute time first, then the countdown the player counts. */
@@ -42,7 +42,7 @@ export const DRAIN: TreeNode = sec(
 export const FX: TreeNode = sec(
   "fx",
   el("time", null, [], {
-    class: [t("canccu-widget__fx canccu-widget__fx--"), f("kinds")],
+    class: [t("lanstage-widget__fx lanstage-widget__fx--"), f("kinds")],
     datetime: [f("from")],
     "aria-hidden": [t("true")],
   }),
@@ -105,7 +105,7 @@ const LOBBY: TreeNode = sec(
       sec("starts_text", when("Starts", "starts_text", "session.starts_at")),
       // "Teams in …" counts like the hub's chip, and goes with it at the start (widget.ts,
       // chip-time); none on a solo game.
-      sec("teams_at", el("p", null, [t("Teams in "), el("time", "chip-time", [], { datetime: [f("teams_at")] })], { class: [t("canccu-widget__tw-teams-at canccu-widget__chip")] })), // prettier-ignore
+      sec("teams_at", el("p", null, [t("Teams in "), el("time", "chip-time", [], { datetime: [f("teams_at")] })], { class: [t("lanstage-widget__tw-teams-at lanstage-widget__chip")] })), // prettier-ignore
       sec(
         "room",
         el("div", "tw-room", [
@@ -154,12 +154,12 @@ const TEAMS: TreeNode = sec(
   ]),
   el("p", "tw-legend", [
     el("span", null, [], {
-      class: [t("canccu-widget__tw-voice canccu-widget__tw-voice--in")],
+      class: [t("lanstage-widget__tw-voice lanstage-widget__tw-voice--in")],
       ...hidden,
     }),
     t(" in your team's voice room "),
     el("span", null, [], {
-      class: [t("canccu-widget__tw-voice canccu-widget__tw-voice--out")],
+      class: [t("lanstage-widget__tw-voice lanstage-widget__tw-voice--out")],
       ...hidden,
     }),
     t(" not in voice yet: join your team's room"),
@@ -223,7 +223,7 @@ const raceRows = (field: string): TreeNode =>
           el("span", "tw-rank", [f("rank")]),
           avatar(),
           el("span", "tw-lane", [
-            el("span", null, [f("name")], { class: [t("canccu-widget__tw-bar-name canccu-widget__tw-bar canccu-widget__tw-bar--"), f("bar")] }), // prettier-ignore
+            el("span", null, [f("name")], { class: [t("lanstage-widget__tw-bar-name lanstage-widget__tw-bar lanstage-widget__tw-bar--"), f("bar")] }), // prettier-ignore
             sec("trend", el("span", "tw-trend", [el("span", null, [], { ...cls("tw-trend-mark", "dir"), ...hidden }), f("by")])), // prettier-ignore
           ]),
           el("strong", "tw-points", [f("points")]),
@@ -249,7 +249,7 @@ const BRACKET_PAGE: TreeNode = el("div", "tourney-rounds", [
       el("p", "tourney-round-label", [f("label")]),
       sec(
         "matches",
-        el("div", null, [sec("teams", el("p", null, [el("span", null, [f("name")]), sec("score", el("strong", null, [f("score")]))], { class: [t("canccu-widget__tourney-side-row canccu-widget__tourney-side-row--"), f("won")] }))], cls("tourney-match", "state")), // prettier-ignore
+        el("div", null, [sec("teams", el("p", null, [el("span", null, [f("name")]), sec("score", el("strong", null, [f("score")]))], { class: [t("lanstage-widget__tourney-side-row lanstage-widget__tourney-side-row--"), f("won")] }))], cls("tourney-match", "state")), // prettier-ignore
       ),
     ]),
   ),
@@ -294,7 +294,7 @@ const PAGE: TreeNode = el(
       el("div", "tw-now-line", [
         el("p", "tourney-over", [f("over_text")]),
         // A bar a heat long up to its end (widget.ts: the span in the class).
-        sec("bar_span", el("time", null, [], { class: [t("canccu-widget__bar canccu-widget__tw-heat-bar canccu-widget__bar--"), f("bar_span")], datetime: [f("ends_at")] })), // prettier-ignore
+        sec("bar_span", el("time", null, [], { class: [t("lanstage-widget__bar lanstage-widget__tw-heat-bar lanstage-widget__bar--"), f("bar_span")], datetime: [f("ends_at")] })), // prettier-ignore
         sec("ends_text", el("p", "tw-ends", [f("ends_text")])),
       ]),
       el("ul", "tw-players", [

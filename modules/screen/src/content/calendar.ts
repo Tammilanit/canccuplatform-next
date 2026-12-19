@@ -4,7 +4,7 @@
  * read the tick uses, built per zone by `zoneCalendar`. The Studio's schedule page calls it too,
  * so the page and the API answer from one rule.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { zoneCalendar } from "../schedule/calendar.js";
 import type { ZoneCalendar } from "../schedule/calendar.js";
 import { invalidRequest, rfc3339Ms, unknownZone } from "../http.js";

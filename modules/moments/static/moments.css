@@ -8,7 +8,7 @@
   gap: 0.75rem;
 }
 .moments-item {
-  border-top: 1px solid var(--canccu-color-border);
+  border-top: 1px solid var(--lanstage-color-border);
   padding-top: 0.75rem;
 }
 .moments-item:first-child {
@@ -40,7 +40,7 @@
   margin-top: 1rem;
   padding: 0.75rem;
   border: 2px solid #b91c1c;
-  border-radius: var(--canccu-radius);
+  border-radius: var(--lanstage-radius);
 }
 .moments-emergency--on {
   background: #fef2f2;
@@ -117,7 +117,7 @@
 .moments-bands__row,
 .moments-bands__axis {
   display: grid;
-  /* canccu-grid: fixed row — lays out one item's own parts: the band chart's label and its day */
+  /* lanstage-grid: fixed row — lays out one item's own parts: the band chart's label and its day */
   grid-template-columns: 6.5rem 1fr;
   align-items: center;
   gap: 0.5rem;
@@ -129,8 +129,8 @@
 .moments-bands__bar {
   width: 100%;
   height: 1.25rem;
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
 }
 .moments-legend {
   display: inline-flex;
@@ -142,22 +142,22 @@
   height: 0.75rem;
 }
 .moments-band--0 {
-  fill: var(--canccu-color-text-muted);
+  fill: var(--lanstage-color-text-muted);
 }
 .moments-band--1 {
-  fill: color-mix(in srgb, var(--canccu-color-primary) 55%, var(--canccu-color-surface));
+  fill: color-mix(in srgb, var(--lanstage-color-primary) 55%, var(--lanstage-color-surface));
 }
 .moments-band--2 {
-  fill: var(--canccu-color-accent);
+  fill: var(--lanstage-color-accent);
 }
 .moments-band--3 {
-  fill: var(--canccu-color-primary);
+  fill: var(--lanstage-color-primary);
 }
 .moments-band--4 {
-  fill: color-mix(in srgb, var(--canccu-color-accent) 45%, var(--canccu-color-surface));
+  fill: color-mix(in srgb, var(--lanstage-color-accent) 45%, var(--lanstage-color-surface));
 }
 .moments-band--5 {
-  fill: var(--canccu-color-status-ok);
+  fill: var(--lanstage-color-status-ok);
 }
 .moments-scenes {
   list-style: none;
@@ -172,7 +172,7 @@
   justify-content: space-between;
   align-items: start;
   gap: 0.5rem;
-  border-top: 1px solid var(--canccu-color-border);
+  border-top: 1px solid var(--lanstage-color-border);
   padding-top: 0.75rem;
 }
 .moments-scene:first-child {
@@ -189,10 +189,10 @@
 .moments-pair {
   display: grid;
   gap: 0 1rem;
-  /* canccu-grid: fixed form — lays out fields: two fields side by side */
+  /* lanstage-grid: fixed form — lays out fields: two fields side by side */
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
 }
-/* A scene's zone and hero-feature checkboxes: small items of .canccu-grid, rows close together. */
+/* A scene's zone and hero-feature checkboxes: small items of .lanstage-grid, rows close together. */
 .moments-checks {
   row-gap: 0;
 }
@@ -204,7 +204,7 @@
 }
 @media (min-width: 64rem) {
   .moments-announce {
-    /* canccu-grid: fixed master-detail — the form and what it shows */
+    /* lanstage-grid: fixed master-detail — the form and what it shows */
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
@@ -224,18 +224,18 @@
   min-height: 2.75rem;
   margin: 0;
   padding: 0 0.875rem;
-  border: 1px solid var(--canccu-color-border);
+  border: 1px solid var(--lanstage-color-border);
   border-radius: 999px;
 }
 .moments-chips .moments-choice:has(input:checked) {
-  border-color: var(--canccu-color-primary);
-  background: color-mix(in srgb, var(--canccu-color-primary) 12%, transparent);
+  border-color: var(--lanstage-color-primary);
+  background: color-mix(in srgb, var(--lanstage-color-primary) 12%, transparent);
 }
 .moments-narrow {
   max-width: 6rem;
 }
 .moments-channel {
-  border-top: 1px solid var(--canccu-color-border);
+  border-top: 1px solid var(--lanstage-color-border);
   padding-top: 0.5rem;
   margin-top: 0.5rem;
 }
@@ -265,11 +265,11 @@
   block-size: auto;
 }
 .moments-strip__card {
-  fill: var(--canccu-color-surface);
-  stroke: var(--canccu-color-border);
+  fill: var(--lanstage-color-surface);
+  stroke: var(--lanstage-color-border);
 }
 .moments-strip__card--message {
-  stroke: var(--canccu-color-primary);
+  stroke: var(--lanstage-color-primary);
   stroke-width: 2;
 }
 .moments-strip__label {
@@ -279,23 +279,23 @@
 }
 .moments-strip__meta {
   font-size: 10px;
-  fill: var(--canccu-color-text-muted);
+  fill: var(--lanstage-color-text-muted);
 }
 .moments-strip__bracket,
 .moments-timeline__axis {
   fill: none;
-  stroke: var(--canccu-color-border);
+  stroke: var(--lanstage-color-border);
   stroke-width: 1.5;
 }
 .moments-timeline__round {
-  fill: var(--canccu-color-surface);
-  stroke: var(--canccu-color-primary);
+  fill: var(--lanstage-color-surface);
+  stroke: var(--lanstage-color-primary);
 }
 .moments-timeline__round--sound {
-  fill: var(--canccu-color-primary);
+  fill: var(--lanstage-color-primary);
 }
 .moments-timeline__finale {
-  fill: var(--canccu-color-accent);
+  fill: var(--lanstage-color-accent);
 }
 .moments-story-fire + .moments-story-fire {
   margin-block-start: 0.75rem;

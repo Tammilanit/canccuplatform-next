@@ -31,7 +31,7 @@ describe.skipIf(!DATABASE_URL)("render jobs", () => {
   let renderer: FakeRenderer;
   beforeAll(async () => {
     h = await harness();
-    dir = await mkdtemp(join(tmpdir(), "canccu-render-jobs-"));
+    dir = await mkdtemp(join(tmpdir(), "lanstage-render-jobs-"));
   });
   afterAll(async () => {
     await h.close();

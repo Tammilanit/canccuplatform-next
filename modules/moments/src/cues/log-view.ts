@@ -3,8 +3,8 @@
  * happened in words, the reason code the grey second line; filtered by outcome, zone and a search.
  * On a phone each row is a card.
  */
-import type { Html } from "@canccu/ui";
-import { emptyState, html, tooltip } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { emptyState, html, tooltip } from "@lanstage/ui";
 import { PREFIX } from "../page-kit.js";
 import { OUTCOMES, OUTCOME_TIPS, cueTitle } from "./names.js";
 import type { LogRow } from "./store.js";
@@ -81,7 +81,10 @@ export function logView(o: {
     return `${PREFIX}cues/log${s === "" ? "" : `?${s}`}`;
   };
   const chip = (label: string, change: LogQuery, current: boolean) =>
-    html`<a class="canccu-chip" href="${link(change)}" aria-current="${current ? "true" : "false"}"
+    html`<a
+      class="lanstage-chip"
+      href="${link(change)}"
+      aria-current="${current ? "true" : "false"}"
       >${label}</a
     >`;
   const filters = html`<div class="moments-logbar">
@@ -89,7 +92,7 @@ export function logView(o: {
       ${q.outcome ? html`<input type="hidden" name="outcome" value="${q.outcome}" />` : ""}
       ${q.zone ? html`<input type="hidden" name="zone" value="${q.zone}" />` : ""}
       <input
-        class="canccu-input"
+        class="lanstage-input"
         type="search"
         name="q"
         value="${q.q ?? ""}"
@@ -97,11 +100,11 @@ export function logView(o: {
         aria-label="Search cue or reason"
       />
     </form>
-    <nav class="canccu-chips canccu-chips--scroll" aria-label="Outcome">
+    <nav class="lanstage-chips lanstage-chips--scroll" aria-label="Outcome">
       ${chip("All", { outcome: "" }, !q.outcome)}
       ${FILTERS.map((f) => chip(OUTCOMES[f] ?? f, { outcome: f }, q.outcome === f))}
     </nav>
-    <nav class="canccu-chips canccu-chips--scroll moments-logbar__zones" aria-label="Zone">
+    <nav class="lanstage-chips lanstage-chips--scroll moments-logbar__zones" aria-label="Zone">
       ${chip("Every zone", { zone: "" }, !q.zone)}
       ${o.zones.map((z) => chip(z.name, { zone: z.zone_key }, q.zone === z.zone_key))}
     </nav>
@@ -109,7 +112,7 @@ export function logView(o: {
   const rows = o.rows.map(
     (r) =>
       html`<li class="moments-logrow">
-        <span class="moments-logrow__time canccu-num">${o.time(r.at)}</span>
+        <span class="moments-logrow__time lanstage-num">${o.time(r.at)}</span>
         <span class="moments-logrow__zone"
           >${o.zones.find((z) => z.zone_key === r.zone_key)?.name ?? r.zone_key}</span
         >
@@ -119,7 +122,7 @@ export function logView(o: {
         <span class="moments-logrow__what"
           >${tooltip(
             html`<span
-              class="canccu-badge moments-outcome moments-outcome--${r.outcome}"
+              class="lanstage-badge moments-outcome moments-outcome--${r.outcome}"
               tabindex="0"
               >${OUTCOMES[r.outcome] ?? r.outcome}</span
             >`,
@@ -140,7 +143,7 @@ export function logView(o: {
           title: "Nothing yet",
           text: "Every sound that played, waited or stayed silent is written here.",
         });
-  return html`<section class="canccu-card">
+  return html`<section class="lanstage-card">
     ${filters}
     ${
       o.rows.length === 0

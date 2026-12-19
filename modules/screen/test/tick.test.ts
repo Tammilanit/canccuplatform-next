@@ -1,6 +1,6 @@
 // The tick runner on Postgres: what each zone plays and its bookmarks are stored by the tick
 // alone, one container per zone and second, and pushes expire by themselves.
-import { tenantKey, withTenant } from "@canccu/kit";
+import { tenantKey, withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readAssets } from "../src/assets/reader.js";
 import { tickRunner } from "../src/tick/run.js";

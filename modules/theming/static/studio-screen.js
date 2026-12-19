@@ -8,12 +8,12 @@
 "use strict";
 
 (() => {
-  const KEPT = "canccu-studio-screen";
-  const root = document.querySelector(".canccu-studio");
-  const dialog = document.getElementById("canccu-studio-screen");
+  const KEPT = "lanstage-studio-screen";
+  const root = document.querySelector(".lanstage-studio");
+  const dialog = document.getElementById("lanstage-studio-screen");
   const notice = document.querySelector("[data-screen-preview-notice]");
   if (root === null || dialog === null || notice === null) return;
-  const draftVersion = () => window.canccuStudioDraft?.version() ?? 0;
+  const draftVersion = () => window.lanstageStudioDraft?.version() ?? 0;
   let version = draftVersion();
   const list = dialog.querySelector("[data-screen-preview-list]");
   const error = dialog.querySelector("[data-screen-preview-error]");
@@ -46,7 +46,7 @@
   };
   const line = (text) => {
     const p = document.createElement("p");
-    p.className = "canccu-small canccu-muted";
+    p.className = "lanstage-small lanstage-muted";
     p.textContent = text;
     return p;
   };
@@ -64,16 +64,16 @@
     } else if (!online) where = "offline · can't preview";
     else where = `${zone?.name ?? device.zone_key} · online`;
     const label = document.createElement("label");
-    label.className = "canccu-studio-pick canccu-studio-screen";
+    label.className = "lanstage-studio-pick lanstage-studio-screen";
     const input = document.createElement("input");
-    Object.assign(input, { className: "canccu-check", type: "radio", name: "device" });
+    Object.assign(input, { className: "lanstage-check", type: "radio", name: "device" });
     input.value = device.id;
     input.disabled = device.zone_key === null || !online;
     input.checked = !input.disabled && first;
     const name = document.createElement("b");
     name.textContent = device.name;
     const meta = document.createElement("span");
-    meta.className = "canccu-small canccu-muted";
+    meta.className = "lanstage-small lanstage-muted";
     meta.textContent = where;
     const text = document.createElement("span");
     text.append(name, document.createElement("br"), meta);
@@ -187,7 +187,7 @@
   dialog.querySelector("form").addEventListener("submit", (event) => void start(event));
   void follow().then(refresh);
   // A save no longer reloads the page (plan issue-784 D3): the preview follows each saved version.
-  document.addEventListener("canccu-studio-redraw", () => {
+  document.addEventListener("lanstage-studio-redraw", () => {
     version = draftVersion();
     void follow();
   });

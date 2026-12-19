@@ -1,6 +1,6 @@
 """The settings store against Postgres: row-level security, the migration and the leak test.
 
-Runs when CANCCU_DATABASE_URL is set (deploy/compose.test.yml; CI's `module (admin)` job), as
+Runs when LANSTAGE_DATABASE_URL is set (deploy/compose.test.yml; CI's `module (admin)` job), as
 the login role, which is the Compose superuser: the store must still keep tenants apart, because
 each of its transactions switches to the app role that RLS binds.
 """
@@ -14,13 +14,13 @@ from urllib.parse import urlsplit
 
 import asyncpg
 import pytest
-from canccu_kit import NoTenant, tenant_scope
-from canccu_kit.testing import assert_tenant_isolation, require_test_database_url
 from conftest import StoreProbe
+from lanstage_kit import NoTenant, tenant_scope
+from lanstage_kit.testing import assert_tenant_isolation, require_test_database_url
 
-from canccu_admin.db import APP_ROLE, MIGRATIONS, PgStore
+from lanstage_admin.db import APP_ROLE, MIGRATIONS, PgStore
 
-URL = os.environ.get("CANCCU_DATABASE_URL")
+URL = os.environ.get("LANSTAGE_DATABASE_URL")
 
 
 async def connect_store(url: str) -> PgStore:
@@ -31,7 +31,7 @@ async def connect_store(url: str) -> PgStore:
 @pytest.fixture
 async def store() -> AsyncIterator[PgStore]:
     if not URL:
-        pytest.skip("CANCCU_DATABASE_URL not set")
+        pytest.skip("LANSTAGE_DATABASE_URL not set")
     store = await connect_store(URL)
     async with store.pool.acquire() as conn:  # the login role: RLS does not bind it
         await conn.execute(
@@ -43,7 +43,7 @@ async def store() -> AsyncIterator[PgStore]:
 
 async def test_refuses_a_kept_database_before_any_migration_runs() -> None:
     if not URL:
-        pytest.skip("CANCCU_DATABASE_URL not set")
+        pytest.skip("LANSTAGE_DATABASE_URL not set")
     name = f"admin_kept_{secrets.token_hex(4)}"
     admin = await asyncpg.connect(URL)
     await admin.execute(f"CREATE DATABASE {name}")
@@ -120,7 +120,7 @@ async def test_app_role_sees_nothing_and_writes_nothing_without_a_tenant(store: 
 async def test_app_role_cannot_write_into_another_tenant(store: PgStore) -> None:
     async with store.pool.acquire() as conn, conn.transaction():
         await conn.execute(f"SET LOCAL ROLE {APP_ROLE}")
-        await conn.execute("SELECT set_config('canccu.tenant', 'leak-a', true)")
+        await conn.execute("SELECT set_config('lanstage.tenant', 'leak-a', true)")
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await conn.execute(
                 "INSERT INTO admin_tenant_profile (tenant_id, document) VALUES ('leak-b', '{}')"

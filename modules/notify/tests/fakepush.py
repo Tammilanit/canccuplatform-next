@@ -1,6 +1,6 @@
 """A fake push service for the tests: it holds each browser's private key, so it decrypts what
 Notify sends and checks the VAPID signature, as a real push service and browser would together
-(plan D2). Written apart from canccu_notify.webpush, so a shared mistake cannot pass."""
+(plan D2). Written apart from lanstage_notify.webpush, so a shared mistake cannot pass."""
 
 from __future__ import annotations
 

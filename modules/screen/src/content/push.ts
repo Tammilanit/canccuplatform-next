@@ -4,7 +4,7 @@
  * the newest active push of each zone (`tick/run.ts`) and ends the expired ones here.
  */
 import type { FastifyInstance } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Audit } from "../audit.js";
 import type { ContentDeps } from "./playlists.js";
 import { checkPlayable } from "./playlists.js";

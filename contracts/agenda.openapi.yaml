@@ -447,7 +447,7 @@ paths:
         hours), to read it again at start, after a jump in `agenda_version` and after `agenda.items.cloned`, whose
         items no event carries. Every item of the event, `crew` and cancelled ones included, sorted by
         `starts_at`, each as crew sees it; the caller shows each item only to those its `visibility` allows. No
-        session: the kit's service identity (`x-canccu-service`, contracts/README.md, Conventions). Internal
+        session: the kit's service identity (`x-lanstage-service`, contracts/README.md, Conventions). Internal
         network only.
       security:
         - {}
@@ -482,7 +482,7 @@ paths:
         in mode `venue_only` or `sign_in` still shows its run-of-show on its own screens: the screen module's
         server reads it for the event's screens (contracts/screen.md, Widgets: `agenda_now`, `countdown`), and the
         bot for the event's pinned now-and-next board in Discord (added, #852; contracts/bot.md, Living
-        messages). Every status of the event. No session: the kit's service identity (`x-canccu-service`,
+        messages). Every status of the event. No session: the kit's service identity (`x-lanstage-service`,
         contracts/README.md, Conventions); only the screen and bot modules may call it. Internal network only.
       security:
         - {}
@@ -521,7 +521,7 @@ components:
     session:
       type: apiKey
       in: cookie
-      name: canccu_session
+      name: lanstage_session
       description: Opaque session id (contracts/admin.md, Session and rights). Rights are checked through admin.
   parameters:
     ItemId:
@@ -554,7 +554,7 @@ components:
           schema:
             $ref: "common.openapi.yaml#/components/schemas/Error"
     ServiceUnauthenticated:
-      description: "`service_unauthenticated`: no valid `x-canccu-service` header (an internal path, no session)."
+      description: "`service_unauthenticated`: no valid `x-lanstage-service` header (an internal path, no session)."
       content:
         application/json:
           schema:

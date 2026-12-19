@@ -40,7 +40,7 @@ describe.skipIf(!DATABASE_URL)("studio pairing", () => {
     const { id, token } = await pairDevice(h, "alpha.test", "Bar TV");
     await call(h, "POST", "/api/screen/device/heartbeat", {
       host: "alpha.test",
-      cookies: { canccu_device: token },
+      cookies: { lanstage_device: token },
       body: { state_version: 0, bundle_version: "b1", theme_revision: 0, viewport: { width: 1920, height: 1080 } },
     }); // prettier-ignore
     const part = panel((await page(`/admin/screen/devices?paired=${id}`)).body);
@@ -79,7 +79,7 @@ describe.skipIf(!DATABASE_URL)("studio pairing", () => {
 
   it("gives the pair dialog an error area and a plain-http notice, shown by the page script", async () => {
     const body = (await page("/admin/screen/devices")).body;
-    const dialog = body.slice(body.indexOf('id="canccu-studio-pair"'));
+    const dialog = body.slice(body.indexOf('id="lanstage-studio-pair"'));
     expect(dialog).toMatch(/<p[^>]*data-pair-error[^>]*role="alert"[^>]*hidden/);
     expect(body).toContain("This address can&#39;t pair screens: open it with https.");
     expect(body).toMatch(/data-insecure[^>]*hidden/);

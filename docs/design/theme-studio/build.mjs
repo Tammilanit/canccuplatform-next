@@ -74,7 +74,7 @@ export function page(body, fonts) {
   const ui = readFileSync(join(ROOT, "packages/ui/ui.css"), "utf8");
   // The organiser pages take the event's colours (Default, Night: the demo event's look).
   const admin = `:root{${vars(PRESETS[0].schemes[0].colors)}}`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Theme studio pack</title><style>${ui}\n${fonts}\n${admin}\n${SHEET_CSS}</style></head><body class="canccu-page canccu-surface canccu-surface--admin">${body}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Theme studio pack</title><style>${ui}\n${fonts}\n${admin}\n${SHEET_CSS}</style></head><body class="lanstage-page lanstage-surface lanstage-surface--admin">${body}</body></html>`;
 }
 
 async function writeHtml(htmlDir, fontsDir) {
@@ -86,7 +86,7 @@ async function writeHtml(htmlDir, fontsDir) {
 }
 
 async function render(htmlDir) {
-  const require = createRequire(join(process.env.CANCCU_PLAYWRIGHT_DIR ?? process.cwd(), "noop.js"));
+  const require = createRequire(join(process.env.LANSTAGE_PLAYWRIGHT_DIR ?? process.cwd(), "noop.js"));
   const { chromium } = require("playwright-core");
   const browser = await chromium.launch();
   try {

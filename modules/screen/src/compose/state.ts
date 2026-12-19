@@ -8,7 +8,7 @@ import { milestoneTurn, withMilestone } from "./milestone-full.js";
 import { tickerLook } from "../ticker/look.js";
 import type { TickerLook, TickerSpeed } from "../ticker/look.js";
 import type { Smoothness } from "../zone-input.js";
-import type { Bus, Logger, TenantContext } from "@canccu/kit";
+import type { Bus, Logger, TenantContext } from "@lanstage/kit";
 import type { Db } from "../db.js";
 import { healthOf } from "../health.js";
 import type { Settings } from "../health.js";

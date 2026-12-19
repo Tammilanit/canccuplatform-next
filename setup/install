@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Install a host: check Docker, write deploy/.env, make sure every module image matches the
-# checkout's commit (reuse, pull <module>:<CANCCU_VERSION> or build; see setup/README.md), start
+# checkout's commit (reuse, pull <module>:<LANSTAGE_VERSION> or build; see setup/README.md), start
 # the stack and check its health.
 # Usage: install [--dry-run] [--boot]
-#   --boot  for a host reachable from outside (needs root): install canccu-firewall.service and
-#           canccu-stack.service, enable Docker, the firewall and the stack at boot, put the
+#   --boot  for a host reachable from outside (needs root): install lanstage-firewall.service and
+#           lanstage-stack.service, enable Docker, the firewall and the stack at boot, put the
 #           DOCKER-USER firewall in place BEFORE the stack publishes its ports, then run
-#           check-boot. Also installs and enables canccu-deploy.timer (setup/deploy: auto-deploy
-#           of main while CANCCU_VERSION is dev). Needs CANCCU_WEB_ALLOW in deploy/.env (see setup/README.md).
-# Honours DOCKER_HOST; CANCCU_ENV_FILE replaces deploy/.env (for the self-test).
+#           check-boot. Also installs and enables lanstage-deploy.timer (setup/deploy: auto-deploy
+#           of main while LANSTAGE_VERSION is dev). Needs LANSTAGE_WEB_ALLOW in deploy/.env (see setup/README.md).
+# Honours DOCKER_HOST; LANSTAGE_ENV_FILE replaces deploy/.env (for the self-test).
 # Exit 2 = something is missing or unreachable.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
@@ -28,12 +28,12 @@ docker info >/dev/null 2>&1 || die "cannot reach the Docker daemon (DOCKER_HOST=
 [ "$dry" = 1 ] || command -v curl >/dev/null || die "curl not found (needed for the health check)"
 echo "docker ok"
 
-env=${CANCCU_ENV_FILE:-deploy/.env}
+env=${LANSTAGE_ENV_FILE:-deploy/.env}
 if [ -e "$env" ] && grep -qE '^POSTGRES_PASSWORD=(change-me)?$' "$env"; then
   # The example password must not reach production. Postgres takes the password only when it
   # creates the database, so replacing it is safe only while the volume does not exist.
-  if docker volume inspect canccuplatform_postgres-data >/dev/null 2>&1; then
-    msg="$env has the example POSTGRES_PASSWORD and the database already exists with it; set a new password in Postgres (ALTER ROLE canccu PASSWORD ...) and in $env"
+  if docker volume inspect lanstage_postgres-data >/dev/null 2>&1; then
+    msg="$env has the example POSTGRES_PASSWORD and the database already exists with it; set a new password in Postgres (ALTER ROLE lanstage PASSWORD ...) and in $env"
     if [ "$boot" = 1 ]; then die "$msg"; else echo "warning: $msg" >&2; fi
   else
     step "replace the example POSTGRES_PASSWORD in $env with a random one"
@@ -61,7 +61,7 @@ fillsecrets "$env"
 if [ "$boot" = 1 ]; then
   # The units bake in this path and read deploy/.env only, so validate exactly that, first:
   # a bad list then never closes or opens anything (as root this also test-loads the rules).
-  [[ $PWD =~ ^[A-Za-z0-9/._-]+$ ]] || die "the checkout path '$PWD' has characters systemd units cannot take; move it (e.g. /opt/canccuplatform)"
+  [[ $PWD =~ ^[A-Za-z0-9/._-]+$ ]] || die "the checkout path '$PWD' has characters systemd units cannot take; move it (e.g. /opt/lanstage)"
   # The units run setup/ and deploy/ as root: nobody but root and the installing user may write there.
   # Group write is fine for root's group or the user's own (user private group) group.
   owners=(! -user root); groups=(! -group root)
@@ -76,7 +76,7 @@ if [ "$boot" = 1 ]; then
   [ -z "$writable" ] || die "writable by others (world-writable, group-writable by a shared group, or another owner), but run as root by the units: ${writable//$'\n'/ }; fix with chmod o-w,g-w / chown"
   docker_bin=$(command -v docker)
   [[ $docker_bin =~ ^[A-Za-z0-9/._-]+$ ]] || die "the docker path '$docker_bin' has characters systemd units cannot take"
-  env -u CANCCU_WEB_ALLOW CANCCU_ENV_FILE="$env" setup/firewall apply --dry-run >/dev/null || die "fix CANCCU_WEB_ALLOW in $env, then run setup/install --boot again"
+  env -u LANSTAGE_WEB_ALLOW LANSTAGE_ENV_FILE="$env" setup/firewall apply --dry-run >/dev/null || die "fix LANSTAGE_WEB_ALLOW in $env, then run setup/install --boot again"
   if [ "$dry" = 0 ]; then
     [ "$(id -u)" = 0 ] || die "--boot needs root (sudo setup/install --boot)"
     command -v systemctl >/dev/null || die "systemd not found"
@@ -84,18 +84,18 @@ if [ "$boot" = 1 ]; then
 fi
 
 # Module images: nothing starts on an image built from another commit. Every
-# canccuplatform-<module>:latest (the name compose gives the images it builds, and what
-# canccu-stack starts at boot) must carry the checkout's HEAD in org.opencontainers.image.revision.
-# A matching image is reused; otherwise <module>:<CANCCU_VERSION> is pulled from the deploy registry
+# lanstage-<module>:latest (the name compose gives the images it builds, and what
+# lanstage-stack starts at boot) must carry the checkout's HEAD in org.opencontainers.image.revision.
+# A matching image is reused; otherwise <module>:<LANSTAGE_VERSION> is pulled from the deploy registry
 # and used if it was built from HEAD; otherwise the image is built from the checkout, labelled.
 # read-only git, also as root in a user's checkout (no index refresh, no dubious-ownership refusal)
 gi() { git -c safe.directory="$PWD" --no-optional-locks "$@"; }
 command -v git >/dev/null || die "git not found (needed to match the module images to the checkout)"
 head=$(gi rev-parse --verify -q 'HEAD^{commit}') || head=
 [[ $head =~ ^[0-9a-f]{40}$ ]] || die "cannot read the checkout's commit (git rev-parse HEAD); run install from a git checkout"
-version=$(envval "$env" CANCCU_VERSION); version=${version:-dev}
-[[ $version =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || die "CANCCU_VERSION '$version' in $env is not an image tag (dev or a release tag)"
-registry=$(envval "$env" CANCCU_DEPLOY_IMAGES)
+version=$(envval "$env" LANSTAGE_VERSION); version=${version:-dev}
+[[ $version =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || die "LANSTAGE_VERSION '$version' in $env is not an image tag (dev or a release tag)"
+registry=$(envval "$env" LANSTAGE_DEPLOY_IMAGES)
 if [ -z "$registry" ]; then
   url=$(gi remote get-url origin 2>/dev/null)
   if slug=$(github_slug "$url"); then registry=ghcr.io/${slug,,}; fi
@@ -105,16 +105,16 @@ build_labels=(--label "org.opencontainers.image.revision=$head")
 if [ -n "$changes" ]; then
   # Such a build is marked, so it is not reused once the checkout is clean again.
   echo "warning: the checkout has local changes: every module image is built from it, with those changes" >&2
-  build_labels+=(--label canccu.local-changes=true)
+  build_labels+=(--label lanstage.local-changes=true)
 fi
-[ -n "$registry" ] || echo "no registry (no CANCCU_DEPLOY_IMAGES in $env and origin is not on GitHub): images are built from the checkout"
-labels() { docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}|{{index .Config.Labels "canccu.local-changes"}}' "$1" 2>/dev/null; }
+[ -n "$registry" ] || echo "no registry (no LANSTAGE_DEPLOY_IMAGES in $env and origin is not on GitHub): images are built from the checkout"
+labels() { docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}|{{index .Config.Labels "lanstage.local-changes"}}' "$1" 2>/dev/null; }
 short=${head:0:7}
 found=0
 for f in modules/*/Dockerfile; do
   [ -f "$f" ] || continue
   found=1
-  m=${f#modules/}; m=${m%/Dockerfile}; img=canccuplatform-$m:latest
+  m=${f#modules/}; m=${m%/Dockerfile}; img=lanstage-$m:latest
   have=$(labels "$img")
   if [ -z "$changes" ] && [ "$have" = "$head|" ]; then
     if [ "$dry" = 1 ]; then echo "would reuse $img (built from $short)"; else echo "$m: $img was built from $short, reusing it"; fi
@@ -155,24 +155,24 @@ done
 [ "$found" = 1 ] || die "the checkout has no modules/<name>/Dockerfile"
 
 if [ "$boot" = 1 ]; then
-  step "install canccu-firewall.service, canccu-stack.service, canccu-deploy.service and canccu-deploy.timer into /etc/systemd/system"
-  step "systemctl enable docker canccu-firewall canccu-stack"
-  step "systemctl reload canccu-firewall, or start it if inactive (put the DOCKER-USER firewall in place; a restart would restart Docker)"
+  step "install lanstage-firewall.service, lanstage-stack.service, lanstage-deploy.service and lanstage-deploy.timer into /etc/systemd/system"
+  step "systemctl enable docker lanstage-firewall lanstage-stack"
+  step "systemctl reload lanstage-firewall, or start it if inactive (put the DOCKER-USER firewall in place; a restart would restart Docker)"
   if [ "$dry" = 0 ]; then
-    for u in canccu-firewall.service canccu-stack.service canccu-deploy.service canccu-deploy.timer; do
+    for u in lanstage-firewall.service lanstage-stack.service lanstage-deploy.service lanstage-deploy.timer; do
       sed "s#@REPO@#$PWD#g; s#@DOCKER@#$docker_bin#g" "setup/$u" > "/etc/systemd/system/$u" || die "cannot write /etc/systemd/system/$u"
     done
     systemctl daemon-reload || die "systemctl daemon-reload failed"
-    systemctl enable docker canccu-firewall canccu-stack || die "systemctl enable failed"
-    if systemctl is-active --quiet canccu-firewall; then systemctl reload canccu-firewall; else systemctl start canccu-firewall; fi \
-      || die "canccu-firewall failed: apply and its fallback close both failed, so the state of the web ports is unknown; see: journalctl -u canccu-firewall"
+    systemctl enable docker lanstage-firewall lanstage-stack || die "systemctl enable failed"
+    if systemctl is-active --quiet lanstage-firewall; then systemctl reload lanstage-firewall; else systemctl start lanstage-firewall; fi \
+      || die "lanstage-firewall failed: apply and its fallback close both failed, so the state of the web ports is unknown; see: journalctl -u lanstage-firewall"
     setup/firewall check || die "the firewall is not in place; not starting the stack"
   fi
 fi
 
 if [ "$boot" = 1 ]; then
-  step "systemctl restart canccu-stack (firewall check, then docker compose -f deploy/compose.yml up -d --wait)"
-  [ "$dry" = 1 ] || systemctl restart canccu-stack || die "canccu-stack failed; see: journalctl -u canccu-stack"
+  step "systemctl restart lanstage-stack (firewall check, then docker compose -f deploy/compose.yml up -d --wait)"
+  [ "$dry" = 1 ] || systemctl restart lanstage-stack || die "lanstage-stack failed; see: journalctl -u lanstage-stack"
 else
   step "docker compose -f deploy/compose.yml up -d --wait --no-build"
   [ "$dry" = 1 ] || docker compose -f deploy/compose.yml up -d --wait --no-build || die "stack failed to start; see: docker compose -f deploy/compose.yml logs"
@@ -187,8 +187,8 @@ if [ "$dry" = 0 ]; then
 fi
 
 if [ "$boot" = 1 ]; then
-  step "systemctl enable --now canccu-deploy.timer (auto-deploy of main; it acts only while CANCCU_VERSION is dev)"
-  [ "$dry" = 1 ] || systemctl enable --now canccu-deploy.timer || die "cannot enable canccu-deploy.timer"
+  step "systemctl enable --now lanstage-deploy.timer (auto-deploy of main; it acts only while LANSTAGE_VERSION is dev)"
+  [ "$dry" = 1 ] || systemctl enable --now lanstage-deploy.timer || die "cannot enable lanstage-deploy.timer"
   step "setup/check-boot"
   [ "$dry" = 1 ] || setup/check-boot || exit 2
   echo "done. Now run the reboot test in setup/README.md."

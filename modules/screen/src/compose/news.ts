@@ -6,7 +6,7 @@
  * is kept per event in Valkey, so every zone and container marks the same moment; a first sight is
  * no news, as nothing changed that anyone saw.
  */
-import { platformKey } from "@canccu/kit";
+import { platformKey } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
 
 /** How long a mark is news: the player looks at it for 90 s (player/src/news.ts). */

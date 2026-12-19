@@ -4,9 +4,9 @@
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import multipart from "@fastify/multipart";
-import { KitError } from "@canccu/kit";
-import { button, emptyState, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { KitError } from "@lanstage/kit";
+import { button, emptyState, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { checkWritable } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { MAX_PHOTO_BYTES } from "../photos.js";
@@ -124,7 +124,7 @@ function tieCallout(t: TournamentRow, rows: StandingRow[], lead: boolean): Html 
               "crew/tie-break",
               html`<input type="hidden" name="tournament_id" value="${t.id}" />
                 <p class="trn-hint">Each player's place in the tie-break game, best first.</p>
-                ${tied.map((r) => html`<label class="trn-check">${r.person.name} <input class="canccu-input trn-place-input" type="number" min="1" name="tb_${r.person.user_id ?? ""}" aria-label="${r.person.name}'s place in the tie-break game" /></label>`)}
+                ${tied.map((r) => html`<label class="trn-check">${r.person.name} <input class="lanstage-input trn-place-input" type="number" min="1" name="tb_${r.person.user_id ?? ""}" aria-label="${r.person.name}'s place in the tie-break game" /></label>`)}
                 ${button({ label: "Record the tie-break", variant: "secondary" })}`,
             )}
           </details>`
@@ -138,11 +138,11 @@ function finalCard(
   proposed: { user_id: string }[],
   confirmed: PlayerCard[],
 ): Html {
-  return html`<div class="canccu-card">
-    <h2 class="canccu-card__title">The final: ${String(t.settings.final_size)} finalists</h2>
+  return html`<div class="lanstage-card">
+    <h2 class="lanstage-card__title">The final: ${String(t.settings.final_size)} finalists</h2>
     ${
       confirmed.length > 0
-        ? html`<div class="canccu-grid canccu-grid--small" aria-label="The finalists">
+        ? html`<div class="lanstage-grid lanstage-grid--small" aria-label="The finalists">
               ${confirmed.map((p, i) => playerCardView(p, null, { index: i }))}
             </div>
             <p class="trn-hint">A later result keeps them until you confirm again.</p>`
@@ -153,8 +153,8 @@ function finalCard(
       ${form(
         "crew/finalists",
         html`<input type="hidden" name="tournament_id" value="${t.id}" />
-          <fieldset class="canccu-field">
-            <legend class="canccu-field__label">The standings propose</legend>
+          <fieldset class="lanstage-field">
+            <legend class="lanstage-field__label">The standings propose</legend>
             ${standings.map(
               (r) =>
                 html`<label class="trn-check"
@@ -176,8 +176,8 @@ function finalCard(
 
 /** The champions' photos as tiles: a photo, or "+ Add"; a chosen file is sent at once. */
 function photoTiles(t: TournamentRow, photos: { slot: string; url: string }[]): Html {
-  return html`<div class="canccu-card">
-    <h2 class="canccu-card__title">Photos</h2>
+  return html`<div class="lanstage-card">
+    <h2 class="lanstage-card__title">Photos</h2>
     <p class="trn-hint">
       Shown on the winner card and the champions page, taken by the crew. Any time, during scoring
       or afterwards. <a href="${PREFIX}champions?t=${t.id}">See the champions page</a>.
@@ -204,7 +204,7 @@ function photoTiles(t: TournamentRow, photos: { slot: string; url: string }[]): 
             ${p === undefined ? html`<span class="trn-tile__add">+ Add</span>` : html`<img class="trn-tile__img" src="${p.url}" alt="${label}" />`}
             <span class="trn-tile__label">${label}</span></label
           >
-          <button class="canccu-button canccu-button--secondary" type="submit" data-js-hide>
+          <button class="lanstage-button lanstage-button--secondary" type="submit" data-js-hide>
             Save the photo
           </button>
         </form>`;
@@ -275,7 +275,7 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
               )
             : ""
         }<a
-          class="canccu-button canccu-button--secondary"
+          class="lanstage-button lanstage-button--secondary"
           href="${PREFIX}crew/standings.csv?t=${t.id}"
           >Export CSV</a
         >${press(`crew/standings/show?t=${t.id}`, "Show on the screens")}`,
@@ -284,7 +284,7 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
           ${String(standings.length)} ${standings.length === 1 ? "player" : "players"} with
           points${played.size === 0 ? "" : ` · up to ${String(Math.max(...played))} sessions played`}
         </p>
-        <div class="canccu-card">
+        <div class="lanstage-card">
           ${table(standings, t.settings.final_size < standings.length ? t.settings.final_size : -1, standings.length === 0 ? new Map<string, number>() : await trends(t))}
         </div>
         ${tieCallout(t, standings, lead)}${correctionsNote(answer.corrections)}
@@ -293,7 +293,7 @@ export function standingsPages(app: FastifyInstance, deps: AppDeps): void {
           and never locked by itself.
         </p>
         ${lead ? finalCard(t, standings, proposed, confirmed) : ""}
-        <div class="canccu-band">${photoTiles(t, photos)}</div>`,
+        <div class="lanstage-band">${photoTiles(t, photos)}</div>`,
     });
   });
 

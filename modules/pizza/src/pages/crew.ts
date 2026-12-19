@@ -3,8 +3,8 @@
  * Stepping in always asks for a reason, which the API puts in the audit entry (D16).
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import { html } from "@canccu/ui";
+import { KitError } from "@lanstage/kit";
+import { html } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import { tenantOf, today } from "../http.js";
 import { MANAGE, MENU_WRITE, RECORD_READ } from "../policy.js";
@@ -76,7 +76,9 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
         crumb: { href: `${PREFIX}crew?day=${o.day}`, label: c.t("crew.title") },
         wide: true,
         // The holder's pages work for the crew too: call mode, the hand-out list.
-        actions: html`<a class="canccu-button canccu-button--secondary" href="${PREFIX}hold/${o.id}"
+        actions: html`<a
+          class="lanstage-button lanstage-button--secondary"
+          href="${PREFIX}hold/${o.id}"
           >${c.t("crew.holder_pages")}</a
         >`,
         body: orderView(c, o, history.entries as HistoryEntry[], request.query.error),

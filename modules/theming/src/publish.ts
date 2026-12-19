@@ -3,7 +3,7 @@
  * publish; plan D4). History only grows: a revision row is never changed once written.
  */
 import { isDeepStrictEqual } from "node:util";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { isObject } from "./checks.js";
 import type { Manifest } from "./checks.js";
 import { brandImages } from "./brand-images.js";
@@ -31,7 +31,7 @@ const revisionTokens = (manifest: Manifest): RevisionTokens => manifestTokens(ma
  */
 export async function lockHistory(c: SqlClient): Promise<number> {
   await c.query(
-    `SELECT pg_advisory_xact_lock(hashtext('canccu_theming_history:' || current_setting('canccu.tenant')))`,
+    `SELECT pg_advisory_xact_lock(hashtext('lanstage_theming_history:' || current_setting('lanstage.tenant')))`,
   );
   return currentRevision(c);
 }

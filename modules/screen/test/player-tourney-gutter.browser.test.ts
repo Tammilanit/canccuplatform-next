@@ -41,7 +41,7 @@ const PULSE = (
 
 /** A theme's lengths as theming serves them (level-up's theme.yaml): the gutters are these. */
 const GEOMETRY =
-  ":root{--canccu-radius:14px;--canccu-border-width:2px;--canccu-gap:1rem;--canccu-safe-inset:48px}";
+  ":root{--lanstage-radius:14px;--lanstage-border-width:2px;--lanstage-gap:1rem;--lanstage-safe-inset:48px}";
 
 /**
  * Each demo theme with CSS of its own, and the plain look of the presets without, and whether the
@@ -85,12 +85,12 @@ async function open(size: [number, number], css: string, state: State): Promise<
   return page;
 }
 
-const CLAIM = ".canccu-region--_full > .canccu-widget--tournament.canccu-is-claim";
-const HEADER = ".canccu-region--header > .canccu-widget";
-const HEADER_END = ".canccu-region--header-2 > .canccu-widget";
-const TICKER = ".canccu-region--ticker > .canccu-widget";
+const CLAIM = ".lanstage-region--_full > .lanstage-widget--tournament.lanstage-is-claim";
+const HEADER = ".lanstage-region--header > .lanstage-widget";
+const HEADER_END = ".lanstage-region--header-2 > .lanstage-widget";
+const TICKER = ".lanstage-region--ticker > .lanstage-widget";
 /** A plain box of the layout (the logo's has no frame of its own), hidden under the phase. */
-const BOX = ".canccu-region--hero > .canccu-widget";
+const BOX = ".lanstage-region--hero > .lanstage-widget";
 
 const edges = (page: Page, selector: string) =>
   page.$eval(selector, (e) => {
@@ -116,7 +116,7 @@ describe.skipIf(browser === undefined)("the tournament's phase in the bands' gut
         it(`${view} in ${theme} at ${size.join("×")}`, async () => {
           const page = await open(size, await css(), phase(view));
           try {
-            await page.waitForSelector(`${CLAIM} .canccu-widget__${view.replace("-", "--")}`);
+            await page.waitForSelector(`${CLAIM} .lanstage-widget__${view.replace("-", "--")}`);
             const claim = await edges(page, CLAIM);
             const start = await edges(page, HEADER);
             const end = await edges(page, HEADER_END);

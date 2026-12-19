@@ -297,7 +297,7 @@ describe.skipIf(!DATABASE_URL)("the Storyboards pages", () => {
     expect(at("Every event")).toBeLessThan(at("Some venues"));
     // A new event has none of its own: one dashed line with what to do, no empty grid.
     expect(page).toContain("No storyboards of your own yet. Duplicate a built-in, or start with");
-    expect(page.match(/class="canccu-grid moments-presets"/g)).toHaveLength(2);
+    expect(page.match(/class="lanstage-grid moments-presets"/g)).toHaveLength(2);
     expect(page).toMatch(/<summary class="moments-menu__more" aria-label="More for Doors open">/);
     expect(page).not.toContain("<table");
   });

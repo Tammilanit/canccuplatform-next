@@ -3,83 +3,83 @@
  * both pages, and the footer that says which page shows: its name, a turn line filling across
  * the page's hold (Next 12 s, Hours 10 s; still where motion is off) and a dot a page.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* A Pulse rail's rows label themselves (rail.css), but the box with pages says what it is. */
-  .canccu-widget--agenda_now:has(> .canccu-widget__pages) > .canccu-widget__heading {
+  .lanstage-widget--agenda_now:has(> .lanstage-widget__pages) > .lanstage-widget__heading {
     display: block;
   }
 
-  /* Under `.canccu-widget`, or screen.css's `.canccu-widget p { margin: 0; padding: 0 }` would eat
+  /* Under `.lanstage-widget`, or screen.css's `.lanstage-widget p { margin: 0; padding: 0 }` would eat
      the margin that sends the footer to the box's bottom edge, and its padding. */
-  .canccu-widget > .canccu-widget__pages {
+  .lanstage-widget > .lanstage-widget__pages {
     display: flex;
     flex: none;
     align-items: center;
-    gap: calc(1.2 * var(--canccu-u));
+    gap: calc(1.2 * var(--lanstage-u));
     margin: auto 0 0;
-    padding-top: calc(0.8 * var(--canccu-u));
-    font-size: var(--canccu-type-meta);
+    padding-top: calc(0.8 * var(--lanstage-u));
+    font-size: var(--lanstage-type-meta);
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
   }
 
   /* The rows' "+N more" when the box holds one row only (rows-fit.ts): the footer's own type. */
-  .canccu-widget__pages > .canccu-widget__row--more {
+  .lanstage-widget__pages > .lanstage-widget__row--more {
     order: 2;
     display: inline;
     font-size: inherit;
     letter-spacing: inherit;
   }
 
-  .canccu-widget__pages::before {
+  .lanstage-widget__pages::before {
     content: "";
     order: 1;
     flex: 1;
-    height: calc(0.4 * var(--canccu-u));
+    height: calc(0.4 * var(--lanstage-u));
     border-radius: 99em;
-    background-color: color-mix(in srgb, var(--canccu-color-text-muted) 14%, transparent);
+    background-color: color-mix(in srgb, var(--lanstage-color-text-muted) 14%, transparent);
     background-image: linear-gradient(
       90deg,
-      var(--canccu-color-accent),
-      var(--canccu-color-primary)
+      var(--lanstage-color-accent),
+      var(--lanstage-color-primary)
     );
     background-repeat: no-repeat;
     background-size: 100% 100%;
-    animation: canccu-page-fill 12s linear both;
+    animation: lanstage-page-fill 12s linear both;
   }
 
-  .canccu-widget--agenda_timeline > .canccu-widget__pages::before {
+  .lanstage-widget--agenda_timeline > .lanstage-widget__pages::before {
     animation-duration: 10s;
   }
 
-  .canccu-layout[data-motion="none"] .canccu-widget__pages::before {
+  .lanstage-layout[data-motion="none"] .lanstage-widget__pages::before {
     animation: none;
   }
 
-  @keyframes canccu-page-fill {
+  @keyframes lanstage-page-fill {
     from {
       background-size: 0% 100%;
     }
   }
 
-  .canccu-widget__dots {
+  .lanstage-widget__dots {
     order: 3;
     display: flex;
-    gap: calc(0.6 * var(--canccu-u));
+    gap: calc(0.6 * var(--lanstage-u));
   }
 
-  .canccu-widget__dot {
-    width: calc(0.9 * var(--canccu-u));
-    height: calc(0.9 * var(--canccu-u));
+  .lanstage-widget__dot {
+    width: calc(0.9 * var(--lanstage-u));
+    height: calc(0.9 * var(--lanstage-u));
     border-radius: 50%;
-    background: color-mix(in srgb, var(--canccu-color-text-muted) 45%, transparent);
+    background: color-mix(in srgb, var(--lanstage-color-text-muted) 45%, transparent);
   }
 
-  .canccu-widget__dot--on {
-    background: var(--canccu-color-primary);
-    box-shadow: 0 0 calc(0.8 * var(--canccu-u)) var(--canccu-color-primary);
+  .lanstage-widget__dot--on {
+    background: var(--lanstage-color-primary);
+    box-shadow: 0 0 calc(0.8 * var(--lanstage-u)) var(--lanstage-color-primary);
   }
 }

@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from canccu_screen_render.convert import Cancelled
-from canccu_screen_render.inspect import Limits, RenderError
-from canccu_screen_render.main import ping
-from canccu_screen_render.server import serve
 from decks import png_header
+from lanstage_screen_render.convert import Cancelled
+from lanstage_screen_render.inspect import Limits, RenderError
+from lanstage_screen_render.main import ping
+from lanstage_screen_render.server import serve
 
 PNG = png_header(4, 2) + b"rest"
 

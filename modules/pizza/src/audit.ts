@@ -1,6 +1,6 @@
 /** Audit entries go to the tenants module in the request that made the change (contracts/pizza.md, Audit). */
-import { KitError } from "@canccu/kit";
-import type { ServiceIdentity } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { ServiceIdentity } from "@lanstage/kit";
 
 export interface AuditEntry {
   tenant_id: string;

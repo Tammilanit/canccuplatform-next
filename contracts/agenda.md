@@ -164,7 +164,7 @@ Envelope, naming and transport: [admin.md](admin.md#events). Every agenda event 
 ```
 
 ## Dev only: the test-run cleanup
-Only while `CANCCU_VERSION` is `dev`, and only for the tournament's service identity: `POST /internal/agenda/dev/cleanup` and `/dev/residue`, each with the test run's scope ([tournament.md](tournament.md#dev-only-the-test-run-cleanup), #1034; the operations: [common.openapi.yaml](common.openapi.yaml) `DevCleanup` and `DevResidue`). The cleanup removes each session is removed as `tournament.session.removed` removes it (tombstone, item gone, `agenda.item.removed` sent), then the items' changes, fired reminders, undo steps and the last post while it names them. The tombstones stay. The residue answers what is still there; both are safe to repeat.
+Only while `LANSTAGE_VERSION` is `dev`, and only for the tournament's service identity: `POST /internal/agenda/dev/cleanup` and `/dev/residue`, each with the test run's scope ([tournament.md](tournament.md#dev-only-the-test-run-cleanup), #1034; the operations: [common.openapi.yaml](common.openapi.yaml) `DevCleanup` and `DevResidue`). The cleanup removes each session is removed as `tournament.session.removed` removes it (tombstone, item gone, `agenda.item.removed` sent), then the items' changes, fired reminders, undo steps and the last post while it names them. The tombstones stay. The residue answers what is still there; both are safe to repeat.
 
 ## Not in this contract
 Native Discord scheduled events, and the phone hub (its notifications: [notify.md](notify.md)).

@@ -34,7 +34,7 @@ export async function fakeAdmin(
   init?: RequestInit,
 ): Promise<Response> {
   const cookie = (init?.headers as Record<string, string> | undefined)?.cookie ?? "";
-  const id = cookie.replace("canccu_session=", "");
+  const id = cookie.replace("lanstage_session=", "");
   if (id === "admin-down") return Promise.resolve(new Response("down", { status: 503 }));
   const rights = SESSIONS[id];
   if (rights === undefined) {

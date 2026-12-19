@@ -40,7 +40,7 @@ describe("the screen shots' pages", () => {
     const failed: string[] = [];
     const { open, attempt } = screenPages({
       browser,
-      cookieOn: (c) => ({ name: "canccu_device", value: c }),
+      cookieOn: (c) => ({ name: "lanstage_device", value: c }),
       fail: (m) => failed.push(m),
     });
     await attempt("pulse", async () => {
@@ -165,7 +165,7 @@ function fakePage(url = "http://demo.localhost/api/screen/device/state") {
       cookies: (on: string) =>
         Promise.resolve(
           new URL(on).hostname === "demo.localhost"
-            ? [{ name: "canccu_device", value: "the device's" }]
+            ? [{ name: "lanstage_device", value: "the device's" }]
             : [],
         ),
     }),
@@ -221,7 +221,7 @@ describe("a page handed its states", () => {
       headers: {
         accept: "application/json",
         host: "demo.localhost:8080",
-        cookie: "canccu_device=the device's",
+        cookie: "lanstage_device=the device's",
       },
     });
     expect(route.handed).toEqual({ ticker: "handed" });

@@ -7,8 +7,8 @@
  * test-fire is a form of its own, so its controls name it with `form`. Server-drawn with
  * `packages/ui` classes, static/story-builder.css and static/story-builder.js.
  */
-import type { Html } from "@canccu/ui";
-import { html, statusChip } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html, statusChip } from "@lanstage/ui";
 import { PREFIX, formKey } from "../page-kit.js";
 import { sharedPlaceholders } from "./describe.js";
 import type { Described } from "./describe.js";
@@ -47,7 +47,7 @@ export function builderHead(
     o.canTake && zone !== undefined
       ? html`<form id="story-test" method="post" action="${PREFIX}storyboards/${st.key}/test">
           ${formKey()}
-          <button class="canccu-button canccu-button--secondary" type="submit">
+          <button class="lanstage-button lanstage-button--secondary" type="submit">
             ▶ Test-fire on <span data-zone-name>${o.zoneName(zone)}</span>
           </button>
         </form>`
@@ -72,11 +72,11 @@ export function builderHead(
         }</span
       >
       ${test}
-      <span class="canccu-small canccu-muted" data-builder-unsaved hidden>Not saved yet</span>
+      <span class="lanstage-small lanstage-muted" data-builder-unsaved hidden>Not saved yet</span>
       ${
         o.canWrite
           ? html`<button
-              class="canccu-button canccu-button--primary"
+              class="lanstage-button lanstage-button--primary"
               type="submit"
               form="story-save"
             >
@@ -162,12 +162,12 @@ export function builderView(o: BuilderView): Html {
       </form>
       ${
         o.canWrite || o.canTake
-          ? html`<div class="canccu-savebar moments-builder__pending">
-              <span class="canccu-savebar__text" data-builder-state>No changes</span>
+          ? html`<div class="lanstage-savebar moments-builder__pending">
+              <span class="lanstage-savebar__text" data-builder-state>No changes</span>
               ${
                 o.canTake && zone !== undefined
                   ? html`<button
-                      class="canccu-button canccu-button--secondary"
+                      class="lanstage-button lanstage-button--secondary"
                       type="submit"
                       form="story-test"
                     >
@@ -178,7 +178,7 @@ export function builderView(o: BuilderView): Html {
               ${
                 o.canWrite
                   ? html`<button
-                      class="canccu-button canccu-button--primary"
+                      class="lanstage-button lanstage-button--primary"
                       type="submit"
                       form="story-save"
                     >

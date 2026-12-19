@@ -9,7 +9,7 @@ All eight as recommended, in the pack's order:
 |---|---|---|---|
 | 1 | [P1](questions.md#p1-the-direction) The direction | **C** | The calm crew desk |
 | 2 | [P4](questions.md#p4-series-and-clone-overlap-with-the-go-public-track) Does step 10 wait for #150 and #52? | **A2** | Step 10 closes on alerts, Discord, fixes and the crew desk; the next event and venues go to the Go-public track's order, after #150 and #52 |
-| 3 | [D10](questions.md#d10-the-executor) The executor | **B** | The fenced `ops` sidecar: the only container with the Docker socket, through a proxy that allows `restart`, `inspect` and `logs` of `canccu.part` containers |
+| 3 | [D10](questions.md#d10-the-executor) The executor | **B** | The fenced `ops` sidecar: the only container with the Docker socket, through a proxy that allows `restart`, `inspect` and `logs` of `lanstage.part` containers |
 | 4 | [U13](questions.md#u13-who-runs-a-clone) Who runs a copy | **B** | A server job in admin: progress per part, safe to close the tab, retry of a failed part |
 | 5 | [D1](questions.md#d1-the-alert-kinds) The alert kinds | **A** | The fixed catalog of eight: `part_down`, `part_slow`, `screen_dark`, `screen_stuck`, `bot_offline`, `storage_nearly_full`, `fix_gave_up`, `fix_blocked`; delivered inside the alert window below |
 | 6 | [U2](questions.md#u2-what-event-crew-see-of-the-platform) What event crew see of the platform | **B** | The event's own facts and one coarse platform word (ok, slow, down) |

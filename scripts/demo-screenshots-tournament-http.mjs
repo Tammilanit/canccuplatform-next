@@ -91,7 +91,7 @@ export function page(path, cookie) {
 
 /** A Share a moment form, as the hub's page sends it: `fields` and one file. */
 export function share(cookie, fields, file) {
-  const boundary = `canccu${randomBytes(8).toString("hex")}`;
+  const boundary = `lanstage${randomBytes(8).toString("hex")}`;
   const part = (head, body) => Buffer.concat([Buffer.from(`--${boundary}\r\n${head}\r\n\r\n`), body, Buffer.from("\r\n")]);
   const body = Buffer.concat([
     ...fields.map(([name, value]) => part(`Content-Disposition: form-data; name="${name}"`, Buffer.from(value))),

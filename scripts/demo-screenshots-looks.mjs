@@ -60,7 +60,7 @@ async function drawn(frame) {
   await frame.waitForFunction(
     () =>
       document.querySelector(
-        ".canccu-region--rail > .canccu-widget.canccu-is-active",
+        ".lanstage-region--rail > .lanstage-widget.lanstage-is-active",
       ) !== null && document.fonts.status === "loaded",
     null,
     { timeout: 40_000 },
@@ -140,7 +140,7 @@ async function previewMatches(page, out, name) {
   const lift = (on) =>
     page.evaluate((up) => {
       const f = document.querySelector("iframe[data-screen-preview]");
-      const box = f.closest(".canccu-studio-preview__box");
+      const box = f.closest(".lanstage-studio-preview__box");
       for (const [el, style] of [
         [
           f,

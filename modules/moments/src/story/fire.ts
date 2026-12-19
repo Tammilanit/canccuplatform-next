@@ -5,7 +5,7 @@
  * is due at once when its time has come (a late take plays the round due now, as SE4's restart).
  */
 import { randomUUID } from "node:crypto";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Actor } from "../store.js";
 import { knownZones } from "../store.js";
 import type { EnergyLevel, Story } from "./model.js";

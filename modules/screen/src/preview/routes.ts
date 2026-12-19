@@ -5,8 +5,8 @@
  * as a blank screen.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { RightsChecker } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { RightsChecker } from "@lanstage/kit";
 import { BUILT_IN_LAYOUTS, themeLayouts } from "../compose/layouts.js";
 import { composeZone } from "../compose/state.js";
 import type { ComposeDeps } from "../compose/state.js";

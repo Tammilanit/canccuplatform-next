@@ -4,8 +4,8 @@
  * the device's current event is the request's: an earlier event's admin can never reach it.
  */
 import type { FastifyInstance } from "fastify";
-import { requireTenant } from "@canccu/kit";
-import type { Bus, Logger, RightsChecker, SqlClient } from "@canccu/kit";
+import { requireTenant } from "@lanstage/kit";
+import type { Bus, Logger, RightsChecker, SqlClient } from "@lanstage/kit";
 import type { Audit } from "./audit.js";
 import type { Db, DeviceRow } from "./db.js";
 import { announceLeft, leaveEvent } from "./detach.js";

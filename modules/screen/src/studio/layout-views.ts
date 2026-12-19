@@ -4,8 +4,8 @@
  * Dashboard the hero role. Places are set by static/studio-layout.js from `data-area` (the CSP
  * allows no inline style); its geometry is static/studio-boxes.js.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { Area, Layout } from "../compose/layouts.js";
 import { waitsWhileEmpty } from "../compose/build.js";
 import { hasStatisticsBoxes } from "../compose/waiting.js";
@@ -34,7 +34,7 @@ export function zoneTabs(
   zones: readonly { key: string; name: string }[],
   current: string,
 ): Html {
-  return html`<nav class="canccu-studio-zonetabs" aria-label="${c.t("zone.tabs")}">
+  return html`<nav class="lanstage-studio-zonetabs" aria-label="${c.t("zone.tabs")}">
     ${zones.map(
       (z) =>
         html`<a
@@ -48,7 +48,7 @@ export function zoneTabs(
 /** A layout's boxes in miniature, at its own shape. */
 const thumb = (layout: Layout): Html =>
   html`<span
-    class="canccu-studio-lay${layout.aspect === "9:16" ? " canccu-studio-lay--portrait" : ""}"
+    class="lanstage-studio-lay${layout.aspect === "9:16" ? " lanstage-studio-lay--portrait" : ""}"
     data-grid="${gridOf(layout)}"
     aria-hidden="true"
     >${layout.regions.map((r) => html`<i data-area="${gridArea(r.area)}"></i>`)}</span
@@ -68,18 +68,18 @@ export function layoutGallery(
 ): Html {
   const { t } = c;
   const picked = layouts.find((l) => l.id === current);
-  return html`<section class="canccu-card">
-    <h2 class="canccu-card__title">${t("layout.title")}</h2>
-    <p class="canccu-card__desc">${t("layout.desc")}</p>
-    <div class="canccu-grid canccu-grid--tile canccu-studio-laypick">
+  return html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">${t("layout.title")}</h2>
+    <p class="lanstage-card__desc">${t("layout.desc")}</p>
+    <div class="lanstage-grid lanstage-grid--tile lanstage-studio-laypick">
       ${layouts.map(
         (l) =>
           html`<a
-            class="canccu-studio-laypick__item"
+            class="lanstage-studio-laypick__item"
             ${attrs({ href: `?layout=${encodeURIComponent(l.id)}`, "data-layout-pick": l.id, "aria-current": l.id === current ? "true" : undefined, "aria-label": t("layout.pick", { layout: l.name }) })}
-            >${thumb(l)}<span class="canccu-studio-laypick__name">${l.name}</span>${
+            >${thumb(l)}<span class="lanstage-studio-laypick__name">${l.name}</span>${
               hasStatisticsBoxes(l)
-                ? html`<span class="canccu-studio-laypick__note">${t("layout.statistics")}</span>`
+                ? html`<span class="lanstage-studio-laypick__note">${t("layout.statistics")}</span>`
                 : ""
             }</a
           >`,
@@ -87,7 +87,7 @@ export function layoutGallery(
     </div>
     ${
       picked?.regions.some((r) => waitsWhileEmpty(r, regions))
-        ? html`<p class="canccu-field__hint" data-statistics-note>
+        ? html`<p class="lanstage-field__hint" data-statistics-note>
             ${t("layout.statistics_waiting", { layout: picked.name })}
           </p>`
         : ""
@@ -113,17 +113,17 @@ function box(c: ViewContext, b: BoxInfo, picked: string | undefined): Html {
         };
   return html`<button
     type="button"
-    class="canccu-studio-map__region"
+    class="lanstage-studio-map__region"
     ${attrs({ "data-pick": b.id, "aria-pressed": b.id === picked ? "true" : "false", hidden: b.hidden, "data-frame": b.frame, ...data })}
   >
-    <span class="canccu-studio-map__name">${b.label}</span
-    ><span class="canccu-studio-map__shows" data-shows>${b.shows}</span>${
+    <span class="lanstage-studio-map__name">${b.label}</span
+    ><span class="lanstage-studio-map__shows" data-shows>${b.shows}</span>${
       b.area === undefined
         ? ""
         : HANDLES.map(
             (edge) =>
               html`<span
-                class="canccu-studio-handle canccu-studio-handle--${edge}"
+                class="lanstage-studio-handle lanstage-studio-handle--${edge}"
                 data-edge="${edge}"
                 title="${c.t("boxes.handle", { box: b.label })}"
                 aria-hidden="true"
@@ -145,12 +145,12 @@ export function boxesCard(
   const placed = boxes.filter((b) => b.area !== undefined);
   const kept = boxes.filter((b) => b.area === undefined);
   const portrait = layout.aspect === "9:16";
-  return html`<section class="canccu-card">
-    <h2 class="canccu-card__title">${t("boxes.title")}</h2>
-    <p class="canccu-card__desc canccu-studio-desk">${t("boxes.desc")}</p>
-    <p class="canccu-card__desc canccu-studio-phone">${t("boxes.desc_phone")}</p>
+  return html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">${t("boxes.title")}</h2>
+    <p class="lanstage-card__desc lanstage-studio-desk">${t("boxes.desc")}</p>
+    <p class="lanstage-card__desc lanstage-studio-phone">${t("boxes.desc_phone")}</p>
     <div
-      class="canccu-studio-map canccu-studio-boxes${portrait ? " canccu-studio-map--portrait" : ""}"
+      class="lanstage-studio-map lanstage-studio-boxes${portrait ? " lanstage-studio-map--portrait" : ""}"
       data-grid="${gridOf(layout)}"
       data-boxes
     >
@@ -159,23 +159,23 @@ export function boxesCard(
     ${
       kept.length === 0
         ? ""
-        : html`<div class="canccu-studio-hidden">
-            <p class="canccu-overline">${t("boxes.kept")}</p>
+        : html`<div class="lanstage-studio-hidden">
+            <p class="lanstage-overline">${t("boxes.kept")}</p>
             ${kept.map((b) => box(c, b, picked))}
           </div>`
     }
     <div
-      class="canccu-studio-hidden"
+      class="lanstage-studio-hidden"
       data-hidden-boxes
       ${attrs({ hidden: !boxes.some((b) => b.hidden) })}
     >
-      <p class="canccu-overline">${t("boxes.hidden")}</p>
+      <p class="lanstage-overline">${t("boxes.hidden")}</p>
       ${boxes
         .filter((b) => b.area !== undefined)
         .map(
           (b) =>
             html`<button
-              class="canccu-button canccu-button--secondary canccu-button--sm"
+              class="lanstage-button lanstage-button--secondary lanstage-button--sm"
               type="button"
               ${attrs({ "data-show-box": b.id, hidden: !b.hidden })}
             >
@@ -184,7 +184,7 @@ export function boxesCard(
         )}
     </div>
     <button
-      class="canccu-button canccu-button--danger-ghost canccu-button--sm"
+      class="lanstage-button lanstage-button--danger-ghost lanstage-button--sm"
       type="button"
       data-boxes-reset
     >
@@ -197,33 +197,33 @@ export function boxesCard(
 export function boxPart(c: ViewContext, b: BoxInfo, layout: Layout): Html {
   const { t } = c;
   const grid = { columns: layout.grid.columns, rows: layout.grid.rows };
-  const id = `canccu-studio-r-${b.id}-hide`;
+  const id = `lanstage-studio-r-${b.id}-hide`;
   const size = (how: string) =>
     html`<button
-      class="canccu-button canccu-button--secondary canccu-button--sm"
+      class="lanstage-button lanstage-button--secondary lanstage-button--sm"
       type="button"
       data-size="${how}"
     >
       ${t(`box.${how}` as "box.wider")}
     </button>`;
-  return html`<div class="canccu-field">
-      <span class="canccu-field__label">${t("box.size")}</span>
-      <div class="canccu-cluster">
+  return html`<div class="lanstage-field">
+      <span class="lanstage-field__label">${t("box.size")}</span>
+      <div class="lanstage-cluster">
         ${size("narrower")}${size("wider")}${size("shorter")}${size("taller")}
       </div>
-      <p class="canccu-field__hint canccu-studio-desk">${t("box.size_hint", grid)}</p>
-      <p class="canccu-field__hint canccu-studio-phone">${t("box.size_hint_phone", grid)}</p>
+      <p class="lanstage-field__hint lanstage-studio-desk">${t("box.size_hint", grid)}</p>
+      <p class="lanstage-field__hint lanstage-studio-phone">${t("box.size_hint_phone", grid)}</p>
     </div>
-    <div class="canccu-field canccu-field--check">
+    <div class="lanstage-field lanstage-field--check">
       <input
-        class="canccu-check"
+        class="lanstage-check"
         type="checkbox"
         id="${id}"
         data-box-hide
         ${attrs({ checked: b.hidden })}
       />
-      <label class="canccu-field__label" for="${id}">${t("box.hide")}</label>
-      <p class="canccu-field__hint">${t("box.hide_hint")}</p>
+      <label class="lanstage-field__label" for="${id}">${t("box.hide")}</label>
+      <p class="lanstage-field__hint">${t("box.hide_hint")}</p>
     </div>`;
 }
 
@@ -237,34 +237,34 @@ export function heroCard(
   const { t } = c;
   const holder = zone.hero_region ?? "hero";
   const offered = boxes.filter((b) => b.area !== undefined && !b.frame);
-  const f = "canccu-studio-grow";
-  return html`<section class="canccu-card" data-hero-card>
-    <p class="canccu-overline">${t("hero.overline", { layout: layout.name, zone: zone.name })}</p>
-    <h2 class="canccu-card__title">${t("hero.title")}</h2>
-    <div class="canccu-studio-map canccu-studio-hero" data-grid="${gridOf(layout)}">
+  const f = "lanstage-studio-grow";
+  return html`<section class="lanstage-card" data-hero-card>
+    <p class="lanstage-overline">${t("hero.overline", { layout: layout.name, zone: zone.name })}</p>
+    <h2 class="lanstage-card__title">${t("hero.title")}</h2>
+    <div class="lanstage-studio-map lanstage-studio-hero" data-grid="${gridOf(layout)}">
       ${offered.map(
         (b) =>
           html`<button
             type="button"
-            class="canccu-studio-map__region"
+            class="lanstage-studio-map__region"
             ${attrs({ "data-hero": b.id, "data-area": gridArea(b.area as Area), "aria-pressed": b.id === holder ? "true" : "false", hidden: b.hidden })}
           >
-            <span class="canccu-studio-map__name">${b.label}</span
-            ><span class="canccu-studio-map__shows" data-hero-role>${t("hero.role")}</span>
+            <span class="lanstage-studio-map__name">${b.label}</span
+            ><span class="lanstage-studio-map__shows" data-hero-role>${t("hero.role")}</span>
           </button>`,
       )}
     </div>
-    <p class="canccu-field__hint">${t("hero.hint")}</p>
-    <div class="canccu-field canccu-field--check">
+    <p class="lanstage-field__hint">${t("hero.hint")}</p>
+    <div class="lanstage-field lanstage-field--check">
       <input
-        class="canccu-check"
+        class="lanstage-check"
         type="checkbox"
         id="${f}"
         name="grow_for_showcase"
         ${attrs({ checked: zone.grow_for_showcase })}
       />
-      <label class="canccu-field__label" for="${f}">${t("hero.grow")}</label>
-      <p class="canccu-field__hint">${t("hero.grow_hint")}</p>
+      <label class="lanstage-field__label" for="${f}">${t("hero.grow")}</label>
+      <p class="lanstage-field__hint">${t("hero.grow_hint")}</p>
     </div>
   </section>`;
 }

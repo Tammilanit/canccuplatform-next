@@ -21,7 +21,7 @@ describe("the tooltip (#782)", () => {
   it("is an info button with a label for screen readers", () => {
     const out = s(infoTip("Checks that phones can receive notifications."));
     expect(out).toContain(
-      '<button type="button" class="canccu-tip__info" aria-label="More about this"',
+      '<button type="button" class="lanstage-tip__info" aria-label="More about this"',
     );
     expect(out).toContain(`aria-describedby="${tipId(out)}"`);
   });
@@ -31,13 +31,13 @@ describe("the tooltip (#782)", () => {
     expect(out).toContain('aria-label="Remove the zone"');
     expect(out).toContain('href="/z"');
     expect(out).toMatch(
-      /role="tooltip" id="[^"]+" class="canccu-tip__text" aria-hidden="true">Remove the zone</,
+      /role="tooltip" id="[^"]+" class="lanstage-tip__text" aria-hidden="true">Remove the zone</,
     );
   });
 
   it("puts a tooltip on a status chip, which a keyboard can reach", () => {
     const out = s(statusChip("down", "Down", "The part does not answer."));
-    expect(out).toContain('class="canccu-badge canccu-badge--down" tabindex="0"');
+    expect(out).toContain('class="lanstage-badge lanstage-badge--down" tabindex="0"');
     expect(out).toContain(`aria-describedby="${tipId(out)}"`);
     expect(out).toContain("The part does not answer.");
   });

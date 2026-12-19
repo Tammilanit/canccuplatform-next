@@ -20,7 +20,7 @@ import { parseTemplate } from "../src/template.js";
 
 /** Black over the whole screen at its darkest point, by preset: Arcade's scanlines (arcade.css). */
 const OVERLAY: Readonly<Record<string, number>> = { arcade: 0.3 };
-const LEVELS = [".canccu-motion--calm", ".canccu-motion--lively", ".canccu-motion--party"];
+const LEVELS = [".lanstage-motion--calm", ".lanstage-motion--lively", ".lanstage-motion--party"];
 
 /**
  * What the presets older than this test break, kept as they are (plan issue-785, Part 1 Task 2:
@@ -215,10 +215,10 @@ describe("every preset", () => {
       .map((path) => cssOf(esports, path).toString("utf8"))
       .join("\n");
     // The slab ground is a theme-layer rule and would beat the base layer's fixed red.
-    expect(css).toContain(".canccu-widget:not(:has(.canccu-widget__level--emergency)) {");
+    expect(css).toContain(".lanstage-widget:not(:has(.lanstage-widget__level--emergency)) {");
     // The sheen takes ::after, which the spotlight's trace draws on.
-    const sheens = css.match(/\.canccu-widget--countdown[^{]*::after/g) ?? [];
+    const sheens = css.match(/\.lanstage-widget--countdown[^{]*::after/g) ?? [];
     expect(sheens.length).toBe(3);
-    for (const s of sheens) expect(s, s).toContain(":not(.canccu-spotlight--trace)");
+    for (const s of sheens) expect(s, s).toContain(":not(.lanstage-spotlight--trace)");
   });
 });

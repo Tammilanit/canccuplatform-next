@@ -4,8 +4,8 @@
  * pin past its `until` gives way to `restores`, or to no pin when what it names is gone. Events
  * come from `screen_pin_tenants`, so an event with no screen paired is restored on time too.
  */
-import { isTenantId, tenantKey, withTenant } from "@canccu/kit";
-import type { Logger, Outbox, TenantContext } from "@canccu/kit";
+import { isTenantId, tenantKey, withTenant } from "@lanstage/kit";
+import type { Logger, Outbox, TenantContext } from "@lanstage/kit";
 import type { Audit } from "../audit.js";
 import type { Sources } from "../compose/sources.js";
 import type { Db } from "../db.js";

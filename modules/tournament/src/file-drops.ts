@@ -16,8 +16,8 @@
  * and is tried again at the next upkeep. Doing it twice is harmless: a file already gone is
  * forgotten again and deleted as nothing, and the record goes only with its bytes' release.
  */
-import { holdCount } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { holdCount } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { AppDeps } from "./http.js";
 import { removePhoto, writePhoto } from "./photos.js";
 

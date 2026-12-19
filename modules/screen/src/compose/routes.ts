@@ -1,7 +1,7 @@
 /** `GET /api/screen/device/state` and `GET /api/screen/now` (contracts/screen.md, Composed state). */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { InfoPagesClosed, NotSignedIn, checkInfoAccess, sessionIdFromCookie } from "@canccu/kit";
-import type { RightsChecker } from "@canccu/kit";
+import { InfoPagesClosed, NotSignedIn, checkInfoAccess, sessionIdFromCookie } from "@lanstage/kit";
+import type { RightsChecker } from "@lanstage/kit";
 import { requireDevice } from "../device-access.js";
 import { notFound, tenantOf } from "../http.js";
 import { zoneKey } from "../zone-input.js";

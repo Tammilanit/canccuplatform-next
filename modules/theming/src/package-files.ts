@@ -3,7 +3,7 @@
  * upload that failed its checks. theming_file_refs keeps naming every file the draft refers to,
  * which `/theming/draft/` serves by.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Problem } from "./checks.js";
 import { CSS_LIMIT } from "./css.js";
 import { notFound } from "./http.js";

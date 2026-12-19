@@ -6,14 +6,14 @@
 "use strict";
 
 (() => {
-  const screenFigure = document.querySelector(".canccu-studio-preview--screen");
-  const fullSize = (on) => screenFigure?.classList.toggle("canccu-studio-preview--full", on);
+  const screenFigure = document.querySelector(".lanstage-studio-preview--screen");
+  const fullSize = (on) => screenFigure?.classList.toggle("lanstage-studio-preview--full", on);
   const LOCAL = {
-    "discard-ask": () => document.getElementById("canccu-studio-discard")?.showModal(),
-    "light-ask": () => document.getElementById("canccu-studio-light")?.showModal(),
+    "discard-ask": () => document.getElementById("lanstage-studio-discard")?.showModal(),
+    "light-ask": () => document.getElementById("lanstage-studio-light")?.showModal(),
     "dialog-close": (el) => el.closest("dialog")?.close(),
     preview: () => fullSize(true),
-    "reset-ask": () => document.getElementById("canccu-studio-reset")?.showModal(),
+    "reset-ask": () => document.getElementById("lanstage-studio-reset")?.showModal(),
     // The plate check's one click (sheet 2): that plate, saved as any choice is.
     "plate-suggest": (el) => {
       const radio = document.querySelector(

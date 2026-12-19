@@ -1,7 +1,7 @@
 /** Drafts and their one write path (contracts/theming.md, Draft, preview, publish; plan D3). */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
-import { COLOR_TOKENS } from "@canccu/ui";
+import { withTenant } from "@lanstage/kit";
+import { COLOR_TOKENS } from "@lanstage/ui";
 import { DATABASE_URL, OUTSIDE_IP, code, get, harness, seedRevision, send } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 

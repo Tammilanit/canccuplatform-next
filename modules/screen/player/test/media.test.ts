@@ -68,7 +68,7 @@ describe("drawing the playlist widget", () => {
   it("shows an image or a deck's slide from this host", () => {
     const img = draw(item()).querySelector("img");
     expect(img?.getAttribute("src")).toBe("/api/screen/files/aaa.png");
-    expect(img?.className).toBe("canccu-widget__media");
+    expect(img?.className).toBe("lanstage-widget__media");
     const slide = draw(item({ kind: "slide", url: "/api/screen/renders/d/4/slide-2.png" }));
     expect(slide.querySelector("img")?.getAttribute("src")).toBe(
       "/api/screen/renders/d/4/slide-2.png",
@@ -147,8 +147,8 @@ describe("the embed widget", () => {
       }),
       [],
     );
-    expect(w.classList.contains("canccu-widget--embed")).toBe(true);
-    const frame = w.querySelector("iframe.canccu-embed");
+    expect(w.classList.contains("lanstage-widget--embed")).toBe(true);
+    const frame = w.querySelector("iframe.lanstage-embed");
     expect(frame?.getAttribute("sandbox")).toBe("allow-scripts");
     expect(frame?.getAttribute("src")).toBe("/theming/sandbox/3/fireworks/index.html");
     expect(w.querySelector("img")?.getAttribute("src")).toBe("/theming/r/3/logo.svg");

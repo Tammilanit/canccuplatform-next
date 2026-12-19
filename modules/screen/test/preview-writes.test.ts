@@ -4,7 +4,7 @@
  * table there too) or the event stream, so a preview can never use up a milestone or move what
  * the live screens show.
  */
-import { platformKey } from "@canccu/kit";
+import { platformKey } from "@lanstage/kit";
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { DATABASE_URL, call, harness, pairDevice } from "./helpers.js";
@@ -110,7 +110,7 @@ describe.skipIf(!DATABASE_URL)("a preview compose", () => {
     });
     expect(placed.statusCode).toBe(200);
     const live = await call(h, "GET", "/api/screen/device/state", {
-      cookies: { canccu_device: token },
+      cookies: { lanstage_device: token },
     });
     expect(live.statusCode).toBe(200);
     expect(await h.kv.get(news)).toContain("Other Game");

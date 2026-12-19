@@ -2,12 +2,12 @@
  * The celebration effects' layer (#1184; fx.ts): behind the moment's text, boxes and pictures,
  * over the view's own ground (#1230, the product owner): a negative z-index inside the stacking
  * context its parent makes, so every sibling paints over it, whatever its own positioning. The
- * celebration's boxes take `--canccu-fx-ground`, the theme's box transparency, so the pieces show
+ * celebration's boxes take `--lanstage-fx-ground`, the theme's box transparency, so the pieces show
  * through them. The canvas does the moving; no CSS animation here, so the layer is as still as
  * fx.ts draws it at `none` and with reduced motion (pointer and layout untouched).
  */
-@layer canccu-base {
-  .canccu-widget__fx {
+@layer lanstage-base {
+  .lanstage-widget__fx {
     position: absolute;
     inset: 0;
     display: block;
@@ -15,18 +15,18 @@
     overflow: hidden;
     pointer-events: none;
   }
-  :has(> .canccu-widget__fx) {
+  :has(> .lanstage-widget__fx) {
     isolation: isolate;
   }
   /* A box inside a celebration: the ground at 70 % of the theme's box opacity. */
-  .canccu-widget {
-    --canccu-fx-ground: color-mix(
+  .lanstage-widget {
+    --lanstage-fx-ground: color-mix(
       in srgb,
-      var(--canccu-color-background) calc(var(--canccu-box-opacity, 1) * 70%),
+      var(--lanstage-color-background) calc(var(--lanstage-box-opacity, 1) * 70%),
       transparent
     );
   }
-  .canccu-widget__fx > canvas {
+  .lanstage-widget__fx > canvas {
     position: absolute;
     inset: 0;
     width: 100%;

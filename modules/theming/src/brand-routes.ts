@@ -3,8 +3,8 @@
  * Back to simple): `PUT …/draft/brand` and `POST …/draft/mode`, both through the one write path.
  */
 import type { FastifyInstance } from "fastify";
-import { KitError, requireTenant } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError, requireTenant } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Audit } from "./audit.js";
 import { generateColors } from "./brand.js";
 import { saveBrand, withColors } from "./brand-save.js";

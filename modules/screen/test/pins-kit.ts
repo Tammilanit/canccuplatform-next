@@ -2,7 +2,7 @@
 // kept, theme revisions 3 to 5, a paired device and the pin tick, plus the calls the tests make.
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Outbox, withTenant } from "@canccu/kit";
+import { Outbox, withTenant } from "@lanstage/kit";
 import type { LightMyRequestResponse } from "fastify";
 import { takeCommands } from "../src/assignments.js";
 import type { ThemeNow } from "../src/compose/sources.js";

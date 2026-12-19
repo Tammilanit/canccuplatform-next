@@ -35,6 +35,6 @@ export function applySmoothness(root: HTMLElement, given: unknown): void {
   if (root.dataset.smoothness === smoothness) return;
   const { factor, ease } = SMOOTHNESS[smoothness];
   root.dataset.smoothness = smoothness;
-  root.style.setProperty("--canccu-smoothness", String(factor));
-  root.style.setProperty("--canccu-smooth-ease", ease);
+  root.style.setProperty("--lanstage-smoothness", String(factor));
+  root.style.setProperty("--lanstage-smooth-ease", ease);
 }

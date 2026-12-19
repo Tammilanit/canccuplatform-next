@@ -6,10 +6,10 @@ from collections.abc import Awaitable, Callable
 import httpx
 import pytest
 
-from canccu_kit.access import TenantContext
-from canccu_kit.bus import Event
-from canccu_kit.config import ConfigError
-from canccu_kit.resolve import (
+from lanstage_kit.access import TenantContext
+from lanstage_kit.bus import Event
+from lanstage_kit.config import ConfigError
+from lanstage_kit.resolve import (
     IpMode,
     Resolution,
     TenantResolver,
@@ -242,7 +242,7 @@ class FakeIpMode:
 
 
 async def test_ip_mode_asks_the_tenants_module_signed_when_no_loader_is_given() -> None:
-    from canccu_kit import SERVICE_HEADER, ServiceIdentity
+    from lanstage_kit import SERVICE_HEADER, ServiceIdentity
 
     key = b"k" * 32
     tenants = FakeIpMode(200, DEMO)
@@ -283,7 +283,7 @@ async def test_ip_mode_endpoint_failing_is_503() -> None:
 
 
 async def test_resolve_lookups_carry_the_service_identity() -> None:
-    from canccu_kit import SERVICE_HEADER, ServiceIdentity
+    from lanstage_kit import SERVICE_HEADER, ServiceIdentity
 
     seen: list[httpx.Request] = []
 
@@ -303,7 +303,7 @@ async def test_resolve_lookups_carry_the_service_identity() -> None:
 def by_id_resolver(
     answer: Callable[[httpx.Request], httpx.Response], seen: list[httpx.Request]
 ) -> TenantResolver:
-    from canccu_kit import ServiceIdentity
+    from lanstage_kit import ServiceIdentity
 
     def record(request: httpx.Request) -> httpx.Response:
         seen.append(request)
@@ -317,7 +317,7 @@ def by_id_resolver(
 
 
 async def test_by_id_asks_the_tenants_module_signed_and_never_caches() -> None:
-    from canccu_kit import SERVICE_HEADER
+    from lanstage_kit import SERVICE_HEADER
 
     seen: list[httpx.Request] = []
     archived = tenant_context(tenant_id="old-event", status="archived")

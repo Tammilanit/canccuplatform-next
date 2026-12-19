@@ -4,8 +4,8 @@
  * its state in words (You are in, Closed, Full, Open again until …) and what else can be done. A PC
  * shows the days side by side; a phone one list with sticky day headings and a jump bar.
  */
-import { dayLabel, html, icon, timeLabel } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { dayLabel, html, icon, timeLabel } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { SIGN_IN } from "../http.js";
 import type { GameLinks } from "../games.js";
 import type { SessionView } from "../views.js";
@@ -44,7 +44,7 @@ const tickButton = (label: string, on: boolean, disabled: boolean): Html =>
   </button>`;
 
 const textButton = (label: string): Html =>
-  html`<button class="canccu-button canccu-button--secondary" type="submit">${label}</button>`;
+  html`<button class="lanstage-button lanstage-button--secondary" type="submit">${label}</button>`;
 
 /** The tick (or its stand-in), the words beside it and any second action. */
 function control(
@@ -166,7 +166,7 @@ const screenForm = (session: string, sample: boolean): Html =>
     class="trn-shotform"
     data-autosubmit
   >
-    ${formKey()}<label class="canccu-button canccu-button--secondary"
+    ${formKey()}<label class="lanstage-button lanstage-button--secondary"
       ><input
         class="trn-tile__file"
         type="file"
@@ -174,7 +174,9 @@ const screenForm = (session: string, sample: boolean): Html =>
         accept="image/jpeg,image/png,image/webp"
         required
       />Send the score screen</label
-    ><button class="canccu-button canccu-button--secondary" type="submit" data-js-hide>Send</button>
+    ><button class="lanstage-button lanstage-button--secondary" type="submit" data-js-hide>
+      Send
+    </button>
     <p class="trn-hint">The game master checks it; it counts only when they add it.</p>
     ${sample ? sampleLink(session) : ""}
   </form>`;

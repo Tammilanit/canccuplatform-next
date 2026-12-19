@@ -3,7 +3,7 @@
 -- modules hold after the Test Cup's own rows are gone. `finished_at` is set once the residue check
 -- says clean. Kept by design, like the audit rows: it is how a second cleanup stays a no-op.
 CREATE TABLE tournament_test_cleanups (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   tournament_id text NOT NULL,
   scope jsonb NOT NULL,
   started_at timestamptz NOT NULL,
@@ -12,5 +12,5 @@ CREATE TABLE tournament_test_cleanups (
 );
 ALTER TABLE tournament_test_cleanups ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_test_cleanups FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_test_cleanups USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
-GRANT SELECT, INSERT, UPDATE, DELETE ON tournament_test_cleanups TO canccu_tournament_app;
+CREATE POLICY lanstage_tenant ON tournament_test_cleanups USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
+GRANT SELECT, INSERT, UPDATE, DELETE ON tournament_test_cleanups TO lanstage_tournament_app;

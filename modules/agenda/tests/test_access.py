@@ -17,7 +17,7 @@ def restrict(env: Env, venue: list[str]) -> None:
 
 @pytest.fixture(autouse=True)
 def no_tailscale(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CANCCU_TAILSCALE_CIDRS", "100.64.0.0/10")
+    monkeypatch.setenv("LANSTAGE_TAILSCALE_CIDRS", "100.64.0.0/10")
 
 
 async def test_writes_from_outside_a_restricted_event_are_refused(env: Env) -> None:

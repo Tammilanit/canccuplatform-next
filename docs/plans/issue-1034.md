@@ -6,7 +6,7 @@
 
 **Architecture:** the tournament module orchestrates. It gathers the run's **scope** (ids, people, files, event ids) once, keeps it in a dev-only ledger row so a rerun after a crash still knows it, removes its sessions the way its own remove does, then asks each other module to clean its own rows through a new dev-only internal endpoint pair (`/dev/cleanup`, `/dev/residue`). Modules never touch each other's data (AGENTS.md); the tournament reads only its own tables, the matches API and the public event streams. The tournament deletes its own rows last.
 
-**Tech stack:** TypeScript (Fastify, `@canccu/kit`) for tournament, matches, moments, screen; Python (Starlette, `canccu_kit`) for agenda, notify, bot. Postgres under RLS, Valkey.
+**Tech stack:** TypeScript (Fastify, `@lanstage/kit`) for tournament, matches, moments, screen; Python (Starlette, `lanstage_kit`) for agenda, notify, bot. Postgres under RLS, Valkey.
 
 **Spec:** [issue #1034](https://github.com/Tammilanit/canccuplatform-next/issues/1034); the PO's "Tournament test playbook" §H5 (PO OK 2026-12-09). H1 (#1041) calls it; H2 (#1035) mints the `sim-<run>-<n>` users; H7 (#1039) adds the art copy.
 
@@ -18,7 +18,7 @@
 - **Kept by design, not counted** (the issue's list, plus the rows marked ⊕ that this plan adds, see Q1): tenants audit rows; events in the Valkey streams until trimmed; Discord messages, DMs and phone pushes already sent; ⊕ agenda's session tombstones (`agenda_sessions.removed = true`); ⊕ the cleanup's own ledger row; ⊕ idempotency rows of real (non-`sim-`) people, which expire in 24 h; ⊕ real people's in-game names.
 - Contracts: each module's contract gains a short "Dev only: test-run cleanup" section and the two paths in its `*.openapi.yaml` where that file lists internal paths. Additive, so it ships in this PR ([0029](../decisions/0029-additive-contracts-ship-with-consumers.md)). The scope shape is defined once, in `contracts/tournament.md`, and linked from the others.
 - Migrations: additive only (one new table, one new column, DELETE grants). No drop, no rename.
-- Names: `canccu` prefix rules (ADR 0017); no event names; comments say why; files ≤ ~400 lines.
+- Names: `lanstage` prefix rules (ADR 0017); no event names; comments say why; files ≤ ~400 lines.
 - Risk: **high** (deletes personal data across modules; dev only). One package, one PR, about 3,500–4,500 changed lines with tests.
 
 ## The scope and the endpoints
@@ -58,7 +58,7 @@ type TestScope = {
 ### Task 1: The tournament's scope, ledger and CLI (the orchestrator's skeleton)
 
 **Files:**
-- Create: `modules/tournament/migrations/006_test_cleanup.sql` — table `tournament_test_cleanups (tenant_id, tournament_id, scope jsonb, files jsonb, started_at, finished_at, PRIMARY KEY (tenant_id, tournament_id))`, RLS like 003, grants S/I/U/D to `canccu_tournament_app`.
+- Create: `modules/tournament/migrations/006_test_cleanup.sql` — table `tournament_test_cleanups (tenant_id, tournament_id, scope jsonb, files jsonb, started_at, finished_at, PRIMARY KEY (tenant_id, tournament_id))`, RLS like 003, grants S/I/U/D to `lanstage_tournament_app`.
 - Create: `modules/tournament/src/test-cleanup/scope.ts`, `modules/tournament/src/test-cleanup/run.ts`, `modules/tournament/src/test-cleanup/clients.ts`, `modules/tournament/src/test-cleanup-cli.ts`.
 - Test: `modules/tournament/test/test-cleanup-scope.test.ts`, `modules/tournament/test/test-cleanup-run.test.ts`.
 
@@ -66,7 +66,7 @@ type TestScope = {
 - Produces: `gatherScope(deps, tournamentId): Promise<TestScope>` (reads tables and the two streams); `cleanTestRun(deps: CleanupDeps, tenant: string, tournamentId: string): Promise<CleanupReport>` with `CleanupReport = { removed: Record<string, Record<string, number>>; left: Record<string, Record<string, number>>; clean: boolean }`; `formatReport(r): string` → `clean` or one `<module>.<name>: <n>` line per left count; `ModuleCleaner = { cleanup(tenant, scope): Promise<{removed; override_ids?}>; residue(tenant, scope): Promise<{left}> }` and `moduleCleaner(module, baseUrl, service)` in `clients.ts` (signed with `service.headers(module)`, 30 s timeout; a non-200 throws `cleanup_failed: <module> <status> <code>`).
 - H1 imports `cleanTestRun` and `formatReport`.
 
-- [ ] **Step 1: Failing tests.** In `test-cleanup-scope.test.ts` (real `_test` DB, as `dev-seed.test.ts`): seed the Demo Game Cup and a `Test Cup t1` with one session per phase (setup, registration open, running, finished, cancelled), registrations of `sim-t1-1`, `sim-t1-2` and one real user `u_po`, a match, a photo, a screen; publish two tournament events naming a Test Cup session and one naming a Demo Cup session to a test Valkey stream (skip-free: the tests need `CANCCU_VALKEY_URL` like the other bus tests). Assert `gatherScope` returns exactly the Test Cup's session, run, match and user ids, `sim_user_ids = ["sim-t1-1","sim-t1-2"]`, the two event ids and not the third. In `test-cleanup-run.test.ts` with fake `ModuleCleaner`s: `cleanTestRun` refuses the Demo Game Cup (`is_default`) and a tournament named `Spring Cup`; it calls the modules in the order moments → agenda → notify → screen → bot → matches, passes moments' `override_ids` on to screen, writes the ledger before the first call, and on a rerun after the tournament row is gone uses the ledger's scope; with all fakes answering `left: {}` the report is `clean` and the ledger has `finished_at`. A fake that throws leaves `finished_at` null and the report names the module.
+- [ ] **Step 1: Failing tests.** In `test-cleanup-scope.test.ts` (real `_test` DB, as `dev-seed.test.ts`): seed the Demo Game Cup and a `Test Cup t1` with one session per phase (setup, registration open, running, finished, cancelled), registrations of `sim-t1-1`, `sim-t1-2` and one real user `u_po`, a match, a photo, a screen; publish two tournament events naming a Test Cup session and one naming a Demo Cup session to a test Valkey stream (skip-free: the tests need `LANSTAGE_VALKEY_URL` like the other bus tests). Assert `gatherScope` returns exactly the Test Cup's session, run, match and user ids, `sim_user_ids = ["sim-t1-1","sim-t1-2"]`, the two event ids and not the third. In `test-cleanup-run.test.ts` with fake `ModuleCleaner`s: `cleanTestRun` refuses the Demo Game Cup (`is_default`) and a tournament named `Spring Cup`; it calls the modules in the order moments → agenda → notify → screen → bot → matches, passes moments' `override_ids` on to screen, writes the ledger before the first call, and on a rerun after the tournament row is gone uses the ledger's scope; with all fakes answering `left: {}` the report is `clean` and the ledger has `finished_at`. A fake that throws leaves `finished_at` null and the report names the module.
 - [ ] **Step 2:** Run `npx vitest run test/test-cleanup-scope.test.ts test/test-cleanup-run.test.ts` → FAIL (modules missing).
 - [ ] **Step 3: Implement.** `gatherScope` unions the ledger's scope with what the tables still hold (so a rerun only grows the scope). The CLI: `node dist/test-cleanup-cli.js <tournament id> [--tenant <id>]` (default the demo tenant, as the dev seed), refuses outside dev, prints `formatReport`, exits 1 unless clean. Module base URLs come from the same env/config the existing clients use (`matches-client.ts`); add the missing ones to `deploy/compose.yml`'s tournament environment only if the module has no such URL yet.
 - [ ] **Step 4:** Rerun → PASS. Commit `feat(tournament): the test-run cleanup's scope, ledger and CLI (dev only)`.
@@ -115,21 +115,21 @@ Why the column: a story's history rows name only the story, so without it the ro
 
 ### Task 6: agenda
 
-**Files:** Create `modules/agenda/migrations/008_dev_cleanup_grants.sql` (`GRANT DELETE ON agenda_changes, agenda_reminders_fired, agenda_last_post TO canccu_agenda_app`, see Q2); create `modules/agenda/src/canccu_agenda/dev_cleanup.py`; modify `modules/agenda/src/canccu_agenda/app.py` (private routes, when dev); test `modules/agenda/tests/test_dev_cleanup.py`; contract `contracts/agenda.md` (+ openapi).
+**Files:** Create `modules/agenda/migrations/008_dev_cleanup_grants.sql` (`GRANT DELETE ON agenda_changes, agenda_reminders_fired, agenda_last_post TO lanstage_agenda_app`, see Q2); create `modules/agenda/src/lanstage_agenda/dev_cleanup.py`; modify `modules/agenda/src/lanstage_agenda/app.py` (private routes, when dev); test `modules/agenda/tests/test_dev_cleanup.py`; contract `contracts/agenda.md` (+ openapi).
 
 - [ ] **Step 1: Failing tests:** gates (404 outside dev, 403 for a caller other than `tournament`); the items `WHERE tournament_id = $1 OR tournament_session_id = ANY($2)` (timers cascade) go, and so do the changes, reminders fired and undo steps of those items and of `agenda_item_ids`, and `agenda_last_post` when its `data` names a scope item; for each session id a tombstone `agenda_sessions(removed = true)` stays or is made, and replaying a `tournament.session.added` for it afterwards (`mirror.py`) makes no item; the Demo Game Cup's items and changes survive; residue `{}` (tombstones not counted); a second cleanup removes 0.
 - [ ] **Step 2:** `pytest tests/test_dev_cleanup.py` → FAIL. **Step 3:** implement. **Step 4:** PASS. Commit `feat(agenda): dev-only cleanup of a test run's items, log and reminders`.
 
 ### Task 7: notify
 
-**Files:** Create `modules/notify/src/canccu_notify/dev_cleanup.py`; modify `modules/notify/src/canccu_notify/app.py`; test `modules/notify/tests/test_dev_cleanup.py`; contract `contracts/notify.md` (+ openapi).
+**Files:** Create `modules/notify/src/lanstage_notify/dev_cleanup.py`; modify `modules/notify/src/lanstage_notify/app.py`; test `modules/notify/tests/test_dev_cleanup.py`; contract `contracts/notify.md` (+ openapi).
 
 - [ ] **Step 1: Failing tests:** gates; notifications whose `source_event_id` is a scope event id go, for every recipient and the event-wide ones (deliveries cascade), and dedupe keys `tournament\x1f<event id>` and `tournament\x1f<event id>\x1f…`; for each sim user everything `me.delete` removes (deliveries, notifications, subscriptions, people, follows, check-ins), by calling that code, not a copy; `u_po`'s notifications from other events and the Demo Game Cup's survive; residue `{}`; a second cleanup removes 0.
 - [ ] **Step 2–4:** FAIL → implement → PASS. Commit `feat(notify): dev-only cleanup of a test run's notifications`.
 
 ### Task 8: bot
 
-**Files:** Create `modules/bot/src/canccu_bot/dev_cleanup.py`; modify `modules/bot/src/canccu_bot/app.py`; test `modules/bot/tests/test_dev_cleanup.py` (the fake Discord of `tests/match_world.py`); contract `contracts/bot.md` (+ openapi).
+**Files:** Create `modules/bot/src/lanstage_bot/dev_cleanup.py`; modify `modules/bot/src/lanstage_bot/app.py`; test `modules/bot/tests/test_dev_cleanup.py` (the fake Discord of `tests/match_world.py`); contract `contracts/bot.md` (+ openapi).
 
 - [ ] **Step 1: Failing tests:** gates; for each run id, `match_rooms.remove(d, tenant, rest, run_id, None)` deletes the rooms left in Discord (Unknown Channel counts as gone) and their rows, then `RoomWatch.removed`; the fields of `bot:live:<tenant>:match_voice` whose channel is one of those rooms or of `room_channel_ids` go; `bot_posts` of kind `run_of_show` whose key is an agenda event id of the scope go (the Discord messages stay, kept by design); when this container cannot reach Discord for the event the answer is 503 `discord_unavailable` and nothing is deleted, so a rerun can finish; another run's rooms survive; residue `{}`; a second cleanup removes 0.
 - [ ] **Step 2–4:** FAIL → implement → PASS. Commit `feat(bot): dev-only cleanup of a test run's rooms, posts and voice state`.
@@ -138,7 +138,7 @@ Why the column: a story's history rows name only the story, so without it the ro
 
 **Files:** `modules/tournament/ci/stack-smoke.sh`; `contracts/tournament.md` (the scope, the CLI, the order, kept by design); `docs/operations/dev-server.md` (one paragraph: how to run it).
 
-- [ ] **Step 1: Stack smoke** (the CI stack runs `CANCCU_VERSION=dev`): as the CI crew, create `Test Cup smoke` with a session and one sign-up, run `docker compose exec -T tournament node dist/test-cleanup-cli.js <id>` → prints `clean`; run it again → `clean` with nothing removed; the Demo Game Cup still answers `GET /api/tournament/tournaments`. A tournament named otherwise is refused (exit 1).
+- [ ] **Step 1: Stack smoke** (the CI stack runs `LANSTAGE_VERSION=dev`): as the CI crew, create `Test Cup smoke` with a session and one sign-up, run `docker compose exec -T tournament node dist/test-cleanup-cli.js <id>` → prints `clean`; run it again → `clean` with nothing removed; the Demo Game Cup still answers `GET /api/tournament/tournaments`. A tournament named otherwise is refused (exit 1).
 - [ ] **Step 2: Checks:** `scripts/check-module` for tournament, matches, moments, screen, agenda, notify, bot; `scripts/check-naming`, `scripts/check-tenancy`, `scripts/check-file-size`. All pass.
 - [ ] **Step 3:** Commit `docs(tournament): the test-run cleanup in the contracts and the dev-server guide`. The code PR's body (AGENTS.md, PR body) has the issue's closing line, `Risk: high`, the kept-by-design list, and as `Verification run:` the stack smoke; the lead's run on the dev server (a run with sessions in every phase, `clean`, then a no-op second call) follows once H1 (#1041) can drive it.
 

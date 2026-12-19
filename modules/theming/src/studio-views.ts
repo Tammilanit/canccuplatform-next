@@ -4,9 +4,9 @@
  * control is marked `data-action`, which static/studio.js turns into a call of the JSON API; the
  * markup holds no script and no `style`.
  */
-import type { SqlClient } from "@canccu/kit";
-import { attrs, COLOR_TOKENS, html, icon, notice, statusChip } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import type { SqlClient } from "@lanstage/kit";
+import { attrs, COLOR_TOKENS, html, icon, notice, statusChip } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import { backdropImage, backdropView } from "./backdrop.js";
 import type { BackdropView } from "./backdrop.js";
 import { generateColors } from "./brand.js";
@@ -158,8 +158,8 @@ async function screenTheme(
 }
 
 export const card = (title: string, body: Slot): Html =>
-  html`<section class="canccu-card canccu-studio-card">
-    <h2 class="canccu-card__title">${title}</h2>
+  html`<section class="lanstage-card lanstage-studio-card">
+    <h2 class="lanstage-card__title">${title}</h2>
     ${body}
   </section>`;
 
@@ -168,11 +168,11 @@ export const actionButton = (
   action: Record<string, string | boolean | undefined>,
   variant = "secondary",
 ): Html =>
-  html`<button${attrs({ type: "button", class: `canccu-button canccu-button--${variant}`, ...action })}>${label}</button>`;
+  html`<button${attrs({ type: "button", class: `lanstage-button lanstage-button--${variant}`, ...action })}>${label}</button>`;
 
 /** The root every page script reads its versions from. */
 export const root = (state: { draft?: DraftRow | undefined }, body: Slot): Html =>
-  html`<div${attrs({ class: "canccu-studio", "data-draft-version": state.draft?.draft_version })}>${body}</div>`;
+  html`<div${attrs({ class: "lanstage-studio", "data-draft-version": state.draft?.draft_version })}>${body}</div>`;
 
 /**
  * Where the draft stands, in words: no versions, ids or modes (UX audit C2). A line of the body,
@@ -182,7 +182,7 @@ export function status(state: StudioState, viewerId: string | undefined): Html {
   const published = state.current > 0;
   const d = state.draft;
   if (d === undefined) {
-    return html`<p class="canccu-studio-status">
+    return html`<p class="lanstage-studio-status">
       ${
         published
           ? "No draft. Screens show the published theme."
@@ -194,7 +194,7 @@ export function status(state: StudioState, viewerId: string | undefined): Html {
     d.updated_by === null
       ? ""
       : ` · last changed by ${d.updated_by === viewerId ? "you" : "another organiser"}`;
-  return html`<p class="canccu-studio-status">
+  return html`<p class="lanstage-studio-status">
     ${statusChip("plain", "Draft", "Your changes are kept here until you publish them.")}
     ${published ? "Changes to the published theme, not published yet" : "Nothing published yet"}${who}
   </p>`;
@@ -219,7 +219,7 @@ export function checkView(problems: readonly Problem[], details: Slot = ""): Htm
   const errors = problems.filter((p) => p.severity === "error");
   const warnings = problems.filter((p) => p.severity !== "error");
   const items = (list: Problem[]): Html =>
-    html`<ul class="canccu-studio-problems">
+    html`<ul class="lanstage-studio-problems">
       ${list.map((p) => html`<li>${said(p)}</li>`)}
     </ul>`;
   if (errors.length > 0) {
@@ -261,9 +261,9 @@ export function colourField(o: {
   /** An emptied field is refused in the page, before it reaches the API as "". */
   required?: boolean;
 }): Html {
-  const id = `canccu-studio-${o.name.replace(".", "-")}`;
+  const id = `lanstage-studio-${o.name.replace(".", "-")}`;
   const swatch = (o.value ?? o.fallback ?? "#000000").slice(0, 7);
-  return html`<div class="canccu-field canccu-studio-colour"><label class="canccu-field__label"${attrs({ for: id })}>${o.label}</label><span class="canccu-studio-colour__row"><input${attrs({ class: "canccu-studio-colour__swatch", type: "color", "aria-label": `${o.label}: pick a colour`, "data-hex-for": o.name, value: swatch })}><input${attrs({ class: "canccu-input canccu-studio-colour__hex", name: o.name, pattern: COLOUR_PATTERN, required: o.required, type: "text", id, value: o.value, placeholder: o.placeholder, spellcheck: "false", autocomplete: "off" })}></span></div>`;
+  return html`<div class="lanstage-field lanstage-studio-colour"><label class="lanstage-field__label"${attrs({ for: id })}>${o.label}</label><span class="lanstage-studio-colour__row"><input${attrs({ class: "lanstage-studio-colour__swatch", type: "color", "aria-label": `${o.label}: pick a colour`, "data-hex-for": o.name, value: swatch })}><input${attrs({ class: "lanstage-input lanstage-studio-colour__hex", name: o.name, pattern: COLOUR_PATTERN, required: o.required, type: "text", id, value: o.value, placeholder: o.placeholder, spellcheck: "false", autocomplete: "off" })}></span></div>`;
 }
 
 export const brandOf = (state: { draft?: DraftRow | undefined }): Brand | undefined => {
@@ -274,7 +274,7 @@ export const brandOf = (state: { draft?: DraftRow | undefined }): Brand | undefi
 };
 
 const chip = (hex: string): Html =>
-  html`<svg class="canccu-studio-chip" viewBox="0 0 1 1" aria-hidden="true">
+  html`<svg class="lanstage-studio-chip" viewBox="0 0 1 1" aria-hidden="true">
     <rect width="1" height="1" ${attrs({ fill: hex })} />
   </svg>`;
 
@@ -297,26 +297,26 @@ export function coloursDetails(
   const ratio = contrastRatio(text, colors.primary ?? "#000000").toFixed(1);
   const swatches = Object.entries(COLOUR_NAMES).map(
     ([token, name]) =>
-      html`<li class="canccu-studio-swatch" ${attrs({ "data-token": token })}>
+      html`<li class="lanstage-studio-swatch" ${attrs({ "data-token": token })}>
         ${chip(colors[token] ?? "#000000")} ${name}
-        <span class="canccu-muted canccu-num">${colors[token]}</span>
+        <span class="lanstage-muted lanstage-num">${colors[token]}</span>
       </li>`,
   );
   const summary =
     notes.length === 0
       ? "Every colour you picked is used as it is."
       : `${notes.length === 1 ? "One colour was" : `${notes.length} colours were`} adjusted so text reads.`;
-  return html`<details class="canccu-studio-details" ${attrs({ open })}>
+  return html`<details class="lanstage-studio-details" ${attrs({ open })}>
     <summary>Details</summary>
     <p>${summary} Text on primary uses ${text} (${ratio}:1).</p>
     ${
       notes.length > 0
-        ? html`<ul class="canccu-studio-adjusted">
+        ? html`<ul class="lanstage-studio-adjusted">
             ${notes}
           </ul>`
         : ""
     }
-    <ul class="canccu-grid canccu-grid--small canccu-studio-swatches">
+    <ul class="lanstage-grid lanstage-grid--small lanstage-studio-swatches">
       ${swatches}
     </ul>
   </details>`;
@@ -339,7 +339,7 @@ export function fileDrop(o: {
   // Prettier formats `html` templates as HTML and closes a lone `<img${…}>` or `<input${…}>` with
   // an invalid end tag that repeats the attributes, so it must leave these lines alone.
   // prettier-ignore
-  const shown = o.image === undefined ? html`<span class="canccu-studio-drop__empty">${icon("plus")}</span>` : html`<img${attrs({ class: "canccu-studio-drop__logo", src: o.image, alt: "" })}>`;
+  const shown = o.image === undefined ? html`<span class="lanstage-studio-drop__empty">${icon("plus")}</span>` : html`<img${attrs({ class: "lanstage-studio-drop__logo", src: o.image, alt: "" })}>`;
   // prettier-ignore
-  return html`<div class="canccu-field"><span class="canccu-field__label">${o.label}</span><label class="canccu-studio-drop"${attrs({ for: o.id })}>${shown}<span><span class="canccu-studio-drop__name">${o.title}</span><span class="canccu-small canccu-muted">${o.hint}</span></span></label><input${attrs({ class: "canccu-studio-file", type: "file", id: o.id, name: o.name, accept: o.accept, required: o.required })}></div>`;
+  return html`<div class="lanstage-field"><span class="lanstage-field__label">${o.label}</span><label class="lanstage-studio-drop"${attrs({ for: o.id })}>${shown}<span><span class="lanstage-studio-drop__name">${o.title}</span><span class="lanstage-small lanstage-muted">${o.hint}</span></span></label><input${attrs({ class: "lanstage-studio-file", type: "file", id: o.id, name: o.name, accept: o.accept, required: o.required })}></div>`;
 }

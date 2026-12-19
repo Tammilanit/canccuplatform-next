@@ -2,91 +2,92 @@
  * The motion vocabulary (contracts/theming.md, Motion vocabulary; design guideline sheet 11): the
  * level and the pack are classes on <body> (motion.ts). Every effect moves only opacity and
  * transform, the split-flap with one stepped reveal; no blur, no filters. Durations are the
- * contract's at `normal` speed, times `--canccu-motion-speed` (tokens.css); glow and scale take
- * `--canccu-motion-intensity`. The fastest repeat is the glow pulse, 1.6 s a turn at `normal`
+ * contract's at `normal` speed, times `--lanstage-motion-speed` (tokens.css); glow and scale take
+ * `--lanstage-motion-intensity`. The fastest repeat is the glow pulse, 1.6 s a turn at `normal`
  * and 1.2 s at `faster` (the 3-per-second rule). A pack changes shapes and easing, never which
- * effects play or how long they hold. In `canccu-base`, so a theme's layer restyles any of it.
+ * effects play or how long they hold. In `lanstage-base`, so a theme's layer restyles any of it.
  */
 /* Unlayered, as player.css's glow is: once a level is named the stage draws it (stage.css). */
-body.canccu-surface--screen[class*="canccu-motion--"] {
+body.lanstage-surface--screen[class*="lanstage-motion--"] {
   background-image: none;
 }
 
-@layer canccu-base {
+@layer lanstage-base {
   body {
-    --canccu-fx-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-    --canccu-fx-speed: var(--canccu-motion-speed, 1);
-    --canccu-fx-intensity: var(--canccu-motion-intensity, 1);
+    --lanstage-fx-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --lanstage-fx-speed: var(--lanstage-motion-speed, 1);
+    --lanstage-fx-intensity: var(--lanstage-motion-intensity, 1);
   }
 
   /* Number roll and split-flap: the changed value only; an inline one as an inline block, so it
    * can move (motion.ts adds --inline). */
-  .canccu-fx--inline {
+  .lanstage-fx--inline {
     display: inline-block;
   }
 
-  .canccu-fx--roll {
-    animation: canccu-roll calc(700ms * var(--canccu-fx-speed)) var(--canccu-fx-ease);
+  .lanstage-fx--roll {
+    animation: lanstage-roll calc(700ms * var(--lanstage-fx-speed)) var(--lanstage-fx-ease);
   }
 
-  .canccu-fx--flap {
+  .lanstage-fx--flap {
     transform-origin: 50% 0;
-    animation: canccu-flap calc(600ms * var(--canccu-fx-speed)) steps(4, end);
+    animation: lanstage-flap calc(600ms * var(--lanstage-fx-speed)) steps(4, end);
   }
 
   /* Sweep: a light that crosses the changed box once. Pop and tilt follow it at party. */
-  .canccu-fx-layer {
+  .lanstage-fx-layer {
     position: absolute;
     inset: 0;
     pointer-events: none;
     border-radius: inherit;
   }
 
-  .canccu-fx-layer--sweep {
+  .lanstage-fx-layer--sweep {
     background: linear-gradient(
       100deg,
       transparent 35%,
-      color-mix(in srgb, var(--canccu-color-text) 30%, transparent) 50%,
+      color-mix(in srgb, var(--lanstage-color-text) 30%, transparent) 50%,
       transparent 65%
     );
     opacity: 0;
-    animation: canccu-sweep calc(1100ms * var(--canccu-fx-speed)) var(--canccu-fx-ease) forwards;
+    animation: lanstage-sweep calc(1100ms * var(--lanstage-fx-speed)) var(--lanstage-fx-ease)
+      forwards;
   }
 
-  .canccu-fx--pop {
-    animation: canccu-pop calc(450ms * var(--canccu-fx-speed)) var(--canccu-fx-ease)
-      calc(1100ms * var(--canccu-fx-speed));
+  .lanstage-fx--pop {
+    animation: lanstage-pop calc(450ms * var(--lanstage-fx-speed)) var(--lanstage-fx-ease)
+      calc(1100ms * var(--lanstage-fx-speed));
   }
 
-  .canccu-fx--tilt {
-    animation: canccu-tilt calc(450ms * var(--canccu-fx-speed)) var(--canccu-fx-ease)
-      calc(1100ms * var(--canccu-fx-speed));
+  .lanstage-fx--tilt {
+    animation: lanstage-tilt calc(450ms * var(--lanstage-fx-speed)) var(--lanstage-fx-ease)
+      calc(1100ms * var(--lanstage-fx-speed));
   }
 
   /* The countdown's spotlight: the box whose countdown starts within five minutes. */
-  .canccu-region > .canccu-widget.canccu-spotlight {
+  .lanstage-region > .lanstage-widget.lanstage-spotlight {
     isolation: isolate;
     container-type: size;
   }
 
-  .canccu-spotlight--outline {
-    outline: calc(0.5 * var(--canccu-u)) solid var(--canccu-color-accent);
-    outline-offset: calc(-0.5 * var(--canccu-u));
+  .lanstage-spotlight--outline {
+    outline: calc(0.5 * var(--lanstage-u)) solid var(--lanstage-color-accent);
+    outline-offset: calc(-0.5 * var(--lanstage-u));
   }
 
-  .canccu-spotlight--glow::before {
+  .lanstage-spotlight--glow::before {
     content: "";
     position: absolute;
     pointer-events: none;
   }
 
-  .canccu-spotlight--glow::before {
+  .lanstage-spotlight--glow::before {
     inset: 0;
     border-radius: inherit;
-    box-shadow: inset 0 0 calc(3 * var(--canccu-u) * var(--canccu-fx-intensity))
-      calc(0.6 * var(--canccu-u) * var(--canccu-fx-intensity))
-      color-mix(in srgb, var(--canccu-color-accent) 75%, transparent);
-    animation: canccu-glow calc(1600ms * var(--canccu-fx-speed)) ease-in-out infinite;
+    box-shadow: inset 0 0 calc(3 * var(--lanstage-u) * var(--lanstage-fx-intensity))
+      calc(0.6 * var(--lanstage-u) * var(--lanstage-fx-intensity))
+      color-mix(in srgb, var(--lanstage-color-accent) 75%, transparent);
+    animation: lanstage-glow calc(1600ms * var(--lanstage-fx-speed)) ease-in-out infinite;
   }
 
   /*
@@ -94,9 +95,9 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
    * edge, never half outside it). A layer the box's own shape, cut to a ring along its edge
    * (motion.ts adds it), in which a light turns: only the light's transform moves.
    */
-  .canccu-fx-layer--trace {
+  .lanstage-fx-layer--trace {
     z-index: 2;
-    padding: calc(0.6 * var(--canccu-u));
+    padding: calc(0.6 * var(--lanstage-u));
     overflow: hidden;
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
@@ -105,19 +106,19 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
     mask-composite: exclude;
   }
 
-  .canccu-fx-layer--trace > i {
+  .lanstage-fx-layer--trace > i {
     position: absolute;
     top: 50%;
     left: 50%;
     width: 150cqmax;
     aspect-ratio: 1;
-    background: conic-gradient(transparent 0 80%, var(--canccu-color-accent) 94%, transparent);
+    background: conic-gradient(transparent 0 80%, var(--lanstage-color-accent) 94%, transparent);
     transform: translate(-50%, -50%);
-    animation: canccu-trace calc(2400ms * var(--canccu-fx-speed)) linear infinite;
+    animation: lanstage-trace calc(2400ms * var(--lanstage-fx-speed)) linear infinite;
   }
 
-  .canccu-spotlight--pop {
-    animation: canccu-pop calc(450ms * var(--canccu-fx-speed)) var(--canccu-fx-ease);
+  .lanstage-spotlight--pop {
+    animation: lanstage-pop calc(450ms * var(--lanstage-fx-speed)) var(--lanstage-fx-ease);
   }
 
   /*
@@ -126,55 +127,55 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
    * its region, as the box clips what it holds; motion.ts sets how far it scales, so each side
    * moves out by the same distance.
    */
-  .canccu-fx-layer--burst {
+  .lanstage-fx-layer--burst {
     z-index: 3;
-    border-radius: var(--canccu-card-radius);
-    border: calc(0.8 * var(--canccu-u)) solid var(--canccu-color-accent);
+    border-radius: var(--lanstage-card-radius);
+    border: calc(0.8 * var(--lanstage-u)) solid var(--lanstage-color-accent);
     opacity: 0;
-    animation: canccu-burst calc(900ms * var(--canccu-fx-speed)) var(--canccu-fx-ease);
+    animation: lanstage-burst calc(900ms * var(--lanstage-fx-speed)) var(--lanstage-fx-ease);
   }
 
   /* Broadcast: slabs, skewed tabs and hard wipes. */
-  body.canccu-motion-pack--broadcast {
-    --canccu-fx-ease: cubic-bezier(0.7, 0, 0.3, 1);
+  body.lanstage-motion-pack--broadcast {
+    --lanstage-fx-ease: cubic-bezier(0.7, 0, 0.3, 1);
   }
 
-  body.canccu-motion-pack--broadcast .canccu-fx--roll {
-    animation-name: canccu-wipe;
+  body.lanstage-motion-pack--broadcast .lanstage-fx--roll {
+    animation-name: lanstage-wipe;
   }
 
-  body.canccu-motion-pack--broadcast .canccu-fx-layer--sweep {
+  body.lanstage-motion-pack--broadcast .lanstage-fx-layer--sweep {
     background: linear-gradient(
       100deg,
       transparent 38%,
-      color-mix(in srgb, var(--canccu-color-accent) 45%, transparent) 38% 52%,
+      color-mix(in srgb, var(--lanstage-color-accent) 45%, transparent) 38% 52%,
       transparent 52%
     );
   }
 
-  body.canccu-motion-pack--broadcast .canccu-spotlight--outline,
-  body.canccu-motion-pack--broadcast .canccu-fx-layer--burst {
+  body.lanstage-motion-pack--broadcast .lanstage-spotlight--outline,
+  body.lanstage-motion-pack--broadcast .lanstage-fx-layer--burst {
     border-radius: 0;
   }
 
   /* Arcade: chunky cards and stepped motion. */
-  body.canccu-motion-pack--arcade {
-    --canccu-fx-ease: steps(5, end);
+  body.lanstage-motion-pack--arcade {
+    --lanstage-fx-ease: steps(5, end);
   }
 
-  body.canccu-motion-pack--arcade .canccu-spotlight--outline {
-    outline-width: calc(0.9 * var(--canccu-u));
+  body.lanstage-motion-pack--arcade .lanstage-spotlight--outline {
+    outline-width: calc(0.9 * var(--lanstage-u));
   }
 
-  body.canccu-motion-pack--arcade .canccu-fx-layer--sweep {
+  body.lanstage-motion-pack--arcade .lanstage-fx-layer--sweep {
     background: repeating-linear-gradient(
       100deg,
       transparent 0 6%,
-      color-mix(in srgb, var(--canccu-color-accent) 35%, transparent) 6% 10%
+      color-mix(in srgb, var(--lanstage-color-accent) 35%, transparent) 6% 10%
     );
   }
 
-  @keyframes canccu-drift {
+  @keyframes lanstage-drift {
     0%,
     100% {
       transform: translate(0, 0);
@@ -189,7 +190,7 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
     }
   }
 
-  @keyframes canccu-roll {
+  @keyframes lanstage-roll {
     from {
       opacity: 0;
       transform: translateY(60%);
@@ -201,7 +202,7 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
     }
   }
 
-  @keyframes canccu-wipe {
+  @keyframes lanstage-wipe {
     from {
       opacity: 0;
       transform: translateX(-40%) skewX(-12deg);
@@ -213,7 +214,7 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
     }
   }
 
-  @keyframes canccu-flap {
+  @keyframes lanstage-flap {
     from {
       opacity: 0.4;
       transform: scaleY(0.1);
@@ -225,9 +226,9 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
     }
   }
 
-  @keyframes canccu-sweep {
+  @keyframes lanstage-sweep {
     from {
-      opacity: calc(0.9 * var(--canccu-fx-intensity));
+      opacity: calc(0.9 * var(--lanstage-fx-intensity));
       transform: translateX(-100%);
     }
 
@@ -237,29 +238,29 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
     }
   }
 
-  @keyframes canccu-pop {
+  @keyframes lanstage-pop {
     0%,
     100% {
       transform: none;
     }
 
     40% {
-      transform: scale(calc(1 + 0.03 * var(--canccu-fx-intensity)));
+      transform: scale(calc(1 + 0.03 * var(--lanstage-fx-intensity)));
     }
   }
 
-  @keyframes canccu-tilt {
+  @keyframes lanstage-tilt {
     0%,
     100% {
       transform: none;
     }
 
     40% {
-      transform: rotate(calc(1deg * var(--canccu-fx-intensity)));
+      transform: rotate(calc(1deg * var(--lanstage-fx-intensity)));
     }
   }
 
-  @keyframes canccu-glow {
+  @keyframes lanstage-glow {
     0%,
     100% {
       opacity: 0.35;
@@ -270,13 +271,13 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
     }
   }
 
-  @keyframes canccu-trace {
+  @keyframes lanstage-trace {
     to {
       transform: translate(-50%, -50%) rotate(1turn);
     }
   }
 
-  @keyframes canccu-burst {
+  @keyframes lanstage-burst {
     from {
       opacity: 1;
       transform: none;
@@ -284,7 +285,7 @@ body.canccu-surface--screen[class*="canccu-motion--"] {
 
     to {
       opacity: 0;
-      transform: scale(var(--canccu-burst-x, 1.02), var(--canccu-burst-y, 1.04));
+      transform: scale(var(--lanstage-burst-x, 1.02), var(--lanstage-burst-y, 1.04));
     }
   }
 }

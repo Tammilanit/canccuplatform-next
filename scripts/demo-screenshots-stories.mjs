@@ -45,7 +45,7 @@ const previewed = async (page) => {
   await page
     .frameLocator("iframe[data-story-preview]")
     .locator(
-      ".canccu-widget--sting, .canccu-widget--countdown, .canccu-widget.canccu-is-claim",
+      ".lanstage-widget--sting, .lanstage-widget--countdown, .lanstage-widget.lanstage-is-claim",
     )
     .first()
     .waitFor({ timeout: 20_000 });
@@ -119,20 +119,20 @@ const PRESET_SHOTS = [
   // The step's countdown, not the Pulse's own (the book's R21 caught the sting).
   [
     "starting_soon",
-    drawn(".canccu-widget--countdown.canccu-is-claim"),
+    drawn(".lanstage-widget--countdown.lanstage-is-claim"),
     "tournament",
   ],
   // A test-fire fills the match it lacks with sample text, never "Match called:" alone (#668, R21).
   ["match_called", shows("Semi-final 1")],
   ["champion", shows("Our champion")],
   // The card, not "Tonight on stage" on the Pulse (the book's R21).
-  ["midnight", drawn(".canccu-region--_full > .canccu-widget--title_card")],
+  ["midnight", drawn(".lanstage-region--_full > .lanstage-widget--title_card")],
   ["meal_served", shows("is served"), "meal"],
   ["quiet_hours_soon", shows("Quiet hours from"), "quiet"],
   ["good_morning", shows("Today at"), "quiet"],
   ["checkin_open", shows("Check in for")],
   ["closing_time", shows("ends at")],
-  ["arrival_checkin", drawn(".canccu-widget--qr"), "doors"],
+  ["arrival_checkin", drawn(".lanstage-widget--qr"), "doors"],
   ["hot_game", shows("is hot")],
   ["record_crowd", shows("of us online")],
   ["sponsor_thanks", shows("Thanks to our sponsors")],
@@ -160,9 +160,9 @@ export const PREMIERE_PAGES = [
     DESK,
     { ready: previewed },
   ],
-  screen("premiere_countdown", drawn(".canccu-widget--countdown")),
+  screen("premiere_countdown", drawn(".lanstage-widget--countdown")),
   // After the 30 s countdown the film plays; the after-card follows its 12 s.
-  screen("premiere_video", drawn(".canccu-widget--video video", 45_000)),
+  screen("premiere_video", drawn(".lanstage-widget--video video", 45_000)),
   screen("premiere_after", shows("Thanks for watching", 40_000)),
 ];
 /**
@@ -201,8 +201,8 @@ const frame =
     await page.locator(selector).first().waitFor({ timeout });
     await page.waitForTimeout(900);
   };
-const CLAIM = ".canccu-is-claim";
-const FULL = ".canccu-region--_full >";
+const CLAIM = ".lanstage-is-claim";
+const FULL = ".lanstage-region--_full >";
 
 /**
  * The rounds shot step by step (#625): `[name, zone, viewport, story, item kind, frames]`. A
@@ -222,11 +222,11 @@ export const SEQUENCES = [
       "starting_soon",
       "tournament",
       [
-        ["1-sting", frame(`.canccu-widget--sting${CLAIM}`)],
-        ["2-countdown", frame(`.canccu-widget--countdown${CLAIM}`)],
+        ["1-sting", frame(`.lanstage-widget--sting${CLAIM}`)],
+        ["2-countdown", frame(`.lanstage-widget--countdown${CLAIM}`)],
         [
           "3-finale",
-          frame(`.canccu-step--flash.canccu-widget--title_card${CLAIM}`),
+          frame(`.lanstage-step--flash.lanstage-widget--title_card${CLAIM}`),
         ],
       ],
     ],
@@ -237,7 +237,7 @@ export const SEQUENCES = [
       "doors_open",
       "doors",
       [
-        ["1-sting", frame(`.canccu-widget--sting${CLAIM}`)],
+        ["1-sting", frame(`.lanstage-widget--sting${CLAIM}`)],
         // The event's name filled on the first fire (A5, R19).
         ["2-welcome", frame(`${CLAIM} :text("Welcome to Demo Event")`)],
         ["3-title", frame(`${CLAIM} :text("Wi-Fi and venue info")`, 40_000)],
@@ -245,7 +245,7 @@ export const SEQUENCES = [
         [
           "4-qr",
           frame(
-            `.canccu-widget--qr${CLAIM} img[src^="data:image/svg"]`,
+            `.lanstage-widget--qr${CLAIM} img[src^="data:image/svg"]`,
             40_000,
           ),
         ],
@@ -259,9 +259,9 @@ export const SEQUENCES = [
     "midnight",
     undefined,
     [
-      ["1-countdown", frame(`${FULL} .canccu-widget--countdown`)],
-      ["2-sting", frame(`${FULL} .canccu-widget--sting`)],
-      ["3-card", frame(`${FULL} .canccu-widget--title_card`)],
+      ["1-countdown", frame(`${FULL} .lanstage-widget--countdown`)],
+      ["2-sting", frame(`${FULL} .lanstage-widget--sting`)],
+      ["3-card", frame(`${FULL} .lanstage-widget--title_card`)],
     ],
   ],
   [
@@ -271,9 +271,9 @@ export const SEQUENCES = [
     "midnight",
     undefined,
     [
-      ["1-countdown", frame(`${FULL} .canccu-widget--countdown`)],
-      ["2-sting", frame(`${FULL} .canccu-widget--sting`)],
-      ["3-card", frame(`${FULL} .canccu-widget--title_card`)],
+      ["1-countdown", frame(`${FULL} .lanstage-widget--countdown`)],
+      ["2-sting", frame(`${FULL} .lanstage-widget--sting`)],
+      ["3-card", frame(`${FULL} .lanstage-widget--title_card`)],
     ],
   ],
 ];
@@ -288,7 +288,7 @@ export const PHOTO_PAGES = [
   viewport,
   {
     fullPage: false,
-    ready: frame(`.canccu-widget--photo${CLAIM} img`),
+    ready: frame(`.lanstage-widget--photo${CLAIM} img`),
     readable: true,
   },
 ]);
@@ -406,7 +406,7 @@ function made(demo) {
       return item;
     },
     async film() {
-      const boundary = "canccu-premiere-shot";
+      const boundary = "lanstage-premiere-shot";
       const body = Buffer.concat([
         Buffer.from(
           `--${boundary}\r\ncontent-disposition: form-data; name="file"; filename="demo-film.mp4"\r\n` +

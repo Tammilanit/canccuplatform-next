@@ -14,9 +14,9 @@ import {
   TenantResolver,
   createHealth,
   createLogger,
-} from "@canccu/kit";
-import type { Event, TenantContext } from "@canccu/kit";
-import { MemoryEventFiles, MemoryStreamStore } from "@canccu/kit/testing";
+} from "@lanstage/kit";
+import type { Event, TenantContext } from "@lanstage/kit";
+import { MemoryEventFiles, MemoryStreamStore } from "@lanstage/kit/testing";
 import { buildApp } from "../src/app.js";
 import { poolDb } from "../src/db.js";
 import { CREW, RUN_MANAGE, RUN_READ, SETTINGS } from "../src/http.js";
@@ -97,7 +97,7 @@ function fakeTenants(url: string | URL | Request): Promise<Response> {
 
 function fakeAdmin(_url: string | URL | Request, init?: RequestInit): Promise<Response> {
   const cookie = (init?.headers as Record<string, string> | undefined)?.cookie ?? "";
-  const id = cookie.replace("canccu_session=", "");
+  const id = cookie.replace("lanstage_session=", "");
   if (RIGHTS[id] === undefined && !/^p\d+$/.test(id)) {
     return Promise.resolve(
       Response.json({ error: { code: "not_signed_in", message: "no" } }, { status: 401 }),
@@ -224,7 +224,7 @@ export async function world(pool: pg.Pool): Promise<World> {
     files,
     series: async (_host, cookie) => {
       await w.inSeries?.();
-      return cookie.includes("canccu_session=lead")
+      return cookie.includes("lanstage_session=lead")
         ? Object.entries(w.series).map(([id, admin]) => ({
             id,
             name: `Event ${id}`,
@@ -277,7 +277,7 @@ export async function world(pool: pg.Pool): Promise<World> {
         url,
         headers: {
           host: o.host ?? "demo.test",
-          ...(who === null ? {} : { cookie: `canccu_session=${who}` }),
+          ...(who === null ? {} : { cookie: `lanstage_session=${who}` }),
           ...(method === "GET" ? {} : { "idempotency-key": o.key ?? key() }),
         },
         ...(body === undefined ? {} : { payload: body as Record<string, unknown> }),

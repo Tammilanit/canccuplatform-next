@@ -4,8 +4,8 @@
  * the crew's notes. The wiki link, the notes and the names are a member's only; a guest sees the
  * page without them (U2, U3), and never gets them in the page's HTML.
  */
-import { dayLabel, html, noteHtml, timeLabel } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { dayLabel, html, noteHtml, timeLabel } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import type { Players } from "../person.js";
 import type { Row, Today } from "./data.js";
 import { PREFIX } from "./kit.js";
@@ -93,7 +93,7 @@ function moreGames(rows: Row[]): Slot {
   if (rows.length === 0) return "";
   return html`<section class="games-card games-more-games" aria-labelledby="games-more-title">
     <h2 class="games-card__title" id="games-more-title">More games people play here</h2>
-    <ul class="canccu-grid canccu-grid--small">
+    <ul class="lanstage-grid lanstage-grid--small">
       ${rows.map(
         (r) =>
           html`<li>
@@ -128,7 +128,7 @@ function links(r: Row, member: boolean): Slot {
       store === undefined
         ? ""
         : html`<a
-            class="canccu-button canccu-button--primary canccu-button--block"
+            class="lanstage-button lanstage-button--primary lanstage-button--block"
             href="${store.url}"
             target="_blank"
             rel="noopener noreferrer"
@@ -139,7 +139,7 @@ function links(r: Row, member: boolean): Slot {
       wiki === null
         ? ""
         : html`<a
-              class="canccu-button canccu-button--secondary canccu-button--block"
+              class="lanstage-button lanstage-button--secondary lanstage-button--block"
               href="${wiki.url}"
               target="_blank"
               rel="noopener noreferrer"
@@ -197,7 +197,7 @@ export function gamePage(o: {
     : signInCard();
   return html`${
       o.moved
-        ? html`<p class="canccu-notice canccu-notice--info games-moved" role="status">
+        ? html`<p class="lanstage-notice lanstage-notice--info games-moved" role="status">
             This game is now listed as ${r.game.name}. Your follow moved with it.
           </p>`
         : ""

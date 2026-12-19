@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
 import { describe, expect, it } from "vitest";
-import { runMigrations } from "@canccu/kit";
+import { runMigrations } from "@lanstage/kit";
 import { MIGRATIONS_DIR } from "../src/db.js";
 import { DATABASE_URL, freshDatabase } from "./helpers.js";
 

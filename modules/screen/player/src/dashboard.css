@@ -1,21 +1,21 @@
 /*
  * Dashboard, the built-in of six boxes (#405, #416; sheet 10 of docs/design, contracts/screen.md,
- * Built-in layouts), and its showcase shape. Sizes in `--canccu-u` and all in `canccu-base`, as
+ * Built-in layouts), and its showcase shape. Sizes in `--lanstage-u` and all in `lanstage-base`, as
  * the other built-ins (layouts.css), which it follows in the cascade.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /*
    * Dashboard: six equal boxes, so the hero's own widgets take the rail's headline size; a claim
    * keeps its own (claims.css). Each box is a size container, for its showcase shape below.
    */
-  .canccu-layout--dashboard > .canccu-region {
+  .lanstage-layout--dashboard > .lanstage-region {
     container-type: size;
   }
 
-  .canccu-layout--dashboard
-    .canccu-region[data-role="hero"]
-    > .canccu-widget:not(.canccu-is-claim) {
-    padding: calc(2.4 * var(--canccu-u)) calc(2.8 * var(--canccu-u));
+  .lanstage-layout--dashboard
+    .lanstage-region[data-role="hero"]
+    > .lanstage-widget:not(.lanstage-is-claim) {
+    padding: calc(2.4 * var(--lanstage-u)) calc(2.8 * var(--lanstage-u));
   }
 
   /*
@@ -27,33 +27,33 @@
    * padding. A countdown's own last-hour bar stays out: in a box this small it ran under the
    * rotation bar, two lines read as one, and the count above it says the time.
    */
-  .canccu-layout--dashboard
-    .canccu-region[data-role="hero"]:has(> .canccu-rotation)
-    > .canccu-widget:not(.canccu-is-claim)::after {
+  .lanstage-layout--dashboard
+    .lanstage-region[data-role="hero"]:has(> .lanstage-rotation)
+    > .lanstage-widget:not(.lanstage-is-claim)::after {
     content: "";
     flex: none;
     order: 99;
-    height: calc(3.2 * var(--canccu-u));
+    height: calc(3.2 * var(--lanstage-u));
   }
 
   /* A list in the turning hero keeps its 5 rows and "Other games" (#1030 D11): the heading and
    * the marks' spacer sit closer to the rows, and the padding is the scale's 2u. */
-  .canccu-layout--dashboard
-    .canccu-region[data-role="hero"]:has(> .canccu-rotation)
-    > .canccu-widget:is(
-      .canccu-widget--now_playing,
-      .canccu-widget--top_games,
-      .canccu-widget--voice_rooms,
-      .canccu-widget--leaderboard
-    ):not(.canccu-is-claim) {
-    padding-block: calc(2 * var(--canccu-u));
-    row-gap: calc(0.8 * var(--canccu-u));
+  .lanstage-layout--dashboard
+    .lanstage-region[data-role="hero"]:has(> .lanstage-rotation)
+    > .lanstage-widget:is(
+      .lanstage-widget--now_playing,
+      .lanstage-widget--top_games,
+      .lanstage-widget--voice_rooms,
+      .lanstage-widget--leaderboard
+    ):not(.lanstage-is-claim) {
+    padding-block: calc(2 * var(--lanstage-u));
+    row-gap: calc(0.8 * var(--lanstage-u));
   }
 
-  .canccu-layout--dashboard
-    .canccu-region:is([data-role="hero"], :not([data-role]))
-    > .canccu-widget--countdown:not(.canccu-is-claim)
-    > .canccu-widget__bar {
+  .lanstage-layout--dashboard
+    .lanstage-region:is([data-role="hero"], :not([data-role]))
+    > .lanstage-widget--countdown:not(.lanstage-is-claim)
+    > .lanstage-widget__bar {
     display: none;
   }
 
@@ -63,23 +63,23 @@
    * hero's rotation bar and ran out of the rail. The showcase strips below leave it out too. So
    * the Dashboard's hero is headless in every theme (guards.css, #1006).
    */
-  .canccu-layout--dashboard
-    .canccu-region:not([data-role="header"], [data-role="ticker"])
-    > .canccu-widget--countdown:not(.canccu-is-claim)
-    > .canccu-widget__kicker {
+  .lanstage-layout--dashboard
+    .lanstage-region:not([data-role="header"], [data-role="ticker"])
+    > .lanstage-widget--countdown:not(.lanstage-is-claim)
+    > .lanstage-widget__kicker {
     display: none;
   }
 
-  .canccu-layout--dashboard .canccu-region[data-role="hero"] > .canccu-rotation {
-    inset: auto calc(2.8 * var(--canccu-u)) calc(2.4 * var(--canccu-u));
+  .lanstage-layout--dashboard .lanstage-region[data-role="hero"] > .lanstage-rotation {
+    inset: auto calc(2.8 * var(--lanstage-u)) calc(2.4 * var(--lanstage-u));
   }
 
-  .canccu-layout--dashboard
-    .canccu-region[data-role="hero"]
-    > .canccu-widget:not(.canccu-is-claim)
-    > .canccu-widget__band {
-    margin: 0 0 calc(1.6 * var(--canccu-u));
-    border-radius: var(--canccu-radius);
+  .lanstage-layout--dashboard
+    .lanstage-region[data-role="hero"]
+    > .lanstage-widget:not(.lanstage-is-claim)
+    > .lanstage-widget__band {
+    margin: 0 0 calc(1.6 * var(--lanstage-u));
+    border-radius: var(--lanstage-radius);
   }
 
   /*
@@ -90,34 +90,34 @@
    * line keeps its label. Elsewhere the heading stays out (rail.css).
    */
   @container not ((aspect-ratio > 2) and (height < 25vmin)) {
-    .canccu-layout--dashboard .canccu-region > .canccu-widget--now_playing,
-    .canccu-layout--dashboard
-      .canccu-region
-      > .canccu-widget--agenda_now:has(> .canccu-widget__heading) {
+    .lanstage-layout--dashboard .lanstage-region > .lanstage-widget--now_playing,
+    .lanstage-layout--dashboard
+      .lanstage-region
+      > .lanstage-widget--agenda_now:has(> .lanstage-widget__heading) {
       justify-content: flex-start;
     }
 
-    .canccu-layout--dashboard
-      .canccu-region
-      > .canccu-widget--agenda_now:has(> .canccu-widget__heading)
-      > .canccu-widget__heading {
+    .lanstage-layout--dashboard
+      .lanstage-region
+      > .lanstage-widget--agenda_now:has(> .lanstage-widget__heading)
+      > .lanstage-widget__heading {
       display: block;
     }
 
-    .canccu-layout--dashboard
-      .canccu-region
-      > .canccu-widget--agenda_now:has(> .canccu-widget__heading)
-      .canccu-widget__row--next {
+    .lanstage-layout--dashboard
+      .lanstage-region
+      > .lanstage-widget--agenda_now:has(> .lanstage-widget__heading)
+      .lanstage-widget__row--next {
       grid-template-areas: "until where" "name name";
-      /* canccu-grid: fixed screen — the player's or a layout's own grid: a next row, unlabelled */
+      /* lanstage-grid: fixed screen — the player's or a layout's own grid: a next row, unlabelled */
       grid-template-columns: auto 1fr;
     }
 
-    .canccu-layout--dashboard
-      .canccu-region
-      > .canccu-widget--agenda_now:has(> .canccu-widget__heading)
-      .canccu-widget__row--next
-      .canccu-widget__state {
+    .lanstage-layout--dashboard
+      .lanstage-region
+      > .lanstage-widget--agenda_now:has(> .lanstage-widget__heading)
+      .lanstage-widget__row--next
+      .lanstage-widget__state {
       display: none;
     }
   }
@@ -130,86 +130,86 @@
    * 1280 × 450) keeps its rows, where "Playing now" showed 1 of 6 games (#977).
    */
   @container (aspect-ratio > 2) and (height < 25vmin) {
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      > .canccu-widget {
-      padding: calc(1.2 * var(--canccu-u)) calc(2.4 * var(--canccu-u));
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      > .lanstage-widget {
+      padding: calc(1.2 * var(--lanstage-u)) calc(2.4 * var(--lanstage-u));
     }
 
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      > .canccu-widget--logo {
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      > .lanstage-widget--logo {
       flex-direction: row;
-      gap: calc(2 * var(--canccu-u));
+      gap: calc(2 * var(--lanstage-u));
     }
 
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      > .canccu-widget--logo
-      .canccu-widget__image {
-      height: calc(6 * var(--canccu-u));
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      > .lanstage-widget--logo
+      .lanstage-widget__image {
+      height: calc(6 * var(--lanstage-u));
     }
 
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      > .canccu-widget--logo
-      .canccu-widget__name {
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      > .lanstage-widget--logo
+      .lanstage-widget__name {
       min-width: 0;
       overflow: clip;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: calc(4.4 * var(--canccu-u));
+      font-size: calc(4.4 * var(--lanstage-u));
     }
 
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      .canccu-widget__row,
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      .canccu-widget__row--now,
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      .canccu-widget__row--next,
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      .canccu-widget__row--delayed {
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      .lanstage-widget__row,
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      .lanstage-widget__row--now,
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      .lanstage-widget__row--next,
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      .lanstage-widget__row--delayed {
       grid-template-areas: "state until delay" "name name name";
-      /* canccu-grid: fixed screen — the player's or a layout's own grid: a box's widget rows */
+      /* lanstage-grid: fixed screen — the player's or a layout's own grid: a box's widget rows */
       grid-template-columns: auto auto 1fr;
     }
 
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      .canccu-widget__row:nth-child(n + 2),
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      .canccu-widget__where:not(.canccu-widget__slot *) {
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      .lanstage-widget__row:nth-child(n + 2),
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      .lanstage-widget__where:not(.lanstage-widget__slot *) {
       display: none;
     }
 
     /* Not the coming hours' slots: their name and place wrap as one text (timeline.css). */
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      .canccu-widget__name:not(.canccu-widget__slot *) {
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      .lanstage-widget__name:not(.lanstage-widget__slot *) {
       display: block;
       min-width: 0;
       overflow: clip;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: calc(4.4 * var(--canccu-u));
+      font-size: calc(4.4 * var(--lanstage-u));
     }
 
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      .canccu-widget__until,
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      .canccu-widget__starts,
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      > .canccu-widget--countdown
-      .canccu-widget__delay {
-      font-size: calc(3.4 * var(--canccu-u));
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      .lanstage-widget__until,
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      .lanstage-widget__starts,
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      > .lanstage-widget--countdown
+      .lanstage-widget__delay {
+      font-size: calc(3.4 * var(--lanstage-u));
     }
 
     /*
@@ -217,48 +217,48 @@
      * strip shows the name on one line, the start and count under it, and no bar. A start, a delay
      * badge and the count are too wide together, so a delayed item shows the badge, not its start.
      */
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      > .canccu-widget--countdown {
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      > .lanstage-widget--countdown {
       display: grid;
       grid-template-areas: "headline headline" "when count";
-      /* canccu-grid: fixed screen — the player's or a layout's own grid: a countdown and its label */
+      /* lanstage-grid: fixed screen — the player's or a layout's own grid: a countdown and its label */
       grid-template-columns: minmax(0, 1fr) auto;
       align-content: center;
       align-items: baseline;
-      gap: calc(1 * var(--canccu-u)) calc(2 * var(--canccu-u));
+      gap: calc(1 * var(--lanstage-u)) calc(2 * var(--lanstage-u));
     }
 
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      > .canccu-widget--countdown
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      > .lanstage-widget--countdown
       :is(
-        .canccu-widget__kicker,
-        .canccu-widget__bar,
-        .canccu-widget__band--theme,
-        .canccu-widget__when:has(.canccu-widget__delay) .canccu-widget__starts
+        .lanstage-widget__kicker,
+        .lanstage-widget__bar,
+        .lanstage-widget__band--theme,
+        .lanstage-widget__when:has(.lanstage-widget__delay) .lanstage-widget__starts
       ) {
       display: none;
     }
 
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      > .canccu-widget--countdown
-      .canccu-widget__headline {
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      > .lanstage-widget--countdown
+      .lanstage-widget__headline {
       grid-area: headline;
       display: block;
       min-width: 0;
       overflow: clip;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: calc(4.4 * var(--canccu-u));
+      font-size: calc(4.4 * var(--lanstage-u));
       line-height: 1.2;
     }
 
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      > .canccu-widget--countdown
-      .canccu-widget__when {
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      > .lanstage-widget--countdown
+      .lanstage-widget__when {
       grid-area: when;
       flex-wrap: nowrap;
       min-width: 0;
@@ -266,26 +266,26 @@
       white-space: nowrap;
     }
 
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      > .canccu-widget--countdown
-      .canccu-widget__count {
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      > .lanstage-widget--countdown
+      .lanstage-widget__count {
       grid-area: count;
       margin-top: 0;
       /* box-fill.css stacks "Starts in" over the digits in a box; a strip has room for one line. */
       flex-direction: row;
       align-items: baseline;
-      gap: calc(1 * var(--canccu-u));
+      gap: calc(1 * var(--lanstage-u));
       white-space: nowrap;
-      font-size: calc(3.4 * var(--canccu-u));
+      font-size: calc(3.4 * var(--lanstage-u));
     }
 
-    .canccu-layout--dashboard
-      .canccu-region:not([data-role="header"], [data-role="ticker"])
-      > .canccu-widget--countdown
-      .canccu-widget__count
-      .canccu-widget__big {
-      font-size: calc(4.4 * var(--canccu-u));
+    .lanstage-layout--dashboard
+      .lanstage-region:not([data-role="header"], [data-role="ticker"])
+      > .lanstage-widget--countdown
+      .lanstage-widget__count
+      .lanstage-widget__big {
+      font-size: calc(4.4 * var(--lanstage-u));
     }
   }
 }

@@ -25,7 +25,7 @@ const page = (who: string, url: string) =>
   w.app.inject({
     method: "GET",
     url,
-    headers: { host: "demo.test", cookie: `canccu_session=${who}` },
+    headers: { host: "demo.test", cookie: `lanstage_session=${who}` },
   });
 const post = (who: string, url: string, fields: Record<string, string>) =>
   w.app.inject({
@@ -34,7 +34,7 @@ const post = (who: string, url: string, fields: Record<string, string>) =>
     headers: {
       host: "demo.test",
       "content-type": "application/x-www-form-urlencoded",
-      cookie: `canccu_session=${who}`,
+      cookie: `lanstage_session=${who}`,
     },
     payload: new URLSearchParams({
       idempotency_key: `form-${String(Math.random()).slice(2, 12)}`,
@@ -147,7 +147,7 @@ describe.skipIf(!DATABASE_URL)("the instructions link", () => {
     await signUp(w, plain.id, "p1", "p2");
     const mine = (await page("p1", "/")).body;
     expect(mine).toContain(HOW_TO_PLAY);
-    expect(mine).toMatch(/canccu-i--info" aria-hidden="true"><\/span>How to play<\/a/);
+    expect(mine).toMatch(/lanstage-i--info" aria-hidden="true"><\/span>How to play<\/a/);
     expect(mine.split(HOW_TO_PLAY)).toHaveLength(2);
     const crew = (await page("mika", `/crew/sessions/${s.id}`)).body;
     expect(crew).toContain(HOW_TO_PLAY);

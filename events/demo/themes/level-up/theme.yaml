@@ -94,7 +94,7 @@ embeds:
     entry: embeds/drift/index.html
     files:
       - embeds/drift/drift.js
-# Region ids are this theme's own; the CSS reaches the backdrop through .canccu-region--backdrop.
+# Region ids are this theme's own; the CSS reaches the backdrop through .lanstage-region--backdrop.
 # Rotations pair widgets a viewer does not need at the same moment; the countdown, now/next and
 # the ladder never rotate away, because they are what people look up to check.
 layouts:

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # The bot's checks against the running stack; CI runs it through scripts/stack-smoke (docs/ci.md#compose).
-# That stack has no shared bot (no CANCCU_BOT_* and no fake Discord), so Discord shows as degraded
+# That stack has no shared bot (no LANSTAGE_BOT_* and no fake Discord), so Discord shows as degraded
 # while the module itself serves; the demo stack checks a connected client (scripts/demo-stack-test).
 set -euo pipefail
-base=$CANCCU_SMOKE_BASE_URL
+base=$LANSTAGE_SMOKE_BASE_URL
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 
 echo "-- bot health through Caddy answers, with Postgres and Valkey ok and the shared client checked"

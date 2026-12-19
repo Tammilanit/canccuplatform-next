@@ -5,7 +5,7 @@
 -- removed. `old` and `new` hold the changed fields as the API writes them. The pages show who
 -- changed what, and re-apply a stale edit only when every revision since is here.
 CREATE TABLE IF NOT EXISTS agenda_changes (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   item_id text NOT NULL,
   revision integer NOT NULL,
   action text NOT NULL CHECK (action IN ('added', 'changed', 'removed')),
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS agenda_changes (
 -- each item it touches at the revision the action left it, so an undo never overwrites a later
 -- change.
 CREATE TABLE IF NOT EXISTS agenda_undo (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   actor_user_id text NOT NULL,
   steps jsonb NOT NULL,
@@ -32,11 +32,11 @@ CREATE TABLE IF NOT EXISTS agenda_undo (
 
 ALTER TABLE agenda_changes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agenda_changes FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON agenda_changes USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON agenda_changes USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE agenda_undo ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agenda_undo FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON agenda_undo USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON agenda_undo USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT ON agenda_changes TO canccu_agenda_app;
-GRANT SELECT, INSERT, DELETE ON agenda_undo TO canccu_agenda_app;
+GRANT SELECT, INSERT ON agenda_changes TO lanstage_agenda_app;
+GRANT SELECT, INSERT, DELETE ON agenda_undo TO lanstage_agenda_app;

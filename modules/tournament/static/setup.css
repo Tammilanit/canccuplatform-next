@@ -8,25 +8,25 @@
   gap: 0.75rem;
   margin: 0 0 1rem;
   padding: 1rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
 }
 .trn-sect__title {
   padding: 0 0.375rem;
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
 }
 .trn-signed {
   margin: 0;
   text-align: right;
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
 }
 .trn-signed b {
-  font-size: var(--canccu-text-xl);
+  font-size: var(--lanstage-text-xl);
   color: inherit;
 }
 .trn-sub {
@@ -58,9 +58,9 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0 0.875rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
   border-radius: 999px;
-  background: var(--canccu-color-surface);
+  background: var(--lanstage-color-surface);
   cursor: pointer;
 }
 .trn-seg__opt input:checked + span,
@@ -80,12 +80,12 @@
 .trn-size[value="14"]:checked ~ .trn-seg [for="size-14"] span,
 .trn-size[value="15"]:checked ~ .trn-seg [for="size-15"] span,
 .trn-size[value="16"]:checked ~ .trn-seg [for="size-16"] span {
-  background: var(--canccu-color-primary);
-  border-color: var(--canccu-color-primary);
-  color: var(--canccu-on-primary);
+  background: var(--lanstage-color-primary);
+  border-color: var(--lanstage-color-primary);
+  color: var(--lanstage-on-primary);
 }
 .trn-seg__opt input:focus-visible + span {
-  outline: 2px solid var(--canccu-color-primary);
+  outline: 2px solid var(--lanstage-color-primary);
   outline-offset: 2px;
 }
 .trn-sizeblock {
@@ -94,7 +94,7 @@
 /* "How N split": one card per size; the chosen one is filled. */
 .trn-splits {
   display: grid;
-  /* canccu-grid: fixed control — a picker of a few size cards: each card is one choice */
+  /* lanstage-grid: fixed control — a picker of a few size cards: each card is one choice */
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 0.5rem;
 }
@@ -102,12 +102,12 @@
   display: flex;
   flex-direction: column;
   padding: 0.625rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
   cursor: pointer;
 }
 .trn-split span {
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
 }
 .trn-size[value="1"]:checked ~ .trn-splits [for="size-1"],
 .trn-size[value="2"]:checked ~ .trn-splits [for="size-2"],
@@ -125,12 +125,12 @@
 .trn-size[value="14"]:checked ~ .trn-splits [for="size-14"],
 .trn-size[value="15"]:checked ~ .trn-splits [for="size-15"],
 .trn-size[value="16"]:checked ~ .trn-splits [for="size-16"] {
-  border-color: var(--canccu-color-primary);
-  box-shadow: 0 0 0 1px var(--canccu-color-primary);
+  border-color: var(--lanstage-color-primary);
+  box-shadow: 0 0 0 1px var(--lanstage-color-primary);
 }
 .trn-split--over {
   border-style: dashed;
-  color: var(--canccu-ink-degraded);
+  color: var(--lanstage-ink-degraded);
 }
 
 /* The formats that fit, for the chosen size only. */
@@ -158,13 +158,13 @@
 }
 .trn-why {
   padding: 0.75rem;
-  border: var(--canccu-border-width) dashed var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  color: var(--canccu-ink-degraded);
+  border: var(--lanstage-border-width) dashed var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  color: var(--lanstage-ink-degraded);
 }
 .trn-fcards {
   display: grid;
-  /* canccu-grid: fixed control — a picker of a few format cards: each card is one choice */
+  /* lanstage-grid: fixed control — a picker of a few format cards: each card is one choice */
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: 0.75rem;
 }
@@ -179,16 +179,16 @@
   gap: 0.25rem;
   height: 100%;
   padding: 0.75rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
 }
 .trn-fcard input:checked + .trn-fcard__body {
-  border-color: var(--canccu-color-primary);
-  box-shadow: 0 0 0 1px var(--canccu-color-primary);
+  border-color: var(--lanstage-color-primary);
+  box-shadow: 0 0 0 1px var(--lanstage-color-primary);
 }
 .trn-fcard input:focus-visible + .trn-fcard__body {
-  outline: 2px solid var(--canccu-color-primary);
+  outline: 2px solid var(--lanstage-color-primary);
   outline-offset: 2px;
 }
 .trn-fcard__head {
@@ -198,30 +198,30 @@
   gap: 0.5rem;
 }
 .trn-fcard__big {
-  font-size: var(--canccu-text-2xl);
+  font-size: var(--lanstage-text-2xl);
   font-weight: 700;
   line-height: 1.1;
 }
 .trn-fcard__big small {
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
   font-weight: 400;
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
 }
 .trn-fcard__meta {
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-sm);
 }
 .trn-fcard__pick {
   margin-top: auto;
   padding-top: 0.5rem;
   font-weight: 600;
-  color: var(--canccu-ink-primary);
+  color: var(--lanstage-ink-primary);
 }
 .trn-mini {
   width: 100%;
   max-height: 4.5rem;
-  fill: var(--canccu-tint);
-  stroke: var(--canccu-ink-muted);
+  fill: var(--lanstage-tint);
+  stroke: var(--lanstage-ink-muted);
   stroke-width: 1;
 }
 .trn-fnone {
@@ -239,7 +239,7 @@
 .trn-range {
   flex: 1;
   min-height: 44px;
-  accent-color: var(--canccu-color-primary);
+  accent-color: var(--lanstage-color-primary);
 }
 .trn-art {
   display: flex;
@@ -251,43 +251,43 @@
   width: 8rem;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-tint);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-tint);
 }
 .trn-art__none {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
 }
 
 /* Standings: the cut line, trend arrows, ties and the photo tiles. */
 .trn-cut td {
   padding: 0.25rem 0.5rem;
-  border-top: 2px dashed var(--canccu-color-primary);
-  color: var(--canccu-ink-primary);
-  font-size: var(--canccu-text-sm);
+  border-top: 2px dashed var(--lanstage-color-primary);
+  color: var(--lanstage-ink-primary);
+  font-size: var(--lanstage-text-sm);
   font-weight: 700;
 }
 .trn-trend {
   font-weight: 700;
 }
 .trn-trend--up {
-  color: var(--canccu-ink-ok);
+  color: var(--lanstage-ink-ok);
 }
 .trn-trend--down {
-  color: var(--canccu-ink-down);
+  color: var(--lanstage-ink-down);
 }
 .trn-drawn {
-  color: var(--canccu-ink-degraded);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-ink-degraded);
+  font-size: var(--lanstage-text-sm);
 }
 .trn-callout {
   margin: 1rem 0;
   padding: 0.75rem 1rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-status-degraded);
-  border-radius: var(--canccu-radius);
-  background: color-mix(in srgb, var(--canccu-color-status-degraded) 10%, transparent);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-status-degraded);
+  border-radius: var(--lanstage-radius);
+  background: color-mix(in srgb, var(--lanstage-color-status-degraded) 10%, transparent);
 }
 .trn-callout__title {
   margin: 0;
@@ -295,7 +295,7 @@
 }
 .trn-tiles {
   display: grid;
-  /* canccu-grid: fixed row — lays out one item's own parts: the summary tiles of one callout */
+  /* lanstage-grid: fixed row — lays out one item's own parts: the summary tiles of one callout */
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 0.75rem;
 }
@@ -313,14 +313,14 @@
   gap: 0.25rem;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: var(--canccu-border-width) dashed var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-tint);
+  border: var(--lanstage-border-width) dashed var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-tint);
   cursor: pointer;
 }
 .trn-tile__file:focus-visible + .trn-tile__add,
 .trn-tile__pick:focus-within {
-  outline: 2px solid var(--canccu-color-primary);
+  outline: 2px solid var(--lanstage-color-primary);
 }
 .trn-tile__img {
   position: absolute;
@@ -331,20 +331,20 @@
 }
 .trn-tile__add {
   font-weight: 700;
-  color: var(--canccu-ink-primary);
+  color: var(--lanstage-ink-primary);
 }
 .trn-tile__label {
   position: relative;
   padding: 0.125rem 0.5rem;
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
-  font-size: var(--canccu-text-sm);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
+  font-size: var(--lanstage-text-sm);
 }
 
 [hidden] {
   display: none !important;
 }
-.canccu-band > .canccu-card {
+.lanstage-band > .lanstage-card {
   align-self: start;
 }
 /* A person photographed upright: the Winner, Second and Third tiles are portrait (3:4). */

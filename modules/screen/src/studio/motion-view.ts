@@ -4,8 +4,8 @@
  * speed and pack read-only with the way to Theme studio, and each zone's level now and next.
  * Its strings live here; messages.ts adds them to the catalogue.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { MotionRead } from "../motion-routes.js";
 import type { MessageKey } from "./messages.js";
 import { clockTime } from "./views.js";
@@ -68,20 +68,20 @@ const levelName = (c: ViewContext, level: string): string =>
 function levelChoices(c: ViewContext, level: string, disabled: boolean): Html {
   const chips = LEVELS.map(
     (l) =>
-      html`<label class="canccu-studio-motion-chip"
+      html`<label class="lanstage-studio-motion-chip"
         ><input${attrs({ type: "radio", name: "motion_level", value: l, checked: l === level, disabled })} /><span
           >${levelName(c, l)}</span
         ></label
       >`,
   );
-  return html`<div class="canccu-field">
-    <span class="canccu-field__label" id="canccu-studio-motion-level"
+  return html`<div class="lanstage-field">
+    <span class="lanstage-field__label" id="lanstage-studio-motion-level"
       >${c.t("motion.event_level")}</span
     >
     <div
-      class="canccu-studio-motion-levels"
+      class="lanstage-studio-motion-levels"
       role="radiogroup"
-      aria-labelledby="canccu-studio-motion-level"
+      aria-labelledby="lanstage-studio-motion-level"
     >
       ${chips}
     </div>
@@ -106,7 +106,7 @@ function nowLines(c: ViewContext, read: MotionRead): Html {
           });
     return html`<li>${text}</li>`;
   });
-  return html`<ul class="canccu-studio-motion-now">
+  return html`<ul class="lanstage-studio-motion-now">
     ${lines}
   </ul>`;
 }
@@ -116,12 +116,12 @@ export function motionCard(c: ViewContext, read: MotionRead): Html {
   const { answer, style } = read;
   const writer = c.rights.has(ZONES_WRITE);
   const pins = answer.zones.map((z) => {
-    const id = `canccu-studio-motion-pin-${z.key}`;
+    const id = `lanstage-studio-motion-pin-${z.key}`;
     const options: [string, string][] = [
       ["", t("motion.same")],
       ...LEVELS.map((l): [string, string] => [l, t("motion.always", { level: levelName(c, l) })]),
     ];
-    return html`<div class="canccu-studio-motion-pin">
+    return html`<div class="lanstage-studio-motion-pin">
       <label for="${id}">${z.name}</label
       >${select(id, `pin.${z.key}`, z.motion_level ?? "", options)}
     </div>`;
@@ -129,46 +129,46 @@ export function motionCard(c: ViewContext, read: MotionRead): Html {
   const cap =
     answer.theme_motion === "moderate"
       ? ""
-      : html`<p class="canccu-field__hint">${t(`motion.theme_cap_${answer.theme_motion}`)}</p>`;
+      : html`<p class="lanstage-field__hint">${t(`motion.theme_cap_${answer.theme_motion}`)}</p>`;
   const theme = (key: "spotlight" | "speed" | "pack") =>
-    html`<div class="canccu-field">
-      <span class="canccu-field__label">${t(`motion.${key}`)}</span>
-      <span class="canccu-studio-motion-value"
+    html`<div class="lanstage-field">
+      <span class="lanstage-field__label">${t(`motion.${key}`)}</span>
+      <span class="lanstage-studio-motion-value"
         >${t(`motion.${key}.${style[key]}` as MessageKey)}</span
       >
     </div>`;
-  return html`<section class="canccu-card canccu-studio-motion">
-    <div class="canccu-card__head">
+  return html`<section class="lanstage-card lanstage-studio-motion">
+    <div class="lanstage-card__head">
       <div>
-        <h2 class="canccu-card__title">${t("motion.title")}</h2>
-        <p class="canccu-card__desc">${t("motion.desc")}</p>
+        <h2 class="lanstage-card__title">${t("motion.title")}</h2>
+        <p class="lanstage-card__desc">${t("motion.desc")}</p>
       </div>
     </div>
     <form
-      class="canccu-card__body canccu-form"
+      class="lanstage-card__body lanstage-form"
       data-motion
       ${attrs({ "data-version": String(answer.settings_version), "data-pins": JSON.stringify(Object.fromEntries(answer.zones.map((z) => [z.key, z.motion_level]))) })}
     >
-      <fieldset class="canccu-studio-motion-set" ${attrs({ disabled: !writer })}>
+      <fieldset class="lanstage-studio-motion-set" ${attrs({ disabled: !writer })}>
         ${levelChoices(c, answer.motion_level, !writer)}
-        <label class="canccu-studio-motion-follow"
-          ><input${attrs({ class: "canccu-check", type: "checkbox", name: "follow_the_day", checked: answer.follow_the_day })} /><span
+        <label class="lanstage-studio-motion-follow"
+          ><input${attrs({ class: "lanstage-check", type: "checkbox", name: "follow_the_day", checked: answer.follow_the_day })} /><span
             >${t("motion.follow")}</span
           ></label
         >
-        <p class="canccu-field__hint">${t("motion.follow_hint")}</p>
-        <div class="canccu-field">
-          <span class="canccu-field__label">${t("motion.zones")}</span>
-          <div class="canccu-studio-motion-pins">${pins}</div>
+        <p class="lanstage-field__hint">${t("motion.follow_hint")}</p>
+        <div class="lanstage-field">
+          <span class="lanstage-field__label">${t("motion.zones")}</span>
+          <div class="lanstage-studio-motion-pins">${pins}</div>
         </div>
       </fieldset>
-      <div class="canccu-form__row">${theme("spotlight")}${theme("speed")}</div>
+      <div class="lanstage-form__row">${theme("spotlight")}${theme("speed")}</div>
       ${theme("pack")}
-      <p class="canccu-field__hint">
+      <p class="lanstage-field__hint">
         ${t("motion.theme_hint")} <a href="/theming/studio/advanced">${t("motion.theme_link")}</a>
       </p>
       ${cap}${nowLines(c, read)}
-      ${writer ? html`<button class="canccu-button canccu-button--primary" type="submit">${t("motion.save")}</button>` : ""}
+      ${writer ? html`<button class="lanstage-button lanstage-button--primary" type="submit">${t("motion.save")}</button>` : ""}
     </form>
   </section>`;
 }

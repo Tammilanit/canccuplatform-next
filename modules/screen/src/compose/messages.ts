@@ -3,7 +3,7 @@
  * the bot's hourly `bot.messages.counted`, Screen's one source for it, kept 24 hours per event in
  * Valkey. A count only: the bot never sends text, author or channel (contracts/bot.md, Counts).
  */
-import { tenantKey, withTenant } from "@canccu/kit";
+import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
 
 const DAY_MS = 24 * 3600_000;

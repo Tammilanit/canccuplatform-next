@@ -7,7 +7,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { copyFile, mkdir, readFile, readdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { platformFilesDir } from "@canccu/kit";
+import { platformFilesDir } from "@lanstage/kit";
 import { notFound } from "../http.js";
 
 /** The files a bundle is: what `/screen/b/<version>/` serves. */

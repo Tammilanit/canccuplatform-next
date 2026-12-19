@@ -12,9 +12,9 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
-import { layoutProblems, screenStill } from "@canccu/ui/layout-guard.js";
-import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
-import { axisProblems } from "@canccu/ui/layout-guard-lines.js";
+import { layoutProblems, screenStill } from "@lanstage/ui/layout-guard.js";
+import type { LayoutProblem } from "@lanstage/ui/layout-guard.js";
+import { axisProblems } from "@lanstage/ui/layout-guard-lines.js";
 import { graphOf } from "../src/compose/graph.js";
 import { timelineFields } from "../src/compose/timeline.js";
 import { aroundNow } from "./stack/day.mjs";
@@ -111,7 +111,7 @@ async function esportsCss(): Promise<string> {
     face("saira-400.woff2", "t-saira", 400),
     face("saira-700.woff2", "t-saira", 700),
   ]);
-  const fonts = ':root{--canccu-font-body:"t-saira";--canccu-font-heading:"t-heading";--canccu-font-display:"t-heading"}'; // prettier-ignore
+  const fonts = ':root{--lanstage-font-body:"t-saira";--lanstage-font-heading:"t-heading";--lanstage-font-display:"t-heading"}'; // prettier-ignore
   return (await presetCss("esports", ["esports.css"])) + faces.join("") + fonts;
 }
 
@@ -171,10 +171,12 @@ describe.skipIf(browser === undefined)(
         const page = await drawn(look, size as [number, number], shown, chart);
         try {
           const found = await page.evaluate(() => {
-            const hero = document.querySelector(".canccu-region--hero");
-            const foot = hero?.querySelector(":scope > .canccu-rotation")?.getBoundingClientRect();
+            const hero = document.querySelector(".lanstage-region--hero");
+            const foot = hero
+              ?.querySelector(":scope > .lanstage-rotation")
+              ?.getBoundingClientRect();
             const labels =
-              [...(hero?.querySelectorAll(".canccu-widget__hour, .canccu-widget__tick") ?? [])] // prettier-ignore
+              [...(hero?.querySelectorAll(".lanstage-widget__hour, .lanstage-widget__tick") ?? [])] // prettier-ignore
                 .filter(
                   (l) =>
                     l.textContent.trim() !== "" && l.checkVisibility({ visibilityProperty: true }),
@@ -186,9 +188,9 @@ describe.skipIf(browser === undefined)(
                   return { text: l.textContent.trim(), left: b.left, right: b.right, top: b.top, bottom: b.bottom }; // prettier-ignore
                 });
             // The coming hours' labels and the bottom of their lanes, the row above the axis.
-            const line = hero?.querySelector<HTMLElement>(".canccu-widget--agenda_timeline");
-            const lanes = line?.querySelector(".canccu-widget__lanes")?.getBoundingClientRect();
-            const spans = [...(line?.querySelectorAll(".canccu-widget__span") ?? [])]
+            const line = hero?.querySelector<HTMLElement>(".lanstage-widget--agenda_timeline");
+            const lanes = line?.querySelector(".lanstage-widget__lanes")?.getBoundingClientRect();
+            const spans = [...(line?.querySelectorAll(".lanstage-widget__span") ?? [])]
               .filter((e) => e.checkVisibility())
               .map((e) => ({
                 text: e.textContent.trim(),

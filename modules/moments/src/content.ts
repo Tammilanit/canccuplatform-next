@@ -3,8 +3,8 @@
  * what each shows, as the screen's widget view-models, and the QR handoff as Screen draws it.
  */
 import qrcode from "qrcode-generator";
-import { KitError } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { CREW_CUES } from "./cues/catalog.js";
 import type { MomentRequest } from "./engine.js";
 import { renderBinding } from "./sources.js";

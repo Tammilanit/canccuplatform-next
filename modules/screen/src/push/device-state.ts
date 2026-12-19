@@ -4,8 +4,8 @@
  * moves once per change, whichever container or request saw the change first.
  */
 import { isDeepStrictEqual } from "node:util";
-import { tenantKey } from "@canccu/kit";
-import type { TenantContext } from "@canccu/kit";
+import { tenantKey } from "@lanstage/kit";
+import type { TenantContext } from "@lanstage/kit";
 import type { DeviceRow } from "../db.js";
 import { NO_THEME, composeZone, isPortrait, placement, themeView } from "../compose/state.js";
 import type { ComposeDeps, ZoneComposed } from "../compose/state.js";

@@ -1,5 +1,5 @@
 /** The Right now box's source (contracts/screen.md, `stats`, Trend arrows and Peaks). */
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
 import { MemoryKv } from "../src/kv.js";
 import { noSources } from "../src/compose/sources.js";

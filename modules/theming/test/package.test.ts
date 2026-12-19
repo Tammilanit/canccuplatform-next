@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { parse, stringify } from "yaml";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { DATABASE_URL, code, get, send } from "./helpers.js";
 import { draftFiles, png } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";

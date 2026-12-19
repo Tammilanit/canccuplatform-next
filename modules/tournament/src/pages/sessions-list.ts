@@ -3,8 +3,8 @@
  * session by day, in time order: its start with "to <end>", its state, what the schedule does
  * next, and Edit. Pure: the page gives it the sessions.
  */
-import { dayLabel, emptyState, html, timeLabel } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { dayLabel, emptyState, html, timeLabel } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { Loaded } from "../store.js";
 import { sessionName } from "../views.js";
 import { PREFIX } from "./kit.js";
@@ -95,7 +95,7 @@ function row(l: Loaded, zone: string, lead: boolean): Html {
     <span class="trn-srow__side"
       ><span class="trn-pill trn-pill--${PILL[s.status] ?? ""}"
         >${STATUS[s.status] ?? s.status}</span
-      >${lead ? html`<a class="canccu-button canccu-button--secondary" href="${PREFIX}crew/sessions/${s.id}/edit">Edit</a>` : ""}</span
+      >${lead ? html`<a class="lanstage-button lanstage-button--secondary" href="${PREFIX}crew/sessions/${s.id}/edit">Edit</a>` : ""}</span
     >
   </li>`;
 }
@@ -122,7 +122,9 @@ export function sessionList(zone: string, sessions: Loaded[], lead: boolean): Ht
       text: "A session is one game of the tournament: people sign up, the game master runs it from its timeline.",
       ...(lead
         ? {
-            action: html`<a class="canccu-button canccu-button--primary" href="${PREFIX}crew/new"
+            action: html`<a
+              class="lanstage-button lanstage-button--primary"
+              href="${PREFIX}crew/new"
               >New session</a
             >`,
           }

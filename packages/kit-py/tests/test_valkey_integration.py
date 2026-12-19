@@ -1,6 +1,6 @@
 """Integration test of ValkeyStreamStore and Bus against a real Valkey.
 
-Runs only when CANCCU_VALKEY_URL is set; see README, Integration test.
+Runs only when LANSTAGE_VALKEY_URL is set; see README, Integration test.
 """
 
 from __future__ import annotations
@@ -17,13 +17,13 @@ from datetime import UTC, datetime
 import pytest
 import valkey.asyncio as valkey
 
-from canccu_kit import STREAM_MAXLEN, Bus, Event, ValkeyStreamStore, new_id
-from canccu_kit.tenant import current_tenant, platform_stream, tenant_scope, tenant_stream
+from lanstage_kit import STREAM_MAXLEN, Bus, Event, ValkeyStreamStore, new_id
+from lanstage_kit.tenant import current_tenant, platform_stream, tenant_scope, tenant_stream
 
-URL = os.environ.get("CANCCU_VALKEY_URL", "")
+URL = os.environ.get("LANSTAGE_VALKEY_URL", "")
 TIME_RE = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$")
 
-pytestmark = pytest.mark.skipif(not URL, reason="CANCCU_VALKEY_URL is not set")
+pytestmark = pytest.mark.skipif(not URL, reason="LANSTAGE_VALKEY_URL is not set")
 
 
 def unique_module() -> str:

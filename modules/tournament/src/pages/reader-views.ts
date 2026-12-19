@@ -4,8 +4,8 @@
  * revokes the provider key, of which only the last four characters are ever shown.
  */
 import type { FastifyInstance } from "fastify";
-import { html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import type { ReaderStatus } from "../reader-key.js";
 import { INTEGRATIONS } from "../reader-key.js";
@@ -19,8 +19,8 @@ export function readerCard(r: ReaderStatus, c: PageCtx): Html {
     : r.key.set
       ? `Key ending ${r.key.last4 ?? ""}, set by ${r.key.set_by?.name ?? "—"}`
       : "No key yet.";
-  return html`<div class="canccu-card" id="reader">
-    <h2 class="canccu-card__title">AI reader for score screens</h2>
+  return html`<div class="lanstage-card" id="reader">
+    <h2 class="lanstage-card__title">AI reader for score screens</h2>
     <p class="trn-hint">
       ${r.provider}, ${r.model}. Score screens go to this outside service, which drafts places,
       names and stats; the game master checks everything, and nothing counts until Score ready.
@@ -28,10 +28,10 @@ export function readerCard(r: ReaderStatus, c: PageCtx): Html {
     </p>
     ${form(
       "crew/settings/reader",
-      html`<label class="canccu-field--check trn-check"
+      html`<label class="lanstage-field--check trn-check"
           ><input
             type="checkbox"
-            class="canccu-check"
+            class="lanstage-check"
             name="enabled"
             value="true"
             ${r.enabled ? html`checked` : ""}
@@ -41,7 +41,7 @@ export function readerCard(r: ReaderStatus, c: PageCtx): Html {
         <label class="trn-box"
           ><span>Reads a day, at most</span
           ><input
-            class="canccu-input"
+            class="lanstage-input"
             type="number"
             min="1"
             max="1000"
@@ -53,7 +53,7 @@ export function readerCard(r: ReaderStatus, c: PageCtx): Html {
           ${String(r.reads_today)} ${r.reads_today === 1 ? "read" : "reads"} today.
           ${r.available ? "The reader is on." : "The reader is off."}
         </p>
-        <button class="canccu-button canccu-button--primary" type="submit">Save</button>`,
+        <button class="lanstage-button lanstage-button--primary" type="submit">Save</button>`,
     )}
     <p class="trn-sub">The provider key</p>
     <p class="trn-hint">${state}</p>
@@ -61,21 +61,21 @@ export function readerCard(r: ReaderStatus, c: PageCtx): Html {
       keyed
         ? html`${form(
             "crew/settings/reader/key",
-            html`<label class="canccu-field__label" for="trn-reader-key"
+            html`<label class="lanstage-field__label" for="trn-reader-key"
                 >${r.key.set ? "Replace the key" : "Set the key"}</label
               ><input
                 id="trn-reader-key"
-                class="canccu-input"
+                class="lanstage-input"
                 type="password"
                 name="api_key"
                 autocomplete="off"
                 required
                 minlength="8"
               />
-              <button class="canccu-button canccu-button--secondary" type="submit">
+              <button class="lanstage-button lanstage-button--secondary" type="submit">
                 Save the key
               </button>`,
-          )}${r.key.set ? form("crew/settings/reader/revoke", html`<button class="canccu-button canccu-button--danger" type="submit">Revoke the key</button>`) : ""}`
+          )}${r.key.set ? form("crew/settings/reader/revoke", html`<button class="lanstage-button lanstage-button--danger" type="submit">Revoke the key</button>`) : ""}`
         : html`<p class="trn-hint">An event admin with the Integrations right sets the key.</p>`
     }
   </div>`;

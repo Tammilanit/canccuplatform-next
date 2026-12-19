@@ -1,5 +1,5 @@
 /** Asset rows and the contract's `Asset` view (contracts/screen.openapi.yaml, Asset). */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Settings } from "../health.js";
 import { notFound } from "../http.js";
 

@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from conftest import START, World, owner_and_member
 
-from canccu_admin.auth import IDLE
+from lanstage_admin.auth import IDLE
 
 
 async def test_signed_in_without_a_role_lands_on_no_role_yet(world: World) -> None:
@@ -28,7 +28,7 @@ async def test_signed_in_without_a_role_lands_on_no_role_yet(world: World) -> No
     assert 'action="/admin/sign-out"' in page.text and "Sign in as someone else" in page.text
     assert "Continue with Discord" not in page.text
     # settings.js tells this card from "You were signed out" after a save sent here.
-    assert "data-canccu-no-role" in page.text
+    assert "data-lanstage-no-role" in page.text
 
 
 async def test_a_page_sends_someone_without_a_role_to_no_role_yet(
@@ -106,7 +106,7 @@ async def test_an_archived_event_says_so_while_sign_in_is_not_set_up(world: Worl
 async def test_a_session_that_ended_says_you_were_signed_out(world: World, how: str) -> None:
     if how == "expired":
         await world.sign_in("2002", "Aino")
-        cookie = world.client.cookies["canccu_session"]
+        cookie = world.client.cookies["lanstage_session"]
         world.clock[0] = START + IDLE + timedelta(seconds=1)
     else:
         cookie = "made-up"
@@ -115,7 +115,7 @@ async def test_a_session_that_ended_says_you_were_signed_out(world: World, how: 
     assert "Nothing you saved is lost." in r.text
     assert 'href="/admin/sign-in">Sign in again</a>' in r.text
     # Said once: the cookie goes, so "Sign in again" opens the sign-in card.
-    assert 'canccu_session=""' in r.headers["set-cookie"]
+    assert 'lanstage_session=""' in r.headers["set-cookie"]
 
 
 async def test_signed_out_keeps_the_return_path(world: World) -> None:
@@ -143,11 +143,11 @@ async def test_the_offline_page_keeps_the_shell(
     assert page.status_code == 200
     assert "You're offline" in html.unescape(page.text)
     assert "It loads by itself when you're back online." in html.unescape(page.text)
-    assert "canccu-error--warn" in page.text  # amber: not a fault of the platform
-    assert 'class="canccu-tabbar"' in page.text and "aria-current" not in page.text
-    assert "data-canccu-offline" in page.text
+    assert "lanstage-error--warn" in page.text  # amber: not a fault of the platform
+    assert 'class="lanstage-tabbar"' in page.text and "aria-current" not in page.text
+    assert "data-lanstage-offline" in page.text
     signed_out = await world.browser().get("/admin/offline")
-    assert signed_out.status_code == 200 and 'class="canccu-tabbar"' not in signed_out.text
+    assert signed_out.status_code == 200 and 'class="lanstage-tabbar"' not in signed_out.text
 
 
 async def test_the_service_worker_may_serve_every_organiser_page(world: World) -> None:
@@ -184,5 +184,5 @@ async def test_the_service_worker_keeps_what_the_offline_page_links(
 async def test_the_sign_in_page_carries_the_privacy_tag(world: World) -> None:
     page = await world.client.get("/admin/sign-in")
     assert page.text.endswith(
-        '<a class="canccu-privacy-link" href="/notify/privacy">Privacy</a></body></html>'
+        '<a class="lanstage-privacy-link" href="/notify/privacy">Privacy</a></body></html>'
     )

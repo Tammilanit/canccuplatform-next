@@ -61,7 +61,7 @@ describe("the brand kit's markup", () => {
     const html = body(
       stateOf([{ severity: "error", code: "schema", path: "theme.yaml#/name", message: "Bad." }]),
     );
-    expect(html).toMatch(/Can&#39;t publish yet[\s\S]*Bad\.[\s\S]*class="canccu-studio-details"/);
+    expect(html).toMatch(/Can&#39;t publish yet[\s\S]*Bad\.[\s\S]*class="lanstage-studio-details"/);
     expect(html).toContain('data-token="primary_text"');
   });
 

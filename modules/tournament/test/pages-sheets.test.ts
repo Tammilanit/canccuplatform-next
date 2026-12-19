@@ -2,7 +2,7 @@
 // done and future steps and side-action chips; the sessions by day; the team maker's rows, pairs and
 // leftovers; the set-up's sections; the standings' cut, ties and photo tiles; the
 // settings' boxes and the clone's picker; My sessions' ticks and the champions' hero.
-import { pageProblems } from "@canccu/ui";
+import { pageProblems } from "@lanstage/ui";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
@@ -25,7 +25,7 @@ const page = (who: string | null, url: string) =>
   w.app.inject({
     method: "GET",
     url,
-    headers: { host: "demo.test", ...(who === null ? {} : { cookie: `canccu_session=${who}` }) },
+    headers: { host: "demo.test", ...(who === null ? {} : { cookie: `lanstage_session=${who}` }) },
   });
 const post = (who: string, url: string, fields: Record<string, string>) =>
   w.app.inject({
@@ -34,7 +34,7 @@ const post = (who: string, url: string, fields: Record<string, string>) =>
     headers: {
       host: "demo.test",
       "content-type": "application/x-www-form-urlencoded",
-      cookie: `canccu_session=${who}`,
+      cookie: `lanstage_session=${who}`,
     },
     payload: new URLSearchParams({
       idempotency_key: `k-${String(Math.random()).slice(2, 12)}`,
@@ -81,9 +81,9 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
     expect(r.body).toContain("Take again");
     expect(r.body).toContain("Undo");
     const steps = /<ol class="trn-steps">[\s\S]*?<\/ol>/.exec(r.body)?.[0] ?? "";
-    expect(steps.match(/canccu-button--primary/g)).toHaveLength(1);
+    expect(steps.match(/lanstage-button--primary/g)).toHaveLength(1);
     expect(steps).toMatch(
-      /<a class="canccu-button canccu-button--primary"[^>]*>\s*Open the team maker/,
+      /<a class="lanstage-button lanstage-button--primary"[^>]*>\s*Open the team maker/,
     );
     expect(steps).toMatch(/<button[^>]*disabled[^>]*>\s*Announce the teams/);
     expect(steps).toMatch(/<button[^>]*disabled[^>]*>\s*Lock and start/);
@@ -289,10 +289,10 @@ describe.skipIf(!DATABASE_URL)("the pages against the sheets", () => {
     expect(r.body).toMatch(/min="1"\s+max="60"\s+name="champion_minutes"/);
     expect(r.body).toMatch(/min="5"\s+max="60"\s+name="finalist_card_seconds"/);
     // The timing strip under them (r5-08b): the intro, the final, its result, the champion lit.
-    const strip = /<div class="canccu-strip"[^>]*>([\s\S]*?)<\/div>/.exec(r.body)?.[1] ?? "";
+    const strip = /<div class="lanstage-strip"[^>]*>([\s\S]*?)<\/div>/.exec(r.body)?.[1] ?? "";
     const parts = strip.replace(/<[^>]+>/g, "|").replace(/\s+/g, " ").split("|").map((x) => x.trim()).filter(Boolean); // prettier-ignore
     expect(parts).toEqual(["intro: the 4 finalists&#39; cards in turn, 10 s each", "the final", "result", "Champion, full screen · 10 min"]); // prettier-ignore
-    expect(strip).toContain('class="canccu-strip__part canccu-strip__part--full"');
+    expect(strip).toContain('class="lanstage-strip__part lanstage-strip__part--full"');
     expect(r.body).toContain("With 4 finalists one round of cards takes 40 s, so the intro plays them 15 times."); // prettier-ignore
     expect(r.body).not.toContain('name="ranks"');
     expect(r.body).toContain('<option value="demo_old"');

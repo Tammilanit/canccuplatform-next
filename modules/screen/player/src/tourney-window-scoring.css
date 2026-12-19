@@ -3,101 +3,101 @@
  * the footage card and the standings so far. After tourney-window.css, whose unit and colours it
  * uses; before tourney-window-live.css, whose race rows its standings restyle.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* Scoring (r2-07): Match over on one line, each match's state, the footage card, standings. */
-  .canccu-widget__tw-over {
-    font-family: var(--canccu-font-display);
-    font-size: calc(8.1 * var(--canccu-u));
+  .lanstage-widget__tw-over {
+    font-family: var(--lanstage-font-display);
+    font-size: calc(8.1 * var(--lanstage-u));
     line-height: 1;
     white-space: nowrap;
   }
-  .canccu-widget__tw-settling {
+  .lanstage-widget__tw-settling {
     display: flex;
     align-items: center;
-    gap: calc(1.6 * var(--canccu-u));
-    font-size: calc(4.2 * var(--canccu-u));
+    gap: calc(1.6 * var(--lanstage-u));
+    font-size: calc(4.2 * var(--lanstage-u));
     font-weight: 700;
-    color: var(--canccu-tw-cyan);
+    color: var(--lanstage-tw-cyan);
   }
-  .canccu-widget__tw-states {
+  .lanstage-widget__tw-states {
     display: flex;
     flex-direction: column;
-    gap: calc(1.2 * var(--canccu-u));
+    gap: calc(1.2 * var(--lanstage-u));
   }
-  .canccu-widget__tw-states > li {
+  .lanstage-widget__tw-states > li {
     display: grid;
-    /* canccu-grid: fixed screen — label, the match, its state */
+    /* lanstage-grid: fixed screen — label, the match, its state */
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: calc(2.4 * var(--canccu-u));
-    padding: calc(1.4 * var(--canccu-u)) calc(2 * var(--canccu-u));
-    border: calc(0.15 * var(--canccu-u)) solid
-      color-mix(in srgb, var(--canccu-color-text) 25%, transparent);
-    border-radius: calc(1 * var(--canccu-u));
+    gap: calc(2.4 * var(--lanstage-u));
+    padding: calc(1.4 * var(--lanstage-u)) calc(2 * var(--lanstage-u));
+    border: calc(0.15 * var(--lanstage-u)) solid
+      color-mix(in srgb, var(--lanstage-color-text) 25%, transparent);
+    border-radius: calc(1 * var(--lanstage-u));
     background: rgb(10 6 24 / 60%);
   }
-  .canccu-widget__tw-state-text {
-    font-size: max(var(--canccu-tw-min), calc(3.6 * var(--canccu-u)));
+  .lanstage-widget__tw-state-text {
+    font-size: max(var(--lanstage-tw-min), calc(3.6 * var(--lanstage-u)));
     font-weight: 700;
   }
-  .canccu-widget__tw-state {
-    font-size: max(var(--canccu-tw-min), calc(3.4 * var(--canccu-u)));
+  .lanstage-widget__tw-state {
+    font-size: max(var(--lanstage-tw-min), calc(3.4 * var(--lanstage-u)));
     font-weight: 700;
-    color: var(--canccu-tw-gold);
+    color: var(--lanstage-tw-gold);
   }
-  .canccu-widget__tw-state--done {
-    color: var(--canccu-tw-green);
+  .lanstage-widget__tw-state--done {
+    color: var(--lanstage-tw-green);
   }
-  .canccu-widget__tw-footage {
+  .lanstage-widget__tw-footage {
     position: relative;
     display: grid;
-    /* canccu-grid: fixed screen — the photo beside its words */
-    grid-template-columns: calc(23 * var(--canccu-u)) minmax(0, 1fr);
+    /* lanstage-grid: fixed screen — the photo beside its words */
+    grid-template-columns: calc(23 * var(--lanstage-u)) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
-    column-gap: calc(2.2 * var(--canccu-u));
-    padding: calc(1.2 * var(--canccu-u));
-    border: calc(0.15 * var(--canccu-u)) solid
-      color-mix(in srgb, var(--canccu-color-text) 25%, transparent);
-    border-radius: calc(1 * var(--canccu-u));
+    column-gap: calc(2.2 * var(--lanstage-u));
+    padding: calc(1.2 * var(--lanstage-u));
+    border: calc(0.15 * var(--lanstage-u)) solid
+      color-mix(in srgb, var(--lanstage-color-text) 25%, transparent);
+    border-radius: calc(1 * var(--lanstage-u));
     background: rgb(10 6 24 / 60%);
   }
-  .canccu-widget__tw-footage > .canccu-widget__footage {
+  .lanstage-widget__tw-footage > .lanstage-widget__footage {
     position: static;
     grid-row: 1 / 3;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: calc(0.8 * var(--canccu-u));
+    border-radius: calc(0.8 * var(--lanstage-u));
   }
-  .canccu-widget__tw-footage .canccu-widget__footage-media {
+  .lanstage-widget__tw-footage .lanstage-widget__footage-media {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
-  .canccu-widget__tw-footage .canccu-widget__tourney-footage-by {
-    font-size: max(var(--canccu-tw-min), calc(3.4 * var(--canccu-u)));
-    color: var(--canccu-tw-muted);
+  .lanstage-widget__tw-footage .lanstage-widget__tourney-footage-by {
+    font-size: max(var(--lanstage-tw-min), calc(3.4 * var(--lanstage-u)));
+    color: var(--lanstage-tw-muted);
   }
-  .canccu-widget__tw-standings {
+  .lanstage-widget__tw-standings {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: calc(1 * var(--canccu-u));
-    padding-left: calc(3 * var(--canccu-u));
-    border-left: calc(0.15 * var(--canccu-u)) solid
-      color-mix(in srgb, var(--canccu-color-text) 20%, transparent);
+    gap: calc(1 * var(--lanstage-u));
+    padding-left: calc(3 * var(--lanstage-u));
+    border-left: calc(0.15 * var(--lanstage-u)) solid
+      color-mix(in srgb, var(--lanstage-color-text) 20%, transparent);
   }
-  .canccu-widget__tw-standings .canccu-widget__tourney-panel-title {
-    color: var(--canccu-tw-pink);
+  .lanstage-widget__tw-standings .lanstage-widget__tourney-panel-title {
+    color: var(--lanstage-tw-pink);
   }
   /* The standings are a list beside the matches: no bars, rank, name and points. */
-  .canccu-widget__tw-standings .canccu-widget__tw-race > li {
-    /* canccu-grid: fixed screen — rank, name and points, the bar's lane dropped */
-    grid-template-columns: calc(4 * var(--canccu-u)) minmax(0, 1fr) auto;
+  .lanstage-widget__tw-standings .lanstage-widget__tw-race > li {
+    /* lanstage-grid: fixed screen — rank, name and points, the bar's lane dropped */
+    grid-template-columns: calc(4 * var(--lanstage-u)) minmax(0, 1fr) auto;
   }
-  .canccu-widget__tw-standings .canccu-widget__tw-avatar {
+  .lanstage-widget__tw-standings .lanstage-widget__tw-avatar {
     display: none;
   }
-  .canccu-widget__tw-standings .canccu-widget__tw-race-row .canccu-widget__tw-bar {
+  .lanstage-widget__tw-standings .lanstage-widget__tw-race-row .lanstage-widget__tw-bar {
     width: auto;
     max-width: 100%;
     padding: 0;

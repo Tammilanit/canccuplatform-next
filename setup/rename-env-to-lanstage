@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# rename-env-to-lanstage: rename the CANCCU_* keys of a host's env file to LANSTAGE_* (0036), the
+# second step of docs/operations/rename-to-lanstage.md. A dry run unless --apply. Prints key names
+# only, never a value: the file holds the stack's secrets. --apply keeps the old file beside it as
+# <file>.before-lanstage-<time>, with the same mode, and writes the new one in place of the old,
+# so a run that stops half-way leaves the old file whole.
+# Usage: rename-env-to-lanstage [--apply] [FILE]   (FILE defaults to deploy/.env)
+set -uo pipefail
+usage="usage: rename-env-to-lanstage [--apply] [FILE]"
+die() { echo "rename-env-to-lanstage: $1" >&2; exit "${2:-2}"; }
+
+apply=0 file=
+for a in "$@"; do
+  case "$a" in
+    --apply) apply=1 ;;
+    -*) echo "$usage" >&2; exit 2 ;;
+    *) [ -z "$file" ] || { echo "$usage" >&2; exit 2; }; file=$a ;;
+  esac
+done
+file=${file:-deploy/.env}
+{ [ -f "$file" ] && [ -r "$file" ]; } || die "cannot read $file"
+
+# Only a key at a line's start is renamed: a comment that names an old key is left as it is.
+mapfile -t keys < <(sed -nE 's/^CANCCU_([A-Za-z0-9_]+)=.*/\1/p' "$file" | sort -u)
+if [ "${#keys[@]}" = 0 ]; then echo "nothing to rename in $file"; exit 0; fi
+
+for k in "${keys[@]}"; do
+  grep -q "^LANSTAGE_$k=" "$file" && die "LANSTAGE_$k is set already beside CANCCU_$k in $file; keep one by hand, then run again" 1
+done
+for k in "${keys[@]}"; do
+  echo "$([ "$apply" = 1 ] && echo renames || echo would rename) CANCCU_$k -> LANSTAGE_$k"
+  # A URL or a path may hold an old role or database name, which the new stack no longer has.
+  sed -n "s/^CANCCU_$k=//p" "$file" | grep -qi canccu && echo "  check the value of LANSTAGE_$k by hand: it names the old working name"
+done
+echo "${#keys[@]} keys in $file"
+[ "$apply" = 1 ] || { echo "dry run: nothing changed; run again with --apply"; exit 0; }
+
+backup="$file.before-lanstage-$(date +%Y%m%d%H%M%S)"
+cp -p -- "$file" "$backup" || die "cannot write the backup $backup"
+tmp=$(mktemp "$file.XXXXXX") || die "cannot write beside $file"
+if sed -E 's/^CANCCU_([A-Za-z0-9_]+=)/LANSTAGE_\1/' "$file" > "$tmp" \
+  && chmod --reference="$file" "$tmp" && { [ "$(id -u)" != 0 ] || chown --reference="$file" "$tmp"; } \
+  && mv -f -- "$tmp" "$file"; then
+  echo "backup: $backup"
+else
+  rm -f -- "$tmp"; die "could not write $file; it is unchanged (backup: $backup)" 1
+fi
