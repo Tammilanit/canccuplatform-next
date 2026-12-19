@@ -34,7 +34,9 @@ async function cut(html: string): Promise<string[]> {
 
 describe.skipIf(browser === undefined)("a value mid change effect in the readability check", () => {
   it("is not cut while its flap plays", async () => {
-    expect(await cut('<span class="turning lanstage-fx lanstage-fx--flap">11:30</span>')).toEqual([]);
+    expect(await cut('<span class="turning lanstage-fx lanstage-fx--flap">11:30</span>')).toEqual(
+      [],
+    );
   });
 
   it("is still cut when squashed so with no change effect playing", async () => {
