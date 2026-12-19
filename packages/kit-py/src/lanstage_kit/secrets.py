@@ -26,7 +26,7 @@ _KEY_RE = re.compile(r"([1-9][0-9]{0,8}):([A-Za-z0-9_+/=-]+)")
 _VERSION_RE = re.compile(r"[1-9][0-9]{0,8}")
 _TOKEN_PART_RE = re.compile(r"[A-Za-z0-9_-]+")
 """A sealed value has one spelling, as in kit-ts: canonical versions, base64url without padding."""
-PLACEHOLDER_KEY = b"lanstage-local-only-secrets-key-32"
+PLACEHOLDER_KEY = b"lanstage-local-only-secretkey-32"
 """The key bytes of deploy/compose.yml's stand-in for LANSTAGE_SECRETS_KEY, so a dev stack starts
 without one. Anything sealed with it is readable by everyone who has the repo."""
 

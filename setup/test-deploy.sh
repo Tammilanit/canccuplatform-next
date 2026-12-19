@@ -363,7 +363,7 @@ for n in LANSTAGE_SECRETS_KEY LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY LANSTAGE_BOT_ADM
   notlogged "the run after filling $n starts nothing" "compose .* up "
 done
 # Without a secrets key the stack sealed with compose's placeholder (version 1): the filled key takes another and retires it.
-fresh; uptodate LANSTAGE_SECRETS_KEY; dry "deploy --dry-run without a secrets key"; ph=1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=
+fresh; uptodate LANSTAGE_SECRETS_KEY; dry "deploy --dry-run without a secrets key"; ph=1:bGFuc3RhZ2UtbG9jYWwtb25seS1zZWNyZXRrZXktMzI=
 has "deploy --dry-run says it would retire compose's placeholder secrets key" "would retire compose's placeholder secrets key in LANSTAGE_SECRETS_KEYS_RETIRED"
 dep "a deploy that fills the secrets key" 0
 if grep -qE '^LANSTAGE_SECRETS_KEY=2:[A-Za-z0-9+/]{43}=$' "$denv" && grep -qx "LANSTAGE_SECRETS_KEYS_RETIRED=$ph" "$denv"

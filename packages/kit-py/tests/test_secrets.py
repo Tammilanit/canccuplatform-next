@@ -79,7 +79,7 @@ def test_bad_keys_stop_the_start(env: dict[str, str]) -> None:
         SecretBox.from_env(env)
 
 
-PLACEHOLDER = "Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI="
+PLACEHOLDER = "bGFuc3RhZ2UtbG9jYWwtb25seS1zZWNyZXRrZXktMzI="
 """deploy/compose.yml's stand-in for LANSTAGE_SECRETS_KEY."""
 
 

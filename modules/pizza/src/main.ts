@@ -45,7 +45,7 @@ const OUTBOX_RETRY_MS = 2000;
 const UPKEEP_MS = 3_600_000;
 
 /** The bytes of deploy/compose.yml's stand-in key: anything sealed with it is readable by all. */
-const PLACEHOLDER_KEY = Buffer.from("lanstage-local-only-secrets-key-32");
+const PLACEHOLDER_KEY = Buffer.from("lanstage-local-only-secretkey-32");
 
 /**
  * The secrets key that seals the AI reader's provider key, or null without one (no key can then be

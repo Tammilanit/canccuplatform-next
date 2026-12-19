@@ -260,7 +260,7 @@ services:
       LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
       # Seals the AI reader's provider key (contracts/pizza.md, The AI reader). The placeholder
       # runs only while the version is dev; pizza refuses it on a release.
-      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
+      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:bGFuc3RhZ2UtbG9jYWwtb25seS1zZWNyZXRrZXktMzI=}
       LANSTAGE_SECRETS_KEYS_RETIRED: ${LANSTAGE_SECRETS_KEYS_RETIRED:-}
     # Receipt photos, per event (`/files/<tenant>/pizza/receipts/`).
     volumes:
@@ -350,7 +350,7 @@ services:
       LANSTAGE_IP_MODE: ${LANSTAGE_IP_MODE:-demo}
       # Seals the score-screen reader's provider key (contracts/tournament.md, Scoring), as for
       # pizza's reader. The placeholder runs only while the version is dev.
-      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
+      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:bGFuc3RhZ2UtbG9jYWwtb25seS1zZWNyZXRrZXktMzI=}
       LANSTAGE_SECRETS_KEYS_RETIRED: ${LANSTAGE_SECRETS_KEYS_RETIRED:-}
       # The dev reader (contracts/tournament.md, Dev only): the test run's drawn score screens read
       # as registered, without a provider key. Honoured only while LANSTAGE_VERSION is dev.
@@ -433,7 +433,7 @@ services:
       LANSTAGE_TRUSTED_PROXIES: "*"
       # Seals each event's bucket secret (contracts/tenants.md, Event storage). The placeholder
       # runs only while the version is dev; tenants refuses it on a release.
-      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
+      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:bGFuc3RhZ2UtbG9jYWwtb25seS1zZWNyZXRrZXktMzI=}
       LANSTAGE_SECRETS_KEYS_RETIRED: ${LANSTAGE_SECRETS_KEYS_RETIRED:-}
     volumes:
       - files:/files
@@ -510,7 +510,7 @@ services:
       # Seals each event's check-in key and the phones' push keys (contracts/notify.md). The
       # placeholder runs only while the version is dev; notify refuses it on a release
       # (deploy/.env.example).
-      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
+      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:bGFuc3RhZ2UtbG9jYWwtb25seS1zZWNyZXRrZXktMzI=}
       LANSTAGE_SECRETS_KEYS_RETIRED: ${LANSTAGE_SECRETS_KEYS_RETIRED:-}
       # No default: notify does not start without it (modules/notify/README.md, Environment).
       LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY: ${LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY:-}
@@ -549,7 +549,7 @@ services:
       LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
       # Seals an event's own bot token and client secret (contracts/bot.md, Secrets). The
       # placeholder runs only while the version is dev; the kit refuses it on a release.
-      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI=}
+      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:bGFuc3RhZ2UtbG9jYWwtb25seS1zZWNyZXRrZXktMzI=}
       LANSTAGE_SECRETS_KEYS_RETIRED: ${LANSTAGE_SECRETS_KEYS_RETIRED:-}
       # The shared bot: all three or none (modules/bot/README.md). Without them the module runs,
       # its health says "not configured", and only events with their own application have a bot.

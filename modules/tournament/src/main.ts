@@ -60,7 +60,7 @@ const TEST_RUN_MS = 5_000;
 const FILES_DIR = "/files";
 
 /** The bytes of deploy/compose.yml's stand-in key: anything sealed with it is readable by all. */
-const PLACEHOLDER_KEY = Buffer.from("lanstage-local-only-secrets-key-32");
+const PLACEHOLDER_KEY = Buffer.from("lanstage-local-only-secretkey-32");
 
 /**
  * The secrets key that seals the reader's provider key, or null without one (no key can then be
