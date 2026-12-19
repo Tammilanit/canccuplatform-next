@@ -47,6 +47,7 @@ with tenant_scope("demo"):
 
 # Rights: checks the canccu_session cookie against GET /api/admin/session, cached ≤ 30 s;
 # rights.forget_session(session_id) drops one session at once (admin calls it on sign-out)
+# rights.forget_user(user_id) drops all of one user's cached sessions (tenants, on a superadmin's removal)
 # rights.require_superadmin(cookie) is the session only when admin says `superadmin: true`
 # (a module's superadmin paths, answered on the superadmin hostname only). Such a session is
 # bound to the platform: while a tenant is in scope, every rights call refuses it (NotSignedIn).

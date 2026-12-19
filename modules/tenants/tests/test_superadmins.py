@@ -153,6 +153,30 @@ async def test_a_superadmin_lists_adds_and_removes_superadmins(env: Env) -> None
     assert all(actor["superadmin"] and actor["ref"] == "aud_u_super" for _, _, actor in audit)
 
 
+async def test_a_removed_superadmin_is_refused_with_a_still_cached_session(env: Env) -> None:
+    # Admin's `superadmin` is cached for up to 30 s, so the row decides too: a removal holds at
+    # once (contracts/admin.md, Session and rights).
+    sa = await sign_in_superadmin(env)
+    async with env.db.platform() as conn:
+        await make_user(conn, "u_a", superadmin=True)
+    a = env.rights.sign_in("u_a", superadmin=True)
+    async with env.client(SUPERADMIN_HOST) as client:
+        assert (await client.delete("/api/tenants/superadmins/u_a", headers=sa)).status_code == 204
+        assert env.rights.forgotten == ["u_a"]
+        for answer in (
+            await client.put("/api/tenants/superadmins/u_a", headers=a),
+            await client.delete("/api/tenants/superadmins/u_super", headers=a),
+            await client.get("/api/tenants/superadmins", headers=a),
+        ):
+            assert (answer.status_code, answer.json()["error"]["code"]) == (
+                403,
+                "superadmin_required",
+            )
+    async with env.db.platform() as conn:
+        flags = await conn.fetch("SELECT id FROM users WHERE superadmin ORDER BY id")
+    assert [r["id"] for r in flags] == ["u_super"]
+
+
 async def test_the_last_superadmin_cannot_be_removed(env: Env) -> None:
     sa = await sign_in_superadmin(env)
     async with env.client(SUPERADMIN_HOST) as client:

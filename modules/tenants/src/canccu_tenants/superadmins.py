@@ -168,6 +168,8 @@ async def remove_superadmin(request: Request) -> Response:
         await audit.append(
             conn, None, actor, "tenants.superadmin.removed", {"type": "user", "id": user_id}
         )
+    # This process's cached answer goes now; Caller.superadmin reads the row for the rest.
+    d.caller.rights.forget_user(user_id)
     return Response(status_code=204)
 
 

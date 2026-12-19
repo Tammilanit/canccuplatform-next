@@ -203,3 +203,17 @@ async def test_a_superadmin_session_is_refused_while_a_tenant_is_in_scope(
     admin.handler = lambda r: json_response(200, session_body(["a.b"]))
     with tenant_scope("demo"):
         assert (await rights.check("canccu_session=s2", "a.b")).user_id == "u1"
+
+
+async def test_forget_user_drops_only_that_users_entries(admin: FakeAdmin) -> None:
+    admin.handler = lambda r: json_response(200, session_body(["a.b"]))
+    checker = make(admin, Clock())
+    await checker.check("canccu_session=s1", "a.b")
+    await checker.check("canccu_session=s2", "a.b")
+    checker.forget_user("someone_else")
+    await checker.check("canccu_session=s1", "a.b")
+    assert len(admin.requests) == 2
+    checker.forget_user("u1")
+    await checker.check("canccu_session=s1", "a.b")
+    await checker.check("canccu_session=s2", "a.b")
+    assert len(admin.requests) == 4

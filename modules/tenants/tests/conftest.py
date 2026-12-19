@@ -42,6 +42,7 @@ class FakeRights:
     """Admin's `GET /api/admin/session`, keyed by the session cookie."""
 
     sessions: dict[str, Session] = field(default_factory=dict)
+    forgotten: list[str] = field(default_factory=list)
 
     async def session(self, cookie: str | None) -> Session:
         found = self.sessions.get(session_id_from_cookie(cookie) or "")
@@ -54,6 +55,11 @@ class FakeRights:
         expires = datetime.now(UTC) + timedelta(hours=1)
         self.sessions[user_id] = Session(user_id, user_id, frozenset(rights), expires, superadmin)
         return {"cookie": f"canccu_session={user_id}"}
+
+    def forget_user(self, user_id: str) -> None:
+        # Recorded, not dropped: the sessions stay, like another replica's cache this call cannot
+        # reach, so a test sees the guard hold without it.
+        self.forgotten.append(user_id)
 
 
 @dataclass

@@ -112,15 +112,17 @@ class Caller:
         ):
             raise not_found()
         session = await self.rights.session(request.headers.get("cookie"))
-        # Admin's word decides (contracts/admin.md, Session and rights): a session made on another
-        # hostname, or with an identity without two-factor, is never a superadmin's (#1301). The
-        # row only says which refusal helps the person.
-        if session.superadmin:
-            return session
+        # Both must hold (contracts/admin.md, Session and rights, #1301): admin's `superadmin`, so
+        # a session made on another hostname or without two-factor is never a superadmin's, and
+        # the row, because the kit caches admin's word for up to 30 s and a removal must hold at
+        # once.
         async with self.db.platform() as conn:
             user: Any = await conn.fetchrow(
                 "SELECT superadmin, mfa_enabled FROM users WHERE id = $1", session.user_id
             )
-        if user is not None and user["superadmin"] and not user["mfa_enabled"]:
+        flagged = user is not None and user["superadmin"]
+        if flagged and user["mfa_enabled"] and session.superadmin:
+            return session
+        if flagged and not user["mfa_enabled"]:
             raise KitError("turn on Discord two-factor first", status=403, code="mfa_required")
         raise KitError("superadmins only", status=403, code="superadmin_required")
