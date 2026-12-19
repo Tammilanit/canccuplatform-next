@@ -29,9 +29,12 @@ The plan from today to the full new platform: **a commercial-scale, polished and
 <a id="order-and-dates"></a>
 ## Order
 - **Steps follow their dependencies,** not a strict one-after-another rule. An issue starts when the issues it is blocked by are closed, so issues from different steps can run at once. The tracker's blocked-by links are the source for the order; this file names them.
-- **The tracker:** each step is an epic in the milestone of the same number (milestones have no due dates); its epic closes when its children close. Step 2 is one milestone with the epics #36, #46 and #47. The lead renames the milestones and epic titles of steps 8–15 to the order of 2026-12-17.
+- **The tracker:** each step is an epic in the milestone of its number and name, `1 Skeleton` to `15 Dress rehearsal and switch` (milestones have no due dates); its epic closes when its children close. Step 2 is one milestone, `2 Contracts`, with the epics #36, #46 and #47. Go public's issues are in `Parallel tracks: Go public`; `Parallel tracks` keeps the Apps track (#193) and the issues of the tracks that became steps or are done.
+- **Steps 7 and 8 close together** (the product owner, 2026-12-19): both are built and meet on the same hub pages and screens (Tournament's game links, the screens' hot game), so one deep review, one product review, one follow-up package, one playthrough and one gate ◆ cover both.
+- **Step 10 runs before step 9** (the product owner, 2026-12-19): most of Admin operations needs nothing from outside, while Finals cannot start without sign-in.
+- **Step 9 waits for Go public's sign-in (#52):** Finals signs its players in through the platform and hands them the app from the signed-in hub, and both need the central sign-in host.
 - **Step 0's product-owner tasks** (#43, #44, #45) run alongside and block only the issues that name them: #43 (domain) blocks #5 and #51; #45 (backup target) blocks #55. #44 (test Discord) is done; it blocked #10 and #52.
-- **The parallel track:** Go public (epic #166) is the only one; it starts when the domain (#43) and the backup target (#45) exist. Like a step, it builds only once its own plan is accepted ([0026](decisions/0026-briefs-are-research-packs.md)). The phone App (step 11) starts after Go public's HTTPS and sign-in (#51, #52), and its privacy center lands before the dress rehearsal (step 15). The Themes track (#785) is done.
+- **The parallel track:** Go public (epic #166) is the only one; it starts when the domain (#43) and the backup target (#45) exist, and should start soon (see [Parallel tracks](#parallel-tracks)). Like a step, it builds only once its own plan is accepted ([0026](decisions/0026-briefs-are-research-packs.md)). The phone App (step 11) starts after Go public's HTTPS and sign-in (#51, #52), and its privacy center lands before the dress rehearsal (step 15). The Themes track (#785) is done.
 - **No fixed dates:** no freeze and no target date ([0021](decisions/0021-no-fixed-dates.md)). Work goes as fast as it goes; a release freeze before an event, if ever wanted, is decided then in its own record.
 
 ## How the roadmap changes
@@ -42,6 +45,7 @@ The roadmap changes as we learn ([0019](decisions/0019-work-packages.md)).
 - **Change log:** every change to this file adds a dated line below, newest first: `- YYYY-MM-DD: <what changed> (<issue or PR>)`.
 
 ### Change log
+- 2026-12-19: where steps 7–15 stand after Games, and the product owner's order of 2026-12-19: steps 7 and 8 close together (step 8 is built, #1261–#1267); step 10 runs before step 9, which waits for Go public's sign-in (#52); step 10 lists its issues, its next event and venues are built in Go public (#1305, #1306); step 12 keeps what the screen work of steps 3–8 left; step 14 drops the theme and keeps only Renovate or Dependabot of its auditing, since the audit jobs run weekly; step 7's casual rosters wait under Not scheduled yet; the tracker names the milestones as they are; Go public says what blocks it and what it unblocks (#1307).
 - 2026-12-17: the product owner's new order: the parallel tracks Games, Finals, the phone App and Cast become steps 8, 9, 11 and 13, and Games comes before Admin operations; Admin operations, Feeds and LAN display, Hardening and Dress rehearsal and switch become steps 10, 12, 14 and 15, their briefs renamed to match; the phone App starts after Go public's HTTPS and sign-in (#51, #52); Go public (#166) is the only parallel track; the Themes track (#785) is done (#1259).
 - 2026-12-09: nothing is migrated, the legacy bot's data included; only its token moves at the switch: step 6 loses the bot data migration and its exit criterion, step 15's cutover moves only the token, OC6 is dropped ([0033](decisions/0033-nothing-migrated-only-the-token-moves.md), superseding 0004; #1071).
 - 2026-11-27: the Themes track: five new preset themes (Esports, Synthwave, Arcade, Cozy LAN, Daylight) on the theme studio, designed first in a script-built pack for the PO; its plan and pack stand in for the track's brief (#785).
@@ -152,10 +156,10 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
 - **Goal:** players register, play and follow a tournament on the platform.
 - **In it:** the event's official tournament, on the one tourney core ([0030](decisions/0030-finals-integrated-one-tourney-core.md)); mini tournaments for any game wait until after version 1 ([0031](decisions/0031-mini-tournaments-after-v1-day-schedules.md)):
   - the official tournament, ported and polished ([0022](decisions/0022-product-vision.md)): sessions across games, season points and the final; check-in, no-shows, result corrections with an audit trail, seeding; scoring, leaderboard and final, built on the signup site's code; registration lives inside the module; the bot's voice-channel handshake goes through events; concurrency with row locks (`SELECT … FOR UPDATE`);
-  - the rosters and rounds for casual play;
   - the core: the tourney core 2.0.0 (today's finals-core), built as the fully general engine so mini tournaments are cheap to add later (team size, teams per match, formats and scoring tables as parameters), with THE FINALS as one preset whose behaviour equivalence tests keep unchanged; a small public library with no storage and no UI, its licence (ISC) and its author's attribution, taken as a dependency pinned to a release ([0025](decisions/0025-finals-and-games-modules.md)). Its design is its own issue.
   - The Finals app is not part of it: it is step 9's (Finals), and a Finals champion adds no Tournament points.
-- **Exit criteria:** a test tournament runs end to end.
+  - Not in it: the rosters and rounds for casual play. [0030](decisions/0030-finals-integrated-one-tourney-core.md) moved them from Games to Tournament without a step, [0031](decisions/0031-mini-tournaments-after-v1-day-schedules.md) left them where the roadmap puts them, and step 7's plan has them wait with the mini tournaments; they are the casual sessions in Tournament under Not scheduled yet.
+- **Exit criteria:** a test tournament runs end to end; it is run in the close it shares with step 8 (see Order).
 - **Issues:** epic #61.
 
 ### 8. Games
@@ -163,11 +167,13 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
 - **In it:** the generic `games` module: the game catalogue, activity matching and surges ([contracts/games.md](../contracts/games.md)), favourites with a notification when many play one; later LFG (Not scheduled yet). Each game's competition rules wait with the mini tournaments that read them (Not scheduled yet, [0031](decisions/0031-mini-tournaments-after-v1-day-schedules.md)), unless step 7's research pack shows the official cup needs them. Competitions are not here: rosters, rounds and brackets for any game live in Tournament (step 7, [0030](decisions/0030-finals-integrated-one-tourney-core.md)).
 - **Builds on:** the bot's presence data (the who-plays-what API, [contracts/bot.md](../contracts/bot.md)), Notify for the surge notifications, and the screen's hot-game widget; no mini-tourney code.
 - **Exit criteria:** an activity on the test server is matched to a game in the demo tenant's catalogue, and a surge reaches the screen and the hub.
-- **Issues:** epic #66, written for the old Games track; the lead re-scopes it to this step (Finals, step 9, has its own epic, #161). Its plan was accepted in PR #1080 ([brief](briefs/track-games.md)).
+- **Where it stands:** built; its exit is run in the close it shares with step 7 (see Order).
+- **Issues:** epic #66, re-scoped to this step (Finals, step 9, has its own epic, #161): #1261–#1267, all merged. Its plan was accepted in PR #1080 ([brief](briefs/track-games.md)).
 
 ### 9. Finals
 - **Goal:** THE FINALS mini tourney, made for one game (THE FINALS), joins the platform as it is: its one deployed instance serves our own LAN events and the seasons between them; any event that wants Finals hosts the app where it likes and connects it ([0030](decisions/0030-finals-integrated-one-tourney-core.md)).
 - **In it:** the integration of the deployed app as an external app: Discord sign-in through the platform; `/finals` in the new bot through the provider contract ([contracts/finals.md](../contracts/finals.md)); its bracket and champions as screen cards and Moments, which keep the mini tourney's graphics and theming and use THE FINALS' game-specific elements instead of being redrawn in the platform's screen theme; a link or a tile in the hub that hands the signed-in attendee the app's own sign-in link through the provider contract (`/finals` stays the second way in). The app's look, feel and features stay; it is an optional add-on, not rebuilt as a platform module. Hosting is the host's choice: elsewhere, or beside the platform as a container on the same host; we host it only for our own events. An event admin sets the app's address and its secret (the provider contract's bearer secret, encrypted, write-only, never in a reply or a log); no app set means Finals is off for that event. A Finals champion adds no Tournament points.
+- **Starts after:** step 10, and Go public's central sign-in host (#52), which its sign-in and the hub link need (see Order).
 - **Builds on:** the Apps track's level 3, external apps, whose pilot this is (#193); sign-in and rights (#52); the new bot (step 6); Moments (step 4) and the screen; the hub (step 11). The app keeps its own data with no data sync, and moves to the general version of the tourney core (step 7) only when it chooses. The same connection serves the app elsewhere (level 3) and beside the platform (level 4, an installed container), from the same codebase.
 - **Exit criteria:** a season runs end to end on the deployed app connected to the demo tenant, with one sign-up through the hub link and one through `/finals` in the new bot.
 - **Issues:** epic #161; its children are written when the step starts, from its research pack (#172).
@@ -175,9 +181,11 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
 ### 10. Admin operations
 - **Goal:** the crew sees problems and fixes them from admin, and the next event starts from the last one.
 - **In it:** operations built on the best of canccumanager: debounce, alerts as events consumed by the bot, ack and mute, restart policy. The executor is designed new.
-  - Event series, with clone-the-last-event, and a venue profile built on the venues of the tenants contract (2b item 1) ([0022](decisions/0022-product-vision.md)).
+  - Event series, with clone-the-last-event, and a venue profile built on the venues of the tenants contract (2b item 1) ([0022](decisions/0022-product-vision.md)): built in Go public (#1305, #1306), whose sign-in and users (#52, #150) they wait on.
+  - People with presence, check-in and one-tap roles (#749) is in this step but waits on Go public too (see [Parallel tracks](#parallel-tracks)).
+- **Runs:** next, after the joint close of steps 7 and 8, before step 9 (see Order).
 - **Exit criteria:** an alert reaches Discord and can be acked.
-- **Issues:** epic #62. Its plan was accepted in PR #1081 ([brief](briefs/step-10-admin-operations.md)).
+- **Issues:** epic #62: #1301–#1304, #744 and #749. The next event and venues (#1305, #1306) are in Go public. Its plan was accepted in PR #1081 ([brief](briefs/step-10-admin-operations.md)).
 
 ### 11. Phone App
 - **Goal:** attendees follow the event on their phone or PC, equally ([0032](decisions/0032-hub-equal-on-pc-and-phone.md)), and organisers reach admin safely from anywhere ([0022](decisions/0022-product-vision.md)).
@@ -195,7 +203,7 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
 
 ### 12. Feeds and LAN display
 - **Goal:** live data on the screen.
-- **In it:** wire pizza, tournament and bot events into Screen; the LAN display page comes last.
+- **In it:** what the screen work of steps 3–8 left: most feeds are already on the screens (food, Playing now, the hot game, the tournament's windows, the milestones), so the step holds the feed gaps that remain and the LAN display page, which comes last. Its pack's "Where step 12 starts" is refreshed against main in #1308 and names the gaps.
 - **Exit criteria:** live data on the Main screen.
 - **Issues:** epic #63.
 
@@ -212,9 +220,9 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
 - **In it:**
   - backup and restore, the fallback laptop, an outside watchdog with a heartbeat;
   - an install kit, pre-flight checks before an event, and release channels to pin from ([0022](decisions/0022-product-vision.md));
-  - the admin simplification pass, theme, and Finnish as the first language pack;
+  - the admin simplification pass and Finnish as the first language pack (the themes are the done Themes track's);
   - the reviewer moves to its own OS user that alone holds its token, a privileged-setup task ([0014](decisions/0014-independent-review.md), Known limits);
-  - dependency auditing ([0015](decisions/0015-dependency-auditing.md)): `npm audit` and `pip-audit` in CI, and Renovate (or Dependabot) for images and dependencies.
+  - dependency auditing ([0015](decisions/0015-dependency-auditing.md)): `npm audit` and `pip-audit` already run every week (the `audit` job of the weekly workflow, [docs/ci.md](ci.md#weekly)); what is left is Renovate (or Dependabot) for images and dependencies.
 - **Exit criteria:** a restore onto the fallback laptop works from cold and secrets decrypt after the restore; the audit jobs run in CI and update PRs arrive.
 - **Issues:** epic #64.
 
@@ -229,7 +237,11 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
 - **Issues:** epic #65.
 
 ## Parallel tracks
-Go public (epic #166) is the only parallel track: it opens the platform to the internet before the first real event, beside the steps ([0027](decisions/0027-product-decisions-2026-11-07-08.md)). It starts when the domain (#43) and the backup target (#45) exist, and the lead lists its section when its epic is planned. Finals, Games, the phone App and Cast were parallel tracks until 2026-12-17 and are now steps 9, 8, 11 and 13, each with its text. The Finals and Games tracks were one Games track until 2026-11-07 ([0025](decisions/0025-finals-and-games-modules.md)); since 2026-11-20 Finals is integrated as it is, and competitions live in Tournament ([0030](decisions/0030-finals-integrated-one-tourney-core.md)). The Themes track (#785) is done, so it is neither folded into a step nor open; its section stays below as its record.
+Go public (epic #166) is the only parallel track: it opens the platform to the internet before the first real event, beside the steps ([0027](decisions/0027-product-decisions-2026-11-07-08.md)). It starts when the domain (#43) and the backup target (#45) exist, and the lead lists its section when its epic is planned.
+- **What blocks it today:** the product owner's two tasks, the platform domain with its DNS API token (#43) and the backup target off the VM (#45). It should start soon.
+- **What it unblocks:** the central sign-in host (#52), users, admins, members, series and clone (#150), and the living server link's named live state (#853); through them step 10's People (#749), the next event and venues (#1305, #1306, built in Go public), step 9's sign-in and hub link, and step 11's signed-in hub.
+
+Finals, Games, the phone App and Cast were parallel tracks until 2026-12-17 and are now steps 9, 8, 11 and 13, each with its text. The Finals and Games tracks were one Games track until 2026-11-07 ([0025](decisions/0025-finals-and-games-modules.md)); since 2026-11-20 Finals is integrated as it is, and competitions live in Tournament ([0030](decisions/0030-finals-integrated-one-tourney-core.md)). The Themes track (#785) is done, so it is neither folded into a step nor open; its section stays below as its record.
 
 ### Themes (done)
 - **Goal:** organisers who stick with presets get good ones: eight looks in the Theme studio's Pick a look, from neutral to bold, each with schemes that pass the contrast rules.
@@ -265,7 +277,7 @@ Order rationale: Screen consumes pizza, tournament and bot events, so Screen cor
 - **OC8.** The bot's tournament side (step 6) needs the tournament API and events of step 7: step 6 builds it against the event catalog (#34) with contract tests, and it goes live with step 7.
 
 ## Not scheduled yet
-- **Later, or in the backlog** ([0022](decisions/0022-product-vision.md)): a director desk, game-aware voice lobbies, quests, a dry run, one standings table, LFG inside Games, casual sessions in Tournament ([0030](decisions/0030-finals-integrated-one-tourney-core.md)); sponsors and a load harness for the large event.
+- **Later, or in the backlog** ([0022](decisions/0022-product-vision.md)): a director desk, game-aware voice lobbies, quests, a dry run, one standings table, LFG inside Games, casual sessions in Tournament (the rosters and rounds for casual play, [0030](decisions/0030-finals-integrated-one-tourney-core.md); see step 7); sponsors and a load harness for the large event.
 - **Mini tournaments for any game in the catalogue** ([0031](decisions/0031-mini-tournaments-after-v1-day-schedules.md)): run by the players like Finals, in Tournament on the tourney core, with each game's competition rules from Games (team size, teams per match, a default format). After version 1; the core is built fully general in step 7, so adding them is cheap.
 - **Voices** (text to speech, pluggable providers, cached by text; a local provider by default so a small event needs no account). It follows Moments when time allows.
 
