@@ -17,6 +17,7 @@ import { THEMES } from "./screen-views.mjs";
 import { layout } from "./screen-waits.mjs";
 import { storiesOff } from "./stories.mjs";
 import { EXPECTED, expectedOf } from "./guard-expected.mjs";
+import { quarantined } from "./quarantine.mjs";
 import { fitViews, presetView } from "./fit-sweep.mjs";
 import {
   laterPageProblems,
@@ -197,6 +198,11 @@ export async function guardRun({
           const { unhanded } = await handStates(page, close, (s) => hand(s));
           for (const [view, make, drawn] of views) {
             const name = `${theme} ${size.join("×")} ${view}`;
+            const skip = quarantined(`guard ${name}`);
+            if (skip) {
+              console.log(skip);
+              continue;
+            }
             hand = make;
             try {
               await Promise.race([

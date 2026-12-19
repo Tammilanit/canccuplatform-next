@@ -12,8 +12,9 @@
 //   than the font, which the line's box alone never shows). The ink is the font's own measure of
 //   the text, so it holds for whatever font the device draws. Text a box ends on purpose is fine:
 //   an ellipsis or a line clamp cuts inside the text's own box, a line a clamp or a stepping ticker
-//   hides is out of its box altogether, and a marquee's text runs sideways through its box while an
-//   endless animation moves it, but never past its top or foot.
+//   hides is out of its box altogether, a marquee's text runs sideways through its box while an
+//   endless animation moves it, but never past its top or foot, and a value rolls or flaps through
+//   its box for a moment when it changes.
 
 // The colour functions a computed value may hold. Chrome resolves named colours, hsl() and hwb()
 // to rgb(), but keeps oklab(), oklch(), lab(), lch() and color() as written (CSS Color 4), so one
@@ -280,6 +281,10 @@ export function collectSamples() {
     }
     return false;
   };
+  // A value mid change effect (motion.ts: a number's roll, a time's flap, 600–700 ms after it
+  // changed) is squashed or slid through its box on purpose until the effect's class goes: a
+  // clock whose minute turned during a shot read as cut off (#1326).
+  const turning = (el) => el.closest(".lanstage-fx") !== null;
   const samples = [];
   for (const el of document.body.querySelectorAll("*")) {
     const nodes = [...el.childNodes].filter(
@@ -305,7 +310,7 @@ export function collectSamples() {
       text: own.slice(0, 60),
       where: where(el),
       fontPx: parseFloat(style.fontSize),
-      clipped: (cut(rect, box) && !moving(el)) || inkCut(el, nodes),
+      clipped: !turning(el) && ((cut(rect, box) && !moving(el)) || inkCut(el, nodes)),
       color: style.color,
       layers,
     });
