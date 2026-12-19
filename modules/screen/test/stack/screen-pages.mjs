@@ -3,6 +3,7 @@
 // the views after it timed out one by one (#549).
 
 import { collectSamples, judgePage } from "./readability.mjs";
+import { quarantined } from "./quarantine.mjs";
 import { screenSizeProblem } from "./screen-size.mjs";
 
 /**
@@ -42,6 +43,8 @@ export function screenPages({ browser, cookieOn, fail, only = null }) {
   };
   const attempt = async (name, run) => {
     if (only && !only.has(name)) return;
+    const skip = quarantined(name);
+    if (skip) return void console.log(skip);
     try {
       await run();
     } catch (err) {
