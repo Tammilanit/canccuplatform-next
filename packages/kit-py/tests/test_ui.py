@@ -308,12 +308,12 @@ def test_a_front_page_without_an_event_shows_the_platform_poster() -> None:
     assert "/theming/logo" not in page  # no event, so theming has no logo to give
     assert (
         '<div class="canccu-poster canccu-poster--platform">'
-        '<span class="canccu-poster__mark" aria-hidden="true">C</span>'
-        '<div class="canccu-poster__name">CanccuPlatform</div>'
+        '<span class="canccu-poster__mark" aria-hidden="true">L</span>'
+        '<div class="canccu-poster__name">LANstage</div>'
         '<p class="canccu-poster__meta">Organisers and crew sign in here</p></div>'
     ) in page
     hub = front_page("Check in", "", surface="hub")
-    assert '<div class="canccu-poster__name">CanccuPlatform</div></div>' in hub
+    assert '<div class="canccu-poster__name">LANstage</div></div>' in hub
     assert "Organisers and crew" not in hub
 
 

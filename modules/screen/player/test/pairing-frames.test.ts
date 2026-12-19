@@ -70,6 +70,15 @@ describe("the guided pairing on the kiosk", () => {
     expect(text()).toContain("Screen studio → Devices");
   });
 
+  it("names the platform, LANstage, in the header when the event shows guests no name (#1316)", async () => {
+    const api = pairingApi().on("GET /api/tenants/current", () => json(200, { id: "alpha" }));
+    const { player } = setup(api);
+    await player.start();
+    await settle();
+    expect(shown()).toBe("pairing");
+    expect(document.querySelector(".canccu-frame__event")?.textContent).toBe("LANstage");
+  });
+
   it("asks for no code over plain http, and says to open the address with https (#783)", async () => {
     const api = pairingApi();
     const { player } = setup(api, false);
