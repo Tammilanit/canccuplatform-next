@@ -1,5 +1,9 @@
 # Step 12 brief: Feeds and LAN display
 
+Refreshed against main at 105e2eb31f4c3abf05959e4f7879b2eaea4c7294 (2026-12-19, #1308).
+
+> **What the refresh changed.** The pack was written before most of the screen work of steps 6, 7 and 8 (Games). [Where step 12 starts](#where-step-12-starts) and [the step's honest size](#the-steps-honest-size) are rewritten against main, each claim with the file or issue that shows it; each key flow and mockup says what main already does ([Every mockup](#every-mockup)); the [question bank](step-12-feeds-lan-display/questions.md#refreshed-against-main) marks what main answered. Two decisions recorded since then change the pack's premises: [0033](../decisions/0033-nothing-migrated-only-the-token-moves.md) (nothing is migrated: #389 and its import are closed) and [0034](../decisions/0034-names-are-public.md) (nicks are public; privacy never keeps a nick off a screen and nobody leaves a count). The roadmap now numbers Games step 8 and Finals step 9 ([roadmap](../roadmap.md), #1279); this pack uses those numbers. The directions, the recommendation and the mockups are kept; mockups 02 and 11 (panels 4 and 5) are redrawn because main or 0034 now does what they show differently. The proposed issue changes and exit criteria below are the original proposals; [What main overtook](#what-main-overtook) says which of their items are built.
+
 The research pack for the product owner's brainstorming session on [step 12, Feeds and LAN display](../roadmap.md#12-feeds-and-lan-display) (epic #63), issue #168. It follows the [outline of a research pack](README.md#outline-of-a-research-pack) and is built like [step 5's pack](step-5-pizza.md). After this merges, the lead runs the session over as many rounds as it takes, writes the final plan into this brief (`## Plan`) and rewrites the step's issues; the product owner accepts the plan before any build starts.
 
 > **Source update (2026-11-20, #677).** The [canccubot](../legacy-inventory/canccubot.md), [mini tourney](../legacy-inventory/thefinals_mini_tourney.md#refresh-2026-11-20) and [canccuplatform](../legacy-inventory/canccuplatform.md#refresh-2026-11-20) inventories were refreshed; what this pack read on the trackers and the stats push is unchanged. For the finals cards and the tourney watcher, with no decision of this pack changed:
@@ -9,13 +13,15 @@ The research pack for the product owner's brainstorming session on [step 12, Fee
 
 **In this pack**
 - This file: goal, what was read, where step 12 starts, how others solve it, three directions and the recommended one, the key flows, port / drop / invent, proposed issue changes and exit criteria.
-- [step-12-feeds-lan-display/questions.md](step-12-feeds-lan-display/questions.md): the question bank, 67 questions in six themes, each with options and a recommendation. IDs (U2, D4, …) are used throughout.
+- [step-12-feeds-lan-display/questions.md](step-12-feeds-lan-display/questions.md): the question bank, 68 questions in six themes (refreshed: what main answered is marked), each with options and a recommendation. IDs (U2, D4, …) are used throughout.
 - [step-12-feeds-lan-display/](step-12-feeds-lan-display/): 11 SVG mockups, drawn new, with the demo event only. GitHub shows them inline below. Screens are drawn in the demo theme's "Demo night" colours at 1920 × 1080 (no text under 33 px); organiser pages in the dark organiser shell of the [step 4 polish](step-4-polish/README.md) at 1280 px and 390 px, with grids as [design amendment 3](../design/README.md#3--grids-scale-with-their-content-2026-11-19) sets them. Each sheet states its use case.
 
 ## Goal
 Live data on the screen ([roadmap](../roadmap.md#12-feeds-and-lan-display)). The roadmap's "In it": wire pizza, tournament and bot events into Screen; the LAN display page comes last. Exit: live data on the Main screen.
 
 The epic's only build issue so far is #389 (the bot's presence, voice and game history, from the legacy event site into the platform, for the statistics widgets; high risk, tier plan). This pack treats it and the roadmap's text as input ([P2](step-12-feeds-lan-display/questions.md#p2-the-issue-set)).
+
+*Refresh:* #389 is closed: [0033](../decisions/0033-nothing-migrated-only-the-token-moves.md) dropped the import (#1071, #1073), and the history it was for is in the bot since #917 (see below). Epic #63 has no open build issue, and no step 12 plan issue exists yet ([P8](step-12-feeds-lan-display/questions.md#p8-the-plan-issue)).
 
 ## What was read
 - **Decisions:** [0022](../decisions/0022-product-vision.md) (the screen is the heart: a "Pulse" screen, push-driven, composed of widgets, with Moments at the peaks and a QR handoff; no offline-first player; the large event of 1,000–2,000), [0027](../decisions/0027-product-decisions-2026-11-07-08.md) (raw presence deleted 30 days after archiving, other personal data anonymised after 12 months; check-in never mandatory; finals and games as separate concerns), [0010](../decisions/0010-scope.md) (no embedded pages, no frame protocol), [0018](../decisions/0018-ticker-manual.md) (the ticker is manual), [0013](../decisions/0013-multi-tenant-core.md) (every singleton per tenant), [0020](../decisions/0020-best-of-old-freely-new.md), [0025](../decisions/0025-finals-and-games-modules.md), [0026](../decisions/0026-briefs-are-research-packs.md) and [0029](../decisions/0029-additive-contracts-ship-with-consumers.md).
@@ -27,20 +33,33 @@ The epic's only build issue so far is #389 (the bot's presence, voice and game h
 - **The epic and its issues:** #63, #389; the bot's #122 and #125 (step 6) and the tournament's #128 (step 7), whose out-of-scope lines name step 12.
 
 ## Where step 12 starts
-Much of step 12 is already built or planned elsewhere. What is left is mostly the **consumers** in Screen, a few **new widgets**, the **LAN board**, and the organiser's view of it all ([mockup 02](step-12-feeds-lan-display/02-feed-map.svg)).
+Checked against main at 105e2eb3. Most of what this pack first listed for step 12 was built by steps 5–8 and their follow-ups: every feed now reaches Screen. What is left is the **LAN board**, the organiser's **Live data**, the **VOICE and SPIKE chips**, **honest freshness** and **outage-proof counts**, a **demo feed**, and a handful of half-built fields ([mockup 02](step-12-feeds-lan-display/02-feed-map.svg), redrawn). Paths are from the repo root; line numbers are at 105e2eb3.
 
-| Feed | Its emitter | On the screen today | Left for step 12 |
-|---|---|---|---|
-| Food (`pizza.order.*`, `pizza.item.*`) | pizza, step 5 | `food_status` drawn, fed by step 5's plan ("food on the screens and in alerts") | Nothing ([P6](step-12-feeds-lan-display/questions.md#p6-pizza-leaves-step-12)) |
-| Presence counts (`bot.presence.counted`) | bot, step 6 (#122) | `stats`, `activity_graph`, `today_numbers` built in step 3; they wait for counts | Trusting counts across outages (E14); voice rooms (D3) |
-| Who plays what (the bot's read API) | bot, step 6 | `now_playing` defined, `empty` until the bot gives a module path | The module path and the consumer (D2), names opt-in (U4) |
-| Statistics history | bot, step 6 (#122) and #389 | Widgets designed, "Collecting…" until it exists (design Q16) | The read (D4, D5), `top_games`, the new graph metrics (L3, L4); the import's home (D7) |
-| Tournament (`tournament.*`) | tournament, step 7 | `bracket`, `leaderboard`, the hero's game drawn against fixtures; Moments' match called, standings and champion built | The consumer with a catch-up read (D8), several tournaments (D9), progress (D10) |
-| Surges and covers (`games.*`) | games, Games track | `hot_game`, the stage's tint and card art drawn against fixtures; Moments' hot game built | Wiring, and HOT from surges (D15); light up when the module is on (O6) |
-| Finals (`finals.*`) | finals, Finals track | Nothing: the events do not exist yet | Proposed out of step 12 (D12) |
-| Agenda, Notify, photos, ticker | step 3 | Live | Nothing |
+**Built** means on main and live on the screens; **half** means a part is on main and a named part is not; **left** means nothing of it is on main.
 
-So the step's honest size is: Screen's tournament and bot consumers, the history read and its widgets, the alive chips and milestones, the LAN board, and Live data. The legacy LAN display's polls are dropped ([0005](../decisions/0005-signup-site-stays-outside.md)), its announce and finals views became Moments takeovers in step 4, and its embedding protocol is gone (0010).
+| Feed | Its emitter | On main | State | Left for step 12 |
+|---|---|---|---|---|
+| Food (`pizza.order.*`, `pizza.item.*`) | pizza, step 5 | `food_status` live, hidden with `pizza.enabled` off (`contracts/screen.md:120`, `modules/screen/src/compose/state.ts:176`, #678); food chips in the header (`compose/chips.ts`, #1088); full-screen "Pizza is here" and the box's "arrived" card (`modules/moments/src/rules-pizza.ts:158`, `compose/food-view.ts:40`, #1184, #1238) | built | Nothing ([P6](step-12-feeds-lan-display/questions.md#p6-pizza-leaves-step-12)) |
+| Presence counts (`bot.presence.counted`) | bot, step 6 (#122) | Screen consumes it (`modules/screen/src/push/hub-events.ts:61-70`) into `stats` (Right now) with trend arrows and 24-hour peaks (`compose/stats.ts`); counts kept 24 h in Valkey (`stats.ts:72-75`). `today_numbers` plays at wind-down without hours played (`contracts/screen.md:214`) | half | Hours played in `today_numbers`; no trust guard while Discord is down: the minute tick does not check the client is ready (`modules/bot/src/canccu_bot/feeds.py:136-153`; [E14](step-12-feeds-lan-display/questions.md#e14-a-discord-outage-looks-like-an-empty-hall)) |
+| Voice (`bot.voice.counted`) | bot, step 6 | `voice_rooms` live: up to 6 public rooms, counts and moves only, from the event or `GET /internal/bot/presence/voice` (`compose/bot-live.ts:99-111, 176-200`; `contracts/bot.md:235`; #857, #1030) | built | The VOICE chip ([L6](step-12-feeds-lan-display/questions.md#l6-the-legacy-alive-chrome-chips-pulse-strip-cover-wash)) |
+| Who plays what | bot, step 6; games, step 8 | `now_playing` ("Playing now") live from `GET /internal/bot/presence/playing` (`modules/bot/src/canccu_bot/presence_paths.py:115-148`), read at most every 30 s (`compose/bot-live.ts:16-22`); the games module adds each row's cover, the HOT mark with its rise, and drops ignored or merged games (`compose/hot-game.ts:131-150`; #1265, #1299). Names: the internal read is counts only until the bot names players (#122's link 2b; `presence_paths.py:6`, `contracts/screen.md:102`), and the bot has no route for the public `GET /api/bot/presence/playing` the contract names (`contracts/bot.md:223-229`), which the games hub page also calls (`modules/games/src/person.ts:132`, #1297) | half | Names "where the bot gives them": the bot gives none yet ([U4](step-12-feeds-lan-display/questions.md#u4-whose-names-may-a-screen-show), [D16](step-12-feeds-lan-display/questions.md#d16-who-builds-the-bots-names-read)) |
+| Statistics history | bot, step 6 (#917) | In the bot: minute, hour and activity tables (`modules/bot/migrations/005_counts.sql`); `GET /api/bot/stats` and `GET /internal/bot/stats/games` (`contracts/bot.md:207-210, 236`). `top_games` live by player-hours over the event's window (96 h by default, settable and resettable), with moves since each game's last place (`compose/top-games.ts:41-63`; #917, #1108). `activity_graph` with `online`, `in_voice`, `messages` and `games`, over 24 h, the whole event or 1–168 h, as bars, area or hour by day (`compose/activity.ts:14-54`; #987). Milestones on online and hours played (`compose/milestones.ts:17-18`, #933) | half | `top_games` carries no cover: `stage.ts:106` looks for one the view never sets ([L8](step-12-feeds-lan-display/questions.md#l8-game-art-on-the-cards)); the import is dropped (0033, [D7](step-12-feeds-lan-display/questions.md#d7-the-legacy-history-import-389)) |
+| Tournament (`tournament.*`) | tournament, step 7 | Every event rebuilds the zones (`push/hub-events.ts:39`); each build reads `GET /internal/tournament/screen` (`contracts/tournament.md:80-121`, `modules/tournament/src/screen-feed.ts:358-375`) for `bracket`, `leaderboard`, `tournament_progress` and `finalist_cards` (`compose/tourney.ts:242-268`), the evening's stories (#950) and the tournament's own hero phases, from last call to the champion, owning the screen in its window (`contracts/screen.md:298-317`; #948, #1089, #1090, #1184) | half | The hero countdown's `game` and `teams_left` are never set (`compose/widgets.ts:196-212`); `checkin_qr` is arrival only (`compose/content.ts:211`); no pin to one tournament ([D9](step-12-feeds-lan-display/questions.md#d9-several-tournaments-at-once-which-one-does-a-box-show)); progress only for brackets ([D10](step-12-feeds-lan-display/questions.md#d10-tournament-progress-and-teams-left)) |
+| Surges and covers (`games.*`) | games, step 8 (#1292, #1294) | `hot_game` from `GET /internal/games/surges/live` with its follow QR (`compose/games-read.ts:49`, `compose/hot-game.ts:118`; #1265); Moments' hot game rule on `games.surge.*` (`modules/moments/src/rules.ts:146`); the catalogue's covers blurred once by Screen (`modules/screen/src/stage/art.ts:86-91`), generated art where a game has none (`modules/screen/player/src/game-art.ts`) | built | HOT on `top_games` rows and in the LAN board's header ([D15](step-12-feeds-lan-display/questions.md#d15-the-chips-computed-where)) |
+| Finals (`finals.*`) | step 9, Finals | No `finals.*` events (`contracts/finals.md` is a provisional stub); the tournament's finals already reach the screens (`finalist_cards`, the race and champion phases, from #948; Moments' `finals_result`, `contracts/moments.md:103`) | left | The season cards ([D12](step-12-feeds-lan-display/questions.md#d12-the-finals-cards-which-step-builds-them)) |
+| Agenda, Notify, photos, ticker | step 3 | Live | built | Nothing |
+
+Across the feeds, these are **left**, with nothing on main:
+- **The LAN board:** the six built-in layouts are Pulse, Dashboard, Hero, Split, Ambient and Portrait (`modules/screen/src/compose/layouts.ts:114`); no night scene preset among Moments' five (`modules/moments/src/scenes.ts:83`), though a scene can already switch a zone's layout at an hour (`contracts/moments.md:111-112`).
+- **Live data:** Studio's tabs have no feed page (`modules/screen/src/studio/page.ts:58-69`); the zone editor's pool rows say "Nothing now" with one fixed reason per widget (`studio/pool-messages.ts:46-69`, #936).
+- **VOICE and SPIKE chips** and their thresholds: only seeded sound cues (`modules/moments/src/cues/catalog.ts:178-179`); Screen's settings have none (`contracts/screen.md:528`).
+- **Honest freshness:** `stale_after_seconds` is always null for the bot's widgets (`compose/region.ts:122`) and no "as of" reaches a view-model; a late bot's boxes go empty after 3–5 minutes (`compose/stats.ts:193-200`, `compose/bot-live.ts:22`) and a box of only statistics hands its space over (`compose/waiting.ts`, #1170, #1178).
+- **"Preview with sample data"** and a box's settings for rows, chip, names and QR: Studio has the graph's settings only (`studio/graph-settings.ts`, #987).
+- **A demo feed:** only games has a recorded one (`events/demo/games-feed.json`, #1294); the screenshots of live boxes hand in their view-models (`modules/screen/test/stack/box-fill-shots.mjs`).
+- **Each consumer's lag in `/health`:** Screen's checks are Valkey, Postgres, files and render (`modules/screen/src/app.ts:167-207`).
+
+### The step's honest size
+Smaller than the pack first said: **S–M**, not M–L. Direction A, "plug in the feeds", is in effect built. What is left is the part that makes C, the living venue: the LAN board as a layout (and, if wanted, its night scene), Live data, the VOICE and SPIKE chips, honest freshness and outage-proof counts, a demo feed of bot and tournament events, and closing the half-built fields above (now playing's names, hours played, `top_games`' cover, the countdown's game and `teams_left`, a session's check-in, progress for heats, a tournament pin). The legacy LAN display's polls are dropped ([0005](../decisions/0005-signup-site-stays-outside.md)), its announce and finals views became Moments takeovers in step 4 and the tournament's phases in step 7, and its embedding protocol is gone (0010).
 
 ## How comparable products solve it
 | Field | What they do | What we take |
@@ -105,65 +124,85 @@ Which module feeds which box, solid for events and dashed for module reads, colo
 
 ![The feed map](step-12-feeds-lan-display/02-feed-map.svg)
 
+*On main:* redrawn for this refresh: every source is built except Finals, and the widgets are sorted into live, half built and left.
+
 ### The Main screen with live data (attendees in the hall)
 Pulse at 19:52: the hero with the session's game, Right now, now playing with HOT, food; the six-box Dashboard steady and during a hot-game showcase ([L9](step-12-feeds-lan-display/questions.md#l9-the-tournament-on-pulse), [U4](step-12-feeds-lan-display/questions.md#u4-whose-names-may-a-screen-show)).
 
 ![The Main screen with live data](step-12-feeds-lan-display/03-main-screen-live.svg)
+
+*On main:* Pulse and the Dashboard are live: Right now with arrows and peaks, Playing now with covers and HOT, food, the hot game with its follow QR (#1265), top games and the graph, placed by the Director's pool (#936). Not on main: Playing now's names (the bot gives none), and Right now left the hero (#1112).
 
 ### A Saturday on the Main screen (attendees, organiser)
 Doors, dinner, a heat called and the night: what the feeds change hour by hour with no hand scheduling ([U3](step-12-feeds-lan-display/questions.md#u3-what-do-the-screens-show-when-nothing-is-scheduled-and-at-night)).
 
 ![A Saturday on the Main screen](step-12-feeds-lan-display/04-a-saturday.svg)
 
+*On main:* the day's phases, the evening's stories (#950) and the tournament's window (#1089) change the screen with no hand scheduling; the night switch to a LAN board is not built (no LAN board, no night scene preset, [U3](step-12-feeds-lan-display/questions.md#u3-what-do-the-screens-show-when-nothing-is-scheduled-and-at-night)).
+
 ### The LAN board (attendees, venue staff)
 The legacy LAN display reborn as a built-in layout, landscape and portrait, with the alive chips in its header ([U2](step-12-feeds-lan-display/questions.md#u2-what-is-the-lan-display-page-now), [L1](step-12-feeds-lan-display/questions.md#l1-the-lan-boards-look), [L2](step-12-feeds-lan-display/questions.md#l2-how-many-boxes-on-the-lan-board)).
 
 ![The LAN board](step-12-feeds-lan-display/05-lan-board.svg)
+
+*On main:* not built. Its boxes exist as widgets (`stats`, `now_playing`, `top_games`, `voice_rooms`, `activity_graph`, `food_status`); the header chips are food and quiet hours only (#1088).
 
 ### The data widgets (attendees; the organiser picks them)
 Top games now and tonight, collecting, the graph's games metric and whole-event window, voice rooms, now playing with names, tournament progress, a new peak, the day in numbers, stale, and standings before the first result ([L3](step-12-feeds-lan-display/questions.md#l3-top-games-which-windows), [L4](step-12-feeds-lan-display/questions.md#l4-the-activity-graph-which-metrics-and-windows), [D5](step-12-feeds-lan-display/questions.md#d5-the-history-read-which-shape)).
 
 ![The data widgets](step-12-feeds-lan-display/06-data-widgets.svg)
 
+*On main:* top games by player-hours over the event's window with moves (#917, #1108), the graph's games metric, whole event and hour by day (#987), voice rooms, tournament progress for brackets (#948) and the milestone card (#933) are built, in their own frames; for those, main's CI screenshots are the reference, not this sheet. Not on main: "Collecting…" on a screen (only in Studio's preview, `compose/activity.ts:76-80`), names on Playing now, hours played in the day's numbers, "as of".
+
 ### A tournament session on the screens (players, the hall)
 Registration open, check-in (only when on), match called, a result in, the champion; the standings and heats boxes closer ([D8](step-12-feeds-lan-display/questions.md#d8-the-tournament-feed-events-only-or-a-catch-up-read), [L10](step-12-feeds-lan-display/questions.md#l10-the-tournaments-matches-a-bracket-tree-or-a-list-of-heats), [E7](step-12-feeds-lan-display/questions.md#e7-a-result-is-corrected)).
 
 ![A tournament session](step-12-feeds-lan-display/07-tournament.svg)
+
+*On main:* the tournament owns the screen in its window with full frames from last call to the champion (#948, #1089, #1090, #1184), far past this sheet; the screenshots of `modules/screen/test/stack/` are the reference. Not on main: the session's check-in QR, the countdown's game and teams left, a "corrected" mark.
 
 ### Alive chips, milestones and the finals cards (attendees)
 HOT, VOICE and SPIKE on their boxes; a new peak at calm, lively and party; the finals cards drawn for the Finals track ([L6](step-12-feeds-lan-display/questions.md#l6-the-legacy-alive-chrome-chips-pulse-strip-cover-wash), [L7](step-12-feeds-lan-display/questions.md#l7-milestones-at-each-energy-level), [U8](step-12-feeds-lan-display/questions.md#u8-milestones-which-and-who-sets-them), [D12](step-12-feeds-lan-display/questions.md#d12-the-finals-cards-which-step-builds-them)).
 
 ![Alive chips, milestones and the finals cards](step-12-feeds-lan-display/08-alive-milestones-finals.svg)
 
+*On main:* HOT is built as Playing now's row mark and the hot game (#1265); milestones on online and hours played, full screen first and then a card that follows the energy level (#933, #1184, #1249). Not on main: VOICE and SPIKE, milestones on voice or one game, the season cards (step 9).
+
 ### Live data (organiser, crew)
 Screen studio's new page: a card per feed in the shared card grid, the boxes showing nothing and why, and recent changes; the same on a phone ([U5](step-12-feeds-lan-display/questions.md#u5-what-does-the-organiser-get-for-the-feeds), [O4](step-12-feeds-lan-display/questions.md#o4-watching-the-feeds)).
 
 ![Live data](step-12-feeds-lan-display/09-live-data.svg)
+
+*On main:* not built; the zone editor's pool says "Nothing now" with one reason per widget (#936).
 
 ### A data box's settings and the layout gallery (organiser)
 The zone editor with the Top games box picked: window, rows, the minimum count, the chip, names, the QR, and a preview with sample data; the LAN board in the layout gallery on a phone ([O3](step-12-feeds-lan-display/questions.md#o3-data-for-demos-ci-and-setup), [O7](step-12-feeds-lan-display/questions.md#o7-where-do-the-thresholds-live), [E4](step-12-feeds-lan-display/questions.md#e4-privacy-at-a-small-event)).
 
 ![A data box's settings](step-12-feeds-lan-display/10-box-settings-and-layouts.svg)
 
+*On main:* the box's widget list, dwell and the graph's settings are built (#936, #987); rows, minimum, chip, names, QR and "Preview with sample data" are not.
+
 ### Edge and failure states (attendees; the crew reads why)
 Slow and gone feeds, no Discord server, an opt-out, a game with one player, a correction, a cancelled heat, an offline screen and a Discord outage ([E1](step-12-feeds-lan-display/questions.md#e1-the-bot-is-slow-or-gone)–[E14](step-12-feeds-lan-display/questions.md#e14-a-discord-outage-looks-like-an-empty-hall)).
 
 ![Edge and failure states](step-12-feeds-lan-display/11-edge-states.svg)
 
+*On main:* panels 4 and 5 redrawn for 0034 (everyone counts, no minimum). No server bound (3) is built for Playing now and voice; a heat cancelled (7) drops out of the screens with no strike-through; slow, gone and outage (1, 2, 9) show no "as of": the boxes empty and hand over their space; a correction (6) has no mark.
+
 ### Every mockup
-| File | What it shows | For whom |
-|---|---|---|
-| [01-directions.svg](step-12-feeds-lan-display/01-directions.svg) | The three directions side by side | the session |
-| [02-feed-map.svg](step-12-feeds-lan-display/02-feed-map.svg) | Sources, events and reads, widgets, and who builds each part | the session, the planner |
-| [03-main-screen-live.svg](step-12-feeds-lan-display/03-main-screen-live.svg) | Pulse with live data; the Dashboard steady and during a showcase | attendees in the hall |
-| [04-a-saturday.svg](step-12-feeds-lan-display/04-a-saturday.svg) | Four moments of a Saturday on the Main screen | attendees, organiser |
-| [05-lan-board.svg](step-12-feeds-lan-display/05-lan-board.svg) | The LAN board, landscape and portrait | attendees, venue staff |
-| [06-data-widgets.svg](step-12-feeds-lan-display/06-data-widgets.svg) | Twelve data widgets and states in a Dashboard box | attendees, organiser |
-| [07-tournament.svg](step-12-feeds-lan-display/07-tournament.svg) | A session from registration to the champion; standings and heats closer | players, the hall |
-| [08-alive-milestones-finals.svg](step-12-feeds-lan-display/08-alive-milestones-finals.svg) | Chips, a milestone at three energy levels, the finals cards | attendees |
-| [09-live-data.svg](step-12-feeds-lan-display/09-live-data.svg) | Screen studio → Live data at 1280 px and 390 px | organiser, crew |
-| [10-box-settings-and-layouts.svg](step-12-feeds-lan-display/10-box-settings-and-layouts.svg) | A data box's settings with sample data; the layout gallery on a phone | organiser |
-| [11-edge-states.svg](step-12-feeds-lan-display/11-edge-states.svg) | Nine edge and failure states | attendees, crew |
+| File | What it shows | For whom | Against main |
+|---|---|---|---|
+| [01-directions.svg](step-12-feeds-lan-display/01-directions.svg) | The three directions side by side | the session | kept: A is in effect built; B and C stay the choice |
+| [02-feed-map.svg](step-12-feeds-lan-display/02-feed-map.svg) | Sources, events and reads, widgets, and what main has | the session, the planner | **redrawn**: build state at 105e2eb3 |
+| [03-main-screen-live.svg](step-12-feeds-lan-display/03-main-screen-live.svg) | Pulse with live data; the Dashboard steady and during a showcase | attendees in the hall | kept: boxes live, names not |
+| [04-a-saturday.svg](step-12-feeds-lan-display/04-a-saturday.svg) | Four moments of a Saturday on the Main screen | attendees, organiser | kept: the night LAN board not built |
+| [05-lan-board.svg](step-12-feeds-lan-display/05-lan-board.svg) | The LAN board, landscape and portrait | attendees, venue staff | kept: not built |
+| [06-data-widgets.svg](step-12-feeds-lan-display/06-data-widgets.svg) | Twelve data widgets and states in a Dashboard box | attendees, organiser | kept: most widgets built in their own frames |
+| [07-tournament.svg](step-12-feeds-lan-display/07-tournament.svg) | A session from registration to the champion; standings and heats closer | players, the hall | kept: main's tournament frames go further |
+| [08-alive-milestones-finals.svg](step-12-feeds-lan-display/08-alive-milestones-finals.svg) | Chips, a milestone at three energy levels, the finals cards | attendees | kept: HOT and milestones built; VOICE, SPIKE, cards not |
+| [09-live-data.svg](step-12-feeds-lan-display/09-live-data.svg) | Screen studio → Live data at 1280 px and 390 px | organiser, crew | kept: not built |
+| [10-box-settings-and-layouts.svg](step-12-feeds-lan-display/10-box-settings-and-layouts.svg) | A data box's settings with sample data; the layout gallery on a phone | organiser | kept: partly built |
+| [11-edge-states.svg](step-12-feeds-lan-display/11-edge-states.svg) | Nine edge and failure states | attendees, crew | **panels 4 and 5 redrawn** (0034) |
 
 ## Port, drop or invent
 Each with its reason ([0020](../decisions/0020-best-of-old-freely-new.md)).
@@ -202,6 +241,14 @@ Each with its reason ([0020](../decisions/0020-best-of-old-freely-new.md)).
 
 ## Proposed issue changes
 The step's existing issue (#389) is input, not a fixed scope. The lead applies these after the session; the pack's author creates and edits no issues. Every contract item below is additive and ships with the code that uses it ([0029](../decisions/0029-additive-contracts-ship-with-consumers.md)); none is breaking. Risk follows [P4](step-12-feeds-lan-display/questions.md#p4-risk-classes).
+
+### What main overtook
+*Refresh (#1308).* The proposals below are kept as written for the session. Against main at 105e2eb3:
+- **The tournament on the screens:** built by #948 and its follow-ups, with the catch-up read (`GET /internal/tournament/screen`, not the proposed `/now`), `tournament_progress` for brackets and the hub's view. Left: the countdown's game and `teams_left`, a session's `checkin_qr`, a pin (D9), progress for heats (D10), a "corrected" mark (E7).
+- **The bot's counts, voice rooms and now playing:** counts, `voice_rooms` (as its own `bot.voice.counted`, not a field on `bot.presence.counted`) and `now_playing` are built (#857, #1030); HOT from surges is built (#1265). Left: names (D16), outage-proof counts (E14), VOICE and SPIKE with their thresholds. Folding small counts is dropped by 0034 (E4), and so is the high risk class the names gave this issue (P4).
+- **#389, the statistics history:** closed. The history and `top_games` were built by #917, the graph's metrics and windows by #987, without an import (0033). Left: `today_numbers`' hours played and `top_games`' cover.
+- **The LAN board, Live data and milestones:** milestones on online and hours played are built in Screen (#933, #1184); the LAN board, the night scene, Live data, sample data, the demo feed, `/health` lag and the spotlight's new types are not.
+- **Out of step 12:** the hour-by-day graph proposed out is built (#987).
 
 ### Add · the plan issue
 `docs(briefs): step 12 (feeds and LAN display): plan`, blocked by #168; the build issues below are blocked by it ([P8](step-12-feeds-lan-display/questions.md#p8-the-plan-issue)).
@@ -260,4 +307,4 @@ The roadmap's "live data on the Main screen", made checkable ([P3](step-12-feeds
 - On the test server with the real bot, Right now and now playing follow real counts.
 
 ## Open questions
-All of them are in the [question bank](step-12-feeds-lan-display/questions.md): 67 in six themes, each with options and a recommendation. **Decide first:** P1 (the direction), U2 (what "the LAN display" is now), P6 (pizza leaves step 12), D4 and D7 (where the history lives, and the legacy import), U4 (names on the screen), D12 (the finals cards), P2 (the issue set), P3 (the exit criterion).
+All of them are in the [question bank](step-12-feeds-lan-display/questions.md): 68 in six themes, each with options and a recommendation. Refreshed against main ([the bank's summary](step-12-feeds-lan-display/questions.md#refreshed-against-main)): 29 answered, 15 answered in part, 23 still open, and one new (D16). **Decide first:** P1 (the direction), U2 (what "the LAN display" is now), U4's open part and D16 (names on the screen, and who builds the bot's names read), D12 (the finals cards), P2 (the issue set), P3 (the exit criterion).
