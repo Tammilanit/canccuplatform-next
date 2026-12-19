@@ -178,3 +178,19 @@ export async function tick(page: Page, ms: number): Promise<void> {
     w.lanstageScreen.tick();
   }, ms);
 }
+
+/**
+ * Waits for the page's entrances to end, the loops left running. One cut short ends too: the
+ * player takes a roll's class away on a timer (motion.ts, play), which can fire a frame before
+ * the roll's own end and cancel it, and a cancelled animation's `finished` rejects (#1126).
+ */
+export async function entrancesDone(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => Number.isFinite(a.effect?.getTiming().iterations))
+        .map((a) => a.finished),
+    ),
+  );
+}
