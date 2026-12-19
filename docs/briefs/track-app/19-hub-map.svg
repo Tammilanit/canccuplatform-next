@@ -1,75 +1,117 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 850" width="1920" height="850" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-  <title>Mockup 19: the hub's map</title>
-  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
-<rect x="0" y="0" width="1920" height="850" rx="0" fill="#f3f4f6"/>
-<text x="24" y="44" font-size="28" fill="#1f2937" font-weight="700" text-anchor="start">19 · The hub's map: tabs, pages, paths and where each reads from</text>
-<rect x="40" y="90" width="350" height="60" rx="12" fill="#0b0d1a"/>
-<text x="215" y="128" font-size="22" fill="#3ddcff" font-weight="700" text-anchor="middle">Now</text>
-<rect x="40" y="170" width="350" height="170" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
-<text x="58" y="202" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Pages</text>
-<text x="58" y="230" font-size="15" fill="#374151" font-weight="400" text-anchor="start">/notify/ · Now (guest, member)</text>
-<text x="58" y="257" font-size="15" fill="#374151" font-weight="400" text-anchor="start">?zone=&lt;key&gt; from a zone's QR</text>
-<rect x="40" y="360" width="350" height="200" rx="14" fill="#f8fafc" stroke="#d1d5db" stroke-width="1.5"/>
-<text x="58" y="392" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Reads</text>
-<text x="58" y="420" font-size="15" fill="#374151" font-weight="400" text-anchor="start">agenda now</text>
-<text x="58" y="447" font-size="15" fill="#374151" font-weight="400" text-anchor="start">screen now</text>
-<text x="58" y="474" font-size="15" fill="#374151" font-weight="400" text-anchor="start">moments announcements</text>
-<text x="58" y="501" font-size="15" fill="#374151" font-weight="400" text-anchor="start">tournament, pizza, notify (For you)</text>
-<text x="58" y="528" font-size="15" fill="#374151" font-weight="400" text-anchor="start">tenants venue-info</text>
-<rect x="410" y="90" width="350" height="60" rx="12" fill="#0b0d1a"/>
-<text x="585" y="128" font-size="22" fill="#3ddcff" font-weight="700" text-anchor="middle">Schedule</text>
-<rect x="410" y="170" width="350" height="170" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
-<text x="428" y="202" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Pages</text>
-<text x="428" y="230" font-size="15" fill="#374151" font-weight="400" text-anchor="start">/notify/agenda · the run of show</text>
-<text x="428" y="257" font-size="15" fill="#374151" font-weight="400" text-anchor="start">/notify/agenda/{id} · one item</text>
-<rect x="410" y="360" width="350" height="200" rx="14" fill="#f8fafc" stroke="#d1d5db" stroke-width="1.5"/>
-<text x="428" y="392" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Reads</text>
-<text x="428" y="420" font-size="15" fill="#374151" font-weight="400" text-anchor="start">agenda items</text>
-<text x="428" y="447" font-size="15" fill="#374151" font-weight="400" text-anchor="start">agenda kinds</text>
-<rect x="780" y="90" width="350" height="60" rx="12" fill="#0b0d1a"/>
-<text x="955" y="128" font-size="22" fill="#3ddcff" font-weight="700" text-anchor="middle">Play</text>
-<rect x="780" y="170" width="350" height="170" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
-<text x="798" y="202" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Pages</text>
-<text x="798" y="230" font-size="15" fill="#374151" font-weight="400" text-anchor="start">/notify/play · now playing</text>
-<text x="798" y="257" font-size="15" fill="#374151" font-weight="400" text-anchor="start">/notify/games/{id} · one game</text>
-<rect x="780" y="360" width="350" height="200" rx="14" fill="#f8fafc" stroke="#d1d5db" stroke-width="1.5"/>
-<text x="798" y="392" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Reads</text>
-<text x="798" y="420" font-size="15" fill="#374151" font-weight="400" text-anchor="start">bot presence read API</text>
-<text x="798" y="447" font-size="15" fill="#374151" font-weight="400" text-anchor="start">games catalogue, surges</text>
-<text x="798" y="474" font-size="15" fill="#374151" font-weight="400" text-anchor="start">notify follows</text>
-<rect x="1150" y="90" width="350" height="60" rx="12" fill="#0b0d1a"/>
-<text x="1325" y="128" font-size="22" fill="#3ddcff" font-weight="700" text-anchor="middle">Alerts</text>
-<rect x="1150" y="170" width="350" height="170" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
-<text x="1168" y="202" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Pages</text>
-<text x="1168" y="230" font-size="15" fill="#374151" font-weight="400" text-anchor="start">/notify/alerts · this phone, your alerts</text>
-<text x="1168" y="257" font-size="15" fill="#374151" font-weight="400" text-anchor="start">/notify/inbox · everything not expired</text>
-<rect x="1150" y="360" width="350" height="200" rx="14" fill="#f8fafc" stroke="#d1d5db" stroke-width="1.5"/>
-<text x="1168" y="392" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Reads</text>
-<text x="1168" y="420" font-size="15" fill="#374151" font-weight="400" text-anchor="start">notify topics, me,</text>
-<text x="1168" y="447" font-size="15" fill="#374151" font-weight="400" text-anchor="start">subscriptions, inbox</text>
-<rect x="1520" y="90" width="350" height="60" rx="12" fill="#0b0d1a"/>
-<text x="1695" y="128" font-size="22" fill="#3ddcff" font-weight="700" text-anchor="middle">More</text>
-<rect x="1520" y="170" width="350" height="170" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
-<text x="1538" y="202" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Pages</text>
-<text x="1538" y="230" font-size="15" fill="#374151" font-weight="400" text-anchor="start">/notify/me · you, my event</text>
-<text x="1538" y="257" font-size="15" fill="#374151" font-weight="400" text-anchor="start">/notify/privacy · the privacy centre</text>
-<text x="1538" y="284" font-size="15" fill="#374151" font-weight="400" text-anchor="start">/notify/install · the guide</text>
-<text x="1538" y="311" font-size="15" fill="#374151" font-weight="400" text-anchor="start">Organiser tools → /admin/</text>
-<rect x="1520" y="360" width="350" height="200" rx="14" fill="#f8fafc" stroke="#d1d5db" stroke-width="1.5"/>
-<text x="1538" y="392" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Reads</text>
-<text x="1538" y="420" font-size="15" fill="#374151" font-weight="400" text-anchor="start">tenants me, privacy</text>
-<text x="1538" y="447" font-size="15" fill="#374151" font-weight="400" text-anchor="start">every module's me/export</text>
-<rect x="40" y="590" width="900" height="230" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
-<text x="58" y="622" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Pages without a tab</text>
-<text x="58" y="650" font-size="16" fill="#374151" font-weight="400" text-anchor="start">/notify/join#code=… · join the event (tenants.md; exists in the contract)</text>
-<text x="58" y="678" font-size="16" fill="#374151" font-weight="400" text-anchor="start">/notify/check-in?p=&amp;c= · check-in (exists, server-rendered; moves into the frame)</text>
-<text x="58" y="706" font-size="16" fill="#374151" font-weight="400" text-anchor="start">Module pages in the frame: /pizza/… (#119), the tournament's my matches (step 7), the games' pages</text>
-<text x="58" y="734" font-size="16" fill="#374151" font-weight="400" text-anchor="start">/notify/manifest.webmanifest, /notify/sw.js · the PWA (scope / by the Service-Worker-Allowed header, Q</text>
-<text x="58" y="756" font-size="16" fill="#374151" font-weight="400" text-anchor="start">D3)</text>
-<rect x="980" y="590" width="900" height="230" rx="14" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
-<text x="998" y="622" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Changes to what exists</text>
-<text x="998" y="650" font-size="16" fill="#374151" font-weight="400" text-anchor="start">/notify/ today redirects to the admin topic list (deploy/Caddyfile): the hub takes /notify/; the topic</text>
-<text x="998" y="672" font-size="16" fill="#374151" font-weight="400" text-anchor="start">list stays at /notify/admin/topics, where admin's menu already links.</text>
-<text x="998" y="700" font-size="16" fill="#374151" font-weight="400" text-anchor="start">/notify/privacy (today a text page) becomes the privacy centre.</text>
-<text x="998" y="728" font-size="16" fill="#374151" font-weight="400" text-anchor="start">notify.md gains the route map (additive), so screen's QR targets resolve to real pages.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 840" width="1920" height="840" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title>Mockup 19: the hub's map, redrawn against main at 105e2eb3</title>
+<rect x="0" y="0" width="1920" height="840" rx="0" fill="#f3f4f6"/>
+<text x="24" y="44" font-size="28" fill="#1f2937" font-weight="700" text-anchor="start">19 · The hub's map: tabs, pages, paths and where each reads from (redrawn against main, 105e2eb3)</text>
+<rect x="1290" y="62" width="18" height="18" rx="4" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="1316" y="77" font-size="15" fill="#374151" text-anchor="start">built on main</text>
+<rect x="1440" y="62" width="18" height="18" rx="4" fill="#ffffff" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="1466" y="77" font-size="15" fill="#374151" text-anchor="start">proposed, not built</text>
+<text x="1640" y="77" font-size="15" fill="#374151" text-anchor="start">Tabs: L2, L12 (open)</text>
+<rect x="40" y="96" width="290" height="56" rx="12" fill="#0b0d1a"/>
+<text x="185" y="132" font-size="22" fill="#3ddcff" font-weight="700" text-anchor="middle">Now</text>
+<rect x="40" y="166" width="290" height="190" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="56" y="194" font-size="17" fill="#111827" font-weight="700" text-anchor="start">Built</text>
+<text x="56" y="220" font-size="14" fill="#374151" text-anchor="start">/ · the front door (#750)</text>
+<text x="56" y="244" font-size="14" fill="#374151" text-anchor="start">/notify/ → / (Caddy 308)</text>
+<text x="56" y="268" font-size="14" fill="#374151" text-anchor="start">reads: agenda now, Moments'</text>
+<text x="56" y="290" font-size="14" fill="#374151" text-anchor="start">live announcements, the flags</text>
+<text x="56" y="314" font-size="14" fill="#374151" text-anchor="start">cards: Food, Play, Games,</text>
+<text x="56" y="336" font-size="14" fill="#374151" text-anchor="start">Crew &amp; organisers</text>
+<rect x="40" y="370" width="290" height="170" rx="14" fill="#ffffff" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="56" y="398" font-size="17" fill="#111827" font-weight="700" text-anchor="start">Proposed</text>
+<text x="56" y="424" font-size="14" fill="#374151" text-anchor="start">?zone= from a zone's QR (D5)</text>
+<text x="56" y="448" font-size="14" fill="#374151" text-anchor="start">screen now as text (D17)</text>
+<text x="56" y="472" font-size="14" fill="#374151" text-anchor="start">tenants venue-info</text>
+<text x="56" y="496" font-size="14" fill="#374151" text-anchor="start">For you: me/summary (D18)</text>
+<text x="56" y="520" font-size="14" fill="#374151" text-anchor="start">quiet-hours card</text>
+<rect x="350" y="96" width="290" height="56" rx="12" fill="#0b0d1a"/>
+<text x="495" y="132" font-size="22" fill="#3ddcff" font-weight="700" text-anchor="middle">Schedule</text>
+<rect x="350" y="166" width="290" height="190" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="366" y="194" font-size="17" fill="#111827" font-weight="700" text-anchor="start">Built</text>
+<text x="366" y="220" font-size="14" fill="#374151" text-anchor="start">no attendee page</text>
+<text x="366" y="244" font-size="14" fill="#374151" text-anchor="start">reads: GET /api/agenda/items,</text>
+<text x="366" y="268" font-size="14" fill="#374151" text-anchor="start">/items/{id}, /now, by visibility</text>
+<text x="366" y="292" font-size="14" fill="#374151" text-anchor="start">agenda's own pages: crew only</text>
+<rect x="350" y="370" width="290" height="170" rx="14" fill="#ffffff" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="366" y="398" font-size="17" fill="#111827" font-weight="700" text-anchor="start">Proposed</text>
+<text x="366" y="424" font-size="14" fill="#374151" text-anchor="start">the run of show (D21: path)</text>
+<text x="366" y="448" font-size="14" fill="#374151" text-anchor="start">one item's page</text>
+<text x="366" y="472" font-size="14" fill="#374151" text-anchor="start">Follow this item (D7)</text>
+<rect x="660" y="96" width="290" height="56" rx="12" fill="#0b0d1a"/>
+<text x="805" y="132" font-size="22" fill="#3ddcff" font-weight="700" text-anchor="middle">Games</text>
+<rect x="660" y="166" width="290" height="190" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="676" y="194" font-size="17" fill="#111827" font-weight="700" text-anchor="start">Built (games module)</text>
+<text x="676" y="220" font-size="14" fill="#374151" text-anchor="start">/games/ · /games/{id}</text>
+<text x="676" y="244" font-size="14" fill="#374151" text-anchor="start">follow, unfollow (Notify follows)</text>
+<text x="676" y="268" font-size="14" fill="#374151" text-anchor="start">surge push, topic game (#1294)</text>
+<text x="676" y="292" font-size="14" fill="#374151" text-anchor="start">wiki link, crew notes, stores</text>
+<text x="676" y="316" font-size="14" fill="#374151" text-anchor="start">own bar: Now · Games · More</text>
+<rect x="660" y="370" width="290" height="170" rx="14" fill="#ffffff" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="676" y="398" font-size="17" fill="#111827" font-weight="700" text-anchor="start">Proposed</text>
+<text x="676" y="424" font-size="14" fill="#374151" text-anchor="start">the third tab (Games plan U1 B)</text>
+<text x="676" y="448" font-size="14" fill="#374151" text-anchor="start">"Playing now" once the bot</text>
+<text x="676" y="472" font-size="14" fill="#374151" text-anchor="start">serves its named reads (#853)</text>
+<rect x="970" y="96" width="290" height="56" rx="12" fill="#0b0d1a"/>
+<text x="1115" y="132" font-size="22" fill="#3ddcff" font-weight="700" text-anchor="middle">Play</text>
+<rect x="970" y="166" width="290" height="190" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="986" y="194" font-size="17" fill="#111827" font-weight="700" text-anchor="start">Built</text>
+<text x="986" y="220" font-size="14" fill="#374151" text-anchor="start">/notify/play (#948)</text>
+<text x="986" y="244" font-size="14" fill="#374151" text-anchor="start">reads tournament me/summary,</text>
+<text x="986" y="268" font-size="14" fill="#374151" text-anchor="start">me/matches, me/sessions</text>
+<text x="986" y="292" font-size="14" fill="#374151" text-anchor="start">/tournament/ · My sessions,</text>
+<text x="986" y="316" font-size="14" fill="#374151" text-anchor="start">standings, champions, footage</text>
+<text x="986" y="340" font-size="14" fill="#374151" text-anchor="start">own bar: Now · Play · Sign out</text>
+<rect x="970" y="370" width="290" height="170" rx="14" fill="#ffffff" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="986" y="398" font-size="17" fill="#111827" font-weight="700" text-anchor="start">Proposed</text>
+<text x="986" y="424" font-size="14" fill="#374151" text-anchor="start">now playing, who is in voice</text>
+<text x="986" y="448" font-size="14" fill="#374151" text-anchor="start">(bot's named reads, #853)</text>
+<text x="986" y="472" font-size="14" fill="#374151" text-anchor="start">voice links (D11)</text>
+<text x="986" y="496" font-size="14" fill="#374151" text-anchor="start">a match page (step 7's issue)</text>
+<rect x="1280" y="96" width="290" height="56" rx="12" fill="#0b0d1a"/>
+<text x="1425" y="132" font-size="22" fill="#3ddcff" font-weight="700" text-anchor="middle">Alerts</text>
+<rect x="1280" y="166" width="290" height="190" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="1296" y="194" font-size="17" fill="#111827" font-weight="700" text-anchor="start">Built (API only)</text>
+<text x="1296" y="220" font-size="14" fill="#374151" text-anchor="start">/api/notify/subscriptions, claim</text>
+<text x="1296" y="244" font-size="14" fill="#374151" text-anchor="start">/api/notify/inbox, /me, follows</text>
+<text x="1296" y="268" font-size="14" fill="#374151" text-anchor="start">/api/notify/push-key</text>
+<text x="1296" y="292" font-size="14" fill="#374151" text-anchor="start">no page, no service worker,</text>
+<text x="1296" y="316" font-size="14" fill="#374151" text-anchor="start">no subscribe script</text>
+<rect x="1280" y="370" width="290" height="170" rx="14" fill="#ffffff" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1296" y="398" font-size="17" fill="#111827" font-weight="700" text-anchor="start">Proposed</text>
+<text x="1296" y="424" font-size="14" fill="#374151" text-anchor="start">this device's alerts, your alerts</text>
+<text x="1296" y="448" font-size="14" fill="#374151" text-anchor="start">the inbox</text>
+<text x="1296" y="472" font-size="14" fill="#374151" text-anchor="start">the pre-prompt (U4)</text>
+<rect x="1590" y="96" width="290" height="56" rx="12" fill="#0b0d1a"/>
+<text x="1735" y="132" font-size="22" fill="#3ddcff" font-weight="700" text-anchor="middle">More</text>
+<rect x="1590" y="166" width="290" height="190" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="1606" y="194" font-size="17" fill="#111827" font-weight="700" text-anchor="start">Built</text>
+<text x="1606" y="220" font-size="14" fill="#374151" text-anchor="start">a popover in the Games and</text>
+<text x="1606" y="244" font-size="14" fill="#374151" text-anchor="start">Food bars: Food, Play, Privacy,</text>
+<text x="1606" y="268" font-size="14" fill="#374151" text-anchor="start">Sign in or out</text>
+<text x="1606" y="292" font-size="14" fill="#374151" text-anchor="start">/notify/privacy · a text page</text>
+<rect x="1590" y="370" width="290" height="170" rx="14" fill="#ffffff" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1606" y="398" font-size="17" fill="#111827" font-weight="700" text-anchor="start">Proposed</text>
+<text x="1606" y="424" font-size="14" fill="#374151" text-anchor="start">you, your event</text>
+<text x="1606" y="448" font-size="14" fill="#374151" text-anchor="start">the privacy centre</text>
+<text x="1606" y="472" font-size="14" fill="#374151" text-anchor="start">the install guide</text>
+<text x="1606" y="496" font-size="14" fill="#374151" text-anchor="start">Organiser tools → /admin/</text>
+<rect x="40" y="566" width="900" height="250" rx="14" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="58" y="598" font-size="18" fill="#111827" font-weight="700" text-anchor="start">Pages without a tab</text>
+<text x="58" y="628" font-size="15" fill="#166534" text-anchor="start">Built: /notify/check-in?p=&amp;c= · check-in (#227, #441), server-rendered, no bar</text>
+<text x="58" y="654" font-size="15" fill="#166534" text-anchor="start">Built: /pizza/ · Food, /pizza/orders/{id} · its own bar Now · Food · More (#119)</text>
+<text x="58" y="680" font-size="15" fill="#166534" text-anchor="start">Built: /tournament/footage · share a moment</text>
+<text x="58" y="706" font-size="15" fill="#374151" text-anchor="start">Linked, not served: /notify/join (Play's "Join the event"; tenants has no join API yet, #150)</text>
+<text x="58" y="732" font-size="15" fill="#374151" text-anchor="start">Proposed: the manifest (theming.md, The phone hub; no endpoint yet) and the hub's</text>
+<text x="58" y="756" font-size="15" fill="#374151" text-anchor="start">service worker: admin's worker already holds scope / (D3, D22)</text>
+<text x="58" y="782" font-size="15" fill="#374151" text-anchor="start">Proposed: one hub bar on every hub page, from packages/ui (#1281, L12)</text>
+<rect x="980" y="566" width="900" height="250" rx="14" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+<text x="998" y="598" font-size="18" fill="#111827" font-weight="700" text-anchor="start">What main changed since the pack (2026-11-16)</text>
+<text x="998" y="628" font-size="15" fill="#374151" text-anchor="start">/notify/ no longer goes to the topic list: it redirects to the front door at / (#750);</text>
+<text x="998" y="652" font-size="15" fill="#374151" text-anchor="start">the topic list is at /notify/admin/topics. The hub's home is / (D21).</text>
+<text x="998" y="680" font-size="15" fill="#374151" text-anchor="start">Module pages live on their own paths with their own bars (Games, Food, Tournament):</text>
+<text x="998" y="704" font-size="15" fill="#374151" text-anchor="start">three copies of the frame, two bar shapes; none in packages/ui yet.</text>
+<text x="998" y="732" font-size="15" fill="#374151" text-anchor="start">Games became a tab in the Games plan (U1 B); Play is Notify's page; More is a popover.</text>
+<text x="998" y="760" font-size="15" fill="#374151" text-anchor="start">notify.md, The hub, still says "a static PWA under /notify/" and lists /notify/join:</text>
+<text x="998" y="784" font-size="15" fill="#374151" text-anchor="start">the route map (D3) settles both.</text>
+<text x="998" y="812" font-size="15" fill="#374151" text-anchor="start">Every hub page is laid out for PC and phone (0032), and shot at 390 and 1280 px.</text>
 </svg>
