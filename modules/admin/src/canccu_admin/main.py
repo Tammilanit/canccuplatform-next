@@ -43,6 +43,7 @@ from .dev_sign_in_db import PgDevStore
 from .discord import Discord
 from .event_owners import ScreenApi, TenantsApi
 from .health import HealthWatch
+from .platform_sign_in import Platform, TenantsSuperadmins
 from .profile import make_validator
 from .service import Service
 
@@ -76,6 +77,22 @@ def discord(public: str | None) -> Discord | None:
         " and CANCCU_PUBLIC_URL"
     )
     return None
+
+
+def platform(identity: ServiceIdentity) -> Platform | None:
+    """The superadmin hostname's sign-in (#1301): the same Discord application, with the
+    hostname's own redirect URI (`https://<superadmin hostname>/admin/sign-in/callback`, registered
+    with Discord beside the public one). Without CANCCU_SUPERADMIN_HOSTNAME, no platform sign-in."""
+    host = os.environ.get("CANCCU_SUPERADMIN_HOSTNAME", "").strip()
+    if not host:
+        return None
+    client_id = os.environ.get("CANCCU_DISCORD_CLIENT_ID", "").strip()
+    secret = os.environ.get("CANCCU_DISCORD_CLIENT_SECRET", "").strip()
+    superadmins = TenantsSuperadmins(tenants_url(), identity, httpx.AsyncClient(timeout=5.0))
+    made = Platform(host, None, superadmins, tailscale_cidrs())
+    if client_id and secret:
+        made.discord = Discord(client_id, secret, f"{made.origin}{CALLBACK_PATH}")
+    return made
 
 
 def tenants_url() -> str:
@@ -142,6 +159,7 @@ async def serve() -> None:
         on_session_end=rights.forget_session,
         acting=Acting(PgActingStore(store.pool), bot_admin_key, lambda: datetime.now(UTC)),
         dev=dev_store,
+        platform=platform(identity),
     )
     await auth.issue_first_run_code()
     contracts = Path(os.environ.get("CANCCU_CONTRACTS_DIR", "/repo/contracts"))

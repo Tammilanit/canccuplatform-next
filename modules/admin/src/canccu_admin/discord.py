@@ -22,6 +22,9 @@ class DiscordUser:
     id: str
     name: str
     handle: str | None = None
+    mfa_enabled: bool = False
+    """Discord two-factor on the account, as `users/@me` reports it under `identify`; only the
+    superadmin hostname's sign-in needs it (contracts/admin.md, Session and rights)."""
 
 
 class Discord:
@@ -77,6 +80,7 @@ class Discord:
                 str(body["id"]),
                 str(body.get("global_name") or body["username"]),
                 str(body["username"]),
+                body.get("mfa_enabled") is True,
             )
         except (httpx.HTTPError, KeyError, ValueError) as exc:
             raise DiscordFailed(type(exc).__name__) from exc

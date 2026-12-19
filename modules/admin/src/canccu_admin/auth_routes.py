@@ -54,9 +54,13 @@ class OriginCheck:
     error codes, so it relies on SameSite alone until the contract names `bad_origin`.
     """
 
-    def __init__(self, app: ASGIApp, origin: str | None) -> None:
+    def __init__(
+        self, app: ASGIApp, origin: str | None, platform_origin: str | None = None
+    ) -> None:
         self.app = app
         self.origin = origin
+        # The superadmin hostname's own pages post from there (platform_sign_in.py, #1301).
+        self.origins = {o for o in (origin, platform_origin) if o}
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if (
@@ -66,7 +70,7 @@ class OriginCheck:
             and not scope["path"].startswith("/api/")
         ):
             sent = dict(scope["headers"]).get(b"origin")
-            if sent is not None and sent.decode("latin-1") != self.origin:
+            if sent is not None and sent.decode("latin-1") not in self.origins:
                 body = error_body("bad_origin", "request from another site refused")
                 await JSONResponse(body, status_code=403)(scope, receive, send)
                 return
@@ -79,9 +83,20 @@ def auth_routes(
     def session_id(request: Request) -> str | None:
         return session_id_from_cookie(request.headers.get("cookie"))
 
-    def clear_session(response: Response) -> Response:
+    def on_platform(request: Request) -> bool:
+        """The superadmin hostname, whose sign-in binds sessions to the platform (#1301)."""
+        return auth.platform is not None and auth.platform.on_host(request)
+
+    def binding(request: Request) -> bool | None:
+        return auth.platform.binding(request) if auth.platform else None
+
+    def secure(request: Request) -> bool:
+        # The superadmin hostname is https on the tailnet, whatever CANCCU_PUBLIC_URL says.
+        return on_platform(request) or auth.secure_cookies
+
+    def clear_session(request: Request, response: Response) -> Response:
         response.delete_cookie(
-            SESSION_COOKIE, path="/", secure=auth.secure_cookies, httponly=True, samesite="lax"
+            SESSION_COOKIE, path="/", secure=secure(request), httponly=True, samesite="lax"
         )
         return response
 
@@ -95,6 +110,10 @@ def auth_routes(
         if cancelled and not warning:
             warning = notice("warn", "Sign-in didn't finish", CANCELLED_TEXT)
         hidden = f'<input type=hidden name=next value="{html.escape(back)}">' if back else ""
+        if on_platform(request):
+            ready = auth.platform is not None and auth.platform.discord is not None
+            platform_card = views.platform_sign_in_card(ready=ready, warning=warning, hidden=hidden)
+            return await front(request, "Superadmin sign-in", platform_card, status)
         event = await event_of(request)
         card = views.sign_in_card(
             archived=event is not None and event.status == "archived",
@@ -109,15 +128,17 @@ def auth_routes(
             )
         return await front(request, "Sign in", card, status)
 
-    async def to_discord(claim_hash: str | None, return_path: str | None = None) -> Response:
-        url, nonce = await auth.start(claim_hash, return_path)
+    async def to_discord(
+        request: Request, claim_hash: str | None, return_path: str | None = None
+    ) -> Response:
+        url, nonce = await auth.start(claim_hash, return_path, platform=on_platform(request))
         response = RedirectResponse(url, status_code=303)
         response.set_cookie(
             FLOW_COOKIE,
             nonce,
             max_age=int(FLOW_LIFETIME.total_seconds()),
             path=FLOW_PATH,
-            secure=auth.secure_cookies,
+            secure=secure(request),
             httponly=True,
             samesite="lax",  # Lax still sends it on Discord's top-level redirect back
         )
@@ -125,11 +146,12 @@ def auth_routes(
 
     # --- API
     async def get_session(request: Request) -> Response:
-        return JSONResponse(await auth.session_body(session_id(request)))
+        body = await auth.session_body(session_id(request), platform=binding(request))
+        return JSONResponse(body)
 
     async def sign_out_api(request: Request) -> Response:
         await auth.sign_out(session_id(request))
-        return clear_session(Response(status_code=204))
+        return clear_session(request, Response(status_code=204))
 
     # --- pages
     async def sign_in_page(request: Request) -> Response:
@@ -140,10 +162,13 @@ def auth_routes(
         if sid is None:
             return await sign_in_card(request)
         try:
-            session = await auth.session(sid)
+            session = await auth.session(sid, platform=on_platform(request))
         except NotSignedIn:
             view = views.signed_out_view(back)
-            return clear_session(await page(request, "Signed out", view, plain=True))
+            return clear_session(request, await page(request, "Signed out", view, plain=True))
+        if on_platform(request) and not back:
+            card = views.platform_signed_in_card(session.user_name)
+            return await front(request, "Signed in", card)
         if back or session.rights:
             return RedirectResponse(back or f"{BASE}/", status_code=303)
         event = await event_of(request)
@@ -153,14 +178,14 @@ def auth_routes(
     async def sign_in_start(request: Request) -> Response:
         back = (await request.form()).get("next")
         try:
-            return await to_discord(None, back if isinstance(back, str) else None)
+            return await to_discord(request, None, back if isinstance(back, str) else None)
         except KitError as exc:
             return await failed(request, exc)
 
-    def clear_flow(response: Response) -> Response:
+    def clear_flow(request: Request, response: Response) -> Response:
         # The flow is used up whatever the outcome; its nonce has no further use.
         response.delete_cookie(
-            FLOW_COOKIE, path=FLOW_PATH, secure=auth.secure_cookies, httponly=True, samesite="lax"
+            FLOW_COOKIE, path=FLOW_PATH, secure=secure(request), httponly=True, samesite="lax"
         )
         return response
 
@@ -172,25 +197,28 @@ def auth_routes(
                 path, _, fragment = back.partition("#")
                 marked = f"{path}{'&' if '?' in path else '?'}signin=cancelled"
                 marked += f"#{fragment}" if fragment else ""
-                return clear_flow(RedirectResponse(marked, status_code=303))
+                return clear_flow(request, RedirectResponse(marked, status_code=303))
             cancelled = KitError(CANCELLED_TEXT, status=400, code="sign_in_cancelled")
-            return clear_flow(await failed(request, cancelled))
+            return clear_flow(request, await failed(request, cancelled))
         try:
             token, _, back = await auth.finish(
                 query.get("state", ""),
                 request.cookies.get(FLOW_COOKIE),
                 query.get("code", ""),
                 session_id(request),
+                platform=on_platform(request),
             )
         except KitError as exc:
-            return clear_flow(await failed(request, exc))
-        response = clear_flow(RedirectResponse(back or f"{BASE}/", status_code=303))
+            return clear_flow(request, await failed(request, exc))
+        # The superadmin hostname has no start page of its own yet: its signed-in card.
+        home = f"{BASE}/sign-in" if on_platform(request) else f"{BASE}/"
+        response = clear_flow(request, RedirectResponse(back or home, status_code=303))
         response.set_cookie(
             SESSION_COOKIE,
             token,
             max_age=int(ABSOLUTE.total_seconds()),
             path="/",
-            secure=auth.secure_cookies,
+            secure=secure(request),
             httponly=True,
             samesite="lax",
         )
@@ -226,14 +254,14 @@ def auth_routes(
         form = await request.form()
         try:
             claim = await auth.check_first_run_code(str(form.get("code", "")))
-            return await to_discord(claim)
+            return await to_discord(request, claim)
         except KitError as exc:
             warning = notice("warn", "That didn't work", exc.message)
             return await first_run_card(request, warning, exc.status)
 
     async def sign_out_page(request: Request) -> Response:
         await auth.sign_out(session_id(request))
-        response = clear_session(RedirectResponse(f"{BASE}/sign-in", status_code=303))
+        response = clear_session(request, RedirectResponse(f"{BASE}/sign-in", status_code=303))
         # The service worker's offline page holds this person's menu in Cache Storage
         # (static/sw.js), which only "storage" empties; it also drops the worker, which the next
         # signed-in page registers again (static/shell.js).

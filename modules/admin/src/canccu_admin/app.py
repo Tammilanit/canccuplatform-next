@@ -46,6 +46,7 @@ from .pages import (
     static_ui_css,
 )
 from .people_pages import people_routes
+from .platform_sign_in import PlatformHost
 from .presets import PRESETS
 from .profile_pages import capped_body, profile_routes
 from .roles import RIGHTS_WRITE
@@ -79,7 +80,12 @@ def create_app(
         return await authorize(request.headers.get("cookie"), right)
 
     async def read_session(cookie: str | None) -> Session:
-        return await (viewer(cookie) if viewer else auth.session(session_id_from_cookie(cookie)))
+        session = await (viewer(cookie) if viewer else auth.session(session_id_from_cookie(cookie)))
+        # A platform session: admin answers it only on the superadmin hostname, whose sign-in is
+        # all that answers there (platform_sign_in.py); these pages never serve it (#1301).
+        if session.superadmin:
+            raise NotSignedIn("sign in on this event's hostname")
+        return session
 
     # --- API
     async def zone_of(request: Request, module: str) -> str | None:
@@ -282,7 +288,10 @@ def create_app(
     # so the kit's correlation middleware also covers the origin check's 403.
     app.state.tenants = resolver  # the event the shell's header names (pages.event_of)
     app.state.health_watch = watch  # the menu's note on Health (pages.page)
-    app.add_middleware(OriginCheck, origin=auth.public_origin)
+    platform_origin = auth.platform.origin if auth.platform else None
+    app.add_middleware(OriginCheck, origin=auth.public_origin, platform_origin=platform_origin)
+    # Outside the origin check: off the tailnet, the superadmin hostname says nothing else.
+    app.add_middleware(PlatformHost, platform=auth.platform)
     install(app, watch.own, error_response=page_error_handler(read_session))
     # Innermost, as the kit's install_tenancy places it: the correlation id and the origin check
     # cover its 404s, and settings and profile handlers run inside the request's tenant.

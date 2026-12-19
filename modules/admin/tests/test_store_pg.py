@@ -147,7 +147,7 @@ async def test_migration_drops_the_single_event_tables_once(store: PgStore) -> N
                 " WHERE tablename IN ('admin_settings', 'admin_profile')"
             )
             runs = await conn.fetchval(
-                "SELECT count(*) FROM admin_migrations WHERE name LIKE '00%'"
+                "SELECT count(*) FROM admin_migrations WHERE name LIKE '%.sql'"
             )
             assert (left, runs) == (0, len(list(MIGRATIONS.glob("*.sql"))))
     finally:
