@@ -11,10 +11,10 @@ Best just before the PR merges, so the old auto-deploy never runs the new code:
 sudo systemctl disable --now canccu-deploy.timer
 sudo systemctl stop canccu-deploy.service canccu-stack.service
 sudo systemctl disable canccu-stack.service
-docker compose -p canccuplatform stop
+docker compose -p canccuplatform down
 ```
 
-`down -v` is never used here: the old volumes are kept. If the PR merged first and an auto-deploy run already started the new project beside the old one, take it down with its fresh volumes, which hold nothing yet (it ran without the renamed keys): `docker compose -f deploy/compose.yml down -v` after `git pull`, then go on.
+`down` removes the old containers and network and keeps the volumes and images. `stop` is not enough: it keeps the old network, and both projects claim the same fixed IPv6 subnet, so the new stack could not make its own. `down -v` is never used here: the old volumes are kept. If the PR merged first and an auto-deploy run already started the new project beside the old one, take it down with its fresh volumes, which hold nothing yet (it ran without the renamed keys): `docker compose -f deploy/compose.yml down -v` after `git pull`, then go on.
 
 ## 2. Rename the keys in `deploy/.env`
 Bring the checkout to main, then look at the dry run before it writes:
