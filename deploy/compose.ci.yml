@@ -195,12 +195,13 @@ services:
     environment:
       CANCCU_ADMIN_URL: http://session-stub:8080
       # The superadmin hostname's sign-in page for the screenshots (#1301). They run in Caddy's
-      # network namespace, so Caddy forwards 127.0.0.1, which stands in for the tailnet here beside
-      # Tailscale's own prefixes (the stack smoke's tailnet client); its calls through Caddy come
-      # from Docker's gateway and stay off it. The Discord client is a placeholder: the page needs
-      # one to offer Discord, and no shot goes through to Discord.
+      # network namespace, so Caddy forwards the loopback, which stands in for the tailnet here
+      # beside Tailscale's own prefixes (the stack smoke's tailnet client); its calls through Caddy
+      # come from Docker's gateway and stay off it. Both loopbacks: Chromium opens *.localhost on
+      # ::1. The Discord client is a placeholder: the page needs one to offer Discord, and no shot
+      # goes through to Discord.
       CANCCU_SUPERADMIN_HOSTNAME: superadmin.localhost
-      CANCCU_TAILSCALE_CIDRS: 100.64.0.0/10,fd7a:115c:a1e0::/48,127.0.0.0/8
+      CANCCU_TAILSCALE_CIDRS: 100.64.0.0/10,fd7a:115c:a1e0::/48,127.0.0.0/8,::1/128
       CANCCU_DISCORD_CLIENT_ID: "100000000000000009"
       CANCCU_DISCORD_CLIENT_SECRET: placeholder-client-secret-ci-only-never-a-real-one
     depends_on:
