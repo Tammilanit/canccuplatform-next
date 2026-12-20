@@ -43,8 +43,10 @@ export interface MomentView {
   placements: Placement[];
 }
 
-function left(expires: string | null, now: Date): string {
-  if (expires === null) return "until cleared";
+function left(moment: MomentView, now: Date): string {
+  const expires = moment.expires_at;
+  // Only an emergency has no TTL; any other moment without an end has its clock paused.
+  if (expires === null) return moment.class === "emergency" ? "until cleared" : "paused";
   const s = Math.max(0, Math.round((Date.parse(expires) - now.getTime()) / 1000));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
@@ -78,7 +80,7 @@ function momentRow(m: MomentView, zone: string, now: Date, canAct: boolean): Htm
   const actions =
     canAct && m.class !== "emergency"
       ? html`<div class="lanstage-cluster moments-actions">
-          ${m.expires_at === null ? "" : actionForm("extend", m.id, zone, "Extend +5")}
+          ${actionForm("extend", m.id, zone, "Extend +5")}
           ${actionForm("end", m.id, zone, "End in zone")}
         </div>`
       : "";
@@ -95,7 +97,7 @@ function momentRow(m: MomentView, zone: string, now: Date, canAct: boolean): Htm
     </div>
     <p class="moments-item__title">${m.title}</p>
     <p class="lanstage-small lanstage-muted">
-      ${CLASS_NAMES[m.class]} · ${m.who} · ${left(m.expires_at, now)}
+      ${CLASS_NAMES[m.class]} · ${m.who} · ${left(m, now)}
     </p>
     ${waits === "" ? "" : html`<p class="lanstage-small">${waits}</p>`} ${actions}
   </li>`;
