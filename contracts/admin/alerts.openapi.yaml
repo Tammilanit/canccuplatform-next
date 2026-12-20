@@ -65,6 +65,8 @@
         $ref: "../common.openapi.yaml#/components/responses/Forbidden"
       "404":
         $ref: "#/components/responses/NoIncident"
+      "503":
+        $ref: "#/components/responses/AuditUnavailable"
 /api/admin/incidents/{incident_id}/mute:
   parameters:
     - $ref: "#/components/parameters/IncidentId"
@@ -93,6 +95,8 @@
         $ref: "../common.openapi.yaml#/components/responses/Forbidden"
       "404":
         $ref: "#/components/responses/NoIncident"
+      "503":
+        $ref: "#/components/responses/AuditUnavailable"
 /api/admin/incidents/{incident_id}/unmute:
   parameters:
     - $ref: "#/components/parameters/IncidentId"
@@ -111,6 +115,8 @@
         $ref: "../common.openapi.yaml#/components/responses/Forbidden"
       "404":
         $ref: "#/components/responses/NoIncident"
+      "503":
+        $ref: "#/components/responses/AuditUnavailable"
 /api/admin/alerts/settings:
   get:
     tags: [alerts]
@@ -172,6 +178,8 @@
         $ref: "../common.openapi.yaml#/components/responses/Forbidden"
       "409":
         $ref: "../common.openapi.yaml#/components/responses/Conflict"
+      "503":
+        $ref: "#/components/responses/AuditUnavailable"
 /api/admin/platform/alerts:
   get:
     tags: [alerts]
@@ -213,6 +221,8 @@
         $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
       "404":
         $ref: "#/components/responses/NoIncident"
+      "503":
+        $ref: "#/components/responses/AuditUnavailable"
 components:
   parameters:
     IncidentId:
@@ -235,6 +245,12 @@ components:
         type: string
         format: date-time
   responses:
+    AuditUnavailable:
+      description: "`tenants_unavailable`: the audit log did not answer, so nothing was changed."
+      content:
+        application/json:
+          schema:
+            $ref: "../common.openapi.yaml#/components/schemas/Error"
     Incident:
       description: The incident.
       content:

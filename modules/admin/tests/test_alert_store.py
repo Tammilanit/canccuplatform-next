@@ -147,3 +147,21 @@ async def test_postgres_keeps_events_apart(store: AlertStore) -> None:
     async with store.pool.acquire() as conn:
         rows = await conn.fetch("SELECT tenant_id FROM admin_incidents")
     assert [r["tenant_id"] for r in rows] == ["leak-a"]
+
+
+@pytest.mark.parametrize("scope", ["demo", None])
+async def test_queued_events_wait_until_sent(store: AlertStore, scope: str | None) -> None:
+    """The engine's outbox: events committed with their incident, open or closed, until sent;
+    marking some sent keeps the rest in order and whatever else changed meanwhile."""
+    queued = tuple({"id": f"ev{n}", "type": "admin.alert.opened", "data": {"n": n}} for n in (1, 2))
+    closed = incident(1, "screen:a", closed_at=T0, outbox=queued[:1])
+    await store.save(scope, [closed, incident(2, "screen:b", outbox=queued), incident(3, "x:c")])
+    assert [i.id for i in await store.pending(scope)] == ["inc1", "inc2"]
+    await store.save(scope, [incident(2, "screen:b", outbox=queued, acked_by="u_1")])
+    await store.sent(scope, "inc2", ["ev1"])
+    await store.sent(scope, "inc1", ["ev1"])
+    [left] = await store.pending(scope)
+    assert (left.id, left.outbox, left.acked_by) == ("inc2", queued[1:], "u_1")
+    await store.sent(scope, "inc2", ["ev2"])
+    assert await store.pending(scope) == []
+    assert (await store.incident(scope, "inc2")).outbox == ()  # type: ignore[union-attr]

@@ -183,3 +183,34 @@ async def test_alerts_on_until_a_day_at_most_14_days_ahead(world: World) -> None
     await engine(world).store.set_alerts_until(START.date(), "u_x", START)
     world.clock[0] = START + timedelta(days=1)  # a day that passed reads as off
     assert (await platform_alerts(engine(world)))["alerts_until"] is None
+
+
+async def test_a_change_the_audit_log_refuses_is_not_made(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    """O4: every ack, mute and settings change is audited, so one that cannot be is refused."""
+    owner, _ = await owner_and_member(world, caplog)
+    await engine(world).store.save("demo", [dark()])
+
+    async def refused(*_: object) -> None:
+        raise ConnectionError("tenants went away")
+
+    audit, engine(world).audit = engine(world).audit, refused
+    browser = world.browser(owner)
+    r = await browser.post("/api/admin/incidents/inc1/ack", json={})
+    assert (r.status_code, r.json()["error"]["code"]) == (503, "tenants_unavailable")
+    put = {"settings_version": 0, "values": {"alerts_screen_dark_minutes": 5}}
+    assert (await browser.put("/api/admin/alerts/settings", json=put)).status_code == 503
+    r = await browser.get("/api/admin/alerts/settings")
+    assert r.json()["values"]["alerts_screen_dark_minutes"] == 2
+    assert (await engine(world).store.incident("demo", "inc1")).acked_at is None  # type: ignore[union-attr]
+    session = await superadmin_session(world)
+    async with on_super(world, session) as superadmin:
+        day = START.date().isoformat()
+        r = await superadmin.put("/api/admin/platform/alerts", json={"alerts_until": day})
+        assert r.status_code == 503
+    assert await engine(world).store.alerts_until() is None
+    engine(world).audit = audit
+    stale = {"settings_version": 7, "values": {"alerts_screen_dark_minutes": 5}}
+    assert (await browser.put("/api/admin/alerts/settings", json=stale)).status_code == 409
+    assert world.audits == []  # a save refused for another reason audits nothing

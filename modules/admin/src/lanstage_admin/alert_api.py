@@ -225,17 +225,20 @@ async def save_settings(
 ) -> dict[str, Any]:
     """Save the alert settings among admin's own (the event's time zone is tenants', never
     stored here) and audit what changed, as one `admin.alert_settings.changed`."""
-    _, stored = await service.store.get_settings("admin")
+    held, stored = await service.store.get_settings("admin")
     old = values_of(stored)
     merged = {k: v for k, v in stored.items() if k != ZONE_KEY} | values
-    saved = await service.put_settings("admin", version, merged, user)
-    new = values_of(saved["values"])
+    service.check_settings("admin", merged)
+    new = values_of(merged)
     changes = {k: {"old": old[k], "new": new[k]} for k in KEYS if old[k] != new[k]}
-    if changes:
+    if changes and held == version:
+        # Audited before it commits (engine.audited_change); a save the version check will
+        # refuse (409) is no change to audit.
         await engine.audited_change(
             require_tenant(), user, "admin.alert_settings.changed", "admin", changes
         )
-    return {"settings_version": saved["settings_version"], "values": new}
+    saved = await service.put_settings("admin", version, merged, user)
+    return {"settings_version": saved["settings_version"], "values": values_of(saved["values"])}
 
 
 async def set_alerts_until(engine: AlertEngine, user: str, raw: object) -> None:
@@ -249,7 +252,6 @@ async def set_alerts_until(engine: AlertEngine, user: str, raw: object) -> None:
         except (ValueError, AlertsUntilInvalid) as exc:
             raise bad(f"alerts_until: a day from today to 14 days ahead ({exc})") from exc
     was = await engine.store.alerts_until()
-    await engine.store.set_alerts_until(day, user, engine.clock())
     old = was[0].isoformat() if was else None
     new = day.isoformat() if day else None
     if old != new:
@@ -260,3 +262,4 @@ async def set_alerts_until(engine: AlertEngine, user: str, raw: object) -> None:
             "alerts_until",
             {"alerts_until": {"old": old, "new": new}},
         )
+    await engine.store.set_alerts_until(day, user, engine.clock())

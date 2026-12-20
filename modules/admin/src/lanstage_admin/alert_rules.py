@@ -92,6 +92,9 @@ class Incident:
     zone: str | None = None
     detail: str = ""
     timeline: tuple[dict[str, Any], ...] = ()
+    # Its `admin.alert.*` envelopes committed with it and not yet on the bus (the engine's
+    # outbox): sent again each round until the bus takes them, the same id each time.
+    outbox: tuple[dict[str, Any], ...] = ()
 
     def title(self) -> str:
         return words(
@@ -225,6 +228,11 @@ def _advance(inc: Incident, fact: Fact | None, ctx: Context, timing: Timing) -> 
         inc = replace(inc, kind=fact.kind, state=_state(fact), detail=fact.detail)
         inc = inc.noted(now, "changed", state=inc.state)
         out.append(Outcome(inc, "admin.alert.changed", _change(inc, ctx)))
+    if fact.parts != inc.parts:
+        # A cause or a zone losing or gaining a member: its next message counts them anew; the
+        # change is no message of its own, so screens flickering in a dark zone say nothing.
+        inc = replace(inc, parts=fact.parts)
+        out.append(Outcome(inc))
     if not _deliverable(inc, ctx):
         return out
     if inc.told_at is None:

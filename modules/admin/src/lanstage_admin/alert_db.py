@@ -109,6 +109,27 @@ class PgAlertStore:
         found = await self._select(scope, "WHERE id = $1", incident_id)
         return found[0] if found else None
 
+    async def pending(self, scope: Scope) -> list[Incident]:
+        return await self._select(
+            scope,
+            "WHERE jsonb_array_length(COALESCE(body->'outbox', '[]'::jsonb)) > 0"
+            " ORDER BY opened_at",
+        )
+
+    async def sent(self, scope: Scope, incident_id: str, event_ids: list[str]) -> None:
+        # In SQL, not a read and a write back: an ack saved meanwhile keeps its own change.
+        table, _ = _tables(scope)
+        async with self._conn(scope) as conn:
+            await conn.execute(
+                f"UPDATE {table} SET body = jsonb_set(body, '{{outbox}}', COALESCE("
+                " (SELECT jsonb_agg(e ORDER BY n)"
+                "  FROM jsonb_array_elements(body->'outbox') WITH ORDINALITY AS q(e, n)"
+                "  WHERE NOT (e->>'id' = ANY($2::text[]))), '[]'::jsonb))"
+                " WHERE id = $1",
+                incident_id,
+                event_ids,
+            )
+
     async def incidents(
         self,
         scope: Scope,

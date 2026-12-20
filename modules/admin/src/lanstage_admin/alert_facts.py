@@ -8,7 +8,7 @@ are checked again every 10 seconds, so a new engine confirms them afresh within 
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Collection, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
@@ -116,17 +116,19 @@ def storage_fact(was: Fact | None, used: int, quota: int, mark: int, now: dateti
     return changed(was, Fact("storage", not full, now, kind, "Storage", detail=str(percent)))
 
 
-def fold_zones(facts: Mapping[str, Fact]) -> dict[str, Fact]:
-    """O8: three or more dark screens of one zone become one fact for the zone."""
+def fold_zones(facts: Mapping[str, Fact], open_subjects: Collection[str] = ()) -> dict[str, Fact]:
+    """O8: three or more dark screens of one zone become one fact for the zone. A zone whose
+    incident is open stays one fact until its last screen is back: one screen back is no "back"
+    for the zone, and no alert of its own for each screen still dark."""
     dark: dict[str, list[Fact]] = {}
     for fact in facts.values():
         if fact.kind == "screen_dark" and not fact.ok and fact.zone:
             dark.setdefault(fact.zone, []).append(fact)
     out = dict(facts)
     for zone, screens in dark.items():
-        if len(screens) < ZONE_SCREENS:
-            continue
         subject = f"zone:{zone}"
+        if len(screens) < ZONE_SCREENS and subject not in open_subjects:
+            continue
         zone_name = screens[0].name.partition(" in ")[2] or zone
         for screen in screens:
             out[screen.subject] = replace(screen, folded_into=subject)
@@ -156,13 +158,10 @@ class PartWatch:
         self.checked = True
         for part in check.parts:
             subject = f"part:{part.key}"
-            held = self.debounce.get(part.key)
-            if held is None:
-                result = next_state(None, None, 0, part.status, CONFIRM_CHECKS)
-            else:
-                result = next_state(
-                    held.current, held.pending, held.count, part.status, CONFIRM_CHECKS
-                )
+            # A part first seen is taken as ok, so its first trouble needs 3 checks too: a new
+            # engine (a deploy restarting admin beside the part) never says it is down from one.
+            held = self.debounce.get(part.key) or Debounced("ok", None, 0)
+            result = next_state(held.current, held.pending, held.count, part.status, CONFIRM_CHECKS)
             self.debounce[part.key] = result
             was_version = self.versions.get(part.key)
             if part.version and was_version and part.version != was_version:
@@ -172,15 +171,17 @@ class PartWatch:
             status = result.current
             kind = {"down": "part_down", "degraded": "part_slow"}.get(status)
             was = self.facts.get(subject)
-            fact = Fact(
-                subject, kind is None, check.at, kind, part_name(part.key), detail=part.detail
-            )
+            # Until another status is confirmed the part says what it said in it: a down part's
+            # first ok check must not take it out of its cause (its new detail names none).
+            detail = part.detail if part.status == status or was is None else was.detail
+            fact = Fact(subject, kind is None, check.at, kind, part_name(part.key), detail=detail)
             self.facts[subject] = changed(was, fact)
         for subject in [s for s, until in self.grace.items() if until <= check.at]:
             del self.grace[subject]
 
-    def folded(self) -> dict[str, Fact]:
-        """E6: parts down on the same shared service become one fact for the cause."""
+    def folded(self, open_subjects: Collection[str] = ()) -> dict[str, Fact]:
+        """E6: parts down on the same shared service become one fact for the cause; while its
+        incident is open, until its last part is back (as a zone's, `fold_zones`)."""
         out = dict(self.facts)
         for check_name, cause_name in CAUSES.items():
             taken = [
@@ -188,9 +189,9 @@ class PartWatch:
                 for f in self.facts.values()
                 if f.kind == "part_down" and f"{check_name}:" in f.detail
             ]
-            if len(taken) < 2:
-                continue
             subject = f"cause:{check_name}"
+            if not taken or (len(taken) < 2 and subject not in open_subjects):
+                continue
             for fact in taken:
                 out[fact.subject] = replace(fact, folded_into=subject)
             out[subject] = Fact(

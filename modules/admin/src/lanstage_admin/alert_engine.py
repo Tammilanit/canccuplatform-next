@@ -4,21 +4,30 @@ incidents through the rules (alert_rules.py), keeps what changed in Postgres and
 `admin.alert.*` events: an event's on its stream, the platform's on admin's platform stream (D3).
 
 Ack, mute and unmute come from people (the API) on any container; each is audited (O4).
+
+Each event is committed with its incident first (`Incident.outbox`) and sent after; what the bus
+refuses goes out on a later round, by the same id, which subscribers drop when repeated. An audit
+entry is appended before the change commits, and a change the audit log refuses is not made, as
+every module's audited changes (contracts/tenants.md, Audit log).
 """
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import replace
 from datetime import datetime, time, timedelta
+from functools import partial
 from typing import Any, Protocol
 from zoneinfo import ZoneInfo
 
 from lanstage_kit import Bus, KitError, new_id
+from lanstage_kit.envelope import parse_envelope
 
 from .alert_clients import LiveEvent
 from .alert_facts import PartWatch, fold_zones, storage_fact
-from .alert_rules import Context, Fact, Incident, Mute, Timing, ack, mute, step
+from .alert_rules import Context, Fact, Incident, Mute, Outcome, Timing, ack, mute, step
 from .alert_settings import storage_mark, timing_of
 from .alert_store import AlertStore, Scope
 from .alert_window import event_window, platform_window
@@ -83,6 +92,20 @@ def mute_until(choice: str, now: datetime, zone: str, ends_at: datetime | None) 
     raise MuteRefused(f"mute for one of {', '.join(MUTE_CHOICES)}")
 
 
+class AuditRefused(KitError):
+    def __init__(self) -> None:
+        super().__init__(
+            "the audit log did not answer; nothing was changed",
+            status=503,
+            code="tenants_unavailable",
+        )
+
+
+Fold = Callable[[set[str]], Mapping[str, Fact]]
+"""The scope's facts, with a cause or a zone whose incident is open (the subjects given) kept as
+one until its last member is back."""
+
+
 def not_found() -> KitError:
     return KitError("no such incident", status=404, code="not_found")
 
@@ -122,13 +145,15 @@ class AlertEngine:
         if self.parts.checked:
             # Before a new engine's first check every part would look gone, and an open platform
             # incident would close as "back" only to open again on the next check.
-            await self._step(None, self.parts.folded(), Timing(), self.parts.grace, now)
+            await self._step(None, self.parts.folded, Timing(), self.parts.grace, now)
+        await self._flush(None)
         tenants = {*await self.store.alert_tenants(), *await self.others.live()}
         for tenant in sorted(tenants):
             try:
                 timing = timing_of(await self.settings(tenant))
-                facts = fold_zones(await self.store.facts(tenant))
-                await self._step(tenant, facts, timing, {}, now)
+                facts = await self.store.facts(tenant)
+                await self._step(tenant, partial(fold_zones, facts), timing, {}, now)
+                await self._flush(tenant)
             except Exception:
                 # One event's trouble never holds the others' alerts.
                 log.exception("alerts of an event failed", extra={"tenant": tenant})
@@ -136,12 +161,13 @@ class AlertEngine:
     async def _step(
         self,
         scope: Scope,
-        facts: Mapping[str, Fact],
+        fold: Fold,
         timing: Timing,
         grace: Mapping[str, datetime],
         now: datetime,
     ) -> None:
         open_incidents = await self.store.open_incidents(scope)
+        facts = fold(set(open_incidents))
         if not open_incidents and all(f.ok for f in facts.values()):
             return
         audience = "platform" if scope is None else "event"
@@ -149,18 +175,58 @@ class AlertEngine:
             now, audience, await self.in_window(scope), await self.store.mutes(scope, now), grace
         )
         outcomes = step(facts, open_incidents, ctx, timing, new_id)
-        if not outcomes:
-            return
-        await self.store.save(scope, [o.incident for o in outcomes])
-        for outcome in outcomes:
-            if outcome.event:
-                await self._emit(scope, outcome.event, outcome.data)
+        if outcomes:
+            await self.store.save(scope, self._with_events(scope, outcomes))
 
-    async def _emit(self, scope: Scope, type_: str, data: dict[str, Any]) -> None:
+    def _with_events(self, scope: Scope, outcomes: list[Outcome]) -> list[Incident]:
+        """Each changed incident once, as its last outcome left it, its new events queued after
+        any still waiting, in the order the rules said them."""
+        latest: dict[str, Incident] = {}
+        events: dict[str, list[dict[str, Any]]] = {}
+        for outcome in outcomes:
+            latest[outcome.incident.id] = outcome.incident
+            if outcome.event:
+                queued = self._envelope(scope, outcome.event, outcome.data)
+                events.setdefault(outcome.incident.id, []).append(queued)
+        return [
+            replace(inc, outbox=(*inc.outbox, *events.get(key, ()))) for key, inc in latest.items()
+        ]
+
+    def _envelope(self, scope: Scope, type_: str, data: dict[str, Any]) -> dict[str, Any]:
         if scope is None:
-            await self.bus.publish(type_, data, version=EVENT_VERSION, platform=True)
+            event = self.bus.envelope(type_, data, version=EVENT_VERSION, platform=True)
         else:
-            await self.bus.publish(type_, data, version=EVENT_VERSION, tenant=scope)
+            event = self.bus.envelope(type_, data, version=EVENT_VERSION, tenant=scope)
+        body: dict[str, Any] = json.loads(event.to_json())
+        return body
+
+    async def _flush(self, scope: Scope) -> None:
+        for inc in await self.store.pending(scope):
+            await self._send(scope, inc)
+
+    async def _send(self, scope: Scope, inc: Incident) -> None:
+        """Send the incident's queued events in order; never raises, as its change is committed:
+        what is left goes on the next round's `_flush`."""
+        sent: list[str] = []
+        try:
+            for queued in inc.outbox:
+                await self.bus.send(parse_envelope(json.dumps(queued)))
+                sent.append(queued["id"])
+        except Exception as exc:
+            log.warning("alert event not sent yet (%s); next round", type(exc).__name__)
+        try:
+            if sent:
+                await self.store.sent(scope, inc.id, sent)
+        except Exception as exc:
+            # Sent but still queued: the next round sends them again, and subscribers drop the
+            # repeated ids.
+            log.warning("alert events sent, not marked (%s)", type(exc).__name__)
+
+    async def _queue(self, scope: Scope, inc: Incident, type_: str, data: dict[str, Any]) -> None:
+        """Commit `inc` with its event queued, then send it (`_send`)."""
+        inc = replace(inc, outbox=(*inc.outbox, self._envelope(scope, type_, data)))
+        await self.store.save(scope, [inc])
+        await self._send(scope, inc)
 
     async def _incident(self, scope: Scope, incident_id: str) -> Incident:
         found = await self.store.incident(scope, incident_id)
@@ -172,9 +238,8 @@ class AlertEngine:
         inc = await self._incident(scope, incident_id)
         inc, data = ack(inc, user, note, self.clock(), await self.in_window(scope))
         if data is not None:
-            await self.store.save(scope, [inc])
-            await self._emit(scope, "admin.alert.acked", data)
             await self._audited(scope, user, "admin.alert.acked", inc, {"acked": [None, True]})
+            await self._queue(scope, inc, "admin.alert.acked", data)
         return inc
 
     async def mute(
@@ -183,14 +248,13 @@ class AlertEngine:
         """Mute the incident's subject until `until` (U7: no alerts, reminders or auto-fix), or
         end its mute with `None`."""
         inc = await self._incident(scope, incident_id)
-        await self.store.set_mute(scope, inc.subject, Mute(until, user, note) if until else None)
         was = inc.muted_until
         inc, data = mute(inc, until, user, note, self.clock(), await self.in_window(scope))
-        await self.store.save(scope, [inc])
-        await self._emit(scope, "admin.alert.muted", data)
         action = "admin.alert.muted" if until else "admin.alert.unmuted"
         changes = {"muted_until": [was.isoformat() if was else None, data["until"]]}
         await self._audited(scope, user, action, inc, changes)
+        await self.store.set_mute(scope, inc.subject, Mute(until, user, note) if until else None)
+        await self._queue(scope, inc, "admin.alert.muted", data)
         return inc
 
     async def _audited(
@@ -202,12 +266,12 @@ class AlertEngine:
     async def audited_change(
         self, scope: Scope, user: str, action: str, target: str, changes: dict[str, Any]
     ) -> None:
-        """Our side is committed first; an audit append that fails is logged and never undoes
-        it (a Follow-up names the retry)."""
+        """Append before the change commits; a refused append refuses the change (503)."""
         try:
             await self.audit(scope, user, action, target, changes)
         except Exception as exc:
             log.warning("audit of %s failed (%s)", action, type(exc).__name__)
+            raise AuditRefused() from exc
 
     async def reconcile_storage(self) -> None:
         """D9: the storage read every 5 minutes, for every event with alerts or live."""

@@ -72,7 +72,9 @@ def words(
     if subject.startswith("cause:"):
         return Words(
             f"{name} is not answering",
-            f"{len(parts)} parts depend on it and are down with it: {', '.join(parts)}.",
+            f"{len(parts)} parts depend on it and are down with it: {', '.join(parts)}."
+            if len(parts) != 1
+            else f"{parts[0]} depends on it and is down with it.",
             ("Open Stack health: the cause comes first.", "Check the VM's disk and memory."),
         )
     if kind in ("part_down", "part_slow"):

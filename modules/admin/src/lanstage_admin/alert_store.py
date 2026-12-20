@@ -66,6 +66,14 @@ class AlertStore(Protocol):
 
     async def incident(self, scope: Scope, incident_id: str) -> Incident | None: ...
 
+    async def pending(self, scope: Scope) -> list[Incident]:
+        """Incidents, open or closed, with events still queued (`Incident.outbox`)."""
+        ...
+
+    async def sent(self, scope: Scope, incident_id: str, event_ids: list[str]) -> None:
+        """Take these events out of the incident's queue, leaving the rest of it as it is now."""
+        ...
+
     async def incidents(
         self,
         scope: Scope,
@@ -124,6 +132,17 @@ class MemoryAlertStore:
 
     async def incident(self, scope: Scope, incident_id: str) -> Incident | None:
         return self._incidents.get(scope, {}).get(incident_id)
+
+    async def pending(self, scope: Scope) -> list[Incident]:
+        found = [i for i in self._incidents.get(scope, {}).values() if i.outbox]
+        return sorted(found, key=lambda i: i.opened_at)
+
+    async def sent(self, scope: Scope, incident_id: str, event_ids: list[str]) -> None:
+        held = self._incidents.get(scope, {})
+        if incident_id in held:
+            inc = held[incident_id]
+            left = tuple(e for e in inc.outbox if e["id"] not in event_ids)
+            held[incident_id] = replace(inc, outbox=left)
 
     async def incidents(
         self,
