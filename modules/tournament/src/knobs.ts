@@ -6,9 +6,10 @@ import { KitError } from "@lanstage/kit";
 import type { SqlClient } from "@lanstage/kit";
 import { conflict } from "./errors.js";
 import type { AppDeps } from "./http.js";
+import { keepRun } from "./sessions.js";
 import { onSession, remember } from "./store.js";
 import type { Loaded, Work } from "./store.js";
-import type { Actor } from "./types.js";
+import type { Actor, RunView } from "./types.js";
 
 const TIMES = [
   "starts_at",
@@ -71,18 +72,22 @@ export async function delaySession(
 /** The reason a removed session's run is cancelled with, which its players are shown. */
 export const SESSION_REMOVED = "The session was removed.";
 
-/** Cancelling a run that matches already cancelled is done, not an error (its event is on the way). */
+/**
+ * Cancelling a run that matches already cancelled is done, not an error: the answer is then the
+ * run as matches holds it, or null when it cannot be read.
+ */
 export async function cancelRun(
   deps: AppDeps,
   tenant: string,
   run: string,
   reason: string | null,
   key: string,
-): Promise<void> {
+): Promise<RunView | null> {
   try {
-    await deps.matches.cancel(tenant, run, reason, key);
+    return await deps.matches.cancel(tenant, run, reason, key);
   } catch (e) {
     if (!(e instanceof KitError) || e.code !== "run_cancelled") throw e;
+    return deps.matches.run(tenant, run).catch(() => null);
   }
 }
 
@@ -101,8 +106,12 @@ export async function cancelSession(
   const s = w.l.s;
   if (s.status === "cancelled") return;
   if (s.status === "finished") throw conflict("session_started", "The session is over.");
-  if (!fromRun && s.run?.state !== "cancelled" && s.run?.state !== "done")
-    await cancelRun(deps, tenant, s.run_id, reason, runKey);
+  if (!fromRun && s.run?.state !== "cancelled" && s.run?.state !== "done") {
+    // The run's own cancel event reaches an ended session too late to be kept (derive.ts, ENDED):
+    // the run is kept from the answer, or the session would hold a locked run for good.
+    const ended = await cancelRun(deps, tenant, s.run_id, reason, runKey);
+    if (ended !== null) await keepRun(w.c, s.id, ended);
+  }
   await w.c.query(
     `UPDATE tournament_sessions SET status = 'cancelled', cancel_reason = $2, lobby_roster = NULL, not_in_voice = '[]' WHERE id = $1`,
     [s.id, reason],
