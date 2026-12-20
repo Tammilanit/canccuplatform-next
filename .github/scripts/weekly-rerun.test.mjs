@@ -117,7 +117,7 @@ test("a failure that names no shot, view or group, or an error line, shoots the 
 });
 
 test("the CLI reads the record the step left, lists the shots with the wrapper's dry run and prints the plan", () => {
-  const dir = mkdtempSync(join(tmpdir(), "canccu-weekly-rerun-"));
+  const dir = mkdtempSync(join(tmpdir(), "lanstage-weekly-rerun-"));
   try {
     // A wrapper whose dry run lists admin's two pages and the screens' named shots.
     const wrapper = join(dir, "demo-screenshots");
@@ -177,7 +177,7 @@ function stepScript(name) {
 test("the screenshots step fails, and records 1, when the wrapper fails behind its tee", () => {
   const script = stepScript("The screenshots");
   for (const [mode, code] of [["full", 1], ["full", 0], ["some", 1]]) {
-    const dir = mkdtempSync(join(tmpdir(), "canccu-weekly-step-"));
+    const dir = mkdtempSync(join(tmpdir(), "lanstage-weekly-step-"));
     try {
       mkdirSync(join(dir, "scripts"));
       mkdirSync(join(dir, "screenshots"));
