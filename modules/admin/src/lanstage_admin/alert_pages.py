@@ -68,6 +68,7 @@ def alert_pages(
     platform_session: PlatformSession,
     watch: HealthWatch,
     event_zone: Callable[[str], Awaitable[str]],
+    event_flags: Callable[[str], Awaitable[dict[str, bool]]],
     names_of: Names,
 ) -> list[Route]:
     async def where(request: Request, right: str) -> tuple[Scope, str, Session, str]:
@@ -102,7 +103,9 @@ def alert_pages(
         if scope is None:
             parts = health_live(check, zone)
         else:
-            parts = event_parts(await engine.store.facts(scope), platform_word(check))
+            parts = event_parts(
+                await engine.store.facts(scope), platform_word(check, await event_flags(scope))
+            )
         return (
             tiles_html
             + f'<div data-lanstage-live="needs">{needs_you(needing, base, now, zone, names)}</div>'

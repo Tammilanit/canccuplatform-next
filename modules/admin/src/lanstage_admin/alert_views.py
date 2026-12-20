@@ -133,13 +133,15 @@ def needs_you(
     )
 
 
-def platform_word(check: Check | None) -> str:
-    """D18 A: one coarse word for the shared parts, the worst of them; their names and causes are
-    the superadmin's, on Stack health."""
+def platform_word(check: Check | None, flags: Mapping[str, bool]) -> str:
+    """D18 A: one coarse word, the worst of the parts the event uses (admin and every module
+    whose `<module>.enabled` flag is not false); names and causes are Stack health's."""
     if check is None:
         return "ok"
     worst = "ok"
     for part in check.parts:
+        if flags.get(f"{part.key.removesuffix('-render')}.enabled") is False:
+            continue
         if part.status == "down":
             return "down"
         if part.status == "degraded":

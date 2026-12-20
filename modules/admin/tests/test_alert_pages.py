@@ -13,6 +13,8 @@ from test_superadmin_sign_in import on_super, superadmin_session
 
 from lanstage_admin.alert_clients import LiveEvent
 from lanstage_admin.alert_rules import Fact
+from lanstage_admin.alert_views import platform_word
+from lanstage_admin.health import Check, Part
 
 
 def last_audit(world: World) -> str:
@@ -138,3 +140,10 @@ async def test_stack_health_is_the_superadmin_s(
         assert "Acked" in (await browser.get("/stack/incidents/inc3")).text
     async with on_super(world) as anonymous:
         assert (await anonymous.get("/stack")).status_code in (303, 401)
+
+
+def test_the_platform_word_counts_only_the_parts_the_event_uses() -> None:
+    check = Check(START, (Part("admin", "ok"), Part("pizza", "down"), Part("screen", "degraded")))
+    assert platform_word(check, {}) == "down"
+    assert platform_word(check, {"pizza.enabled": False}) == "slow"
+    assert platform_word(check, {"pizza.enabled": False, "screen.enabled": False}) == "ok"

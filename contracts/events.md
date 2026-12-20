@@ -14,7 +14,7 @@ The envelope ([admin.md](admin.md#envelope)) gains one field, an additive change
 | `tenant` | string | for tenant events | The id of the tenant (event) the event concerns, as in [tenants.md](tenants.md#tenants) |
 
 - A **tenant event** concerns one event. It goes to `t:<tenant>:events:<module>`, and `tenant` names the same tenant as the stream. A consumer sets the tenant from `tenant` for each message (0013 item 7) and drops a message whose `tenant` does not match its stream.
-- A **platform event** concerns no single event: the creation or deletion of a tenant, hostnames, venues, a user's privacy flags or deletion. It goes to the platform stream `events:<module>` and has no `tenant`. Only the tenants module emits platform events so far; another module needs its contract to say so.
+- A **platform event** concerns no single event: the creation or deletion of a tenant, hostnames, venues, a user's privacy flags or deletion. It goes to the platform stream `events:<module>` and has no `tenant`. Two modules emit platform events: the tenants module, and admin for the platform's own incidents (`admin.alert.*` about a part of the stack, [admin.md](admin.md#alerts-and-incidents)); another module needs its contract to say so.
 - Consumers learn of a new tenant's streams from `tenants.tenant.created` and start reading them without a restart, from the start of the stream (`0`), not from `$`, so events written before the consumer arrived (such as the first `tenants.admin.added`) are not missed.
 
 ```json
@@ -32,6 +32,7 @@ Payloads: [admin.md](admin.md#admin-events-version-1).
 | `admin.profile.loaded` | A profile was imported and applied | All modules |
 | `admin.profile.saved` | A profile was exported | None required |
 | `admin.rights.changed` | A user's rights changed | Every module that caches rights |
+| `admin.alert.opened`, `admin.alert.changed`, `admin.alert.reminded`, `admin.alert.acked`, `admin.alert.muted`, `admin.alert.recovered` | An incident opened, changed, was reminded, acked, muted or unmuted, or is back. Audience: system. An event's on the tenant's stream; the platform's on the platform stream `events:admin`, without `tenant`. `deliver` says whether to tell the crew (inside the alert window) | bot (step 10's delivery), notify |
 
 ## Agenda
 Emitter: `agenda`. Audience: event-wide, by the item's `visibility`. Payloads: [agenda.md](agenda.md#events-version-1).

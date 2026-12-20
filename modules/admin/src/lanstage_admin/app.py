@@ -107,6 +107,10 @@ def create_app(
         cookie = session_id_from_cookie(request.headers.get("cookie"))
         return await auth.session(cookie, platform=True)
 
+    async def event_flags(tenant: str) -> dict[str, bool]:
+        context = await resolver.by_id(tenant)
+        return dict(context["flags"]) if context else {}
+
     async def event_time_zone(tenant: str) -> str:
         context = await resolver.by_id(tenant)
         return str(context["time_zone"]) if context else "UTC"
@@ -276,7 +280,16 @@ def create_app(
             Route("/", index),
             *alert_routes(alerts, service, need, platform_session, event_time_zone),
             *settings_routes(service, auth, need, zone),
-            *alert_pages(alerts, service, need, platform_session, watch, event_time_zone, names_of),
+            *alert_pages(
+                alerts,
+                service,
+                need,
+                platform_session,
+                watch,
+                event_time_zone,
+                event_flags,
+                names_of,
+            ),
             Route("/static/ui.css", static_ui_css, methods=["GET"]),
             Route("/static/{name}.js", static_script, methods=["GET"]),
             *profile_routes(service, auth, need, zone),
