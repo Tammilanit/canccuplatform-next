@@ -18,6 +18,9 @@ const SHELL = [
   ["admin-event-storage-help", "/admin/event/storage/help"],
   ["settings", "/admin/settings"],
   ["health-view", "/admin/health-view"],
+  // Health's History and Alert settings with the window's line (#1302).
+  ["health-history", "/admin/health-view/history"],
+  ["health-alerts", "/admin/health-view/alerts"],
   ["profile", "/admin/profile"],
   ["people", "/admin/people"],
   ["notify-topics", "/notify/admin/topics"],
@@ -86,26 +89,27 @@ export const SETTINGS_STATES = [
   ["settings-screen-invalid", DESK, { ready: typed("3"), fullPage: false }],
   ["settings-screen-failed", DESK, { ready: unanswered, fullPage: false }],
 ];
-// Health with a part down (sheet 4), and the menu saying so: the second pass, `--trouble`, which
-// scripts/demo-screenshots runs while it holds notify stopped. On the desktop shot, the page
-// follows a check with notify's "What to check" open (health.js): the run fails if the page
-// reloads instead of swapping the check in, or if the open "What to check" closes.
-const LAST_CHECK = '[data-lanstage-live="last-check"]';
-const NOTIFY_WAY = 'details[data-lanstage-part="notify"]';
+// Health with a part down, and the menu saying so: the second pass, `--trouble`, which
+// scripts/demo-screenshots runs while it holds notify stopped. An event's crew see the platform as
+// one word (#1302, D18), so the page says "Down" for the platform, not notify by name; every part
+// by name is Stack health's, on the superadmin hostname. On the desktop shot the page follows a
+// check (health.js): the run fails if the page reloads instead of swapping its live parts in.
+const LIVE_PARTS = '[data-lanstage-live="parts"]';
 const followsACheck = async (page) => {
-  await page.click(`${NOTIFY_WAY} > summary`);
-  const before = await page.locator(LAST_CHECK).textContent();
-  // Gone with the document if the page reloads.
-  await page.evaluate(() => (window.lanstageSameDocument = true));
+  // Gone with the document if the page reloads; the mark goes with the part when it is swapped.
+  await page.evaluate((sel) => {
+    window.lanstageSameDocument = true;
+    document.querySelector(sel).dataset.lanstageBefore = "1";
+  }, LIVE_PARTS);
   await page.waitForFunction(
-    ([sel, was]) => document.querySelector(sel)?.textContent !== was,
-    [LAST_CHECK, before],
+    (sel) => !document.querySelector(`${sel}[data-lanstage-before]`),
+    LIVE_PARTS,
     { timeout: 30000 },
   );
   if (!(await page.evaluate(() => window.lanstageSameDocument === true)))
     throw new Error("Health reloaded the page instead of swapping the check");
-  if (!(await page.locator(NOTIFY_WAY).evaluate((way) => way.open)))
-    throw new Error('an open "What to check" closed when a check came in');
+  if (!(await page.getByText("The platform team is on it").count()))
+    throw new Error("Health does not say the platform is down while notify is stopped");
 };
 // Last, the page asks scripts/demo-screenshots to start notify again (a file in the work
 // directory, which it watches) and must clear the menu's "1 down" from a check, not a reload.

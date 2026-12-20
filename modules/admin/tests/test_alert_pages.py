@@ -94,7 +94,8 @@ async def test_alert_settings_save_with_the_window_line(
     page = await browser.get("/health-view/alerts")
     assert "Alerts are sent while the event is live" in page.text
     assert "alerts_screen_dark_minutes" in page.text
-    assert "Now: the event is a" in page.text  # the demo event is not live in the world
+    # Live by its record, but not yet in the engine's live list: no "draft" against "Live".
+    assert "Now: the event just went live" in page.text
     current = (await browser.get("/api/admin/alerts/settings")).json()
     form = {
         "settings_version": str(current["settings_version"]),

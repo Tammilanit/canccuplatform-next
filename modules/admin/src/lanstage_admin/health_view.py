@@ -118,6 +118,15 @@ def health_live(check: Check, zone: str) -> str:
     return "".join(_live(check, zone))
 
 
+def every_part(check: Check, zone: str) -> str:
+    """Stack health's list of every part, under its own heading, as health.js swaps it."""
+    description, body = _live(check, zone)
+    return (
+        '<h2 class="lanstage-section-title">Every part</h2>'
+        f'<p class="lanstage-muted">{description}</p>{body}'
+    )
+
+
 def _live(check: Check, zone: str) -> tuple[str, str]:
     parts = sorted(check.parts, key=lambda p: (HEALTH_ORDER.get(p.status, 0), part_name(p.key)))
     says = {p.key: _says(p, zone) for p in parts}

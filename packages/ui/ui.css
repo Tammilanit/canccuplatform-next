@@ -1329,6 +1329,11 @@
     display: inline;
     margin: 0;
   }
+  .lanstage-inline-form > .lanstage-input {
+    display: inline-block;
+    width: auto;
+    margin: 0.75rem 0.5rem 0 0;
+  }
   .lanstage-section-title {
     margin: 1.5rem 0 0.75rem;
     font-size: var(--lanstage-text-lg);

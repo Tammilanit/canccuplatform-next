@@ -34,7 +34,7 @@ from .alert_views import (
 )
 from .forms import from_form
 from .health import HealthWatch
-from .health_view import health_live
+from .health_view import every_part
 from .pages import BASE, event_of, page
 from .service import Service
 from .settings_form import failure, settings_form
@@ -101,7 +101,7 @@ def alert_pages(
         )
         check = await watch.current()
         if scope is None:
-            parts = health_live(check, zone)
+            parts = every_part(check, zone)
         else:
             parts = event_parts(
                 await engine.store.facts(scope), platform_word(check, await event_flags(scope))
@@ -235,13 +235,7 @@ def alert_pages(
         event = await event_of(request)
         tenant = require_tenant()
         quiet = await engine.others.quiet(tenant)
-        # The engine's own reading of "live" (tenants' live list), so the line agrees with what
-        # is sent; the event's status only names what it is otherwise.
-        state = (
-            "live"
-            if tenant in await engine.others.live()
-            else (event.status if event and event.status != "live" else "draft")
-        )
+        state = event.status if event else "draft"
         body = (
             health_tabs("alerts")
             + window_line(await engine.in_window(tenant), state, quiet)
@@ -302,6 +296,7 @@ def alert_pages(
             f'{saved}<section class="lanstage-card"><h2 class="lanstage-card__title">'
             f'Alerts on until …</h2><p class="lanstage-card__desc">{said}</p>'
             f'<form method="post" action="{STACK}/alerts" class="lanstage-chips">{chips}'
+            f'</form><form method="post" action="{STACK}/alerts" class="lanstage-inline-form">'
             f'<input class="lanstage-input" type="date" name="alerts_until" '
             f'min="{today.isoformat()}" max="{(today + timedelta(days=14)).isoformat()}" '
             f'aria-label="Until a day"><button class="lanstage-button lanstage-button--sm" '

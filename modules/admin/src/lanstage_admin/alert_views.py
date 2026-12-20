@@ -230,7 +230,12 @@ def window_line(in_window: bool, status: str, quiet: bool) -> str:
     elif status != "live":
         now = f"Now: the event is a {status or 'draft'}, so nothing is sent. Problems still show."
     else:
-        now = "Now: quiet hours, so nothing is sent. Problems still show." if quiet else ""
+        # Live by its record but not yet in the engine's list of live events (read every 30 s).
+        now = (
+            "Now: quiet hours, so nothing is sent. Problems still show."
+            if quiet
+            else "Now: the event just went live; alerts start within a minute."
+        )
     return (
         '<section class="lanstage-card" data-lanstage-live="window">'
         '<h2 class="lanstage-card__title">Alerts are sent while the event is live, outside quiet'
