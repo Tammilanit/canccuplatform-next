@@ -24,6 +24,9 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 from starlette.routing import Route
 
 from . import profile as prof
+from .alert_api import alert_routes
+from .alert_engine import AlertEngine, NoOthers
+from .alert_store import MemoryAlertStore
 from .auth import Auth
 from .auth_routes import Authorize, OnEvent, OriginCheck, Viewer, auth_routes
 from .dev_sign_in import DevSignIn, dev_routes
@@ -70,11 +73,23 @@ def create_app(
     tenants_api: TenantsApi | None = None,
     screen_api: ScreenApi | None = None,
     dev: DevSignIn | None = None,
+    alerts: AlertEngine | None = None,
 ) -> Starlette:
     """`viewer` reads a cookie's session as the kit does, for pages that need no right; without
     it, admin's own sessions. `tenants_api` reads and saves Event access as the person."""
 
     zone = EventZone(tenants_api)
+    if alerts is None:  # tests that need no alerts: an engine that asks no other module
+
+        async def no_settings(tenant: str) -> dict[str, object]:
+            return {}
+
+        async def no_audit(*_: object) -> None:
+            return None
+
+        alerts = AlertEngine(
+            MemoryAlertStore(), service.bus, NoOthers(), no_settings, no_audit, auth.now
+        )
 
     async def need(request: Request, right: str) -> Session:
         return await authorize(request.headers.get("cookie"), right)
@@ -86,6 +101,18 @@ def create_app(
         if session.superadmin:
             raise NotSignedIn("sign in on this event's hostname")
         return session
+
+    async def platform_session(request: Request) -> Session:
+        """A superadmin's session, on the superadmin hostname only (#1301): elsewhere the
+        platform's paths are not there."""
+        if auth.platform is None or not auth.platform.on_host(request):
+            raise KitError("Not found.", status=404, code="not_found")
+        cookie = session_id_from_cookie(request.headers.get("cookie"))
+        return await auth.session(cookie, platform=True)
+
+    async def event_time_zone(tenant: str) -> str:
+        context = await resolver.by_id(tenant)
+        return str(context["time_zone"]) if context else "UTC"
 
     # --- API
     async def zone_of(request: Request, module: str) -> str | None:
@@ -224,7 +251,7 @@ def create_app(
     index = home_route(read_session, tenants_api, screen_api)
 
     async def health_page(request: Request) -> Response:
-        session = await need(request, "admin.settings.read")
+        session = await need(request, "admin.health.read")
         # "Check now" checks at once, then sends the browser on to the plain page, so a reload
         # (or health.js) reads the watch's latest check instead of checking again.
         if request.query_params.get("check") == "now":
@@ -247,14 +274,14 @@ def create_app(
     async def health_note(request: Request) -> Response:
         """The Health menu note for every organiser shell (admin's shell.js draws it): the watch's
         latest check only, as every page of every module asks."""
-        await need(request, "admin.settings.read")
+        await need(request, "admin.health.read")
         note = watch.latest.menu_note() if watch.latest else None
         status, text = note or ("ok", "")
         return JSONResponse({"status": status, "text": text})
 
     async def health_page_live(request: Request) -> Response:
         """The Health page's live parts alone, which health.js swaps in every 10 s."""
-        await need(request, "admin.settings.read")
+        await need(request, "admin.health.read")
         event = await event_of(request)
         return HTMLResponse(health_live(await watch.current(), event.time_zone if event else "UTC"))
 
@@ -273,6 +300,7 @@ def create_app(
             Route("/api/admin/health/note", health_note, methods=["GET"]),
             Route("/api/admin/rights/presets", rights_presets, methods=["GET"]),
             Route("/", index),
+            *alert_routes(alerts, service, need, platform_session, event_time_zone),
             *settings_routes(service, auth, need, zone),
             Route("/health-view", health_page),
             Route("/health-view/live", health_page_live),

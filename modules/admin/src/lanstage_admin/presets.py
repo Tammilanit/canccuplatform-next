@@ -75,4 +75,7 @@ PRESETS: tuple[Preset, ...] = (
             "games.notes.write",
         ),
     ),
+    # contracts/admin.md, Rights: whoever is on duty sees Health and acks or mutes an alert,
+    # without the settings (U1). The step 10 plan names it plainly, without a module prefix.
+    Preset("on_duty", "admin", ("admin.health.read", "admin.alerts.ack", "admin.alerts.mute")),
 )

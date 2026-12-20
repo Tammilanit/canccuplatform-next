@@ -19,10 +19,12 @@ from lanstage_kit import (
     IpMode,
     RightsChecker,
     ServiceIdentity,
+    Subscription,
     TenantResolver,
     ValkeyStreamStore,
     bot_admin_key_from_env,
     create_logger,
+    tenant_scope,
     load_config,
     postgres_check,
     service_key_from_env,
@@ -30,7 +32,12 @@ from lanstage_kit import (
 )
 from lanstage_kit.access import tailscale_cidrs
 
+from . import alert_lease
 from .acting import Acting
+from .alert_clients import OtherParts, TenantsAudit
+from .alert_db import PgAlertStore
+from .alert_engine import AlertEngine
+from .alert_facts import on_event, on_tenants_event
 from .acting_db import PgActingStore
 from .app import create_app
 from .auth import Auth, normalize_public_url
@@ -129,6 +136,40 @@ def tenant_resolver(version: str, identity: ServiceIdentity) -> TenantResolver:
     )
 
 
+def alert_engine(
+    store: PgStore, bus: Bus, identity: ServiceIdentity, screens: ScreenApi | None
+) -> tuple[AlertEngine, list[Subscription]]:
+    """The alert engine and its event sources (#1302): the screens' and the bot's events on
+    every event's stream become facts in Postgres, read back by whichever container holds the
+    engine's lease."""
+    http = httpx.AsyncClient(timeout=5.0)
+    agenda = os.environ.get("LANSTAGE_AGENDA_URL", "http://agenda:8080")
+    others = OtherParts(tenants_url(), agenda, identity, http, lambda: datetime.now(UTC))
+    alert_store = PgAlertStore(store.pool)
+
+    async def settings(tenant: str) -> dict[str, object]:
+        with tenant_scope(tenant):
+            return (await store.get_settings("admin"))[1]
+
+    engine = AlertEngine(
+        alert_store,
+        bus,
+        others,
+        settings,
+        TenantsAudit(tenants_url(), identity, http),
+        lambda: datetime.now(UTC),
+    )
+
+    async def zone_names(tenant: str) -> dict[str, str]:
+        found = await screens.zones(tenant) if screens else None
+        return dict(found or [])
+
+    async def facts(event: Event) -> None:
+        await on_event(event, alert_store, zone_names)
+
+    return engine, [bus.subscribe_tenants(["screen", "bot"], facts)]
+
+
 async def serve() -> None:
     config = load_config()
     create_logger(config.module)
@@ -186,6 +227,7 @@ async def serve() -> None:
     # (deploy/compose.ci.yml) can stand in for it; its own role changes and ended sessions
     # drop the cache at once.
     watch = HealthWatch(health, parse_targets(os.environ.get("LANSTAGE_HEALTH_TARGETS", "")))
+    alerts, alert_subscriptions = alert_engine(store, bus, identity, screen_api(identity))
     app = create_app(
         service,
         watch,
@@ -200,21 +242,37 @@ async def serve() -> None:
         dev=None
         if dev_store is None
         else DevSignIn(auth, dev_store, config.version, tailscale_cidrs()),
+        alerts=alerts,
     )
 
     async def drop_cached_tenants(event: Event) -> None:
         resolver.handle_event(event)
 
     # A changed or removed hostname stops resolving at once, not after the 30 s cache.
+    async def on_platform_tenants(event: Event) -> None:
+        resolver.handle_event(event)
+        await on_tenants_event(event, alerts.store)
+
     subscriptions = [
-        bus.subscribe(["tenants"], drop_cached_tenants),
+        bus.subscribe(["tenants"], on_platform_tenants),
         bus.subscribe_tenants(["tenants"], drop_cached_tenants),
+        *alert_subscriptions,
     ]
     server = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=8080, log_config=None))
     watching = asyncio.create_task(watch.run())
+    # One engine at a time (E15): every container tries for the lease each round.
+    engine_round = asyncio.create_task(
+        alert_lease.run(
+            alert_lease.ValkeyLease.from_url(config.valkey_url),
+            lambda: alerts.tick(watch.latest),
+            alerts.reconcile_storage,
+            alerts.sweep,
+        )
+    )
     try:
         await server.serve()
     finally:
+        engine_round.cancel()
         watching.cancel()
         await watch.aclose()
         for subscription in subscriptions:

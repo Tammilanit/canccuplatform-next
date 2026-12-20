@@ -16,11 +16,14 @@ REMINDER_KEY = "alerts_reminder_minutes"
 STORAGE_KEY = "alerts_storage_percent"
 # The kinds whose delay is a setting; storage alerts at its mark at once.
 DELAYED = ("screen_dark", "screen_stuck", "bot_offline")
-DEFAULTS: dict[str, Any] = {
-    **{f"alerts_{k}": True for k in EVENT_KINDS},
+DEFAULTS: dict[str, Any] = {  # in the declarations' order (declarations/admin.yaml)
+    "alerts_screen_dark": True,
     "alerts_screen_dark_minutes": 2,
+    "alerts_screen_stuck": True,
     "alerts_screen_stuck_minutes": 1,
+    "alerts_bot_offline": True,
     "alerts_bot_offline_minutes": 1,
+    "alerts_storage_nearly_full": True,
     STORAGE_KEY: 90,
     REMINDER_KEY: 30,
 }

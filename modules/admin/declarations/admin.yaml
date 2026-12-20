@@ -11,8 +11,71 @@ settings:
     help: "The language of the event's organiser pages and screens."
     default: en
     choices: [en, fi]
+  - key: alerts_screen_dark
+    type: boolean
+    label: Alert when a screen goes dark
+    short: A screen goes dark
+    help: "A screen that stops checking in opens an incident and alerts the crew."
+    default: true
+  - key: alerts_screen_dark_minutes
+    type: integer
+    min: 1
+    max: 30
+    label: Dark for (minutes)
+    help: "How long a screen stays dark before the crew hears of it."
+    default: 2
+  - key: alerts_screen_stuck
+    type: boolean
+    label: Alert when a screen shows nothing
+    short: A screen shows nothing
+    help: "A screen that checks in but draws nothing opens an incident."
+    default: true
+  - key: alerts_screen_stuck_minutes
+    type: integer
+    min: 1
+    max: 30
+    label: Blank for (minutes)
+    help: "How long a screen stays blank before the crew hears of it."
+    default: 1
+  - key: alerts_bot_offline
+    type: boolean
+    label: Alert when the Discord bot is offline
+    short: The bot is offline
+    help: "The event's bot losing Discord opens an incident."
+    default: true
+  - key: alerts_bot_offline_minutes
+    type: integer
+    min: 1
+    max: 30
+    label: Offline for (minutes)
+    help: "How long the bot stays offline before the crew hears of it."
+    default: 1
+  - key: alerts_storage_nearly_full
+    type: boolean
+    label: Alert when storage is nearly full
+    short: Storage nearly full
+    help: "The event's files nearing its quota opens an incident."
+    default: true
+  - key: alerts_storage_percent
+    type: integer
+    min: 50
+    max: 99
+    label: Full at (percent)
+    help: "How full the event's storage is before the crew hears of it."
+    default: 90
+  - key: alerts_reminder_minutes
+    type: integer
+    min: 10
+    max: 120
+    label: Remind every (minutes)
+    help: "How often an incident nobody acknowledged is said again."
+    default: 30
 groups:
   - id: time_and_language
     label: Time and language
     description: How every page of the event shows times and words.
     keys: [timezone, language]
+  - id: alerts
+    label: Alerts
+    description: What alerts the crew, and how soon. Set on Health, Alert settings.
+    keys: [alerts_screen_dark, alerts_screen_dark_minutes, alerts_screen_stuck, alerts_screen_stuck_minutes, alerts_bot_offline, alerts_bot_offline_minutes, alerts_storage_nearly_full, alerts_storage_percent, alerts_reminder_minutes]

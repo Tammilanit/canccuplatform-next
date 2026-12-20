@@ -18,6 +18,7 @@ from lanstage_kit import Bus, Health, MissingRight, NotSignedIn, ServiceIdentity
 from lanstage_kit.rights import Session
 from lanstage_kit.testing import MemoryStreamStore
 
+from lanstage_admin.alert_settings import KEYS as ALERT_KEYS
 from lanstage_admin.app import create_app
 from lanstage_admin.auth import Auth
 from lanstage_admin.auth_memory import MemoryAuthStore
@@ -127,7 +128,13 @@ async def test_settings_roundtrip_and_conflict(parts: Parts) -> None:
                 "label": "Time and language",
                 "description": "How every page of the event shows times and words.",
                 "keys": ["timezone", "language"],
-            }
+            },
+            {
+                "id": "alerts",
+                "label": "Alerts",
+                "description": "What alerts the crew, and how soon. Set on Health, Alert settings.",
+                "keys": list(ALERT_KEYS),
+            },
         ],
     }
     r = await client.put(

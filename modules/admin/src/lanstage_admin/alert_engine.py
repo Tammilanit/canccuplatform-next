@@ -38,6 +38,19 @@ class Others(Protocol):
     async def storage(self, tenant: str) -> tuple[int, int] | None: ...
 
 
+class NoOthers:
+    """No other module to ask: nothing is live (tests and a stack without the engine's reads)."""
+
+    async def live(self) -> dict[str, LiveEvent]:
+        return {}
+
+    async def quiet(self, tenant: str) -> bool:
+        return False
+
+    async def storage(self, tenant: str) -> tuple[int, int] | None:
+        return None
+
+
 Settings = Callable[[str], Awaitable[Mapping[str, Any]]]
 """The event's admin settings (the alert group among them)."""
 Audit = Callable[[Scope, str, str, str, dict[str, Any]], Awaitable[None]]
@@ -180,15 +193,16 @@ class AlertEngine:
     async def _audited(
         self, scope: Scope, user: str, action: str, inc: Incident, changes: dict[str, list[Any]]
     ) -> None:
-        # Our side is committed first; an audit append that fails is logged, never undoes it.
+        changed = {k: {"old": old, "new": new} for k, (old, new) in changes.items()}
+        await self.audited_change(scope, user, action, inc.id, changed)
+
+    async def audited_change(
+        self, scope: Scope, user: str, action: str, target: str, changes: dict[str, Any]
+    ) -> None:
+        """Our side is committed first; an audit append that fails is logged and never undoes
+        it (a Follow-up names the retry)."""
         try:
-            await self.audit(
-                scope,
-                user,
-                action,
-                inc.id,
-                {k: {"old": o, "new": n} for k, (o, n) in changes.items()},
-            )
+            await self.audit(scope, user, action, target, changes)
         except Exception as exc:
             log.warning("audit of %s failed (%s)", action, type(exc).__name__)
 

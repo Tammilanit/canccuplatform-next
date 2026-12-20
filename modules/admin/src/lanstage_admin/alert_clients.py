@@ -109,3 +109,34 @@ class OtherParts:
             return int(body["used_bytes"]), int(body["quota_bytes"])
         except (httpx.HTTPError, ValueError, KeyError, TypeError):
             return None
+
+
+class TenantsAudit:
+    """`POST /internal/tenants/audit` (contracts/tenants.md, Audit log; O4): who acked, muted or
+    changed the alert settings, in the event's log, or the platform's for platform incidents."""
+
+    def __init__(self, tenants_url: str, identity: ServiceIdentity, http: httpx.AsyncClient):
+        self.url = tenants_url.rstrip("/") + "/internal/tenants/audit"
+        self.identity = identity
+        self.http = http
+
+    async def __call__(
+        self,
+        tenant: str | None,
+        actor: str,
+        action: str,
+        target: str,
+        changes: dict[str, Any],
+    ) -> None:
+        body = {
+            "tenant_id": tenant,
+            "module": "admin",
+            "actor_user_id": actor,
+            "action": action,
+            "target": {"type": action.split(".")[1], "id": target},
+            "changes": changes,
+        }
+        response = await self.http.post(
+            self.url, json=body, headers=self.identity.headers("tenants")
+        )
+        response.raise_for_status()

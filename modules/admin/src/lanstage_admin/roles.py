@@ -20,6 +20,11 @@ EVENT_ADMIN_RIGHTS = frozenset(
         "admin.profile.write",
         # The event's integrations: today the Food AI reader's provider key (contracts/pizza.md).
         "admin.integrations.write",
+        # Health and its incidents, acting on alerts, and the alert settings (U1, #1302).
+        "admin.health.read",
+        "admin.alerts.ack",
+        "admin.alerts.mute",
+        "admin.alerts.write",
         # agenda
         "agenda.items.write",
         "agenda.crew.read",
