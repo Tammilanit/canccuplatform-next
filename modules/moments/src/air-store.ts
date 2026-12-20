@@ -6,6 +6,13 @@
 import type { SqlClient } from "@lanstage/kit";
 import type { Grant, ZoneIn } from "./air-plan.js";
 
+/**
+ * The one order every path takes zone rows in: main first (the tick passes it first), then by
+ * key. Walking a moment's zones in another order deadlocked two crew actions on a moment of two
+ * zones (#1339).
+ */
+export const ZONE_ORDER = `zone_key <> 'main', zone_key`;
+
 export interface SlotRow {
   moment_id: string;
   zone_key: string;
@@ -33,6 +40,12 @@ const slotOf = (r: Record<string, unknown>): SlotRow => ({
  * Locks the zone's hero row for this transaction, so two containers never give it twice; with
  * `skip`, null when another transaction holds it (the tick tries again next second).
  */
+/** Whether Moments knows `zone` from Screen's zone events (a pass runs only there, #1339). */
+export async function zoneKnown(c: SqlClient, zone: string): Promise<boolean> {
+  const { rows } = await c.query(`SELECT 1 FROM moments_zones WHERE zone_key = $1`, [zone]);
+  return rows.length > 0;
+}
+
 export async function lockZone(
   c: SqlClient,
   zone: string,
@@ -76,8 +89,20 @@ export async function placedOn(c: SqlClient, zone: string): Promise<Set<string>>
   return new Set(rows.map((r) => r.moment_id as string));
 }
 
+/** Each override Screen reports `unplaced` on `zone` now, with since when. */
+export async function unplacedOn(c: SqlClient, zone: string): Promise<Map<string, number>> {
+  const { rows } = await c.query(
+    `SELECT override_id, since FROM moment_placements WHERE zone_key = $1 AND state = 'unplaced'`,
+    [zone],
+  );
+  return new Map(rows.map((r) => [r.override_id as string, (r.since as Date).getTime()]));
+}
+
 export async function slotsOf(c: SqlClient, momentId: string): Promise<SlotRow[]> {
-  const { rows } = await c.query(`SELECT * FROM moment_slots WHERE moment_id = $1`, [momentId]);
+  const { rows } = await c.query(
+    `SELECT * FROM moment_slots WHERE moment_id = $1 ORDER BY ${ZONE_ORDER}`,
+    [momentId],
+  );
   return rows.map(slotOf);
 }
 
@@ -145,13 +170,16 @@ export function resume(s: SlotRow, now: Date): void {
   if (s.on_air_since === null) s.on_air_since = now;
 }
 
-/** The moment's `expires_at`: the latest end among its zones (null: no end of its own). */
+/**
+ * The moment's `expires_at`: the latest end among its zones, or null while one has no end (no
+ * TTL, or paused on air: On air and the Extend audit must not show an end it no longer has).
+ */
 export async function syncExpiry(c: SqlClient, momentId: string): Promise<void> {
   await c.query(
     `UPDATE moments SET expires_at = s.e
-     FROM (SELECT max(ends_at) AS e, bool_or(ends_at IS NULL) AS open FROM moment_slots
-           WHERE moment_id = $1) s
-     WHERE id = $1 AND NOT s.open AND s.e IS NOT NULL AND expires_at IS DISTINCT FROM s.e`,
+     FROM (SELECT CASE WHEN bool_or(ends_at IS NULL) THEN NULL ELSE max(ends_at) END AS e
+           FROM moment_slots WHERE moment_id = $1 HAVING count(*) > 0) s
+     WHERE id = $1 AND expires_at IS DISTINCT FROM s.e`,
     [momentId],
   );
 }

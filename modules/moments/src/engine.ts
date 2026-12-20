@@ -10,6 +10,7 @@ import type { Outbox, SqlClient } from "@lanstage/kit";
 import type { Class } from "./arbiter.js";
 import { passZone, withdraw, withdrawAll } from "./air.js";
 import { saveSlot, slotsOf } from "./air-store.js";
+import { NO_OWN_PATIENCE } from "./air-settings.js";
 import { reconcile } from "./reconcile.js";
 import {
   insertMoment,
@@ -180,7 +181,6 @@ export class Engine {
         `${owner.title} already owns ${r.happening ?? ""}`,
         owner.id,
       );
-    const { air } = await loadOrders(c);
     const moment: MomentRow = {
       id: `mo_${randomUUID()}`,
       class: r.class,
@@ -200,10 +200,7 @@ export class Engine {
       starts_at: r.starts_at ?? now,
       expires_at: r.expires_at ?? (ttl === null ? null : new Date(now.getTime() + ttl * 1000)),
       ttl_seconds: ttl,
-      patience_seconds: Math.min(
-        air.stale_after_ms[r.class] / 1000,
-        r.patience_seconds ?? Number.POSITIVE_INFINITY,
-      ),
+      patience_seconds: Math.min(r.patience_seconds ?? NO_OWN_PATIENCE, NO_OWN_PATIENCE),
       qr: r.qr ?? null,
       binding: r.binding ?? null,
       effect: r.cue == null || this.cues === undefined ? null : await this.cues.picture(c, r.cue),
@@ -269,7 +266,9 @@ export class Engine {
     now: Date,
   ): Promise<boolean> {
     const slot = (await slotsOf(c, m.id)).find((s) => s.zone_key === zone);
-    if (slot === undefined || slot.granted === "hero" || slot.granted === "pass") return false;
+    // Only a waiting slot has a queue place (queue-data.ts): one on air, stepped down or inside a
+    // condensed round would write a move that moves nothing.
+    if (slot === undefined || (slot.granted !== null && slot.granted !== "rail")) return false;
     slot.forward_at = now;
     await saveSlot(c, slot);
     await this.history(c, m, now, { action: "moved", zone, actor });

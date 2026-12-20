@@ -211,3 +211,23 @@ async def test_a_put_that_names_the_zone_it_read_leaves_a_newer_zone(
     )
     assert r.status_code == 200, r.text
     assert patches(world) == [] and world.tenants.event["time_zone"] == "Europe/Stockholm"
+
+
+async def test_a_language_only_save_needs_no_answer_from_tenants(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Before #891 such a save never needed tenants; the unchanged zone keeps it so (#1343).
+    browser = await owner(world, caplog)
+    world.tenants.down = {"/api/tenants/current"}
+    r = await browser.post(
+        "/admin/settings/admin",
+        data={
+            "settings_version": "0",
+            "timezone": "UTC",
+            "was.timezone": "UTC",
+            "language": "fi",
+        },
+        headers=ORIGIN,
+    )
+    assert r.status_code == 303, r.text
+    assert await stored(world) == {"language": "fi"}

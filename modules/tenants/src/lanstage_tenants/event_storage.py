@@ -268,7 +268,7 @@ async def save(
             set_by,
             tested_at,
         )
-    await _redirect_waiting(conn, None if new is None else new["id"])
+    await _redirect_waiting(conn, old, new)
     revision = await conn.fetchval(
         "UPDATE tenants SET revision = revision + 1 WHERE id = $1 RETURNING revision", tenant_id
     )
@@ -287,13 +287,30 @@ async def save(
     )
 
 
-async def _redirect_waiting(conn: Any, target_id: int | None) -> None:
+def same_place(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
+    """Two targets that put a file under the same object key: a secret rotation, or a change of
+    region or path style only."""
+    return all(a[k] == b[k] for k in ("endpoint", "bucket", "prefix"))
+
+
+async def _redirect_waiting(conn: Any, old: Mapping[str, Any] | None, new: Any) -> None:
     """Files still waiting have not reached the old bucket, so they follow the new setting: back
     on the platform they stay where they are (their bytes were never released), and for a new
     bucket they go there. A new generation makes an upload under way lose, as a module's call
-    does; one that was going to the old bucket then deletes what it wrote there."""
-    if target_id is None:
+    does; one that was going to the old bucket then deletes what it wrote there. A setting that
+    keeps the place keeps the generation and the claim: an upload under way writes the very key
+    the new one would, so it finishes (#1343). Either way the files retry at once with no error,
+    since a new secret is how an organiser answers a revoked key's `denied`."""
+    if new is None:
         await conn.execute("DELETE FROM storage_items WHERE state = 'pending'")
+        return
+    target_id = new["id"]
+    if old is not None and same_place(old, new):
+        await conn.execute(
+            "UPDATE storage_items SET target_id = $1, attempts = 0, next_try_at = now(),"
+            " last_error = NULL, failing_since = NULL, updated_at = now() WHERE state = 'pending'",
+            target_id,
+        )
         return
     await conn.execute(
         "UPDATE storage_items SET target_id = $1, generation = generation + 1, attempts = 0,"

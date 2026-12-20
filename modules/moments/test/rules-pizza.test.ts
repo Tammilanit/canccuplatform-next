@@ -179,6 +179,64 @@ run(
   },
 );
 
+run("moves the last call with a close moved later, as no second last call comes", async () => {
+  await deliver(opened());
+  await later(420);
+  await deliver(closing());
+  const moved = event(
+    "pizza.order.changed",
+    { order: order("open", { closes_at: "2026-01-01T19:00:00Z" }), changed: ["closes_at"], actor_user_id: "u_1" }, // prettier-ignore
+    at,
+  );
+  await deliver(moved);
+  const last = titled("Last call").at(-1);
+  expect(last).toMatchObject({ content: { closes_at: "2026-01-01T19:00:00Z" } });
+  expect(Date.parse(last?.expires_at as string)).toBeGreaterThanOrEqual(
+    Date.parse("2026-01-01T19:00:00Z"),
+  );
+  expect(await running()).toBe(1);
+});
+
+run("shows a reopened order as open again, until its close", async () => {
+  await deliver(opened());
+  await deliver(closed());
+  expect(await running()).toBe(0);
+  const reopened = event(
+    "pizza.order.reopened",
+    { order: order("open", { closes_at: "2026-01-01T19:00:00Z" }), actor_user_id: "u_1" },
+    at,
+  );
+  await deliver(reopened);
+  const open = titled("Pizza order open").at(-1);
+  expect(open).toMatchObject({ type: "moments.override.started", content: { state: "open" } });
+  expect(await running()).toBe(1);
+});
+
+run(
+  "ends On the way on an undo back to closed, and brings it back on an undone arrival",
+  async () => {
+    await deliver(placed());
+    const undo = (state: string, from: string) =>
+      event(
+        "pizza.order.reverted",
+        { order: order(state, { estimate_at: "2026-01-01T18:52:00Z" }), from_state: from, actor_user_id: "u_1" }, // prettier-ignore
+        at,
+      );
+    await deliver(undo("closed", "placed"));
+    expect(await running()).toBe(0);
+    await deliver(placed());
+    await deliver(arrived());
+    await deliver(undo("placed", "arrived"));
+    // Pizza is here ends and the order counts down to its estimate again.
+    const live = await w.tx("demo", async (c) =>
+      (await c.query(`SELECT dedupe_key FROM moments WHERE ended_at IS NULL`)).rows.map(
+        (r) => r.dedupe_key,
+      ),
+    );
+    expect(live).toEqual(["pizza:po_7"]);
+  },
+);
+
 run("ends what an order shows when it is cancelled", async () => {
   await deliver(opened());
   await later(420);

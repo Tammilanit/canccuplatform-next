@@ -359,7 +359,6 @@ components:
         `internet` (the default) from anywhere, with sign-in and rights; `restricted` only from the
         venue's addresses or the platform's Tailscale prefixes (contracts/tenants.md, Admin access).
       enum: [restricted, internet]
-      default: internet
     ScreenAccess:
       type: string
       description: |
@@ -367,7 +366,6 @@ components:
         alone, since pairing proves the screen is the event's; `restricted` only from the venue's
         addresses, unless the emergency switch is off (contracts/tenants.md, Screen access).
       enum: [restricted, internet]
-      default: internet
     TimeZone:
       type: string
       description: An IANA time zone name.
@@ -445,8 +443,12 @@ components:
               $ref: "#/components/schemas/StorageQuota"
             admin_access:
               $ref: "#/components/schemas/AdminAccess"
+              # The default here, never on the shared schema, which TenantPatch uses too: a
+              # client that fills in defaults must not send it on a PATCH that only renames.
+              default: internet
             screen_access:
               $ref: "#/components/schemas/ScreenAccess"
+              default: internet
             wiki_lan_hostname:
               type: [string, "null"]
               description: |

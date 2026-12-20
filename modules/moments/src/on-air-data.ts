@@ -2,6 +2,7 @@
 import type { FastifyRequest } from "fastify";
 import { html } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
+import { patienceSeconds } from "./air-settings.js";
 import { desiredOverrides } from "./arbiter.js";
 import { SCENES_TAKE, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
@@ -43,7 +44,7 @@ export async function onAir(
         left: m.left_zones,
         expires_at: m.expires_at?.toISOString() ?? null,
         starts_at: m.starts_at.toISOString(),
-        patience_seconds: m.patience_seconds,
+        patience_seconds: patienceSeconds(m, orders.air),
         placements: rows
           .filter((p) => p.moment_id === m.id)
           .map((p) => ({

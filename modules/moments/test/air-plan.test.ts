@@ -25,6 +25,7 @@ const slot = (id: string, over: Partial<SlotIn> = {}): SlotIn => ({
   on_air_since: null,
   played_ms: 0,
   tenure_from_ms: 0,
+  unplaced_since: null,
   budget_ms: 120_000,
   ...over,
 });
