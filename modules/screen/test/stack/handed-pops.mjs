@@ -36,16 +36,17 @@ export const RAIL_HELD = [
 
 /** What each view draws before its shot (screens.mjs waits for it, as for NEW_VIEWS). */
 export const POP_DRAWN = {
-  "milestone-party": ".canccu-region--rail > .canccu-widget--milestone .canccu-widget__big",
-  "milestone-calm": ".canccu-region--rail > .canccu-widget--milestone .canccu-widget__big",
-  "milestone-full": ".canccu-region--_full > .canccu-widget--milestone .canccu-widget__fx canvas",
+  "milestone-party": ".lanstage-region--rail > .lanstage-widget--milestone .lanstage-widget__big",
+  "milestone-calm": ".lanstage-region--rail > .lanstage-widget--milestone .lanstage-widget__big",
+  "milestone-full":
+    ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
   "milestone-full-name":
-    ".canccu-region--_full > .canccu-widget--milestone .canccu-widget__fx canvas",
-  "photo-pop-over-hero": ".canccu-region--hero > .canccu-widget--photo_pop img",
+    ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
+  "photo-pop-over-hero": ".lanstage-region--hero > .lanstage-widget--photo_pop img",
   "food-arrived":
-    ".canccu-region--rail > .canccu-widget--food_status .canccu-widget__arrived-qr img",
+    ".lanstage-region--rail > .lanstage-widget--food_status .lanstage-widget__arrived-qr img",
   "next-chip":
-    ".canccu-region--hero > .canccu-region__chip:not([hidden]) .canccu-widget__chip-time",
+    ".lanstage-region--hero > .lanstage-region__chip:not([hidden]) .lanstage-widget__chip-time",
 };
 
 // The card as the server composes it (src/compose/milestones.ts), reached a moment ago. Its

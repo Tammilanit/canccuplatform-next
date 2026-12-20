@@ -3,8 +3,8 @@ subscriptions, deliveries, quiet hours, choices or follows."""
 
 from __future__ import annotations
 
-from canccu_kit.testing import assert_tenant_isolation
 from conftest import Env
+from lanstage_kit.testing import assert_tenant_isolation
 
 
 async def test_rls_keeps_every_table_apart(env: Env) -> None:

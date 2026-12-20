@@ -5,9 +5,9 @@
  * right again and audits, so a page holds no right the API does not check itself.
  */
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { KitError, MissingRight, NotSignedIn } from "@canccu/kit";
-import type { Logger, PublicEvent, RightsChecker } from "@canccu/kit";
-import { errorTitle, errorView, html } from "@canccu/ui";
+import { KitError, MissingRight, NotSignedIn } from "@lanstage/kit";
+import type { Logger, PublicEvent, RightsChecker } from "@lanstage/kit";
+import { errorTitle, errorView, html } from "@lanstage/ui";
 import type { Sources } from "../compose/sources.js";
 import type { Db } from "../db.js";
 import { listDevices } from "../devices.js";
@@ -21,7 +21,7 @@ import type { ZoneStore } from "../push/store.js";
 import { tickerHeld } from "../ticker/held.js";
 import { tickerNow } from "../ticker/store.js";
 import { readZones } from "../zones.js";
-import type { Bus } from "@canccu/kit";
+import type { Bus } from "@lanstage/kit";
 import { shownZone } from "./help.js";
 import type { SeenDevice } from "./help.js";
 import { devicesActions, devicesView } from "./devices-view.js";

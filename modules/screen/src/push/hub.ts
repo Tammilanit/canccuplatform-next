@@ -5,8 +5,8 @@
  * find nothing new. Builds are coalesced for 100 ms, so a burst of events costs one build and the
  * change still reaches the screens well within the contract's second.
  */
-import { platformKey, tenantKey, withTenant } from "@canccu/kit";
-import type { Event, Logger } from "@canccu/kit";
+import { platformKey, tenantKey, withTenant } from "@lanstage/kit";
+import type { Event, Logger } from "@lanstage/kit";
 import { PREVIEW_CHANNEL } from "../preview/store.js";
 import { refreshZone } from "./device-state.js";
 import type { CountSource } from "./store.js";

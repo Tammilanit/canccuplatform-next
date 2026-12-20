@@ -1,6 +1,6 @@
 /** Priorities with the built-in rules (mockup 08) and History (mockup 09): server-drawn, `packages/ui` classes. */
-import type { Html } from "@canccu/ui";
-import { emptyState, html, notice } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { emptyState, html, notice } from "@lanstage/ui";
 
 import type { AirSettings } from "./air-settings.js";
 import type { Class } from "./arbiter.js";
@@ -53,10 +53,10 @@ export function prioritiesView(o: {
   // Each class's stale time sits on its row (D13) and goes with the Airtime form (`form`).
   const stale = (c: Class) =>
     o.canWrite
-      ? html`<label class="moments-order__stale canccu-small canccu-muted"
+      ? html`<label class="moments-order__stale lanstage-small lanstage-muted"
           >Stale after
           <input
-            class="canccu-input moments-order__minutes"
+            class="lanstage-input moments-order__minutes"
             type="number"
             min="1"
             max="240"
@@ -69,7 +69,7 @@ export function prioritiesView(o: {
           />
           min</label
         >`
-      : html`<span class="moments-order__stale canccu-small canccu-muted"
+      : html`<span class="moments-order__stale lanstage-small lanstage-muted"
           >Stale after ${staleMinutes(c)} min</span
         >`;
   // Only the order counts, so no rank numbers (the PO's note on O5). Emergency has no handle.
@@ -78,7 +78,7 @@ export function prioritiesView(o: {
     const movable = !locked && o.canWrite;
     const arrow = (by: number, label: string, glyph: string) =>
       html`<a
-        class="canccu-button canccu-button--ghost canccu-button--sm"
+        class="lanstage-button lanstage-button--ghost lanstage-button--sm"
         href="${href(moved(i, by))}"
         aria-label="Move ${name(c)} ${label}"
         >${glyph}</a
@@ -86,7 +86,7 @@ export function prioritiesView(o: {
     // Without the script the arrows still move a class, as a draft in the address.
     const arrows = movable
       ? html`<noscript
-          ><span class="canccu-cluster"
+          ><span class="lanstage-cluster"
             >${i > 1 ? arrow(-1, "up", "▲") : ""}${i < o.order.length - 1 ? arrow(1, "down", "▼") : ""}</span
           ></noscript
         >`
@@ -97,7 +97,7 @@ export function prioritiesView(o: {
     >
       ${movable ? html`<button class="moments-order__handle" type="button" data-order-handle aria-label="Move ${name(c)}" aria-describedby="order-help">⋮⋮</button>` : html`<span class="moments-order__handle" aria-hidden="true"></span>`}<span
         class="moments-order__name"
-        >${name(c)}${locked ? html` <span class="canccu-small canccu-muted">locked at the top</span>` : ""}</span
+        >${name(c)}${locked ? html` <span class="lanstage-small lanstage-muted">locked at the top</span>` : ""}</span
       >${locked ? "" : stale(c)}${arrows}
     </li>`;
   });
@@ -109,31 +109,38 @@ export function prioritiesView(o: {
     ]),
   ];
   const save = o.canWrite
-    ? html`<form method="post" action="${PREFIX}priorities" class="canccu-cluster">
+    ? html`<form method="post" action="${PREFIX}priorities" class="lanstage-cluster">
           <input type="hidden" name="scope" value="${o.scope}" /><input
             type="hidden"
             name="order"
             data-order-input
             value="${o.order.join(",")}"
           /><input type="hidden" name="revision" value="${o.revision}" />
-          <button class="canccu-button canccu-button--primary" type="submit" name="do" value="save">
+          <button
+            class="lanstage-button lanstage-button--primary"
+            type="submit"
+            name="do"
+            value="save"
+          >
             Save order
           </button>
-          ${o.scope === "" ? html`<button class="canccu-button canccu-button--ghost" type="submit" name="do" value="reset">Reset to default</button>` : o.own.includes(o.scope) ? html`<button class="canccu-button canccu-button--ghost" type="submit" name="do" value="follow">Follow the event order</button>` : ""}
+          ${o.scope === "" ? html`<button class="lanstage-button lanstage-button--ghost" type="submit" name="do" value="reset">Reset to default</button>` : o.own.includes(o.scope) ? html`<button class="lanstage-button lanstage-button--ghost" type="submit" name="do" value="follow">Follow the event order</button>` : ""}
         </form>
-        <p class="canccu-small" data-order-unsaved hidden>
+        <p class="lanstage-small" data-order-unsaved hidden>
           Not saved yet: save the order to rank what is live by it.
         </p>
-        <p class="canccu-small canccu-muted">
+        <p class="lanstage-small lanstage-muted">
           Takes effect at once, also on what is live; nothing ends. Audited.
         </p>`
     : "";
   const preview =
     o.preview === null
       ? ""
-      : html`<section class="canccu-card moments-preview">
-          <h2 class="canccu-card__title">Preview: what ${o.zoneName(o.preview.zone)} would show</h2>
-          <p class="canccu-small canccu-muted">
+      : html`<section class="lanstage-card moments-preview">
+          <h2 class="lanstage-card__title">
+            Preview: what ${o.zoneName(o.preview.zone)} would show
+          </h2>
+          <p class="lanstage-small lanstage-muted">
             With what is live now, ranked by the order on this page.
           </p>
           <div class="moments-preview__frame">
@@ -146,19 +153,19 @@ export function prioritiesView(o: {
               ${o.preview.auto ? " data-preview-auto" : ""}
             ></iframe>
           </div>
-          <button class="canccu-button canccu-button--secondary" type="button" data-preview-run>
+          <button class="lanstage-button lanstage-button--secondary" type="button" data-preview-run>
             Preview
           </button>
-          <p class="canccu-small" data-preview-note hidden></p>
+          <p class="lanstage-small" data-preview-note hidden></p>
         </section>`;
   return html`${flash}
     <div class="moments-priorities">
-      <section class="canccu-card">
-        <h2 class="canccu-card__title">Order: higher wins</h2>
+      <section class="lanstage-card">
+        <h2 class="lanstage-card__title">Order: higher wins</h2>
         <nav class="moments-scopes" aria-label="Where the order applies">
-          ${scopes.map(([v, label]) => html`<a class="canccu-badge${v === o.scope ? " canccu-badge--primary" : " canccu-badge--plain"}" href="${PREFIX}priorities?scope=${encodeURIComponent(v ?? "")}">${label}</a>`)}
+          ${scopes.map(([v, label]) => html`<a class="lanstage-badge${v === o.scope ? " lanstage-badge--primary" : " lanstage-badge--plain"}" href="${PREFIX}priorities?scope=${encodeURIComponent(v ?? "")}">${label}</a>`)}
         </nav>
-        ${o.canWrite ? html`<p class="canccu-small canccu-muted" id="order-help">Drag a class by its handle, or focus it and use the arrow keys. Emergency stays at the top.</p>` : ""}
+        ${o.canWrite ? html`<p class="lanstage-small lanstage-muted" id="order-help">Drag a class by its handle, or focus it and use the arrow keys. Emergency stays at the top.</p>` : ""}
         <ol class="moments-order" data-order>
           ${rows}
         </ol>
@@ -178,10 +185,10 @@ export function prioritiesView(o: {
 /** The floor and the gap (D13); each class's stale time is on its row of the order. */
 function airtime(air: AirSettings, canWrite: boolean, revision: number): Html {
   const field = (key: string, label: string, help: string, value: number, lo: number, hi: number) =>
-    html`<div class="canccu-field">
-      <label class="canccu-field__label" for="air-${key}">${label}</label>
+    html`<div class="lanstage-field">
+      <label class="lanstage-field__label" for="air-${key}">${label}</label>
       <input
-        class="canccu-input"
+        class="lanstage-input"
         id="air-${key}"
         type="number"
         name="${key}"
@@ -193,9 +200,9 @@ function airtime(air: AirSettings, canWrite: boolean, revision: number): Html {
         aria-describedby="air-${key}-help"
         ${canWrite ? "" : " disabled"}
       />
-      <p class="canccu-field__hint" id="air-${key}-help">${help}</p>
+      <p class="lanstage-field__hint" id="air-${key}-help">${help}</p>
     </div>`;
-  const fields = html`<div class="canccu-form__row">
+  const fields = html`<div class="lanstage-form__row">
     ${field(
       "min_on_air_seconds",
       "Minimum time on air (s)",
@@ -212,9 +219,9 @@ function airtime(air: AirSettings, canWrite: boolean, revision: number): Html {
       30,
     )}
   </div>`;
-  return html`<section class="canccu-card" aria-labelledby="air-title">
-    <h2 class="canccu-card__title" id="air-title">Airtime</h2>
-    <p class="canccu-small canccu-muted">
+  return html`<section class="lanstage-card" aria-labelledby="air-title">
+    <h2 class="lanstage-card__title" id="air-title">Airtime</h2>
+    <p class="lanstage-small lanstage-muted">
       For the whole event. A waiting moment goes stale after its class's minutes in the order.
     </p>
     ${
@@ -223,7 +230,7 @@ function airtime(air: AirSettings, canWrite: boolean, revision: number): Html {
             method="post"
             action="${PREFIX}priorities"
             id="moments-airtime"
-            class="canccu-form"
+            class="lanstage-form"
           >
             <input type="hidden" name="do" value="airtime" /><input
               type="hidden"
@@ -231,8 +238,8 @@ function airtime(air: AirSettings, canWrite: boolean, revision: number): Html {
               value="${revision}"
             />
             ${fields}
-            <div class="canccu-cluster">
-              <button class="canccu-button canccu-button--primary" type="submit">
+            <div class="lanstage-cluster">
+              <button class="lanstage-button lanstage-button--primary" type="submit">
                 Save airtime
               </button>
             </div>
@@ -273,9 +280,9 @@ export function historyView(o: {
     values: string[],
     words: (v: string) => string = (v) => v,
   ) =>
-    html`<div class="canccu-field">
-      <label class="canccu-field__label" for="f-${name}">${label}</label
-      ><select class="canccu-input" id="f-${name}" name="${name}">
+    html`<div class="lanstage-field">
+      <label class="lanstage-field__label" for="f-${name}">${label}</label
+      ><select class="lanstage-input" id="f-${name}" name="${name}">
         <option value="">All</option>
         ${values.map((v) => html`<option value="${v}" ${o.filter[name] === v ? " selected" : ""}>${words(v)}</option>`)}
       </select>
@@ -295,7 +302,7 @@ export function historyView(o: {
           text: "Every moment's start, place, wait and end is written here.",
         })
       : html`<div class="moments-table">
-          <table class="canccu-table moments-history">
+          <table class="lanstage-table moments-history">
             <thead>
               <tr>
                 <th>Time</th>
@@ -311,12 +318,12 @@ export function historyView(o: {
               ${o.rows.map(
                 (r) =>
                   html`<tr>
-                    <td class="canccu-num" data-label="Time">${time(r.at)}</td>
+                    <td class="lanstage-num" data-label="Time">${time(r.at)}</td>
                     <td data-label="Zone">
                       ${r.zone_key === null ? "all" : o.zoneName(r.zone_key)}
                     </td>
                     <td data-label="Moment">
-                      <b>${r.title}</b><br /><span class="canccu-small canccu-muted"
+                      <b>${r.title}</b><br /><span class="lanstage-small lanstage-muted"
                         >${r.action}</span
                       >
                     </td>
@@ -330,20 +337,20 @@ export function historyView(o: {
           </table>
         </div>`;
   return html`<form
-      class="canccu-grid canccu-grid--small moments-filters"
+      class="lanstage-grid lanstage-grid--small moments-filters"
       method="get"
       action="${PREFIX}history"
     >
       ${select("zone", "Zone", o.zones, o.zoneName)}${select("region", "Region", REGIONS)}${select("origin", "Source", ORIGINS)}${select("action", "Outcome", ACTIONS)}
-      <div class="canccu-cluster">
-        <button class="canccu-button canccu-button--secondary" type="submit">Filter</button
+      <div class="lanstage-cluster">
+        <button class="lanstage-button lanstage-button--secondary" type="submit">Filter</button
         ><a
-          class="canccu-button canccu-button--ghost"
+          class="lanstage-button lanstage-button--ghost"
           href="/api/moments/history.csv${query === "" ? "" : `?${query}`}"
           >Export CSV</a
         >
       </div>
     </form>
     ${table}
-    ${o.more === null ? "" : html`<p><a class="canccu-button canccu-button--ghost" href="${PREFIX}history?${query}${query === "" ? "" : "&"}before=${o.more}">Older</a></p>`}`;
+    ${o.more === null ? "" : html`<p><a class="lanstage-button lanstage-button--ghost" href="${PREFIX}history?${query}${query === "" ? "" : "&"}before=${o.more}">Older</a></p>`}`;
 }

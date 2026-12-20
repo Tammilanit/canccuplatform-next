@@ -849,7 +849,7 @@
     operationId: testStorageTarget
     summary: Test connection to a bucket without saving it
     description: |
-      Right `tenants.event.write`. Writes `<prefix>canccu-test/<random>.txt` (16 bytes), reads its size back
+      Right `tenants.event.write`. Writes `<prefix>lanstage-test/<random>.txt` (16 bytes), reads its size back
       and deletes it, 10 s per step, at an address the guard allows. Answers the first step that failed and a
       code, never the bucket's own text. Audited as `tenants.storage.tested` (the endpoint, the bucket and the
       result; never the secret). At most 10 tests per event in 10 minutes, else 429 `rate_limited`.

@@ -95,14 +95,26 @@ jobs:
           test -n "$tag" || { echo "::error::no step-<n> tag to upgrade from"; exit 1; }
           git worktree add -q "$RUNNER_TEMP/base" "$tag"
           echo "tag=$tag" | tee -a "$GITHUB_OUTPUT"
+          # A base from before the rename to lanstage (0036) has its own name prefix (its database
+          # user) and Compose project; the base's env keys and cookie take that prefix.
+          project=$(sed -nE 's/^name: //p' "$RUNNER_TEMP/base/deploy/compose.yml")
+          prefix=$(sed -nE 's/^ +POSTGRES_USER: //p' "$RUNNER_TEMP/base/deploy/compose.yml")
+          if [ -z "$project" ] || [ -z "$prefix" ]; then echo "::error::no project or prefix in $tag's compose.yml"; exit 1; fi
+          renamed=$([ "$project" = "$(sed -nE 's/^name: //p' deploy/compose.yml)" ] && echo false || echo true)
+          printf 'project=%s\nprefix=%s\nrenamed=%s\n' "$project" "$prefix" "$renamed" | tee -a "$GITHUB_OUTPUT"
       # A module secret both versions have keeps the base's value; one this commit adds is new.
+      # Across the rename, setup/rename-env-to-lanstage renames the keys, as the runbook has a host do.
       - name: Fresh secrets that live through the upgrade
+        env:
+          PREFIX: ${{ steps.base.outputs.prefix }}
         run: |
-          echo "CANCCU_SECRETS_KEY=1:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
           (cd "$RUNNER_TEMP/base" && scripts/stack-smoke env) > "$RUNNER_TEMP/base.env"
+          echo "${PREFIX^^}_SECRETS_KEY=1:$(openssl rand -base64 32)" >> "$RUNNER_TEMP/base.env"
+          cp "$RUNNER_TEMP/base.env" "$RUNNER_TEMP/renamed.env"
+          setup/rename-env-to-lanstage --apply "$RUNNER_TEMP/renamed.env" > /dev/null
           scripts/stack-smoke env > "$RUNNER_TEMP/main.env"
-          cat "$RUNNER_TEMP/base.env" >> "$GITHUB_ENV"
-          awk -F= 'NR == FNR { seen[$1] = 1; next } !($1 in seen)' "$RUNNER_TEMP/base.env" "$RUNNER_TEMP/main.env" >> "$GITHUB_ENV"
+          sort -u "$RUNNER_TEMP/base.env" "$RUNNER_TEMP/renamed.env" >> "$GITHUB_ENV"
+          awk -F= 'NR == FNR { seen[$1] = 1; next } !($1 in seen)' "$RUNNER_TEMP/renamed.env" "$RUNNER_TEMP/main.env" >> "$GITHUB_ENV"
       - name: The base version up, with the demo event imported
         working-directory: ${{ runner.temp }}/base
         run: |
@@ -110,14 +122,25 @@ jobs:
           scripts/demo-stack-test --only "" http://127.0.0.1
       - name: The demo event's profile on the base
         run: |
-          curl -fsS -H "Host: demo.localhost" --cookie canccu_session=demo-ci -o "$RUNNER_TEMP/base.zip" http://127.0.0.1/api/admin/profile
+          curl -fsS -H "Host: demo.localhost" --cookie "${{ steps.base.outputs.prefix }}_session=demo-ci" -o "$RUNNER_TEMP/base.zip" http://127.0.0.1/api/admin/profile
           unzip -p "$RUNNER_TEMP/base.zip" profile.yaml > "$RUNNER_TEMP/base.yaml"
+      # Across the rename the project, so the volumes, change: as the runbook
+      # (docs/operations/rename-to-lanstage.md) has a host do, the old stack goes down with its
+      # volumes kept (`stop` would keep its network, whose fixed IPv6 subnet the new project's
+      # needs), and the demo event is seeded again on the new, empty ones.
       - name: Upgrade in place to this commit
-        run: $COMPOSE up -d --build --wait --remove-orphans
-      # Before any test imports the demo event again, which would hide a lost one.
+        env:
+          BASE_PROJECT: ${{ steps.base.outputs.project }}
+          RENAMED: ${{ steps.base.outputs.renamed }}
+        run: |
+          if [ "$RENAMED" = true ]; then docker compose -p "$BASE_PROJECT" down; fi
+          $COMPOSE up -d --build --wait --remove-orphans
+          if [ "$RENAMED" = true ]; then scripts/demo-stack-test --only "" http://127.0.0.1; fi
+      # Before any test imports the demo event again, which would hide a lost one (across the
+      # rename, the seeded one must export the base's event name).
       - name: The demo event lived through the upgrade
         run: |
-          curl -fsS -H "Host: demo.localhost" --cookie canccu_session=demo-ci -o "$RUNNER_TEMP/main.zip" http://127.0.0.1/api/admin/profile
+          curl -fsS -H "Host: demo.localhost" --cookie lanstage_session=demo-ci -o "$RUNNER_TEMP/main.zip" http://127.0.0.1/api/admin/profile
           unzip -p "$RUNNER_TEMP/main.zip" profile.yaml > "$RUNNER_TEMP/main.yaml"
           name=$(grep -m1 '^name:' "$RUNNER_TEMP/base.yaml")
           test -n "$name" || { echo "::error::the base exported no event name"; exit 1; }
@@ -414,8 +437,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      CANCCU_VALKEY_URL: redis://127.0.0.1:6379
-      CANCCU_DATABASE_URL: postgres://canccu:canccu-local-only@127.0.0.1:5432/canccu_test
+      LANSTAGE_VALKEY_URL: redis://127.0.0.1:6379
+      LANSTAGE_DATABASE_URL: postgres://lanstage:lanstage-local-only@127.0.0.1:5432/lanstage_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -425,7 +448,7 @@ jobs:
         run: |
           docker compose -f deploy/compose.yml -f deploy/compose.test.yml up -d --wait postgres valkey
           for i in $(seq 1 10); do
-            docker compose -f deploy/compose.yml -f deploy/compose.test.yml exec -T postgres createdb -U canccu canccu_test && break
+            docker compose -f deploy/compose.yml -f deploy/compose.test.yml exec -T postgres createdb -U lanstage lanstage_test && break
             [ "$i" = 10 ] && exit 1
             sleep 1
           done
@@ -448,8 +471,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      CANCCU_VALKEY_URL: redis://127.0.0.1:6379
-      CANCCU_DATABASE_URL: postgres://canccu:canccu-local-only@127.0.0.1:5432/canccu_test
+      LANSTAGE_VALKEY_URL: redis://127.0.0.1:6379
+      LANSTAGE_DATABASE_URL: postgres://lanstage:lanstage-local-only@127.0.0.1:5432/lanstage_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -459,7 +482,7 @@ jobs:
         run: |
           docker compose -f deploy/compose.yml -f deploy/compose.test.yml up -d --wait postgres valkey
           for i in $(seq 1 10); do
-            docker compose -f deploy/compose.yml -f deploy/compose.test.yml exec -T postgres createdb -U canccu canccu_test && break
+            docker compose -f deploy/compose.yml -f deploy/compose.test.yml exec -T postgres createdb -U lanstage lanstage_test && break
             [ "$i" = 10 ] && exit 1
             sleep 1
           done
@@ -467,7 +490,7 @@ jobs:
       - name: mutmut
         working-directory: packages/kit-py
         env:
-          ONLY: ${{ github.event_name == 'pull_request' && '*canccu_kit.config.*' || '' }}
+          ONLY: ${{ github.event_name == 'pull_request' && '*lanstage_kit.config.*' || '' }}
         run: |
           pip install --quiet -e ".[dev]" mutmut==3.8.1
           mutmut run --max-children 1 ${ONLY:+"$ONLY"}

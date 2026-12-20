@@ -15,9 +15,9 @@ const GUEST = null;
  * to the holder, as mockup 19 C.
  */
 export const PLAYERS = [
-  ["canccu_session=demo-player-1", "1"],
-  ["canccu_session=demo-player-2", "1"],
-  ["canccu_session=demo-player-3", "3"],
+  ["lanstage_session=demo-player-1", "1"],
+  ["lanstage_session=demo-player-2", "1"],
+  ["lanstage_session=demo-player-3", "3"],
 ];
 export const PAID = ["u_demo_01", "u_demo_02"];
 const HALL = { width: 1920, height: 1080 };

@@ -22,7 +22,7 @@ const STATES = JSON.parse(
  * the Playwright image, wide enough there to wrap a name that fits here at a step.
  */
 const FONT = fontFace("level-up", "exo-2-500.woff2", "t-body").then(
-  (face) => `${face}:root{--canccu-font-body:"t-body";--canccu-font-heading:"t-body";--canccu-font-display:"t-body"}`,
+  (face) => `${face}:root{--lanstage-font-body:"t-body";--lanstage-font-heading:"t-body";--lanstage-font-display:"t-body"}`,
 ); // prettier-ignore
 
 const browser = await launch();
@@ -44,15 +44,15 @@ async function wifiOf(wifi: Record<string, unknown>) {
   await draw(page, state);
   await page.waitForTimeout(300);
   await tick(page, 0);
-  const drawn = await page.$eval(".canccu-widget--venue_info", (box) => {
+  const drawn = await page.$eval(".lanstage-widget--venue_info", (box) => {
     // The look's unit as the card resolves it (screen.css).
     const probe = document.createElement("div");
-    probe.style.width = "calc(100 * var(--canccu-u))";
+    probe.style.width = "calc(100 * var(--lanstage-u))";
     box.append(probe);
     const unit = probe.getBoundingClientRect().width / 100;
     probe.remove();
     const outer = box.getBoundingClientRect();
-    return [".canccu-widget__name", ".canccu-widget__password"].map((sel) => {
+    return [".lanstage-widget__name", ".lanstage-widget__password"].map((sel) => {
       const el = box.querySelector<HTMLElement>(sel);
       if (el === null) return null;
       const r = el.getBoundingClientRect();

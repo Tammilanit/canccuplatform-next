@@ -29,7 +29,7 @@ export const FONT_STACKS: Record<FontToken, string> = {
   mono: "ui-monospace, monospace",
 };
 
-/** Size tokens: profile key under `theme.sizes` → default length. Custom property `--canccu-<name>`. */
+/** Size tokens: profile key under `theme.sizes` → default length. Custom property `--lanstage-<name>`. */
 export const SIZE_TOKENS = {
   radius: "0.5rem",
   border_width: "1px",
@@ -41,8 +41,8 @@ export type ColorToken = keyof typeof COLOR_TOKENS;
 export type FontToken = keyof typeof FONT_TOKENS;
 export type SizeToken = keyof typeof SIZE_TOKENS;
 
-/** CSS custom property for a token: `text_muted` → `--canccu-color-text-muted`; sizes have no kind segment. */
+/** CSS custom property for a token: `text_muted` → `--lanstage-color-text-muted`; sizes have no kind segment. */
 export function cssVar(kind: "color" | "font" | "size", name: string): string {
   const dashed = name.replaceAll("_", "-");
-  return kind === "size" ? `--canccu-${dashed}` : `--canccu-${kind}-${dashed}`;
+  return kind === "size" ? `--lanstage-${dashed}` : `--lanstage-${kind}-${dashed}`;
 }

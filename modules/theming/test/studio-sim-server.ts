@@ -220,13 +220,13 @@ export class Server {
   page(): string {
     const d = this.d;
     const held = !this.errors && this.cssChanged;
-    const publish = `<button type="button" class="canccu-button" data-action="publish"${on(held, "data-needs-preview")}${on(held || this.errors, "disabled")}>Publish</button>`;
-    return `<div class="canccu-studio" data-draft-version="${String(d.version)}">
-<p class="canccu-studio-notice" role="status" hidden></p>
-<span class="canccu-cluster" data-refresh="actions"><span class="canccu-studio-saved" aria-live="polite"><svg></svg>Saved</span>${publish}</span>
-<p class="canccu-studio-publish-hint" data-refresh="publish-hint">Publish makes it live.</p>
+    const publish = `<button type="button" class="lanstage-button" data-action="publish"${on(held, "data-needs-preview")}${on(held || this.errors, "disabled")}>Publish</button>`;
+    return `<div class="lanstage-studio" data-draft-version="${String(d.version)}">
+<p class="lanstage-studio-notice" role="status" hidden></p>
+<span class="lanstage-cluster" data-refresh="actions"><span class="lanstage-studio-saved" aria-live="polite"><svg></svg>Saved</span>${publish}</span>
+<p class="lanstage-studio-publish-hint" data-refresh="publish-hint">Publish makes it live.</p>
 ${this.kind === "yours" ? this.yours() : this.kind === "advanced" ? this.advanced() : this.gallery()}
-<div class="canccu-studio-pendbar" data-refresh="pendbar">${publish}</div>
+<div class="lanstage-studio-pendbar" data-refresh="pendbar">${publish}</div>
 </div>`;
   }
 
@@ -237,11 +237,11 @@ ${this.kind === "yours" ? this.yours() : this.kind === "advanced" ? this.advance
         .map((v) => `<input type="radio" name="${name}" value="${v}"${on(v === now, "checked")}>`)
         .join("");
     const logo = b.logo === "" ? "" : `<input type="hidden" name="logo" value="${esc(b.logo)}">`;
-    return `<form class="canccu-studio-form canccu-studio-yours" data-action="brand">${logo}
+    return `<form class="lanstage-studio-form lanstage-studio-yours" data-action="brand">${logo}
 <input type="file" name="logo_file">
 <input type="radio" name="plate_kind" value="none" checked>
-<input type="color" data-hex-for="primary" value="${b.primary}"><input class="canccu-studio-colour__hex" name="primary" value="${b.primary}" required pattern="#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})">
-<input class="canccu-studio-colour__hex" name="accent" value="${b.accent}">
+<input type="color" data-hex-for="primary" value="${b.primary}"><input class="lanstage-studio-colour__hex" name="primary" value="${b.primary}" required pattern="#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})">
+<input class="lanstage-studio-colour__hex" name="accent" value="${b.accent}">
 <input type="radio" name="scheme" value="dark" checked>
 <input type="hidden" name="embed_color" value="">
 ${radios("roundness", ROUNDNESS, b.roundness)}
@@ -249,22 +249,22 @@ ${radios("font_pair", PAIRS, b.font_pair)}
 <div data-refresh="box-opacity"><span><input type="range" name="box_opacity" min="0.5" max="1" step="any" value="${String(b.box_opacity)}"><output>Box</output></span></div>
 <div data-refresh="check">No problems.</div>
 </form>
-<div data-refresh="reset"><dialog id="canccu-studio-reset"><button type="button" data-action="preset" data-preset="${RESET[0]}" data-scheme="${RESET[1]}">Reset</button></dialog></div>
-<form class="canccu-studio-form canccu-studio-font" data-action="font"><select name="body">${FONTS.map((f) => `<option value="${f}"${on(f === this.d.body, "selected")}>${f || "System"}</option>`).join("")}</select></form>`;
+<div data-refresh="reset"><dialog id="lanstage-studio-reset"><button type="button" data-action="preset" data-preset="${RESET[0]}" data-scheme="${RESET[1]}">Reset</button></dialog></div>
+<form class="lanstage-studio-form lanstage-studio-font" data-action="font"><select name="body">${FONTS.map((f) => `<option value="${f}"${on(f === this.d.body, "selected")}>${f || "System"}</option>`).join("")}</select></form>`;
   }
 
   private advanced(): string {
     const t = this.d.tokens;
-    return `<form id="canccu-studio-tokens" class="canccu-studio-form" data-action="tokens" data-autosave></form>
-<input form="canccu-studio-tokens" name="colors.surface" data-var="--canccu-color-surface" value="${t["colors.surface"] ?? ""}">
-<input form="canccu-studio-tokens" type="range" id="canccu-gap" name="sizes.gap" data-var="--canccu-gap" data-unit="px" min="0" max="32" step="1" value="${String(Number.parseInt(t["sizes.gap"] ?? "8", 10))}"><output for="canccu-gap">8 px</output>
+    return `<form id="lanstage-studio-tokens" class="lanstage-studio-form" data-action="tokens" data-autosave></form>
+<input form="lanstage-studio-tokens" name="colors.surface" data-var="--lanstage-color-surface" value="${t["colors.surface"] ?? ""}">
+<input form="lanstage-studio-tokens" type="range" id="lanstage-gap" name="sizes.gap" data-var="--lanstage-gap" data-unit="px" min="0" max="32" step="1" value="${String(Number.parseInt(t["sizes.gap"] ?? "8", 10))}"><output for="lanstage-gap">8 px</output>
 <span data-refresh="reads-surface">Reads well</span>
-<form class="canccu-studio-form canccu-studio-editor" data-action="editor" ${this.listed ? 'data-path="css/base.css" data-listed="1"' : `data-path="${NEW_FILE}"`}><textarea name="text">${esc(this.d.css)}</textarea><button type="submit">Save</button></form>
+<form class="lanstage-studio-form lanstage-studio-editor" data-action="editor" ${this.listed ? 'data-path="css/base.css" data-listed="1"' : `data-path="${NEW_FILE}"`}><textarea name="text">${esc(this.d.css)}</textarea><button type="submit">Save</button></form>
 <div data-refresh="check">No problems.${["heading", "body"].map((f) => `<button type="button" data-action="font-system" data-token="${f}">Use the system font</button>`).join("")}</div>`;
   }
 
   private gallery(): string {
-    return `<div class="canccu-studio-controls" data-refresh="gallery">${PRESETS.map(
+    return `<div class="lanstage-studio-controls" data-refresh="gallery">${PRESETS.map(
       ([p, s]) =>
         `<button type="button" data-action="preset" data-preset="${p}" data-scheme="${s}" aria-pressed="${String(this.d.preset === `${p}/${s}`)}">${p} ${s}</button>`,
     ).join("")}</div>`;

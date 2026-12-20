@@ -7,9 +7,9 @@ import asyncio
 from collections.abc import AsyncIterator
 
 import pytest
-from canccu_kit.testing.discord import FakeDiscord
+from lanstage_kit.testing.discord import FakeDiscord
 
-from canccu_bot.rest import RestClient, RestError, route_key
+from lanstage_bot.rest import RestClient, RestError, route_key
 
 API = "https://discord.test/api/v10"
 

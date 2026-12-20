@@ -26,13 +26,13 @@ const graph = (cls: TreeNode[], bar: TreeNode[], rows: TreeNode[] = []): TreeNod
     sec(
       "points",
       el("span", null, [], {
-        class: [t("canccu-widget__point canccu-widget__point--"), f("level"), ...bar],
+        class: [t("lanstage-widget__point lanstage-widget__point--"), f("level"), ...bar],
         "aria-label": [f("time_text"), t(": "), f("value")],
       }),
     ),
   ], { class: cls }); // prettier-ignore
 
-export const GRAPH: TreeNode = graph([t("canccu-widget__graph")], []);
+export const GRAPH: TreeNode = graph([t("lanstage-widget__graph")], []);
 
 /**
  * The activity graph's bars or area: its `shape` (`bars`, `dense`, `area`) in the graph's class;
@@ -42,8 +42,8 @@ export const GRAPH: TreeNode = graph([t("canccu-widget__graph")], []);
  * on the bar's colour for the readability check.
  */
 const ACTIVITY_BARS = graph(
-  [t("canccu-widget__graph canccu-widget__graph--"), f("shape")],
-  [t(" canccu-widget__point--game-"), f("game"), t(" canccu-widget__point--from-"), f("from")],
+  [t("lanstage-widget__graph lanstage-widget__graph--"), f("shape")],
+  [t(" lanstage-widget__point--game-"), f("game"), t(" lanstage-widget__point--from-"), f("from")],
   [
     el(
       "div",
@@ -52,7 +52,7 @@ const ACTIVITY_BARS = graph(
         sec(
           "points",
           el("span", null, [sec("initial", el("em", "initial", [f("initial")]))], {
-            class: [t("canccu-widget__mark canccu-widget__mark--"), f("level")],
+            class: [t("lanstage-widget__mark lanstage-widget__mark--"), f("level")],
           }),
         ),
       ],
@@ -69,7 +69,7 @@ const LEGEND = el(
     sec(
       "games",
       el("span", null, [f("name")], {
-        class: [t("canccu-widget__legend-game canccu-widget__legend-game--"), f("colour")],
+        class: [t("lanstage-widget__legend-game lanstage-widget__legend-game--"), f("colour")],
       }),
     ),
   ],
@@ -89,9 +89,9 @@ const HEAT = el("div", "heat", [
         "cells",
         el("span", null, [], {
           class: [
-            t("canccu-widget__cell canccu-widget__cell--"),
+            t("lanstage-widget__cell lanstage-widget__cell--"),
             f("level"),
-            t(" canccu-widget__cell--"),
+            t(" lanstage-widget__cell--"),
             f("state"),
           ],
         }),

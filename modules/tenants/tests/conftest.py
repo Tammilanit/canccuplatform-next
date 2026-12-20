@@ -1,6 +1,6 @@
 """The app against a real Postgres (RLS cannot be faked), with a fake admin session and DNS.
 
-Skipped unless CANCCU_DATABASE_URL is set; CI runs them in the `module (tenants)` job.
+Skipped unless LANSTAGE_DATABASE_URL is set; CI runs them in the `module (tenants)` job.
 """
 
 from __future__ import annotations
@@ -15,20 +15,20 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit import Bus, Health, SecretBox, ServiceIdentity
-from canccu_kit.errors import NotSignedIn
-from canccu_kit.rights import Session, session_id_from_cookie
-from canccu_kit.testing import MemoryStreamStore, require_test_database_url
 from fake_s3 import FakeS3
+from lanstage_kit import Bus, Health, SecretBox, ServiceIdentity
+from lanstage_kit.errors import NotSignedIn
+from lanstage_kit.rights import Session, session_id_from_cookie
+from lanstage_kit.testing import MemoryStreamStore, require_test_database_url
 
-from canccu_tenants.app import create_app
-from canccu_tenants.caller import Caller
-from canccu_tenants.core import Files
-from canccu_tenants.db import Db
-from canccu_tenants.deps import Buckets, Deps
-from canccu_tenants.users import AdminUser
+from lanstage_tenants.app import create_app
+from lanstage_tenants.caller import Caller
+from lanstage_tenants.core import Files
+from lanstage_tenants.db import Db
+from lanstage_tenants.deps import Buckets, Deps
+from lanstage_tenants.users import AdminUser
 
-URL = os.environ.get("CANCCU_DATABASE_URL")
+URL = os.environ.get("LANSTAGE_DATABASE_URL")
 SERVICE_KEY = b"tenants-tests-service-key-0123456789"
 SUPERADMIN_HOST = "super.example.test"
 TABLES = (
@@ -54,7 +54,7 @@ class FakeRights:
         """`superadmin`: admin's word that this is a superadmin's platform session (#1301)."""
         expires = datetime.now(UTC) + timedelta(hours=1)
         self.sessions[user_id] = Session(user_id, user_id, frozenset(rights), expires, superadmin)
-        return {"cookie": f"canccu_session={user_id}"}
+        return {"cookie": f"lanstage_session={user_id}"}
 
     def forget_user(self, user_id: str) -> None:
         # Recorded, not dropped: the sessions stay, like another replica's cache this call cannot
@@ -176,7 +176,7 @@ async def sign_in_superadmin(env: Env) -> dict[str, str]:
 @pytest.fixture
 async def env(tmp_path: Path) -> AsyncIterator[Env]:
     if not URL:
-        pytest.skip("needs CANCCU_DATABASE_URL")
+        pytest.skip("needs LANSTAGE_DATABASE_URL")
     await require_test_database_url(URL)  # before connect: it migrates
     db = await Db.connect(URL)
     async with db.pool.acquire() as conn:  # the login role: RLS and grants do not bind it

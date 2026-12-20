@@ -11,9 +11,9 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit import ServiceIdentity
+from lanstage_kit import ServiceIdentity
 
-from canccu_agenda import topic
+from lanstage_agenda import topic
 
 KEY = b"k" * 32
 CONTRACT = Path(__file__).resolve().parents[3] / "contracts" / "notify.md"
@@ -64,7 +64,7 @@ async def test_it_puts_the_schedule_type_signed_as_the_agenda() -> None:
     [request] = notify.requests
     assert request.method == "PUT"
     assert str(request.url) == f"{URL}/internal/notify/topic-types/schedule"
-    caller = ServiceIdentity("notify", KEY).verify(request.headers["x-canccu-service"])
+    caller = ServiceIdentity("notify", KEY).verify(request.headers["x-lanstage-service"])
     assert caller == "agenda"
     assert json.loads(request.content) == contract_schedule()
 
@@ -102,7 +102,7 @@ async def test_a_refusal_that_may_pass_is_retried_at_the_longest_pause(status: i
 
 
 async def test_any_other_failure_is_logged(caplog: pytest.LogCaptureFixture) -> None:
-    # A bad CANCCU_NOTIFY_URL is no httpx.HTTPError: the task must not end without a word.
-    with caplog.at_level(logging.ERROR, logger="canccu_agenda.topic"):
+    # A bad LANSTAGE_NOTIFY_URL is no httpx.HTTPError: the task must not end without a word.
+    with caplog.at_level(logging.ERROR, logger="lanstage_agenda.topic"):
         assert await run(Notify(200), url="http://notify:port") == []
     assert any("schedule topic" in r.getMessage() and r.exc_info for r in caplog.records)

@@ -9,11 +9,11 @@
 addEventListener("message", (event) => {
   if (event.source !== parent || event.origin !== location.origin) return;
   const data = event.data;
-  if (data?.type !== "canccu-theme-live" || typeof data.vars !== "object" || data.vars === null)
+  if (data?.type !== "lanstage-theme-live" || typeof data.vars !== "object" || data.vars === null)
     return;
   const style = document.documentElement.style;
   for (const [name, value] of Object.entries(data.vars)) {
-    if (!/^--canccu-[a-z0-9-]{1,48}$/.test(name)) continue;
+    if (!/^--lanstage-[a-z0-9-]{1,48}$/.test(name)) continue;
     if (value === null) style.removeProperty(name);
     else if (typeof value === "string" && value.length <= 200) style.setProperty(name, value);
   }

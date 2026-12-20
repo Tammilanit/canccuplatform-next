@@ -1,6 +1,6 @@
 /** A fake matches' games: who won a series, and a run's places from its one match (contracts/matches.md). */
-import { TourneyError, build_format, record_result } from "@canccu/tourney-core";
-import type { Template } from "@canccu/tourney-core";
+import { TourneyError, build_format, record_result } from "@lanstage/tourney-core";
+import type { Template } from "@lanstage/tourney-core";
 import type { CrewAnswer } from "../src/matches-client.js";
 import type { RunMatch, RunView } from "../src/types.js";
 

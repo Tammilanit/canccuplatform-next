@@ -11,7 +11,7 @@
  * text names one of the run's ids, so a filter the delete lacks shows as not clean.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError, ServiceForbidden, type TenantResolver, withTenant } from "@canccu/kit";
+import { KitError, ServiceForbidden, type TenantResolver, withTenant } from "@lanstage/kit";
 import type { Db } from "./db.js";
 import type { Kv } from "./kv.js";
 import { coverKey, coverPath } from "./stage/art.js";

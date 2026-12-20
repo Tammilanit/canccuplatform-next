@@ -9,8 +9,8 @@
  * Studio's CSP refuses inline styles, so places go into the page's nonce'd style block, keyed by
  * id, as numbers only.
  */
-import { attrs, dayLabel, emptyState, html, timeLabel } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, dayLabel, emptyState, html, timeLabel } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { PlaylistView } from "../content/playlists.js";
 import type { Calendar } from "../content/calendar.js";
 import type { Axis } from "./schedule-axis.js";
@@ -46,7 +46,7 @@ export interface ScheduleViewData {
 const TWO_LINES = 60;
 /** A losing stretch shorter than this is drawn but not labelled. */
 const LABELLED = 30;
-const ID = "canccu-sched-";
+const ID = "lanstage-sched-";
 
 /** A date column's label, read at noon UTC so no time zone moves it to another day. */
 const dateLabel = (date: string): string => dayLabel(`${date}T12:00:00Z`, "UTC");
@@ -61,7 +61,7 @@ type Place = (
 
 export function scheduleView(c: ViewContext, d: ScheduleViewData): { body: Html; style: string } {
   const { axis } = d.model;
-  const rules = [`#${ID}0{--canccu-sched-hours:${(axis.endMinute - axis.startMinute) / 60}}`];
+  const rules = [`#${ID}0{--lanstage-sched-hours:${(axis.endMinute - axis.startMinute) / 60}}`];
   const place: Place = (id, start, end, o = {}) => {
     const [from, to] = o.within ?? [axis.startMinute, axis.endMinute];
     const p = placement(start, end, from, to);
@@ -69,10 +69,10 @@ export function scheduleView(c: ViewContext, d: ScheduleViewData): { body: Html;
     rules.push(`#${id}{top:${pct(p.top)}%;height:${pct(p.height)}%${x}}`);
   };
   const empty = d.model.days.every((day) => day.lanes.every((l) => l.blocks.length === 0));
-  const body = html`<div class="canccu-sched">
+  const body = html`<div class="lanstage-sched">
     ${toolbar(c, d)}
-    <div class="canccu-sched__layout">
-      <div class="canccu-sched__main">
+    <div class="lanstage-sched__layout">
+      <div class="lanstage-sched__main">
         ${
           empty
             ? emptyState({
@@ -84,7 +84,7 @@ export function scheduleView(c: ViewContext, d: ScheduleViewData): { body: Html;
         }
         ${legend(c)} ${d.editor?.hint ?? ""} ${grid(c, d, place, rules)}
       </div>
-      <aside class="canccu-sched__side">${side(c, d)}</aside>
+      <aside class="lanstage-sched__side">${side(c, d)}</aside>
     </div>
     ${d.editor?.dialog ?? ""}
   </div>`;
@@ -105,7 +105,7 @@ function toolbar(c: ViewContext, d: ScheduleViewData): Html {
   const from = d.page.days[0] ?? null;
   const chip = (label: string, href: string, current: boolean) =>
     html`<a${attrs({
-      class: `canccu-button canccu-button--${current ? "primary" : "secondary"}`,
+      class: `lanstage-button lanstage-button--${current ? "primary" : "secondary"}`,
       href,
       "aria-current": current ? "page" : undefined,
     })}>${label}</a>`;
@@ -115,33 +115,33 @@ function toolbar(c: ViewContext, d: ScheduleViewData): Html {
     to === null
       ? ""
       : html`<a${attrs({
-          class: "canccu-button canccu-button--secondary",
+          class: "lanstage-button lanstage-button--secondary",
           href: link({ zone: d.zone, from: to }),
           "aria-label": t(label),
-        })}><span class="canccu-i canccu-i--${iconName}" aria-hidden="true"></span></a>`;
+        })}><span class="lanstage-i lanstage-i--${iconName}" aria-hidden="true"></span></a>`;
   const first = d.page.days[0];
   const last = d.page.days.at(-1);
   const daySwitch =
     d.page.days.length < 2
       ? ""
-      : html`<nav class="canccu-cluster canccu-sched__switch" aria-label="${t("schedule.day")}">
+      : html`<nav class="lanstage-cluster lanstage-sched__switch" aria-label="${t("schedule.day")}">
           ${d.page.days.map((day) =>
             chip(dateLabel(day), link({ zone: d.zone, from, day }), day === d.day),
           )}
         </nav>`;
-  return html`<div class="canccu-sched__bar">
-      <nav class="canccu-cluster canccu-sched__zones" aria-label="${t("schedule.zone_filter")}">
-        <span class="canccu-small canccu-muted">${t("schedule.zone_filter")}</span>
+  return html`<div class="lanstage-sched__bar">
+      <nav class="lanstage-cluster lanstage-sched__zones" aria-label="${t("schedule.zone_filter")}">
+        <span class="lanstage-small lanstage-muted">${t("schedule.zone_filter")}</span>
         ${d.zones.map((z) => zone(z.name, z.key))}${zone(t("schedule.all_zones"), ALL_ZONES)}
       </nav>
-      <nav class="canccu-cluster canccu-sched__days" aria-label="${t("schedule.week")}">
+      <nav class="lanstage-cluster lanstage-sched__days" aria-label="${t("schedule.week")}">
         ${step(d.page.prev, "schedule.prev", "left")}
         <strong
           >${first === undefined ? "" : dateLabel(first)}${last !== undefined && last !== first ? ` – ${dateLabel(last)}` : ""}</strong
         >
         ${step(d.page.next, "schedule.next", "right")}
       </nav>
-      <p class="canccu-small canccu-muted">${t("schedule.tz", { tz: d.calendar.time_zone })}</p>
+      <p class="lanstage-small lanstage-muted">${t("schedule.tz", { tz: d.calendar.time_zone })}</p>
       ${d.editor?.add ?? ""}
     </div>
     ${daySwitch}`;
@@ -150,8 +150,10 @@ function toolbar(c: ViewContext, d: ScheduleViewData): Html {
 function legend(c: ViewContext): Html {
   const { t } = c;
   const item = (kind: string, label: string) =>
-    html`<li><span class="canccu-sched__swatch canccu-sched__swatch--${kind}"></span>${label}</li>`;
-  return html`<ul class="canccu-sched__legend" aria-label="${t("schedule.legend")}">
+    html`<li>
+      <span class="lanstage-sched__swatch lanstage-sched__swatch--${kind}"></span>${label}
+    </li>`;
+  return html`<ul class="lanstage-sched__legend" aria-label="${t("schedule.legend")}">
     ${item("wins", t("schedule.legend_wins"))}${item("loses", t("schedule.legend_loses"))}${item(
       "break",
       t("schedule.breaks_band"),
@@ -189,7 +191,7 @@ function grid(c: ViewContext, d: ScheduleViewData, place: Place, rules: string[]
     rules.push(`#${badgeId}{top:${top}%}`, `#${nowId}{top:${top}%}`);
     badge = html`<span${attrs({
       id: badgeId,
-      class: `canccu-sched__now-badge${model.now.date === d.day ? "" : " canccu-sched__now-badge--off"}`,
+      class: `lanstage-sched__now-badge${model.now.date === d.day ? "" : " lanstage-sched__now-badge--off"}`,
     })}>${t("schedule.now_line", { time: timeLabel(new Date(c.nowMs).toISOString(), c.timeZone) })}</span>`;
   }
   const columns = model.days.map((day) => {
@@ -197,53 +199,53 @@ function grid(c: ViewContext, d: ScheduleViewData, place: Place, rules: string[]
       const bands = lane.breaks.map((b) => {
         const id = next();
         place(id, b.startMinute, b.endMinute);
-        return html`<div${attrs({ id, class: "canccu-sched__break" })}></div>`;
+        return html`<div${attrs({ id, class: "lanstage-sched__break" })}></div>`;
       });
       const blocks = lane.blocks.map((block) =>
         blockView(c, block, next, place, d.editor !== null),
       );
-      return html`<div class="canccu-sched__lane" data-zone="${lane.zoneKey}">
+      return html`<div class="lanstage-sched__lane" data-zone="${lane.zoneKey}">
         ${bands}
-        <div class="canccu-sched__blocks">${blocks}</div>
+        <div class="lanstage-sched__blocks">${blocks}</div>
       </div>`;
     });
     const now =
       model.now?.date === day.date
-        ? html`<div${attrs({ id: nowId, class: "canccu-sched__now" })}></div>`
+        ? html`<div${attrs({ id: nowId, class: "lanstage-sched__now" })}></div>`
         : "";
-    const off = day.date === d.day ? "" : " canccu-sched__day--off";
+    const off = day.date === d.day ? "" : " lanstage-sched__day--off";
     // Its least width: enough for every window side by side in its busiest lane, in every lane.
     const across = Math.max(1, ...day.lanes.flatMap((l) => l.blocks.map((b) => b.columns)));
     const id = next();
-    rules.push(`#${id}{--canccu-sched-across:${across * day.lanes.length}}`);
-    return html`<section id="${id}" class="canccu-sched__day${off}" data-date="${day.date}">
-      <div class="canccu-sched__head">
-        <h2 class="canccu-sched__date">${dateLabel(day.date)}</h2>
+    rules.push(`#${id}{--lanstage-sched-across:${across * day.lanes.length}}`);
+    return html`<section id="${id}" class="lanstage-sched__day${off}" data-date="${day.date}">
+      <div class="lanstage-sched__head">
+        <h2 class="lanstage-sched__date">${dateLabel(day.date)}</h2>
         ${
           many
-            ? html`<p class="canccu-sched__lane-names">
+            ? html`<p class="lanstage-sched__lane-names">
                 ${day.lanes.map((l) => html`<span>${l.zoneName}</span>`)}
               </p>`
             : ""
         }
       </div>
-      <div class="canccu-sched__body">${lanes}${now}</div>
+      <div class="lanstage-sched__body">${lanes}${now}</div>
     </section>`;
   });
   return html`<div
-    class="canccu-sched__scroll"
+    class="lanstage-sched__scroll"
     role="region"
     tabindex="0"
     aria-label="${t("schedule.calendar", { first: dateLabel(first), last: dateLabel(last) })}"
   >
     <div
       id="${ID}0"
-      class="canccu-sched__grid${many ? " canccu-sched__grid--lanes" : ""}${d.editor === null ? "" : " canccu-sched__grid--edit"}"
+      class="lanstage-sched__grid${many ? " lanstage-sched__grid--lanes" : ""}${d.editor === null ? "" : " lanstage-sched__grid--edit"}"
       data-axis="${model.axis.startMinute} ${model.axis.endMinute}"
     >
-      <div class="canccu-sched__gutter">
-        <div class="canccu-sched__head"></div>
-        <div class="canccu-sched__hours">
+      <div class="lanstage-sched__gutter">
+        <div class="lanstage-sched__head"></div>
+        <div class="lanstage-sched__hours">
           <div aria-hidden="true">${hours(model.axis)}</div>
           ${badge}
         </div>
@@ -278,7 +280,7 @@ function blockView(
     place(inset, l.startMinute, l.endMinute, { within: [block.startMinute, block.endMinute] });
     const labelled = l !== opening && l.endMinute - l.startMinute >= LABELLED;
     const label = labelled ? t("schedule.loses_to", { playlist: l.to }) : "";
-    return html`<span${attrs({ id: inset, class: "canccu-sched__lose" })}>${label}</span>`;
+    return html`<span${attrs({ id: inset, class: "lanstage-sched__lose" })}>${label}</span>`;
   });
   const losing = block.losing.map((l) =>
     t("schedule.loses_at", {
@@ -292,10 +294,10 @@ function blockView(
     block.continuesAfter ? t("schedule.to_after") : null,
   ].filter((x) => x !== null);
   const cls = [
-    "canccu-sched__block",
-    block.endMinute - block.startMinute < TWO_LINES ? "canccu-sched__block--short" : "",
-    block.continuesBefore ? "canccu-sched__block--from-before" : "",
-    block.continuesAfter ? "canccu-sched__block--to-after" : "",
+    "lanstage-sched__block",
+    block.endMinute - block.startMinute < TWO_LINES ? "lanstage-sched__block--short" : "",
+    block.continuesBefore ? "lanstage-sched__block--from-before" : "",
+    block.continuesAfter ? "lanstage-sched__block--to-after" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -304,7 +306,7 @@ function blockView(
   const drags = editable && block.boundTo === null && !block.continuesBefore;
   const edit = editable
     ? html`<button${attrs({
-        class: "canccu-button canccu-button--secondary canccu-button--sm",
+        class: "lanstage-button lanstage-button--secondary lanstage-button--sm",
         type: "button",
         "data-window-edit": block.scheduleId,
       })}>${t("window.edit")}</button>`
@@ -319,24 +321,24 @@ function blockView(
     "data-drag": drags,
   })}>
       ${insets}
-      <span class="canccu-sched__line"
-        ><strong>${block.playlistName}</strong> <span class="canccu-sched__time">${span}</span></span
+      <span class="lanstage-sched__line"
+        ><strong>${block.playlistName}</strong> <span class="lanstage-sched__time">${span}</span></span
       >
-      <span class="canccu-sched__line canccu-sched__more">${second.join(" · ")}</span>
+      <span class="lanstage-sched__line lanstage-sched__more">${second.join(" · ")}</span>
       ${
         drags && !block.continuesAfter
-          ? html`<span class="canccu-sched__resize" data-resize aria-hidden="true"></span>`
+          ? html`<span class="lanstage-sched__resize" data-resize aria-hidden="true"></span>`
           : ""
       }
     </button>
-    <div${attrs({ id: pop, class: "canccu-sched__about", popover: true })}>
-      <h3 class="canccu-card__title">${block.playlistName}</h3>
+    <div${attrs({ id: pop, class: "lanstage-sched__about", popover: true })}>
+      <h3 class="lanstage-card__title">${block.playlistName}</h3>
       <p>${when(c, { starts_at: block.startsAt, ends_at: block.endsAt })}</p>
-      <p class="canccu-small canccu-muted">${[...second, ...notes].join(" · ")}</p>
+      <p class="lanstage-small lanstage-muted">${[...second, ...notes].join(" · ")}</p>
       ${
         losing.length === 0
           ? ""
-          : html`<ul class="canccu-sched__list">
+          : html`<ul class="lanstage-sched__list">
               ${losing.map((x) => html`<li>${x}</li>`)}
             </ul>`
       }

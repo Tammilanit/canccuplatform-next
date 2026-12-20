@@ -61,12 +61,12 @@ describe("the live cycle's turns", () => {
     const withItem = drawn({ ...base, footage });
     const on = (el: HTMLElement, at: number) => {
       turnPages(el, at);
-      const page = el.querySelector<HTMLElement>(".canccu-widget__tw-page.canccu-is-on");
+      const page = el.querySelector<HTMLElement>(".lanstage-widget__tw-page.lanstage-is-on");
       const kind = page?.className.match(/tw-page--(\w+)/)?.[1];
-      return [kind, page?.style.getPropertyValue("--canccu-tw-progress")];
+      return [kind, page?.style.getPropertyValue("--lanstage-tw-progress")];
     };
     for (const el of [without, withItem])
-      expect(el.querySelectorAll(".canccu-widget__tw-page").length).toBe(3);
+      expect(el.querySelectorAll(".lanstage-widget__tw-page").length).toBe(3);
     // Now playing holds the same 20 s whether the slot has an item or not: nothing re-phases.
     for (const at of [10 * round + 5_000, 11 * round + 15_000])
       expect(on(withItem, at)).toEqual(on(without, at));

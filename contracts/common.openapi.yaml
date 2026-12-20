@@ -77,7 +77,7 @@ components:
             $ref: "#/components/schemas/Error"
   # The dev-only test-run cleanup (contracts/tournament.md, Dev only: the test-run cleanup): matches,
   # moments, screen, agenda, notify and bot each answer `POST /internal/<module>/dev/cleanup` with
-  # DevCleanup and `/dev/residue` with DevResidue, only while CANCCU_VERSION is dev (otherwise no
+  # DevCleanup and `/dev/residue` with DevResidue, only while LANSTAGE_VERSION is dev (otherwise no
   # such path) and only for the tournament's service identity (else 403).
   pathItems:
     DevCleanup:

@@ -45,15 +45,15 @@ interface View {
   /** Regions the takeover keeps drawn beside it (keep_ticker): their text stays above the layer. */
   kept?: string[];
 }
-const FULL = ".canccu-region--_full";
-const FX = ".canccu-widget__fx";
+const FULL = ".lanstage-region--_full";
+const FX = ".lanstage-widget__fx";
 const VIEWS: View[] = [
   {
     name: "the milestone's full screen",
     make: () => withPops("milestone-full"),
     texts: ["big", "label", "reached", "tiles > li"],
     boxes: ["tiles > li"],
-    kept: ['.canccu-region[data-role="ticker"] .canccu-widget__line'],
+    kept: ['.lanstage-region[data-role="ticker"] .lanstage-widget__line'],
   },
   {
     name: "Pizza is here",
@@ -76,7 +76,7 @@ const VIEWS: View[] = [
     make: () => withPops("milestone-full"),
     texts: ["big", "label", "reached"],
     boxes: [],
-    layer: ".canccu-widget__rings",
+    layer: ".lanstage-widget__rings",
   },
   {
     // The photo pop's sparkle ring (r5-05) plays behind its print and caption too.
@@ -84,8 +84,8 @@ const VIEWS: View[] = [
     make: () => withPops("photo-pop-over-hero"),
     texts: ["pop-print", "caption", "pop-by"],
     boxes: [],
-    scope: ".canccu-region--hero",
-    layer: ".canccu-widget__pop-sparkles",
+    scope: ".lanstage-region--hero",
+    layer: ".lanstage-widget__pop-sparkles",
   },
 ];
 
@@ -95,13 +95,13 @@ async function stacked({ make, texts, boxes, scope = FULL, layer = FX, kept = []
   const now = Date.now();
   const state = make(now)({ ...structuredClone(ZONES.landscape), time: new Date(now).toISOString() }); // prettier-ignore
   state.display = { ...state.display, motion_level: "party" };
-  const tokens = ":root{--canccu-box-opacity:0.8}";
+  const tokens = ":root{--lanstage-box-opacity:0.8}";
   const page = await screenPage(browser, code, [1920, 1080], now, await synthwaveCss(tokens));
   try {
     await draw(page, state);
     // The effects' canvas comes with the screen's frame loop.
     await page.evaluate(() => {
-      (window as unknown as { canccuScreen: { start(): void } }).canccuScreen.start();
+      (window as unknown as { lanstageScreen: { start(): void } }).lanstageScreen.start();
     });
     const drawn = `${scope} ${layer}${layer === FX ? " canvas" : ""}`;
     await page.waitForSelector(drawn, { state: "attached" });
@@ -112,7 +112,7 @@ async function stacked({ make, texts, boxes, scope = FULL, layer = FX, kept = []
         const full = document.querySelector(where);
         if (full === null) throw new Error(`no ${where}`);
         const one = (part: string) => {
-          const el = full.querySelector(`.canccu-widget__${part}`);
+          const el = full.querySelector(`.lanstage-widget__${part}`);
           if (el === null) throw new Error(`no ${part}`);
           return el;
         };

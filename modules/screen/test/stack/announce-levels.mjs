@@ -147,11 +147,11 @@ export const ANNOUNCE_VIEWS = [
     make: placed("hero", PIZZA),
   },
   { view: "ann-important-dashboard", layout: "dashboard", sizes: [LANDSCAPE, UHD], make: grownFor },
-  { view: "ann-full-enter", layout: null, sizes: [LANDSCAPE, UHD, PORTRAIT], make: fullOver(PIZZA, 0), wait: ".canccu-ann--alive" },
-  { view: "ann-full-beat", layout: null, sizes: [LANDSCAPE, UHD, PORTRAIT], make: fullOver(PIZZA, 12_000), wait: ".canccu-ann--second" },
+  { view: "ann-full-enter", layout: null, sizes: [LANDSCAPE, UHD, PORTRAIT], make: fullOver(PIZZA, 0), wait: ".lanstage-ann--alive" },
+  { view: "ann-full-beat", layout: null, sizes: [LANDSCAPE, UHD, PORTRAIT], make: fullOver(PIZZA, 12_000), wait: ".lanstage-ann--second" },
   // No level block to measure: the poster's own parts wait for the names.
-  { view: "ann-food-poster", layout: null, sizes: [LANDSCAPE, UHD, PORTRAIT], make: posterFor, wait: ".canccu-widget__poster-names li", measure: false },
-  { view: "ann-full-minute", layout: null, sizes: [LANDSCAPE, UHD, PORTRAIT], make: fullOver(PIZZA, 62_000), wait: ".canccu-ann--alive" },
+  { view: "ann-food-poster", layout: null, sizes: [LANDSCAPE, UHD, PORTRAIT], make: posterFor, wait: ".lanstage-widget__poster-names li", measure: false },
+  { view: "ann-full-minute", layout: null, sizes: [LANDSCAPE, UHD, PORTRAIT], make: fullOver(PIZZA, 62_000), wait: ".lanstage-ann--alive" },
   {
     view: "ann-urgent-full",
     layout: null,
@@ -187,11 +187,11 @@ export function measureCards() {
   const problems = [];
   const height = window.innerHeight;
   const cards = document.querySelectorAll(
-    '.canccu-region:not([data-role="ticker"]) > .canccu-widget--announcement.canccu-is-claim',
+    '.lanstage-region:not([data-role="ticker"]) > .lanstage-widget--announcement.lanstage-is-claim',
   );
   if (cards.length === 0) problems.push("no announcement card drawn");
   for (const box of cards) {
-    const part = (cls) => box.querySelector(`.canccu-widget__level > .canccu-widget__${cls}`);
+    const part = (cls) => box.querySelector(`.lanstage-widget__level > .lanstage-widget__${cls}`);
     const [kicker, title, body] = ["kicker", "title", "body"].map(part);
     if (title === null || body === null || kicker === null) {
       problems.push("a card without its label, title or body");
@@ -200,7 +200,7 @@ export function measureCards() {
     // A body the alarm's band carries is drawn once, in the band (announce.css): the band's type
     // then holds the body's floor.
     const shown = body.getClientRects().length > 0;
-    const line = shown ? body : box.querySelector(".canccu-widget__instruction");
+    const line = shown ? body : box.querySelector(".lanstage-widget__instruction");
     const edge = shown ? [kicker, title, body] : [kicker, title];
     const lefts = edge.map((el) => Math.round(el.getBoundingClientRect().left));
     if (Math.max(...lefts) - Math.min(...lefts) > 2)

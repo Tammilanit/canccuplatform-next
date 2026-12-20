@@ -82,8 +82,8 @@ export const playingView = (games) => ({ available: true, games: playingGames(ga
 
 /** What each frame draws before its shot, and what it waits for: its run of show's page. */
 export const FRAME_DRAWN = {
-  ...Object.fromEntries(Object.keys(FRAME_PULSE).map((view) => [view, ".canccu-region--hero > .canccu-widget--now_playing .canccu-widget__row"])), // prettier-ignore
-  "frame-r2-10c": ".canccu-widget--now_playing .canccu-widget__row",
+  ...Object.fromEntries(Object.keys(FRAME_PULSE).map((view) => [view, ".lanstage-region--hero > .lanstage-widget--now_playing .lanstage-widget__row"])), // prettier-ignore
+  "frame-r2-10c": ".lanstage-widget--now_playing .lanstage-widget__row",
 };
 export const FRAME_CHECKS = Object.fromEntries(
   Object.entries(FRAME_PULSE).map(([view, { page }]) => [

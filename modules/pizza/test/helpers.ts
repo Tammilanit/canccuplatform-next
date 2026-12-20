@@ -15,9 +15,9 @@ import {
   createLogger,
   runMigrations,
   withTenant,
-} from "@canccu/kit";
-import type { Event, SqlClient, TenantContext } from "@canccu/kit";
-import { MemoryEventFiles, MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
+} from "@lanstage/kit";
+import type { Event, SqlClient, TenantContext } from "@lanstage/kit";
+import { MemoryEventFiles, MemoryStreamStore, requireTestDatabase } from "@lanstage/kit/testing";
 import { buildApp } from "../src/app.js";
 import { FakeReader } from "../src/fake-reader.js";
 import { fakeAdminSettings } from "./fake-admin.js";
@@ -33,7 +33,7 @@ import type { PizzaSettings } from "../src/settings.js";
 import { INTEGRATIONS_WRITE, MANAGE, MENU_WRITE, OPEN, RECORD_READ } from "../src/policy.js";
 
 /** Tests run only on a database named `*_test` (the harness refuses any other). */
-export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
+export const DATABASE_URL = process.env.LANSTAGE_DATABASE_URL;
 
 const TABLES = [
   "pizza_due",
@@ -134,7 +134,7 @@ function fakeTenants(url: string | URL | Request): Promise<Response> {
 
 function fakeAdmin(_url: string | URL | Request, init?: RequestInit): Promise<Response> {
   const cookie = (init?.headers as Record<string, string> | undefined)?.cookie ?? "";
-  const id = cookie.replace("canccu_session=", "");
+  const id = cookie.replace("lanstage_session=", "");
   if (!PEOPLE.includes(id) && RIGHTS[id] === undefined && !/^p\d+$/.test(id)) {
     return Promise.resolve(
       Response.json({ error: { code: "not_signed_in", message: "no" } }, { status: 401 }),
@@ -265,7 +265,7 @@ export async function world(pool: pg.Pool, o: Partial<AppDeps> = {}): Promise<Wo
     ) => {
       keys += 1;
       const headers: Record<string, string> = { host: c.host ?? "demo.test" };
-      if (who !== null) headers.cookie = `canccu_session=${who}`;
+      if (who !== null) headers.cookie = `lanstage_session=${who}`;
       if (method !== "GET")
         headers["idempotency-key"] = c.key ?? `test-key-${String(keys).padStart(6, "0")}`;
       if (c.raw !== undefined || body !== undefined)

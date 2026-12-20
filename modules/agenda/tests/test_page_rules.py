@@ -3,8 +3,8 @@ tooltip on every status chip, a label and a tooltip on every icon-only button.""
 
 from __future__ import annotations
 
-from canccu_kit.page_check import page_problems
 from conftest import Env, at
+from lanstage_kit.page_check import page_problems
 from test_items import add
 
 

@@ -111,7 +111,7 @@ describe.skipIf(!DATABASE_URL)("the Discord work", () => {
       channels: [],
     };
     const { handleBotEvent } = await import("../src/answers.js");
-    const { deliverAs, tenantEvent } = await import("@canccu/kit/testing");
+    const { deliverAs, tenantEvent } = await import("@lanstage/kit/testing");
     await deliverAs(
       (e) => handleBotEvent(w.deps, e),
       tenantEvent("demo", "bot.voice_roster.captured", answer),
@@ -162,7 +162,7 @@ describe.skipIf(!DATABASE_URL)("the Discord work", () => {
     await post(`${run.id}/steps/take_roster`);
     const ask = w.events().find((e) => e.type === "matches.run.roster_requested");
     const { handleBotEvent } = await import("../src/answers.js");
-    const { deliverAs, tenantEvent } = await import("@canccu/kit/testing");
+    const { deliverAs, tenantEvent } = await import("@lanstage/kit/testing");
     const data = {
       ref: { module: "matches", id: ask?.data.request_id },
       captured_at: w.now.toISOString(),

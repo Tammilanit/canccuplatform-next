@@ -264,7 +264,7 @@ describe("the hero's rotation in Studio", () => {
     const { region, submit, calls } = await open(z);
     const row = region("hero").querySelector("[data-widgets] li") as Element;
     expect(switchOf(row).checked).toBe(false);
-    expect(row.classList.contains("canccu-studio-widget--off")).toBe(true);
+    expect(row.classList.contains("lanstage-studio-widget--off")).toBe(true);
     toggle(switchOf(row));
     await submit();
     const saved = (calls.at(-1)?.body.regions as Record<string, { widgets: unknown[] }>).hero;
@@ -302,7 +302,7 @@ describe("the hero's rotation in Studio", () => {
 
 describe("a chip in a box (#919)", () => {
   const meta = (row: Element) =>
-    row.querySelector(".canccu-studio-widget__meta")?.textContent.trim() ?? "";
+    row.querySelector(".lanstage-studio-widget__meta")?.textContent.trim() ?? "";
 
   it("says it is drawn in the box, not its seconds, as drawn and once added", async () => {
     const z = zone({ regions: { rail: { widgets: [{ widget: "agenda_now" }, { widget: "next_chip" }] } } }); // prettier-ignore

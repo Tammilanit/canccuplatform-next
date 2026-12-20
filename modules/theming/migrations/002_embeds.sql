@@ -6,7 +6,7 @@
 -- One row per file of an embed, per owner ('draft' or 'r:<revision>'), by its path inside the
 -- embed's folder (`embeds/<embed>/<path>` in the package).
 CREATE TABLE theming_embed_files (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   owner text NOT NULL CHECK (owner = 'draft' OR owner ~ '^r:[1-9][0-9]*$'),
   embed text NOT NULL CHECK (embed ~ '^[a-z][a-z0-9_-]{0,31}$'),
   path text NOT NULL CHECK (path ~ '^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$' AND path !~ '(^|/)\.\.?(/|$)'),
@@ -22,6 +22,6 @@ CREATE INDEX theming_embed_files_file ON theming_embed_files (tenant_id, file);
 
 ALTER TABLE theming_embed_files ENABLE ROW LEVEL SECURITY;
 ALTER TABLE theming_embed_files FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON theming_embed_files USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON theming_embed_files USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON theming_embed_files TO canccu_theming_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON theming_embed_files TO lanstage_theming_app;

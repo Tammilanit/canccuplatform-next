@@ -12,11 +12,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       fonts-roboto-unhinted fonts-lato fonts-montserrat fonts-adobe-sourcesans3 \
  && rm -rf /var/lib/apt/lists/* \
  && fc-cache -f
-COPY modules/screen-render/profile/ /opt/canccu-render/profile/
+COPY modules/screen-render/profile/ /opt/lanstage-render/profile/
 # Owned by the job user before Compose mounts the empty socket volume here, so the volume
 # takes this owner and the user can create the socket.
-RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin canccu-render \
- && mkdir -p /run/canccu-render && chown canccu-render /run/canccu-render
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin lanstage-render \
+ && mkdir -p /run/lanstage-render && chown lanstage-render /run/lanstage-render
 WORKDIR /app
 COPY modules/screen-render/pyproject.toml modules/screen-render/README.md ./
 COPY modules/screen-render/src/ src/
@@ -25,7 +25,7 @@ COPY modules/screen-render/src/ src/
 FROM base AS test
 COPY modules/screen-render/tests/ tests/
 RUN pip install -e ".[dev]"
-USER canccu-render
+USER lanstage-render
 # /app is root-owned: the tools keep their caches in /tmp.
 ENV HOME=/tmp RUFF_CACHE_DIR=/tmp/ruff MYPY_CACHE_DIR=/tmp/mypy
 CMD ["sh", "-c", "ruff check . && ruff format --check . && mypy && pytest -q -p no:cacheprovider"]
@@ -33,6 +33,6 @@ CMD ["sh", "-c", "ruff check . && ruff format --check . && mypy && pytest -q -p 
 FROM base
 RUN pip install . && rm -rf /app
 WORKDIR /tmp
-USER canccu-render
+USER lanstage-render
 ENV HOME=/tmp
-CMD ["python", "-m", "canccu_screen_render.main"]
+CMD ["python", "-m", "lanstage_screen_render.main"]

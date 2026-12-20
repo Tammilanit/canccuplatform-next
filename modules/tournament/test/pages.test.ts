@@ -1,7 +1,7 @@
 // The pages (contracts/tournament.md, The crew page; My sessions): the game master's timeline and
 // its buttons, the knobs, the team maker, the set-up with its preview, the standings, the hub's
 // My sessions with one tap and the champions.
-import { pageProblems } from "@canccu/ui";
+import { pageProblems } from "@lanstage/ui";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
@@ -23,7 +23,7 @@ const page = (who: string | null, url: string) =>
   w.app.inject({
     method: "GET",
     url,
-    headers: { host: "demo.test", ...(who === null ? {} : { cookie: `canccu_session=${who}` }) },
+    headers: { host: "demo.test", ...(who === null ? {} : { cookie: `lanstage_session=${who}` }) },
   });
 const post = (who: string | null, url: string, fields: Record<string, string | string[]>) => {
   const body = new URLSearchParams();
@@ -39,7 +39,7 @@ const post = (who: string | null, url: string, fields: Record<string, string | s
     headers: {
       host: "demo.test",
       "content-type": "application/x-www-form-urlencoded",
-      ...(who === null ? {} : { cookie: `canccu_session=${who}` }),
+      ...(who === null ? {} : { cookie: `lanstage_session=${who}` }),
     },
     payload: body.toString(),
   });
@@ -99,7 +99,7 @@ describe.skipIf(!DATABASE_URL)("the pages", () => {
       method: "POST",
       path: `${s.run_id}/steps/move_to_lobby`,
       key: "form-key-0001",
-      who: { host: "demo.test", cookie: "canccu_session=mika" },
+      who: { host: "demo.test", cookie: "lanstage_session=mika" },
     });
     const team = await post("mika", `/crew/sessions/${s.id}`, { op: "build", how: "random" });
     expect(team.headers.location).toBe(
@@ -338,7 +338,7 @@ describe.skipIf(!DATABASE_URL)("the pages", () => {
         remoteAddress: "127.0.0.1",
         headers: {
           host: "closed.test",
-          cookie: `canccu_session=${who}`,
+          cookie: `lanstage_session=${who}`,
           "x-forwarded-for": ip,
           ...(method === "GET"
             ? {}

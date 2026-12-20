@@ -15,7 +15,7 @@ from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 
-from canccu_kit import JsonFormatter, create_logger
+from lanstage_kit import JsonFormatter, create_logger
 
 
 @pytest.fixture

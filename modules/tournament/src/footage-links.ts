@@ -11,7 +11,7 @@ import { lookup as dnsLookup } from "node:dns";
 import https from "node:https";
 import { BlockList, isIP } from "node:net";
 import type { LookupFunction } from "node:net";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 
 /** The mockup's list: YouTube, Twitch clips, Medal and Steam's pages and content links. */
 export const DEFAULT_HOSTS = [

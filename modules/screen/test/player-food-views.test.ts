@@ -7,20 +7,20 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { turnFoodViews } from "../player/src/food-views.js";
 
-const JOIN = "canccu-food--join";
+const JOIN = "lanstage-food--join";
 
 function hero(step?: { from: number; until: number }): HTMLElement {
   const region = document.createElement("div");
-  region.className = "canccu-region";
+  region.className = "lanstage-region";
   region.dataset.role = "hero";
   const box = document.createElement("div");
-  box.className = "canccu-widget--food_status";
+  box.className = "lanstage-widget--food_status";
   const join = document.createElement("div");
-  join.className = "canccu-widget__join";
+  join.className = "lanstage-widget__join";
   box.append(join);
   if (step !== undefined) {
-    box.dataset.canccuStepFrom = String(step.from);
-    box.dataset.canccuStepUntil = String(step.until);
+    box.dataset.lanstageStepFrom = String(step.from);
+    box.dataset.lanstageStepUntil = String(step.until);
   }
   region.append(box);
   document.body.append(region);

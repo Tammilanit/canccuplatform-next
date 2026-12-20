@@ -71,7 +71,7 @@ run("the cue editor", () => {
     expect(words).toContain("tournament.start");
     for (const card of ["Sound", "Picture", "Try it", "From the default pack"])
       expect(flat(page.body)).toMatch(
-        new RegExp(`<h2 class="canccu-card__title"> ?${card} ?</h2>`),
+        new RegExp(`<h2 class="lanstage-card__title"> ?${card} ?</h2>`),
       );
     // The category as six chips, the chosen one checked, and what it means in words.
     expect(flat(page.body)).toMatch(/type="radio" name="category" value="something_new" checked/);
@@ -105,7 +105,7 @@ run("the cue editor", () => {
     expect(flat(page.body)).toMatch(/name="try_zone" value="here" checked/);
     expect(flat(page.body)).toMatch(/name="try_zone" value="main"/);
     expect(words).toContain("Play sound and picture");
-    expect(flat(page.body)).toContain("canccu-savebar");
+    expect(flat(page.body)).toContain("lanstage-savebar");
     expect(words).toContain("Cancel");
     expect(words).toContain("Same as the default pack.");
     expect(flat(page.body)).not.toContain('type="number" min="0" max="100"');

@@ -4,8 +4,8 @@
  * (docs/design/grids/03-sound-library.svg), each with its themed player, licence and the cues
  * that use it by name. The page's script uploads the file to Screen, then links it.
  */
-import type { Html } from "@canccu/ui";
-import { html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 import { PREFIX } from "../page-kit.js";
 import { player } from "./controls.js";
 import { cueTitle } from "./names.js";
@@ -35,13 +35,13 @@ function soundCard(l: LibraryView, canWrite: boolean): Html {
   return html`<li class="moments-sound">
     ${player({ id: l.id, title: l.title, url: l.url, length_ms: l.length_ms })}
     <div class="moments-sound__meta">
-      <p class="canccu-small canccu-muted">
+      <p class="lanstage-small lanstage-muted">
         ${l.source === "pack" ? "Default pack · CC0" : "Uploaded"} · ${cuesOf(l.used_by.length)}
         <br />${usedBy(l.used_by)}
       </p>
       ${menu}
     </div>
-    ${l.warning === null ? "" : html`<p class="canccu-small moments-warning">⚠ ${l.warning}</p>`}
+    ${l.warning === null ? "" : html`<p class="lanstage-small moments-warning">⚠ ${l.warning}</p>`}
   </li>`;
 }
 
@@ -55,21 +55,21 @@ export function libraryView(o: { library: LibraryView[]; canWrite: boolean }): H
         data-upload-sound
       >
         <input type="hidden" name="asset_id" value="" />
-        <label class="canccu-button canccu-button--secondary moments-drop__button"
+        <label class="lanstage-button lanstage-button--secondary moments-drop__button"
           >↑ Upload a sound<input
             class="moments-said"
             type="file"
             name="file"
             accept="audio/mpeg,audio/ogg,.mp3,.ogg"
         /></label>
-        <p class="canccu-small">
-          Or drop MP3 or OGG files here.<br /><span class="canccu-muted"
+        <p class="lanstage-small">
+          Or drop MP3 or OGG files here.<br /><span class="lanstage-muted"
             >At most 30 s and 1 MiB each; a warning over 10 s. The default pack is CC0, with a
             credits file.</span
           >
         </p>
         <noscript
-          ><span class="canccu-small canccu-muted"
+          ><span class="lanstage-small lanstage-muted"
             >Uploading needs the page's script.</span
           ></noscript
         >
@@ -77,10 +77,10 @@ export function libraryView(o: { library: LibraryView[]; canWrite: boolean }): H
     : "";
   const n = o.library.length;
   return html`${upload}
-    <p class="canccu-small canccu-muted moments-sounds__count">
+    <p class="lanstage-small lanstage-muted moments-sounds__count">
       ${String(n)} sound${n === 1 ? "" : "s"} · A to Z
     </p>
-    <ul class="canccu-grid moments-sounds">
+    <ul class="lanstage-grid moments-sounds">
       ${[...o.library]
         .sort((a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base" }))
         .map((l) => soundCard(l, o.canWrite))}

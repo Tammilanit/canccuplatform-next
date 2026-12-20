@@ -10,11 +10,11 @@ from datetime import UTC, datetime
 
 import httpx
 import pytest
-from canccu_kit.rights import Session
 from conftest import World, owner_and_member
+from lanstage_kit.rights import Session
 
-from canccu_admin.event_views import event_view
-from canccu_admin.event_widgets import EventData
+from lanstage_admin.event_views import event_view
+from lanstage_admin.event_widgets import EventData
 
 ORIGIN = {"origin": "https://admin.example.test"}
 SECRET = "s3cr3t-typed-by-the-person"
@@ -79,7 +79,7 @@ async def test_storage_section_not_set(world: World, caplog: pytest.LogCaptureFi
     assert re.search(r'name=storage_kind value="platform" checked', page)
     assert not re.search(r'name=storage_kind value="s3" checked', page)
     assert "Platform space: 1.2 GB of 2 GB used." in page
-    assert '<progress class="canccu-meter"' in page
+    assert '<progress class="lanstage-meter"' in page
     assert 'name="endpoint" value=""' in page and 'name="bucket" value=""' in page
 
 
@@ -87,7 +87,7 @@ async def test_storage_sits_after_organisers_and_before_privacy(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
     r = await (await owner(world, caplog)).get("/admin/event")
-    ids = re.findall(r'<section class="canccu-card" id="([a-z]+)"', r.text)
+    ids = re.findall(r'<section class="lanstage-card" id="([a-z]+)"', r.text)
     assert ids.index("organisers") + 1 == ids.index("storage") == ids.index("privacy") - 1
 
 
@@ -143,7 +143,7 @@ async def test_test_connection_posts_as_person(
     assert r.status_code == 200 and r.json()["ok"] is True
     assert "Wrote, read back and deleted a test file." in r.json()["html"]
     request = [q for q in world.tenants.seen if q.url.path.endswith("/storage/target/test")][-1]
-    assert "canccu_session=" in request.headers["cookie"]
+    assert "lanstage_session=" in request.headers["cookie"]
     assert sent(world, "/api/tenants/current/storage/target/test") == {
         "kind": "s3",
         "endpoint": "https://s3.example.test",

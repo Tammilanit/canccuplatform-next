@@ -6,7 +6,7 @@
  * start, only where the round is placed and not hidden, within the story's cap. An emergency or
  * an urgent moment pauses a video; it resumes where it stopped, its end and start moved on.
  */
-import type { Logger, SqlClient } from "@canccu/kit";
+import type { Logger, SqlClient } from "@lanstage/kit";
 import { SEGMENT_LEAD_MS } from "../air-plan.js";
 import type { Engine } from "../engine.js";
 import { knownZones, lockMoment, saveMoment, writeHistory } from "../store.js";

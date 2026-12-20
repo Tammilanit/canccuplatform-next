@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from canccu_kit.testing.discord import FakeDiscord, GatewayClosed, Intents
+from lanstage_kit.testing.discord import FakeDiscord, GatewayClosed, Intents
 
 API = "https://discord.test/api/v10"
 

@@ -12,7 +12,7 @@ CREATE INDEX moments_running_happening ON moments (tenant_id, happening)
 -- `event` is the event's name, hostname, time zone and times as last read, so the tick fills
 -- placeholders and draws QR codes without asking the tenants module each second.
 CREATE TABLE moments_stories (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   stories jsonb NOT NULL,
   settings jsonb NOT NULL,
   event jsonb NOT NULL,
@@ -23,7 +23,7 @@ CREATE TABLE moments_stories (
 -- One run of a story from its trigger to its end: the tick runs its rounds, waits, ends and
 -- finale from this row alone, so a restart starts the round due now (SE4).
 CREATE TABLE moments_story_runs (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   story_key text NOT NULL,
   -- What `per_source` keys on: the item, the session, the order, the clock time.
@@ -61,7 +61,7 @@ CREATE INDEX moments_story_runs_started ON moments_story_runs (tenant_id, story_
 
 -- What triggers remember between ticks: a milestone's last value and peak, each zone's scene.
 CREATE TABLE moments_story_marks (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   key text NOT NULL,
   value jsonb NOT NULL,
   PRIMARY KEY (tenant_id, key)
@@ -69,15 +69,15 @@ CREATE TABLE moments_story_marks (
 
 ALTER TABLE moments_stories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE moments_stories FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON moments_stories USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON moments_stories USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE moments_story_runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE moments_story_runs FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON moments_story_runs USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON moments_story_runs USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE moments_story_marks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE moments_story_marks FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON moments_story_marks USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON moments_story_marks USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON moments_stories, moments_story_runs, moments_story_marks
-  TO canccu_moments_app;
+  TO lanstage_moments_app;

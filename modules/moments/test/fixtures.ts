@@ -2,7 +2,7 @@
  * Catalog events the built-in rules follow, shaped as contracts/events.md outlines them, for the
  * emitters that land in later steps (D7). rules.test.ts holds each one's fields to the catalog.
  */
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 
 let n = 0;
 export function event(

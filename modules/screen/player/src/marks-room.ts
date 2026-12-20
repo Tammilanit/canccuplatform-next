@@ -11,21 +11,21 @@ import { overflows, readable } from "./rows-fit.js";
 const SCALES = [0.95, 0.9, 0.85, 0.8, 0.75, 0.7];
 
 export function fitAboveMarks(root: ParentNode): void {
-  for (const marks of root.querySelectorAll<HTMLElement>(".canccu-region > .canccu-rotation")) {
+  for (const marks of root.querySelectorAll<HTMLElement>(".lanstage-region > .lanstage-rotation")) {
     const region = marks.parentElement;
     if (region === null) continue;
-    for (const w of region.querySelectorAll<HTMLElement>(":scope > .canccu-widget")) {
+    for (const w of region.querySelectorAll<HTMLElement>(":scope > .lanstage-widget")) {
       if (w.clientHeight === 0) continue;
       const key = `${String(w.clientWidth)}x${String(w.clientHeight)}`;
       if (w.dataset.marksFit === key && (!overflows(w) || w.dataset.marksOver === key)) continue;
       // The content's unit, not the card's: its padding and spacer keep the marks' room.
       const parts = [...w.children].filter((c): c is HTMLElement => c instanceof HTMLElement);
-      for (const p of parts) p.style.removeProperty("--canccu-u");
-      const unit = getComputedStyle(w).getPropertyValue("--canccu-u").trim();
+      for (const p of parts) p.style.removeProperty("--lanstage-u");
+      const unit = getComputedStyle(w).getPropertyValue("--lanstage-u").trim();
       const scaled = (scale: number) => {
         for (const p of parts) {
-          if (scale === 1) p.style.removeProperty("--canccu-u");
-          else p.style.setProperty("--canccu-u", `calc(${unit} * ${String(scale)})`);
+          if (scale === 1) p.style.removeProperty("--lanstage-u");
+          else p.style.setProperty("--lanstage-u", `calc(${unit} * ${String(scale)})`);
         }
       };
       let last = 1;

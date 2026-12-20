@@ -1,8 +1,8 @@
 /** The theming contract's error codes and the request helpers its routes share. */
 import type { FastifyRequest, preHandlerAsyncHookHandler } from "fastify";
-import { KitError, checkAdminAccess } from "@canccu/kit";
-import type { RightsChecker, TenantContext } from "@canccu/kit";
-import { requireRight } from "@canccu/kit/fastify";
+import { KitError, checkAdminAccess } from "@lanstage/kit";
+import type { RightsChecker, TenantContext } from "@lanstage/kit";
+import { requireRight } from "@lanstage/kit/fastify";
 
 const error = (status: number, code: string, message: string): KitError =>
   new KitError(message, { status, code });

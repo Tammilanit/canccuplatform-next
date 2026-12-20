@@ -8,12 +8,12 @@ import json
 from typing import Any
 
 import pytest
-from canccu_kit import KitError
 from conftest import World, owner_and_member
+from lanstage_kit import KitError
 from test_internal_settings import signed
 
-from canccu_admin.auth import Auth
-from canccu_admin.dev_sign_in_db import MemoryDevStore
+from lanstage_admin.auth import Auth
+from lanstage_admin.dev_sign_in_db import MemoryDevStore
 
 MINT = "/api/admin/dev/sessions"
 INTERNAL_REVOKE = "/internal/admin/dev/runs/r1/revoke"
@@ -66,7 +66,7 @@ async def test_the_test_crew_and_the_crew_lead_hold_the_tournament_presets(
     assert crew["user"] == {"id": "test-crew", "name": "Test crew"}
     assert set(crew["rights"]) == CREW
     world.checker._cache.clear()
-    assert await world.checker.check(f"canccu_session={crew['session']}", "matches.run.manage")
+    assert await world.checker.check(f"lanstage_session={crew['session']}", "matches.run.manage")
     lead = await mint(world, {"run": "r1", "role": "lead", "user_id": "test-crew"})
     assert set(lead["rights"]) == LEAD
     _, session = await session_of(world, lead["session"])
@@ -78,7 +78,7 @@ async def test_the_test_crew_and_the_crew_lead_hold_the_tournament_presets(
 
 async def test_a_new_grant_drops_the_cached_answers_of_the_test_crew(world: World) -> None:
     crew = await mint(world, {"run": "r1", "role": "crew"})
-    cookie = f"canccu_session={crew['session']}"
+    cookie = f"lanstage_session={crew['session']}"
     await world.checker.check(cookie, "matches.run.read")  # cached
     await mint(world, {"run": "r1", "role": "lead"})
     assert "tournament.settings.write" in (await world.checker.session(cookie)).rights
@@ -134,7 +134,7 @@ async def test_revoke_ends_the_runs_sessions_and_the_test_crews_rights(
     crew = await mint(world, {"run": "r1", "role": "lead"})
     own = await mint(world, {"run": "r1", "existing_user": olli.id})
     other = await mint(world, {"run": "r2", "role": "member", "user_id": "sim-r2-1"})
-    cached = f"canccu_session={crew['session']}"
+    cached = f"lanstage_session={crew['session']}"
     await world.checker.check(cached, "tournament.settings.write")
     r = await world.client.post(revoke_path("r1"), headers=TAILNET)
     assert r.status_code == 200, r.text

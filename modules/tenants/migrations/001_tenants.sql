@@ -2,13 +2,13 @@
 -- tenants_migrations.
 --
 -- Global tables are on scripts/tenancy-global-tables.txt; every other table is per tenant under
--- RLS. Requests run as canccu_tenants_app (SET LOCAL ROLE), which RLS binds; the login role only
+-- RLS. Requests run as lanstage_tenants_app (SET LOCAL ROLE), which RLS binds; the login role only
 -- runs this file.
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'canccu_tenants_app') THEN
-    CREATE ROLE canccu_tenants_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'lanstage_tenants_app') THEN
+    CREATE ROLE lanstage_tenants_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
   END IF;
 END
 $$;
@@ -83,21 +83,21 @@ CREATE TABLE IF NOT EXISTS platform_audit (
 );
 
 CREATE TABLE IF NOT EXISTS event_admins (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), '') REFERENCES tenants (id),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), '') REFERENCES tenants (id),
   user_id text NOT NULL REFERENCES users (id),
   added_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, user_id)
 );
 
 CREATE TABLE IF NOT EXISTS tenant_flags (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), '') REFERENCES tenants (id),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), '') REFERENCES tenants (id),
   name text NOT NULL,
   value boolean NOT NULL,
   PRIMARY KEY (tenant_id, name)
 );
 
 CREATE TABLE IF NOT EXISTS venue_info (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), '') REFERENCES tenants (id),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), '') REFERENCES tenants (id),
   venue_id text,
   copied_at timestamptz,
   house_rules text NOT NULL DEFAULT '',
@@ -109,7 +109,7 @@ CREATE TABLE IF NOT EXISTS venue_info (
 );
 
 CREATE TABLE IF NOT EXISTS audit (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), '') REFERENCES tenants (id),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), '') REFERENCES tenants (id),
   id text NOT NULL,
   time timestamptz NOT NULL DEFAULT now(),
   actor jsonb NOT NULL,
@@ -123,22 +123,22 @@ CREATE TABLE IF NOT EXISTS audit (
 
 ALTER TABLE event_admins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE event_admins FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON event_admins USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON event_admins USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tenant_flags ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tenant_flags FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tenant_flags USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tenant_flags USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE venue_info ENABLE ROW LEVEL SECURITY;
 ALTER TABLE venue_info FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON venue_info USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON venue_info USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE audit ENABLE ROW LEVEL SECURITY;
 ALTER TABLE audit FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON audit USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON audit USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 -- Explicit: a public schema created by hand (not by initdb) grants no USAGE to PUBLIC.
-GRANT USAGE ON SCHEMA public TO canccu_tenants_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON venues, tenants, hostnames, users, event_admins, tenant_flags, venue_info TO canccu_tenants_app;
+GRANT USAGE ON SCHEMA public TO lanstage_tenants_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON venues, tenants, hostnames, users, event_admins, tenant_flags, venue_info TO lanstage_tenants_app;
 -- The audit log is append-only by grant (contracts/tenants.md, Audit log), not only by code.
-GRANT SELECT, INSERT ON audit, platform_audit TO canccu_tenants_app;
+GRANT SELECT, INSERT ON audit, platform_audit TO lanstage_tenants_app;

@@ -7,7 +7,7 @@ from typing import Any
 
 from conftest import Env
 
-from canccu_tenants import event_storage
+from lanstage_tenants import event_storage
 
 SECRET = "bucket-secret"
 

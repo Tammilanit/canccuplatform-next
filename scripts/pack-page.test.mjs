@@ -97,7 +97,7 @@ test("the page is self-contained and works at phone and desktop width in light a
   const html = buildPage({ md: brief() });
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
   assert.match(html, /@media \(prefers-color-scheme: light\)/);
-  assert.match(html, /--canccu-page-background:/);
+  assert.match(html, /--lanstage-page-background:/);
   assert.match(html, /max-width: 100%/);
   assert.doesNotMatch(html, /<script|<link |(?<![-\w])src="(?!data:)/, "no scripts and nothing fetched");
 });

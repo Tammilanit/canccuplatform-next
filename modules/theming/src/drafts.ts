@@ -1,7 +1,7 @@
 /** The one draft per event and its one write path (contracts/theming.md, Draft, preview, publish; plan D3). */
 import { randomBytes } from "node:crypto";
-import type { SqlClient } from "@canccu/kit";
-import { COLOR_TOKENS } from "@canccu/ui";
+import type { SqlClient } from "@lanstage/kit";
+import { COLOR_TOKENS } from "@lanstage/ui";
 import { generateColors } from "./brand.js";
 import type { Brand } from "./brand.js";
 import { checkManifest, isObject } from "./checks.js";

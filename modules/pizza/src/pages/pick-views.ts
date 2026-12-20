@@ -5,8 +5,8 @@
  * last pizza from this pizzeria one tap away (U6). One plain form per tab, so it works without a
  * script; static/food.js filters as you type and stops the toppings at the limit.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import { menuMatches } from "../menu-filter.js";
 import { LIMITS, ownPizzaPrice } from "../validate.js";
 import { formKey } from "./kit.js";
@@ -76,7 +76,7 @@ function lastTime(
     <p class="pizza-section">${c.t("pick.last_time")}</p>
     <p class="pizza-title">${[p.label, ...extra].join(" · ")}</p>
     <p class="pizza-meta">${o.pizzeria.name} · ${last.when}</p>
-    <button class="canccu-button canccu-button--secondary pizza-wide" type="submit">
+    <button class="lanstage-button lanstage-button--secondary pizza-wide" type="submit">
       ${c.t("pick.same_again")}
     </button>
   </form>`;
@@ -89,14 +89,14 @@ function textField(
   value: string | null,
   rows = false,
 ): Html {
-  return html`<label class="canccu-field"
-    ><span class="canccu-field__label">${label}</span>
+  return html`<label class="lanstage-field"
+    ><span class="lanstage-field__label">${label}</span>
     ${
       rows
-        ? html`<textarea class="canccu-input" name="${name}" maxlength="${max}" rows="2" required>
+        ? html`<textarea class="lanstage-input" name="${name}" maxlength="${max}" rows="2" required>
 ${value ?? ""}</textarea>`
         : html`<input
-            class="canccu-input"
+            class="lanstage-input"
             name="${name}"
             maxlength="${max}"
             value="${value ?? ""}"
@@ -190,7 +190,7 @@ export function pickView(
   ];
   const edit = q.edit;
   const here = (t: Tab) => `${orderHref(o)}/add?tab=${t}${edit === null ? "" : `&edit=${edit.id}`}`;
-  const nav = html`<nav class="canccu-tabs" aria-label="${c.t("pick.kinds")}">
+  const nav = html`<nav class="lanstage-tabs" aria-label="${c.t("pick.kinds")}">
     ${tabs.map(([t, label]) => html`<a${attrs({ href: here(t), "aria-current": t === q.tab ? "page" : undefined })}>${label}</a>`)}
   </nav>`;
   let body: Slot;
@@ -204,10 +204,10 @@ export function pickView(
     const shown = menu.items.filter((i) => menuMatches(i, q.query));
     const picked = edit?.kind === "menu" ? edit.number : null;
     body = html`<div class="pizza-filter" role="search">
-        <label class="canccu-field"
-          ><span class="canccu-field__label">${c.t("pick.filter")}</span>
+        <label class="lanstage-field"
+          ><span class="lanstage-field__label">${c.t("pick.filter")}</span>
           <input
-            class="canccu-input"
+            class="lanstage-input"
             type="search"
             name="q"
             value="${q.query}"
@@ -215,7 +215,11 @@ export function pickView(
             data-filter
           />
         </label>
-        <button class="canccu-button canccu-button--secondary" type="submit" form="pizza-filter">
+        <button
+          class="lanstage-button lanstage-button--secondary"
+          type="submit"
+          form="pizza-filter"
+        >
           ${c.t("pick.filter_go")}
         </button>
       </div>
@@ -265,7 +269,7 @@ export function pickView(
         <div class="pizza-pair__aside">
           ${textField("note", c.t("pick.note"), LIMITS.note, edit?.note ?? null)}
           ${textField("comment", c.t("pick.comment"), LIMITS.comment, edit?.comment ?? null)}
-          <button class="canccu-button canccu-button--primary pizza-wide" type="submit">
+          <button class="lanstage-button lanstage-button--primary pizza-wide" type="submit">
             ${c.t(edit === null ? "pick.add" : "pick.save")}
           </button>
         </div>

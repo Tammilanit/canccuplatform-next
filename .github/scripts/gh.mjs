@@ -18,7 +18,7 @@ export const list = (gh, path, key = "") =>
 
 // An issue is found by a marker comment in its body, never by searching its title: the search
 // API is fuzzy and lags, and a title may be edited by hand.
-export const markerOf = (kind, key) => `<!-- canccu-${kind}: ${key} -->`;
+export const markerOf = (kind, key) => `<!-- lanstage-${kind}: ${key} -->`;
 
 // `state` is open, closed or all.
 export function issueWith(gh, repo, label, marker, state = "open") {

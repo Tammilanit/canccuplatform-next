@@ -9,7 +9,7 @@
 # line per round; exits 1 when a round failed or one of the three shots was not taken.
 # Usage: live-player-shots [--dry-run] [--rounds N] [BASE_URL] [OUT_DIR]
 #   N defaults to 3; BASE_URL and the stack's compose command as for scripts/demo-screenshots
-#   (CANCCU_DEMO_COMPOSE); each round's log is OUT_DIR/round-<i>/log.txt (OUT_DIR default
+#   (LANSTAGE_DEMO_COMPOSE); each round's log is OUT_DIR/round-<i>/log.txt (OUT_DIR default
 #   live-player-shots). A round takes about 10 minutes.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2

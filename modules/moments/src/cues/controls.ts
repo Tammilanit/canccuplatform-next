@@ -4,13 +4,13 @@
  * works without its script; static/sound-desk.js adds the value as it moves, the steppers' buttons
  * and the players' sound. The CSP allows no style attribute, so heights are classes.
  */
-import type { Html } from "@canccu/ui";
-import { html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 
 const dis = (on: boolean): string => (on ? "" : " disabled");
 
 export const notice = (done?: string, error?: string): Html =>
-  html`${done ? html`<p class="canccu-notice canccu-notice--ok" role="status">${done}</p>` : ""}${error ? html`<p class="canccu-notice canccu-notice--down" role="alert">${error}</p>` : ""}`;
+  html`${done ? html`<p class="lanstage-notice lanstage-notice--ok" role="status">${done}</p>` : ""}${error ? html`<p class="lanstage-notice lanstage-notice--down" role="alert">${error}</p>` : ""}`;
 
 /** A two-way switch: a checkbox that reads "on", as the API's forms already post it. */
 export function toggle(o: {
@@ -180,7 +180,7 @@ export function player(o: {
   >
     <button class="moments-player__play" type="button" aria-label="${label}"></button>
     <span class="moments-player__title">${o.title}</span>${wave(o.id)}<span
-      class="moments-player__length canccu-num"
+      class="moments-player__length lanstage-num"
       >${(o.length_ms / 1000).toFixed(1)} s</span
     >${o.extra ?? ""}
   </div>`;

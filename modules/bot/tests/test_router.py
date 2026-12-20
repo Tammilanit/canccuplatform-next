@@ -8,12 +8,12 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from canccu_kit import current_tenant
 from conftest import API, SHARED_ID, Env
+from lanstage_kit import current_tenant
 
-from canccu_bot.rest import RestClient
-from canccu_bot.router import Directory, Router
-from canccu_bot.texts import text
+from lanstage_bot.rest import RestClient
+from lanstage_bot.router import Directory, Router
+from lanstage_bot.texts import text
 
 GUILD = "100000000000000501"
 
@@ -296,7 +296,7 @@ def test_the_intents_are_the_six_the_contract_fixes() -> None:
     """contracts/bot.md, Intents: GUILDS, GUILD_MEMBERS, GUILD_PRESENCES, GUILD_VOICE_STATES,
     GUILD_MESSAGES and GUILD_MESSAGE_REACTIONS (#912), by Discord's bit numbers, and never
     MESSAGE_CONTENT (1 << 15) on the gateway (#888): the one read it allows is by REST (#912)."""
-    from canccu_bot.router import INTENTS
+    from lanstage_bot.router import INTENTS
 
     assert INTENTS == (1 << 0) | (1 << 1) | (1 << 8) | (1 << 7) | (1 << 9) | (1 << 10)
     assert not INTENTS & (1 << 15)

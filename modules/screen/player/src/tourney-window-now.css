@@ -3,24 +3,24 @@
  * cards, what is at stake. Before tourney-window-live.css, whose narrow box (the Pulse hero) sets
  * the cards two a row over these. The unit and colours are set in tourney-window.css.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* Now playing (06a): its own head (the live chip and the name, the heat's time top right; the
      cup line, the heat's bar and its end under them), the players' cards, what is at stake. */
-  .canccu-widget__tw-now-head {
+  .lanstage-widget__tw-now-head {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: calc(3 * var(--canccu-u));
+    gap: calc(3 * var(--lanstage-u));
     min-width: 0;
   }
-  .canccu-widget__tw-now-title {
+  .lanstage-widget__tw-now-title {
     display: flex;
     align-items: center;
-    gap: calc(2.4 * var(--canccu-u));
+    gap: calc(2.4 * var(--lanstage-u));
     min-width: 0;
   }
   /* The live pill's light (06a). */
-  .canccu-widget__tw-now-title > .canccu-widget__tw-chip::before {
+  .lanstage-widget__tw-now-title > .lanstage-widget__tw-chip::before {
     content: "";
     display: inline-block;
     width: 0.8em;
@@ -30,102 +30,102 @@
     background: #fff;
     vertical-align: -0.05em;
   }
-  .canccu-widget .canccu-widget__tw-now-title > .canccu-widget__tw-heading {
+  .lanstage-widget .lanstage-widget__tw-now-title > .lanstage-widget__tw-heading {
     min-width: 0;
-    font-size: calc(8.4 * var(--canccu-u));
+    font-size: calc(8.4 * var(--lanstage-u));
   }
-  .canccu-widget__tw-heat {
+  .lanstage-widget__tw-heat {
     flex: none;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
   }
-  .canccu-widget__tw-now-line {
+  .lanstage-widget__tw-now-line {
     display: flex;
     align-items: center;
-    gap: calc(2.4 * var(--canccu-u));
+    gap: calc(2.4 * var(--lanstage-u));
     min-width: 0;
   }
-  .canccu-widget__tw-now-line > .canccu-widget__tourney-over {
+  .lanstage-widget__tw-now-line > .lanstage-widget__tourney-over {
     flex: none;
     white-space: nowrap;
   }
-  .canccu-widget .canccu-widget__tw-heat-bar {
+  .lanstage-widget .lanstage-widget__tw-heat-bar {
     flex: 1;
-    min-width: calc(10 * var(--canccu-u));
-    height: calc(0.8 * var(--canccu-u));
+    min-width: calc(10 * var(--lanstage-u));
+    height: calc(0.8 * var(--lanstage-u));
     background:
-      linear-gradient(90deg, var(--canccu-tw-pink), var(--canccu-tw-cyan)) 0 0 /
-        calc(var(--canccu-progress, 0) * 100%) 100% no-repeat,
-      color-mix(in srgb, var(--canccu-color-text) 14%, transparent);
+      linear-gradient(90deg, var(--lanstage-tw-pink), var(--lanstage-tw-cyan)) 0 0 /
+        calc(var(--lanstage-progress, 0) * 100%) 100% no-repeat,
+      color-mix(in srgb, var(--lanstage-color-text) 14%, transparent);
   }
-  .canccu-widget__tw-ends {
+  .lanstage-widget__tw-ends {
     flex: none;
     white-space: nowrap;
-    font-size: max(var(--canccu-tw-min), calc(3.4 * var(--canccu-u)));
-    color: var(--canccu-tw-muted);
+    font-size: max(var(--lanstage-tw-min), calc(3.4 * var(--lanstage-u)));
+    color: var(--lanstage-tw-muted);
   }
-  .canccu-widget__tw-stake-tail {
+  .lanstage-widget__tw-stake-tail {
     font-weight: 400;
-    color: var(--canccu-tw-muted);
+    color: var(--lanstage-tw-muted);
   }
-  .canccu-widget__tw-heat-label {
-    font-size: max(var(--canccu-tw-min), calc(2.9 * var(--canccu-u)));
+  .lanstage-widget__tw-heat-label {
+    font-size: max(var(--lanstage-tw-min), calc(2.9 * var(--lanstage-u)));
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--canccu-tw-muted);
+    color: var(--lanstage-tw-muted);
   }
-  .canccu-widget__tw-elapsed {
-    font-family: var(--canccu-font-display);
-    font-size: calc(7.4 * var(--canccu-u));
+  .lanstage-widget__tw-elapsed {
+    font-family: var(--lanstage-font-display);
+    font-size: calc(7.4 * var(--lanstage-u));
     line-height: 1;
-    color: var(--canccu-tw-cyan);
+    color: var(--lanstage-tw-cyan);
     font-variant-numeric: tabular-nums;
   }
-  .canccu-widget__tw-players {
+  .lanstage-widget__tw-players {
     flex: 1;
     min-height: 0;
     display: grid;
-    /* canccu-grid: fixed screen — the heat's players, four a row */
+    /* lanstage-grid: fixed screen — the heat's players, four a row */
     grid-template-columns: repeat(4, minmax(0, 1fr));
     /* Two rows of eight fill the page as the frame's do (06a); more rows step down to their text. */
-    grid-auto-rows: minmax(min-content, calc(19 * var(--canccu-u)));
+    grid-auto-rows: minmax(min-content, calc(19 * var(--lanstage-u)));
     align-content: start;
-    gap: calc(1.8 * var(--canccu-u));
+    gap: calc(1.8 * var(--lanstage-u));
   }
-  .canccu-widget__tw-players > li {
+  .lanstage-widget__tw-players > li {
     display: grid;
-    /* canccu-grid: fixed screen — avatar beside the nick and standing */
+    /* lanstage-grid: fixed screen — avatar beside the nick and standing */
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     align-content: center;
-    column-gap: calc(1.6 * var(--canccu-u));
-    padding: calc(2 * var(--canccu-u));
-    border: calc(0.2 * var(--canccu-u)) solid
-      color-mix(in srgb, var(--canccu-tw-pink) 40%, transparent);
-    border-radius: calc(1.4 * var(--canccu-u));
+    column-gap: calc(1.6 * var(--lanstage-u));
+    padding: calc(2 * var(--lanstage-u));
+    border: calc(0.2 * var(--lanstage-u)) solid
+      color-mix(in srgb, var(--lanstage-tw-pink) 40%, transparent);
+    border-radius: calc(1.4 * var(--lanstage-u));
     background: rgb(10 6 24 / 70%);
   }
-  .canccu-widget__tw-players .canccu-widget__tw-avatar {
+  .lanstage-widget__tw-players .lanstage-widget__tw-avatar {
     grid-row: span 2;
-    width: calc(9 * var(--canccu-u));
-    font-size: calc(4.6 * var(--canccu-u));
+    width: calc(9 * var(--lanstage-u));
+    font-size: calc(4.6 * var(--lanstage-u));
   }
-  .canccu-widget__tw-players .canccu-widget__tw-nick {
-    font-size: max(var(--canccu-tw-min), calc(3.9 * var(--canccu-u)));
+  .lanstage-widget__tw-players .lanstage-widget__tw-nick {
+    font-size: max(var(--lanstage-tw-min), calc(3.9 * var(--lanstage-u)));
   }
-  .canccu-widget__tw-players .canccu-widget__tw-standing {
+  .lanstage-widget__tw-players .lanstage-widget__tw-standing {
     border: none;
     padding: 0;
-    font-size: max(var(--canccu-tw-min), calc(3.3 * var(--canccu-u)));
+    font-size: max(var(--lanstage-tw-min), calc(3.3 * var(--lanstage-u)));
     font-weight: 400;
   }
-  .canccu-widget__tw-stake {
-    font-size: max(var(--canccu-tw-min), calc(3.6 * var(--canccu-u)));
+  .lanstage-widget__tw-stake {
+    font-size: max(var(--lanstage-tw-min), calc(3.6 * var(--lanstage-u)));
     font-weight: 700;
   }
-  .canccu-widget__tw-stake strong {
-    color: var(--canccu-tw-gold);
+  .lanstage-widget__tw-stake strong {
+    color: var(--lanstage-tw-gold);
   }
 }

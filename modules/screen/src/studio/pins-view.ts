@@ -3,9 +3,9 @@
  * whom and until when, and "Freeze for the event" (the API's freeze form with the event's end).
  * The banner sits on every Studio page while a pin has an end, for everyone who may read the pin.
  */
-import { attrs, dayLabel, html, notice, timeLabel } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
-import type { TenantContext } from "@canccu/kit";
+import { attrs, dayLabel, html, notice, timeLabel } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
+import type { TenantContext } from "@lanstage/kit";
 import type { Db } from "../db.js";
 import { heldBundle } from "../pins/bundles.js";
 import type { BundleStore } from "../pins/bundles.js";
@@ -62,7 +62,7 @@ export async function frozenBanner(
   const held = await heldBundle(deps.bundles, pin.bundle_version);
   const text = frozenText({ t, timeZone: ctx.time_zone }, pin, held);
   if (text === null) return "";
-  return html`<div class="canccu-studio-frozen">
+  return html`<div class="lanstage-studio-frozen">
     ${notice({ kind: "warn", title: t("frozen.title"), text })}
   </div>`;
 }
@@ -87,19 +87,19 @@ function changedLine(c: ViewContext, pin: PinRow): string {
 }
 
 const button = (label: string, body: unknown, confirm: string, done: string, primary: boolean) =>
-  html`<button${attrs({ class: `canccu-button canccu-button--${primary ? "primary" : "secondary"}`, type: "button", "data-call": "PUT", "data-url": PIN_API, "data-body": JSON.stringify(body), "data-confirm": confirm, "data-done": done })}>${label}</button>`;
+  html`<button${attrs({ class: `lanstage-button lanstage-button--${primary ? "primary" : "secondary"}`, type: "button", "data-call": "PUT", "data-url": PIN_API, "data-body": JSON.stringify(body), "data-confirm": confirm, "data-done": done })}>${label}</button>`;
 
 /** Freeze or Unfreeze, for holders of `screen.bundle.write`; a hint for everyone else. */
 function freezeCard(c: ViewContext, pin: PinRow, endsAt: string | null | undefined): Html {
   const { t } = c;
   if (!c.rights.has(WRITE)) {
-    return html`<p class="canccu-small canccu-muted">${t("pins.no_right")}</p>`;
+    return html`<p class="lanstage-small lanstage-muted">${t("pins.no_right")}</p>`;
   }
   if (pin.until !== null) {
-    return html`<section class="canccu-card">
-      <h2 class="canccu-card__title">${t("pins.frozen_title")}</h2>
-      <p class="canccu-card__desc">${t("pins.frozen_desc")}</p>
-      <div class="canccu-cluster">
+    return html`<section class="lanstage-card">
+      <h2 class="lanstage-card__title">${t("pins.frozen_title")}</h2>
+      <p class="lanstage-card__desc">${t("pins.frozen_desc")}</p>
+      <div class="lanstage-cluster">
         ${button(t("pins.unfreeze"), { freeze: false }, t("pins.unfreeze_confirm"), t("pins.unfreeze_done"), false)}
       </div>
     </section>`;
@@ -115,27 +115,27 @@ function freezeCard(c: ViewContext, pin: PinRow, endsAt: string | null | undefin
           t("pins.freeze_done"),
           true,
         )
-      : html`<form class="canccu-form" data-freeze${attrs({ "data-time-zone": c.timeZone })}>
-          <div class="canccu-field">
-            <label class="canccu-field__label" for="canccu-studio-freeze-until"
+      : html`<form class="lanstage-form" data-freeze${attrs({ "data-time-zone": c.timeZone })}>
+          <div class="lanstage-field">
+            <label class="lanstage-field__label" for="lanstage-studio-freeze-until"
               >${t("pins.freeze_until")}</label
             ><input
-              class="canccu-input"
-              id="canccu-studio-freeze-until"
+              class="lanstage-input"
+              id="lanstage-studio-freeze-until"
               type="datetime-local"
               name="until"
               required
             />
           </div>
-          <div class="canccu-cluster">
-            <button class="canccu-button canccu-button--primary" type="submit">
+          <div class="lanstage-cluster">
+            <button class="lanstage-button lanstage-button--primary" type="submit">
               ${t("pins.freeze")}
             </button>
           </div>
         </form>`;
-  return html`<section class="canccu-card">
-    <h2 class="canccu-card__title">${t("pins.freeze_title")}</h2>
-    <p class="canccu-card__desc">${t("pins.freeze_desc")}</p>
+  return html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">${t("pins.freeze_title")}</h2>
+    <p class="lanstage-card__desc">${t("pins.freeze_desc")}</p>
     ${action}
   </section>`;
 }
@@ -157,20 +157,20 @@ export function pinsView(
       ? ""
       : html`<dt>${t("pins.afterwards")}</dt>
           <dd>${values(c, pin.restores).join(" · ")}</dd>`;
-  return html`<section class="canccu-card" data-live="pins-now">
-      <h2 class="canccu-card__title">${t("pins.in_effect")}</h2>
-      <p class="canccu-card__desc">${t("pins.in_effect_desc")}</p>
-      <dl class="canccu-dl">
+  return html`<section class="lanstage-card" data-live="pins-now">
+      <h2 class="lanstage-card__title">${t("pins.in_effect")}</h2>
+      <p class="lanstage-card__desc">${t("pins.in_effect_desc")}</p>
+      <dl class="lanstage-dl">
         <dt>${t("pins.bundle")}</dt>
         <dd>${t("pins.bundle_value", { version: now.bundle_version })}</dd>
         <dt>${t("pins.theme")}</dt>
         <dd>${theme}</dd>
       </dl>
     </section>
-    <section class="canccu-card">
-      <h2 class="canccu-card__title">${t("pins.pinned")}</h2>
-      <p class="canccu-card__desc">${t("pins.pinned_desc")}</p>
-      <dl class="canccu-dl">
+    <section class="lanstage-card">
+      <h2 class="lanstage-card__title">${t("pins.pinned")}</h2>
+      <p class="lanstage-card__desc">${t("pins.pinned_desc")}</p>
+      <dl class="lanstage-dl">
         <dt>${t("pins.bundle")}</dt>
         <dd>${bundle}</dd>
         <dt>${t("pins.theme")}</dt>
@@ -179,7 +179,7 @@ export function pinsView(
         <dd>${pin.until === null ? t("pins.no_end") : when(c, pin.until.toISOString())}</dd>
         ${after}
       </dl>
-      <p class="canccu-small canccu-muted">${changedLine(c, pin)}</p>
+      <p class="lanstage-small lanstage-muted">${changedLine(c, pin)}</p>
     </section>
     ${freezeCard(c, pin, endsAt)}`;
 }

@@ -29,7 +29,7 @@ beforeEach(async () => {
       <select name="type"><option value="regular" selected>Regular</option></select>
       <button type="submit">New playlist</button>
     </form>`;
-  Object.assign(win, { canccuStudio: studio });
+  Object.assign(win, { lanstageStudio: studio });
   vi.resetModules();
   await import(/* @vite-ignore */ SCRIPT);
 });

@@ -7,10 +7,10 @@
  */
 import { cssFiles, isImmutable } from "./cacheable.js";
 
-export const SHELL_CACHE = "canccu-screen-shell";
-export const FILES_CACHE = "canccu-screen-files";
+export const SHELL_CACHE = "lanstage-screen-shell";
+export const FILES_CACHE = "lanstage-screen-files";
 /** Written by the page (offline.ts); the worker only keeps it. */
-export const STATE_CACHE = "canccu-screen-state";
+export const STATE_CACHE = "lanstage-screen-state";
 export const LOADER = "/screen/";
 /**
  * A loader read that takes longer falls back to the cached page: with the uplink half down a
@@ -108,7 +108,8 @@ export class ScreenCache {
   async activate(): Promise<void> {
     const keep = new Set([SHELL_CACHE, FILES_CACHE, STATE_CACHE]);
     for (const name of await this.env.caches.keys()) {
-      if (name.startsWith("canccu-screen-") && !keep.has(name)) await this.env.caches.delete(name);
+      if (name.startsWith("lanstage-screen-") && !keep.has(name))
+        await this.env.caches.delete(name);
     }
     const shell = await this.env.caches.open(SHELL_CACHE);
     const current = new Set(await this.keptBundle(shell));

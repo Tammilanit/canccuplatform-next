@@ -34,7 +34,7 @@ const change = (button, done) => async (page) => {
 const openTabMenu = (page) => page.click(".bot-tabmenu summary");
 // The demo stack is a dev host: its Overview lists who gets DMs (#1038). One id added there.
 const addToDmAllowlist = async (page) => {
-  await page.fill(".bot-dms__add input.canccu-input", "100000000000000901");
+  await page.fill(".bot-dms__add input.lanstage-input", "100000000000000901");
   await Promise.all([
     page.waitForURL(/done=dms_listed/),
     page.click('.bot-dms__add button:has-text("Add")'),

@@ -5,7 +5,7 @@
  */
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import { Scheduler } from "../src/scheduler.js";
 import { DEFAULT_SETTINGS } from "../src/settings.js";
 import {

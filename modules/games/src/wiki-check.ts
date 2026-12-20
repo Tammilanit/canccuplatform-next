@@ -9,8 +9,8 @@
  * A private address is fetched only when a superadmin approved that exact hostname for the event
  * (the tenant context's `wiki_lan_hostname`), with a shorter timeout.
  */
-import { checkOutbound, withTenant } from "@canccu/kit";
-import type { Resolve } from "@canccu/kit";
+import { checkOutbound, withTenant } from "@lanstage/kit";
+import type { Resolve } from "@lanstage/kit";
 import { gamesOn } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { bump } from "./store.js";

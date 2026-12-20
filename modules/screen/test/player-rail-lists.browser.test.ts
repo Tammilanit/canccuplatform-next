@@ -15,9 +15,9 @@ describe.skipIf(browser === undefined)("lists in the Pulse rail", { timeout: 60_
     const rows = await inBox("Pulse rail", { entry: poolEntry("top_games", 6) }, (page) =>
       page.evaluate(
         () =>
-          [...document.querySelectorAll(".canccu-region--rail .canccu-widget__row")].filter(
+          [...document.querySelectorAll(".lanstage-region--rail .lanstage-widget__row")].filter(
             (r) =>
-              r.getClientRects().length > 0 && !r.classList.contains("canccu-widget__row--more"),
+              r.getClientRects().length > 0 && !r.classList.contains("lanstage-widget__row--more"),
           ).length,
       ),
     );

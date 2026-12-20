@@ -3,7 +3,7 @@
  * then the most played here), each with its players now and its hours here, the hot game while a
  * surge is on, and the person's follows. Counts only: who plays is read on one game's page.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { catalogue } from "../catalogue.js";
 import type { AppDeps } from "../http.js";
 import type { Game } from "../model.js";

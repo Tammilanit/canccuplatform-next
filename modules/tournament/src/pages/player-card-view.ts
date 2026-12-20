@@ -3,8 +3,8 @@
  * portrait photo over it, the nickname, badges, season points and best result. One component for
  * the finalists' section, the champions' hero (`hero`) and, later, the venue screen (#948).
  */
-import { html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { PlayerCard } from "../player-card.js";
 
 const ORDINAL = ["", "1st", "2nd", "3rd"];

@@ -2,7 +2,7 @@ import time
 
 import pytest
 
-from canccu_screen_render.convert import (
+from lanstage_screen_render.convert import (
     Cancelled,
     batches,
     fit_box,
@@ -11,7 +11,7 @@ from canccu_screen_render.convert import (
     run,
     turned,
 )
-from canccu_screen_render.inspect import RenderError
+from lanstage_screen_render.inspect import RenderError
 
 
 def test_fit_box_keeps_the_aspect_within_3840x2160():

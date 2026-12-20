@@ -138,7 +138,7 @@ describe.skipIf(!DATABASE_URL)("idempotency (E2)", () => {
       url: `/api/pizza/orders/${id}/close`,
       headers: {
         host: "demo.test",
-        cookie: "canccu_session=pena",
+        cookie: "lanstage_session=pena",
         "content-type": "application/json",
       },
       payload: "{}",

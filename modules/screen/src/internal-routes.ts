@@ -10,8 +10,8 @@
 import { open } from "node:fs/promises";
 import type { Readable } from "node:stream";
 import type { FastifyInstance } from "fastify";
-import { withTenant } from "@canccu/kit";
-import type { EventFiles, TenantResolver } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { EventFiles, TenantResolver } from "@lanstage/kit";
 import { filePath } from "./assets/files.js";
 import { ASSET_SELECT, fileUrl, viewAsset } from "./assets/store.js";
 import type { AssetRow } from "./assets/store.js";

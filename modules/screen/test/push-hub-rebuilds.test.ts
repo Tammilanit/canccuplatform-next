@@ -3,7 +3,7 @@
  * screens (`show_name`), a change of the event's screen settings composes every zone again, and a
  * count rebuilds only the zones whose widgets read it.
  */
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryKv } from "../src/kv.js";
 import { COALESCE_MS, PushHub } from "../src/push/hub.js";

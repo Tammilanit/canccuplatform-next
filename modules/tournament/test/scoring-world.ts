@@ -16,7 +16,7 @@ export const upload = async (w: World, who: string, url: string, bytes: Buffer, 
     url,
     headers: {
       host: "demo.test",
-      cookie: `canccu_session=${who}`,
+      cookie: `lanstage_session=${who}`,
       "content-type": "image/png",
       "idempotency-key": key ?? `up-${String(Math.random()).slice(2)}`,
     },

@@ -5,15 +5,15 @@ from __future__ import annotations
 
 import pytest
 
-from canccu_admin.main import tenant_resolver
-from canccu_admin.tenancy import is_tenant_path
+from lanstage_admin.main import tenant_resolver
+from lanstage_admin.tenancy import is_tenant_path
 
 
 def test_ip_mode_follows_the_tenants_modules_switch(monkeypatch: pytest.MonkeyPatch) -> None:
-    from canccu_kit import ServiceIdentity
+    from lanstage_kit import ServiceIdentity
 
-    monkeypatch.setenv("CANCCU_TENANTS_URL", "http://tenants:8080")
-    monkeypatch.setenv("CANCCU_IP_MODE", "demo")
+    monkeypatch.setenv("LANSTAGE_TENANTS_URL", "http://tenants:8080")
+    monkeypatch.setenv("LANSTAGE_IP_MODE", "demo")
     identity = ServiceIdentity("admin", b"k" * 32)
     on = tenant_resolver("dev", identity)
     assert on._ip_mode is not None and on._ip_mode.load is None

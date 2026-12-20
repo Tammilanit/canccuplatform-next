@@ -3,7 +3,7 @@
  * mode and The parsed tree; plan D4): the compiled CSS as a served file and the parsed templates,
  * each package path rewritten to the served address of the file the revision holds at it.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Manifest } from "./checks.js";
 import { isObject, list } from "./checks.js";
 import { StyleError, compileCss } from "./css.js";

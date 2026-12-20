@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 HERE = Path(__file__).parent
-SHELL = HERE.parent / "src/canccu_admin/static/shell.js"
+SHELL = HERE.parent / "src/lanstage_admin/static/shell.js"
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

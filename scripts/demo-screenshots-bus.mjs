@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { connect } from "node:net";
 
-const VALKEY = { host: process.env.CANCCU_DEMO_VALKEY ?? "valkey", port: 6379 };
+const VALKEY = { host: process.env.LANSTAGE_DEMO_VALKEY ?? "valkey", port: 6379 };
 
 const encode = (args) =>
   `*${args.length}\r\n${args.map((a) => `$${Buffer.byteLength(a)}\r\n${a}\r\n`).join("")}`;

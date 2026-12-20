@@ -1,4 +1,4 @@
-import { MemoryStreamStore } from "@canccu/kit/testing";
+import { MemoryStreamStore } from "@lanstage/kit/testing";
 import { describe, expect, it } from "vitest";
 import { screenHealth } from "../src/app.js";
 import { MemoryKv } from "../src/kv.js";

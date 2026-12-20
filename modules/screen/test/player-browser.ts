@@ -48,7 +48,7 @@ export async function bundle(): Promise<Bundle> {
     },
     bundle: true,
     format: "iife",
-    globalName: "canccuPlayer",
+    globalName: "lanstagePlayer",
     write: false,
     outdir: "out",
     target: "chrome109",
@@ -62,12 +62,12 @@ export async function bundle(): Promise<Bundle> {
   return { css: text(".css"), js: text(".js") };
 }
 
-/** A demo theme's CSS files as theming serves them: in `@layer canccu-theme`, after the player's. */
+/** A demo theme's CSS files as theming serves them: in `@layer lanstage-theme`, after the player's. */
 export async function themeCss(theme: string, files: string[]): Promise<string> {
   const parts = await Promise.all(
     files.map((f) => readFile(new URL(`${theme}/css/${f}`, THEMES), "utf8")),
   );
-  return `@layer canccu-theme{${parts.join("\n")}}`;
+  return `@layer lanstage-theme{${parts.join("\n")}}`;
 }
 
 const PAIRS = new URL("../../theming/fonts/", import.meta.url);
@@ -88,10 +88,10 @@ export async function synthwaveCss(extra = ""): Promise<string> {
     face("titillium-web-700.woff2", "t-body", 700),
   ]);
   const tokens =
-    ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-heading";--canccu-font-display:"t-heading";' +
-    "--canccu-color-background:#120724;--canccu-color-surface:#1f0d3a;--canccu-color-border:#4a2a7a;" +
-    "--canccu-color-text:#fbefff;--canccu-color-text-muted:#c9b3e6;--canccu-color-primary:#ff4fd8;" +
-    "--canccu-color-accent:#22e4ff;--canccu-box-opacity:0.8}";
+    ':root{--lanstage-font-body:"t-body";--lanstage-font-heading:"t-heading";--lanstage-font-display:"t-heading";' +
+    "--lanstage-color-background:#120724;--lanstage-color-surface:#1f0d3a;--lanstage-color-border:#4a2a7a;" +
+    "--lanstage-color-text:#fbefff;--lanstage-color-text-muted:#c9b3e6;--lanstage-color-primary:#ff4fd8;" +
+    "--lanstage-color-accent:#22e4ff;--lanstage-box-opacity:0.8}";
   return faces.join("") + tokens + (await themeCss("synthwave", ["synthwave.css"])) + extra;
 }
 
@@ -99,10 +99,10 @@ export async function synthwaveCss(extra = ""): Promise<string> {
 async function tokensOf(theme: string): Promise<string> {
   const yaml = await readFile(new URL(`${theme}/theme.yaml`, THEMES), "utf8");
   const colours = [...yaml.matchAll(/^ {4}(\w+): "(#[0-9a-f]{6})"$/gim)].map(
-    ([, key = "", value = ""]) => `--canccu-color-${key.replaceAll("_", "-")}:${value}`,
+    ([, key = "", value = ""]) => `--lanstage-color-${key.replaceAll("_", "-")}:${value}`,
   );
   const opacity = /^ {2}box_opacity: ([\d.]+)$/m.exec(yaml)?.[1];
-  if (opacity !== undefined) colours.push(`--canccu-box-opacity:${opacity}`);
+  if (opacity !== undefined) colours.push(`--lanstage-box-opacity:${opacity}`);
   return `:root{${colours.join(";")}}`;
 }
 
@@ -118,7 +118,7 @@ export async function plainCss(extra = ""): Promise<string> {
   return (
     `@font-face{font-family:"t-body";font-weight:400;src:${src(bytes)}}` +
     `@font-face{font-family:"t-body";font-weight:700;src:${src(bold)}}` +
-    ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-body";--canccu-font-display:"t-body"}' +
+    ':root{--lanstage-font-body:"t-body";--lanstage-font-heading:"t-body";--lanstage-font-display:"t-body"}' +
     extra
   );
 }
@@ -143,15 +143,15 @@ export async function screenPage(
   const page = await browser.newPage({ viewport: { width, height } });
   await page.setContent(
     `<!doctype html><html><head><style>${code.css}</style><style>${extraCss}</style></head>` +
-      '<body class="canccu-surface--screen"></body></html>',
+      '<body class="lanstage-surface--screen"></body></html>',
   );
   await page.addScriptTag({ content: code.js });
   await page.evaluate((now) => {
     const w = window as unknown as Record<string, unknown>;
-    w.canccuNow = now;
-    const { Screen } = w.canccuPlayer as { Screen: new (host: unknown) => unknown };
-    w.canccuScreen = new Screen({
-      serverNow: () => w.canccuNow as number,
+    w.lanstageNow = now;
+    const { Screen } = w.lanstagePlayer as { Screen: new (host: unknown) => unknown };
+    w.lanstageScreen = new Screen({
+      serverNow: () => w.lanstageNow as number,
       reducedMotion: () => false,
     });
   }, nowMs);
@@ -161,8 +161,8 @@ export async function screenPage(
 /** Draws `state` and waits for the fonts and the fits a tick makes. */
 export async function draw(page: Page, state: unknown): Promise<void> {
   await page.evaluate(async (s) => {
-    const screen = (window as unknown as { canccuScreen: { draw(s: unknown): HTMLElement } })
-      .canccuScreen;
+    const screen = (window as unknown as { lanstageScreen: { draw(s: unknown): HTMLElement } })
+      .lanstageScreen;
     const root = screen.draw(s);
     if (!root.isConnected) document.body.replaceChildren(root);
     await document.fonts.ready;
@@ -173,9 +173,9 @@ export async function draw(page: Page, state: unknown): Promise<void> {
 /** Moves the server's clock on by `ms` and runs the screen's tick, as its timer would. */
 export async function tick(page: Page, ms: number): Promise<void> {
   await page.evaluate((step) => {
-    const w = window as unknown as { canccuNow: number; canccuScreen: { tick(): void } };
-    w.canccuNow += step;
-    w.canccuScreen.tick();
+    const w = window as unknown as { lanstageNow: number; lanstageScreen: { tick(): void } };
+    w.lanstageNow += step;
+    w.lanstageScreen.tick();
   }, ms);
 }
 

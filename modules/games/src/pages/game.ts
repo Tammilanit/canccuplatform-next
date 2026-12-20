@@ -5,8 +5,8 @@
  */
 import multipart from "@fastify/multipart";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import { html, notice } from "@canccu/ui";
+import { KitError } from "@lanstage/kit";
+import { html, notice } from "@lanstage/ui";
 import { oneGame } from "../catalogue.js";
 import { notFound } from "../errors.js";
 import type { AppDeps } from "../http.js";

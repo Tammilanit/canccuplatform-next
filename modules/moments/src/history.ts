@@ -1,5 +1,5 @@
 /** The history (D21, mockup 09): rows by zone, region, origin and action, newest first, and as CSV. */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { invalid } from "./content.js";
 
 export interface HistoryFilter {

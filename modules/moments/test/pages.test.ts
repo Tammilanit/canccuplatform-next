@@ -87,7 +87,7 @@ run("the Moments pages", () => {
       url: "/spotlight",
       headers: {
         host: "demo.test",
-        cookie: "canccu_session=crew",
+        cookie: "lanstage_session=crew",
         "content-type": "application/x-www-form-urlencoded",
       },
       payload: body.toString(),
@@ -269,7 +269,7 @@ run("the Moments pages", () => {
     const wide = async (path: string) => {
       const page = await w.call("admin", "GET", path);
       expect(page.statusCode, path).toBe(200);
-      return page.body.includes("canccu-main--wide");
+      return page.body.includes("lanstage-main--wide");
     };
     for (const path of ["/on-air", "/storyboards", "/cues/library"]) {
       expect(await wide(path), path).toBe(true);

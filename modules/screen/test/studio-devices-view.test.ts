@@ -56,7 +56,7 @@ describe("the Shows choice", () => {
       mirror_of: { device_id: "d_t" },
     };
     const page = draw([target, mirror]);
-    const select = /id="canccu-studio-d_m-shows"[^>]*>(.*?)<\/select>/s.exec(page)?.[1] ?? "";
+    const select = /id="lanstage-studio-d_m-shows"[^>]*>(.*?)<\/select>/s.exec(page)?.[1] ?? "";
     expect(select).toMatch(/<option value="device:d_t" selected>[^<]*Lobby[^<]*<\/option>/);
   });
 });

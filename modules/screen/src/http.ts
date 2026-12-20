@@ -1,12 +1,12 @@
 /** The screen contract's error codes, cookies and request helpers shared by the routes. */
 import { randomBytes } from "node:crypto";
 import type { FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from "fastify";
-import { KitError, MissingRight, checkAdminAccess } from "@canccu/kit";
-import type { RightsChecker, TenantContext } from "@canccu/kit";
-import { requireRight } from "@canccu/kit/fastify";
+import { KitError, MissingRight, checkAdminAccess } from "@lanstage/kit";
+import type { RightsChecker, TenantContext } from "@lanstage/kit";
+import { requireRight } from "@lanstage/kit/fastify";
 
-export const PAIRING_COOKIE = "canccu_pairing";
-export const DEVICE_COOKIE = "canccu_device";
+export const PAIRING_COOKIE = "lanstage_pairing";
+export const DEVICE_COOKIE = "lanstage_device";
 /** 400 days, the longest Max-Age browsers keep (contracts/screen.md, Pairing). */
 export const DEVICE_COOKIE_MAX_AGE_S = 400 * 24 * 3600;
 

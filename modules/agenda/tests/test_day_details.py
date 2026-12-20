@@ -11,7 +11,7 @@ from pathlib import Path
 from conftest import NOW, Env, at
 from test_items import add
 
-STATIC = Path(__file__).parents[1] / "src/canccu_agenda/static"
+STATIC = Path(__file__).parents[1] / "src/lanstage_agenda/static"
 
 
 def seconds(n: int) -> str:
@@ -42,7 +42,7 @@ async def test_the_last_minute_before_the_next_item_is_not_zero(env: Env) -> Non
 def test_the_miniature_is_sized_in_pixels_as_its_scale_assumes() -> None:
     # scale(0.175) is 336 / 1920: a box in rem would crop or gap under another root font size.
     css = (STATIC / "agenda.css").read_text()
-    mini = rule(css, ".canccu-agenda-mini")
+    mini = rule(css, ".lanstage-agenda-mini")
     assert "width: 336px;" in mini and "rem" not in mini.split("width:")[1].split(";")[0]
     assert "minmax(0, 1fr) 336px" in css
 
@@ -50,7 +50,7 @@ def test_the_miniature_is_sized_in_pixels_as_its_scale_assumes() -> None:
 def test_row_titles_wrap_to_two_lines_beside_the_item() -> None:
     css = (STATIC / "agenda.css").read_text()
     wide = css.split("@media (min-width: 1440px)")[1]
-    title = rule(wide, ".canccu-agenda-row__title")
+    title = rule(wide, ".lanstage-agenda-row__title")
     assert "white-space: normal;" in title and "-webkit-line-clamp: 2;" in title
 
 
@@ -61,10 +61,10 @@ async def test_the_phone_item_panel_closes_from_its_scrim(env: Env) -> None:
         picked = (await c.get(f"/?item={show['id']}", headers=h)).text
         plain = (await c.get("/", headers=h)).text
     close = f"/agenda/#r-{show['id']}"
-    assert f'<a class="canccu-agenda-backdrop" href="{close}" tabindex="-1"' in picked
-    assert "canccu-agenda-backdrop" not in plain  # beside the list, nothing to close
+    assert f'<a class="lanstage-agenda-backdrop" href="{close}" tabindex="-1"' in picked
+    assert "lanstage-agenda-backdrop" not in plain  # beside the list, nothing to close
     css = (STATIC / "agenda.css").read_text()
-    assert ".canccu-agenda-backdrop" in css and "side.is-open)::before" not in css
+    assert ".lanstage-agenda-backdrop" in css and "side.is-open)::before" not in css
 
 
 async def test_the_delay_sheet_keeps_the_picked_item_open(env: Env) -> None:
@@ -102,7 +102,7 @@ async def test_quick_add_never_follows_a_gap_that_has_ended(env: Env) -> None:
         await add(c, h, title="Quiz", starts_at=at(-30), ends_at=at(30))
         await add(c, h, title="Show", starts_at=at(90))
         text = (await c.get("/", headers=h)).text
-    assert text.count('class="canccu-agenda-gap is-ended"') == 1
-    assert text.count('class="canccu-agenda-gap"') == 1
+    assert text.count('class="lanstage-agenda-gap is-ended"') == 1
+    assert text.count('class="lanstage-agenda-gap"') == 1
     script = (STATIC / "day.js").read_text()
-    assert ".canccu-agenda-gap:not(.is-ended) a" in script
+    assert ".lanstage-agenda-gap:not(.is-ended) a" in script

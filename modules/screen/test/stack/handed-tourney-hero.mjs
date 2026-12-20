@@ -16,7 +16,7 @@ const LAYOUTS = ["pulse", "dashboard"];
 const look = (kind) => kind.replace("_", "-");
 const viewOf = (kind, layout) => `${layout}-tourney-hero-${look(kind)}`;
 /** The box that holds the story: the hero, whatever the layout calls it. */
-const SCOPE = ".canccu-region:has(> .canccu-widget--tournament)";
+const SCOPE = ".lanstage-region:has(> .lanstage-widget--tournament)";
 
 const ALL = WINDOW_KINDS.flatMap((kind) => LAYOUTS.map((layout) => [kind, layout]));
 
@@ -33,7 +33,7 @@ export const TOURNEY_HERO_HANDS = Object.fromEntries(
 );
 
 export const TOURNEY_HERO_DRAWN = Object.fromEntries(
-  ALL.map(([kind, layout]) => [viewOf(kind, layout), `${SCOPE} .canccu-widget__tourney--${look(kind)}`]), // prettier-ignore
+  ALL.map(([kind, layout]) => [viewOf(kind, layout), `${SCOPE} .lanstage-widget__tourney--${look(kind)}`]), // prettier-ignore
 );
 
 export const TOURNEY_HERO_CHECKS = Object.fromEntries(
@@ -60,5 +60,5 @@ const spot = (s) => {
 };
 TOURNEY_HERO_VIEWS.push([SPOT_VIEW, "pulse"]);
 TOURNEY_HERO_HANDS[SPOT_VIEW] = Object.assign(spot, { serve: serveFootage });
-TOURNEY_HERO_DRAWN[SPOT_VIEW] = `${SCOPE} .canccu-has-footage .canccu-widget__footage-media`;
+TOURNEY_HERO_DRAWN[SPOT_VIEW] = `${SCOPE} .lanstage-has-footage .lanstage-widget__footage-media`;
 TOURNEY_HERO_CHECKS[SPOT_VIEW] = (page) => noCutText(page, SCOPE);

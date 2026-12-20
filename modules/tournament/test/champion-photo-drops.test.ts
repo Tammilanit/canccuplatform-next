@@ -4,7 +4,7 @@
 // and its file; the new file waits as a pending drop and goes with the sweep.
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { KitError, withTenant } from "@canccu/kit";
+import { KitError, withTenant } from "@lanstage/kit";
 import sharp from "sharp";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -36,7 +36,7 @@ const putWinner = async (payload: Buffer) =>
     url: `/api/tournament/tournaments/${t}/photos/winner`,
     headers: {
       host: "demo.test",
-      cookie: "canccu_session=lead",
+      cookie: "lanstage_session=lead",
       "content-type": "image/jpeg",
       "idempotency-key": key(),
     },

@@ -14,7 +14,7 @@ import {
   runMigrations,
   serviceKeyFromEnv,
   tenantsStorage,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import { buildApp, themingHealth } from "./app.js";
 import { tenantsAudit } from "./audit.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
@@ -51,9 +51,9 @@ async function migrate(url: string, loginRole: string): Promise<void> {
 async function main(): Promise<void> {
   const config = loadConfig();
   const log = createLogger(config.module);
-  const databaseUrl = env("CANCCU_DATABASE_URL");
+  const databaseUrl = env("LANSTAGE_DATABASE_URL");
   await migrate(
-    env("CANCCU_MIGRATE_DATABASE_URL"),
+    env("LANSTAGE_MIGRATE_DATABASE_URL"),
     decodeURIComponent(new URL(databaseUrl).username),
   );
 
@@ -74,14 +74,14 @@ async function main(): Promise<void> {
   // would wait behind them and time out, so they get a connection of their own.
   const listenStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
   const listener = new Bus(listenStore, config.module, log);
-  const ipMode = process.env.CANCCU_IP_MODE === "demo";
-  const tenantsUrl = env("CANCCU_TENANTS_URL");
+  const ipMode = process.env.LANSTAGE_IP_MODE === "demo";
+  const tenantsUrl = env("LANSTAGE_TENANTS_URL");
   const tenants = new TenantResolver({
     tenantsUrl,
     service,
     platformHosts: [
-      process.env.CANCCU_SIGNIN_HOSTNAME,
-      process.env.CANCCU_SUPERADMIN_HOSTNAME,
+      process.env.LANSTAGE_SIGNIN_HOSTNAME,
+      process.env.LANSTAGE_SUPERADMIN_HOSTNAME,
     ].filter((h): h is string => !!h),
     ...(ipMode ? { ipMode: { version: config.version } } : {}),
   });

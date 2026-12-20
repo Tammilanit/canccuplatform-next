@@ -8,7 +8,7 @@
 
 const EFFECTS = new Set(["pop", "tilt", "flip", "ripple", "slide", "glow", "ring_burst"]);
 /** The cue's times on its box; a redraw in place keeps them (slots.ts, refillSlot). */
-export const CUE_VARS = ["--canccu-cue-delay", "--canccu-cue-hold", "--canccu-cue-fade"];
+export const CUE_VARS = ["--lanstage-cue-delay", "--lanstage-cue-hold", "--lanstage-cue-fade"];
 
 interface CueClaim {
   starts_at: string;
@@ -31,16 +31,16 @@ export function applyCue(el: HTMLElement, claim: CueClaim | null, nowMs: number)
   const on = e !== null && since < e.hold + e.fade;
   const key = on ? `${claim?.starts_at ?? ""}|${e.name}` : "";
   // A running animation whose delay changed would jump: the same cue is left as it is.
-  if ((el.dataset.canccuCue ?? "") === key) return;
-  for (const c of [...el.classList]) if (c.startsWith("canccu-cue")) el.classList.remove(c);
+  if ((el.dataset.lanstageCue ?? "") === key) return;
+  for (const c of [...el.classList]) if (c.startsWith("lanstage-cue")) el.classList.remove(c);
   if (!on) {
     for (const v of CUE_VARS) el.style.removeProperty(v);
-    delete el.dataset.canccuCue;
+    delete el.dataset.lanstageCue;
     return;
   }
-  el.dataset.canccuCue = key;
-  el.classList.add("canccu-cue", `canccu-cue--${e.name}`);
-  el.style.setProperty("--canccu-cue-delay", `${String(-Math.max(0, Math.round(since)))}s`);
-  el.style.setProperty("--canccu-cue-hold", `${String(e.hold)}s`);
-  el.style.setProperty("--canccu-cue-fade", `${String(e.fade)}s`);
+  el.dataset.lanstageCue = key;
+  el.classList.add("lanstage-cue", `lanstage-cue--${e.name}`);
+  el.style.setProperty("--lanstage-cue-delay", `${String(-Math.max(0, Math.round(since)))}s`);
+  el.style.setProperty("--lanstage-cue-hold", `${String(e.hold)}s`);
+  el.style.setProperty("--lanstage-cue-fade", `${String(e.fade)}s`);
 }

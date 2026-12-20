@@ -6,7 +6,7 @@
  */
 import { rm } from "node:fs/promises";
 import type { FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import { invalidRequest } from "../http.js";
 import { receive } from "./files.js";
 import type { Received } from "./files.js";

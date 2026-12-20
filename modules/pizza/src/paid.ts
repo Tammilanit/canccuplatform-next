@@ -5,8 +5,8 @@
  * each person sees their own mark and the payer's details; the holder and the crew see every mark.
  */
 import type { FastifyInstance } from "fastify";
-import { NotSignedIn } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { NotSignedIn } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { Conflict, cannot } from "./conflicts.js";
 import { body, eventArchived, notFound, ok, tenantOf, whoIs, write } from "./http.js";
 import type { AppDeps } from "./http.js";

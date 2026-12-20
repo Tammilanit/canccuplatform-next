@@ -9,7 +9,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { handleTenantEvent } from "../src/consumer.js";
 import { reofferReceipts } from "../src/receipts.js";
 import {

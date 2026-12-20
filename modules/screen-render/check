@@ -3,5 +3,5 @@
 # render image, against its LibreOffice, poppler and fonts; --network none as in deploy/compose.yml.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-docker build --target test -f modules/screen-render/Dockerfile -t canccu-screen-render-test .
-docker run --rm --network none canccu-screen-render-test
+docker build --target test -f modules/screen-render/Dockerfile -t lanstage-screen-render-test .
+docker run --rm --network none lanstage-screen-render-test

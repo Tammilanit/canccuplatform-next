@@ -1,10 +1,10 @@
-/** `delIfEquals` on the in-memory Kv and, with `CANCCU_VALKEY_URL`, on its Lua against a real Valkey. */
+/** `delIfEquals` on the in-memory Kv and, with `LANSTAGE_VALKEY_URL`, on its Lua against a real Valkey. */
 import { Valkey } from "iovalkey";
 import { afterAll, describe, expect, it } from "vitest";
 import { MemoryKv, ValkeyKv } from "../src/kv.js";
 import type { Kv } from "../src/kv.js";
 
-const VALKEY_URL = process.env.CANCCU_VALKEY_URL;
+const VALKEY_URL = process.env.LANSTAGE_VALKEY_URL;
 // The render-queue tests empty database 15; a key of its own here, never a flush.
 const TEST_DB = 15;
 const clients: Valkey[] = [];

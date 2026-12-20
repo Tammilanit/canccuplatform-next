@@ -8,7 +8,7 @@
  * ready.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { conflict, notFound } from "./errors.js";
 import { keepFile, stageFile } from "./file-drops.js";
 import {

@@ -6,8 +6,8 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
-from canccu_kit import ServiceIdentity
 from conftest import KEY, Env
+from lanstage_kit import ServiceIdentity
 from test_checkin import code
 from topics import game, play, schedule, surge
 

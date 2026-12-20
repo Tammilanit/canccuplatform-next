@@ -2,7 +2,7 @@
  * One write to one run: the run's row locked, the work, the revision bumped and the events stored
  * in the outbox in the same transaction (E12). HTTP writes and the bot's answers both go through it.
  */
-import type { Outbox, SqlClient } from "@canccu/kit";
+import type { Outbox, SqlClient } from "@lanstage/kit";
 import { notFound } from "./errors.js";
 import { bumpRevision, loadRun } from "./store.js";
 import type { Actor, Run } from "./types.js";

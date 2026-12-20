@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLOR_TOKENS } from "@canccu/ui";
+import { COLOR_TOKENS } from "@lanstage/ui";
 import { contrastFailures, contrastRatio } from "../src/contrast.js";
 import { adminTokens, fillTokens, fontValue, platformTokens, tokensCss } from "../src/tokens.js";
 
@@ -53,23 +53,23 @@ describe("tokens", () => {
   it("writes one :root block with every custom property", () => {
     const css = tokensCss(platformTokens());
     expect(css.startsWith(":root {\n")).toBe(true);
-    expect(css).toContain("  --canccu-color-text-muted: #94a3b8;\n");
-    expect(css).toContain("  --canccu-font-display: system-ui, sans-serif;\n");
-    expect(css).toContain("  --canccu-safe-inset: 48px;\n");
-    expect(css).toContain("  --canccu-motion-speed: 1;\n  --canccu-motion-intensity: 1;\n");
-    expect(css).toContain("  --canccu-box-opacity: 0.9;\n");
-    expect(css.match(/--canccu-/g)).toHaveLength(11 + 4 + 4 + 2 + 1);
+    expect(css).toContain("  --lanstage-color-text-muted: #94a3b8;\n");
+    expect(css).toContain("  --lanstage-font-display: system-ui, sans-serif;\n");
+    expect(css).toContain("  --lanstage-safe-inset: 48px;\n");
+    expect(css).toContain("  --lanstage-motion-speed: 1;\n  --lanstage-motion-intensity: 1;\n");
+    expect(css).toContain("  --lanstage-box-opacity: 0.9;\n");
+    expect(css.match(/--lanstage-/g)).toHaveLength(11 + 4 + 4 + 2 + 1);
   });
 
   it("writes the motion style's factors (contracts/theming.md, Motion vocabulary)", () => {
     const css = (motion_style: unknown) => tokensCss({ ...platformTokens(), motion_style });
     expect(css({ speed: "slower", intensity: "strong" })).toContain(
-      "  --canccu-motion-speed: 1.4;\n  --canccu-motion-intensity: 1.4;\n",
+      "  --lanstage-motion-speed: 1.4;\n  --lanstage-motion-intensity: 1.4;\n",
     );
     expect(css({ speed: "faster", intensity: "subtle" })).toContain(
-      "  --canccu-motion-speed: 0.75;\n  --canccu-motion-intensity: 0.6;\n",
+      "  --lanstage-motion-speed: 0.75;\n  --lanstage-motion-intensity: 0.6;\n",
     );
-    expect(css({ speed: "wild" })).toContain("  --canccu-motion-speed: 1;\n");
+    expect(css({ speed: "wild" })).toContain("  --lanstage-motion-speed: 1;\n");
   });
 
   it("is stable: the same tokens give the same CSS", () => {

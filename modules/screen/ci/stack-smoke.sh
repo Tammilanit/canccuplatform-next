@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Screen's checks against the running stack; CI runs it through scripts/stack-smoke (docs/ci.md#compose).
 set -euo pipefail
-read -ra compose <<< "$CANCCU_SMOKE_COMPOSE_ARGS"
-base=$CANCCU_SMOKE_BASE_URL
+read -ra compose <<< "$LANSTAGE_SMOKE_COMPOSE_ARGS"
+base=$LANSTAGE_SMOKE_BASE_URL
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 
 echo "-- screen renders a PDF through its read-only render-socket mount (test/render-smoke.mjs)"

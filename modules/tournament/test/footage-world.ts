@@ -15,7 +15,7 @@ export interface Part {
 
 /** A multipart/form-data body, as a browser or the bot sends one. */
 export function multipart(parts: Part[]): { payload: Buffer; type: string } {
-  const boundary = "----canccu-test-boundary";
+  const boundary = "----lanstage-test-boundary";
   const chunks: Buffer[] = [];
   for (const p of parts) {
     const file = p.filename === undefined ? "" : `; filename="${p.filename}"`;
@@ -46,7 +46,7 @@ export async function share(
     url: o.url ?? "/api/tournament/footage",
     headers: {
       host: o.host ?? "demo.test",
-      cookie: `canccu_session=${who}`,
+      cookie: `lanstage_session=${who}`,
       "content-type": body.type,
       "idempotency-key": o.key ?? `f-${String(Math.random()).slice(2)}`,
     },

@@ -115,7 +115,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
           await attempt(nameOf(theme, "unassigned", size), async () => {
             const { page, close } = await open(size, spare.cookie);
             await page.goto(at("/screen/"));
-            await page.waitForSelector(".canccu-frame--unassigned");
+            await page.waitForSelector(".lanstage-frame--unassigned");
             await settle(page);
             await shot(nameOf(theme, "unassigned", size), page);
             await close();
@@ -199,7 +199,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       const { page, close } = await open(HD[1], entrance.cookie);
       await page.goto(at("/screen/"));
       await layout(page, HD[1]);
-      await page.waitForSelector(".canccu-widget--checkin_qr img");
+      await page.waitForSelector(".lanstage-widget--checkin_qr img");
       await settle(page);
       await shot(nameOf("default", "entrance", HD[1]), page);
       await close();
@@ -253,7 +253,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
         202,
         "the identify command",
       );
-      await page.waitForSelector(".canccu-identify");
+      await page.waitForSelector(".lanstage-identify");
       await shot(nameOf(theme, "identify", size), page);
       // The test pattern Studio sends after a pairing (#783) takes identify's place over the page.
       expect(
@@ -263,14 +263,14 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
         202,
         "the test_pattern command",
       );
-      await page.waitForSelector(".canccu-test-pattern");
+      await page.waitForSelector(".lanstage-test-pattern");
       await shot(nameOf(theme, "test-pattern", size), page);
       // The uplink drops: a stream that cannot connect. Going offline in the browser would leave
       // the stream already open connected, and the page would never miss it.
       await page.route("**/api/screen/device/stream", (route) => route.abort());
       await page.reload();
       await layout(page, size);
-      await page.waitForSelector(".canccu-offline-marker", { timeout: 30_000 });
+      await page.waitForSelector(".lanstage-offline-marker", { timeout: 30_000 });
       await settle(page);
       await shot(nameOf(theme, "offline", size), page);
       await close();
@@ -292,7 +292,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       if (view === "ambient-showcase") return handed(theme, view, size, withHeroShowcase);
       const { page, close } = await open(size, main.cookie);
       await page.goto(at("/screen/"));
-      await page.waitForSelector(`.canccu-layout--${id}`, { timeout: 30_000 });
+      await page.waitForSelector(`.lanstage-layout--${id}`, { timeout: 30_000 });
       await railSettled(page);
       if (view === "dashboard-waiting") await boxesGivenAway(page);
       if (view === "hero") await panelFilled(page);
@@ -305,10 +305,10 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
      * earlier), while it holds with the game's art, and after it ended on the screen's own clock.
      */
     async function surgeStrip(page, theme, view, size, close, race) {
-      await page.waitForSelector(".canccu-stage--art");
+      await page.waitForSelector(".lanstage-stage--art");
       await page.waitForTimeout(STAGE_FADE_MS + 200);
       await playing(nameOf(theme, `${view}-during`, size), page);
-      await page.waitForFunction(() => !document.querySelector(".canccu-stage--tinted"), null, {
+      await page.waitForFunction(() => !document.querySelector(".lanstage-stage--tinted"), null, {
         timeout: SURGE_MS + 5000,
       });
       await page.waitForTimeout(STAGE_FADE_MS + 200);
@@ -350,7 +350,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
     async function shown(theme, view, size, page, close, race) {
       if (view === "living-slideshow") await serveSlide(page);
       await page.goto(at("/screen/"));
-      if (view === "archived") await page.waitForSelector(".canccu-frame--archived");
+      if (view === "archived") await page.waitForSelector(".lanstage-frame--archived");
       else await layout(page, size);
       // A showcase pauses Right now (#447), the pool moves it (#977), a takeover hides it (#983).
       if (/^dashboard(?!-showcase$|-claim-full$)/.test(view) && !(view in POOL_DRAWN))
@@ -383,7 +383,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
         return await close();
       } else if (view.startsWith("stage-") || view === "pulse-hero-art") {
         // The kind and phase tints fade in over the stage's longest fade.
-        await page.waitForSelector(".canccu-stage--phase-peak");
+        await page.waitForSelector(".lanstage-stage--phase-peak");
         await page.waitForTimeout(STAGE_FADE_MS + 200);
       } else if (view.startsWith("motion-")) {
         await motionStrip(page, (f) => playing(`${nameOf(theme, view, size)}-${f}`, page));

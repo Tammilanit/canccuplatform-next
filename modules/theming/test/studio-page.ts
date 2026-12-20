@@ -7,7 +7,7 @@
 import type { AddressInfo } from "node:net";
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, expect } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { launch } from "./chromium.js";
 import type { DraftBody } from "./drafting.js";
 import { DATABASE_URL, harness } from "./helpers.js";
@@ -60,7 +60,7 @@ export function studioSuite() {
     if (browser === undefined) throw new Error("the suite runs only with a browser");
     const made = await browser.newContext();
     contexts.push(made);
-    await made.addCookies([{ name: "canccu_session", value: session, url: origin }]);
+    await made.addCookies([{ name: "lanstage_session", value: session, url: origin }]);
     return made;
   }
 
@@ -78,7 +78,7 @@ export function studioSuite() {
     return fetch(origin + path, {
       method,
       headers: {
-        cookie: "canccu_session=embedder",
+        cookie: "lanstage_session=embedder",
         origin,
         ...(body === undefined ? {} : { "content-type": "application/json" }),
       },
@@ -97,7 +97,7 @@ export function studioSuite() {
 
   /** A change Make it yours saves by itself (it has no Save), until the page says it is saved. */
   async function change(page: Page, edit: () => Promise<unknown>): Promise<void> {
-    const before = Number(await page.getAttribute(".canccu-studio", "data-draft-version"));
+    const before = Number(await page.getAttribute(".lanstage-studio", "data-draft-version"));
     await edit();
     await savedAfter(page, before);
   }
@@ -105,7 +105,7 @@ export function studioSuite() {
   const savedAfter = (page: Page, version: number) =>
     page.waitForFunction(
       (v) => {
-        const root = document.querySelector<HTMLElement>(".canccu-studio");
+        const root = document.querySelector<HTMLElement>(".lanstage-studio");
         return Number(root?.dataset.draftVersion) > v && root?.dataset.saveState === "saved";
       },
       version,

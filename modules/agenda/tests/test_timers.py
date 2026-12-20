@@ -6,11 +6,11 @@ import asyncio
 from datetime import timedelta
 from typing import Any
 
-from canccu_kit import Event, tenant_scope
 from conftest import NOW, Env, at
+from lanstage_kit import Event, tenant_scope
 from test_items import add
 
-from canccu_agenda import timers
+from lanstage_agenda import timers
 
 
 def fired(env: Env) -> list[tuple[str, Any]]:

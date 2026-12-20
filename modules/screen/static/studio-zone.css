@@ -7,65 +7,65 @@
 
 /* Zone editor (mockup 08): settings, the region map and the chosen region beside a sticky
    column with the preview, the changes and Go live; one column on a phone, the preview last. */
-.canccu-studio-editor {
+.lanstage-studio-editor {
   display: grid;
-  /* canccu-grid: fixed master-detail — shows the picked item beside its list: the editor beside preview and Go live */
+  /* lanstage-grid: fixed master-detail — shows the picked item beside its list: the editor beside preview and Go live */
   grid-template-columns: minmax(0, 1fr) minmax(15rem, 17rem);
   gap: 1rem;
   align-items: start;
 }
 
-.canccu-studio-editor__main,
-.canccu-studio-side {
+.lanstage-studio-editor__main,
+.lanstage-studio-side {
   display: grid;
   gap: 1rem;
   min-width: 0;
 }
 
-.canccu-studio-side {
+.lanstage-studio-side {
   position: sticky;
   top: 1rem;
 }
 
-.canccu-studio-side .canccu-card > * + * {
+.lanstage-studio-side .lanstage-card > * + * {
   margin-top: 0.75rem;
 }
 
-.canccu-studio-side .canccu-card__title {
+.lanstage-studio-side .lanstage-card__title {
   margin-bottom: 0;
 }
 
-.canccu-studio-thumb--preview iframe {
+.lanstage-studio-thumb--preview iframe {
   pointer-events: auto;
 }
 
-.canccu-studio-preview-row {
+.lanstage-studio-preview-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
   align-items: center;
 }
 
-.canccu-studio-preview-row p {
+.lanstage-studio-preview-row p {
   flex: 1 1 10rem;
   margin: 0;
 }
 
-.canccu-studio-changes {
+.lanstage-studio-changes {
   margin: 0;
   padding-left: 1.125rem;
   display: grid;
   gap: 0.25rem;
 }
 
-.canccu-studio-changes .canccu-muted {
+.lanstage-studio-changes .lanstage-muted {
   list-style: none;
   margin-left: -1.125rem;
 }
 
 /* A gap's warning (studio-layout.js) under the changes: the shared warn notice, as compact as the
    list it sits in: the words, then Fill the gap. */
-.canccu-studio-changes__gap {
+.lanstage-studio-changes__gap {
   list-style: none;
   margin-left: -1.125rem;
   flex-wrap: wrap;
@@ -75,33 +75,33 @@
   font-size: inherit;
 }
 
-.canccu-studio-changes__gap > .canccu-i {
+.lanstage-studio-changes__gap > .lanstage-i {
   margin-top: 0;
 }
 
-.canccu-studio-changes__gap > span:not(.canccu-i) {
+.lanstage-studio-changes__gap > span:not(.lanstage-i) {
   flex: 1 1 10rem;
 }
 
 /* The map: the layout's grid at the screen's shape, each region a button with what it shows. */
-.canccu-studio-map {
+.lanstage-studio-map {
   display: grid;
-  /* canccu-grid: fixed screen — the layout's own grid */
+  /* lanstage-grid: fixed screen — the layout's own grid */
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.375rem;
   padding: 0.375rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-background);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-background);
 }
 
-.canccu-studio-map--portrait {
+.lanstage-studio-map--portrait {
   max-width: 22rem;
   margin: 0 auto;
 }
 
 /* Its name and what it shows on one line where they fit, as a one-row header or ticker needs. */
-.canccu-studio-map__region {
+.lanstage-studio-map__region {
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
@@ -113,60 +113,60 @@
   overflow: hidden;
   text-align: left;
   font: inherit;
-  color: var(--canccu-color-text);
-  background: var(--canccu-color-surface);
-  border: var(--canccu-border-width) dashed var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
+  color: var(--lanstage-color-text);
+  background: var(--lanstage-color-surface);
+  border: var(--lanstage-border-width) dashed var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
   cursor: pointer;
 }
 
-.canccu-studio-map__region:hover {
-  border-color: var(--canccu-color-primary);
+.lanstage-studio-map__region:hover {
+  border-color: var(--lanstage-color-primary);
 }
 
-.canccu-studio-map__region[aria-pressed="true"] {
+.lanstage-studio-map__region[aria-pressed="true"] {
   border-style: solid;
-  border-color: var(--canccu-color-primary);
-  box-shadow: inset 0 0 0 1px var(--canccu-color-primary);
+  border-color: var(--lanstage-color-primary);
+  box-shadow: inset 0 0 0 1px var(--lanstage-color-primary);
 }
 
-.canccu-studio-map__name {
+.lanstage-studio-map__name {
   font-weight: 600;
-  font-size: var(--canccu-text-sm);
-  color: var(--canccu-ink-primary);
+  font-size: var(--lanstage-text-sm);
+  color: var(--lanstage-ink-primary);
 }
 
-.canccu-studio-map__shows {
-  font-size: var(--canccu-text-xs, 0.75rem);
-  color: var(--canccu-ink-muted);
+.lanstage-studio-map__shows {
+  font-size: var(--lanstage-text-xs, 0.75rem);
+  color: var(--lanstage-ink-muted);
   overflow-wrap: anywhere;
 }
 
-.canccu-studio-region {
+.lanstage-studio-region {
   margin: 0;
 }
 
-.canccu-studio-region[hidden] {
+.lanstage-studio-region[hidden] {
   display: none;
 }
 
-.canccu-studio-region > * + * {
+.lanstage-studio-region > * + * {
   margin-top: 0.75rem;
 }
 
-.canccu-studio-row {
+.lanstage-studio-row {
   display: grid;
-  /* canccu-grid: fixed form — lays out fields: a region's settings fields */
+  /* lanstage-grid: fixed form — lays out fields: a region's settings fields */
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: 0.75rem;
   align-items: start;
 }
 
-.canccu-studio-row .canccu-field {
+.lanstage-studio-row .lanstage-field {
   margin: 0;
 }
 
-.canccu-studio-widgets {
+.lanstage-studio-widgets {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -174,117 +174,117 @@
   gap: 0.375rem;
 }
 
-.canccu-studio-widgets--layout {
+.lanstage-studio-widgets--layout {
   opacity: 0.6;
 }
 
-.canccu-studio-widget {
+.lanstage-studio-widget {
   display: flex;
   align-items: center;
   gap: 0.25rem;
   min-height: 2.75rem;
   padding: 0 0.25rem 0 0.5rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
 }
 
 /* Six dots: the row's drag handle. */
-.canccu-studio-widget__handle {
+.lanstage-studio-widget__handle {
   flex: none;
   width: 0.625rem;
   height: 1rem;
   margin-right: 0.375rem;
   cursor: grab;
-  background-image: radial-gradient(circle, var(--canccu-ink-muted) 1.25px, transparent 1.5px);
+  background-image: radial-gradient(circle, var(--lanstage-ink-muted) 1.25px, transparent 1.5px);
   background-size: 0.3125rem 0.3333rem;
 }
 
-.canccu-studio-widget__name {
+.lanstage-studio-widget__name {
   font-weight: 600;
 }
 
 /* An item switched off keeps its place, muted and struck through (#787 D3, sheet 06). */
-.canccu-studio-widget--off .canccu-studio-widget__name,
-.canccu-studio-widget--off .canccu-studio-widget__meta {
-  color: var(--canccu-ink-muted);
+.lanstage-studio-widget--off .lanstage-studio-widget__name,
+.lanstage-studio-widget--off .lanstage-studio-widget__meta {
+  color: var(--lanstage-ink-muted);
   text-decoration: line-through;
 }
 
-.canccu-studio-widget .canccu-switch {
+.lanstage-studio-widget .lanstage-switch {
   flex: none;
   margin: 0 0.25rem;
 }
 
 /* At phone width the row's name and seconds wrap under the handle, the controls stay one line. */
 @media (max-width: 30rem) {
-  .canccu-studio-widget {
+  .lanstage-studio-widget {
     flex-wrap: wrap;
     padding-block: 0.25rem;
   }
 
-  .canccu-studio-widget__meta {
+  .lanstage-studio-widget__meta {
     flex-basis: 100%;
     order: 1;
   }
 }
 
-.canccu-studio-widget__meta {
+.lanstage-studio-widget__meta {
   flex: 1;
 }
 
-.canccu-studio-widget__meta::before {
+.lanstage-studio-widget__meta::before {
   content: "· ";
 }
 
-.canccu-studio-icon {
+.lanstage-studio-icon {
   min-width: 2.75rem;
   padding: 0;
   justify-content: center;
 }
 
-.canccu-studio-icon--up .canccu-i,
-.canccu-studio-icon--down .canccu-i {
+.lanstage-studio-icon--up .lanstage-i,
+.lanstage-studio-icon--down .lanstage-i {
   transform: rotate(90deg);
 }
 
-.canccu-studio-add {
+.lanstage-studio-add {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
 
-.canccu-studio-add select {
+.lanstage-studio-add select {
   flex: 1 1 12rem;
   width: auto;
 }
 
-.canccu-studio-remove {
+.lanstage-studio-remove {
   display: flex;
   justify-content: flex-end;
 }
 
 @media (max-width: 60rem) {
-  .canccu-studio-editor {
-    /* canccu-grid: fixed master-detail — shows the picked item beside its list: one column */
+  .lanstage-studio-editor {
+    /* lanstage-grid: fixed master-detail — shows the picked item beside its list: one column */
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .canccu-studio-side {
+  .lanstage-studio-side {
     position: static;
   }
 }
 
-.canccu-studio-settings {
+.lanstage-studio-settings {
   display: grid;
   gap: 0.75rem;
 }
 
-.canccu-studio-settings .canccu-field {
+.lanstage-studio-settings .lanstage-field {
   margin: 0;
 }
 
-.canccu-studio-row--end {
+.lanstage-studio-row--end {
   align-items: end;
 }

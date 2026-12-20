@@ -1,6 +1,6 @@
 /** Revision 0 reads the event profile's theme from admin (contracts/theming.md; contracts/admin.md, For theming). */
 import { describe, expect, it } from "vitest";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { adminProfile } from "../src/profile.js";
 
 const KEY = "k".repeat(32);
@@ -12,7 +12,7 @@ function fakeAdmin(answers: Record<string, Response | (() => Response)>) {
   const fetchFn = (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const u = new URL(url instanceof Request ? url.url : url);
     // The signed header is for admin's internal paths, from theming.
-    const header = (init?.headers as Record<string, string>)["x-canccu-service"];
+    const header = (init?.headers as Record<string, string>)["x-lanstage-service"];
     if (header === undefined || admin.verify(header) !== "theming") throw new Error("unsigned");
     calls.push(`${u.pathname}?${u.searchParams.toString()}`);
     const answer = answers[u.searchParams.get("tenant_id") ?? ""];

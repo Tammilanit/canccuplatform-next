@@ -65,7 +65,7 @@ async function open(size: [number, number], css: string): Promise<Page> {
   return page;
 }
 
-const CARD = ".canccu-widget__ann-card";
+const CARD = ".lanstage-widget__ann-card";
 
 describe.skipIf(browser === undefined)(
   "an announcement beside the story, as the frame's card",

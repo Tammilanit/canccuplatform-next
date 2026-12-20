@@ -3,7 +3,7 @@
  * they are written, given back when the file goes or the write rolls back; and the refusals.
  */
 import { describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { fileName } from "../src/files.js";
 import { checkFile } from "../src/uploads.js";
 import { DATABASE_URL, VENUE_IP, code, get, send } from "./helpers.js";
@@ -165,7 +165,7 @@ describe.skipIf(!DATABASE_URL)("draft files and the quota", () => {
         headers: {
           host: "alpha.test",
           "x-forwarded-for": VENUE_IP,
-          cookie: "canccu_session=admin",
+          cookie: "lanstage_session=admin",
         },
         payload: await png(),
       });

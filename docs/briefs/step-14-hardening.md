@@ -288,7 +288,7 @@ Out of scope: step 10's alerts for module problems; per-tenant status beyond the
 Out of scope: the checks' fixes themselves (they live on each module's own pages).
 
 ### New · feat(deploy,ci): release channels, the deploy hold and the event's tested release (high)
-- [ ] `CANCCU_CHANNEL` (`dev` or `stable`) for the auto-deploy; a maintainer promotes a tag to `stable` (D10, D11)
+- [ ] `LANSTAGE_CHANNEL` (`dev` or `stable`) for the auto-deploy; a maintainer promotes a tag to `stable` (D10, D11)
 - [ ] The deploy hold while any event is live, hotfixes excepted, with a backup before a hotfix (D12, E11)
 - [ ] The event's tested release in its profile (`platform.version`, profile contract, additive); the readiness check that the stack runs it
 - [ ] The Releases view for the superadmin and the organiser's one line ([mockup 09](step-14-hardening/09-releases.svg))

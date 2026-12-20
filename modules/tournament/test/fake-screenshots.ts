@@ -59,7 +59,7 @@ export class FakeScreenshots {
       this.decideLost = false;
       return refusal(502, "matches_unavailable", "Lost.");
     }
-    const caller = /canccu_session=([a-z0-9]+)/.exec(who.cookie)?.[1] ?? "";
+    const caller = /lanstage_session=([a-z0-9]+)/.exec(who.cookie)?.[1] ?? "";
     const players = m.sides
       .flatMap((s) => s.entrant_ids)
       .map((e) => run.entrants.find((x) => x.id === e)?.user_id);

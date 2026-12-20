@@ -1,6 +1,6 @@
 // Season points and standings (D2, D3), the points table changed after publishing, the grand
 // final's finalists (E5) and the champions page with its photos (U16, D9).
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import sharp from "sharp";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -234,7 +234,7 @@ describe.skipIf(!DATABASE_URL)("standings and the final", () => {
       url: `/api/tournament/tournaments/${t}/photos/winner`,
       headers: {
         host: "demo.test",
-        cookie: "canccu_session=lead",
+        cookie: "lanstage_session=lead",
         "content-type": "image/jpeg",
         "idempotency-key": key(),
       },
@@ -264,7 +264,7 @@ describe.skipIf(!DATABASE_URL)("standings and the final", () => {
       url: `/api/tournament/tournaments/${t}/photos/moment`,
       headers: {
         host: "demo.test",
-        cookie: "canccu_session=lead",
+        cookie: "lanstage_session=lead",
         "content-type": "image/gif",
         "idempotency-key": key(),
       },
@@ -290,7 +290,7 @@ describe.skipIf(!DATABASE_URL)("standings and the final", () => {
       url: `/api/tournament/tournaments/${t}/photos/winner`,
       headers: {
         host: "demo.test",
-        cookie: "canccu_session=lead",
+        cookie: "lanstage_session=lead",
         "content-type": "image/jpeg",
         "idempotency-key": key(),
       },

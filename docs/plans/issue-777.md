@@ -54,7 +54,7 @@ Removing the deprecated fields and the unused `moments_rule_retries` table comes
 | D19 | **Adoption at deploy:** no backfill. The first pass on a zone creates the slot of every running moment that has none: `queued_since` its `starts_at`, a budget from `expires_at − now` (or null), and the hero for the one Screen reports placed there. Their old `<id>` overrides are ended (`final: true`) as the per-zone ones start, in that order (`.started` first, as `reconcile` does today) | A restart with moments on air must not blank the screens |
 
 ## Global constraints
-- Names: `canccu_` prefix in SQL roles and CSS, `CANCCU_` env vars (`scripts/check-naming`).
+- Names: `lanstage_` prefix in SQL roles and CSS, `LANSTAGE_` env vars (`scripts/check-naming`).
 - About 400 lines at most per source file; `engine.ts` (344) and `tick.ts` (246) take no growth. New logic goes in new files (below); never add a size exemption.
 - The comment rule: comment the why, never the what.
 - No event names: the demo event only, in tests and fixtures.
@@ -208,7 +208,7 @@ The algorithm, in order (everything else follows D1–D12):
 **Files:** `src/on-air-data.ts`, `src/views.ts` (or a new `src/queue-views.ts` if `views.ts` passes 400 lines), `src/routes.ts`, `static/on-air.css`; tests `test/on-air.test.ts`, `test/routes.test.ts`, `test/grids.browser.test.ts`; shots `scripts/demo-screenshots-moments.mjs`.
 - [ ] Tests first:
   - `routes.test.ts`: "the list carries each zone's queue" (D14's shape, in queue order, `in_rail` on the waiting-room one, a stale one under `stale`); "forward moves one to the front, audited, once per key" (409-free; the same `Idempotency-Key` answers the same; history `moved`; a moment not waiting on that zone is 409 `not_running`).
-  - `on-air.test.ts`: each zone's card lists "On air" (the holder, with its time left), then "Waiting" as a list (`ol`, one row each: title, class, waiting time, "In the rail" where so, buttons "Move forward" and "Skip"), then "Went stale" (the last hour). It does not use boxes: `.canccu-list` rows, as amendment 3's forms ask. Without waiting moments the zone says "Nothing waiting".
+  - `on-air.test.ts`: each zone's card lists "On air" (the holder, with its time left), then "Waiting" as a list (`ol`, one row each: title, class, waiting time, "In the rail" where so, buttons "Move forward" and "Skip"), then "Went stale" (the last hour). It does not use boxes: `.lanstage-list` rows, as amendment 3's forms ask. Without waiting moments the zone says "Nothing waiting".
   - `grids.browser.test.ts`: the queue list fits at 390 px with no horizontal scroll.
 - [ ] Run them. Expected: FAIL.
 - [ ] Implement. The page's forms post to the API (`app.inject`) as the other crew actions do.

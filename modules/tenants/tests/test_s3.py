@@ -8,7 +8,7 @@ import httpx
 import pytest
 from fake_s3 import FakeS3
 
-from canccu_tenants import s3
+from lanstage_tenants import s3
 
 # The AWS Signature Version 4 documentation's example credentials and time
 # (docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html and

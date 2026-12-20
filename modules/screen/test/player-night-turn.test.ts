@@ -132,7 +132,7 @@ describe("the coming hours at 02:30 with the demo run of show (#841)", () => {
     } as unknown as ScreenState;
     const screen = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false });
     const root = screen.draw(state);
-    const active = `.canccu-region--${hero?.id ?? "hero"} > .canccu-widget--agenda_timeline.canccu-is-active`;
+    const active = `.lanstage-region--${hero?.id ?? "hero"} > .lanstage-widget--agenda_timeline.lanstage-is-active`;
     let turned = root.querySelector(active) !== null;
     // One lap and the choreographer's few seconds: the line's turn comes in it, wherever it starts.
     for (let s = 0; s <= lapMs / 1000 + 5 && !turned; s++) {
@@ -142,6 +142,6 @@ describe("the coming hours at 02:30 with the demo run of show (#841)", () => {
     }
     expect(lapMs).toBeGreaterThan(0);
     expect(turned).toBe(true);
-    expect(root.querySelectorAll(`${active} .canccu-widget__tick`).length).toBeGreaterThan(0);
+    expect(root.querySelectorAll(`${active} .lanstage-widget__tick`).length).toBeGreaterThan(0);
   });
 });

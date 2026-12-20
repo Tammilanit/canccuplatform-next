@@ -6,16 +6,16 @@
  */
 /**
  * Each finalist card holds 10 s (#1183, the product owner; sheet 24, 5 had about 6 s), unless the
- * deck's class names the tournament's own dwell (#1184): `canccu-widget__tourney-deck--15`.
+ * deck's class names the tournament's own dwell (#1184): `lanstage-widget__tourney-deck--15`.
  */
 export const DEAL_MS = 10_000;
-const DWELL = /\bcanccu-widget__tourney-deck--(\d+)\b/;
+const DWELL = /\blanstage-widget__tourney-deck--(\d+)\b/;
 const dwellOf = (deck: Element): number => {
   const s = Number(DWELL.exec(deck.className)?.[1]);
   return s >= 5 && s <= 60 ? s * 1000 : DEAL_MS;
 };
 const COUNT_MS = 1200;
-const COUNT = ".canccu-widget__tourney-count";
+const COUNT = ".lanstage-widget__tourney-count";
 
 /**
  * When each finalist deck was first dealt on this screen. An update redraws the deck in place
@@ -32,17 +32,17 @@ const dealt = new WeakMap<Element, number>();
  * update, deal their spotlights, stats and moments by the clock.
  */
 export function dealFinalists(root: ParentNode, nowMs: number): void {
-  const decks = ".canccu-widget__tourney-deck, .canccu-widget__show-deck";
+  const decks = ".lanstage-widget__tourney-deck, .lanstage-widget__show-deck";
   for (const deck of root.querySelectorAll<HTMLElement>(decks)) {
     const cards = [...deck.children] as HTMLElement[];
-    const finalists = deck.classList.contains("canccu-widget__tourney-deck");
+    const finalists = deck.classList.contains("lanstage-widget__tourney-deck");
     if (finalists && !dealt.has(deck)) dealt.set(deck, nowMs);
     const from = finalists ? (dealt.get(deck) ?? 0) : 0;
     const step = finalists ? dwellOf(deck) : DEAL_MS;
     const on = Math.max(0, Math.floor((nowMs - from) / step)) % Math.max(1, cards.length);
     cards.forEach((card, i) => {
-      const was = card.classList.contains("canccu-is-on");
-      card.classList.toggle("canccu-is-on", i === on);
+      const was = card.classList.contains("lanstage-is-on");
+      card.classList.toggle("lanstage-is-on", i === on);
       // A card dealt away counts up again the next time it comes round.
       if (was && i !== on) for (const n of card.querySelectorAll<HTMLElement>(COUNT)) reset(n);
     });
@@ -50,26 +50,26 @@ export function dealFinalists(root: ParentNode, nowMs: number): void {
 }
 
 function reset(el: HTMLElement): void {
-  const target = el.dataset.canccuCounted;
+  const target = el.dataset.lanstageCounted;
   if (target === undefined) return;
   el.textContent = target;
-  delete el.dataset.canccuCounted;
+  delete el.dataset.lanstageCounted;
 }
 
 /** Each number not counted yet counts up, once it shows (a card waits for its deal). */
 export function countUps(root: ParentNode, still: boolean): void {
   for (const el of root.querySelectorAll<HTMLElement>(COUNT)) {
-    if (el.dataset.canccuCounted !== undefined) continue;
-    const card = el.closest(".canccu-widget__tourney-deal, .canccu-widget__tr-frame");
-    if (card !== null && !card.classList.contains("canccu-is-on")) continue;
+    if (el.dataset.lanstageCounted !== undefined) continue;
+    const card = el.closest(".lanstage-widget__tourney-deal, .lanstage-widget__tr-frame");
+    if (card !== null && !card.classList.contains("lanstage-is-on")) continue;
     const text = el.textContent;
-    el.dataset.canccuCounted = text;
+    el.dataset.lanstageCounted = text;
     const target = Number(text);
     if (still || text === "" || !Number.isInteger(target) || target <= 0) continue;
     const start = performance.now();
     const step = (at: number): void => {
       // The number it was given wins: a redraw or a reset since stops this count.
-      if (!el.isConnected || el.dataset.canccuCounted !== text) return;
+      if (!el.isConnected || el.dataset.lanstageCounted !== text) return;
       const k = Math.min(1, Math.max(0, (at - start) / COUNT_MS));
       el.textContent = String(Math.round(target * (1 - (1 - k) ** 3)));
       if (k < 1) requestAnimationFrame(step);
@@ -85,23 +85,23 @@ export function countUps(root: ParentNode, still: boolean): void {
  * (the zone is built again then, src/compose/tourney.ts).
  */
 export function turnFrames(root: ParentNode, nowMs: number): void {
-  for (const seq of root.querySelectorAll<HTMLElement>(".canccu-widget__tr-seq")) {
+  for (const seq of root.querySelectorAll<HTMLElement>(".lanstage-widget__tr-seq")) {
     const frames = [...seq.children] as HTMLElement[];
-    const time = (frame: HTMLElement, c: string) => Date.parse(frame.querySelector(`time.canccu-widget__tr-${c}`)?.getAttribute("datetime") ?? ""); // prettier-ignore
+    const time = (frame: HTMLElement, c: string) => Date.parse(frame.querySelector(`time.lanstage-widget__tr-${c}`)?.getAttribute("datetime") ?? ""); // prettier-ignore
     let on = frames.findIndex((fr) => time(fr, "from") <= nowMs && nowMs < time(fr, "until"));
     if (on < 0) on = nowMs < time(frames[0] ?? seq, "from") ? 0 : frames.length - 1;
     frames.forEach((fr, i) => {
-      const was = fr.classList.contains("canccu-is-on");
-      fr.classList.toggle("canccu-is-on", i === on);
+      const was = fr.classList.contains("lanstage-is-on");
+      fr.classList.toggle("lanstage-is-on", i === on);
       // Its rows measure their slide again the next time it comes on (slideRows).
-      if (i !== on) delete fr.dataset.canccuSlid;
+      if (i !== on) delete fr.dataset.lanstageSlid;
       // A frame counts its numbers up as it comes on.
       if (!was && i === on) for (const n of fr.querySelectorAll<HTMLElement>(COUNT)) reset(n);
     });
   }
 }
 
-const ROW = "canccu-widget__tr-row";
+const ROW = "lanstage-widget__tr-row";
 const FROM = `${ROW}--from-`;
 
 /** Where an element sits in the layout, transforms aside: a row mid-slide measures at rest. */
@@ -119,7 +119,7 @@ function restAt(el: HTMLElement): { x: number; y: number } {
  * frame on, after the fits; the rows may sit in two or three columns, so a move can cross them.
  */
 export function slideRows(root: ParentNode, again = true): void {
-  const frames = root.querySelectorAll<HTMLElement>(".canccu-widget__tr-frame.canccu-is-on:not([data-canccu-slid])"); // prettier-ignore
+  const frames = root.querySelectorAll<HTMLElement>(".lanstage-widget__tr-frame.lanstage-is-on:not([data-lanstage-slid])"); // prettier-ignore
   let later = false;
   for (const frame of frames) {
     const rows = [...frame.querySelectorAll<HTMLElement>(`.${ROW}`)];
@@ -128,7 +128,7 @@ export function slideRows(root: ParentNode, again = true): void {
       later = rows.length > 0;
       continue;
     }
-    frame.dataset.canccuSlid = "";
+    frame.dataset.lanstageSlid = "";
     const at = rows.map(restAt);
     const last = rows.at(-1);
     const below = Math.max(...at.map((p) => p.y)) + (last?.offsetHeight ?? 0);
@@ -138,8 +138,8 @@ export function slideRows(root: ParentNode, again = true): void {
       const here = at[i] ?? { x: 0, y: 0 };
       const there = from === "below" ? { x: here.x, y: below } : at[Number(from)];
       if (there === undefined) return;
-      row.style.setProperty("--canccu-tr-dx", `${String(there.x - here.x)}px`);
-      row.style.setProperty("--canccu-tr-dy", `${String(there.y - here.y)}px`);
+      row.style.setProperty("--lanstage-tr-dx", `${String(there.x - here.x)}px`);
+      row.style.setProperty("--lanstage-tr-dy", `${String(there.y - here.y)}px`);
     });
   }
   // Once more on the next frame, before it paints: the slide waits 700 ms, so it starts right.
@@ -156,7 +156,7 @@ export function slideRows(root: ParentNode, again = true): void {
 const HOLDS: Record<string, number> = { now: 20_000, bracket: 15_000, race: 12_000, footage: 10_000, next: 8_000, recap: 20_000, standings: 15_000, "standings-wide": 20_000 }; // prettier-ignore
 /** Three or more called matches: their frames of two take turns this long each (decision q4 A). */
 export const FRAME_MS = 10_000;
-const PAGE = "canccu-widget__tw-page--";
+const PAGE = "lanstage-widget__tw-page--";
 
 /**
  * The footage page's turn starting at `turn` shows its item: the first turn wholly inside the
@@ -164,7 +164,7 @@ const PAGE = "canccu-widget__tw-page--";
  * slot's item shows once, in full, on every screen alike.
  */
 function shows(page: HTMLElement | undefined, turn: number, hold: number, round: number): boolean {
-  const time = (c: string) => Date.parse(page?.querySelector(`time.canccu-widget__tw-shot-${c}`)?.getAttribute("datetime") ?? ""); // prettier-ignore
+  const time = (c: string) => Date.parse(page?.querySelector(`time.lanstage-widget__tw-shot-${c}`)?.getAttribute("datetime") ?? ""); // prettier-ignore
   const [since, until] = [time("since"), time("until")];
   return turn >= since && turn + hold <= until && turn - round < since;
 }
@@ -176,7 +176,7 @@ function shows(page: HTMLElement | undefined, turn: number, hold: number, round:
  * pages from its run's end), else from the clock's zero.
  */
 export function turnPages(root: ParentNode, nowMs: number): void {
-  for (const cycle of root.querySelectorAll<HTMLElement>(".canccu-widget__tw-cycle")) {
+  for (const cycle of root.querySelectorAll<HTMLElement>(".lanstage-widget__tw-cycle")) {
     const pages = [...cycle.children] as HTMLElement[];
     const holds = pages.map((p) => {
       const kind = [...p.classList].find((c) => c.startsWith(PAGE))?.slice(PAGE.length) ?? "";
@@ -184,7 +184,7 @@ export function turnPages(root: ParentNode, nowMs: number): void {
     });
     const total = holds.reduce((a, b) => a + b, 0);
     const mark = cycle.previousElementSibling;
-    const from = mark?.matches("time.canccu-widget__tw-cycle-from") ? Date.parse(mark.getAttribute("datetime") ?? "") : NaN; // prettier-ignore
+    const from = mark?.matches("time.lanstage-widget__tw-cycle-from") ? Date.parse(mark.getAttribute("datetime") ?? "") : NaN; // prettier-ignore
     const clock = nowMs - (Number.isFinite(from) ? from : 0);
     const at = total === 0 ? 0 : ((clock % total) + total) % total;
     const starts = holds.map((_, i) => holds.slice(0, i).reduce((a, b) => a + b, 0));
@@ -200,13 +200,13 @@ export function turnPages(root: ParentNode, nowMs: number): void {
       const len = (holds[i] ?? FRAME_MS) + (given && i === g ? (holds[f] ?? 0) : 0);
       const gone = given && i === g ? sinceTurn : at - (starts[i] ?? 0);
       const on = !(given && i === f) && gone >= 0 && gone < len;
-      page.classList.toggle("canccu-is-on", on);
-      if (on) page.style.setProperty("--canccu-tw-progress", String(gone / len));
+      page.classList.toggle("lanstage-is-on", on);
+      if (on) page.style.setProperty("--lanstage-tw-progress", String(gone / len));
     });
   }
-  for (const frames of root.querySelectorAll<HTMLElement>(".canccu-widget__tw-frames")) {
+  for (const frames of root.querySelectorAll<HTMLElement>(".lanstage-widget__tw-frames")) {
     const all = [...frames.children];
     const on = Math.floor(nowMs / FRAME_MS) % Math.max(1, all.length);
-    all.forEach((frame, i) => frame.classList.toggle("canccu-is-on", i === on));
+    all.forEach((frame, i) => frame.classList.toggle("lanstage-is-on", i === on));
   }
 }

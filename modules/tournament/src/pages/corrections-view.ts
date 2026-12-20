@@ -1,6 +1,6 @@
 /** The leaderboard's note of the latest corrections after publishing, each with its reason (D7). */
-import { html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 
 export interface CorrectionJson {
   session_name: string;

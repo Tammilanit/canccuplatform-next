@@ -4,14 +4,14 @@
  * sentences and 240 characters under the title, a tooltip on every status chip (but one inside a
  * link, which is part of the link's text and opens it on a tap), and a label and a tooltip on every
  * icon-only button. The shell's own header and menu are the kit's, tested here; the check reads
- * the page's `<main>`. canccu_kit.page_check is its twin.
+ * the page's `<main>`. lanstage_kit.page_check is its twin.
  */
 const MAIN = /<main\b[\s\S]*?<\/main>/;
-const DESC = /<p class="canccu-pagehead__desc">([\s\S]*?)<\/p>/;
+const DESC = /<p class="lanstage-pagehead__desc">([\s\S]*?)<\/p>/;
 // Pizza draws its order and holder states in its own colours (pizza-badge).
-const BADGE = /<span class="(?:canccu|pizza)-badge[^"]*"([^>]*)>([\s\S]*?)<\/span>/g;
+const BADGE = /<span class="(?:lanstage|pizza)-badge[^"]*"([^>]*)>([\s\S]*?)<\/span>/g;
 const BUTTON = /<(button|a)\b([^>]*)>([\s\S]*?)<\/\1>/g;
-const TIP_OPEN = '<span class="canccu-tip">';
+const TIP_OPEN = '<span class="lanstage-tip">';
 const MAX_DESCRIPTION = 240;
 
 // Python's html.unescape knows every HTML5 name; the twin decodes every number and the names the
@@ -36,7 +36,7 @@ const decode = (m: string, e: string): string => {
   return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "\ufffd";
 };
 // A status chip in a description: its tooltip is shown on demand, not read as the description.
-const TIP_TEXT = /<span\b[^>]*class="canccu-tip__text"[^>]*>[\s\S]*?<\/span>/g;
+const TIP_TEXT = /<span\b[^>]*class="lanstage-tip__text"[^>]*>[\s\S]*?<\/span>/g;
 const text = (markup: string): string =>
   markup
     .replace(/<[^>]+>/g, "")
@@ -47,7 +47,7 @@ const text = (markup: string): string =>
 export function pageProblems(doc: string): string[] {
   const main = MAIN.exec(doc)?.[0] ?? doc;
   const problems: string[] = [];
-  if (main.includes('class="canccu-pagehead"')) {
+  if (main.includes('class="lanstage-pagehead"')) {
     const desc = text((DESC.exec(main)?.[1] ?? "").replace(TIP_TEXT, ""));
     if (desc === "") problems.push("no page description");
     else if (desc.length > MAX_DESCRIPTION || (desc.match(/[.!?](?=\s|$)/g) ?? []).length > 2)
@@ -61,7 +61,7 @@ export function pageProblems(doc: string): string[] {
   }
   for (const b of main.matchAll(BUTTON)) {
     const [whole, tag, attrs = "", inner = ""] = b;
-    if (tag === "a" && !attrs.includes("canccu-button")) continue;
+    if (tag === "a" && !attrs.includes("lanstage-button")) continue;
     if (attrs.includes('aria-hidden="true"')) continue;
     if (text(inner).length > 1) continue;
     const label = /aria-label="([^"]*)"/.exec(attrs)?.[1];

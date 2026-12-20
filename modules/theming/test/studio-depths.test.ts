@@ -94,7 +94,7 @@ describe.skipIf(!DATABASE_URL)("the Theme studio's depths", () => {
       expect(chosen).toHaveLength(1);
       expect(chosen[0]).toContain('data-scheme="sunset"');
       expect(res.body).toContain("Neon berry");
-      expect(res.body).toMatch(/<svg[^>]*class="canccu-studio-thumb"/);
+      expect(res.body).toMatch(/<svg[^>]*class="lanstage-studio-thumb"/);
       // The thumbnails draw the scheme's own colours.
       expect(res.body).toContain("#fff7f0");
     });
@@ -137,7 +137,7 @@ describe.skipIf(!DATABASE_URL)("the Theme studio's depths", () => {
       for (const s of ["game_art", "daylight", "hype"]) expect(res.body).toContain(`name="${s}"`);
       expect(res.body).toContain("Screen settings");
       // Plain words only: no token keys or CSS values as labels.
-      expect(res.body).not.toMatch(/>\s*(primary_text|text_muted|--canccu-[a-z-]+)\s*</);
+      expect(res.body).not.toMatch(/>\s*(primary_text|text_muted|--lanstage-[a-z-]+)\s*</);
     });
 
     it("suggests a light plate for the black logo on a dark scheme, and not once it has one", async () => {
@@ -203,7 +203,7 @@ describe.skipIf(!DATABASE_URL)("the Theme studio's depths", () => {
       await apply("default", "night");
       for (const path of ["", "yours", "advanced"]) {
         const res = await page(`/theming/studio/${path}`);
-        expect(res.body, path).toContain('id="canccu-studio-light"');
+        expect(res.body, path).toContain('id="lanstage-studio-light"');
         expect(res.body, path).not.toContain('data-action="light-ask"');
       }
     });

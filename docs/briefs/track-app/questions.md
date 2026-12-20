@@ -29,7 +29,7 @@ A question marked **contract** needs a contract change if the recommendation is 
 - **B.** Members: the hub starts at sign-in.
 - **C.** Organisers: the hub is mainly a phone admin.
 - **Recommendation: A.** 0022: "guests get event-wide notifications without signing in". Most people who scan a hall screen will never sign in, and they should still get the event in their pocket ([mockup 02](02-flow-qr-handoff.svg)).
-- **Main (2026-12-19):** open. Main follows A: the front door at `/` works without sign-in (`modules/notify/src/canccu_notify/front_door.py`).
+- **Main (2026-12-19):** open. Main follows A: the front door at `/` works without sign-in (`modules/notify/src/lanstage_notify/front_door.py`).
 
 ### U2. What does a guest see?
 - **A.** Now (public items, the zone's screen as text, the latest announcement), Schedule (public items), venue facts a guest may see, alerts on event-wide topics, Play as counts.
@@ -266,7 +266,7 @@ Decided by the product owner on 2026-11-14 (#160): keep it; plan it with the hub
 - **A.** The agenda's `schedule` topic gains a personal part with scope `entity` (`agenda_item`), with `agenda.item.removed` as its `removed` event; the hub's item page gets a Follow button for members.
 - **B.** A separate topic, `schedule_item`, owned by the agenda.
 - **Recommendation: A.** Notify's entity follows already do this for games; one topic keeps "Schedule" one line on the alerts page. **Contract** (notify.md's `schedule` row and the agenda's registration; additive) ([mockup 04](04-schedule.svg)).
-- **Main (2026-12-19):** open (how). The `schedule` topic has only its event part (`modules/agenda/src/canccu_agenda/topic.py:31-41`). Entity follows with push are built for games (#1294), which is A's pattern.
+- **Main (2026-12-19):** open (how). The `schedule` topic has only its event part (`modules/agenda/src/lanstage_agenda/topic.py:31-41`). Entity follows with push are built for games (#1294), which is A's pattern.
 
 ### D8. A calendar file of the run of show?
 - **A.** No.
@@ -359,7 +359,7 @@ Decided by the product owner on 2026-11-14 (#160): keep it; plan it with the hub
 - **Recommendation: A.** `/` is what people type and what the screens' QR reaches today. `/notify/` keeps Caddy's one-prefix-per-module rule, which C breaks (the Caddyfile hands Notify the bare `/` only). **Contract** (notify.md, The hub; additive).
 
 ### D22. The hub's service worker beside admin's
-*New (2026-12-19). Why: main has a worker at scope `/`.* Admin registers `/admin/static/sw.js` with scope `/` on every signed-in organiser page, for the offline page of every module's organiser pages (`modules/admin/src/canccu_admin/static/shell.js:6-8`, `Service-Worker-Allowed: /`). A hostname has one worker per scope: a second registration at `/` replaces admin's, and a worker at `/notify/` does not control the home at `/`.
+*New (2026-12-19). Why: main has a worker at scope `/`.* Admin registers `/admin/static/sw.js` with scope `/` on every signed-in organiser page, for the offline page of every module's organiser pages (`modules/admin/src/lanstage_admin/static/shell.js:6-8`, `Service-Worker-Allowed: /`). A hostname has one worker per scope: a second registration at `/` replaces admin's, and a worker at `/notify/` does not control the home at `/`.
 - **A.** One worker for the event hostname at scope `/`, served by Notify. It does push and the hub's offline pages, and it keeps admin's offline page by importing admin's script (`importScripts`), so each module still owns its part.
 - **B.** The hub's worker at scope `/notify/` only. Push works from any scope, but Now at `/` gets no offline copy (D19).
 - **C.** Admin's worker moves to scope `/admin/` and the hub takes `/`. The other modules' organiser pages (`/agenda/`, `/notify/admin/`, `/theming/studio/`) then lose the offline page.

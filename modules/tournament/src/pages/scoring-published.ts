@@ -2,8 +2,8 @@
  * After Score ready (mockup 07, right): the result by place, the lead's correction box and the
  * versions as the history. Pure: the page gives it the API's answers.
  */
-import { html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { PREFIX, form } from "./kit.js";
 import { ordinal } from "./scoring-parts.js";
 import type { FullSheet } from "./scoring-views.js";
@@ -98,17 +98,17 @@ function correctionBox(base: string, sessionName: string, results: ResultJson[])
   const people = results.flatMap((r) =>
     r.people.filter((p) => p.user_id !== null).map((p) => ({ p, r })),
   );
-  return html`<section class="canccu-card trn-sc__card trn-sc__fix" aria-labelledby="trn-sc-fix">
+  return html`<section class="lanstage-card trn-sc__card trn-sc__fix" aria-labelledby="trn-sc-fix">
     <h2 class="trn-sc__h" id="trn-sc-fix">Correct ${sessionName}</h2>
     ${form(
       base,
       html`<input type="hidden" name="op" value="correct" />
         <label for="trn-sc-who">Player, and the place now</label>
-        <select id="trn-sc-who" name="user" class="canccu-input">
+        <select id="trn-sc-who" name="user" class="lanstage-input">
           ${people.map(({ p, r }) => html`<option value="${p.user_id ?? ""}">${p.name} · now ${placeOf(r)}</option>`)}
         </select>
         <label for="trn-sc-rank">Change to:</label>
-        <select id="trn-sc-rank" name="rank" class="canccu-input">
+        <select id="trn-sc-rank" name="rank" class="lanstage-input">
           ${results.map((_r, i) => html`<option value="${String(i + 1)}">${ordinal(i + 1)}</option>`)}
           <option value="">took part</option>
           <option value="no_show">no-show</option>
@@ -117,16 +117,16 @@ function correctionBox(base: string, sessionName: string, results: ResultJson[])
         <input
           id="trn-sc-why"
           name="reason"
-          class="canccu-input"
+          class="lanstage-input"
           required
           minlength="3"
           maxlength="300"
         />
         <div class="trn-sc__fixrow">
-          <button class="canccu-button canccu-button--primary" type="submit">
+          <button class="lanstage-button lanstage-button--primary" type="submit">
             Save the correction
           </button>
-          <a class="canccu-button canccu-button--secondary" href="${PREFIX}${base}">Cancel</a>
+          <a class="lanstage-button lanstage-button--secondary" href="${PREFIX}${base}">Cancel</a>
         </div>`,
     )}
   </section>`;
@@ -141,15 +141,15 @@ export function publishedBody(
   const canFix = o.lead && results.some((r) => r.people.some((p) => p.user_id !== null));
   return html`<div class="trn-sc trn-sc--done">
     <div class="trn-sc__main">
-      <p class="canccu-notice canccu-notice--ok">
+      <p class="lanstage-notice lanstage-notice--ok">
         ${o.bracketRuns === true ? "Scored. The reveal is on the hall screen; the standings move when the bracket ends." : "Scored. The reveal is on the hall screen and the standings are updated."}
       </p>
-      <section class="canccu-card trn-sc__card">
+      <section class="lanstage-card trn-sc__card">
         <h2 class="trn-sc__h">The result</h2>
         <ol class="trn-sc__results">
           ${byPlace(results).map((r) => html`<li><span class="trn-sc__place">${placeOf(r)}</span><b>${r.name}</b>${r.points === undefined ? "" : html` <span>${pointsOf(r.points)}</span>`}${r.awards.map((a) => html` <span class="trn-sc__chip">⭐ ${a.name} +${String(a.points)}</span>`)}</li>`)}
         </ol>
-        ${canFix && !o.correcting ? html`<p><a class="canccu-button canccu-button--secondary" href="${PREFIX}${base}?correct=1#trn-sc-fix">Correct the result</a></p>` : ""}
+        ${canFix && !o.correcting ? html`<p><a class="lanstage-button lanstage-button--secondary" href="${PREFIX}${base}?correct=1#trn-sc-fix">Correct the result</a></p>` : ""}
       </section>
       ${canFix && o.correcting ? correctionBox(base, o.sessionName, results) : ""}
     </div>
@@ -158,7 +158,7 @@ export function publishedBody(
       versions.length === 0
         ? ""
         : html`<aside class="trn-sc__aside">
-            <section class="canccu-card trn-sc__card">
+            <section class="lanstage-card trn-sc__card">
               <h2 class="trn-sc__h">History</h2>
               ${history(versions)}
             </section>

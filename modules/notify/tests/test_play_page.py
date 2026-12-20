@@ -76,7 +76,7 @@ async def test_a_guest_is_asked_to_sign_in_and_may_still_see_the_sessions(env: E
     r = await play(env)
     text = text_of(r)
     assert r.status_code == 200
-    assert "canccu-surface--hub" in text and "<h1>Play</h1>" in text
+    assert "lanstage-surface--hub" in text and "<h1>Play</h1>" in text
     assert '<form method="post" action="/admin/sign-in">' in text
     assert 'name="next" value="/notify/play"' in text
     assert 'href="/tournament/"' in text
@@ -98,7 +98,7 @@ async def test_where_to_go_comes_first_then_my_team_and_room_then_my_sessions(en
     assert "Demo Game 5v5" in text and "19:00" in text and "Demo Arena Heat" in text
     assert "Sign-up closes soon" in text
     assert text.count('href="/tournament/"') >= 2
-    assert env.hub.asked_play == [(HOST, "canccu_session=u_a")]
+    assert env.hub.asked_play == [(HOST, "lanstage_session=u_a")]
 
 
 async def test_nothing_yet_says_so_and_points_to_the_sessions(env: Env) -> None:
@@ -128,7 +128,7 @@ async def test_a_member_of_another_event_and_a_tournament_down_each_get_their_pa
 async def test_the_front_door_links_to_play_while_the_tournament_is_on(env: Env) -> None:
     async with env.client(HOST) as c:
         text = text_of(await c.get("/"))
-    assert '<a class="canccu-front-door__link" href="/notify/play">' in text
+    assert '<a class="lanstage-front-door__link" href="/notify/play">' in text
 
 
 async def test_only_sessions_with_sign_up_open_are_listed_as_open(env: Env) -> None:
@@ -159,12 +159,12 @@ async def test_at_desktop_width_my_matches_and_my_sessions_sit_side_by_side(env:
     # first; under 1100 px they stack as the phone's card (sheet 21).
     env.hub.play = member()
     text = text_of(await play(env, "u_a"))
-    cols = text.index('<div class="canccu-play__cols">')
+    cols = text.index('<div class="lanstage-play__cols">')
     assert cols < text.index("My matches") < text.index("My next sessions")
     assert text.index("Go to Team 2 now") < cols
-    css = (Path(__file__).parents[1] / "src/canccu_notify/static/notify.css").read_text()
+    css = (Path(__file__).parents[1] / "src/lanstage_notify/static/notify.css").read_text()
     wide = css[css.index("@media (min-width: 1100px)") :]
-    assert ".canccu-front:has(.canccu-play)" in wide and ".canccu-play__cols" in wide
+    assert ".lanstage-front:has(.lanstage-play)" in wide and ".lanstage-play__cols" in wide
 
 
 async def test_a_match_card_links_the_sessions_instructions_only_when_set(env: Env) -> None:

@@ -15,7 +15,7 @@ const browser = await start();
 afterAll(stop);
 
 const GEOMETRY =
-  ":root{--canccu-radius:14px;--canccu-border-width:2px;--canccu-gap:1rem;--canccu-safe-inset:48px}";
+  ":root{--lanstage-radius:14px;--lanstage-border-width:2px;--lanstage-gap:1rem;--lanstage-safe-inset:48px}";
 
 /** The motion pack `pack` on the zone's display: the entrance it draws a new box with. */
 const packed = (pack: string) => (state: State) => {
@@ -33,9 +33,9 @@ const planOf = (pack: string) =>
       await page.waitForTimeout(2500);
       await tick(page, 0);
       return page.evaluate(() => {
-        const box = document.querySelector<HTMLElement>(".canccu-region--right_now > .canccu-widget--leaderboard"); // prettier-ignore
+        const box = document.querySelector<HTMLElement>(".lanstage-region--right_now > .lanstage-widget--leaderboard"); // prettier-ignore
         if (box === null) throw new Error("no leaderboard");
-        const names = [...box.querySelectorAll<HTMLElement>(".canccu-widget__row:not([data-fit-away]) .canccu-widget__name")]; // prettier-ignore
+        const names = [...box.querySelectorAll<HTMLElement>(".lanstage-widget__row:not([data-fit-away]) .lanstage-widget__name")]; // prettier-ignore
         const cut = names.filter((n) => {
           const range = document.createRange();
           range.selectNodeContents(n);
@@ -43,8 +43,8 @@ const planOf = (pack: string) =>
         });
         return {
           scaled: Math.abs(box.getBoundingClientRect().width - box.offsetWidth) > 1,
-          step: box.style.getPropertyValue("--canccu-fit-step"),
-          columns: box.style.getPropertyValue("--canccu-fit-cols"),
+          step: box.style.getPropertyValue("--lanstage-fit-step"),
+          columns: box.style.getPropertyValue("--lanstage-fit-cols"),
           pages: box.dataset.fitPages,
           more: box.dataset.fitMore,
           cut: cut.map((n) => n.textContent),

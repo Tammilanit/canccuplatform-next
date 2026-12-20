@@ -3,8 +3,8 @@
 //   docker compose -f deploy/compose.yml exec -T screen node --input-type=module < modules/screen/test/render-smoke.mjs
 import { writeFileSync } from "node:fs";
 
-const dist = process.env.CANCCU_SCREEN_DIST ?? "/repo/modules/screen/dist";
-const socketPath = process.env.CANCCU_RENDER_SOCKET ?? "/run/canccu-render/render.sock";
+const dist = process.env.LANSTAGE_SCREEN_DIST ?? "/repo/modules/screen/dist";
+const socketPath = process.env.LANSTAGE_RENDER_SOCKET ?? "/run/lanstage-render/render.sock";
 const { openRenderer, renderDeck } = await import(`${dist}/render/client.js`);
 
 // Two 16:9 pages whose text uses a font the PDF does not embed.
@@ -29,7 +29,7 @@ const xref = pdf.length;
 pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
 pdf += offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
 pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-const deckPath = `/tmp/canccu-render-smoke-${process.pid}.pdf`;
+const deckPath = `/tmp/lanstage-render-smoke-${process.pid}.pdf`;
 writeFileSync(deckPath, pdf, "latin1");
 
 let bytes = 0;

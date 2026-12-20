@@ -2,8 +2,8 @@
  * The `stats` widget's events reach the hub (contracts/screen.md, `stats`): every container keeps
  * the bot's counts and marks Notify's count to be read again, also one with no stream of the event.
  */
-import { tenantKey, withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { tenantKey, withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
 import { MemoryKv } from "../src/kv.js";
 import { PushHub } from "../src/push/hub.js";

@@ -54,7 +54,7 @@ export const PLAYLIST_PAGES = [
 /** A tap on the shown day's first window opens its details. */
 async function openDetails(page) {
   await page
-    .locator(".canccu-sched__day:not(.canccu-sched__day--off) .canccu-sched__block")
+    .locator(".lanstage-sched__day:not(.lanstage-sched__day--off) .lanstage-sched__block")
     .first()
     .click();
   await page.waitForTimeout(300);
@@ -63,14 +63,14 @@ async function openDetails(page) {
 /** The window editor (#267): a new window from Add window. */
 async function openNew(page) {
   await page.locator("[data-window-new]").click();
-  await page.locator("#canccu-sched-editor[open]").waitFor();
+  await page.locator("#lanstage-sched-editor[open]").waitFor();
 }
 
 /** The window editor on a window: its details, then Edit window. */
 async function openEdit(page) {
   await openDetails(page);
-  await page.locator(".canccu-sched__about:popover-open [data-window-edit]").click();
-  await page.locator("#canccu-sched-editor[open]").waitFor();
+  await page.locator(".lanstage-sched__about:popover-open [data-window-edit]").click();
+  await page.locator("#lanstage-sched-editor[open]").waitFor();
   await page.waitForTimeout(300);
 }
 
@@ -99,7 +99,7 @@ const pickHeader = async (page) => {
 };
 /** The hero's list, turns and timing show in its Own list way only (#923, sheet 01). */
 const heroOwnList = (page) =>
-  page.click('section[data-region="hero"] label[for="canccu-studio-r-hero-own"]');
+  page.click('section[data-region="hero"] label[for="lanstage-studio-r-hero-own"]');
 const editWall = async (page) => {
   await heroOwnList(page);
   await page.fill('section[data-region="hero"] [name=photo_seconds]', "12");
@@ -138,7 +138,7 @@ export const LAYOUT_PAGES = [
  */
 const HERO_SAVED_NARROWER = { column: 1, row: 2, columns: 7, rows: 10 };
 async function gapOnLoad(page) {
-  await page.locator(".canccu-studio-gap").first().waitFor({ state: "attached", timeout: 5000 });
+  await page.locator(".lanstage-studio-gap").first().waitFor({ state: "attached", timeout: 5000 });
   await page.locator("[data-fill-gap]").first().waitFor({ timeout: 5000 });
   await studioReady(page);
 }
@@ -149,10 +149,10 @@ async function gapOnLoad(page) {
  * dinner has just ended with it, moved by its delay (scheduleFixture).
  */
 async function askEvening(page) {
-  await page.locator("#canccu-sched-at-zone").selectOption("main");
-  await page.locator("#canccu-sched-at-time").fill(EVENING);
-  await page.locator("#canccu-sched-at button[type=submit]").click();
-  await page.locator("#canccu-sched-at h3").waitFor();
+  await page.locator("#lanstage-sched-at-zone").selectOption("main");
+  await page.locator("#lanstage-sched-at-time").fill(EVENING);
+  await page.locator("#lanstage-sched-at button[type=submit]").click();
+  await page.locator("#lanstage-sched-at h3").waitFor();
 }
 
 /**
@@ -300,7 +300,7 @@ async function play(browser, contexts, at, cookieOn, device, viewport) {
   await context.addCookies([cookieOn(device.cookie)]);
   const page = await context.newPage();
   await page.goto(at("/screen/"));
-  await page.waitForSelector(".canccu-layout", { timeout: 30_000 });
+  await page.waitForSelector(".lanstage-layout", { timeout: 30_000 });
 }
 
 /** Until each device's heartbeat has reported its viewport (contracts/screen.md, Device health). */

@@ -7,9 +7,9 @@
 // reaches.
 import type pg from "pg";
 import type { LightMyRequestResponse } from "fastify";
-import { ServiceIdentity } from "@canccu/kit";
-import { deliverAs, findStoredValues, tenantEvent } from "@canccu/kit/testing";
-import type { StoredValue } from "@canccu/kit/testing";
+import { ServiceIdentity } from "@lanstage/kit";
+import { deliverAs, findStoredValues, tenantEvent } from "@lanstage/kit/testing";
+import type { StoredValue } from "@lanstage/kit/testing";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
   DATABASE_URL,
@@ -225,7 +225,7 @@ async function finals(tournament: string) {
     w.app.inject({
       method: "PUT",
       url: `${t}/photos/moment`,
-      headers: { host: "demo.test", cookie: `canccu_session=${WHO}`, "content-type": "image/png", "idempotency-key": "photo-0001" }, // prettier-ignore
+      headers: { host: "demo.test", cookie: `lanstage_session=${WHO}`, "content-type": "image/png", "idempotency-key": "photo-0001" }, // prettier-ignore
       payload: await png(),
     }),
   );

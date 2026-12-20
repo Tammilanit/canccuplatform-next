@@ -37,7 +37,7 @@ const FONTS = Promise.all([
 ]).then(
   (faces) =>
     faces.join("") +
-    ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-display";--canccu-font-display:"t-display"}',
+    ':root{--lanstage-font-body:"t-body";--lanstage-font-heading:"t-display";--lanstage-font-display:"t-display"}',
 );
 
 const browser = await launch();
@@ -105,9 +105,9 @@ function keptTicker(edge: "bottom" | "top"): State {
 describe.skipIf(browser === undefined)("a full-screen card that keeps the ticker", () => {
   it("ends above a ticker along the bottom, the ticker's text whole", async () => {
     const page = await open([1920, 1080], keptTicker("bottom"));
-    const card = await rectOf(page, ".canccu-region--_full > .canccu-widget");
-    const ticker = await rectOf(page, ".canccu-region--ticker");
-    const region = await rectOf(page, ".canccu-region--_full");
+    const card = await rectOf(page, ".lanstage-region--_full > .lanstage-widget");
+    const ticker = await rectOf(page, ".lanstage-region--ticker");
+    const region = await rectOf(page, ".lanstage-region--_full");
     await page.close();
     expect(card.bottom).toBeLessThanOrEqual(ticker.top);
     // Still past its region towards the screen's other edges (hero.css).
@@ -116,9 +116,9 @@ describe.skipIf(browser === undefined)("a full-screen card that keeps the ticker
 
   it("starts under a ticker along the top", async () => {
     const page = await open([1920, 1080], keptTicker("top"));
-    const card = await rectOf(page, ".canccu-region--_full > .canccu-widget");
-    const ticker = await rectOf(page, ".canccu-region--ticker");
-    const region = await rectOf(page, ".canccu-region--_full");
+    const card = await rectOf(page, ".lanstage-region--_full > .lanstage-widget");
+    const ticker = await rectOf(page, ".lanstage-region--ticker");
+    const region = await rectOf(page, ".lanstage-region--_full");
     await page.close();
     expect(card.top).toBeGreaterThanOrEqual(ticker.bottom);
     expect(card.bottom).toBeGreaterThan(region.bottom);
@@ -140,18 +140,18 @@ function matchCalled(state: State, match: typeof MATCH = MATCH): State {
 /** Every drawn box's widget the bar overlaps by more than a pixel, by its region's id. */
 async function underBar(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const bar = document.querySelector(".canccu-region--_overlay > .canccu-widget");
+    const bar = document.querySelector(".lanstage-region--_overlay > .lanstage-widget");
     if (bar === null) return ["no bar"];
     const b = bar.getBoundingClientRect();
     const over = (r: DOMRect) =>
       Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1 &&
       Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1;
     return [
-      ...document.querySelectorAll<HTMLElement>(".canccu-region:not(.canccu-region--_overlay)"),
+      ...document.querySelectorAll<HTMLElement>(".lanstage-region:not(.lanstage-region--_overlay)"),
     ]
       .filter((region) => getComputedStyle(region).visibility !== "hidden")
       .flatMap((region) =>
-        [...region.querySelectorAll(":scope > .canccu-widget")]
+        [...region.querySelectorAll(":scope > .lanstage-widget")]
           .filter((w) => over(w.getBoundingClientRect()))
           .map(() => region.className),
       );
@@ -169,18 +169,18 @@ describe.skipIf(browser === undefined)("the Match called bar", () => {
     it(`takes its own room on ${name}: no box's content under it`, async () => {
       const page = await open(size, matchCalled(state));
       const covered = await underBar(page);
-      const bar = await rectOf(page, ".canccu-region--_overlay > .canccu-widget");
+      const bar = await rectOf(page, ".lanstage-region--_overlay > .lanstage-widget");
       // A line break, or the separator before the rest where it runs on the same line.
-      const text = await page.$eval(".canccu-region--_overlay > .canccu-widget", (w) => {
-        const big = w.querySelector(".canccu-widget__big");
-        const meta = w.querySelector(".canccu-widget__meta");
+      const text = await page.$eval(".lanstage-region--_overlay > .lanstage-widget", (w) => {
+        const big = w.querySelector(".lanstage-widget__big");
+        const meta = w.querySelector(".lanstage-widget__meta");
         if (big === null || meta === null) return "no names or no rest";
         const below = meta.getBoundingClientRect().top >= big.getBoundingClientRect().bottom - 1;
         const before = getComputedStyle(meta, "::before").content;
         const join = below ? " / " : ` ${before === "none" ? "" : before.replace(/^"|"$/g, "")}`;
         return `${big.textContent}${join}${meta.textContent}`;
       });
-      const cut = await page.$eval(".canccu-region--_overlay > .canccu-widget", (w) => w.scrollHeight > w.clientHeight + 1); // prettier-ignore
+      const cut = await page.$eval(".lanstage-region--_overlay > .lanstage-widget", (w) => w.scrollHeight > w.clientHeight + 1); // prettier-ignore
       await page.close();
       expect(covered).toEqual([]);
       expect(bar.bottom).toBeLessThanOrEqual(size[1]);
@@ -204,7 +204,7 @@ describe.skipIf(browser === undefined)("the Match called bar", () => {
       [PULSE.portrait, [1920, 1080]],
     ] as [State, [number, number]][]) {
       const page = await open(size, matchCalled(state, long));
-      const cut = await page.$eval(".canccu-region--_overlay > .canccu-widget", (w) => w.scrollHeight > w.clientHeight + 1); // prettier-ignore
+      const cut = await page.$eval(".lanstage-region--_overlay > .lanstage-widget", (w) => w.scrollHeight > w.clientHeight + 1); // prettier-ignore
       const covered = await underBar(page);
       await page.close();
       expect(cut, size.join("x")).toBe(false);
@@ -221,11 +221,11 @@ describe.skipIf(browser === undefined)("the Match called bar", () => {
         { name: "The Midnight Sun Marmots", names: [] },
       ],
     };
-    const band = (page: Page) => rectOf(page, ".canccu-region--_overlay");
+    const band = (page: Page) => rectOf(page, ".lanstage-region--_overlay");
     const page = await open([1080, 1920], matchCalled(PULSE.portrait, tall));
     const grown = await band(page);
     await page.evaluate((s) => {
-      (window as unknown as { canccuScreen: { draw(s: unknown): void } }).canccuScreen.draw(s);
+      (window as unknown as { lanstageScreen: { draw(s: unknown): void } }).lanstageScreen.draw(s);
     }, matchCalled(PULSE.portrait));
     await tick(page, 0);
     const after = await band(page);
@@ -239,14 +239,14 @@ describe.skipIf(browser === undefined)("the Match called bar", () => {
 
   it("gives the boxes their room back when it ends", async () => {
     const page = await open([1920, 1080], matchCalled(PULSE.landscape));
-    const shrunk = await rectOf(page, ".canccu-region--hero");
+    const shrunk = await rectOf(page, ".lanstage-region--hero");
     await page.evaluate((s) => {
-      (window as unknown as { canccuScreen: { draw(s: unknown): void } }).canccuScreen.draw(s);
+      (window as unknown as { lanstageScreen: { draw(s: unknown): void } }).lanstageScreen.draw(s);
     }, PULSE.landscape);
     await tick(page, 0);
-    const whole = await rectOf(page, ".canccu-region--hero");
+    const whole = await rectOf(page, ".lanstage-region--hero");
     const ticker = await page.$eval(
-      ".canccu-region--ticker",
+      ".lanstage-region--ticker",
       (e) => getComputedStyle(e).visibility,
     );
     await page.close();
@@ -257,12 +257,12 @@ describe.skipIf(browser === undefined)("the Match called bar", () => {
 
 /** The showcase's parts that stand inside the card's padding, by class. */
 async function intoPadding(page: Page): Promise<string[]> {
-  return page.$eval(".canccu-region--hero > .canccu-widget--announcement", (card) => {
+  return page.$eval(".lanstage-region--hero > .lanstage-widget--announcement", (card) => {
     const r = card.getBoundingClientRect();
     const cs = getComputedStyle(card);
     const top = r.top + parseFloat(cs.paddingTop) - 1;
     const bottom = r.bottom - parseFloat(cs.paddingBottom) + 1;
-    return [...card.querySelectorAll(".canccu-widget__level > *")]
+    return [...card.querySelectorAll(".lanstage-widget__level > *")]
       .filter((e) => {
         const p = e.getBoundingClientRect();
         return p.height > 0 && (p.top < top || p.bottom > bottom);

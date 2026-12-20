@@ -5,7 +5,7 @@
 #        shots-local.sh [--dry-run] [--keep] --shots NAME|GLOB...
 #        shots-local.sh [--dry-run] [--keep] --changed
 #        shots-local.sh --down
-# The full run, for the named modules or without names those changed against CANCCU_SHOTS_BASE
+# The full run, for the named modules or without names those changed against LANSTAGE_SHOTS_BASE
 # (default origin/main; committed, staged, unstaged and untracked): each of CI's shards that holds
 # the modules' groups (scripts/shots-local.mjs) gets a fresh demo stack, as in CI, since one
 # shard's shots change what another's show. On it run the platform smoke, which imports the demo
@@ -20,7 +20,7 @@
 # from Docker's cache, changed parts restarted); a call without --keep, or --down, takes it down.
 # Prints CI's FAIL lines and how long the run took; exits 1 when a named shot failed or was never
 # taken. The log and PNGs are in shots-local/shots/.
-# The stack is a Compose project of its own (CANCCU_SHOTS_PROJECT, default canccu-shots-<user>-<worktree hash>;
+# The stack is a Compose project of its own (LANSTAGE_SHOTS_PROJECT, default lanstage-shots-<user>-<worktree hash>;
 # never COMPOSE_PROJECT_NAME, which names the host's own stack) beside any other, and the script
 # refuses a project that has containers it did not keep (shots-local/kept), so its `down -v`
 # removes only what it started: Caddy on a free loopback port, no fixed IPv6 subnet, a
@@ -58,10 +58,10 @@ OUT=shots-local
 # Per worktree: workers share one user in sibling worktrees, and two runs on one project would
 # re-tag each other's images and `down -v` each other's stack.
 here=$(pwd -P | sha1sum | cut -c1-8)
-PROJECT=${CANCCU_SHOTS_PROJECT:-canccu-shots-$(id -un | tr -c 'a-z0-9\n' - | tr 'A-Z' 'a-z')-$here}
+PROJECT=${LANSTAGE_SHOTS_PROJECT:-lanstage-shots-$(id -un | tr -c 'a-z0-9\n' - | tr 'A-Z' 'a-z')-$here}
 case "$PROJECT" in
-  canccuplatform | "${COMPOSE_PROJECT_NAME:-}")
-    echo "error: $PROJECT is the host's own stack; set CANCCU_SHOTS_PROJECT to another name" >&2; exit 2 ;;
+  lanstage | "${COMPOSE_PROJECT_NAME:-}")
+    echo "error: $PROJECT is the host's own stack; set LANSTAGE_SHOTS_PROJECT to another name" >&2; exit 2 ;;
   *[!a-z0-9_-]* | [!a-z0-9]*) echo "error: bad project name $PROJECT" >&2; exit 2 ;;
 esac
 # No deploy/.env: CI has none, and the host's secrets and ports must not reach this stack.
@@ -103,13 +103,13 @@ EOC
 fresh_env() {
   local key
   key=$(openssl rand -base64 32) || return 1
-  echo "CANCCU_SECRETS_KEY=1:$key"
+  echo "LANSTAGE_SECRETS_KEY=1:$key"
   scripts/stack-smoke env
 }
 load_env() {
   local line
   while IFS= read -r line; do [ -n "$line" ] && export "${line?}"; done < "$OUT/stack.env"
-  export CANCCU_DEMO_COMPOSE="$COMPOSE"
+  export LANSTAGE_DEMO_COMPOSE="$COMPOSE"
 }
 
 if [ "$mode" = down ]; then
@@ -153,7 +153,7 @@ if [ "$mode" != modules ]; then
   # --strips: a strip named is taken; the list names only 1920×1080 shots, as CI's packages take.
   shoot=(scripts/demo-screenshots --groups "$glist" --shots "$list" --strips --check http://127.0.0.1 "$OUT/shots")
   if command -v docker >/dev/null && [ -n "$(containers)" ]; then
-    kept || { echo "error: $PROJECT already has containers shots-local did not keep; stop them or set CANCCU_SHOTS_PROJECT" >&2; exit 2; }
+    kept || { echo "error: $PROJECT already has containers shots-local did not keep; stop them or set LANSTAGE_SHOTS_PROJECT" >&2; exit 2; }
     warm=1
   else
     warm=0
@@ -222,7 +222,7 @@ while read -r kind name groups who; do
   esac
 done <<< "$planned"
 if [ ${#mods[@]} = 0 ]; then
-  echo "shots-local: no module changed against ${CANCCU_SHOTS_BASE:-origin/main}; name one, e.g. scripts/shots-local.sh screen"
+  echo "shots-local: no module changed against ${LANSTAGE_SHOTS_BASE:-origin/main}; name one, e.g. scripts/shots-local.sh screen"
   exit 0
 fi
 
@@ -269,7 +269,7 @@ fi
 
 lock
 if [ -n "$(containers)" ]; then
-  echo "error: project $PROJECT already has containers; stop them or set CANCCU_SHOTS_PROJECT" >&2
+  echo "error: project $PROJECT already has containers; stop them or set LANSTAGE_SHOTS_PROJECT" >&2
   kept && echo "  (a stack --keep left: scripts/shots-local.sh --down removes it)" >&2
   exit 2
 fi

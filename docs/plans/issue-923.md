@@ -101,7 +101,7 @@ Key sheets in the shipped look (Demo night), rendered in Chromium before the pus
 - [ ] **T10 · Checks.** The screen module's `npm run lint`, `npm run typecheck` and the test files of the areas touched; `scripts/check-naming`, `scripts/check-event-names`, `scripts/check-file-size`; split any file past 400 lines.
 
 ## Global constraints
-- Names: `canccu_` and `canccu-` prefixes in CSS and SQL, `CANCCU_` env vars (`scripts/check-naming`).
+- Names: `lanstage_` and `lanstage-` prefixes in CSS and SQL, `LANSTAGE_` env vars (`scripts/check-naming`).
 - About 400 lines at most per source file; no new size exemption.
 - The comment rule: the why, never the what.
 - No event names: the demo event only (Demo Event, Demo Cup, Demo Pizzeria, Team Aurora and the other demo teams, Demo Player).

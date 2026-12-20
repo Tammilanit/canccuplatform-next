@@ -12,8 +12,9 @@
 //   than the font, which the line's box alone never shows). The ink is the font's own measure of
 //   the text, so it holds for whatever font the device draws. Text a box ends on purpose is fine:
 //   an ellipsis or a line clamp cuts inside the text's own box, a line a clamp or a stepping ticker
-//   hides is out of its box altogether, and a marquee's text runs sideways through its box while an
-//   endless animation moves it, but never past its top or foot.
+//   hides is out of its box altogether, a marquee's text runs sideways through its box while an
+//   endless animation moves it, but never past its top or foot, and a value rolls or flaps through
+//   its box for a moment when it changes.
 
 // The colour functions a computed value may hold. Chrome resolves named colours, hsl() and hwb()
 // to rgb(), but keeps oklab(), oklch(), lab(), lch() and color() as written (CSS Color 4), so one
@@ -191,7 +192,7 @@ export function collectSamples() {
   const where = (el) => {
     const parts = [];
     for (let n = el; n && n !== document.body && parts.length < 4; n = n.parentElement) {
-      const cls = [...n.classList].filter((c) => c.startsWith("canccu-")).slice(0, 2);
+      const cls = [...n.classList].filter((c) => c.startsWith("lanstage-")).slice(0, 2);
       parts.unshift(n.tagName.toLowerCase() + cls.map((c) => `.${c}`).join(""));
     }
     return parts.join(" > ");
@@ -273,13 +274,17 @@ export function collectSamples() {
   const moving = (el) => {
     // A stepping ticker (no motion) shows its wrapped text a line at a time, so the rest is cut
     // off by design, as a crawl's is (player/src/ticker.ts).
-    if (el.closest(".canccu-widget__steps") !== null) return true;
+    if (el.closest(".lanstage-widget__steps") !== null) return true;
     for (let n = el; n; n = n.parentElement) {
       const endless = n.getAnimations().some((a) => a.effect?.getTiming().iterations === Infinity);
       if (endless) return true;
     }
     return false;
   };
+  // A value mid change effect (motion.ts: a number's roll, a time's flap, 600–700 ms after it
+  // changed) is squashed or slid through its box on purpose until the effect's class goes: a
+  // clock whose minute turned during a shot read as cut off (#1326).
+  const turning = (el) => el.closest(".lanstage-fx") !== null;
   const samples = [];
   for (const el of document.body.querySelectorAll("*")) {
     const nodes = [...el.childNodes].filter(
@@ -305,7 +310,7 @@ export function collectSamples() {
       text: own.slice(0, 60),
       where: where(el),
       fontPx: parseFloat(style.fontSize),
-      clipped: (cut(rect, box) && !moving(el)) || inkCut(el, nodes),
+      clipped: !turning(el) && ((cut(rect, box) && !moving(el)) || inkCut(el, nodes)),
       color: style.color,
       layers,
     });
@@ -319,8 +324,8 @@ export function collectSamples() {
   document.documentElement.append(probe);
   const tokens = Object.fromEntries(
     names.map((k) => {
-      if (root.getPropertyValue(`--canccu-color-${k}`).trim() === "") return [k, ""];
-      probe.style.color = `var(--canccu-color-${k})`;
+      if (root.getPropertyValue(`--lanstage-color-${k}`).trim() === "") return [k, ""];
+      probe.style.color = `var(--lanstage-color-${k})`;
       return [k, getComputedStyle(probe).color];
     }),
   );

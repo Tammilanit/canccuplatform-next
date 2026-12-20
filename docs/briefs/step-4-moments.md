@@ -377,7 +377,7 @@ Verdicts follow [0020](../decisions/0020-best-of-old-freely-new.md) and the [can
 | Legacy | Why |
 |---|---|
 | Sound decisions in the kiosk, by diffing successive screen states | The server decides once per zone; every screen of a zone agrees |
-| Cue messages from embedded pages (`canccu:screen-cue`), the display page's `view` and `sfx` URL parameters | 0010: no page embedding, no `postMessage` |
+| Cue messages from embedded pages (`lanstage:screen-cue`), the display page's `view` and `sfx` URL parameters | 0010: no page embedding, no `postMessage` |
 | Reads that write: directive expiry, mute timers and catch-up run on every state read | A server-side tick per event |
 | Poll directives and their bands (`poll_active`, `poll_result`) | No module plans polls; a band comes back with a module that emits one |
 | The stream directive kind | Never built; its rank stays reserved for the Cast track |

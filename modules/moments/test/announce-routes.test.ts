@@ -4,7 +4,7 @@
  * idempotent crew actions, edit and withdraw, the templates and the audit.
  */
 import type pg from "pg";
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { AgendaItem } from "../src/scene-eval.js";
 import { handlePlatformEvent, handleTenantEvent } from "../src/consumer.js";

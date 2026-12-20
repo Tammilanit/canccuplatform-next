@@ -13,7 +13,7 @@ import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import type { Readable } from "node:stream";
 import type { FastifyRequest } from "fastify";
-import { type EventFiles, KitError, requireTenant } from "@canccu/kit";
+import { type EventFiles, KitError, requireTenant } from "@lanstage/kit";
 
 export interface Sniffed {
   kind: "photo" | "clip";

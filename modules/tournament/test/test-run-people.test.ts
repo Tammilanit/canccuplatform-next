@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import type pg from "pg";
 import { actorFor, addressIn, ok, RouteRefused, stageOf } from "../src/test-run/actor.js";
 import { type AdminDev, SIMS, httpAdminDev, mintPeople } from "../src/test-run/people.js";
-import { ServiceIdentity, type TenantContext } from "@canccu/kit";
+import { ServiceIdentity, type TenantContext } from "@lanstage/kit";
 import {
   DATABASE_URL,
   SERVICE_KEY,
@@ -134,7 +134,7 @@ describe.skipIf(!DATABASE_URL)("a person's call", () => {
     expect(calls.map((c) => c.path)).toEqual(["r1/steps/take_roster", "r1/steps/take_roster"]);
     expect(calls[0]?.who).toEqual({
       host: "demo.test",
-      cookie: "canccu_session=lead",
+      cookie: "lanstage_session=lead",
       forwardedFor: "10.0.0.1",
     });
     expect(calls[0]?.key).not.toBe(calls[1]?.key);

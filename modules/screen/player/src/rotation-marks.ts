@@ -10,14 +10,14 @@ import type { Region } from "./state.js";
 
 function rotationMarks(count: number, ring: boolean): HTMLElement {
   const marks = document.createElement("div");
-  marks.className = ring ? "canccu-rotation canccu-rotation--ring" : "canccu-rotation";
+  marks.className = ring ? "lanstage-rotation lanstage-rotation--ring" : "lanstage-rotation";
   const part = (cls: string): HTMLElement => {
     const span = document.createElement("span");
     span.className = cls;
     return span;
   };
-  marks.append(part("canccu-rotation__bar"));
-  for (let i = 0; i < count; i++) marks.append(part("canccu-rotation__dot"));
+  marks.append(part("lanstage-rotation__bar"));
+  for (let i = 0; i < count; i++) marks.append(part("lanstage-rotation__dot"));
   return marks;
 }
 
@@ -48,7 +48,7 @@ export function syncMarks(
   const ring = region.indicator === "ring";
   if (
     marks?.childElementCount !== plain.length + 1 ||
-    marks.classList.contains("canccu-rotation--ring") !== ring
+    marks.classList.contains("lanstage-rotation--ring") !== ring
   ) {
     marks?.remove();
     marks = rotationMarks(plain.length, ring);
@@ -59,12 +59,12 @@ export function syncMarks(
   // A widget still shown after the rotation moved on (the choreographer holds its change back,
   // pacing.ts) has had its turn: its line stays full until it goes, never ahead of the screen.
   // Within its turn the line glides from the turn's start to its end (glide.ts, #922).
-  if (at.index !== shown) holdGlide(marks, "--canccu-progress", 1);
-  else if (turnMs > 0) setGlide(marks, "--canccu-progress", at.until - turnMs, at.until, now);
-  else holdGlide(marks, "--canccu-progress", 0);
+  if (at.index !== shown) holdGlide(marks, "--lanstage-progress", 1);
+  else if (turnMs > 0) setGlide(marks, "--lanstage-progress", at.until - turnMs, at.until, now);
+  else holdGlide(marks, "--lanstage-progress", 0);
   // The dots follow the place order, so a shuffled cycle still lights the widget it shows.
-  marks.querySelectorAll(".canccu-rotation__dot").forEach((dot, i) => {
-    dot.classList.toggle("canccu-is-active", plain[i] === shown);
+  marks.querySelectorAll(".lanstage-rotation__dot").forEach((dot, i) => {
+    dot.classList.toggle("lanstage-is-active", plain[i] === shown);
   });
   return marks;
 }

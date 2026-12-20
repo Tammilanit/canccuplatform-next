@@ -1,4 +1,4 @@
-# @canccu/tourney-core
+# @lanstage/tourney-core
 
 The tourney core: the pure engine every competition on the platform runs through. Formats are data (rounds that select their teams from earlier rounds), so one engine runs brackets, heats and THE FINALS' seven formats; around it are the team builder, placements to points, and standings. Any team size, 2..N teams per match.
 
@@ -9,7 +9,7 @@ The tourney core: the pure engine every competition on the platform runs through
 ## Install (from a module)
 
 ```json
-{ "dependencies": { "@canccu/tourney-core": "file:../../packages/tourney-core" } }
+{ "dependencies": { "@lanstage/tourney-core": "file:../../packages/tourney-core" } }
 ```
 
 `npm install` builds it (`prepare`).
@@ -45,7 +45,7 @@ A **game** is `{round, group, teams, result}`: `result` lists ids from 1st place
 
 ## Compat subpaths
 
-`@canccu/tourney-core/ladder`, `/rankings` and `/teambuilder` keep finals-core v1.0.1's exports, signatures, defaults (`Math.random`, the `eight` format) and messages, built over `presets.finals`, plus v1.1.0's `formatForTeams`. The differences from v1 are the plan's (docs/plans/tourney-core.md, What breaks): no `TEAMS_PER_SEASON`, a champion id of 0 counts, the no-repeat reshuffle is bounded, `drawRound1` throws on a duplicate team id, and the team builder throws a `RangeError` on a count that is not a multiple of 3.
+`@lanstage/tourney-core/ladder`, `/rankings` and `/teambuilder` keep finals-core v1.0.1's exports, signatures, defaults (`Math.random`, the `eight` format) and messages, built over `presets.finals`, plus v1.1.0's `formatForTeams`. The differences from v1 are the plan's (docs/plans/tourney-core.md, What breaks): no `TEAMS_PER_SEASON`, a champion id of 0 counts, the no-repeat reshuffle is bounded, `drawRound1` throws on a duplicate team id, and the team builder throws a `RangeError` on a count that is not a multiple of 3.
 
 ## Equivalence tests
 

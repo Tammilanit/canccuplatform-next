@@ -121,10 +121,10 @@ describe("page", () => {
   });
   it("marks the body with the surface, admin by default", () => {
     expect(s(page({ title: "x", body: "" }))).toContain(
-      '<body class="canccu-page canccu-surface canccu-surface--admin">',
+      '<body class="lanstage-page lanstage-surface lanstage-surface--admin">',
     );
     expect(s(page({ title: "x", body: "", surface: "screen" }))).toContain(
-      '<body class="canccu-page canccu-surface canccu-surface--screen">',
+      '<body class="lanstage-page lanstage-surface lanstage-surface--screen">',
     );
   });
   it("links the event's current tokens after ui.css and the profile's style (#432)", () => {

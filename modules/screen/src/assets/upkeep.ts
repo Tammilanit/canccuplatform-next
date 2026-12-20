@@ -6,8 +6,8 @@
  */
 import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { lockCount, tenantFile, tenantKey, tenantsWithFiles, withTenant } from "@canccu/kit";
-import type { EventFiles, Logger, StorageQuota } from "@canccu/kit";
+import { lockCount, tenantFile, tenantKey, tenantsWithFiles, withTenant } from "@lanstage/kit";
+import type { EventFiles, Logger, StorageQuota } from "@lanstage/kit";
 import type { Db } from "../db.js";
 import type { Kv } from "../kv.js";
 import { lockFiles } from "./files.js";

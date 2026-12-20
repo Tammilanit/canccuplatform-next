@@ -6,9 +6,9 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { KitError, MissingRight, NotSignedIn, eventPageCsp, newNonce } from "@canccu/kit";
-import { attrs, errorView, errorTitle, html, shellPage } from "@canccu/ui";
-import type { Slot } from "@canccu/ui";
+import { KitError, MissingRight, NotSignedIn, eventPageCsp, newNonce } from "@lanstage/kit";
+import { attrs, errorView, errorTitle, html, shellPage } from "@lanstage/ui";
+import type { Slot } from "@lanstage/ui";
 import { EMBEDS, WRITE, pageNeeds, positiveInt } from "./http.js";
 import { revisionList } from "./revision-routes.js";
 import { draftCssRoutes, eventOf, htmlHeaders, previewRoutes } from "./studio-preview.js";
@@ -25,7 +25,7 @@ import { logoInfo } from "./logo-info.js";
 import { STUDIO, draftFileUrl, studioState } from "./studio-views.js";
 import type { StudioState } from "./studio-views.js";
 import { FONT_PAIRS, pairFontFaces } from "./font-pairs.js";
-import type { Html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
 
 const SIGN_IN = "/admin/sign-in";
 const HISTORY_PAGE = 20;
@@ -79,7 +79,7 @@ async function studioPage(
             current: path === o.tab,
           })),
         }),
-    body: html`<p class="canccu-studio-notice" role="alert" hidden></p>
+    body: html`<p class="lanstage-studio-notice" role="alert" hidden></p>
       ${o.body}
       <script src="${STUDIO}static/studio-sync.js" defer></script>
       <script src="${STUDIO}static/studio.js" defer></script>
@@ -109,28 +109,32 @@ function depthBody(
   frame: { where: Html; extra: Html },
   own: boolean,
 ): Html {
-  return html`<div${attrs({ class: "canccu-studio", "data-draft-version": state.draft?.draft_version, "data-save-state": "saved", "data-own-work": own ? "1" : undefined })}>
+  return html`<div${attrs({ class: "lanstage-studio", "data-draft-version": state.draft?.draft_version, "data-save-state": "saved", "data-own-work": own ? "1" : undefined })}>
     ${frame.where}${frame.extra}
-    <div class="canccu-studio-depth">${controls}${previewColumn(state)}</div>
+    <div class="lanstage-studio-depth">${controls}${previewColumn(state)}</div>
     ${state.draft === undefined ? "" : discardView(state)}${replaceDialog}
   </div>`;
 }
 
 const replaceDialog = html`<dialog
-  class="canccu-studio-dialog"
-  id="canccu-studio-replace"
-  aria-labelledby="canccu-studio-replace-title"
+  class="lanstage-studio-dialog"
+  id="lanstage-studio-replace"
+  aria-labelledby="lanstage-studio-replace-title"
 >
-  <h2 id="canccu-studio-replace-title" class="canccu-card__title">Use this look instead?</h2>
+  <h2 id="lanstage-studio-replace-title" class="lanstage-card__title">Use this look instead?</h2>
   <p>
     Your draft has its own CSS, fonts, templates or embeds. The look you picked replaces them; your
     logo and its plate stay. Export the draft first to keep a copy.
   </p>
-  <div class="canccu-studio-row canccu-studio-dialog__actions">
-    <button type="button" class="canccu-button canccu-button--secondary" data-action="dialog-close">
+  <div class="lanstage-studio-row lanstage-studio-dialog__actions">
+    <button
+      type="button"
+      class="lanstage-button lanstage-button--secondary"
+      data-action="dialog-close"
+    >
       Keep my draft
     </button>
-    <button type="button" class="canccu-button canccu-button--primary" data-action="replace">
+    <button type="button" class="lanstage-button lanstage-button--primary" data-action="replace">
       Use the look
     </button>
   </div>
@@ -167,8 +171,8 @@ const STATIC_TYPES: Record<string, string> = {
 
 /** packages/ui's own files the Studio serves: its stylesheet, and the screens' layout guard (#1007). */
 const UI_FILES: Record<string, string> = {
-  "ui.css": "@canccu/ui/ui.css",
-  "layout-guard.js": "@canccu/ui/layout-guard.js",
+  "ui.css": "@lanstage/ui/ui.css",
+  "layout-guard.js": "@lanstage/ui/layout-guard.js",
 };
 
 /**
@@ -179,7 +183,7 @@ const PAIRS_CSS = Buffer.from(
   [...FONT_PAIRS.values()]
     .flatMap((pair) => [
       ...pairFontFaces(pair),
-      `.canccu-studio-font--${pair.id} .canccu-studio-pair__name { font-family: "${pair.heading.family}", system-ui, sans-serif; }`,
+      `.lanstage-studio-font--${pair.id} .lanstage-studio-pair__name { font-family: "${pair.heading.family}", system-ui, sans-serif; }`,
     ])
     .join("\n"),
 );

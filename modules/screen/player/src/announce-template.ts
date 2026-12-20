@@ -56,7 +56,7 @@ export function announceView(view: View): View {
 }
 
 const ICON: TreeNode = el("span", null, [], {
-  class: [t("canccu-widget__icon canccu-widget__icon--"), f("icon")],
+  class: [t("lanstage-widget__icon lanstage-widget__icon--"), f("icon")],
   "aria-hidden": [t("true")],
 });
 
@@ -73,7 +73,7 @@ const LABEL: TreeNode = el(
       not("urgent", el("span", "label-text", [f("level_label")])),
     ),
   ],
-  { class: [t("canccu-widget__kicker canccu-widget__kicker--"), f("level")] },
+  { class: [t("lanstage-widget__kicker lanstage-widget__kicker--"), f("level")] },
 );
 
 /**
@@ -97,7 +97,7 @@ const DETAILS: TreeNode = el("p", "details", [
 const ART: TreeNode = sec(
   "art_kind",
   el("div", null, [sec("art_url", img("art_url", "art-img"))], {
-    class: [t("canccu-widget__ann-art canccu-widget__ann-art--"), f("art_kind")],
+    class: [t("lanstage-widget__ann-art lanstage-widget__ann-art--"), f("art_kind")],
     "aria-hidden": [t("true")],
   }),
 );
@@ -132,9 +132,9 @@ const BLOCK: TreeNode[] = [
     ],
     {
       class: [
-        t("canccu-widget__level canccu-widget__level--"),
+        t("lanstage-widget__level lanstage-widget__level--"),
         f("level"),
-        sec("band_from", t(" canccu-widget__band-from--"), f("band_from")),
+        sec("band_from", t(" lanstage-widget__band-from--"), f("band_from")),
       ],
     },
   ),

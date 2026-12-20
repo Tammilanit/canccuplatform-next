@@ -79,11 +79,11 @@ const PASSES: [string, string, string, Json, Json, Record<string, string>, strin
     { "data-rows-grow": "640x480:2", "data-rows-grown": "" },
   ],
   ["the cascade's fit key and page", "rail", "leaderboard", board("Nova"), board("Vega"),
-    { "data-fit-key": "640x480:3:0:0", "data-fit-page": "1", "data-fit-stage": "page", "data-fit-pages": "2", "data-fit-more": "0", "data-fit-lean": "", "data-fit-columns": "" }, "--canccu-fit-step"], // prettier-ignore
+    { "data-fit-key": "640x480:3:0:0", "data-fit-page": "1", "data-fit-stage": "page", "data-fit-pages": "2", "data-fit-more": "0", "data-fit-lean": "", "data-fit-columns": "" }, "--lanstage-fit-step"], // prettier-ignore
   ["the header chips", "header", "clock", clock("Order closes"), clock("Orders open"),
     { "data-chips-key": "640:1:0:0:0", "data-chips-lean": "", "data-chips-small": "", "data-chips-none": "" }], // prettier-ignore
   ["a text fit and the marks' room", "rail", "agenda_now", { title: "Now", items: [{ name: "Dinner", state: "now" }] }, { title: "Now", items: [{ name: "Dinner, moved", state: "now" }] }, // prettier-ignore
-    { "data-fit": "k", "data-canccu-under": "1", "data-canccu-down": "2", "data-no-details": "", "data-marks-fit": "640x480", "data-marks-over": "640x480" }, "--canccu-fit"], // prettier-ignore
+    { "data-fit": "k", "data-lanstage-under": "1", "data-lanstage-down": "2", "data-no-details": "", "data-marks-fit": "640x480", "data-marks-over": "640x480" }, "--lanstage-fit"], // prettier-ignore
   [
     "a pass not written yet",
     "rail",
@@ -91,7 +91,7 @@ const PASSES: [string, string, string, Json, Json, Record<string, string>, strin
     { title: "Now", items: [] },
     { title: "Later", items: [] },
     { "data-next-pass": "key" },
-    "--canccu-next-pass",
+    "--lanstage-next-pass",
   ],
 ];
 
@@ -107,16 +107,16 @@ describe("a redraw in place", () => {
     (_, role, widget, first, second, marks, style) => {
       const screen = new Screen(host);
       draw(screen, region(role, widget, first));
-      const box = screen.root.querySelector<HTMLElement>(".canccu-widget");
+      const box = screen.root.querySelector<HTMLElement>(".lanstage-widget");
       if (box === null) throw new Error("no box drawn");
       for (const [name, value] of Object.entries(marks)) box.setAttribute(name, value);
       if (style !== undefined) box.style.setProperty(style, "2");
       draw(screen, region(role, widget, second));
       // In place: the same box, with the new data in it.
-      expect(screen.root.querySelector(".canccu-widget")).toBe(box);
+      expect(screen.root.querySelector(".lanstage-widget")).toBe(box);
       const fresh = new Screen(host);
       draw(fresh, region(role, widget, second));
-      const want = fresh.root.querySelector(".canccu-widget");
+      const want = fresh.root.querySelector(".lanstage-widget");
       expect(box.innerHTML).toBe(want?.innerHTML);
       expect(marksOf(box)).toEqual(marksOf(want));
       expect(box.className).toBe(want?.className);
@@ -127,11 +127,11 @@ describe("a redraw in place", () => {
     const screen = new Screen(host);
     const view = (name: string) => ({ title: "Now", items: [{ name, state: "now" }] });
     draw(screen, region("rail", "agenda_now", view("Dinner")));
-    const box = screen.root.querySelector<HTMLElement>(".canccu-widget");
-    box?.classList.add("canccu-slot--in", "canccu-slot--hold");
+    const box = screen.root.querySelector<HTMLElement>(".lanstage-widget");
+    box?.classList.add("lanstage-slot--in", "lanstage-slot--hold");
     draw(screen, region("rail", "agenda_now", view("Dinner, moved")));
-    expect(box?.classList.contains("canccu-slot--in")).toBe(true);
-    expect(box?.classList.contains("canccu-slot--hold")).toBe(true);
-    expect(box?.classList.contains("canccu-is-active")).toBe(true);
+    expect(box?.classList.contains("lanstage-slot--in")).toBe(true);
+    expect(box?.classList.contains("lanstage-slot--hold")).toBe(true);
+    expect(box?.classList.contains("lanstage-is-active")).toBe(true);
   });
 });

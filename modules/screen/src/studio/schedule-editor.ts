@@ -8,8 +8,8 @@
  * this person saw. A crew item is named only to holders of `agenda.crew.read`, as the calendar
  * names it; to anyone else a window bound to one keeps its item without the title.
  */
-import { attrs, dayLabel, field, html, raw, timeLabel } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, dayLabel, field, html, raw, timeLabel } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { AgendaChoice } from "../content/agenda.js";
 import type { MessageKey } from "./messages.js";
 import type { WindowFacts } from "./schedule-at.js";
@@ -71,59 +71,60 @@ export function editorView(c: ViewContext, d: EditorData): EditorView {
   // form, the keyboard and a screen reader still treat them as the days they are.
   const days = [1, 2, 3, 4, 5, 6, 7].map(
     (n) =>
-      html`<label class="canccu-studio-day"
+      html`<label class="lanstage-studio-day"
         ><input${attrs({ type: "checkbox", name: "days", value: n, checked: n === d.isoDay })} /><span
           >${t(`window.day.${n}` as MessageKey)}</span
         ></label
       >`,
   );
   const time = (name: string, label: MessageKey, value: string) =>
-    html`<label class="canccu-field__label" for="canccu-sched-${name}">${t(label)}</label
+    html`<label class="lanstage-field__label" for="lanstage-sched-${name}">${t(label)}</label
       ><input${attrs({
-        class: "canccu-input",
-        id: `canccu-sched-${name}`,
+        class: "lanstage-input",
+        id: `lanstage-sched-${name}`,
         name,
         value,
         inputmode: "numeric",
         pattern: "([01][0-9]|2[0-4]):[0-5][0-9]",
         placeholder: "09:00",
         autocomplete: "off",
-        "aria-describedby": "canccu-sched-times-hint",
+        "aria-describedby": "lanstage-sched-times-hint",
       })} />`;
   const kind = (value: string, label: MessageKey) =>
-    html`<label class="canccu-studio-pick"
+    html`<label class="lanstage-studio-pick"
       ><input${attrs({ type: "radio", name: "kind", value, checked: value === "weekly" })} />${t(label)}</label
     >`;
   const add = html`<button
-    class="canccu-button canccu-button--primary"
+    class="lanstage-button lanstage-button--primary"
     data-window-new
     type="button"
   >
-    <span class="canccu-i canccu-i--plus" aria-hidden="true"></span>${t("window.add")}
+    <span class="lanstage-i lanstage-i--plus" aria-hidden="true"></span>${t("window.add")}
   </button>`;
   // One markup for both widths: a dialog on a desk, a bottom sheet on a phone (studio.css), with
   // the head and the actions outside the scrolling form so Close, Save and Cancel stay in reach.
   const dialog = html`<dialog
-      class="canccu-studio-dialog canccu-studio-sheet"
-      id="canccu-sched-editor"
-      aria-labelledby="canccu-sched-editor-title"
+      class="lanstage-studio-dialog lanstage-studio-sheet"
+      id="lanstage-sched-editor"
+      aria-labelledby="lanstage-sched-editor-title"
       data-zone="${d.zone}"
     >
-      <form class="canccu-studio-sheet__form" method="dialog" novalidate data-window-form>
-        <div class="canccu-studio-sheet__head">
+      <form class="lanstage-studio-sheet__form" method="dialog" novalidate data-window-form>
+        <div class="lanstage-studio-sheet__head">
           <h2
-            class="canccu-card__title"
-            id="canccu-sched-editor-title"
+            class="lanstage-card__title"
+            id="lanstage-sched-editor-title"
             data-new="${t("window.new_title")}"
             data-edit="${t("window.edit")}"
           >
             ${t("window.new_title")}
           </h2>
-          <button class="canccu-button canccu-button--ghost" type="button" data-close>
-            <span class="canccu-i canccu-i--close" aria-hidden="true"></span>${t("window.close")}
+          <button class="lanstage-button lanstage-button--ghost" type="button" data-close>
+            <span class="lanstage-i lanstage-i--close" aria-hidden="true"></span
+            >${t("window.close")}
           </button>
         </div>
-        <div class="canccu-studio-sheet__body canccu-form">
+        <div class="lanstage-studio-sheet__body lanstage-form">
           <input type="hidden" name="id" value="" /><input type="hidden" name="revision" value="" />
           ${field({
             name: "zone_key",
@@ -156,41 +157,43 @@ export function editorView(c: ViewContext, d: EditorData): EditorView {
               ...kept(d.layouts, (w) => w.layout_id, t("window.layout_kept")),
             ],
           })}
-          <fieldset class="canccu-studio-fieldset">
-            <legend class="canccu-field__label">${t("window.kind")}</legend>
+          <fieldset class="lanstage-studio-fieldset">
+            <legend class="lanstage-field__label">${t("window.kind")}</legend>
             ${kind("weekly", "window.kind_weekly")}${kind("bound", "window.kind_bound")}
           </fieldset>
-          <fieldset class="canccu-studio-fieldset" data-kind="weekly">
-            <legend class="canccu-field__label">${t("window.days")}</legend>
-            <div class="canccu-studio-days">${days}</div>
-            <div class="canccu-studio-columns">
+          <fieldset class="lanstage-studio-fieldset" data-kind="weekly">
+            <legend class="lanstage-field__label">${t("window.days")}</legend>
+            <div class="lanstage-studio-days">${days}</div>
+            <div class="lanstage-studio-columns">
               <div>${time("start", "window.start", "09:00")}</div>
               <div>${time("end", "window.end", "10:00")}</div>
             </div>
-            <p class="canccu-small canccu-muted" id="canccu-sched-times-hint">
+            <p class="lanstage-small lanstage-muted" id="lanstage-sched-times-hint">
               ${t("window.times_hint")}
             </p>
           </fieldset>
-          <div class="canccu-studio-fieldset" data-kind="bound" hidden>
-            <label class="canccu-field__label" for="canccu-sched-item">${t("window.item")}</label>
+          <div class="lanstage-studio-fieldset" data-kind="bound" hidden>
+            <label class="lanstage-field__label" for="lanstage-sched-item"
+              >${t("window.item")}</label
+            >
             <select
-              class="canccu-input"
-              id="canccu-sched-item"
+              class="lanstage-input"
+              id="lanstage-sched-item"
               name="agenda_item_id"
-              aria-describedby="canccu-sched-item-hint"
+              aria-describedby="lanstage-sched-item-hint"
             >
               <option value="">${t("window.item_pick")}</option>
               ${items}
             </select>
-            <p class="canccu-small canccu-muted" id="canccu-sched-item-hint">
+            <p class="lanstage-small lanstage-muted" id="lanstage-sched-item-hint">
               ${t("window.item_hint")}
             </p>
           </div>
-          <p class="canccu-sched__warn" role="alert" data-window-error hidden></p>
+          <p class="lanstage-sched__warn" role="alert" data-window-error hidden></p>
         </div>
-        <div class="canccu-studio-sheet__foot">
+        <div class="lanstage-studio-sheet__foot">
           <button
-            class="canccu-studio-danger-link"
+            class="lanstage-studio-danger-link"
             type="button"
             data-window-delete
             data-confirm="${t("window.delete_confirm")}"
@@ -198,16 +201,16 @@ export function editorView(c: ViewContext, d: EditorData): EditorView {
           >
             ${t("window.delete")}
           </button>
-          <button class="canccu-button canccu-button--ghost" type="button" data-close>
+          <button class="lanstage-button lanstage-button--ghost" type="button" data-close>
             ${t("window.cancel")}</button
-          ><button class="canccu-button canccu-button--primary" type="submit">
+          ><button class="lanstage-button lanstage-button--primary" type="submit">
             ${t("window.save")}
           </button>
         </div>
       </form>
     </dialog>
     ${windowsJson(d.windows)}`;
-  const hint = html`<p class="canccu-small canccu-muted">${t("window.drag_hint")}</p>`;
+  const hint = html`<p class="lanstage-small lanstage-muted">${t("window.drag_hint")}</p>`;
   return { add, dialog, hint };
 }
 
@@ -219,6 +222,6 @@ function keptItem(value: string, label: string): Html {
 /** The windows for the script; `<` escaped so no value can close the element. */
 function windowsJson(windows: readonly WindowFacts[]): Html {
   return raw(
-    `<script type="application/json" id="canccu-sched-windows">${JSON.stringify({ schedules: windows }).replace(/</g, "\\u003c")}</script>`,
+    `<script type="application/json" id="lanstage-sched-windows">${JSON.stringify({ schedules: windows }).replace(/</g, "\\u003c")}</script>`,
   );
 }

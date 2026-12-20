@@ -8,7 +8,7 @@ from starlette.responses import PlainTextResponse, Response
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
-from canccu_kit.starlette import page_retry, sign_in_return
+from lanstage_kit.starlette import page_retry, sign_in_return
 
 
 async def back(request: Request) -> Response:

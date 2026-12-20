@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { ANNOUNCEMENTS_TOPIC, registerTopic } from "../src/announce/topic.js";
 
 const NOTIFY_MD = new URL("../../../contracts/notify.md", import.meta.url);
@@ -32,7 +32,7 @@ describe("the announcements topic", () => {
         url,
         method: init?.method ?? "GET",
         body: JSON.parse(init?.body as string) as unknown,
-        caller: headers.get("x-canccu-service") ?? headers.get("authorization"),
+        caller: headers.get("x-lanstage-service") ?? headers.get("authorization"),
       });
       return Promise.resolve(new Response("{}", { status: answers.shift() ?? 200 }));
     };

@@ -6,7 +6,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { Bus, createLogger, tenantFile, withTenant } from "@canccu/kit";
+import { Bus, createLogger, tenantFile, withTenant } from "@lanstage/kit";
 import { beforeEach, describe, expect, it } from "vitest";
 import { stringify } from "yaml";
 import { putEmbed } from "../src/embeds.js";

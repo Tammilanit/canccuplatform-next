@@ -5,7 +5,7 @@ delivery rows.
 
 Runs in the agenda container (`python - < this`): from its loopback, an address of the demo venue,
 the agenda takes an organiser's writes (contracts/tenants.md, admin access), and its image has
-httpx and cryptography. Argument: the demo event's hostname. Environment: CANCCU_STACK_COOKIE.
+httpx and cryptography. Argument: the demo event's hostname. Environment: LANSTAGE_STACK_COOKIE.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ def ok(response: httpx.Response, status: int) -> Any:
 
 def main() -> None:
     host = sys.argv[1]
-    headers = {"host": host, "cookie": os.environ["CANCCU_STACK_COOKIE"]}
+    headers = {"host": host, "cookie": os.environ["LANSTAGE_STACK_COOKIE"]}
     point = (
         ec.generate_private_key(ec.SECP256R1())
         .public_key()
@@ -45,7 +45,7 @@ def main() -> None:
     tag = secrets.token_hex(4)
     # `.invalid` never resolves (RFC 2606): the push fails, its delivery row stays, nothing leaves.
     push = {
-        "endpoint": f"https://push.canccu-stack.invalid/{tag}",
+        "endpoint": f"https://push.lanstage-stack.invalid/{tag}",
         "keys": {"p256dh": b64(point), "auth": b64(secrets.token_bytes(16))},
     }
     with httpx.Client(timeout=20) as notify:

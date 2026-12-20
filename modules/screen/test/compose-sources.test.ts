@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { httpSources } from "../src/compose/sources.js";
 import { laterOf } from "../src/compose/agenda-rows.js";
@@ -34,7 +34,7 @@ describe("the sources' reads", () => {
 
   beforeAll(async () => {
     server = createServer((request, response) => {
-      const header = request.headers["x-canccu-service"];
+      const header = request.headers["x-lanstage-service"];
       const module =
         /^\/internal\/(agenda|theming|notify|bot|tournament)\//.exec(request.url ?? "")?.[1] ??
         "tenants";

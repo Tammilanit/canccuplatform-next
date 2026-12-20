@@ -4,7 +4,7 @@
  * the right, writes the audit entry and sends the events.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
 import { oneGame } from "../catalogue.js";
 import type { AppDeps } from "../http.js";
 import type { Game } from "../model.js";
@@ -89,7 +89,7 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
       title: "Games",
       description: "What people play on the event's Discord. Only games Discord knows are counted.",
       tab: "games",
-      body: html`<div class="canccu-band gms-band">${panels}</div>
+      body: html`<div class="lanstage-band gms-band">${panels}</div>
         ${wikiPanel}`,
     });
   });

@@ -4,8 +4,8 @@
  * chips filter, search finds a cue by name or id. The round button plays the cue's sound here, the
  * row opens the editor and On is a switch in the row. On a phone each row is a card.
  */
-import type { Html } from "@canccu/ui";
-import { emptyState, html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { emptyState, html } from "@lanstage/ui";
 import { PREFIX } from "../page-kit.js";
 import { CALM, CATEGORIES } from "./catalog.js";
 import type { Category, SoundSettings } from "./catalog.js";
@@ -45,7 +45,7 @@ function heading(c: Category, s: SoundSettings): Html {
   ].filter((x) => x !== "");
   return html`<h3 class="moments-group">
     <span class="moments-tag moments-tag--${c}">${categoryName(c)}</span>
-    <span class="canccu-small canccu-muted"
+    <span class="lanstage-small lanstage-muted"
       >level ${s.categories[c].level} %${rules.map((r) => ` · ${r}`).join("")}</span
     >
   </h3>`;
@@ -58,7 +58,7 @@ function row(c: CueView, o: { library: LibraryView[]; canWrite: boolean }): Html
     .filter((x) => x !== "")
     .join(" · ");
   const name = html`<b class="moments-cue__title">${cueTitle(c.name)}</b
-    >${c.builtin ? "" : html` <span class="canccu-badge canccu-badge--plain">event's own</span>`}`;
+    >${c.builtin ? "" : html` <span class="lanstage-badge lanstage-badge--plain">event's own</span>`}`;
   return html`<li class="moments-cue${c.enabled ? "" : " moments-cue--off"}">
     <span class="moments-cue__play"
       >${first === undefined ? "" : player({ id: first.id, title: cueTitle(c.name), url: first.url, length_ms: first.length_ms, compact: true })}</span
@@ -67,16 +67,16 @@ function row(c: CueView, o: { library: LibraryView[]; canWrite: boolean }): Html
       >${o.canWrite ? html`<a class="moments-cue__link" href="${PREFIX}cues/edit/${c.name}">${name}</a>` : name}
       <span class="moments-sub">${sub}</span></span
     >
-    <span class="moments-cue__picture canccu-small">${picture(c)}</span>
+    <span class="moments-cue__picture lanstage-small">${picture(c)}</span>
     <span class="moments-cue__level"
       >${meter(c.level, 100, `${cueTitle(c.name)} level`)}
-      <span class="canccu-small canccu-num">${c.level} %</span></span
+      <span class="lanstage-small lanstage-num">${c.level} %</span></span
     >
-    <span class="moments-cue__again canccu-small">${seconds(c.cooldown_seconds, "none")}</span>
+    <span class="moments-cue__again lanstage-small">${seconds(c.cooldown_seconds, "none")}</span>
     <form class="moments-cue__on" method="post" action="${PREFIX}cues/edit/${c.name}/toggle">
       <input type="hidden" name="revision" value="${String(c.revision)}" />
       ${toggle({ name: "enabled", on: c.enabled, label: `${cueTitle(c.name)} on`, enabled: o.canWrite, auto: true })}
-      ${o.canWrite ? html`<noscript><button class="canccu-button canccu-button--ghost canccu-button--sm" type="submit" name="turn" value="${c.enabled ? "off" : "on"}">${c.enabled ? "Turn off" : "Turn on"}</button></noscript>` : ""}
+      ${o.canWrite ? html`<noscript><button class="lanstage-button lanstage-button--ghost lanstage-button--sm" type="submit" name="turn" value="${c.enabled ? "off" : "on"}">${c.enabled ? "Turn off" : "Turn on"}</button></noscript>` : ""}
     </form>
   </li>`;
 }
@@ -98,7 +98,7 @@ export function cueList(o: {
   };
   const chip = (label: string, category: string) =>
     html`<a
-      class="canccu-chip"
+      class="lanstage-chip"
       href="${href(category)}"
       aria-current="${(q.category ?? "") === category ? "true" : "false"}"
       >${label}</a
@@ -107,12 +107,12 @@ export function cueList(o: {
   const groups = CATEGORIES.map((c) => [c, shown.filter((x) => x.category === c)] as const).filter(
     ([, list]) => list.length > 0,
   );
-  return html`<section class="canccu-card moments-cues">
+  return html`<section class="lanstage-card moments-cues">
     <div class="moments-cuebar">
       <form class="moments-search" method="get" action="${PREFIX}cues" role="search">
         ${q.category ? html`<input type="hidden" name="category" value="${q.category}" />` : ""}
         <input
-          class="canccu-input"
+          class="lanstage-input"
           type="search"
           name="q"
           value="${q.q ?? ""}"
@@ -120,10 +120,10 @@ export function cueList(o: {
           aria-label="Search cues"
         />
       </form>
-      <nav class="canccu-chips canccu-chips--scroll" aria-label="Category">
+      <nav class="lanstage-chips lanstage-chips--scroll" aria-label="Category">
         ${chip("All", "")}${CATEGORIES.map((c) => chip(categoryName(c), c))}
       </nav>
-      ${o.canWrite ? html`<a class="canccu-button canccu-button--primary moments-cuebar__new" href="${PREFIX}cues/new">+ New cue</a>` : ""}
+      ${o.canWrite ? html`<a class="lanstage-button lanstage-button--primary moments-cuebar__new" href="${PREFIX}cues/new">+ New cue</a>` : ""}
     </div>
     ${
       groups.length === 0
@@ -143,7 +143,7 @@ export function cueList(o: {
                     ${list.map((x) => row(x, o))}
                   </ul>`,
             )}
-            <p class="canccu-small canccu-muted moments-cues__count">
+            <p class="lanstage-small lanstage-muted moments-cues__count">
               ${shown.length} of ${o.cues.length} shown
             </p>`
     }

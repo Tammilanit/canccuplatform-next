@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from canccu_kit.ui import shell_page
+from lanstage_kit.ui import shell_page
 
 
 def _tip_id(markup: str) -> str:
@@ -14,7 +14,7 @@ def _tip_id(markup: str) -> str:
 
 
 def test_tooltip_names_its_text_on_the_trigger() -> None:
-    from canccu_kit.ui import tooltip
+    from lanstage_kit.ui import tooltip
 
     out = tooltip('<a href="/x">Open</a>', "Opens the <live> view")
     assert f'<a aria-describedby="{_tip_id(out)}" href="/x">Open</a>' in out
@@ -22,36 +22,36 @@ def test_tooltip_names_its_text_on_the_trigger() -> None:
 
 
 def test_info_tip_and_icon_button_and_status_chip() -> None:
-    from canccu_kit.ui import icon_button, info_tip, status_chip
+    from lanstage_kit.ui import icon_button, info_tip, status_chip
 
     info = info_tip("Checks that phones can receive notifications.")
-    assert 'class="canccu-tip__info" aria-label="More about this"' in info
+    assert 'class="lanstage-tip__info" aria-label="More about this"' in info
     assert _tip_id(info) != _tip_id(info_tip("b"))
     button = icon_button("close", "Remove the zone", href="/z")
     assert 'aria-label="Remove the zone"' in button and 'href="/z"' in button
     assert 'aria-hidden="true">Remove the zone</span>' in button
     chip = status_chip("down", "Down", "The part does not answer.")
-    assert 'class="canccu-badge canccu-badge--down" tabindex="0"' in chip
+    assert 'class="lanstage-badge lanstage-badge--down" tabindex="0"' in chip
     assert f'aria-describedby="{_tip_id(chip)}"' in chip
     inside_a_link = status_chip("plain", "Crew only", "Only crew see it.", in_link=True)
-    assert inside_a_link == '<span class="canccu-badge canccu-badge--plain">Crew only</span>'
+    assert inside_a_link == '<span class="lanstage-badge lanstage-badge--plain">Crew only</span>'
 
 
 def test_page_problems_names_what_a_page_lacks() -> None:
-    from canccu_kit.page_check import page_problems
-    from canccu_kit.ui import icon_button, status_chip
+    from lanstage_kit.page_check import page_problems
+    from lanstage_kit.ui import icon_button, status_chip
 
     bare = (
-        '<main><div class="canccu-pagehead"><h1>X</h1></div>'
-        '<span class="canccu-badge canccu-badge--down">Down</span>'
-        '<button type="button" class="canccu-stepper__button">+</button>'
+        '<main><div class="lanstage-pagehead"><h1>X</h1></div>'
+        '<span class="lanstage-badge lanstage-badge--down">Down</span>'
+        '<button type="button" class="lanstage-stepper__button">+</button>'
         '<button aria-label="Less">&minus;</button><button>Save</button></main>'
     )
     assert page_problems(bare) == [
         "no page description",
         "status chip without a tooltip: 'Down'",
         "icon-only button without a label: "
-        + repr('<button type="button" class="canccu-stepper__button">+</button>'),
+        + repr('<button type="button" class="lanstage-stepper__button">+</button>'),
         "icon-only button without a tooltip: 'Less'",
     ]
     good = shell_page(
@@ -61,7 +61,7 @@ def test_page_problems_names_what_a_page_lacks() -> None:
     )
     assert page_problems(good) == []
     # A chip inside a link is part of the link's text; one after the link is not.
-    chip = '<span class="canccu-badge canccu-badge--down">Off</span>'
+    chip = '<span class="lanstage-badge lanstage-badge--down">Off</span>'
     row = f'<a class="row" href="/i">Dinner {chip}</a>'
     assert page_problems(shell_page("X", row, description_html="For X.")) == []
     after = shell_page("X", row + chip, description_html="For X.")

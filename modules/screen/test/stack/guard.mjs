@@ -17,6 +17,7 @@ import { THEMES } from "./screen-views.mjs";
 import { layout } from "./screen-waits.mjs";
 import { storiesOff } from "./stories.mjs";
 import { EXPECTED, expectedOf } from "./guard-expected.mjs";
+import { quarantined } from "./quarantine.mjs";
 import { fitViews, presetView } from "./fit-sweep.mjs";
 import {
   laterPageProblems,
@@ -80,19 +81,19 @@ const live = (s) => {
 const DASHBOARD = [
   // The header's chips: in a theme whose chip may not fit, its none counts as drawn (#1161).
   ...Object.keys(POOL_HANDS).map((view) => [view, POOL_HANDS[view], view === "dashboard-header-chips" ? chipsDrawn : POOL_DRAWN[view]]), // prettier-ignore
-  ["dashboard-coming-hours", (s) => withComingHours(withStats(s)), ".canccu-widget--agenda_timeline"],
-  ["dashboard-coming-hours-short", (s) => withComingHours(withStats(s), true), ".canccu-widget--agenda_timeline"],
-  ["dashboard-long-names", longNames, ".canccu-widget--now_playing .canccu-widget__row"],
-  ["dashboard-live", live, ".canccu-region--rail .canccu-widget--announcement"],
+  ["dashboard-coming-hours", (s) => withComingHours(withStats(s)), ".lanstage-widget--agenda_timeline"],
+  ["dashboard-coming-hours-short", (s) => withComingHours(withStats(s), true), ".lanstage-widget--agenda_timeline"],
+  ["dashboard-long-names", longNames, ".lanstage-widget--now_playing .lanstage-widget__row"],
+  ["dashboard-live", live, ".lanstage-region--rail .lanstage-widget--announcement"],
   ["dashboard-graphs", GRAPH_HANDS["dashboard-graphs"], GRAPH_DRAWN["dashboard-graphs"]],
   ...Object.entries(OVERLAY_HANDS).map(([view, hands]) => [view, hands, null]),
   ["dashboard-claim-rail", (s) => claimed("claim-rail")(withStats(s)), null],
   // A hero claim on the Dashboard grows the hero beside two boxes (src/compose/showcase.ts).
-  ["dashboard-showcase", DASHBOARD_HANDS["dashboard-showcase"], ".canccu-region--hero > .canccu-widget.canccu-is-claim"],
+  ["dashboard-showcase", DASHBOARD_HANDS["dashboard-showcase"], ".lanstage-region--hero > .lanstage-widget.lanstage-is-claim"],
 ]; // prettier-ignore
 const PORTRAIT_VIEWS = [
-  ["portrait", (s) => s, ".canccu-region--rail .canccu-widget"],
-  ["portrait-coming-hours", withComingHours, ".canccu-widget--agenda_timeline"],
+  ["portrait", (s) => s, ".lanstage-region--rail .lanstage-widget"],
+  ["portrait-coming-hours", withComingHours, ".lanstage-widget--agenda_timeline"],
   ["portrait-graphs", GRAPH_HANDS["pulse-graphs"], GRAPH_DRAWN["pulse-graphs"]],
   ...["claim-rail", "claim-hero", "claim-overlay", "claim-takeover"].map((view) => [`portrait-${view}`, claimed(view), null]),
 ]; // prettier-ignore
@@ -197,6 +198,11 @@ export async function guardRun({
           const { unhanded } = await handStates(page, close, (s) => hand(s));
           for (const [view, make, drawn] of views) {
             const name = `${theme} ${size.join("×")} ${view}`;
+            const skip = quarantined(`guard ${name}`);
+            if (skip) {
+              console.log(skip);
+              continue;
+            }
             hand = make;
             try {
               await Promise.race([

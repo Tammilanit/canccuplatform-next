@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from conftest import Env
 
-from canccu_tenants import dev_seed, seed
+from lanstage_tenants import dev_seed, seed
 
 DECLARED = {"screen.photos": False, "screen.pulse": True}
 

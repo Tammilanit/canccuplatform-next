@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 
-from canccu_kit.bus import Bus, Event, InvalidEnvelope, TenantSubscription, parse_envelope
-from canccu_kit.tenant import NoTenant, current_tenant, tenant_scope, tenant_stream
-from canccu_kit.testing import MemoryStreamStore, tenant_event
+from lanstage_kit.bus import Bus, Event, InvalidEnvelope, TenantSubscription, parse_envelope
+from lanstage_kit.tenant import NoTenant, current_tenant, tenant_scope, tenant_stream
+from lanstage_kit.testing import MemoryStreamStore, tenant_event
 
 
 def body(store: MemoryStreamStore, i: int = 0) -> dict[str, Any]:

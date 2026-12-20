@@ -7,9 +7,9 @@ const FRAME = "/theming/sandbox/3/drift/index.html";
 describe("embedWidget", () => {
   it("frames the embed only with the contract's sandbox, over the still", () => {
     expect(s(embedWidget({ frameUrl: FRAME, logoUrl: "/theming/a/logo.svg" }))).toBe(
-      '<div class="canccu-widget canccu-widget--embed">' +
-        '<div class="canccu-widget__body"><img src="/theming/a/logo.svg" alt=""></div>' +
-        '<iframe class="canccu-embed" sandbox="allow-scripts" allow="" referrerpolicy="no-referrer"' +
+      '<div class="lanstage-widget lanstage-widget--embed">' +
+        '<div class="lanstage-widget__body"><img src="/theming/a/logo.svg" alt=""></div>' +
+        '<iframe class="lanstage-embed" sandbox="allow-scripts" allow="" referrerpolicy="no-referrer"' +
         ` src="${FRAME}" title="" aria-hidden="true" tabindex="-1"></iframe>` +
         "</div>",
     );
@@ -23,15 +23,15 @@ describe("embedWidget", () => {
 
   it("shows the still alone without an embed to frame", () => {
     expect(s(embedWidget({ logoUrl: "/theming/a/logo.svg" }))).toBe(
-      '<div class="canccu-widget canccu-widget--embed">' +
-        '<div class="canccu-widget__body"><img src="/theming/a/logo.svg" alt=""></div>' +
+      '<div class="lanstage-widget lanstage-widget--embed">' +
+        '<div class="lanstage-widget__body"><img src="/theming/a/logo.svg" alt=""></div>' +
         "</div>",
     );
   });
 
   it("keeps the still the theme's background without a logo", () => {
     expect(s(embedWidget({ frameUrl: FRAME }))).toContain(
-      '<div class="canccu-widget__body"></div>',
+      '<div class="lanstage-widget__body"></div>',
     );
   });
 

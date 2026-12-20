@@ -7,9 +7,9 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
-from canccu_kit import ServiceIdentity
+from lanstage_kit import ServiceIdentity
 
-from canccu_bot.catalogue import HIDDEN, Catalogue, GamesReader, ListCopy, no_games
+from lanstage_bot.catalogue import HIDDEN, Catalogue, GamesReader, ListCopy, no_games
 
 DEMO_QUEST, BLOCKS, ROCKET = "100000000000000001", "100000000000000002", "100000000000000003"
 

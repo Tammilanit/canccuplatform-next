@@ -6,8 +6,8 @@
  * opens the camera again, and the estimate follows the pages chosen; without one each field
  * takes several photos.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { MAX_PAGES, PAGE_COST_MICRO_USD, PROVIDER, timeoutFor } from "../reader.js";
 import { formKey } from "./kit.js";
 import type { PageCtx } from "./kit.js";
@@ -102,7 +102,7 @@ export function pickView(
         />
       </label>
       <ol
-        class="canccu-grid canccu-grid--tile pizza-thumbs"
+        class="lanstage-grid lanstage-grid--tile pizza-thumbs"
         data-thumbs
         hidden
         aria-label="${c.t("menuread.pages")}"
@@ -112,7 +112,7 @@ export function pickView(
         data-remove="${c.t("menuread.remove")}"
       ></ol>
       <button
-        class="canccu-button canccu-button--secondary pizza-only-touch"
+        class="lanstage-button lanstage-button--secondary pizza-only-touch"
         type="button"
         data-add-page
         hidden
@@ -128,7 +128,7 @@ export function pickView(
       >
         ${c.t("menuread.estimate_one", { cost: estimate(1) })}
       </p>
-      <button class="canccu-button canccu-button--primary pizza-wide" type="submit">
+      <button class="lanstage-button lanstage-button--primary pizza-wide" type="submit">
         ${c.t("read.go")}
       </button>
     </form>`;

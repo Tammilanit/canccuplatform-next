@@ -4,7 +4,7 @@
  * change), with the last 24 hours replayed under the settings being tried before they are saved.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { AdminUnavailable, KitError } from "@canccu/kit";
+import { AdminUnavailable, KitError } from "@lanstage/kit";
 import type { AppDeps } from "../http.js";
 import { hotBody } from "./hot-views.js";
 import type { Preview, Tried } from "./hot-views.js";

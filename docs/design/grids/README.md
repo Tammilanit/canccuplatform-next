@@ -37,13 +37,13 @@ How a new fixed-count grid on a collection is caught, and how a justified except
 - **What it reads:** every tracked `*.css` under `modules/` and `packages/ui/`, and every tracked `*.ts`, `*.js` and `*.mjs` under `modules/` and `packages/` that is not a test, a declaration file or under `node_modules/`.
 - **What it finds:** each `grid-template-columns` declaration, each `grid-template` shorthand with a column list (after its `/`), and in TypeScript and JavaScript each `gridTemplateColumns` assignment and `setProperty("grid-template-columns", …)` call.
 - **What passes:**
-  - the `.canccu-grid` rule and its modifiers in `packages/ui/ui.css` (the band is flex and has no column list);
-  - a declaration with the marker on its line or the line above: in CSS `/* canccu-grid: fixed <kind> — <reason> */`, in TypeScript and JavaScript `// canccu-grid: fixed <kind> — <reason>`. The kind is one of `form`, `table`, `row`, `master-detail`, `control`, `screen`, `shell`; the reason is at least three words. An em dash or a plain hyphen separates them.
-- **What fails,** each as `file:line` with the declaration and a hint ("a collection takes `.canccu-grid`; a fixed layout takes the marker with its kind and reason"):
+  - the `.lanstage-grid` rule and its modifiers in `packages/ui/ui.css` (the band is flex and has no column list);
+  - a declaration with the marker on its line or the line above: in CSS `/* lanstage-grid: fixed <kind> — <reason> */`, in TypeScript and JavaScript `// lanstage-grid: fixed <kind> — <reason>`. The kind is one of `form`, `table`, `row`, `master-detail`, `control`, `screen`, `shell`; the reason is at least three words. An em dash or a plain hyphen separates them.
+- **What fails,** each as `file:line` with the declaration and a hint ("a collection takes `.lanstage-grid`; a fixed layout takes the marker with its kind and reason"):
   - any other declaration, `auto-fill` and `auto-fit` included (a module's own collection grid is what the rule replaces);
   - a marker with an unknown kind or no reason, and a marker on no declaration;
-  - a module that sets `--canccu-grid-min` (the three sizes are `ui.css`'s).
-- **Its cases** (the self-test): a plain fixed `repeat(3, …)` fails; `auto-fit` in a module fails; each kind with a reason passes, on the same line and on the line above; an unknown kind fails; a marker without a reason fails; a marker two lines above fails; the shorthand with and without a column list; `gridTemplateColumns` and `setProperty` with and without a `//` marker; a module setting `--canccu-grid-min` fails; `ui.css`'s own rule passes.
+  - a module that sets `--lanstage-grid-min` (the three sizes are `ui.css`'s).
+- **Its cases** (the self-test): a plain fixed `repeat(3, …)` fails; `auto-fit` in a module fails; each kind with a reason passes, on the same line and on the line above; an unknown kind fails; a marker without a reason fails; a marker two lines above fails; the shorthand with and without a column list; `gridTemplateColumns` and `setProperty` with and without a `//` marker; a module setting `--lanstage-grid-min` fails; `ui.css`'s own rule passes.
 - **An exception** is visible in review: the marker is in the diff, with its kind and reason, and the reviewer checks the reason against amendment 3's list of fixed layouts. A collection marked `form` or `row` to dodge the rule is a finding.
 
 The build's first commit adds the markers to the 100 rows the audit keeps, so the guard is green on main from the start.

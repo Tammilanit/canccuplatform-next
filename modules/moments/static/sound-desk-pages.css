@@ -10,7 +10,7 @@
 }
 .moments-limits {
   display: grid;
-  /* canccu-grid: fixed form — a few fields that share the row */
+  /* lanstage-grid: fixed form — a few fields that share the row */
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   align-items: end;
   gap: 1rem 1.5rem;
@@ -19,7 +19,7 @@
 .moments-zonehead,
 .moments-zonerow {
   display: grid;
-  /* canccu-grid: fixed table — keeps its columns in line across rows: the per-zone table */
+  /* lanstage-grid: fixed table — keeps its columns in line across rows: the per-zone table */
   grid-template-columns: minmax(0, 0.8fr) repeat(2, minmax(0, 1.2fr)) repeat(2, minmax(0, 1.3fr));
   align-items: center;
   gap: 0.75rem;
@@ -27,7 +27,7 @@
 .moments-zonerow,
 .moments-category {
   padding: 0.625rem 0;
-  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
 .moments-zonerow__hour,
 .moments-zonerow__minute {
@@ -39,13 +39,13 @@
 .moments-categoryhead,
 .moments-category {
   display: grid;
-  /* canccu-grid: fixed table — keeps its columns in line across rows: the categories table */
+  /* lanstage-grid: fixed table — keeps its columns in line across rows: the categories table */
   grid-template-columns: 9rem minmax(0, 1.6fr) auto auto 3rem;
   align-items: center;
   gap: 0.75rem 1rem;
 }
 .moments-category .moments-slider {
-  /* canccu-grid: fixed row — lays out one item's own parts: a category's slider and value */
+  /* lanstage-grid: fixed row — lays out one item's own parts: a category's slider and value */
   grid-template-columns: minmax(0, 1fr) 3.5rem;
   margin: 0;
 }
@@ -58,18 +58,18 @@
 .moments-loghead,
 .moments-logrow {
   display: grid;
-  /* canccu-grid: fixed table — keeps its columns in line across rows: the log's head and rows */
+  /* lanstage-grid: fixed table — keeps its columns in line across rows: the log's head and rows */
   grid-template-columns: 5.5rem 6.5rem minmax(0, 1.1fr) minmax(0, 2fr);
   gap: 0.75rem;
 }
 .moments-logrow {
   align-items: start;
   padding: 0.625rem 0;
-  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
 .moments-logrow__what {
   display: grid;
-  /* canccu-grid: fixed row — lays out one item's own parts: what happened and its code */
+  /* lanstage-grid: fixed row — lays out one item's own parts: what happened and its code */
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0 0.5rem;
   align-items: start;
@@ -78,21 +78,21 @@
   grid-column: 2;
 }
 .moments-outcome--played {
-  --canccu-b: var(--canccu-color-status-ok);
-  --canccu-k: var(--canccu-ink-ok);
+  --lanstage-b: var(--lanstage-color-status-ok);
+  --lanstage-k: var(--lanstage-ink-ok);
 }
 .moments-outcome--queued {
-  --canccu-b: var(--canccu-color-primary);
-  --canccu-k: var(--canccu-ink-primary);
+  --lanstage-b: var(--lanstage-color-primary);
+  --lanstage-k: var(--lanstage-ink-primary);
 }
 .moments-outcome--suppressed {
-  --canccu-b: var(--canccu-color-status-degraded);
-  --canccu-k: var(--canccu-ink-degraded);
+  --lanstage-b: var(--lanstage-color-status-degraded);
+  --lanstage-k: var(--lanstage-ink-degraded);
 }
 .moments-outcome--missed,
 .moments-outcome--dropped {
-  --canccu-b: var(--canccu-color-status-down);
-  --canccu-k: var(--canccu-ink-down);
+  --lanstage-b: var(--lanstage-color-status-down);
+  --lanstage-k: var(--lanstage-ink-down);
 }
 .moments-outcome::before {
   display: none;
@@ -112,9 +112,9 @@
 }
 .moments-editor__head .moments-sub {
   margin: 0;
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
 }
-.moments-editor__name .canccu-input {
+.moments-editor__name .lanstage-input {
   width: min(100%, 22rem);
 }
 .moments-editor__on {
@@ -131,7 +131,7 @@
 }
 @media (min-width: 64rem) {
   .moments-editor__grid {
-    /* canccu-grid: fixed form — one editor in two halves */
+    /* lanstage-grid: fixed form — one editor in two halves */
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   }
 }
@@ -149,36 +149,36 @@
 .moments-picker > summary::-webkit-details-marker {
   display: none;
 }
-.moments-picker[open] > .canccu-chips {
+.moments-picker[open] > .lanstage-chips {
   flex-basis: 100%;
 }
-.moments-editor .canccu-savebar {
+.moments-editor .lanstage-savebar {
   margin-top: 1rem;
 }
 
 /* The small live preview: six screens, the cue's box in the middle plays the chosen effect. */
 .moments-mini {
   display: grid;
-  /* canccu-grid: fixed screen — the dashboard's six boxes */
+  /* lanstage-grid: fixed screen — the dashboard's six boxes */
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.375rem;
   margin: 0.75rem 0;
   padding: 0.5rem;
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-background);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-background);
 }
 .moments-mini > span {
   display: grid;
   place-items: center;
   aspect-ratio: 16 / 9;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: calc(var(--canccu-radius) - 2px);
-  background: var(--canccu-color-surface);
-  font-size: var(--canccu-text-xs);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: calc(var(--lanstage-radius) - 2px);
+  background: var(--lanstage-color-surface);
+  font-size: var(--lanstage-text-xs);
   font-weight: 700;
 }
 .moments-mini__box {
-  border-color: var(--canccu-color-primary);
+  border-color: var(--lanstage-color-primary);
 }
 .moments-fx--pop {
   animation: moments-pop 0.4s ease-out;
@@ -203,7 +203,7 @@
 .moments-fx--slide,
 .moments-fx--ripple,
 .moments-fx--ring_burst {
-  box-shadow: 0 0 0.75rem color-mix(in srgb, var(--canccu-color-primary) 60%, transparent);
+  box-shadow: 0 0 0.75rem color-mix(in srgb, var(--lanstage-color-primary) 60%, transparent);
 }
 @keyframes moments-pop {
   50% {
@@ -231,7 +231,7 @@
 }
 @keyframes moments-ring {
   from {
-    box-shadow: 0 0 0 0 var(--canccu-color-primary);
+    box-shadow: 0 0 0 0 var(--lanstage-color-primary);
   }
   to {
     box-shadow: 0 0 0 0.75rem transparent;
@@ -259,12 +259,12 @@
     margin-left: 0;
   }
   .moments-cue {
-    /* canccu-grid: fixed row — lays out one item's own parts: a cue row */
+    /* lanstage-grid: fixed row — lays out one item's own parts: a cue row */
     grid-template-columns: 2.5rem minmax(0, 1fr) auto;
     margin-bottom: 0.5rem;
     padding: 0.625rem;
-    border: var(--canccu-border-width) solid var(--canccu-color-border);
-    border-radius: var(--canccu-radius);
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius);
   }
   .moments-cue__picture,
   .moments-cue__level,
@@ -272,7 +272,7 @@
     display: none;
   }
   .moments-zonerow {
-    /* canccu-grid: fixed row — lays out one item's own parts: a zone row */
+    /* lanstage-grid: fixed row — lays out one item's own parts: a zone row */
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .moments-zonerow__name,
@@ -281,7 +281,7 @@
     grid-column: 1 / -1;
   }
   .moments-category {
-    /* canccu-grid: fixed row — lays out one item's own parts: a category row */
+    /* lanstage-grid: fixed row — lays out one item's own parts: a category row */
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem;
   }
@@ -294,7 +294,7 @@
     grid-row: 1;
   }
   .moments-logrow {
-    /* canccu-grid: fixed row — lays out one item's own parts: a log row */
+    /* lanstage-grid: fixed row — lays out one item's own parts: a log row */
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0.25rem 0.75rem;
   }
@@ -305,11 +305,11 @@
   .moments-logrow__time,
   .moments-logrow__zone {
     grid-row: 3;
-    color: var(--canccu-ink-muted);
-    font-size: var(--canccu-text-xs);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-xs);
   }
   .moments-player {
-    /* canccu-grid: fixed row — lays out one item's own parts: the themed player */
+    /* lanstage-grid: fixed row — lays out one item's own parts: the themed player */
     grid-template-columns: auto minmax(0, 1fr) auto auto;
   }
   .moments-player .moments-wave {
@@ -321,7 +321,7 @@
   }
   .moments-sound .moments-player,
   .moments-chosen .moments-player {
-    /* canccu-grid: fixed row — lays out one item's own parts: the player in a sound card */
+    /* lanstage-grid: fixed row — lays out one item's own parts: the player in a sound card */
     grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   }
 }

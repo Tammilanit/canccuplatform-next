@@ -4,8 +4,8 @@
  * against the leader and its move against an hour ago; the reset (`since`) the bot answers with,
  * which the peaks and graphs follow too.
  */
-import { withTenant } from "@canccu/kit";
-import type { TenantContext } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { TenantContext } from "@lanstage/kit";
 import { contentFacts } from "../src/compose/content.js";
 import type { ContentDeps } from "../src/compose/content.js";
 import { describe, expect, it } from "vitest";

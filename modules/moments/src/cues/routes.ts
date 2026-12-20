@@ -5,9 +5,9 @@
  */
 import { readFile } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
-import { KitError, requireTenant } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
-import { requireRight } from "@canccu/kit/fastify";
+import { KitError, requireTenant } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
+import { requireRight } from "@lanstage/kit/fastify";
 import { invalid } from "../content.js";
 import { READ, SETTINGS, TAKE, actorOf, archivedError, crewAction, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";

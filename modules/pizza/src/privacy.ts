@@ -5,7 +5,7 @@
  * (`anon_…`), which keeps a person's pizzas together and names nobody.
  */
 import { randomBytes } from "node:crypto";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { emitItem, emitOrder } from "./events.js";
 import type { Emitter } from "./events.js";
 import { release } from "./lifecycle.js";

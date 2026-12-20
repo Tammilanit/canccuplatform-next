@@ -7,7 +7,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { renderCheck } from "../src/app.js";
 import { MemoryRenderQueue } from "../src/render/queue.js";
@@ -47,7 +47,7 @@ describe.skipIf(!DATABASE_URL)("renders over an asset's life", () => {
   let renderer: FakeRenderer;
   beforeAll(async () => {
     h = await harness();
-    dir = await mkdtemp(join(tmpdir(), "canccu-render-versions-"));
+    dir = await mkdtemp(join(tmpdir(), "lanstage-render-versions-"));
     renderer = await fakeRenderer(dir, { slides: 3 });
   });
   afterAll(async () => {

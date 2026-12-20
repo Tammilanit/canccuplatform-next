@@ -3,7 +3,7 @@
  * the tournament's finished points rows, its standings before the evening and its Moment photo,
  * read for show.ts. Points rows with no person (a removed player's) are left out.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { standingsOf } from "./points.js";
 import { showOf } from "./show.js";
 import type { ShowRow, ShowStanding } from "./show.js";

@@ -19,20 +19,20 @@ import { backoffMs } from "./stream.js";
 import { fontsSettled } from "./theme-sheets.js";
 
 /** What a framing Studio page posts to draw a preview instead of the live zone. */
-export const PREVIEW_MESSAGE = "canccu-screen-preview";
+export const PREVIEW_MESSAGE = "lanstage-screen-preview";
 /**
  * The answer once the posted state is drawn, with the post's `id`: theming's Studio holds Publish
  * until its screen preview drew the draft, never on the frame's load alone (#551).
  */
-export const PREVIEW_DRAWN = "canccu-screen-preview-drawn";
+export const PREVIEW_DRAWN = "lanstage-screen-preview-drawn";
 /**
  * A live look from theming's Studio (theming's plan issue-784 D3, D21): token values the
  * organiser is changing, shown before the draft saves, and the preview's chips (how busy, the time
  * of day). The chips are only marked on the body; the stage (stage.ts) reads them in place of the
  * zone's hype and the clock's time of day (#787 D10).
  */
-export const LIVE_MESSAGE = "canccu-theme-live";
-const LIVE_VAR = /^--canccu-[a-z0-9-]{1,48}$/;
+export const LIVE_MESSAGE = "lanstage-theme-live";
+const LIVE_VAR = /^--lanstage-[a-z0-9-]{1,48}$/;
 const LIVE_STATE = {
   scene: new Set(["quiet", "building", "live"]),
   daypart: new Set(["morning", "day", "late"]),
@@ -162,7 +162,7 @@ export class VirtualScreen {
     for (const key of ["scene", "daypart"] as const) {
       const value = (state as Record<string, unknown>)[key];
       if (typeof value === "string" && LIVE_STATE[key].has(value)) {
-        this.env.root.dataset[key === "scene" ? "canccuScene" : "canccuDaypart"] = value;
+        this.env.root.dataset[key === "scene" ? "lanstageScene" : "lanstageDaypart"] = value;
       }
     }
   }
@@ -211,6 +211,6 @@ export class VirtualScreen {
 
   /** As the kiosk's: the screen keeps its layout between states, and the offline mark stays. */
   private mount(node: HTMLElement): void {
-    mountBehindStage(this.env.root, node, ".canccu-offline-marker");
+    mountBehindStage(this.env.root, node, ".lanstage-offline-marker");
   }
 }

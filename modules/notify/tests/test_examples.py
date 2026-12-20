@@ -8,8 +8,8 @@ from datetime import date
 
 from topics import play, schedule
 
-from canccu_notify import custom
-from canccu_notify.examples import example_for
+from lanstage_notify import custom
+from lanstage_notify.examples import example_for
 
 TODAY = date(2026, 12, 4)
 

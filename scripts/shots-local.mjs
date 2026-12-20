@@ -3,7 +3,7 @@
 // views are in and which of CI's shards take them, from CI's own map (demo-screenshots-groups.mjs),
 // so a local run shoots what a PR's demo-stack run would.
 // Usage: node shots-local.mjs [MODULE...]   without names, the modules changed against the base,
-//        CANCCU_SHOTS_BASE (default origin/main)
+//        LANSTAGE_SHOTS_BASE (default origin/main)
 // Prints `module NAME GROUPS` and `shard NAME GROUPS MODULES` lines (comma lists, `-` for none).
 import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
@@ -88,7 +88,7 @@ export function changedPaths(ref) {
   try {
     base = git("merge-base", ref, "HEAD")[0].trim();
   } catch {
-    throw new Error(`no merge base of ${ref} and HEAD (CANCCU_SHOTS_BASE)`);
+    throw new Error(`no merge base of ${ref} and HEAD (LANSTAGE_SHOTS_BASE)`);
   }
   return [
     ...git("diff", "--name-only", "-z", "--no-renames", base),
@@ -103,7 +103,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const names = process.argv.slice(2);
   let out;
   try {
-    const base = process.env.CANCCU_SHOTS_BASE || "origin/main";
+    const base = process.env.LANSTAGE_SHOTS_BASE || "origin/main";
     out = plan(names.length ? names : autoModules(changedPaths(base), known), known);
   } catch (err) {
     console.error(`shots-local: ${err.message}`);

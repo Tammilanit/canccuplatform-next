@@ -1,8 +1,9 @@
 // The screen shots' pages (stack/screen-pages.mjs, #549): a view that fails closes the page it
 // opened, so it stops polling as the device and the views after it run on their own; one whose
 // setup throws or whose close fails is closed all the same (#583).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { handStates, screenPages } from "./stack/screen-pages.mjs";
+import { quarantined } from "./stack/quarantine.mjs";
 
 /** `newPage` rejects with `pageFails`; the first `closeFails` closes of each context reject. */
 function fakeBrowser({ pageFails = "", closeFails = 0 } = {}) {
@@ -39,7 +40,7 @@ describe("the screen shots' pages", () => {
     const failed: string[] = [];
     const { open, attempt } = screenPages({
       browser,
-      cookieOn: (c) => ({ name: "canccu_device", value: c }),
+      cookieOn: (c) => ({ name: "lanstage_device", value: c }),
       fail: (m) => failed.push(m),
     });
     await attempt("pulse", async () => {
@@ -83,6 +84,30 @@ describe("the screen shots' pages", () => {
     await attempt("a", () => Promise.resolve(void ran.push("a")));
     await attempt("b", () => Promise.resolve(void ran.push("b")));
     expect(ran).toEqual(["a"]);
+  });
+
+  it("skips a shot in quarantine, naming its issue, and runs the others", async () => {
+    const { browser } = fakeBrowser();
+    const ran: string[] = [];
+    const said: string[] = [];
+    const log = vi.spyOn(console, "log").mockImplementation((m: string) => void said.push(m));
+    try {
+      const { attempt } = screenPages({ browser, cookieOn: () => ({}), fail: () => undefined });
+      const flaky = "theming-default-screen-food-arrived-1920x1080";
+      await attempt(flaky, () => Promise.resolve(void ran.push(flaky)));
+      await attempt("theming-default-screen-food-placed-1920x1080", () =>
+        Promise.resolve(void ran.push("placed")),
+      );
+      expect(ran).toEqual(["placed"]);
+      expect(said).toEqual([`skip ${flaky}: quarantined as flaky until #1348 closes`]);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("quarantines the guard's flaky check by its full name", () => {
+    expect(quarantined("guard default 1920×1080 fit-pulse-90-turn2")).toContain("#1349");
+    expect(quarantined("guard default 2560×1440 fit-pulse-90-turn2")).toBeNull();
   });
 
   it("closes a page once when the view and the run close it together", async () => {
@@ -140,7 +165,7 @@ function fakePage(url = "http://demo.localhost/api/screen/device/state") {
       cookies: (on: string) =>
         Promise.resolve(
           new URL(on).hostname === "demo.localhost"
-            ? [{ name: "canccu_device", value: "the device's" }]
+            ? [{ name: "lanstage_device", value: "the device's" }]
             : [],
         ),
     }),
@@ -196,7 +221,7 @@ describe("a page handed its states", () => {
       headers: {
         accept: "application/json",
         host: "demo.localhost:8080",
-        cookie: "canccu_device=the device's",
+        cookie: "lanstage_device=the device's",
       },
     });
     expect(route.handed).toEqual({ ticker: "handed" });

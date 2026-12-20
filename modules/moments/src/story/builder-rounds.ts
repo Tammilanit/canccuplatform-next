@@ -5,8 +5,8 @@
  * SVG in percentages, so it is as wide as the card and its labels keep their size; the pages' CSP
  * allows no inline style.
  */
-import type { Html } from "@canccu/ui";
-import { html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 import { roundsText } from "./describe.js";
 import type { Described } from "./describe.js";
 import { DOMAIN_TYPES, lastRoundKnown } from "./model.js";
@@ -220,9 +220,9 @@ export function roundsCard(st: Story, d: Described, cues: string[]): Html {
         ] as const)
       : []),
   ];
-  return html`<section class="canccu-card moments-builder__rounds" data-tab="overview">
+  return html`<section class="lanstage-card moments-builder__rounds" data-tab="overview">
     <div class="moments-rounds__line">
-      <h2 class="canccu-card__title">Rounds</h2>
+      <h2 class="lanstage-card__title">Rounds</h2>
       ${segmented(
         "rounds_mode",
         [
@@ -251,7 +251,7 @@ export function roundsCard(st: Story, d: Described, cues: string[]): Html {
       ${roundChips(st)} ${endsChip(st)}
       <span class="moments-rounds__finale">${finaleChip(st, cues)}</span>
     </div>
-    <p class="canccu-small canccu-muted">
+    <p class="lanstage-small lanstage-muted">
       Each round lasts ${secs(d.compiled.length_ms)}; a round that sounds is filled.
     </p>
   </section>`;

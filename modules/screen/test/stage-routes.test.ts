@@ -5,7 +5,7 @@
  */
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { newId, withTenant } from "@canccu/kit";
+import { newId, withTenant } from "@lanstage/kit";
 import { applyOverrideEvent } from "../src/compose/overrides.js";
 import { DATABASE_URL, call, harness, pairDevice } from "./helpers.js";
 import type { Harness } from "./helpers.js";
@@ -90,7 +90,7 @@ describe.skipIf(!DATABASE_URL)("the stage", () => {
 
   const state = async () =>
     (
-      await call(h, "GET", "/api/screen/device/state", { cookies: { canccu_device: token } })
+      await call(h, "GET", "/api/screen/device/state", { cookies: { lanstage_device: token } })
     ).json<State>();
 
   it("reads no cover for the hub's view, which has no stage", async () => {
@@ -114,7 +114,7 @@ describe.skipIf(!DATABASE_URL)("the stage", () => {
     expect(card).toMatchObject({ url: COVER });
 
     const url = tint?.art?.url ?? "";
-    const art = await call(h, "GET", url, { cookies: { canccu_device: token } });
+    const art = await call(h, "GET", url, { cookies: { lanstage_device: token } });
     expect(art.statusCode).toBe(200);
     expect(art.headers["content-type"]).toBe("image/webp");
     expect(art.headers["cache-control"]).toContain("immutable");

@@ -33,10 +33,10 @@ describe("error body", () => {
 describe("config", () => {
   it("loads and names missing variables", () => {
     const env = {
-      CANCCU_MODULE: "screen",
-      CANCCU_VERSION: "v0.1.0",
-      CANCCU_VALKEY_URL: "valkey://valkey:6379/0",
-      CANCCU_ADMIN_URL: "http://admin:8000/",
+      LANSTAGE_MODULE: "screen",
+      LANSTAGE_VERSION: "v0.1.0",
+      LANSTAGE_VALKEY_URL: "valkey://valkey:6379/0",
+      LANSTAGE_ADMIN_URL: "http://admin:8000/",
     };
     expect(loadConfig(env)).toEqual({
       module: "screen",
@@ -45,9 +45,13 @@ describe("config", () => {
       adminUrl: "http://admin:8000",
     });
     expect(() =>
-      loadConfig({ CANCCU_MODULE: "screen", CANCCU_VERSION: "v0.1.0", CANCCU_VALKEY_URL: "" }),
+      loadConfig({
+        LANSTAGE_MODULE: "screen",
+        LANSTAGE_VERSION: "v0.1.0",
+        LANSTAGE_VALKEY_URL: "",
+      }),
     ).toThrow(
-      new ConfigError("missing environment variable(s): CANCCU_VALKEY_URL, CANCCU_ADMIN_URL"),
+      new ConfigError("missing environment variable(s): LANSTAGE_VALKEY_URL, LANSTAGE_ADMIN_URL"),
     );
   });
 });

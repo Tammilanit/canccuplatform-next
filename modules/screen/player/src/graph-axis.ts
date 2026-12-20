@@ -7,8 +7,8 @@
  */
 import { measureEpoch } from "./fit.js";
 
-const HOURS = ".canccu-widget__hours";
-const OFF = "canccu-widget__hour--off";
+const HOURS = ".lanstage-widget__hours";
+const OFF = "lanstage-widget__hour--off";
 /**
  * The least gap between two labels, in their line box's height. The guard's axis rule asks a
  * third (`axisProblems`, packages/ui/src/layout-guard-lines.ts); half is a margin over it, so
@@ -24,7 +24,7 @@ function textBox(label: HTMLElement): DOMRect {
 
 export function fitGraphAxis(root: ParentNode): void {
   for (const axis of root.querySelectorAll<HTMLElement>(HOURS)) {
-    const labels = [...axis.querySelectorAll<HTMLElement>(".canccu-widget__hour")].filter(
+    const labels = [...axis.querySelectorAll<HTMLElement>(".lanstage-widget__hour")].filter(
       (l) => l.textContent.trim() !== "",
     );
     // Not laid out yet: it waits for a tick on the page.

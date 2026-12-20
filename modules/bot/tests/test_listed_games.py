@@ -7,13 +7,13 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from canccu_kit import ServiceIdentity
 from conftest import Env
+from lanstage_kit import ServiceIdentity
 from test_presence_paths import KEY, get, serving
 from test_stats import HOUR, catalogue, hour, played
 from test_stats_window import internal, settings, stats
 
-from canccu_bot.catalogue import ListCopy
+from lanstage_bot.catalogue import ListCopy
 
 ARENA, RACER = "700", "800"
 LIST = ListCopy.of(
@@ -82,8 +82,8 @@ async def test_an_ignored_game_leaves_every_read_and_comes_back_with_its_hours(e
 
 
 async def test_the_minute_stores_listed_games_only_and_publishes_no_ignored_one(env: Env) -> None:
-    from canccu_bot.catalogue import Catalogue
-    from canccu_bot.counts import listed_only
+    from lanstage_bot.catalogue import Catalogue
+    from lanstage_bot.counts import listed_only
 
     acts: list[dict[str, Any]] = [
         {"application_id": ARENA, "name": "Demo Arena", "players": 2},

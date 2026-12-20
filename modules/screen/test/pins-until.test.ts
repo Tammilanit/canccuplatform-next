@@ -1,7 +1,7 @@
 // Timed pins and freeze over HTTP on Postgres (contracts/screen.md, Timed pins and freeze): the
 // freeze form, ending early, and the restore at `until` by the tick.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { readPin } from "../src/pins/store.js";
 import { DATABASE_URL, code } from "./helpers.js";
 import type { Harness } from "./helpers.js";

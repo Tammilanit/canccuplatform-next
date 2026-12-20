@@ -1,5 +1,5 @@
 {
-  "name": "@canccu/moments",
+  "name": "@lanstage/moments",
   "version": "0.1.0",
   "private": true,
   "description": "The moments module: the arbiter that ranks, times, queues and refuses every moment per zone (contracts/moments.md).",
@@ -16,8 +16,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@canccu/kit": "file:../../packages/kit-ts",
-    "@canccu/ui": "file:../../packages/ui",
+    "@lanstage/kit": "file:../../packages/kit-ts",
+    "@lanstage/ui": "file:../../packages/ui",
     "ajv": "8.20.0",
     "fastify": "5.12.8",
     "iovalkey": "0.4.0",

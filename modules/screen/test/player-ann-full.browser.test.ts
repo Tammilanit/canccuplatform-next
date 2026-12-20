@@ -37,22 +37,22 @@ describe.skipIf(browser === undefined)("the full-screen important announcement",
     try {
       await draw(page, state);
       const got = await page.$eval(
-        ".canccu-region--_full > .canccu-widget--announcement",
+        ".lanstage-region--_full > .lanstage-widget--announcement",
         (card) => {
           const shown = (el: Element) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"; // prettier-ignore
           // The screen's own box radius, as a region's box resolves it.
           const probe = document.createElement("div");
-          probe.style.borderRadius = "var(--canccu-card-radius)";
+          probe.style.borderRadius = "var(--lanstage-card-radius)";
           card.append(probe);
           const radius = getComputedStyle(probe).borderTopLeftRadius;
           probe.remove();
-          const boxes = [...card.querySelectorAll(".canccu-widget__aside > .canccu-widget")].map(
-            (b) => {
-              const s = getComputedStyle(b);
-              return { radius: s.borderTopLeftRadius, pad: [s.paddingTop, s.paddingLeft].map(parseFloat) }; // prettier-ignore
-            },
-          );
-          const left = [...card.querySelectorAll(".canccu-widget__left, .canccu-widget__timebar")].filter(shown); // prettier-ignore
+          const boxes = [
+            ...card.querySelectorAll(".lanstage-widget__aside > .lanstage-widget"),
+          ].map((b) => {
+            const s = getComputedStyle(b);
+            return { radius: s.borderTopLeftRadius, pad: [s.paddingTop, s.paddingLeft].map(parseFloat) }; // prettier-ignore
+          });
+          const left = [...card.querySelectorAll(".lanstage-widget__left, .lanstage-widget__timebar")].filter(shown); // prettier-ignore
           return { text: card.textContent, left: left.length, radius, boxes };
         },
       );
@@ -117,11 +117,11 @@ describe.skipIf(browser === undefined)("the full-screen important announcement",
           });
           const got = await page.evaluate(() => {
             const rect = (el: Element | null) => el?.getBoundingClientRect() ?? null;
-            const card = rect(document.querySelector(".canccu-region--_full > .canccu-widget--announcement")); // prettier-ignore
-            const ticker = rect(document.querySelector('.canccu-region[data-role="ticker"]'));
-            const parts = [...document.querySelectorAll(".canccu-widget__aside > .canccu-widget, .canccu-widget__aside .canccu-widget__qr > *")]; // prettier-ignore
+            const card = rect(document.querySelector(".lanstage-region--_full > .lanstage-widget--announcement")); // prettier-ignore
+            const ticker = rect(document.querySelector('.lanstage-region[data-role="ticker"]'));
+            const parts = [...document.querySelectorAll(".lanstage-widget__aside > .lanstage-widget, .lanstage-widget__aside .lanstage-widget__qr > *")]; // prettier-ignore
             // The run of show gives way down to its first row, never to none.
-            const body = document.querySelector(".canccu-widget__aside .canccu-widget__body");
+            const body = document.querySelector(".lanstage-widget__aside .lanstage-widget__body");
             const first = rect(body?.firstElementChild ?? null);
             const bodyRect = rect(body);
             return {

@@ -2,8 +2,8 @@
  * The Ticker page (step 3 plan U8, L13; mockup 13): one line across every screen, set in a few
  * taps, so the same page is the phone remote.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { TickerHeld, TickerHold } from "../ticker/held.js";
 import type { TickerNow } from "../ticker/resolve.js";
 import type { MessageKey } from "./messages.js";
@@ -58,7 +58,7 @@ function heldNote(
       ? "ticker.held"
       : "ticker.held_on";
   const text = t(key, { who, until, zones });
-  return html`<p class="canccu-small">${text}</p>`;
+  return html`<p class="lanstage-small">${text}</p>`;
 }
 
 export function tickerView(c: ViewContext, now: TickerNow, held: TickerHeld): Html {
@@ -66,54 +66,55 @@ export function tickerView(c: ViewContext, now: TickerNow, held: TickerHeld): Ht
   const source = now.source === null ? undefined : SOURCES[now.source];
   const showing =
     now.text === null
-      ? html`<p class="canccu-muted">${t("ticker.nothing")}</p>`
-      : html`<p class="canccu-studio-ticker-line">${t("ticker.showing", { text: now.text })}</p>
-          <p class="canccu-small canccu-muted">
+      ? html`<p class="lanstage-muted">${t("ticker.nothing")}</p>`
+      : html`<p class="lanstage-studio-ticker-line">${t("ticker.showing", { text: now.text })}</p>
+          <p class="lanstage-small lanstage-muted">
             ${[source ? t(source) : "", now.until ? t("ticker.until", { time: clockTime(now.until, c.timeZone) }) : t("ticker.no_end")].filter(Boolean).join(" · ")}
           </p>
           ${heldNote(c, now.until ?? null, held)}`;
   const choice = (value: string, key: MessageKey, checked = false) =>
-    html`<label class="canccu-studio-choice"
+    html`<label class="lanstage-studio-choice"
       ><input type="radio" name="for" value="${value}" ${attrs({ checked })} /> ${t(key)}</label
     >`;
   const clear =
     now.source === "admin" || now.source === "bot"
-      ? html`<button${attrs({ class: "canccu-button canccu-button--danger-ghost", type: "button", "data-call": "DELETE", "data-url": "/api/screen/ticker", "data-done": t("ticker.clear_done") })}>${t("ticker.clear")}</button>`
+      ? html`<button${attrs({ class: "lanstage-button lanstage-button--danger-ghost", type: "button", "data-call": "DELETE", "data-url": "/api/screen/ticker", "data-done": t("ticker.clear_done") })}>${t("ticker.clear")}</button>`
       : "";
   const form = html`<form
-    class="canccu-card canccu-form"
+    class="lanstage-card lanstage-form"
     data-ticker${attrs({ "data-time-zone": c.timeZone })}
   >
-    <div class="canccu-field">
-      <label class="canccu-field__label" for="canccu-studio-ticker-text">${t("ticker.text")}</label
+    <div class="lanstage-field">
+      <label class="lanstage-field__label" for="lanstage-studio-ticker-text"
+        >${t("ticker.text")}</label
       ><textarea
-        class="canccu-input"
-        id="canccu-studio-ticker-text"
+        class="lanstage-input"
+        id="lanstage-studio-ticker-text"
         name="text"
         required
         maxlength="280"
         rows="2"
-        aria-describedby="canccu-studio-ticker-count"
+        aria-describedby="lanstage-studio-ticker-count"
       ></textarea>
-      <p class="canccu-field__hint" id="canccu-studio-ticker-count" aria-live="polite">
+      <p class="lanstage-field__hint" id="lanstage-studio-ticker-count" aria-live="polite">
         ${t("ticker.chars", { count: 0 })}
       </p>
     </div>
-    <fieldset class="canccu-studio-choices">
-      <legend class="canccu-field__label">${t("ticker.for")}</legend>
+    <fieldset class="lanstage-studio-choices">
+      <legend class="lanstage-field__label">${t("ticker.for")}</legend>
       ${choice("15", "ticker.15m")}${choice("60", "ticker.1h", true)}${choice("240", "ticker.4h")}${choice("at", "ticker.at")}${choice("none", "ticker.forever")}<input
-        class="canccu-input canccu-studio-at"
+        class="lanstage-input lanstage-studio-at"
         type="time"
         name="at"
         aria-label="${t("ticker.at")}"
       />
     </fieldset>
-    <div class="canccu-cluster">
-      <button class="canccu-button canccu-button--primary canccu-button--lg" type="submit">
+    <div class="lanstage-cluster">
+      <button class="lanstage-button lanstage-button--primary lanstage-button--lg" type="submit">
         ${t("ticker.set")}</button
       >${clear}
     </div>
   </form>`;
-  return html`<section class="canccu-card" data-live="ticker-now">${showing}</section>
+  return html`<section class="lanstage-card" data-live="ticker-now">${showing}</section>
     ${c.rights.has("screen.ticker.write") ? form : ""}`;
 }

@@ -4,7 +4,7 @@
  * The key's row is written in the write's own transaction: a second request with the key waits on
  * the first and then reads its answer, and a write that failed (rolled back) leaves no key behind.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { InvalidBody } from "./validate.js";
 
 export interface Answer {

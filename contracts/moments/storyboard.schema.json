@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://canccu.invalid/contracts/moments/storyboard.schema.json",
+  "$id": "https://lanstage.invalid/contracts/moments/storyboard.schema.json",
   "title": "Storyboard",
   "description": "A story as data (contracts/moments.md, Storyboards; #114). The shape only: the rules this schema cannot say (placeholders every trigger fills, the round's length after its repeat and the busy venue factor, the gap at least the round's length, `last` only with a known last round) are the API's, which answers 400 naming the culprit.",
   "type": "object",

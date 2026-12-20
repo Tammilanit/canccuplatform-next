@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { MemoryKv } from "../src/kv.js";
 import { ART_WIDTH, ArtCache, coverPath, edgeReader } from "../src/stage/art.js";
 

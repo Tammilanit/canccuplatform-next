@@ -10,11 +10,11 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from canccu_kit import VersionConflict, tenant_scope
 from conftest import ROOT, World, owner_and_member
+from lanstage_kit import VersionConflict, tenant_scope
 from starlette.datastructures import UploadFile
 
-from canccu_admin import profile
+from lanstage_admin import profile
 
 
 @pytest.fixture
@@ -56,8 +56,8 @@ async def test_load_asks_first_and_offers_the_current_profile(
     assert "<dt>Replaced</dt><dd>Every setting and the theme, with the profile&#x27;s.</dd>" in text
     assert "<dt>Kept</dt><dd>The run of show, people and their roles.</dd>" in text
     assert 'href="/api/admin/profile" download="profile.zip">' in text
-    assert 'canccu-i--download" aria-hidden="true"></span>Download current profile</a>' in text
-    assert 'canccu-button--secondary" href="/admin/profile">Cancel</a>' in text
+    assert 'lanstage-i--download" aria-hidden="true"></span>Download current profile</a>' in text
+    assert 'lanstage-button--secondary" href="/admin/profile">Cancel</a>' in text
     assert '<form method=post action="/admin/profile/load"' in text
     assert ">Replace settings and look</button>" in text
     # Asking replaces nothing.

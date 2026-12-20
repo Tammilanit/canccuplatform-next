@@ -92,9 +92,9 @@ describe("the readability check", () => {
   });
 
   it("names the text and where it is", () => {
-    const [problem] = judge([sample({ text: "Wi-Fi", where: "section.canccu-region--venue_rail > p", fontPx: 12 })], viewport, tokens); // prettier-ignore
+    const [problem] = judge([sample({ text: "Wi-Fi", where: "section.lanstage-region--venue_rail > p", fontPx: 12 })], viewport, tokens); // prettier-ignore
     expect(problem).toContain('"Wi-Fi"');
-    expect(problem).toContain("section.canccu-region--venue_rail > p");
+    expect(problem).toContain("section.lanstage-region--venue_rail > p");
   });
 
   it("measures a theme's oklch() token and text, never a default black (#549)", () => {

@@ -1,10 +1,10 @@
 /**
- * The zone store and fan-out, in memory and, with `CANCCU_VALKEY_URL`, on a real Valkey (the
+ * The zone store and fan-out, in memory and, with `LANSTAGE_VALKEY_URL`, on a real Valkey (the
  * Lua step that advances a version, logs and publishes at once).
  */
 import { Valkey } from "iovalkey";
 import { afterAll, describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import {
   MemoryFanout,
   MemoryZoneStore,
@@ -14,7 +14,7 @@ import {
 } from "../src/push/store.js";
 import type { Entry, Fanout, ZoneRecord, ZoneStore } from "../src/push/store.js";
 
-const VALKEY_URL = process.env.CANCCU_VALKEY_URL;
+const VALKEY_URL = process.env.LANSTAGE_VALKEY_URL;
 /** Its own database: the render-queue tests empty 15. Pub/sub spans databases; channels carry the tenant. */
 const TEST_DB = 14;
 

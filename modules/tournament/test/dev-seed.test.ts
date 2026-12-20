@@ -3,7 +3,7 @@
 // while nobody changed the cup by hand (#978), never over a change made so, but restored by
 // `force`. Test cups live beside it (#1037): the seed neither reads nor touches them.
 import { fileURLToPath } from "node:url";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { type Cup, demoCup, seedDemoCup } from "../src/dev-seed.js";

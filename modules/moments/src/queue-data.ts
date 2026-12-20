@@ -3,7 +3,7 @@
  * hero, the breathing gap, what waits in queue order (and which one waits in the rail), and what
  * went stale in the last hour.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { rankOn } from "./arbiter.js";
 import type { Class } from "./arbiter.js";
 import { knownZones, loadOrders, titleOf } from "./store.js";

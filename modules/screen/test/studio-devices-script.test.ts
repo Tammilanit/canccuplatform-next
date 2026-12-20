@@ -56,7 +56,7 @@ describe("the pair dialog", () => {
     doc.body.innerHTML = `
       <div data-insecure hidden>This address can't pair screens</div>
       <button data-open-pair>Pair a screen</button>
-      <dialog id="canccu-studio-pair"><form>
+      <dialog id="lanstage-studio-pair"><form>
         <div data-insecure hidden>This address can't pair screens</div>
         <input name="code"><input name="name"><select name="zone_key"><option value="">Later</option><option value="main">Main</option></select>
         <p data-pair-error role="alert" hidden></p>
@@ -79,7 +79,7 @@ describe("the pair dialog", () => {
       say,
     });
   }
-  const dialog = () => doc.getElementById("canccu-studio-pair") as unknown as HTMLDialogElement;
+  const dialog = () => doc.getElementById("lanstage-studio-pair") as unknown as HTMLDialogElement;
   const field = (name: string) =>
     doc.querySelector(`[name=${name}]`) as unknown as HTMLInputElement;
   const error = () => doc.querySelector("[data-pair-error]") as unknown as HTMLElement;
@@ -106,10 +106,10 @@ describe("the pair dialog", () => {
   });
 
   it("opens with the code a signed-out scan kept through sign-in", () => {
-    win.sessionStorage.setItem("canccu-studio-pair", "K7Q49WXP");
+    win.sessionStorage.setItem("lanstage-studio-pair", "K7Q49WXP");
     run();
     expect(field("code").value).toBe("K7Q49WXP");
-    expect(win.sessionStorage.getItem("canccu-studio-pair")).toBeNull();
+    expect(win.sessionStorage.getItem("lanstage-studio-pair")).toBeNull();
   });
 
   it("pairs by a typed code and opens the page on the new screen", async () => {

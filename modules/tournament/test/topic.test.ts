@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { TOURNAMENT_TOPIC, registerTopic } from "../src/topic.js";
 
 const NOTIFY_MD = new URL("../../../contracts/notify.md", import.meta.url);

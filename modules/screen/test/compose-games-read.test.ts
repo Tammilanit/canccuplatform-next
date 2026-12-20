@@ -2,8 +2,8 @@
  * The games module's reads behind the hot game and Playing now's art (#1265): kept per event, read
  * at once after a surge or a game's change, and again after a counted minute at most every 30 s.
  */
-import { withTenant } from "@canccu/kit";
-import type { TenantContext } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { TenantContext } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
 import { gamesMoved, gamesReads, readGames } from "../src/compose/games-read.js";
 import type { GameRead, LiveSurge } from "../src/compose/hot-game.js";

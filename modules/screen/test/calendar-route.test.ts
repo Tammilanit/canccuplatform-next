@@ -1,7 +1,7 @@
 // `GET /api/screen/schedules/calendar` (contracts/screen.md, Schedule windows; G3): the right, the
 // range rules, the zone filter and a crew-only item's id withheld from callers without
 // `agenda.crew.read`. The calendar's own rules are pinned in calendar.test.ts.
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyAgendaEvent } from "../src/content/agenda.js";
 import { DATABASE_URL, SESSIONS, call, code, harness } from "./helpers.js";

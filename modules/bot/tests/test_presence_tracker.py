@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from canccu_bot.presence_tracker import PresenceTracker
+from lanstage_bot.presence_tracker import PresenceTracker
 
 
 def member(uid: str, *, bot: bool = False) -> dict[str, Any]:

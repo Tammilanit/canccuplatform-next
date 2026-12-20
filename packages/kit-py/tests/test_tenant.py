@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from canccu_kit.tenant import (
+from lanstage_kit.tenant import (
     NoTenant,
     current_tenant,
     is_tenant_id,

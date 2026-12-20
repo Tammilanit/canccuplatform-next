@@ -22,21 +22,21 @@ function card(box: number, need: number): HTMLElement {
 function measured(m: Measure): HTMLElement {
   const root = document.createElement("main");
   root.innerHTML =
-    '<section class="canccu-region"><div class="canccu-widget canccu-widget--announcement">' +
-    '<p class="canccu-widget__title">A long title</p></div></section>';
-  const el = root.querySelector<HTMLElement>(".canccu-widget--announcement") as HTMLElement;
+    '<section class="lanstage-region"><div class="lanstage-widget lanstage-widget--announcement">' +
+    '<p class="lanstage-widget__title">A long title</p></div></section>';
+  const el = root.querySelector<HTMLElement>(".lanstage-widget--announcement") as HTMLElement;
   Object.defineProperty(el, "clientHeight", { get: () => m.box });
   Object.defineProperty(el, "clientWidth", { get: () => m.width });
   Object.defineProperty(el, "scrollHeight", {
-    get: () => m.need * Number(el.style.getPropertyValue("--canccu-fit") || "1"),
+    get: () => m.need * Number(el.style.getPropertyValue("--lanstage-fit") || "1"),
   });
   return root;
 }
 
 const fitOf = (root: HTMLElement) =>
   root
-    .querySelector<HTMLElement>(".canccu-widget--announcement")
-    ?.style.getPropertyValue("--canccu-fit");
+    .querySelector<HTMLElement>(".lanstage-widget--announcement")
+    ?.style.getPropertyValue("--lanstage-fit");
 
 describe("fitting an announcement to its box", () => {
   it("keeps the full size when the text fits", () => {
@@ -113,10 +113,10 @@ describe("an announcement too tall at its last step", () => {
   function withDetails(m: { box: number; need: number }): HTMLElement {
     const root = document.createElement("main");
     root.innerHTML =
-      '<section class="canccu-region"><div class="canccu-widget canccu-widget--announcement">' +
-      '<p class="canccu-widget__title">A long title</p><p class="canccu-widget__details">Posted just now</p></div></section>';
-    const el = root.querySelector<HTMLElement>(".canccu-widget--announcement") as HTMLElement;
-    const fit = () => Number(el.style.getPropertyValue("--canccu-fit") || "1");
+      '<section class="lanstage-region"><div class="lanstage-widget lanstage-widget--announcement">' +
+      '<p class="lanstage-widget__title">A long title</p><p class="lanstage-widget__details">Posted just now</p></div></section>';
+    const el = root.querySelector<HTMLElement>(".lanstage-widget--announcement") as HTMLElement;
+    const fit = () => Number(el.style.getPropertyValue("--lanstage-fit") || "1");
     Object.defineProperty(el, "clientHeight", { get: () => m.box });
     Object.defineProperty(el, "clientWidth", { get: () => 400 });
     Object.defineProperty(el, "scrollHeight", {
@@ -125,7 +125,7 @@ describe("an announcement too tall at its last step", () => {
     return root;
   }
   const cardOf = (root: HTMLElement) =>
-    root.querySelector<HTMLElement>(".canccu-widget--announcement") as HTMLElement;
+    root.querySelector<HTMLElement>(".lanstage-widget--announcement") as HTMLElement;
 
   it("drops its details line and fits again, at the largest step that then fits", () => {
     const root = withDetails({ box: 200, need: 360 });
@@ -147,7 +147,8 @@ describe("an announcement too tall at its last step", () => {
     const shrinking = withDetails(m);
     fitAnnouncements(shrinking);
     expect(cardOf(shrinking).hasAttribute("data-no-details")).toBe(true);
-    (cardOf(shrinking).querySelector(".canccu-widget__title") as HTMLElement).textContent = "Short";
+    (cardOf(shrinking).querySelector(".lanstage-widget__title") as HTMLElement).textContent =
+      "Short";
     m.need = 100;
     fitAnnouncements(shrinking);
     expect(cardOf(shrinking).hasAttribute("data-no-details")).toBe(false);
@@ -159,9 +160,9 @@ describe("fitting a storyboard step in the hero (#625)", () => {
   /** A claimed step of `type` whose words need `wide` px across at full size in a 500 px box. */
   function step(type: string, wide: number, claim = true): HTMLElement {
     const root = document.createElement("main");
-    root.innerHTML = `<section class="canccu-region"><div class="canccu-widget canccu-widget--${type}${claim ? " canccu-is-claim" : ""}"><p class="canccu-widget__big">Starting</p></div></section>`;
-    const el = root.querySelector<HTMLElement>(".canccu-widget") as HTMLElement;
-    const fit = () => Number(el.style.getPropertyValue("--canccu-fit") || "1");
+    root.innerHTML = `<section class="lanstage-region"><div class="lanstage-widget lanstage-widget--${type}${claim ? " lanstage-is-claim" : ""}"><p class="lanstage-widget__big">Starting</p></div></section>`;
+    const el = root.querySelector<HTMLElement>(".lanstage-widget") as HTMLElement;
+    const fit = () => Number(el.style.getPropertyValue("--lanstage-fit") || "1");
     Object.defineProperty(el, "clientHeight", { get: () => 400 });
     Object.defineProperty(el, "scrollHeight", { get: () => 300 * fit() });
     Object.defineProperty(el, "clientWidth", { get: () => 500 });
@@ -169,7 +170,7 @@ describe("fitting a storyboard step in the hero (#625)", () => {
     return root;
   }
   const fitIn = (root: HTMLElement) =>
-    root.querySelector<HTMLElement>(".canccu-widget")?.style.getPropertyValue("--canccu-fit");
+    root.querySelector<HTMLElement>(".lanstage-widget")?.style.getPropertyValue("--lanstage-fit");
 
   it("steps a sting, a card, a countdown, a QR or a crew photo down while a word runs out across", () => {
     for (const type of ["sting", "title_card", "countdown", "qr", "photo"]) {
@@ -203,9 +204,9 @@ describe("fitting the food box to its slot", () => {
   /** The food box in a region of `role`, whose text needs `need` px down at full size in 300. */
   function box(role: string, need: number): HTMLElement {
     const root = document.createElement("main");
-    root.innerHTML = `<section class="canccu-region" data-role="${role}"><div class="canccu-widget canccu-widget--food_status"><p class="canccu-widget__row">Pizza is here</p></div></section>`;
-    const el = root.querySelector<HTMLElement>(".canccu-widget") as HTMLElement;
-    const fit = () => Number(el.style.getPropertyValue("--canccu-fit") || "1");
+    root.innerHTML = `<section class="lanstage-region" data-role="${role}"><div class="lanstage-widget lanstage-widget--food_status"><p class="lanstage-widget__row">Pizza is here</p></div></section>`;
+    const el = root.querySelector<HTMLElement>(".lanstage-widget") as HTMLElement;
+    const fit = () => Number(el.style.getPropertyValue("--lanstage-fit") || "1");
     Object.defineProperty(el, "clientHeight", { get: () => 300 });
     Object.defineProperty(el, "scrollHeight", { get: () => need * fit() });
     Object.defineProperty(el, "clientWidth", { get: () => 300 });
@@ -213,7 +214,7 @@ describe("fitting the food box to its slot", () => {
     return root;
   }
   const fitIn = (root: HTMLElement) =>
-    root.querySelector<HTMLElement>(".canccu-widget")?.style.getPropertyValue("--canccu-fit");
+    root.querySelector<HTMLElement>(".lanstage-widget")?.style.getPropertyValue("--lanstage-fit");
 
   it("steps the box down while its text runs off the foot, claimed or not", () => {
     const root = box("venue_rail", 400);

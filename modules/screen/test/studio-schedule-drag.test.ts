@@ -26,19 +26,19 @@ const SCRIPT = "../static/studio-schedule.js";
 
 beforeEach(async () => {
   document.body.innerHTML = `
-    <dialog id="canccu-sched-editor" data-zone="main">
+    <dialog id="lanstage-sched-editor" data-zone="main">
       <form data-window-form>
-        <h2 id="canccu-sched-editor-title" data-new="New" data-edit="Edit"></h2>
+        <h2 id="lanstage-sched-editor-title" data-new="New" data-edit="Edit"></h2>
         <p data-window-error hidden></p>
         <button type="button" data-window-delete data-confirm="Sure?">Delete</button>
         <button type="submit">Save</button>
       </form>
     </dialog>
-    <script type="application/json" id="canccu-sched-windows">${JSON.stringify({ schedules: [WINDOW] })}</script>
-    <div class="canccu-sched__grid" data-axis="0 1440">
+    <script type="application/json" id="lanstage-sched-windows">${JSON.stringify({ schedules: [WINDOW] })}</script>
+    <div class="lanstage-sched__grid" data-axis="0 1440">
       <section data-date="2026-01-01">
-        <div class="canccu-sched__body">
-          <div class="canccu-sched__lane" data-zone="main">
+        <div class="lanstage-sched__body">
+          <div class="lanstage-sched__lane" data-zone="main">
             <div data-window="w1" data-drag>Window</div>
           </div>
         </div>
@@ -46,13 +46,13 @@ beforeEach(async () => {
     </div>
     <div id="outside"></div>`;
   // One minute a pixel, from the top of the page.
-  const body = document.querySelector(".canccu-sched__body") as HTMLElement;
+  const body = document.querySelector(".lanstage-sched__body") as HTMLElement;
   body.getBoundingClientRect = () => new DOMRect(0, 0, 100, 1440);
-  const grid = document.querySelector(".canccu-sched__grid") as HTMLElement;
+  const grid = document.querySelector(".lanstage-sched__grid") as HTMLElement;
   grid.setPointerCapture = () => {};
   api = vi.fn(() => Promise.resolve({ ok: true, status: 200 }));
   Object.assign(page, {
-    canccuStudio: {
+    lanstageStudio: {
       api,
       failure: () => "",
       reloadWith: vi.fn(),

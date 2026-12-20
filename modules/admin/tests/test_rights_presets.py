@@ -14,8 +14,8 @@ import yaml
 from conftest import ROOT, World, owner_and_member
 from jsonschema import Draft202012Validator
 
-from canccu_admin.presets import PRESETS
-from canccu_admin.roles import EVENT_ADMIN_RIGHTS, RIGHTS_WRITE
+from lanstage_admin.presets import PRESETS
+from lanstage_admin.roles import EVENT_ADMIN_RIGHTS, RIGHTS_WRITE
 
 PATH = "/api/admin/rights/presets"
 CONTRACTS = ROOT / "contracts"

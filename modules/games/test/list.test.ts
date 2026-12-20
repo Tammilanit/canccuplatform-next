@@ -3,7 +3,7 @@ import type pg from "pg";
 import { keyOf, parseList } from "../src/list.js";
 import { DATABASE_URL, SERVICE_KEY, freshDatabase, scalar, world } from "./helpers.js";
 import type { World } from "./helpers.js";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 
 describe("Discord's list as it comes", () => {
   it("keeps applications with an id and a name, their aliases and Steam sku", () => {

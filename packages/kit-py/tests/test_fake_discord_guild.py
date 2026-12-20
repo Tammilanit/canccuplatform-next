@@ -3,7 +3,7 @@ member with its roles, a channel's permission overwrite, and the application's i
 
 from __future__ import annotations
 
-from canccu_kit.testing.discord import FakeDiscord, Intents
+from lanstage_kit.testing.discord import FakeDiscord, Intents
 
 API = "https://discord.test/api/v10"
 

@@ -1,9 +1,9 @@
-/** The minute and hour counts on a real Valkey (D15), with `CANCCU_VALKEY_URL`; skipped without. */
+/** The minute and hour counts on a real Valkey (D15), with `LANSTAGE_VALKEY_URL`; skipped without. */
 import { afterAll, describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { ValkeyCounters, soundKeys } from "../src/cues/counters.js";
 
-const VALKEY_URL = process.env.CANCCU_VALKEY_URL;
+const VALKEY_URL = process.env.LANSTAGE_VALKEY_URL;
 
 describe.skipIf(!VALKEY_URL)("the sound counters on Valkey", () => {
   const counters = ValkeyCounters.fromUrl(VALKEY_URL ?? "");
@@ -29,7 +29,7 @@ describe.skipIf(!VALKEY_URL)("the sound counters on Valkey", () => {
 
   // #657: every container gets a new photo; the first to claim it sounds it, and on a retry too.
   it("gives a claim to its first owner only, for its time", async () => {
-    const key = `canccu:test:claim:${String(Math.random())}`;
+    const key = `lanstage:test:claim:${String(Math.random())}`;
     expect(await counters.claim(key, "one", 1500)).toBe(true);
     expect(await counters.claim(key, "two", 1500)).toBe(false);
     expect(await counters.claim(key, "one", 1500)).toBe(true);

@@ -13,9 +13,9 @@ from typing import Any
 from conftest import API, NOW, SHARED_ID, Env
 from fakes import connector
 
-from canccu_bot.client import DiscordClient
-from canccu_bot.feeds import Feeds
-from canccu_bot.router import FEEDS, INTENTS, Directory, Handler, Router
+from lanstage_bot.client import DiscordClient
+from lanstage_bot.feeds import Feeds
+from lanstage_bot.router import FEEDS, INTENTS, Directory, Handler, Router
 
 MEMBERS = 2000
 UPDATES = 500 * 10

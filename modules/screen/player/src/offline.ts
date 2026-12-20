@@ -121,7 +121,7 @@ export class OfflineStore {
     const key = JSON.stringify(files);
     if (key === this.named) return;
     this.named = key;
-    controller.postMessage({ type: "canccu-screen-files", files });
+    controller.postMessage({ type: "lanstage-screen-files", files });
   }
 
   private async put(key: string, value: unknown): Promise<void> {

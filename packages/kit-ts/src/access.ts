@@ -70,7 +70,7 @@ const parsed = new Map<string, BlockList>();
 
 /**
  * The parsed form of an address list, built once per distinct list (a venue revision, a
- * `CANCCU_TAILSCALE_CIDRS` value) instead of on every request. Shared: never add to it.
+ * `LANSTAGE_TAILSCALE_CIDRS` value) instead of on every request. Shared: never add to it.
  */
 export function parsedCidrs(cidrs: readonly string[]): BlockList {
   // JSON keeps ["a,b"] and ["a", "b"] apart, which a plain join would not.
@@ -179,9 +179,9 @@ export function checkInfoAccess(
   if (!open) throw new InfoPagesClosed("this event's info pages are not open to you");
 }
 
-/** `CANCCU_TAILSCALE_CIDRS` (comma-separated), or the Tailscale defaults. */
+/** `LANSTAGE_TAILSCALE_CIDRS` (comma-separated), or the Tailscale defaults. */
 export function tailscaleCidrs(env: Record<string, string | undefined> = process.env): string[] {
-  const raw = env.CANCCU_TAILSCALE_CIDRS?.trim();
+  const raw = env.LANSTAGE_TAILSCALE_CIDRS?.trim();
   if (!raw) return [...DEFAULT_TAILSCALE_CIDRS];
   return raw
     .split(",")

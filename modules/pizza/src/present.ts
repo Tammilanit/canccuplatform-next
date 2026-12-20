@@ -1,5 +1,5 @@
 /** Reading an order for a caller: its facts for the rules, and the view the caller may see. */
-import type { SqlClient, TenantContext } from "@canccu/kit";
+import type { SqlClient, TenantContext } from "@lanstage/kit";
 import { holderMoneyOpen, notFound, today } from "./http.js";
 import { authorize } from "./policy.js";
 import type { Action, As, Caller, Facts } from "./policy.js";

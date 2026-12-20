@@ -1,5 +1,5 @@
 /* The organiser's Games page (#1266): what packages/ui's shell and components leave to the page. */
-@layer canccu-module {
+@layer lanstage-module {
   .gms-band > .gms-panel,
   .gms-column {
     align-self: start;
@@ -7,7 +7,7 @@
   /* Most played here over Ignored: the plan's right column. */
   .gms-column {
     display: grid;
-    gap: var(--canccu-gap);
+    gap: var(--lanstage-gap);
     min-width: min(100%, 22rem);
   }
   .gms-panel__head {
@@ -20,14 +20,14 @@
     flex: none;
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: var(--canccu-radius);
+    border-radius: var(--lanstage-radius);
     object-fit: cover;
   }
   .gms-icon--none {
     display: inline-grid;
     place-items: center;
-    background: var(--canccu-tint, var(--canccu-color-border));
-    color: var(--canccu-ink-muted);
+    background: var(--lanstage-tint, var(--lanstage-color-border));
+    color: var(--lanstage-ink-muted);
     font-weight: 700;
   }
   .gms-icon--none::before {
@@ -36,14 +36,14 @@
   .gms-place {
     flex: none;
     min-width: 1.5rem;
-    color: var(--canccu-ink-muted);
+    color: var(--lanstage-ink-muted);
     font-weight: 700;
     text-align: center;
   }
   .gms-grip {
     flex: none;
-    color: var(--canccu-color-text-muted);
-    font-size: var(--canccu-text-lg);
+    color: var(--lanstage-color-text-muted);
+    font-size: var(--lanstage-text-lg);
     line-height: 1;
     cursor: grab;
   }
@@ -51,7 +51,7 @@
     opacity: 0.5;
   }
   .gms-main__row.gms-over {
-    outline: 2px dashed var(--canccu-color-primary);
+    outline: 2px dashed var(--lanstage-color-primary);
     outline-offset: -2px;
   }
   .gms-main__end,
@@ -66,32 +66,32 @@
     margin-block: 0.75rem;
   }
   /* A search over Discord's list takes the panel's width (the shared group stops at 14rem). */
-  .gms-search .canccu-inputgroup,
-  .canccu-dialog .canccu-inputgroup {
+  .gms-search .lanstage-inputgroup,
+  .lanstage-dialog .lanstage-inputgroup {
     max-width: none;
   }
-  .gms-search .canccu-input,
-  .canccu-dialog .canccu-inputgroup .canccu-input {
+  .gms-search .lanstage-input,
+  .lanstage-dialog .lanstage-inputgroup .lanstage-input {
     flex: 1;
     min-width: 0;
   }
   /* A row's name over its line, as the shell's lists draw them. */
-  .canccu-card .canccu-list__main > .canccu-list__title,
-  .canccu-card .canccu-list__main > .canccu-list__meta {
+  .lanstage-card .lanstage-list__main > .lanstage-list__title,
+  .lanstage-card .lanstage-list__main > .lanstage-list__meta {
     display: block;
   }
   /* min-width: a row's one-line text would otherwise widen it past its list (a grid item). */
-  .gms-panel .canccu-list__row {
+  .gms-panel .lanstage-list__row {
     min-width: 0;
     padding-inline: 0.25rem;
   }
   /* Every row's name and line on one line each, so the rows stay even (the plan). */
-  .gms-panel .canccu-list__main {
+  .gms-panel .lanstage-list__main {
     flex: 1 1 auto;
     min-width: 0;
   }
-  .gms-panel .canccu-list__main > .canccu-list__title,
-  .gms-panel .canccu-list__main > .canccu-list__meta {
+  .gms-panel .lanstage-list__main > .lanstage-list__title,
+  .gms-panel .lanstage-list__main > .lanstage-list__meta {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -124,10 +124,10 @@
     flex-direction: column;
     min-width: 12rem;
     padding: 0.25rem;
-    border: var(--canccu-border-width) solid var(--canccu-color-border);
-    border-radius: var(--canccu-radius);
-    background: var(--canccu-color-surface);
-    box-shadow: var(--canccu-shadow, 0 8px 24px rgb(0 0 0 / 0.25));
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-surface);
+    box-shadow: var(--lanstage-shadow, 0 8px 24px rgb(0 0 0 / 0.25));
   }
   .gms-menu__list .gms-press {
     display: flex;
@@ -138,9 +138,9 @@
     min-height: 2.75rem;
     padding: 0.625rem 0.75rem;
     border: 0;
-    border-radius: var(--canccu-radius);
+    border-radius: var(--lanstage-radius);
     background: none;
-    color: var(--canccu-color-text);
+    color: var(--lanstage-color-text);
     font: inherit;
     text-align: start;
     text-decoration: none;
@@ -148,18 +148,18 @@
   }
   .gms-menu__item:hover,
   .gms-menu__item:focus-visible {
-    background: var(--canccu-tint, var(--canccu-color-border));
+    background: var(--lanstage-tint, var(--lanstage-color-border));
   }
   .gms-menu__item--danger {
-    color: var(--canccu-ink-down);
+    color: var(--lanstage-ink-down);
   }
   .gms-wiki {
-    margin-block-start: var(--canccu-gap);
+    margin-block-start: var(--lanstage-gap);
   }
   .gms-wiki__cols {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 var(--canccu-gap);
+    gap: 0 var(--lanstage-gap);
   }
   .gms-wiki__cols > div {
     flex: 1 1 20rem;
@@ -168,10 +168,10 @@
   .gms-lan {
     margin: 0.5rem 0;
     padding: 0.5rem 0.75rem;
-    border-radius: var(--canccu-radius);
-    background: var(--canccu-tint, var(--canccu-color-border));
-    color: var(--canccu-ink-degraded);
-    font-size: var(--canccu-text-sm);
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-tint, var(--lanstage-color-border));
+    color: var(--lanstage-ink-degraded);
+    font-size: var(--lanstage-text-sm);
   }
   .gms-link {
     overflow-wrap: anywhere;
@@ -180,14 +180,14 @@
   .gms-found {
     display: block;
     padding: 0.625rem 0.75rem;
-    border: var(--canccu-border-width) solid var(--canccu-color-status-ok);
-    border-radius: var(--canccu-radius);
-    background: var(--canccu-color-background);
+    border: var(--lanstage-border-width) solid var(--lanstage-color-status-ok);
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-background);
     overflow-wrap: anywhere;
   }
   .gms-advanced > summary {
     cursor: pointer;
-    color: var(--canccu-ink-primary);
+    color: var(--lanstage-ink-primary);
   }
   .gms-dialog__head {
     display: flex;
@@ -215,14 +215,14 @@
     padding: 0;
     border: 0;
   }
-  .gms-wikichoice .canccu-chip input,
-  .gms-hot .canccu-chip input {
-    accent-color: var(--canccu-color-primary);
+  .gms-wikichoice .lanstage-chip input,
+  .gms-hot .lanstage-chip input {
+    accent-color: var(--lanstage-color-primary);
   }
   .gms-cover {
     width: 100%;
     height: auto;
-    border-radius: var(--canccu-radius);
+    border-radius: var(--lanstage-radius);
   }
   .gms-merge__into {
     display: flex;
@@ -239,7 +239,7 @@
     .gms-wide {
       display: none;
     }
-    .canccu-card .canccu-list__row {
+    .lanstage-card .lanstage-list__row {
       gap: 0.5rem;
     }
     .gms-main__end {

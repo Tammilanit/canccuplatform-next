@@ -33,7 +33,7 @@ export function embedWidget(o: EmbedOptions): Html {
     o.frameUrl === undefined || !inSandbox(o.frameUrl)
       ? ""
       : html`<iframe${attrs({
-          class: "canccu-embed",
+          class: "lanstage-embed",
           sandbox: "allow-scripts",
           allow: "",
           referrerpolicy: "no-referrer",
@@ -42,5 +42,5 @@ export function embedWidget(o: EmbedOptions): Html {
           "aria-hidden": "true",
           tabindex: "-1",
         })}></iframe>`;
-  return html`<div class="canccu-widget canccu-widget--embed"><div class="canccu-widget__body">${still}</div>${frame}</div>`;
+  return html`<div class="lanstage-widget lanstage-widget--embed"><div class="lanstage-widget__body">${still}</div>${frame}</div>`;
 }

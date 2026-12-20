@@ -10,8 +10,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { eventPageCsp, newNonce, normalizeHost } from "@canccu/kit";
-import type { Logger } from "@canccu/kit";
+import { eventPageCsp, newNonce, normalizeHost } from "@lanstage/kit";
+import type { Logger } from "@lanstage/kit";
 import { allowedOrigins, YOUTUBE_ORIGIN } from "./assets/links.js";
 import type { Db } from "./db.js";
 import type { Settings } from "./health.js";
@@ -63,7 +63,7 @@ function pageAttrs(page: Page): string {
 }
 
 function loaderHtml(version: string, page: Page): string {
-  // Escaped, not refused: an odd CANCCU_VERSION then breaks no other route, and the page still loads.
+  // Escaped, not refused: an odd LANSTAGE_VERSION then breaks no other route, and the page still loads.
   const safe = escapeHtml(version);
   const base = `/screen/b/${escapeHtml(encodeURIComponent(version))}`;
   return [
@@ -77,7 +77,7 @@ function loaderHtml(version: string, page: Page): string {
     `<link rel="stylesheet" href="${base}/player.css">`,
     `<script type="module" src="${base}/player.js"></script>`,
     "</head>",
-    `<body class="canccu-page canccu-surface canccu-surface--screen" data-bundle="${safe}"${pageAttrs(page)}></body>`,
+    `<body class="lanstage-page lanstage-surface lanstage-surface--screen" data-bundle="${safe}"${pageAttrs(page)}></body>`,
     "</html>",
     "",
   ].join("\n");

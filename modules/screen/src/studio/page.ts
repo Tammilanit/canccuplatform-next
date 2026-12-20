@@ -3,10 +3,10 @@
  * page drawn in the organiser shell with the event, the frozen banner and the client's strings.
  */
 import type { FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from "fastify";
-import { MissingRight, checkAdminAccess, eventPageCsp, newNonce } from "@canccu/kit";
-import type { RightsChecker } from "@canccu/kit";
-import { html, notice, raw, shellPage } from "@canccu/ui";
-import type { EventInfo, Slot } from "@canccu/ui";
+import { MissingRight, checkAdminAccess, eventPageCsp, newNonce } from "@lanstage/kit";
+import type { RightsChecker } from "@lanstage/kit";
+import { html, notice, raw, shellPage } from "@lanstage/ui";
+import type { EventInfo, Slot } from "@lanstage/ui";
 import { tenantOf } from "../http.js";
 import { PIN_READ_RIGHTS } from "../pins/routes.js";
 import { CLIENT_KEYS, translator } from "./messages.js";
@@ -131,7 +131,7 @@ export async function translate(deps: StudioDeps): Promise<Translate> {
 function clientText(t: Translate): Slot {
   const text = Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(k)]));
   return raw(
-    `<script type="application/json" id="canccu-studio-text">${JSON.stringify(text).replace(/</g, "\\u003c")}</script>`,
+    `<script type="application/json" id="lanstage-studio-text">${JSON.stringify(text).replace(/</g, "\\u003c")}</script>`,
   );
 }
 
@@ -204,7 +204,7 @@ export async function studioPage(
           })),
         }),
     body: html`${banner}${o.plain || !archived(request) ? "" : notice({ kind: "info", title: t("studio.archived") })}
-      <p class="canccu-studio-notice" role="status" hidden></p>
+      <p class="lanstage-studio-notice" role="status" hidden></p>
       ${o.body}${clientText(t)}
       <script src="${STUDIO}static/studio.js" defer></script>
       ${

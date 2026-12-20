@@ -3,7 +3,7 @@
  * and who set it, the split, settle to, each person's amount and, when it settles to the payer,
  * their Paid mark and how to pay the payer. In the API only, never on the bus.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { amounts } from "./money.js";
 import { paidOf, payDetailsOf } from "./paid.js";
 import { receiptView, receiptsOf } from "./receipts.js";

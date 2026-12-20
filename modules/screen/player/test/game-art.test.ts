@@ -30,7 +30,7 @@ describe("a game's generated art", () => {
         { name: "Demo Racer", players: 4, art_url: COVER },
       ],
     }, undefined); // prettier-ignore
-    const covers = [...el.querySelectorAll("img.canccu-widget__cover")].map((i) => i.getAttribute("src")); // prettier-ignore
+    const covers = [...el.querySelectorAll("img.lanstage-widget__cover")].map((i) => i.getAttribute("src")); // prettier-ignore
     expect(covers).toEqual([gameArt("Demo Quest"), COVER]);
   });
 
@@ -48,7 +48,7 @@ describe("a game's generated art", () => {
     ],
     ["tournament", { session: { game: { id: "g_1", name: "Demo Quest", art_url: null } } }],
   ])("puts the game's art behind a %s card with no cover", (type, view) => {
-    const art = drawWidget(type, null, view, undefined).querySelector<HTMLElement>(".canccu-widget__art"); // prettier-ignore
+    const art = drawWidget(type, null, view, undefined).querySelector<HTMLElement>(".lanstage-widget__art"); // prettier-ignore
     // The hot game's ground is drawn for its hero's shape (frame r6-02), the others' as a strip.
     expect(art?.style.backgroundImage).toContain(gameArt("Demo Quest", type === "hot_game" ? "hero" : "banner")); // prettier-ignore
   });
@@ -58,8 +58,8 @@ describe("a game's generated art", () => {
       game: { id: "g_1", name: "Demo Quest" },
       card_art: { url: COVER, veil: 0.8 },
     }, undefined); // prettier-ignore
-    expect(read.querySelector<HTMLElement>(".canccu-widget__art")?.style.backgroundImage).toContain(COVER); // prettier-ignore
-    expect(drawWidget("countdown", null, { game: null }, undefined).querySelector(".canccu-widget__art")).toBeNull(); // prettier-ignore
-    expect(drawWidget("stats", null, { online: 4 }, undefined).querySelector(".canccu-widget__art")).toBeNull(); // prettier-ignore
+    expect(read.querySelector<HTMLElement>(".lanstage-widget__art")?.style.backgroundImage).toContain(COVER); // prettier-ignore
+    expect(drawWidget("countdown", null, { game: null }, undefined).querySelector(".lanstage-widget__art")).toBeNull(); // prettier-ignore
+    expect(drawWidget("stats", null, { online: 4 }, undefined).querySelector(".lanstage-widget__art")).toBeNull(); // prettier-ignore
   });
 });

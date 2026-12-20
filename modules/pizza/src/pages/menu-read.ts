@@ -7,7 +7,7 @@
  * steps as it takes them (steps.ts) and ends with the table's fields to post.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import type { AppDeps } from "../http.js";
 import { mergeRows, rowsToCsv } from "../menu-rows.js";
 import { MENU_WRITE } from "../policy.js";
@@ -32,7 +32,7 @@ type Params = { id: string };
 /** Several pages go to the API as one multipart body, a `page` part each, in order. */
 function pagesBody(photos: Photo[]): Photo {
   if (photos.length === 1) return photos[0] as Photo;
-  const boundary = `----canccuMenuPages${Date.now().toString(36)}`;
+  const boundary = `----lanstageMenuPages${Date.now().toString(36)}`;
   const parts = photos.flatMap((p, i) => [
     Buffer.from(
       `--${boundary}\r\nContent-Disposition: form-data; name="page"; filename="page${i + 1}"\r\nContent-Type: ${p.type}\r\n\r\n`,

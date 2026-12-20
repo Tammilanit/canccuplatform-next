@@ -1,58 +1,58 @@
 /* Terminal demo theme. Targets only stable classes (contracts/theming.md) and its own t- classes. */
-.canccu-surface--screen {
+.lanstage-surface--screen {
   letter-spacing: 0.02em;
 }
 /* The redesign's polish (#1088, docs/design/screen-redesign/r2-style.md) on the flat panel: a faint
    phosphor tint, the border in the primary and its glow around the panel. */
-.canccu-surface--screen .canccu-widget {
-  border: var(--canccu-border-width) solid
-    color-mix(in srgb, var(--canccu-color-primary) 75%, var(--canccu-color-border));
+.lanstage-surface--screen .lanstage-widget {
+  border: var(--lanstage-border-width) solid
+    color-mix(in srgb, var(--lanstage-color-primary) 75%, var(--lanstage-color-border));
   background:
     linear-gradient(
       135deg,
-      color-mix(in srgb, var(--canccu-color-primary) 12%, transparent),
+      color-mix(in srgb, var(--lanstage-color-primary) 12%, transparent),
       transparent 55%,
-      color-mix(in srgb, var(--canccu-color-accent) 7%, transparent)
+      color-mix(in srgb, var(--lanstage-color-accent) 7%, transparent)
     )
-    var(--canccu-color-surface);
+    var(--lanstage-color-surface);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--canccu-color-primary) 30%, transparent),
-    0 0 calc(2.85 * var(--canccu-u)) color-mix(in srgb, var(--canccu-color-primary) 35%, transparent);
-  padding: var(--canccu-gap);
+    0 0 0 1px color-mix(in srgb, var(--lanstage-color-primary) 30%, transparent),
+    0 0 calc(2.85 * var(--lanstage-u)) color-mix(in srgb, var(--lanstage-color-primary) 35%, transparent);
+  padding: var(--lanstage-gap);
 }
 /* Every box's heading in the display face, the announcement's label too (#1023). */
-.canccu-surface--screen {
-  --canccu-box-heading-font: var(--canccu-font-display);
+.lanstage-surface--screen {
+  --lanstage-box-heading-font: var(--lanstage-font-display);
 }
-.canccu-widget__title {
-  font-family: var(--canccu-font-display);
+.lanstage-widget__title {
+  font-family: var(--lanstage-font-display);
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: var(--canccu-color-primary);
+  color: var(--lanstage-color-primary);
 }
-.canccu-widget--ticker {
-  border-width: var(--canccu-border-width) 0 0;
+.lanstage-widget--ticker {
+  border-width: var(--lanstage-border-width) 0 0;
 }
 .t-clock {
-  font-family: var(--canccu-font-display);
-  font-size: var(--canccu-type-title);
+  font-family: var(--lanstage-font-display);
+  font-size: var(--lanstage-type-title);
   font-weight: 600;
   text-align: right;
 }
 .t-clock__date {
-  font-size: var(--canccu-type-meta);
-  color: var(--canccu-color-text-muted);
+  font-size: var(--lanstage-type-meta);
+  color: var(--lanstage-color-text-muted);
 }
 .t-agenda__item {
   display: flex;
-  gap: var(--canccu-gap);
+  gap: var(--lanstage-gap);
   padding: 0.5rem 0;
-  border-bottom: 1px solid var(--canccu-color-border);
+  border-bottom: 1px solid var(--lanstage-color-border);
 }
 .t-agenda__time {
   min-width: 6ch;
-  color: var(--canccu-color-accent);
+  color: var(--lanstage-color-accent);
 }
 .t-agenda__item--now {
-  color: var(--canccu-color-primary);
+  color: var(--lanstage-color-primary);
 }

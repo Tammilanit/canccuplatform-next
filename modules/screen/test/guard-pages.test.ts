@@ -59,7 +59,7 @@ describe("the guard's page turns", () => {
   afterEach(() => {
     vi.useRealTimers();
     globalThis.fetch = realFetch;
-    delete (globalThis as { canccuGuardShift?: number }).canccuGuardShift;
+    delete (globalThis as { lanstageGuardShift?: number }).lanstageGuardShift;
   });
 
   it("show every page, through heartbeats and the board's own turns", async () => {
@@ -82,7 +82,7 @@ describe("the guard's page turns", () => {
           });
           s.beat.stop();
           globalThis.fetch = realFetch;
-          delete (globalThis as { canccuGuardShift?: number }).canccuGuardShift;
+          delete (globalThis as { lanstageGuardShift?: number }).lanstageGuardShift;
           vi.useRealTimers();
           vi.useFakeTimers();
           if (later.length > 0)

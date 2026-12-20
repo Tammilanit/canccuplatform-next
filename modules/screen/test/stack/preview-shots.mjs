@@ -19,7 +19,7 @@ const noticed = async (page) => {
   await page.waitForTimeout(500);
 };
 const marked = async (page) => {
-  await page.locator(".canccu-preview-mark").waitFor({ timeout: 30_000 });
+  await page.locator(".lanstage-preview-mark").waitFor({ timeout: 30_000 });
   await page.waitForTimeout(2000);
   await markCoversNothing(page);
 };
@@ -29,8 +29,8 @@ const kitDrawn = async (page) => {
   await page
     .frameLocator("iframe[data-screen-preview]")
     .locator(
-      '.canccu-region:not([data-role="header"]):not([data-role="ticker"]) > ' +
-        ".canccu-widget.canccu-is-active:not(.canccu-widget--logo)",
+      '.lanstage-region:not([data-role="header"]):not([data-role="ticker"]) > ' +
+        ".lanstage-widget.lanstage-is-active:not(.lanstage-widget--logo)",
     )
     .first()
     .waitFor({ timeout: 40_000 });
@@ -80,7 +80,7 @@ export async function previewShots({ demo, shot, hall, ready }) {
     await shot("studio-screen-dialog", "/theming/studio/", DESK, {
       ready: async (page) => {
         await kitDrawn(page);
-        await open('[data-screen-preview="open"]:visible', ".canccu-studio-screen")(page);
+        await open('[data-screen-preview="open"]:visible', ".lanstage-studio-screen")(page);
       },
       fullPage: false,
     });

@@ -3,8 +3,8 @@
  * agenda, the level composed from the event's setting, the zone's pin, Follow the day, quiet hours
  * and the theme's cap, and the next change of that level. Pure: the clock and the items come in.
  */
-import { MOTION_LEVELS, legacyMotion } from "@canccu/ui";
-import type { LegacyMotion, MotionLevel } from "@canccu/ui";
+import { MOTION_LEVELS, legacyMotion } from "@lanstage/ui";
+import type { LegacyMotion, MotionLevel } from "@lanstage/ui";
 import type { AgendaItem } from "./widgets.js";
 
 // The levels and their three-way form are the shared vocabulary's (packages/ui, motion.ts).

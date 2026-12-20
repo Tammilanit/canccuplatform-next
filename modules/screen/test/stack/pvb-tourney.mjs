@@ -193,10 +193,10 @@ export const PVB_TOURNEY = {
 };
 
 const TAKEOVER = "pvb-tourney-r2-01a-takeover";
-const SCOPE = (view) => (view === TAKEOVER ? ".canccu-region:has(> .canccu-widget--tournament)" : ".canccu-region--_full"); // prettier-ignore
+const SCOPE = (view) => (view === TAKEOVER ? ".lanstage-region:has(> .lanstage-widget--tournament)" : ".lanstage-region--_full"); // prettier-ignore
 /** The phase's own section in its box, waited for before the shot. */
 export const PVB_TOURNEY_DRAWN = Object.fromEntries(
-  Object.entries(PVB_TOURNEY).map(([view, [, , look]]) => [view, `${SCOPE(view)} .canccu-widget__tourney--${look}`]), // prettier-ignore
+  Object.entries(PVB_TOURNEY).map(([view, [, , look]]) => [view, `${SCOPE(view)} .lanstage-widget__tourney--${look}`]), // prettier-ignore
 );
 /** The same fit check as the window's other shots: no line cut, nothing past its box. */
 export const PVB_TOURNEY_CHECKS = Object.fromEntries(

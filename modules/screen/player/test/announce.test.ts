@@ -17,7 +17,7 @@ const card = (view: Record<string, unknown>): HTMLElement =>
     null,
   ); // prettier-ignore
 const textOf = (box: ParentNode, cls: string): string | null =>
-  box.querySelector(`.canccu-widget__${cls}`)?.textContent ?? null;
+  box.querySelector(`.lanstage-widget__${cls}`)?.textContent ?? null;
 const PNG = "data:image/png;base64,QUJD";
 
 describe("an announcement's card by level", () => {
@@ -26,25 +26,25 @@ describe("an announcement's card by level", () => {
     for (const [level, label] of Object.entries(labels)) {
       expect(textOf(card({ level }), "kicker"), level).toBe(label);
     }
-    expect(card({ level: "important", icon: "food" }).querySelector(".canccu-widget__icon--food")).not.toBeNull();
+    expect(card({ level: "important", icon: "food" }).querySelector(".lanstage-widget__icon--food")).not.toBeNull();
     // No icon, or one the player does not know: the info sign.
-    expect(card({ level: "info", icon: "rocket" }).querySelector(".canccu-widget__icon--info")).not.toBeNull();
+    expect(card({ level: "info", icon: "rocket" }).querySelector(".lanstage-widget__icon--info")).not.toBeNull();
     // An alarm wears the warning sign whatever icon was picked.
-    expect(card({ level: "urgent", icon: "food" }).querySelector(".canccu-widget__icon--alert")).not.toBeNull();
+    expect(card({ level: "urgent", icon: "food" }).querySelector(".lanstage-widget__icon--alert")).not.toBeNull();
     expect(textOf(card({ level: "important", from_crew: true }), "kicker")).toBe("From the crew");
   }); // prettier-ignore
 
   it("draws the source's art: its own picture, or the look's for its kind; none on an alarm", () => {
     const food = card({ level: "important", art: { kind: "food", url: null } });
-    expect(food.querySelector(".canccu-widget__ann-art--food")).not.toBeNull();
-    expect(food.querySelector(".canccu-widget__art-img")).toBeNull();
+    expect(food.querySelector(".lanstage-widget__ann-art--food")).not.toBeNull();
+    expect(food.querySelector(".lanstage-widget__art-img")).toBeNull();
     const game = card({ level: "important", art: { kind: "game", url: PNG } });
-    expect(game.querySelector(".canccu-widget__ann-art--game img")?.getAttribute("src")).toBe(PNG);
+    expect(game.querySelector(".lanstage-widget__ann-art--game img")?.getAttribute("src")).toBe(PNG);
     // A picture from another host is never drawn; the kind's picture stands in.
     const away = card({ level: "important", art: { kind: "game", url: "https://x.example/a.png" } });
-    expect(away.querySelector(".canccu-widget__art-img")).toBeNull();
-    expect(card({ level: "info", art: null }).querySelector(".canccu-widget__ann-art")).toBeNull();
-    expect(card({ level: "urgent", art: { kind: "food", url: null } }).querySelector(".canccu-widget__ann-art")).toBeNull();
+    expect(away.querySelector(".lanstage-widget__art-img")).toBeNull();
+    expect(card({ level: "info", art: null }).querySelector(".lanstage-widget__ann-art")).toBeNull();
+    expect(card({ level: "urgent", art: { kind: "food", url: null } }).querySelector(".lanstage-widget__ann-art")).toBeNull();
   }); // prettier-ignore
 
   it("draws the instruction band at urgent and the emergency: the ticker line, else the body", () => {
@@ -56,14 +56,16 @@ describe("an announcement's card by level", () => {
     ).toBe("Follow the exit signs.");
     // The band says where its text came from, so a body it carries is not drawn twice.
     expect(
-      card({ level: "emergency" }).querySelector(".canccu-widget__band-from--body"),
+      card({ level: "emergency" }).querySelector(".lanstage-widget__band-from--body"),
     ).not.toBeNull();
     expect(
-      card({ level: "urgent", ticker_line: "x" }).querySelector(".canccu-widget__band-from--line"),
+      card({ level: "urgent", ticker_line: "x" }).querySelector(
+        ".lanstage-widget__band-from--line",
+      ),
     ).not.toBeNull();
     expect(card({ level: "info" }).querySelector("[class*=band-from]")).toBeNull();
-    expect(card({ level: "info" }).querySelector(".canccu-widget__instruction")).toBeNull();
-    expect(card({ level: "important" }).querySelector(".canccu-widget__instruction")).toBeNull();
+    expect(card({ level: "info" }).querySelector(".lanstage-widget__instruction")).toBeNull();
+    expect(card({ level: "important" }).querySelector(".lanstage-widget__instruction")).toBeNull();
   });
 
   it("carries the second beat's line and the living details, but not on an alarm", () => {
@@ -74,23 +76,23 @@ describe("an announcement's card by level", () => {
       countdown_at: "2026-03-14T20:00:00Z",
     });
     expect(textOf(important, "second")).toBe("Collect at the café");
-    expect(important.querySelector("time.canccu-widget__posted")?.getAttribute("datetime")).toBe(
+    expect(important.querySelector("time.lanstage-widget__posted")?.getAttribute("datetime")).toBe(
       "2026-03-14T19:30:00Z",
     );
     // Its end draws no time left (#1183).
-    expect(important.querySelector(".canccu-widget__left, .canccu-widget__timebar")).toBeNull();
-    expect(important.querySelector(".canccu-widget__countdown time")?.getAttribute("datetime")).toBe(
+    expect(important.querySelector(".lanstage-widget__left, .lanstage-widget__timebar")).toBeNull();
+    expect(important.querySelector(".lanstage-widget__countdown time")?.getAttribute("datetime")).toBe(
       "2026-03-14T20:00:00Z",
     );
-    expect(card({ level: "urgent", second_line: "x" }).querySelector(".canccu-widget__second")).toBeNull();
-    expect(card({ level: "info", countdown_at: null }).querySelector(".canccu-widget__countdown")).toBeNull();
+    expect(card({ level: "urgent", second_line: "x" }).querySelector(".lanstage-widget__second")).toBeNull();
+    expect(card({ level: "info", countdown_at: null }).querySelector(".lanstage-widget__countdown")).toBeNull();
   }); // prettier-ignore
 
   it("keeps label, title and body in one block, so they share one left edge", () => {
     const box = card({ level: "important" });
-    const block = box.querySelector(".canccu-widget__level--important");
+    const block = box.querySelector(".lanstage-widget__level--important");
     for (const part of ["kicker", "title", "body", "details"]) {
-      expect(block?.querySelector(`:scope > .canccu-widget__${part}`), part).not.toBeNull();
+      expect(block?.querySelector(`:scope > .lanstage-widget__${part}`), part).not.toBeNull();
     }
   });
 });
@@ -104,14 +106,14 @@ describe("a full screen's nearby content", () => {
   it("draws the clock, the composed widget and the QR to the details beside the card", () => {
     const view = liveView("announcement", { level: "important", aside }, Date.parse("2026-03-14T19:31:00Z"), "UTC");
     const box = card({ ...view, qr: { url: "https://demo.example/pizza/orders/o_7", label: "Your order", image_url: PNG } });
-    const column = box.querySelector(":scope > .canccu-widget__aside");
-    expect(column?.querySelector(".canccu-widget--clock")?.textContent).toContain("19:31");
-    expect(column?.querySelector(".canccu-widget--agenda_now")?.textContent).toContain("Semis");
-    expect(column?.querySelector(".canccu-widget__caption")?.textContent).toBe("Your order");
+    const column = box.querySelector(":scope > .lanstage-widget__aside");
+    expect(column?.querySelector(".lanstage-widget--clock")?.textContent).toContain("19:31");
+    expect(column?.querySelector(".lanstage-widget--agenda_now")?.textContent).toContain("Semis");
+    expect(column?.querySelector(".lanstage-widget__caption")?.textContent).toBe("Your order");
   }); // prettier-ignore
 
   it("is absent from a claim Screen gave none", () => {
-    expect(card({ level: "important" }).querySelector(".canccu-widget__aside")).toBeNull();
+    expect(card({ level: "important" }).querySelector(".lanstage-widget__aside")).toBeNull();
     expect(liveView("announcement", { level: "info" }, 0, "UTC")).not.toHaveProperty("aside_clock");
   });
 

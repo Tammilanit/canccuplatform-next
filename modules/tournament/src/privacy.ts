@@ -6,7 +6,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { forgetFootage } from "./footage.js";
 import { signedIn, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";

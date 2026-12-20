@@ -78,7 +78,7 @@
     <text x="414" y="226" class="m" font-size="14">while offline (stale)</text>
     <rect x="420" y="8" width="160" height="26" rx="13" fill="#3a2d10"/>
     <text x="500" y="27" class="w" font-size="15" font-weight="700" text-anchor="middle">offline since 18:40</text>
-    <text x="0" y="372" class="cap">4 · Uplink down (canccu-is-offline after 10 s)</text>
+    <text x="0" y="372" class="cap">4 · Uplink down (lanstage-is-offline after 10 s)</text>
     <text x="0" y="398" class="d">Rotation, clock, countdowns and cached playlist items run on;</text>
     <text x="0" y="420" class="d">stale widgets dim or hide; claims end on time. Nothing new starts.</text>
   </g>

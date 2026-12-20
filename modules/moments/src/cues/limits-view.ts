@@ -6,8 +6,8 @@ import { SOUND_TIPS } from "./strip.js";
  * the fixed sound rules (contracts/moments.md, The model), so their two-way switches show the rule
  * and change nothing.
  */
-import type { Html } from "@canccu/ui";
-import { html, statusChip } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html, statusChip } from "@lanstage/ui";
 import { PREFIX } from "../page-kit.js";
 import { CALM, CATEGORIES } from "./catalog.js";
 import type { Category, SoundSettings } from "./catalog.js";
@@ -37,7 +37,7 @@ function soundScreen(z: DeskZone): Html {
   const s = z.sound_screen;
   if (s === null)
     return html`${statusChip("late", "None", SOUND_TIPS.none)} ·
-      <a class="canccu-small" href="${DEVICES}">Set one in Devices ›</a>`;
+      <a class="lanstage-small" href="${DEVICES}">Set one in Devices ›</a>`;
   const flag = !s.online
     ? html` ${statusChip("down", "offline", SOUND_TIPS.offline)}`
     : s.audio_unlocked === false
@@ -81,9 +81,9 @@ export function limitsView(o: {
 }): Html {
   const s = o.settings;
   const w = o.canWrite;
-  const budget = html`<section class="canccu-card">
-    <h2 class="canccu-card__title">Budget per zone</h2>
-    <p class="canccu-small canccu-muted">
+  const budget = html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">Budget per zone</h2>
+    <p class="lanstage-small lanstage-muted">
       Urgent always passes and still counts. One sound at a time per zone.
     </p>
     <div class="moments-limits">
@@ -107,21 +107,21 @@ export function limitsView(o: {
             <b class="moments-zonerow__name">${z.name}</b>
             <span class="moments-zonerow__hour"
               >${meter(z.hour, s.hourly_budget, `${z.name} this hour`)}
-              <span class="canccu-small">${z.hour} of ${s.hourly_budget} this hour</span></span
+              <span class="lanstage-small">${z.hour} of ${s.hourly_budget} this hour</span></span
             >
             <span class="moments-zonerow__minute"
               >${meter(z.minute, s.per_minute, `${z.name} this minute`)}
-              <span class="canccu-small">${z.minute} of ${s.per_minute} this minute</span></span
+              <span class="lanstage-small">${z.minute} of ${s.per_minute} this minute</span></span
             >
-            <span class="moments-zonerow__lets canccu-small">${letsThrough(z)}</span>
-            <span class="moments-zonerow__screen canccu-small">${soundScreen(z)}</span>
+            <span class="moments-zonerow__lets lanstage-small">${letsThrough(z)}</span>
+            <span class="moments-zonerow__screen lanstage-small">${soundScreen(z)}</span>
           </li>`,
       )}
     </ul>
   </section>`;
-  const categories = html`<section class="canccu-card">
-    <h2 class="canccu-card__title">Categories</h2>
-    <p class="canccu-small canccu-muted">
+  const categories = html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">Categories</h2>
+    <p class="lanstage-small lanstage-muted">
       Six, fixed, in this order: a higher one waits for none below it. Events add cues, never
       categories. Only urgent interrupts, and only urgent, result and attention play at calm.
     </p>
@@ -138,6 +138,6 @@ export function limitsView(o: {
     ${s.enabled ? html`<input type="hidden" name="enabled" value="on" />` : ""}
     <input type="hidden" name="volume" value="${s.volume}" />
     ${budget}${categories}
-    ${w ? html`<div class="canccu-savebar"><span class="canccu-savebar__text">Changes apply to every zone once saved.</span><button class="canccu-button canccu-button--primary" type="submit">Save</button></div>` : ""}
+    ${w ? html`<div class="lanstage-savebar"><span class="lanstage-savebar__text">Changes apply to every zone once saved.</span><button class="lanstage-button lanstage-button--primary" type="submit">Save</button></div>` : ""}
   </form>`;
 }

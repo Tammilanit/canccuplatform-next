@@ -6,7 +6,7 @@
  * end a run (`until_event`); `take` is a person's (routes). A take of a story with an item
  * trigger asks for the item, so its rounds still count from the item's time (SU3).
  */
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import type { Engine } from "../engine.js";
 import { isolated } from "../db.js";
 import { runOfShow } from "../announce/store.js";

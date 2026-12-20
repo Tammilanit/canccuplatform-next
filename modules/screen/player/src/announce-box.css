@@ -1,21 +1,21 @@
 /*
  * An announcement in a box of no role (a Dashboard box, the rail), #1023: the box's heading look
- * (guards.css) and a text that fits it (fit-text.ts). In `canccu-base`, so a theme restyles it.
+ * (guards.css) and a text that fits it (fit-text.ts). In `lanstage-base`, so a theme restyles it.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /*
    * Its label at the box's head, where every other box has its heading (#1023, guards.css), and
    * its title and body under it: centred as a block, the label stood lower than the other boxes'
    * headings. A text too long for the box even at the floors ends in "…" (fit-text.ts, `data-clamp`),
    * the whole of it on the ticker, which runs an announcement's line beside its card in a box.
    */
-  .canccu-region:not(
+  .lanstage-region:not(
       [data-role="ticker"],
       [data-role="hero"],
       [data-role="full"],
       [data-role="overlay"]
     )
-    > .canccu-widget.canccu-widget--announcement {
+    > .lanstage-widget.lanstage-widget--announcement {
     /* Over announce.css's safe centre. */
     justify-content: flex-start;
   }
@@ -25,64 +25,64 @@
    * the box, so they sit in the middle of the room under the label, centred across too; a long
    * one fills it from the top, the auto margins gone (fit-text.ts steps and clamps it).
    */
-  .canccu-region:not(
+  .lanstage-region:not(
       [data-role="ticker"],
       [data-role="hero"],
       [data-role="full"],
       [data-role="overlay"]
     )
-    > .canccu-widget--announcement
-    > .canccu-widget__level {
+    > .lanstage-widget--announcement
+    > .lanstage-widget__level {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
   }
 
-  .canccu-region:not(
+  .lanstage-region:not(
       [data-role="ticker"],
       [data-role="hero"],
       [data-role="full"],
       [data-role="overlay"]
     )
-    > .canccu-widget--announcement
-    > .canccu-widget__level
-    > .canccu-widget__title {
+    > .lanstage-widget--announcement
+    > .lanstage-widget__level
+    > .lanstage-widget__title {
     margin-block-start: auto;
   }
 
-  .canccu-region:not(
+  .lanstage-region:not(
       [data-role="ticker"],
       [data-role="hero"],
       [data-role="full"],
       [data-role="overlay"]
     )
-    > .canccu-widget--announcement
-    > .canccu-widget__level
-    > :is(.canccu-widget__title, .canccu-widget__body) {
+    > .lanstage-widget--announcement
+    > .lanstage-widget__level
+    > :is(.lanstage-widget__title, .lanstage-widget__body) {
     text-align: center;
   }
 
-  .canccu-region:not(
+  .lanstage-region:not(
       [data-role="ticker"],
       [data-role="hero"],
       [data-role="full"],
       [data-role="overlay"]
     )
-    > .canccu-widget--announcement
-    > .canccu-widget__level
-    > .canccu-widget__body {
+    > .lanstage-widget--announcement
+    > .lanstage-widget__level
+    > .lanstage-widget__body {
     margin-block-end: auto;
   }
 
-  .canccu-widget--announcement .canccu-widget__level > [data-clamp] {
+  .lanstage-widget--announcement .lanstage-widget__level > [data-clamp] {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     min-width: 0;
     overflow: clip;
   }
 
-  .canccu-widget--announcement .canccu-widget__level > [data-clamp="gone"] {
+  .lanstage-widget--announcement .lanstage-widget__level > [data-clamp="gone"] {
     display: none;
   }
 }

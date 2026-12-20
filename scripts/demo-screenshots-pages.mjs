@@ -59,7 +59,7 @@ export const PAGES = [
 // bar, so its "Was 45." shows; the shot waits out the bar's step aside on a phone, which the scroll
 // starts. "Couldn't save" is a save that never reaches the platform.
 const SETTINGS_FORM = "/admin/settings/screen";
-const OFFLINE = "#canccu-field-offline_after_seconds";
+const OFFLINE = "#lanstage-field-offline_after_seconds";
 const typed = (value) => async (page) => {
   await page.fill(OFFLINE, value);
   await page
@@ -72,8 +72,8 @@ const unanswered = async (page) => {
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
   await typed("30")(page);
-  await page.click("[data-canccu-save]");
-  await page.locator("[data-canccu-unanswered]:not([hidden])").waitFor();
+  await page.click("[data-lanstage-save]");
+  await page.locator("[data-lanstage-unanswered]:not([hidden])").waitFor();
 };
 export const SETTINGS_STATES = [
   ["settings-screen", DESK, {}],
@@ -90,37 +90,37 @@ export const SETTINGS_STATES = [
 // scripts/demo-screenshots runs while it holds notify stopped. On the desktop shot, the page
 // follows a check with notify's "What to check" open (health.js): the run fails if the page
 // reloads instead of swapping the check in, or if the open "What to check" closes.
-const LAST_CHECK = '[data-canccu-live="last-check"]';
-const NOTIFY_WAY = 'details[data-canccu-part="notify"]';
+const LAST_CHECK = '[data-lanstage-live="last-check"]';
+const NOTIFY_WAY = 'details[data-lanstage-part="notify"]';
 const followsACheck = async (page) => {
   await page.click(`${NOTIFY_WAY} > summary`);
   const before = await page.locator(LAST_CHECK).textContent();
   // Gone with the document if the page reloads.
-  await page.evaluate(() => (window.canccuSameDocument = true));
+  await page.evaluate(() => (window.lanstageSameDocument = true));
   await page.waitForFunction(
     ([sel, was]) => document.querySelector(sel)?.textContent !== was,
     [LAST_CHECK, before],
     { timeout: 30000 },
   );
-  if (!(await page.evaluate(() => window.canccuSameDocument === true)))
+  if (!(await page.evaluate(() => window.lanstageSameDocument === true)))
     throw new Error("Health reloaded the page instead of swapping the check");
   if (!(await page.locator(NOTIFY_WAY).evaluate((way) => way.open)))
     throw new Error('an open "What to check" closed when a check came in');
 };
 // Last, the page asks scripts/demo-screenshots to start notify again (a file in the work
 // directory, which it watches) and must clear the menu's "1 down" from a check, not a reload.
-const HEALTH_NOTE = 'a.canccu-menu__item[href$="/health-view"] .canccu-badge';
+const HEALTH_NOTE = 'a.lanstage-menu__item[href$="/health-view"] .lanstage-badge';
 const followsRecovery = async (page) => {
   if (!(await page.locator(HEALTH_NOTE).count()))
     throw new Error("the menu's Health item has no note while notify is down");
-  await page.evaluate(() => (window.canccuSameDocument = true));
+  await page.evaluate(() => (window.lanstageSameDocument = true));
   writeFileSync("start-notify", "");
   await page.waitForFunction(
     (sel) => !document.querySelector(sel),
     HEALTH_NOTE,
     { timeout: 90000 },
   );
-  if (!(await page.evaluate(() => window.canccuSameDocument === true)))
+  if (!(await page.evaluate(() => window.lanstageSameDocument === true)))
     throw new Error("Health reloaded the page instead of swapping the check");
 };
 // Every module's shell says so too (#478): its menu's note comes from admin after the page loads
@@ -157,7 +157,7 @@ const MISSING = "/agenda/items/00000000-0000-0000-0000-000000000000/delay";
 // first shot switches Schedule off, the next one undoes it, so the event ends as it began.
 const switchKind = (selector, says) => async (page) => {
   // With a script the switch saves at once, so no Save button may show beside it.
-  if (await page.locator(".canccu-notify-save").first().isVisible()) {
+  if (await page.locator(".lanstage-notify-save").first().isVisible()) {
     throw new Error("the Save button is visible beside a switch");
   }
   await Promise.all([page.waitForNavigation(), page.click(selector)]);
@@ -177,7 +177,7 @@ const bucketChosen =
     await page.fill("#ev-access_key_id", "AKDEMO");
     if (test) {
       await page.fill("#ev-secret", "not-a-real-secret");
-      await page.click("[data-canccu-storage-test]");
+      await page.click("[data-lanstage-storage-test]");
       await page.getByText("Test failed").waitFor({ timeout: 15000 });
     }
     await page.locator("#storage").evaluate((s) => s.scrollIntoView());
@@ -212,7 +212,7 @@ export const OTHERS = [
     PHONE,
     {
       ready: switchKind(
-        ".canccu-notify-undo button",
+        ".lanstage-notify-undo button",
         "Schedule is now on",
       ),
     },

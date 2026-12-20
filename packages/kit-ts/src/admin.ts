@@ -32,7 +32,7 @@ export class AdminClient {
     } = {},
   ): Promise<AdminResponse> {
     const headers: Record<string, string> = { ...options.headers };
-    if (options.sessionId !== undefined) headers.cookie = `canccu_session=${options.sessionId}`;
+    if (options.sessionId !== undefined) headers.cookie = `lanstage_session=${options.sessionId}`;
     if (options.json !== undefined) headers["content-type"] = "application/json";
     const query = options.params ? `?${new URLSearchParams(options.params).toString()}` : "";
     let response: Response;

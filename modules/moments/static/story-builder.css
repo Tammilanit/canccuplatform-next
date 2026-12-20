@@ -17,11 +17,11 @@
   white-space: nowrap;
 }
 .moments-mono {
-  font-family: var(--canccu-font-mono);
+  font-family: var(--lanstage-font-mono);
   font-size: 0.875em;
 }
 .moments-warn {
-  color: var(--canccu-ink-degraded);
+  color: var(--lanstage-ink-degraded);
 }
 
 /* The page head's line: Preset and on or off; its actions: Test-fire and Save (sheet 05, 1). */
@@ -30,7 +30,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
-  color: var(--canccu-color-text);
+  color: var(--lanstage-color-text);
 }
 .moments-builder__actions {
   display: flex;
@@ -41,20 +41,20 @@
 .moments-builder__actions form {
   margin: 0;
 }
-.moments-builder__overview .canccu-input[name="name"] {
+.moments-builder__overview .lanstage-input[name="name"] {
   max-width: 24rem;
 }
 .moments-builder button.moments-quiet {
   padding: 0.25rem;
   border: 0;
   background: none;
-  color: var(--canccu-color-text-muted);
+  color: var(--lanstage-color-text-muted);
   font: inherit;
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
   cursor: pointer;
 }
 .moments-builder button.moments-quiet:hover {
-  color: var(--canccu-color-text);
+  color: var(--lanstage-color-text);
   text-decoration: underline;
 }
 
@@ -72,7 +72,7 @@
   padding: 0;
   border: 0;
 }
-fieldset.canccu-card {
+fieldset.lanstage-card {
   margin: 0;
 }
 .moments-builder__side {
@@ -88,10 +88,10 @@ fieldset.canccu-card {
   align-items: baseline;
   gap: 0.25rem 0.75rem;
 }
-.moments-builder .canccu-card__title {
+.moments-builder .lanstage-card__title {
   margin: 0;
 }
-.moments-builder button.canccu-danger-link {
+.moments-builder button.lanstage-danger-link {
   padding: 0;
   border: 0;
   background: none;
@@ -105,19 +105,19 @@ fieldset.canccu-card {
   align-items: center;
   gap: 0.625rem;
   padding: 0.75rem 1rem;
-  border: var(--canccu-border-width) solid
-    color-mix(in srgb, var(--canccu-color-status-ok) 50%, transparent);
-  border-radius: calc(var(--canccu-radius) + 2px);
-  background: color-mix(in srgb, var(--canccu-color-status-ok) 12%, transparent);
-  color: var(--canccu-ink-ok);
-  font-size: var(--canccu-text-sm);
+  border: var(--lanstage-border-width) solid
+    color-mix(in srgb, var(--lanstage-color-status-ok) 50%, transparent);
+  border-radius: calc(var(--lanstage-radius) + 2px);
+  background: color-mix(in srgb, var(--lanstage-color-status-ok) 12%, transparent);
+  color: var(--lanstage-ink-ok);
+  font-size: var(--lanstage-text-sm);
   font-weight: 600;
   text-decoration: none;
 }
 .moments-builder__checkline--look {
-  border-color: color-mix(in srgb, var(--canccu-color-status-degraded) 50%, transparent);
-  background: color-mix(in srgb, var(--canccu-color-status-degraded) 12%, transparent);
-  color: var(--canccu-ink-degraded);
+  border-color: color-mix(in srgb, var(--lanstage-color-status-degraded) 50%, transparent);
+  background: color-mix(in srgb, var(--lanstage-color-status-degraded) 12%, transparent);
+  color: var(--lanstage-ink-degraded);
 }
 .moments-builder__checkline > :last-child {
   margin-inline-start: auto;
@@ -127,12 +127,12 @@ fieldset.canccu-card {
 /* Desktop: the strip, the step's form and the preview's column side by side (sheet 05). */
 @media (min-width: 1100px) {
   .moments-builder__grid {
-    /* canccu-grid: fixed master-detail — shows the picked item beside its list: rounds, steps and the preview column */
+    /* lanstage-grid: fixed master-detail — shows the picked item beside its list: rounds, steps and the preview column */
     grid-template-columns: 11rem minmax(0, 1fr) minmax(17rem, 20rem);
     align-items: start;
   }
   .moments-builder__part,
-  .moments-builder__grid > .canccu-notice {
+  .moments-builder__grid > .lanstage-notice {
     grid-column: 1 / -1;
   }
   .moments-builder__tabs,
@@ -153,7 +153,7 @@ fieldset.canccu-card {
   .moments-builder__tabs:not([hidden]) {
     display: flex;
     gap: 1.5rem;
-    border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
   .moments-builder__tab {
     min-height: 2.75rem;
@@ -161,13 +161,13 @@ fieldset.canccu-card {
     border: 0;
     border-bottom: 2px solid transparent;
     background: none;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
     font: inherit;
     cursor: pointer;
   }
   .moments-builder__tab[aria-selected="true"] {
-    border-bottom-color: var(--canccu-color-primary);
-    color: var(--canccu-color-text);
+    border-bottom-color: var(--lanstage-color-primary);
+    color: var(--lanstage-color-text);
     font-weight: 600;
   }
   .moments-builder[data-show="overview"] [data-tab]:not([data-tab="overview"]),

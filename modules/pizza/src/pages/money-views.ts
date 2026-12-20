@@ -3,8 +3,8 @@
  * came from, its receipts, exact or even, each person's amount, a pizza without a price, who is
  * paid, "Pay me with" and who still owes the payer. Each form is one of the API's own writes.
  */
-import { attrs, html, notice } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { attrs, html, notice } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import { PROVIDER } from "../reader.js";
 import { formKey } from "./kit.js";
 import type { PageCtx } from "./kit.js";
@@ -123,20 +123,20 @@ function addReceipt(c: PageCtx, o: OrderView, m: MoneyView, reader: boolean): Ht
       ${
         reader
           ? html`<a
-                class="canccu-button canccu-button--primary pizza-wide"
+                class="lanstage-button lanstage-button--primary pizza-wide"
                 href="${base(o)}/money/scan"
                 >${c.t("money.scan")}</a
               ><a
-                class="canccu-button canccu-button--secondary pizza-wide"
+                class="lanstage-button lanstage-button--secondary pizza-wide"
                 href="${base(o)}/money/total"
                 >${c.t("money.type_instead")}</a
               >`
           : html`<a
-                class="canccu-button canccu-button--primary pizza-wide"
+                class="lanstage-button lanstage-button--primary pizza-wide"
                 href="${base(o)}/money/total"
                 >${c.t("pad.title")}</a
               ><a
-                class="canccu-button canccu-button--secondary pizza-wide"
+                class="lanstage-button lanstage-button--secondary pizza-wide"
                 href="${base(o)}/money/scan"
                 >${c.t("money.photo_only")}</a
               >`
@@ -162,17 +162,17 @@ function unpriced(c: PageCtx, o: OrderView, m: MoneyView): Slot {
       (p) =>
         html`<form method="post" action="${base(o)}/money/price" class="pizza-price">
           ${formKey()}<input type="hidden" name="item_id" value="${p.item_id}" />
-          <label class="canccu-field"
-            ><span class="canccu-field__label">${p.label} (${names.get(p.user_id) ?? "—"})</span
+          <label class="lanstage-field"
+            ><span class="lanstage-field__label">${p.label} (${names.get(p.user_id) ?? "—"})</span
             ><input
-              class="canccu-input pizza-amount-input"
+              class="lanstage-input pizza-amount-input"
               name="price"
               inputmode="decimal"
               autocomplete="off"
               required
               placeholder="0.00"
           /></label>
-          <button class="canccu-button canccu-button--secondary" type="submit">
+          <button class="lanstage-button lanstage-button--secondary" type="submit">
             ${c.t("money.save_price")}
           </button>
         </form>`,
@@ -273,8 +273,8 @@ function people(c: PageCtx, o: OrderView, m: MoneyView, me: string): Html {
         <tr>
           <th>${c.t("money.col_person")}</th>
           <th>${c.t("money.col_pizzas")}</th>
-          ${exact ? html`<th class="canccu-num">${c.t("money.col_made")}</th>` : ""}
-          <th class="canccu-num">${c.t("money.col_amount")}</th>
+          ${exact ? html`<th class="lanstage-num">${c.t("money.col_made")}</th>` : ""}
+          <th class="lanstage-num">${c.t("money.col_amount")}</th>
           ${toPayer ? html`<th class="pizza-table__tick">${c.t("money.paid")}</th>` : ""}
         </tr>
       </thead>
@@ -284,8 +284,8 @@ function people(c: PageCtx, o: OrderView, m: MoneyView, me: string): Html {
             html`<tr>
               <td class="pizza-person__name">${who(p)}</td>
               <td>${pizzasLine(m, p.user_id).labels || pizzasOf(c, p.units)}</td>
-              ${exact ? html`<td class="canccu-num pizza-muted">${made(p)}</td>` : ""}
-              <td class="canccu-num pizza-amount">
+              ${exact ? html`<td class="lanstage-num pizza-muted">${made(p)}</td>` : ""}
+              <td class="lanstage-num pizza-amount">
                 ${p.amount_cents === null ? "—" : euro(c, p.amount_cents)}
               </td>
               ${
@@ -333,25 +333,25 @@ function payWith(c: PageCtx, o: OrderView, m: MoneyView, me: string): Slot {
           <summary>${c.t("money.edit")}</summary>
           <form method="post" action="${base(o)}/money/pay-with" class="pizza-form">
             ${formKey()}
-            <label class="canccu-field"
-              ><span class="canccu-field__label">${c.t("money.mobilepay_label")}</span
+            <label class="lanstage-field"
+              ><span class="lanstage-field__label">${c.t("money.mobilepay_label")}</span
               ><input
-                class="canccu-input"
+                class="lanstage-input"
                 name="mobilepay"
                 inputmode="tel"
                 autocomplete="tel"
                 value="${p.mobilepay ?? ""}"
             /></label>
-            <label class="canccu-field"
-              ><span class="canccu-field__label">${c.t("money.iban_label")}</span
+            <label class="lanstage-field"
+              ><span class="lanstage-field__label">${c.t("money.iban_label")}</span
               ><input
-                class="canccu-input"
+                class="lanstage-input"
                 name="iban"
                 autocomplete="off"
                 spellcheck="false"
                 value="${p.iban ?? ""}"
             /></label>
-            <button class="canccu-button canccu-button--primary" type="submit">
+            <button class="lanstage-button lanstage-button--primary" type="submit">
               ${c.t("money.save_details")}
             </button>
           </form>

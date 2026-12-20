@@ -32,7 +32,7 @@ export interface LiveHost {
   paths?: { state: string; stream: string; heartbeat: boolean };
   /** The stream is open, or said something: the page is online now (for the offline store). */
   seen?(): void;
-  /** `<body>`: it carries `canccu-is-offline`, the offline mark and the identify card or test pattern. */
+  /** `<body>`: it carries `lanstage-is-offline`, the offline mark and the identify card or test pattern. */
   root: HTMLElement;
   bundle: string;
   reload(): void;
@@ -52,7 +52,7 @@ export interface LiveHost {
 export class Live {
   state: ScreenState | null = null;
   running = false;
-  /** The page carries `canccu-is-offline` now; the screen dims what the server keeps. */
+  /** The page carries `lanstage-is-offline` now; the screen dims what the server keeps. */
   offline = false;
   readonly heartbeat: Heartbeat;
   private readonly sound: SoundPlayer;
@@ -210,7 +210,7 @@ export class Live {
     this.overlay = card;
     this.host.root.append(card);
     keepSafetyLast(this.host.root);
-    const left = card.querySelector(".canccu-identify__left, .canccu-test-pattern__left");
+    const left = card.querySelector(".lanstage-identify__left, .lanstage-test-pattern__left");
     const end = (): void => {
       stop();
       clearTimeout(ends);
@@ -235,8 +235,8 @@ export class Live {
       if (this.streamOpen || !this.running) return;
       const root = this.host.root;
       this.offline = true;
-      root.classList.add("canccu-is-offline");
-      root.querySelector(".canccu-offline-marker")?.remove();
+      root.classList.add("lanstage-is-offline");
+      root.querySelector(".lanstage-offline-marker")?.remove();
       root.append(offlineMark(clockText(since, this.state?.tenant.time_zone)));
     }, OFFLINE_AFTER_MS);
   }
@@ -247,8 +247,8 @@ export class Live {
     clearInterval(this.pollTimer);
     this.pollTimer = undefined;
     this.offline = false;
-    this.host.root.classList.remove("canccu-is-offline");
-    this.host.root.querySelector(".canccu-offline-marker")?.remove();
+    this.host.root.classList.remove("lanstage-is-offline");
+    this.host.root.querySelector(".lanstage-offline-marker")?.remove();
   }
 
   private startPolling(): void {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tournament's checks against the running stack; CI runs it through scripts/stack-smoke (docs/ci.md#compose).
 set -euo pipefail
-base=$CANCCU_SMOKE_BASE_URL
+base=$LANSTAGE_SMOKE_BASE_URL
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 
 echo "-- tournament health through Caddy is ok"
@@ -22,7 +22,7 @@ echo "-- the crew page sends a signed-out visitor to sign in"
 code=$(curl -sS -o /dev/null -w '%{http_code}' "$base/tournament/crew")
 [ "$code" = 303 ] || { echo "expected 303, got $code"; exit 1; }
 echo "-- the dev-only test run: S4 to the last call, one run at a time, then cleaned up (#1041)"
-read -ra compose <<< "$CANCCU_SMOKE_COMPOSE_ARGS"
+read -ra compose <<< "$LANSTAGE_SMOKE_COMPOSE_ARGS"
 test_run() { docker compose "${compose[@]}" exec -T tournament node dist/test-run-cli.js "$@"; }
 test_run start --scenario S4 --phase last_call --crew sim | tee "$t/start.txt"
 run=$(sed -n 's/^run \([a-z0-9]*\):.*/\1/p' "$t/start.txt" | head -1)

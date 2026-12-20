@@ -27,7 +27,7 @@ const PULSE = (
   }
 ).landscape;
 const LONG = LOBBY_NICKS.at(-1) ?? "";
-const PANEL = ".canccu-region--_full .canccu-widget__tourney-panel";
+const PANEL = ".lanstage-region--_full .lanstage-widget__tourney-panel";
 
 const browser = await launch();
 const code = browser === undefined ? undefined : await bundle();
@@ -39,10 +39,10 @@ afterAll(async () => {
 const shown = (page: Page) =>
   page.$eval(PANEL, (panel) => ({
     pages: Number((panel as HTMLElement).dataset.fitPages ?? 0),
-    names: [...panel.querySelectorAll<HTMLElement>(".canccu-widget__name")].filter(
+    names: [...panel.querySelectorAll<HTMLElement>(".lanstage-widget__name")].filter(
       (n) => n.getClientRects().length > 0,
     ).length,
-    cut: [...panel.querySelectorAll<HTMLElement>(".canccu-widget__name")]
+    cut: [...panel.querySelectorAll<HTMLElement>(".lanstage-widget__name")]
       .filter((n) => n.getClientRects().length > 0 && n.scrollWidth > n.clientWidth + 1)
       .map((n) => n.textContent),
   }));

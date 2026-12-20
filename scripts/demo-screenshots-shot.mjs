@@ -113,10 +113,10 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
       const described = descriptionProblem(
         path,
         await page.evaluate(() => ({
-          head: document.querySelector("main .canccu-pagehead") !== null,
+          head: document.querySelector("main .lanstage-pagehead") !== null,
           text:
             document
-              .querySelector("main .canccu-pagehead__desc")
+              .querySelector("main .lanstage-pagehead__desc")
               ?.textContent?.trim() ?? "",
         })),
       );
@@ -185,7 +185,7 @@ export function sequencer({ browser, at, out, check, book = false, fail, ok }) {
       const res = await page.goto(url);
       if (res?.status() !== 200)
         throw new Error(`answered HTTP ${res?.status()}, not 200`);
-      await page.locator(".canccu-layout").first().waitFor({ timeout: 30_000 });
+      await page.locator(".lanstage-layout").first().waitFor({ timeout: 30_000 });
       await start(page);
       for (const [suffix, ready] of frames) {
         await ready(page);

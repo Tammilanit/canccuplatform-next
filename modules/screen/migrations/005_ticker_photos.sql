@@ -5,7 +5,7 @@
 -- the ticker last sent as `screen.ticker.changed`, so a window starting or a line running out is
 -- announced once, by whichever writer sees the change first (src/ticker/store.ts).
 CREATE TABLE screen_ticker (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   text text CHECK (char_length(text) BETWEEN 1 AND 280),
   until timestamptz,
   source text CHECK (source IN ('admin', 'bot')),
@@ -15,7 +15,7 @@ CREATE TABLE screen_ticker (
 );
 
 CREATE TABLE screen_ticker_windows (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   text text NOT NULL CHECK (char_length(text) BETWEEN 1 AND 280),
   days smallint[] NOT NULL,
@@ -28,7 +28,7 @@ CREATE TABLE screen_ticker_windows (
 -- A photo refers to its file as an asset version does, so identical bytes share one file and the
 -- file goes with the last row of either kind (src/assets/files.ts).
 CREATE TABLE screen_photos (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   file text NOT NULL,
   caption text,
@@ -49,12 +49,12 @@ CREATE UNIQUE INDEX screen_photos_source_ref ON screen_photos (tenant_id, source
 
 ALTER TABLE screen_ticker ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_ticker FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_ticker USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_ticker USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 ALTER TABLE screen_ticker_windows ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_ticker_windows FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_ticker_windows USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_ticker_windows USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 ALTER TABLE screen_photos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_photos FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_photos USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_photos USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON screen_ticker, screen_ticker_windows, screen_photos TO canccu_screen_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON screen_ticker, screen_ticker_windows, screen_photos TO lanstage_screen_app;

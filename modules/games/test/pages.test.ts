@@ -52,7 +52,7 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
       headers: {
         host: "demo.test",
         "content-type": "application/x-www-form-urlencoded",
-        ...(who === null ? {} : { cookie: `canccu_session=${who}` }),
+        ...(who === null ? {} : { cookie: `lanstage_session=${who}` }),
       },
       payload: "",
     });
@@ -287,7 +287,9 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
       const { page } = await get("member", "/");
       expect(page).toContain("Nobody is playing yet");
       // A real icon in its circle (sheet 10), not a typed mark.
-      expect(page).toMatch(/games-state__mark--quiet[^>]*><span class="canccu-i canccu-i--users"/);
+      expect(page).toMatch(
+        /games-state__mark--quiet[^>]*><span class="lanstage-i lanstage-i--users"/,
+      );
     });
 
     it("Games down: the page says so plainly, with Try again", async () => {

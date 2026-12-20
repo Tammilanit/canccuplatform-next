@@ -5,7 +5,7 @@
  * "what plays at…" for every reader, answered by simulate region by region, with why the winner won. The harness's
  * event has no dates and runs in UTC; its clock is Thursday 2026-01-01 12:00.
  */
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyAgendaEvent } from "../src/content/agenda.js";
 import { DATABASE_URL, SESSIONS, call, harness, pairDevice } from "./helpers.js";
@@ -81,10 +81,10 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
   // Whitespace between tags and text is the templates' formatting, not the page's.
   const tight = (body: string) => body.replace(/>\s+/g, ">").replace(/\s+</g, "<");
   const editorOf = (body: string) =>
-    /<dialog[^>]*id="canccu-sched-editor".*?<\/dialog>/s.exec(body)?.[0] ?? "";
+    /<dialog[^>]*id="lanstage-sched-editor".*?<\/dialog>/s.exec(body)?.[0] ?? "";
   const windowsOf = (body: string) =>
     JSON.parse(
-      /<script type="application\/json" id="canccu-sched-windows">(.*?)<\/script>/s.exec(
+      /<script type="application\/json" id="lanstage-sched-windows">(.*?)<\/script>/s.exec(
         body,
       )?.[1] ?? "null",
     ) as { schedules: { id: string; revision: number; agenda_item_id: string | null }[] } | null;
@@ -123,19 +123,19 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
       /data-confirm="[^"]+"[^>]*data-window-delete|data-window-delete[^>]*data-confirm/,
     );
     // The days as seven chips in one row, each a checkbox the form still reads.
-    const chips = /<div class="canccu-studio-days">(.*?)<\/div>/s.exec(editor)?.[1] ?? "";
+    const chips = /<div class="lanstage-studio-days">(.*?)<\/div>/s.exec(editor)?.[1] ?? "";
     const days = [...chips.matchAll(/name="days" value="(\d)"[^>]*><span\s*>(\w+)<\/span/g)];
     expect(days.map((m) => [m[1], m[2]])).toEqual([
       ["1", "Mon"], ["2", "Tue"], ["3", "Wed"], ["4", "Thu"], ["5", "Fri"], ["6", "Sat"], ["7", "Sun"],
     ]); // prettier-ignore
     // A sheet: Close in its head, then the form, then Delete apart from Cancel and Save, hidden
     // until a window is opened, as the shell's quiet danger link, never a filled red button.
-    expect(editor).toMatch(/canccu-studio-sheet__head.*data-close>.*Close<\/button>/s);
-    const foot = /<div class="canccu-studio-sheet__foot">(.*?)<\/div>/s.exec(editor)?.[1] ?? "";
+    expect(editor).toMatch(/lanstage-studio-sheet__head.*data-close>.*Close<\/button>/s);
+    const foot = /<div class="lanstage-studio-sheet__foot">(.*?)<\/div>/s.exec(editor)?.[1] ?? "";
     expect(foot).toMatch(
-      /class="canccu-studio-danger-link"[^>]*data-window-delete[^>]*hidden\s*>Delete window…<\/button>.*>Cancel<\/button\s*>.*type="submit">Save<\/button>/s,
+      /class="lanstage-studio-danger-link"[^>]*data-window-delete[^>]*hidden\s*>Delete window…<\/button>.*>Cancel<\/button\s*>.*type="submit">Save<\/button>/s,
     );
-    expect(editor).not.toContain("canccu-button--danger");
+    expect(editor).not.toContain("lanstage-button--danger");
     // Each window as GET /api/screen/schedules answers it, so a save sends the revision read.
     const windows = windowsOf(body);
     expect(windows?.schedules.map((w) => [w.id, w.revision]).sort()).toEqual(
@@ -182,9 +182,9 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
     const at = async (query: string, session = "content") =>
       tight((await page(`/admin/screen/schedule?zone=main&${query}`, session)).body);
     const card = (body: string) =>
-      /<section class="canccu-card" id="canccu-sched-at">.*?<\/section>/s.exec(body)?.[0] ?? "";
+      /<section class="lanstage-card" id="lanstage-sched-at">.*?<\/section>/s.exec(body)?.[0] ?? "";
     const regions = (c: string) =>
-      [...(/<ul class="canccu-sched__regions">(.*?)<\/ul>/s.exec(c)?.[1] ?? "").matchAll(/<li>(.*?)<\/li>/g)].map(
+      [...(/<ul class="lanstage-sched__regions">(.*?)<\/ul>/s.exec(c)?.[1] ?? "").matchAll(/<li>(.*?)<\/li>/g)].map(
         (m) => m[1],
       ); // prettier-ignore
 
@@ -192,7 +192,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
       const c = card(await at(""));
       expect(c).toContain("What plays at…");
       expect(c).toContain('<form method="get" action="/admin/screen/schedule"');
-      expect(c).toMatch(/<select class="canccu-input" id="canccu-sched-at-day" name="at_day">/);
+      expect(c).toMatch(/<select class="lanstage-input" id="lanstage-sched-at-day" name="at_day">/);
       expect(c).toContain('<option value="2026-01-01" selected>Thu 1 Jan</option>');
       expect(c).toMatch(
         /name="at" value="12:00" inputmode="numeric" pattern="\(\[01\]\[0-9\]\|2\[0-3\]\):\[0-5\]\[0-9\]"/,
@@ -200,7 +200,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
       // The browser's own picker would write the time its way ("01/01/2026, 12:00 PM").
       expect(c).not.toContain("datetime-local");
       expect(c).toContain('<option value="main" selected>Main</option>');
-      expect(c).not.toContain("canccu-sched__regions");
+      expect(c).not.toContain("lanstage-sched__regions");
     });
 
     it("answers region by region: the hero's playlist, the rail and the ticker, then why", async () => {
@@ -216,7 +216,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
       expect(c).toContain("No other window wants this time.");
       expect(c).toContain("Next change: Thu 1 Jan 13:00");
       expect(c).toMatch(
-        /<a class="canccu-sched__virtual" href="\/screen\/zones\/main"[^>]*>See it on a virtual screen/,
+        /<a class="lanstage-sched__virtual" href="\/screen\/zones\/main"[^>]*>See it on a virtual screen/,
       );
     });
 
@@ -324,7 +324,9 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
       );
       const c = card(tight(res.body));
       expect(regions(c)[0]).toBe("Hero:<strong>Welcome loop</strong>");
-      expect(c).toContain('<select class="canccu-input" id="canccu-sched-at-zone" name="at_zone">');
+      expect(c).toContain(
+        '<select class="lanstage-input" id="lanstage-sched-at-zone" name="at_zone">',
+      );
       expect(c).toContain('<option value="main" selected>Main</option>');
       // The calendar stays on every zone.
       expect(c).toContain('<input type="hidden" name="zone" value="all"');

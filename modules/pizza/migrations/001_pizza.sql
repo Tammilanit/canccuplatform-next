@@ -1,17 +1,17 @@
--- The pizza module's tables (contracts/pizza.md). Requests run as canccu_pizza_app (SET LOCAL
+-- The pizza module's tables (contracts/pizza.md). Requests run as lanstage_pizza_app (SET LOCAL
 -- ROLE), which RLS binds on every tenant table. Runs once: kit-ts runMigrations records it.
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'canccu_pizza_app') THEN
-    CREATE ROLE canccu_pizza_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'lanstage_pizza_app') THEN
+    CREATE ROLE lanstage_pizza_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
   END IF;
 END
 $$;
 
 -- Pizzerias per event (D11). Never deleted: hidden, so old orders keep theirs (D17).
 CREATE TABLE pizza_pizzerias (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   name text NOT NULL,
   phone text,
@@ -28,7 +28,7 @@ CREATE UNIQUE INDEX pizza_pizzerias_name ON pizza_pizzerias (tenant_id, lower(na
 -- A pizzeria's menu: items by number, the own pizza's base, its toppings. Hidden, never deleted,
 -- when a menu drops them (the legacy rule); ordered rows keep their own snapshot (D15).
 CREATE TABLE pizza_menu_entries (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   pizzeria_id text NOT NULL,
   kind text NOT NULL CHECK (kind IN ('item', 'base', 'topping')),
@@ -52,7 +52,7 @@ CREATE UNIQUE INDEX pizza_menu_entries_topping ON pizza_menu_entries (tenant_id,
 -- One row per group order, from open to done or cancelled; every transition is one conditional
 -- UPDATE of this row (E1). People's names are kept as they were then, and anonymised by retention.
 CREATE TABLE pizza_orders (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   -- The event day (D4): it turns at 06:00 in the event's time zone.
   day date NOT NULL,
@@ -100,7 +100,7 @@ CREATE INDEX pizza_orders_day ON pizza_orders (tenant_id, day, seq);
 
 -- A person's pizzas, each with what was ordered as it was then (D15).
 CREATE TABLE pizza_items (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   -- The order rows were added in; two added in the same instant still keep theirs.
   seq bigint GENERATED ALWAYS AS IDENTITY,
@@ -129,7 +129,7 @@ CREATE INDEX pizza_items_user ON pizza_items (tenant_id, user_id);
 
 -- The order's own history (D16; the legacy pizza_order_log).
 CREATE TABLE pizza_order_log (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id bigint GENERATED ALWAYS AS IDENTITY,
   order_id text NOT NULL,
   at timestamptz NOT NULL,
@@ -145,7 +145,7 @@ CREATE INDEX pizza_order_log_order ON pizza_order_log (tenant_id, order_id, id);
 
 -- Idempotent writes (E2): a key's answer for 24 hours.
 CREATE TABLE pizza_idempotency (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   user_id text NOT NULL,
   key text NOT NULL,
   at timestamptz NOT NULL,
@@ -156,7 +156,7 @@ CREATE TABLE pizza_idempotency (
 
 -- The kit's outbox (E12): events stored in the write's transaction, sent after it commits.
 CREATE TABLE pizza_outbox (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   seq bigint GENERATED ALWAYS AS IDENTITY,
   event text NOT NULL,
   PRIMARY KEY (tenant_id, seq)
@@ -164,33 +164,33 @@ CREATE TABLE pizza_outbox (
 
 ALTER TABLE pizza_pizzerias ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pizza_pizzerias FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON pizza_pizzerias USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON pizza_pizzerias USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE pizza_menu_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pizza_menu_entries FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON pizza_menu_entries USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON pizza_menu_entries USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE pizza_orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pizza_orders FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON pizza_orders USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON pizza_orders USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE pizza_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pizza_items FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON pizza_items USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON pizza_items USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE pizza_order_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pizza_order_log FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON pizza_order_log USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON pizza_order_log USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE pizza_idempotency ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pizza_idempotency FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON pizza_idempotency USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON pizza_idempotency USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE pizza_outbox ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pizza_outbox FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON pizza_outbox USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON pizza_outbox USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON pizza_pizzerias, pizza_menu_entries, pizza_orders, pizza_items, pizza_order_log, pizza_idempotency, pizza_outbox TO canccu_pizza_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON pizza_pizzerias, pizza_menu_entries, pizza_orders, pizza_items, pizza_order_log, pizza_idempotency, pizza_outbox TO lanstage_pizza_app;
 
 -- Global: the events with pending outbox rows, so the sender finds them without a tenant set.
 CREATE TABLE pizza_outbox_tenants (
@@ -200,4 +200,4 @@ CREATE TABLE pizza_outbox_tenants (
 CREATE TABLE pizza_tenants (
   tenant_id text PRIMARY KEY
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON pizza_outbox_tenants, pizza_tenants TO canccu_pizza_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON pizza_outbox_tenants, pizza_tenants TO lanstage_pizza_app;

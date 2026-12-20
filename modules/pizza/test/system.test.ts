@@ -5,8 +5,8 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import { assertTenantIsolation } from "@canccu/kit/testing";
-import { withTenant } from "@canccu/kit";
+import { assertTenantIsolation } from "@lanstage/kit/testing";
+import { withTenant } from "@lanstage/kit";
 import { scheduled } from "../src/lifecycle.js";
 import {
   DATABASE_URL,

@@ -3,7 +3,7 @@
 // people knob, become one personal `tournament.player.where_to_go` each, which Notify's
 // `tournament` topic delivers by its rules (contracts/notify.md; Notify's tests hold the DM rules).
 import type pg from "pg";
-import { deliverAs, tenantEvent } from "@canccu/kit/testing";
+import { deliverAs, tenantEvent } from "@lanstage/kit/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
   DATABASE_URL,

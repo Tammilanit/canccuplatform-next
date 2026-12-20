@@ -5,8 +5,8 @@
  * 32-character nick first, in the Pulse's hero and rail and the Dashboard's hero and box at
  * 1920 × 1080, the layout guard finding nothing cut, clipped or out of its box.
  */
-import { layoutProblems } from "@canccu/ui/layout-guard.js";
-import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
+import { layoutProblems } from "@lanstage/ui/layout-guard.js";
+import type { LayoutProblem } from "@lanstage/ui/layout-guard.js";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Box } from "./box-fill-kit.js";
 import { inBox, start, stop } from "./box-fill-kit.js";
@@ -18,7 +18,7 @@ afterAll(stop);
 const inPage: () => LayoutProblem[] = layoutProblems;
 /** A theme's lengths as theming serves them: the kit's pages set no gutters of their own. */
 const GEOMETRY =
-  ":root{--canccu-radius:14px;--canccu-border-width:2px;--canccu-gap:1rem;--canccu-safe-inset:48px}";
+  ":root{--lanstage-radius:14px;--lanstage-border-width:2px;--lanstage-gap:1rem;--lanstage-safe-inset:48px}";
 const BOXES: Box[] = ["Pulse hero", "Pulse rail", "Dashboard hero", "Dashboard box"];
 
 describe.skipIf(browser === undefined)("the fit sweep", { timeout: 300_000 }, () => {
@@ -49,8 +49,8 @@ describe.skipIf(browser === undefined)("the fit sweep", { timeout: 300_000 }, ()
       for (const type of FIT_TYPES)
         for (const n of [1, 5, 90]) {
           const top = await inBox(box, { entry: fitEntry(type, n) }, (page) => page.evaluate((t) => {
-            const w = document.querySelector(`.canccu-region > .canccu-widget--${t}`);
-            const title = w?.querySelector(":scope > .canccu-widget__title");
+            const w = document.querySelector(`.lanstage-region > .lanstage-widget--${t}`);
+            const title = w?.querySelector(":scope > .lanstage-widget__title");
             return title && w ? Math.round(title.getBoundingClientRect().top - w.getBoundingClientRect().top) : -1;
           }, type), GEOMETRY); // prettier-ignore
           tops.push(`${type} ${String(n)}: ${String(top)}`);

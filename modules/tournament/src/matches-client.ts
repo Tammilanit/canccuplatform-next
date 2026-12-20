@@ -4,8 +4,8 @@
  * carries an idempotency key, so a retried write never makes a second run or a second press.
  */
 import { request as httpRequest } from "node:http";
-import { KitError } from "@canccu/kit";
-import type { ServiceIdentity } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { ServiceIdentity } from "@lanstage/kit";
 import { matchesUnavailable } from "./errors.js";
 import type { Person, RunView } from "./types.js";
 

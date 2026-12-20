@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from canccu_kit import ConfigError, SecretBox, SecretUndecryptable
+from lanstage_kit import ConfigError, SecretBox, SecretUndecryptable
 
 KEY1 = "1:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
 KEY2 = "2:" + "Hx4dHBsaGRgXFhUUExIREA8ODQwLCgkIBwYFBAMCAQA"
@@ -12,7 +12,7 @@ same literal, so both kits read each other's values."""
 
 
 def box(**env: str) -> SecretBox:
-    return SecretBox.from_env({"CANCCU_SECRETS_KEY": KEY1, **env})
+    return SecretBox.from_env({"LANSTAGE_SECRETS_KEY": KEY1, **env})
 
 
 def test_the_shared_vector_opens() -> None:
@@ -53,7 +53,7 @@ def test_broken_tokens_do_not_open(token: str) -> None:
 
 
 def test_rotation_keeps_old_values_readable_and_moves_them_to_the_new_key() -> None:
-    rotated = box(CANCCU_SECRETS_KEY=KEY2, CANCCU_SECRETS_KEYS_RETIRED=KEY1)
+    rotated = box(LANSTAGE_SECRETS_KEY=KEY2, LANSTAGE_SECRETS_KEYS_RETIRED=KEY1)
     assert rotated.key_version(VECTOR) == 1
     assert rotated.needs_rotation(VECTOR)
     fresh = rotated.rotate(VECTOR, "test:aad")
@@ -61,17 +61,17 @@ def test_rotation_keeps_old_values_readable_and_moves_them_to_the_new_key() -> N
     assert not rotated.needs_rotation(fresh)
     assert rotated.open_text(fresh, "test:aad") == "secret"
     with pytest.raises(SecretUndecryptable):
-        box(CANCCU_SECRETS_KEY=KEY2).open(VECTOR, "test:aad")
+        box(LANSTAGE_SECRETS_KEY=KEY2).open(VECTOR, "test:aad")
 
 
 @pytest.mark.parametrize(
     "env",
     [
         {},
-        {"CANCCU_SECRETS_KEY": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"},
-        {"CANCCU_SECRETS_KEY": "0:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"},
-        {"CANCCU_SECRETS_KEY": "1:AAECAwQF"},
-        {"CANCCU_SECRETS_KEY": KEY1, "CANCCU_SECRETS_KEYS_RETIRED": KEY1},
+        {"LANSTAGE_SECRETS_KEY": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"},
+        {"LANSTAGE_SECRETS_KEY": "0:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"},
+        {"LANSTAGE_SECRETS_KEY": "1:AAECAwQF"},
+        {"LANSTAGE_SECRETS_KEY": KEY1, "LANSTAGE_SECRETS_KEYS_RETIRED": KEY1},
     ],
 )
 def test_bad_keys_stop_the_start(env: dict[str, str]) -> None:
@@ -79,18 +79,18 @@ def test_bad_keys_stop_the_start(env: dict[str, str]) -> None:
         SecretBox.from_env(env)
 
 
-PLACEHOLDER = "Y2FuY2N1LWxvY2FsLW9ubHktc2VjcmV0cy1rZXktMzI="
-"""deploy/compose.yml's stand-in for CANCCU_SECRETS_KEY."""
+PLACEHOLDER = "bGFuc3RhZ2UtbG9jYWwtb25seS1zZWNyZXRrZXktMzI="
+"""deploy/compose.yml's stand-in for LANSTAGE_SECRETS_KEY."""
 
 
 @pytest.mark.parametrize(
     "env",
     [
-        {"CANCCU_SECRETS_KEY": f"1:{PLACEHOLDER}"},
-        {"CANCCU_SECRETS_KEY": f"7:{PLACEHOLDER}", "CANCCU_VERSION": "1.4.0"},
+        {"LANSTAGE_SECRETS_KEY": f"1:{PLACEHOLDER}"},
+        {"LANSTAGE_SECRETS_KEY": f"7:{PLACEHOLDER}", "LANSTAGE_VERSION": "1.4.0"},
         # Other spellings of the same bytes are the placeholder too.
-        {"CANCCU_SECRETS_KEY": f"1:{PLACEHOLDER.rstrip('=')}", "CANCCU_VERSION": "1.4.0"},
-        {"CANCCU_SECRETS_KEY": KEY2, "CANCCU_SECRETS_KEYS_RETIRED": f"1:{PLACEHOLDER}"},
+        {"LANSTAGE_SECRETS_KEY": f"1:{PLACEHOLDER.rstrip('=')}", "LANSTAGE_VERSION": "1.4.0"},
+        {"LANSTAGE_SECRETS_KEY": KEY2, "LANSTAGE_SECRETS_KEYS_RETIRED": f"1:{PLACEHOLDER}"},
     ],
 )
 def test_the_compose_placeholder_is_refused_outside_dev(env: dict[str, str]) -> None:
@@ -100,8 +100,8 @@ def test_the_compose_placeholder_is_refused_outside_dev(env: dict[str, str]) -> 
 
 def test_the_compose_placeholder_opens_a_dev_stack() -> None:
     env = {
-        "CANCCU_SECRETS_KEY": KEY2,
-        "CANCCU_SECRETS_KEYS_RETIRED": f"1:{PLACEHOLDER}",
-        "CANCCU_VERSION": "dev",
+        "LANSTAGE_SECRETS_KEY": KEY2,
+        "LANSTAGE_SECRETS_KEYS_RETIRED": f"1:{PLACEHOLDER}",
+        "LANSTAGE_VERSION": "dev",
     }
     assert SecretBox.from_env(env).current == 2

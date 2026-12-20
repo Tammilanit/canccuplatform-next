@@ -1,6 +1,6 @@
 /** What the routes share: the app's dependencies, who the caller is, and the write wrapper. */
 import { createHash } from "node:crypto";
-import { KitError, NotSignedIn, checkAdminAccess, MissingRight } from "@canccu/kit";
+import { KitError, NotSignedIn, checkAdminAccess, MissingRight } from "@lanstage/kit";
 import type {
   ErrorBody,
   Health,
@@ -15,7 +15,7 @@ import type {
   StorageQuota,
   TenantContext,
   TenantResolver,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Audit } from "./audit.js";
 import type { Db } from "./db.js";
@@ -70,11 +70,11 @@ export interface AppDeps {
   storage: StorageQuota;
   /** The events of the request's event's series, as the caller sees them (the clone's check). */
   series: Series;
-  /** Seals the reader's provider key; null without `CANCCU_SECRETS_KEY` (no key can be kept). */
+  /** Seals the reader's provider key; null without `LANSTAGE_SECRETS_KEY` (no key can be kept). */
   secrets: SecretBox | null;
   readerFor: ReaderFor;
   /**
-   * The dev reader (`CANCCU_TOURNAMENT_READER=fake`, dev only, dev-reader.ts): it reads the test
+   * The dev reader (`LANSTAGE_TOURNAMENT_READER=fake`, dev only, dev-reader.ts): it reads the test
    * run's drawn screenshots without a key, and the hub offers a sample shot. Unset everywhere else.
    */
   devReader?: DevReader;

@@ -269,7 +269,7 @@ export function momentsListed(at) {
 
 /** An image for the spotlight's photo picker, uploaded as Studio uploads it. */
 export async function image(demo) {
-  const boundary = "canccu-moments-shot";
+  const boundary = "lanstage-moments-shot";
   const body = Buffer.concat([
     Buffer.from(
       `--${boundary}\r\ncontent-disposition: form-data; name="file"; filename="poster-final.png"\r\n` +

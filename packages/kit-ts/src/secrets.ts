@@ -88,15 +88,15 @@ export class SecretBox {
     this.keys = copied;
   }
 
-  /** `CANCCU_SECRETS_KEY` (the current key) and `CANCCU_SECRETS_KEYS_RETIRED` (still opened). */
+  /** `LANSTAGE_SECRETS_KEY` (the current key) and `LANSTAGE_SECRETS_KEYS_RETIRED` (still opened). */
   static fromEnv(env: Record<string, string | undefined> = process.env): SecretBox {
-    const raw = env.CANCCU_SECRETS_KEY?.trim();
-    if (!raw) throw new ConfigError("missing environment variable(s): CANCCU_SECRETS_KEY");
-    const [current, currentKey] = parseKey(raw, "CANCCU_SECRETS_KEY");
+    const raw = env.LANSTAGE_SECRETS_KEY?.trim();
+    if (!raw) throw new ConfigError("missing environment variable(s): LANSTAGE_SECRETS_KEY");
+    const [current, currentKey] = parseKey(raw, "LANSTAGE_SECRETS_KEY");
     const keys = new Map([[current, currentKey]]);
-    for (const entry of (env.CANCCU_SECRETS_KEYS_RETIRED ?? "").split(",")) {
+    for (const entry of (env.LANSTAGE_SECRETS_KEYS_RETIRED ?? "").split(",")) {
       if (entry.trim() === "") continue;
-      const [version, key] = parseKey(entry, "CANCCU_SECRETS_KEYS_RETIRED");
+      const [version, key] = parseKey(entry, "LANSTAGE_SECRETS_KEYS_RETIRED");
       // Two keys under one version would open some values and not others: refuse to guess.
       if (keys.has(version)) throw new ConfigError(`secrets key version ${version} given twice`);
       keys.set(version, key);

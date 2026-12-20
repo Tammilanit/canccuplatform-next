@@ -3,7 +3,7 @@
  * event's zone, with what the caller did about each, closing chips and overlap warnings (E10).
  */
 import type { FastifyInstance } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { member, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { mustSession } from "./store.js";

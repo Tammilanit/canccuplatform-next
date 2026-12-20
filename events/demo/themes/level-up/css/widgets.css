@@ -3,7 +3,7 @@
 
 /* clock: a HUD frame of four corner brackets around big tabular digits */
 .t-hud {
-  --t-c: var(--canccu-color-primary);
+  --t-c: var(--lanstage-color-primary);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -23,35 +23,35 @@
   background-repeat: no-repeat;
 }
 .t-hud__time {
-  font-family: var(--canccu-font-display);
-  font-size: var(--canccu-type-title);
+  font-family: var(--lanstage-font-display);
+  font-size: var(--lanstage-type-title);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 28px color-mix(in srgb, var(--canccu-color-primary) 35%, transparent);
+  text-shadow: 0 0 28px color-mix(in srgb, var(--lanstage-color-primary) 35%, transparent);
 }
 .t-hud__date {
   margin-top: 4px;
-  font-size: var(--canccu-type-meta);
-  color: var(--canccu-color-text-muted);
+  font-size: var(--lanstage-type-meta);
+  color: var(--lanstage-color-text-muted);
 }
-.canccu-widget--clock::before {
+.lanstage-widget--clock::before {
   content: none;
 }
 /* In a built-in layout's header the clock's part spans half the screen: a glass panel that wide,
    holding one line of date and time, read as an empty box. The panel frames its content only, at
    the right edge, with the accent edge of every other panel. A size container (base.css) has no
    width of its own content, so `fit-content` would close the panel to nothing: this one is not. */
-.canccu-surface--screen .canccu-region--header > .canccu-widget--clock,
-.canccu-surface--screen .canccu-region--header-2 > .canccu-widget--clock {
+.lanstage-surface--screen .lanstage-region--header > .lanstage-widget--clock,
+.lanstage-surface--screen .lanstage-region--header-2 > .lanstage-widget--clock {
   container-type: normal;
   width: fit-content;
   max-width: 100%;
   margin-left: auto;
 }
-.canccu-surface--screen .canccu-region--header > .canccu-widget--clock::before,
-.canccu-surface--screen .canccu-region--header-2 > .canccu-widget--clock::before {
+.lanstage-surface--screen .lanstage-region--header > .lanstage-widget--clock::before,
+.lanstage-surface--screen .lanstage-region--header-2 > .lanstage-widget--clock::before {
   content: "";
 }
 
@@ -68,11 +68,11 @@
   padding: 20px 22px 22px;
   border-radius: 12px;
   background: var(--t-well);
-  border-left: 4px solid var(--canccu-color-primary);
+  border-left: 4px solid var(--lanstage-color-primary);
 }
 .t-now__name {
-  font-family: var(--canccu-font-display);
-  font-size: var(--canccu-type-title);
+  font-family: var(--lanstage-font-display);
+  font-size: var(--lanstage-type-title);
   font-weight: 700;
   line-height: 1.05;
 }
@@ -80,18 +80,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.9em;
-  color: var(--canccu-color-text-muted);
+  color: var(--lanstage-color-text-muted);
 }
 .t-now__time {
-  color: var(--canccu-color-text);
+  color: var(--lanstage-color-text);
   font-variant-numeric: tabular-nums;
 }
 .t-now .t-xp {
   margin-top: 8px;
 }
 .t-now__left {
-  font-size: var(--canccu-type-meta);
-  color: var(--canccu-color-text-muted);
+  font-size: var(--lanstage-type-meta);
+  color: var(--lanstage-color-text-muted);
 }
 .t-next {
   display: flex;
@@ -107,7 +107,7 @@
   grid-template-columns: auto 1fr;
   column-gap: 20px;
   padding: 12px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--canccu-color-border) 70%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--lanstage-color-border) 70%, transparent);
 }
 .t-next__item:last-child {
   border-bottom: 0;
@@ -115,18 +115,18 @@
 .t-next__time {
   grid-row: span 2;
   min-width: 3.1em;
-  font-family: var(--canccu-font-display);
-  font-size: var(--canccu-type-row);
+  font-family: var(--lanstage-font-display);
+  font-size: var(--lanstage-type-row);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--canccu-color-primary);
+  color: var(--lanstage-color-primary);
 }
 .t-next__name {
   font-weight: 600;
 }
 .t-next__place {
-  font-size: var(--canccu-type-meta);
-  color: var(--canccu-color-text-muted);
+  font-size: var(--lanstage-type-meta);
+  color: var(--lanstage-color-text-muted);
 }
 @container (max-height: 760px) {
   .t-next__item:nth-child(n + 4) {
@@ -141,7 +141,7 @@
     gap: 26px;
   }
   .t-now__name {
-    font-size: var(--canccu-type-title);
+    font-size: var(--lanstage-type-title);
   }
   .t-next__item:nth-child(n + 4) {
     display: none;
@@ -155,18 +155,18 @@
   gap: 8px;
 }
 .t-count__label {
-  font-family: var(--canccu-font-heading);
-  font-size: var(--canccu-type-row);
+  font-family: var(--lanstage-font-heading);
+  font-size: var(--lanstage-type-row);
   font-weight: 700;
   line-height: 1.1;
 }
 .t-count__remaining {
-  font-family: var(--canccu-font-display);
-  font-size: var(--canccu-type-number);
+  font-family: var(--lanstage-font-display);
+  font-size: var(--lanstage-type-number);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 32px color-mix(in srgb, var(--canccu-color-accent) 40%, transparent);
+  text-shadow: 0 0 32px color-mix(in srgb, var(--lanstage-color-accent) 40%, transparent);
 }
 .t-count .t-xp {
   margin: 6px 0 2px;
@@ -175,13 +175,13 @@
   display: flex;
   justify-content: space-between;
   gap: 1em;
-  font-size: var(--canccu-type-meta);
-  color: var(--canccu-color-text-muted);
+  font-size: var(--lanstage-type-meta);
+  color: var(--lanstage-color-text-muted);
 }
 .t-count__pct {
-  font-family: var(--canccu-font-display);
+  font-family: var(--lanstage-font-display);
   font-weight: 700;
-  color: var(--canccu-color-primary);
+  color: var(--lanstage-color-primary);
 }
 @container (min-aspect-ratio: 5 / 2) {
   .t-count {
@@ -193,7 +193,7 @@
   .t-count__remaining {
     grid-column: 2;
     grid-row: 1 / span 2;
-    font-size: var(--canccu-type-number);
+    font-size: var(--lanstage-type-number);
   }
   .t-count .t-xp,
   .t-count__foot {
@@ -224,24 +224,24 @@
   grid-area: rank;
   width: 54px;
   height: 58px;
-  font-family: var(--canccu-font-display);
-  font-size: var(--canccu-type-row);
+  font-family: var(--lanstage-font-display);
+  font-size: var(--lanstage-type-row);
   font-weight: 700;
   /* An outlined hexagon: the outer shape is the border, the inner one the face. */
   background:
-    linear-gradient(var(--canccu-color-surface), var(--canccu-color-surface)) center / calc(100% - 6px) calc(100% - 6px) no-repeat,
-    var(--canccu-color-border);
+    linear-gradient(var(--lanstage-color-surface), var(--lanstage-color-surface)) center / calc(100% - 6px) calc(100% - 6px) no-repeat,
+    var(--lanstage-color-border);
   clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
 }
 .t-rung--1 .t-rung__rank,
 .t-rung--2 .t-rung__rank,
 .t-rung--3 .t-rung__rank {
   background:
-    linear-gradient(var(--canccu-color-surface), var(--canccu-color-surface)) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
+    linear-gradient(var(--lanstage-color-surface), var(--lanstage-color-surface)) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
     var(--t-grad);
 }
 .t-rung--1 {
-  box-shadow: inset 4px 0 0 var(--canccu-color-primary);
+  box-shadow: inset 4px 0 0 var(--lanstage-color-primary);
 }
 .t-rung__body {
   grid-area: body;
@@ -257,15 +257,15 @@
   text-overflow: ellipsis;
 }
 .t-rung--1 .t-rung__name {
-  font-size: var(--canccu-type-row);
+  font-size: var(--lanstage-type-row);
 }
 .t-rung__score {
   grid-area: score;
   align-self: end;
   line-height: 1.05;
   text-align: right;
-  font-family: var(--canccu-font-display);
-  font-size: var(--canccu-type-row);
+  font-family: var(--lanstage-font-display);
+  font-size: var(--lanstage-type-row);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -273,17 +273,17 @@
   grid-area: move;
   align-self: start;
   line-height: 1.1;
-  font-family: var(--canccu-font-display);
-  font-size: var(--canccu-type-meta);
+  font-family: var(--lanstage-font-display);
+  font-size: var(--lanstage-type-meta);
   font-weight: 700;
   text-align: right;
-  color: var(--canccu-color-text-muted);
+  color: var(--lanstage-color-text-muted);
 }
 .t-rung__move--up {
-  color: var(--canccu-color-status-ok);
+  color: var(--lanstage-color-status-ok);
 }
 .t-rung__move--down {
-  color: var(--canccu-color-status-down);
+  color: var(--lanstage-color-status-down);
 }
 /* Show as many rungs as fit: the ladder never scrolls or clips half a rung. */
 @container (max-height: 660px) {

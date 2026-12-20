@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeEach, expect, it } from "vitest";
 import type pg from "pg";
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import { handleTenantEvent } from "../src/consumer.js";
 import { tickTenant } from "../src/tick.js";
 import { DATABASE_URL, freshDatabase, world } from "./helpers.js";

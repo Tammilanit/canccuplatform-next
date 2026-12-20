@@ -8,11 +8,11 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-from canccu_kit import NotSignedIn
 from conftest import CALLBACK, PUBLIC, START, World, first_run_code, owner_and_member
+from lanstage_kit import NotSignedIn
 
-from canccu_admin.auth import ABSOLUTE, IDLE
-from canccu_admin.roles import ROLE_RIGHTS
+from lanstage_admin.auth import ABSOLUTE, IDLE
+from lanstage_admin.roles import ROLE_RIGHTS
 
 # --- first-run code
 
@@ -80,16 +80,18 @@ async def test_authorize_redirect_uses_the_public_url(world: World) -> None:
     assert query["scope"] == ["identify"] and query["response_type"] == ["code"]
     assert query["code_challenge_method"] == ["S256"] and query["client_id"] == ["client-1"]
     cookie = r.headers["set-cookie"]
-    assert "canccu_sign_in=" in cookie and "HttpOnly" in cookie and "Path=/admin/sign-in" in cookie
+    assert (
+        "lanstage_sign_in=" in cookie and "HttpOnly" in cookie and "Path=/admin/sign-in" in cookie
+    )
 
 
 async def test_sign_in_sets_a_postgres_session_cookie(world: World) -> None:
     r = await world.sign_in("2002", "Aino")
     cookie = r.headers["set-cookie"]
-    for attr in ("canccu_session=", "HttpOnly", "SameSite=lax", "Secure", "Path=/"):
+    for attr in ("lanstage_session=", "HttpOnly", "SameSite=lax", "Secure", "Path=/"):
         assert attr in cookie
     assert "Domain" not in cookie
-    token = world.client.cookies["canccu_session"]
+    token = world.client.cookies["lanstage_session"]
     assert token not in json.dumps(world.store.sessions, default=str)
     session = (await world.client.get("/api/admin/session")).json()
     assert session["user"]["name"] == "Aino" and session["rights"] == []
@@ -107,7 +109,7 @@ async def test_callback_refuses_bad_state(world: World) -> None:
     assert_flow_cookie_cleared(bad)
     # The flow cookie binds the state to this browser: another browser cannot finish it.
     r = await world.browser().get("/admin/sign-in/callback", params={"code": "c", "state": state})
-    assert r.status_code == 400 and "canccu_session" not in r.headers.get("set-cookie", "")
+    assert r.status_code == 400 and "lanstage_session" not in r.headers.get("set-cookie", "")
 
 
 async def test_callback_refuses_an_expired_or_reused_state(world: World) -> None:
@@ -140,7 +142,7 @@ async def test_failed_token_exchange_clears_the_flow_cookie(world: World) -> Non
 
 def assert_flow_cookie_cleared(r: httpx.Response) -> None:
     cookie = r.headers["set-cookie"]
-    assert 'canccu_sign_in=""' in cookie and "Max-Age=0" in cookie
+    assert 'lanstage_sign_in=""' in cookie and "Max-Age=0" in cookie
     assert "Path=/admin/sign-in" in cookie
 
 
@@ -153,9 +155,9 @@ async def test_failed_token_exchange_is_a_bad_gateway(world: World) -> None:
 
 async def test_signing_in_again_rotates_the_session(world: World) -> None:
     await world.sign_in("2002", "Aino")
-    old = world.client.cookies["canccu_session"]
+    old = world.client.cookies["lanstage_session"]
     await world.sign_in("2002", "Aino K")
-    assert world.client.cookies["canccu_session"] != old
+    assert world.client.cookies["lanstage_session"] != old
     assert len(world.store.sessions) == 1
     assert len(world.store.users) == 1
     stale = await world.browser(old).get("/api/admin/session")
@@ -165,7 +167,7 @@ async def test_signing_in_again_rotates_the_session(world: World) -> None:
 async def test_sign_in_without_discord_config_says_so(world: World) -> None:
     world.auth.discord = None
     page = await world.client.get("/admin/sign-in")
-    assert "switched on yet" in page.text and "CANCCU_" not in page.text
+    assert "switched on yet" in page.text and "LANSTAGE_" not in page.text
     assert (await world.client.post("/admin/sign-in")).status_code == 503
 
 
@@ -174,10 +176,12 @@ async def test_sign_in_without_discord_config_says_so(world: World) -> None:
 
 async def test_sign_out(world: World) -> None:
     await world.sign_in("2002", "Aino")
-    token = world.client.cookies["canccu_session"]
+    token = world.client.cookies["lanstage_session"]
     r = await world.client.post("/api/admin/session/sign-out")
     assert r.status_code == 204
-    assert 'canccu_session=""' in r.headers["set-cookie"] and "Max-Age=0" in r.headers["set-cookie"]
+    assert (
+        'lanstage_session=""' in r.headers["set-cookie"] and "Max-Age=0" in r.headers["set-cookie"]
+    )
     r = await world.browser(token).get("/api/admin/session")
     assert r.status_code == 401 and r.json()["error"]["code"] == "not_signed_in"
 
@@ -187,11 +191,13 @@ async def test_sign_out_api_always_clears_the_cookie(world: World, cookie: str |
     """contracts/admin.md: 204 and the cookie cleared, whatever state the session is in."""
     if cookie == "expired":
         await world.sign_in("2002", "Aino")
-        cookie = world.client.cookies["canccu_session"]
+        cookie = world.client.cookies["lanstage_session"]
         world.clock[0] = START + IDLE + timedelta(seconds=1)
     r = await world.browser(cookie).post("/api/admin/session/sign-out")
     assert r.status_code == 204
-    assert 'canccu_session=""' in r.headers["set-cookie"] and "Max-Age=0" in r.headers["set-cookie"]
+    assert (
+        'lanstage_session=""' in r.headers["set-cookie"] and "Max-Age=0" in r.headers["set-cookie"]
+    )
 
 
 @pytest.mark.parametrize("how", ["api", "page", "expired", "signed in again"])
@@ -200,7 +206,7 @@ async def test_ended_session_leaves_admins_rights_cache_at_once(
 ) -> None:
     code = await first_run_code(world, caplog)
     await world.sign_in("1001", "Olli", path="/admin/first-run", data={"code": code})
-    copied = f"canccu_session={world.client.cookies['canccu_session']}"
+    copied = f"lanstage_session={world.client.cookies['lanstage_session']}"
     await world.checker.check(copied, "admin.settings.read")  # fills the 30 s cache
     if how == "api":
         assert (await world.client.post("/api/admin/session/sign-out")).status_code == 204
@@ -284,7 +290,7 @@ async def test_sign_in_returns_to_a_same_site_path(world: World) -> None:
     assert 'name=next value="/notify/check-in?p=arrival&amp;c=AAAA' in page.text
     r = await world.sign_in("2002", "Aino", data={"next": CHECK_IN})
     assert r.status_code == 303 and r.headers["location"] == CHECK_IN
-    assert world.client.cookies["canccu_session"]
+    assert world.client.cookies["lanstage_session"]
 
 
 @pytest.mark.parametrize(

@@ -5,8 +5,8 @@ import { turnsSettled } from "./dashboard.mjs";
 export async function layout(page, [width, height]) {
   await page.waitForFunction(
     (portrait) => {
-      const el = document.querySelector(".canccu-layout");
-      const ratio = Number(el?.style.getPropertyValue("--canccu-layout-ratio"));
+      const el = document.querySelector(".lanstage-layout");
+      const ratio = Number(el?.style.getPropertyValue("--lanstage-layout-ratio"));
       return el !== null && ratio > 0 && ratio < 1 === portrait;
     },
     height > width,
@@ -20,12 +20,12 @@ export async function layout(page, [width, height]) {
  * widget and not its idle logo.
  */
 const RAIL_FILLED =
-  ".canccu-region--rail > .canccu-widget.canccu-is-active:not(.canccu-widget--logo)";
+  ".lanstage-region--rail > .lanstage-widget.lanstage-is-active:not(.lanstage-widget--logo)";
 
 /** The rail's widget type, or null while it shows none. */
 const railShows = (page) =>
   page
-    .$eval(RAIL_FILLED, (el) => /canccu-widget--[a-z_]+/.exec(el.className)?.[0] ?? null)
+    .$eval(RAIL_FILLED, (el) => /lanstage-widget--[a-z_]+/.exec(el.className)?.[0] ?? null)
     .catch(() => null);
 
 /**
@@ -34,7 +34,7 @@ const railShows = (page) =>
  * crawls. A theme's own ticker template draws no built-in line and is left alone.
  */
 export async function tickerFitted(page, crawls) {
-  const sel = ".canccu-widget--ticker .canccu-widget__line";
+  const sel = ".lanstage-widget--ticker .lanstage-widget__line";
   await page.waitForFunction(
     (lines) => [...document.querySelectorAll(lines)].every((el) => el.dataset.fit !== undefined),
     sel,
@@ -54,10 +54,10 @@ export async function tickerFitted(page, crawls) {
  * hero no theme band paints the theme's glows over it (stage.css).
  */
 export async function emergencyIsRed(page, region) {
-  const sel = `.canccu-region--${region} > .canccu-widget--announcement`;
+  const sel = `.lanstage-region--${region} > .lanstage-widget--announcement`;
   await page.waitForSelector(sel, { timeout: 30_000 });
   const { background, band } = await page.$eval(sel, (card) => {
-    const theme = card.querySelector(".canccu-widget__band--theme");
+    const theme = card.querySelector(".lanstage-widget__band--theme");
     return {
       background: getComputedStyle(card).backgroundColor,
       band: theme === null ? "none" : getComputedStyle(theme).display,
@@ -85,17 +85,17 @@ export async function railSettled(page) {
 
 /** The rail shows its idle choice, on both of its turns: never the emptied run of show. */
 export async function railShowsIdle(page) {
-  await page.waitForSelector(".canccu-region--rail > .canccu-widget--logo.canccu-is-active", {
+  await page.waitForSelector(".lanstage-region--rail > .lanstage-widget--logo.lanstage-is-active", {
     timeout: 40_000,
   });
-  if ((await page.$(".canccu-region--rail .canccu-widget--agenda_now")) !== null)
+  if ((await page.$(".lanstage-region--rail .lanstage-widget--agenda_now")) !== null)
     throw new Error("the rail drew its run of show without a row");
-  if ((await page.$(".canccu-region--rail .canccu-widget__zone")) !== null)
+  if ((await page.$(".lanstage-region--rail .lanstage-widget__zone")) !== null)
     throw new Error("the rail's logo names the zone: a second header, not the event's card");
   // One logo box at most besides the header's (#984): another box with nothing to show gives its
   // cells away (contracts/screen.md, Waiting boxes).
   const logos = await page.$$eval(
-    '.canccu-region:not([data-role="header"]) > .canccu-widget--logo.canccu-is-active',
+    '.lanstage-region:not([data-role="header"]) > .lanstage-widget--logo.lanstage-is-active',
     (els) => els.map((el) => el.parentElement?.className ?? ""),
   );
   if (logos.length > 1) throw new Error(`${logos.length} boxes show the logo: ${logos.join(", ")}`);
@@ -104,7 +104,7 @@ export async function railShowsIdle(page) {
 /** The pairing code's expiry is the frame's last line, under the instruction (mockup 05, sheet 9). */
 export async function expiryLast(page) {
   const [foot, lines] = await Promise.all(
-    [".canccu-frame__foot", ".canccu-frame--pairing .canccu-frame__bottom"].map((sel) =>
+    [".lanstage-frame__foot", ".lanstage-frame--pairing .lanstage-frame__bottom"].map((sel) =>
       page.$eval(sel, (node) => node.getBoundingClientRect().toJSON()),
     ),
   );

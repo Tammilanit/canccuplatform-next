@@ -66,7 +66,9 @@ async def test_undoing_an_add_returns_to_the_day(env: Env) -> None:
 
 
 def _days(text: str) -> list[str]:
-    return [part.split('"')[0] for part in text.split('class="canccu-agenda-dayline" id="day-')[1:]]
+    return [
+        part.split('"')[0] for part in text.split('class="lanstage-agenda-dayline" id="day-')[1:]
+    ]
 
 
 @pytest.mark.parametrize(
@@ -121,5 +123,5 @@ async def test_a_running_item_delayed_again_is_posted_as_running_late(env: Env) 
         again = {"revision": 2, "minutes": 5}
         await c.post(f"/api/agenda/items/{dinner['id']}/delay", json=again, headers=h)
         text = (await c.get("/", headers=h)).text
-    post = text.split('class="canccu-agenda-post">')[1].split("</p>")[0]
+    post = text.split('class="lanstage-agenda-post">')[1].split("</p>")[0]
     assert "Dinner runs 15 min late, until 18:45" in post

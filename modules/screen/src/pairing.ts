@@ -12,8 +12,8 @@ import {
   newDeviceToken,
   requireTenant,
   tenantKey,
-} from "@canccu/kit";
-import type { Bus, Logger, RightsChecker, TenantContext } from "@canccu/kit";
+} from "@lanstage/kit";
+import type { Bus, Logger, RightsChecker, TenantContext } from "@lanstage/kit";
 import type { Audit } from "./audit.js";
 import type { Db, DeviceRow } from "./db.js";
 import { deviceView } from "./devices.js";

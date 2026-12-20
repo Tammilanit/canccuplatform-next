@@ -29,7 +29,7 @@ const drawn = async (page) => {
   await page
     .frameLocator(SCREEN_PREVIEW)
     .locator(
-      ".canccu-region--rail > .canccu-widget.canccu-is-active:not(.canccu-widget--logo)",
+      ".lanstage-region--rail > .lanstage-widget.lanstage-is-active:not(.lanstage-widget--logo)",
     )
     .waitFor({ timeout: 40000 });
   await page.waitForTimeout(1500);
@@ -38,11 +38,11 @@ const drawn = async (page) => {
 const boxes = (page) =>
   page
     .frameLocator(SCREEN_PREVIEW)
-    .locator(".canccu-region")
+    .locator(".lanstage-region")
     .evaluateAll((els) =>
       els.map((el) => {
         const r = el.getBoundingClientRect();
-        const id = [...el.classList].find((c) => c.startsWith("canccu-region--"));
+        const id = [...el.classList].find((c) => c.startsWith("lanstage-region--"));
         return `${id} ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}×${Math.round(r.height)}`;
       }),
     );
@@ -64,11 +64,11 @@ const boxesStill = async (page) => {
     await page.waitForTimeout(10000);
     await same(`by turn ${turn} of the rotation`);
   }
-  const version = Number(await page.getAttribute(".canccu-studio", "data-draft-version"));
+  const version = Number(await page.getAttribute(".lanstage-studio", "data-draft-version"));
   await page.click('input[name="roundness"][value="round"]', { force: true });
   await page.waitForFunction(
     (v) => {
-      const root = document.querySelector(".canccu-studio");
+      const root = document.querySelector(".lanstage-studio");
       return Number(root?.dataset.draftVersion) > v && root?.dataset.saveState === "saved";
     },
     version,
@@ -90,20 +90,20 @@ const ADVANCED = "/theming/studio/advanced";
 /** The editor marks a refused line and a small text as they are typed (D15), nothing saved. */
 const cssError = async (page) => {
   await drawn(page);
-  const editor = page.locator("textarea.canccu-studio-editor__text");
+  const editor = page.locator("textarea.lanstage-studio-editor__text");
   await editor.fill(
-    ".t-flare {\n  color: var(--canccu-color-accent);\n  background: url(https://example.org/flare.png);\n}\n.t-small {\n  font-size: 18px;\n}\n",
+    ".t-flare {\n  color: var(--lanstage-color-accent);\n  background: url(https://example.org/flare.png);\n}\n.t-small {\n  font-size: 18px;\n}\n",
   );
-  await page.waitForSelector(".canccu-studio-editor__line--error", { timeout: 5000 });
-  await page.locator("#canccu-studio-editor").scrollIntoViewIfNeeded();
+  await page.waitForSelector(".lanstage-studio-editor__line--error", { timeout: 5000 });
+  await page.locator("#lanstage-studio-editor").scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
 };
 /** Save as my preset's dialog, open with a name typed (plan issue-784 D18). */
 const saveDialog = async (page) => {
   await drawn(page);
-  await page.locator('[data-mine-ask="canccu-studio-mine-save"]:visible').first().click();
-  await page.locator("#canccu-studio-mine-save[open]").waitFor();
-  await page.fill('#canccu-studio-mine-save input[name="name"]', "Autumn look");
+  await page.locator('[data-mine-ask="lanstage-studio-mine-save"]:visible').first().click();
+  await page.locator("#lanstage-studio-mine-save[open]").waitFor();
+  await page.fill('#lanstage-studio-mine-save input[name="name"]', "Autumn look");
   await page.waitForTimeout(300);
 };
 /** Behind the boxes with the organiser's picture and a video over it (D19). */
@@ -165,7 +165,7 @@ export const PLATES = PRESETS.flatMap((preset) =>
     SURFACES.map(([surface, viewport]) => [
       `theming-${preset}-logo-black-${plate}-${surface}`,
       viewport,
-      { preset, plate, path: `/theming/studio/preview/${surface}?canccu_theme=draft` },
+      { preset, plate, path: `/theming/studio/preview/${surface}?lanstage_theme=draft` },
     ]),
   ),
 );
@@ -247,7 +247,7 @@ export async function draftShots({ demo, shot }) {
             .locator('[data-action="light-ask"]:visible')
             .first()
             .click();
-          await page.locator("#canccu-studio-light[open]").waitFor();
+          await page.locator("#lanstage-studio-light[open]").waitFor();
           await page.waitForTimeout(300);
         },
       });

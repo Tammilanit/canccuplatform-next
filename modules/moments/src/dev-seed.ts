@@ -2,7 +2,7 @@
  * The demo event's Moments on the dev server (#715): `setup/deploy` runs
  * `node dist/dev-seed-cli.js` after the agenda's seed, in dev mode only. It copies the presets
  * (storyboards and scenes, as an event's first use does) and turns Prize draw on for the demo run
- * of show's raffle (modules/agenda/src/canccu_agenda/dev_seed.py), so a story is ready to go on
+ * of show's raffle (modules/agenda/src/lanstage_agenda/dev_seed.py), so a story is ready to go on
  * air: On air offers its Fire, and its rounds come before the raffle.
  *
  * The raffle moves to another day when the agenda's seed moves the run of show, so the seed
@@ -10,7 +10,7 @@
  * the revision it wrote). A save by anyone else keeps it out; `force` (resetting the demo event,
  * docs/operations/dev-server.md) puts the presets back with Prize draw on.
  */
-import { DEMO_TENANT, withTenant } from "@canccu/kit";
+import { DEMO_TENANT, withTenant } from "@lanstage/kit";
 import type { Db } from "./db.js";
 import type { AgendaItem } from "./scene-eval.js";
 import { ensureScenes } from "./scene-store.js";
@@ -71,7 +71,7 @@ export async function seedDemoMoments(
   o: { version: string; items: readonly AgendaItem[] | null; force: boolean },
 ): Promise<string> {
   if (o.version !== "dev")
-    throw new Refused(`CANCCU_VERSION is ${o.version}, not dev: nothing changed`);
+    throw new Refused(`LANSTAGE_VERSION is ${o.version}, not dev: nothing changed`);
   const raffle = nextRaffle(o.items ?? [], d.now());
   return withTenant(DEMO_TENANT, () =>
     d.db.tenant(async (c) => {

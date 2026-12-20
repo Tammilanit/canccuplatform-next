@@ -7,7 +7,7 @@
  * statistics box starts from the minute the organiser chose and holds no count the bot no longer
  * has.
  */
-import { tenantKey } from "@canccu/kit";
+import { tenantKey } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
 import { keptChangesAt, keptRead } from "./bot-live.js";
 import { placeMove } from "./list-move.js";

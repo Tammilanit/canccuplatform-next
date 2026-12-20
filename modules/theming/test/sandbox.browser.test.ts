@@ -10,7 +10,7 @@ import type { Duplex } from "node:stream";
 import type { AddressInfo } from "node:net";
 import type { BrowserContext, Frame, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { embedWidget } from "@canccu/ui";
+import { embedWidget } from "@lanstage/ui";
 import { launch } from "./chromium.js";
 import { DATABASE_URL, demoEmbed, harness, seedEmbeds } from "./helpers.js";
 import type { Harness } from "./helpers.js";
@@ -27,7 +27,7 @@ const BROKEN = {
 const LOGO = Buffer.from(
   '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#3ddcff"/></svg>',
 );
-const UI_CSS = await readFile(new URL("../node_modules/@canccu/ui/ui.css", import.meta.url));
+const UI_CSS = await readFile(new URL("../node_modules/@lanstage/ui/ui.css", import.meta.url));
 
 // Vitest's 5 s default is too short for a browser on a busy CI runner (#300); Playwright's own
 // waits stay at their defaults, so a real hang still fails on its own message.
@@ -83,7 +83,7 @@ describe.skipIf(browser === undefined)("the sandbox in Chromium", { timeout: 20_
       reducedMotion: reducedMotion ? "reduce" : "no-preference",
     });
     contexts.push(context);
-    await context.addCookies([{ name: "canccu_session", value: "secret", url: origin }]);
+    await context.addCookies([{ name: "lanstage_session", value: "secret", url: origin }]);
     const page = await context.newPage();
     const body = embedWidget({ logoUrl: "/test/logo.svg", ...(frameUrl ? { frameUrl } : {}) });
     await page.route(`${origin}/test/**`, async (route) => {
@@ -100,26 +100,26 @@ describe.skipIf(browser === undefined)("the sandbox in Chromium", { timeout: 20_
         },
         body:
           '<!doctype html><html><head><link rel="stylesheet" href="/test/ui.css"></head>' +
-          '<body class="canccu-page canccu-surface canccu-surface--screen">' +
+          '<body class="lanstage-page lanstage-surface lanstage-surface--screen">' +
           `<div id="w" style="width:640px;height:360px">${String(body)}</div></body></html>`,
       });
     });
     await page.goto(`${origin}/test/screen`);
     await page.evaluate(() => {
-      localStorage.setItem("canccu_secret", "screen");
+      localStorage.setItem("lanstage_secret", "screen");
     });
     return page;
   }
 
   async function embedFrame(p: Page): Promise<Frame> {
-    const handle = await p.waitForSelector("iframe.canccu-embed");
+    const handle = await p.waitForSelector("iframe.lanstage-embed");
     const frame = await handle.contentFrame();
     if (frame === null) throw new Error("no frame");
     await frame.waitForLoadState("load");
     return frame;
   }
 
-  const shot = (p: Page): Promise<Buffer> => p.locator(".canccu-widget--embed").screenshot();
+  const shot = (p: Page): Promise<Buffer> => p.locator(".lanstage-widget--embed").screenshot();
 
   it("runs the level-up theme's drift embed", async () => {
     const p = await screen("/theming/sandbox/1/drift/index.html");
@@ -144,7 +144,7 @@ describe.skipIf(browser === undefined)("the sandbox in Chromium", { timeout: 20_
       return {
         origin: window.origin,
         cookie: attempt(() => document.cookie),
-        local: attempt(() => localStorage.getItem("canccu_secret")),
+        local: attempt(() => localStorage.getItem("lanstage_secret")),
         session: attempt(() => sessionStorage.length),
         indexedDb: attempt(() => indexedDB.open("x")),
       };
@@ -273,8 +273,8 @@ describe.skipIf(browser === undefined)("the sandbox in Chromium", { timeout: 20_
     it("shows instead of the embed when the viewer asks for reduced motion", async () => {
       const still = await shot(await screen(undefined));
       const p = await screen("/theming/sandbox/1/drift/index.html", true);
-      await p.waitForSelector("iframe.canccu-embed", { state: "attached" });
-      expect(await p.locator("iframe.canccu-embed").isVisible()).toBe(false);
+      await p.waitForSelector("iframe.lanstage-embed", { state: "attached" });
+      expect(await p.locator("iframe.lanstage-embed").isVisible()).toBe(false);
       expect((await shot(p)).equals(still)).toBe(true);
     });
 

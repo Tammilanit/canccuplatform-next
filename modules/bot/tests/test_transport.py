@@ -11,11 +11,11 @@ from typing import Any
 import httpx
 import pytest
 import uvicorn
-from canccu_kit.testing.discord import Intents
-from canccu_kit.testing.discord.server import create_server
+from lanstage_kit.testing.discord import Intents
+from lanstage_kit.testing.discord.server import create_server
 
-from canccu_bot.client import DiscordClient
-from canccu_bot.transport import connect_gateway
+from lanstage_bot.client import DiscordClient
+from lanstage_bot.transport import connect_gateway
 
 TOKEN = "fake-shared-token-for-tests-only-0123456789-0123456789"
 
@@ -26,10 +26,10 @@ async def base() -> AsyncIterator[str]:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     env = {
-        "CANCCU_BOT_APPLICATION_ID": "100000000000000002",
-        "CANCCU_BOT_TOKEN": TOKEN,
-        "CANCCU_BOT_CLIENT_SECRET": "secret",
-        "CANCCU_FAKE_DISCORD_GATEWAY_URL": f"ws://127.0.0.1:{port}/gateway",
+        "LANSTAGE_BOT_APPLICATION_ID": "100000000000000002",
+        "LANSTAGE_BOT_TOKEN": TOKEN,
+        "LANSTAGE_BOT_CLIENT_SECRET": "secret",
+        "LANSTAGE_FAKE_DISCORD_GATEWAY_URL": f"ws://127.0.0.1:{port}/gateway",
     }
     _, app = create_server(env)
     server = uvicorn.Server(

@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 import yaml
-from canccu_kit import ServiceIdentity, tenant_scope
 from conftest import ROOT, SERVICE_KEY, World
+from lanstage_kit import ServiceIdentity, tenant_scope
 
 THEME = "/internal/admin/profile/theme"
 LOGO = "/internal/admin/profile/logo"

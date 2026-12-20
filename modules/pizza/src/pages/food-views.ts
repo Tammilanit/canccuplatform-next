@@ -4,8 +4,8 @@
  * action when nothing is open; and the guest, not-a-member and ordering-off states, none of them
  * a dead end.
  */
-import { emptyState, html, notice } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { emptyState, html, notice } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import type { Translate } from "./messages.js";
 import { PREFIX, SIGN_IN, formKey } from "./kit.js";
 import { stateLabel } from "./crew-views.js";
@@ -82,7 +82,7 @@ export function wayIn(c: FoodCtx, back: string): Slot {
       <p class="pizza-title">${c.t("food.guest_title")}</p>
       <p class="pizza-muted">${c.t("food.guest_text")}</p>
       <a
-        class="canccu-button canccu-button--primary pizza-wide"
+        class="lanstage-button lanstage-button--primary pizza-wide"
         href="${SIGN_IN}?next=${encodeURIComponent(back)}"
         >${c.t("food.sign_in")}</a
       >
@@ -91,7 +91,7 @@ export function wayIn(c: FoodCtx, back: string): Slot {
     return html`<section class="pizza-block pizza-wayin">
       <p class="pizza-title">${c.t("food.join_title")}</p>
       <p class="pizza-muted">${c.t("food.join_text")}</p>
-      <a class="canccu-button canccu-button--primary pizza-wide" href="/notify/join"
+      <a class="lanstage-button lanstage-button--primary pizza-wide" href="/notify/join"
         >${c.t("food.join")}</a
       >
     </section>`;
@@ -109,7 +109,7 @@ function staleNotice(c: FoodCtx, o: OrderView): Html {
           actions: post(
             `${orderHref(o)}/step/cancel`,
             c.t("food.stale_cancel"),
-            "canccu-button--secondary",
+            "lanstage-button--secondary",
           ),
         }
       : {}),
@@ -137,7 +137,7 @@ export function foodView(
   const start = c.mayStart
     ? (label: string, primary: boolean, wide = true) =>
         html`<a
-          class="canccu-button ${primary ? "canccu-button--primary" : "canccu-button--secondary"}${wide ? " pizza-wide" : ""}"
+          class="lanstage-button ${primary ? "lanstage-button--primary" : "lanstage-button--secondary"}${wide ? " pizza-wide" : ""}"
           href="${PREFIX}start"
           >${label}</a
         >`
@@ -241,17 +241,17 @@ export function startView(
             ></label
           >
         </div>
-        <label class="canccu-field"
-          ><span class="canccu-field__label">${c.t("start.other_field")}</span>
-          <input class="canccu-input" type="time" name="closes_other"
+        <label class="lanstage-field"
+          ><span class="lanstage-field__label">${c.t("start.other_field")}</span>
+          <input class="lanstage-input" type="time" name="closes_other"
         /></label>
         <p class="pizza-muted">${c.t("start.closes_hint")}</p>
       </fieldset>
-      <label class="canccu-field"
-        ><span class="canccu-field__label">${c.t("start.note")}</span>
-        <input class="canccu-input" name="note" maxlength="200" />
+      <label class="lanstage-field"
+        ><span class="lanstage-field__label">${c.t("start.note")}</span>
+        <input class="lanstage-input" name="note" maxlength="200" />
       </label>
-      <button class="canccu-button canccu-button--primary pizza-wide" type="submit">
+      <button class="lanstage-button lanstage-button--primary pizza-wide" type="submit">
         ${c.t("start.open")}
       </button>
     </form>`;

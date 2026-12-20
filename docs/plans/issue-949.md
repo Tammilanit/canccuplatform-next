@@ -51,15 +51,15 @@
 
 ## Global constraints
 - The contract changes are additive only: a new field `storage` on the registry row, the event's own storage paths (Task 2), new internal paths, and a new `remote` part in the storage read ([0029](../decisions/0029-additive-contracts-ship-with-consumers.md)). They ship in this PR with their code.
-- Migration `006_event_storage.sql` is additive: two new tables, each with `ENABLE` and `FORCE ROW LEVEL SECURITY`, policy `canccu_tenant` and `GRANT … TO canccu_tenants_app`, as in `002_storage.sql`. `scripts/check-tenancy` passes.
+- Migration `006_event_storage.sql` is additive: two new tables, each with `ENABLE` and `FORCE ROW LEVEL SECURITY`, policy `lanstage_tenant` and `GRANT … TO lanstage_tenants_app`, as in `002_storage.sql`. `scripts/check-tenancy` passes.
 - The secret is sealed with kit-py `SecretBox`, with aad `tenants:storage:<tenant_id>:<target_id>`. No read, log line, audit entry, event, error message or admin page ever contains it, and no form field is ever filled with it. A read shows `secret_set: true` and `tested_at`.
 - **A stored secret goes only where it was tested:** a save or a test that leaves the secret out reuses the stored one only when `endpoint`, `bucket` and `access_key_id` are unchanged; otherwise it is 422 `secret_required`. So nobody who can open the form can send the event's key to an address of their own.
 - **The address guard** (Q1 B, Task 3): a target the event's admins set must be `https`, port 443, and its host must resolve only to public addresses: no loopback, private (RFC 1918, `fc00::/7`), link-local (`169.254.0.0/16` with the cloud metadata address, `fe80::/10`), CGNAT and Tailscale (`100.64.0.0/10`), unspecified, multicast or reserved address, and none of the platform's own hostnames. The check runs at every connection, not only at save, and the request goes to the address that was checked (no second lookup), so a name that changes its answer (DNS rebinding) cannot reach the Docker network. A target the superadmin sets on the registry may be `http` and private (a platform-run MinIO at the venue): its row carries `set_by = 'platform'` and the guard lets it through. An event admin's save always makes a guarded target.
-- **Test connection** writes `<prefix>canccu-test/<random>.txt` (16 bytes), HEADs it (size must match) and DELETEs it, 10 s per step. It answers which step failed and a code, never the bucket's response body. At most 10 tests per event in 10 minutes (counted from the audit's `tenants.storage.tested` entries), else 429 `rate_limited`.
+- **Test connection** writes `<prefix>lanstage-test/<random>.txt` (16 bytes), HEADs it (size must match) and DELETEs it, 10 s per step. It answers which step failed and a code, never the bucket's response body. At most 10 tests per event in 10 minutes (counted from the audit's `tenants.storage.tested` entries), else 429 `rate_limited`.
 - Presigned URLs live for 300 s, stay in module memory only, and are never logged or sent to a client.
 - Object key: `<prefix><module>/<path inside the module's tree>`. It mirrors `/files/<tenant>/<module>/`, so a bucket can be copied back onto the volume as it is. `tenantFile`'s path check guards every key.
 - No redirect is followed on any bucket request. A response body is never logged; only an error code is stored: `unreachable`, `blocked` (the address guard), `denied`, `no_bucket`, `integrity` or `failed`.
-- `CANCCU_SECRETS_KEY` and `CANCCU_SECRETS_KEYS_RETIRED` go on the tenants container in `deploy/compose.yml`, with the same default as the other containers.
+- `LANSTAGE_SECRETS_KEY` and `LANSTAGE_SECRETS_KEYS_RETIRED` go on the tenants container in `deploy/compose.yml`, with the same default as the other containers.
 - No event, venue or host names. Tests use `bucket.example.test`, the tenant `demo` and the module names that exist.
 - Lean scope: one Storage section on the existing Event page and no new page (Q1 B), no bulk move (Q3 A), no cache in front of the bucket, and no change to tenant delete, which does not exist yet (`registry.py:177`). Its comment gains the line "also delete the event's bucket objects and targets" (a Follow-up).
 
@@ -77,7 +77,7 @@
 ### Task 1: The tables and the signer (tenants)
 
 **Files:**
-- Create: `modules/tenants/migrations/006_event_storage.sql`, `modules/tenants/src/canccu_tenants/s3.py`, `modules/tenants/tests/fake_s3.py` (an in-process ASGI fake bucket mounted on an `httpx.MockTransport`; no network), `modules/tenants/tests/test_s3.py`
+- Create: `modules/tenants/migrations/006_event_storage.sql`, `modules/tenants/src/lanstage_tenants/s3.py`, `modules/tenants/tests/fake_s3.py` (an in-process ASGI fake bucket mounted on an `httpx.MockTransport`; no network), `modules/tenants/tests/test_s3.py`
 
 **Interfaces:**
 - Produces, in the tables:
@@ -106,7 +106,7 @@
 ### Task 2: The setting (tenants: the event's own paths and the registry)
 
 **Files:**
-- Create: `modules/tenants/src/canccu_tenants/event_storage.py` (the setting: parse, validate, seal, read shape, save), `modules/tenants/src/canccu_tenants/event_storage_routes.py` (the event's own paths)
+- Create: `modules/tenants/src/lanstage_tenants/event_storage.py` (the setting: parse, validate, seal, read shape, save), `modules/tenants/src/lanstage_tenants/event_storage_routes.py` (the event's own paths)
 - Modify: `registry.py` (PATCH takes `storage`; GET shows it), `model.py` (row to JSON), `app.py` (routes), `deploy/compose.yml` (secrets env on tenants), `contracts/tenants.md`, `contracts/tenants.openapi.yaml`
 - Test: `modules/tenants/tests/test_event_storage.py`
 
@@ -122,7 +122,7 @@
 - Validation, 422 `invalid_request`: `endpoint` has scheme `http` or `https`, a host, and no user info, path, query or fragment; `bucket` is 3–63 characters of `[a-z0-9.-]`; `region` is 1–32 characters of `[a-z0-9-]`; `prefix` is empty or ends in `/`, at most 200 characters, with no `..`; `secret` is 1–256 characters; `access_key_id` is 1–128 characters. The event's own path also needs `https` (Task 3).
 
 - [ ] **Step 1: Write the failing tests:**
-  - `test_event_admin_sets_s3_storage`: with `tenants.event.write`, PUT saves it (`set_by` `event`, `tested_at` set) after the fake bucket saw a PUT, a HEAD and a DELETE of a `canccu-test/` key.
+  - `test_event_admin_sets_s3_storage`: with `tenants.event.write`, PUT saves it (`set_by` `event`, `tested_at` set) after the fake bucket saw a PUT, a HEAD and a DELETE of a `lanstage-test/` key.
   - `test_without_right_cannot_set_storage` (403 `missing_right`, for GET, test and PUT).
   - `test_failed_test_saves_nothing`: the fake bucket refuses the PUT → 422 `storage_test_failed`, `step` `put`, `code` `denied`; the old target stays current.
   - `test_superadmin_sets_storage_on_registry` (`set_by` `platform`).
@@ -143,13 +143,13 @@
 ### Task 3: The address guard and Test connection (tenants)
 
 **Files:**
-- Create: `modules/tenants/src/canccu_tenants/storage_guard.py`, `modules/tenants/tests/test_storage_guard.py`
+- Create: `modules/tenants/src/lanstage_tenants/storage_guard.py`, `modules/tenants/tests/test_storage_guard.py`
 - Modify: `event_storage.py` (the test calls it), `s3.py` callers (pass the checked address)
 
 **Interfaces:**
 - Produces:
-  - `async check(target, *, set_by, resolver=default) -> str`: resolves the endpoint's host and answers the address to connect to. For `set_by='event'` it refuses (`S3Error('blocked')`) `http`, a port other than 443, any resolved address that is not global (Python's `ipaddress` `is_global`, plus `100.64.0.0/10` and the IPv4-mapped forms), and the platform's own hostnames (the tenants hostnames table and `CANCCU_SUPERADMIN_HOSTNAME`). For `set_by='platform'` it only resolves. A host that resolves to nothing is `unreachable`.
-  - `async test_target(client, target, *, set_by, now) -> TestResult`: `check`, then PUT 16 random bytes to `<prefix>canccu-test/<random>.txt`, HEAD (size must be 16), DELETE, each with a 10 s timeout. It answers the first step that failed (`resolve`, `put`, `head` or `delete`) and its code. The test object is deleted even when HEAD fails.
+  - `async check(target, *, set_by, resolver=default) -> str`: resolves the endpoint's host and answers the address to connect to. For `set_by='event'` it refuses (`S3Error('blocked')`) `http`, a port other than 443, any resolved address that is not global (Python's `ipaddress` `is_global`, plus `100.64.0.0/10` and the IPv4-mapped forms), and the platform's own hostnames (the tenants hostnames table and `LANSTAGE_SUPERADMIN_HOSTNAME`). For `set_by='platform'` it only resolves. A host that resolves to nothing is `unreachable`.
+  - `async test_target(client, target, *, set_by, now) -> TestResult`: `check`, then PUT 16 random bytes to `<prefix>lanstage-test/<random>.txt`, HEAD (size must be 16), DELETE, each with a 10 s timeout. It answers the first step that failed (`resolve`, `put`, `head` or `delete`) and its code. The test object is deleted even when HEAD fails.
 - The mover (Task 5) and read-url (Task 4) call `check` for every connection with the target's own `set_by`, so a name that changes its answer after the save is refused then, and its files stay on the platform and are retried (`last_error = 'blocked'`).
 - [ ] **Step 1: Write the failing tests** (a fake resolver; no network):
   - `test_private_addresses_refused` (parametrised: `127.0.0.1`, `10.0.0.5`, `172.18.0.3` (a Docker network), `192.168.1.10`, `169.254.169.254`, `100.100.1.1`, `::1`, `fd7a:115c:a1e0::1`, `fe80::1`, `::ffff:10.0.0.5`, `0.0.0.0`).
@@ -166,7 +166,7 @@
 ### Task 4: Offer, forget, read URL, and the read (tenants internal)
 
 **Files:**
-- Modify: `modules/tenants/src/canccu_tenants/storage.py` (or a new `storage_items.py` if `storage.py` would pass about 400 lines), `app.py` (routes), `contracts/tenants/internal.openapi.yaml`, `contracts/tenants.openapi.yaml` (`StorageUsage.remote`), `contracts/tenants.md`
+- Modify: `modules/tenants/src/lanstage_tenants/storage.py` (or a new `storage_items.py` if `storage.py` would pass about 400 lines), `app.py` (routes), `contracts/tenants/internal.openapi.yaml`, `contracts/tenants.openapi.yaml` (`StorageUsage.remote`), `contracts/tenants.md`
 - Test: `modules/tenants/tests/test_storage_items.py`
 
 **Interfaces:**
@@ -194,12 +194,12 @@
 ### Task 5: The mover (tenants timers)
 
 **Files:**
-- Create: `modules/tenants/src/canccu_tenants/mover.py`
+- Create: `modules/tenants/src/lanstage_tenants/mover.py`
 - Modify: `timers.py` (calls `mover.run_due(d)` after the existing work, in its own `try`, so a stuck bucket never stops the IP-check timers), `modules/tenants/README.md`
 - Test: `modules/tenants/tests/test_mover.py`
 
 **Interfaces:**
-- Consumes `s3.put`, `s3.head`, `s3.delete`, `event_storage.target_by_id`, and the files root (`CANCCU_FILES_ROOT`, kit-py `tenant_files_dir`).
+- Consumes `s3.put`, `s3.head`, `s3.delete`, `event_storage.target_by_id`, and the files root (`LANSTAGE_FILES_ROOT`, kit-py `tenant_files_dir`).
 - Produces `async run_due(d, *, now=None, batch=8) -> None`.
 
 Each round:
@@ -275,7 +275,7 @@ Each round:
 The mockup: [issue-949-storage.svg](issue-949-storage.svg), in the Event page's card style (packages/ui's card, field, radio, switch, notice and chip classes; no new CSS). The section sits after Organisers and before Privacy, anchored `#storage`.
 
 **Files:**
-- Create: `modules/admin/src/canccu_admin/event_storage.py` (the section's view and its routes; `event_pages.py` is at 331 lines, so the new code stays out of it), `modules/admin/src/canccu_admin/help_page.py` (the help page), `docs/operations/event-bucket.md`, `modules/admin/tests/test_event_storage.py`
+- Create: `modules/admin/src/lanstage_admin/event_storage.py` (the section's view and its routes; `event_pages.py` is at 331 lines, so the new code stays out of it), `modules/admin/src/lanstage_admin/help_page.py` (the help page), `docs/operations/event-bucket.md`, `modules/admin/tests/test_event_storage.py`
 - Modify: `event_pages.py` (`READS` gains `storage_target`; the routes; `refused` learns `storage_test_failed`, `secret_required` and `rate_limited`), `event_widgets.py` (`EventData.storage_target`, `storage_target_status`), `event_views.py` (the section in `event_view`; Privacy's "Files: … used" line moves into the Storage section, which says it beside the backlog), `scripts/demo-screenshots-pages.mjs` (shots of the section's states and the help page), `modules/admin/Dockerfile` (copies the help doc), `modules/admin/README.md`
 
 **What it shows:**

@@ -1,5 +1,5 @@
 {
-  "name": "@canccu/matches",
+  "name": "@lanstage/matches",
   "version": "0.1.0",
   "private": true,
   "description": "The matches module: runs, their rounds, matches and teams, the game master's timeline, rosters and results (contracts/matches.md).",
@@ -16,8 +16,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@canccu/kit": "file:../../packages/kit-ts",
-    "@canccu/tourney-core": "file:../../packages/tourney-core",
+    "@lanstage/kit": "file:../../packages/kit-ts",
+    "@lanstage/tourney-core": "file:../../packages/tourney-core",
     "fastify": "5.12.8",
     "pg": "8.23.1"
   },

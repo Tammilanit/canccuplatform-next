@@ -7,7 +7,7 @@
 -- An upload that fails its checks stores nothing: its path holds the problem instead of a file,
 -- so the draft's problems keep naming it until it is replaced or removed.
 CREATE TABLE theming_package_files (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   owner text NOT NULL CHECK (owner = 'draft' OR owner ~ '^r:[1-9][0-9]*$'),
   path text NOT NULL CHECK (
     length(path) <= 136
@@ -24,6 +24,6 @@ CREATE INDEX theming_package_files_file ON theming_package_files (tenant_id, fil
 
 ALTER TABLE theming_package_files ENABLE ROW LEVEL SECURITY;
 ALTER TABLE theming_package_files FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON theming_package_files USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON theming_package_files USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON theming_package_files TO canccu_theming_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON theming_package_files TO lanstage_theming_app;

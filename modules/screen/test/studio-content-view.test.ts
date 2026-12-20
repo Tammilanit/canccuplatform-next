@@ -70,11 +70,11 @@ describe("a sound's card", () => {
     });
     const body = String(contentView(ctx(), data([sound])));
     const card = body.slice(body.indexOf('id="asset-a1"'));
-    expect(card).toContain("canccu-studio-sound");
+    expect(card).toContain("lanstage-studio-sound");
     expect(card).toContain("♪");
     expect(card).toContain("0:02");
     expect(card).toContain('data-play="/f/chime.ogg"');
-    expect(card).not.toContain("canccu-studio-asset__preview");
+    expect(card).not.toContain("lanstage-studio-asset__preview");
     // The length is on the play row once, not again in the details line.
     expect(card.match(/0:02/g)).toHaveLength(1);
   });
@@ -94,7 +94,7 @@ describe("a rendered deck's strip", () => {
   it("has no tile when every slide fits", () => {
     const part = String(renderPart(ctx(), { id: "d1", title: "Keynote" }, done(3)));
     expect(part.match(/<img/g)).toHaveLength(3);
-    expect(part).not.toContain("canccu-studio-slides__more");
+    expect(part).not.toContain("lanstage-studio-slides__more");
     expect(String(renderPart(ctx(), { id: "d1", title: "K" }, done(4)))).toContain("1 more slide");
   });
 });
@@ -113,7 +113,7 @@ describe("a deck rendering", () => {
   it("keeps its preview tile live, so the first slide shows once the render is done", () => {
     const tile = (job: DeckJob) => {
       const body = page(job);
-      const at = body.indexOf("canccu-studio-asset__preview");
+      const at = body.indexOf("lanstage-studio-asset__preview");
       return body.slice(body.lastIndexOf("<div", at), body.indexOf("</div>", at));
     };
     expect(tile(running(1))).toContain('data-live="preview-a1"');
@@ -165,13 +165,13 @@ describe("the page's head and drop band", () => {
   it("draws storage as a meter bar, not a native meter", () => {
     const body = String(contentView(ctx(), data([])));
     expect(body).toContain('role="meter"');
-    expect(body).toContain("canccu-studio-storage__fill");
+    expect(body).toContain("lanstage-studio-storage__fill");
     expect(body).not.toContain("<meter");
   });
 
   it("is one band: files on its first line, the link field on its second while web is on", () => {
     const on = String(contentView(ctx(), data([])));
-    const band = on.slice(on.indexOf("canccu-studio-drop"), on.indexOf("data-upload-plan"));
+    const band = on.slice(on.indexOf("lanstage-studio-drop"), on.indexOf("data-upload-plan"));
     expect(band).toContain("Choose files");
     expect(band).toContain("data-add-link");
     expect(band).toContain('placeholder="Paste a web or YouTube link"');

@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from canccu_kit import KitError
+from lanstage_kit import KitError
 
-from canccu_agenda import model
+from lanstage_agenda import model
 
 
 def test_channels_in_effect_take_the_first_choice_that_is_not_null() -> None:

@@ -12,16 +12,16 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit import Event, ServiceIdentity, tenant_scope
 from conftest import API, NOW, SHARED_ID, Env
+from lanstage_kit import Event, ServiceIdentity, tenant_scope
 from test_framework import KEY
 from test_guild import bound
 from test_photo_reactions import photos_room
 from test_photos import form
 
-from canccu_bot import footage_pickup
-from canccu_bot.footage_pickup import FootagePosts, TournamentFootage
-from canccu_bot.rest import RestClient
+from lanstage_bot import footage_pickup
+from lanstage_bot.footage_pickup import FootagePosts, TournamentFootage
+from lanstage_bot.rest import RestClient
 
 CLIP = "https://cdn.discordapp.com/attachments/1/2/clutch.mp4"
 PICTURE = "https://cdn.discordapp.com/attachments/1/3/team.jpg"
@@ -131,7 +131,7 @@ async def test_a_clip_posted_in_tournaments_goes_to_the_crew_queue(room: Channel
     [call] = room.hosts.calls
     assert call.url.path == FOOTAGE
     assert call.url.params["tenant_id"] == "ev-a"
-    assert call.headers["x-canccu-service"].startswith("v1.bot.tournament.")
+    assert call.headers["x-lanstage-service"].startswith("v1.bot.tournament.")
     # The attachment only: the message's words are never read or sent.
     assert form(call) == {
         "source": "discord",
@@ -160,7 +160,7 @@ async def test_only_a_person_s_picture_or_clip_in_tournaments_is_taken(room: Cha
 async def test_a_message_already_in_the_queue_is_only_logged(
     room: Channel, caplog: pytest.LogCaptureFixture
 ) -> None:
-    caplog.set_level(logging.INFO, logger="canccu_bot.footage_pickup")
+    caplog.set_level(logging.INFO, logger="lanstage_bot.footage_pickup")
     body = {"error": {"code": "footage_exists", "message": "x"}}
     room.hosts.answer = httpx.Response(409, json=body)
     await room.created(room.message([attachment(PICTURE, "image/jpeg")]))

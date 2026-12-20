@@ -77,13 +77,13 @@ export function colorMixOutsideSupports(css: string): Finding[] {
 /**
  * A slot's fade that reaches any child of the card (#988): the card's art sits among its children,
  * so a rule that fades them all fades the art too. A selector whose compound after a slot matches
- * any element must exclude `.canccu-widget__art`; one that names its child is left alone.
+ * any element must exclude `.lanstage-widget__art`; one that names its child is left alone.
  */
 export function fadeSelectorsHidingArt(css: string): string[] {
   return cssWalk(css).selectors.filter((selector) => {
     const parts = compounds(selector);
     return parts.some((part, i) => {
-      if (!/\.canccu-slot--[\w-]+(?![\w-])/.test(withoutPseudos(part))) return false;
+      if (!/\.lanstage-slot--[\w-]+(?![\w-])/.test(withoutPseudos(part))) return false;
       const combinator = parts[i + 1];
       const child = parts[i + 2];
       if ((combinator !== ">" && combinator !== " ") || child === undefined) return false;
@@ -156,6 +156,6 @@ function matchesAnyElement(compound: string): boolean {
 
 function excludesArt(compound: string): boolean {
   return [...compound.matchAll(/:not\(([^)]*)\)/g)].some((m) =>
-    splitTopLevel(m[1] ?? "", ",").includes(".canccu-widget__art"),
+    splitTopLevel(m[1] ?? "", ",").includes(".lanstage-widget__art"),
   );
 }

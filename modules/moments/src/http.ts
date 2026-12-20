@@ -1,5 +1,5 @@
 /** What the routes share: the app's dependencies, the crew action wrapper and the API's views. */
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import type {
   Health,
   Logger,
@@ -10,7 +10,7 @@ import type {
   SqlClient,
   TenantContext,
   TenantResolver,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { rankOf } from "./arbiter.js";
 import type { Audit } from "./audit.js";
@@ -49,7 +49,7 @@ export interface AppDeps {
   agenda?: AgendaReader;
   /** The superadmin's hostname: the venue-wide emergency answers only there. */
   superadminHost: string | undefined;
-  /** A dev server's tools (`CANCCU_VERSION=dev`): the test-run cleanup's paths (dev-cleanup.ts). */
+  /** A dev server's tools (`LANSTAGE_VERSION=dev`): the test-run cleanup's paths (dev-cleanup.ts). */
   devTools?: boolean;
 }
 

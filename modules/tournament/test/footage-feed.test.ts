@@ -3,7 +3,7 @@
 // hour at most, fair across players; and the bot's two ways in (#tournaments, #photos, D32 A).
 import type pg from "pg";
 import sharp from "sharp";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { LIVE_SLOT_MS, SLOT_MS, fairOrder, footageNow } from "../src/footage-feed.js";
 import type { Showable } from "../src/footage-feed.js";

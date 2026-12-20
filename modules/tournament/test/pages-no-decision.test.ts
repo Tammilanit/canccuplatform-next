@@ -25,7 +25,7 @@ const post = (who: string, url: string, fields: Record<string, string>) =>
     headers: {
       host: "demo.test",
       "content-type": "application/x-www-form-urlencoded",
-      cookie: `canccu_session=${who}`,
+      cookie: `lanstage_session=${who}`,
     },
     payload: new URLSearchParams({
       idempotency_key: `form-${String(Math.random()).slice(2, 12)}`,

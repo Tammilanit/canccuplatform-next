@@ -89,7 +89,7 @@ try {
     });
   }
   await page.goto(`http://${DEMO_HOST}:${SCREEN.port}/screen/`);
-  await page.waitForSelector(".canccu-layout", { timeout: 30_000 });
+  await page.waitForSelector(".lanstage-layout", { timeout: 30_000 });
   const cdp = await context.newCDPSession(page);
   await cdp.send("Performance.enable");
   const sample = async (hour) => {
@@ -127,7 +127,7 @@ try {
   // The last change, after a day of reconnects, still reaches the screen.
   shown = await page
     .waitForFunction(
-      (text) => document.querySelector(".canccu-region--ticker")?.textContent?.includes(text),
+      (text) => document.querySelector(".lanstage-region--ticker")?.textContent?.includes(text),
       lastText,
       { timeout: 30_000 },
     )

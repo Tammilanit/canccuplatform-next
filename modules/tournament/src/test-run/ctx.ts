@@ -3,7 +3,7 @@
  * restarts), the clock of the scenario, the people as actors, and the Test Cup's sessions as the
  * tournament holds them, with their runs as matches answers them now (the owner's read).
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Db } from "../db.js";
 import type { AppDeps } from "../http.js";
 import type { MatchesClient } from "../matches-client.js";

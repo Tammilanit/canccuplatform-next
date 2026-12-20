@@ -3,7 +3,7 @@
  * event's state, the pair dialog, the zone editor, the ticker and the page's headers.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { menuFor } from "@canccu/ui";
+import { menuFor } from "@lanstage/ui";
 import { DATABASE_URL, SESSIONS, TENANTS, call, context, harness, pairDevice } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
@@ -90,7 +90,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
 
   it("shows each tab only to holders of its right", async () => {
     const tabs = (body: string) =>
-      [...body.matchAll(/<nav class="canccu-tabs"[^>]*>(.*?)<\/nav>/g)][0]?.[1] ?? "";
+      [...body.matchAll(/<nav class="lanstage-tabs"[^>]*>(.*?)<\/nav>/g)][0]?.[1] ?? "";
     const all = tabs((await page("/admin/screen/live", "admin")).body);
     expect(all).toContain(">Zones and layouts<");
     expect(all).toContain(">Ticker<");
@@ -113,7 +113,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     expect(res.body).toContain('href="/screen/zones/main"');
     // Pairing looks as it does on Devices, where it is the main action.
     expect(res.body).toContain(
-      '<a class="canccu-button canccu-button--primary" href="/admin/screen/devices#pair=">',
+      '<a class="lanstage-button lanstage-button--primary" href="/admin/screen/devices#pair=">',
     );
     expect(res.headers["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(res.headers["content-security-policy"]).toContain("frame-src 'self'");
@@ -124,7 +124,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     const admin = (await page("/admin/screen/devices", "admin")).body;
     expect(admin).toContain("Hall left");
     expect(admin).toContain(`/api/screen/devices/${id}/commands`);
-    expect(admin).toContain('id="canccu-studio-pair"');
+    expect(admin).toContain('id="lanstage-studio-pair"');
     expect(admin).toContain("Clear open codes");
     // Never seen by a heartbeat: not online, and no live view of nothing.
     expect(admin).toContain("Not seen yet");
@@ -135,12 +135,12 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     const viewer = (await page("/admin/screen/devices", "viewer")).body;
     expect(viewer).toContain("Hall left");
     expect(viewer).not.toContain("/commands");
-    expect(viewer).not.toContain('id="canccu-studio-pair"');
+    expect(viewer).not.toContain('id="lanstage-studio-pair"');
   });
 
   it("draws a screen's card in its own orientation, with its zone, sound and what it shows now", async () => {
     const { id, token } = await pairDevice(h, "alpha.test", "Café TV");
-    const device = { host: "alpha.test", cookies: { canccu_device: token } };
+    const device = { host: "alpha.test", cookies: { lanstage_device: token } };
     const assigned = await call(h, "PUT", `/api/screen/devices/${id}/assignment`, {
       host: "alpha.test",
       session: "admin",
@@ -156,13 +156,13 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     const body = (await page("/admin/screen/devices", "admin")).body;
     const card = body.slice(body.indexOf(`id="device-${id}"`));
     expect(card).toMatch(/· sound off · portrait 1080×1920</);
-    expect(card).toMatch(/<p class="canccu-small">Now: [^<]+<\/p>/);
-    expect(card).toContain("canccu-studio-thumb--portrait");
+    expect(card).toMatch(/<p class="lanstage-small">Now: [^<]+<\/p>/);
+    expect(card).toContain("lanstage-studio-thumb--portrait");
     expect(card).toContain('data-src="/screen/zones/main?orientation=portrait"');
     // Only the zone's name is its link in the zones list; the key, layout and screens are muted.
     const zones = (await page("/admin/screen/zones", "zoner")).body;
     expect(zones).toMatch(/<a href="\/admin\/screen\/zones\/main">[^<·]+<\/a>/);
-    expect(zones).toMatch(/<p class="canccu-list__meta">main · [^<]+ · \d+ screens?<\/p>/);
+    expect(zones).toMatch(/<p class="lanstage-list__meta">main · [^<]+ · \d+ screens?<\/p>/);
   });
 
   it("names the event's own start address in the offline steps, never the request's host", async () => {
@@ -174,7 +174,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
         const { token } = await pairDevice(h, host, name);
         await call(h, "POST", "/api/screen/device/heartbeat", {
           host,
-          cookies: { canccu_device: token },
+          cookies: { lanstage_device: token },
           body: { state_version: 3, bundle_version: "b1", theme_revision: 2 },
         });
         h.clock.now += 120_000;
@@ -257,7 +257,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     expect(put.statusCode, put.body).toBe(200);
     const body = (await page("/admin/screen/zones/main", "zoner")).body;
     expect(body).toMatch(
-      /canccu-studio-zonetabs[\s\S]*href="\/admin\/screen\/zones\/main"\s*aria-current="page"/,
+      /lanstage-studio-zonetabs[\s\S]*href="\/admin\/screen\/zones\/main"\s*aria-current="page"/,
     );
     for (const id of ["pulse", "dashboard", "hero", "split", "ambient", "pulse_portrait"]) {
       expect(body).toContain(`data-layout-pick="${id}"`);
@@ -329,7 +329,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     const wide = async (path: string) => {
       const res = await page(path, "admin");
       expect(res.statusCode, path).toBe(200);
-      return res.body.includes("canccu-main--wide");
+      return res.body.includes("lanstage-main--wide");
     };
     for (const tab of ["live", "devices", "zones", "zones/main", "schedule", "content"]) {
       expect(await wide(`/admin/screen/${tab}`), tab).toBe(true);
@@ -342,7 +342,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     h.adminSettings.alpha = { language: "fi" };
     const res = await page("/admin/screen/live", "admin");
     expect(res.body).toContain("What every zone shows now.");
-    expect(res.body).toContain('id="canccu-studio-text"');
+    expect(res.body).toContain('id="lanstage-studio-text"');
   });
 
   it("serves its script and stylesheet, and nothing else under static", async () => {

@@ -5,8 +5,8 @@
 // idle logo counts. Through the iframe element: page.frames() gave the page's own document for an
 // iframe the server drew with `src`.
 const CONTENT =
-  '.canccu-region:not([data-role="header"]):not([data-role="ticker"]) > ' +
-  ".canccu-widget.canccu-is-active:not(.canccu-widget--logo)";
+  '.lanstage-region:not([data-role="header"]):not([data-role="ticker"]) > ' +
+  ".lanstage-widget.lanstage-is-active:not(.lanstage-widget--logo)";
 const drawn = (frame) => frame.locator(CONTENT).first().waitFor({ timeout: 30_000 });
 export async function studioReady(page) {
   // A full-page shot of a page taller than the window resizes the window while it captures, and
@@ -20,7 +20,7 @@ export async function studioReady(page) {
     .click({ timeout: 1000 })
     .catch(() => undefined);
   await page.waitForTimeout(500);
-  const views = page.locator(".canccu-studio-thumb iframe[src]");
+  const views = page.locator(".lanstage-studio-thumb iframe[src]");
   const count = await views.count();
   for (let i = 0; i < count; i++) await drawn(views.nth(i).contentFrame());
   await page.waitForTimeout(1500);

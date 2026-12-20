@@ -8,7 +8,7 @@ from typing import Any
 from conftest import Env
 from topics import schedule
 
-from canccu_notify.crew_test import TOPIC
+from lanstage_notify.crew_test import TOPIC
 
 TEST = "/api/notify/test/crew"
 
@@ -88,9 +88,9 @@ async def test_the_page_button_sends_it_and_says_how_it_went(env: Env) -> None:
 
 
 async def test_a_backlog_is_on_its_way_not_failed(env: Env) -> None:
-    from canccu_kit import tenant_scope
+    from lanstage_kit import tenant_scope
 
-    from canccu_notify import delivery
+    from lanstage_notify import delivery
 
     await env.register(schedule())
     await env.subscribe("crew-phone", headers=env.rights.sign_in("u_crew"))

@@ -165,7 +165,7 @@ export const FILL_DRAWN = Object.fromEntries(
     Object.keys(BOXES[view])
       .map(
         (id) =>
-          `.canccu-region--${id} > .canccu-widget--${CLASS[BOXES[view][id].widget] ?? BOXES[view][id].widget}`,
+          `.lanstage-region--${id} > .lanstage-widget--${CLASS[BOXES[view][id].widget] ?? BOXES[view][id].widget}`,
       )
       .join(", "),
   ]),
@@ -185,7 +185,7 @@ async function boxesFilled(page, view) {
   // a centred QR the fill rule does not hold, so a box is measured on its info view alone, its QR
   // faded out. The snapshot below tests that itself, so a turn after the wait can't slip in.
   const JOIN =
-    '.canccu-region[data-role="hero"] > .canccu-widget--food_status > .canccu-widget__join';
+    '.lanstage-region[data-role="hero"] > .lanstage-widget--food_status > .lanstage-widget__join';
   const noJoin = (join) =>
     [...document.querySelectorAll(join)].every((e) => getComputedStyle(e).visibility === "hidden");
   let found = null;
@@ -213,20 +213,20 @@ function measureBoxes(page, ids, join) {
         return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
       };
       return ids.map((id) => {
-        const box = document.querySelector(`.canccu-region--${id} > .canccu-widget`);
+        const box = document.querySelector(`.lanstage-region--${id} > .lanstage-widget`);
         if (box === null) return { id, panel: null, elements: [] };
         const elements = [...box.querySelectorAll("*")].map((e) => ({
           extent: extent(e),
           classes: [...e.classList],
-          inArt: e.closest(".canccu-widget__art") !== null,
-          inFx: e.closest(".canccu-fx-layer") !== null,
+          inArt: e.closest(".lanstage-widget__art") !== null,
+          inFx: e.closest(".lanstage-fx-layer") !== null,
           hidden:
             getComputedStyle(e).visibility === "hidden" || getComputedStyle(e).display === "none",
           leaf: e.childElementCount === 0,
           text: [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== ""),
           mask: getComputedStyle(e).maskImage,
         }));
-        const layout = box.closest(".canccu-layout");
+        const layout = box.closest(".lanstage-layout");
         const fill = {
           list: box.matches(facts.lists),
           rows: box.querySelectorAll(facts.rows).length,

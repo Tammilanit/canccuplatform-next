@@ -4,8 +4,8 @@
  * stream, written as it is read: the footage may be gigabytes, so nothing is held in memory.
  */
 import { Readable } from "node:stream";
-import type { SqlClient } from "@canccu/kit";
-import type { EventFiles } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
+import type { EventFiles } from "@lanstage/kit";
 import { SELECT } from "./footage.js";
 import type { Row } from "./footage.js";
 import { relative } from "./footage-files.js";

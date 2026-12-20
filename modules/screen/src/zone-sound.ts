@@ -2,8 +2,8 @@
  * A zone's sound device (contracts/screen.md, Zones and assignments): the lock and the check a
  * zone save runs, and the release when the device leaves the zone.
  */
-import { requireTenant } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { requireTenant } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { invalidRequest } from "./http.js";
 import type { Emit } from "./zones.js";
 

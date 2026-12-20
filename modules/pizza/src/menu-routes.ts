@@ -1,7 +1,7 @@
 /** Pizzerias and menus per event (contracts/pizza.md, Pizzerias and menus; the menu CSV). */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { ErrorBody, SqlClient } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { ErrorBody, SqlClient } from "@lanstage/kit";
 import { body, guestRead, notFound, ok, tenantOf, whoIs, write } from "./http.js";
 import type { AppDeps, WriteCtx } from "./http.js";
 import { newId } from "./ids.js";

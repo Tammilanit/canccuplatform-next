@@ -4,8 +4,8 @@
  * from a guard that checked the page up at its moment (#1188, one run in three). The board's pages
  * turn here by the test page's clock, as the stack's guard turns them by the screen's.
  */
-import { layoutProblems } from "@canccu/ui/layout-guard.js";
-import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
+import { layoutProblems } from "@lanstage/ui/layout-guard.js";
+import type { LayoutProblem } from "@lanstage/ui/layout-guard.js";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
 import { BOXES, WIDE_FONT, inBox, start, stop } from "./box-fill-kit.js";
@@ -18,7 +18,7 @@ afterAll(stop);
 
 const inPage: () => LayoutProblem[] = layoutProblems;
 const GEOMETRY =
-  ":root{--canccu-radius:14px;--canccu-border-width:2px;--canccu-gap:1rem;--canccu-safe-inset:48px}";
+  ":root{--lanstage-radius:14px;--lanstage-border-width:2px;--lanstage-gap:1rem;--lanstage-safe-inset:48px}";
 
 /** The board's names on the page after the one up cut short with no "…", as #1188's were. */
 async function cutOnNextPage(page: Page): Promise<void> {
@@ -26,7 +26,7 @@ async function cutOnNextPage(page: Page): Promise<void> {
   if (board === undefined) throw new Error("the board is not paged");
   const next = String((board.page + 1) % board.pages);
   await page.addStyleTag({
-    content: `.canccu-widget[data-fit-page="${next}"] .canccu-widget__name{max-width:2em;overflow:hidden!important;text-overflow:clip!important}`, // prettier-ignore
+    content: `.lanstage-widget[data-fit-page="${next}"] .lanstage-widget__name{max-width:2em;overflow:hidden!important;text-overflow:clip!important}`, // prettier-ignore
   });
 }
 

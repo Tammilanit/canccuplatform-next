@@ -4,7 +4,7 @@
  * no presence data), and Notify's count of arrival check-ins, read again on
  * `notify.checkin.recorded` at most every 10 seconds.
  */
-import { tenantKey, withTenant } from "@canccu/kit";
+import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
 import type { Hour } from "./graph.js";
 import type { MessagesCount } from "./messages.js";

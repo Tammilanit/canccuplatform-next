@@ -4,7 +4,7 @@
  * wall would draw as its default, so a zone saved never shows other seconds than it was given.
  */
 import { describe, expect, it } from "vitest";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import { zoneInput } from "../src/zone-input.js";
 
 const zone = (widget: string, props: Record<string, unknown>) => ({

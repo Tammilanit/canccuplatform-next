@@ -1,0 +1,150 @@
+"""`/internal/bot/presence/playing` and `/voice` (contracts/bot.md, Who plays what: For the
+screens): the live state as counts, for the screen module's `now_playing` and `voice_rooms`. Any
+container answers: the live state is read back from Valkey, where the client's holder writes it
+behind every few seconds (live.py).
+
+Counts only, never who (D9 of docs/plans/issue-122.md: no names until #122's link 2b): no user
+id, name or person's Discord id leaves here (a detected game's application id names a game).
+Every person is counted, bots aside (contracts/bot.md, Who is left out)."""
+
+from __future__ import annotations
+
+import json
+from collections import Counter, defaultdict
+from datetime import datetime
+from typing import Any
+
+from lanstage_kit import KitError, ServiceForbidden, TenantResolver, tenant_scope
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
+
+from . import store
+from .access import deps
+from .catalogue import Catalogue
+from .counts import iso
+from .deps import Deps
+from .live import AS_OF, GuildLive, live_key
+
+SERVING = ("ready", "rate_limited")
+"""A client's statuses in which its gateway still follows the guild: a rate limit holds REST
+calls back, not the gateway's events."""
+
+
+async def screen_event(request: Request, module: str = "screen") -> dict[str, Any]:
+    """The event an internal read names, for `module` alone (the screens', or games' order)."""
+    caller = request.state.service
+    if caller != module:
+        raise ServiceForbidden(f"module {caller} may not read this")
+    resolver: TenantResolver = request.app.state.tenants
+    # by_id answers None for an id that is not one, before any request.
+    ctx = await resolver.by_id(request.query_params.get("tenant_id", ""))
+    if ctx is None:
+        raise KitError("no such event", status=404, code="not_found")
+    return dict(ctx)
+
+
+async def _live(d: Deps, ctx: dict[str, Any], flag: str) -> tuple[GuildLive, str] | None:
+    """The event's live state and its `as_of`, or None while the answer is not available: no
+    guild bound, the client not serving, the feed's flag off or the event archived."""
+    tenant = ctx["tenant_id"]
+    if ctx["status"] == "archived" or not ctx["flags"].get(flag, False):
+        return None
+    with tenant_scope(tenant):
+        async with d.db.tenant(tenant) as conn:
+            bound = await store.binding(conn)
+            row = await store.connection(conn)
+    if bound is None:
+        return None
+    own = row is not None and row["mode"] == "own"
+    application_id = row["application_id"] if own else bound["application_id"]
+    seen = await d.board.read(application_id)
+    as_of = await d.keys.get(live_key(tenant, AS_OF))
+    if seen is None or seen["status"] not in SERVING or as_of is None:
+        return None
+    live = GuildLive(tenant)
+    await live.load(d.keys)
+    return live, iso(datetime.fromisoformat(as_of))
+
+
+Detected = tuple[str, str]
+"""("discord", application id): a game Discord detected, while the bot holds no catalogue."""
+
+
+def _players(
+    live: GuildLive, cat: Catalogue, names: dict[str, str]
+) -> tuple[Counter[Any], dict[str, Counter[str]]]:
+    """Players per game id and per `Detected` game: each person once per game, however many of
+    their activities match it; an ignored game's activities and those that are no game nowhere
+    (contracts/bot.md, For the screens). Also each detected game's spellings, each person once
+    per spelling. `names` gets each game's name."""
+    out: Counter[Any] = Counter()
+    spellings: dict[str, Counter[str]] = defaultdict(Counter)
+    bots = live.presence.bots()
+    for uid, raw in live.activities.playing.values.items():
+        if uid in bots:
+            continue
+        played: set[Any] = set()
+        spelt: set[tuple[str, str]] = set()
+        for app, name in json.loads(raw):
+            # #916's interim rule, until the bot holds a copy of the catalogue: an activity Discord
+            # detected as a game (it carries an application id, its name the application's) is
+            # named by Discord. Free text never is. Once it holds one, the list and the event's
+            # moderation (ignoring, merging) alone decide.
+            shown = " ".join(str(name).split())
+            if cat.interim and app is not None and shown:
+                played.add(("discord", app))
+                spelt.add((app, shown))
+                continue
+            game = cat.place(name, app)
+            if not isinstance(game, dict):  # ignored, or no game: neither listed nor counted
+                continue
+            names[str(game["id"])] = str(game["name"])
+            played.add(game["id"])
+        out.update(played)
+        for app, shown in spelt:
+            spellings[app][shown] += 1
+    return out, spellings
+
+
+def _entry(key: Any, count: int, names: dict[str, str], spellings: dict[str, Counter[str]]) -> Any:
+    if isinstance(key, tuple):
+        app = key[1]
+        # The spelling most players carry; among equals the first in order, so every read agrees.
+        name = max(sorted(spellings[app]), key=spellings[app].__getitem__)
+        return {"game_id": None, "application_id": app, "name": name, "player_count": count}
+    return {"game_id": key, "name": names[key], "player_count": count}
+
+
+async def playing(request: Request) -> Response:
+    d = deps(request)
+    ctx = await screen_event(request)
+    found = await _live(d, ctx, "bot.presence")
+    if found is None:
+        return JSONResponse({"available": False, "as_of": None, "games": []})
+    live, as_of = found
+    tenant = ctx["tenant_id"]
+    names: dict[str, str] = {}
+    counted, spellings = _players(live, await d.catalogue(tenant), names)
+    listed = [_entry(key, n, names, spellings) for key, n in counted.items()]
+    # Most players first; among equals by name. A detected game with no name to show is counted,
+    # never named (#916's rule).
+    listed.sort(key=lambda g: (-g["player_count"], g["name"] is None, g["name"] or ""))
+    return JSONResponse({"available": True, "as_of": as_of, "games": listed})
+
+
+async def voice(request: Request) -> Response:
+    d = deps(request)
+    ctx = await screen_event(request)
+    found = await _live(d, ctx, "bot.voice")
+    if found is None:
+        return JSONResponse({"available": False, "as_of": None, "channels": []})
+    live, as_of = found
+    _, rooms = live.voice.count(live.presence.bots(), live.channels.voice_rooms())
+    return JSONResponse({"available": True, "as_of": as_of, "channels": rooms})
+
+
+ROUTES = [
+    Route("/internal/bot/presence/playing", playing, methods=["GET"]),
+    Route("/internal/bot/presence/voice", voice, methods=["GET"]),
+]

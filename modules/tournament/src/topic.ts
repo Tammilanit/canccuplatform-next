@@ -6,7 +6,7 @@
  * applies each person's channels: a `discord_dm: false` holds the DM back, and someone without
  * push gets the DM fallback. Sent at every start by every container (idempotent).
  */
-import type { Logger, ServiceIdentity } from "@canccu/kit";
+import type { Logger, ServiceIdentity } from "@lanstage/kit";
 
 type Condition = { field: string; op: string; value?: unknown };
 

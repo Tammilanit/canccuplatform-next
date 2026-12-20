@@ -20,7 +20,7 @@ describe.skipIf(!DATABASE_URL)("the /screen/ page and its bundle", () => {
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(res.body).toContain('<script type="module" src="/screen/b/test/player.js"></script>');
     expect(res.body).toContain('<link rel="stylesheet" href="/screen/b/test/player.css">');
-    expect(res.body).toContain('class="canccu-page canccu-surface canccu-surface--screen"');
+    expect(res.body).toContain('class="lanstage-page lanstage-surface lanstage-surface--screen"');
     expect(res.body).toContain('data-bundle="test"');
   });
 

@@ -9,9 +9,9 @@ import type { Level } from "./motion.js";
 
 /** The lists whose rows slide: a row and what names it (the list's key for a row). */
 const LISTS: [row: string, name: string][] = [
-  [".canccu-widget__tw-race-row", ".canccu-widget__tw-bar-name"],
+  [".lanstage-widget__tw-race-row", ".lanstage-widget__tw-bar-name"],
   // Every list of named rows: Top games, Voice rooms, Playing now (clips 05 and 06).
-  [".canccu-widget__row", ".canccu-widget__name"],
+  [".lanstage-widget__row", ".lanstage-widget__name"],
 ];
 const ROWS = LISTS.map(([row]) => row).join(", ");
 const SLIDE_MS = 700;
@@ -52,7 +52,7 @@ export function noteRows(box: HTMLElement): void {
 
 /** After the fits: each noted row that moved slides from its old place to its new one. */
 export function slideMoved(root: ParentNode, level: Level): void {
-  for (const box of root.querySelectorAll<HTMLElement>(".canccu-widget")) {
+  for (const box of root.querySelectorAll<HTMLElement>(".lanstage-widget")) {
     const places = before.get(box);
     if (places === undefined) continue;
     before.delete(box);

@@ -6,10 +6,10 @@ import json
 from datetime import UTC, datetime
 
 import pytest
-from canccu_kit import ConfigError
 from fakepush import decrypt, verify_vapid
+from lanstage_kit import ConfigError
 
-from canccu_notify import webpush
+from lanstage_notify import webpush
 
 # RFC 8291, Appendix A.
 PLAIN = b"When I grow up, I want to be a watermelon"
@@ -45,12 +45,12 @@ def test_each_message_takes_a_fresh_key_and_salt() -> None:
 
 
 def test_the_vapid_key_comes_only_from_a_valid_scalar() -> None:
-    vapid = webpush.Vapid.from_env({"CANCCU_NOTIFY_VAPID_PRIVATE_KEY": AS_PRIVATE})
+    vapid = webpush.Vapid.from_env({"LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY": AS_PRIVATE})
     assert vapid.public_key == AS_PUBLIC
     for raw in ("", "not base64!", webpush.b64encode(b"\x00" * 32), webpush.b64encode(b"k" * 31)):
-        with pytest.raises(ConfigError, match="CANCCU_NOTIFY_VAPID_PRIVATE_KEY"):
-            webpush.Vapid.from_env({"CANCCU_NOTIFY_VAPID_PRIVATE_KEY": raw})
-    fresh = webpush.Vapid.from_env({"CANCCU_NOTIFY_VAPID_PRIVATE_KEY": webpush.keygen()})
+        with pytest.raises(ConfigError, match="LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY"):
+            webpush.Vapid.from_env({"LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY": raw})
+    fresh = webpush.Vapid.from_env({"LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY": webpush.keygen()})
     assert len(webpush.b64decode(fresh.public_key)) == 65
 
 

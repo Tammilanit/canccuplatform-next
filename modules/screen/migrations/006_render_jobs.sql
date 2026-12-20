@@ -2,7 +2,7 @@
 -- one new per-tenant table. The rows are the truth; the fair queue in Valkey only orders them and
 -- is rebuilt from the queued and running rows.
 CREATE TABLE screen_render_jobs (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   asset_id text NOT NULL,
   asset_version integer NOT NULL,
@@ -43,6 +43,6 @@ CREATE INDEX screen_render_jobs_waiting ON screen_render_jobs (tenant_id, submit
 
 ALTER TABLE screen_render_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_render_jobs FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_render_jobs USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_render_jobs USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON screen_render_jobs TO canccu_screen_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON screen_render_jobs TO lanstage_screen_app;

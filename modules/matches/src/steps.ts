@@ -3,7 +3,7 @@
  * match's own. The schedule prepares, the game master advances; a step a mode does not need is
  * `not_needed`, so every mode shows the same timeline.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { conflict } from "./errors.js";
 import { isBracket, isSolo } from "./settings.js";
 import type { Actor, Run, Settings, StepRow } from "./types.js";

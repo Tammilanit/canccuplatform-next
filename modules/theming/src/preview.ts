@@ -4,8 +4,8 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { isTenantId, withTenant } from "@canccu/kit";
-import type { SqlClient, TenantResolver } from "@canccu/kit";
+import { isTenantId, withTenant } from "@lanstage/kit";
+import type { SqlClient, TenantResolver } from "@lanstage/kit";
 import { isObject, list } from "./checks.js";
 import { backdropImage, backdropView } from "./backdrop.js";
 import { compiledCss, parsedTemplates } from "./compile.js";
@@ -32,7 +32,7 @@ import { SANDBOX } from "./sandbox.js";
 import { SERVED, THEMING_VERSION, colorInt, currentRevision } from "./theme.js";
 import type { ResolvedTheme } from "./theme.js";
 import { manifestCss, manifestTokens } from "./tokens.js";
-import type { RightsChecker } from "@canccu/kit";
+import type { RightsChecker } from "@lanstage/kit";
 
 export interface PreviewDeps {
   db: Db;

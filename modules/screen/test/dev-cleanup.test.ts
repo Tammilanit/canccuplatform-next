@@ -1,7 +1,7 @@
 // The test-run cleanup's screen part (#1034; contracts/screen.md, Dev only): the run's art cache
 // entries and Screen's copies of its agenda items and overrides go; another cup's stay.
 import { createHash } from "node:crypto";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { DATABASE_URL, SERVICE_KEY, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";

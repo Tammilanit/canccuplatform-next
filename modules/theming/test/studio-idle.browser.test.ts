@@ -14,7 +14,7 @@ describe.skipIf(browser === undefined)("an edit made during a save", { timeout: 
   const s = studioSuite();
   const { open, api, draft, savedAfter } = s;
   const eventDraft = () => startDraft(s);
-  const state = (page: Page) => page.getAttribute(".canccu-studio", "data-save-state");
+  const state = (page: Page) => page.getAttribute(".lanstage-studio", "data-save-state");
   /** Sets a value as a person's drag or pick would, with the events the browser sends. */
   const setValue = (page: Page, selector: string, value: string) =>
     page.locator(selector).evaluate((el: HTMLInputElement, v) => {
@@ -53,7 +53,7 @@ describe.skipIf(browser === undefined)("an edit made during a save", { timeout: 
     await heldDraft(s);
     const family = ((await draft()).manifest.fonts as { family: string }[])[0]?.family ?? "";
     const { page } = await openStudio(s, { main: zoneState("Main", null, []) }, { ack: true });
-    const publish = page.locator('.canccu-pagehead [data-action="publish"]');
+    const publish = page.locator('.lanstage-pagehead [data-action="publish"]');
     await expect.poll(() => publish.isDisabled(), { timeout: 15_000 }).toBe(false);
     const saves: Route[] = [];
     let holding = true;
@@ -94,15 +94,15 @@ describe.skipIf(browser === undefined)("an edit made during a save", { timeout: 
       scheme: "sunset",
     });
     expect(applied.status).toBe(200);
-    const page = await open("/theming/studio/advanced?edit=css%2Fbase.css#canccu-studio-editor");
+    const page = await open("/theming/studio/advanced?edit=css%2Fbase.css#lanstage-studio-editor");
     const held: Route[] = [];
     let holding = true;
     await page.route("**/api/theming/draft/file?*", (r) =>
       holding && r.request().method() === "PUT" ? void held.push(r) : r.continue(),
     );
-    const editor = page.locator("textarea.canccu-studio-editor__text");
+    const editor = page.locator("textarea.lanstage-studio-editor__text");
     await editor.fill(`${await editor.inputValue()}\n.t-idle { color: red; }\n`);
-    await page.locator("form.canccu-studio-editor").evaluate((f: HTMLFormElement) => {
+    await page.locator("form.lanstage-studio-editor").evaluate((f: HTMLFormElement) => {
       f.requestSubmit();
     });
     await expect.poll(() => held.length).toBe(1);
@@ -143,8 +143,8 @@ describe.skipIf(browser === undefined)("an edit made during a save", { timeout: 
     page.on("load", () => (loads += 1));
     const before = (await draft()).draft_version;
     await page.click('input[name="roundness"][value="round"]', { force: true });
-    await expect.poll(() => page.isVisible(".canccu-studio-notice")).toBe(true);
-    expect(await page.textContent(".canccu-studio-notice")).toContain("could not be read again");
+    await expect.poll(() => page.isVisible(".lanstage-studio-notice")).toBe(true);
+    expect(await page.textContent(".lanstage-studio-notice")).toContain("could not be read again");
     expect(await state(page)).not.toBe("saving");
     // Idle again: the next change saves, and its refresh draws the page.
     await page.click('input[name="font_pair"][value="space-inter"]', { force: true });

@@ -5,10 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from canccu_kit.testing import assert_tenant_isolation
 from conftest import Env, make_tenant
+from lanstage_kit.testing import assert_tenant_isolation
 
-from canccu_tenants.db import Db
+from lanstage_tenants.db import Db
 
 HOSTS = {"leak-a": "a.example.org", "leak-b": "b.example.org"}
 

@@ -14,8 +14,8 @@ import {
   newDeviceToken,
   tenantKey,
   withTenant,
-} from "@canccu/kit";
-import type { TenantResolver } from "@canccu/kit";
+} from "@lanstage/kit";
+import type { TenantResolver } from "@lanstage/kit";
 import type { Audit } from "./audit.js";
 import type { Db, DeviceRow } from "./db.js";
 import { requireDevice } from "./device-access.js";

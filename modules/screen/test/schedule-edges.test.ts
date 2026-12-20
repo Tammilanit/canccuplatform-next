@@ -2,7 +2,7 @@
 // is not RFC 3339, the first shown day's small hours and the evening before it, a losing stretch
 // that crosses a run's end, and a block that ends at midnight.
 //   America/Havana 2026: 8 March 05:00 UTC, local midnight skipped (00:00 → 01:00).
-import { html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
 import { describe, expect, test } from "vitest";
 
 import type { Calendar } from "../src/content/calendar.js";

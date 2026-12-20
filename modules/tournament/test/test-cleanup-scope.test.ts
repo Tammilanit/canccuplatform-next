@@ -1,6 +1,6 @@
 // The test-run cleanup's scope (#1034): what the Test Cup holds, its people and the events on the
 // streams that name it, never the Demo Game Cup's.
-import { tenantStream, withTenant } from "@canccu/kit";
+import { tenantStream, withTenant } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { gatherScope } from "../src/test-cleanup/scope.js";

@@ -2,7 +2,7 @@
  * The world of the zone's input-coverage test (compose-coverage.test.ts, #1154): every source a
  * box type reads, with something in it, and one zone per box type that draws that type alone.
  */
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { readAssets } from "../src/assets/reader.js";
 import { keepPresence } from "../src/compose/stats.js";
 import { applyFoodEvent } from "../src/compose/food.js";

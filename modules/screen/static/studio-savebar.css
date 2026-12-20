@@ -2,7 +2,7 @@
    studio-pool.css; split from it for the file-size rule, #1258). */
 /* The save bar under the pool: Preview on a screen, what is unsaved, Discard and Save. It stays
    in sight at the bottom while the main view scrolls. */
-.canccu-studio-savebar {
+.lanstage-studio-savebar {
   position: sticky;
   bottom: 0;
   z-index: 2;
@@ -11,63 +11,63 @@
   align-items: center;
   gap: 0.5rem 0.75rem;
   padding: 0.75rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-background);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-background);
 }
 
-.canccu-studio-unsaved {
+.lanstage-studio-unsaved {
   flex: 1 1 10rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.375rem;
   min-width: 0;
-  color: var(--canccu-ink-degraded);
+  color: var(--lanstage-ink-degraded);
 }
 
-.canccu-studio-unsaved .canccu-studio-changes {
+.lanstage-studio-unsaved .lanstage-studio-changes {
   display: contents;
 }
 
-.canccu-studio-unsaved .canccu-studio-changes > li {
+.lanstage-studio-unsaved .lanstage-studio-changes > li {
   margin: 0;
   list-style: none;
 }
 
-.canccu-studio-unsaved .canccu-studio-changes > li + li::before,
-.canccu-studio-unsaved__label:not([hidden]) + .canccu-studio-changes > li:first-child::before {
+.lanstage-studio-unsaved .lanstage-studio-changes > li + li::before,
+.lanstage-studio-unsaved__label:not([hidden]) + .lanstage-studio-changes > li:first-child::before {
   content: "· ";
 }
 
-.canccu-studio-savebar > :not(.canccu-studio-unsaved) {
+.lanstage-studio-savebar > :not(.lanstage-studio-unsaved) {
   flex: none;
 }
 
-.canccu-studio-savebar__actions {
+.lanstage-studio-savebar__actions {
   margin-left: auto;
 }
 
-.canccu-studio-savebar__hint {
+.lanstage-studio-savebar__hint {
   flex-basis: 100%;
   margin: 0;
 }
 
-.canccu-studio-zone-own {
+.lanstage-studio-zone-own {
   display: grid;
   gap: 1rem;
   padding-top: 0.75rem;
-  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
 
-.canccu-studio-zone-own > h2,
-.canccu-studio-zone-own > p {
+.lanstage-studio-zone-own > h2,
+.lanstage-studio-zone-own > p {
   margin: 0;
 }
 
-.canccu-studio-own[hidden] {
+.lanstage-studio-own[hidden] {
   display: none;
 }
 
-.canccu-studio-own > * + * {
+.lanstage-studio-own > * + * {
   margin-top: 0.75rem;
 }

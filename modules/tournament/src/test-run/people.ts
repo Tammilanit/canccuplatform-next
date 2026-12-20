@@ -4,7 +4,7 @@
  * `sim-<run>-<n>`, the Test crew as the lead, and the PO's own account when `--me` names it.
  * The run's revoke ends them all and deletes the simulated users.
  */
-import type { ServiceIdentity } from "@canccu/kit";
+import type { ServiceIdentity } from "@lanstage/kit";
 import type { Minted, RunPeople } from "./store.js";
 
 /** About 15 fill the field; S2's bracket of 8 teams of 2 needs 16 without the PO. */

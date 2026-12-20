@@ -6,7 +6,7 @@
  * clip stays on the platform volume until it is done, then it is offered to the event's bucket.
  */
 import { rm, stat } from "node:fs/promises";
-import { holdCount, releaseHeld, withTenant } from "@canccu/kit";
+import { holdCount, releaseHeld, withTenant } from "@lanstage/kit";
 import { planFor } from "./footage-codec.js";
 import { footagePath, offer, place, removeFile, tmpPath } from "./footage-files.js";
 import type { AppDeps } from "./http.js";

@@ -126,7 +126,7 @@ export function withHeroArt(s) {
  */
 export async function motionStrip(page, frame) {
   await page.waitForFunction(() => {
-    const box = document.querySelector(".canccu-spotlight");
+    const box = document.querySelector(".lanstage-spotlight");
     return box !== null && getComputedStyle(box).opacity === "1";
   });
   for (const n of [1, 2, 3, 4]) {

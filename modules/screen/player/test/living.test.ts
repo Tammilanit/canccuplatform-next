@@ -46,14 +46,14 @@ const state = (regions: Region[], motion = "none"): ScreenState =>
 
 let reduced = false;
 const host = { serverNow: () => Date.now(), reducedMotion: () => reduced };
-const box = (root: ParentNode, id: string) => root.querySelector(`.canccu-region--${id}`);
+const box = (root: ParentNode, id: string) => root.querySelector(`.lanstage-region--${id}`);
 const slots = (root: ParentNode, id: string) =>
-  [...(box(root, id)?.children ?? [])].filter((el) => el.classList.contains("canccu-widget"));
+  [...(box(root, id)?.children ?? [])].filter((el) => el.classList.contains("lanstage-widget"));
 const lines = (root: ParentNode, id: string) =>
-  slots(root, id).map((el) => el.querySelector(".canccu-widget__line")?.textContent ?? "");
+  slots(root, id).map((el) => el.querySelector(".lanstage-widget__line")?.textContent ?? "");
 /** The widget a box turned to last: while a turn fades, the outgoing one is still there. */
 const active = (root: ParentNode, id: string) =>
-  [...(box(root, id)?.querySelectorAll(".canccu-is-active .canccu-widget__line") ?? [])].at(-1)
+  [...(box(root, id)?.querySelectorAll(".lanstage-is-active .lanstage-widget__line") ?? [])].at(-1)
     ?.textContent;
 
 describe("a turn is never a hard cut (D5)", () => {
@@ -87,7 +87,7 @@ describe("a turn is never a hard cut (D5)", () => {
       await vi.advanceTimersByTimeAsync(9000);
       // Both are there: the old one leaving, the new one coming in; never a swap at once.
       expect(lines(root, "hero")).toEqual(["a", "b"]);
-      expect(slots(root, "hero")[0]?.classList.contains("canccu-slot--out")).toBe(true);
+      expect(slots(root, "hero")[0]?.classList.contains("lanstage-slot--out")).toBe(true);
       await vi.advanceTimersByTimeAsync(FADE_MS.none);
       expect(lines(root, "hero")).toEqual(["b"]);
       screen.stop();
@@ -165,9 +165,9 @@ describe("one place at a time for the rotation's own items (D7)", () => {
     const screen = new Screen(host);
     const root = screen.draw(state([hero, venue]));
     const shows = (id: string, type: string) =>
-      [...(box(root, id)?.querySelectorAll(":scope > .canccu-widget.canccu-is-active") ?? [])]
+      [...(box(root, id)?.querySelectorAll(":scope > .lanstage-widget.lanstage-is-active") ?? [])]
         .at(-1)
-        ?.classList.contains(`canccu-widget--${type}`) === true;
+        ?.classList.contains(`lanstage-widget--${type}`) === true;
     const tick = (ms: number) => {
       vi.setSystemTime(T0 + ms);
       screen.tick();
@@ -205,11 +205,12 @@ describe("one place at a time for the rotation's own items (D7)", () => {
     const root = screen.draw(state([hero, venue]));
     const shows = (type: string) =>
       [
-        ...(box(root, "venue_rail")?.querySelectorAll(":scope > .canccu-widget.canccu-is-active") ??
-          []),
+        ...(box(root, "venue_rail")?.querySelectorAll(
+          ":scope > .lanstage-widget.lanstage-is-active",
+        ) ?? []),
       ]
         .at(-1)
-        ?.classList.contains(`canccu-widget--${type}`) === true;
+        ?.classList.contains(`lanstage-widget--${type}`) === true;
     // 0–5 s: the venue rail's turn is the hub QR, but the hero shows the order's QR.
     expect(shows("qr")).toBe(false);
     expect(shows("venue_info")).toBe(true);

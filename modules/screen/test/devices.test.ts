@@ -1,4 +1,4 @@
-import { hashDeviceToken, newDeviceToken, withTenant } from "@canccu/kit";
+import { hashDeviceToken, newDeviceToken, withTenant } from "@lanstage/kit";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "../src/db.js";
@@ -17,7 +17,7 @@ describe.skipIf(!DATABASE_URL)("devices", () => {
   });
 
   const probe = (token: string, extra: { host?: string; ip?: string } = {}) =>
-    call(h, "GET", "/api/screen/device/_probe", { ...extra, cookies: { canccu_device: token } });
+    call(h, "GET", "/api/screen/device/_probe", { ...extra, cookies: { lanstage_device: token } });
 
   it("lists, renames (audited) and revokes the event's devices", async () => {
     const { id, token } = await pairDevice(h, "alpha.test", "Stage");
@@ -90,7 +90,7 @@ describe.skipIf(!DATABASE_URL)("devices", () => {
       (
         await call(h, "GET", "/api/screen/device/home", {
           host: "beta.test",
-          cookies: { canccu_device: token },
+          cookies: { lanstage_device: token },
         })
       ).statusCode,
     ).toBe(200);
@@ -143,7 +143,7 @@ describe.skipIf(!DATABASE_URL)("devices", () => {
       const request = {
         tenant: TENANTS["alpha.test"],
         ip: "10.0.0.7",
-        headers: { cookie: `canccu_device=${cookieToken}` },
+        headers: { cookie: `lanstage_device=${cookieToken}` },
       } as unknown as FastifyRequest;
       await withTenant("alpha", () => check.call(h.app, request, {} as FastifyReply));
       return [request.deviceToken, transactions, lookups];
@@ -195,12 +195,12 @@ describe.skipIf(!DATABASE_URL)("devices", () => {
     const pairingCookie = String(start.headers["set-cookie"]).split(";")[0]?.split("=")[1] ?? "";
     const poll = await call(h, "GET", `/api/screen/pairing/${pairing_id}`, {
       host: "beta.test",
-      cookies: { canccu_pairing: pairingCookie },
+      cookies: { lanstage_pairing: pairingCookie },
     });
     expect(poll.statusCode).toBe(404);
 
     // RLS: beta's transactions see none of alpha's assignment rows.
-    const { withTenant } = await import("@canccu/kit");
+    const { withTenant } = await import("@lanstage/kit");
     const seen = await withTenant("beta", () =>
       h.db.tenant(async (c) =>
         (await c.query("SELECT device_id FROM screen_assignments")).rows.map((r) => r.device_id),

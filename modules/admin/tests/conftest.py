@@ -12,7 +12,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-from canccu_kit import (
+from fakes import FakeScreen, FakeTenants
+from lanstage_kit import (
     AdminClient,
     Bus,
     Event,
@@ -21,28 +22,27 @@ from canccu_kit import (
     ServiceIdentity,
     TenantResolver,
 )
-from canccu_kit.access import TenantContext
-from canccu_kit.rights import Session
-from canccu_kit.testing import MemoryStreamStore
-from fakes import FakeScreen, FakeTenants
+from lanstage_kit.access import TenantContext
+from lanstage_kit.rights import Session
+from lanstage_kit.testing import MemoryStreamStore
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from canccu_admin.acting import Acting
-from canccu_admin.acting_db import MemoryActingStore
-from canccu_admin.app import create_app
-from canccu_admin.auth import Auth
-from canccu_admin.auth_memory import MemoryAuthStore
-from canccu_admin.auth_routes import OnEvent
-from canccu_admin.db import MemoryStore, Store
-from canccu_admin.declarations import load_declarations
-from canccu_admin.dev_sign_in import DevSignIn
-from canccu_admin.dev_sign_in_db import MemoryDevStore
-from canccu_admin.discord import Discord
-from canccu_admin.event_owners import ScreenApi, TenantsApi
-from canccu_admin.health import HealthWatch
-from canccu_admin.platform_sign_in import Flags, Platform
-from canccu_admin.profile import make_validator
-from canccu_admin.service import Service
+from lanstage_admin.acting import Acting
+from lanstage_admin.acting_db import MemoryActingStore
+from lanstage_admin.app import create_app
+from lanstage_admin.auth import Auth
+from lanstage_admin.auth_memory import MemoryAuthStore
+from lanstage_admin.auth_routes import OnEvent
+from lanstage_admin.db import MemoryStore, Store
+from lanstage_admin.declarations import load_declarations
+from lanstage_admin.dev_sign_in import DevSignIn
+from lanstage_admin.dev_sign_in_db import MemoryDevStore
+from lanstage_admin.discord import Discord
+from lanstage_admin.event_owners import ScreenApi, TenantsApi
+from lanstage_admin.health import HealthWatch
+from lanstage_admin.platform_sign_in import Flags, Platform
+from lanstage_admin.profile import make_validator
+from lanstage_admin.service import Service
 
 ROOT = Path(__file__).resolve().parents[3]
 PUBLIC = "https://admin.example.test"
@@ -197,7 +197,7 @@ class World:
 
     def browser(self, session: str | None = None) -> httpx.AsyncClient:
         """Another browser, optionally holding a session cookie."""
-        cookies = {"canccu_session": session} if session else {}
+        cookies = {"lanstage_session": session} if session else {}
         return httpx.AsyncClient(transport=self.client._transport, base_url=PUBLIC, cookies=cookies)
 
     async def sign_in(
@@ -352,7 +352,7 @@ def holder_event(holder: list[RightsChecker]) -> OnEvent:
 
 
 async def first_run_code(world: World, caplog: pytest.LogCaptureFixture) -> str:
-    with caplog.at_level(logging.INFO, logger="canccu.admin"):
+    with caplog.at_level(logging.INFO, logger="lanstage.admin"):
         code = await world.auth.issue_first_run_code()
     assert code is not None
     assert any(code in r.getMessage() for r in caplog.records)
@@ -362,7 +362,7 @@ async def first_run_code(world: World, caplog: pytest.LogCaptureFixture) -> str:
 async def owner_and_member(world: World, caplog: pytest.LogCaptureFixture) -> tuple[str, str]:
     code = await first_run_code(world, caplog)
     await world.sign_in("2002", "Aino")
-    member = world.client.cookies["canccu_session"]
+    member = world.client.cookies["lanstage_session"]
     world.client.cookies.clear()
     await world.sign_in("1001", "Olli", path="/admin/first-run", data={"code": code})
-    return world.client.cookies["canccu_session"], member
+    return world.client.cookies["lanstage_session"], member

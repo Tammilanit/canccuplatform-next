@@ -108,24 +108,24 @@ const bands = new WeakMap<HTMLElement, { key: string; el: HTMLElement }>();
 
 function bandOf(third: LowerThird): HTMLElement {
   const el = document.createElement("aside");
-  el.className = `canccu-lower-third canccu-lower-third--${third.kind}`;
+  el.className = `lanstage-lower-third lanstage-lower-third--${third.kind}`;
   const title = document.createElement("p");
-  title.className = "canccu-lower-third__title";
+  title.className = "lanstage-lower-third__title";
   title.textContent = third.title;
   const text = document.createElement("p");
-  text.className = "canccu-lower-third__text";
+  text.className = "lanstage-lower-third__text";
   text.textContent = third.text;
   el.append(title, text);
   if (third.countdown_at !== null) {
     // Counted by widget.ts's fillCountdowns, as any empty `<time datetime>` on the screen.
     const time = document.createElement("time");
-    time.className = "canccu-lower-third__countdown";
+    time.className = "lanstage-lower-third__countdown";
     time.dateTime = third.countdown_at;
     el.append(time);
   }
   if (third.qr_image_url !== null) {
     const img = document.createElement("img");
-    img.className = "canccu-lower-third__qr";
+    img.className = "lanstage-lower-third__qr";
     img.src = third.qr_image_url;
     img.alt = "";
     el.append(img);

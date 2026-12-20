@@ -1,9 +1,9 @@
 /** Postgres access: every piece of work runs in one transaction as the pizza app role. */
 import type pg from "pg";
-import { requireTenant, tenantTransaction, trackTransactions } from "@canccu/kit";
-import type { OutboxDb, SqlClient } from "@canccu/kit";
+import { requireTenant, tenantTransaction, trackTransactions } from "@lanstage/kit";
+import type { OutboxDb, SqlClient } from "@lanstage/kit";
 
-export const APP_ROLE = "canccu_pizza_app";
+export const APP_ROLE = "lanstage_pizza_app";
 export const MIGRATIONS_DIR = new URL("../migrations/", import.meta.url).pathname;
 
 export type Db = OutboxDb;
@@ -51,7 +51,7 @@ export function poolDb(pool: pg.Pool): Db {
 
 /** Within a global transaction: the tenant RLS sees from here on (a clone reads one, writes another). */
 export async function asTenant(c: SqlClient, tenant: string): Promise<void> {
-  await c.query(`SELECT set_config('canccu.tenant', $1, true)`, [tenant]);
+  await c.query(`SELECT set_config('lanstage.tenant', $1, true)`, [tenant]);
 }
 
 /** The events pizza has served, so platform events (a deleted user) reach each of them. */

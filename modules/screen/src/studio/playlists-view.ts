@@ -6,8 +6,8 @@
  * the right its API checks (S10): building is `screen.content.write`, pushing and clearing
  * `screen.push.write`.
  */
-import { attrs, emptyState, html, raw } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, emptyState, html, raw } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { button } from "./content-render.js";
 import { contentView } from "./content-view.js";
 import type { ContentData } from "./content-view.js";
@@ -26,23 +26,23 @@ const block = (id: string, value: unknown): Html =>
 
 function newPlaylist(c: ViewContext): Html {
   const { t } = c;
-  return html`<details class="canccu-studio-new">
-    <summary class="canccu-button canccu-button--secondary canccu-button--sm">
+  return html`<details class="lanstage-studio-new">
+    <summary class="lanstage-button lanstage-button--secondary lanstage-button--sm">
       ${t("playlist.new")}
     </summary>
-    <form class="canccu-studio-new__form" data-playlist-new>
+    <form class="lanstage-studio-new__form" data-playlist-new>
       <input
-        class="canccu-input"
+        class="lanstage-input"
         name="name"
         required
         maxlength="80"
         ${attrs({ placeholder: t("playlist.name"), "aria-label": t("playlist.name") })}
       />
-      <select class="canccu-input" name="type" aria-label="${t("playlist.type")}">
+      <select class="lanstage-input" name="type" aria-label="${t("playlist.type")}">
         <option value="regular">${t("playlist.type.regular")}</option>
         <option value="slideshow">${t("playlist.type.slideshow")}</option>
       </select>
-      <button class="canccu-button canccu-button--primary canccu-button--sm" type="submit">
+      <button class="lanstage-button lanstage-button--primary lanstage-button--sm" type="submit">
         ${t("playlist.create")}
       </button>
     </form>
@@ -61,9 +61,9 @@ function playlistPanel(c: ViewContext, d: PlaylistsData, library: ContentData["q
   const pick =
     d.playlists.length === 0
       ? ""
-      : html`<form method="get" action="${STUDIO}content" class="canccu-studio-pick">
+      : html`<form method="get" action="${STUDIO}content" class="lanstage-studio-pick">
           <select
-            class="canccu-input"
+            class="lanstage-input"
             name="playlist"
             data-playlist-pick
             aria-label="${t("playlist.pick")}"
@@ -85,16 +85,19 @@ function playlistPanel(c: ViewContext, d: PlaylistsData, library: ContentData["q
           text: t("playlist.none_text"),
         })
       : html`<div
-          class="canccu-studio-builder"
+          class="lanstage-studio-builder"
           data-playlist-editor
           ${attrs({ "data-write": String(write) })}
         ></div>`;
-  return html`<section class="canccu-card canccu-studio-panel" aria-label="${t("playlist.title")}">
-    <div class="canccu-studio-panel__head">
-      <h2 class="canccu-studio-panel__title">${t("playlist.title")}</h2>
+  return html`<section
+    class="lanstage-card lanstage-studio-panel"
+    aria-label="${t("playlist.title")}"
+  >
+    <div class="lanstage-studio-panel__head">
+      <h2 class="lanstage-studio-panel__title">${t("playlist.title")}</h2>
       ${pick}${write ? newPlaylist(c) : ""}
     </div>
-    ${editor}${block("canccu-studio-playlist", d.chosen)}${block("canccu-studio-library", d.library)}
+    ${editor}${block("lanstage-studio-playlist", d.chosen)}${block("lanstage-studio-library", d.library)}
   </section>`;
 }
 
@@ -104,29 +107,29 @@ function pushForm(c: ViewContext, d: PlaylistsData, zones: readonly ZoneSummary[
   const option = (value: string, label: string, selected = false) =>
     html`<option${attrs({ value, selected })}>${label}</option>`;
   const chip = (value: string, label: string, all = false) =>
-    html`<label class="canccu-studio-chip"
+    html`<label class="lanstage-studio-chip"
       ><input type="checkbox" name="zone" ${attrs({ value, checked: all, "data-all": all })} />
       ${label}</label
     >`;
   const preset = (value: string, label: string, checked = false, extra: Html | string = "") =>
-    html`<label class="canccu-studio-chip"
+    html`<label class="lanstage-studio-chip"
       ><input type="radio" name="for" ${attrs({ value, checked, "data-preset": value })} />
       ${label}${extra}</label
     >`;
   const at = html`<input
-    class="canccu-input canccu-studio-push__at"
+    class="lanstage-input lanstage-studio-push__at"
     type="time"
     name="at"
     aria-label="${t("push.at_label")}"
   />`;
   return html`<form
-    class="canccu-studio-push"
+    class="lanstage-studio-push"
     data-push-form
     ${attrs({ "data-time-zone": c.timeZone })}
   >
-    <label class="canccu-field">
-      <span class="canccu-label">${t("push.what")}</span>
-      <select class="canccu-input" name="what" required>
+    <label class="lanstage-field">
+      <span class="lanstage-label">${t("push.what")}</span>
+      <select class="lanstage-input" name="what" required>
         <optgroup label="${t("push.playlists")}">
           ${playable.map((p) => option(`playlist:${p.id}`, p.name, p.id === d.chosen?.id))}
         </optgroup>
@@ -135,20 +138,22 @@ function pushForm(c: ViewContext, d: PlaylistsData, zones: readonly ZoneSummary[
         </optgroup>
       </select>
     </label>
-    <fieldset class="canccu-studio-push__set">
-      <legend class="canccu-label">${t("push.zones")}</legend>
-      <div class="canccu-cluster">
+    <fieldset class="lanstage-studio-push__set">
+      <legend class="lanstage-label">${t("push.zones")}</legend>
+      <div class="lanstage-cluster">
         ${chip("", t("push.all"), true)}${zones.map((z) => chip(z.key, z.name))}
       </div>
     </fieldset>
-    <fieldset class="canccu-studio-push__set">
-      <legend class="canccu-label">${t("push.until")}</legend>
-      <div class="canccu-cluster">
+    <fieldset class="lanstage-studio-push__set">
+      <legend class="lanstage-label">${t("push.until")}</legend>
+      <div class="lanstage-cluster">
         ${preset("15", t("push.15"))}${preset("60", t("push.60"), true)}${preset("day", t("push.day"))}
         ${preset("at", t("push.at"), false, at)}
       </div>
     </fieldset>
-    <button class="canccu-button canccu-button--primary" type="submit">${t("push.submit")}</button>
+    <button class="lanstage-button lanstage-button--primary" type="submit">
+      ${t("push.submit")}
+    </button>
   </form>`;
 }
 
@@ -169,22 +174,22 @@ function pushList(c: ViewContext, d: PlaylistsData, zones: readonly ZoneSummary[
           "danger-ghost",
         )
       : "";
-    return html`<li class="canccu-studio-pushes__row">
+    return html`<li class="lanstage-studio-pushes__row">
       <span>
         <strong>${p.what ?? t("pushes.gone")}</strong>
-        <span class="canccu-small canccu-muted"
+        <span class="lanstage-small lanstage-muted"
           >${where} · ${t("pushes.until", { time: clockTime(p.until, c.timeZone) })}</span
         >
       </span>
       ${clear}
     </li>`;
   });
-  return html`<section class="canccu-studio-pushes" data-pushes aria-label="${t("pushes.title")}">
-    <h3 class="canccu-label">${t("pushes.title")}</h3>
+  return html`<section class="lanstage-studio-pushes" data-pushes aria-label="${t("pushes.title")}">
+    <h3 class="lanstage-label">${t("pushes.title")}</h3>
     ${
       rows.length === 0
-        ? html`<p class="canccu-small canccu-muted">${t("pushes.none")}</p>`
-        : html`<ul class="canccu-studio-pushes__list">
+        ? html`<p class="lanstage-small lanstage-muted">${t("pushes.none")}</p>`
+        : html`<ul class="lanstage-studio-pushes__list">
             ${rows}
           </ul>`
     }
@@ -199,9 +204,9 @@ function playlistsView(
 ): Html {
   const { t } = c;
   return html`${playlistPanel(c, d, library)}
-    <div class="canccu-card canccu-studio-panel canccu-studio-panel--push" id="push">
-      <h2 class="canccu-studio-panel__title">${t("push.title")}</h2>
-      <p class="canccu-small canccu-muted">${t("push.desc")}</p>
+    <div class="lanstage-card lanstage-studio-panel lanstage-studio-panel--push" id="push">
+      <h2 class="lanstage-studio-panel__title">${t("push.title")}</h2>
+      <p class="lanstage-small lanstage-muted">${t("push.desc")}</p>
       ${c.rights.has(PUSH) ? pushForm(c, d, zones) : ""}${pushList(c, d, zones)}
     </div>`;
 }
@@ -213,10 +218,12 @@ export const contentPage = (
   d: PlaylistsData,
   zones: readonly ZoneSummary[],
 ): Html =>
-  html`<div class="canccu-studio-content">
-    <div class="canccu-studio-content__grid">
-      <div class="canccu-studio-content__main">${contentView(c, content, d.chosen?.id ?? "")}</div>
-      <aside class="canccu-studio-content__side">
+  html`<div class="lanstage-studio-content">
+    <div class="lanstage-studio-content__grid">
+      <div class="lanstage-studio-content__main">
+        ${contentView(c, content, d.chosen?.id ?? "")}
+      </div>
+      <aside class="lanstage-studio-content__side">
         ${playlistsView(c, d, zones, content.query)}
       </aside>
     </div>

@@ -3,7 +3,7 @@
 // the phase began; who is already in at the last call; each player's cup standing and voice; the
 // race's moves; what is next. The pure parts here, the read's wiring at the end.
 import type pg from "pg";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
   DATABASE_URL,
@@ -297,10 +297,10 @@ describe.skipIf(!DATABASE_URL)("the window's two session fields on the form and 
       w.app.inject({
         method: "POST",
         url,
-        headers: { host: "demo.test", "content-type": "application/x-www-form-urlencoded", cookie: `canccu_session=${who}` }, // prettier-ignore
+        headers: { host: "demo.test", "content-type": "application/x-www-form-urlencoded", cookie: `lanstage_session=${who}` }, // prettier-ignore
         payload: new URLSearchParams({ idempotency_key: `form-${String(Math.random()).slice(2, 12)}`, ...fields }).toString(), // prettier-ignore
       });
-    const blank = await w.app.inject({ method: "GET", url: "/crew/new", headers: { host: "demo.test", cookie: "canccu_session=lead" } }); // prettier-ignore
+    const blank = await w.app.inject({ method: "GET", url: "/crew/new", headers: { host: "demo.test", cookie: "lanstage_session=lead" } }); // prettier-ignore
     expect(blank.body).toContain('name="heat_minutes"');
     expect(blank.body).toContain('name="how_to_join"');
     const made = await form("lead", "/crew/new", {

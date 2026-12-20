@@ -4,7 +4,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError, sessionIdFromCookie, tenantKey } from "@canccu/kit";
+import { KitError, sessionIdFromCookie, tenantKey } from "@lanstage/kit";
 import { BUILT_IN_LAYOUTS, themeLayouts } from "../compose/layouts.js";
 import { composeZone } from "../compose/state.js";
 import { body, invalidRequest, needs, notFound, rateLimited, tenantOf } from "../http.js";

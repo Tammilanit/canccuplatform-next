@@ -30,9 +30,9 @@ const SCRIPT = "../static/studio-schedule.js";
 
 beforeEach(async () => {
   document.body.innerHTML = `
-    <dialog id="canccu-sched-editor" data-zone="main">
+    <dialog id="lanstage-sched-editor" data-zone="main">
       <form data-window-form>
-        <h2 id="canccu-sched-editor-title" data-new="New" data-edit="Edit"></h2>
+        <h2 id="lanstage-sched-editor-title" data-new="New" data-edit="Edit"></h2>
         <input type="hidden" name="id" /><input type="hidden" name="revision" />
         <select name="zone_key"><option value="main">Main</option></select>
         <select name="playlist_id"><option value="p1">Loop</option></select>
@@ -48,21 +48,21 @@ beforeEach(async () => {
       </form>
     </dialog>
     <button data-window-edit="w1">Edit window</button>
-    <script type="application/json" id="canccu-sched-windows">${JSON.stringify({ schedules: [WINDOW] })}</script>
-    <div class="canccu-sched__grid" data-axis="0 1440">
+    <script type="application/json" id="lanstage-sched-windows">${JSON.stringify({ schedules: [WINDOW] })}</script>
+    <div class="lanstage-sched__grid" data-axis="0 1440">
       <section data-date="2026-01-01">
-        <div class="canccu-sched__body">
-          <div class="canccu-sched__lane" data-zone="main">
+        <div class="lanstage-sched__body">
+          <div class="lanstage-sched__lane" data-zone="main">
             <div data-window="w1" data-drag>Window</div>
           </div>
         </div>
       </section>
     </div>`;
-  const body = document.querySelector(".canccu-sched__body") as HTMLElement;
+  const body = document.querySelector(".lanstage-sched__body") as HTMLElement;
   body.getBoundingClientRect = () => new DOMRect(0, 0, 100, 1440);
-  const grid = document.querySelector(".canccu-sched__grid") as HTMLElement;
+  const grid = document.querySelector(".lanstage-sched__grid") as HTMLElement;
   grid.setPointerCapture = () => {};
-  const dialog = document.getElementById("canccu-sched-editor") as unknown as {
+  const dialog = document.getElementById("lanstage-sched-editor") as unknown as {
     showModal: () => void;
     close: () => void;
   };
@@ -85,7 +85,7 @@ beforeEach(async () => {
   api = vi.fn(() => new Promise<Answer>((resolve) => (answer = resolve)));
   reloadWith.mockClear();
   Object.assign(page, {
-    canccuStudio: {
+    lanstageStudio: {
       api,
       failure: () => "refused",
       reloadWith,

@@ -6,7 +6,7 @@
 "use strict";
 
 (() => {
-  const studio = window.canccuStudio;
+  const studio = window.lanstageStudio;
   if (studio === undefined) return;
   const { call } = studio;
 
@@ -19,7 +19,7 @@
     const confirm = dialog.querySelector('[data-action="mine-delete"]');
     if (confirm !== null) {
       confirm.dataset.id = button.dataset.id;
-      dialog.querySelector(".canccu-studio-mine-name").textContent = button.dataset.name;
+      dialog.querySelector(".lanstage-studio-mine-name").textContent = button.dataset.name;
     }
     dialog.showModal();
   });
@@ -30,16 +30,16 @@
     const form = event.target.closest("form[data-mine-save]");
     if (form === null) return;
     event.preventDefault();
-    const error = form.querySelector(".canccu-studio-mine-error");
+    const error = form.querySelector(".lanstage-studio-mine-error");
     const submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
     try {
       await call("POST", "/api/theming/presets", { name: form.elements.namedItem("name").value });
       // Already on the gallery, a fragment change alone would neither reload nor list the new look.
       if (window.location.pathname === "/theming/studio/") {
-        window.location.hash = "canccu-studio-mine";
+        window.location.hash = "lanstage-studio-mine";
         window.location.reload();
-      } else window.location.assign("/theming/studio/#canccu-studio-mine");
+      } else window.location.assign("/theming/studio/#lanstage-studio-mine");
     } catch (err) {
       error.textContent = err instanceof Error ? err.message : String(err);
       error.hidden = false;
@@ -47,8 +47,8 @@
     }
   });
 
-  window.canccuStudioActions = {
-    ...window.canccuStudioActions,
+  window.lanstageStudioActions = {
+    ...window.lanstageStudioActions,
     "mine-delete": (el) =>
       call("DELETE", `/api/theming/presets/${encodeURIComponent(el.dataset.id)}`),
   };

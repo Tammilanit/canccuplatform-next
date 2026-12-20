@@ -10,7 +10,7 @@ import { percentile } from "./measure.mjs";
 
 const SCREENS = Number(process.argv[2] ?? 100);
 const ROUNDS = Number(process.argv[3] ?? 10);
-const TWO_HOST = process.env.CANCCU_DEMO_TWO_HOST ?? "demo-two.localhost";
+const TWO_HOST = process.env.LANSTAGE_DEMO_TWO_HOST ?? "demo-two.localhost";
 const BUDGET_MS = 1000;
 const DELIVERY_WAIT_MS = 5000;
 // As in push-latency.mjs: a new event's stream is read from screen's next rescan on, so changes go

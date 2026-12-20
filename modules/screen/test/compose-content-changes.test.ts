@@ -1,6 +1,6 @@
 /** When a zone's content widgets next change by themselves (contentFacts' `changesAt`). */
-import { withTenant } from "@canccu/kit";
-import type { TenantContext } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { TenantContext } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
 import { contentFacts, ROTATE_RETRY_MS } from "../src/compose/content.js";
 import type { ContentDeps } from "../src/compose/content.js";

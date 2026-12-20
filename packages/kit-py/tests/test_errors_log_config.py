@@ -7,7 +7,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from canccu_kit import (
+from lanstage_kit import (
     ConfigError,
     JsonFormatter,
     KitError,
@@ -20,10 +20,10 @@ from canccu_kit import (
 )
 
 ENV = {
-    "CANCCU_MODULE": "screen",
-    "CANCCU_VERSION": "v0.1.0",
-    "CANCCU_VALKEY_URL": "valkey://valkey:6379/0",
-    "CANCCU_ADMIN_URL": "http://admin:8000/",
+    "LANSTAGE_MODULE": "screen",
+    "LANSTAGE_VERSION": "v0.1.0",
+    "LANSTAGE_VALKEY_URL": "valkey://valkey:6379/0",
+    "LANSTAGE_ADMIN_URL": "http://admin:8000/",
 }
 
 
@@ -51,9 +51,9 @@ def test_load_config() -> None:
 
 
 def test_load_config_names_missing_variables() -> None:
-    with pytest.raises(ConfigError, match="CANCCU_VALKEY_URL, CANCCU_ADMIN_URL"):
+    with pytest.raises(ConfigError, match="LANSTAGE_VALKEY_URL, LANSTAGE_ADMIN_URL"):
         load_config(
-            {"CANCCU_MODULE": "screen", "CANCCU_VERSION": "v0.1.0", "CANCCU_VALKEY_URL": ""}
+            {"LANSTAGE_MODULE": "screen", "LANSTAGE_VERSION": "v0.1.0", "LANSTAGE_VALKEY_URL": ""}
         )
 
 
@@ -102,7 +102,7 @@ def test_create_logger_keeps_http_request_lines_out(
         assert logging.getLogger(name).getEffectiveLevel() == logging.WARNING
     logging.getLogger("httpx").info("HTTP Request: PATCH https://h/webhooks/1/secret-token")
     logging.getLogger("httpx").warning("still shown")
-    logging.getLogger("canccu.bot").info("ours")
+    logging.getLogger("lanstage.bot").info("ours")
     out = capsys.readouterr().out
     assert "secret-token" not in out
     assert [json.loads(line)["message"] for line in out.splitlines()] == ["still shown", "ours"]

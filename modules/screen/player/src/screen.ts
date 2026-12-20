@@ -10,7 +10,7 @@ import { applyCue } from "./cues.js";
 import type { ClaimState } from "./claims.js";
 import { driftAt, screenScale } from "./display.js";
 import type { Motion } from "./display.js";
-import { legacyMotion, motionStyleOf } from "@canccu/ui";
+import { legacyMotion, motionStyleOf } from "@lanstage/ui";
 import { MotionLayer, levelOf } from "./motion.js";
 import { SceneLayer } from "./scene.js";
 import { LevelGate } from "./level-gate.js";
@@ -50,7 +50,7 @@ export interface ScreenHost {
   /** This device's clock corrected to the server's. */
   serverNow(): number;
   reducedMotion(): boolean;
-  /** The page marked itself offline (`canccu-is-offline`): server-kept widgets dim. */
+  /** The page marked itself offline (`lanstage-is-offline`): server-kept widgets dim. */
   offline?(): boolean;
 }
 
@@ -106,10 +106,10 @@ export class Screen {
       this.layoutKey = layoutKey(layout);
       this.regions.clear();
       this.root = document.createElement("main");
-      this.root.className = `canccu-layout canccu-layout--${layout.id}`;
-      this.root.style.setProperty("--canccu-layout-ratio", String(ratioOf(layout.aspect)));
+      this.root.className = `lanstage-layout lanstage-layout--${layout.id}`;
+      this.root.style.setProperty("--lanstage-layout-ratio", String(ratioOf(layout.aspect)));
       this.root.toggleAttribute("data-portrait", ratioOf(layout.aspect) < 1);
-      // canccu-grid: fixed screen — from the theme's layout (contracts/theme.schema.json)
+      // lanstage-grid: fixed screen — from the theme's layout (contracts/theme.schema.json)
       this.root.style.setProperty("grid-template-columns", grid(layout.grid.columns));
       this.root.style.setProperty("grid-template-rows", grid(layout.grid.rows));
     }
@@ -157,7 +157,7 @@ export class Screen {
     let drawn = this.regions.get(r.id);
     if (drawn === undefined) {
       const el = document.createElement("section");
-      el.className = `canccu-region canccu-region--${r.id}`;
+      el.className = `lanstage-region lanstage-region--${r.id}`;
       drawn = {
         el,
         shown: null,
@@ -198,8 +198,8 @@ export class Screen {
     // Read each tick, so a window resized (a kiosk's display changed) follows within a second.
     const layout = state.layout ?? { aspect: "16:9" };
     const scale = String(screenScale(innerWidth, innerHeight, ratioOf(layout.aspect)));
-    if (this.root.style.getPropertyValue("--canccu-screen-scale") !== scale)
-      this.root.style.setProperty("--canccu-screen-scale", scale);
+    if (this.root.style.getPropertyValue("--lanstage-screen-scale") !== scale)
+      this.root.style.setProperty("--lanstage-screen-scale", scale);
     // A takeover hides every region but itself and the overlay (screen.css), until it ends here.
     const full = claimOf(state.regions.find((r) => r.role === "full")?.claim);
     const takeover = full !== null && !full.hidden && claimShown(full, now) !== null;
@@ -273,11 +273,11 @@ export class Screen {
     animateAnnouncements(this.root, now, level);
     if (state.display?.drift === true) {
       const { x, y } = driftAt(now);
-      this.root.style.setProperty("--canccu-drift-x", String(x));
-      this.root.style.setProperty("--canccu-drift-y", String(y));
+      this.root.style.setProperty("--lanstage-drift-x", String(x));
+      this.root.style.setProperty("--lanstage-drift-y", String(y));
     } else {
-      this.root.style.removeProperty("--canccu-drift-x");
-      this.root.style.removeProperty("--canccu-drift-y");
+      this.root.style.removeProperty("--lanstage-drift-x");
+      this.root.style.removeProperty("--lanstage-drift-y");
     }
   }
 
@@ -320,7 +320,7 @@ export class Screen {
     const s = drawn.shown;
     const offline = this.host.offline?.() ?? false;
     drawn.slot?.classList.toggle(
-      "canccu-is-stale",
+      "lanstage-is-stale",
       s !== null && (s.view.stale === true || (offline && s.dims)),
     );
   }
@@ -360,7 +360,7 @@ export class Screen {
     }
     const before = drawn.slot === null ? undefined : prior;
     const incoming = next === null ? null : this.widgetOf(next, templates, media);
-    incoming?.classList.add("canccu-is-active");
+    incoming?.classList.add("lanstage-is-active");
     drawn.slot = incoming;
     const fade = fadeMs(motion, this.state?.display?.smoothness);
     enterSlot(drawn, incoming, fade, outFirst(before, next?.key));
@@ -377,11 +377,11 @@ export class Screen {
       claimId: shown.key.startsWith("claim:") ? shown.key.slice(6).split(":")[0] : undefined,
       zone: this.state?.zone?.key ?? "",
     });
-    if (shown.key.startsWith("claim:")) el.classList.add("canccu-is-claim");
-    if (shown.transition !== undefined) el.classList.add(`canccu-step--${shown.transition}`);
+    if (shown.key.startsWith("claim:")) el.classList.add("lanstage-is-claim");
+    if (shown.transition !== undefined) el.classList.add(`lanstage-step--${shown.transition}`);
     if (shown.step !== undefined) {
-      el.dataset.canccuStepFrom = String(shown.step.from);
-      el.dataset.canccuStepUntil = String(shown.step.until);
+      el.dataset.lanstageStepFrom = String(shown.step.from);
+      el.dataset.lanstageStepUntil = String(shown.step.until);
     }
     return el;
   }

@@ -6,7 +6,7 @@
  * A write that reads ahead of its transaction (game art, #1145) first asks `stored` for a finished
  * answer: the read-ahead depends on state the first request may have changed (#1189).
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { invalid } from "./errors.js";
 
 export interface Answer {

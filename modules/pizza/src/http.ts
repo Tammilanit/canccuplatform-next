@@ -1,5 +1,5 @@
 /** What the routes share: the app's dependencies, who the caller is, and the write wrapper. */
-import { KitError, NotSignedIn, checkAdminAccess, checkInfoAccess } from "@canccu/kit";
+import { KitError, NotSignedIn, checkAdminAccess, checkInfoAccess } from "@lanstage/kit";
 import type {
   AdminClient,
   Health,
@@ -12,7 +12,7 @@ import type {
   SqlClient,
   TenantContext,
   TenantResolver,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Audit } from "./audit.js";
 import type { Db } from "./db.js";
@@ -51,7 +51,7 @@ export interface AppDeps {
   filesRoot: string;
   /** The receipt photos, which an event with its own bucket keeps there (#949, Q6 A). */
   files: EventFiles;
-  /** Seals the AI reader's provider key; null without `CANCCU_SECRETS_KEY`, so no key can be set. */
+  /** Seals the AI reader's provider key; null without `LANSTAGE_SECRETS_KEY`, so no key can be set. */
   secrets: SecretBox | null;
   /** The AI reader for a provider key (the fake one in CI). */
   readerFor: ReaderFor;

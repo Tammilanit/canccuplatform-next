@@ -9,8 +9,8 @@ import re
 from dataclasses import replace
 from typing import Any
 
-from canccu_kit import tenant_scope
 from conftest import NOW
+from lanstage_kit import tenant_scope
 from test_framework import (  # the fixture with its helpers
     CREW,
     KEY,
@@ -22,10 +22,10 @@ from test_framework import (  # the fixture with its helpers
 )
 from trial import FLAG, TRIAL, name_form
 
-from canccu_bot.components import ComponentKeys
-from canccu_bot.framework import Button, Context, Reply
-from canccu_bot.interactions import Interactions
-from canccu_bot.texts import text
+from lanstage_bot.components import ComponentKeys
+from lanstage_bot.framework import Button, Context, Reply
+from lanstage_bot.interactions import Interactions
+from lanstage_bot.texts import text
 
 __all__ = ["world"]
 

@@ -13,9 +13,9 @@ Build amendment 3 of the design guideline (`docs/design/README.md`, "Grids scale
 ## Acceptance criteria
 
 The shared parts (`packages/ui`)
-- [ ] `ui.css` has `.canccu-grid` with `--small` and `--tile`, `.canccu-band`, and `.canccu-main--wide { max-width: 120rem; }`, exactly as amendment 3 gives them; `shell.ts` renders `canccu-main--wide` for `width: "wide"`.
-- [ ] A card in `.canccu-grid` is a column flex box whose last action row sits at its foot, so a row's buttons line up.
-- [ ] `.canccu-stats` takes the rule's small size with `auto-fill` (audit row 112).
+- [ ] `ui.css` has `.lanstage-grid` with `--small` and `--tile`, `.lanstage-band`, and `.lanstage-main--wide { max-width: 120rem; }`, exactly as amendment 3 gives them; `shell.ts` renders `lanstage-main--wide` for `width: "wide"`.
+- [ ] A card in `.lanstage-grid` is a column flex box whose last action row sits at its foot, so a row's buttons line up.
+- [ ] `.lanstage-stats` takes the rule's small size with `auto-fill` (audit row 112).
 
 The guard
 - [ ] `packages/ui/test/grid-rule.ts` and `grid-rule.test.ts` as specified in `docs/design/grids/README.md` (The guard), with every case listed there, and the repo test green.
@@ -23,16 +23,16 @@ The guard
 
 The pages
 - [ ] Only these pages pass `width: "wide"`: Moments' On air, Storyboards (the catalogue and the builder) and Cues → Library; the Screen studio's Live, Devices, Zones and layouts (the gallery and the zone editor), Schedule and Content. Every other Moments and Screen studio page drops it and keeps the 64 rem default.
-- [ ] The 12 Rule rows of the audit use `.canccu-grid` at the size it names, and their own column lists are gone; the 5 Remove rows are gone.
-- [ ] **On air** (sheet 02): crew actions as one band above the zones (one row from 1100 px: Announce…, Spotlight…, the emergency's hold at the right); the zones in `.canccu-grid`; Storyboards and Scenes in `.canccu-band` under the zones. On a phone: crew actions, the zones, Storyboards, Scenes. A zone card lists at most 4 entries, then "+n more". Zones in Screen's order (by key).
-- [ ] **Storyboards** (sheet 05): the Fire panel is a band above the catalogue; each group (Your storyboards, Every event, Some venues) is a `.canccu-grid` of storyboard cards: name (the builder's link), number and trigger, rounds and sound, status, On or Off, Turn on or off, and a ⋯ menu with Duplicate and Reset to default. Built-ins by catalogue number, the event's own A to Z. A group without cards is one dashed line with what to do.
-- [ ] **Sound library** (sheet 03): the master strip, then the upload band, then the sounds in `.canccu-grid`, A to Z by title.
-- [ ] **Devices** (sheet 04): the summary line, then the screens in `.canccu-grid` (by name, as today), then Recent in `.canccu-band`; no side column at any width. No screens: the shared empty state, and Recent says nothing has happened yet.
+- [ ] The 12 Rule rows of the audit use `.lanstage-grid` at the size it names, and their own column lists are gone; the 5 Remove rows are gone.
+- [ ] **On air** (sheet 02): crew actions as one band above the zones (one row from 1100 px: Announce…, Spotlight…, the emergency's hold at the right); the zones in `.lanstage-grid`; Storyboards and Scenes in `.lanstage-band` under the zones. On a phone: crew actions, the zones, Storyboards, Scenes. A zone card lists at most 4 entries, then "+n more". Zones in Screen's order (by key).
+- [ ] **Storyboards** (sheet 05): the Fire panel is a band above the catalogue; each group (Your storyboards, Every event, Some venues) is a `.lanstage-grid` of storyboard cards: name (the builder's link), number and trigger, rounds and sound, status, On or Off, Turn on or off, and a ⋯ menu with Duplicate and Reset to default. Built-ins by catalogue number, the event's own A to Z. A group without cards is one dashed line with what to do.
+- [ ] **Sound library** (sheet 03): the master strip, then the upload band, then the sounds in `.lanstage-grid`, A to Z by title.
+- [ ] **Devices** (sheet 04): the summary line, then the screens in `.lanstage-grid` (by name, as today), then Recent in `.lanstage-band`; no side column at any width. No screens: the shared empty state, and Recent says nothing has happened yet.
 - [ ] Live, the scene editor's checkboxes, History's filters, the spotlight's photos, the layout gallery, the content library and the Theme studio's colours and swatches use the sizes the audit names.
 
 Tests and screenshots
-- [ ] A Moments browser test (as `test/priorities.browser.test.ts`, with `@canccu/ui/ui.css`) renders On air with 1, 2 and 8 zones at content widths of 358, 944 and 1,584 px: the zones take 1, 3 and 5 columns; one zone is at most 440 px wide; the crew actions are above the zones and Storyboards and Scenes below them at every width; on the phone width the order is crew actions, zones, Storyboards, Scenes.
-- [ ] The same test shape for the storyboard catalogue (5 columns at 1,584 px, the Fire band above) and, in `packages/ui`, for `.canccu-band` (a lone panel is at most 48 rem wide; two panels share a row from 45 rem: 2 × 22 rem and the 1 rem gap).
+- [ ] A Moments browser test (as `test/priorities.browser.test.ts`, with `@lanstage/ui/ui.css`) renders On air with 1, 2 and 8 zones at content widths of 358, 944 and 1,584 px: the zones take 1, 3 and 5 columns; one zone is at most 440 px wide; the crew actions are above the zones and Storyboards and Scenes below them at every width; on the phone width the order is crew actions, zones, Storyboards, Scenes.
+- [ ] The same test shape for the storyboard catalogue (5 columns at 1,584 px, the Fire band above) and, in `packages/ui`, for `.lanstage-band` (a lone panel is at most 48 rem wide; two panels share a row from 45 rem: 2 × 22 rem and the 1 rem gap).
 - [ ] Screenshots next to sheets 02–05: On air with 1, 2 and 8 zones at 1280 px and 8 at 1920 px and on a phone (the shots #639 added stay and are redrawn); the sound library with 3 and 20 sounds at 1280 and 1920 px and on a phone; Devices with 2 and 12 screens at 1280 and 1920 px, none, and on a phone; the storyboard catalogue at 1280 and 1920 px and on a phone. The scripts make the zones, sounds and screens they need and remove them afterwards.
 
 ## Room to design

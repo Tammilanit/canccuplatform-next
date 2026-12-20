@@ -3,7 +3,7 @@
  * one control in words, with a tooltip, and the motion level, speed and strength have none (D22).
  */
 import { describe, expect, it } from "vitest";
-import { COLOR_TOKENS, FONT_TOKENS, MOTION_STYLE, SIZE_TOKENS } from "@canccu/ui";
+import { COLOR_TOKENS, FONT_TOKENS, MOTION_STYLE, SIZE_TOKENS } from "@lanstage/ui";
 import { ADVANCED_CONTROLS } from "../src/studio-controls.js";
 
 const tokensOf = (group: string, names: object): string[] =>
@@ -38,8 +38,8 @@ describe("ADVANCED_CONTROLS", () => {
       expect(c.label, c.token).not.toMatch(/^[a-z0-9_.]+$/);
       expect(c.label, c.token).not.toContain("_");
       expect(c.label, c.token).not.toBe(key);
-      expect(c.label, c.token).not.toContain("--canccu");
-      expect(c.cssVar, c.token).toMatch(/^--canccu-[a-z0-9-]+$/);
+      expect(c.label, c.token).not.toContain("--lanstage");
+      expect(c.cssVar, c.token).toMatch(/^--lanstage-[a-z0-9-]+$/);
     }
   });
 

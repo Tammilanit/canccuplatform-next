@@ -31,7 +31,7 @@ function offScale(f: Filled): string[] {
 
 /** Every word of the region's texts that the browser broke across two lines. */
 function brokenWords(id: string): string[] {
-  const region = document.querySelector(`.canccu-region--${id}`);
+  const region = document.querySelector(`.lanstage-region--${id}`);
   const broken: string[] = [];
   if (region === null) return ["no region"];
   const walk = document.createTreeWalker(region, NodeFilter.SHOW_TEXT);

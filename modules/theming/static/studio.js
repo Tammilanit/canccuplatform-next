@@ -10,12 +10,12 @@
 "use strict";
 
 (() => {
-  const NOTICE_KEY = "canccu-studio-notice";
-  const root = document.querySelector(".canccu-studio");
-  const notice = document.querySelector(".canccu-studio-notice");
+  const NOTICE_KEY = "lanstage-studio-notice";
+  const root = document.querySelector(".lanstage-studio");
+  const notice = document.querySelector(".lanstage-studio-notice");
 
   /** The page's one idea of the draft (studio-live.js): every answer goes there, and is read there. */
-  const draft = () => window.canccuStudioDraft;
+  const draft = () => window.lanstageStudioDraft;
   const draftVersion = () => draft()?.version();
   const answered = (version) => draft()?.answered(version);
 
@@ -137,14 +137,14 @@
   };
 
   // Advanced's actions (studio-advanced.js) use the same calls, refusals and reloads.
-  window.canccuStudio = { call, query, draftVersion, Invalid, Reload };
+  window.lanstageStudio = { call, query, draftVersion, Invalid, Reload };
   /** An action of this page, or one another script of it adds (`autosave` and `live` as below). */
-  const actionOf = (name) => ACTIONS[name] ?? window.canccuStudioActions?.[name];
+  const actionOf = (name) => ACTIONS[name] ?? window.lanstageStudioActions?.[name];
 
   /** What saves without reloading the page: the frames follow it live (studio-live.js, D3). */
   const isLive = (action) => action === applyPreset || action.live === true;
   // The one save in flight, its queue and the held click (studio-sync.js, #958).
-  const { run, conflict } = window.canccuStudioSync({
+  const { run, conflict } = window.lanstageStudioSync({
     root,
     actionOf,
     isLive,
@@ -154,7 +154,7 @@
     noticeKey: NOTICE_KEY,
   });
   /** studio-live.js found a version this page did not write: the same stop as a refused save. */
-  document.addEventListener("canccu-studio-conflict", () => conflict(false));
+  document.addEventListener("lanstage-studio-conflict", () => conflict(false));
 
   document.addEventListener("submit", (event) => {
     const form = event.target.closest("form[data-action]");
@@ -169,7 +169,7 @@
     if (button === null) return;
     // The yes to a look waiting for it; studio-local.js's controls are no action, so `run` skips them.
     if (button.dataset.action === "replace") {
-      document.getElementById("canccu-studio-replace")?.close();
+      document.getElementById("lanstage-studio-replace")?.close();
       if (pendingLook !== undefined) void run(pendingLook, pendingLook);
       return;
     }
@@ -179,7 +179,7 @@
       !button.closest("dialog")
     ) {
       pendingLook = button;
-      return document.getElementById("canccu-studio-replace")?.showModal();
+      return document.getElementById("lanstage-studio-replace")?.showModal();
     }
     void run(button, button);
   });
@@ -192,8 +192,8 @@
   // A file picked shows its name; a package picked is imported at once. A change of a form that
   // saves as it changes is saved by studio-sync.js.
   document.addEventListener("change", (event) => {
-    const file = event.target.closest(".canccu-studio-file");
-    const shown = file?.closest(".canccu-field")?.querySelector(".canccu-studio-drop__name");
+    const file = event.target.closest(".lanstage-studio-file");
+    const shown = file?.closest(".lanstage-field")?.querySelector(".lanstage-studio-drop__name");
     if (shown && file.files[0]) shown.textContent = file.files[0].name;
     const imported = event.target.closest('form[data-action="import"]');
     if (imported !== null) void run(imported, imported);

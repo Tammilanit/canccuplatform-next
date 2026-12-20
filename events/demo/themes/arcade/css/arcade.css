@@ -10,12 +10,12 @@
    contrast under them (test/preset-packages.test.ts); pointer-events are off. Motion: the roll
    band only, by transform and opacity. */
 
-.canccu-surface--screen {
-  font-family: var(--canccu-font-body);
+.lanstage-surface--screen {
+  font-family: var(--lanstage-font-body);
 }
 
 /* Scanlines (a 4 px period) and the vignette, over everything. */
-.canccu-surface--screen::after {
+.lanstage-surface--screen::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -31,7 +31,7 @@
 }
 
 /* The roll band: a faint light bar moves down the screen once every 9 s (6 s at party). */
-.canccu-surface--screen::before {
+.lanstage-surface--screen::before {
   content: "";
   position: fixed;
   top: -14vh;
@@ -44,14 +44,14 @@
   background: linear-gradient(
     180deg,
     transparent,
-    color-mix(in srgb, var(--canccu-color-text) 40%, transparent),
+    color-mix(in srgb, var(--lanstage-color-text) 40%, transparent),
     transparent
   );
 }
-.canccu-motion--lively.canccu-surface--screen::before {
+.lanstage-motion--lively.lanstage-surface--screen::before {
   animation: t-arcade-roll 9s linear infinite;
 }
-.canccu-motion--party.canccu-surface--screen::before {
+.lanstage-motion--party.lanstage-surface--screen::before {
   animation: t-arcade-roll 6s linear infinite;
 }
 @keyframes t-arcade-roll {
@@ -69,39 +69,39 @@
    polish (#1088, docs/design/screen-redesign/r2-style.md) in the cabinet's terms: the border in the
    primary mixed into the night, solid as the box stays, and a CRT glow of the primary behind the
    steps. */
-.canccu-surface--screen .canccu-widget {
-  border: 4px solid color-mix(in srgb, var(--canccu-color-primary) 75%, var(--canccu-color-background));
+.lanstage-surface--screen .lanstage-widget {
+  border: 4px solid color-mix(in srgb, var(--lanstage-color-primary) 75%, var(--lanstage-color-background));
   border-radius: 0;
   box-shadow:
-    4px 4px 0 0 var(--canccu-color-background),
-    8px 8px 0 0 color-mix(in srgb, var(--canccu-color-primary) 70%, var(--canccu-color-background)),
-    0 0 calc(2.85 * var(--canccu-u)) color-mix(in srgb, var(--canccu-color-primary) 35%, transparent);
+    4px 4px 0 0 var(--lanstage-color-background),
+    8px 8px 0 0 color-mix(in srgb, var(--lanstage-color-primary) 70%, var(--lanstage-color-background)),
+    0 0 calc(2.85 * var(--lanstage-u)) color-mix(in srgb, var(--lanstage-color-primary) 35%, transparent);
 }
 
 /* Every box's heading, its kickers and the announcement's label too, in the cabinet face at the
    titles' size (#1023): the screen draws all of them in the one look these name. */
-.canccu-surface--screen {
-  --canccu-box-heading-font: var(--canccu-font-heading);
+.lanstage-surface--screen {
+  --lanstage-box-heading-font: var(--lanstage-font-heading);
 }
 
-.canccu-surface--screen .canccu-widget:not(.canccu-widget--announcement) .canccu-widget__title {
-  font-family: var(--canccu-font-heading);
+.lanstage-surface--screen .lanstage-widget:not(.lanstage-widget--announcement) .lanstage-widget__title {
+  font-family: var(--lanstage-font-heading);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--canccu-color-primary);
+  color: var(--lanstage-color-primary);
   text-shadow:
-    3px 3px 0 var(--canccu-color-background),
-    0 0 calc(1.4 * var(--canccu-u)) color-mix(in srgb, currentColor 55%, transparent);
+    3px 3px 0 var(--lanstage-color-background),
+    0 0 calc(1.4 * var(--lanstage-u)) color-mix(in srgb, currentColor 55%, transparent);
 }
 
-.canccu-surface--screen .canccu-widget__kicker {
+.lanstage-surface--screen .lanstage-widget__kicker {
   border-radius: 0;
-  font-family: var(--canccu-font-heading);
+  font-family: var(--lanstage-font-heading);
 }
 /* Its size is the type scale's (#1030): the player steps a long title down it, so it stays in a
    rail's card (#1007). */
-.canccu-surface--screen .canccu-widget--announcement .canccu-widget__title {
-  font-family: var(--canccu-font-heading);
+.lanstage-surface--screen .lanstage-widget--announcement .lanstage-widget__title {
+  font-family: var(--lanstage-font-heading);
   line-height: 1.2;
   text-transform: uppercase;
 }
@@ -120,7 +120,7 @@
   padding: 0;
   overflow: hidden;
   list-style: none;
-  font-size: var(--canccu-type-meta);
+  font-size: var(--lanstage-type-meta);
 }
 .t-arcade-hiscore__row {
   display: grid;
@@ -131,14 +131,14 @@
 }
 .t-arcade-hiscore__rank,
 .t-arcade-hiscore__score {
-  font-family: var(--canccu-font-heading);
-  font-size: var(--canccu-type-row);
+  font-family: var(--lanstage-font-heading);
+  font-size: var(--lanstage-type-row);
 }
 .t-arcade-hiscore__rank {
-  color: var(--canccu-color-accent);
+  color: var(--lanstage-color-accent);
 }
 .t-arcade-hiscore__row:first-child {
-  color: var(--canccu-color-primary);
+  color: var(--lanstage-color-primary);
 }
 .t-arcade-hiscore__name {
   min-width: 0;
@@ -148,7 +148,7 @@
   white-space: nowrap;
 }
 .t-arcade-hiscore__dots {
-  border-bottom: 4px dotted color-mix(in srgb, var(--canccu-color-text-muted) 70%, transparent);
+  border-bottom: 4px dotted color-mix(in srgb, var(--lanstage-color-text-muted) 70%, transparent);
   transform: translateY(-0.3em);
 }
 .t-arcade-hiscore__score {
@@ -157,12 +157,12 @@
 
 /* Big digits (templates/clock.mustache). */
 .t-arcade-clock {
-  font-family: var(--canccu-font-heading);
-  font-size: var(--canccu-type-title);
+  font-family: var(--lanstage-font-heading);
+  font-size: var(--lanstage-type-title);
   line-height: 1;
   text-align: right;
-  color: var(--canccu-color-primary);
-  text-shadow: 4px 4px 0 var(--canccu-color-background);
+  color: var(--lanstage-color-primary);
+  text-shadow: 4px 4px 0 var(--lanstage-color-background);
 }
 .t-arcade-clock__time {
   display: block;
@@ -170,7 +170,7 @@
 .t-arcade-clock__day {
   display: block;
   margin-top: 8px;
-  font-size: var(--canccu-type-row);
-  color: var(--canccu-color-text-muted);
+  font-size: var(--lanstage-type-row);
+  color: var(--lanstage-color-text-muted);
 }
 

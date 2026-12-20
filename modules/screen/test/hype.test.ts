@@ -5,8 +5,8 @@
  */
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { newId, withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { newId, withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { displayOf } from "../src/compose/display.js";
 import type { MotionLevel } from "../src/compose/motion.js";
 import { applySceneEvent, hypeOf, sceneOf } from "../src/compose/scenes.js";
@@ -162,7 +162,7 @@ describe.skipIf(!DATABASE_URL)("Screen's copy of the hype", () => {
   it("keeps the hype with no scene too, and the Motion card names the ceiling", async () => {
     await apply(changed({ scene: null, hype: { level: 0.2, phase: "quiet", item: null } }));
     const state = (
-      await call(h, "GET", "/api/screen/device/state", { cookies: { canccu_device: token } })
+      await call(h, "GET", "/api/screen/device/state", { cookies: { lanstage_device: token } })
     ).json<{ display: { motion_level: string; hype?: unknown } }>();
     expect(state.display.motion_level).toBe("calm");
     expect(state.display.hype).toEqual({ level: 0.2, phase: "quiet", item: null });

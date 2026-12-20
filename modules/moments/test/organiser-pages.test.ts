@@ -17,7 +17,7 @@ function post(w: AppWorld, who: string, url: string, fields: [string, string][])
     url,
     headers: {
       host: "demo.test",
-      cookie: `canccu_session=${who}`,
+      cookie: `lanstage_session=${who}`,
       "content-type": "application/x-www-form-urlencoded",
     },
     payload: new URLSearchParams(fields).toString(),
@@ -47,7 +47,7 @@ describe.skipIf(!DATABASE_URL)("the organiser pages", () => {
     const page = (await w.call("admin", "GET", "/priorities")).body;
     const order = page.slice(page.indexOf("data-order>"), page.indexOf("</ol>"));
     expect(order).toContain("locked at the top");
-    expect(order).not.toMatch(/canccu-num|>100<|>90</);
+    expect(order).not.toMatch(/lanstage-num|>100<|>90</);
     // Every class but the emergency has a handle, for a pointer, a finger or the arrow keys.
     expect(order.match(/data-order-handle/g)).toHaveLength(9);
     expect(order.indexOf("Emergency")).toBeLessThan(order.indexOf("data-order-handle"));
@@ -74,7 +74,7 @@ describe.skipIf(!DATABASE_URL)("the organiser pages", () => {
     expect(form).toContain("2 min");
     // An event name breaks only after a dot, never inside a word.
     expect(form).toContain("tournament.<wbr />leaderboard.<wbr />changed");
-    expect(form).toMatch(/<select class="canccu-input" name="cue"/);
+    expect(form).toMatch(/<select class="lanstage-input" name="cue"/);
     expect(form).toContain('<option value="">No cue</option>');
     const saved = await post(w, "admin", "/rules/standings", [
       ["revision", "0"],
@@ -102,7 +102,7 @@ describe.skipIf(!DATABASE_URL)("the organiser pages", () => {
   it("labels each History cell, so a phone shows a row as a card", async () => {
     await w.call("crew", "POST", "/api/moments/spotlight", { show: "message", title: "Hello" });
     const page = (await w.call("reader", "GET", "/history")).body;
-    expect(page).toContain('class="canccu-table moments-history"');
+    expect(page).toContain('class="lanstage-table moments-history"');
     // Its phone layout is in the organiser pages' own stylesheet.
     expect(page).toContain('href="/moments/static/organiser.css"');
     for (const label of ["Time", "Zone", "Region", "Why", "Displaced", "Ended or outcome"])

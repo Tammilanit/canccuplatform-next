@@ -8,8 +8,8 @@
  */
 import { open } from "node:fs/promises";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { errorBody } from "@canccu/kit";
-import type { EventFiles, RightsChecker } from "@canccu/kit";
+import { errorBody } from "@lanstage/kit";
+import type { EventFiles, RightsChecker } from "@lanstage/kit";
 import type { Db } from "../db.js";
 import { requireDevice } from "../device-access.js";
 import { DEVICE_COOKIE, cookie, needs, notFound } from "../http.js";

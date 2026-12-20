@@ -3,7 +3,7 @@
 // history line, and a session's art copy goes with it. The seed also notes the event, so the
 // schedule runs the cup before anyone opens a page.
 import { fileURLToPath } from "node:url";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { type Cup, demoCup, seedDemoCup } from "../src/dev-seed.js";

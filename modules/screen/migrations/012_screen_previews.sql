@@ -4,7 +4,7 @@
 -- a preview without one runs at most, so an expired row is ignored even before the tick removes it.
 -- `theme_preview_key` turns null once theming no longer knows the key (the preview drops the draft).
 CREATE TABLE screen_previews (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   device_id text NOT NULL,
   zone_key text NOT NULL,
   zone jsonb,
@@ -20,6 +20,6 @@ CREATE TABLE screen_previews (
 
 ALTER TABLE screen_previews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_previews FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_previews USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_previews USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON screen_previews TO canccu_screen_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON screen_previews TO lanstage_screen_app;

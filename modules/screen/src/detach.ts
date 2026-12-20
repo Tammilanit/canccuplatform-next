@@ -4,8 +4,8 @@
  * and `announceLeft` after the commit, so none of them can leave a dangling reference behind,
  * or health that the event's offline sweep would later report.
  */
-import { requireTenant, withTenant } from "@canccu/kit";
-import type { Bus, Logger, SqlClient } from "@canccu/kit";
+import { requireTenant, withTenant } from "@lanstage/kit";
+import type { Bus, Logger, SqlClient } from "@lanstage/kit";
 import type { Audit } from "./audit.js";
 import { forgetHealth } from "./health.js";
 import type { Kv } from "./kv.js";

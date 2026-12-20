@@ -11,7 +11,7 @@ from test_quickadd import items, templates_of
 
 
 def _list(text: str) -> str:
-    return text.split('class="canccu-card canccu-card--flush canccu-agenda-list"')[1].split(
+    return text.split('class="lanstage-card lanstage-card--flush lanstage-agenda-list"')[1].split(
         "</ol>"
     )[0]
 
@@ -39,12 +39,12 @@ async def test_each_gap_names_both_neighbours_and_opens_quick_add_with_its_time(
     order = ["Show", "18:00 and 20:15", "Quiz", "20:15 and 21:00", "Raffle", "Late"]
     order += ["Add item on Friday"]
     assert [text.index(t) for t in order] == sorted(text.index(t) for t in order)
-    assert text.count('class="canccu-agenda-gap"') == 3
-    assert 'href="/agenda/add?day=2026-11-20">' in text.split("canccu-agenda-addrow")[1]
+    assert text.count('class="lanstage-agenda-gap"') == 3
+    assert 'href="/agenda/add?day=2026-11-20">' in text.split("lanstage-agenda-addrow")[1]
     # A phone shows a line on a long press, and the bar's Quick add follows the gap in view.
     assert '<script src="/agenda/static/day.js" defer></script>' in full.split("</header>")[1]
     # Crew who only read get no way to add.
-    assert "canccu-agenda-gap" not in crew and "Add item on" not in crew
+    assert "lanstage-agenda-gap" not in crew and "Add item on" not in crew
 
 
 async def test_the_day_script_is_served(env: Env) -> None:
@@ -52,7 +52,7 @@ async def test_the_day_script_is_served(env: Env) -> None:
         script = await c.get("/static/day.js")
     assert script.status_code == 200
     assert script.headers["content-type"].startswith("text/javascript")
-    assert "canccu-agenda-gap" in script.text and "canccu-tabbar__add" in script.text
+    assert "lanstage-agenda-gap" in script.text and "lanstage-tabbar__add" in script.text
 
 
 async def test_quick_add_opens_with_the_gaps_time_and_length(env: Env) -> None:

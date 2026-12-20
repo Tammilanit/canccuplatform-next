@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import { handleTenantEvent } from "../src/consumer.js";
 import { PRESETS } from "../src/scenes.js";
 import { evaluateScenes, loadScenes } from "../src/scene-store.js";

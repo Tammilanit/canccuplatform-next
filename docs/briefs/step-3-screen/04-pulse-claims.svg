@@ -57,7 +57,7 @@
     <text x="450" y="420" fill="#fecaca" font-size="22" text-anchor="middle">every zone · sound loops on each zone's sound device</text>
     <text x="0" y="546" class="cap">b · Takeover of the full screen (rank 100, every zone)</text>
     <text x="0" y="576" class="d">Hides every region. Lower claims become "hidden" and come back when</text>
-    <text x="0" y="602" class="d">it ends. Fixed safety styling no theme can override (canccu-base,</text>
+    <text x="0" y="602" class="d">it ends. Fixed safety styling no theme can override (lanstage-base,</text>
     <text x="0" y="628" class="d">!important). Who may send one is step 4's question (E9).</text>
   </g>
 

@@ -48,8 +48,8 @@ const doc = (globalThis as unknown as Window).document;
 /** A layout's regions as the player draws them; `rail` and `hero` hold the given widget classes. */
 const drawn = (rail: string[], hero: string[] = [""]) => {
   const box = (role: string, widgets: string[]) =>
-    `<div class="canccu-region canccu-region--${role}">${widgets.map((c) => `<div class="canccu-widget ${c}"><p>x</p></div>`).join("")}</div>`;
-  doc.body.innerHTML = `<div class="canccu-layout">${box("hero", hero)}${box("rail", rail)}</div>`;
+    `<div class="lanstage-region lanstage-region--${role}">${widgets.map((c) => `<div class="lanstage-widget ${c}"><p>x</p></div>`).join("")}</div>`;
+  doc.body.innerHTML = `<div class="lanstage-layout">${box("hero", hero)}${box("rail", rail)}</div>`;
   return doc;
 }; // prettier-ignore
 
@@ -75,17 +75,17 @@ const animating = (
 
 describe("drawnWhole", () => {
   it("passes a frame without regions", () => {
-    doc.body.innerHTML = `<div class="canccu-frame canccu-frame--unassigned"></div>`;
+    doc.body.innerHTML = `<div class="lanstage-frame lanstage-frame--unassigned"></div>`;
     expect(drawnWhole(doc)).toBe(true);
   });
 
   it("passes a rail and a hero showing one widget each, with no fade running", () => {
-    expect(drawnWhole(drawn(["canccu-is-active"]))).toBe(true);
+    expect(drawnWhole(drawn(["lanstage-is-active"]))).toBe(true);
   });
 
   it("waits while any region is mid-crossfade, not only the rail (#535)", () => {
-    expect(drawnWhole(drawn([""], ["canccu-slot--out", "canccu-slot--in"]))).toBe(false);
-    expect(drawnWhole(drawn(["canccu-slot--in"]))).toBe(false);
+    expect(drawnWhole(drawn([""], ["lanstage-slot--out", "lanstage-slot--in"]))).toBe(false);
+    expect(drawnWhole(drawn(["lanstage-slot--in"]))).toBe(false);
   });
 
   it("waits while the rail draws two widgets", () => {
@@ -93,26 +93,26 @@ describe("drawnWhole", () => {
   });
 
   it("waits while anything inside the rail's widget animates, a motion-layer flap too", () => {
-    drawn(["canccu-is-active"]);
-    animating(".canccu-region--rail .canccu-widget", [1], true);
+    drawn(["lanstage-is-active"]);
+    animating(".lanstage-region--rail .lanstage-widget", [1], true);
     expect(drawnWhole(doc)).toBe(false);
   });
 
   it("passes endless animations, a ticker's crawl or a spotlight's glow, which never end", () => {
-    drawn(["canccu-is-active"]);
-    animating(".canccu-region--rail .canccu-widget", [Infinity]);
+    drawn(["lanstage-is-active"]);
+    animating(".lanstage-region--rail .lanstage-widget", [Infinity]);
     expect(drawnWhole(doc)).toBe(true);
   });
 
   it("passes a run of show's turn line, which fills across its page's whole hold (#1088)", () => {
-    drawn(["canccu-is-active"]);
-    animating(".canccu-region--rail .canccu-widget", [1], true, "running", 12_000);
+    drawn(["lanstage-is-active"]);
+    animating(".lanstage-region--rail .lanstage-widget", [1], true, "running", 12_000);
     expect(drawnWhole(doc)).toBe(true);
   });
 
   it("passes a finished animation that holds its last frame, as a theme's `both` fill does", () => {
-    drawn(["canccu-is-active"]);
-    animating(".canccu-region--rail .canccu-widget", [1], true, "finished");
+    drawn(["lanstage-is-active"]);
+    animating(".lanstage-region--rail .lanstage-widget", [1], true, "finished");
     expect(drawnWhole(doc)).toBe(true);
   });
 });

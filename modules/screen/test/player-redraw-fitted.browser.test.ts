@@ -2,7 +2,7 @@
 /**
  * A fitted box redrawn in place with new data is never painted at its unfitted size (#1185). The
  * redraw (`refillSlot`) copies the fresh widget's `style` onto the slot, so the fits' inline
- * results (`--canccu-fit`, `--canccu-fit-cols`/`-rows`) are gone for a moment; `Screen.tick` fits
+ * results (`--lanstage-fit`, `--lanstage-fit-cols`/`-rows`) are gone for a moment; `Screen.tick` fits
  * every box again later in the same task (`fitAll`), before the browser can paint. Each case draws
  * new data through `Screen.draw` (whose tick redraws in place) and measures in that same task, with
  * no frame yielded, and again on the next animation frame: both must be the fitted size. A reading
@@ -50,7 +50,9 @@ function redraw(page: Page, region: string, parts: string, next: unknown): Promi
   return page.evaluate(
     async ({ id, sel, state }) => {
       const slotOf = () => {
-        const el = document.querySelector<HTMLElement>(`.canccu-region--${id} > .canccu-widget`);
+        const el = document.querySelector<HTMLElement>(
+          `.lanstage-region--${id} > .lanstage-widget`,
+        );
         if (el === null) throw new Error(`the region ${id} shows no widget`);
         return el;
       };
@@ -66,14 +68,14 @@ function redraw(page: Page, region: string, parts: string, next: unknown): Promi
           sizes: els.map((el) => parseFloat(getComputedStyle(el).fontSize)),
           width: Math.max(...rects.map((r) => r.right)) - Math.min(...rects.map((r) => r.left)),
           height: Math.max(...rects.map((r) => r.bottom)) - Math.min(...rects.map((r) => r.top)),
-          fit: style.getPropertyValue("--canccu-fit"),
-          cols: style.getPropertyValue("--canccu-fit-cols"),
-          rows: style.getPropertyValue("--canccu-fit-rows"),
+          fit: style.getPropertyValue("--lanstage-fit"),
+          cols: style.getPropertyValue("--lanstage-fit-cols"),
+          rows: style.getPropertyValue("--lanstage-fit-rows"),
           text: slot.textContent,
         };
       };
-      const screen = (window as unknown as { canccuScreen: { draw(s: unknown): HTMLElement } })
-        .canccuScreen;
+      const screen = (window as unknown as { lanstageScreen: { draw(s: unknown): HTMLElement } })
+        .lanstageScreen;
       const before = look();
       const slot = slotOf();
       screen.draw(state);
@@ -87,9 +89,9 @@ function redraw(page: Page, region: string, parts: string, next: unknown): Promi
       );
       const nextFrame = look();
       const s = slotOf().style;
-      for (const v of ["--canccu-fit", "--canccu-fit-cols", "--canccu-fit-rows"])
+      for (const v of ["--lanstage-fit", "--lanstage-fit-cols", "--lanstage-fit-rows"])
         s.removeProperty(v);
-      slotOf().removeAttribute("data-canccu-down");
+      slotOf().removeAttribute("data-lanstage-down");
       slotOf().removeAttribute("data-fit-columns");
       const unfitted = look();
       return { before, sameTask, nextFrame, unfitted, inPlace };
@@ -143,7 +145,7 @@ describe.skipIf(browser === undefined)(
       const r = await drawnOver(
         { entry: countdown(61) },
         { entry: countdown(62) },
-        ".canccu-widget__big",
+        ".lanstage-widget__big",
         await WIDE_FONT,
       );
       // The widest display font steps the count down: unfitted, its digits would draw larger.
@@ -165,7 +167,7 @@ describe.skipIf(browser === undefined)(
       const r = await drawnOver(
         { entry: board(60, 0) },
         { entry: board(60, 7) },
-        ".canccu-widget__row:not(.canccu-widget__row--off)",
+        ".lanstage-widget__row:not(.lanstage-widget__row--off)",
       );
       // The cascade condensed the list into columns: unfitted, it would draw in one, and taller.
       expect(Number(r.before.cols)).toBeGreaterThan(1);

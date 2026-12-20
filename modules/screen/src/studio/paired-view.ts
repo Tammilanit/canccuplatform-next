@@ -4,8 +4,8 @@
  * the panel itself only says its state). Waiting (read every 2 s, `data-live-fast`), on (a test pattern
  * and Identify to find it), not connected after a minute, or offline, each with what to do.
  */
-import { attrs, html, notice } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { attrs, html, notice } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import { notConnected } from "./help.js";
 import type { SeenDevice } from "./help.js";
 import type { ViewContext } from "./views.js";
@@ -26,7 +26,7 @@ export function commandButton(c: ViewContext, d: SeenDevice, name: DeviceCommand
   const [label, done] = LABELS[name];
   const sent =
     d.health?.online === true ? c.t(done) : c.t("device.sent_offline", { device: d.name });
-  return html`<button${attrs({ class: "canccu-button canccu-button--secondary canccu-button--sm", type: "button", "data-call": "POST", "data-url": `/api/screen/devices/${encodeURIComponent(d.id)}/commands`, "data-body": JSON.stringify({ command: name }), "data-done": sent, "data-stay": true })}>${c.t(label)}</button>`;
+  return html`<button${attrs({ class: "lanstage-button lanstage-button--secondary lanstage-button--sm", type: "button", "data-call": "POST", "data-url": `/api/screen/devices/${encodeURIComponent(d.id)}/commands`, "data-body": JSON.stringify({ command: name }), "data-done": sent, "data-stay": true })}>${c.t(label)}</button>`;
 }
 
 function stateOf(c: ViewContext, d: SeenDevice): { notice: Html; fast: boolean } {
@@ -69,15 +69,15 @@ export function pairedPanel(
   if (d === undefined) return "";
   const { notice: said, fast } = stateOf(c, d);
   const actions = c.rights.has("screen.devices.write")
-    ? html`<div class="canccu-cluster">
+    ? html`<div class="lanstage-cluster">
         ${commandButton(c, d, "test_pattern")}${commandButton(c, d, "identify")}
       </div>`
     : "";
   return html`<section
-    class="canccu-card canccu-studio-paired"
+    class="lanstage-card lanstage-studio-paired"
     ${attrs({ "data-live": `paired-${d.id}`, "aria-live": "polite" })}
   >
-    <h2 class="canccu-card__title">${c.t("paired.title")}</h2>
+    <h2 class="lanstage-card__title">${c.t("paired.title")}</h2>
     ${fast ? html`<span data-live-fast hidden></span>` : ""}${said}${actions}
   </section>`;
 }
@@ -94,9 +94,9 @@ export function setupGuide(c: ViewContext): Html {
     t("setup.portrait"),
     t("setup.pair"),
   ];
-  return html`<details class="canccu-card canccu-studio-setup" data-setup-guide>
-    <summary class="canccu-card__title">${t("setup.title")}</summary>
-    <p class="canccu-card__desc">${t("setup.desc")}</p>
+  return html`<details class="lanstage-card lanstage-studio-setup" data-setup-guide>
+    <summary class="lanstage-card__title">${t("setup.title")}</summary>
+    <p class="lanstage-card__desc">${t("setup.desc")}</p>
     <ol>
       ${steps.map((step) => html`<li>${step}</li>`)}
     </ol>

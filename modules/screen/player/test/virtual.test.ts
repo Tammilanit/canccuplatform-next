@@ -46,7 +46,7 @@ function setup(api: FakeApi, portrait = false) {
 }
 
 const frameText = (): string =>
-  document.body.querySelector(".canccu-frame__title")?.textContent ?? "";
+  document.body.querySelector(".lanstage-frame__title")?.textContent ?? "";
 
 describe("the virtual screen", () => {
   beforeEach(() => {
@@ -63,7 +63,7 @@ describe("the virtual screen", () => {
     const zone = setup(api);
     await zone.start();
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(document.body.querySelector(".canccu-layout")).not.toBeNull();
+    expect(document.body.querySelector(".lanstage-layout")).not.toBeNull();
     expect(api.calls).toContain(`GET ${ZONE_STATE}`);
     expect(api.calls).toContain(`GET ${ZONE_STREAM}`);
     expect(api.calls.some((c) => c.includes("/device/"))).toBe(false);
@@ -82,7 +82,7 @@ describe("the virtual screen", () => {
     await vi.advanceTimersByTimeAsync(100);
     // The ticker's lines, without the "Info" label every ticker carries.
     const layout = () =>
-      [...document.body.querySelectorAll(".canccu-layout .canccu-widget__line")]
+      [...document.body.querySelectorAll(".lanstage-layout .lanstage-widget__line")]
         .map((l) => l.textContent)
         .join("");
     expect(layout()).toBe("AB");
@@ -133,13 +133,13 @@ describe("the virtual screen", () => {
     const zone = setup(api);
     await zone.start();
     await vi.advanceTimersByTimeAsync(100);
-    expect(document.body.querySelector(".canccu-layout")).not.toBeNull();
+    expect(document.body.querySelector(".lanstage-layout")).not.toBeNull();
     gone = true;
     api.dropStream();
     await vi.advanceTimersByTimeAsync(5000);
     expect(frameText()).toBe("No such zone");
     expect(zone.live.running).toBe(false);
-    expect(document.body.querySelector(".canccu-offline-marker")).toBeNull();
+    expect(document.body.querySelector(".lanstage-offline-marker")).toBeNull();
     const connects = api.calls.filter((c) => c === `GET ${ZONE_STREAM}`).length;
     await vi.advanceTimersByTimeAsync(60_000);
     expect(api.calls.filter((c) => c === `GET ${ZONE_STREAM}`)).toHaveLength(connects);
@@ -171,9 +171,9 @@ describe("the virtual screen", () => {
   it("dates and clocks the header of a frame it shows, and keeps it going (#546)", async () => {
     const api = new FakeApi().on(`GET ${ZONE_STATE}`, () => problem(403, "forbidden"));
     await setup(api).start();
-    const clock = () => document.body.querySelector(".canccu-frame__clock")?.textContent;
+    const clock = () => document.body.querySelector(".lanstage-frame__clock")?.textContent;
     expect(clock()).toBe(clockText(T0));
-    expect(document.body.querySelector(".canccu-frame__date")?.textContent).toBe(dateText(T0));
+    expect(document.body.querySelector(".lanstage-frame__date")?.textContent).toBe(dateText(T0));
     await vi.advanceTimersByTimeAsync(60_000);
     expect(clock()).toBe(clockText(T0 + 60_000));
   });
@@ -182,7 +182,7 @@ describe("the virtual screen", () => {
     vi.setSystemTime(T0 + 500);
     const api = new FakeApi().on(`GET ${ZONE_STATE}`, () => problem(403, "forbidden"));
     await setup(api).start();
-    const clock = () => document.body.querySelector(".canccu-frame__clock")?.textContent;
+    const clock = () => document.body.querySelector(".lanstage-frame__clock")?.textContent;
     await vi.advanceTimersByTimeAsync(59_500 - 1);
     expect(clock()).toBe(clockText(T0));
     await vi.advanceTimersByTimeAsync(100);
@@ -199,7 +199,7 @@ describe("the virtual screen", () => {
     expect(frameText()).toBe("Connecting…");
     up = true;
     await vi.advanceTimersByTimeAsync(2000);
-    expect(document.body.querySelector(".canccu-layout")).not.toBeNull();
+    expect(document.body.querySelector(".lanstage-layout")).not.toBeNull();
     zone.live.stop();
   });
 
@@ -237,7 +237,7 @@ describe("the virtual screen", () => {
     expect(parent.postMessage).not.toHaveBeenCalled();
     zone.preview(message(parent, here, { type: PREVIEW_MESSAGE, state, id: 7 }), parent, here);
     expect(zone.live.running).toBe(false);
-    expect(document.body.querySelector(".canccu-layout")).not.toBeNull();
+    expect(document.body.querySelector(".lanstage-layout")).not.toBeNull();
     // Answered once the look is in place (the same sheets here): the next turn of the event loop.
     await vi.advanceTimersByTimeAsync(0);
     expect(parent.postMessage).toHaveBeenCalledExactlyOnceWith(
@@ -327,31 +327,31 @@ describe("the virtual screen", () => {
     const root = document.documentElement;
     const live = {
       type: LIVE_MESSAGE,
-      vars: { "--canccu-color-primary": "#ff7a45", "--canccu-radius": "1rem", color: "red" },
+      vars: { "--lanstage-color-primary": "#ff7a45", "--lanstage-radius": "1rem", color: "red" },
       state: { scene: "building", daypart: "morning" },
     };
     // From elsewhere: ignored.
     zone.preview(message(parent, "https://evil.test", live), parent, here);
-    expect(root.style.getPropertyValue("--canccu-color-primary")).toBe("");
+    expect(root.style.getPropertyValue("--lanstage-color-primary")).toBe("");
     zone.preview(message(parent, here, live), parent, here);
-    expect(root.style.getPropertyValue("--canccu-color-primary")).toBe("#ff7a45");
-    expect(root.style.getPropertyValue("--canccu-radius")).toBe("1rem");
+    expect(root.style.getPropertyValue("--lanstage-color-primary")).toBe("#ff7a45");
+    expect(root.style.getPropertyValue("--lanstage-radius")).toBe("1rem");
     // Only the platform's custom properties: never a property of the page itself.
     expect(root.style.getPropertyValue("color")).toBe("");
-    expect(document.body.dataset.canccuScene).toBe("building");
-    expect(document.body.dataset.canccuDaypart).toBe("morning");
+    expect(document.body.dataset.lanstageScene).toBe("building");
+    expect(document.body.dataset.lanstageDaypart).toBe("morning");
     // A value of null takes a property back; an unknown chip is ignored.
     zone.preview(
       message(parent, here, {
         type: LIVE_MESSAGE,
-        vars: { "--canccu-radius": null },
+        vars: { "--lanstage-radius": null },
         state: { daypart: "noon" },
       }),
       parent,
       here,
     );
-    expect(root.style.getPropertyValue("--canccu-radius")).toBe("");
-    expect(document.body.dataset.canccuDaypart).toBe("morning");
+    expect(root.style.getPropertyValue("--lanstage-radius")).toBe("");
+    expect(document.body.dataset.lanstageDaypart).toBe("morning");
     // A live look is not a drawn state: the live zone keeps playing and nothing is answered.
     expect(zone.live.running).toBe(true);
     expect(parent.postMessage).not.toHaveBeenCalled();

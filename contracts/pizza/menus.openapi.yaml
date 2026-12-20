@@ -298,7 +298,7 @@
       "200":
         description: The file, as an attachment.
         headers:
-          canccu-left-out:
+          lanstage-left-out:
             description: The `order_id`s of the called-in orders left out (no total), comma-separated.
             schema:
               type: string

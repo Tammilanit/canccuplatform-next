@@ -3,7 +3,7 @@
 # a stub answering for every module that echoes what Caddy forwards. Checks every route on both
 # listeners: port 80 forwards the peer's own address and never a client's X-Forwarded-For, the
 # https front (8480, behind Tailscale serve) forwards the address its proxy names and https, and
-# plain http on CANCCU_PUBLIC_URL's host redirects to https. The CI `compose (deploy)` job runs it.
+# plain http on LANSTAGE_PUBLIC_URL's host redirects to https. The CI `compose (deploy)` job runs it.
 # Needs the docker CLI and a daemon; changes nothing but its own network and containers.
 # Usage: deploy/test-edge.sh
 set -uo pipefail
@@ -17,8 +17,8 @@ fail=0
 pass() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; [ -n "${2:-}" ] && printf '%s\n' "$2" | sed 's/^/     | /'; fail=1; }
 
-run_id=canccu-edge-$$
-labels=(--label canccu.test=edge)
+run_id=lanstage-edge-$$
+labels=(--label lanstage.test=edge)
 # A runner's own label, so its cleanup finds what an interrupted run left behind.
 [ -n "${CANCCU_RUN:-}" ] && labels+=(--label "canccu.run=$CANCCU_RUN")
 # shellcheck disable=SC2317  # runs from the trap
@@ -42,7 +42,7 @@ docker run -d --name "$run_id-stub" "${labels[@]}" --network "$run_id" "${aliase
 # One edge whose public URL is https, one whose is plain http (no redirect there).
 for kind in https http; do
   docker run -d --name "$run_id-$kind" "${labels[@]}" --network "$run_id" \
-    -e "CANCCU_PUBLIC_URL=$kind://$PUBLIC_HOST" -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+    -e "LANSTAGE_PUBLIC_URL=$kind://$PUBLIC_HOST" -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
     --tmpfs /data --tmpfs /config "$IMAGE" >/dev/null || exit 2
 done
 
@@ -118,9 +118,9 @@ if grep -qF "xff=[fd7a:115c:a1e0::7]" <<<"$out"; then pass "the front forwards a
 else bad "the front forwards a tailnet IPv6 client unchanged" "$out"; fi
 
 # Internal peers (screen's cover reads) must not meet the https redirect: they use the front.
-if awk '/^  screen:/{s=1;next} /^  [a-z-]+:/{s=0} s' "$(dirname "$0")/compose.yml" | grep -qF 'CANCCU_EDGE_URL: http://caddy:8480'
+if awk '/^  screen:/{s=1;next} /^  [a-z-]+:/{s=0} s' "$(dirname "$0")/compose.yml" | grep -qF 'LANSTAGE_EDGE_URL: http://caddy:8480'
 then pass "screen reads through the front, not the redirecting port 80"
-else bad "screen reads through the front, not the redirecting port 80" "CANCCU_EDGE_URL missing on screen in compose.yml"; fi
+else bad "screen reads through the front, not the redirecting port 80" "LANSTAGE_EDGE_URL missing on screen in compose.yml"; fi
 
 out=$(ask https 80 "$PUBLIC_HOST" "/admin/sign-in?next=%2Fpizza%2F")
 if grep -qE 'HTTP/1\.1 308' <<<"$out" && grep -qiF "Location: https://$PUBLIC_HOST/admin/sign-in?next=%2Fpizza%2F" <<<"$out"

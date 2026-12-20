@@ -4,302 +4,304 @@
  * tourney-window-now.css.
  * The unit and colours are set in tourney-window.css.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* The live cycle (06a–d): one page at a time, its footer with the hold's bar and the dots. */
-  .canccu-widget__tw-cycle {
+  .lanstage-widget__tw-cycle {
     flex: 1;
     min-height: 0;
     display: grid;
   }
-  .canccu-widget__tw-page {
+  .lanstage-widget__tw-page {
     grid-area: 1 / 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: calc(2 * var(--canccu-u));
+    gap: calc(2 * var(--lanstage-u));
   }
-  .canccu-widget__tw-cycle > .canccu-widget__tw-page:not(.canccu-is-on):not(:only-child) {
+  .lanstage-widget__tw-cycle > .lanstage-widget__tw-page:not(.lanstage-is-on):not(:only-child) {
     visibility: hidden;
   }
   /* The evening's footage as a page (q7): the photo or clip as large as the page holds, uncut and
      unveiled, who sent it under it. */
-  .canccu-widget__tw-shot {
+  .lanstage-widget__tw-shot {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: calc(1.2 * var(--canccu-u));
+    gap: calc(1.2 * var(--lanstage-u));
   }
-  .canccu-widget__tw-shot > .canccu-widget__footage {
+  .lanstage-widget__tw-shot > .lanstage-widget__footage {
     position: relative;
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    border-radius: calc(1.4 * var(--canccu-u));
+    border-radius: calc(1.4 * var(--lanstage-u));
     background: rgb(10 6 24 / 70%);
   }
-  .canccu-widget__tw-shot > .canccu-widget__footage::after {
+  .lanstage-widget__tw-shot > .lanstage-widget__footage::after {
     content: none;
   }
-  .canccu-widget__tw-shot .canccu-widget__footage-media {
+  .lanstage-widget__tw-shot .lanstage-widget__footage-media {
     position: absolute;
     inset: 0;
     object-fit: contain;
   }
   /* Three classes: the scores' credit is a label in the stage's corner (tourney-live.css). */
-  .canccu-widget__tourney .canccu-widget__tw-shot .canccu-widget__tourney-footage-by {
+  .lanstage-widget__tourney .lanstage-widget__tw-shot .lanstage-widget__tourney-footage-by {
     position: static;
     max-width: none;
     padding: 0;
     background: none;
-    font-size: max(var(--canccu-tw-min), calc(3.6 * var(--canccu-u)));
+    font-size: max(var(--lanstage-tw-min), calc(3.6 * var(--lanstage-u)));
     font-weight: 700;
     text-align: left;
-    color: var(--canccu-tw-muted);
+    color: var(--lanstage-tw-muted);
   }
-  .canccu-widget__tw-footer {
+  .lanstage-widget__tw-footer {
     margin-top: auto;
     display: flex;
     align-items: center;
-    gap: calc(2 * var(--canccu-u));
+    gap: calc(2 * var(--lanstage-u));
   }
   /*
    * The footer sits on the stage's foot: at the inherited 1.2 a body font's glyphs (about 1.33 em)
    * run past its line box, and so past the stage, which the no-cut check counts as a phase taller
    * than its stage. `normal` is the font's own height, so the line box holds its glyphs.
    */
-  .canccu-widget__tw-footer > .canccu-widget__tw-label {
+  .lanstage-widget__tw-footer > .lanstage-widget__tw-label {
     line-height: normal;
   }
-  .canccu-widget__tw-progress {
+  .lanstage-widget__tw-progress {
     flex: 1;
-    height: calc(0.5 * var(--canccu-u));
+    height: calc(0.5 * var(--lanstage-u));
     border-radius: 999px;
     background:
-      linear-gradient(90deg, var(--canccu-tw-pink), var(--canccu-tw-cyan)) left /
-        calc(var(--canccu-tw-progress, 0) * 100%) 100% no-repeat,
-      color-mix(in srgb, var(--canccu-color-text) 14%, transparent);
+      linear-gradient(90deg, var(--lanstage-tw-pink), var(--lanstage-tw-cyan)) left /
+        calc(var(--lanstage-tw-progress, 0) * 100%) 100% no-repeat,
+      color-mix(in srgb, var(--lanstage-color-text) 14%, transparent);
     transition: background-size 1s linear;
   }
-  .canccu-widget__tw-dots {
+  .lanstage-widget__tw-dots {
     display: flex;
-    gap: calc(1 * var(--canccu-u));
+    gap: calc(1 * var(--lanstage-u));
   }
-  .canccu-widget__tw-dot {
-    width: calc(1.3 * var(--canccu-u));
+  .lanstage-widget__tw-dot {
+    width: calc(1.3 * var(--lanstage-u));
     aspect-ratio: 1;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--canccu-color-text) 30%, transparent);
+    background: color-mix(in srgb, var(--lanstage-color-text) 30%, transparent);
   }
-  .canccu-widget__tw-dot--on {
-    background: var(--canccu-tw-pink);
+  .lanstage-widget__tw-dot--on {
+    background: var(--lanstage-tw-pink);
   }
 
   /* The race and the standings (r4-06c): bars to the leader's points, the move on the bar's tip. */
-  .canccu-widget__tw-race {
+  .lanstage-widget__tw-race {
     display: flex;
     flex-direction: column;
-    gap: calc(0.8 * var(--canccu-u));
+    gap: calc(0.8 * var(--lanstage-u));
   }
-  .canccu-widget__tw-race > li {
+  .lanstage-widget__tw-race > li {
     display: grid;
-    /* canccu-grid: fixed screen — rank, avatar, the bar's lane, points */
-    grid-template-columns: calc(4 * var(--canccu-u)) auto minmax(0, 1fr) calc(7 * var(--canccu-u));
+    /* lanstage-grid: fixed screen — rank, avatar, the bar's lane, points */
+    grid-template-columns: calc(4 * var(--lanstage-u)) auto minmax(0, 1fr) calc(
+        7 * var(--lanstage-u)
+      );
     align-items: center;
-    gap: calc(1.4 * var(--canccu-u));
-    font-size: max(var(--canccu-tw-min), calc(3.4 * var(--canccu-u)));
+    gap: calc(1.4 * var(--lanstage-u));
+    font-size: max(var(--lanstage-tw-min), calc(3.4 * var(--lanstage-u)));
   }
-  .canccu-widget__tw-race .canccu-widget__tw-avatar {
-    width: calc(4.6 * var(--canccu-u));
-    font-size: max(var(--canccu-tw-min), calc(2.4 * var(--canccu-u)));
+  .lanstage-widget__tw-race .lanstage-widget__tw-avatar {
+    width: calc(4.6 * var(--lanstage-u));
+    font-size: max(var(--lanstage-tw-min), calc(2.4 * var(--lanstage-u)));
   }
-  .canccu-widget__tw-rank,
-  .canccu-widget__tw-points {
-    font-family: var(--canccu-font-display);
+  .lanstage-widget__tw-rank,
+  .lanstage-widget__tw-points {
+    font-family: var(--lanstage-font-display);
     text-align: right;
   }
-  .canccu-widget__tw-race-row--in .canccu-widget__tw-rank {
-    color: var(--canccu-tw-gold);
+  .lanstage-widget__tw-race-row--in .lanstage-widget__tw-rank {
+    color: var(--lanstage-tw-gold);
   }
-  .canccu-widget__tw-lane {
+  .lanstage-widget__tw-lane {
     display: flex;
     align-items: center;
-    gap: calc(1.2 * var(--canccu-u));
+    gap: calc(1.2 * var(--lanstage-u));
     min-width: 0;
   }
-  .canccu-widget__tw-bar {
+  .lanstage-widget__tw-bar {
     flex: none;
     /* The bar is at least its name: a name is never cut (the fit check), a short bar grows. */
     min-width: max-content;
-    padding: calc(0.4 * var(--canccu-u)) calc(1.6 * var(--canccu-u));
-    border-radius: calc(0.8 * var(--canccu-u));
+    padding: calc(0.4 * var(--lanstage-u)) calc(1.6 * var(--lanstage-u));
+    border-radius: calc(0.8 * var(--lanstage-u));
     /* Solid: the readability check reads a box's colour, not an image's. */
     background: #4c3fc4;
     color: #fff;
     font-weight: 700;
     white-space: nowrap;
   }
-  .canccu-widget__tw-race-row--in .canccu-widget__tw-bar {
-    background: var(--canccu-tw-gold);
+  .lanstage-widget__tw-race-row--in .lanstage-widget__tw-bar {
+    background: var(--lanstage-tw-gold);
     color: #1a0b24;
   }
   /* 5 % steps of the leader's points (compose's `bar`, 1–20): 86 % of the lane at most. */
-  .canccu-widget__tw-bar--20 {
+  .lanstage-widget__tw-bar--20 {
     width: 86%;
   }
-  .canccu-widget__tw-bar--19 {
+  .lanstage-widget__tw-bar--19 {
     width: 81.7%;
   }
-  .canccu-widget__tw-bar--18 {
+  .lanstage-widget__tw-bar--18 {
     width: 77.4%;
   }
-  .canccu-widget__tw-bar--17 {
+  .lanstage-widget__tw-bar--17 {
     width: 73.1%;
   }
-  .canccu-widget__tw-bar--16 {
+  .lanstage-widget__tw-bar--16 {
     width: 68.8%;
   }
-  .canccu-widget__tw-bar--15 {
+  .lanstage-widget__tw-bar--15 {
     width: 64.5%;
   }
-  .canccu-widget__tw-bar--14 {
+  .lanstage-widget__tw-bar--14 {
     width: 60.2%;
   }
-  .canccu-widget__tw-bar--13 {
+  .lanstage-widget__tw-bar--13 {
     width: 55.9%;
   }
-  .canccu-widget__tw-bar--12 {
+  .lanstage-widget__tw-bar--12 {
     width: 51.6%;
   }
-  .canccu-widget__tw-bar--11 {
+  .lanstage-widget__tw-bar--11 {
     width: 47.3%;
   }
-  .canccu-widget__tw-bar--10 {
+  .lanstage-widget__tw-bar--10 {
     width: 43%;
   }
-  .canccu-widget__tw-bar--9 {
+  .lanstage-widget__tw-bar--9 {
     width: 38.7%;
   }
-  .canccu-widget__tw-bar--8 {
+  .lanstage-widget__tw-bar--8 {
     width: 34.4%;
   }
-  .canccu-widget__tw-bar--7 {
+  .lanstage-widget__tw-bar--7 {
     width: 30.1%;
   }
-  .canccu-widget__tw-bar--6 {
+  .lanstage-widget__tw-bar--6 {
     width: 25.8%;
   }
-  .canccu-widget__tw-bar--5 {
+  .lanstage-widget__tw-bar--5 {
     width: 21.5%;
   }
-  .canccu-widget__tw-bar--4 {
+  .lanstage-widget__tw-bar--4 {
     width: 17.2%;
   }
-  .canccu-widget__tw-bar--3 {
+  .lanstage-widget__tw-bar--3 {
     width: 12.9%;
   }
-  .canccu-widget__tw-bar--2 {
+  .lanstage-widget__tw-bar--2 {
     width: 8.6%;
   }
-  .canccu-widget__tw-bar--1 {
+  .lanstage-widget__tw-bar--1 {
     width: 4.3%;
   }
-  .canccu-widget__tw-trend {
+  .lanstage-widget__tw-trend {
     flex: none;
     display: inline-flex;
     align-items: center;
-    gap: calc(0.4 * var(--canccu-u));
+    gap: calc(0.4 * var(--lanstage-u));
     font-weight: 700;
-    color: var(--canccu-tw-green);
+    color: var(--lanstage-tw-green);
   }
-  .canccu-widget__tw-trend:has(.canccu-widget__tw-trend-mark--down) {
-    color: var(--canccu-tw-red);
+  .lanstage-widget__tw-trend:has(.lanstage-widget__tw-trend-mark--down) {
+    color: var(--lanstage-tw-red);
   }
   /* The trend marker (r3-trend-marker): a triangle drawn as a shape, sized from the text. */
-  .canccu-widget__tw-trend-mark {
+  .lanstage-widget__tw-trend-mark {
     width: 0.8em;
     height: 0.7em;
     background: currentcolor;
     clip-path: polygon(50% 0, 100% 100%, 0 100%);
     filter: drop-shadow(0 0 0.2em currentcolor);
   }
-  .canccu-widget__tw-trend-mark--down {
+  .lanstage-widget__tw-trend-mark--down {
     clip-path: polygon(0 0, 100% 0, 50% 100%);
   }
-  .canccu-widget__tw-cut {
+  .lanstage-widget__tw-cut {
     display: flex;
     align-items: center;
-    gap: calc(1.4 * var(--canccu-u));
-    font-size: max(var(--canccu-tw-min), calc(2.9 * var(--canccu-u)));
+    gap: calc(1.4 * var(--lanstage-u));
+    font-size: max(var(--lanstage-tw-min), calc(2.9 * var(--lanstage-u)));
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--canccu-tw-gold);
+    color: var(--lanstage-tw-gold);
   }
-  .canccu-widget__tw-cut::before {
+  .lanstage-widget__tw-cut::before {
     content: "";
     flex: 1;
-    border-top: calc(0.25 * var(--canccu-u)) dashed var(--canccu-tw-gold);
+    border-top: calc(0.25 * var(--lanstage-u)) dashed var(--lanstage-tw-gold);
   }
 
   /* Now playing, the race and next up head themselves (06a, r4-06c, 06d): while one is on, the window's head and
      the session's name give way to the page's chip and line. */
-  .canccu-widget__tourney:has(
+  .lanstage-widget__tourney:has(
       :is(
-        .canccu-widget__tw-page--now,
-        .canccu-widget__tw-page--race,
-        .canccu-widget__tw-page--next
-      ):is(.canccu-is-on, :only-child)
+        .lanstage-widget__tw-page--now,
+        .lanstage-widget__tw-page--race,
+        .lanstage-widget__tw-page--next
+      ):is(.lanstage-is-on, :only-child)
     )
-    > :is(.canccu-widget__tw-head, .canccu-widget__tw-heading) {
+    > :is(.lanstage-widget__tw-head, .lanstage-widget__tw-heading) {
     display: none;
   }
-  .canccu-widget__tw-page-head {
+  .lanstage-widget__tw-page-head {
     display: flex;
     align-items: center;
-    gap: calc(2.4 * var(--canccu-u));
+    gap: calc(2.4 * var(--lanstage-u));
     min-width: 0;
   }
-  .canccu-widget__tw-page--race .canccu-widget__tw-chip {
-    background: var(--canccu-tw-gold);
+  .lanstage-widget__tw-page--race .lanstage-widget__tw-chip {
+    background: var(--lanstage-tw-gold);
     color: #1a0b24;
   }
-  .canccu-widget__tw-page--next .canccu-widget__tw-chip {
-    background: var(--canccu-tw-cyan);
+  .lanstage-widget__tw-page--next .lanstage-widget__tw-chip {
+    background: var(--lanstage-tw-cyan);
     color: #1a0b24;
   }
   /* The tip (r4-06c): a gold-rimmed pill under the bars, the points in gold. */
-  .canccu-widget .canccu-widget__tw-tip {
+  .lanstage-widget .lanstage-widget__tw-tip {
     align-self: center;
     max-width: 100%;
-    padding: calc(1 * var(--canccu-u)) calc(3.4 * var(--canccu-u));
-    border: calc(0.2 * var(--canccu-u)) solid var(--canccu-tw-gold);
+    padding: calc(1 * var(--lanstage-u)) calc(3.4 * var(--lanstage-u));
+    border: calc(0.2 * var(--lanstage-u)) solid var(--lanstage-tw-gold);
     border-radius: 999px;
-    font-size: max(var(--canccu-tw-min), calc(3.8 * var(--canccu-u)));
+    font-size: max(var(--lanstage-tw-min), calc(3.8 * var(--lanstage-u)));
     font-weight: 700;
     text-align: center;
   }
-  .canccu-widget__tw-tip strong {
-    color: var(--canccu-tw-gold);
+  .lanstage-widget__tw-tip strong {
+    color: var(--lanstage-tw-gold);
   }
 
   /* The hero (the Pulse's, the Dashboard's grown one): the cards two a row; a called side keeps
      its name and room, its people are on the team cards and in the hub; the step hints go. */
   @container (aspect-ratio < 1.75) {
-    .canccu-widget__tw-teams,
-    .canccu-widget__tw-players {
-      /* canccu-grid: fixed screen — the hero's narrower box, two cards a row */
+    .lanstage-widget__tw-teams,
+    .lanstage-widget__tw-players {
+      /* lanstage-grid: fixed screen — the hero's narrower box, two cards a row */
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .canccu-widget__tw-people,
-    .canccu-widget__tw-steps .canccu-widget__tw-hint {
+    .lanstage-widget__tw-people,
+    .lanstage-widget__tw-steps .lanstage-widget__tw-hint {
       display: none;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .canccu-widget__tw-voice--out,
-    .canccu-widget__tw-voice--in {
+    .lanstage-widget__tw-voice--out,
+    .lanstage-widget__tw-voice--in {
       animation: none;
     }
   }

@@ -23,7 +23,7 @@ INSERT INTO admin_roles (user_id, role, granted_at)
   SELECT id, 'admin', now() FROM admin_users
   WHERE id IN ('u_demo_01', 'u_demo_02', 'u_demo_03', 'u_demo_04', 'u_demo_05', 'u_demo_long')
   ON CONFLICT (user_id) DO NOTHING;
--- The cookie canccu_session=demo-no-role (stored as its hash, as admin stores every session).
+-- The cookie lanstage_session=demo-no-role (stored as its hash, as admin stores every session).
 INSERT INTO admin_sessions (id_hash, user_id, created_at, last_seen_at, expires_at)
   VALUES (encode(sha256('demo-no-role'::bytea), 'hex'), 'u_demo_new', now(), now(),
           now() + interval '2 hours')

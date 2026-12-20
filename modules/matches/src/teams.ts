@@ -3,7 +3,7 @@
  * core, pins kept, keep-apart pairs, leftovers listed; swap, place and pin by hand. Teams change
  * only while "Make the teams" is not taken: to change them later, undo it first.
  */
-import { build_teams, type Rng } from "@canccu/tourney-core";
+import { build_teams, type Rng } from "@lanstage/tourney-core";
 import type { Work } from "./act.js";
 import { conflict, invalid } from "./errors.js";
 import { isSolo } from "./settings.js";

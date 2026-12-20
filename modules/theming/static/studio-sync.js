@@ -12,8 +12,8 @@
  */
 "use strict";
 
-window.canccuStudioSync = ({ root, actionOf, isLive, show, Invalid, Reload, noticeKey }) => {
-  const draft = () => window.canccuStudioDraft;
+window.lanstageStudioSync = ({ root, actionOf, isLive, show, Invalid, Reload, noticeKey }) => {
+  const draft = () => window.lanstageStudioDraft;
   const setState = (state) => {
     if (root !== null) root.dataset.saveState = state;
   };
@@ -59,8 +59,8 @@ window.canccuStudioSync = ({ root, actionOf, isLive, show, Invalid, Reload, noti
   document.addEventListener("change", (event) => {
     const form = event.target.form?.matches(AUTO) ? event.target.form : null;
     if (form === null) return;
-    clearTimeout(form.canccuSave);
-    form.canccuSave = setTimeout(() => {
+    clearTimeout(form.lanstageSave);
+    form.lanstageSave = setTimeout(() => {
       // Sent meanwhile by another save's loop: nothing is left to send.
       if (unsaved(form)) void run(form, form);
     }, 400);
@@ -125,7 +125,7 @@ window.canccuStudioSync = ({ root, actionOf, isLive, show, Invalid, Reload, noti
   /** `true` when the action went through, else what stopped it. */
   async function attempt(action, el) {
     touched.delete(el);
-    clearTimeout(el.canccuSave);
+    clearTimeout(el.lanstageSave);
     draft()?.sending();
     try {
       await action(el);

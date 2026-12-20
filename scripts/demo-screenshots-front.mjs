@@ -32,10 +32,10 @@ const base = new URL(opts.base);
 const port = base.port ? `:${base.port}` : "";
 const DESK = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
-const NO_ROLE = "canccu_session=demo-no-role"; // demo-screenshots-front.sql
+const NO_ROLE = "lanstage_session=demo-no-role"; // demo-screenshots-front.sql
 // Holds the tenants rights the Event page edits with (deploy/compose.ci.yml), so its sections
 // are forms; demo-ci reads them only.
-const EVENT_ADMIN = "canccu_session=demo-event-admin";
+const EVENT_ADMIN = "lanstage_session=demo-event-admin";
 const SOON = "demo-soon.localhost";
 const ELSEWHERE = "demo-elsewhere.localhost";
 const DRAFT = "demo-draft.localhost";
@@ -49,12 +49,12 @@ const STALE = "@stale"; // a code fetched at the start, expired by its shot
 const tap = async (page) => {
   await Promise.all([
     page.waitForNavigation(),
-    page.click(".canccu-front__card form button"),
+    page.click(".lanstage-front__card form button"),
   ]);
 };
 const tapOffline = async (page, context) => {
   await context.setOffline(true);
-  await page.click(".canccu-front__card form button");
+  await page.click(".lanstage-front__card form button");
 };
 
 // [name, path, viewport, { cookie, host, status, text, act }]: `text` is what the state says (one or a list).

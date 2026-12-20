@@ -108,52 +108,54 @@ describe("the living stage", () => {
       { looks: ALL, game_art: true, daylight: true, hype: true, ...o.backdrop },
       o.life ?? life(),
     );
-    return document.querySelector(".canccu-stage") as HTMLElement;
+    return document.querySelector(".lanstage-stage") as HTMLElement;
   }; // prettier-ignore
 
   it("puts the look under every other layer, behind the boxes and the header", () => {
     const el = draw();
     const parts = [...el.children].map((c) => c.className);
-    expect(parts.indexOf("canccu-stage__look")).toBeLessThan(parts.indexOf("canccu-stage__glow"));
-    expect(parts.indexOf("canccu-stage__daylight")).toBeLessThan(
-      parts.indexOf("canccu-stage__game"),
+    expect(parts.indexOf("lanstage-stage__look")).toBeLessThan(
+      parts.indexOf("lanstage-stage__glow"),
     );
-    expect(parts.at(-1)).toBe("canccu-stage__scrim");
-    expect(el.querySelector(".canccu-stage__particles")?.parentElement?.className).toBe(
-      "canccu-stage__look",
+    expect(parts.indexOf("lanstage-stage__daylight")).toBeLessThan(
+      parts.indexOf("lanstage-stage__game"),
+    );
+    expect(parts.at(-1)).toBe("lanstage-stage__scrim");
+    expect(el.querySelector(".lanstage-stage__particles")?.parentElement?.className).toBe(
+      "lanstage-stage__look",
     );
   });
 
   it("has a layer for each look, the hearth and the sky too", () => {
     const el = draw({ backdrop: { looks: ["sky"] } });
-    const look = el.querySelector(".canccu-stage__look") as HTMLElement;
+    const look = el.querySelector(".lanstage-stage__look") as HTMLElement;
     expect([...look.children].map((c) => c.className)).toEqual([
-      "canccu-stage__gradient",
-      "canccu-stage__particles",
-      "canccu-stage__waves",
-      "canccu-stage__hearth",
-      "canccu-stage__sky",
+      "lanstage-stage__gradient",
+      "lanstage-stage__particles",
+      "lanstage-stage__waves",
+      "lanstage-stage__hearth",
+      "lanstage-stage__sky",
     ]);
-    expect(el.classList).toContain("canccu-stage--look-sky");
+    expect(el.classList).toContain("lanstage-stage--look-sky");
   });
 
   it("wears the look of the zone's cycle, the time of day and the hype", () => {
     const el = draw();
     const { look } = lookAt("main", ALL, T0, "lively");
-    expect(el.classList).toContain(`canccu-stage--look-${look}`);
-    expect(el.classList).toContain("canccu-stage--daylight-day");
-    expect(el.classList).toContain("canccu-stage--hype-building");
-    expect(el.style.getPropertyValue("--canccu-hype")).toBe("0.75");
+    expect(el.classList).toContain(`lanstage-stage--look-${look}`);
+    expect(el.classList).toContain("lanstage-stage--daylight-day");
+    expect(el.classList).toContain("lanstage-stage--hype-building");
+    expect(el.style.getPropertyValue("--lanstage-hype")).toBe("0.75");
   });
 
   it("follows the Theme studio's chips over the clock and the hype while they are posted", () => {
-    document.body.dataset.canccuDaypart = "morning";
-    document.body.dataset.canccuScene = "live";
+    document.body.dataset.lanstageDaypart = "morning";
+    document.body.dataset.lanstageScene = "live";
     const el = draw();
-    expect(el.classList).toContain("canccu-stage--daylight-morning");
-    expect(el.classList).toContain("canccu-stage--hype-live");
-    delete document.body.dataset.canccuDaypart;
-    delete document.body.dataset.canccuScene;
+    expect(el.classList).toContain("lanstage-stage--daylight-morning");
+    expect(el.classList).toContain("lanstage-stage--hype-live");
+    delete document.body.dataset.lanstageDaypart;
+    delete document.body.dataset.lanstageScene;
   });
 
   it("leaves out what the theme switches off, and draws only glows for an older theming", () => {
@@ -161,25 +163,25 @@ describe("the living stage", () => {
     expect([...off.classList].some((c) => c.includes("daylight") || c.includes("hype"))).toBe(
       false,
     );
-    expect(off.style.getPropertyValue("--canccu-hype")).toBe("");
+    expect(off.style.getPropertyValue("--lanstage-hype")).toBe("");
     document.body.innerHTML = "";
     const layer = new StageLayer(document.body);
     layer.apply({ phase: "peak" }, "lively", T0, undefined, life());
-    expect(document.querySelector(".canccu-stage")?.classList).toContain(
-      "canccu-stage--look-glows",
+    expect(document.querySelector(".lanstage-stage")?.classList).toContain(
+      "lanstage-stage--look-glows",
     );
   });
 
   it("shows the look at once on the first draw, and fades it from then on", () => {
     const el = draw();
-    expect(el.style.getPropertyValue("--canccu-look-fade")).toBe("0s");
+    expect(el.style.getPropertyValue("--lanstage-look-fade")).toBe("0s");
     const layer = new StageLayer(document.body);
     layer.apply({ phase: "peak" }, "lively", T0, { looks: ALL }, life());
     layer.apply({ phase: "peak" }, "lively", T0 + 1000, { looks: ALL }, life());
     expect(
       document
-        .querySelector<HTMLElement>(".canccu-stage")
-        ?.style.getPropertyValue("--canccu-look-fade"),
+        .querySelector<HTMLElement>(".lanstage-stage")
+        ?.style.getPropertyValue("--lanstage-look-fade"),
     ).toBe("");
   });
 
@@ -187,7 +189,7 @@ describe("the living stage", () => {
     const el = draw({
       backdrop: { image_url: `/theming/a/${"c".repeat(64)}.png`, scrim: 0.7 },
     });
-    expect([...el.classList].some((c) => c.startsWith("canccu-stage--look-"))).toBe(false);
+    expect([...el.classList].some((c) => c.startsWith("lanstage-stage--look-"))).toBe(false);
   });
 
   it("draws more particles the higher the hype, and none at none", () => {
@@ -196,7 +198,7 @@ describe("the living stage", () => {
         level: motion,
         backdrop: { looks: ["particles"] },
         life: life({ hype: { level, phase: "building" } }),
-      }).querySelectorAll(".canccu-stage__particles > i").length;
+      }).querySelectorAll(".lanstage-stage__particles > i").length;
     expect(at(0)).toBeGreaterThan(0);
     expect(at(1)).toBeGreaterThan(at(0));
     expect(at(1, "none")).toBe(0);
@@ -210,11 +212,11 @@ describe("the living stage", () => {
     expect(now.look).not.toBe("particles");
     const dots = (hype: number) =>
       draw({ now: t, backdrop: { looks }, life: life({ hype: { level: hype, phase: "building" } }) })
-        .querySelectorAll(".canccu-stage__particles > i").length;
+        .querySelectorAll(".lanstage-stage__particles > i").length;
     expect(dots(0.5)).toBeGreaterThan(0);
 
     const first = draw({ now: t, backdrop: { looks }, life: life({ hype: { level: 0.5, phase: "building" } }) });
-    const layer = first.querySelector(".canccu-stage__particles") as HTMLElement;
+    const layer = first.querySelector(".lanstage-stage__particles") as HTMLElement;
     const dot = layer.firstElementChild;
     new StageLayer(document.body).apply(
       { phase: "peak", kind: null, tint: null },
@@ -233,16 +235,16 @@ describe("the living stage", () => {
         stage: { game },
         backdrop: { game_art: o.game_art ?? true },
         life: life({ hype: { level: 0.5, phase } }),
-      }).classList.contains("canccu-stage--game");
+      }).classList.contains("lanstage-stage--game");
     expect(shown("building")).toBe(true);
     expect(shown("live")).toBe(true);
     expect(shown("quiet")).toBe(false);
     expect(shown("after")).toBe(false);
     expect(shown("live", { game_art: false })).toBe(false);
     const el = draw({ stage: { game }, life: life({ hype: { level: 1, phase: "live" } }) });
-    expect((el.querySelector(".canccu-stage__game") as HTMLElement).style.backgroundImage).toBe(
+    expect((el.querySelector(".lanstage-stage__game") as HTMLElement).style.backgroundImage).toBe(
       `url("${ART}")`,
     );
-    expect(el.style.getPropertyValue("--canccu-stage-scrim")).toBe("0.75");
+    expect(el.style.getPropertyValue("--lanstage-stage-scrim")).toBe("0.75");
   });
 });

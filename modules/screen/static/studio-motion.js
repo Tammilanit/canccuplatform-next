@@ -6,7 +6,7 @@
 "use strict";
 
 (() => {
-  const studio = window.canccuStudio;
+  const studio = window.lanstageStudio;
   const form = document.querySelector("form[data-motion]");
   if (!studio || !form) return;
   const { api, failure, reloadWith, say, show } = studio;

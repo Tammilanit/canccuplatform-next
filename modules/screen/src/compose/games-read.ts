@@ -7,7 +7,7 @@
  * reaches the screens at once; each counted minute marks the surges to be read again (their
  * players and bars), at most every 30 s.
  */
-import { tenantKey, withTenant } from "@canccu/kit";
+import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
 import { keptChangesAt, keptRead } from "./bot-live.js";
 import type { GameRead, LiveSurge } from "./hot-game.js";
