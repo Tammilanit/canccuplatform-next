@@ -26,6 +26,9 @@ from .counts import iso
 from .deps import Deps
 from .live import AS_OF, GuildLive, live_key
 
+MAX_LISTED = 100
+"""The most games a caller may list before `others_players` (Screen lists twelve)."""
+
 SERVING = ("ready", "rate_limited")
 """A client's statuses in which its gateway still follows the guild: a rate limit holds REST
 calls back, not the gateway's events."""
@@ -72,12 +75,12 @@ Detected = tuple[str, str]
 
 
 def _players(
-    live: GuildLive, cat: Catalogue, names: dict[str, str]
+    live: GuildLive, cat: Catalogue, names: dict[str, str], people: list[set[Any]]
 ) -> tuple[Counter[Any], dict[str, Counter[str]]]:
     """Players per game id and per `Detected` game: each person once per game, however many of
     their activities match it; an ignored game's activities and those that are no game nowhere
     (contracts/bot.md, For the screens). Also each detected game's spellings, each person once
-    per spelling. `names` gets each game's name."""
+    per spelling. `names` gets each game's name; `people` each player's games, naming nobody."""
     out: Counter[Any] = Counter()
     spellings: dict[str, Counter[str]] = defaultdict(Counter)
     bots = live.presence.bots()
@@ -102,6 +105,8 @@ def _players(
             names[str(game["id"])] = str(game["name"])
             played.add(game["id"])
         out.update(played)
+        if played:
+            people.append(played)
         for app, shown in spelt:
             spellings[app][shown] += 1
     return out, spellings
@@ -116,21 +121,49 @@ def _entry(key: Any, count: int, names: dict[str, str], spellings: dict[str, Cou
     return {"game_id": key, "name": names[key], "player_count": count}
 
 
+def _listed(request: Request) -> int | None:
+    raw = request.query_params.get("listed")
+    if raw is None:
+        return None
+    # isdigit() alone takes digits such as "²" that int() refuses.
+    if not (raw.isascii() and raw.isdigit()) or int(raw) > MAX_LISTED:
+        raise KitError(
+            f"listed is a whole number from 0 to {MAX_LISTED}", status=400, code="invalid_request"
+        )
+    return int(raw)
+
+
+def _screen_key(key: Any) -> str:
+    """A game's key as Screen ranks its ties by: the game id, else `discord:<application id>`."""
+    return f"discord:{key[1]}" if isinstance(key, tuple) else str(key)
+
+
+def _past(counted: Counter[Any], people: list[set[Any]], listed: int) -> int:
+    """The people playing any game past the first `listed`, each once (#1386): the busiest first,
+    among equals by Screen's key, so Screen's twelve rows and this count cut the list alike."""
+    ranked = sorted(counted, key=lambda k: (-counted[k], _screen_key(k)))
+    shown = set(ranked[:listed])
+    return sum(1 for played in people if not played <= shown)
+
+
 async def playing(request: Request) -> Response:
     d = deps(request)
     ctx = await screen_event(request)
+    listed_n = _listed(request)
     found = await _live(d, ctx, "bot.presence")
     if found is None:
         return JSONResponse({"available": False, "as_of": None, "games": []})
     live, as_of = found
     tenant = ctx["tenant_id"]
     names: dict[str, str] = {}
-    counted, spellings = _players(live, await d.catalogue(tenant), names)
+    people: list[set[Any]] = []
+    counted, spellings = _players(live, await d.catalogue(tenant), names, people)
     listed = [_entry(key, n, names, spellings) for key, n in counted.items()]
     # Most players first; among equals by name. A detected game with no name to show is counted,
     # never named (#916's rule).
     listed.sort(key=lambda g: (-g["player_count"], g["name"] is None, g["name"] or ""))
-    return JSONResponse({"available": True, "as_of": as_of, "games": listed})
+    others = {} if listed_n is None else {"others_players": _past(counted, people, listed_n)}
+    return JSONResponse({"available": True, "as_of": as_of, "games": listed, **others})
 
 
 async def voice(request: Request) -> Response:

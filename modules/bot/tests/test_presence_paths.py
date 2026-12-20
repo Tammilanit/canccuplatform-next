@@ -187,6 +187,72 @@ async def test_with_a_catalogue_its_names_win_and_unmatched_ids_stay_unnamed(env
     assert "Hidden Thing" not in json.dumps(body)
 
 
+def _game(gid: str, name: str) -> dict[str, Any]:
+    return {
+        "id": gid,
+        "name": name,
+        "status": "active",
+        "discord": {"application_ids": [], "name_aliases": [name]},
+    }
+
+
+async def test_listed_counts_the_people_past_screens_games_once_each(env: Env) -> None:
+    # #1386: Screen lists the first `listed` games and shows everyone playing another as one row.
+    # A person playing two of those games is one person, not two.
+    four = [
+        _game("g_arena", "Demo Arena"),
+        _game("g_racer", "Space Racer"),
+        _game("g_zquest", "Alpha Quest"),
+        _game("g_extra", "Extra Game"),
+    ]
+
+    async def games(tenant: str) -> Catalogue:
+        return Catalogue(four)
+
+    env.deps.catalogue = games
+    await serving(env)
+    live = GuildLive("ev-a")
+    await live.load(env.keys)
+    for uid, names in (
+        ("1", ["Demo Arena"]),
+        ("2", ["Demo Arena"]),
+        ("3", ["Demo Arena", "Space Racer"]),
+        ("4", ["Space Racer"]),
+        ("5", ["Alpha Quest"]),
+        ("6", ["Alpha Quest", "Extra Game"]),
+    ):
+        live.activities.playing.set(uid, json.dumps([[None, n] for n in names]))
+    await live.flush(env.keys, NOW)
+
+    async def past(listed: str) -> Any:
+        async with env.client("bot:8080") as c:
+            r = await c.get(
+                f"/internal/bot/presence/playing?tenant_id=ev-a&listed={listed}", headers=screen()
+            )
+        assert r.status_code == 200
+        return r.json()["others_players"]
+
+    # Past the first game: 3, 4, 5 and 6, though the three games hold five players.
+    assert await past("1") == 4
+    # Space Racer and Alpha Quest tie at 2: the cut goes by key as Screen's does (g_racer first,
+    # though "Alpha Quest" sorts first by name), leaving Alpha Quest and Extra Game: 5 and 6.
+    assert await past("2") == 2
+    assert await past("4") == 0
+    # Without `listed`, no count: the answer is as before.
+    assert "others_players" not in (await get(env, "playing")).json()
+
+
+@pytest.mark.parametrize("listed", ["-1", "x", "1.5", "²", "101"])
+async def test_listed_must_be_a_small_whole_number(env: Env, listed: str) -> None:
+    await serving(env)
+    async with env.client("bot:8080") as c:
+        r = await c.get(
+            f"/internal/bot/presence/playing?tenant_id=ev-a&listed={listed}", headers=screen()
+        )
+    assert r.status_code == 400
+    assert r.json()["error"]["code"] == "invalid_request"
+
+
 async def test_voice_lists_the_public_rooms_busiest_first(env: Env) -> None:
     await serving(env)
     body = (await get(env, "voice")).json()

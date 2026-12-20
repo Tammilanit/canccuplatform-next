@@ -4,11 +4,34 @@
  * presence data (contracts/tenants.md, Privacy and retention). Kept in Valkey per event, so every
  * container and a restart draw the same rooms and arrows.
  */
+import { randomUUID } from "node:crypto";
 import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
-import type { BotPlaying, BotVoice, Sources } from "./sources.js";
-import { placeMove, placesBefore } from "./list-move.js";
+import type { Sources } from "./sources.js";
+import { byCount, placeMove, placesBefore } from "./list-move.js";
 import { trendOf } from "./stats.js";
+
+/** The bot's players per game, counts only (contracts/bot.md, For the screens). */
+export interface BotPlaying {
+  available: boolean;
+  as_of: string | null;
+  /** `application_id`: a game Discord detected while the event has no catalogue (#916). */
+  games: {
+    game_id: string | null;
+    application_id?: string;
+    name: string | null;
+    player_count: number;
+  }[];
+  /** The people playing a game past Screen's twelve, each once (asked with `listed`, #1386). */
+  others_players?: number;
+}
+
+/** The bot's public voice rooms with people in them, counts only. */
+export interface BotVoice {
+  available: boolean;
+  as_of: string | null;
+  channels: { channel_id: string; name: string; member_count: number }[];
+}
 
 /** A count older than this many intervals no longer says who is in voice now. */
 const LIVE_INTERVALS = 3;
@@ -24,8 +47,18 @@ const KEPT_TTL_MS = 10 * 60_000;
 /** The arrows' 20 minutes, with room for the reads' own spacing. */
 const HISTORY_MS = 25 * 60_000;
 const MAX_ROOMS = 6;
-/** As many as the largest box holds; the player draws the rows that fit (player/src/rows-fit.ts). */
-const MAX_GAMES = 12;
+/**
+ * As many as the largest box holds; the player draws the rows that fit (player/src/rows-fit.ts).
+ * The bot is asked for the people of the games past these (sources.ts, `listed`).
+ */
+export const MAX_GAMES = 12;
+/**
+ * A read's claim outlives the bot's 1.5 s read timeout (sources.ts) and the write after it; one a
+ * container died holding frees itself then.
+ */
+const CLAIM_MS = 5_000;
+/** A zone that lost the claim looks for the winner's answer this often, at most the claim's life. */
+const WAIT_POLL_MS = 100;
 
 export interface VoiceRoom {
   /** Rooms may share a name; the kept counts and the sort's tie-break go by this. */
@@ -102,10 +135,13 @@ export function voiceView(
   nowMs = 0,
 ): Record<string, unknown> | null {
   if (rooms.length === 0) return null;
-  const sorted = [...rooms].sort(
-    (a, b) => b.member_count - a.member_count || (a.channel_id < b.channel_id ? -1 : 1),
-  );
   const before = placesBefore(history, (c) => c.rooms, nowMs);
+  const sorted = byCount(
+    rooms,
+    (r) => r.member_count,
+    (r) => r.channel_id,
+    before,
+  );
   const shown = sorted.slice(0, MAX_ROOMS).map(({ channel_id, name, member_count }, i) => ({ name, member_count, ...(before === undefined ? {} : placeMove(i + 1, before.get(channel_id))) })); // prettier-ignore
   return { rooms: shown };
 }
@@ -131,28 +167,49 @@ export async function keptRead<T>(
   due: (kept: Kept<T>) => boolean,
   nowMs: number,
 ): Promise<{ answer: T | null; fresh: boolean; kept: Kept<T> | null }> {
-  const raw = await kv.get(key);
-  let kept = raw === null ? null : (JSON.parse(raw) as Kept<T>);
-  // The read after a kept one is claimed, not only checked: zones built at once, on one container
-  // or several, would each read the bot and each add its own entry to a trend's history (#1328).
-  // Every caller that saw the same kept read races for one claim; the others draw that read. With
-  // nothing kept (the first read, or one an event dropped) each reads: it has nothing to draw.
-  const fresh =
-    kept === null ||
-    (nowMs - kept.read_at >= BOT_REREAD_MS &&
-      due(kept) &&
-      (await kv.setIfAbsent(`${key}:after:${String(kept.read_at)}`, "1", BOT_REREAD_MS)));
-  if (fresh) {
-    const answer = await read();
-    kept =
-      answer === null
-        ? { answer: kept?.answer ?? null, read_at: nowMs, answered_at: kept?.answered_at ?? 0 }
-        : { answer, read_at: nowMs, answered_at: nowMs };
-    await kv.set(key, JSON.stringify(kept), KEPT_TTL_MS);
+  const seen = await kv.get(key);
+  const kept = keptOf<T>(seen);
+  if (kept !== null && (nowMs - kept.read_at < BOT_REREAD_MS || !due(kept)))
+    return drawn(kept, false, nowMs);
+  // One claim (SET NX PX) per read, also the first: zones built at once, on one container or
+  // several, would each read the bot and each add an entry to a trend's history (#1328, #1386).
+  // The holder reads only if the kept answer is still the one it saw: a winner writes before it
+  // lets go. The others wait for the winner's answer rather than draw the old one (#1369).
+  const claim = `${key}:claim`;
+  const token = randomUUID();
+  for (let waited = 0; ; waited += WAIT_POLL_MS) {
+    if (await kv.setIfAbsent(claim, token, CLAIM_MS)) {
+      try {
+        const now = await kv.get(key);
+        if (now !== seen) return drawn(keptOf<T>(now), false, nowMs);
+        const answer = await read();
+        const next: Kept<T> =
+          answer === null
+            ? { answer: kept?.answer ?? null, read_at: nowMs, answered_at: kept?.answered_at ?? 0 }
+            : { answer, read_at: nowMs, answered_at: nowMs };
+        await kv.set(key, JSON.stringify(next), KEPT_TTL_MS);
+        return drawn(next, true, nowMs);
+      } finally {
+        // A read that threw lets go too, so a waiting zone reads instead of waiting it out.
+        await kv.delIfEquals(claim, token);
+      }
+    }
+    const now = await kv.get(key);
+    if (now !== seen) return drawn(keptOf<T>(now), false, nowMs);
+    // A winner that never wrote (its container died): the old answer, as before the claim.
+    if (waited >= CLAIM_MS) return drawn(kept, false, nowMs);
+    await new Promise((resolve) => setTimeout(resolve, WAIT_POLL_MS));
   }
+}
+
+const keptOf = <T>(raw: string | null): Kept<T> | null =>
+  raw === null ? null : (JSON.parse(raw) as Kept<T>);
+
+/** What `keptRead` draws of `kept` at `nowMs`: nothing past 5 minutes after its last answer. */
+function drawn<T>(kept: Kept<T> | null, read: boolean, nowMs: number) {
   if (kept === null || nowMs - kept.answered_at > ANSWER_KEEP_MS)
-    return { answer: null, fresh, kept };
-  return { answer: kept.answer, fresh: fresh && kept.answered_at === nowMs, kept };
+    return { answer: null, fresh: read, kept };
+  return { answer: kept.answer, fresh: read && kept.answered_at === nowMs, kept };
 }
 
 /**
@@ -236,25 +293,28 @@ const namedOnly = (games: Record<string, number>): Record<string, number> =>
 
 /**
  * The `now_playing` view-model: up to twelve busiest games, each with its trend once 20 minutes
- * of reads are kept, and the players of every other game, unmatched activities among them, as
- * `others` (with how many games past the twelfth it holds). The games are the catalogue's, or Discord's detected ones while the event has none;
- * free text never reaches a screen (contracts/bot.md, Who plays what); null while nobody plays.
+ * of reads are kept, and the people playing any other game as `others` (with how many games past
+ * the twelfth it holds): `people`, the bot's count of them, each once; without it the players of
+ * those games added up. The games are the catalogue's, or Discord's detected ones while the event
+ * has none; free text never reaches a screen (contracts/bot.md, Who plays what); null while nobody
+ * plays.
  */
 export function playingView(
   games: readonly Game[],
   history: readonly PlayingCount[],
   nowMs: number,
+  people?: number,
 ): Record<string, unknown> | null {
   const sorted = [...history].sort((a, b) => a.at - b.at);
-  const named = games
-    .filter((g) => keyOf(g) !== "" && g.name !== null && g.player_count > 0)
-    // Ties by key, as placesBefore ranks them, so a steady tie never reads as a move.
-    .sort((a, b) => b.player_count - a.player_count || (keyOf(a) < keyOf(b) ? -1 : 1));
-  const shown = named.slice(0, MAX_GAMES);
   const before = placesBefore(sorted, (c) => namedOnly(c.games), nowMs);
+  const named = games.filter((g) => keyOf(g) !== "" && g.name !== null && g.player_count > 0);
+  // Which twelve by count and key, as the bot cuts them for `people` (contracts/bot.md, For the
+  // screens); only their order keeps a tie's order before, so the cut and the count agree.
+  const cut = byCount(named, (g) => g.player_count, keyOf, undefined).slice(0, MAX_GAMES);
+  const shown = byCount(cut, (g) => g.player_count, keyOf, before);
   const all = games.reduce((sum, g) => sum + g.player_count, 0);
   if (all === 0) return null;
-  const others = all - shown.reduce((sum, g) => sum + g.player_count, 0);
+  const others = isCount(people) ? people : all - shown.reduce((sum, g) => sum + g.player_count, 0); // prettier-ignore
   const listed = shown.map((g, i) => {
     const key = keyOf(g);
     const move = before === undefined ? {} : placeMove(i + 1, before.get(key));
@@ -300,5 +360,5 @@ export async function readNowPlaying(
     await kv.addExpiring(playingHistoryKey(), JSON.stringify({ at: nowMs, games }), nowMs + HISTORY_MS); // prettier-ignore
   }
   const history = (await kv.live(playingHistoryKey(), nowMs)).map((m) => JSON.parse(m) as PlayingCount); // prettier-ignore
-  return { view: playingView(answer.games, history, nowMs), changesAt };
+  return { view: playingView(answer.games, history, nowMs, answer.others_players), changesAt };
 }

@@ -657,7 +657,8 @@ paths:
         (contracts/bot.md, For the screens). Activities of a hidden game are left out entirely; unmatched activities
         form one entry with `game_id: null` and `name: null`. While the event has no catalogue, each game Discord
         detected (an activity with an application id) is its own entry, with `game_id: null`, its `application_id`
-        and its Discord name (additive, #916). Bots are counted nowhere; every person
+        and its Discord name (additive, #916). With `listed` (additive, #1386), also `others_players`: the people
+        playing any game past the first `listed`, each once. Bots are counted nowhere; every person
         is counted. `available: false` with an empty list when no guild is bound, the client is not ready, the presence
         feed's flag is off or the event is archived. No session: the kit's service identity (`x-lanstage-service`,
         contracts/README.md, Conventions); only the screen module may call it (403 `service_forbidden`). Internal
@@ -666,6 +667,16 @@ paths:
         - {}
       parameters:
         - $ref: "#/components/parameters/InternalTenant"
+        - name: listed
+          in: query
+          required: false
+          description: |
+            How many games the caller lists (additive, #1386): the busiest, among equals by `game_id`, else
+            `discord:<application_id>`. The answer then counts the people playing any other game in `others_players`.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
       responses:
         "200":
           description: The players per game now.
@@ -673,6 +684,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PlayingCounts"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/ServiceUnauthenticated"
         "403":
@@ -1144,6 +1157,12 @@ components:
                 type: integer
                 minimum: 1
                 description: The people playing it, each once, without bots.
+        others_players:
+          type: integer
+          minimum: 0
+          description: |
+            Only when asked with `listed` (additive, #1386): the people playing any game past the first `listed`, each
+            once however many of those games they play, without bots.
     VoiceCounts:
       type: object
       required: [available, as_of, channels]
