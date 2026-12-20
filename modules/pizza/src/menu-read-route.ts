@@ -39,7 +39,11 @@ async function pagesOf(request: FastifyRequest): Promise<Page[]> {
   const pages: Page[] = [];
   try {
     for await (const part of request.parts()) {
-      if (part.type !== "file" || part.fieldname !== "page") continue;
+      if (part.type !== "file" || part.fieldname !== "page") {
+        // Unread, a file part holds the next one back and the request waits for the socket's end.
+        if (part.type === "file") part.file.resume();
+        continue;
+      }
       const image = await part.toBuffer();
       if (part.file.truncated) throw tooLarge();
       if (PHOTO_TYPES[part.mimetype] === undefined)

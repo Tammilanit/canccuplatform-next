@@ -12,7 +12,7 @@ import { attrs, html, notice } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import { INTEGRATIONS_WRITE } from "../policy.js";
-import { PROVIDER } from "../reader.js";
+import { MAX_PAGES, PROVIDER, timeoutFor } from "../reader.js";
 import { PREFIX, back, formKey, formText, must, organiserPage, pageCtx, viaApi } from "./kit.js";
 import type { PageCtx } from "./kit.js";
 import { flash } from "./order-view.js";
@@ -49,9 +49,21 @@ interface ReadLog {
     input_tokens: number | null;
     output_tokens: number | null;
     cost_micro_usd: number;
+    ms: number | null;
   }[];
   totals: { reads: number; cost_micro_usd: number; limit_micro_usd: number | null };
 }
+
+/**
+ * A read is reserved as failed and noted when the provider answers (`takeReader`), so a reservation
+ * with no time yet, younger than the longest read and a minute, is one still running. An older one
+ * was never noted (the process died mid-call) and stays failed.
+ */
+const RUNNING_MS = timeoutFor(MAX_PAGES) + 60_000;
+const outcomeOf = (r: ReadLog["reads"][number], now: Date): string =>
+  r.outcome === "failed" && r.ms === null && now.getTime() - Date.parse(r.at) < RUNNING_MS
+    ? "running"
+    : r.outcome;
 
 /** The share of the limit from which the page warns (D23). */
 const WARN_AT = 0.8;
@@ -67,7 +79,7 @@ function usd(c: PageCtx, micro: number): string {
   }).format(micro / 1_000_000);
 }
 
-function logView(c: PageCtx, log: ReadLog): Html {
+function logView(c: PageCtx, log: ReadLog, now: Date): Html {
   const t = log.totals;
   const total =
     t.reads === 1
@@ -98,8 +110,14 @@ function logView(c: PageCtx, log: ReadLog): Html {
                 html`<li class="pizza-person">
                   <span class="pizza-person__text"
                     ><span class="pizza-person__name"
-                      >${r.kind === "menu" ? c.t("reads.menu", { n: r.pages }) : c.t("reads.receipt")}
-                      · ${c.t(`reads.${r.outcome}` as MessageKey)}</span
+                      >${
+                        r.kind === "receipt"
+                          ? c.t("reads.receipt")
+                          : r.pages === 1
+                            ? c.t("reads.menu_one")
+                            : c.t("reads.menu", { n: r.pages })
+                      }
+                      · ${c.t(`reads.${outcomeOf(r, now)}` as MessageKey)}</span
                     ><span class="pizza-person__what"
                       >${date(c, r.at)}${
                         r.input_tokens === null
@@ -134,7 +152,7 @@ function howTo(c: PageCtx, set: boolean): Html {
   </details>`;
 }
 
-function view(c: PageCtx, k: KeyStatus, log: ReadLog, error?: string): Html {
+function view(c: PageCtx, k: KeyStatus, log: ReadLog, now: Date, error?: string): Html {
   return html`${flash(error)}
     <section class="pizza-part pizza-stack pizza-key">
       <h2 class="pizza-part__title">${c.t("integrations.reader")}</h2>
@@ -204,7 +222,7 @@ function view(c: PageCtx, k: KeyStatus, log: ReadLog, error?: string): Html {
         <a href="${PREFIX}crew/settings">${c.t("integrations.off")}</a>
       </p>
     </section>
-    ${logView(c, log)}`;
+    ${logView(c, log, now)}`;
 }
 
 export function integrationsPages(app: FastifyInstance, deps: AppDeps): void {
@@ -231,7 +249,7 @@ export function integrationsPages(app: FastifyInstance, deps: AppDeps): void {
       description: c.t("about.integrations"),
       current: "integrations",
       narrow: true,
-      body: view(c, k, log, request.query.error),
+      body: view(c, k, log, deps.now(), request.query.error),
     });
   });
 

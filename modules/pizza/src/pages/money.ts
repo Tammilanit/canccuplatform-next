@@ -291,7 +291,8 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
       try {
         return await fn(request, steps);
       } catch (err) {
-        if (!steps.streamed) throw err;
+        // Before the stream began, the answer is still Fastify's: an error page, as without the script.
+        if (!steps.started) throw err;
         request.log.error({ err }, "a receipt read's page failed");
         return steps.go(`/pizza/hold/${request.params.id}/money/scan?failed=failed`);
       }

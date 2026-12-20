@@ -58,6 +58,8 @@ export const DEMO_RECEIPT: ReceiptReading = {
       quantity: 1,
       amount_cents: -100,
       kind: "extra",
+      // An extra read unsure is marked too (#1341); the demo's check page shows it.
+      unsure: true,
     },
   ],
 };

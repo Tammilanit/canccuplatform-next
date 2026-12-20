@@ -9,7 +9,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { KitError } from "@lanstage/kit";
 import type { AppDeps } from "../http.js";
-import { mergeRows, rowsToCsv } from "../menu-rows.js";
+import { applyCategories, mergeRows, rowsToCsv } from "../menu-rows.js";
 import { MENU_WRITE } from "../policy.js";
 import { readerAvailable } from "../reader-key.js";
 import type { MenuNote, MenuRow } from "../reader.js";
@@ -17,7 +17,7 @@ import { PREFIX, backTo, formText, must, organiserPage, pageCtx, viaApi } from "
 import type { PageCtx, Photo } from "./kit.js";
 import { previewPage } from "./menu-pages.js";
 import { MENU_SECONDS_PER_PAGE, pickView } from "./menu-read-views.js";
-import { act, tableFields, tableOf } from "./menu-table.js";
+import { act, asDrawn, tableFields, tableWithIndices } from "./menu-table.js";
 import { tableView } from "./menu-table-views.js";
 import type { Table } from "./menu-table.js";
 import { failedTo, failureFrom, failureOf } from "./read-errors.js";
@@ -158,7 +158,8 @@ export function menuReadPages(app: FastifyInstance, deps: AppDeps): void {
       try {
         return await fn(request, reply, steps);
       } catch (err) {
-        if (!steps.streamed) throw err;
+        // Before the stream began, the answer is still Fastify's: an error page, as without the script.
+        if (!steps.started) throw err;
         request.log.error({ err }, "a menu read's page failed");
         return steps.go(`${P}/${encodeURIComponent(request.params.id)}/read?failed=failed`);
       }
@@ -205,7 +206,7 @@ export function menuReadPages(app: FastifyInstance, deps: AppDeps): void {
       const c = await writer(request);
       const { photos, failed } = await photosFor(request);
       const body = (request.body ?? {}) as Record<string, unknown>;
-      const table = tableOf(body);
+      const { table, drawn } = tableWithIndices(body);
       const action = formText(request, "do") ?? "show";
       if (action === "check") {
         const pizzeria = must(
@@ -229,7 +230,7 @@ export function menuReadPages(app: FastifyInstance, deps: AppDeps): void {
       }
       if (action !== "more") {
         const kept = failureOf(body as Record<string, string | undefined>);
-        return show(request, reply, steps, c, act(table, action), kept);
+        return show(request, reply, steps, c, act(table, asDrawn(action, drawn)), kept);
       }
       if (failed !== undefined) return show(request, reply, steps, c, table, failureOf({ failed }));
       if (photos.length === 0) return show(request, reply, steps, c, table);
@@ -240,8 +241,12 @@ export function menuReadPages(app: FastifyInstance, deps: AppDeps): void {
       const offset = Math.max(0, ...table.rows.map((x) => x.page));
       const added = r.rows.map((x) => ({ ...x, page: x.page + offset }));
       const merged = mergeRows(table.rows, added);
+      // A new page's item in a category priced on an earlier page takes that price too. The rows
+      // already there stay as posted: the crew may have checked them, and a row's stale hidden
+      // category price would otherwise reprice its whole category.
+      const priced = applyCategories(merged.rows);
       return show(request, reply, steps, c, {
-        rows: merged.rows,
+        rows: merged.rows.map((x, i) => (i < table.rows.length ? x : (priced[i] as MenuRow))),
         notes: [...table.notes, ...r.notes.map((n) => ({ ...n, page: n.page + offset }))],
         conflicts: [...new Set([...table.conflicts, ...merged.conflicts])],
       });
