@@ -13,10 +13,11 @@ export type Holds = "user_id" | "discord_user_id" | "name" | "game_name";
 
 /**
  * What a value at a JSON path is: a sheet row's key (`p:<user id>`, `s:<in-game name>`), an
- * in-game name, a name as the person signed up, an object naming a person by `user_id` (`**`:
+ * in-game name, one as a lower-case key (a sheet's links), a name as the person signed up, an object naming a person by `user_id` (`**`:
  * anywhere in the value), a user id, or an entry whose `user_id` is one.
  */
-export type JsonAs = "key" | "game_name" | "name" | "person" | "user_id" | "has_user_id";
+export type JsonAs =
+  "key" | "game_name" | "name_key" | "name" | "person" | "user_id" | "has_user_id";
 
 /**
  * A path in a JSON value: fields by name, `[]` each element of an array, `{}` each key of a map,
@@ -107,7 +108,7 @@ export const PLACES: Place[] = [
     table: "tournament_sheets",
     column: "decisions",
     holds: ["user_id", "discord_user_id", "name", "game_name"],
-    scrub: { kind: "walk", walker: "sheets", paths: [key("rows{}"), key("awards[].key"), key("placed[]"), { path: "links{}", as: "game_name" }, { path: "links*", as: "user_id" }, PERSON] }, // prettier-ignore
+    scrub: { kind: "walk", walker: "sheets", paths: [key("rows{}"), key("awards[].key"), key("placed[]"), { path: "links{}", as: "name_key" }, { path: "links*", as: "user_id" }, PERSON] }, // prettier-ignore
     export: "results",
   },
   {

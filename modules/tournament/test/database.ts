@@ -8,6 +8,7 @@ import { MIGRATIONS_DIR } from "../src/db.js";
 export const DATABASE_URL = process.env.LANSTAGE_DATABASE_URL;
 
 const TABLES = [
+  "tournament_removed",
   "tournament_file_drops",
   "tournament_test_runs",
   "tournament_test_cleanups",

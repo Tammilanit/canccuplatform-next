@@ -2,10 +2,13 @@
 // under two in-game names. They delete their data one by one. Each delete changes only the rows
 // of the person deleted, and every removed person (and each of the person's names) keeps a key of
 // their own, so no two rows of the sheet, its taps, awards or the answers kept for a retry merge.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { DATABASE_URL, TRUNCATE, freshDatabase, json, world } from "./helpers.js";
 import type { World } from "./helpers.js";
+import { MIGRATIONS_DIR } from "../src/db.js";
 import { lockRoster, lockedHeat, player, png, readerOn, sideOf, upload } from "./scoring-world.js";
 
 let pool: pg.Pool;
@@ -164,5 +167,77 @@ describe.skipIf(!DATABASE_URL)("the privacy delete's placeholders", () => {
     // Three removed people, four placeholders: none is another's.
     expect(new Set([p8, p9, ace, oldAce].map((k) => k.slice(2))).size).toBe(4);
     expect((await sheetOf("m0")).decisions.links).toEqual({});
+  });
+
+  test("an event's numbers start past the ones deletes before migration 013 left", async () => {
+    const { s, base, match } = await lockedHeat(w, ["p1", "p2"]);
+    lockRoster(w, s, ["p1", "p2"], ["p9"]);
+    const put = await w.call("mika", "PUT", `${base}/scoring`, {
+      placed: ["p:u_p9", sideOf(w, s, "p1"), sideOf(w, s, "p2")],
+      rows: { "p:u_p9": { status: "played" } },
+    });
+    expect(put.statusCode, put.body).toBe(200);
+    const tenant = (
+      (await pool.query(`SELECT tenant_id FROM tournament_sessions WHERE id = $1`, [s.id]))
+        .rows[0] as { tenant_id: string }
+    ).tenant_id;
+    // Rows an older delete numbered per sheet and per match.
+    await pool.query(
+      `INSERT INTO tournament_sheets (tenant_id, match_id, session_id, decisions, updated_at)
+       VALUES ($1, 'old', $2, '{"rows": {"p:removed_7": {}, "s:removed player 12": {}}}', now())`,
+      [tenant, s.id],
+    );
+    await pool.query(`DELETE FROM tournament_removed`);
+    const sql = readFileSync(join(MIGRATIONS_DIR, "013_removed.sql"), "utf8");
+    await pool.query(sql.slice(sql.indexOf("DO $$")));
+
+    expect((await w.call("p9", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    expect((await sheetOf(match)).decisions.placed[0]).toBe("p:removed_13");
+  });
+
+  test("a locked sign-up keeps its place under the person's placeholder id, which no event names", async () => {
+    const { s } = await lockedHeat(w, ["p1", "p2"]);
+    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const { rows } = await pool.query<{ user_id: string }>(
+      `SELECT user_id FROM tournament_registrations WHERE session_id = $1 ORDER BY user_id`,
+      [s.id],
+    );
+    expect(rows.map((r) => r.user_id)).toEqual([expect.stringMatching(/^removed_\d+$/), "u_p2"]);
+    const gone = await w.call("mika", "POST", `/api/tournament/sessions/${s.id}/cancel`, {
+      reason: "The server is down.",
+    });
+    expect(gone.statusCode, gone.body).toBe(200);
+    expect(w.typed("tournament.session.cancelled")[0]?.data).toMatchObject({ user_ids: ["u_p2"] });
+  });
+
+  test("a sheet that names the person's in-game name only in its awards, taps and order loses it", async () => {
+    const { s } = await lockedHeat(w, ["p1", "p2"]);
+    const tenant = (
+      (await pool.query(`SELECT tenant_id FROM tournament_sessions WHERE id = $1`, [s.id]))
+        .rows[0] as { tenant_id: string }
+    ).tenant_id;
+    await pool.query(
+      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, name_key, linked_at)
+       VALUES ($1, 'u_p4', 'g_demo', 'Ace', 'ace', now())`,
+      [tenant],
+    );
+    await pool.query(
+      `INSERT INTO tournament_sheets (tenant_id, match_id, session_id, decisions, published, updated_at)
+       VALUES ($1, 'm9', $2, $3, $4, now())`,
+      [
+        tenant,
+        s.id,
+        JSON.stringify({ rows: {}, awards: [{ key: "s:ace" }], placed: ["s:ace", "s:cid"] }),
+        JSON.stringify({ rows: [], order: ["s:cid", "s:ace"], awards: [{ key: "s:ace" }] }),
+      ],
+    );
+    expect((await w.call("p4", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const sheet = await sheetOf("m9");
+    expect(keysIn(sheet)).not.toContain("s:ace");
+    const ace = sheet.decisions.placed[0] as string;
+    expect(ace).toMatch(/^s:removed player \d+$/);
+    expect(sheet.decisions.awards.map((x) => x.key)).toEqual([ace]);
+    expect(sheet.published.order).toEqual(["s:cid", ace]);
+    expect(sheet.published.awards.map((x) => x.key)).toEqual([ace]);
   });
 });
