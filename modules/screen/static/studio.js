@@ -125,13 +125,15 @@
   // Health and counts stay current: the page is read again and each `data-live` part replaced,
   // every 10 s, or every 2 s while a part holds a `data-live-fast` mark (a deck rendering).
   const live = document.querySelectorAll("[data-live]");
+  // The address as opened: studio-devices.js drops `?paired=` from the bar, not from these reads.
+  const source = location.pathname + location.search;
   if (live.length > 0) {
     let ticks = 0;
     setInterval(async () => {
       ticks += 1;
       if (document.hidden) return;
       if (ticks % 5 !== 0 && document.querySelector("[data-live-fast]") === null) return;
-      const response = await fetch(location.pathname + location.search, {
+      const response = await fetch(source, {
         credentials: "same-origin",
       });
       if (!response.ok) return;

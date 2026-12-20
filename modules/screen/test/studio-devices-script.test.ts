@@ -105,6 +105,12 @@ describe("the pair dialog", () => {
     expect(win.location.hash).toBe("");
   });
 
+  it("drops the just-paired mark from the address, so a reload or bookmark shows no stale panel", () => {
+    run("?paired=dv_new&x=1");
+    expect(win.location.search).toBe("?x=1");
+    expect(dialog().open).toBe(false);
+  });
+
   it("opens empty from a QR address whose escapes are broken", () => {
     run("#pair=%E0");
     expect(dialog().open).toBe(true);

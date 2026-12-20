@@ -61,6 +61,14 @@ export function pairing(doc, win, helpers) {
   };
   doc.querySelector("[data-open-pair]")?.addEventListener("click", () => open(""));
   dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+  // The just-paired panel is for this visit (studio.js keeps reading the page as it was opened):
+  // a reload or a bookmark later would show it stale, as "has not connected" or "offline".
+  const query = new URLSearchParams(win.location.search);
+  if (query.has("paired")) {
+    query.delete("paired");
+    const rest = query.toString();
+    win.history.replaceState(null, "", win.location.pathname + (rest ? `?${rest}` : ""));
+  }
   if (win.location.hash.startsWith("#pair=")) {
     const code = fragmentCode(win.location.hash.slice(6));
     win.history.replaceState(null, "", win.location.pathname + win.location.search);
