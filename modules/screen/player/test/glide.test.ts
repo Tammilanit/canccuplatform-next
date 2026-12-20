@@ -51,6 +51,22 @@ describe("a gliding bar", () => {
     expect(el.style.getPropertyValue(P)).toBe("0");
   });
 
+  // #1328: a clock that ran ahead (a device stepped forward until the next heartbeat) left the bar
+  // at the highest share it drew, wrong by the whole jump, until its span ended.
+  it("follows a clock corrected far back, holding only for a small step back", () => {
+    const { root, el } = bar();
+    setGlide(el, P, T0, T0 + 100_000, T0 + 80_000);
+    expect(el.style.getPropertyValue(P)).toBe("0.8");
+    glideFrame(root, T0 + 30_000);
+    expect(el.style.getPropertyValue(P)).toBe("0.3");
+    glideFrame(root, T0 + 31_000);
+    expect(el.style.getPropertyValue(P)).toBe("0.31");
+    const left = bar();
+    setGlide(left.el, "--lanstage-left", T0, T0 + 100_000, T0 + 80_000, "left");
+    glideFrame(left.root, T0 + 30_000);
+    expect(left.el.style.getPropertyValue("--lanstage-left")).toBe("0.7");
+  });
+
   it("stays where it is held", () => {
     const { root, el } = bar();
     setGlide(el, P, T0, T0 + 10_000, T0 + 5000);
