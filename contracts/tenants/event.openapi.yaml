@@ -807,7 +807,8 @@
       https on port 443 at a public address (the address guard). A stale `version` is 409 `version_conflict`;
       `secret` left out for a new endpoint, bucket, prefix or access key is 422 `secret_required`; more than 10
       tests in 10 minutes (saves included) is 429 `rate_limited`. Files already in the old bucket stay there and stay
-      readable; only new files go to the new place. Audited; emits `tenants.tenant.changed` with `storage`.
+      readable; new files and files still waiting to move go to the new place (back on the platform, waiting
+      files stay there). Audited; emits `tenants.tenant.changed` with `storage`.
     security:
       - session: []
     requestBody:

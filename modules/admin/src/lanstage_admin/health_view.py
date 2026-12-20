@@ -16,6 +16,8 @@ HEALTH_TIPS = {
     "degraded": "It answered the last check, but slowly or with a warning: see what it says.",
     "down": "It did not answer the last check. What to check says where to look.",
 }
+# A status beyond the three still gets words, never an empty bubble (#1343).
+OTHER_TIP = "It answered the last check with a status this page does not know: see what it says."
 
 # One line per part: what it does for the event.
 DOES = {
@@ -74,7 +76,8 @@ def _says(part: Part, zone: str) -> str:
     way = ""
     if part.key == "screen":
         way = f'<a class="lanstage-way" href="{DEVICES}">Open devices</a>'
-    elif part.key == "bot":
+    elif part.key == "bot" and part.status != "down":
+        # /bot/ is the bot's own page: while the bot is down it is an error, so What to check.
         way = f'<a class="lanstage-way" href="{DISCORD}">Open Discord</a>'
     elif part.status == "down":
         way = (
@@ -127,7 +130,9 @@ def _live(check: Check, zone: str) -> tuple[str, str]:
         f"<tr><td><b>{esc(part_name(p.key))}</b>"
         + (f'<span class="lanstage-table__sub">{esc(DOES[p.key])}</span>' if p.key in DOES else "")
         + "</td><td>"
-        + status_chip(p.status, HEALTH_WORDS.get(p.status, p.status), HEALTH_TIPS.get(p.status, ""))
+        + status_chip(
+            p.status, HEALTH_WORDS.get(p.status, p.status), HEALTH_TIPS.get(p.status, OTHER_TIP)
+        )
         + "</td>"
         + (f"<td>{says[p.key]}</td>" if said else "")
         + f'<td class="lanstage-hide-phone lanstage-num">{esc(p.version)}</td>'

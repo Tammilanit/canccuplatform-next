@@ -10,7 +10,7 @@ from typing import Any
 from lanstage_kit.rights import Session
 from lanstage_kit.ui import day_label, esc, local_time, notice, status_chip
 
-from .access_pages import ACCESS, ACCESS_SETTINGS, DEFAULTS, READ_ONLY
+from .access_pages import ACCESS, ACCESS_SETTINGS, DEFAULTS, MISSING, READ_ONLY
 from .event_storage import storage_section
 from .event_venue import venue_section
 from .event_widgets import (
@@ -149,7 +149,7 @@ def access(session: Session, data: EventData, retry: Retry | None) -> str:
     source: Mapping[str, Any] = tenant if "admin_access" in tenant else (data.ctx or {})
     typed = _typed("access", retry)
     values = {
-        key: str(typed.get(key, source.get(key, DEFAULTS[key]))) for key, *_ in ACCESS_SETTINGS
+        key: str(typed.get(key, source.get(key, MISSING[key]))) for key, *_ in ACCESS_SETTINGS
     }
     head = _status(data, "access", retry)
     read_only = retry is not None and retry.section == "access" and retry.read_only
