@@ -218,6 +218,16 @@
   align-items: center;
 }
 
+/* A flex summary loses the disclosure marker: draw one, as the assign row does. */
+.lanstage-studio-setup summary::after {
+  content: "▾";
+  margin-left: 0.375rem;
+}
+
+.lanstage-studio-setup[open] summary::after {
+  content: "▴";
+}
+
 .lanstage-studio-setup ol {
   margin: 0.5rem 0 0;
   padding-left: 1.25rem;
