@@ -230,7 +230,7 @@ run(
     // Pizza is here ends and the order counts down to its estimate again.
     const live = await w.tx("demo", async (c) =>
       (await c.query(`SELECT dedupe_key FROM moments WHERE ended_at IS NULL`)).rows.map(
-        (r: { dedupe_key: string }) => r.dedupe_key,
+        (r) => r.dedupe_key,
       ),
     );
     expect(live).toEqual(["pizza:po_7"]);
