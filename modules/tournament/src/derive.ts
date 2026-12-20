@@ -114,168 +114,193 @@ async function currentRun(
   return next ?? l.s.run;
 }
 
-async function apply(w: Work, deps: AppDeps, tenant: string, type: string, data: Data) {
-  const l = w.l;
-  const runMatch = data.match as RunMatch | undefined;
-  const run = await currentRun(w, data, runMatch);
-  switch (type) {
-    case "matches.run.rooms_requested": {
-      const rooms = (data.rooms ?? []) as { room_key: string; name: string }[];
-      const merged = { ...l.s.rooms };
-      for (const r of rooms) merged[r.room_key] = r.name;
-      await w.c.query(`UPDATE tournament_sessions SET rooms = $2 WHERE id = $1`, [
-        l.s.id,
-        JSON.stringify(merged),
-      ]);
-      l.s.rooms = merged;
-      w.touch();
-      return;
-    }
-    case "matches.run.step_taken":
-      if (data.step === "announce")
-        await call(
-          w,
-          matchIdFor(l, (data.match_id as string | null) ?? null),
-          takenBy(run, "announce"),
-        );
-      return;
-    case "matches.run.locked":
-      await w.c.query(
-        `UPDATE tournament_sessions SET status = 'running', registration_reopened_until = NULL WHERE id = $1`,
-        [l.s.id],
+interface Ctx {
+  w: Work;
+  deps: AppDeps;
+  tenant: string;
+  data: Data;
+  run: RunView | null;
+  runMatch: RunMatch | undefined;
+}
+
+const HANDLERS: Record<string, (x: Ctx) => Promise<void> | void> = {
+  "matches.run.rooms_requested": async ({ w, data }) => {
+    const rooms = (data.rooms ?? []) as { room_key: string; name: string }[];
+    const merged = { ...w.l.s.rooms };
+    for (const r of rooms) merged[r.room_key] = r.name;
+    await w.c.query(`UPDATE tournament_sessions SET rooms = $2 WHERE id = $1`, [
+      w.l.s.id,
+      JSON.stringify(merged),
+    ]);
+    w.l.s.rooms = merged;
+    w.touch();
+  },
+  "matches.run.step_taken": async ({ w, data, run }) => {
+    if (data.step === "announce")
+      await call(
+        w,
+        matchIdFor(w.l, (data.match_id as string | null) ?? null),
+        takenBy(run, "announce"),
       );
-      if (!isBracket(l.s)) await call(w, singleMatchId(l.s.id), takenBy(run, "lock_and_start"));
-      w.emit("tournament.session.changed", () => ({
-        changed: ["status"],
-        actor_user_id: takenBy(run, "lock_and_start"),
-      }));
-      return;
-    case "matches.round.opened": {
-      if (!isBracket(l.s) || run === null) return;
-      const number = data.round_number as number;
-      const ids = await keepRound(w, run, number);
-      // Round 1 is announced with Lock; later rounds by each match's own Announce.
-      if (number === 1) for (const id of ids) await call(w, id, takenBy(run, "lock_and_start"));
-      w.emit("tournament.session.changed", () => ({ changed: ["matches"], actor_user_id: null }));
-      w.emit("tournament.round.started", () => ({
-        round: { number, match_ids: ids },
+  },
+  "matches.run.locked": async ({ w, run }) => {
+    const l = w.l;
+    await w.c.query(
+      `UPDATE tournament_sessions SET status = 'running', registration_reopened_until = NULL WHERE id = $1`,
+      [l.s.id],
+    );
+    if (!isBracket(l.s)) await call(w, singleMatchId(l.s.id), takenBy(run, "lock_and_start"));
+    w.emit("tournament.session.changed", () => ({
+      changed: ["status"],
+      actor_user_id: takenBy(run, "lock_and_start"),
+    }));
+  },
+  "matches.round.opened": async ({ w, data, run }) => {
+    if (!isBracket(w.l.s) || run === null) return;
+    const number = data.round_number as number;
+    const ids = await keepRound(w, run, number);
+    // Round 1 is announced with Lock; later rounds by each match's own Announce.
+    if (number === 1) for (const id of ids) await call(w, id, takenBy(run, "lock_and_start"));
+    w.emit("tournament.session.changed", () => ({ changed: ["matches"], actor_user_id: null }));
+    w.emit("tournament.round.started", () => ({
+      round: { number, match_ids: ids },
+      actor_user_id: null,
+    }));
+  },
+  "matches.match.started": async ({ w, runMatch }) => {
+    const id = matchIdFor(w.l, runMatch?.id ?? null);
+    if (await setTime(w, id, "started_at"))
+      w.emit("tournament.match.started", (after) => ({
+        match: matchView(after, matchOf(after, id)),
         actor_user_id: null,
       }));
-      return;
-    }
-    case "matches.match.started": {
-      const id = matchIdFor(l, runMatch?.id ?? null);
-      if (await setTime(w, id, "started_at"))
-        w.emit("tournament.match.started", (after) => ({
-          match: matchView(after, matchOf(after, id)),
-          actor_user_id: null,
-        }));
-      return;
-    }
-    case "matches.match.scoring_started": {
-      const id = matchIdFor(l, runMatch?.id ?? null);
-      // The rooms are the bot's answers, which reach the run without an event: ask for it now.
-      const rooms = await deps.matches
-        .run(tenant, l.s.run_id)
-        .then((r) => r.rooms)
-        .catch(() => run?.rooms ?? []);
-      const keys = new Set(
-        (runMatch?.sides ?? []).map((x) => (x.team_id === null ? "lobby" : `team:${x.team_id}`)),
-      );
-      w.send("tournament.scoring.started", () => ({
-        session_id: l.s.id,
-        match_id: id,
-        voice_channel_ids: rooms.filter((r) => keys.has(r.room_key)).map((r) => r.channel_id),
+  },
+  "matches.match.scoring_started": async ({ w, deps, tenant, run, runMatch }) => {
+    const l = w.l;
+    const id = matchIdFor(l, runMatch?.id ?? null);
+    // The rooms are the bot's answers, which reach the run without an event: ask for it now.
+    const rooms = await deps.matches
+      .run(tenant, l.s.run_id)
+      .then((r) => r.rooms)
+      .catch(() => run?.rooms ?? []);
+    const keys = new Set(
+      (runMatch?.sides ?? []).map((x) => (x.team_id === null ? "lobby" : `team:${x.team_id}`)),
+    );
+    w.send("tournament.scoring.started", () => ({
+      session_id: l.s.id,
+      match_id: id,
+      voice_channel_ids: rooms.filter((r) => keys.has(r.room_key)).map((r) => r.channel_id),
+    }));
+  },
+  "matches.match.scored": async ({ w, run, runMatch }) => {
+    // A session's one match finishes with the run's placements (matches.run.settled).
+    if (!isBracket(w.l.s) || runMatch === undefined || run === null) return;
+    const results = bracketResults(run, runMatch);
+    await w.c.query(`UPDATE tournament_matches SET results = $2 WHERE id = $1`, [
+      runMatch.id,
+      JSON.stringify(results),
+    ]);
+    if (await setTime(w, runMatch.id, "finished_at")) {
+      w.emit("tournament.match.finished", (after) => ({
+        match: matchView(after, matchOf(after, runMatch.id)),
+        results,
+        actor_user_id: null,
       }));
-      return;
+      await reveal(w, runMatch.id, results, await matchAwards(w.c, runMatch.id), []);
     }
-    case "matches.match.scored": {
-      // A session's one match finishes with the run's placements (matches.run.settled). A score
-      // the bus delivers after the cancel finishes nothing, as a late settle does not.
-      if (!isBracket(l.s) || runMatch === undefined || run === null || l.s.status === "cancelled") return; // prettier-ignore
-      const results = bracketResults(run, runMatch);
+  },
+  "matches.run.settled": async ({ w, deps, run }) => {
+    const l = w.l;
+    if (run === null || l.s.status === "finished") return;
+    const results = await settleSession(w, run);
+    await w.c.query(
+      // The lobby's presence data goes with the session's end (migration 004).
+      `UPDATE tournament_sessions SET status = 'finished', results = $2, lobby_roster = NULL, not_in_voice = '[]' WHERE id = $1`,
+      [l.s.id, JSON.stringify(results)],
+    );
+    if (!isBracket(l.s)) {
+      const id = singleMatchId(l.s.id);
       await w.c.query(`UPDATE tournament_matches SET results = $2 WHERE id = $1`, [
-        runMatch.id,
+        id,
         JSON.stringify(results),
       ]);
-      if (await setTime(w, runMatch.id, "finished_at")) {
+      if (await setTime(w, id, "finished_at"))
         w.emit("tournament.match.finished", (after) => ({
-          match: matchView(after, matchOf(after, runMatch.id)),
+          match: matchView(after, matchOf(after, id)),
           results,
-          actor_user_id: null,
+          actor_user_id: takenBy(run, "score_ready"),
         }));
-        await reveal(w, runMatch.id, results, await matchAwards(w.c, runMatch.id), []);
-      }
-      return;
     }
-    case "matches.run.settled": {
-      // A cancelled session stays cancelled: a settle the bus delivers after the cancel awards nothing.
-      if (run === null || l.s.status === "finished" || l.s.status === "cancelled") return;
-      const results = await settleSession(w, run);
-      await w.c.query(
-        // The lobby's presence data goes with the session's end (migration 004).
-        `UPDATE tournament_sessions SET status = 'finished', results = $2, lobby_roster = NULL, not_in_voice = '[]' WHERE id = $1`,
-        [l.s.id, JSON.stringify(results)],
-      );
-      if (!isBracket(l.s)) {
-        const id = singleMatchId(l.s.id);
-        await w.c.query(`UPDATE tournament_matches SET results = $2 WHERE id = $1`, [
-          id,
-          JSON.stringify(results),
-        ]);
-        if (await setTime(w, id, "finished_at"))
-          w.emit("tournament.match.finished", (after) => ({
-            match: matchView(after, matchOf(after, id)),
-            results,
-            actor_user_id: takenBy(run, "score_ready"),
-          }));
-      }
-      await remember(w.c, {
-        tournament_id: l.s.tournament_id,
-        session_id: l.s.id,
-        action: "session.finished",
-        actor: RUN,
-        at: w.now,
-      });
-      w.emit("tournament.session.changed", () => ({
-        changed: ["status"],
-        actor_user_id: takenBy(run, "score_ready"),
-      }));
-      await keepVersion(w.c, l.s.id, results, { reason: null, actor: scoredBy(run), at: w.now });
-      if (!l.s.is_final) await leaderboardChanged(deps, w.c, l.s.tournament_id);
-      const people = results.flatMap((r) => r.people);
-      const moves = l.s.is_final ? [] : await movesOf(w, people);
-      await reveal(
-        w,
-        isBracket(l.s) ? null : singleMatchId(l.s.id),
-        results,
-        awardsOf(results),
-        moves,
-      );
-      return;
-    }
-    case "matches.run.cancelled":
-      await cancelSession(
-        deps,
-        w,
-        tenant,
-        (data.reason as string | null | undefined) ?? null,
-        "",
-        true,
-      );
-      return;
-    case "matches.run.delayed":
-      await shiftTimes(w, data.minutes as number);
-      return;
-    case "matches.run.messages_requested":
-      resent(w, data);
-      return;
-    case "matches.run.roster_captured":
-      await rosterTaken(w, data);
-      return;
-    default:
-      if (data.run !== undefined) w.touch();
+    await remember(w.c, {
+      tournament_id: l.s.tournament_id,
+      session_id: l.s.id,
+      action: "session.finished",
+      actor: RUN,
+      at: w.now,
+    });
+    w.emit("tournament.session.changed", () => ({
+      changed: ["status"],
+      actor_user_id: takenBy(run, "score_ready"),
+    }));
+    await keepVersion(w.c, l.s.id, results, { reason: null, actor: scoredBy(run), at: w.now });
+    if (!l.s.is_final) await leaderboardChanged(deps, w.c, l.s.tournament_id);
+    const people = results.flatMap((r) => r.people);
+    const moves = l.s.is_final ? [] : await movesOf(w, people);
+    await reveal(
+      w,
+      isBracket(l.s) ? null : singleMatchId(l.s.id),
+      results,
+      awardsOf(results),
+      moves,
+    );
+  },
+  "matches.run.cancelled": async ({ w, deps, tenant, data }) => {
+    await cancelSession(
+      deps,
+      w,
+      tenant,
+      (data.reason as string | null | undefined) ?? null,
+      "",
+      true,
+    );
+  },
+  "matches.run.delayed": async ({ w, data }) => {
+    await shiftTimes(w, data.minutes as number);
+  },
+  "matches.run.messages_requested": ({ w, data }) => {
+    resent(w, data);
+  },
+  "matches.run.roster_captured": async ({ w, data }) => {
+    await rosterTaken(w, data);
+  },
+};
+
+/** The event types turned into the tournament's; any other only marks a newer run. */
+export const HANDLED_TYPES: readonly string[] = Object.keys(HANDLERS);
+
+/**
+ * What still reaches a cancelled session, each with its reason (#1377). Every other event the
+ * bus delivers after the cancel is dropped whole, its run included: a late lock, score or
+ * settle would otherwise start, finish or award a session that no longer runs.
+ */
+const AFTER_CANCEL: Record<string, string> = {
+  "matches.run.cancelled":
+    "the crew's cancel ends the session before its run; the run's own cancel then keeps the ended run, or the screens still take its locked run for a live one (screen-feed.ts)",
+};
+
+async function apply(w: Work, deps: AppDeps, tenant: string, type: string, data: Data) {
+  if (w.l.s.status === "cancelled" && AFTER_CANCEL[type] === undefined) {
+    deps.log.info(
+      { session: w.l.s.id, event: type },
+      "an event for a cancelled session is dropped",
+    );
+    return;
   }
+  const runMatch = data.match as RunMatch | undefined;
+  const run = await currentRun(w, data, runMatch);
+  const handler = HANDLERS[type];
+  if (handler !== undefined) await handler({ w, deps, tenant, data, run, runMatch });
+  else if (data.run !== undefined) w.touch();
 }
 
 async function firstTime(c: SqlClient, id: string, at: Date): Promise<boolean> {

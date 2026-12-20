@@ -159,14 +159,14 @@ Emitter `tournament`, through the outbox, in each event's own stream; the catalo
 | `tournament.match.started` | `matches.match.started` |
 | `tournament.round.started` | A bracket round's matches drawn or filled (`matches.round.opened`) |
 | `tournament.scoring.started` | `matches.match.scoring_started` (system) |
-| `tournament.match.finished` | `matches.match.scored`: a bracket match with its two places, the winner first; a session's one match with the run's placements and their season points; never for a cancelled session (a score or settle the bus delivers after the cancel) |
+| `tournament.match.finished` | `matches.match.scored`: a bracket match with its two places, the winner first; a session's one match with the run's placements and their season points |
 | `tournament.result.corrected` | A correction after publishing, or points recalculated after publishing (with the result's `version`, additive) |
 | `tournament.result.revealed` | Score ready: the reveal ([Scoring](#scoring)) |
 | `tournament.leaderboard.changed` | (with `tournament_id`, additive: an event may hold several tournaments) Standings changed: a session finished, points recalculated, finalists confirmed, the tie-break recorded |
 | `tournament.join_request.created` | Someone asked to join after the close |
 | `tournament.player.where_to_go` | (additive, #948) The bot's answer to a run's moves found a registered player not in voice at Announce or Lock (the solo lobby's missing at Lock), or the crew pressed the run's re-send: one per player, urgent |
 
-Applied by the run's `revision`, each `matches.*` event once (E12). The additive events' `data`:
+Applied by the run's `revision`, each `matches.*` event once (E12). A `matches.*` event the bus delivers after the session's cancel derives nothing and changes nothing, whatever its type; only the run's own `matches.run.cancelled` still keeps the ended run (#1377). The additive events' `data`:
 - `tournament.registration.reopened`: `session` (Session), `until` (time), `actor_user_id`. Event-wide, `public`.
 - `tournament.registration.last_call`: `session` (Session), `closes_at` (time), `user_ids` and `people`: who asked to be reminded and has not joined. `session` event-wide, `public`; `user_ids`, `people` personal.
 - `tournament.join_request.created`: `session_id`, `request_id`, `person` (Person). Audience: crew.

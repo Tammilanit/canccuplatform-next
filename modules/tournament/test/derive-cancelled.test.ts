@@ -82,7 +82,9 @@ const ROWS: Row[] = [
     data: (run) => ({
       request_id: "rq_late",
       match_id: null,
-      messages: [{ person: person(run, 0), team: null, to: { room_key: "lobby", channel_id: null } }],
+      messages: [
+        { person: person(run, 0), team: null, to: { room_key: "lobby", channel_id: null } },
+      ],
     }),
   },
   {
@@ -106,21 +108,28 @@ const runOf = (id: string) => w.matches.runs.get(id) as RunView;
 
 /** The session's row and matches, and how many rows each of the module's tables holds. */
 async function snapshot(id: string, keepsRun = false) {
-  const s = (await pool.query(`SELECT * FROM tournament_sessions WHERE id = $1`, [id])).rows[0];
-  if (keepsRun) for (const k of ["run", "run_revision"]) delete s[k];
+  const row = (await pool.query(`SELECT * FROM tournament_sessions WHERE id = $1`, [id]))
+    .rows[0] as Data;
+  const s = Object.fromEntries(
+    Object.entries(row).filter(([k]) => !keepsRun || (k !== "run" && k !== "run_revision")),
+  );
   const matches = (
-    await pool.query(`SELECT * FROM tournament_matches WHERE session_id = $1 ORDER BY id`, [id])
+    await pool.query<Data>(`SELECT * FROM tournament_matches WHERE session_id = $1 ORDER BY id`, [
+      id,
+    ])
   ).rows;
   const tables = (
-    await pool.query(
+    await pool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables
        WHERE table_schema = current_schema() AND table_name LIKE 'tournament\\_%' AND table_name <> 'tournament_seen'
        ORDER BY table_name`,
     )
-  ).rows.map((r: { table_name: string }) => r.table_name);
+  ).rows.map((r) => r.table_name);
   const counts: Record<string, number> = {};
-  for (const t of tables)
-    counts[t] = (await pool.query(`SELECT count(*)::int AS n FROM ${t}`)).rows[0].n as number;
+  for (const t of tables) {
+    const { rows } = await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${t}`);
+    counts[t] = rows[0]?.n ?? 0;
+  }
   return { s, matches, counts };
 }
 
@@ -175,7 +184,12 @@ describe.skipIf(!DATABASE_URL)("an event after the cancel", () => {
       const before = await snapshot(gone.id, row.keepsRun);
       const emitted = w.events().length;
       await deliver(gone.run_id, row);
-      expect(w.events().slice(emitted).map((e) => e.type)).toEqual([]);
+      expect(
+        w
+          .events()
+          .slice(emitted)
+          .map((e) => e.type),
+      ).toEqual([]);
       expect(await snapshot(gone.id, row.keepsRun)).toEqual(before);
       if (row.keepsRun) {
         const kept = await pool.query(`SELECT run FROM tournament_sessions WHERE id = $1`, [gone.id]); // prettier-ignore
