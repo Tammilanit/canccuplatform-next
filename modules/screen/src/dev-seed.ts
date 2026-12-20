@@ -11,7 +11,9 @@
  * that has none of its kind, and is left alone once anyone changed it: the seed's mark (on the
  * files volume, beside the event's other screen files) holds what it added, and a part that no
  * longer matches it was changed by hand. `force` (resetting the demo event,
- * docs/operations/dev-server.md) removes what the seed added and adds it again.
+ * docs/operations/dev-server.md) removes what the seed added and adds it again. Each id goes into
+ * the mark as soon as it is made, so a run that fails partway leaves an unfinished part the next
+ * run finishes (or `force` removes), not one that reads as changed by hand.
  */
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -81,7 +83,8 @@ const LINES: readonly [start: number, end: number, text: string][] = [
 
 interface Mark {
   photos?: string[];
-  loop?: { assets: string[]; playlist: string; schedule: string; state: string };
+  /** `state` is set once the part is finished; `playlist` and `schedule` once each is made. */
+  loop?: { assets: string[]; playlist?: string; schedule?: string; state?: string };
   ticker?: string[];
 }
 
@@ -107,16 +110,21 @@ const list = <T>(body: Answer["body"], key: string): T[] => (body[key] as T[] | 
 const sameSet = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
-/** Whether a part is the seed's to (re)add: `null` when it is, else what to say. */
+/**
+ * Whether a part is the seed's to (re)add: `null` when it is, else what to say. `mine` is null
+ * without a mark; an unfinished part that is still as the seed left it is added again.
+ */
 function verdict(
   force: boolean,
   mine: boolean | null,
   empty: boolean,
+  unfinished: boolean,
   said: { inPlace: string; handMade: string },
 ): string | null {
   if (force) return null;
   if (mine === null) return empty ? null : said.handMade;
-  return mine ? said.inPlace : said.handMade;
+  if (!mine) return said.handMade;
+  return unfinished ? null : said.inPlace;
 }
 
 async function seedPhotos(api: SeedApi, o: SeedOptions, mark: Mark): Promise<string> {
@@ -128,15 +136,19 @@ async function seedPhotos(api: SeedApi, o: SeedOptions, mark: Mark): Promise<str
     return PHOTOS_OFF;
   const ids = list<{ id: string }>(ok(read, "listing the photos", 200), "photos").map((p) => p.id);
   const mine = mark.photos === undefined ? null : sameSet(ids, mark.photos);
-  const skip = verdict(o.force, mine, ids.length === 0, {
+  const unfinished = (mark.photos?.length ?? 0) < PHOTOS.length;
+  const skip = verdict(o.force, mine, ids.length === 0, unfinished, {
     inPlace: PHOTOS_IN_PLACE,
     handMade: PHOTOS_HAND_MADE,
   });
   if (skip !== null) return skip;
-  for (const id of (mark.photos ?? []).filter((p) => ids.includes(p)))
+  for (const id of (mark.photos ?? []).filter((p) => ids.includes(p))) {
     ok(await api.json("DELETE", `/api/screen/photos/${id}`), "removing a demo photo", 204);
+    mark.photos = mark.photos?.filter((p) => p !== id);
+  }
   const now = o.now().getTime();
   const added: string[] = [];
+  mark.photos = added;
   // Posted through the last few hours, oldest first, as a day's photos come in.
   for (const [i, [file, caption, author]] of PHOTOS.entries()) {
     const posted = new Date(now - (PHOTOS.length - i) * 20 * 60_000).toISOString();
@@ -151,12 +163,13 @@ async function seedPhotos(api: SeedApi, o: SeedOptions, mark: Mark): Promise<str
     );
     added.push(body.id as string);
   }
-  mark.photos = added;
   return PHOTOS_ADDED;
 }
 
 /** The playlists and schedule windows as they stand: what a change by hand would alter. */
-async function loopState(api: SeedApi): Promise<{ state: string; empty: boolean }> {
+async function loopState(
+  api: SeedApi,
+): Promise<{ state: string; empty: boolean; ids: string[] }> {
   const playlists = list<{ id: string; revision: number }>(
     ok(await api.json("GET", "/api/screen/playlists"), "listing the playlists", 200),
     "playlists",
@@ -169,34 +182,46 @@ async function loopState(api: SeedApi): Promise<{ state: string; empty: boolean 
   return {
     state: createHash("sha256").update(rows.join("\n")).digest("hex"),
     empty: rows.length === 0,
+    ids: [...playlists, ...windows].map((r) => r.id),
   };
 }
 
 async function seedLoop(api: SeedApi, o: SeedOptions, mark: Mark): Promise<string> {
   const before = await loopState(api);
-  const mine = mark.loop === undefined ? null : mark.loop.state === before.state;
-  const skip = verdict(o.force, mine, before.empty, {
+  const was = mark.loop;
+  const unfinished = was?.state === undefined;
+  const mine =
+    was === undefined
+      ? null
+      : unfinished
+        ? sameSet(before.ids, [was.playlist, was.schedule].filter((id) => id !== undefined))
+        : was.state === before.state;
+  const skip = verdict(o.force, mine, before.empty, unfinished, {
     inPlace: LOOP_IN_PLACE,
     handMade: LOOP_HAND_MADE,
   });
   if (skip !== null) return skip;
-  if (mark.loop !== undefined) {
+  if (was !== undefined) {
     // The window first: it keeps the playlist in use, as the playlist keeps its assets.
     const gone = [200, 204, 404];
-    ok(
-      await api.json("DELETE", `/api/screen/schedules/${mark.loop.schedule}`),
-      "removing the demo window",
-      ...gone,
-    );
-    ok(
-      await api.json("DELETE", `/api/screen/playlists/${mark.loop.playlist}`),
-      "removing the demo loop",
-      ...gone,
-    );
-    for (const id of mark.loop.assets)
+    if (was.schedule !== undefined)
+      ok(
+        await api.json("DELETE", `/api/screen/schedules/${was.schedule}`),
+        "removing the demo window",
+        ...gone,
+      );
+    if (was.playlist !== undefined)
+      ok(
+        await api.json("DELETE", `/api/screen/playlists/${was.playlist}`),
+        "removing the demo loop",
+        ...gone,
+      );
+    for (const id of was.assets)
       ok(await api.json("DELETE", `/api/screen/assets/${id}`), "removing a demo asset", ...gone);
   }
   const assets: string[] = [];
+  const loop: NonNullable<Mark["loop"]> = { assets };
+  mark.loop = loop;
   for (const [file, title] of LOOP) {
     const body = ok(
       await api.upload("/api/screen/assets", await readFile(join(o.media, file)), file, { title }),
@@ -214,6 +239,7 @@ async function seedLoop(api: SeedApi, o: SeedOptions, mark: Mark): Promise<strin
     "adding the demo loop",
     201,
   );
+  loop.playlist = playlist.id as string;
   // Priority 0, the lowest, so any window the crew adds wins over it.
   const window = ok(
     await api.json("POST", "/api/screen/schedules", {
@@ -227,12 +253,8 @@ async function seedLoop(api: SeedApi, o: SeedOptions, mark: Mark): Promise<strin
     "scheduling the demo loop",
     201,
   );
-  mark.loop = {
-    assets,
-    playlist: playlist.id as string,
-    schedule: window.id as string,
-    state: (await loopState(api)).state,
-  };
+  loop.schedule = window.id as string;
+  loop.state = (await loopState(api)).state;
   return LOOP_ADDED;
 }
 
@@ -242,14 +264,18 @@ async function seedTicker(api: SeedApi, o: SeedOptions, mark: Mark): Promise<str
     "windows",
   ).map((w) => w.id);
   const mine = mark.ticker === undefined ? null : sameSet(ids, mark.ticker);
-  const skip = verdict(o.force, mine, ids.length === 0, {
+  const unfinished = (mark.ticker?.length ?? 0) < LINES.length;
+  const skip = verdict(o.force, mine, ids.length === 0, unfinished, {
     inPlace: TICKER_IN_PLACE,
     handMade: TICKER_HAND_MADE,
   });
   if (skip !== null) return skip;
-  for (const id of (mark.ticker ?? []).filter((w) => ids.includes(w)))
+  for (const id of (mark.ticker ?? []).filter((w) => ids.includes(w))) {
     ok(await api.json("DELETE", `/api/screen/ticker/windows/${id}`), "removing a demo line", 204);
+    mark.ticker = mark.ticker?.filter((w) => w !== id);
+  }
   const added: string[] = [];
+  mark.ticker = added;
   for (const [start, end, text] of LINES) {
     const body = ok(
       await api.json("POST", "/api/screen/ticker/windows", {
@@ -263,7 +289,6 @@ async function seedTicker(api: SeedApi, o: SeedOptions, mark: Mark): Promise<str
     );
     added.push(body.id as string);
   }
-  mark.ticker = added;
   return TICKER_ADDED;
 }
 
