@@ -287,7 +287,8 @@ export function zoneInput(value: unknown): ZoneInput {
   const header = value.header ?? null;
   if (header !== null) oneOf(header, HEADERS, "`header`");
   // Unlike `header`, `hub_qr` has no null: the contract gives it a plain default, `rotate` since
-  // #787 D14 (the QR takes turns with the venue rail); a zone that stored `always` keeps it.
+  // #787 D14 (the QR takes turns with the venue rail). A stored `always` stays only while the
+  // body says so: a PUT replaces the whole zone, so one without the field takes `rotate`.
   const hubQr = value.hub_qr === undefined ? "rotate" : value.hub_qr;
   oneOf(hubQr, HUB_QRS, "`hub_qr`");
   const screenName = value.screen_name === undefined ? "auto" : value.screen_name;

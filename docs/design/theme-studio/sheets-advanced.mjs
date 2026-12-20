@@ -22,11 +22,12 @@ const COLOURS = [
   ["status_down", "Problem", "Closed, cancelled"],
 ];
 
-function colourRow([token, label, hint, on], tip) {
-  const ratio = on ? contrast(K[on], K[token]) : null;
-  const badge = ratio ? `<span class="lanstage-badge lanstage-badge--ok" title="Text on it">${icon("check")}Reads well</span>` : "";
+/** `k`: the scheme's colours; the sheet draws Level up's first. The badge needs text's 4.5:1. */
+export function colourRow([token, label, hint, on], tip, k = K) {
+  const reads = on !== undefined && contrast(k[on], k[token]) >= 4.5;
+  const badge = reads ? `<span class="lanstage-badge lanstage-badge--ok" title="Text on it">${icon("check")}Reads well</span>` : "";
   const tooltip = tip ? `<div class="tip" role="tooltip"><b>${label}</b><br>${tip}</div>` : "";
-  return `<div class="tok"><button class="swatch swatch--big" type="button" style="background:${K[token]}" aria-label="${label}"></button><div><b>${label}</b> <button class="info" type="button" aria-label="About ${label}">${icon("info")}</button><br><small>${hint}</small></div>${badge}${tooltip}</div>`;
+  return `<div class="tok"><button class="swatch swatch--big" type="button" style="background:${k[token]}" aria-label="${label}"></button><div><b>${label}</b> <button class="info" type="button" aria-label="About ${label}">${icon("info")}</button><br><small>${hint}</small></div>${badge}${tooltip}</div>`;
 }
 
 const slider = (label, min, max, value, unit, hint, tip) => `<div class="tok tok--slider"><div><b>${label}</b> <button class="info" type="button" aria-label="About ${label}">${icon("info")}</button><br><small>${hint}</small></div>

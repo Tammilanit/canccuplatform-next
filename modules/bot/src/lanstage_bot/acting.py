@@ -25,9 +25,17 @@ _NEEDS_RIGHT = re.compile(r"needs right ([a-z][a-z0-9_]*\.[a-z0-9_.]+)")
 TOKENS_PATH = "/internal/admin/acting-tokens"
 # The request never reached a live server: a pooled connection the other end closed while idle
 # answers RemoteProtocolError ("disconnected without sending a response") or fails to connect or
-# write. One more try is safe, a write keeping its idempotency key (#893). A timeout is not
-# among them: the module may be working on it.
-_DROPPED = (httpx.ConnectError, httpx.WriteError, httpx.RemoteProtocolError)
+# write. One more try is safe for a read or a replace, a write keeping its idempotency key (#893).
+# A timeout is not among them: the module may be working on it.
+_DROPPED: tuple[type[httpx.HTTPError], ...] = (
+    httpx.ConnectError,
+    httpx.WriteError,
+    httpx.RemoteProtocolError,
+)
+# A POST that may have arrived is not sent again: a module may commit it and drop the
+# connection before answering, and not every module keeps the idempotency key (Screen's ticker
+# windows do not), so a second try could make a second one. Only a connection never made is safe.
+_NOT_SENT: tuple[type[httpx.HTTPError], ...] = (httpx.ConnectError,)
 
 
 def module_url(module: str, env: Mapping[str, str] | None = None) -> str:
@@ -43,11 +51,17 @@ def unreachable(module: str, path: str, what: str) -> Unreachable:
     return Unreachable()
 
 
-async def _send(http: httpx.AsyncClient, module: str, path: str, **request: Any) -> httpx.Response:
+async def _send(
+    http: httpx.AsyncClient,
+    module: str,
+    path: str,
+    resend: tuple[type[httpx.HTTPError], ...] = _DROPPED,
+    **request: Any,
+) -> httpx.Response:
     for attempt in (1, 2):
         try:
             return await http.request(**request)
-        except _DROPPED as exc:
+        except resend as exc:
             if attempt == 2:
                 raise unreachable(module, path, type(exc).__name__) from exc
         except httpx.HTTPError as exc:
@@ -83,6 +97,7 @@ class ActingClient:
             log.error("LANSTAGE_BOT_ADMIN_KEY is not set: a command cannot act for anyone")
             raise Unreachable()
         headers = {**self._identity.headers("admin"), BOT_ADMIN_HEADER: self._key.decode()}
+        # Sent again on any drop: a second minute-long token is harmless.
         response = await _send(
             self._http,
             "admin",
@@ -95,6 +110,8 @@ class ActingClient:
         )
         if response.status_code == 201:
             return str(response.json()["token"])
+        if response.status_code >= 500:
+            raise unreachable("admin", TOKENS_PATH, f"HTTP {response.status_code}")
         code, _ = _code(response)
         if code in ("no_account", "not_a_member"):
             raise NeedsSignIn()
@@ -135,6 +152,7 @@ class ActingClient:
             self._http,
             module,
             path,
+            _NOT_SENT if method == "POST" else _DROPPED,
             method=method,
             url=self._url_of(module) + path,
             headers=headers,

@@ -55,6 +55,27 @@ async function checkReader(request: FastifyRequest, rights: RightsChecker): Prom
 const SVG_POLICY = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 const IMMUTABLE = "public, max-age=31536000, immutable";
 
+/**
+ * The one byte range a `Range` header asks for (RFC 9110, 14.2): Safari and iOS play an MP4 only
+ * with ranges, and a seek or loop then reads a part, not the whole video (#1340). Undefined (the
+ * whole file, which a client must accept) for several ranges or one this does not read.
+ */
+function byteRange(
+  header: string | undefined,
+  size: number,
+): [number, number] | "none" | undefined {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header?.trim() ?? "");
+  if (m === null || (m[1] === "" && m[2] === "")) return undefined;
+  if (m[1] === "") {
+    const last = Number(m[2]);
+    return last === 0 || size === 0 ? "none" : [Math.max(0, size - last), size - 1];
+  }
+  const start = Number(m[1]);
+  if (start >= size) return "none";
+  const end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
+  return end < start ? undefined : [start, end];
+}
+
 export function sendFile(
   reply: FastifyReply,
   name: string,
@@ -66,7 +87,8 @@ export function sendFile(
     .header("content-type", CONTENT_TYPES[ext])
     .header("x-content-type-options", "nosniff")
     .header("cross-origin-resource-policy", "same-origin")
-    .header("cache-control", cache);
+    .header("cache-control", cache)
+    .header("accept-ranges", "bytes");
   if (ext === "svg") {
     // Even opened on its own, an SVG runs nothing and is never shown inline as a page.
     void reply
@@ -75,7 +97,16 @@ export function sendFile(
   }
   // A video plays where it is named and never downloads as a file (plan issue-784 D19).
   if (ext === "mp4" || ext === "webm") void reply.header("content-disposition", "inline");
-  return reply.send(bytes);
+  const range = byteRange(reply.request.headers.range, bytes.length);
+  if (range === "none") {
+    return reply.status(416).header("content-range", `bytes */${bytes.length}`).send();
+  }
+  if (range === undefined) return reply.send(bytes);
+  const [start, end] = range;
+  return reply
+    .status(206)
+    .header("content-range", `bytes ${start}-${end}/${bytes.length}`)
+    .send(bytes.subarray(start, end + 1));
 }
 
 /**

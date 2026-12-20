@@ -293,6 +293,8 @@ HELLO: dict[str, Any] = {"op": 10, "d": {"heartbeat_interval": 60_000}}
         [{"op": 10, "d": {}}],  # a hello without its interval
         [{"op": 10, "d": None}],
         [HELLO, {"op": 0, "t": "GUILD_UPDATE", "s": "x", "d": {}}],  # a sequence that is no number
+        [HELLO, [1, 2]],  # JSON, but not an object
+        [HELLO, {"op": 0, "t": "READY", "s": 1, "d": ["session"]}],  # a READY whose d is a list
     ],
 )
 async def test_a_bad_frame_is_a_close_and_the_shard_connects_again(

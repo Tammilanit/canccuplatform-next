@@ -153,7 +153,7 @@ class GatewayShard:
         ws = self._ws = await self._connector(f"{url}?v=10&encoding=json")
         try:
             await self._session(ws)
-        except (ValueError, KeyError, TypeError) as exc:
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
             # A frame that is not JSON, a hello without its interval, a payload of the wrong
             # shape: the connection is broken, not the shard. Closed as with no code, it
             # connects again (resuming where it can) instead of ending the shard for good.

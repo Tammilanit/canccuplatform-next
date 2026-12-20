@@ -244,3 +244,26 @@ async def test_a_client_opening_while_the_pool_closes_is_closed_and_its_lease_re
     assert [c.stopped for c in opened] == [True]
     assert pool.held() == []
     assert await world.keys.get(lease_key(SHARED)) is None
+
+
+async def test_a_tick_in_flight_at_shutdown_opens_no_further_client(world: World) -> None:
+    """Each client opened after close() only stops again; one that runs past the shutdown's
+    wait is cancelled mid-open with its lease held. The tick stops at the first one."""
+    world.wanted[OWN] = "own-token"
+    pool = world.pool("c1")
+    gate = asyncio.Event()
+    opened: list[str] = []
+
+    async def slow_open(application_id: str, token: str) -> FakeClient:
+        opened.append(application_id)
+        await gate.wait()
+        return FakeClient(application_id, token)
+
+    pool._open_client = slow_open
+    ticking = asyncio.create_task(pool.tick())
+    await asyncio.sleep(0.01)
+    await pool.close()
+    gate.set()
+    await ticking
+    assert opened == [SHARED]
+    assert await world.keys.get(lease_key(OWN)) is None

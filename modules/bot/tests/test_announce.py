@@ -203,6 +203,8 @@ def production_logging(caplog: pytest.LogCaptureFixture) -> Iterator[pytest.LogC
     restored after, as the other bot tests share it."""
     root = logging.getLogger()
     held = {name: logging.getLogger(name).level for name in ("", "httpx", "httpcore")}
+    access = logging.getLogger("uvicorn.access")
+    filters = list(access.filters)
     with kept_session_handlers(caplog):
         create_logger("bot")
         # pytest attaches caplog's handler for the test itself after this, next to the JSON one.
@@ -211,6 +213,7 @@ def production_logging(caplog: pytest.LogCaptureFixture) -> Iterator[pytest.LogC
         root.removeHandler(json_lines)
     for name, level in held.items():
         logging.getLogger(name).setLevel(level)
+    access.filters[:] = filters
 
 
 async def test_no_interaction_token_reaches_the_log(
