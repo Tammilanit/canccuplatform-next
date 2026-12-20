@@ -4,6 +4,8 @@ audited as the API's would be."""
 
 from __future__ import annotations
 
+import html
+import re
 from datetime import timedelta
 
 import pytest
@@ -84,6 +86,31 @@ async def test_history_lists_what_is_back(world: World, caplog: pytest.LogCaptur
     await engine(world).store.save("demo", [replace(back, closed_at=START + timedelta(minutes=5))])
     text = (await world.browser(owner).get("/health-view/history")).text
     assert "Screen dev1 in Lobby is dark" in text and "/health-view/incidents/inc2" in text
+
+
+async def test_history_shows_older_past_the_first_page(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    owner, _ = await owner_and_member(world, caplog)
+    from dataclasses import replace
+
+    back = [
+        replace(
+            dark(n, subject=f"screen:dev{n}"),
+            opened_at=START + timedelta(minutes=n, microseconds=123000),
+            closed_at=START + timedelta(minutes=n + 1),
+        )
+        for n in range(26)
+    ]
+    await engine(world).store.save("demo", back)
+    browser = world.browser(owner)
+    first = (await browser.get("/health-view/history")).text
+    assert "/health-view/incidents/inc0" not in first
+    older = re.search(r'href="([^"]*history\?before=[^"]*)"', first)
+    assert older is not None
+    text = (await browser.get(html.unescape(older.group(1)))).text
+    assert '/health-view/incidents/inc0"' in text
+    assert '/health-view/incidents/inc25"' not in text
 
 
 async def test_alert_settings_save_with_the_window_line(

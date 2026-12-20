@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Iterable
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
 from lanstage_kit import KitError, require_tenant
 from lanstage_kit.rights import Session
@@ -155,7 +156,7 @@ def alert_pages(
         found = await engine.store.incidents(scope, closed=True, before=before, limit=PAGE)
         more = ""
         if len(found) == PAGE:
-            more = f"{base}/history?before={found[-1].opened_at.isoformat()}"
+            more = f"{base}/history?before={quote(found[-1].opened_at.isoformat())}"
         names = await names_of(_people(found))
         body = health_tabs("history") + history_list(found, base, zone, names, more)
         return await page(
