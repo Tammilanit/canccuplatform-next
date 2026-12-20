@@ -5,10 +5,13 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
+import pytest
 from conftest import Env
+from lanstage_kit import ServiceIdentity
 from topics import schedule
 
-from lanstage_notify.crew_test import TOPIC
+from lanstage_notify.crew_test import TOPIC, CrewReader
 
 TEST = "/api/notify/test/crew"
 
@@ -71,6 +74,18 @@ async def test_admin_not_answering_is_503(env: Env) -> None:
     env.crew.down = True
     r = await send(env)
     assert r.status_code == 503
+
+
+@pytest.mark.parametrize("body", [b"[]", b"null", b'"u_crew"'])
+async def test_admin_answering_no_object_is_503_not_a_500(env: Env, body: bytes) -> None:
+    # The real reader against an admin that answers 200 with JSON that is no object (#1342).
+    def answer(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=body, headers={"content-type": "application/json"})
+
+    env.deps.crew = CrewReader("http://admin.test", ServiceIdentity("notify", b"k" * 32))
+    env.deps.crew.http = httpx.AsyncClient(transport=httpx.MockTransport(answer))
+    r = await send(env)
+    assert r.status_code == 503 and r.json()["error"]["code"] == "unavailable"
 
 
 async def test_the_page_button_sends_it_and_says_how_it_went(env: Env) -> None:

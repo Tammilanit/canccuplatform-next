@@ -13,6 +13,8 @@ from lanstage_kit.page_check import page_problems
 from test_pages import topic_types
 from topics import schedule
 
+from lanstage_notify.custom_form import rows_html
+
 LIST = "/admin/topics"
 ADVANCED = "/admin/topics/advanced"
 SENTENCE = (
@@ -157,3 +159,37 @@ async def test_a_custom_topic_saved_from_the_lists_equals_the_typed_body(env: En
     assert made.status_code == 303
     found = (await topic_types(env))["custom_meals"]
     assert found["custom"]["where"] == [{"field": "data.item.kind", "op": "eq", "value": "meal"}]
+
+
+KINDS = [{"key": "meal", "name": "Meal"}, {"key": "cosplay", "name": "Cosplay"}]
+
+
+def test_an_item_kind_shown_again_empty_preselects_no_kind() -> None:
+    # A redisplayed row with no value must not save the first kind unasked (#1342).
+    rows = rows_html([("data.item.kind", "eq", "")], ["data.item.kind"], KINDS)
+    value = rows.split("name=where_value_0>")[1].split("</select>")[0]
+    assert value.startswith('<option value="" selected>Choose a kind</option>')
+    assert " selected" not in value.split("</option>", 1)[1]
+
+
+def test_a_base_without_item_kinds_suggests_none() -> None:
+    # A pizza base's empty rows: the agenda's kinds mean nothing there (#1342).
+    rows = rows_html([], ["data.order.pickup"], KINDS)
+    assert "lanstage-notify-kinds" not in rows and "cosplay" not in rows
+    assert "lanstage-notify-kinds" in rows_html([], ["data.item.kind"], KINDS)
+
+
+async def test_a_kind_left_on_choose_is_refused_not_saved_empty(env: Env) -> None:
+    await env.register(schedule())
+    form = {
+        "based_on": "schedule",
+        "name": "meals",
+        "title": "Meals",
+        "where_field_0": "data.item.kind",
+        "where_op_0": "eq",
+        "where_value_0": "",
+    }
+    async with env.client() as c:
+        made = await c.post(f"{LIST}/new", data=form, headers=env.admin())
+    assert made.status_code != 303 and "choose a kind" in made.text
+    assert "custom_meals" not in await topic_types(env)

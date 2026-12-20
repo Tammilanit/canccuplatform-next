@@ -7,9 +7,10 @@ check, which Caddy and the platform smoke already use."""
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
-from lanstage_kit.ui import esc, info_tip, status_chip, time_label
+from lanstage_kit.ui import day_label, esc, info_tip, status_chip, time_label
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
@@ -75,7 +76,14 @@ def _row(label: str, ok: bool | None, chip: str, words: str, todo: str = "") -> 
     )
 
 
-def box_html(health: dict[str, Any], zone: str, actions: str = "") -> str:
+def _when(at: str, zone: str, now: datetime) -> str:
+    """Its time, with its day unless that is today: a failure days ago must not read as today."""
+    time = time_label(at, zone)
+    day = day_label(at, zone)
+    return time if day == day_label(now, zone) else f"{day} {time}"
+
+
+def box_html(health: dict[str, Any], zone: str, now: datetime, actions: str = "") -> str:
     """The box at the top of Notifications; `actions` is the crew test's form."""
     phones, pcs = health["devices"]["phones"], health["devices"]["pcs"]
     devices = f"{_count(phones, 'phone', 'phones')}, {_count(pcs, 'PC', 'PCs')}."
@@ -112,7 +120,7 @@ def box_html(health: dict[str, Any], zone: str, actions: str = "") -> str:
     if last is None:
         rows.append(_row("Last delivery", None, "None yet", "Nothing sent yet."))
     elif last["status"] == "sent":
-        rows.append(_row("Last delivery", True, "OK", f"Sent {time_label(last['at'], zone)}."))
+        rows.append(_row("Last delivery", True, "OK", f"Sent {_when(last['at'], zone, now)}."))
     else:
         reason = last.get("error") or "the push service didn't take it"
         rows.append(
@@ -120,7 +128,7 @@ def box_html(health: dict[str, Any], zone: str, actions: str = "") -> str:
                 "Last delivery",
                 False,
                 "Failed",
-                f"Failed {time_label(last['at'], zone)}: {reason}.",
+                f"Failed {_when(last['at'], zone, now)}: {reason}.",
                 "Send a test to the crew to check again. A device that keeps failing can allow"
                 " notifications again in the hub.",
             )
@@ -137,7 +145,7 @@ def box_html(health: dict[str, Any], zone: str, actions: str = "") -> str:
 async def box_for(request: Request, actions: str = "") -> str:
     """The box for the page, as its writer sees it."""
     zone = tenant_of(request).get("time_zone") or "UTC"
-    return box_html(await read_health(request), zone, actions)
+    return box_html(await read_health(request), zone, deps(request).now(), actions)
 
 
 ROUTES = [Route("/api/notify/delivery-health", delivery_health, methods=["GET"])]

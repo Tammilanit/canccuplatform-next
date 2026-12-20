@@ -47,6 +47,17 @@ describe("pageProblems (#782)", () => {
     ]);
   });
 
+  // Python's html.unescape knows every HTML5 name: `&times;` is one character there (#1342).
+  it("flags an icon-only button written as any named entity, as the Python twin does", () => {
+    const body = raw(
+      '<button aria-label="Close">&times;</button><button aria-label="Up">&uarr;</button>',
+    );
+    expect(pageProblems(String(shellPage({ title: "X", description: "For X.", body })))).toEqual([
+      "icon-only button without a tooltip: Close",
+      "icon-only button without a tooltip: Up",
+    ]);
+  });
+
   it("leaves a chip's tooltip out of the description", () => {
     const chip = statusChip("plain", "Draft", "Kept here. Not published. Yours.");
     const page = shellPage({

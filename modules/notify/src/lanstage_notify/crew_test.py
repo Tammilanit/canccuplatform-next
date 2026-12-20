@@ -41,7 +41,11 @@ class CrewReader:
             self.url, params={"tenant_id": tenant_id}, headers=self.identity.headers("admin")
         )
         response.raise_for_status()
-        ids = response.json().get("user_ids")
+        body = response.json()
+        if not isinstance(body, dict):
+            # A ValueError, as unreadable JSON is: the caller answers 503, never a 500.
+            raise ValueError("admin's answer is no object")
+        ids = body.get("user_ids")
         return [i for i in ids if isinstance(i, str)] if isinstance(ids, list) else []
 
 

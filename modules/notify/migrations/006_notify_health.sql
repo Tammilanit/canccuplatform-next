@@ -1,4 +1,4 @@
--- The Notifications page's health box (#782 part C, plan D15). Additive: two nullable columns.
+-- The Notifications page's health box (#782 part C, plan D15). Additive: three nullable columns.
 
 -- What kind of device a subscription is, read once from the User-Agent at subscribe; the
 -- User-Agent itself is never stored. NULL for subscriptions made before this column.

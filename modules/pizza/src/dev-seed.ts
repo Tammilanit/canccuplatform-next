@@ -252,8 +252,9 @@ export async function seedDemoFood(
       if (o.force)
         for (const order of live)
           await cancel(step(c), order.id, LIVE, "cancelled", "Demo event reset");
-      // The seed's own takeaway order is no order someone took on.
-      const theirs = live.filter((r) => r.id !== mark?.takeaway?.id);
+      // The seed's own takeaway order is no order someone took on, until someone changes it.
+      const own = mark?.takeaway;
+      const theirs = live.filter((r) => r.id !== own?.id || r.revision !== own.revision);
       if (!o.force && theirs.length > 0) said.push(ORDER_LIVE);
       else {
         said.push(await openDemoOrder(step(c), o.timeZone, o.settleToPayer));
