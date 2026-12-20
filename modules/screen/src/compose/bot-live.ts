@@ -133,7 +133,15 @@ export async function keptRead<T>(
 ): Promise<{ answer: T | null; fresh: boolean; kept: Kept<T> | null }> {
   const raw = await kv.get(key);
   let kept = raw === null ? null : (JSON.parse(raw) as Kept<T>);
-  const fresh = kept === null || (nowMs - kept.read_at >= BOT_REREAD_MS && due(kept));
+  // The read after a kept one is claimed, not only checked: zones built at once, on one container
+  // or several, would each read the bot and each add its own entry to a trend's history (#1328).
+  // Every caller that saw the same kept read races for one claim; the others draw that read. With
+  // nothing kept (the first read, or one an event dropped) each reads: it has nothing to draw.
+  const fresh =
+    kept === null ||
+    (nowMs - kept.read_at >= BOT_REREAD_MS &&
+      due(kept) &&
+      (await kv.setIfAbsent(`${key}:after:${String(kept.read_at)}`, "1", BOT_REREAD_MS)));
   if (fresh) {
     const answer = await read();
     kept =
