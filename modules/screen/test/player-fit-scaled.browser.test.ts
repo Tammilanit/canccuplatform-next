@@ -79,11 +79,12 @@ async function overflowsAt(row: number, scale: number): Promise<boolean> {
  * A graph head whose heading runs past its row, so its peak stacks in two lines. The head's look
  * is a sheet's: fitHeads clears its parts' own styles before it measures.
  */
-const headBox = (scale: number) =>
+const HEAD_STYLE =
   `<style>.lanstage-widget__head{display:flex;column-gap:24px;font:20px monospace}` +
   `.lanstage-widget__head>:first-child{flex:1;min-width:0;overflow:hidden;white-space:nowrap}` +
-  `.lanstage-widget__head>:last-child{flex:none;white-space:nowrap}</style>` +
-  `<div class="lanstage-layout"><div class="lanstage-widget lanstage-widget--activity_graph" ` +
+  `.lanstage-widget__head>:last-child{flex:none;white-space:nowrap}</style>`;
+const headBox = (scale: number) =>
+  `${HEAD_STYLE}<div class="lanstage-layout"><div class="lanstage-widget lanstage-widget--activity_graph" ` +
   `style="width:300px;transform-origin:0 0;transform:scale(${String(scale)})">` +
   `<div class="lanstage-widget__head"><span>Players online over the weekend</span>` +
   `<span>peak 34 · Fri 22:00</span></div></div></div>`;
@@ -97,6 +98,30 @@ async function stackedWidth(scale: number): Promise<string> {
       const meta = document.querySelector<HTMLElement>(".lanstage-widget__head > :last-child");
       if (meta === null) throw new Error("no peak");
       return meta.style.width;
+    });
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * A long graph heading in `role`'s region beside a short one in a box (#1329 item 33): the step
+ * to meta reaches only box headings (guards.css), so only theirs may set it. The layout's step,
+ * and whether the long heading wraps.
+ */
+async function headsOf(role: string): Promise<[string | undefined, boolean]> {
+  const graph = (region: string, title: string) =>
+    `<div class="lanstage-region" data-role="${region}"><div class="lanstage-widget lanstage-widget--activity_graph" style="width:300px"><div class="lanstage-widget__head"><span>${title}</span></div></div></div>`; // prettier-ignore
+  const page = await opened(
+    `${HEAD_STYLE}<div class="lanstage-layout">${graph(role, "Players online over the whole weekend")}${graph("cell", "Online")}</div>`); // prettier-ignore
+  try {
+    return await page.evaluate(() => {
+      const { fitHeads } = (window as unknown as { lanstageFitters: typeof import("../player/src/fit-text.js") }).lanstageFitters; // prettier-ignore
+      const layout = document.querySelector<HTMLElement>(".lanstage-layout");
+      if (layout === null) throw new Error("no layout");
+      fitHeads(layout);
+      const title = document.querySelector(".lanstage-widget__head > span");
+      return [layout.dataset.headsStep, title?.hasAttribute("data-wrap") === true];
     });
   } finally {
     await page.close();
@@ -182,6 +207,11 @@ describe.skipIf(browser === undefined)("fitters measured during a scaled entranc
     expect(await stackedWidth(0.94)).toBe(plain);
   });
 
+  it("a heading too long in a box steps every box's heading; a full screen's only wraps", async () => {
+    expect(await headsOf("cell")).toEqual(["meta", true]);
+    expect(await headsOf("full")).toEqual([undefined, true]);
+  });
+
   it("an announcement whose body ends inside the card keeps its size, scaled or not", async () => {
     const card = (s: number) =>
       inRegion(s, "announcement", PADDED, '<div style="height:119px"></div>');
@@ -216,6 +246,18 @@ describe.skipIf(browser === undefined)("fitters measured during a scaled entranc
   it("a lone game whose name runs 1.5 px past its row does not grow, scaled or not", async () => {
     const games = (s: number) => inRegion(s, "top_games", "width:300px;height:200px", `<ul><li class="lanstage-widget__row" style="width:200px"><span class="lanstage-widget__name" style="display:inline-block;width:201.5px">Kestrel</span></li></ul>`); // prettier-ignore
     expect(await fittedAt(games, "growRows", "#box", "data-rows-grown")).toEqual([
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  // #1329 item 23: the Dashboard's strip hides a list's rows after its first (dashboard.css), so
+  // two games there are a full list on one line, never two rows to grow.
+  it("a list whose look hides a row does not grow, scaled or not", async () => {
+    const two = (hidden: string) => (s: number) => inRegion(s, "top_games", "width:300px;height:200px", `<ul><li class="lanstage-widget__row"><span class="lanstage-widget__name">Kestrel</span></li><li class="lanstage-widget__row" style="${hidden}"><span class="lanstage-widget__name">Osprey</span></li></ul>`); // prettier-ignore
+    expect(await fittedAt(two(""), "growRows", "#box", "data-rows-grown")).toEqual(["", "", ""]);
+    expect(await fittedAt(two("display:none"), "growRows", "#box", "data-rows-grown")).toEqual([
       null,
       null,
       null,
