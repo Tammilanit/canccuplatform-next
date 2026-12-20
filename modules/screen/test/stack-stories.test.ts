@@ -6,7 +6,7 @@
  * them back when a run is stopped by a signal.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { holdStoriesOff, storiesOff } from "./stack/stories.mjs";
+import { airForRound, holdStoriesOff, roundOf, storiesHeld, storiesOff } from "./stack/stories.mjs";
 
 const PATH = "/api/moments/storyboards";
 
@@ -107,5 +107,62 @@ describe("the screens' hold on the stories", () => {
       expect(exit).toHaveBeenCalledWith(130);
     });
     expect(on()).toEqual(["doors_open", "meal_served"]);
+  });
+});
+
+describe("which groups hold the stories off", () => {
+  it("are the screens and both studios, each also in a run without the screens", () => {
+    for (const group of ["screens", "theming", "screen-studio"])
+      expect(storiesHeld((g: string) => g === group)).toBe(true);
+  });
+
+  it("are never the moments group, which shoots the stories themselves", () => {
+    expect(storiesHeld((g: string) => g === "moments" || g === "agenda")).toBe(false);
+  });
+});
+
+/** Moments' running moments as `GET /api/moments/moments` lists them, highest rank first. */
+const clockRound = { id: "m_clock", rule_id: "story:starting_soon", source: { ref: "item:it_semis" } };
+const testRound = { id: "m_test", rule_id: "story:match_called", source: { ref: "take:2026-12-19T14:55:01.000Z" } };
+
+describe("a test-fired preset's round", () => {
+  it("is its own run's moment, not a round the stack's clock fired before it", () => {
+    const body = { moments: [clockRound, testRound] };
+    expect(roundOf(body, "match_called", "take:2026-12-19T14:55:01.000Z")).toBe(testRound);
+  });
+
+  it("is not found while its run has none on air", () => {
+    expect(roundOf({ moments: [clockRound] }, "match_called", "take:x")).toBeUndefined();
+  });
+});
+
+describe("main's hero before a preset is test-fired", () => {
+  /** Moments with these runs; every call and the clearing, in order. */
+  function air(runs: { id: string; status: string; test: boolean }[]) {
+    const calls: string[] = [];
+    const moments = (method: string, path: string) => {
+      calls.push(`${method} ${path}`);
+      const body = method === "GET" ? { runs } : {};
+      return Promise.resolve({ status: 200, body });
+    };
+    const clear = () => {
+      calls.push("clear");
+      return Promise.resolve();
+    };
+    return { moments, clear, calls };
+  }
+
+  it("stops each live run the clock fired, then ends whatever is still on air", async () => {
+    const { moments, clear, calls } = air([
+      { id: "r_clock", status: "live", test: false },
+      { id: "r_test", status: "live", test: true },
+      { id: "r_done", status: "ended", test: false },
+    ]);
+    await airForRound(moments, clear);
+    expect(calls).toEqual([
+      "GET /api/moments/storyboards",
+      "POST /api/moments/storyboards/runs/r_clock/stop",
+      "clear",
+    ]);
   });
 });
