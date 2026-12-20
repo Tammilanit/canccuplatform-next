@@ -50,7 +50,26 @@ run("the on-air clock across passes (#1366)", () => {
     ]);
   });
 
-  it("#791 air.ts:153: a moment that reaches the hero after its start gets its full TTL there", async () => {
+  it("#791 air.ts:153: a moment joining a zone after it started gets its full TTL there", async () => {
+    await s.request(0, "card", { ...card, zones: [] });
+    await s.report(0, "main", { placed: ["card.main"] });
+    await s.zone("side");
+    await s.tick(30);
+    expect(s.screen("side")).toEqual([
+      { id: "card.side", regions: ["hero"], from: 30, until: 90, steps: null },
+    ]);
+    expect(s.screen("main")[0]?.until).toBe(60);
+    // TTL is on-air time per zone: it leaves main at 60 and plays on side to its own end.
+    await s.tick(60);
+    expect(s.screen("main")).toEqual([]);
+    expect(s.screen("side").map((o) => o.id)).toEqual(["card.side"]);
+    await s.tick(89);
+    expect(await s.ended("card")).toBeNull();
+    await s.tick(90);
+    expect(await s.ended("card")).toBe("expired");
+  });
+
+  it("#791 air.ts:153: a moment held back behind the hero gets its full TTL once it takes it", async () => {
     await s.request(0, "stream", stream);
     await s.request(5, "card", card);
     // A card has no rail: it is held back, nothing is sent.
