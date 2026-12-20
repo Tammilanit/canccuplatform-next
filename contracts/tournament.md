@@ -159,7 +159,7 @@ Emitter `tournament`, through the outbox, in each event's own stream; the catalo
 | `tournament.match.started` | `matches.match.started` |
 | `tournament.round.started` | A bracket round's matches drawn or filled (`matches.round.opened`) |
 | `tournament.scoring.started` | `matches.match.scoring_started` (system) |
-| `tournament.match.finished` | `matches.match.scored`: a bracket match with its two places, the winner first; a session's one match with the run's placements and their season points |
+| `tournament.match.finished` | `matches.match.scored`: a bracket match with its two places, the winner first; a session's one match with the run's placements and their season points; never for a cancelled session (a score or settle the bus delivers after the cancel) |
 | `tournament.result.corrected` | A correction after publishing, or points recalculated after publishing (with the result's `version`, additive) |
 | `tournament.result.revealed` | Score ready: the reveal ([Scoring](#scoring)) |
 | `tournament.leaderboard.changed` | (with `tournament_id`, additive: an event may hold several tournaments) Standings changed: a session finished, points recalculated, finalists confirmed, the tie-break recorded |
