@@ -68,6 +68,14 @@ const sse = demo.stream(screen.cookie);
 const times = [];
 const eventTimes = [];
 const run = `${process.pid}-${Date.now()}`;
+/**
+ * Only the stream's wait running out is a miss (Infinity in the p95): a refused XADD or a failed
+ * cancel would read as "Moments is slow", and a failed cancel leaves a fake order on the screens.
+ */
+const missed = (err) => {
+  if (err instanceof Error && err.message === "no matching message on the stream") return Infinity;
+  throw err;
+};
 const showEvent = async (n, waitMs) => {
   const name = `Moment latency check ${run} ${n}`;
   const order = {
@@ -146,7 +154,7 @@ try {
   // Moments reads every stream of an event it knows, pizza's too before its first entry: no
   // warm-up. A miss fails the p95 rather than the run, so the line still shows the others.
   for (let i = 0; i < ROUNDS; i++) {
-    eventTimes.push(await showEvent(i, 5000).catch(() => Infinity));
+    eventTimes.push(await showEvent(i, 5000).catch(missed));
     await new Promise((resolve) => setTimeout(resolve, 150));
   }
 } finally {
