@@ -474,6 +474,13 @@ run("the moments API", () => {
       ]),
     );
     expect(rows).toHaveLength(1);
+    const moved = await w.call("reader", "GET", "/api/moments/history?action=moved");
+    expect(moved.statusCode).toBe(200);
+    expect(json(moved).rows).toMatchObject([{ action: "moved", moment_id: first }]);
+    const page = await w.call("reader", "GET", "/history");
+    for (const action of ["moved", "round_started", "round_skipped", "loop_ended", "not_fired"]) {
+      expect(page.body, action).toContain(`<option value="${action}"`);
+    }
     const holder = (
       json(await w.call("reader", "GET", "/api/moments/moments")).queues as Record<
         string,
