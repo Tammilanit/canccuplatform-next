@@ -76,6 +76,8 @@ DEFAULTS = {
     "membership": "open",
     "info_page_mode": "public",
 }
+# What a context without a value shows: both kits read a missing `screen_access` as restricted.
+MISSING = DEFAULTS | {"screen_access": "restricted"}
 READ_ONLY = "Only the event's admins can change this."
 WORDS = {value: label for value, label, _ in CHOICES}
 SCREEN_WORDS = {value: label for value, label, _ in SCREEN_CHOICES}

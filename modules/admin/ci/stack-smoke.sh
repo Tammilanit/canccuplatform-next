@@ -14,7 +14,9 @@ echo "-- the dev sign-in refuses a client off the tailnet through Caddy"
 code=$(curl -sS -o "$t/r.json" -w '%{http_code}' -X POST -H 'content-type: application/json' \
   -d '{"run": "smoke", "role": "crew"}' "$base/api/admin/dev/sessions")
 cat "$t/r.json"; echo
-[ "$code" = 403 ] && jq -e '.error.code == "not_on_tailnet"' "$t/r.json"
+# Two lines: under set -e a failing test before `&&` does not stop the script.
+[ "$code" = 403 ]
+jq -e '.error.code == "not_on_tailnet"' "$t/r.json"
 echo "-- from a tailnet address a simulated player and the crew lead sign in; the revoke ends them"
 read -ra compose <<< "$LANSTAGE_SMOKE_COMPOSE_ARGS"
 # On admin's own port, with the one X-Forwarded-For Caddy would write for a tailnet client.
@@ -60,7 +62,8 @@ if [ -n "$sa" ]; then
   echo "-- the superadmin hostname refuses a client off the tailnet through Caddy"
   code=$(curl -sS -o "$t/sa.json" -w '%{http_code}' -H "host: $sa" "$base/admin/sign-in")
   cat "$t/sa.json"; echo
-  [ "$code" = 403 ] && jq -e '.error.code == "not_on_tailnet"' "$t/sa.json"
+  [ "$code" = 403 ]
+  jq -e '.error.code == "not_on_tailnet"' "$t/sa.json"
   echo "-- on the tailnet it shows its own sign-in, and nothing else of admin's"
   docker compose "${compose[@]}" exec -T -e SA="$sa" admin python - <<'PY'
 import os
