@@ -5,7 +5,11 @@ a desktop and one tab menu on a phone, and the words a change comes back with.
 Every change is a form that static/discord.js sends to the contract's own API, so the page adds no
 way in of its own: who may write, the audit and the events stay where the API keeps them. The
 answer comes back as a fixed key (`done`, `error`) this file turns into words: a query parameter
-never puts its own words on a page."""
+never puts its own words on a page.
+
+So a change needs script (#1353, the lead's lean path): a form endpoint per change would be a way
+in with a CSRF guard of its own. Without script the page says so once, and every change's controls
+sit in a disabled fieldset that discord.js opens, so none looks live and does nothing."""
 
 from __future__ import annotations
 
@@ -38,6 +42,7 @@ CSS = ("/admin/static/ui.css", f"{BASE}/static/bot.css", f"{BASE}/static/channel
 _STATIC = Path(__file__).resolve().parent / "static"
 FILES = {"bot.css": "text/css", "channels.css": "text/css", "discord.js": "text/javascript"}
 SCRIPT = f'<script src="{BASE}/static/discord.js" defer></script>'
+NEEDS_SCRIPT = "This page needs JavaScript to save changes."
 TITLE = "Discord"
 
 TABS = (
@@ -143,14 +148,16 @@ def form(
     made: bool = False,
 ) -> str:
     """A change sent by discord.js to the contract's `api`; then the page at `done`. `body` holds
-    the fields and the submit button. `made`: the answer's `created` names go to `done` as
-    `made`, the catalogue's names only, which the page turns into its own words."""
+    the fields and the submit button, inert until discord.js opens their fieldset. `made`: the
+    answer's `created` names go to `done` as `made`, the catalogue's names only, which the page
+    turns into its own words."""
     ask = f' data-bot-confirm="{esc(confirm)}"' if confirm else ""
     ask += " data-bot-made" if made else ""
     klass = f' class="{cls}"' if cls else ""
     return (
         f'<form{klass} data-bot-api="{esc(api)}" data-bot-method="{method}"'
-        f' data-bot-done="{esc(done)}"{ask}>{body}</form>'
+        f' data-bot-done="{esc(done)}"{ask}>'
+        f'<fieldset class="bot-fields" disabled>{body}</fieldset></form>'
     )
 
 
@@ -223,6 +230,8 @@ def render(
     session = view.session if view else getattr(request.state, "bot_session", None)
     tabs = [(f"{BASE}{p}", label, p == tab) for p, label, _ in TABS] if tab else []
     lead = _tab_menu(tab) if tab else ""
+    if "data-bot-api" in body + actions:
+        lead += f"<noscript>{ui.notice('info', NEEDS_SCRIPT)}</noscript>"
     doc = ui.shell_page(
         TITLE,
         lead + body + SCRIPT,
