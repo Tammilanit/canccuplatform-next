@@ -158,9 +158,19 @@ def _deliverable(inc: Incident, ctx: Context) -> bool:
     )
 
 
-def _flapping(fact: Fact, ctx: Context, timing: Timing) -> bool:
+def _flapping(fact: Fact, ctx: Context, timing: Timing, after: datetime | None = None) -> bool:
     window = timedelta(seconds=timing.flapping_window_s)
-    return sum(1 for t in fact.flips if ctx.now - t <= window) >= timing.changes_for_flapping
+    recent = (t for t in fact.flips if ctx.now - t <= window and (after is None or t > after))
+    return sum(1 for _ in recent) >= timing.changes_for_flapping
+
+
+def _held_at(inc: Incident) -> datetime | None:
+    """When it last held after keeping changing: the flips before it were said once already
+    (E4), so they never make it "keeps changing" again."""
+    for entry in reversed(inc.timeline):
+        if entry["what"] == "holds":
+            return datetime.fromisoformat(entry["at"])
+    return None
 
 
 def _held(fact: Fact, ctx: Context, seconds: int) -> bool:
@@ -179,7 +189,7 @@ def _advance(inc: Incident, fact: Fact | None, ctx: Context, timing: Timing) -> 
     now = ctx.now
     if fact is not None and fact.folded_into:
         inc = _close(inc, ctx, "joined", into=fact.folded_into)
-        deliver = inc.told_at is not None and ctx.in_window
+        deliver = inc.told_at is not None and _deliverable(inc, ctx)
         data = event_data(inc, ctx.in_window, deliver, joined=fact.folded_into)
         return [Outcome(inc, "admin.alert.changed", data | {"state": "joined"})]
     out: list[Outcome] = []
@@ -191,7 +201,8 @@ def _advance(inc: Incident, fact: Fact | None, ctx: Context, timing: Timing) -> 
             data = event_data(inc, True, True, since=inc.opened_at.isoformat())
             extra = {"number": inc.reminders, "first": False, "mute_ended": True}
             return [Outcome(inc, "admin.alert.reminded", data | extra)]
-    if fact is not None and _flapping(fact, ctx, timing) and not inc.keeps_changing:
+    flapping = fact is not None and _flapping(fact, ctx, timing, _held_at(inc))
+    if flapping and not inc.keeps_changing:
         inc = replace(inc, keeps_changing=True).noted(now, "keeps_changing")
         out.append(Outcome(inc, "admin.alert.changed", _change(inc, ctx)))
         return out
@@ -204,7 +215,7 @@ def _advance(inc: Incident, fact: Fact | None, ctx: Context, timing: Timing) -> 
     if ok:
         if fact is None or _held(fact, ctx, timing.recover_s) or inc.keeps_changing:
             seconds = int((now - inc.opened_at).total_seconds())
-            deliver = inc.told_at is not None and ctx.in_window
+            deliver = inc.told_at is not None and _deliverable(inc, ctx)
             inc = _close(inc, ctx, "recovered")
             data = event_data(inc, ctx.in_window, deliver, down_seconds=seconds)
             out.append(Outcome(inc, "admin.alert.recovered", data))

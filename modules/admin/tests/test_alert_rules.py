@@ -252,6 +252,64 @@ class TestStorms:
         assert desk.tick(5) == ["admin.alert.changed"]
         assert desk.events[-1][1]["state"] == "down"
 
+    def test_holding_after_keeps_changing_is_said_once(self) -> None:
+        """E4: four flips in a minute, then dark for good: once "keeps changing", once "down",
+        then nothing more while the old flips are still inside the ten minutes."""
+        desk = Desk()
+        desk.see("screen:a", "screen_dark")
+        desk.tick(2)
+        for _ in range(2):
+            desk.see("screen:a", None)
+            desk.tick(0.2)
+            desk.see("screen:a", "screen_dark")
+            desk.tick(0.2)
+        for _ in range(6 * 15):
+            desk.tick(1 / 6)
+        states = [d["state"] for e, d in desk.events if e == "admin.alert.changed"]
+        assert states == ["keeps_changing", "down"]
+
+    def test_keeps_changing_again_after_a_hold_counts_new_flips(self) -> None:
+        desk = Desk()
+        desk.see("screen:a", "screen_dark")
+        desk.tick(2)
+        for _ in range(2):
+            desk.see("screen:a", None)
+            desk.tick(0.2)
+            desk.see("screen:a", "screen_dark")
+            desk.tick(0.2)
+        desk.tick(5)  # holds down
+        desk.tick(1)
+        for _ in range(2):
+            desk.see("screen:a", None)
+            desk.tick(0.2)
+            desk.see("screen:a", "screen_dark")
+            desk.tick(0.2)
+        states = [d["state"] for e, d in desk.events if e == "admin.alert.changed"]
+        assert states == ["keeps_changing", "down", "keeps_changing"]
+
+    def test_recovered_while_muted_is_kept(self) -> None:
+        """contracts/admin.md: a muted subject holds delivery, also of the back message."""
+        desk = Desk()
+        desk.see("screen:a", "screen_dark")
+        desk.tick(2)
+        until = desk.now + timedelta(hours=1)
+        desk.open["screen:a"] = replace(desk.open["screen:a"], muted_until=until)
+        desk.mutes["screen:a"] = Mute(until, "u_1", None)
+        desk.tick(10)
+        desk.see("screen:a", None)
+        assert desk.tick(1) == ["admin.alert.recovered (kept)"]
+
+    def test_recovered_and_joined_inside_deploy_grace_are_kept(self) -> None:
+        desk = Desk()
+        desk.see("part:screen", "part_down")
+        desk.see("part:agenda", "part_down")
+        assert desk.tick() == ["admin.alert.opened", "admin.alert.opened"]
+        desk.grace["part:screen"] = desk.now + timedelta(minutes=3)
+        desk.grace["part:agenda"] = desk.now + timedelta(minutes=3)
+        desk.see("part:screen", None)
+        desk.facts["part:agenda"] = replace(desk.facts["part:agenda"], folded_into="cause:x")
+        assert desk.tick(1) == ["admin.alert.recovered (kept)", "admin.alert.changed (kept)"]
+
     def test_deploy_grace_holds_the_message_until_it_ends(self) -> None:
         """E5: a part answering with a new version waits three minutes before alerting."""
         desk = Desk()
