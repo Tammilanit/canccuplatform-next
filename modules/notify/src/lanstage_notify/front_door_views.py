@@ -139,9 +139,10 @@ def _left(item: dict[str, Any], at: datetime) -> str:
         return ""
     span = max(1, int((ends - sent).total_seconds()))
     left = max(0, int((ends - at).total_seconds()))
-    minutes = max(1, -(-left // 60))
+    # Past its end while Moments still lists it: nothing is left, so no "1 min left" (#1342).
+    words = f"{-(-left // 60)} min left" if left > 0 else "Ending"
     return (
-        f'<p class="lanstage-front-door__left lanstage-muted">{minutes} min left'
+        f'<p class="lanstage-front-door__left lanstage-muted">{words}'
         f'<progress max="{span}" value="{left}" aria-hidden="true"></progress></p>'
     )
 

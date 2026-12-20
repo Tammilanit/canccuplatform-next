@@ -71,6 +71,14 @@ async def test_important_leads_whats_on_as_a_large_card_and_info_is_a_quiet_row(
     assert "2 min left" in text and '<progress max="180" value="120"' in text
 
 
+async def test_an_important_one_past_its_end_says_ending_not_a_minute_left(env: Env) -> None:
+    # Moments still lists it until it ends it; no time is left, so no "1 min left" (#1342).
+    env.hub.live = [live("important", "Finals start", ago=4)]
+    text = await page(env)
+    assert "Ending" in text and "min left" not in text
+    assert '<progress max="180" value="0"' in text
+
+
 async def test_none_live_and_moments_down_leave_the_page_as_it_was(env: Env) -> None:
     env.hub.live = []
     text = await page(env)

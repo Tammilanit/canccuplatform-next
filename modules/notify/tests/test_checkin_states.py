@@ -151,7 +151,8 @@ async def test_the_privacy_page_says_what_the_bot_does(env: Env) -> None:
     assert "without names" in part and "Everyone is counted" in part
     assert "kept 48 hours" in part and "until the event is deleted" in part
     # Names (#1133, 0034): public as on the event's Discord, and no option offers to hide one.
-    assert "<b>Names.</b>" in part and "public" in part
+    names = part.split("<b>Names.</b>", 1)[1].split("</p>", 1)[0]
+    assert "is public there" in names
     # #1258: lists show the account's display name or username, not only a server nick.
     assert "your Discord display name or username" in part
     assert "Your name on the event's Discord" not in part
