@@ -83,7 +83,12 @@ describe("a device's live parts", () => {
       new RegExp(`data-live="${key}"[^>]*>(.*?)</div>`, "s").exec(page)?.[1] ?? "";
     // The next refresh, 10 s on: "seen 10 s ago" becomes "seen 20 s ago".
     const first = devicesView(c, zones, [flagged], new Map()).toString();
-    const later = devicesView({ ...c, nowMs: NOW + 10_000 }, zones, [flagged], new Map()).toString();
+    const later = devicesView(
+      { ...c, nowMs: NOW + 10_000 },
+      zones,
+      [flagged],
+      new Map(),
+    ).toString();
     expect(part(first, "device-d_a")).toContain("aria-describedby");
     expect(part(later, "device-d_a")).toBe(part(first, "device-d_a"));
     expect(part(later, "device-d_a-state")).not.toBe(part(first, "device-d_a-state"));

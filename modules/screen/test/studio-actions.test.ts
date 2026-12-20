@@ -108,7 +108,7 @@ describe("a save on Devices just after a pairing", () => {
       </form></dialog>
       <form data-device="d_new" data-done="Saved."><input name="name" value="Screen 1">
         <input name="shows" value=""><button type="submit">Save</button></form>`);
-    pairing(win.document as never, win as never, (win as never as { lanstageStudio: never }).lanstageStudio); // prettier-ignore
+    pairing(win.document, win, (win as never as { lanstageStudio: never }).lanstageStudio); // prettier-ignore
     // The bar loses `?paired=` for a later reload or bookmark; the save must not.
     expect(win.location.search).toBe("");
     const form = win.document.querySelector("form[data-device]") as unknown as HTMLFormElement;
