@@ -153,6 +153,17 @@ describe("next_chip", () => {
 });
 
 describe("milestone", () => {
+  // #1328: the milestone is on every built-in rail, and its card is empty but for 5 minutes after
+  // a mark; `skip_empty: false` gave such a rail an empty turn every cycle.
+  it("never takes a turn while it is empty, whatever skip_empty says", () => {
+    const rail = regionOf(buildRegions(input({ rail: { skip_empty: false } })), "rail");
+    const at = rail.widgets.findIndex((w) => w.widget === "milestone");
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(rail.widgets[at]?.view.empty).toBe(true);
+    expect(rail.order).not.toContain(at);
+    expect(rail.order.length).toBeGreaterThan(0);
+  });
+
   it("counts round numbers, each mark at or under the count", () => {
     expect(ONLINE_MARKS.slice(0, 4)).toEqual([50, 100, 150, 200]);
     expect(HOURS_MARKS.slice(0, 4)).toEqual([100, 250, 500, 1000]);
