@@ -6,7 +6,8 @@ window and the reset; #917, legacy D2 and D16): each player's minutes on a game 
 The folded hours (`bot_activity_hour`) carry everything older than the current hour; the minute
 rows (`bot_counts_minute`, kept 48 hours) carry the hour not folded yet and the minutes of an hour
 the window or the reset cuts through, so the window moves by the minute and the reset holds to the
-minute. Nothing is deleted: the reset only moves where counting starts.
+minute. A cut more than 48 hours back has no minute rows left: there counting starts at the next
+whole hour (contracts/bot.md). Nothing is deleted: the reset only moves where counting starts.
 
 Games follow the catalogue (catalogue.py): a listed game by its entry's or Discord's name; an
 ignored game's minutes are left out entirely, and kept, so an un-ignore brings them back; an
