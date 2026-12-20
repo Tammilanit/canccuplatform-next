@@ -275,7 +275,8 @@ export class Player {
     }
     const event = this.eventName ?? null;
     if (this.env.secure?.() === false) {
-      const address = `${this.env.nav.origin().replace(/^http:/, "https:")}/screen/`;
+      // The https site listens on its own port (443), not the plain-http one this page came on.
+      const address = `https://${new URL(this.env.nav.origin()).hostname}/screen/`;
       this.show({ kind: "insecure", event, where: SETUP, ...insecure(address) });
       return;
     }

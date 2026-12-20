@@ -10,12 +10,14 @@ import { FakeApi, fakeNav, json, problem, screenState } from "./fake.js";
 
 const T0 = Date.parse("2026-01-01T18:40:00Z");
 
-function setup(api: FakeApi, secure = true) {
+function setup(api: FakeApi, secure = true, origin?: string) {
   document.body.replaceChildren();
   document.body.className = "lanstage-page lanstage-surface lanstage-surface--screen";
+  const nav = fakeNav();
+  if (origin !== undefined) nav.origin = () => origin;
   const player = new Player({
     fetch: api.fetch,
-    nav: fakeNav(),
+    nav,
     root: document.body,
     bundle: "1.0.0",
     secure: () => secure,
@@ -95,6 +97,14 @@ describe("the guided pairing on the kiosk", () => {
     expect(text()).toContain("https://alpha.test/screen/");
     expect(api.calls).not.toContain("POST /api/screen/pairing");
     expect(document.querySelector(".lanstage-pairing-code")).toBeNull();
+  });
+
+  it("gives the https address without the plain-http port", async () => {
+    const { player } = setup(pairingApi(), false, "http://alpha.test:8080");
+    await player.start();
+    await settle();
+    expect(text()).toContain("https://alpha.test/screen/");
+    expect(text()).not.toContain(":8080");
   });
 
   it("shows a test pattern with the screen's name and size for 15 s (#783)", async () => {
