@@ -6,6 +6,7 @@ from __future__ import annotations
 import pytest
 from conftest import START, World, owner_and_member
 from test_pages import TROUBLE
+from test_superadmin_sign_in import on_super, superadmin_session
 
 from lanstage_admin.health import Check, Part
 from lanstage_admin.roles import EVENT_ADMIN_RIGHTS, ROLE_RIGHTS
@@ -57,11 +58,11 @@ async def test_the_note_needs_the_right_to_open_health(
 async def test_the_live_parts_are_the_pages_without_the_shell(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
-    owner, _ = await owner_and_member(world, caplog)
     world.watch.latest = TROUBLE
-    r = await world.browser(owner).get("/admin/health-view/live")
+    async with on_super(world, await superadmin_session(world)) as browser:
+        r = await browser.get("/admin/stack/live")
     assert r.status_code == 200
-    for live in ("tiles", "parts", "last-check"):
+    for live in ("tiles", "needs", "parts", "last-check", "muted"):
         assert f'data-lanstage-live="{live}"' in r.text
     assert "Last check 12:00:00." in r.text and "<b>Notifications</b>" in r.text
     # Only what health.js swaps: no menu, header or script to read every 10 seconds.

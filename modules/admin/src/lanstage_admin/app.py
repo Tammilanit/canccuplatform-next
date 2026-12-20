@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from collections.abc import Iterable
 
 from lanstage_kit import (
     KitError,
@@ -16,16 +17,16 @@ from lanstage_kit import (
 )
 from lanstage_kit.rights import Session, session_id_from_cookie
 from lanstage_kit.starlette import install, install_service_identity
-from lanstage_kit.ui import icon
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from . import profile as prof
 from .alert_api import alert_routes
 from .alert_engine import AlertEngine, NoOthers
+from .alert_pages import alert_pages
 from .alert_store import MemoryAlertStore
 from .auth import Auth
 from .auth_routes import Authorize, OnEvent, OriginCheck, Viewer, auth_routes
@@ -36,14 +37,10 @@ from .event_zone import KEY as ZONE_KEY
 from .event_zone import MODULE as ZONE_MODULE
 from .event_zone import EventZone
 from .health import HealthWatch
-from .health_view import health_body, health_live
 from .home_page import home_route
 from .internal_people import internal_routes
 from .pages import (
-    BASE,
-    event_of,
     not_signed_in,
-    page,
     page_error_handler,
     static_script,
     static_ui_css,
@@ -250,26 +247,9 @@ def create_app(
 
     index = home_route(read_session, tenants_api, screen_api)
 
-    async def health_page(request: Request) -> Response:
-        session = await need(request, "admin.health.read")
-        # "Check now" checks at once, then sends the browser on to the plain page, so a reload
-        # (or health.js) reads the watch's latest check instead of checking again.
-        if request.query_params.get("check") == "now":
-            await watch.check()
-            return RedirectResponse(f"{BASE}/health-view", status_code=303)
-        check = await watch.current()
-        event = await event_of(request)
-        description, body = health_body(check, event.time_zone if event else "UTC")
-        return await page(
-            request,
-            "Health",
-            body,
-            session=session,
-            current="health",
-            description_html=description,
-            actions=f'<a class="lanstage-button lanstage-button--secondary" '
-            f'href="{BASE}/health-view?check=now">{icon("refresh")}Check now</a>',
-        )
+    async def names_of(ids: Iterable[str]) -> dict[str, str]:
+        found = {i: await auth.user(i) for i in ids}
+        return {i: u.name for i, u in found.items() if u is not None}
 
     async def health_note(request: Request) -> Response:
         """The Health menu note for every organiser shell (admin's shell.js draws it): the watch's
@@ -278,12 +258,6 @@ def create_app(
         note = watch.latest.menu_note() if watch.latest else None
         status, text = note or ("ok", "")
         return JSONResponse({"status": status, "text": text})
-
-    async def health_page_live(request: Request) -> Response:
-        """The Health page's live parts alone, which health.js swaps in every 10 s."""
-        await need(request, "admin.health.read")
-        event = await event_of(request)
-        return HTMLResponse(health_live(await watch.current(), event.time_zone if event else "UTC"))
 
     app = Starlette(
         routes=[
@@ -302,8 +276,7 @@ def create_app(
             Route("/", index),
             *alert_routes(alerts, service, need, platform_session, event_time_zone),
             *settings_routes(service, auth, need, zone),
-            Route("/health-view", health_page),
-            Route("/health-view/live", health_page_live),
+            *alert_pages(alerts, service, need, platform_session, watch, event_time_zone, names_of),
             Route("/static/ui.css", static_ui_css, methods=["GET"]),
             Route("/static/{name}.js", static_script, methods=["GET"]),
             *profile_routes(service, auth, need, zone),

@@ -126,15 +126,14 @@ def alert_routes(
     async def mute_incident(request: Request) -> Response:
         scope, session = await scope_of(request, "admin.alerts.mute")
         body = await _body(request)
-        choice = body.get("for")
-        if not isinstance(choice, str):
-            raise bad("for: 15m, 1h, until_0600 or event_end")
-        live = await engine.others.live()
-        ends = live[scope].ends_at if scope is not None and scope in live else None
-        zone = await event_zone(scope) if scope is not None else "UTC"
-        until = mute_until(choice, engine.clock(), zone, ends)
-        inc = await engine.mute(
-            scope, request.path_params["id"], until, session.user_id, _note(body)
+        inc = await mute_for(
+            engine,
+            event_zone,
+            scope,
+            request.path_params["id"],
+            body.get("for"),
+            session.user_id,
+            _note(body),
         )
         return JSONResponse(incident_json(inc))
 
@@ -162,17 +161,7 @@ def alert_routes(
             raise bad("body needs settings_version and values")
         if not set(values) <= set(KEYS):
             raise bad(f"only the alert settings: {', '.join(sorted(set(values) - set(KEYS)))}")
-        _, stored = await service.store.get_settings("admin")
-        old = values_of(stored)
-        merged = {k: v for k, v in stored.items() if k != ZONE_KEY} | values
-        saved = await service.put_settings("admin", version, merged, session.user_id)
-        new = values_of(saved["values"])
-        changes = {k: {"old": old[k], "new": new[k]} for k in KEYS if old[k] != new[k]}
-        if changes:
-            await engine.audited_change(
-                require_tenant(), session.user_id, "admin.alert_settings.changed", "admin", changes
-            )
-        return JSONResponse({"settings_version": saved["settings_version"], "values": new})
+        return JSONResponse(await save_settings(engine, service, session.user_id, version, values))
 
     async def get_platform_alerts(request: Request) -> Response:
         await platform_session(request)
@@ -180,27 +169,7 @@ def alert_routes(
 
     async def put_platform_alerts(request: Request) -> Response:
         session = await platform_session(request)
-        raw = (await _body(request)).get("alerts_until")
-        day: date | None = None
-        if raw is not None:
-            try:
-                day = check_alerts_until(
-                    date.fromisoformat(str(raw)), engine.clock().astimezone(UTC).date()
-                )
-            except (ValueError, AlertsUntilInvalid) as exc:
-                raise bad(f"alerts_until: a day from today to 14 days ahead ({exc})") from exc
-        was = await engine.store.alerts_until()
-        await engine.store.set_alerts_until(day, session.user_id, engine.clock())
-        old = was[0].isoformat() if was else None
-        new = day.isoformat() if day else None
-        if old != new:
-            await engine.audited_change(
-                None,
-                session.user_id,
-                "admin.platform_alerts.changed",
-                "alerts_until",
-                {"alerts_until": {"old": old, "new": new}},
-            )
+        await set_alerts_until(engine, session.user_id, (await _body(request)).get("alerts_until"))
         return JSONResponse(await platform_alerts(engine))
 
     routes = []
@@ -229,3 +198,65 @@ async def platform_alerts(engine: AlertEngine) -> dict[str, Any]:
         "alerts_until": until[0].isoformat() if until else None,
         "in_window": await engine.in_window(None),
     }
+
+
+async def mute_for(
+    engine: AlertEngine,
+    event_zone: Callable[[str], Awaitable[str]],
+    scope: Scope,
+    incident_id: str,
+    choice: object,
+    user: str,
+    note: str | None,
+) -> Incident:
+    """A mute by one of U7's choices; "until 06:00" in the event's time zone (UTC for the
+    platform), "until the event ends" by the live event's end."""
+    if not isinstance(choice, str):
+        raise bad("for: 15m, 1h, until_0600 or event_end")
+    live = await engine.others.live()
+    ends = live[scope].ends_at if scope is not None and scope in live else None
+    zone = await event_zone(scope) if scope is not None else "UTC"
+    until = mute_until(choice, engine.clock(), zone, ends)
+    return await engine.mute(scope, incident_id, until, user, note)
+
+
+async def save_settings(
+    engine: AlertEngine, service: Service, user: str, version: int, values: dict[str, Any]
+) -> dict[str, Any]:
+    """Save the alert settings among admin's own (the event's time zone is tenants', never
+    stored here) and audit what changed, as one `admin.alert_settings.changed`."""
+    _, stored = await service.store.get_settings("admin")
+    old = values_of(stored)
+    merged = {k: v for k, v in stored.items() if k != ZONE_KEY} | values
+    saved = await service.put_settings("admin", version, merged, user)
+    new = values_of(saved["values"])
+    changes = {k: {"old": old[k], "new": new[k]} for k in KEYS if old[k] != new[k]}
+    if changes:
+        await engine.audited_change(
+            require_tenant(), user, "admin.alert_settings.changed", "admin", changes
+        )
+    return {"settings_version": saved["settings_version"], "values": new}
+
+
+async def set_alerts_until(engine: AlertEngine, user: str, raw: object) -> None:
+    """The platform's "Alerts on until …" day (D25), or none; audited when it changes."""
+    day: date | None = None
+    if raw is not None and raw != "":
+        try:
+            day = check_alerts_until(
+                date.fromisoformat(str(raw)), engine.clock().astimezone(UTC).date()
+            )
+        except (ValueError, AlertsUntilInvalid) as exc:
+            raise bad(f"alerts_until: a day from today to 14 days ahead ({exc})") from exc
+    was = await engine.store.alerts_until()
+    await engine.store.set_alerts_until(day, user, engine.clock())
+    old = was[0].isoformat() if was else None
+    new = day.isoformat() if day else None
+    if old != new:
+        await engine.audited_change(
+            None,
+            user,
+            "admin.platform_alerts.changed",
+            "alerts_until",
+            {"alerts_until": {"old": old, "new": new}},
+        )

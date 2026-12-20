@@ -32,6 +32,7 @@ from lanstage_admin.service import Service
 ROOT = Path(__file__).resolve().parents[3]
 RIGHTS = {
     "admin.settings.read",
+    "admin.health.read",
     "admin.settings.write",
     "admin.profile.read",
     "admin.profile.write",
@@ -195,10 +196,13 @@ async def test_settings_form_generated_and_saved(parts: Parts, tenants: FakeTena
     assert tenants.event["time_zone"] == "Europe/Stockholm"
 
 
-async def test_health_view_lists_hello(parts: Parts) -> None:
+async def test_health_view_gives_the_crew_one_platform_word(parts: Parts) -> None:
+    """Every part by name is Stack health's (test_alert_pages); an event's crew sees the
+    platform as one word (D18)."""
     client, *_ = parts
     page = await client.get("/health-view")
-    assert "hello" in page.text and "admin" in page.text and "ok" in page.text
+    assert "Platform" in page.text and "Every shared part answers" in page.text
+    assert "hello" not in page.text
 
 
 async def test_demo_round_trip(parts: Parts, tmp_path: Path, demo: None) -> None:
