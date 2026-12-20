@@ -320,8 +320,7 @@ try {
       fail(`screens: ${firstLine(err)}`);
     }
   } else if (want("theming") || want("screen-studio")) {
-    // Without the screens in this run, the themes they publish, in their order, so the studios
-    // draw the same look and history as in one run of every group.
+    // Without the screens, the themes they publish in their order: the studios' look and history.
     try {
       for (const theme of THEMES) await publishTheme(demo, theme);
     } catch (err) {
