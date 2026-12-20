@@ -6,6 +6,7 @@
 import { readFile } from "node:fs/promises";
 import { withTenant } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
+import { mineFiles } from "../src/my-presets.js";
 import { draftFiles, png } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
 import { DATABASE_URL, code, get, send } from "./helpers.js";
@@ -138,6 +139,18 @@ describe.skipIf(!DATABASE_URL)("my presets", () => {
     // The logo the draft still holds stays.
     expect(await t.fileAt("images/logo.svg")).toBeDefined();
     expect((await send(t.h, "DELETE", `/api/theming/presets/${id}`)).statusCode).toBe(404);
+  });
+
+  it("is gone when a delete freed its files while an apply read it", async () => {
+    await springDraft();
+    const id = (await save("Spring look")).json<Mine>().id;
+    const n = Number(id.slice("event:".length));
+    const read = (gone: string | undefined) => (file: string) =>
+      file === gone ? Promise.resolve(undefined) : t.h.files.read(file);
+    const mineNow = (gone?: string) =>
+      withTenant("alpha", () => t.h.db.tenant((c) => mineFiles(c, read(gone), n)));
+    expect((await mineNow())?.files.has("images/spring.png")).toBe(true);
+    expect(await mineNow(await t.fileAt("images/spring.png", `p:${n}`))).toBeUndefined();
   });
 
   it("keeps one event's looks from another (RLS)", async () => {

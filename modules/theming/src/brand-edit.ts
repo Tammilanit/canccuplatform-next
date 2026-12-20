@@ -48,8 +48,11 @@ function nextBackdrop(stored: unknown, sent: Backdrop): Backdrop {
   const next: Backdrop = { ...sent };
   for (const [field, rule] of entries(BACKDROP_LEFT_OUT)) {
     if (sent[field] !== undefined || before[field] === undefined) continue;
-    if (rule === "same-image" && sent.image === before.image) {
-      Object.assign(next, { [field]: before[field] });
+    // Only a video file over a picture is kept: a stored value the schema refuses (a number, a
+    // video with no picture) goes, so the save leaves the draft able to publish.
+    const kept = before[field];
+    if (rule === "same-image" && typeof before.image === "string" && sent.image === before.image) {
+      if (typeof kept === "string") Object.assign(next, { [field]: kept });
     }
   }
   return next;
@@ -62,7 +65,9 @@ function nextBackdrop(stored: unknown, sent: Backdrop): Backdrop {
  * publish again.
  */
 export function nextBrand(stored: Record<string, unknown> | undefined, input: BrandEdit): Brand {
-  const next = new Map(Object.entries(stored ?? {}).filter(([k]) => k in BRAND_LEFT_OUT));
+  const next = new Map(
+    Object.entries(stored ?? {}).filter(([k]) => Object.hasOwn(BRAND_LEFT_OUT, k)),
+  );
   for (const [field, rule] of entries(BRAND_LEFT_OUT)) {
     const sent = input[field];
     if (sent === null) next.delete(field);

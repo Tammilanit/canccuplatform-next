@@ -90,7 +90,6 @@ const NAMED: [string, Record<string, unknown>, () => Manifest][] = [
   ],
   ["font_pair", { font_pair: "saira" }, () => withBrand({ font_pair: "saira" })],
   ["roundness", { roundness: "square" }, () => withBrand({ roundness: "square" })],
-  ["roundness pill (D12)", { roundness: "pill" }, () => withBrand({ roundness: "pill" })],
   [
     "backdrop looks (D12's hearth and sky)",
     { backdrop: { ...SHOWN, looks: ["sky", "waves"] } },
@@ -160,6 +159,15 @@ describe("saveBrand: one save over the stored theme", () => {
 
   it.each(NAMED)("changes only %s when the body names it", (_field, body, expected) => {
     expect(saveBrand(stored(), { ...SAME, ...body }).manifest).toEqual(expected());
+  });
+
+  it("sets the roundness pill (D12) over other stored corners", () => {
+    // STORED is already pill, so the table's rows cannot show that pill can be set (#1340).
+    const { manifest } = saveBrand(withBrand({ roundness: "soft" }), {
+      ...SAME,
+      roundness: "pill",
+    });
+    expect(manifest).toEqual(STORED);
   });
 
   it("raises the box opacity against the filled colours, not the stored partial ones", () => {

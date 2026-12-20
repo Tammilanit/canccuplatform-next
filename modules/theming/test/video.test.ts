@@ -186,4 +186,74 @@ describe.skipIf(!DATABASE_URL)("a video in the draft", () => {
     expect(after.draft.manifest.brand.backdrop.video).toBe("videos/a.mp4");
     expect(after.draft.manifest.brand.backdrop.image).toBe("images/still.png");
   });
+
+  it("drops a kept video whose file the draft no longer holds, as Make it yours saves", async () => {
+    const fresh = await t.fresh();
+    const video = await t.put("videos/a.mp4", fresh.draft_version, mp4());
+    const still = await t.put(
+      "images/still.png",
+      video.json<DraftBody>().draft_version,
+      await png("#223344", 16),
+    );
+    const brand = await send(t.h, "PUT", "/api/theming/draft/brand", {
+      draft_version: still.json<DraftBody>().draft_version,
+      primary: "#3ddcff",
+      accent: "#b98cff",
+      scheme: "dark",
+    });
+    const parts = await send(t.h, "PATCH", "/api/theming/draft/parts", {
+      draft_version: brand.json<{ draft: DraftBody }>().draft.draft_version,
+      backdrop_image: "images/still.png",
+      backdrop_video: "videos/a.mp4",
+    });
+    const gone = await t.remove("videos/a.mp4", parts.json<DraftBody>().draft_version);
+    expect(gone.statusCode).toBe(200);
+    const saved = await send(t.h, "PUT", "/api/theming/draft/brand", {
+      draft_version: gone.json<DraftBody>().draft_version,
+      primary: "#ff3d81",
+      accent: "#b98cff",
+      scheme: "dark",
+      backdrop: {
+        looks: ["glows"],
+        game_art: true,
+        daylight: true,
+        hype: true,
+        image: "images/still.png",
+      },
+    });
+    expect(saved.statusCode).toBe(200);
+    const after = saved.json<{
+      draft: DraftBody & { manifest: { brand: { backdrop: Record<string, unknown> } } };
+    }>().draft;
+    expect(after.manifest.brand.backdrop).not.toHaveProperty("video");
+    expect(after.manifest.brand.backdrop.image).toBe("images/still.png");
+    expect(after.problems.filter((p) => p.severity === "error")).toEqual([]);
+  });
+
+  it("answers a byte range of a video with 206, as Safari and iOS need to play it", async () => {
+    const fresh = await t.fresh();
+    const bytes = mp4();
+    expect((await t.put("videos/a.mp4", fresh.draft_version, bytes)).statusCode).toBe(200);
+    const url = `/theming/draft/${await t.fileAt("videos/a.mp4")}`;
+    const whole = await get(t.h, url, { session: "admin" });
+    expect(whole.statusCode).toBe(200);
+    expect(whole.headers["accept-ranges"]).toBe("bytes");
+    const part = await get(t.h, url, { session: "admin" }, { range: "bytes=4-11" });
+    expect(part.statusCode).toBe(206);
+    expect(part.headers["content-range"]).toBe(`bytes 4-11/${bytes.length}`);
+    expect(part.headers["content-type"]).toBe("video/mp4");
+    expect(part.rawPayload).toEqual(bytes.subarray(4, 12));
+    const tail = await get(t.h, url, { session: "admin" }, { range: "bytes=-6" });
+    expect(tail.statusCode).toBe(206);
+    expect(tail.rawPayload).toEqual(bytes.subarray(bytes.length - 6));
+    const open = await get(t.h, url, { session: "admin" }, { range: `bytes=${bytes.length - 2}-` });
+    expect(open.rawPayload).toEqual(bytes.subarray(bytes.length - 2));
+    const beyond = await get(t.h, url, { session: "admin" }, { range: `bytes=${bytes.length}-` });
+    expect(beyond.statusCode).toBe(416);
+    expect(beyond.headers["content-range"]).toBe(`bytes */${bytes.length}`);
+    // Several ranges at once are answered whole, which a client must accept.
+    const many = await get(t.h, url, { session: "admin" }, { range: "bytes=0-1,4-5" });
+    expect(many.statusCode).toBe(200);
+    expect(many.rawPayload).toEqual(bytes);
+  });
 });

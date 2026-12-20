@@ -15,14 +15,16 @@
     const on = (name) => form.querySelector(`input[name="${name}"]`)?.checked !== false;
     const image = form.elements.namedItem("backdrop_image")?.value;
     const box = form.elements.namedItem("box_opacity")?.value;
+    const pair = checked(form, "font_pair");
     return {
       logo_plate: {
         kind: checked(form, "plate_kind") ?? "none",
         shape: checked(form, "plate_shape") ?? "rounded",
         padding: checked(form, "plate_padding") ?? "medium",
       },
-      // The platform font is no pair: null takes the pair away.
-      font_pair: checked(form, "font_pair") || null,
+      // The platform font is no pair: null takes the pair away. A stored pair no radio stands for
+      // (one an import named) is left out, so a save of anything else keeps it.
+      ...(pair === undefined ? {} : { font_pair: pair || null }),
       // Nothing is checked when the theme's own corners match no choice: they stay as they are.
       roundness: checked(form, "roundness"),
       backdrop: {
@@ -36,6 +38,13 @@
       ...(box ? { box_opacity: Number(box) } : {}),
     };
   };
+
+  /* The last look of the cycle stays on: a save without looks means all of them (#1340). */
+  document.addEventListener("click", (event) => {
+    const el = event.target;
+    if (el.name !== "looks" || el.checked || el.form === null) return;
+    if (el.form.querySelector('input[name="looks"]:checked') === null) event.preventDefault();
+  });
 
   /* The box transparency's label follows its slider (studio-yours-background.ts, seeThrough). */
   document.addEventListener("input", (event) => {

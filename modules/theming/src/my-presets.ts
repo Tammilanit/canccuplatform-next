@@ -91,8 +91,9 @@ export async function mineFiles(
   const files = new Map<string, Buffer>();
   for (const f of held.rows as { path: string; file: string }[]) {
     const bytes = await read(f.file);
-    // A held file stays until nothing refers to it: one gone is a broken volume.
-    if (bytes === undefined) throw new Error(`${owner(n)}: ${f.file} is missing`);
+    // A held file stays until nothing refers to it, so one gone was freed by a delete of the look
+    // that committed after its row was read here: the look is gone (404, not 500; #1340).
+    if (bytes === undefined) return undefined;
     files.set(f.path, bytes);
   }
   return { name: row.name, manifest: row.manifest, files };
