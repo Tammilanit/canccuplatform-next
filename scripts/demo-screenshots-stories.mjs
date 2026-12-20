@@ -17,6 +17,7 @@ import { clearAir, image, moments, placed } from "./demo-screenshots-moments.mjs
 import { firstLine } from "./demo-screenshots-shot.mjs";
 import { placeStories } from "./demo-screenshots-fire-inputs.mjs";
 import {
+  chooserOpen,
   FIRE_PAGES,
   INPUT_PAGES,
   LIVE_PAGES,

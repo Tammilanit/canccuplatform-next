@@ -154,7 +154,7 @@ export const PREMIERE_PAGES = [
  * picker's item (the next coming one), with the notice that says when it plays. The phone's
  * "after" opens the page Fire answered with, so it shows the same notice.
  */
-const chooserOpen = async (page) => {
+export const chooserOpen = async (page) => {
   await page.locator(".moments-fire__chooser > summary").click();
   await page.waitForTimeout(300);
 };
