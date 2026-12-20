@@ -24,6 +24,7 @@ export interface SlotIn {
   rule_id: string | null;
   /** A story round's segment: the run and round it belongs to, and its place in the round. */
   segment: { round: string; index: number } | null;
+  /** Its own steps, or its override here went out with a condensed round's (rule 6). */
   has_steps: boolean;
   /** Sent to this zone before: a crew moment pushed aside waits its turn, it cuts no more. */
   shown: boolean;

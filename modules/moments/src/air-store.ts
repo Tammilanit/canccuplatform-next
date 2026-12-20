@@ -98,6 +98,19 @@ export async function unplacedOn(c: SqlClient, zone: string): Promise<Map<string
   return new Map(rows.map((r) => [r.override_id as string, (r.since as Date).getTime()]));
 }
 
+/**
+ * The overrides on `zone` sent with steps: a story's, or a condensed round's, which plays as one
+ * piece until it ends even once the moments inside it have all ended (rule 6, #1366).
+ */
+export async function steppedOn(c: SqlClient, zone: string): Promise<Set<string>> {
+  const { rows } = await c.query(
+    `SELECT o.override_id FROM moment_overrides o JOIN moment_slots s USING (override_id)
+     WHERE s.zone_key = $1 AND NOT o.ended AND jsonb_typeof(o.sent -> 'steps') = 'array'`,
+    [zone],
+  );
+  return new Set(rows.map((r) => r.override_id as string));
+}
+
 export async function slotsOf(c: SqlClient, momentId: string): Promise<SlotRow[]> {
   const { rows } = await c.query(
     `SELECT * FROM moment_slots WHERE moment_id = $1 ORDER BY ${ZONE_ORDER}`,
