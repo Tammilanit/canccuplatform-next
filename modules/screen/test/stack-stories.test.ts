@@ -122,8 +122,16 @@ describe("which groups hold the stories off", () => {
 });
 
 /** Moments' running moments as `GET /api/moments/moments` lists them, highest rank first. */
-const clockRound = { id: "m_clock", rule_id: "story:starting_soon", source: { ref: "item:it_semis" } };
-const testRound = { id: "m_test", rule_id: "story:match_called", source: { ref: "take:2026-12-19T14:55:01.000Z" } };
+const clockRound = {
+  id: "m_clock",
+  rule_id: "story:starting_soon",
+  source: { ref: "item:it_semis" },
+};
+const testRound = {
+  id: "m_test",
+  rule_id: "story:match_called",
+  source: { ref: "take:2026-12-19T14:55:01.000Z" },
+};
 
 describe("a test-fired preset's round", () => {
   it("is its own run's moment, not a round the stack's clock fired before it", () => {

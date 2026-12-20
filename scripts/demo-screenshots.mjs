@@ -57,7 +57,7 @@ import {
   studioShots,
 } from "../modules/screen/test/stack/studio-shots.mjs";
 import { PAIRED_PAGES } from "../modules/screen/test/stack/paired-shots.mjs";
-import { holdStoriesOff } from "../modules/screen/test/stack/stories.mjs";
+import { holdStoriesOff, storiesHeld } from "../modules/screen/test/stack/stories.mjs";
 import { PREVIEW_PAGES } from "../modules/screen/test/stack/preview-shots.mjs";
 import { EDITOR_PAGES } from "../modules/screen/test/stack/editor-shots.mjs";
 import {
@@ -302,9 +302,9 @@ try {
   } catch (err) {
     fail(`guest: ${firstLine(err)}`);
   }
+  if (storiesHeld(want)) releaseStories = await holdStoriesOff(demo, fail).catch((err) => (fail(`stories off: ${firstLine(err)}`), releaseStories)); // prettier-ignore
   if (want("screens")) {
     try {
-      releaseStories = await holdStoriesOff(demo, fail);
       await screenShots({
         browser,
         demo,

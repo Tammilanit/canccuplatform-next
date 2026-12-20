@@ -11,3 +11,17 @@ export function holdStoriesOff(
   demo: Demo,
   fail: (what: string) => void,
 ): Promise<() => Promise<void>>;
+export function storiesHeld(want: (group: string) => boolean): boolean;
+export function roundOf<M extends { rule_id?: string | null; source?: { ref?: string } | null }>(
+  body: { moments?: M[] } | null | undefined,
+  key: string,
+  source: string | undefined,
+): M | undefined;
+export function airForRound(
+  moments: (
+    method: string,
+    path: string,
+    body?: unknown,
+  ) => Promise<{ status: number; body: unknown }>,
+  clear: () => Promise<void>,
+): Promise<void>;

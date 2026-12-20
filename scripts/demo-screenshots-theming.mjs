@@ -57,7 +57,10 @@ const boxesStill = async (page) => {
   const same = async (when) => {
     const now = (await boxes(page)).sort();
     if (JSON.stringify(now) !== JSON.stringify(first)) {
-      throw new Error(`a box of the screen preview moved ${when}: ${first} → ${now}`);
+      // Only the boxes that changed: the whole list ran past the 300 characters a FAIL line keeps.
+      const moved = now.filter((b) => !first.includes(b));
+      const was = first.filter((b) => !now.includes(b));
+      throw new Error(`a box of the screen preview moved ${when}: ${was.join(", ")} → ${moved.join(", ")}`);
     }
   };
   for (const turn of [1, 2, 3]) {
