@@ -148,6 +148,16 @@ describe.skipIf(browser === undefined)("reading a menu in Chromium", { timeout: 
     await page.context().close();
   });
 
+  it("goes to sign-in, as without the script, when the session ended before the read", async () => {
+    const page = await open(1280);
+    await page.locator(".pizza-drop__input").setInputFiles(await pages([410]));
+    await page.context().clearCookies();
+    await page.getByRole("button", { name: "Read the photos" }).click();
+    await page.waitForURL(/\/admin\/sign-in\?next=/);
+    expect(w.reader.menuCalls).toEqual([]);
+    await page.context().close();
+  });
+
   it("adds, deletes and merges the table's rows in place, and checks the import", async () => {
     const page = await open(1280);
     await page.locator(".pizza-drop__input").setInputFiles(await pages([410]));

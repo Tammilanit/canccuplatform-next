@@ -9,18 +9,26 @@ import { KitError } from "@lanstage/kit";
 import { MAX_PHOTO_BYTES, tooLarge } from "../photos.js";
 import { MAX_PAGES } from "../reader.js";
 import type { Photo } from "./kit.js";
+import { MAX_TABLE_FIELDS } from "./menu-table.js";
 
 /**
- * A menu has a few pages; a receipt is one photo. A form without a script sends its unused file
- * inputs as empty parts, which count as files for the limit: room for them, then only the
- * non-empty photos are counted against MAX_PAGES.
+ * File parts a form may send. A form without a script also sends its unused file inputs as empty
+ * parts; only the non-empty photos are counted against MAX_PAGES, and those past it are drained,
+ * not kept, so the fields after them (the submitter's `do`) are still read.
  */
-const MAX_FILES = MAX_PAGES + 4;
-/** A menu read's table travels in its form: up to 300 rows of 11 fields, and its notes (D10). */
-const MAX_FIELDS = 3500;
+const MAX_FILES = 100;
+/** A menu read's table travels in its form, the largest read whole, and the form's own few (D10). */
+const MAX_FIELDS = MAX_TABLE_FIELDS + 20;
 export function photoForms(scope: FastifyInstance): void {
   void scope.register(multipart, {
-    limits: { fileSize: MAX_PHOTO_BYTES, files: MAX_FILES, fields: MAX_FIELDS, fieldSize: 4096 },
+    limits: {
+      fileSize: MAX_PHOTO_BYTES,
+      files: MAX_FILES,
+      fields: MAX_FIELDS,
+      // Busboy's own default (1,000 parts) would refuse a table of about 80 rows.
+      parts: MAX_FIELDS + MAX_FILES,
+      fieldSize: 4096,
+    },
   });
 }
 
@@ -46,6 +54,12 @@ export async function photosOf(request: FastifyRequest): Promise<Photo[]> {
       if (part.type === "file") {
         // Over the limit is refused as it arrives: with the contract's code, not Fastify's own.
         // The rest of the form is still read, so the fields after the photo survive.
+        if (photos.length === MAX_PAGES) {
+          let size = 0;
+          for await (const chunk of part.file) size += (chunk as Buffer).length;
+          if (size > 0) refused ??= tooManyPages();
+          continue;
+        }
         try {
           const bytes = await part.toBuffer();
           if (part.file.truncated) refused ??= tooLarge();
@@ -63,7 +77,6 @@ export async function photosOf(request: FastifyRequest): Promise<Photo[]> {
       (err as { code?: unknown }).code === "FST_FILES_LIMIT" ? tooManyPages() : asError(err);
   }
   request.body = fields;
-  if (refused === undefined && photos.length > MAX_PAGES) refused = tooManyPages();
   if (refused !== undefined) throw refused;
   return photos;
 }
