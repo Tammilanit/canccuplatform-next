@@ -76,17 +76,21 @@ const sources = async () =>
     (r: { source: string }) => r.source,
   );
 
-/** A transaction held open until `release` is called, after `fn` ran in it. */
+/**
+ * A transaction held open until `release` is called, after `fn` ran in it. A fault in `fn` rejects
+ * `ready` too, so a regression fails the test at once instead of hanging it with a transaction open.
+ */
 function heldTx(fn: Parameters<AppWorld["tx"]>[1]) {
   let release = () => {};
   const gate = new Promise<void>((r) => (release = r));
   let started = () => {};
-  const ready = new Promise<void>((r) => (started = r));
+  const ran = new Promise<void>((r) => (started = r));
   const done = w.tx("demo", async (c) => {
     await fn(c);
     started();
     await gate;
   });
+  const ready = Promise.race([ran, done.then(() => undefined)]);
   return { ready, release, done };
 }
 
@@ -134,10 +138,13 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup against the tick", () => {
     const k = kit(w);
     const held = heldTx((c) => holdStories(c));
     await held.ready;
-    await k.tick(T0);
-    expect(await sources()).toEqual([]);
-    held.release();
-    await held.done;
+    try {
+      await k.tick(T0);
+      expect(await sources()).toEqual([]);
+    } finally {
+      held.release();
+      await held.done;
+    }
     await k.tick(w.at(1));
     expect(await sources()).toEqual(["item:ai_test", "item:it_demo"]);
   });
@@ -149,9 +156,12 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup against the tick", () => {
     await tick.ready;
     w.now = w.at(1);
     const cleanup = dev("cleanup");
-    expect(await pending(cleanup)).toBe(true);
-    tick.release();
-    await tick.done;
+    try {
+      expect(await pending(cleanup)).toBe(true);
+    } finally {
+      tick.release();
+      await tick.done;
+    }
     expect((await cleanup).status).toBe(200);
     await kit(w).run(2, 3);
     expect(await sources()).toEqual(["item:it_demo"]);
@@ -162,9 +172,12 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup against the tick", () => {
     const held = heldTx((c) => holdStories(c));
     await held.ready;
     const handled = deliver("ts_other");
-    expect(await pending(handled)).toBe(true);
-    held.release();
-    await held.done;
+    try {
+      expect(await pending(handled)).toBe(true);
+    } finally {
+      held.release();
+      await held.done;
+    }
     await handled;
     expect(await sources()).toEqual(["session:ts_other"]);
   });
@@ -173,9 +186,12 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup against the tick", () => {
     const held = heldTx((c) => holdStories(c));
     await held.ready;
     const taken = w.call("crew", "POST", "/api/moments/storyboards/take/take", {});
-    expect(await pending(taken)).toBe(true);
-    held.release();
-    await held.done;
+    try {
+      expect(await pending(taken)).toBe(true);
+    } finally {
+      held.release();
+      await held.done;
+    }
     expect((await taken).statusCode).toBe(201);
   });
 
