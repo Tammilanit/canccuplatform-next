@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import html
 import re
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -97,11 +98,22 @@ async def test_ack_and_mute_from_the_incident_page_are_audited(
     assert r.status_code == 403
 
 
+async def test_an_act_on_an_incident_back_meanwhile_shows_it_back(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The page was drawn while it was open; Ack or Mute after it closed changes nothing."""
+    owner, _ = await owner_and_member(world, caplog)
+    await engine(world).store.save("demo", [replace(dark(), closed_at=START)])
+    browser = world.browser(owner)
+    for act, data in (("ack", {}), ("mute", {"for": "1h"}), ("unmute", {})):
+        r = await browser.post(f"/health-view/incidents/inc1/{act}", data=data)
+        assert r.status_code == 303 and r.headers["location"].endswith("/incidents/inc1")
+    assert world.audits == []
+
+
 async def test_history_lists_what_is_back(world: World, caplog: pytest.LogCaptureFixture) -> None:
     owner, _ = await owner_and_member(world, caplog)
     back = dark(2)
-    from dataclasses import replace
-
     await engine(world).store.save("demo", [replace(back, closed_at=START + timedelta(minutes=5))])
     slow = replace(dark(4, "part:agenda", "platform"), kind="part_slow", state="slow")
     await engine(world).store.save(None, [slow])

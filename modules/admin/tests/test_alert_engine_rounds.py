@@ -11,6 +11,7 @@ from lanstage_kit import KitError
 from test_alert_engine import DEMO, PLATFORM, Desk
 
 from lanstage_admin.alert_kinds import words
+from lanstage_admin.alert_rules import Incident
 from lanstage_admin.health import Check, Part
 
 
@@ -196,3 +197,75 @@ async def test_a_check_seen_twice_counts_once() -> None:
     assert desk.engine.parts.facts["part:screen"].ok
     await desk.check(Part("screen", "down"))
     assert desk.said(PLATFORM) == ["admin.alert.opened"]
+
+
+async def platform_down(desk: Desk) -> Incident:
+    desk.live()
+    for _ in range(3):
+        await desk.check(Part("agenda", "down"))
+    [inc] = (await desk.store.open_incidents(None)).values()
+    return inc
+
+
+async def test_an_ack_saved_during_a_round_stands() -> None:
+    """A person acks while a round steps the same incident: the round's save, read before the
+    ack, is refused, and the next round steps the acked incident."""
+    desk = Desk()
+    inc = await platform_down(desk)
+    inner = desk.store.save
+    acking: list[bool] = []
+
+    async def save(scope: str | None, incidents: list[Incident]) -> set[str]:
+        if scope is None and not acking:
+            acking.append(True)
+            await desk.engine.ack(None, inc.id, "u_crew", None)
+        return await inner(scope, incidents)
+
+    desk.store.save = save  # type: ignore[method-assign]
+    await desk.check(Part("agenda", "down"), minutes=31)  # its reminder is due
+    await desk.check(Part("agenda", "down"))
+    held = await desk.store.incident(None, inc.id)
+    assert held is not None and held.acked_by == "u_crew" and held.reminders == 0
+    assert desk.said(PLATFORM) == ["admin.alert.opened", "admin.alert.acked"]
+
+
+async def test_an_ack_read_before_the_close_does_not_reopen_it() -> None:
+    desk = Desk()
+    inc = await platform_down(desk)
+    for _ in range(3):
+        await desk.check(Part("agenda", "ok"))
+    await desk.check(Part("agenda", "ok"), minutes=0.5)
+    assert desk.said(PLATFORM) == ["admin.alert.opened", "admin.alert.recovered"]
+    inner = desk.store.incident
+    reads: list[str] = []
+
+    async def read(scope: str | None, incident_id: str) -> Incident | None:
+        reads.append(incident_id)
+        return inc if len(reads) == 1 else await inner(scope, incident_id)  # read while open
+
+    desk.store.incident = read  # type: ignore[method-assign]
+    with pytest.raises(KitError) as refused:
+        await desk.engine.ack(None, inc.id, "u_crew", None)
+    assert (refused.value.status, refused.value.code) == (409, "incident_closed")
+    held = await inner(None, inc.id)
+    assert held is not None and held.closed_at is not None and held.acked_at is None
+    assert desk.said(PLATFORM) == ["admin.alert.opened", "admin.alert.recovered"]
+
+
+async def test_a_closed_incident_takes_no_ack_mute_or_unmute() -> None:
+    desk = Desk()
+    inc = await platform_down(desk)
+    for _ in range(3):
+        await desk.check(Part("agenda", "ok"))
+    await desk.check(Part("agenda", "ok"), minutes=0.5)
+    audits = len(desk.audits)
+    for act in (
+        desk.engine.ack(None, inc.id, "u_crew", None),
+        desk.engine.mute(None, inc.id, desk.now + timedelta(hours=1), "u_crew", None),
+        desk.engine.mute(None, inc.id, None, "u_crew", None),
+    ):
+        with pytest.raises(KitError) as refused:
+            await act
+        assert (refused.value.status, refused.value.code) == (409, "incident_closed")
+    assert len(desk.audits) == audits and await desk.store.mutes(None, desk.now) == {}
+    assert desk.said(PLATFORM) == ["admin.alert.opened", "admin.alert.recovered"]

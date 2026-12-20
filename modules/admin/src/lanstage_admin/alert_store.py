@@ -62,7 +62,10 @@ class AlertStore(Protocol):
 
     async def open_incidents(self, scope: Scope) -> dict[str, Incident]: ...
 
-    async def save(self, scope: Scope, incidents: list[Incident]) -> None: ...
+    async def save(self, scope: Scope, incidents: list[Incident]) -> set[str]:
+        """Save each incident over the row it was read from, as its next `rev`; one saved by
+        another since then (its `rev` moved on) is left as it is. The ids it saved."""
+        ...
 
     async def incident(self, scope: Scope, incident_id: str) -> Incident | None: ...
 
@@ -126,9 +129,14 @@ class MemoryAlertStore:
         found = self._incidents.get(scope, {}).values()
         return {i.subject: i for i in found if i.closed_at is None}
 
-    async def save(self, scope: Scope, incidents: list[Incident]) -> None:
+    async def save(self, scope: Scope, incidents: list[Incident]) -> set[str]:
+        held = self._incidents.setdefault(scope, {})
+        saved = set()
         for inc in incidents:
-            self._incidents.setdefault(scope, {})[inc.id] = replace(inc)
+            if inc.id not in held or held[inc.id].rev == inc.rev:
+                held[inc.id] = replace(inc, rev=inc.rev + 1)
+                saved.add(inc.id)
+        return saved
 
     async def incident(self, scope: Scope, incident_id: str) -> Incident | None:
         return self._incidents.get(scope, {}).get(incident_id)

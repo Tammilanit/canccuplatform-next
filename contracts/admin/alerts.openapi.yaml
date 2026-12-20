@@ -46,8 +46,8 @@
     operationId: ackIncident
     summary: Say someone is on it
     description: |
-      Right `admin.alerts.ack`. The reminders stop; the first ack stands, and acking a closed incident changes
-      nothing. Audited (`admin.alert.acked`); emits `admin.alert.acked`.
+      Right `admin.alerts.ack`. The reminders stop; the first ack stands, and a closed incident takes no ack
+      (409 `incident_closed`). Audited (`admin.alert.acked`); emits `admin.alert.acked`.
     requestBody:
       required: true
       content:
@@ -65,6 +65,8 @@
         $ref: "../common.openapi.yaml#/components/responses/Forbidden"
       "404":
         $ref: "#/components/responses/NoIncident"
+      "409":
+        $ref: "#/components/responses/Closed"
       "503":
         $ref: "#/components/responses/AuditUnavailable"
 /api/admin/incidents/{incident_id}/mute:
@@ -76,8 +78,8 @@
     summary: Silence the incident's subject for a while
     description: |
       Right `admin.alerts.mute`. `for` is `15m`, `1h`, `until_0600` (the event's time zone; UTC for the
-      platform) or `event_end` (an event's only, while it is live with an end). Never forever. Audited
-      (`admin.alert.muted`); emits `admin.alert.muted`.
+      platform) or `event_end` (an event's only, while it is live with an end). Never forever. A closed
+      incident takes no mute (409 `incident_closed`). Audited (`admin.alert.muted`); emits `admin.alert.muted`.
     requestBody:
       required: true
       content:
@@ -95,6 +97,8 @@
         $ref: "../common.openapi.yaml#/components/responses/Forbidden"
       "404":
         $ref: "#/components/responses/NoIncident"
+      "409":
+        $ref: "#/components/responses/Closed"
       "503":
         $ref: "#/components/responses/AuditUnavailable"
 /api/admin/incidents/{incident_id}/unmute:
@@ -105,7 +109,8 @@
     operationId: unmuteIncident
     summary: End the subject's mute now
     description: |
-      Right `admin.alerts.mute`. Audited (`admin.alert.unmuted`); emits `admin.alert.muted` with `until` null.
+      Right `admin.alerts.mute`. A closed incident takes no unmute (409 `incident_closed`). Audited
+      (`admin.alert.unmuted`); emits `admin.alert.muted` with `until` null.
     responses:
       "200":
         $ref: "#/components/responses/Incident"
@@ -115,6 +120,8 @@
         $ref: "../common.openapi.yaml#/components/responses/Forbidden"
       "404":
         $ref: "#/components/responses/NoIncident"
+      "409":
+        $ref: "#/components/responses/Closed"
       "503":
         $ref: "#/components/responses/AuditUnavailable"
 /api/admin/alerts/settings:
@@ -245,6 +252,14 @@ components:
         type: string
         format: date-time
   responses:
+    Closed:
+      description: >-
+        `incident_closed`: the incident is back, so nothing was changed; or `version_conflict`: the engine kept
+        changing it meanwhile, so read it again and retry.
+      content:
+        application/json:
+          schema:
+            $ref: "../common.openapi.yaml#/components/schemas/Error"
     AuditUnavailable:
       description: "`tenants_unavailable`: the audit log did not answer, so nothing was changed."
       content:

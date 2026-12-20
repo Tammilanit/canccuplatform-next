@@ -264,13 +264,21 @@ def alert_pages(
         form = await request.form()
         note = str(form.get("note") or "")[:500] or None
         incident_id = request.path_params["id"]
-        if action == "ack":
-            await engine.ack(scope, incident_id, session.user_id, note)
-        elif action == "mute":
-            choice = form.get("for")
-            await mute_for(engine, event_zone, scope, incident_id, choice, session.user_id, note)
-        else:
-            await engine.mute(scope, incident_id, None, session.user_id, None)
+        try:
+            if action == "ack":
+                await engine.ack(scope, incident_id, session.user_id, note)
+            elif action == "mute":
+                choice = form.get("for")
+                await mute_for(
+                    engine, event_zone, scope, incident_id, choice, session.user_id, note
+                )
+            else:
+                await engine.mute(scope, incident_id, None, session.user_id, None)
+        except KitError as exc:
+            if exc.code != "incident_closed":
+                raise
+            # It came back while the page was open: the page now says so, with no buttons.
+            return RedirectResponse(f"{base}/incidents/{incident_id}", status_code=303)
         return RedirectResponse(f"{base}/incidents/{incident_id}?saved=1", status_code=303)
 
     def declared() -> list:  # type: ignore[type-arg]

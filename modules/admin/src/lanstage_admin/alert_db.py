@@ -84,26 +84,32 @@ class PgAlertStore:
         found = await self._select(scope, "WHERE closed_at IS NULL")
         return {i.subject: i for i in found}
 
-    async def save(self, scope: Scope, incidents: list[Incident]) -> None:
+    async def save(self, scope: Scope, incidents: list[Incident]) -> set[str]:
         if not incidents:
-            return
+            return set()
         table, _ = _tables(scope)
         conflict = "(id)" if scope is None else "(tenant_id, id)"
+        saved = set()
         async with self._conn(scope) as conn:
             for inc in incidents:
-                await conn.execute(
+                status = await conn.execute(
                     f"INSERT INTO {table} (id, subject, kind, opened_at, closed_at, body)"
                     " VALUES ($1, $2, $3, $4, $5, $6::jsonb)"
                     f" ON CONFLICT {conflict} DO UPDATE SET kind = EXCLUDED.kind,"
-                    " closed_at = EXCLUDED.closed_at, body = EXCLUDED.body",
+                    " closed_at = EXCLUDED.closed_at, body = EXCLUDED.body"
+                    f" WHERE COALESCE(({table}.body->>'rev')::int, 0) = $7",
                     inc.id,
                     inc.subject,
                     inc.kind,
                     inc.opened_at,
                     inc.closed_at,
-                    json.dumps(incident_body(inc)),
+                    json.dumps(incident_body(inc) | {"rev": inc.rev + 1}),
+                    inc.rev,
                 )
+                if status.endswith(" 1"):
+                    saved.add(inc.id)
             await self._mark(conn, scope)
+        return saved
 
     async def incident(self, scope: Scope, incident_id: str) -> Incident | None:
         found = await self._select(scope, "WHERE id = $1", incident_id)

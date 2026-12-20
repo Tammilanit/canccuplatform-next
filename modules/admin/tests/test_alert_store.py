@@ -58,13 +58,27 @@ def incident(n: int, subject: str = "screen:a", **over: object) -> Incident:
 
 async def test_incidents_round_trip_whole(store: AlertStore) -> None:
     told = incident(1, told_at=T0, acked_by="u_01a2-uuid-like", muted_until=T0)
-    await store.save("demo", [told])
+    assert await store.save("demo", [told]) == {"inc1"}
+    told = replace(told, rev=1)
     assert await store.incident("demo", "inc1") == told
     assert await store.open_incidents("demo") == {"screen:a": told}
-    closed = incident(1, closed_at=T0 + timedelta(hours=1))
+    closed = incident(1, closed_at=T0 + timedelta(hours=1), rev=1)
     await store.save("demo", [closed])
     assert await store.open_incidents("demo") == {}
+    closed = replace(closed, rev=2)
     assert await store.incidents("demo", closed=True, before=None, limit=10) == [closed]
+
+
+async def test_a_save_over_an_older_read_is_refused(store: AlertStore) -> None:
+    """Two writers read the incident at one save; the second to save leaves the first's."""
+    await store.save("demo", [incident(1)])
+    read = await store.incident("demo", "inc1")
+    assert read is not None
+    acked = replace(read, acked_by="u_1")
+    assert await store.save("demo", [acked]) == {"inc1"}
+    reminded = replace(read, reminders=1, closed_at=T0)
+    assert await store.save("demo", [reminded, incident(2, "screen:b")]) == {"inc2"}
+    assert await store.incident("demo", "inc1") == replace(acked, rev=2)
 
 
 async def test_history_is_newest_first_and_pages_by_opening(store: AlertStore) -> None:
@@ -127,7 +141,7 @@ async def test_retention_and_a_deleted_event(store: AlertStore) -> None:
     await store.save(None, [old, recent, still])
     assert await store.sweep_platform(T0 - timedelta(days=90)) == 1
     assert await store.incident(None, "inc1") is None
-    assert await store.incident(None, "inc3") == still
+    assert await store.incident(None, "inc3") == replace(still, rev=1)
     await store.save("gone", [incident(4)])
     await store.put_fact("gone", Fact("bot", True, T0))
     await store.forget_tenant("gone")
@@ -157,7 +171,7 @@ async def test_queued_events_wait_until_sent(store: AlertStore, scope: str | Non
     closed = incident(1, "screen:a", closed_at=T0, outbox=queued[:1])
     await store.save(scope, [closed, incident(2, "screen:b", outbox=queued), incident(3, "x:c")])
     assert [i.id for i in await store.pending(scope)] == ["inc1", "inc2"]
-    await store.save(scope, [incident(2, "screen:b", outbox=queued, acked_by="u_1")])
+    await store.save(scope, [incident(2, "screen:b", outbox=queued, acked_by="u_1", rev=1)])
     await store.sent(scope, "inc2", ["ev1"])
     await store.sent(scope, "inc1", ["ev1"])
     [left] = await store.pending(scope)

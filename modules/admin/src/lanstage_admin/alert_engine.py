@@ -37,6 +37,7 @@ log = logging.getLogger("lanstage.admin")
 RETENTION = timedelta(days=90)  # D8: the platform's health history
 MUTE_CHOICES = ("15m", "1h", "until_0600", "event_end")  # U6 A: never forever
 EVENT_VERSION = 1
+TRIES = 3  # a person's ack or mute against engine rounds saving the same incident meanwhile
 
 
 class Others(Protocol):
@@ -110,6 +111,14 @@ def not_found() -> KitError:
     return KitError("no such incident", status=404, code="not_found")
 
 
+def busy() -> KitError:
+    return KitError("the incident keeps changing; try again", status=409, code="version_conflict")
+
+
+def closed() -> KitError:
+    return KitError("the incident is closed: it is back", status=409, code="incident_closed")
+
+
 class AlertEngine:
     def __init__(
         self,
@@ -176,7 +185,12 @@ class AlertEngine:
         )
         outcomes = step(facts, open_incidents, ctx, timing, new_id)
         if outcomes:
-            await self.store.save(scope, self._with_events(scope, outcomes))
+            changed = self._with_events(scope, outcomes)
+            saved = await self.store.save(scope, changed)
+            if len(saved) < len(changed):
+                # A person acked or muted one meanwhile: theirs stands, the next round steps it
+                # again from there.
+                log.info("an incident changed during the round; the next round steps it")
 
     def _with_events(self, scope: Scope, outcomes: list[Outcome]) -> list[Incident]:
         """Each changed incident once, as its last outcome left it, its new events queued after
@@ -222,40 +236,62 @@ class AlertEngine:
             # repeated ids.
             log.warning("alert events sent, not marked (%s)", type(exc).__name__)
 
-    async def _queue(self, scope: Scope, inc: Incident, type_: str, data: dict[str, Any]) -> None:
-        """Commit `inc` with its event queued, then send it (`_send`)."""
+    async def _queue(
+        self, scope: Scope, inc: Incident, type_: str, data: dict[str, Any]
+    ) -> Incident | None:
+        """Commit `inc` with its event queued over the save it was read at, then send it
+        (`_send`); None when another save came first."""
         inc = replace(inc, outbox=(*inc.outbox, self._envelope(scope, type_, data)))
-        await self.store.save(scope, [inc])
+        if inc.id not in await self.store.save(scope, [inc]):
+            return None
         await self._send(scope, inc)
+        return replace(inc, rev=inc.rev + 1)
 
-    async def _incident(self, scope: Scope, incident_id: str) -> Incident:
+    async def _open_incident(self, scope: Scope, incident_id: str) -> Incident:
+        """The incident as it is now, for a person's change: none on a closed one."""
         found = await self.store.incident(scope, incident_id)
         if found is None:
             raise not_found()
+        if found.closed_at is not None:
+            raise closed()
         return found
 
     async def ack(self, scope: Scope, incident_id: str, user: str, note: str | None) -> Incident:
-        inc = await self._incident(scope, incident_id)
-        inc, data = ack(inc, user, note, self.clock(), await self.in_window(scope))
-        if data is not None:
-            await self._audited(scope, user, "admin.alert.acked", inc, {"acked": [None, True]})
-            await self._queue(scope, inc, "admin.alert.acked", data)
-        return inc
+        audited = False
+        for _ in range(TRIES):
+            inc = await self._open_incident(scope, incident_id)
+            inc, data = ack(inc, user, note, self.clock(), await self.in_window(scope))
+            if data is None:
+                return inc  # the first ack stands
+            if not audited:
+                await self._audited(scope, user, "admin.alert.acked", inc, {"acked": [None, True]})
+                audited = True
+            saved = await self._queue(scope, inc, "admin.alert.acked", data)
+            if saved is not None:
+                return saved
+        raise busy()
 
     async def mute(
         self, scope: Scope, incident_id: str, until: datetime | None, user: str, note: str | None
     ) -> Incident:
         """Mute the incident's subject until `until` (U7: no alerts, reminders or auto-fix), or
         end its mute with `None`."""
-        inc = await self._incident(scope, incident_id)
-        was = inc.muted_until
-        inc, data = mute(inc, until, user, note, self.clock(), await self.in_window(scope))
-        action = "admin.alert.muted" if until else "admin.alert.unmuted"
-        changes = {"muted_until": [was.isoformat() if was else None, data["until"]]}
-        await self._audited(scope, user, action, inc, changes)
-        await self.store.set_mute(scope, inc.subject, Mute(until, user, note) if until else None)
-        await self._queue(scope, inc, "admin.alert.muted", data)
-        return inc
+        audited = False
+        for _ in range(TRIES):
+            inc = await self._open_incident(scope, incident_id)
+            was = inc.muted_until
+            inc, data = mute(inc, until, user, note, self.clock(), await self.in_window(scope))
+            if not audited:
+                action = "admin.alert.muted" if until else "admin.alert.unmuted"
+                changes = {"muted_until": [was.isoformat() if was else None, data["until"]]}
+                await self._audited(scope, user, action, inc, changes)
+                mute_row = Mute(until, user, note) if until else None
+                await self.store.set_mute(scope, inc.subject, mute_row)
+                audited = True
+            saved = await self._queue(scope, inc, "admin.alert.muted", data)
+            if saved is not None:
+                return saved
+        raise busy()
 
     async def _audited(
         self, scope: Scope, user: str, action: str, inc: Incident, changes: dict[str, list[Any]]

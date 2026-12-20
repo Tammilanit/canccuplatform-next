@@ -95,6 +95,9 @@ class Incident:
     # Its `admin.alert.*` envelopes committed with it and not yet on the bus (the engine's
     # outbox): sent again each round until the bus takes them, the same id each time.
     outbox: tuple[dict[str, Any], ...] = ()
+    # Saves so far: the store writes over only the save it was read at (AlertStore.save), so an
+    # engine round never undoes a person's ack, nor an ack a close.
+    rev: int = 0
 
     def title(self) -> str:
         return words(
