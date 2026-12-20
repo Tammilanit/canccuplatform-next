@@ -100,6 +100,13 @@ export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
     viewport,
     { text: "pick one, or let the bot make them" },
   ]),
+  // Without script a change cannot be sent (#1353): the page says so once, its controls inert.
+  ...[DESK, PHONE].map((viewport) => [
+    `discord-no-script${viewport === PHONE ? "-phone" : ""}`,
+    "/bot/channels?setup=1",
+    viewport,
+    { script: false, text: "This page needs JavaScript to save changes." },
+  ]),
   [
     "discord-channels",
     "/bot/channels",
