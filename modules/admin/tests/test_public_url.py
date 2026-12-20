@@ -65,7 +65,8 @@ def test_start_warns_when_the_edge_cannot_match_the_public_url(
         assert public_url() == "https://admin.example.test"
     assert [r.getMessage() for r in caplog.records] == [
         "LANSTAGE_PUBLIC_URL 'https://admin.example.test/' is not written as "
-        "'https://admin.example.test': Caddy's redirect from plain http to https needs that exact form"
+        "'https://admin.example.test': Caddy's redirect from plain http to https"
+        " needs that exact form"
     ]
 
 
