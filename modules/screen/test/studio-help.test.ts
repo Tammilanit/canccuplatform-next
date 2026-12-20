@@ -105,6 +105,19 @@ describe("problemsOf", () => {
       "help.offline",
     ]);
   });
+
+  it("does not say a screen paired before health's memory has never connected", () => {
+    // Health keeps when a screen was seen for a week; past that, null proves nothing.
+    const old: SeenDevice = {
+      ...device("old", { online: false, last_seen_at: null, flags: [] }),
+      paired_at: at(0),
+    };
+    const titles = (nowS: number) =>
+      problemsOf(old, [old], Date.parse(at(nowS))).map((p) => p.title);
+    expect(titles(6 * 86_400)).toEqual(["help.not_connected"]);
+    expect(titles(8 * 86_400)).not.toContain("help.not_connected");
+    expect(titles(8 * 86_400)).toEqual(["help.offline"]);
+  });
 });
 
 describe("shownZone", () => {
