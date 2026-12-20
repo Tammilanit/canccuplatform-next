@@ -137,7 +137,9 @@ describe.skipIf(!DATABASE_URL)("the driver's follow-ups", () => {
         return Promise.resolve("done" as const);
       },
     });
-    const x = { run: newRun(), now: T0, log: () => undefined } as unknown as StepCtx;
+    // The steps' savepoints need a connection; these stub steps write nothing.
+    const c = { query: () => Promise.resolve({ rows: [] }) };
+    const x = { run: newRun(), now: T0, c, log: () => undefined } as unknown as StepCtx;
     await runDue(x, [step("backdate", true), step("make the next session", false)]);
     expect(ran).toEqual(["backdate"]);
     expect(x.run.step).toBe(1);

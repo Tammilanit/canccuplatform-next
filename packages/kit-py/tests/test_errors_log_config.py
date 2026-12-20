@@ -87,7 +87,10 @@ def restored_logging(caplog: pytest.LogCaptureFixture) -> Iterator[None]:
     root = logging.getLogger()
     held = {name: logging.getLogger(name).level for name in ("", "httpx", "httpcore")}
     session = [h for h in root.handlers if not isinstance(h, type(caplog.handler))]
+    access = logging.getLogger("uvicorn.access")
+    filters = list(access.filters)
     yield
+    access.filters[:] = filters
     root.handlers[:] = [h for h in root.handlers if not isinstance(h.formatter, JsonFormatter)]
     root.handlers.extend(h for h in session if h not in root.handlers)
     for name, level in held.items():

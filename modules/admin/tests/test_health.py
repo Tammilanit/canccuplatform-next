@@ -4,6 +4,7 @@ sheet 4)."""
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -207,3 +208,19 @@ def test_discords_row_opens_the_discord_page_also_while_it_runs() -> None:
     assert '<a class="lanstage-way" href="/bot/">Open Discord</a>' in row
     agenda = body.split("<b>Run of show</b>", 1)[1].split("</tr>", 1)[0]
     assert "lanstage-way" not in agenda
+
+
+def test_a_down_discord_keeps_what_to_check_not_its_own_page() -> None:
+    """/bot/ is served by the bot itself, so while it is down the link would be an error (#1343)."""
+    check = Check(T0, (Part("bot", "down", down_since=T0),))
+    _, body = health_body(check, "UTC")
+    row = body.split("<b>Discord</b>", 1)[1].split("</tr>", 1)[0]
+    assert "What to check" in row and "Open Discord" not in row
+
+
+def test_a_status_the_page_does_not_know_still_has_words_in_its_tooltip() -> None:
+    check = Check(T0, (Part("agenda", "starting", "v1", answer_ms=9),))
+    _, body = health_body(check, "UTC")
+    row = body.split("<b>Run of show</b>", 1)[1].split("</tr>", 1)[0]
+    tip = re.search(r'class="lanstage-tip__text"[^>]*>([^<]*)<', row)
+    assert tip is not None and tip.group(1).strip()

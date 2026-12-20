@@ -57,10 +57,13 @@ function sheetsOf(md, src) {
     for (i += 2; i < lines.length && lines[i].includes("|"); i++) {
       const cells = lines[i].trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim());
       // A PNG only when listed: a script-built pack's renders (#784). The folder's unlisted files
-      // stay SVG only, so a book's screenshots beside it never turn into sheets.
-      const k = cells.findIndex((c) => /\]\([^)\s]+\.(?:svg|png)\)/.test(c));
+      // stay SVG only, so a book's screenshots beside it never turn into sheets. A row's SVG wins
+      // over a reference PNG beside it, and a remote link is never a sheet: there is no file.
+      const link = (ext) => new RegExp(`\\[([^\\]]*)\\]\\(((?![a-z]+:)[^)\\s]+\\.${ext})\\)`, "i");
+      const ext = cells.some((c) => link("svg").test(c)) ? "svg" : "png";
+      const k = cells.findIndex((c) => link(ext).test(c));
       if (k < 0) continue;
-      const [, name, url] = cells[k].match(/\[([^\]]*)\]\(([^)\s]+\.(?:svg|png))\)/);
+      const [, name, url] = cells[k].match(link(ext));
       const file = resolve(dir, url);
       if (!listed.some((s) => s.file === file)) listed.push({ file, name, caption: cells.filter((_, j) => j !== k) });
     }
@@ -176,7 +179,7 @@ export function checkPage(html, ref, root) {
   const diffs = [];
   for (const e of svgs) {
     if (!e.src) {
-      diffs.push({ src: "(an SVG)", reason: "has no repo path to check" });
+      diffs.push({ src: "(a sheet)", reason: "has no repo path to check" });
       continue;
     }
     let atRef;
@@ -219,7 +222,7 @@ function main() {
       usage(`${values.check} is not a commit here`);
     }
     for (const d of result.diffs) console.error(`mismatch: ${d.src} ${d.reason}`);
-    if (!result.checked.length) console.error("error: the page embeds no SVG to check");
+    if (!result.checked.length) console.error("error: the page embeds no sheet to check");
     if (result.diffs.length || !result.checked.length) process.exit(1);
     console.log(`${result.checked.length} sheets match ${values.check}`);
     return;

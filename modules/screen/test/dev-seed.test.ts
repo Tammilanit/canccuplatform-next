@@ -22,13 +22,35 @@ import {
   TICKER_IN_PLACE,
   seedDemoScreen,
 } from "../src/dev-seed.js";
-import { injectApi } from "../src/dev-seed-api.js";
+import { injectApi, tailnetAddress } from "../src/dev-seed-api.js";
+import type { SeedApi } from "../src/dev-seed-api.js";
 import { DATABASE_URL, TENANTS, VENUE_IP, call, context, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
 const MEDIA = fileURLToPath(new URL("../../../events/demo/media/", import.meta.url));
 const HOST = "demo.test";
 const OFF = "demo-off.test";
+
+describe("the dev seed's address", () => {
+  it("lies inside the first Tailscale prefix", () => {
+    expect(tailnetAddress(["100.64.0.0/10"])).toBe("100.64.0.1");
+    expect(tailnetAddress(["fd7a:115c:a1e0::/48"])).toBe("fd7a:115c:a1e0::1");
+  });
+
+  it("is the address itself for a single-address prefix", () => {
+    expect(tailnetAddress(["100.101.102.103/32"])).toBe("100.101.102.103");
+    expect(tailnetAddress(["fd7a:115c:a1e0::5/128"])).toBe("fd7a:115c:a1e0::5");
+  });
+
+  it("never runs past the last octet", () => {
+    expect(tailnetAddress(["10.0.0.255/24"])).toBe("10.0.0.1");
+    expect(tailnetAddress(["10.0.0.255/32"])).toBe("10.0.0.255");
+  });
+
+  it("skips a prefix that is not an address", () => {
+    expect(tailnetAddress(["not-a-prefix", "100.64.0.0/10"])).toBe("100.64.0.1");
+  });
+});
 
 describe.skipIf(!DATABASE_URL)("the dev seed's screen content", () => {
   let h: Harness;
@@ -53,18 +75,17 @@ describe.skipIf(!DATABASE_URL)("the dev seed's screen content", () => {
     await rm(join(h.filesRoot, "demo", "screen", "dev-seed.json"), { force: true });
   });
 
-  const seed = (o: { force?: boolean; version?: string; host?: string } = {}) =>
-    seedDemoScreen(
-      injectApi(h.app, { host: o.host ?? HOST, cookie: "lanstage_session=admin", ip: VENUE_IP }),
-      {
-        version: o.version ?? "dev",
-        media: MEDIA,
-        filesRoot: h.filesRoot,
-        tenant: "demo",
-        now: () => new Date(h.clock.now),
-        force: o.force ?? false,
-      },
-    );
+  const api = (host = HOST) =>
+    injectApi(h.app, { host, cookie: "lanstage_session=admin", ip: VENUE_IP });
+  const seed = (o: { force?: boolean; version?: string; host?: string; through?: SeedApi } = {}) =>
+    seedDemoScreen(o.through ?? api(o.host), {
+      version: o.version ?? "dev",
+      media: MEDIA,
+      filesRoot: h.filesRoot,
+      tenant: "demo",
+      now: () => new Date(h.clock.now),
+      force: o.force ?? false,
+    });
   const get = async <T>(url: string): Promise<T> =>
     (await call(h, "GET", url, { host: HOST, session: "admin" })).json<T>();
   const photos = async () =>
@@ -188,5 +209,49 @@ describe.skipIf(!DATABASE_URL)("the dev seed's screen content", () => {
 
   it("adds no photos while the event's photo wall is off", async () => {
     expect((await seed({ host: OFF }))[0]).toBe(PHOTOS_OFF);
+  });
+
+  /** The seed's API, refusing the `n`th call that `fails` picks (1-based). */
+  const failing = (fails: (method: string, url: string) => boolean, n: number): SeedApi => {
+    const real = api();
+    let seen = 0;
+    const refuse = (method: string, url: string) =>
+      fails(method, url) && ++seen === n ? Promise.reject(new Error("network down")) : null;
+    return {
+      json: (method, url, body) => refuse(method, url) ?? real.json(method, url, body),
+      upload: (url, file, filename, fields) =>
+        refuse("UPLOAD", url) ?? real.upload(url, file, filename, fields),
+    };
+  };
+
+  it("a run that fails partway through the photos finishes them next time", async () => {
+    const run = seed({ through: failing((m, u) => m === "UPLOAD" && u.endsWith("/photos"), 5) });
+    await expect(run).rejects.toThrow("network down");
+    expect((await photos()).length).toBe(4);
+    expect((await seed())[0]).toBe(PHOTOS_ADDED);
+    expect((await photos()).length).toBe(8);
+    expect((await seed())[0]).toBe(PHOTOS_IN_PLACE);
+  });
+
+  it("a run that fails partway through the loop leaves nothing behind once it is finished", async () => {
+    const run = seed({ through: failing((m, u) => m === "POST" && u.endsWith("/schedules"), 1) });
+    await expect(run).rejects.toThrow("network down");
+    expect((await playlists()).length).toBe(1);
+    expect((await seed())[1]).toBe(LOOP_ADDED);
+    expect((await playlists()).length).toBe(1);
+    expect((await schedules()).length).toBe(1);
+    const assets = await get<{ assets: unknown[] }>("/api/screen/assets");
+    expect(assets.assets.length).toBe(5);
+    expect((await seed())[1]).toBe(LOOP_IN_PLACE);
+  });
+
+  it("force removes what a failed run added", async () => {
+    const run = seed({
+      through: failing((m, u) => m === "POST" && u.endsWith("/ticker/windows"), 3),
+    });
+    await expect(run).rejects.toThrow("network down");
+    expect((await windows()).length).toBe(2);
+    expect((await seed({ force: true }))[2]).toBe(TICKER_ADDED);
+    expect((await windows()).length).toBe(4);
   });
 });

@@ -119,6 +119,20 @@ describe("nextBrand: the brand a save stores", () => {
     expect(nextBrand(stored, COLOURS)).not.toHaveProperty("later");
   });
 
+  it("takes away a stored field named like a built-in of every object", () => {
+    // As an uploaded package's YAML or JSON gives them: own keys, `__proto__` too (#1340).
+    const stored = JSON.parse(
+      JSON.stringify({ ...STORED, constructor: 1, toString: 2, hasOwnProperty: 3 }).replace(
+        /^\{/,
+        '{"__proto__":4,',
+      ),
+    ) as Record<string, unknown>;
+    const next = nextBrand(stored, COLOURS);
+    for (const k of ["constructor", "toString", "hasOwnProperty", "__proto__"]) {
+      expect(Object.hasOwn(next, k), k).toBe(false);
+    }
+  });
+
   it("starts the brand from the body when none is stored", () => {
     expect(nextBrand(undefined, COLOURS)).toEqual(without(COLOURS, "draft_version"));
   });
@@ -140,6 +154,17 @@ describe("nextBrand: the brand a save stores", () => {
       expect(other.backdrop).not.toHaveProperty("video");
       const cycle = without(shown, "image");
       expect(nextBrand(STORED, yours(cycle)).backdrop).toEqual(cycle);
+    });
+
+    it("drops a stored video that is no file name, though the picture is the same", () => {
+      const stored = { ...STORED, backdrop: { ...STORED_BACKDROP, video: 5 } };
+      expect(nextBrand(stored, yours(shown)).backdrop).toEqual(shown);
+    });
+
+    it("drops a stored video that has no picture, when the body names none either", () => {
+      const stored = { ...STORED, backdrop: without(STORED_BACKDROP, "image") };
+      const cycle = without(shown, "image");
+      expect(nextBrand(stored, yours(cycle)).backdrop).toEqual(cycle);
     });
 
     it("takes a video the body names", () => {

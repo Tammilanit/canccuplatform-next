@@ -7,10 +7,18 @@
 
 (() => {
   if (location.hash.startsWith("#pair=")) {
-    const code = decodeURIComponent(location.hash.slice(6)).replace(/[^A-Za-z0-9]/g, "");
+    let code;
+    // A broken escape (`%E0`) must not stop the way to sign in: the code is then lost, not typed.
+    try {
+      code = decodeURIComponent(location.hash.slice(6)).replace(/[^A-Za-z0-9]/g, "");
+    } catch {
+      code = "";
+    }
     if (code) sessionStorage.setItem("lanstage-studio-pair", code.toUpperCase());
   }
-  // Sign-in's cookie is `Secure`, so over plain http it would loop: say what to do instead (#783).
+  // Over plain http no screen can pair (the kiosk's cookies are `Secure`, studio-devices.js), and
+  // where the public URL is https, sign-in's own cookie is `Secure` too, so sign-in would loop.
+  // Say what to do instead (#783); the sign-in link stays, for an http-only deployment.
   if (!window.isSecureContext) {
     document.querySelector("[data-insecure]").hidden = false;
     return;

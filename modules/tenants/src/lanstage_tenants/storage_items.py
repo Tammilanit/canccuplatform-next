@@ -7,6 +7,8 @@ A module acts only on its own files, as for the quota (`storage._check_owner`).
 
 from __future__ import annotations
 
+import asyncio
+import os
 from datetime import timedelta
 from typing import Any
 
@@ -15,7 +17,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from . import core, event_storage, model, s3, storage, storage_guard
+from . import core, event_storage, model, mover, s3, storage, storage_guard
 from .deps import deps
 from .model import bad_request, body_of
 
@@ -119,7 +121,11 @@ async def forget(request: Request) -> Response:
             module,
             path,
         )
-    return JSONResponse({"local": False})
+    # A row already deleting may be an upload that lost to a switch back to the platform: its
+    # bucket copy goes, but the file is still here too, and only the module can delete it (#1343).
+    local = mover.local_path(d, tid, module, path)
+    here = row["state"] == "deleting" and await asyncio.to_thread(os.path.exists, local)
+    return JSONResponse({"local": here})
 
 
 async def read_url(request: Request) -> Response:

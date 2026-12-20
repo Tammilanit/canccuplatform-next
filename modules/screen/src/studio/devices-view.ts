@@ -72,11 +72,13 @@ function statusPart(c: ViewContext, d: SeenDevice, fleet: Fleet): Html {
     role="img"
     aria-label="${on ? t("device.online") : t("device.offline")}"
   ></span>`;
-  const flags = (h?.flags ?? []).map((f) =>
-    f === "clock_drift"
-      ? statusChip("degraded", t("device.flag.clock_drift"), t("device.flag.clock_drift.tip"))
-      : statusChip("degraded", t("device.flag.shared_token"), t("device.flag.shared_token.tip")),
-  );
+  // Named by the device and flag: the page's refresh replaces a part only when its markup changed,
+  // which would close an open tooltip and drop the focus.
+  const flags = (h?.flags ?? []).map((f) => {
+    const flag = f === "clock_drift" ? "clock_drift" : "shared_token";
+    const words = [t(`device.flag.${flag}`), t(`device.flag.${flag}.tip`)] as const;
+    return statusChip("degraded", ...words, `${d.id}-${flag}`);
+  });
   const zone = shownZone(d, fleet.all);
   const what = zone === null ? null : nowShowing(t, fleet.states.get(zone), portraitOf(d), c.nowMs);
   // An offline screen keeps drawing the last state it got, so it shows what that state shows.
@@ -114,16 +116,19 @@ function statusPart(c: ViewContext, d: SeenDevice, fleet: Fleet): Html {
                 </ol>`,
           )}
         </details>`;
-  return html`<div
-    class="lanstage-studio-device__status"
-    ${attrs({ "data-live": `device-${d.id}` })}
-  >
-    <h2 class="lanstage-studio-device__name">${dot}${d.name}</h2>
-    ${flags.length > 0 ? html`<p class="lanstage-cluster">${flags}</p>` : ""}
-    <p class="lanstage-small lanstage-muted">${placeLine(c, d, fleet)}</p>
-    ${shows ? html`<p class="lanstage-small">${shows}</p>` : ""}
-    <p class="lanstage-small lanstage-muted">${state.join(" · ")}</p>
-    ${help}
+  // Two live parts: the state line counts seconds, so it changes on nearly every refresh, and
+  // the chips must sit apart from it to keep their tooltip and focus (static/studio.js).
+  return html`<div class="lanstage-studio-device__status">
+    <div ${attrs({ "data-live": `device-${d.id}` })}>
+      <h2 class="lanstage-studio-device__name">${dot}${d.name}</h2>
+      ${flags.length > 0 ? html`<p class="lanstage-cluster">${flags}</p>` : ""}
+    </div>
+    <div ${attrs({ "data-live": `device-${d.id}-state` })}>
+      <p class="lanstage-small lanstage-muted">${placeLine(c, d, fleet)}</p>
+      ${shows ? html`<p class="lanstage-small">${shows}</p>` : ""}
+      <p class="lanstage-small lanstage-muted">${state.join(" · ")}</p>
+      ${help}
+    </div>
   </div>`;
 }
 

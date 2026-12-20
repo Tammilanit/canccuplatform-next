@@ -168,15 +168,28 @@ async def _upload(d: Deps, tid: str, row: Any) -> None:
                 path,
                 row["target_id"],
             )
+            # Only a row for another place: one whose target writes this very key (a rotated
+            # secret) may hold a copy another container has just stored there (#1343).
             elsewhere = await conn.fetchval(
-                "SELECT 1 FROM storage_items WHERE module = $1 AND path = $2 AND target_id <> $3",
+                "SELECT 1 FROM storage_items i JOIN storage_targets n ON n.id = i.target_id"
+                " JOIN storage_targets o ON o.id = $3"
+                " WHERE i.module = $1 AND i.path = $2 AND i.target_id <> $3"
+                " AND (n.endpoint, n.bucket, n.prefix) IS DISTINCT FROM"
+                " (o.endpoint, o.bucket, o.prefix)",
                 module,
                 path,
                 row["target_id"],
             )
         else:
+            # What the count cannot take was released before this finished (screen releases,
+            # then forgets): kept as released_early, as storage.release keeps it, so the forget
+            # that counts the file again balances (#1343).
             await conn.execute(
-                "UPDATE storage_counts SET bytes = GREATEST(bytes - $2, 0) WHERE module = $1",
+                "UPDATE storage_counts SET bytes = GREATEST(bytes - $2, 0),"
+                " released_early = LEAST(released_early + GREATEST($2 - bytes, 0),"
+                " (SELECT coalesce(sum(i.bytes), 0)::bigint FROM storage_items i"
+                " WHERE i.module = $1 AND i.state = 'stored'))"
+                " WHERE module = $1",
                 module,
                 done,
             )

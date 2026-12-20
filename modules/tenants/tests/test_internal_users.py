@@ -75,6 +75,9 @@ async def test_the_admin_client_raises_on_an_error_or_a_bad_answer() -> None:
     for answer in (
         httpx.Response(500, json={}),
         httpx.Response(200, json={"id": ORG, "name": "Organiser", "discord_user_id": "not-an-id"}),
+        # Not JSON, and JSON that is not an object: still no answer, so the route says 503 (#1343).
+        httpx.Response(200, content=b"<html>proxy error</html>"),
+        httpx.Response(200, json=[ORG]),
     ):
         http = admin({f"/internal/admin/users/{ORG}": answer}, [])
         users = AdminUsers("http://admin:8080", identity, http=http)

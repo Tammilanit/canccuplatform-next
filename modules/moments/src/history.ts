@@ -28,7 +28,8 @@ export interface HistoryRow {
 }
 
 const ORIGINS = ["rule", "crew", "emergency", "module"];
-const ACTIONS = [
+/** Every action a history row can carry (`store.ts`'s `history`), so each one can be filtered on. */
+export const ACTIONS = [
   "started",
   "refused",
   "placed",
@@ -38,6 +39,11 @@ const ACTIONS = [
   "stepped_down",
   "changed",
   "ended",
+  "moved",
+  "round_started",
+  "round_skipped",
+  "loop_ended",
+  "not_fired",
 ];
 const ROLES = ["full", "hero", "rail", "venue_rail", "ticker", "overlay"];
 

@@ -1,9 +1,12 @@
-// The screens shots with the event's storyboards off (stack/stories.mjs, #813): a preset's round
-// on the main hall's hero (Meal is served, which the fixture's Dinner starts when a run begins
-// in the hour after midnight) failed the Pulse's checks of the screens it does not belong to.
-import { describe, expect, it } from "vitest";
-import { screenShots } from "./stack/screens.mjs";
-import { storiesOff } from "./stack/stories.mjs";
+/**
+ * The screens shots with the event's storyboards off (test/stack/stories.mjs, #813): a preset's
+ * round on the main hall's hero (Meal is served, which the fixture's Dinner starts when a run
+ * begins in the hour after midnight) failed the Pulse's checks of the screens it does not belong
+ * to. The hold (#1327) keeps them off from the screens until the driver lets go, once, and puts
+ * them back when a run is stopped by a signal.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { holdStoriesOff, storiesOff } from "./stack/stories.mjs";
 
 const PATH = "/api/moments/storyboards";
 
@@ -16,9 +19,10 @@ interface Story {
 function moments(stories: Story[], refuse: number | null = null) {
   const doc = { stories: structuredClone(stories), revision: 4 };
   const calls: string[] = [];
+  const on = () => doc.stories.filter((s) => s.enabled).map((s) => s.key);
   const demo = {
-    call: (method: string, path: string, o: { body?: { stories: Story[]; revision: number } }) => {
-      const on = () => doc.stories.filter((s) => s.enabled).map((s) => s.key);
+    call: (method: string, path: string, o?: { body?: unknown }) => {
+      const body = o?.body as { stories: Story[]; revision: number } | undefined;
       if (path !== PATH) {
         calls.push(`${method} ${path}`);
         return Promise.reject(new Error(`${path}: the stack is down`));
@@ -28,15 +32,15 @@ function moments(stories: Story[], refuse: number | null = null) {
         return Promise.resolve({ status: 200, body: structuredClone(doc) });
       }
       if (refuse !== null) return Promise.resolve({ status: refuse, body: { code: "refused" } });
-      if (o.body?.revision !== doc.revision)
+      if (body?.revision !== doc.revision)
         return Promise.resolve({ status: 409, body: { code: "version_conflict" } });
-      doc.stories = o.body.stories;
+      doc.stories = body.stories;
       doc.revision += 1;
       calls.push(`PUT on: ${on().join(",")}`);
       return Promise.resolve({ status: 200, body: structuredClone(doc) });
     },
   };
-  return { demo, doc, calls };
+  return { demo, doc, calls, on };
 }
 
 const STORIES = [
@@ -73,18 +77,35 @@ describe("the storyboards while the screens are shot", () => {
     const { demo } = moments(STORIES, 403);
     await expect(storiesOff(demo)).rejects.toThrow(/turning the storyboards off: HTTP 403/);
   });
+});
 
-  it("are off before the screens seed their run of show, and on again when the screens end", async () => {
-    const { demo, doc, calls } = moments(STORIES);
-    const run = { demo, browser: undefined, at: String, out: "", fail: String, ok: String };
-    await expect(screenShots({ ...run, cookieOn: String })).rejects.toThrow(/the stack is down/);
-    expect(calls).toEqual([
-      "GET on: doors_open,meal_served",
-      "PUT on: ",
-      "GET /api/tenants/current",
-      "GET on: ",
-      "PUT on: doors_open,meal_served",
-    ]);
-    expect(doc.stories).toEqual(STORIES);
+afterEach(() => {
+  process.removeAllListeners("SIGINT");
+  process.removeAllListeners("SIGTERM");
+  vi.restoreAllMocks();
+});
+
+describe("the screens' hold on the stories", () => {
+  it("keeps them off until released, then puts back the ones that were on, once", async () => {
+    const { demo, calls, on } = moments(STORIES);
+    const release = await holdStoriesOff(demo, () => undefined);
+    expect(on()).toEqual([]);
+    await release();
+    expect(on()).toEqual(["doors_open", "meal_served"]);
+    await release();
+    expect(calls.filter((c) => c.startsWith("PUT")).length).toBe(2);
+  });
+
+  it("puts them back when the run is stopped by a signal", async () => {
+    const { demo, on } = moments(STORIES);
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => {
+      return undefined as never;
+    });
+    await holdStoriesOff(demo, () => undefined);
+    process.emit("SIGTERM");
+    await vi.waitFor(() => {
+      expect(exit).toHaveBeenCalledWith(130);
+    });
+    expect(on()).toEqual(["doors_open", "meal_served"]);
   });
 });

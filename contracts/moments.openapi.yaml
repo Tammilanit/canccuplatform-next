@@ -392,7 +392,7 @@ components:
       enum: [rule, crew, emergency, module]
     HistoryAction:
       type: string
-      enum: [started, refused, placed, hidden, queued, back, changed, ended, moved, round_started, round_skipped, loop_ended, not_fired]
+      enum: [started, refused, placed, hidden, queued, back, stepped_down, changed, ended, moved, round_started, round_skipped, loop_ended, not_fired]
     Order:
       type: array
       description: Every class once, highest first, `emergency` first.

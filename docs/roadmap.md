@@ -195,7 +195,7 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
 - **In it**, in this order; the step is planned separately:
   1. the hub shell: a PWA only (no store app), reached from the Pulse screen's QR handoff;
   2. notifications on the `notify` module built in step 3: event-wide notifications for guests, without signing in;
-  3. the signed-in hub: every account is a Discord account, and a person becomes an attendee only at the venue or through the event's own link or QR code ([contracts/tenants.md](../contracts/tenants.md#joining-the-event)); event admin reachable from the internet with sign-in, behind a "venue or Tailscale only" switch that is on by default; the superadmin over Tailscale only;
+  3. the signed-in hub: every account is a Discord account, and a person becomes an attendee only at the venue or through the event's own link or QR code ([contracts/tenants.md](../contracts/tenants.md#joining-the-event)); event admin reachable from the internet with sign-in, with a "venue or Tailscale only" switch that is off by default (`admin_access`, [tenants.md](../contracts/tenants.md#admin-access); [0022](decisions/0022-product-vision.md), amended 2026-11-23); the superadmin over Tailscale only;
   4. Play: the player's side of the event on the phone and the PC;
   5. the privacy center, before the dress rehearsal (step 15): each module's export and delete ([contracts/README.md](../contracts/README.md#privacy-export-and-delete)); raw presence data is deleted 30 days after an event is archived, and its other personal data is anonymised 12 months after;
   6. memories, opt-in.

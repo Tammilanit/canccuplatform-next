@@ -184,6 +184,7 @@ export async function contentFacts(
       if (used.has("playlist")) {
         const now = playlistNow(await readPlaying(c, zoneKey, nowMs), nowMs);
         facts.playlist = now?.view ?? null;
+        facts.playlistRun = now?.run ?? null;
         if (now !== null) changes.push(now.changesAt);
       }
       const rows = wall && (used.has("photo") || counted || pops) ? await readPhotos(c) : [];

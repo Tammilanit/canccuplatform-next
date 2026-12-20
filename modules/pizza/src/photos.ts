@@ -141,7 +141,9 @@ export async function forProvider(
   type: string,
 ): Promise<{ image: Buffer; type: string }> {
   if (type !== "image/png" && clean.length <= PROVIDER_MAX_BYTES) return { image: clean, type };
-  let edge = LONG_EDGE;
+  // A kept photo is upright already, so its own shape says the edge, as `cleanPhoto` chose it.
+  const meta = await sharp(clean).metadata();
+  let edge = edgeFor(meta.width, meta.height);
   for (;;) {
     for (const quality of [85, 70, 55, 40]) {
       const image = await sharp(clean)

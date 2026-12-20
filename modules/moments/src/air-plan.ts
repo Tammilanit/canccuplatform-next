@@ -29,6 +29,8 @@ export interface SlotIn {
   shown: boolean;
   /** Screen placed it on this zone at least once. */
   placed: boolean;
+  /** Since when Screen has reported its override here `unplaced` (no box for it); else null. */
+  unplaced_since: number | null;
   fresh_at: number;
   queued_since: number;
   forward_at: number | null;
@@ -128,7 +130,12 @@ export function planZone(
   for (const s of slots) {
     if (s.on_air_since !== null && s.budget_ms !== null && playedNow(s, now) >= s.budget_ms)
       ends.push({ moment_id: s.moment_id, reason: "expired" });
-    else if (waiting(s) && now >= s.fresh_at + air.stale_after_ms[s.class])
+    else if (
+      (waiting(s) && now >= s.fresh_at + air.stale_after_ms[s.class]) ||
+      // Unplaced on air its clock is paused, so its time never runs out: a hero holder on a
+      // layout that hides the hero would keep the zone for good (#1339). Hidden keeps its time.
+      (s.unplaced_since !== null && now >= s.unplaced_since + air.stale_after_ms[s.class])
+    )
       ends.push({ moment_id: s.moment_id, reason: "stale" });
   }
   const expired = (id: string | null) =>

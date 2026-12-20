@@ -90,6 +90,8 @@ class Pool:
             if wanted.get(app_id) != token:  # gone, or a rotated token opens a new client
                 await self._close(app_id, release=True)
         for app_id, token in wanted.items():
+            if self._stopped.is_set():
+                break  # shutting down: each client opened now would only stop again
             if app_id not in self._clients:
                 await self._take(app_id, token)
         for _, client in self._clients.values():

@@ -141,6 +141,21 @@ describe.skipIf(!DATABASE_URL)("the driver", () => {
     expect(run.paused_at).not.toBeNull();
   });
 
+  // The step's query fails in the tick's own transaction: its failure is still counted and saved,
+  // or the step would be retried forever and never pause the run (#1337).
+  test("a step whose query fails in the tick's transaction still counts the failure", async () => {
+    const d = driverOf(w, fakeDevSignIn());
+    await startRun(w, newRun());
+    await pool.query(`REVOKE SELECT ON tournament_tournaments FROM lanstage_tournament_app`);
+    try {
+      const run = await tickAt(w, d, 0);
+      expect(run.step_fails).toBe(1);
+      expect(run.error).toContain("permission denied");
+    } finally {
+      await pool.query(`GRANT SELECT ON tournament_tournaments TO lanstage_tournament_app`);
+    }
+  });
+
   test("a match: the players' shots go up, the crew starts scoring, settles and scores", () =>
     playS4Lobby({}));
 

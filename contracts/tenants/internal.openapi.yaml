@@ -157,6 +157,12 @@
               $ref: "../tenants.openapi.yaml#/components/schemas/UserInternal"
       "404":
         $ref: "../tenants.openapi.yaml#/components/responses/NotFound"
+      "503":
+        description: "`unavailable`: admin, which holds the users until #150, did not answer or answered no user."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
 /internal/tenants/superadmins/sign-in:
   post:
     tags: [internal, superadmin]
@@ -449,10 +455,12 @@
     operationId: forgetStorageItem
     summary: Delete a file that may be in the event's bucket
     description: |
-      A module calls it when it deletes a file. `local: true`: the file is on the platform (never offered, or
-      still waiting), so the module deletes it. `local: false`: it is in the bucket, and the mover deletes it
-      there, retried until it goes. Either way the module releases the file's bytes as before: a file in the
-      bucket left the count when it moved, so its bytes are counted again here first. Internal network only.
+      A module calls it when it deletes a file. `local: true`: the file is on the platform (never offered, still
+      waiting, or left there by an upload that a change of the setting cut short), so the module deletes it;
+      a copy in the bucket is deleted by the mover too. `local: false`: it is in the bucket, and the mover deletes
+      it there, retried until it goes. Either way the module releases the file's bytes as before: a file in the
+      bucket left the count when it moved, so its bytes are counted again here first, less what a release that
+      came first could not take (`released_early`, contracts/tenants.md, Event storage). Internal network only.
     security:
       - {}
     requestBody:

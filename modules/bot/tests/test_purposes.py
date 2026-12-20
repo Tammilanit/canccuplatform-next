@@ -279,7 +279,7 @@ async def test_create_missing_can_make_only_the_purposes_named(env: Env) -> None
     assert {r["name"] for r in guild.roles.values()} == {"@everyone", "Platform Bot", "Crew"}
 
 
-@pytest.mark.parametrize("named", [[], ["nope"], "crew", [1]])
+@pytest.mark.parametrize("named", [[], ["nope"], "crew", [1], [{}], [["crew"]]])
 async def test_create_missing_refuses_purposes_it_does_not_know(env: Env, named: Any) -> None:
     guild = await server(env)
     async with env.client() as c:

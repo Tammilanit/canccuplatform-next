@@ -184,6 +184,9 @@ describe("playlistNow", () => {
       duration_seconds: 10,
     });
     expect(at(T0 + 12_000)?.changesAt).toBe(T0 + 15_000);
+    // The break's view has no run; the zone's own playlist, which goes on after it, still has one.
+    expect(at(T0 + 12_000)?.view.run_seconds).toBeNull();
+    expect(at(T0 + 12_000)?.run).toBe(30);
   });
 
   it("keeps the same start across rebuilds while a break runs that shows nothing here", () => {
@@ -221,6 +224,7 @@ describe("playlistNow", () => {
 describe("the playlist's run", () => {
   it("is the playlist once through: the sum of its frames", () => {
     expect(playlistNow(input({ state: playing() }), T0 + 4_250)?.view.run_seconds).toBe(30);
+    expect(playlistNow(input({ state: playing() }), T0 + 4_250)?.run).toBe(30);
   });
 
   it("is unknown for a pushed asset, which loops alone", () => {

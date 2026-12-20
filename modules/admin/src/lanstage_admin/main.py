@@ -62,9 +62,19 @@ def public_url() -> str | None:
     if not raw:
         return None
     try:
-        return normalize_public_url(raw)
+        normal = normalize_public_url(raw)
     except ValueError as exc:
         raise SystemExit(f"LANSTAGE_PUBLIC_URL {raw!r}: {exc}") from exc
+    if raw != normal:
+        # Caddy reads the raw value and compares it exactly with "https://" + the request's host
+        # (deploy/Caddyfile, `@to-https`); any other spelling silently turns that redirect off.
+        logging.getLogger("lanstage.admin").warning(
+            "LANSTAGE_PUBLIC_URL %r is not written as %r: Caddy's redirect from plain http to"
+            " https needs that exact form",
+            raw,
+            normal,
+        )
+    return normal
 
 
 def discord(public: str | None) -> Discord | None:

@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
-from lanstage_kit import KitError, ServiceIdentity
+from lanstage_kit import KitError, NotSignedIn, ServiceIdentity
 from starlette.requests import Request
 
 CURRENT = "/api/tenants/current"
@@ -31,6 +31,10 @@ class Refusal(KitError):
 def _refusal(response: httpx.Response, answer: Any) -> KitError:
     error = answer.get("error", {}) if isinstance(answer, dict) else {}
     error = error if isinstance(error, dict) else {}
+    if response.status_code == 401:
+        # The session ended between admin's own check and this call: admin's sign-in handler
+        # (pages.not_signed_in) sends the browser to sign in only for NotSignedIn.
+        return NotSignedIn(str(error.get("message", "sign in again")))
     return Refusal(
         str(error.get("message", "tenants refused")),
         status=response.status_code if response.status_code >= 400 else 503,

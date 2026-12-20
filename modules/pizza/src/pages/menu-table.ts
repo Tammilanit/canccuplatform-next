@@ -59,11 +59,19 @@ const whole = (v: unknown, min: number, max: number): number | null => {
   return text(v, 6) !== "" && Number.isInteger(n) && n >= min && n <= max ? n : null;
 };
 
+/** The reader's largest read (`reader-schemas.ts`), which the table's form must carry whole. */
+export const MAX_ROWS = 300;
+export const MAX_NOTES = 20;
+
+/** The table back from its form; see `tableWithIndices`. */
+export const tableOf = (body: Record<string, unknown>): Table => tableWithIndices(body).table;
+
 /**
  * The table back from its form, rows in the order of their indices (the page's script deletes a
- * row in place, leaving a gap); a row left wholly empty is dropped, at most 300 rows.
+ * row in place, leaving a gap); a row left wholly empty is dropped, at most 300 rows. `drawn` is
+ * each kept row's index in the form, which the table's actions name.
  */
-export function tableOf(body: Record<string, unknown>): Table {
+export function tableWithIndices(body: Record<string, unknown>): { table: Table; drawn: number[] } {
   const rows: MenuRow[] = [];
   const conflicts: number[] = [];
   const indices = [
@@ -75,7 +83,8 @@ export function tableOf(body: Record<string, unknown>): Table {
     ),
   ]
     .sort((a, b) => a - b)
-    .slice(0, 300);
+    .slice(0, MAX_ROWS);
+  const drawn: number[] = [];
   for (const i of indices) {
     const v = (k: string) => body[`row[${i}][${k}]`];
     const kind =
@@ -90,6 +99,7 @@ export function tableOf(body: Record<string, unknown>): Table {
     const fromCategory = flags.has("from_category") && price !== null && price === categoryPrice;
     const tier = v("tier");
     if (flags.has("conflict")) conflicts.push(rows.length);
+    drawn.push(i);
     rows.push({
       page: whole(v("page"), 1, 1000) ?? 1,
       kind,
@@ -109,7 +119,7 @@ export function tableOf(body: Record<string, unknown>): Table {
     });
   }
   const notes: MenuNote[] = [];
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < MAX_NOTES; i++) {
     const kind = body[`note[${i}][kind]`];
     if (kind !== "campaign" && kind !== "lunch") break;
     notes.push({
@@ -118,7 +128,7 @@ export function tableOf(body: Record<string, unknown>): Table {
       page: whole(body[`note[${i}][page]`], 1, 1000) ?? 1,
     });
   }
-  return { rows, notes, conflicts };
+  return { table: { rows, notes, conflicts }, drawn };
 }
 
 const blank = (page: number): MenuRow => ({
@@ -135,6 +145,21 @@ const blank = (page: number): MenuRow => ({
   tier: null,
   unsure: false,
 });
+
+/** The fields of the largest table's form: every row's and every note's. */
+export const MAX_TABLE_FIELDS =
+  MAX_ROWS * Object.keys(tableFields({ rows: [blank(1)], notes: [], conflicts: [] })).length +
+  MAX_NOTES * 3;
+
+/**
+ * An action's row indices as the form drew them, turned into the table's: a row left empty is
+ * gone from the table, so the rows after it moved up; a row that is gone is no row (-1).
+ */
+export const asDrawn = (action: string, drawn: number[]): string =>
+  action
+    .split(":")
+    .map((p, k) => (k === 0 ? p : String(drawn.indexOf(Number(p)))))
+    .join(":");
 
 /** Without `at`, the conflicts after removing row `at` (their indices move up). */
 const without = (conflicts: number[], at: number) =>

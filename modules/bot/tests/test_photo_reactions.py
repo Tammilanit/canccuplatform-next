@@ -22,7 +22,9 @@ from test_photos import form
 from lanstage_bot.acting import ActingClient
 from lanstage_bot.commands import COMMANDS
 from lanstage_bot.components import ComponentKeys
+from lanstage_bot.notes import Notes
 from lanstage_bot.photo_reactions import NO_PHOTO, PhotoReactions
+from lanstage_bot.photos import CREW as PHOTO_CREW
 from lanstage_bot.rest import RestClient
 
 PHOTOS = "/api/screen/photos"
@@ -111,6 +113,8 @@ class Room:
             self.env.discord.reactions.pop((self.channel, mid), None)
             await self._dispatch("MESSAGE_REACTION_REMOVE_ALL", data)
         else:
+            marks = self.env.discord.reactions.get((self.channel, mid), [])
+            marks[:] = [m for m in marks if m != emoji]
             data["emoji"] = {"id": None, "name": emoji}
             await self._dispatch("MESSAGE_REACTION_REMOVE_EMOJI", data)
 
@@ -197,53 +201,6 @@ async def test_the_last_crew_reaction_taken_away_takes_the_picture_off(room: Roo
     assert gone.url.path == f"{PHOTOS}/ph1"
     assert gone.headers["x-lanstage-acting"] == f"acting-{CREW}"
     assert room.marks(mid) == []
-
-
-async def test_clearing_all_reactions_takes_the_picture_off(room: Room) -> None:
-    """#928: a moderator's clear leaves no crew reaction, so the picture comes off, as the crew
-    member who reacted last; the next crew reaction sends it again."""
-    mid = room.post()
-    await room.react(mid)
-    exists = {"error": {"code": "photo_exists", "message": "x"}}
-    room.outside.on("screen", "POST", PHOTOS, RIGHT, lambda r: httpx.Response(409, json=exists))
-    await room.react(mid, user=SECOND, emoji="👍")
-    await room.clear(mid)
-    [gone] = room.calls("DELETE")
-    assert gone.url.path == f"{PHOTOS}/ph1"
-    assert gone.headers["x-lanstage-acting"] == f"acting-{SECOND}"
-    assert room.marks(mid) == []
-    room.outside.on(
-        "screen", "POST", PHOTOS, RIGHT, lambda r: httpx.Response(201, json={"id": "ph1"})
-    )
-    await room.react(mid)
-    assert len(room.calls("POST")) == 3
-    assert room.marks(mid) == ["✅"]
-
-
-async def test_clearing_one_emoji_takes_the_picture_off_only_when_no_crew_reaction_is_left(
-    room: Room,
-) -> None:
-    """#928: the emoji's crew reactions go; another emoji of the crew keeps the picture."""
-    mid = room.post()
-    await room.react(mid, emoji="🔥")
-    await room.react(mid, user=SECOND, emoji="🔥")
-    await room.react(mid, emoji="👍")
-    await room.clear(mid, emoji="🔥")
-    assert room.calls("DELETE") == []
-    assert room.marks(mid) == ["✅"]
-    await room.clear(mid, emoji="🎉")  # no crew reaction of that emoji: nothing changes
-    assert room.calls("DELETE") == []
-    await room.clear(mid, emoji="👍")
-    [gone] = room.calls("DELETE")
-    assert gone.headers["x-lanstage-acting"] == f"acting-{CREW}"
-    assert room.marks(mid) == []
-
-
-async def test_a_clear_on_a_message_nobody_holds_does_nothing(room: Room) -> None:
-    mid = room.post()
-    await room.clear(mid)
-    await room.clear(mid, emoji="🔥")
-    assert room.outside.calls == []
 
 
 async def test_a_second_crew_reaction_on_a_photo_on_the_wall_keeps_it_there(room: Room) -> None:
@@ -362,6 +319,26 @@ async def test_the_menus_remove_takes_the_mark_off_and_ends_the_reactions_hold(
     assert room.marks(mid) == []
     await room.unreact(mid)  # the picture is gone already: nothing more to do
     assert len(room.calls("DELETE")) == 1
+
+
+async def test_a_remove_while_a_second_crew_send_waits_is_not_undone(room: Room) -> None:
+    """The menu's Remove runs beside the reactions' order: one that lands while a second crew
+    member's send waits on Screen leaves no stale hold behind saying the picture is up."""
+    mid = room.post()
+    await room.react(mid)
+    notes = Notes(room.world.keys, "ev-a")
+    exists = {"error": {"code": "photo_exists", "message": "x"}}
+
+    def removed_meanwhile(request: httpx.Request) -> httpx.Response:
+        for kind in ("photo", PHOTO_CREW):  # what Remove takes once the photo is deleted
+            room.world.keys.values.pop(notes._key(kind, mid), None)
+        return httpx.Response(409, json=exists)
+
+    room.outside.on("screen", "POST", PHOTOS, RIGHT, removed_meanwhile)
+    await room.react(mid, user=SECOND)
+    with tenant_scope("ev-a"):
+        assert await notes.get(PHOTO_CREW, mid) is None
+        assert await notes.get("photo", mid) is None
 
 
 async def test_the_remove_button_after_a_menu_send_leaves_no_mark_behind(room: Room) -> None:

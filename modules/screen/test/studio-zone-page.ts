@@ -54,11 +54,11 @@ export interface Call {
 }
 
 /** The zone page with its scripts run, as a browser loads it. */
-export async function open(z: Zone, edit: string | null = null) {
+export async function open(z: Zone, edit: string | null = null, layouts = BUILT_IN_LAYOUTS) {
   const text = JSON.stringify(Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(k)])));
   document.body.innerHTML = `<script type="application/json" id="lanstage-studio-text">${text}</script>
     <p class="lanstage-studio-notice" role="status" hidden></p>
-    ${String(zoneEditorView(c, z, BUILT_IN_LAYOUTS, [], [z], z.layout_id, edit)).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
+    ${String(zoneEditorView(c, z, layouts, [], [z], z.layout_id, edit)).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
   win.eval(STUDIO_JS);
   const calls: Call[] = [];
   // studio-zone.js takes the helpers as it starts, so they are replaced before it runs.

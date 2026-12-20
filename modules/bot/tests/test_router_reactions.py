@@ -67,9 +67,13 @@ async def test_a_cleared_messages_reactions_reach_the_photos_handler_in_order(en
     photos handler like a removal, after the reactions before it."""
     await bind(env)
     env.contexts["ev-a"]["flags"] = {"screen.photos": True}
-    gate, order = asyncio.Event(), []
+    gate, other, order = asyncio.Event(), asyncio.Event(), []
 
     async def slow(event: str, data: dict[str, Any]) -> None:
+        if data["message_id"] == "other":
+            order.append("other")
+            other.set()
+            return
         if event == "MESSAGE_REACTION_ADD":
             await gate.wait()
         order.append(event)
@@ -79,11 +83,14 @@ async def test_a_cleared_messages_reactions_reach_the_photos_handler_in_order(en
     await r.dispatch("MESSAGE_REACTION_ADD", {**cleared, "user_id": "1"})
     await r.dispatch("MESSAGE_REACTION_REMOVE_EMOJI", {**cleared, "emoji": {"name": "🔥"}})
     await r.dispatch("MESSAGE_REACTION_REMOVE_ALL", cleared)
-    await asyncio.sleep(0.05)
-    assert order == []
+    await r.dispatch("MESSAGE_REACTION_ADD", {**cleared, "message_id": "other", "user_id": "1"})
+    # Handed over after the clears, another message's reaction is done while they still wait:
+    # no fixed sleep, which a busy host outruns.
+    await asyncio.wait_for(other.wait(), 2)
+    assert order == ["other"]
     gate.set()
     await r.idle()
-    assert order == [
+    assert order[1:] == [
         "MESSAGE_REACTION_ADD",
         "MESSAGE_REACTION_REMOVE_EMOJI",
         "MESSAGE_REACTION_REMOVE_ALL",

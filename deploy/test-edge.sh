@@ -37,7 +37,7 @@ docker network create "${labels[@]}" "$run_id" >/dev/null || exit 2
 docker run -d --name "$run_id-stub" "${labels[@]}" --network "$run_id" "${aliases[@]}" \
   --tmpfs /data --tmpfs /config --entrypoint /bin/sh "$IMAGE" -c '
     printf "{\n\tauto_https off\n\tadmin off\n}\n:8080 {\n\trespond \"%s\"\n}\n" \
-      "xff=[{header.X-Forwarded-For}] xfp=[{header.X-Forwarded-Proto}]" > /tmp/Caddyfile &&
+      "xff=[{header.X-Forwarded-For}] xfp=[{header.X-Forwarded-Proto}] path=[{path}]" > /tmp/Caddyfile &&
     exec caddy run --adapter caddyfile --config /tmp/Caddyfile' >/dev/null || exit 2
 # One edge whose public URL is https, one whose is plain http (no redirect there).
 for kind in https http; do
@@ -92,6 +92,18 @@ for p in "${paths[@]}"; do
   out=$(ask https 8480 "$PUBLIC_HOST" "$p" "X-Forwarded-For: $CLIENT" "X-Forwarded-Proto: https")
   if grep -qF "xff=[$CLIENT] xfp=[https]" <<<"$out"; then pass "the front forwards its proxy's client and https: $p"
   else bad "the front forwards its proxy's client and https: $p" "$out"; fi
+done
+
+# Every module's health route reaches it as its own /health: a handle that shadows the rewrite
+# (Caddy's sort put /api/pizza/* ahead of /api/pizza/health once, ff51e61) forwards another path.
+health=(/api/hello/health)
+while read -r p; do health+=("$p"); done < <(grep -oE '/api/[a-z-]+/health' deploy/Caddyfile | sort -u)
+for p in "${health[@]}"; do
+  for port in 80 8480; do
+    out=$(ask https "$port" lan.example "$p")
+    if grep -qF 'path=[/health]' <<<"$out"; then pass "port $port forwards $p as /health"
+    else bad "port $port forwards $p as /health" "$out"; fi
+  done
 done
 
 # Admin's internal paths (the dev sign-in's mint, #1035) are never reachable through /admin/.

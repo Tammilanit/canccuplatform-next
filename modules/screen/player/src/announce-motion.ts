@@ -14,8 +14,9 @@ export interface Beat {
   secondBeat: boolean;
 }
 
-/** The entrance's 1 s break-in, and the info card's 2 s glow, which outlasts it. */
+/** The entrance: the info card's 2 s glow, which outlasts Important's 1 s break-in. */
 const ENTER_MS = 2000;
+const BREAK_IN_MS = 1000;
 const REEMPHASIS_EVERY_MS = 25_000;
 const REEMPHASIS_MS = 1000;
 const BEAT_EVERY_MS = 30_000;
@@ -90,7 +91,8 @@ export function animateAnnouncements(root: HTMLElement, nowMs: number, level: Le
       alive && beat?.secondBeat === true,
     ];
     MOVING.forEach((cls, i) => box.classList.toggle(cls, on[i] === true));
-    if (on[0] === true && cardLevel === "important" && level !== "calm") breakIn = true;
+    const inBreak = on[0] === true && nowMs - startsAt < BREAK_IN_MS;
+    if (inBreak && cardLevel === "important" && level !== "calm") breakIn = true;
   }
   // Important's break-in dims the rest of the screen for its second (announce-motion.css).
   if (breakIn) root.dataset.breakin = "";

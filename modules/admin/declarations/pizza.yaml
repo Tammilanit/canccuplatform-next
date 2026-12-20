@@ -43,7 +43,7 @@ settings:
     label: Last call before the close (minutes)
     help: "People in an order hear the last call this long before it closes."
     short: Last call
-    default: 10
+    default: 5
   - key: auto_close
     type: boolean
     label: An open order closes at its close time
