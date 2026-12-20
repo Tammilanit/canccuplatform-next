@@ -116,7 +116,8 @@ export async function removedNamesOf(c: SqlClient, names: GameNames): Promise<Re
   );
   for (const r of reads as { match_id: string; session_id: string; read: ScreenRead }[]) {
     const mine = names.of(r.match_id, r.session_id);
-    for (const p of r.read.players) add(mine.has(lower(p.name)) ? theirs : used, r.match_id, p.name);
+    for (const p of r.read.players)
+      add(mine.has(lower(p.name)) ? theirs : used, r.match_id, p.name);
   }
   const keys = [...names.all].map((n) => `s:${n}`);
   const { rows: sheets } = await c.query(
@@ -125,7 +126,13 @@ export async function removedNamesOf(c: SqlClient, names: GameNames): Promise<Re
        OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(published->'rows') = 'array' THEN published->'rows' ELSE '[]'::jsonb END) x WHERE x->>'key' = ANY($2::text[]))`,
     [[...theirs.keys()], keys],
   );
-  for (const r of sheets as { match_id: string; session_id: string; decisions: unknown; published: unknown }[]) { // prettier-ignore
+  for (const r of sheets as {
+    match_id: string;
+    session_id: string;
+    decisions: unknown;
+    published: unknown;
+  }[]) {
+    // prettier-ignore
     const mine = names.of(r.match_id, r.session_id);
     for (const n of sheetNames(r.decisions, r.published))
       add(mine.has(lower(n)) ? theirs : used, r.match_id, n);
