@@ -185,6 +185,85 @@ describe.skipIf(!DATABASE_URL)("scoring's personal data", () => {
     expect(sheet.decisions.placed).toEqual([first, second]);
   });
 
+  /** A heat whose match m1 has one score screen read as `names`, and its sheet; the tenant. */
+  async function readMatch(names: string[], sheet: Record<string, unknown>) {
+    const { s } = await lockedHeat(w, ["p1", "p2", "p3"]);
+    const { rows } = await pool.query(`SELECT tenant_id FROM tournament_sessions WHERE id = $1`, [s.id]); // prettier-ignore
+    const tenant = (rows[0] as { tenant_id: string }).tenant_id;
+    const read = { players: names.map((n, i) => player(n, i + 1)), teams: [] };
+    await pool.query(
+      `INSERT INTO tournament_screens (tenant_id, id, session_id, match_id, file, bytes, content_type, source, uploaded_by_name, state, read, created_at)
+       VALUES ($1, 'sc_1', $2, 'm1', 'f.png', 1, 'image/png', 'crew', 'Lead', 'saved', $3, now())`,
+      [tenant, s.id, JSON.stringify(read)],
+    );
+    await pool.query(
+      `INSERT INTO tournament_sheets (tenant_id, match_id, session_id, decisions, published, updated_at)
+       VALUES ($1, 'm1', $2, $3, $4, now())`,
+      [tenant, s.id, JSON.stringify(sheet.decisions ?? {}), JSON.stringify(sheet.published ?? null)], // prettier-ignore
+    );
+    return { s, tenant };
+  }
+  const readNames = async () =>
+    (
+      (await pool.query(`SELECT read FROM tournament_screens WHERE id = 'sc_1'`)).rows[0] as {
+        read: { players: { name: string }[] };
+      }
+    ).read.players.map((p) => p.name);
+
+  // An earlier removed person whose screen was deleted lives on only in the published sheet.
+  test("privacy: a removed name kept only by the published sheet is not given again", async () => {
+    const earlier = "s:removed player";
+    const { tenant } = await readMatch(["Bolt", "Cid"], {
+      decisions: { rows: { "s:bolt": { status: "played" } } },
+      published: {
+        rows: [{ key: earlier, screen_name: "Removed player" }, { key: "s:bolt", screen_name: "Bolt" }], // prettier-ignore
+        order: [earlier, "s:bolt"],
+        awards: [{ key: earlier, name: "MVP" }],
+      },
+    });
+    await pool.query(
+      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, name_key, linked_at)
+       VALUES ($1, 'u_p2', 'g_demo', 'Bolt', 'bolt', now())`,
+      [tenant],
+    );
+
+    expect((await w.call("p2", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const [bolt] = await readNames();
+    expect(bolt).toMatch(/^Removed player \d+$/);
+    const { rows } = await pool.query(`SELECT published FROM tournament_sheets WHERE match_id = 'm1'`); // prettier-ignore
+    const p = (rows[0] as { published: { order: string[] } }).published;
+    expect(p.order).toEqual([earlier, `s:${String(bolt).toLowerCase()}`]);
+  });
+
+  // An earlier name of theirs (a link in another match of the game) and today's, in one match.
+  test("privacy: one person's two names in one match stay two rows, each with its decision", async () => {
+    const { s, tenant } = await readMatch(["Ace", "OldAce", "Cid"], {
+      decisions: { rows: { "s:ace": { status: "played" }, "s:oldace": { status: "no_show" } } },
+    });
+    await pool.query(
+      `INSERT INTO tournament_game_names (tenant_id, user_id, game_key, name, name_key, linked_at)
+       VALUES ($1, 'u_p1', 'g_demo', 'Ace', 'ace', now())`,
+      [tenant],
+    );
+    await pool.query(
+      `INSERT INTO tournament_sheets (tenant_id, match_id, session_id, decisions, updated_at)
+       VALUES ($1, 'm0', $2, '{"links": {"oldace": "u_p1"}}', now())`,
+      [tenant, s.id],
+    );
+
+    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const names = await readNames();
+    expect(names[2]).toBe("Cid");
+    expect(names.slice(0, 2).join()).not.toMatch(/ace/i);
+    const [first, second] = names.map((n) => `s:${n.toLowerCase()}`) as [string, string];
+    expect(first).not.toBe(second);
+    const { rows } = await pool.query(`SELECT decisions FROM tournament_sheets WHERE match_id = 'm1'`); // prettier-ignore
+    expect((rows[0] as { decisions: { rows: unknown } }).decisions.rows).toEqual({
+      [first]: { status: "played" },
+      [second]: { status: "no_show" },
+    });
+  });
+
   test("privacy: the reader key's setter and a sheet's last writer are forgotten", async () => {
     const { base } = await lockedHeat(w, ["p1", "p2"]);
     await readerOn(w);
