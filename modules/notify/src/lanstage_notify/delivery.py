@@ -198,6 +198,7 @@ async def _claim(
     }
     jobs = []
     lost: list[str] = []
+    errors: dict[int, str] = {}
     for row in send:
         sub = subs.get(row["subscription_id"])
         if sub is None:
@@ -210,15 +211,20 @@ async def _claim(
             # One row that does not open (a lost key, a damaged value) must not stop the event.
             log.exception("push keys do not open", extra={"tenant": tenant})
             done.append((row["id"], "failed"))
+            errors[row["id"]] = KEYS_ERROR
             lost.append(row["notification_id"])
             continue
         jobs.append((row, sub, keys))
         done.append((row["id"], "sending"))
     await conn.executemany(
-        "UPDATE notify_deliveries SET status = $2, done_at = $3 WHERE id = $1",
-        [(i, status, now) for i, status in done],
+        "UPDATE notify_deliveries SET status = $2, done_at = $3, error = $4 WHERE id = $1",
+        [(i, status, now, errors.get(i)) for i, status in done],
     )
     return jobs, dms, lost, len(due)
+
+
+# The health box would otherwise blame the push service for a key problem on this server.
+KEYS_ERROR = "the server couldn't open this device's push keys"
 
 
 def push_error(answer: int) -> str:

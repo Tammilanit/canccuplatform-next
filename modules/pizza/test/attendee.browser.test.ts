@@ -146,6 +146,17 @@ describe.skipIf(browser === undefined)(
       await expect.poll(() => total.textContent()).toBe("€14.00");
       await page.getByLabel("kinkku").uncheck();
       await expect.poll(() => total.textContent()).toBe("€12.50");
+      // Boxes the browser ticks again on a reload: ticked when parsing ends, before the deferred
+      // script runs, as a form restore does, so no change event announces them (#1342).
+      await page.addInitScript(() => {
+        document.addEventListener("readystatechange", () => {
+          const box = document.querySelector<HTMLInputElement>('input[value="prosciutto"]');
+          if (document.readyState === "interactive" && box) box.checked = true;
+        });
+      });
+      await page.reload();
+      await expect.poll(() => page.getByLabel(/prosciutto/).isChecked()).toBe(true);
+      await expect.poll(() => total.textContent()).toBe("€12.50");
       await context.close();
     });
 

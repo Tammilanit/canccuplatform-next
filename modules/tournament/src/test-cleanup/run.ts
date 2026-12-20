@@ -40,14 +40,14 @@ export type CleanupDeps = Pick<
 };
 
 /**
- * A module may make rows of the run again after its cleanup, from a source a later module removes
- * (#1163): moments' tick, every second, fires the Test Cup's item story again while its copy of
- * the run of show still holds the item, which goes only when agenda's removal (agenda is cleaned
- * after moments) reaches it. So each round waits, cleans again every module that still holds
- * something and asks them all again; a round that finds nothing is trusted only after one more
- * round, a tick later, only looks and still finds nothing, as the removal may reach moments just
- * after its residue said clean. A row the delete's filters miss is still there after the last
- * round, so the residue still catches it.
+ * A module may make rows of the run again after its cleanup, from something still on its way:
+ * #1163 was moments' tick firing the Test Cup's item story again until agenda's removal reached
+ * it (moments' own cleanup now drops the run's items from its copy of the run of show, #1172),
+ * and the Test Cup's late standings can still reach moments after its cleanup. So each round
+ * waits, cleans again every module that still holds something and asks them all again; a round
+ * that finds nothing is trusted only after one more round, a tick later, only looks and still
+ * finds nothing, as a late arrival may follow a residue that said clean. A row the delete's
+ * filters miss is still there after the last round, so the residue still catches it.
  */
 export const SETTLE_ROUNDS = 5;
 export const SETTLE_MS = 1000;
@@ -59,12 +59,17 @@ export interface CleanupReport {
   clean: boolean;
 }
 
-/** `clean`, or one line per count left and per module that failed. */
+/**
+ * `clean`, or one line per count left and per module that failed. A module that failed is not
+ * asked again, so its counts are the last it gave, kept as a clue and marked as such.
+ */
 export function formatReport(r: CleanupReport): string {
   if (r.clean) return "clean";
   const lines = Object.entries(r.failed).map(([m, why]) => `${m}: failed: ${why}`);
-  for (const [m, left] of Object.entries(r.left))
-    for (const [name, n] of Object.entries(left)) lines.push(`${m}.${name}: ${n}`);
+  for (const [m, left] of Object.entries(r.left)) {
+    const stale = m in r.failed ? " (last seen before it failed)" : "";
+    for (const [name, n] of Object.entries(left)) lines.push(`${m}.${name}: ${n}${stale}`);
+  }
   return lines.join("\n");
 }
 

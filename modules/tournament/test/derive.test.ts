@@ -182,6 +182,18 @@ describe.skipIf(!DATABASE_URL)("the run's events as the tournament's", () => {
     expect(w.typed("tournament.leaderboard.changed")).toHaveLength(0);
   });
 
+  test("a bracket match scored after the cancel gets no results and no reveal", async () => {
+    const s = await createSession(w, { template: "single_elimination" });
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    await w.matches.lock(s.run_id, true);
+    const first = ((await read(s.id)).session as { matches: { id: string }[] }).matches[0]?.id;
+    await w.matches.emit(s.run_id, "matches.run.cancelled", { reason: "Power cut." });
+    await w.matches.score(s.run_id, first ?? "");
+    expect(w.typed("tournament.match.finished")).toHaveLength(0);
+    const { rows } = await pool.query(`SELECT m.results, s.reveal FROM tournament_matches m JOIN tournament_sessions s ON s.id = m.session_id WHERE m.id = $1`, [first]); // prettier-ignore
+    expect(rows[0]).toMatchObject({ results: null, reveal: null });
+  });
+
   test("another module's runs are not the tournament's", async () => {
     const s = await createSession(w);
     const run = w.matches.runs.get(s.run_id);

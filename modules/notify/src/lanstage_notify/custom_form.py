@@ -63,6 +63,8 @@ def conditions_from(form: Mapping[str, Any]) -> list[Any]:
         if not path:
             continue
         op = str(form.get(f"where_op_{i}") or "")
+        if path == KINDS and op in ("eq", "ne") and not str(form.get(f"where_value_{i}") or ""):
+            raise bad(f"where[{i}]: choose a kind")  # the list's empty choice, never a kind ""
         cond: dict[str, Any] = {"field": path, "op": op}
         if op != "exists":
             cond["value"] = _value(op, str(form.get(f"where_value_{i}") or ""), f"where[{i}]")
@@ -118,14 +120,18 @@ def paths_of(base: dict[str, Any]) -> list[str]:
     return sorted(found)
 
 
-def _value_control(i: int, path: str, op: str, value: str, kinds: Sequence[Any] | None) -> str:
+def _value_control(
+    i: int, path: str, op: str, value: str, kinds: Sequence[Any] | None, suggest: bool
+) -> str:
     name = f"where_value_{i}"
     if kinds and path == KINDS and op in ("eq", "ne"):
-        options = [(str(k["key"]), str(k.get("name") or k["key"])) for k in kinds]
+        # An empty first choice: shown again empty, the list must not pick the first kind itself.
+        options = [("", "Choose a kind")]
+        options += [(str(k["key"]), str(k.get("name") or k["key"])) for k in kinds]
         if value and value not in {v for v, _ in options}:
             options.append((value, value))  # a kind removed since: kept as it was set
         return select(name, options, value)
-    if kinds and (not path or path == KINDS):
+    if kinds and ((suggest and not path) or path == KINDS):
         return text_input(name, value, list="lanstage-notify-kinds")
     return text_input(name, value)
 
@@ -134,8 +140,10 @@ def rows_html(
     rows: list[tuple[str, str, str]], paths: Sequence[str], kinds: Sequence[Any] | None
 ) -> str:
     """Each condition as three lists (or a text value where no values are known), plus empty
-    rows to add one; `kinds` None when the agenda did not answer."""
+    rows to add one; `kinds` None when the agenda did not answer. The kinds are suggested on an
+    empty row only for a base whose triggers look at them: they mean nothing to pizza's."""
     out = []
+    suggest = KINDS in paths
     for i, (path, op, value) in enumerate([*rows, *[("", "eq", "")] * EMPTY_ROWS]):
         choices = [("", "Choose a field"), *((p, path_label(p)) for p in paths)]
         if path and path not in paths:
@@ -144,10 +152,10 @@ def rows_html(
             '<div class="lanstage-notify-condition">'
             + field("Field", select(f"where_field_{i}", choices, path))
             + field("Test", select(f"where_op_{i}", list(OPS.items()), op))
-            + field("Value", _value_control(i, path, op, value, kinds))
+            + field("Value", _value_control(i, path, op, value, kinds, suggest))
             + "</div>"
         )
-    if kinds:
+    if kinds and (suggest or any(p == KINDS for p, _, _ in rows)):
         options = "".join(
             f'<option value="{esc(k["key"])}">{esc(k.get("name") or k["key"])}</option>'
             for k in kinds

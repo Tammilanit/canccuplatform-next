@@ -134,6 +134,8 @@
       box.addEventListener("change", cap);
       box.addEventListener("change", run);
     });
+    // Both on load: a reload or form restore ticks boxes again without a change event.
     cap();
+    run();
   }
 })();

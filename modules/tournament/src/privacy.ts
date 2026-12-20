@@ -17,6 +17,7 @@ import {
   gameNamesIn,
   gameNamesOf,
   lower,
+  removedAs,
   removedNamesOf,
   unname,
   unnameKey,
@@ -248,7 +249,7 @@ async function forgetScoring(c: SqlClient, user: string, names: GameNames): Prom
     published: unknown;
   }[]) {
     const mine = names.of(r.match_id, r.session_id);
-    const as = removed.get(r.match_id) ?? REMOVED;
+    const as = (name: string) => removedAs(removed, r.match_id, name);
     const key = (k: string) => (k === `p:${user}` ? removedKey : unnameKey(k, mine, as));
     const d = scrub(r.decisions, user) as {
       rows?: Record<string, unknown>;
@@ -272,7 +273,7 @@ async function forgetScoring(c: SqlClient, user: string, names: GameNames): Prom
         ...x,
         key: key(x.key),
         ...(typeof x.screen_name === "string" && mine.has(lower(x.screen_name))
-          ? { screen_name: as }
+          ? { screen_name: as(x.screen_name) }
           : {}),
       }));
       p.awards = (p.awards ?? []).map((x) => ({ ...x, key: key(x.key) }));

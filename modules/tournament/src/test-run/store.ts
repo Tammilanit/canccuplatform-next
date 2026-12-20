@@ -172,7 +172,9 @@ export async function resumeRun(c: SqlClient, now: Date): Promise<TestRun> {
   const paused = now.getTime() - (run.paused_at ?? now).getTime();
   const t0 = new Date(run.t0.getTime() + paused);
   const before = typeof run.memo.resumed_ms === "number" ? run.memo.resumed_ms : 0;
-  const memo = { ...run.memo, resumed_ms: before + paused };
+  // When the pause began, for a pause no tick held: sessions made since are the PO's (hold.ts).
+  const from = run.memo.paused_from ?? (run.paused_at ?? now).toISOString();
+  const memo = { ...run.memo, resumed_ms: before + paused, paused_from: from };
   await saveRun(c, run.id, { state: "running", paused_at: null, t0, step_fails: 0, error: null, memo }); // prettier-ignore
   return { ...run, state: "running", paused_at: null, t0, memo };
 }

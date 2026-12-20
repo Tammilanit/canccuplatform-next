@@ -98,8 +98,10 @@ async def cleanup(request: Request) -> Response:
             await mirror.handle(d, event)
         async with d.db.tenant() as conn:
             out = await _rows(conn, items, sessions, drop=True)
+    # Every item the rows' delete took was among `items`, already counted before the mirror pass.
+    out.pop("agenda_items", None)
     if removed > 0:
-        out["agenda_items"] = out.get("agenda_items", 0) + removed
+        out["agenda_items"] = removed
     return JSONResponse({"removed": out})
 
 

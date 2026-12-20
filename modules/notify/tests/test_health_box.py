@@ -3,10 +3,11 @@ devices registered and the last delivery, each with what to do, for `notify.topi
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 import httpx
-from conftest import Env
+from conftest import NOW, Env
 from test_delivery import statuses
 from topics import reminder, schedule
 
@@ -97,3 +98,37 @@ async def test_the_page_shows_the_box_with_what_to_do(env: Env) -> None:
     assert "Open the event on its https address." in box
     assert "1 phone, 0 PCs." in box and "Nothing sent yet." in box
     assert 'id="health"' not in reader.text
+
+
+async def box(env: Env) -> str:
+    async with env.client() as c:
+        page = (await c.get("/admin/topics", headers=env.admin())).text
+    return page.split('id="health"')[1].split("</section>")[0]
+
+
+async def test_a_push_whose_keys_do_not_open_blames_the_server_not_the_push_service(
+    env: Env,
+) -> None:
+    # The sender never reaches the push service: the device's sealed keys failed here (#1342).
+    await env.register(schedule())
+    await env.subscribe("g1")
+    async with env.db.tenant("ev-a") as conn:
+        await conn.execute("UPDATE notify_subscriptions SET keys_sealed = 'cs1.1.AAAA.AAAA'")
+    await env.emit("ev-a", "agenda.reminder.triggered", reminder())
+    assert await statuses(env) == ["failed"]
+    last = (await health(env))["last_delivery"]
+    assert last["error"] == "the server couldn't open this device's push keys"
+    assert "push service" not in await box(env)
+
+
+async def test_a_delivery_from_another_day_names_its_day(env: Env) -> None:
+    await env.register(schedule())
+    await env.subscribe("g1")
+    await env.emit("ev-a", "agenda.reminder.triggered", reminder())
+    # NOW is Fri 20 Nov 17:00 UTC, the event's zone UTC: today's says its time alone.
+    async with env.db.tenant("ev-a") as conn:
+        await conn.execute("UPDATE notify_deliveries SET done_at = $1", NOW)
+    assert "Sent 17:00." in await box(env)
+    async with env.db.tenant("ev-a") as conn:
+        await conn.execute("UPDATE notify_deliveries SET done_at = $1", NOW - timedelta(days=3))
+    assert "Sent Tue 17 Nov 17:00." in await box(env)

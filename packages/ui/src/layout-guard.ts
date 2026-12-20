@@ -368,12 +368,8 @@ export function screenStill(doc: Document = document): boolean {
   if (doc.querySelector(".lanstage-slot--in, .lanstage-slot--out") !== null) return false;
   return doc.getAnimations().every((a) => {
     const t = a.effect?.getComputedTiming();
-    return (
-      a.playState !== "running" ||
-      t === undefined ||
-      t.iterations === Infinity ||
-      !(Number(t.duration) < 3000)
-    );
+    // The whole run, every repeat in it: `1s 200` runs as long as a glow (#1342).
+    return a.playState !== "running" || t === undefined || !(Number(t.activeDuration) < 3000);
   });
 }
 

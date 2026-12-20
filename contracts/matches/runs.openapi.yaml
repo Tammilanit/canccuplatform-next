@@ -780,7 +780,8 @@
                 description: |
                   Side ids from 1st place down: at least the places the match's round records
                   (a bracket match's winner), checked by the core; the rest of the order may
-                  follow, each of the match's sides once (#1083). The order is kept as sent.
+                  follow, whole or in part, each of the match's sides at most once (#1083). The
+                  order is kept as sent.
     responses:
       "200":
         $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"
@@ -827,7 +828,8 @@
                 description: |
                   Side ids from 1st place down: at least the places the match's round records
                   (a bracket match's winner), checked by the core; the rest of the order may
-                  follow, each of the match's sides once (#1083). The order is kept as sent.
+                  follow, whole or in part, each of the match's sides at most once (#1083). The
+                  order is kept as sent.
     responses:
       "200":
         $ref: "../matches.openapi.yaml#/components/responses/RunAnswer"

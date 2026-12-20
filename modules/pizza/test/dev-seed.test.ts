@@ -173,6 +173,32 @@ describe.skipIf(!DATABASE_URL)("the dev seed's food", () => {
     expect(await states()).toEqual(["Demo Pizzeria: open", "Demo Trattoria: closed"]);
   });
 
+  it("opens no demo order beside a takeaway order someone changed (#1342)", async () => {
+    await seed();
+    const ids = async (name: string) =>
+      (await q<{ id: string }>(`SELECT id FROM pizza_orders WHERE pizzeria_name = $1`, [name]))[0]
+        ?.id ?? "";
+    const cancel = await w.call(
+      "crew",
+      "POST",
+      `/api/pizza/orders/${await ids("Demo Pizzeria")}/cancel`,
+      {
+        reason: "demo over",
+      },
+    );
+    expect(cancel.statusCode).toBe(200);
+    const undo = await w.call(
+      "crew",
+      "POST",
+      `/api/pizza/orders/${await ids("Demo Trattoria")}/undo`,
+      {},
+    );
+    expect(undo.statusCode).toBe(200);
+    w.advance(60);
+    expect((await seed())[1]).toBe(ORDER_LIVE);
+    expect(await states()).toEqual(["Demo Pizzeria: cancelled", "Demo Trattoria: closed"]);
+  });
+
   it("calls in no takeaway order while another order is called in", async () => {
     await seed();
     const [b] = await q<{ id: string }>(
