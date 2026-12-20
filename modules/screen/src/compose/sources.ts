@@ -10,6 +10,7 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { ServiceIdentity } from "@lanstage/kit";
 import { laterOf } from "./agenda-rows.js";
+import { MAX_GAMES } from "./bot-live.js";
 import { botHoursOf, gameHours, hoursOf } from "./bot-hours.js";
 import type { BotHour } from "./bot-hours.js";
 import type { AgendaItem, AgendaNow, CheckinCode, VenueInfo } from "./widgets.js";
@@ -53,6 +54,8 @@ export interface BotPlaying {
     name: string | null;
     player_count: number;
   }[];
+  /** The people playing a game past Screen's twelve, each once (asked with `listed`, #1386). */
+  others_players?: number;
 }
 
 /** The bot's public voice rooms with people in them, counts only. */
@@ -329,7 +332,7 @@ export function httpSources(urls: SourceUrls, service: ServiceIdentity, log?: So
     botPlaying: async (tenantId) => {
       const body = (await read(
         urls.bot,
-        `/internal/bot/presence/playing?tenant_id=${encodeURIComponent(tenantId)}`,
+        `/internal/bot/presence/playing?tenant_id=${encodeURIComponent(tenantId)}&listed=${String(MAX_GAMES)}`,
         service.headers("bot"),
       )) as BotPlaying | null;
       // Every entry checked, as the voice rooms are: one without its count would add up to NaN.

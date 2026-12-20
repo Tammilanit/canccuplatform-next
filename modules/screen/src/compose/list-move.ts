@@ -17,6 +17,20 @@ export function placeMove(place: number, before: number | undefined): Move {
 }
 
 /**
+ * Busiest first; rows with equal counts keep the order `placesBefore` gave them, then go by key, so
+ * a tie is never a move: two rooms that come level read flat, not ▲1/▼1 (#1386).
+ */
+export function byCount<T>(
+  rows: readonly T[],
+  count: (row: T) => number,
+  key: (row: T) => string,
+  before: ReadonlyMap<string, number> | undefined,
+): T[] {
+  const place = (row: T) => before?.get(key(row)) ?? Infinity;
+  return [...rows].sort((a, b) => count(b) - count(a) || place(a) - place(b) || (key(a) < key(b) ? -1 : 1)); // prettier-ignore
+}
+
+/**
  * Every key's place, busiest first, by its average over the 10 minutes before the last 10; a key
  * with no one then has no place. Undefined under 20 minutes of counts.
  */

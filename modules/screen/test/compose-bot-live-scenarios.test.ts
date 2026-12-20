@@ -59,10 +59,11 @@ describe("#857: the 30 s read limit is one atomic claim", () => {
     await settle();
     expect(a.reads() + b.reads()).toBe(1);
     (a.reads() === 1 ? a : b).answer(playing([game("g_1", 4)]));
+    await settle();
     const views = await zones;
     // Both draw the one answer, and the trend's history has one entry for it.
-    expect(views.map((v) => v.view)).toEqual([views[0]?.view, views[0]?.view]);
-    expect(views[0]?.view).toMatchObject({ games: [{ game_id: "g_1", players: 4 }] });
+    expect(views.map((v) => v.view)).toEqual([views[0].view, views[0].view]);
+    expect(views[0].view).toMatchObject({ games: [{ game_id: "g_1", players: 4 }] });
     expect(await inTenant(async () => kv.live(await playingCounts(), T0))).toHaveLength(1);
   });
 });
@@ -87,11 +88,12 @@ describe("#1369: a zone that loses the claim waits for the winner's answer", () 
     // The winner's read is slow; the loser waits for it rather than drawing the 2-minute-old one.
     await settle();
     (b.reads() === 1 ? b : a).answer(playing([game("g_1", 9)]));
+    await settle();
     const [one, two] = await zones;
-    expect(one?.view).toMatchObject({ games: [{ players: 9 }] });
-    expect(two?.view).toEqual(one?.view);
-    expect(two?.changesAt).toBe(later + 2 * MIN);
-    expect(one?.changesAt).toBe(later + 2 * MIN);
+    expect(one.view).toMatchObject({ games: [{ players: 9 }] });
+    expect(two.view).toEqual(one.view);
+    expect(two.changesAt).toBe(later + 2 * MIN);
+    expect(one.changesAt).toBe(later + 2 * MIN);
     expect(await inTenant(async () => kv.live(await playingCounts(), later))).toHaveLength(2);
   });
 
@@ -109,7 +111,9 @@ describe("#1369: a zone that loses the claim waits for the winner's answer", () 
     b.answer(playing([game("g_1", 2)]));
     const [failed, read] = await zones;
     expect(failed.status).toBe("rejected");
-    expect(read.status === "fulfilled" && read.value.view).toMatchObject({ games: [{ players: 2 }] });
+    expect(read.status === "fulfilled" && read.value.view).toMatchObject({
+      games: [{ players: 2 }],
+    });
   });
 
   it("waits for the voice fallback's winner too", async () => {
@@ -123,8 +127,9 @@ describe("#1369: a zone that loses the claim waits for the winner's answer", () 
     await settle();
     expect(a.reads() + b.reads()).toBe(1);
     (a.reads() === 1 ? a : b).answer({ available: true, as_of: "", channels: [room("c1", "Lobby", 3)] }); // prettier-ignore
+    await settle();
     const [one, two] = await zones;
-    expect(one?.view).toEqual({ rooms: [{ name: "Lobby", member_count: 3 }] });
+    expect(one.view).toEqual({ rooms: [{ name: "Lobby", member_count: 3 }] });
     expect(two).toEqual(one);
   });
 });
