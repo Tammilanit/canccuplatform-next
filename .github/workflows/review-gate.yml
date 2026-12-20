@@ -25,6 +25,12 @@ on:
 
 permissions: {}
 
+# `shell: bash` is `bash -eo pipefail`, so a failing command before a pipe (`| tee`) fails its
+# step; a step with no shell would get `bash -e` (#1358, .github/scripts/workflow-shell.mjs).
+defaults:
+  run:
+    shell: bash
+
 # The job name `review-gate` is the required-check name for branch rules. Do not rename it.
 jobs:
   review-gate:

@@ -176,6 +176,7 @@ function stepScript(name) {
 
 test("the screenshots step fails, and records 1, when the wrapper fails behind its tee", () => {
   const script = stepScript("The screenshots");
+  assert.match(WEEKLY, /^defaults:\n  run:\n    shell: bash$/m, "weekly.yml runs its steps in bash with pipefail");
   for (const [mode, code] of [["full", 1], ["full", 0], ["some", 1]]) {
     const dir = mkdtempSync(join(tmpdir(), "lanstage-weekly-step-"));
     try {
@@ -184,12 +185,13 @@ test("the screenshots step fails, and records 1, when the wrapper fails behind i
       const wrapper = join(dir, "scripts", "demo-screenshots");
       writeFileSync(wrapper, `#!/usr/bin/env bash\necho "FAIL admin-people: boom"\nexit ${code}\n`);
       chmodSync(wrapper, 0o755);
-      // GitHub runs a step with no shell: of its own as bash -e, without pipefail.
+      // weekly.yml's `defaults: run: shell: bash` (workflow-shell.mjs, #1358): GitHub runs it as
+      // `bash --noprofile --norc -eo pipefail {0}`, and the tee relies on that pipefail.
       const env = { ...process.env, RUNNER_TEMP: dir, EVENT: "pull_request", SIDE: "head", MODE: mode };
       Object.assign(env, { PLAN_GROUPS: "admin", PLAN_SELECT: "", RERUN_GROUPS: "admin", RERUN_SELECT: "", RERUN_PNGS: "" });
       let exit = 0;
       try {
-        execFileSync("bash", ["--noprofile", "--norc", "-e", "-c", script], { cwd: dir, env, stdio: "pipe" });
+        execFileSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], { cwd: dir, env, stdio: "pipe" });
       } catch (err) {
         exit = err.status;
       }

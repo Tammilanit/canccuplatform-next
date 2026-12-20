@@ -49,7 +49,8 @@ function countStep({ names, shots }) {
     const output = join(dir, "output");
     writeFileSync(output, "");
     const script = runScript(stepOf("screenshots", "name: The shards' artifacts"));
-    const run = spawnSync("bash", ["-e", "-c", script], {
+    // demo-stack.yml's `defaults: run: shell: bash` runs steps with pipefail (#1358).
+    const run = spawnSync("bash", ["-eo", "pipefail", "-c", script], {
       encoding: "utf8",
       env: {
         PATH: `${dir}:${process.env.PATH}`,

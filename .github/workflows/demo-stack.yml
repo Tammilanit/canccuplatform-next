@@ -24,6 +24,12 @@ on:
 permissions:
   contents: read
 
+# `shell: bash` is `bash -eo pipefail`, so a failing command before a pipe (`| tee`) fails its
+# step; a step with no shell would get `bash -e` (#1358, .github/scripts/workflow-shell.mjs).
+defaults:
+  run:
+    shell: bash
+
 # The event is in the group so the nightly run never cancels a push's run on main.
 concurrency:
   group: demo-stack-${{ github.ref }}-${{ github.event_name }}
@@ -176,7 +182,6 @@ jobs:
           SELECT: ${{ matrix.select }}
           CHECK: ${{ needs.plan.outputs.check }}
         run: |
-          set -o pipefail
           read -ra select <<< "$SELECT"
           args=(--groups "$SHARD_GROUPS" "${select[@]}")
           if [ "$CHECK" = true ]; then args+=(--check); fi
