@@ -16,6 +16,7 @@ on:
       - .github/scripts/regressions.mjs
       - .github/scripts/gh.mjs
       - .github/scripts/screenshot-compare.mjs
+      - .github/scripts/weekly-rerun.mjs
       - .github/scripts/mutation-score.mjs
       - .github/actions/demo-stack-up/**
       - scripts/demo-screenshots-pages.mjs
@@ -225,29 +226,93 @@ jobs:
       - name: The base's tag checked out
         if: matrix.side == 'base'
         run: git checkout -q "$(cat "$RUNNER_TEMP/tag")"
+      # A pull request's rerun (#1345) starts from the attempt before: its shots and the record the
+      # screenshots step left beside them. Without the artifact (expired, or that attempt never
+      # uploaded one) the plan below finds no record and the leg shoots its whole choice. Scheduled
+      # and by-hand runs always shoot the whole book; a new commit is a new run, attempt 1.
+      - name: The previous attempt's shots, on a rerun
+        if: github.event_name == 'pull_request' && github.run_attempt != '1'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: weekly-screenshots-${{ matrix.side }}
+          path: screenshots
+      # This commit's planner (Node alone), run in the checked-out version, so the base asks the
+      # tag's own scripts which shots its choice holds.
+      - name: What the rerun shoots again
+        id: rerun
+        if: github.event_name == 'pull_request' && github.run_attempt != '1'
+        env:
+          SIDE: ${{ matrix.side }}
+          PLAN_GROUPS: ${{ steps.plan.outputs.groups }}
+          PLAN_SELECT: ${{ steps.plan.outputs.select }}
+        run: |
+          test -n "$PLAN_GROUPS" || { echo "mode=full" | tee -a "$GITHUB_OUTPUT"; exit 0; }
+          git show "$GITHUB_SHA:.github/scripts/weekly-rerun.mjs" > "$RUNNER_TEMP/weekly-rerun.mjs"
+          select=$PLAN_SELECT
+          if [ "$SIDE" = base ]; then select=; fi
+          # A planner that breaks (say, a tag's wrapper that refuses an option) costs only time.
+          if ! out=$(node "$RUNNER_TEMP/weekly-rerun.mjs" --dir screenshots --groups "$PLAN_GROUPS" --select="$select" \
+            --summary "$GITHUB_STEP_SUMMARY"); then
+            echo "::warning::the rerun's plan failed: the whole choice is shot again"
+            out=mode=full
+          fi
+          echo "$out" | tee -a "$GITHUB_OUTPUT"
       # The action and the scripts are the checked-out version's own.
       - uses: ./.github/actions/demo-stack-up
+        if: steps.rerun.outputs.mode != 'reuse'
         with:
           browser: "true"
       - name: Platform smoke, with the demo event
+        if: steps.rerun.outputs.mode != 'reuse'
         run: scripts/demo-stack-test --only "" http://127.0.0.1
+      # The step's output and exit code go beside the shots (shots-run.log, shots-run.status) for a
+      # rerun to read; the status only once the step got to its end, so a cancelled or timed-out
+      # attempt leaves none and its rerun shoots everything.
       - name: The screenshots
         env:
           EVENT: ${{ github.event_name }}
           SIDE: ${{ matrix.side }}
-          GROUPS: ${{ steps.plan.outputs.groups }}
-          SELECT: ${{ steps.plan.outputs.select }}
+          PLAN_GROUPS: ${{ steps.plan.outputs.groups }}
+          PLAN_SELECT: ${{ steps.plan.outputs.select }}
+          MODE: ${{ steps.rerun.outputs.mode }}
+          RERUN_GROUPS: ${{ steps.rerun.outputs.groups }}
+          RERUN_SELECT: ${{ steps.rerun.outputs.select }}
+          RERUN_PNGS: ${{ steps.rerun.outputs.pngs }}
         run: |
+          # bash -e has no pipefail: without it the tee below would hide the wrapper's exit code.
+          set -o pipefail
+          groups=$PLAN_GROUPS select=$PLAN_SELECT
+          if [ "$SIDE" = base ]; then select=; fi
+          case "$MODE" in
+            reuse) echo "::notice::every shot of the attempt before passed: kept, none shot again"; exit 0 ;;
+            full) rm -rf screenshots ;;
+            some)
+              rm -f screenshots/shots-run.status
+              for n in $RERUN_PNGS; do rm -f "screenshots/$n.png"; done
+              groups=$RERUN_GROUPS select=$RERUN_SELECT ;;
+          esac
           args=()
           if [ "$EVENT" = pull_request ]; then
-            test -n "$GROUPS" || { echo "::notice::no screenshot group affected"; exit 0; }
-            args=(--groups "$GROUPS")
-            if [ "$SIDE" = head ]; then read -ra select <<< "$SELECT"; args+=("${select[@]}"); fi
+            test -n "$groups" || { echo "::notice::no screenshot group affected"; exit 0; }
+            read -ra flags <<< "$select"
+            args=(--groups "$groups" "${flags[@]}")
           elif [ "$SIDE" = head ] || grep -q -- --book scripts/demo-screenshots; then
             # The base's tag may predate these options: then it gets none, as it needs.
             args=(--strips --book)
           fi
-          scripts/demo-screenshots "${args[@]}" http://127.0.0.1 screenshots
+          mkdir -p screenshots
+          status=0
+          scripts/demo-screenshots "${args[@]}" http://127.0.0.1 screenshots 2>&1 | tee "$RUNNER_TEMP/shots-run.log" || status=$?
+          # A shot named again that the run did not take would leave a gap in the book.
+          for n in $RERUN_PNGS; do
+            if [ "$MODE" = some ] && [ ! -f "screenshots/$n.png" ]; then
+              echo "FAIL $n: not taken again on the rerun" | tee -a "$RUNNER_TEMP/shots-run.log"; status=1
+            fi
+          done
+          cp "$RUNNER_TEMP/shots-run.log" screenshots/shots-run.log
+          echo "$status" > screenshots/shots-run.status
+          exit "$status"
       # Even when a shot fails, so screen-diff still names the tag it compared with.
       - name: The base's tag beside its shots
         if: always() && matrix.side == 'base'
