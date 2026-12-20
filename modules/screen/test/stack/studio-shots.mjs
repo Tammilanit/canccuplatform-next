@@ -10,7 +10,8 @@ import { offsetOf } from "./day.mjs";
 import { eventZone, saveZone } from "./fixture.mjs";
 import { pairedShots } from "./paired-shots.mjs";
 import { previewShots } from "./preview-shots.mjs";
-import { studioReady } from "./studio-ready.mjs";
+import { storiesOff } from "./stories.mjs";
+import { reported, studioReady } from "./studio-ready.mjs";
 
 const DESK = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
@@ -303,22 +304,10 @@ async function play(browser, contexts, at, cookieOn, device, viewport) {
   await page.waitForSelector(".lanstage-layout", { timeout: 30_000 });
 }
 
-/** Until each device's heartbeat has reported its viewport (contracts/screen.md, Device health). */
-async function reported(demo, ids) {
-  for (let tries = 0; tries < 30; tries++) {
-    const { devices } = expect(
-      await demo.call("GET", "/api/screen/devices"),
-      200,
-      "the devices",
-    ).body;
-    const seen = devices.filter((d) => ids.includes(d.id) && d.health?.viewport);
-    if (seen.length === ids.length) return;
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-  throw new Error("a playing screen reported no viewport within 30 s");
-}
-
 export async function studioShots({ browser, demo, at, cookieOn, shot }) {
+  // The live views play the main hall after the fixture's run of show, which starts Moments'
+  // stories as it does for the screens (stories.mjs, #813).
+  const back = await storiesOff(demo);
   const devices = [];
   const contexts = [];
   let assets = [];
@@ -391,6 +380,7 @@ export async function studioShots({ browser, demo, at, cookieOn, shot }) {
         ...contexts.map((context) => () => context.close()),
         ...devices.map((device) => () => demo.revoke(device.id)),
         () => removeContent(demo, assets),
+        back,
       ],
       threw,
     );

@@ -80,7 +80,8 @@ export function pick(patterns, list) {
  * The screen shots a branch's changed files are named for (`dashboard.css`: the dashboard views,
  * `claims.ts`: the claim views), in the themes and with the strips CI's run of the same paths
  * takes (demo-stack-shots.mjs), and a note for each file with views whose shots it cannot name:
- * a file every screen draws on, or another group's pages, which run whole.
+ * a file every screen draws on, or another group's pages, which run whole; a file of the screens
+ * that other groups draw too (the Screen studio's live views) gets a note for those.
  */
 export function changedShots(paths, list) {
   const ci = screensFor(paths);
@@ -99,6 +100,11 @@ export function changedShots(paths, list) {
       notes.push(`${path}: changes ${what}, which --changed does not pick shot by shot`);
       continue;
     }
+    const others = Array.isArray(needs) ? needs.filter((g) => g !== "screens") : null;
+    if (others === null || others.length > 0)
+      notes.push(
+        `${path}: also changes ${others ? `the ${others.join(", ")} views` : "every group's views"}, which --changed does not pick shot by shot`,
+      );
     const word = wordOf(path);
     // The module's own name is in many of its files' names and says nothing of a view.
     const hit = ["screen", "screens"].includes(word)
@@ -114,15 +120,16 @@ export function changedShots(paths, list) {
 
 /**
  * The names a run's log never reached: no `ok` line of the shot, and no `FAIL` line of it or of the
- * view that takes it (a failed view takes none of its shots). A run that broke off early, or a
- * name the screens' filter did not know, then fails instead of passing on nothing.
+ * view that takes it (a failed view takes none of its shots), nor of the sequence whose frame it is
+ * (`<sequence>-<frame>`: a sequence fails as a whole, demo-screenshots-shot.mjs). A run that broke
+ * off early, or a name the screens' filter did not know, then fails instead of passing on nothing.
  */
 export function unreached(names, log) {
   const ok = new Set([...log.matchAll(/^ok +(\S+)\.png\b/gm)].map(([, n]) => n));
-  const failed = new Set([...log.matchAll(/^FAIL (\S+?):/gm)].map(([, n]) => n));
-  return names.filter(
-    (n) => !ok.has(n) && !failed.has(n) && !failed.has(attemptOf(n)),
-  );
+  const failed = [...log.matchAll(/^FAIL (\S+?):/gm)].map(([, n]) => n);
+  const failedOf = (n) =>
+    failed.some((f) => f === n || f === attemptOf(n) || n.startsWith(`${f}-`));
+  return names.filter((n) => !ok.has(n) && !failedOf(n));
 }
 
 // Through a link to the script too: Node runs the file it points to.

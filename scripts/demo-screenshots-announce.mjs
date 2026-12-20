@@ -10,6 +10,7 @@
 // its Edit link: read-only (#603), on a desk and a phone.
 // Every announcement sent here is withdrawn and every screen revoked.
 import { SESSION } from "../modules/screen/test/stack/client.mjs";
+import { cleanUp } from "../modules/screen/test/stack/cleanup.mjs";
 import { saveZone } from "../modules/screen/test/stack/fixture.mjs";
 import { clearAir, moments, placed } from "./demo-screenshots-moments.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
@@ -202,6 +203,30 @@ async function withdraw(id) {
     );
 }
 
+/** Withdraws `ids` in order; each leaves the list only once it is off air, for the cleanup. */
+export async function withdrawAll(ids, off = withdraw) {
+  while (ids.length > 0) {
+    await off(ids[0]);
+    ids.shift();
+  }
+}
+
+/**
+ * The run's cleanup: every announcement still listed withdrawn, the entrance's rail as it was, the
+ * screens closed and revoked. Each step runs also after one fails (cleanUp), as one left on air or
+ * one screen left paired holds the zones for the groups after this one.
+ */
+export function announceCleanup({ sent, hidden, screens, demo, off = withdraw }) {
+  return cleanUp([
+    ...sent.map((id) => () => off(id)),
+    () => hidden && saveZone(demo, "entrance", { regions: hidden.regions }),
+    ...screens.map(({ paired, sse }) => async () => {
+      sse.close();
+      await demo.revoke(paired.id);
+    }),
+  ]);
+}
+
 async function send(body) {
   const r = await moments("POST", "/api/moments/announcements", body);
   if (r.status !== 201)
@@ -300,18 +325,18 @@ export async function announceShots({ demo, shot, fail }) {
         },
       ],
     ]) {
-      for (const id of sent.splice(0)) await withdraw(id);
+      await withdrawAll(sent);
       sent.push(await send({ ...body, duration_seconds: 900 }));
       for (const [name, path, viewport, o] of list)
         await shot(name, path, viewport, SESSION, o);
     }
-    for (const id of sent.splice(0)) await withdraw(id);
+    await withdrawAll(sent);
     sent.push(await send({ ...HERO, duration_seconds: 900 }));
     for (const [name, path, viewport, o] of HERO_PAGES)
       await shot(name, path, viewport, SESSION, o);
     for (const [name, path, viewport, o] of LEVEL_PAGES)
       await shot(name, path, viewport, SESSION, o);
-    for (const id of sent.splice(0)) await withdraw(id);
+    await withdrawAll(sent);
     for (const body of LEVELS)
       sent.push(
         await send({
@@ -322,22 +347,15 @@ export async function announceShots({ demo, shot, fail }) {
       );
     for (const [name, path, viewport, o] of FRONT_PAGES)
       await shot(name, path, viewport, SESSION, o);
-    const last = sent.splice(0);
-    for (const id of last) await withdraw(id);
+    const last = [...sent];
+    await withdrawAll(sent);
     for (const [name, path, viewport, o] of WITHDRAWN_PAGES)
       await shot(name, `${path}${last[0]}`, viewport, SESSION, o);
   } catch (err) {
     fail(`announce: ${firstLine(err)}`);
   } finally {
-    try {
-      for (const id of sent) await withdraw(id);
-      if (hidden) await saveZone(demo, "entrance", { regions: hidden.regions });
-      for (const { paired, sse } of screens) {
-        sse.close();
-        await demo.revoke(paired.id);
-      }
-    } catch (err) {
-      fail(`announce cleanup: ${firstLine(err)}`);
-    }
+    await announceCleanup({ sent, hidden, screens, demo }).catch((err) =>
+      fail(`announce cleanup: ${firstLine(err)}`),
+    );
   }
 }

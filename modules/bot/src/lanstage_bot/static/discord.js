@@ -7,8 +7,11 @@
 // The page then opens `done`, or itself with ?error=<code>; the server says either in words, so
 // no text from an answer reaches the page. A bind's answer is Discord's install page, opened.
 const FORM = "form[data-bot-api]";
-// With script a pick saves as it is made, so bot.css hides the Save buttons kept for without.
-document.documentElement.dataset.botScript = "";
+// The page serves each change's controls in a disabled fieldset, so a browser without script
+// shows none live that would do nothing (#1353); with script they work.
+for (const fields of document.querySelectorAll(`${FORM} > fieldset[disabled]`)) {
+  fields.disabled = false;
+}
 
 function bodyOf(form) {
   const body = {};

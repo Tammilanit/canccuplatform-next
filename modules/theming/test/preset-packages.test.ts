@@ -18,7 +18,10 @@ import type { Preset } from "../src/presets.js";
 import { textSmallProblems } from "../src/readability.js";
 import { parseTemplate } from "../src/template.js";
 
-/** Black over the whole screen at its darkest point, by preset: Arcade's scanlines (arcade.css). */
+/**
+ * Black over the whole screen, by preset: Arcade's scanlines (arcade.css). Its vignette adds up to
+ * 0.6 more towards the edges, which this leaves out (the accepted look; #1082 asks the PO).
+ */
 const OVERLAY: Readonly<Record<string, number>> = { arcade: 0.3 };
 const LEVELS = [".lanstage-motion--calm", ".lanstage-motion--lively", ".lanstage-motion--party"];
 
@@ -206,6 +209,53 @@ describe("every preset", () => {
       }
     }
     expect(bad.filter((x) => !KNOWN.has(x.replace(/ \((no level|fast)\)$/, "")))).toEqual([]);
+  });
+
+  // A theme rule outside the base layer beats the base's fixed red (contracts/screen.md): under
+  // Terminal's Paper scheme the emergency's white text sat on a white box.
+  it("keeps the emergency's fixed red wherever it grounds every box", () => {
+    const bad: string[] = [];
+    for (const p of presets) {
+      for (const path of cssPaths(p)) {
+        const css = cssOf(p, path)
+          .toString("utf8")
+          .replace(/\/\*[\s\S]*?\*\//g, "");
+        for (const [, selector = "", body = ""] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+          if (!/(^|[\s;{])background(-color)?\s*:/.test(body)) continue;
+          for (const one of selector.split(",").map((x) => x.trim())) {
+            // The box itself, not one nested in another (an announcement's nearby content).
+            const everyBox = /\.lanstage-widget(:not\(.*\))?$/.test(one) && !/lanstage-widget[^\s]*\s.*\.lanstage-widget/.test(one); // prettier-ignore
+            const spared = /:not\((:where\()?:has\(\.lanstage-widget__level--emergency\)\)/.test(
+              one,
+            );
+            if (everyBox && !spared) bad.push(`${p.id}/${path}: ${one}`);
+          }
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  // The same for the title: Terminal's primary on the red read at about 1:1 under Paper.
+  it("keeps the emergency's title white wherever it colours an announcement's title", () => {
+    const bad: string[] = [];
+    for (const p of presets) {
+      const css = cssPaths(p)
+        .map((path) => cssOf(p, path).toString("utf8"))
+        .join("\n")
+        .replace(/\/\*[\s\S]*?\*\//g, "");
+      const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel = "", body = ""]) => ({
+        sel,
+        body,
+      }));
+      const colours = rules.filter(({ sel, body }) =>
+        sel.split(",").some((one) => /\.lanstage-widget__title$/.test(one.trim()) && !/emergency|:not\(\.lanstage-widget--announcement\)/.test(one)) &&
+        /(^|[\s;{])color\s*:/.test(body),
+      ); // prettier-ignore
+      const white = rules.some(({ sel, body }) => sel.includes(".lanstage-widget__level--emergency .lanstage-widget__title") && /(^|[\s;{])color:\s*#fff\b/.test(body)); // prettier-ignore
+      if (colours.length > 0 && !white) bad.push(p.id);
+    }
+    expect(bad).toEqual([]);
   });
 
   it("Esports keeps the emergency's red and the countdown's spotlight trace", () => {

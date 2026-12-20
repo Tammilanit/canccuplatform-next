@@ -3,7 +3,7 @@
 // theme's own files change, and the strips only for motion and transitions. scripts/demo-stack-plan.mjs
 // hands the choice to the screens shard; scripts/shots-local-pick.mjs --changed takes the same.
 import { basename, dirname } from "node:path";
-import { THEMES, chosen, planned } from "../modules/screen/test/stack/screen-views.mjs";
+import { THEMES, chosen, isStrip, planned } from "../modules/screen/test/stack/screen-views.mjs";
 import { asModule, needsOf } from "./demo-screenshots-groups.mjs";
 
 // The theme of a run whose changed files name none: one theme is enough to see a view drawn.
@@ -53,13 +53,21 @@ export function screensFor(paths) {
     if (needs === "docs") continue;
     const theme = /^events\/demo\/themes\/([^/]+)\//.exec(path)?.[1];
     if (THEMES.includes(theme)) themes.add(theme);
-    const strip = STRIP_FILE.test(basename(path).toLowerCase());
-    if (strip) strips = true;
-    const notes = [theme && `the ${theme} theme`, strip && "motion or transitions: the strips"];
-    if (!theme && (ofScreens(path, needs) || needs === "full")) offTheme = true;
+    // Only a path that draws on the screens: a `stage.py` of another module moves nothing there.
+    const draws = ofScreens(path, needs) || needs === "full";
+    const strip = draws && STRIP_FILE.test(basename(path).toLowerCase());
+    const hit = ofScreens(path, needs) ? namedBy(wordOf(path), all) : [];
+    // Views drawn only as strips (the hype, the slideshow) have no shot without their frames.
+    const stripsOnly = hit.length > 0 && hit.every(isStrip);
+    if (strip || stripsOnly) strips = true;
+    const notes = [
+      theme && `the ${theme} theme`,
+      strip && "motion or transitions: the strips",
+      stripsOnly && !strip && "drawn only as strips: the strips",
+    ];
+    if (!theme && draws) offTheme = true;
     if (ofScreens(path, needs)) {
       touched = true;
-      const hit = namedBy(wordOf(path), all);
       if (hit.length) hit.forEach((n) => named.add(n));
       else every = true;
       const views = hit.length ? `the views named "${wordOf(path)}"` : "every view (it names none)";

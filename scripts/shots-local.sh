@@ -22,7 +22,7 @@
 # taken. The log and PNGs are in shots-local/shots/.
 # The stack is a Compose project of its own (LANSTAGE_SHOTS_PROJECT, default lanstage-shots-<user>-<worktree hash>;
 # never COMPOSE_PROJECT_NAME, which names the host's own stack) beside any other, and the script
-# refuses a project that has containers it did not keep (shots-local/kept), so its `down -v`
+# refuses a project that has containers or volumes it did not keep (shots-local/kept), so its `down -v`
 # removes only what it started: Caddy on a free loopback port, no fixed IPv6 subnet, a
 # deploy-status volume of its own.
 set -uo pipefail
@@ -58,19 +58,40 @@ OUT=shots-local
 # Per worktree: workers share one user in sibling worktrees, and two runs on one project would
 # re-tag each other's images and `down -v` each other's stack.
 here=$(pwd -P | sha1sum | cut -c1-8)
-PROJECT=${LANSTAGE_SHOTS_PROJECT:-lanstage-shots-$(id -un | tr -c 'a-z0-9\n' - | tr 'A-Z' 'a-z')-$here}
+# Lowercased first: the dash for any other character would also take a name's capitals.
+PROJECT=${LANSTAGE_SHOTS_PROJECT:-lanstage-shots-$(id -un | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' -)-$here}
 case "$PROJECT" in
   lanstage | "${COMPOSE_PROJECT_NAME:-}")
     echo "error: $PROJECT is the host's own stack; set LANSTAGE_SHOTS_PROJECT to another name" >&2; exit 2 ;;
   *[!a-z0-9_-]* | [!a-z0-9]*) echo "error: bad project name $PROJECT" >&2; exit 2 ;;
 esac
-# No deploy/.env: CI has none, and the host's secrets and ports must not reach this stack.
+# No deploy/.env: CI has none, and the host's secrets and ports must not reach this stack. Nor the
+# shell's own: Compose fills the files' ${LANSTAGE_...} and ${POSTGRES_...} from the environment
+# too, so an exported domain, IP mode or password would make the stack differ from CI's.
+for v in $(compgen -e); do
+  case "$v" in LANSTAGE_SHOTS_*) ;; LANSTAGE_* | POSTGRES_*) unset "$v" ;; esac
+done
 COMPOSE="docker compose --env-file /dev/null -p $PROJECT -f deploy/compose.yml -f deploy/compose.ci.yml -f $OUT/compose.local.yml"
 read -ra C <<< "$COMPOSE"
 KEPT=$OUT/kept
 
-containers() { docker ps -aq --filter "label=com.docker.compose.project=$PROJECT"; }
+containers() { docker ps -aq --filter "label=com.docker.compose.project=${1:-$PROJECT}"; }
+# `down -v` removes the project's named volumes too, also those a stopped stack kept.
+volumes() { docker volume ls -q --filter "label=com.docker.compose.project=$PROJECT"; }
 kept() { [ -f "$KEPT" ] && [ "$(cat "$KEPT")" = "$PROJECT" ]; }
+# A fresh run empties shots-local/, which holds the mark and the secrets of the one stack --keep
+# left: while another project's kept stack is still up, that would orphan it (its --down refuses a
+# stack without its mark).
+fresh_out() {
+  local other
+  other=$(cat "$KEPT" 2>/dev/null)
+  if [ -n "$other" ] && [ "$other" != "$PROJECT" ] && [ -n "$(containers "$other")" ]; then
+    echo "error: shots-local/ holds $other, which --keep left up; take it down first:" >&2
+    echo "  LANSTAGE_SHOTS_PROJECT=$other scripts/shots-local.sh --down" >&2
+    exit 2
+  fi
+  rm -rf "$OUT" && mkdir -p "$OUT" || exit 2
+}
 # Held for the whole run (fd 9 closes at exit): the container check cannot see a run that is
 # still building its images.
 lock() {
@@ -120,8 +141,8 @@ if [ "$mode" = down ]; then
     "${C[@]}" down -v --remove-orphans || exit 1
     rm -f "$KEPT" "$OUT/stack.env"
     echo "shots-local: took down $PROJECT"
-  elif [ -n "$(containers)" ]; then
-    echo "error: $PROJECT has containers shots-local did not keep; it leaves them alone" >&2; exit 2
+  elif [ -n "$(containers)$(volumes)" ]; then
+    echo "error: $PROJECT has containers or volumes shots-local did not keep; it leaves them alone" >&2; exit 2
   else
     echo "shots-local: no stack kept for $PROJECT"
   fi
@@ -152,11 +173,10 @@ if [ "$mode" != modules ]; then
   glist=$(IFS=,; echo "${groups[*]}" | tr , '\n' | sort | paste -sd,)
   # --strips: a strip named is taken; the list names only 1920×1080 shots, as CI's packages take.
   shoot=(scripts/demo-screenshots --groups "$glist" --shots "$list" --strips --check http://127.0.0.1 "$OUT/shots")
-  if command -v docker >/dev/null && [ -n "$(containers)" ]; then
-    kept || { echo "error: $PROJECT already has containers shots-local did not keep; stop them or set LANSTAGE_SHOTS_PROJECT" >&2; exit 2; }
-    warm=1
-  else
-    warm=0
+  warm=0
+  if command -v docker >/dev/null && [ -n "$(containers)$(volumes)" ]; then
+    kept || { echo "error: $PROJECT already has containers or volumes shots-local did not keep; remove them or set LANSTAGE_SHOTS_PROJECT" >&2; exit 2; }
+    [ -z "$(containers)" ] || warm=1
   fi
   if [ "$dry" = 1 ]; then
     if [ "$warm" = 1 ]; then echo "the stack: $PROJECT, kept by an earlier --keep: reused (build from cache, up -d --wait)"
@@ -173,7 +193,7 @@ if [ "$mode" != modules ]; then
   lock
   start=$SECONDS
   if [ "$warm" = 0 ]; then
-    rm -rf "$OUT" && mkdir -p "$OUT" || exit 2
+    fresh_out
     write_compose
     (umask 077 && fresh_env > "$OUT/stack.env") || exit 2
   fi
@@ -199,6 +219,9 @@ if [ "$mode" != modules ]; then
     fi
   fi
   if [ "$keep" = 1 ]; then echo "$PROJECT" > "$KEPT"; trap - EXIT; fi
+  # Earlier calls' shots changed the demo event, which the dev seeds then refuse as made by hand
+  # unless forced (scripts/demo-screenshots, first_seed).
+  [ "$warm" = 0 ] || export LANSTAGE_DEMO_SEED_FORCE=1
   status=0
   "${shoot[@]}" >> "$log" 2>&1 || status=1
   grep -E '^(FAIL|error:) ' "$log"
@@ -230,17 +253,17 @@ failed=" "
 
 # One line per module, after its shards: a module fails when a shard taking its groups failed.
 report() {
-  local m groups shard status=0
+  local m groups logs status=0
   for line in "${mods[@]}"; do
     read -r m groups <<< "$line"
     if [ "$groups" = - ]; then echo "ok   $m: no views"; continue; fi
-    shard=
+    logs=
     for s in "${shards[@]}"; do
       read -r name _ who <<< "$s"
-      if [[ "$failed" == *" $name "* && ",$who," == *",$m,"* ]]; then shard=$name; break; fi
+      if [[ "$failed" == *" $name "* && ",$who," == *",$m,"* ]]; then logs+="${logs:+, }$OUT/$name/log.txt"; fi
     done
-    if [ -n "$shard" ]; then
-      echo "FAIL $m (${groups//,/, }): see $OUT/$shard/log.txt"; status=1
+    if [ -n "$logs" ]; then
+      echo "FAIL $m (${groups//,/, }): see $logs"; status=1
     else
       echo "ok   $m (${groups//,/, })"
     fi
@@ -268,12 +291,12 @@ fi
 [ ${#shards[@]} = 0 ] && { report; exit 0; }
 
 lock
-if [ -n "$(containers)" ]; then
-  echo "error: project $PROJECT already has containers; stop them or set LANSTAGE_SHOTS_PROJECT" >&2
+if [ -n "$(containers)$(volumes)" ]; then
+  echo "error: project $PROJECT already has containers or volumes; remove them or set LANSTAGE_SHOTS_PROJECT" >&2
   kept && echo "  (a stack --keep left: scripts/shots-local.sh --down removes it)" >&2
   exit 2
 fi
-rm -rf "$OUT" && mkdir -p "$OUT" || exit 2
+fresh_out
 write_compose
 (umask 077 && fresh_env > "$OUT/stack.env") || exit 2
 load_env
