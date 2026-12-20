@@ -4,6 +4,7 @@ import { emptyState, html, notice } from "@lanstage/ui";
 
 import type { AirSettings } from "./air-settings.js";
 import type { Class } from "./arbiter.js";
+import { ACTIONS } from "./history.js";
 import type { HistoryFilter, HistoryRow } from "./history.js";
 import { PREFIX } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
@@ -250,17 +251,6 @@ function airtime(air: AirSettings, canWrite: boolean, revision: number): Html {
 }
 
 const ORIGINS = ["rule", "crew", "emergency", "module"];
-const ACTIONS = [
-  "started",
-  "refused",
-  "placed",
-  "hidden",
-  "queued",
-  "back",
-  "stepped_down",
-  "changed",
-  "ended",
-];
 const REGIONS = ["full", "hero", "rail", "venue_rail", "ticker", "overlay"];
 
 export function historyView(o: {

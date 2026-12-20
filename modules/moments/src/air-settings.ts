@@ -19,6 +19,18 @@ export const DEFAULT_AIR: AirSettings = {
   stale_after_ms: Object.fromEntries(CLASSES.map((c) => [c, 30 * MINUTE])) as Record<Class, number>,
 };
 
+/**
+ * A moment's stored patience when its request gave none. The class's stale time is read at each
+ * pass, never stored with the moment, so raising it reaches moments already waiting (#1339).
+ */
+export const NO_OWN_PATIENCE = 2_147_483_647;
+
+/** Its stale time in seconds (the API's deprecated `patience_seconds`): its class's, shortened by its own. */
+export const patienceSeconds = (
+  m: { class: Class; patience_seconds: number },
+  air: AirSettings,
+): number => Math.min(air.stale_after_ms[m.class] / 1000, m.patience_seconds);
+
 const int = (v: unknown, lo: number, hi: number): v is number =>
   Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
 

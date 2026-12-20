@@ -64,6 +64,9 @@ const ENDS: Readonly<Record<string, readonly Stage[]>> = {
   "pizza.order.arrived": ["open", "last_call", "on_the_way"],
   "pizza.order.cancelled": ["open", "last_call", "on_the_way"],
   "pizza.order.done": ["open", "last_call", "on_the_way"],
+  // An undo: placed back to closed calls nothing in any more; arrived back to placed is on the
+  // way again (below).
+  "pizza.order.reverted": ["on_the_way"],
 };
 
 export async function pizzaMoments(
@@ -106,7 +109,7 @@ export async function pizzaMoments(
       },
       now,
     );
-  if (e.type === "pizza.order.opened")
+  if (e.type === "pizza.order.opened" || e.type === "pizza.order.reopened")
     await show("open", ttlUntil(o.closes_at, now, s.ttl_seconds), STAGES.open.cue);
   else if (e.type === "pizza.order.closing")
     await show(
@@ -114,20 +117,32 @@ export async function pizzaMoments(
       ttlUntil(e.data.closes_at ?? o.closes_at, now, 60),
       STAGES.last_call.cue,
     );
-  else if (e.type === "pizza.order.placed")
+  else if (
+    e.type === "pizza.order.placed" ||
+    (e.type === "pizza.order.reverted" && str(o.state) === "placed")
+  )
     await show(
       "on_the_way",
       ttlUntil(o.estimate_at, now, s.ttl_seconds, PAST_ESTIMATE_SECONDS),
-      s.cue,
+      e.type === "pizza.order.placed" ? s.cue : null,
     );
   else if (e.type === "pizza.order.changed") {
-    // A new close or estimate, in place: only for the stage that runs, never a new one.
-    const stage: Stage = str(o.state) === "open" ? "open" : "on_the_way";
-    if ((await lockRunningByKey(c, `${STAGES[stage].key}:${id}`)) === null) return;
+    // A new close or estimate, in place: only for the stage that runs, never a new one. An open
+    // order runs its open moment or, once `.closing` came, its last call: `.closing` comes once
+    // per order, so the last call follows a close moved later rather than end at the old one.
+    const open = str(o.state) === "open";
+    const running = async (st: Stage) =>
+      (await lockRunningByKey(c, `${STAGES[st].key}:${id}`)) === null ? null : st;
+    const stage = open
+      ? ((await running("last_call")) ?? (await running("open")))
+      : await running("on_the_way");
+    if (stage === null) return;
     const ttl =
-      stage === "open"
-        ? ttlUntil(o.closes_at, now, s.ttl_seconds)
-        : ttlUntil(o.estimate_at, now, s.ttl_seconds, PAST_ESTIMATE_SECONDS);
+      stage === "last_call"
+        ? ttlUntil(o.closes_at, now, 60)
+        : stage === "open"
+          ? ttlUntil(o.closes_at, now, s.ttl_seconds)
+          : ttlUntil(o.estimate_at, now, s.ttl_seconds, PAST_ESTIMATE_SECONDS);
     await show(stage, ttl, null);
   }
 }
@@ -149,7 +164,11 @@ async function pizzaIsHere(
   const o = obj(e.data.order);
   const id = str(o.id) ?? "";
   const key = `order-arrived:${id}`;
-  if (e.type === "pizza.order.done" || e.type === "pizza.order.cancelled") {
+  if (
+    e.type === "pizza.order.done" ||
+    e.type === "pizza.order.cancelled" ||
+    e.type === "pizza.order.reverted"
+  ) {
     const m = await lockRunningByKey(c, key);
     if (m !== null) await engine.end(c, m, "source_ended", null, now);
     return;

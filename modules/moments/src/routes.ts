@@ -20,6 +20,7 @@ import {
 import type { AppDeps } from "./http.js";
 import type { Answer } from "./idempotency.js";
 import type { Audit } from "./audit.js";
+import { slotsOf } from "./air-store.js";
 import { knownZones, lockMoment, runningMoments, titleOf } from "./store.js";
 import type { Actor } from "./store.js";
 
@@ -167,15 +168,18 @@ export function momentRoutes(app: FastifyInstance, deps: AppDeps): void {
         const m = await lockMoment(c, request.params.moment_id);
         if (m === null) return failure(404, "not_found", "No such moment.");
         if (m.ended_at !== null) throw notRunning();
-        if (m.expires_at === null) throw invalid("An emergency has no end to move.");
-        const before = m.expires_at.toISOString();
+        // A paused moment has no `expires_at` (air-store.ts syncExpiry) but still has its time.
+        const timed = (await slotsOf(c, m.id)).some((s) => s.budget_ms !== null);
+        if (m.class === "emergency") throw invalid("An emergency has no end to move.");
+        if (!timed) throw invalid("This moment has no on-air time to add to.");
+        const before = m.expires_at?.toISOString() ?? null;
         await deps.engine.extend(c, m, seconds as number, actor, now);
         await deps.audit({
           tenant_id: tenantOf(request).tenant_id,
           actor_user_id: actor.user_id,
           action: "moments.moment.extended",
           target: { type: "moment", id: m.id },
-          changes: { expires_at: { old: before, new: m.expires_at.toISOString() } },
+          changes: { expires_at: { old: before, new: m.expires_at?.toISOString() ?? null } },
         });
         return { status: 200, body: (await momentViews(c, [m]))[0] };
       }),

@@ -27,7 +27,6 @@ import { ALL_DASHBOARD_HANDS, FILL_CHECKS, POOL_DRAWN } from "./pool-shots.mjs";
 import { LAYOUT_HANDS } from "./layout-hands.mjs";
 import { livingStrip, serveSlide, withLiving } from "./living.mjs";
 import { publishTheme, saveZone, seedScreens, withQuickVenueRail } from "./fixture.mjs";
-import { storiesOff } from "./stories.mjs";
 import { withFoodClaim } from "./food.mjs";
 import {
   MOTION_VIEWS,
@@ -85,8 +84,9 @@ import { ANNOUNCE_VIEWS, announceViews, annSettled } from "./announce-levels.mjs
 export { THEMES, planned } from "./screen-views.mjs";
 
 export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, only }) {
-  // Before the run of show, whose items start Moments' stories (stories.mjs says why).
-  const back = [await storiesOff(demo)];
+  // The driver turned Moments' stories off before the run of show, whose items start them
+  // (stories.mjs, holdStoriesOff).
+  const back = [];
   const devices = [];
   const pair = async (name, zone) => {
     const device = await demo.pair(name, zone);

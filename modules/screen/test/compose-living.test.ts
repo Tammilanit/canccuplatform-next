@@ -220,6 +220,18 @@ describe("the slideshow's turn (D6a)", () => {
   it("takes the hero's turn while the run is unknown", () => {
     expect(dwellOf(null)).toBe(45);
   });
+
+  // A break's view has no run (contracts/screen.md, playlist), but the zone's own playlist still
+  // runs on after it: its turn keeps that length, so the run's boundaries never jump.
+  it("keeps the zone's own run while a break plays", () => {
+    const dwell = buildRegions({
+      ...input(),
+      facts: facts({ playlist: playlist(null), playlistRun: 200 }),
+    })
+      .regions.find((r) => r.id === "hero")
+      ?.widgets.find((w) => w.widget === "playlist")?.dwell_seconds;
+    expect(dwell).toBe(200);
+  });
 });
 
 describe("one place for the rotation's items (D7, addition of 2026-11-26)", () => {

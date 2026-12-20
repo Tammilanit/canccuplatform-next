@@ -57,6 +57,7 @@ import {
   studioShots,
 } from "../modules/screen/test/stack/studio-shots.mjs";
 import { PAIRED_PAGES } from "../modules/screen/test/stack/paired-shots.mjs";
+import { holdStoriesOff } from "../modules/screen/test/stack/stories.mjs";
 import { PREVIEW_PAGES } from "../modules/screen/test/stack/preview-shots.mjs";
 import { EDITOR_PAGES } from "../modules/screen/test/stack/editor-shots.mjs";
 import {
@@ -260,6 +261,7 @@ const sequence = sequencer({
   ok,
 });
 const run = { demo, at, shot, sequence, fail };
+let releaseStories = async () => undefined;
 
 if (opts.trouble || opts["agenda-down"]) {
   for (const [name, path, viewport, how] of opts.trouble
@@ -303,6 +305,7 @@ try {
   }
   if (want("screens")) {
     try {
+      releaseStories = await holdStoriesOff(demo, fail);
       await screenShots({
         browser,
         demo,
@@ -362,6 +365,7 @@ try {
     }
     await devicesShots(run);
   }
+  await releaseStories();
   if (want("moments")) {
     // Studio → Moments, on the fixture's zones; it ends every moment it starts.
     await momentsShots(run);
@@ -374,6 +378,7 @@ try {
   if (want("pizza")) await pizzaShots(run);
   if (want("tournament")) await tournamentShots(run);
 } finally {
+  await releaseStories();
   await browser.close();
   await removeMade(demo, fail);
   // The pairing frame leaves an open code of the 3 the loopback may hold (contracts/screen.md,

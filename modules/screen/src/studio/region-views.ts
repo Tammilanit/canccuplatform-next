@@ -116,11 +116,19 @@ const HERO_DWELLS = [30, 45, 60];
 function heroDwellPart(c: ViewContext, f: string, dwell: number | undefined, layoutDwell: number) {
   const { t } = c;
   const picked = dwell ?? layoutDwell;
+  // The layout's own turn and a stored one of another length are chips too: one is always
+  // pressed, and the layout's own (which leaves the field empty) can always be picked again.
+  const chips = [...new Set([...HERO_DWELLS, layoutDwell, picked])].sort((a, b) => a - b);
   return html`<div class="lanstage-field">
     <label class="lanstage-field__label" for="${f}-dwell">${t("zone.hero_dwell")}</label>
-    <input type="hidden" id="${f}-dwell" name="dwell_seconds" ${attrs({ value: dwell })} />
+    <input
+      type="hidden"
+      id="${f}-dwell"
+      name="dwell_seconds"
+      ${attrs({ value: dwell, placeholder: String(layoutDwell) })}
+    />
     <div class="lanstage-chips" role="group" aria-label="${t("zone.hero_dwell")}">
-      ${HERO_DWELLS.map(
+      ${chips.map(
         (s) =>
           html`<button
             class="lanstage-chip"

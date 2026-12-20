@@ -92,6 +92,40 @@ describe.skipIf(browser === undefined)("the full-screen important announcement",
     return state;
   }
 
+  // The card's own sizes (its title, body and label) are its block's: the boxes nested in its
+  // column keep the column's, as `.lanstage-widget__aside > .lanstage-widget` sets them.
+  it("draws its nearby boxes at the column's sizes, not the card's", async () => {
+    if (browser === undefined || code === undefined) throw new Error("no browser");
+    const view = ANNOUNCE_VIEWS.find((v) => v.view === "ann-full-enter");
+    if (view === undefined) throw new Error("no ann-full-enter");
+    const now = Date.now();
+    const state = view.make(now)<State>(busy({ ...structuredClone(PULSE), time: new Date(now).toISOString() })); // prettier-ignore
+    const page = await screenPage(browser, code, [1920, 1080], now, await plainCss());
+    try {
+      await draw(page, state);
+      const got = await page.evaluate(() => {
+        const px = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+        const card = document.querySelector(".lanstage-region--_full > .lanstage-widget--announcement"); // prettier-ignore
+        const own = card?.querySelector(":scope > .lanstage-widget__level > .lanstage-widget__title"); // prettier-ignore
+        return {
+          title: own ? px(own) : 0,
+          nested: [...document.querySelectorAll(".lanstage-widget__aside > .lanstage-widget")].flatMap((box) =>
+            [...box.querySelectorAll(".lanstage-widget__body, .lanstage-widget__title, .lanstage-widget__kicker")].map(
+              (el) => ({ box: box.className, part: el.className, px: px(el), column: px(box) }),
+            ),
+          ), // prettier-ignore
+        };
+      });
+      expect(got.nested.length, JSON.stringify(got)).toBeGreaterThan(0);
+      for (const n of got.nested) {
+        expect(n.px, JSON.stringify(n)).toBeLessThan(got.title / 2);
+        if (n.part.includes("__body")) expect(n.px, JSON.stringify(n)).toBeCloseTo(n.column, 0);
+      }
+    } finally {
+      await page.close();
+    }
+  });
+
   // The padded boxes still fit their column: the QR and its label lie whole inside the card and
   // above the ticker, the full screen's last strip (ann-full-minute's CI shot).
   for (const name of ["ann-full-enter", "ann-full-minute"])

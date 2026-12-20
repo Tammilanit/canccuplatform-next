@@ -27,6 +27,15 @@ export const cleanCode = (value) =>
     .replace(/[^A-Za-z0-9]/g, "")
     .toUpperCase();
 
+/** The code in the QR's fragment; empty where its escapes are broken (`%E0`), to be typed. */
+function fragmentCode(raw) {
+  try {
+    return cleanCode(decodeURIComponent(raw));
+  } catch {
+    return "";
+  }
+}
+
 /** Wires the page; `doc`, `win` and `helpers` are the page's own outside tests. */
 export function pairing(doc, win, helpers) {
   const { api, failure, reloadWith, say } = helpers;
@@ -52,8 +61,16 @@ export function pairing(doc, win, helpers) {
   };
   doc.querySelector("[data-open-pair]")?.addEventListener("click", () => open(""));
   dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+  // The just-paired panel is for this visit (studio.js reads and reloads the page as opened):
+  // a reload or a bookmark later would show it stale, as "has not connected" or "offline".
+  const query = new URLSearchParams(win.location.search);
+  if (query.has("paired")) {
+    query.delete("paired");
+    const rest = query.toString();
+    win.history.replaceState(null, "", win.location.pathname + (rest ? `?${rest}` : ""));
+  }
   if (win.location.hash.startsWith("#pair=")) {
-    const code = cleanCode(decodeURIComponent(win.location.hash.slice(6)));
+    const code = fragmentCode(win.location.hash.slice(6));
     win.history.replaceState(null, "", win.location.pathname + win.location.search);
     open(code);
   } else if (kept) open(kept);
