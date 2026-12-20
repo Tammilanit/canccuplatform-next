@@ -104,6 +104,29 @@ test("imports are followed through ../ paths, re-exports, dynamic imports and cy
   }
 });
 
+test("a comment marker inside a string hides no import, and a comment right after code is not followed", () => {
+  const root = mkdtempSync(join(tmpdir(), "a11y-strings-"));
+  const put = (f, src) => writeFileSync(join(root, f), src);
+  try {
+    put(
+      "entry.mjs",
+      [
+        'const headers = { accept: "*/*" };',
+        'import { a } from "./a.mjs";',
+        "const glob = '*/';",
+        'import { b } from "./b.mjs";',
+        'x();// from "./gone.mjs"',
+        'const t = `/* ${a} */`; import "./c.mjs";',
+        "",
+      ].join("\n"),
+    );
+    for (const f of ["a.mjs", "b.mjs", "c.mjs"]) put(f, "export const a = 1, b = 2;\n");
+    assert.deepEqual(localImports(root, "entry.mjs"), ["a.mjs", "b.mjs", "c.mjs", "entry.mjs"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("the CLI lists them one per line for scripts/a11y-check to copy", () => {
   const out = execFileSync(process.execPath, ["scripts/a11y-check.mjs", "--imports"], { cwd: ROOT, encoding: "utf8" });
   assert.deepEqual(out.trim().split("\n"), localImports(ROOT, "scripts/a11y-check.mjs"));

@@ -53,8 +53,11 @@ const T = {
 const versions = (
   dump,
   channel,
-  label = (i) => ({ time: i ? "edited in place" : "posted" }),
-) => dump.versions(channel).map((body, i) => ({ body, ...label(i) }));
+  label = (edit) => ({ time: edit ? "edited in place" : "posted" }),
+) =>
+  dump
+    .versions(channel)
+    .map(({ body, edit }, i) => ({ body, ...label(edit, i) }));
 
 export const SCENES = [
   {
@@ -96,7 +99,9 @@ export const SCENES = [
     channel: "announcements",
     tests: [T.post],
     steps: (d) =>
-      versions(d[T.post], "announcements", (i) => ({ time: POST_TIMES[i] })),
+      versions(d[T.post], "announcements", (_, i) => ({
+        time: POST_TIMES[i],
+      })),
   },
   {
     name: "d05-ticker",
@@ -130,9 +135,9 @@ export const SCENES = [
     channel: "now-and-next",
     tests: [T.board],
     steps: (d) =>
-      versions(d[T.board], "now-and-next", (i) => ({
+      versions(d[T.board], "now-and-next", (edit) => ({
         pinned: true,
-        time: i ? "edited in place" : "posted",
+        time: edit ? "edited in place" : "posted",
       })),
   },
   {

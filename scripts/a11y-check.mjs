@@ -42,10 +42,14 @@ export function localImports(root, entry) {
   const visit = (file) => {
     if (seen.has(file)) return;
     seen.add(file);
-    // Comments first, so an import named in one is not followed. Then `from "./x"` (imports and
-    // re-exports), `import "./x"` and `import("./x")`; bare and node: specifiers come from the
-    // image's npm install or node itself.
-    const code = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, "$1");
+    // Comments first, so an import named in one is not followed. Strings are matched in the same
+    // pass and kept, so a `/*` or `//` inside one (`accept: "*/*"`) starts no comment. Then
+    // `from "./x"` (imports and re-exports), `import "./x"` and `import("./x")`; bare and node:
+    // specifiers come from the image's npm install or node itself.
+    const code = readFileSync(file, "utf8").replace(
+      /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*$/gm,
+      (_, string) => string ?? "",
+    );
     const specs = code.matchAll(/\b(?:from|import)\s*\(?\s*["'](\.\.?\/[^"']+)["']/g);
     for (const [, spec] of specs) visit(resolve(dirname(file), spec));
   };
