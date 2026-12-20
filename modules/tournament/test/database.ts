@@ -41,6 +41,31 @@ const TABLES = [
 export const TRUNCATE = `TRUNCATE ${TABLES.filter((t) => t !== "tournament_migrations").join(", ")}`;
 
 /**
+ * Makes the C-collated database `name`, or takes the one there. Two runs against one shared
+ * Postgres may make it at once: the loser's "already exists" (42P04, or 23505 when both passed
+ * the catalogue check) means it is there. One made by hand with another collation is refused,
+ * or the #1021 tests would pass without testing C.
+ */
+export async function cDatabase(admin: pg.Client, name: string): Promise<void> {
+  const made = await admin.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [name]);
+  if (made.rowCount === 0)
+    await admin
+      .query(`CREATE DATABASE "${name}" TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C'`)
+      .catch((e: unknown) => {
+        if (!["42P04", "23505"].includes((e as { code?: string }).code ?? "")) throw e;
+      });
+  const { rows } = await admin.query<{ datcollate: string; datlocprovider: string }>(
+    `SELECT datcollate, datlocprovider FROM pg_database WHERE datname = $1`,
+    [name],
+  );
+  const db = rows[0];
+  if (db?.datcollate !== "C" || db.datlocprovider !== "c")
+    throw new Error(
+      `${name}'s collation is ${db?.datlocprovider ?? "?"}/${db?.datcollate ?? "?"}, not C: drop it, the tests make it again`,
+    );
+}
+
+/**
  * The tests' database beside `*_test`, named `*_c_test`, whose default collation is C: there
  * Postgres's `lower()` leaves a non-ASCII letter as it is, so a name lowercased in JS and one
  * lowercased in SQL no longer meet (#1021). Made once, like the test database itself.
@@ -54,9 +79,7 @@ async function cCollated(): Promise<string> {
       `SELECT regexp_replace(current_database(), '_test$', '_c_test') AS name`,
     );
     const name = (rows[0] as { name: string }).name;
-    const made = await admin.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [name]);
-    if (made.rowCount === 0)
-      await admin.query(`CREATE DATABASE "${name}" TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C'`);
+    await cDatabase(admin, name);
     const url = new URL(DATABASE_URL ?? "");
     url.pathname = `/${name}`;
     return url.toString();

@@ -10,6 +10,7 @@ import { deliverAs, tenantEvent } from "@lanstage/kit/testing";
 import { handleMatchesEvent } from "../src/derive.js";
 import { decideMatch, placesFromGames, refusedGame } from "./fake-games.js";
 import { FakeScreenshots, type Shot } from "./fake-screenshots.js";
+import { playStep } from "./fake-steps.js";
 import { matchesUnavailable } from "../src/errors.js";
 import type { AppDeps } from "../src/http.js";
 import type { AsPerson, CrewAnswer, MatchesClient } from "../src/matches-client.js";
@@ -50,6 +51,8 @@ export class FakeMatches implements MatchesClient {
   }
   /** Every crew call answers 503, as a matches outage would. */
   crewDown = false;
+  /** The crew's run buttons are played, not only answered (fake-steps.ts). */
+  playsSteps = false;
   private n = 0;
   private keys = new Map<string, RunView>();
   deps: AppDeps | null = null;
@@ -265,6 +268,7 @@ export class FakeMatches implements MatchesClient {
     }
     if (method === "POST" && path === `${id}/steps/score_ready`)
       return answer(this.settle(id, placesFromGames(run, this.sides(run))));
+    if (this.playsSteps && method === "POST") await playStep(this, run, m, tail);
     return ok();
   }
 
