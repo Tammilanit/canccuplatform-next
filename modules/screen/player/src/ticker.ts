@@ -10,10 +10,10 @@ import type { Motion } from "./display.js";
 export const STEP_MS = 5000;
 /**
  * The crawl's pace when the state names none (a server before #779): the event's `normal`, in
- * pixels a second of a 1080p screen (contracts/screen.md, Ticker). The PO found 86 px a second
- * slow at the step 5 demo. The energy levels never change it (design guideline, amendment 1).
+ * pixels a second of a 1080p screen (contracts/screen.md, Ticker; 120 since #922, when 180 became
+ * `fast`). The energy levels never change it (design guideline, amendment 1).
  */
-export const DEFAULT_SPEED = 180;
+export const DEFAULT_SPEED = 120;
 
 type Fit = "fits" | "crawl" | "step";
 

@@ -103,16 +103,24 @@ export async function withQuickVenueRail(demo, fn) {
  */
 export async function portraitLikeOwn(demo, keys = ["main", "entrance"]) {
   const before = [];
-  for (const key of keys) {
-    const zone = expect(await demo.call("GET", `/api/screen/zones/${key}`), 200, `the zone ${key}`).body; // prettier-ignore
-    const byLayout = zone.regions_by_layout ?? {};
-    before.push([key, byLayout]);
-    await saveZone(demo, key, { regions_by_layout: { ...byLayout, [PORTRAIT]: zone.regions } });
-  }
-  return async () => {
+  const back = async () => {
     for (const [key, byLayout] of before)
       await saveZone(demo, key, { regions_by_layout: byLayout });
   };
+  try {
+    for (const key of keys) {
+      const zone = expect(await demo.call("GET", `/api/screen/zones/${key}`), 200, `the zone ${key}`).body; // prettier-ignore
+      const byLayout = zone.regions_by_layout ?? {};
+      await saveZone(demo, key, { regions_by_layout: { ...byLayout, [PORTRAIT]: zone.regions } });
+      before.push([key, byLayout]);
+    }
+  } catch (err) {
+    // A zone refused: the ones already saved go back, or a kept stack (`--keep`) would take
+    // their copy as their own on the next run and keep it for good (#1328).
+    await back();
+    throw err;
+  }
+  return back;
 }
 
 /** Publishes a demo theme as the Theme studio's starting points do (contracts/theming.md). */

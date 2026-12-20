@@ -174,4 +174,34 @@ describe.skipIf(!DATABASE_URL)("Screen's copy of the hype", () => {
       ceiling: "lively",
     });
   });
+
+  it("names no phase change on the Motion card while the hype holds the level at the ceiling", async () => {
+    // Quiet hours cap the ceiling at calm and the quiet hype keeps it there: the level is the hype's
+    // to change, so "lively at 13:00" would be a promise the screen does not keep (#1328).
+    const H = 3600_000;
+    h.sources.agendaItems = [
+      {
+        id: "q",
+        title: "Quiet hours",
+        kind: "quiet_hours",
+        starts_at: new Date(h.clock.now - H).toISOString(),
+        ends_at: new Date(h.clock.now + H).toISOString(),
+        delay_minutes: 0,
+        location: null,
+        visibility: "public",
+        status: "scheduled",
+        zone: null,
+      },
+    ];
+    await apply(changed({ scene: null, hype: { level: 0.2, phase: "quiet", item: null } }));
+    const card = (await call(h, "GET", "/api/screen/motion", { session: "admin" })).json<{
+      zones: { key: string; level: string; ceiling: string; next: unknown }[];
+    }>();
+    h.sources.agendaItems = null;
+    expect(card.zones.find((z) => z.key === "main")).toMatchObject({
+      level: "calm",
+      ceiling: "calm",
+      next: null,
+    });
+  });
 });

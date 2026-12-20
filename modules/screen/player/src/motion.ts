@@ -161,7 +161,8 @@ export class MotionLayer {
   private seen = new WeakMap<Element, Map<string, string>>();
   private lastSpotlight = Number.NEGATIVE_INFINITY;
   private pending: Element | null = null;
-  private countdown: { box: Element; level: Level } | null = null;
+  /** The spotlit countdown, with the level and hype phase its parts were picked for. */
+  private countdown: { box: Element; level: Level; hype: string | undefined } | null = null;
   /**
    * The starts whose ring burst has played: it marks the 5-minute point once, not each time the
    * rotation brings the countdown's box back.
@@ -298,7 +299,11 @@ export class MotionLayer {
     if (this.countdown === null) {
       if (now - this.lastSpotlight < SPOTLIGHT_GAP_MS) return;
       this.lastSpotlight = now;
-    } else if (this.countdown.level === level && box.classList.contains("lanstage-spotlight")) {
+    } else if (
+      this.countdown.level === level &&
+      this.countdown.hype === this.hype &&
+      box.classList.contains("lanstage-spotlight")
+    ) {
       // An in-place redraw (screen.ts) takes the box's layers: the trace's goes on again.
       traceOn(box, box.classList.contains(part("trace")));
       return;
@@ -316,7 +321,7 @@ export class MotionLayer {
       const ring = this.layer(box.parentElement ?? box, "burst", FX_MS.burst, style);
       spread(ring, box);
     }
-    this.countdown = { box, level };
+    this.countdown = { box, level, hype: this.hype };
   }
 
   private play(el: Element, kinds: string[], ms: number, style: MotionStyle): void {

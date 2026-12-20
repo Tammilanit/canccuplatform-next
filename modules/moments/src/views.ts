@@ -37,6 +37,8 @@ export interface MomentView {
   who: string;
   zones: string[];
   left: string[];
+  /** Zones where it is an announcement's ticker line whose own card shows there (#899): left out. */
+  in_card: string[];
   expires_at: string | null;
   starts_at: string;
   patience_seconds: number;
@@ -164,6 +166,7 @@ export function onAirView(o: {
       (m) =>
         (m.zones.length === 0 || m.zones.includes(zone)) &&
         !m.left.includes(zone) &&
+        !m.in_card.includes(zone) &&
         !waits.has(m.id),
     );
     const count = (state: string) =>

@@ -179,6 +179,25 @@ describe("the bot's top games read", () => {
   });
 });
 
+describe("a bot that keeps no count yet", () => {
+  // #1328: `counts_from: null` hid every count Screen heard until the next read, a minute on, also
+  // the ones heard after that answer, which can only be the bot's new rows.
+  it("counts what Screen hears after the answer, and nothing from before it", async () => {
+    const clock = { now: T0 };
+    const kv = new MemoryKv(() => clock.now);
+    const sources = { ...noSources, botGameHours: () => Promise.resolve({ ...answer([]), counts_from: null }) }; // prettier-ignore
+    const read = (at: number) => {
+      clock.now = at;
+      return withTenant("alpha", () => readGameHours(kv, sources, "alpha", at));
+    };
+    expect((await read(T0)).fromMs).toBe(T0);
+    // Within the minute the answer is kept: still from that answer on.
+    expect((await read(T0 + 30_000)).fromMs).toBe(T0);
+    const counts = [{ at: T0 - 60_000 }, { at: T0 + 20_000 }];
+    expect(countedSince(counts, (await read(T0 + 30_000)).fromMs)).toEqual([{ at: T0 + 20_000 }]);
+  });
+});
+
 describe("the statistics' reset", () => {
   it("leaves out every count from before it", () => {
     const counts = [{ at: T0 - 120_000 }, { at: T0 - 60_000 }, { at: T0 }];

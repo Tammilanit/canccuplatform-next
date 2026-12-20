@@ -144,6 +144,9 @@ async function placementRows(c: SqlClient, report: ClaimsReport, now: Date): Pro
   );
   const old = new Map((before as unknown as Stored[]).map((s) => [s.override_id, s]));
   const moments = new Map((ours as unknown as Ours[]).map((m) => [m.override_id, m]));
+  // It shows in its card: not a placement of its own, and not something the card hid.
+  for (const id of besideOwnCard(report, moments)) states.delete(id);
+  const hidden = report.hidden.filter((id) => states.has(id));
   for (const [id, now_] of states) {
     const m = moments.get(id);
     if (m === undefined) continue;
@@ -177,7 +180,7 @@ async function placementRows(c: SqlClient, report: ClaimsReport, now: Date): Pro
       title: titleOf(m),
       region: role,
       why: m.why,
-      displaced: action === "placed" ? displaced(id, role, report, old, moments) : null,
+      displaced: action === "placed" ? displaced(id, role, hidden, old, moments) : null,
     });
   }
   // Claims Screen no longer lists (it ended them at their time) hold nothing on this zone now.
@@ -190,15 +193,40 @@ async function placementRows(c: SqlClient, report: ClaimsReport, now: Date): Pro
   }
 }
 
+/**
+ * An announcement's ticker line that Screen hides because its own card holds `hero` or `full` on
+ * the zone (#899; contracts/screen.md, An announcement in one place): the card shows it there.
+ * Screen's `placed` lists hidden claims too; a card hidden under a higher `full` claim shows
+ * nowhere, so its line stays a hidden claim of its own (claims.ts, lineOfShownCard).
+ */
+function besideOwnCard(report: ClaimsReport, moments: Map<string, Ours>): string[] {
+  const cards = report.placed.flatMap((p) => {
+    const m = moments.get(p.override_id);
+    return (p.role === "hero" || p.role === "full") &&
+      !report.hidden.includes(p.override_id) &&
+      m?.template === "announcement"
+      ? [m]
+      : [];
+  });
+  return report.hidden.filter((id) => {
+    const m = moments.get(id);
+    return (
+      m?.template === "ticker" &&
+      m.source.ref !== null &&
+      cards.some((c) => c.source.module === m.source.module && c.source.ref === m.source.ref)
+    );
+  });
+}
+
 /** What the newly placed claim took its role from: the claim that held it, or under a takeover, everything. */
 function displaced(
   id: string,
   role: string | null,
-  report: ClaimsReport,
+  hidden: readonly string[],
   old: Map<string, Stored>,
   moments: Map<string, Ours>,
 ): string | null {
-  if (role === "full") return report.hidden.length > 0 ? "everything (hidden)" : null;
+  if (role === "full") return hidden.length > 0 ? "everything (hidden)" : null;
   for (const [other, s] of old) {
     if (other === id || s.state !== "placed" || s.role !== role) continue;
     const m = moments.get(other);

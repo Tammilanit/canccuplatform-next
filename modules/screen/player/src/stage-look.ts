@@ -52,10 +52,20 @@ function periodHolds(zone: string, period: number): number[] {
   return [a, PAIR_S - a, b, PAIR_S - b].map((s) => s * 1000);
 }
 
-/** The looks the stage may play: the theme's, without particles at none, else the glows. */
-function playable(looks: readonly string[], level: Level): string[] {
-  const known = LOOKS.filter((l) => looks.includes(l) && !(level === "none" && l === "particles"));
+/** The looks the cycle runs through: the theme's, else the glows. */
+function cycleOf(looks: readonly string[]): string[] {
+  const known = LOOKS.filter((l) => looks.includes(l));
   return known.length === 0 ? ["glows"] : known;
+}
+
+/**
+ * At none the particles do not play. Another look stands in where they would show, one that
+ * differs from its neighbours where the theme has one, so the zone's cycle and its timing stay
+ * the same on a reduced-motion screen as on the others (contracts/screen.md, The stage).
+ */
+function standIn(list: readonly string[], before?: string, after?: string): string {
+  const others = list.filter((l) => l !== "particles");
+  return others.find((l) => l !== before && l !== after) ?? others[0] ?? "glows";
 }
 
 export interface LookNow {
@@ -67,18 +77,27 @@ export interface LookNow {
 
 /** The zone's look at `now` (ms, server clock). */
 export function lookAt(zone: string, looks: readonly string[], now: number, level: Level): LookNow {
-  const list = playable(looks, level);
-  if (list.length === 1) return { look: list[0] as string, from: null, since: 0 };
+  const list = cycleOf(looks);
+  const still = (seq: readonly (string | undefined)[], i: number): string | undefined => {
+    const l = seq[i];
+    return level === "none" && l === "particles" ? standIn(list, seq[i - 1], seq[i + 1]) : l;
+  };
+  if (list.length === 1) return { look: still(list, 0) as string, from: null, since: 0 };
   const period = Math.floor(now / PERIOD_MS);
   const holds = periodHolds(zone, period);
-  const shown = periodLooks(zone, period, list);
+  // The period's four looks, with the one before and the one after as neighbours.
+  const seq = [
+    periodLooks(zone, period - 1, list)[3],
+    ...periodLooks(zone, period, list),
+    periodLooks(zone, period + 1, list)[0],
+  ];
   let since = period * PERIOD_MS;
   let k = 0;
   while (k < 3 && since + (holds[k] ?? 0) <= now) since += holds[k++] ?? 0;
-  const look = shown[k] as string;
+  const look = still(seq, k + 1) as string;
   if (now - since >= LOOK_FADE_MS) return { look, from: null, since };
-  const from = k > 0 ? shown[k - 1] : periodLooks(zone, period - 1, list)[3];
-  return { look, from: from ?? null, since };
+  const from = still(seq, k) ?? null;
+  return { look, from: from === look ? null : from, since };
 }
 
 export type Daypart = "morning" | "day" | "late";

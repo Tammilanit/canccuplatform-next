@@ -117,6 +117,17 @@ describe("an announcement's line where its card holds the hero", () => {
     expect(view.hidden).toEqual([]);
   });
 
+  // #1328: a card hidden under a higher full claim shows nowhere, so its line must not yield.
+  it("keeps the line of a card hidden under another full claim that keeps the ticker", () => {
+    const takeover = card("an_9", { rank: 90, regions: ["full"], keep_ticker: true });
+    const view = placeZone(input(), [takeover, line("an_2"), card("an_2")], false);
+    expect(claimIn(view, "full")).toBe("ov_card_an_9");
+    expect(claimIn(view, "hero")).toBe("ov_card_an_2");
+    expect(claimIn(view, "ticker")).toBe("ov_line_an_2");
+    expect(view.regions.find((r) => r.role === "ticker")?.claim?.hidden).toBe(false);
+    expect(view.hidden).toEqual(["ov_card_an_2"]);
+  });
+
   it("keeps another announcement's line: only the card's own line yields", () => {
     const view = placeZone(input(), [line("an_2"), card()], false);
     expect(claimIn(view, "hero")).toBe("ov_card_an_1");

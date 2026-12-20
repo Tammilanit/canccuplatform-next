@@ -4,7 +4,7 @@
  * no count of the last minutes is kept, and players per game from the bot's module read, read again
  * on `bot.presence.counted` at most every 30 s. Counts only, never who.
  */
-import { withTenant } from "@lanstage/kit";
+import { tenantKey, withTenant } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
 import {
   keepVoice,
@@ -338,5 +338,24 @@ describe("which counts a zone reads", () => {
     expect(countsOf(new Set(["now_playing"]))).toEqual(["playing"]);
     expect(countsOf(new Set(["activity_graph"]))).toEqual(["presence", "messages"]);
     expect(countsOf(new Set(["stats"]))).toEqual(["presence", "checkins"]);
+  });
+});
+
+describe("the bot's read limit", () => {
+  // #1328: zones built at the same moment each passed the check before any wrote, and each read the
+  // bot and added its own entry to the trend's history.
+  it("reads the bot once for zones built at the same moment past the limit", async () => {
+    const kv = new MemoryKv(() => T0);
+    const { sources, reads } = reading({
+      playing: { available: true, as_of: "", games: [game("g_1", "Demo Arena", 5)] },
+    });
+    await inTenant(() => readNowPlaying(kv, sources, "alpha", T0));
+    const later = T0 + 2 * MIN;
+    await inTenant(() =>
+      Promise.all([1, 2, 3].map(() => readNowPlaying(kv, sources, "alpha", later))),
+    );
+    expect(reads.playing).toBe(2);
+    const history = await inTenant(() => kv.live(tenantKey("screen", "playing", "counts"), later));
+    expect(history).toHaveLength(2);
   });
 });

@@ -26,8 +26,11 @@ const gameHoursKey = (): string => tenantKey("screen", "gamehours", "read");
 const countsStartKey = (): string => tenantKey("screen", "gamehours", "start");
 const START_KEEP_MS = 24 * 3600_000;
 
-/** What of the bot's answer says from when the statistics count. */
-type CountsStart = Pick<BotGameHours, "since" | "counts_from">;
+/**
+ * What of the bot's answer says from when the statistics count, and when it was heard
+ * (`heard_at`): a bot that keeps no count yet has none from before then.
+ */
+type CountsStart = Pick<BotGameHours, "since" | "counts_from"> & { heard_at?: number };
 
 /** Whole hours from 10 up, one decimal below, as a row has room for. */
 const shown = (hours: number): number =>
@@ -90,7 +93,8 @@ export async function readGameHours(
     // An older bot's absent `counts_from` stays absent: null says it keeps no count at all.
     // A kept answer is never a defaulted one, so it says its reset.
     const { since = null, counts_from } = answer;
-    const start: CountsStart = counts_from === undefined ? { since } : { since, counts_from };
+    const heard_at = kept?.answered_at ?? nowMs;
+    const start: CountsStart = counts_from === undefined ? { since } : { since, counts_from, heard_at }; // prettier-ignore
     if (fresh) await kv.set(countsStartKey(), JSON.stringify(start), START_KEEP_MS);
     return { answer, changesAt, fromMs: countsFromMs(start) };
   }
@@ -101,7 +105,8 @@ export async function readGameHours(
 /**
  * From when the statistics count: the bot's reset, or the oldest count the bot keeps when that is
  * later, so counts the bot no longer holds (the event's deleted by hand) leave the screens too
- * (#918). Every count while the bot does not answer or says neither; none while it keeps no count.
+ * (#918). Every count while the bot does not answer or says neither. While it keeps no count, none
+ * from before the answer was heard: what Screen hears after it is the bot's new rows (#1328).
  */
 export function countsFromMs(answer: CountsStart | null): number {
   const parsed = (iso: string | null | undefined) => {
@@ -109,7 +114,8 @@ export function countsFromMs(answer: CountsStart | null): number {
     return Number.isFinite(ms) ? ms : -Infinity;
   };
   if (answer === null) return -Infinity;
-  const first = answer.counts_from === null ? Infinity : parsed(answer.counts_from);
+  const first =
+    answer.counts_from === null ? (answer.heard_at ?? Infinity) : parsed(answer.counts_from);
   return Math.max(parsed(answer.since), first);
 }
 

@@ -18,6 +18,9 @@ import type { ScreenState } from "./state.js";
 import { backoffMs } from "./stream.js";
 import { fontsSettled } from "./theme-sheets.js";
 
+/** The longest a preview waits for its look before it answers: under the Studio's 8 s wait. */
+export const PREVIEW_WAIT_MS = 6000;
+
 /** What a framing Studio page posts to draw a preview instead of the live zone. */
 export const PREVIEW_MESSAGE = "lanstage-screen-preview";
 /**
@@ -140,12 +143,15 @@ export class VirtualScreen {
     // C): the Studio lets Publish go on this answer, so it must mean the frame shows the draft.
     const id = data.id ?? null;
     const source = event.source as Window;
-    void look
-      .then(() => fontsSettled(this.env.root.ownerDocument))
-      .then(() => {
-        this.screen.tick();
-        source.postMessage({ type: PREVIEW_DRAWN, id }, origin);
-      });
+    // One deadline for the sheets and the fonts together: each may wait SHEET_WAIT_MS, and the
+    // two in a row passed the Studio's 8 s wait, which then showed its sample screen.
+    void Promise.race([
+      look.then(() => fontsSettled(this.env.root.ownerDocument)),
+      new Promise<void>((resolve) => setTimeout(resolve, PREVIEW_WAIT_MS)),
+    ]).then(() => {
+      this.screen.tick();
+      source.postMessage({ type: PREVIEW_DRAWN, id }, origin);
+    });
   }
 
   /** Only the platform's custom properties, as strings or null to take one back. */

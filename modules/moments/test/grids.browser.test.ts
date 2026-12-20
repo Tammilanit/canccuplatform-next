@@ -51,6 +51,7 @@ const moment = (n: number, zone: string): MomentView => ({
   who: "Alex",
   zones: [zone],
   left: [],
+  in_card: [],
   expires_at: "2026-03-14T18:04:12Z",
   starts_at: "2026-03-14T17:59:00Z",
   patience_seconds: 120,

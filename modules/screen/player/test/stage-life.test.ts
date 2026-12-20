@@ -75,6 +75,22 @@ describe("the look cycle", () => {
       );
     expect(lookAt("main", ["particles"], T0, "none").look).toBe("glows");
   });
+
+  // #1328: the cycle was built from the shorter list, so a reduced-motion screen played another
+  // sequence than the other screens of its zone.
+  it("keeps the zone's cycle at none, standing in only where the particles would show", () => {
+    let stood = 0;
+    for (let t = T0; t < T0 + 4 * 60 * MIN; t += MIN) {
+      const lively = lookAt("main", ALL, t, "lively");
+      const none = lookAt("main", ALL, t, "none");
+      expect(none.look).not.toBe("particles");
+      expect(none.from).not.toBe("particles");
+      if (lively.look === "particles") stood += 1;
+      else expect(none.look).toBe(lively.look);
+      expect(none.since).toBe(lively.since);
+    }
+    expect(stood).toBeGreaterThan(0);
+  });
 });
 
 describe("the time of day", () => {

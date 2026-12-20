@@ -173,6 +173,38 @@ describe("the hero and the rail joined on what is shown", () => {
     expect(names(root)).toEqual(["Dinner"]);
   });
 
+  // #1328: a box stepped past a frame shown elsewhere by comparing the turns' raw views, and
+  // landed on a playlist whose item had ended and moved on to that very frame.
+  it("never steps from a shown frame to a playlist that has moved on to the same frame", () => {
+    const frame = (file: string, startsIn: number) => ({
+      kind: "image",
+      url: `/api/screen/files/${file}`,
+      slide_urls: [],
+      started_at: new Date(T0 + startsIn).toISOString(),
+      offset_seconds: 0,
+      duration_seconds: 10,
+      muted: true,
+    });
+    const shown = frame("b.png", -5000);
+    const big = region("big", { role: null, order: [0], widgets: [widget("playlist", { item: shown })] }); // prettier-ignore
+    const small = region("small", {
+      role: null,
+      area: { column: 7, row: 1, columns: 3, rows: 3 },
+      order: [0, 1, 2],
+      widgets: [
+        widget("playlist", { item: shown }),
+        widget("playlist", { item: frame("a.png", -15_000), next_item: shown }),
+        ticker("c"),
+      ],
+    });
+    for (const hero of [false, true]) {
+      const first = hero ? { ...big, role: "hero" } : big;
+      const root = new Screen(host).draw(state([first, small]));
+      expect(box(root, "small")?.querySelector('img[src="/api/screen/files/b.png"]')).toBeNull();
+      expect(line(root, "small")).toBe("c");
+    }
+  });
+
   it("falls back to the logo when the emptied rail's idle countdown is the hero's own item", () => {
     const hero = region("hero", { order: [0], widgets: [widget("countdown", semis)] });
     const idleView = { widget: "countdown", view: { ...semis, qr: null, stale: false, empty: false } }; // prettier-ignore

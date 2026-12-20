@@ -133,10 +133,12 @@ export class MemoryKv implements Kv {
     this.values.set(key, { value, until: this.now() + ttlMs });
     return Promise.resolve();
   }
-  async setIfAbsent(key: string, value: string, ttlMs: number): Promise<boolean> {
-    if ((await this.get(key)) !== null) return false;
-    await this.set(key, value, ttlMs);
-    return true;
+  /** Checked and set in one step, as Valkey's `SET NX` is: callers at the same moment race it. */
+  setIfAbsent(key: string, value: string, ttlMs: number): Promise<boolean> {
+    const hit = this.values.get(key);
+    if (hit !== undefined && hit.until > this.now()) return Promise.resolve(false);
+    this.values.set(key, { value, until: this.now() + ttlMs });
+    return Promise.resolve(true);
   }
   async take(key: string): Promise<string | null> {
     const value = await this.get(key);

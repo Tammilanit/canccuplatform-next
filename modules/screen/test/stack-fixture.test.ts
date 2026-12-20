@@ -12,6 +12,18 @@ interface Zone {
   regions_by_layout: Record<string, Regions>;
 }
 
+interface Area {
+  column: number;
+  row: number;
+  columns: number;
+  rows: number;
+}
+const fitsPortrait = (regions: Regions): boolean =>
+  Object.values(regions).every((r) => {
+    const a = r.area as Area | undefined;
+    return a === undefined || (a.column + a.columns - 1 <= 6 && a.row + a.rows - 1 <= 16);
+  });
+
 function zonesApi(zones: Zone[]) {
   const byKey = new Map(zones.map((z) => [z.key, structuredClone(z)]));
   return {
@@ -21,8 +33,10 @@ function zonesApi(zones: Zone[]) {
       const zone = byKey.get(key);
       if (zone === undefined) return Promise.resolve({ status: 404, body: { error: "not_found" } });
       if (method === "PUT") {
-        // Screen refuses an entry for the zone's own layout (contracts/screen.md, Box settings).
-        if ("pulse" in (body as Zone).regions_by_layout)
+        // Screen refuses an entry for the zone's own layout (contracts/screen.md, Box settings),
+        // and a box whose `area` runs past its layout's grid (the portrait one is 6×16).
+        const byLayout = (body as Zone).regions_by_layout;
+        if ("pulse" in byLayout || !fitsPortrait(byLayout.pulse_portrait ?? {}))
           return Promise.resolve({ status: 400, body: { error: "invalid_request" } });
         byKey.set(key, structuredClone(body as Zone));
       }
@@ -59,6 +73,16 @@ describe("the demo zones' portrait screens", () => {
     await back();
     expect(demo.zone("main")).toEqual(main());
     expect(demo.zone("entrance")).toEqual(entrance());
+  });
+
+  // #1328: a zone whose boxes carry the Pulse's own areas cannot take them on the portrait layout;
+  // the zone saved before it was left with its copy, which a kept stack then took as its own.
+  it("put back the zones already saved when a later one is refused", async () => {
+    const wide = { ...entrance(), regions: { rail: { area: { column: 9, row: 2, columns: 4, rows: 6 } } } }; // prettier-ignore
+    const demo = zonesApi([main(), wide]);
+    await expect(portraitLikeOwn(demo)).rejects.toThrow();
+    expect(demo.zone("main")).toEqual(main());
+    expect(demo.zone("entrance")).toEqual(wide);
   });
 
   it("turn the venue rail quickly on the portrait layout too, then as before", async () => {

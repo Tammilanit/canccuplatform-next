@@ -11,7 +11,7 @@ import { idleOf } from "./idle.js";
 import { orderAt, positionOf } from "./rotation.js";
 import type { Region, ScreenState } from "./state.js";
 import type { Choice } from "./turns.js";
-import { identity } from "./widget.js";
+import { identity, liveView } from "./widget.js";
 
 /** The pool's kinds, as src/compose/pool.ts has them (test/player-pool-place.test.ts). */
 export const KINDS: Readonly<Record<string, string>> = {
@@ -100,9 +100,11 @@ export function placedOnce(
     // A turn outside the order has no turn before it; order[len - 2] would be an arbitrary one.
     const before = pos === -1 ? undefined : order[(pos - 1 + order.length) % order.length];
     const lastKind = before === undefined ? undefined : KINDS[r.widgets[before]?.widget ?? ""];
+    // As the box would draw it: a playlist has moved on to `next_item` by itself (turns.ts).
     const free = cycle.filter((j) => {
       const w = r.widgets[j];
-      return w !== undefined && !shown.has(same(w.widget, w.view));
+      if (w === undefined) return false;
+      return !shown.has(same(w.widget, liveView(w.widget, w.view, now, state.tenant.time_zone)));
     });
     const next =
       free.find((j) => KINDS[r.widgets[j]?.widget ?? ""] !== lastKind || lastKind === undefined) ??

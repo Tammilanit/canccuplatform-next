@@ -210,10 +210,12 @@ describe.skipIf(browser === undefined)("the player in Chromium", { timeout: 60_0
       }
     });
 
-    it("by default runs much faster than the 86 px a second the PO found slow", async () => {
+    // The PO found 86 px a second slow (#798); #922 then made the event's `normal` 120 (180 is
+    // `fast`), and a state that names no speed crawls at `normal` (#1328).
+    it("by default runs at the event's normal, 120 px a second, faster than the 86 found slow", async () => {
       const page = await open([1920, 1080], stateOf("landscape", { text: LONG }));
       const c = await crawl(page);
-      expect(c === null ? 0 : c.start - c.second).toBeGreaterThanOrEqual(150);
+      expect(c === null ? 0 : c.start - c.second).toBeCloseTo(120, 0);
       await page.close();
     });
 

@@ -175,9 +175,12 @@ function onePlace(
       pos === -1
         ? [...order]
         : [...order.slice(at === null ? pos : pos + 1), ...order.slice(0, pos)];
+    // As the box would draw it: a playlist has moved on to `next_item` by itself, maybe the hero's.
     const gone = (j: number) => {
       const w = r.widgets[j];
-      return w === undefined || same(w.widget, w.view) || (heroQr && isHubQr(w));
+      if (w === undefined) return true;
+      const live = liveView(w.widget, w.view, now, state.tenant.time_zone);
+      return same(w.widget, live) || (heroQr && isHubQr(w));
     };
     const other = cycle.find((j) => !gone(j));
     return (other === undefined ? undefined : turnShown(r, other, state, now)) ?? idleOf(r, state);

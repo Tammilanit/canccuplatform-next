@@ -4,7 +4,7 @@
  * shows is announced once as `screen.ticker.changed`, here or by the tick (`tickTicker`).
  * The line (set and clear) and window adds and deletes are audited, in the transaction that makes them.
  */
-import type { FastifyInstance } from "fastify";
+import type { FastifyBaseLogger, FastifyInstance } from "fastify";
 import type { Bus, RightsChecker, SqlClient, TenantContext } from "@lanstage/kit";
 import type { Audit } from "../audit.js";
 import { weeklyInput } from "../content/input.js";
@@ -86,10 +86,19 @@ async function changeTicker(
   return ticker;
 }
 
-/** The contract's `Ticker` as the API answers it: with the appearance, the speed and `held`. */
-async function answer(deps: TickerDeps, ticker: TickerNow) {
+/**
+ * The contract's `Ticker` as the API answers it: with the appearance, the speed and `held`. A
+ * `held` that cannot be read (Valkey down) is left out: a PUT has committed and announced the line
+ * by then, and a 500 would tell the person it failed. The bot and Studio read no field as no hold.
+ */
+async function answer(deps: TickerDeps, ticker: TickerNow, log: FastifyBaseLogger) {
   await deps.settings.ensure();
-  const held = await deps.db.tenant((c) => tickerHeld(c, deps.zones, (deps.now ?? Date.now)()));
+  const held = await deps.db
+    .tenant((c) => tickerHeld(c, deps.zones, (deps.now ?? Date.now)()))
+    .catch((err: unknown) => {
+      log.warn({ err }, "the ticker's holders could not be read");
+      return {};
+    });
   return { ...ticker, ...tickerLook(deps.settings), ...held };
 }
 
@@ -109,7 +118,7 @@ export function tickerRoutes(app: FastifyInstance, deps: TickerDeps): void {
   app.get("/api/screen/ticker", read, async (request) => {
     const ctx = tenantOf(request);
     const ticker = await deps.db.tenant((c) => tickerNow(c, ctx.time_zone, now()));
-    return answer(deps, ticker);
+    return answer(deps, ticker, request.log);
   });
 
   app.put("/api/screen/ticker", write, async (request) => {
@@ -140,7 +149,7 @@ export function tickerRoutes(app: FastifyInstance, deps: TickerDeps): void {
         },
       });
     });
-    return answer(deps, ticker);
+    return answer(deps, ticker, request.log);
   });
 
   app.delete("/api/screen/ticker", write, async (request, reply) => {

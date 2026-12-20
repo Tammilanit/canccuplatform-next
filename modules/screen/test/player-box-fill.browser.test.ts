@@ -68,6 +68,9 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
       expect(largest(digits)).toBeGreaterThan(largest(f.parts.filter((p) => !digits.includes(p))));
       // A whole step of the type scale, never one between (#1030).
       expect(["16.0", "8.0", "5.5", "4.0"]).toContain((largest(digits) / f.unit).toFixed(1));
+      // On one line, never wrapped under itself (#918; the count was credited a check it lacked, #1328).
+      const tops = digits.map((p) => p.top);
+      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(largest(digits) / 2);
     },
   );
 

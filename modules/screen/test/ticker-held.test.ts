@@ -3,9 +3,10 @@
  * Ticker): the bot and Studio say the person's line shows after it, never "on every screen" while
  * an announcement's line or an urgent card stands in its place.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { newId, withTenant } from "@lanstage/kit";
 import { applyOverrideEvent } from "../src/compose/overrides.js";
+import { MemoryZoneStore } from "../src/push/store.js";
 import { DATABASE_URL, call, harness, pairDevice } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
@@ -184,5 +185,25 @@ describe.skipIf(!DATABASE_URL)("what holds the ticker", () => {
     await composed();
     h.clock.now = Date.parse(ENDS);
     expect((await ticker()).held).toEqual([]);
+  });
+
+  // #1328: the line was saved and announced, then the answer's `held` read failed and the PUT
+  // answered 500, so the bot told the person the set had failed.
+  it("answers the saved line without `held` when the zones' states cannot be read", async () => {
+    const read = vi.spyOn(MemoryZoneStore.prototype, "read").mockRejectedValue(new Error("down"));
+    try {
+      const put = await call(h, "PUT", "/api/screen/ticker", {
+        ...LINE,
+        body: { text: "Crew line", until: null },
+      });
+      expect(put.statusCode).toBe(200);
+      expect(put.json()).toMatchObject({ text: "Crew line" });
+      expect(put.json()).not.toHaveProperty("held");
+      const got = await call(h, "GET", "/api/screen/ticker", LINE);
+      expect(got.statusCode).toBe(200);
+      expect(got.json()).not.toHaveProperty("zone_count");
+    } finally {
+      read.mockRestore();
+    }
   });
 });
