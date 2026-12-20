@@ -20,7 +20,7 @@ check "${TESTS[5]}" body_is 200 ".name == \"$profile_name\" and .schema_version 
 
 if want admin; then
   call GET /api/admin/settings/admin -H "cookie: $COOKIE"
-  check "${TESTS[6]}" body_is 200 '.module == "admin" and .values.timezone == "Europe/Helsinki" and .values.language == "en" and (.settings_version | type == "number") and ([.groups[].keys[]] == ["timezone", "language"])'
+  check "${TESTS[6]}" body_is 200 '.module == "admin" and .values.timezone == "Europe/Helsinki" and .values.language == "en" and (.settings_version | type == "number") and ([.groups[] | select(.id == "time_and_language") | .keys[]] == ["timezone", "language"]) and any(.groups[]; .id == "alerts")'
   version=$(jq -r '.settings_version // 0' "$TMP/body" 2>/dev/null || echo 0)
 
   call PUT /api/admin/settings/admin -H "cookie: $COOKIE" -H "content-type: application/json" \
@@ -54,11 +54,10 @@ PY
   call GET /admin/health-view -H "cookie: $COOKIE"
   # shellcheck disable=SC2329
   names_the_parts() {
-    # Each part by name, its id in the Log name column (UX audit A2); the test module hello is
-    # left out of Health (deploy/compose.yml); screen's render check is a part of its own.
-    status_is 200 && grep -q '<b>Admin</b>' "$TMP/body" && grep -q '<b>Run of show</b>' "$TMP/body" \
-      && grep -q '<code class="lanstage-muted">agenda</code>' "$TMP/body" \
-      && grep -q '<b>Screen rendering</b>' "$TMP/body"
+    # An event's crew see their own parts and the platform as one word (#1302, D18); every
+    # platform part by name is Stack health's, on the superadmin hostname.
+    status_is 200 && grep -q '<b>Screens</b>' "$TMP/body" && grep -q '<b>Discord bot</b>' "$TMP/body" \
+      && grep -q '<b>Platform</b>' "$TMP/body" && ! grep -q '<b>Run of show</b>' "$TMP/body"
   }
   check "${TESTS[11]}" names_the_parts
 

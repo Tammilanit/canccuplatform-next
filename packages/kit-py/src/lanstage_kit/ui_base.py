@@ -115,7 +115,7 @@ MENU: dict[str, Any] = {
                     "label": "Health",
                     "href": "/admin/health-view",
                     "icon": "pulse",
-                    "rights": ["admin.settings.read"],
+                    "rights": ["admin.health.read"],
                 },
                 {
                     "id": "profile",
