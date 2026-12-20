@@ -130,7 +130,9 @@ def _live(check: Check, zone: str) -> tuple[str, str]:
         f"<tr><td><b>{esc(part_name(p.key))}</b>"
         + (f'<span class="lanstage-table__sub">{esc(DOES[p.key])}</span>' if p.key in DOES else "")
         + "</td><td>"
-        + status_chip(p.status, HEALTH_WORDS.get(p.status, p.status), HEALTH_TIPS.get(p.status, OTHER_TIP))
+        + status_chip(
+            p.status, HEALTH_WORDS.get(p.status, p.status), HEALTH_TIPS.get(p.status, OTHER_TIP)
+        )
         + "</td>"
         + (f"<td>{says[p.key]}</td>" if said else "")
         + f'<td class="lanstage-hide-phone lanstage-num">{esc(p.version)}</td>'
