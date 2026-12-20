@@ -1,9 +1,12 @@
-// A Studio page ready for its shot (studio-shots.mjs): its live views drawn and settled.
+// A Studio page ready for its shot (studio-shots.mjs): its live views drawn and settled, and the
+// paired screens they show reported.
 // Live views keep their streams open, so there is no network idle: each view the page has loaded
 // must draw a content box, then a second lets the entry motion end. Which widget a box shows
 // depends on the clock since the pool (#923), so any widget but the header's, the ticker's and an
 // idle logo counts. Through the iframe element: page.frames() gave the page's own document for an
 // iframe the server drew with `src`.
+import { expect } from "./client.mjs";
+
 const CONTENT =
   '.lanstage-region:not([data-role="header"]):not([data-role="ticker"]) > ' +
   ".lanstage-widget.lanstage-is-active:not(.lanstage-widget--logo)";
@@ -24,4 +27,19 @@ export async function studioReady(page) {
   const count = await views.count();
   for (let i = 0; i < count; i++) await drawn(views.nth(i).contentFrame());
   await page.waitForTimeout(1500);
+}
+
+/** Until each device's heartbeat has reported its viewport (contracts/screen.md, Device health). */
+export async function reported(demo, ids) {
+  for (let tries = 0; tries < 30; tries++) {
+    const { devices } = expect(
+      await demo.call("GET", "/api/screen/devices"),
+      200,
+      "the devices",
+    ).body;
+    const seen = devices.filter((d) => ids.includes(d.id) && d.health?.viewport);
+    if (seen.length === ids.length) return;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error("a playing screen reported no viewport within 30 s");
 }

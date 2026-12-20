@@ -4,6 +4,9 @@
 // theme, the nightly run every theme in two shards, the book portrait and 4K too.
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { GROUPS, SHARDS, needsOf } from "./demo-screenshots-groups.mjs";
 import { bookOnly } from "./demo-screenshots-shot.mjs";
 import { PVB_VIEWS } from "../modules/screen/test/stack/pvb-shots.mjs";
@@ -120,7 +123,9 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.match(out.select, /^--themes default --shots /);
     const names = listed(out);
     assert.ok(names.length > 0);
-    for (const n of names) assert.match(n, /^theming-default-screen-(?:dashboard-)?claim-[a-z-]+-1920x1080$/);
+    // The emergency's claim is also drawn in the themes that ground every box (#1333, WIDE_VIEWS).
+    for (const n of names)
+      assert.match(n, /^theming-default-screen-(?:dashboard-)?claim-[a-z-]+-1920x1080$|^theming-(esports|level-up|terminal)-screen-claim-hero-emergency-1920x1080$/);
     assert.deepEqual(names, /--shots (\S+)/.exec(out.select)[1].split(","));
   });
   check("a theme's own files run every view in that theme only; the theming module one theme", () => {
@@ -153,6 +158,17 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.ok(listed(motion).some((n) => /motion-.*-f4$/.test(n)));
     for (const path of ["modules/screen/player/src/stage.css", "modules/screen/player/src/director.ts"])
       assert.match(pr(path).select, /--strips/, path);
+  });
+  check("a file named for views drawn only as strips takes their strips", () => {
+    const out = pr("modules/screen/test/hype.test.ts");
+    assert.match(out.select, /--strips/);
+    assert.ok(listed(out).some((n) => /-screen-living-hype-.*-f\d+$/.test(n)), out.why.join("\n"));
+    assert.match(out.why.join("\n"), /hype\.test\.ts: .*drawn only as strips/);
+  });
+  check("a motion-named file that draws no screen adds no strips", () => {
+    const out = pr("modules/admin/src/lanstage_admin/stage.py", "modules/screen/player/src/claims.css");
+    assert.doesNotMatch(out.select, /--strips/);
+    assert.doesNotMatch(out.why.join("\n"), /motion or transitions/);
   });
   // The lead's plan-vs-build shots are drawn only in Synthwave (#1088): a PR still takes those
   // of the views its files affect, as it takes WIDE_VIEWS, so the lead sees them on the PR.
@@ -277,9 +293,20 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.deepEqual([...one, ...two].sort(), [...all].sort());
     assert.deepEqual([...themes(one)].filter((t) => themes(two).has(t)), []);
   }); // prettier-ignore
-  check("a revision's groups are the ones its own scripts list", () =>
-    assert.deepEqual(groupsAt("HEAD"), GROUPS),
-  );
+  // In a repo of its own: the file at the revision, not the working tree's (an edit a PR adding
+  // a page makes, before its commit, AGENTS.md step 4).
+  check("a revision's groups are the ones its own scripts list, whatever the working tree says", () => {
+    const repo = mkdtempSync(join(tmpdir(), "groups-at-"));
+    const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { cwd: repo, stdio: "ignore" }); // prettier-ignore
+    const file = join(repo, "scripts", "demo-screenshots-groups.mjs");
+    mkdirSync(dirname(file));
+    writeFileSync(file, 'export const GROUPS = ["admin", "screens"];\n');
+    git("init", "-q");
+    git("add", ".");
+    git("commit", "-q", "-m", "groups");
+    writeFileSync(file, 'export const GROUPS = ["admin", "screens", "new-page"];\n');
+    assert.deepEqual(groupsAt("HEAD", repo), ["admin", "screens"]);
+  });
   check("the summary says what runs and why", () => {
     const text = summary("pull_request", pr("modules/screen/player/src/claims.css", "modules/agenda/x.py"));
     assert.match(text, /affected run \(pull_request\)/);

@@ -1,6 +1,7 @@
 // Tests of scripts/shots-local.mjs and the dry run of scripts/shots-local.sh (#817): which modules a
 // branch changed, which screenshot groups and CI shards they need, and the steps the local run
-// takes. The stack run itself is checked by hand against a known failure (the PR's Verification).
+// takes. The runs on a stack, with a fake docker: shots-local-stack.test.mjs, imported here, as CI's
+// `ci-scripts (self-test)` runs this file by name.
 import { strict as assert } from "node:assert";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,6 +10,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { autoModules, groupsOf, modulesOf, plan } from "./shots-local.mjs";
+import "./shots-local-stack.test.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const KNOWN = ["admin", "hello", "moments", "pizza", "screen", "screen-render", "tenants", "theming"];
@@ -143,6 +145,16 @@ test("automatic mode drops names git lists that are not module directories", () 
   assert.deepEqual(autoModules(["modules/gone/src/a.ts", "modules/moments/src/a.ts"], KNOWN), ["moments"]);
 });
 
+test("automatic mode skips a module's docs, for which CI shoots nothing", () => {
+  assert.deepEqual(autoModules(["modules/screen/README.md"], KNOWN), []);
+  assert.deepEqual(autoModules(["modules/screen/README.md", "modules/moments/src/a.ts"], KNOWN), ["moments"]);
+});
+
+test("the shots' default output folder is ignored, so automatic mode never counts it as a change", () => {
+  const run = spawnSync("git", ["check-ignore", "-q", "screenshots/x.png"], { cwd: ROOT });
+  assert.equal(run.status, 0, "scripts/demo-screenshots writes screenshots/ by default");
+});
+
 test("two worktrees get two stack names, so their runs never share a Compose project", () => {
   const names = [0, 1].map(() => {
     const root = mkdtempSync(join(tmpdir(), "shots-root-"));
@@ -263,6 +275,9 @@ test("--changed picks the screen shots a changed file is named for, and says wha
   assert.deepEqual(admin.shots, []);
   assert.match(admin.notes.join("\n"), /lanstage_admin\/app\.py.*admin/);
   assert.deepEqual(run(["docs/ci.md", "modules/hello/src/a.ts"]), { shots: [], notes: [] });
+  // A file of the screens that the Screen studio's live views draw too: its studio views are named.
+  const hype = run(["modules/screen/test/hype.test.ts"]);
+  assert.match(hype.notes.join("\n"), /hype\.test\.ts: also changes the screen-studio views/);
 });
 
 test("a named shot the run never reached is reported, not passed", async () => {
@@ -291,6 +306,9 @@ test("a named shot the run never reached is reported, not passed", async () => {
     ),
     [`${p}split-1920x1080`, "admin-home-phone"],
   );
+  // A sequence fails as a whole (`FAIL <sequence>:`): its frames were reached, not skipped.
+  const seq = "stories-seq-midnight-1080p";
+  assert.deepEqual(unreached([`${seq}-title`, `${seq}-end`, "stories-list"], `FAIL ${seq}: http://x: title: timeout\n`), ["stories-list"]);
 });
 
 test("the screens' dry run with --shots lists exactly the Pulse attempt's four shots", () => {
@@ -313,77 +331,4 @@ test("the per-shot dry run hands CI's check-mode pass the named shots of their g
   assert.equal(sh("--dry-run", "--shots").status, 2);
   assert.equal(sh("--keep", "screen").status, 2, "--keep only with --shots or --changed");
   assert.equal(sh("--down", "x").status, 2);
-});
-
-/** A repo root of links to this one, with a fake docker that logs its calls. */
-function fakeRoot(containers) {
-  const root = mkdtempSync(join(tmpdir(), "shots-keep-"));
-  for (const d of ["scripts", "modules", "deploy", "events"]) symlinkSync(join(ROOT, d), join(root, d));
-  mkdirSync(join(root, "bin"));
-  const log = join(root, "docker.log");
-  writeFileSync(
-    join(root, "bin", "docker"),
-    `#!/bin/sh\necho "$*" >> ${log}\ncase "$*" in "ps -aq"*) [ -z "${containers}" ] || echo ${containers || "-"} ;; esac\n`,
-    { mode: 0o755 },
-  );
-  const run = (...args) =>
-    spawnSync(join(root, "scripts", "shots-local.sh"), args, {
-      cwd: root,
-      encoding: "utf8",
-      env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}`, LANSTAGE_SHOTS_PROJECT: "lanstage-shots-t", COMPOSE_PROJECT_NAME: "" },
-    });
-  const keep = () => {
-    mkdirSync(join(root, "shots-local"), { recursive: true });
-    writeFileSync(join(root, "shots-local", "kept"), "lanstage-shots-t\n");
-  };
-  const calls = () => (existsSync(log) ? readFileSync(log, "utf8") : "");
-  return { root, run, keep, calls };
-}
-
-test("a stack --keep left is reused; one it did not leave is refused; none is started fresh", () => {
-  const name = "theming-default-screen-pulse-1920x1080";
-  let f = fakeRoot("abc123");
-  f.keep();
-  let run = f.run("--dry-run", "--shots", name);
-  assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /the stack: lanstage-shots-t, kept by an earlier --keep: reused/);
-  f = fakeRoot("abc123");
-  run = f.run("--dry-run", "--shots", name);
-  assert.equal(run.status, 2);
-  assert.match(run.stderr, /lanstage-shots-t already has containers shots-local did not keep/);
-  for (const kept of [false, true]) {
-    f = fakeRoot("");
-    if (kept) f.keep(); // a mark whose stack is gone
-    run = f.run("--dry-run", "--shots", name);
-    assert.equal(run.status, 0, run.stderr);
-    assert.match(run.stdout, /the stack: lanstage-shots-t, fresh: built, started, the platform smoke/);
-  }
-});
-
-test("--down removes only the stack --keep left", () => {
-  let f = fakeRoot("abc123");
-  f.keep();
-  let run = f.run("--down");
-  assert.equal(run.status, 0, run.stderr);
-  assert.match(f.calls(), /compose --env-file \/dev\/null -p lanstage-shots-t .* down -v/);
-  assert.ok(!existsSync(join(f.root, "shots-local", "kept")), "the mark goes with the stack");
-  f = fakeRoot("abc123");
-  run = f.run("--down");
-  assert.equal(run.status, 2);
-  assert.doesNotMatch(f.calls(), / down /);
-  f = fakeRoot("");
-  run = f.run("--down");
-  assert.equal(run.status, 0);
-  assert.match(run.stdout, /no stack kept/);
-  assert.doesNotMatch(f.calls(), / down /);
-});
-
-test("the per-shot mode refuses the host's project names too", () => {
-  for (const args of [["--dry-run", "--shots", "admin-home"], ["--down"]]) {
-    const run = spawnSync("scripts/shots-local.sh", args, {
-      cwd: ROOT, encoding: "utf8", env: { ...process.env, LANSTAGE_SHOTS_PROJECT: "lanstage" },
-    });
-    assert.equal(run.status, 2);
-    assert.match(run.stderr, /host's own stack/);
-  }
 });

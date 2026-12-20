@@ -1,3 +1,5 @@
 # Python bytecode, written when scripts such as scripts/check-theme-refs run.
 __pycache__/
 shots-local/
+# scripts/demo-screenshots' default output folder (docs/ci.md, Locally).
+screenshots/
