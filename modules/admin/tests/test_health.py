@@ -4,6 +4,7 @@ sheet 4)."""
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -213,3 +214,19 @@ def test_discords_row_opens_the_discord_page_also_while_it_runs() -> None:
 def test_a_down_part_s_words_and_what_to_check_have_no_dot_between() -> None:
     text = says(Part("notify", "down"), "UTC")
     assert text.startswith("No answer.") and "What to check" in text and " · " not in text
+
+
+def test_a_down_discord_keeps_what_to_check_not_its_own_page() -> None:
+    """/bot/ is served by the bot itself, so while it is down the link would be an error (#1343)."""
+    check = Check(T0, (Part("bot", "down", down_since=T0),))
+    body = parts(check, "UTC")
+    row = body.split("<b>Discord</b>", 1)[1].split("</article>", 1)[0]
+    assert "What to check" in row and "Open Discord" not in row
+
+
+def test_a_status_the_page_does_not_know_still_has_words_in_its_tooltip() -> None:
+    check = Check(T0, (Part("agenda", "starting", "v1", answer_ms=9),))
+    body = parts(check, "UTC")
+    tips = re.findall(r'class="lanstage-tip__text"[^>]*>([^<]*)<', body)
+    # The Run of show card and its row in the list: both chips get words.
+    assert len(tips) == 2 and all(t.strip() for t in tips)

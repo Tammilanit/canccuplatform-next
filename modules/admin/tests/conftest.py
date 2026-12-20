@@ -67,6 +67,7 @@ def tenant_context(tenant_id: str) -> TenantContext:
         "info_page_mode": "public",
         "membership": "open",
         "admin_access": "internet",
+        "screen_access": "internet",
         "venue": None,
         "venue_ip_check": {"enabled": True, "disabled_until": None, "reason": None},
         "flags_version": 0,

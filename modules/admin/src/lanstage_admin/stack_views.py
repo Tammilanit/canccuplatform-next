@@ -13,7 +13,7 @@ from lanstage_kit.ui import day_label, esc, status_chip
 from .alert_rules import Incident
 from .alert_views import STACK, incident_card
 from .health import Check, Part
-from .health_view import DOES, HEALTH_TIPS, says
+from .health_view import DOES, HEALTH_TIPS, OTHER_TIP, says
 from .pages import HEALTH_WORDS, part_name
 
 CARDS = 6  # parts drawn as cards before the rest, all ok, share one line (plan-stack-health A)
@@ -57,7 +57,9 @@ def _card(p: Part, zone: str) -> str:
     return (
         f'<article class="lanstage-card lanstage-part lanstage-part--{esc(p.status)}">'
         f'<p class="lanstage-incident__head"><b>{esc(part_name(p.key))}</b>'
-        + status_chip(p.status, HEALTH_WORDS.get(p.status, p.status), HEALTH_TIPS.get(p.status, ""))
+        + status_chip(
+            p.status, HEALTH_WORDS.get(p.status, p.status), HEALTH_TIPS.get(p.status, OTHER_TIP)
+        )
         + "</p>"
         + (f'<p class="lanstage-card__desc">{esc(DOES[p.key])}</p>' if p.key in DOES else "")
         + f'<p class="lanstage-muted lanstage-small">{esc(facts)}</p>'
@@ -85,7 +87,9 @@ def parts(check: Check | None, zone: str = "UTC") -> str:
     rows = "".join(
         f'<li class="lanstage-list__row"><span class="lanstage-list__main">'
         f'{esc(part_name(p.key))}</span><span class="lanstage-list__end">'
-        + status_chip(p.status, HEALTH_WORDS.get(p.status, p.status), HEALTH_TIPS.get(p.status, ""))
+        + status_chip(
+            p.status, HEALTH_WORDS.get(p.status, p.status), HEALTH_TIPS.get(p.status, OTHER_TIP)
+        )
         + "</span></li>"
         for p in sorted(ordered, key=lambda p: (p.status == "ok", part_name(p.key).lower()))
     )

@@ -92,7 +92,8 @@ document.addEventListener("lanstage-health-swapped", () => {
 followNote();
 
 // Tooltips (#782, packages/ui tip.ts): ui.css shows them on hover and keyboard focus. A phone has
-// neither, so a tap on an info button or a chip opens its tooltip and a tap elsewhere closes it;
+// neither, so a tap on an info button or a chip opens its tooltip and a tap elsewhere closes it
+// (only a tap: a click or Enter on a PC would leave it fixed over the form, #1343);
 // an icon button acts on a tap, so only a press of LONG_PRESS_MS shows its tooltip, and the click
 // that ends that press is swallowed. Esc hides every shown tooltip until it is left, or until its
 // trigger is clicked or pressed again.
@@ -112,6 +113,8 @@ const GAP_PX = 6;
 let pressTimer;
 let pressFrom;
 let swallowClick = false;
+// The pointer of the press that the next click ends; a keyboard click has none.
+let tapped = false;
 
 /** Fixed on the screen, above its trigger or below when there is no room, inside the screen's
  * edges: a card that clips its overflow (lanstage-card--flush) never cuts it. */
@@ -160,13 +163,15 @@ document.addEventListener(
       e.stopPropagation();
       return;
     }
+    const tap = tapped;
+    tapped = false;
     const trigger = e.target.closest?.(".lanstage-tip > .lanstage-tip__info, .lanstage-tip > .lanstage-badge");
     const tip = trigger?.parentElement;
     closeTips(tip);
     if (tip) {
       place(tip);
       tip.classList.remove(HUSHED);
-      tip.classList.toggle(OPEN);
+      if (tap) tip.classList.toggle(OPEN);
     }
   },
   true,
@@ -175,6 +180,7 @@ document.addEventListener(
 document.addEventListener("pointerdown", (e) => {
   const button = e.target.closest?.(PRESSED);
   swallowClick = false;
+  tapped = e.pointerType !== "mouse";
   if (!button || e.pointerType !== "touch") return;
   clearTimeout(pressTimer);
   pressFrom = { x: e.clientX, y: e.clientY };
@@ -213,7 +219,11 @@ document.addEventListener("keydown", (e) => {
 for (const name of ["focusout", "pointerleave"]) {
   document.addEventListener(
     name,
-    (e) => e.target.closest?.(".lanstage-tip")?.classList.remove(HUSHED),
+    (e) => {
+      // Leaving the icon for its button's own padding is no leaving (#1343).
+      const tip = e.target.closest?.(".lanstage-tip");
+      if (tip && !tip.contains(e.relatedTarget)) tip.classList.remove(HUSHED);
+    },
     true,
   );
 }

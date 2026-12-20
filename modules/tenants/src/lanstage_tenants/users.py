@@ -64,7 +64,15 @@ class AdminUsers:
         if response.status_code == 404:
             return None
         response.raise_for_status()
-        body = response.json()
+        # A body that is not a JSON object is no answer either: the route then says 503, never 500.
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise httpx.DecodingError(
+                "admin's user answer is not JSON", request=response.request
+            ) from exc
+        if not isinstance(body, dict):
+            raise httpx.DecodingError("admin's user answer is not a user", request=response.request)
         found = AdminUser(
             str(body.get("id", "")), str(body.get("name", "")), str(body.get("discord_user_id", ""))
         )

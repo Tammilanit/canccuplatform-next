@@ -16,6 +16,8 @@ HEALTH_TIPS = {
     "degraded": "It answered the last check, but slowly or with a warning: see what it says.",
     "down": "It did not answer the last check. What to check says where to look.",
 }
+# A status beyond the three still gets words, never an empty bubble (#1343).
+OTHER_TIP = "It answered the last check with a status this page does not know: see what it says."
 
 # One line per part: what it does for the event.
 DOES = {
@@ -44,7 +46,7 @@ MEANS = {
 }
 DEVICES = f"{BASE}/screen/devices"
 # The bot's own state (its client, the server, the commands) is on the Discord page's Overview,
-# beyond what Running can say, so its row always leads there (P1 of the step 6 book).
+# beyond what Running can say, so its row leads there while it answers (P1 of the step 6 book).
 DISCORD = "/bot/"
 
 
@@ -74,7 +76,8 @@ def says(part: Part, zone: str) -> str:
     way = ""
     if part.key == "screen":
         way = f'<a class="lanstage-way" href="{DEVICES}">Open devices</a>'
-    elif part.key == "bot":
+    elif part.key == "bot" and part.status != "down":
+        # /bot/ is the bot's own page: while the bot is down it is an error, so What to check.
         way = f'<a class="lanstage-way" href="{DISCORD}">Open Discord</a>'
     elif part.status == "down":
         way = (
