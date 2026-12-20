@@ -31,9 +31,13 @@
     sessionStorage.removeItem(NOTICE_KEY);
     show(carried);
   }
+  // The address as opened: studio-devices.js drops `?paired=` from the bar for a later reload or
+  // bookmark, not from the live reads or a save's reload, so the just-paired panel stays this visit.
+  const source = location.pathname + location.search;
   const reloadWith = (message, next) => {
     if (message) sessionStorage.setItem(NOTICE_KEY, message);
     if (next) location.assign(next);
+    else if (location.pathname + location.search !== source) location.assign(source);
     else location.reload();
   };
 
@@ -125,8 +129,6 @@
   // Health and counts stay current: the page is read again and each `data-live` part replaced,
   // every 10 s, or every 2 s while a part holds a `data-live-fast` mark (a deck rendering).
   const live = document.querySelectorAll("[data-live]");
-  // The address as opened: studio-devices.js drops `?paired=` from the bar, not from these reads.
-  const source = location.pathname + location.search;
   if (live.length > 0) {
     let ticks = 0;
     setInterval(async () => {

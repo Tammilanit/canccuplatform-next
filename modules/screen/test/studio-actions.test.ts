@@ -6,8 +6,15 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { HTMLButtonElement, HTMLElement, Window } from "happy-dom";
+import type {
+  HTMLButtonElement,
+  HTMLElement,
+  HTMLFormElement,
+  HTMLInputElement,
+  Window,
+} from "happy-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pairing } from "../static/studio-devices.js";
 
 const win = globalThis as unknown as Window;
 const STUDIO_JS = readFileSync(join(import.meta.dirname, "../static/studio.js"), "utf8");
@@ -89,6 +96,31 @@ describe("a Studio button", () => {
 });
 
 // The pair dialog's own script is static/studio-devices.js now (#783): studio-devices-script.test.ts.
+
+describe("a save on Devices just after a pairing", () => {
+  it("reloads the address as opened, so the just-paired panel stays (#1327)", async () => {
+    const assign = vi.spyOn(win.location, "assign").mockImplementation(() => undefined);
+    const reload = vi.spyOn(win.location, "reload").mockImplementation(() => undefined);
+    win.history.replaceState(null, "", "/admin/screen/devices?paired=d_new");
+    load(`
+      <dialog id="lanstage-studio-pair"><form><input name="code"><input name="name">
+        <p data-pair-error hidden></p><button type="button" data-close>Cancel</button>
+      </form></dialog>
+      <form data-device="d_new" data-done="Saved."><input name="name" value="Screen 1">
+        <input name="shows" value=""><button type="submit">Save</button></form>`);
+    pairing(win.document as never, win as never, (win as never as { lanstageStudio: never }).lanstageStudio); // prettier-ignore
+    // The bar loses `?paired=` for a later reload or bookmark; the save must not.
+    expect(win.location.search).toBe("");
+    const form = win.document.querySelector("form[data-device]") as unknown as HTMLFormElement;
+    (form.elements.namedItem("name") as unknown as HTMLInputElement).value = "Lobby";
+    form.requestSubmit();
+    await vi.waitFor(() => {
+      expect(assign).toHaveBeenCalledWith("/admin/screen/devices?paired=d_new");
+    });
+    expect(reload).not.toHaveBeenCalled();
+    expect(calls).toEqual(["/api/screen/devices/d_new"]);
+  });
+});
 
 describe("the way to sign in from Devices", () => {
   const secure = (value: boolean) => {
