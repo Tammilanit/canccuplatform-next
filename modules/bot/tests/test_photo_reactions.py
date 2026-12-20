@@ -22,7 +22,9 @@ from test_photos import form
 from lanstage_bot.acting import ActingClient
 from lanstage_bot.commands import COMMANDS
 from lanstage_bot.components import ComponentKeys
+from lanstage_bot.notes import Notes
 from lanstage_bot.photo_reactions import NO_PHOTO, PhotoReactions
+from lanstage_bot.photos import CREW as PHOTO_CREW
 from lanstage_bot.rest import RestClient
 
 PHOTOS = "/api/screen/photos"
@@ -392,6 +394,26 @@ async def test_the_menus_remove_takes_the_mark_off_and_ends_the_reactions_hold(
     assert room.marks(mid) == []
     await room.unreact(mid)  # the picture is gone already: nothing more to do
     assert len(room.calls("DELETE")) == 1
+
+
+async def test_a_remove_while_a_second_crew_send_waits_is_not_undone(room: Room) -> None:
+    """The menu's Remove runs beside the reactions' order: one that lands while a second crew
+    member's send waits on Screen leaves no stale hold behind saying the picture is up."""
+    mid = room.post()
+    await room.react(mid)
+    notes = Notes(room.world.keys, "ev-a")
+    exists = {"error": {"code": "photo_exists", "message": "x"}}
+
+    def removed_meanwhile(request: httpx.Request) -> httpx.Response:
+        for kind in ("photo", PHOTO_CREW):  # what Remove takes once the photo is deleted
+            room.world.keys.values.pop(notes._key(kind, mid), None)
+        return httpx.Response(409, json=exists)
+
+    room.outside.on("screen", "POST", PHOTOS, RIGHT, removed_meanwhile)
+    await room.react(mid, user=SECOND)
+    with tenant_scope("ev-a"):
+        assert await notes.get(PHOTO_CREW, mid) is None
+        assert await notes.get("photo", mid) is None
 
 
 async def test_the_remove_button_after_a_menu_send_leaves_no_mark_behind(room: Room) -> None:

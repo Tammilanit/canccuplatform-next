@@ -142,7 +142,9 @@ class PhotoReactions:
             except Refused as refused:
                 if refused.code != "photo_exists":
                     return _refused(message, refused.code)
-                held["photo"] = held["photo"] or await notes.get("photo", message)
+                # Read again, never the hold read before the send: the menu's Remove runs outside
+                # the reactions' order and may have taken the picture off meanwhile.
+                held["photo"] = await notes.get("photo", message)
             except NoRight:
                 return _refused(message, "no_right")
             except NeedsSignIn:
