@@ -80,7 +80,8 @@ import {
   announceListed,
   announceShots,
 } from "./demo-screenshots-announce.mjs";
-import { PHOTO_PAGES, SEQUENCES, storiesListed, storiesShots } from "./demo-screenshots-stories.mjs";
+import { PHOTO_PAGES, SEQUENCES, storiesListed } from "./demo-screenshots-stories-pages.mjs";
+import { storiesShots } from "./demo-screenshots-stories.mjs";
 import { gridsListed, gridsShots } from "./demo-screenshots-grids.mjs";
 import { pizzaListed, pizzaShots } from "./demo-screenshots-pizza.mjs";
 import { tournamentListed, tournamentShots } from "./demo-screenshots-tournament.mjs";
