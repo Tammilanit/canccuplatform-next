@@ -210,4 +210,24 @@ run("airtime follow-ups (#1339)", () => {
     await tick(150);
     expect((await row(first))?.end_reason).toBe("expired");
   });
+
+  it("a condensed round draws a moment's renewed content while it runs", async () => {
+    await airtime('{"gap_seconds": 0}');
+    const c = await start({ ...card, ttl_seconds: 60 }, 0);
+    await report(0, [[`${c.id}.main`, "hero"]], [], []);
+    const hots = [];
+    for (const n of [1, 2, 3, 4, 5]) hots.push(await start(hot(n), n));
+    await tick(60);
+    const roundId = `${(hots[0] as { id: string }).id}.main.2`;
+    const players = () =>
+      w
+        .events("demo")
+        .filter((e) => (e.data.override as { id?: string } | undefined)?.id === roundId)
+        .map((e) => e.data.override as { steps: { content: { players: number } }[] })
+        .at(-1)
+        ?.steps.map((s) => s.content.players);
+    expect(players()).toEqual([11, 12, 13, 14, 15]);
+    await start({ ...hot(3), content: { game: { id: "g_3", name: "Game 3" }, players: 40 } }, 70);
+    expect(players()).toEqual([11, 12, 40, 14, 15]);
+  });
 });

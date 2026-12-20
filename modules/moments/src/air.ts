@@ -309,10 +309,11 @@ async function send(
     s.override_id = null;
     return send(c, outbox, m, s, out, rank, condensed, from, false, actor);
   }
-  // A condensed round plays the steps it was sent with from its `starts_at`, and its time is
-  // their sum: steps made again from the moments still inside it (one ended) would be longer
-  // from the same start, and the card on screen would jump.
-  const steps = condensed !== null && before.steps !== null ? before.steps : base.steps;
+  // A condensed round plays its steps from its `starts_at` and lasts their sum: remade after a
+  // member left, they would run longer and the card would jump. With the same members the step
+  // length holds, so fresh steps carry a renewal's content (rule 5).
+  const shrank = condensed !== null && before.steps?.length !== condensed.length;
+  const steps = shrank && before.steps !== null ? before.steps : base.steps;
   const next: Sent = { id: before.id, ...base, steps, starts_at: before.starts_at };
   const changed = overrideChanges(before, next);
   if (!isDeepStrictEqual(before.steps ?? null, next.steps)) changed.push("steps");
