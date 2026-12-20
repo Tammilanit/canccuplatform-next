@@ -193,6 +193,24 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     expect(slept).toEqual(Array.from({ length: SETTLE_ROUNDS }, () => SETTLE_MS));
   });
 
+  // A module that fails in a later round: its counts are the last it gave, not a fresh look.
+  test("a module that fails after it held rows keeps its last counts, marked as such", async () => {
+    left = { notify: { notify_notifications: 2 } };
+    const d = deps();
+    const notify = d.modules.notify as ModuleCleaner;
+    let cleaned = 0;
+    d.modules.notify = {
+      ...notify,
+      cleanup: (tenant, scope) =>
+        (cleaned += 1) > 1 ? Promise.reject(new Error("down")) : notify.cleanup(tenant, scope),
+    };
+    const report = await withTenant("demo", () => cleanTestRun(d, "demo", TEST_CUP));
+    expect(report.clean).toBe(false);
+    expect(formatReport(report)).toBe(
+      "notify: failed: down\nnotify.notify_notifications: 2 (last seen before it failed)",
+    );
+  });
+
   // #1163: moments' tick fired the Test Cup's item story again after moments' cleanup, while its
   // copy of the run of show still held the item agenda drops after it. One cleanup says clean.
   test("rows a module makes again after its cleanup go in a later round, and the run is clean", async () => {
@@ -221,8 +239,8 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     expect(sent.map((e) => e.data.tournament_id)).toEqual([DEMO_CUP]);
   });
 
-  // Agenda's removal may reach moments only after moments' residue said nothing was left: the
-  // tick fires the item's story again then. A clean round is only trusted after a second look.
+  // Something on its way (#1163: agenda's removal, before #1172) may make rows again after a
+  // module's residue said nothing was left. A clean round is only trusted after a second look.
   test("rows that come back after a clean residue are cleaned before the run is called clean", async () => {
     comesLate = "moments";
     const report = await clean();

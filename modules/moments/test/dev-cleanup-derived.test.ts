@@ -1,7 +1,7 @@
 // The test-run cleanup's derived rows (#1084): what a Test Cup makes in moments that carries no
 // session or match id. A Warm-up's agenda item starts a story, a reveal changes the standings,
-// and the residue finds by the text what the delete's own filters would miss; the tick makes the
-// item's story again until agenda's removal reaches moments (#1163).
+// and the residue finds by the text what the delete's own filters would miss; the tick does not
+// make the item's story again before agenda's removal reaches moments (#1163, #1172).
 import { ServiceIdentity } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -106,7 +106,7 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup's derived rows", () => {
 
   // #1163, the tournament smoke's `moments.moments_story_runs: 1`: the cleanup took the item's
   // run, and the tick, finding the item still in moments' run of show and no run for it, fired
-  // the story again. The tournament cleans moments again once agenda's removal has reached it.
+  // the story again. The cleanup now drops the item from that copy too (#1172).
   test("the tick does not fire the item's story again before agenda's removal comes back", async () => {
     const k = kit(w);
     const s = story({
