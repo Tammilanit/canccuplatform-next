@@ -45,6 +45,7 @@ import {
   withOneScreen,
   withPhoto,
   withHeroShowcase,
+  withClaim,
   withTakeover,
   holdStream,
   stillOnline,
@@ -162,7 +163,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       for (const [view, size, id] of themedViews(theme))
         await attempt(nameOf(theme, view, size), async () => {
           if (id === undefined)
-            return handed(theme, view, size, (view.startsWith("living-") ? withLiving : withExtra)(view)); // prettier-ignore
+            return handed(theme, view, size, (CLAIM_OF[view] ? withClaim : view.startsWith("living-") ? withLiving : withExtra)(view)); // prettier-ignore
           try {
             await layoutShot(theme, id, size, view);
           } finally {
@@ -180,15 +181,10 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       await attempt(nameOf("default", "rail-empty", size), () =>
         handed("default", "rail-empty", size, withHeroItemOnly),
       );
-      for (const view of CLAIMS) {
-        const [role, placed] = CLAIM_OF[view];
+      for (const view of CLAIMS)
         await attempt(nameOf("default", view, size), () =>
-          handed("default", view, size, (s) => ({
-            ...s,
-            regions: s.regions.map((r) => (r.role === role ? { ...r, claim: placed } : r)),
-          })),
+          handed("default", view, size, withClaim(view)),
         );
-      }
     }
     for (const view of FOOD_VIEWS)
       for (const size of FOOD_SIZES)

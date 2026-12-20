@@ -3,8 +3,10 @@
   letter-spacing: 0.02em;
 }
 /* The redesign's polish (#1088, docs/design/screen-redesign/r2-style.md) on the flat panel: a faint
-   phosphor tint, the border in the primary and its glow around the panel. */
-.lanstage-surface--screen .lanstage-widget {
+   phosphor tint, the border in the primary and its glow around the panel. Not the emergency: its
+   fixed red ground and white text (contracts/screen.md) stay, whatever the scheme; `:where` keeps
+   the rule's weight, so the rules after it still win as before. */
+.lanstage-surface--screen .lanstage-widget:not(:where(:has(.lanstage-widget__level--emergency))) {
   border: var(--lanstage-border-width) solid
     color-mix(in srgb, var(--lanstage-color-primary) 75%, var(--lanstage-color-border));
   background:
@@ -29,6 +31,10 @@
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--lanstage-color-primary);
+}
+/* The emergency's title stays white on its fixed red (contracts/screen.md), as its label does. */
+.lanstage-widget__level--emergency .lanstage-widget__title {
+  color: #fff;
 }
 .lanstage-widget--ticker {
   border-width: var(--lanstage-border-width) 0 0;
