@@ -5,6 +5,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
+import { compose } from "../src/announce/service.js";
 import { applyClaims } from "../src/placements.js";
 import { storeAgenda } from "../src/scene-store.js";
 import { addZone, lockMoment } from "../src/store.js";
@@ -335,5 +336,53 @@ describe.skipIf(!DATABASE_URL)("On air and the zones' names", () => {
     const sent = w.audit.find((e) => e.action === "moments.storyboard.fired");
     expect(sent?.target).toEqual({ type: "storyboard", id: "photo" });
     expect(sent?.changes?.variables).toEqual({ old: null, new: { place: "the lobby" } });
+  });
+
+  // #1328: Screen hides an announcement's ticker line while its own card holds the whole screen
+  // (#899). The card shows the announcement, so the zone lists the line neither as starting nor
+  // as waiting.
+  it("leaves out an announcement's ticker line beside its own full-screen card", async () => {
+    await pool.query(`TRUNCATE moments_announcements`);
+    await w.tx("demo", (c) =>
+      compose(
+        c,
+        w.engine,
+        {
+          level: "info",
+          placement: "rail",
+          icon: "info",
+          full_screen: true,
+          title_text: "Doors close",
+          body_text: "",
+          variables: {},
+          item_id: null,
+          channels: { screen: true, ticker: true, discord: false, push: false },
+          zones: ["main"],
+          duration_seconds: 300,
+          when: { mode: "now" },
+          event_name: "Demo Event",
+          time_zone: "UTC",
+          template_key: null,
+        },
+        { user_id: "u_crew", name: "Demo Crew" },
+        w.now,
+      ),
+    );
+    const started = w
+      .events("demo")
+      .filter((e) => e.type === "moments.override.started")
+      .map((e) => e.data.override as { id: string; template: string });
+    const of = (template: string) => started.find((o) => o.template === template)?.id ?? "";
+    await w.tx("demo", (c) =>
+      applyClaims(c, claims("main", [[of("announcement"), "full"]], [], [of("ticker")]), w.now),
+    );
+    const page = (await w.call("crew", "GET", "/on-air")).body;
+    const main = page.slice(page.indexOf(">Main hall</h2>"));
+    const zone = main.slice(0, main.indexOf('<li class="lanstage-card moments-zone">'));
+    expect(zone.match(/class="moments-item /g)).toHaveLength(1);
+    expect(zone).toMatch(/>1 on air</);
+    expect(zone).not.toMatch(/\d+ waiting/);
+    expect(zone).not.toContain("on its way to the screens");
+    expect(zone).not.toContain("Hidden");
   });
 });

@@ -156,9 +156,8 @@ run("the arbiter", () => {
     expect(placed.map((h) => [h.zone_key, h.region])).toContainEqual(["main", "rail"]);
   });
 
-  // #1328: Screen hides an announcement's ticker line while its own card holds the hero or the
-  // whole screen (#899). That line is not under anything: the card shows the announcement.
-  it("records no hidden line beside its own full-screen card, and no takeover of everything", async () => {
+  // #1328: an announcement's ticker line and its card in `cardRegions`, as Moments starts them.
+  const lineAndCard = async (cardRegions: string[]) => {
     const source = { module: "moments", event_id: null, ref: "an_1" };
     const crew = {
       origin: "crew",
@@ -182,7 +181,7 @@ run("the arbiter", () => {
     const card = await start({
       ...crew,
       template: "announcement",
-      regions: ["full"],
+      regions: cardRegions,
       content: { title: "Doors close", body: "", level: "info", starts_at: T0.toISOString() },
       why: "Demo Crew · announcement",
     });
@@ -191,16 +190,62 @@ run("the arbiter", () => {
       .events("demo")
       .map((e) => e.data.override as { id: string; template: string });
     const idOf = (template: string) => overrides.find((o) => o.template === template)?.id ?? "";
-    await report(claims("main", [[idOf("announcement"), "full"]], [], [idOf("ticker")]));
-    const rows = await history();
-    expect(rows.filter((h) => h.action === "placed")).toEqual([
+    const rows = () =>
+      w.tx(
+        "demo",
+        async (c) =>
+          (
+            await c.query(`SELECT state FROM moment_placements WHERE moment_id = $1`, [
+              line.moment.id,
+            ])
+          ).rows,
+      );
+    return { line: idOf("ticker"), card: idOf("announcement"), rows };
+  };
+
+  // Screen hides an announcement's ticker line while its own card holds the hero or the whole
+  // screen (#899). That line is not under anything: the card shows the announcement.
+  it("records no hidden line beside its own full-screen card, and no takeover of everything", async () => {
+    const { line, card, rows } = await lineAndCard(["full"]);
+    await report(claims("main", [[card, "full"]], [], [line]));
+    const all = await history();
+    expect(all.filter((h) => h.action === "placed")).toEqual([
       expect.objectContaining({ region: "full", displaced: null }),
     ]);
-    expect(rows.map((h) => h.action)).not.toContain("hidden");
-    const { rows: placements } = await w.tx("demo", (c) =>
-      c.query(`SELECT state FROM moment_placements WHERE moment_id = $1`, [line.moment.id]),
+    expect(all.map((h) => h.action)).not.toContain("hidden");
+    expect(await rows()).toEqual([]);
+  });
+
+  // A card hidden under a higher `full` claim shows nowhere, so its line is hidden like the rest.
+  it("keeps a line hidden under a takeover that hides its card too", async () => {
+    const { line, card, rows } = await lineAndCard(["hero"]);
+    await report(
+      claims("main", [
+        [card, "hero"],
+        [line, "ticker"],
+      ]),
     );
-    expect(placements).toEqual([]);
+    const top = await start({ ...takeover, class: "emergency", ttl_seconds: 600 });
+    if (top.status === "refused") throw new Error("refused");
+    const cut = w
+      .events("demo")
+      .map((e) => e.data.override as { id: string; moment_id: string })
+      .find((o) => o.moment_id === top.moment.id);
+    await report(
+      claims(
+        "main",
+        [
+          [cut?.id ?? "", "full"],
+          [card, "hero"],
+          [line, "ticker"],
+        ],
+        [],
+        [card, line],
+      ),
+      1,
+    );
+    expect((await history()).filter((h) => h.action === "hidden")).toHaveLength(2);
+    expect(await rows()).toEqual([{ state: "hidden" }]);
   });
 
   it("never refuses people's moments: they wait", async () => {

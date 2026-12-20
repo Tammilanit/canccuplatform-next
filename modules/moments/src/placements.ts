@@ -196,11 +196,17 @@ async function placementRows(c: SqlClient, report: ClaimsReport, now: Date): Pro
 /**
  * An announcement's ticker line that Screen hides because its own card holds `hero` or `full` on
  * the zone (#899; contracts/screen.md, An announcement in one place): the card shows it there.
+ * Screen's `placed` lists hidden claims too; a card hidden under a higher `full` claim shows
+ * nowhere, so its line stays a hidden claim of its own (claims.ts, lineOfShownCard).
  */
 function besideOwnCard(report: ClaimsReport, moments: Map<string, Ours>): string[] {
   const cards = report.placed.flatMap((p) => {
     const m = moments.get(p.override_id);
-    return (p.role === "hero" || p.role === "full") && m?.template === "announcement" ? [m] : [];
+    return (p.role === "hero" || p.role === "full") &&
+      !report.hidden.includes(p.override_id) &&
+      m?.template === "announcement"
+      ? [m]
+      : [];
   });
   return report.hidden.filter((id) => {
     const m = moments.get(id);
