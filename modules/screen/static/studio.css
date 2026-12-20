@@ -105,11 +105,13 @@
   gap: 0.75rem;
 }
 
-.lanstage-studio-device__status > * {
+.lanstage-studio-device__status > *,
+.lanstage-studio-device__status > div > * {
   margin: 0;
 }
 
-.lanstage-studio-device__status > * + * {
+.lanstage-studio-device__status > * + *,
+.lanstage-studio-device__status > div > * + * {
   margin-top: 0.25rem;
 }
 
