@@ -54,6 +54,21 @@ async function isDraftImage(c: SqlClient, path: string): Promise<boolean> {
 }
 
 /**
+ * A video the save kept rather than named (brand-edit.ts keeps it over the same picture) is held
+ * to what a named one is: one whose file was deleted or refused meanwhile goes, so the save never
+ * leaves the backdrop pointing at nothing (#1340).
+ */
+async function withoutLostVideo(c: SqlClient, m: Manifest, input: BrandEdit): Promise<Manifest> {
+  const brand = isObject(m.brand) ? m.brand : {};
+  const backdrop = isObject(brand.backdrop) ? brand.backdrop : {};
+  const video = backdrop.video;
+  if (typeof video !== "string" || input.backdrop?.video !== undefined) return m;
+  if (await isDraftImage(c, video)) return m;
+  const rest = Object.fromEntries(Object.entries(backdrop).filter(([k]) => k !== "video"));
+  return { ...m, brand: { ...brand, backdrop: rest } };
+}
+
+/**
  * Without the templates every widget falls back to its default one (the simple mode keeps the
  * default templates), and an embed widget has no embed left to show, so it goes.
  */
@@ -124,7 +139,7 @@ export function brandRoutes(app: FastifyInstance, deps: BrandDeps): void {
         }
         const saved = saveBrand(m, input);
         box.raised = saved.raised;
-        return saved.manifest;
+        return withoutLostVideo(c, saved.manifest, input);
       }),
     );
     return {

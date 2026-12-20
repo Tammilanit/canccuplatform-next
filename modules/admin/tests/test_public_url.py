@@ -53,3 +53,28 @@ def test_auth_compares_origins_with_the_normalised_url(world: World) -> None:
     auth = Auth(world.store, world.auth.bus, "HTTPS://Admin.Example.TEST:443/", None)
     assert auth.public_origin == "https://admin.example.test"
     assert auth.secure_cookies
+
+
+def test_start_warns_when_the_edge_cannot_match_the_public_url(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Caddy compares the raw value with "https://" + the request's host (deploy/Caddyfile): any
+    # other spelling turns its http-to-https redirect off without a word (#1332).
+    monkeypatch.setenv("LANSTAGE_PUBLIC_URL", "https://admin.example.test/")
+    with caplog.at_level("WARNING", logger="lanstage.admin"):
+        assert public_url() == "https://admin.example.test"
+    assert [r.getMessage() for r in caplog.records] == [
+        "LANSTAGE_PUBLIC_URL 'https://admin.example.test/' is not written as "
+        "'https://admin.example.test': Caddy's redirect from plain http to https"
+        " needs that exact form"
+    ]
+
+
+def test_start_is_quiet_about_a_public_url_written_as_browsers_spell_it(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    for raw in ("https://admin.example.test", "http://192.0.2.10"):
+        monkeypatch.setenv("LANSTAGE_PUBLIC_URL", raw)
+        with caplog.at_level("WARNING", logger="lanstage.admin"):
+            public_url()
+    assert caplog.records == []

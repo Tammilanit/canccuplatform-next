@@ -2,7 +2,7 @@
 // no description, or one longer than two sentences, fails its shot.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { descriptionProblem, sequencer, shooter } from "./demo-screenshots-shot.mjs";
+import { descriptionProblem, pageHeadSeen, sequencer, shooter } from "./demo-screenshots-shot.mjs";
 
 test("a page with a head and no description fails, naming its path", () => {
   assert.equal(
@@ -19,6 +19,29 @@ test("a description of one or two sentences passes, and a page without a head ne
 test("three sentences, or more than 240 characters, fail", () => {
   assert.match(descriptionProblem("/x", { head: true, text: "One. Two. Three." }), /longer than two sentences/);
   assert.match(descriptionProblem("/x", { head: true, text: "a".repeat(241) }), /longer than two sentences/);
+});
+
+// A minimal DOM for pageHeadSeen, which runs in the page: text nodes and elements with classes.
+const txt = (data) => ({ nodeType: 3, data });
+const el = (cls, ...childNodes) => ({ nodeType: 1, classList: { contains: (c) => cls.split(" ").includes(c) }, childNodes });
+const doc = (head, desc) => ({
+  querySelector: (sel) => (sel === "main .lanstage-pagehead" ? head : sel === "main .lanstage-pagehead__desc" ? desc : null),
+});
+
+test("the shot reads a description without a status chip's hidden tooltip, as the page checks do", () => {
+  const desc = el(
+    "lanstage-pagehead__desc",
+    txt(" Orders for the evening. "),
+    el("lanstage-tip", el("lanstage-chip", txt("Open")), el("lanstage-tip__text", txt("Orders close at 19:55. Late ones wait. Ask the crew."))),
+    txt(" Pick up at the bar. "),
+  );
+  const seen = pageHeadSeen(doc(el("lanstage-pagehead"), desc));
+  assert.deepEqual(seen, { head: true, text: "Orders for the evening. Open Pick up at the bar." });
+  assert.equal(descriptionProblem("/pizza/", seen), null);
+});
+
+test("the shot sees no head and no description on a page without them", () => {
+  assert.deepEqual(pageHeadSeen(doc(null, null)), { head: false, text: "" });
 });
 
 // #967: the screen render is shot only at a screen's 16:9, landscape or portrait; the shot is

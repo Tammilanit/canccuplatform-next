@@ -153,6 +153,22 @@ async def test_a_client_paused_before_its_gateway_opens_it_once_the_pause_ends()
     await client.stop()
 
 
+async def test_a_global_rate_limit_on_the_gateway_url_is_waited_out_not_an_outage() -> None:
+    fake = FakeDiscord()
+    app = app_of(fake)
+    clock = Clock()
+    client = paced(fake, app, clock, max_tries=1)
+    seen: list[tuple[str, str | None]] = []
+    client._on_status = lambda c: seen.append((c.status["status"], c.status["error_code"]))
+    fake.fail_next(429, path="/gateway/bot", global_=True, retry_after=30)
+    await client.start()
+    await until(lambda: client.status["status"] == "ready", "ready after the limit")
+    assert ("rate_limited", None) in seen
+    assert ("connecting", "discord_unavailable") not in seen
+    assert clock.now >= 1000.0 + 30
+    await client.stop()
+
+
 async def test_a_gateway_answer_without_its_url_is_asked_again() -> None:
     fake = FakeDiscord()
     app = app_of(fake)

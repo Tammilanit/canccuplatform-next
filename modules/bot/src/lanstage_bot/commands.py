@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import secrets
 from typing import Any
 
 from lanstage_kit.access import TenantContext
@@ -86,12 +87,14 @@ async def register(d: Deps, ctx: TenantContext, *, force: bool = False) -> None:
     # for the guild and writes it; the others leave it to that one. The claim is held only until
     # the outcome is recorded: a set that comes back after another one must be written again.
     claim = f"bot:commands:{bound['guild_id']}:{written}"
+    # Held as this call: a write that outlives the claim must not free the next claimer's.
+    holder = secrets.token_hex(8)
     try:
         if token is None:
             error = "token_invalid"
         elif not unchanged:
             if not force:
-                if not await d.keys.acquire(claim, "claimed", CLAIM_TTL_MS):
+                if not await d.keys.acquire(claim, holder, CLAIM_TTL_MS):
                     return
                 claimed = True
                 # The claimer before us may have written this very set since we read the hash.
@@ -134,7 +137,7 @@ async def register(d: Deps, ctx: TenantContext, *, force: bool = False) -> None:
             )
     finally:
         if claimed:
-            await d.keys.release(claim, "claimed")
+            await d.keys.release(claim, holder)
 
 
 async def mark_failed(d: Deps, tenant: str, code: str) -> None:

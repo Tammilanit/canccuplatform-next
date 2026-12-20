@@ -68,14 +68,16 @@ All 14 pairs are under the SIL Open Font License on Google Fonts. Part 1 serves 
 - **Level follows activity.** The zone's level (still, calm, lively, party) is the ceiling. The screen goes from calm up to it with the hype (quiet → building → live), by itself, and quiet hours cap it at calm. This is #787's rule; sheets 2, 4 and 6 say so in words.
 - **Reset labels** name the preset and scheme the look came from: sheet 2 "Reset to Default · Night", sheets 4 and 5 "Level up · Sunset".
 - **Words.** The pages never show a token key, file path, id or CSS value as a label. The only typed fields are a look's name and the CSS editor. The Advanced labels answer #725's rows ("Corner roundness", "Edge margin on screens", "Save" without "tokens").
-- **No new chrome.** The shell, tabs, chips, buttons, notices, tables and fields are packages/ui's. On a phone the shell folds the tabs it cannot show under "2 more" and keeps its bottom bar. The sheets put that bar at the end of the page, because a full-page shot would otherwise paint it over the middle.
+- **No new chrome.** The shell, tabs, chips, buttons, notices, tables and fields are packages/ui's. On a phone the shell folds the tabs it cannot show under "N more" and keeps its bottom bar. The 390 px sheets draw two tabs and "2 more"; the shell as built shows three and "1 more" (`tabsNav` in packages/ui/src/shell.ts, which swaps the current tab into the third place). The sheets put that bar at the end of the page, because a full-page shot would otherwise paint it over the middle.
 - **Legacy parity** (Scope 5) is in the [plan](../plans/issue-784.md#legacy-parity-scope-5). The only appearance editor the old system had, the signage ticker's, is covered by schemes, the Advanced colours and the preview.
 
 ## Rebuild
 ```sh
+export TMPDIR="${TMPDIR:-/tmp}"                      # build.mjs falls back to the same folder
+PW=<dir whose node_modules holds playwright-core 1.64.1>
 node docs/design/theme-studio/build.mjs              # the HTML, into $TMPDIR (fetches the fonts once)
-docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e LANSTAGE_PLAYWRIGHT_DIR=<dir with playwright-core 1.64.1> \
-  -v "$PWD:$PWD" -v "$TMPDIR:$TMPDIR" -w "$PWD/docs/design/theme-studio" \
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e LANSTAGE_PLAYWRIGHT_DIR="$PW" \
+  -v "$PWD:$PWD" -v "$TMPDIR:$TMPDIR" -v "$PW:$PW:ro" -w "$PWD/docs/design/theme-studio" \
   mcr.microsoft.com/playwright:v1.64.1-noble node build.mjs --render --html "$TMPDIR/theme-studio-html"
 ```
-`--render` warns about any element whose text is wider than its box, and about a page wider than its sheet. It is the render check of the [mockup rules](../briefs/README.md#outline-of-a-research-pack).
+`--render` shoots only the sheets `build.mjs` lists, at their widths, and stops when one's HTML is missing. It warns about any element whose text is wider than its box, and about a page wider than its sheet. It is the render check of the [mockup rules](../briefs/README.md#outline-of-a-research-pack).

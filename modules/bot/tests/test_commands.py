@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
+from typing import Any
 
 from conftest import SHARED_ID, Env
 from test_guild import bound, slow_discord
@@ -134,3 +135,32 @@ async def test_a_set_that_changes_away_and_back_is_written_each_time(env: Env) -
         await commands.register(d, ctx)
     assert writes(env, guild.id) == 3
     assert guild.commands[SHARED_ID] == []
+
+
+async def test_a_write_that_outlived_its_claim_leaves_the_next_claim_alone(env: Env) -> None:
+    """A slow write past the claim's lifetime: another container has claimed the set since, and
+    the first one's release must not free that claim (each call holds the claim as itself)."""
+    guild = await bound(env)
+    env.contexts["ev-a"]["flags"] = {FLAG: True}
+    d = replace(env.deps, commands=(TRIAL,))
+    real = env.deps.discord.as_bot
+    entered: list[asyncio.Event] = [asyncio.Event(), asyncio.Event()]
+    go: list[asyncio.Event] = [asyncio.Event(), asyncio.Event()]
+
+    async def held(*args: Any, **kw: Any) -> Any:
+        n = sum(e.is_set() for e in entered)
+        entered[n].set()
+        await go[n].wait()
+        return await real(*args, **kw)
+
+    env.deps.discord.as_bot = held  # type: ignore[method-assign]
+    first = asyncio.create_task(commands.register(d, env.contexts["ev-a"]))
+    await entered[0].wait()
+    env.keys.now_ms += commands.CLAIM_TTL_MS + 1
+    second = asyncio.create_task(commands.register(d, env.contexts["ev-a"]))
+    await entered[1].wait()
+    go[0].set()
+    await first
+    assert [k for k in env.keys.values if k.startswith(f"bot:commands:{guild.id}:")] != []
+    go[1].set()
+    await second
