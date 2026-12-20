@@ -14,6 +14,7 @@ import { parseArgs } from "node:util";
 export const COMPARISON = [
   ".github/workflows/weekly.yml",
   ".github/scripts/screenshot-compare.mjs",
+  ".github/scripts/weekly-rerun.mjs",
   ".github/actions/demo-stack-up/",
 ];
 
