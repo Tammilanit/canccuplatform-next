@@ -74,8 +74,9 @@ def refused(request: httpx.Request) -> Exception:
     return httpx.ConnectError("connection refused", request=request)
 
 
-@pytest.mark.parametrize("error", [closed, refused])
-@pytest.mark.parametrize("method", ["GET", "POST"])
+@pytest.mark.parametrize(
+    ("error", "method"), [(closed, "GET"), (refused, "GET"), (closed, "PUT"), (refused, "POST")]
+)
 async def test_a_dropped_connection_to_the_module_is_tried_once_more(
     error: Callable[[httpx.Request], Exception], method: str
 ) -> None:
@@ -89,6 +90,15 @@ async def test_a_dropped_connection_to_the_module_is_tried_once_more(
     assert len(far.to(TOKENS)) == 1
 
 
+async def test_a_post_the_module_may_have_taken_is_not_sent_again() -> None:
+    """A connection that closed without an answer may have carried the write, and not every
+    module keeps the idempotency key (Screen's ticker windows do not): one window, not two."""
+    far = Far(closed, {"/api/moments/announcements": 1})
+    with pytest.raises(Unreachable):
+        await call(client(far), "POST")
+    assert len(far.to("/api/moments/announcements")) == 1
+
+
 async def test_a_dropped_connection_to_admin_is_tried_once_more() -> None:
     far = Far(closed, {TOKENS: 1})
     assert await call(client(far)) == {"ok": True}
@@ -100,7 +110,7 @@ async def test_a_second_drop_is_unreachable_and_logged_without_the_token(
 ) -> None:
     far = Far(closed, {"/api/moments/announcements": 2})
     with caplog.at_level(logging.WARNING, "lanstage_bot.acting"), pytest.raises(Unreachable):
-        await call(client(far))
+        await call(client(far), "GET")
     assert len(far.to("/api/moments/announcements")) == 2
     [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
     said = record.getMessage()
