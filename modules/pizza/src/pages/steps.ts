@@ -7,8 +7,10 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 
 export interface Steps {
-  /** Whether the answer is the script's stream (then nothing may be thrown after it began). */
+  /** Whether the answer is the script's stream. */
   readonly streamed: boolean;
+  /** Whether the stream's first line went out: from then on nothing may be thrown. */
+  readonly started: boolean;
   phase(p: { phase: "reading" | "checking"; pages?: number; seconds?: number }): void;
   go(url: string): FastifyReply;
   /**
@@ -22,6 +24,7 @@ export function stepsFor(request: FastifyRequest, reply: FastifyReply): Steps {
   if (!(request.headers.accept ?? "").includes("application/x-ndjson"))
     return {
       streamed: false,
+      started: false,
       phase: () => undefined,
       go: (url) => reply.redirect(url, 303),
       post: () => {
@@ -44,6 +47,9 @@ export function stepsFor(request: FastifyRequest, reply: FastifyReply): Steps {
   };
   return {
     streamed: true,
+    get started() {
+      return started;
+    },
     phase: line,
     go: (url) => {
       line({ location: url });

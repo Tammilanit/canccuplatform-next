@@ -45,6 +45,7 @@ export const READ_EN = {
     "Near the account's monthly limit: reads stop when the provider's limit is reached.",
   "reads.receipt": "Receipt",
   "reads.menu": "Menu, {n} pages",
+  "reads.menu_one": "Menu, 1 page",
   "reads.ok": "Read",
   "reads.total_one": "1 read · {cost}",
   "reads.tokens_n": "{n} tokens",
@@ -56,6 +57,7 @@ export const READ_EN = {
   "reads.declined": "Declined",
   "reads.unreadable": "Unreadable",
   "reads.failed": "Failed",
+  "reads.running": "Still reading",
 };
 
 /** The same in Finnish, with the same placeholders. */
@@ -101,6 +103,7 @@ export const READ_FI: Record<keyof typeof READ_EN, string> = {
     "Tilin kuukausiraja on lähellä: luvut loppuvat, kun palveluntarjoajan raja täyttyy.",
   "reads.receipt": "Kuitti",
   "reads.menu": "Menu, {n} sivua",
+  "reads.menu_one": "Menu, 1 sivu",
   "reads.ok": "Luettu",
   "reads.total_one": "1 luku · {cost}",
   "reads.tokens_n": "{n} tokenia",
@@ -112,4 +115,5 @@ export const READ_FI: Record<keyof typeof READ_EN, string> = {
   "reads.declined": "Kieltäytyi",
   "reads.unreadable": "Ei saatu selvää",
   "reads.failed": "Epäonnistui",
+  "reads.running": "Luetaan yhä",
 };

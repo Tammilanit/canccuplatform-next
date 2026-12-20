@@ -83,9 +83,17 @@ export async function placed(id, zones) {
   );
 }
 
-/** What holds each of `zones` in Moments' queue, so a wait that ran out names its cause. */
-async function heldBy(zones) {
-  const { body } = await moments("GET", "/api/moments/moments");
+/**
+ * What holds each of `zones` in Moments' queue, so a wait that ran out names its cause; nothing
+ * when the read fails, which would otherwise replace the timeout it explains.
+ */
+export async function heldBy(zones, call = moments) {
+  let body;
+  try {
+    ({ body } = await call("GET", "/api/moments/moments"));
+  } catch {
+    return "";
+  }
   const held = zones.flatMap((zone) => {
     const holder = body?.queues?.find((q) => q.zone_key === zone)?.holder;
     if (!holder) return [];
@@ -102,8 +110,8 @@ async function heldBy(zones) {
  * group left behind (an end it lost, #845) would hold the hero for its whole time. Each ends as
  * the crew ends it: an emergency through Emergency, a rule's moment zone by zone.
  */
-export async function clearAir() {
-  const { body } = await moments("GET", "/api/moments/moments");
+export async function clearAir(call = moments) {
+  const { body } = await call("GET", "/api/moments/moments");
   for (const m of body?.moments ?? []) {
     const end = `/api/moments/moments/${m.id}/end`;
     const calls =
@@ -115,10 +123,12 @@ export async function clearAir() {
               end,
               { zone_key: zone },
             ]);
-    for (const [path, call] of calls) {
-      const r = await moments("POST", path, call);
-      // 409: it ended meanwhile, or with its zone before.
-      if (r.status >= 300 && r.status !== 409)
+    for (const [path, payload] of calls) {
+      const r = await call("POST", path, payload);
+      // 409: it ended meanwhile, or with its zone before. 400 on one zone: the moment is not on
+      // it (it left that zone, or the zone was removed), so there is nothing to end there.
+      const gone = r.status === 409 || (r.status === 400 && payload.zone_key !== undefined);
+      if (r.status >= 300 && !gone)
         throw new Error(
           `ending ${m.id}: HTTP ${r.status} ${JSON.stringify(r.body)}`,
         );

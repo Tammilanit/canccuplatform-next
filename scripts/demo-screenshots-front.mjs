@@ -57,7 +57,8 @@ const tapOffline = async (page, context) => {
   await page.click(".lanstage-front__card form button");
 };
 
-// [name, path, viewport, { cookie, host, status, text, act }]: `text` is what the state says (one or a list).
+// [name, path, viewport, { cookie, host, status, text, act, script }]: `text` is what the state says
+// (one or a list); `script: false` shoots the page in a browser without script.
 const SHOTS = [
   ...signInShots(DESK, PHONE, NO_ROLE),
   // An organiser page of an event whose organiser opened it only on the venue's network (#778).
@@ -281,7 +282,10 @@ const stale = SHOTS.some(([, path]) => path === STALE)
 try {
   for (const [name, listed, viewport, o] of SHOTS) {
     const host = o.host ?? DEMO_HOST;
-    const context = await browser.newContext({ viewport });
+    const context = await browser.newContext({
+      viewport,
+      javaScriptEnabled: o.script ?? true,
+    });
     try {
       let path = listed;
       if (path.startsWith(FRESH))

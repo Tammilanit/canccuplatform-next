@@ -249,14 +249,19 @@ export function checkView(
               ? ""
               : html`<h2 class="pizza-section">${c.t("check.extras")}</h2>
                   <ul class="pizza-people pizza-list">
-                    ${[...extras, ...beyond].map(
-                      (l) =>
-                        html`<li class="pizza-person">
-                          <span class="pizza-person__text"
-                            ><span class="pizza-person__name">${l.name}</span></span
-                          ><span class="pizza-amount lanstage-num">${euro(c, l.amount_cents)}</span>
-                        </li>`,
-                    )}
+                    ${[...extras, ...beyond].map((l) => {
+                      // A fee or a discount goes into the total too: marked as a pizza's line is.
+                      const unsureLine = "unsure" in l && l.unsure === true;
+                      return html`<li class="pizza-person${unsureLine ? " pizza-unsure" : ""}">
+                        <span class="pizza-person__text"
+                          ><span class="pizza-person__name">${l.name}</span>${
+                            unsureLine
+                              ? html`<span class="pizza-person__what">${c.t("check.unsure")}</span>`
+                              : ""
+                          }</span
+                        ><span class="pizza-amount lanstage-num">${euro(c, l.amount_cents)}</span>
+                      </li>`;
+                    })}
                   </ul>`
           }
           <label class="pizza-person pizza-check__total"

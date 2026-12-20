@@ -30,7 +30,7 @@
         content:
           application/json:
             schema:
-              $ref: "../bot.openapi.yaml#/components/schemas/Stats"
+              $ref: "stats-schemas.openapi.yaml#/Stats"
       "400":
         $ref: "../common.openapi.yaml#/components/responses/BadRequest"
       "403":
@@ -102,7 +102,7 @@
         content:
           application/json:
             schema:
-              $ref: "../bot.openapi.yaml#/components/schemas/GameHours"
+              $ref: "stats-schemas.openapi.yaml#/GameHours"
       "401":
         $ref: "../bot.openapi.yaml#/components/responses/ServiceUnauthenticated"
       "403":

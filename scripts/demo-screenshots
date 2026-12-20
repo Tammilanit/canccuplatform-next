@@ -72,8 +72,10 @@ SEEDS=("admin python -m lanstage_admin dev-seed" "agenda python -m lanstage_agen
 # and the plain run must know it for untouched. After the first pass on the same stack (the weekly
 # run of every group), that pass's shots have changed the run of show, the orders, the settings and
 # the storyboards, which every seed rightly refuses as made by hand; there they reset the demo
-# event, as docs/operations/dev-server.md does. The second run is plain both ways.
-first_seed() { if [ "$1" = 1 ]; then echo --force; fi; }
+# event, as docs/operations/dev-server.md does. The second run is plain both ways. A stack an
+# earlier run shot on (scripts/shots-local.sh reusing a kept one) is no fresh stack either, so
+# LANSTAGE_DEMO_SEED_FORCE=1 forces them too.
+first_seed() { if [ "$1" = 1 ] || [ "${LANSTAGE_DEMO_SEED_FORCE:-}" = 1 ]; then echo --force; fi; }
 
 if [ "$dry" = 1 ]; then
   command -v node >/dev/null || { echo "error: node not found" >&2; exit 2; }

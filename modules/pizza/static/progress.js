@@ -1,12 +1,12 @@
 // Real progress for a photo form (#789 items 2 and 11, D11): the photo is sent with an upload bar,
 // then the page says what the server is doing as it does it ("Reading the receipt…", "Checking
 // the prices…"), read from the server's own steps, and goes where the server says. A read past
-// the page's time limit says so and offers the form again; a busy reader's Try again counts down
-// and sends itself. A menu read (#789 items 2 and 15) says how many pages it reads, waits longer
-// for more pages, and ends with its table's fields to post (the table is kept nowhere else); a
-// button marked `data-plain` (the table's own actions) sends the form as it is. Without a script
-// each form posts and redirects as before.
-/* global XMLHttpRequest */
+// the page's time limit, counted from the end of the upload, says so and offers the form again;
+// a busy reader's Try again counts down and sends itself. A menu read (#789 items 2 and 15) says
+// how many pages it reads, waits longer for more pages, and ends with its table's fields to post
+// (the table is kept nowhere else); a button marked `data-plain` (the table's own actions) sends
+// the form as it is. Without a script each form posts and redirects as before.
+/* global XMLHttpRequest, URL */
 (function () {
   "use strict";
 
@@ -70,6 +70,14 @@
     f.submit();
   }
 
+  // What the server answered instead of its steps, shown as without the script: a redirect's
+  // page (the XHR followed it) is opened, any other page replaces this one.
+  function answered(form, xhr) {
+    var action = new URL(form.action, window.location.href).href;
+    if (xhr.responseURL && xhr.responseURL !== action) window.location.assign(xhr.responseURL);
+    else document.documentElement.innerHTML = xhr.responseText;
+  }
+
   function send(form, submitter) {
     var data = new FormData(form, submitter || undefined);
     var xhr = new XMLHttpRequest();
@@ -77,7 +85,7 @@
     var done = false;
     xhr.open("POST", form.action);
     xhr.setRequestHeader("Accept", "application/x-ndjson");
-    xhr.timeout = timeoutOf(form, data);
+    var limit = timeoutOf(form, data);
     xhr.upload.onprogress = function (e) {
       if (e.lengthComputable)
         say(form, form.getAttribute("data-sending"), Math.round((100 * e.loaded) / e.total));
@@ -126,10 +134,20 @@
       var again = submitter || form.querySelector("button[type=submit]:not([data-plain])");
       if (retry && again) again.textContent = retry;
     };
-    xhr.ontimeout = lost;
+    // The limit is the server's read: it starts once the photos are sent, so a slow upload on
+    // phone Wi-Fi (the bar shows it) is not taken for a slow read and read again.
+    xhr.upload.onload = function () {
+      setTimeout(lost, limit);
+    };
     xhr.onerror = lost;
     xhr.onloadend = function () {
-      if (!done) lost();
+      if (done) return;
+      // Not the server's steps: the page failed before reading (a sign-in, an error page).
+      var type = xhr.getResponseHeader("content-type") || "";
+      if (xhr.status > 0 && type.indexOf("application/x-ndjson") === -1) {
+        done = true;
+        answered(form, xhr);
+      } else lost();
     };
     busy(form, true);
     say(form, form.getAttribute("data-sending"), 0);

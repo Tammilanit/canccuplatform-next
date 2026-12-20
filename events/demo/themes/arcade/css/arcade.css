@@ -6,9 +6,10 @@
    sizes here are the pack's divided by those factors, so the screen keeps the accepted look, and
    all are 27 px or more at 1080p. The boxes are fully opaque (brand.box_opacity 1).
    The CRT sits over the whole screen, the way a tube does: scanlines, a dark vignette and, at lively
-   and party, a faint roll band. They are still and light enough that every text colour keeps its
-   contrast under them (test/preset-packages.test.ts); pointer-events are off. Motion: the roll
-   band only, by transform and opacity. */
+   and party, a faint roll band. Every text colour keeps its contrast under the scanlines
+   (test/preset-packages.test.ts, OVERLAY); the vignette darkens the screen's edges and corners
+   further, which that test does not model (the accepted look, a product question in #1082).
+   pointer-events are off. Motion: the roll band only, by transform and opacity. */
 
 .lanstage-surface--screen {
   font-family: var(--lanstage-font-body);

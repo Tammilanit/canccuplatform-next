@@ -34,10 +34,14 @@
   min-width: 0;
   padding: var(--t-pad);
   overflow: hidden;
-  /* The redesign's polish (#1088, docs/design/screen-redesign/r2-style.md) on the glass: a tint of
-     the primary and the accent over it, an ember border and its glow under the drop shadow. */
-  border: var(--lanstage-border-width) solid color-mix(in srgb, var(--lanstage-color-primary) 60%, var(--lanstage-color-border));
   border-radius: var(--lanstage-radius);
+}
+/* The redesign's polish (#1088, docs/design/screen-redesign/r2-style.md) on the glass: a tint of
+   the primary and the accent over it, an ember border and its glow under the drop shadow. Not the
+   emergency: its fixed red ground and white text (contracts/screen.md) stay, whatever the scheme;
+   `:where` keeps the rule's weight, so the rules after it still win as before. */
+.lanstage-surface--screen .lanstage-widget:not(:where(:has(.lanstage-widget__level--emergency))) {
+  border: var(--lanstage-border-width) solid color-mix(in srgb, var(--lanstage-color-primary) 60%, var(--lanstage-color-border));
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--lanstage-color-primary) 12%, transparent), transparent 55%, color-mix(in srgb, var(--lanstage-color-accent) 7%, transparent)),
     var(--t-glass);
@@ -102,6 +106,10 @@
 }
 .lanstage-widget--announcement .lanstage-widget__title::before {
   content: none;
+}
+/* The emergency's title stays white on its fixed red (contracts/screen.md), as its label does. */
+.lanstage-widget__level--emergency .lanstage-widget__title {
+  color: #fff;
 }
 /* The nearby content beside a full-screen announcement (#780): its clock and now and next lie in
    the card's column, not in panels of their own, so they take their content's height. */

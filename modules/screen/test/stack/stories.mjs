@@ -35,10 +35,9 @@ export async function storiesOff(demo) {
 
 /**
  * The stories off from the screens until `release` (the driver, scripts/demo-screenshots.mjs):
- * through the groups that follow them in one run (theming, the Screen studio, which hold them off
- * on their own in a run without the screens: storiesHeld), where a story due
+ * through the groups that follow them in one run (theming, the Screen studio), where a story due
  * meanwhile would take the hero of their shots, and back on before the moments group or at the
- * end. A run stopped by Ctrl-C or a timeout's signal puts them back too: the next run on a kept
+ * end. A run of the Theme studio without the screens holds them too (storiesHeld). A run stopped by Ctrl-C or a timeout's signal puts them back too: the next run on a kept
  * stack would find none on and leave them off.
  */
 export async function holdStoriesOff(demo, fail) {
@@ -54,12 +53,13 @@ export async function holdStoriesOff(demo, fail) {
 }
 
 /**
- * Whether a run's groups (`want`, the driver's) hold the stories off: the screens and the studios
- * after them, also when a run takes a studio without the screens. The fixture's delayed semis start
- * an hour and a quarter into a run, so Moments' own clock fires Starting soon on the main hall from
- * an hour in, whose cue moves the hero's box under the Studio's checks (#1344).
+ * Whether a run's groups (`want`, the driver's) hold the stories off: the screens, and the Theme
+ * studio also in a run without them (the Screen studio turns them off itself, studio-shots.mjs).
+ * The fixture's delayed semis start an hour and a quarter into a run, so Moments' own clock fires
+ * Starting soon on the main hall from an hour in, whose cue moves the hero's box under the Theme
+ * studio's checks (#1344).
  */
-export const storiesHeld = (want) => ["screens", "theming", "screen-studio"].some(want);
+export const storiesHeld = (want) => ["screens", "theming"].some(want);
 
 /** The round the story `key`'s run from `source` has among Moments' running moments (`body`). */
 export const roundOf = (body, key, source) =>

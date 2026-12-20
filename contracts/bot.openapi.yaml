@@ -1172,54 +1172,6 @@ components:
                 type: integer
                 minimum: 1
                 description: The people in it, without bots.
-    Stats:
-      type: object
-      required: [hours, top_games, window_hours, since]
-      additionalProperties: false
-      properties:
-        window_hours:
-          type: integer
-          minimum: 1
-          maximum: 168
-          description: The hours counted back from now (`hours`, or the event's `stats_window_hours`).
-        since:
-          $ref: "#/components/schemas/Since"
-        hours:
-          type: array
-          items:
-            type: object
-            required: [hour, online, online_max, in_voice, messages]
-            additionalProperties: false
-            properties:
-              hour:
-                type: string
-                format: date-time
-                description: The hour's start.
-              online:
-                type: [number, "null"]
-                minimum: 0
-                description: Members online, the average of the hour's minutes; `null` while the presence feed was off.
-              online_max:
-                type: [integer, "null"]
-                minimum: 0
-                description: The most members online in one minute of the hour.
-              in_voice:
-                type: [number, "null"]
-                minimum: 0
-                description: Members in voice, the average of the hour's minutes; `null` while the voice feed was off.
-              messages:
-                type: [integer, "null"]
-                minimum: 0
-                description: Messages in the hour, in channels everyone can read; `null` while the messages feed was off.
-        top_games:
-          type: array
-          maxItems: 12
-          items:
-            $ref: "#/components/schemas/GameHoursEntry"
-    Since:
-      type: [string, "null"]
-      format: date-time
-      description: The statistics' reset (`stats_since`, contracts/bot.md, Counts); `null` when there is none.
     DevDmAllowlist:
       type: object
       required: [discord_user_ids]
@@ -1239,62 +1191,7 @@ components:
       additionalProperties: false
       properties:
         since:
-          $ref: "#/components/schemas/Since"
-    GameHoursEntry:
-      type: object
-      required: [game_id, name, player_hours, previous_rank]
-      additionalProperties: false
-      properties:
-        game_id:
-          type: [string, "null"]
-          description: The game in the event's catalogue; `null` for a game Discord detected that no catalogue game claims.
-        application_id:
-          type: string
-          description: Only with `game_id` `null`, the Discord application the game is keyed by (#916).
-        name:
-          type: string
-          description: The catalogue's name, or a detected game's as most of its minutes spell it; never free text.
-        player_hours:
-          type: number
-          minimum: 0
-          description: Player-minutes over the window, divided by 60 and rounded to two decimals.
-        previous_rank:
-          type: [integer, "null"]
-          minimum: 1
-          description: Its place in the same window ending an hour earlier; `null` when it had no minutes then.
-    GameHours:
-      type: object
-      required: [since, window_hours, games, others_hours]
-      additionalProperties: false
-      properties:
-        since:
-          $ref: "#/components/schemas/Since"
-        window_hours:
-          type: integer
-          minimum: 1
-          maximum: 168
-        games:
-          type: array
-          maxItems: 12
-          items:
-            $ref: "#/components/schemas/GameHoursEntry"
-        others_hours:
-          type: number
-          minimum: 0
-          description: The player-hours of every game past `games` and of the activities never named.
-        counts_from:
-          type: [string, "null"]
-          format: date-time
-          description: >-
-            Additive (#918): the oldest count the bot keeps (an hour's start or a minute), `null` while
-            it keeps none. Screen's peaks and graphs count from it as from `since`, so counts that are
-            gone here leave the screens too.
-        total_hours:
-          type: number
-          minimum: 0
-          description: >-
-            Additive (#960): every player-hour from `since` on (from the first count without a reset),
-            named or not, hidden games left out, whatever the window: Screen's `hours` milestone.
+          $ref: "bot/stats-schemas.openapi.yaml#/Since"
     Reason:
       type: object
       required: [reason]

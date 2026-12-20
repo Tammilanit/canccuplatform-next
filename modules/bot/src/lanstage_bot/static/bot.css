@@ -1,6 +1,11 @@
 /* The Discord page (#765): only what packages/ui's ui.css has no part for. The collections are
    ui.css's own .lanstage-grid (design amendment 3); rows here are flex, so no grid of a fixed count. */
 
+/* A change's controls sit in a fieldset only to be disabled without script (page_web.form):
+   it draws no box, so the form lays them out as before. */
+.bot-fields {
+  display: contents;
+}
 .bot-h2 {
   margin: 0.5rem 0 0.75rem;
   font-size: var(--lanstage-text-lg);

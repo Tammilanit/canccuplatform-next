@@ -148,6 +148,9 @@ const HEADER_WIDE = [["pulse-chart-hero", QHD, "pulse"], ["header-chips-dashboar
  */
 export const WIDE_VIEWS = {
   ...Object.fromEntries(THEMES.map((theme) => [theme, HEADER_WIDE])),
+  // The emergency's fixed red at 1080p in the themes whose CSS grounds every box (#1333): a theme
+  // rule outside the base layer once laid Terminal's surface over it, white on white under Paper.
+  ...Object.fromEntries(["esports", "level-up", "terminal"].map((theme) => [theme, [...HEADER_WIDE, ["claim-hero-emergency", HD[0]]]])), // prettier-ignore
   // And the milestone's full screen and its box against their frames (#1240, r5-03; #1248, r5-04).
   synthwave: [["tourney-lobby", QHD], ["tourney-live", QHD], ...HEADER_WIDE, ...PVB_HOT_WIDE, ["pvb-header-chips", QHD, "dashboard"], ["milestone-full", HD[0]], ["milestone-party", HD[0]]], // prettier-ignore
   // The milestone's full screen and its box on the light theme (#1184, r5-03b; #1248).
@@ -240,7 +243,7 @@ export function attemptOf(name) {
 }
 
 /** A strip: frames of one view over time, `-f1…fN` or the surge's before, during and after. */
-const isStrip = (name) => /-f\d+$/.test(name) || attemptOf(name).includes("-stage-surge-");
+export const isStrip = (name) => /-f\d+$/.test(name) || attemptOf(name).includes("-stage-surge-");
 
 /**
  * The book's 4K (docs/ci.md#tiers): one shot per layout, in the default theme. The Pulse's attempt

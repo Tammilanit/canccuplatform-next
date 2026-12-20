@@ -369,8 +369,11 @@ function holdRail(r, pick, what) {
   return { ...r, order: [i] };
 }
 
-/** An emergency takeover over whatever layout the zone is on (contracts/screen.md, Claims). */
-export function withTakeover(s) {
-  const [role, placed] = CLAIM_OF["claim-takeover"];
+/** The claim of mockup 04 a view is named for, placed in its role's region of `s`. */
+export const withClaim = (view) => (s) => {
+  const [role, placed] = CLAIM_OF[view];
   return { ...s, regions: s.regions.map((r) => (r.role === role ? { ...r, claim: placed } : r)) };
-}
+};
+
+/** An emergency takeover over whatever layout the zone is on (contracts/screen.md, Claims). */
+export const withTakeover = withClaim("claim-takeover");
