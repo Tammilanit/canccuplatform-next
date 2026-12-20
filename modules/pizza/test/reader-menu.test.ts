@@ -22,11 +22,11 @@ beforeEach(() => {
 });
 
 /** A menu read of several pages: multipart, one `page` part per photo, in order. */
-function pages(photos: Buffer[]): { raw: Buffer; contentType: string } {
+function pages(photos: Buffer[], name = "page"): { raw: Buffer; contentType: string } {
   const boundary = "----menuPagesBoundary";
   const parts = photos.flatMap((bytes, i) => [
     Buffer.from(
-      `--${boundary}\r\nContent-Disposition: form-data; name="page"; filename="page${i + 1}.png"\r\nContent-Type: image/png\r\n\r\n`,
+      `--${boundary}\r\nContent-Disposition: form-data; name="${name}"; filename="page${i + 1}.png"\r\nContent-Type: image/png\r\n\r\n`,
     ),
     bytes,
     Buffer.from("\r\n"),
@@ -119,6 +119,28 @@ describe.skipIf(!DATABASE_URL)("reading a menu photo", () => {
       pages([]),
     );
     expect(res.statusCode).toBe(400);
+    expect(w.reader.sent).toHaveLength(0);
+  });
+
+  it("answers 400 for a file part not named page, without waiting on its bytes", async () => {
+    await setKey();
+    // Larger than the stream's buffer: a part left unread would hold the request open.
+    const big = Buffer.alloc(512 * 1024, 7);
+    const res = await Promise.race([
+      w.call(
+        "menus",
+        "POST",
+        `/api/pizza/menu/read?pizzeria_id=${pz}`,
+        undefined,
+        pages([big], "photo"),
+      ),
+      new Promise<null>((resolve) =>
+        setTimeout(() => {
+          resolve(null);
+        }, 3000),
+      ),
+    ]);
+    expect(res?.statusCode).toBe(400);
     expect(w.reader.sent).toHaveLength(0);
   });
 
