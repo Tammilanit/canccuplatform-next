@@ -86,20 +86,20 @@ describe("the screen shots' pages", () => {
     expect(ran).toEqual(["a"]);
   });
 
-  it("skips a shot in quarantine, naming its issue, and runs the others", async () => {
+  it("skips a name in quarantine, naming its issue, and runs the others", async () => {
     const { browser } = fakeBrowser();
     const ran: string[] = [];
     const said: string[] = [];
     const log = vi.spyOn(console, "log").mockImplementation((m: string) => void said.push(m));
     try {
       const { attempt } = screenPages({ browser, cookieOn: () => ({}), fail: () => undefined });
-      const flaky = "theming-default-screen-food-arrived-1920x1080";
+      const flaky = "guard default 1920×1080 fit-pulse-90-turn2";
       await attempt(flaky, () => Promise.resolve(void ran.push(flaky)));
-      await attempt("theming-default-screen-food-placed-1920x1080", () =>
-        Promise.resolve(void ran.push("placed")),
-      );
-      expect(ran).toEqual(["placed"]);
-      expect(said).toEqual([`skip ${flaky}: quarantined as flaky until #1348 closes`]);
+      // #1348's shot is back: its rail no longer waits on the rotation's clock.
+      const back = "theming-default-screen-food-arrived-1920x1080";
+      await attempt(back, () => Promise.resolve(void ran.push(back)));
+      expect(ran).toEqual([back]);
+      expect(said).toEqual([`skip ${flaky}: quarantined as flaky until #1349 closes`]);
     } finally {
       log.mockRestore();
     }

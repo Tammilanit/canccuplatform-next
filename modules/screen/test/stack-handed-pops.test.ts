@@ -1,4 +1,7 @@
+import { readFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { shownAt } from "../player/src/rotation.js";
+import type { Rotating } from "../player/src/rotation.js";
 import { withPops } from "./stack/handed-pops.mjs";
 
 type Widget = { widget: string; view: Record<string, unknown> };
@@ -61,5 +64,28 @@ describe("withPops counts the milestone's times from the moment it is handed", (
     expect(Math.round(((at(drain.at) - now) / span) * 100)).toBe(42);
     expect(box?.reached_text).toBe("reached 23:07 · since the doors");
     expect(rail?.order.at(-1)).toBe((rail?.widgets.length ?? 0) - 1);
+  });
+});
+
+// The food-arrived shot waits 30 s for the arrived card in the rail (screens.mjs, POP_DRAWN). Handed
+// as one more turn among the rail's own, the rail's clock (rotation.ts) showed those turns first
+// for a stretch of each cycle, and a shot started there timed out: about 1 run in 50 (#1348).
+describe("withPops hands food-arrived a rail that shows the arrived card", () => {
+  it("at every second of the rail's cycle, whatever the clock", async () => {
+    const fixture = new URL("fixtures/pulse-states.json", import.meta.url);
+    const { landscape } = JSON.parse(await readFile(fixture, "utf8")) as {
+      landscape: { regions: (Rotating & { role: string | null })[] };
+    };
+    const rail = withPops("food-arrived")(landscape).regions.find((r) => r.role === "rail");
+    if (rail === undefined) throw new Error("the fixture has no rail");
+    const cycleS = rail.order.reduce((sum, i) => sum + (rail.widgets[i]?.dwell_seconds ?? 0), 0);
+    const start = Date.parse("2026-12-17T11:00:00Z");
+    const shown = new Set<string>();
+    for (let s = 0; s < cycleS; s += 1) {
+      const { index } = shownAt(rail, "main", start + s * 1000);
+      const w = index === null ? undefined : rail.widgets[index];
+      shown.add(w?.view?.arrived === undefined ? String(w?.widget) : "arrived card");
+    }
+    expect([...shown]).toEqual(["arrived card"]);
   });
 });
