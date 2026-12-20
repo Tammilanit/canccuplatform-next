@@ -17,16 +17,20 @@ from .alert_engine import AlertEngine
 from .alert_pages import SCRIPT, Names, PlatformSession, check_now, people
 from .alert_views import STACK
 from .health import HealthWatch
-from .pages import page
+from .pages import BASE, page
 from .stack_views import alerts_dialog, alerts_row, parts, platform_incidents, summary
 
+UNTIL_SCRIPT = f'<script src="{BASE}/static/alerts-until.js" defer></script>'
 
-def until_choice(picked: Iterable[str], day: str, off: bool) -> str:
-    """The day "Alerts on until …" is set to: a typed day first, else the picked chip; Turn off
-    clears it."""
+
+def until_choice(picked: Iterable[str], day: str, shown: str, off: bool) -> str:
+    """The day "Alerts on until …" is set to: a day typed into the field (not the one it was
+    drawn with, `shown`) first, else the picked chip, else the field's; Turn off clears it."""
     if off:
         return ""
-    return day or next((v for v in picked if v), "")
+    if day and day != shown:
+        return day
+    return next((v for v in picked if v), day)
 
 
 def stack_pages(
@@ -49,7 +53,7 @@ def stack_pages(
             + parts(check)
             + alerts_row(until, live)
         )
-        return summary(check, live, await engine.in_window(None)), rest
+        return summary(check, live, until), rest
 
     async def stack_page(request: Request, dialog: bool = False) -> Response:
         session = await platform_session(request)
@@ -64,13 +68,13 @@ def stack_pages(
             opened = (await engine.store.open_incidents(None)).values()
             not_sent = [i for i in opened if i.told_at is None]
             today = engine.clock().astimezone(UTC).date()
-            body += alerts_dialog(today, state["alerts_until"], not_sent)
+            body += alerts_dialog(today, state["alerts_until"], not_sent) + UNTIL_SCRIPT
         return await page(
             request,
             "Stack health",
             body,
             session=session,
-            current="health",
+            current="stack",
             description_html=said,
             actions=check_now(STACK),
         )
@@ -88,6 +92,7 @@ def stack_pages(
         day = until_choice(
             (str(v) for v in form.getlist("alerts_until")),
             str(form.get("alerts_until_day") or ""),
+            str(form.get("alerts_until_shown") or ""),
             bool(form.get("off")),
         )
         await set_alerts_until(engine, session.user_id, day)

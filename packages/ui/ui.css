@@ -23,6 +23,22 @@
     --lanstage-gap: 1rem;
     --lanstage-safe-inset: 48px;
   }
+  /* The superadmin console (lanstage_kit.ui_platform) has no event, so no theme: it wears the
+     default theme's navy and cyan (events/demo/themes/default), as the crew's pages do by default
+     and plan-stack-health draws it. Set on the body, where the derived inks below are computed. */
+  .lanstage-surface--platform {
+    --lanstage-color-background: #0b0d1a;
+    --lanstage-color-surface: #161a2e;
+    --lanstage-color-border: #343c66;
+    --lanstage-color-text: #f3f5ff;
+    --lanstage-color-text-muted: #a9b1d6;
+    --lanstage-color-primary: #3ddcff;
+    --lanstage-color-primary-text: #0b0d1a;
+    --lanstage-color-accent: #b98cff;
+    --lanstage-color-status-ok: #3ee39a;
+    --lanstage-color-status-degraded: #ffc94d;
+    --lanstage-color-status-down: #ff6b7d;
+  }
 
   /* Derived values, not tokens: an event's tokens restyle them all at once. A colour used as text
      (an "ink") is mixed toward the text colour, which every theme already keeps readable on its
@@ -214,6 +230,25 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
+  }
+  /* The console's header (plan-stack-health A): the Platform pill and the Tailscale chip. */
+  .lanstage-header__pill {
+    flex: none;
+    padding: 0.25rem 0.875rem;
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-accent);
+    color: var(--lanstage-color-primary-text);
+    font-size: var(--lanstage-text-sm);
+    font-weight: 600;
+  }
+  .lanstage-header__chip {
+    flex: none;
+    padding: 0.125rem 0.625rem;
+    border: var(--lanstage-border-width) solid
+      color-mix(in srgb, var(--lanstage-color-accent) 55%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--lanstage-color-accent) 14%, transparent);
+    font-size: var(--lanstage-text-xs);
   }
   /* The event clock: large enough to run the day from. */
   .lanstage-clock {
@@ -1579,8 +1614,31 @@
   .lanstage-window__title {
     font-weight: 600;
   }
+  /* A part's card (plan-stack-health A): the cards of a row are as tall as the row, with the
+     words in one rhythm and the way on ("Open … ›") at the foot, so a row reads level. */
   .lanstage-part {
+    display: flex;
+    flex-direction: column;
     border-inline-start: 3px solid transparent;
+  }
+  .lanstage-part > p {
+    margin: 0 0 0.25rem;
+  }
+  .lanstage-part > .lanstage-incident__head {
+    margin-bottom: 0.25rem;
+  }
+  .lanstage-part > .lanstage-card__desc {
+    margin-bottom: 0.5rem;
+  }
+  .lanstage-part__way {
+    margin-top: auto;
+    padding-top: 0.75rem;
+  }
+  .lanstage-part__way .lanstage-way > summary {
+    color: var(--lanstage-ink-primary);
+    font-size: var(--lanstage-text-sm);
+    font-weight: 600;
+    text-decoration: none;
   }
   .lanstage-part--degraded {
     border-inline-start-color: var(--lanstage-color-status-degraded);

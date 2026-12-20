@@ -68,9 +68,7 @@ async def test_health_names_every_part_with_a_badge(
 ) -> None:
     r = await stack(world)
     assert "<b>Admin</b>" in r.text
-    assert re.search(
-        r'lanstage-badge--ok" tabindex="0" aria-describedby="[^"]+">Running</span>', r.text
-    )
+    assert re.search(r'lanstage-badge--ok" tabindex="0" aria-describedby="[^"]+">OK</span>', r.text)
 
 
 async def test_food_s_settings_open_in_food_s_own_settings_tab(
@@ -164,7 +162,10 @@ async def test_health_says_what_each_part_does_and_how_fast_it_answered(
     text = (await stack(world)).text
     assert "<b>Screen rendering</b>" in text and "Turns decks into slides" in text
     assert "<b>Admin</b>" in text and "Sign-in, settings, people" in text
-    assert "answers in 3 ms" in text and "no answer" in text
+    assert "answers in 3 ms" in text
+    # A part that does not answer says so once, with since when (look round 2, item 3).
+    parts = text[text.index('<section data-lanstage-live="parts">') :]
+    assert parts.lower().count("no answer") == 1 and "No answer since" in parts
     # By name: trouble shows on its card and never moves it (plan-stack-health).
     assert (
         text.index("<b>Admin</b>")
@@ -186,7 +187,10 @@ async def test_a_part_in_trouble_says_what_it_means_and_offers_a_way_on(
     assert way in text
     assert "<code>notify</code>" in text
     assert "valkey: slow" in text
-    assert 'href="/admin/screen/devices">Open devices</a>' in text
+    # The ways on read as Health Now's, "Open … &rsaquo;", not as underlined links.
+    assert (
+        '<a class="lanstage-row-way" href="/admin/screen/devices">Open devices &rsaquo;</a>' in text
+    )
 
 
 async def test_the_bot_is_discord_and_says_what_its_trouble_means(

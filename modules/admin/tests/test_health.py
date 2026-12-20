@@ -206,14 +206,14 @@ def test_discords_row_opens_the_discord_page_also_while_it_runs() -> None:
     check = Check(T0, (Part("bot", "ok", "v1", answer_ms=12), Part("agenda", "ok", answer_ms=9)))
     body = parts(check)
     row = body.split("<b>Discord</b>", 1)[1].split("</article>", 1)[0]
-    assert '<a class="lanstage-way" href="/bot/">Open Discord</a>' in row
+    assert '<a class="lanstage-row-way" href="/bot/">Open Discord &rsaquo;</a>' in row
     agenda = body.split("<b>Run of show</b>", 1)[1].split("</article>", 1)[0]
-    assert "lanstage-way" not in agenda
+    assert "-way" not in agenda
 
 
 def test_a_down_part_s_words_and_what_to_check_have_no_dot_between() -> None:
-    text = says(Part("notify", "down"), "UTC")
-    assert text.startswith("No answer.") and "What to check" in text and " · " not in text
+    words, way = says(Part("notify", "down"), "UTC")
+    assert words.startswith("No answer.") and "What to check" in way and " · " not in words
 
 
 def test_a_down_discord_keeps_what_to_check_not_its_own_page() -> None:

@@ -240,7 +240,7 @@ def alert_pages(
             inc.title(),
             body,
             session=session,
-            current="health",
+            current="health" if scope else "stack",
             description_html=incident_heading(inc, now, zone, names),
             crumb=(base, "Stack health" if scope is None else "Health"),
         )

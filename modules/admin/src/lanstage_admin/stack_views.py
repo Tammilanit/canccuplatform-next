@@ -19,8 +19,10 @@ from .pages import HEALTH_WORDS, part_name
 CARDS = 6  # parts drawn as cards before the rest, all ok, share one line (plan-stack-health A)
 
 
-def summary(check: Check | None, live: int, alerts_on: bool) -> str:
-    """ "14 parts · 13 ok · 1 slow · all on v0.8.0 · no event live · alerts off"."""
+def summary(check: Check | None, live: int, until: str | None) -> str:
+    """ "14 parts · 13 ok · 1 slow · all on v0.8.0 · no event live · alerts off". Its alerts word
+    is the switch's ("alerts on until Tue 17 Nov"), so the two never disagree; that live events
+    send is the live count beside it, and the switch's line."""
     bits = []
     if check is not None:
         c = check.counts()
@@ -34,7 +36,7 @@ def summary(check: Check | None, live: int, alerts_on: bool) -> str:
         elif versions:
             bits.append(f"{len(versions)} versions")
     bits.append("no event live" if live == 0 else f"{live} event{'s' if live > 1 else ''} live")
-    bits.append("alerts on" if alerts_on else "alerts off")
+    bits.append(f"alerts on until {day_label(until, 'UTC')}" if until else "alerts off")
     return f'<span data-lanstage-live="last-check">{esc(" · ".join(bits))}</span>'
 
 
@@ -52,8 +54,10 @@ def platform_incidents(incidents: list[Incident], now: datetime, names: Mapping[
 
 
 def _card(p: Part, zone: str) -> str:
-    answer = "no answer" if p.answer_ms is None else f"answers in {p.answer_ms} ms"
+    # A part with no answer says so once, in its words with since when; the facts leave it out.
+    answer = "" if p.answer_ms is None else f"answers in {p.answer_ms} ms"
     facts = " · ".join(x for x in (p.version, answer) if x)
+    said, way = says(p, zone)
     return (
         f'<article class="lanstage-card lanstage-part lanstage-part--{esc(p.status)}">'
         f'<p class="lanstage-incident__head"><b>{esc(part_name(p.key))}</b>'
@@ -62,8 +66,9 @@ def _card(p: Part, zone: str) -> str:
         )
         + "</p>"
         + (f'<p class="lanstage-card__desc">{esc(DOES[p.key])}</p>' if p.key in DOES else "")
-        + f'<p class="lanstage-muted lanstage-small">{esc(facts)}</p>'
-        + (f'<p class="lanstage-small">{said}</p>' if (said := says(p, zone)) else "")
+        + (f'<p class="lanstage-muted lanstage-small">{esc(facts)}</p>' if facts else "")
+        + (f'<p class="lanstage-small">{said}</p>' if said else "")
+        + (f'<div class="lanstage-part__way">{way}</div>' if way else "")
         + "</article>"
     )
 
@@ -109,8 +114,10 @@ def alerts_row(until: str | None, live: int) -> str:
     state = f"until {day_label(until, 'UTC')}" if until else "Off"
     if on:
         said = "Sent until the end of that day, and while an event is live."
+    elif live:
+        said = f"Sent while an event is live: {live} {'is' if live == 1 else 'are'} live now."
     else:
-        said = "Sent while an event is live." + ("" if live else " No event is live now.")
+        said = "Sent while an event is live. No event is live now."
     return (
         '<div class="lanstage-band" data-lanstage-live="band"><section class="lanstage-card">'
         '<h2 class="lanstage-card__title lanstage-hide-phone">Platform alerts</h2>'
@@ -124,13 +131,16 @@ def alerts_row(until: str | None, live: int) -> str:
 
 def alerts_dialog(today: date, until: str | None, not_sent: list[Incident]) -> str:
     """plan-stack-health B: a day at most 14 days ahead, by chip or date; it ends by itself and
-    is audited. Open incidents not sent say what turning it on sends."""
+    is audited. Open incidents not sent say what turning it on sends. The date field shows the
+    day it ends: the day set, else the picked chip's (7 days); health.js keeps it on the chip
+    picked, and `alerts_until_shown` lets a chip picked without the script win (until_choice)."""
+    shown = until or (today + timedelta(days=7)).isoformat()
+    days = [(today + timedelta(days=n)).isoformat() for n in (1, 3, 7, 14)]
     chips = "".join(
-        f'<label class="lanstage-chip"><input type="radio" name="alerts_until" '
-        f'value="{(today + timedelta(days=n)).isoformat()}"'
-        + (" checked" if n == 7 else "")
+        f'<label class="lanstage-chip"><input type="radio" name="alerts_until" value="{day}"'
+        + (" checked" if day == shown else "")
         + f">{label}</label>"
-        for n, label in ((1, "Tomorrow"), (3, "3 days"), (7, "7 days"), (14, "14 days"))
+        for day, label in zip(days, ("Tomorrow", "3 days", "7 days", "14 days"), strict=True)
     )
     waiting = ""
     if not_sent:
@@ -158,8 +168,9 @@ def alerts_dialog(today: date, until: str | None, not_sent: list[Incident]) -> s
         f'<div class="lanstage-chips" role="radiogroup" aria-label="Until">{chips}</div>'
         '<label class="lanstage-field"><span class="lanstage-field__label">Or a day</span>'
         '<input class="lanstage-input" type="date" name="alerts_until_day" '
-        f'min="{today.isoformat()}"'
+        f'value="{shown}" min="{today.isoformat()}"'
         f' max="{(today + timedelta(days=14)).isoformat()}"></label>'
+        f'<input type="hidden" name="alerts_until_shown" value="{shown}">'
         f'<p class="lanstage-muted lanstage-small">At most 14 days ahead.</p>{waiting}'
         '<p class="lanstage-muted lanstage-small">Saved to the audit log with your name and the '
         "day it ends.</p>"

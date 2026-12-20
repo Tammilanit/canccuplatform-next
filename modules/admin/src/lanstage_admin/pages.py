@@ -62,7 +62,7 @@ MODULE_ICONS = {
 # direction B, D3): the values and the API stay admin's, only the page moved, and the old address
 # opens the tab. The others move in their own step's polish.
 SETTINGS_TABS = {"pizza": "/pizza/crew/settings"}
-HEALTH_WORDS = {"ok": "Running", "degraded": "Slow", "down": "Down"}
+HEALTH_WORDS = {"ok": "OK", "degraded": "Slow", "down": "Down"}  # as Health Now's chips
 HEALTH_ORDER = {"down": -2, "degraded": -1}  # trouble first
 # What a refused page is, for "Your role doesn't include …".
 PAGE_NAMES = {
@@ -103,7 +103,9 @@ async def page(
     current: str | None = None,
     **shell: Any,
 ) -> HTMLResponse:
-    """A page in the shell; with a session it gets the menu that session may follow."""
+    """A page in the shell; with a session it gets the menu that session may follow. A
+    superadmin's session is the platform's (on the superadmin hostname only, #1301), so its pages
+    are in the console's shell, never an event's."""
     watch: HealthWatch | None = getattr(request.app.state, "health_watch", None)
     # The watch's latest check only: a page never waits for a part that does not answer.
     note = watch.latest.menu_note() if watch and watch.latest else None
@@ -115,6 +117,7 @@ async def page(
         current=current,
         css=[CSS],
         menu_notes={"health": note} if note else None,
+        platform=bool(session and session.superadmin),
         **shell,
     )
     return HTMLResponse(doc, status_code=status)

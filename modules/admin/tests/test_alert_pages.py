@@ -221,6 +221,69 @@ async def test_stack_health_is_the_superadmin_s(
         assert (await anonymous.get("/stack")).status_code in (303, 401)
 
 
+async def test_stack_health_is_in_the_platform_s_shell(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    """plan-stack-health A and C: the console's header, menu and bar, not an event's, on every
+    page under /stack."""
+    await engine(world).store.save(None, [dark(3, "part:agenda", "platform")])
+    session = await superadmin_session(world)
+    async with on_super(world, session) as browser:
+        for path in ("/stack", "/stack/alerts", "/stack/incidents/inc3"):
+            text = (await browser.get(path)).text
+            assert '<span class="lanstage-header__pill">Platform</span>' in text, path
+            assert "Superadmin console" in text and "lanstage-surface--platform" in text
+            assert 'href="/admin/stack" aria-current="page">' in text, path
+            assert 'lanstage-header__title">Event<' not in text
+
+
+async def test_the_summary_and_the_switch_read_one_setting(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Look round 2, item 5: an event that is live sends alerts, but the summary's word is the
+    switch's, so the two never disagree; the switch's line says that live events send."""
+    engine(world).others.live_events["demo"] = LiveEvent("demo", "Demo", None)  # type: ignore[attr-defined]
+    session = await superadmin_session(world)
+    async with on_super(world, session) as browser:
+        text = (await browser.get("/stack")).text
+        assert "1 event live · alerts off</span>" in text
+        assert "Sent while an event is live: 1 is live now." in text
+        day = (START + timedelta(days=3)).date()
+        await browser.post("/stack/alerts", data={"alerts_until": day.isoformat()})
+        text = (await browser.get("/stack")).text
+        assert f"alerts on until {day:%a} {day.day} {day:%b}</span>" in text
+        assert 'aria-checked="true"' in text
+
+
+async def test_the_dialog_s_date_shows_the_day_the_picked_chip_ends(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Look round 2, item 4: "7 days" is picked, so the date field shows that day; a chip picked
+    without the page's script still wins over the day the field was drawn with."""
+    session = await superadmin_session(world)
+    week = (START + timedelta(days=7)).date().isoformat()
+    three = (START + timedelta(days=3)).date().isoformat()
+    async with on_super(world, session) as browser:
+        dialog = (await browser.get("/stack/alerts")).text
+        assert f'name="alerts_until_day" value="{week}"' in dialog
+        assert f'value="{week}" checked>7 days<' in dialog
+        assert '<script src="/admin/static/alerts-until.js" defer></script>' in dialog
+        await browser.post(
+            "/stack/alerts",
+            data={"alerts_until": three, "alerts_until_day": week, "alerts_until_shown": week},
+        )
+        assert (await engine(world).store.alerts_until() or (None,))[0].isoformat() == three  # type: ignore[union-attr]
+        # A typed day wins over the chip; the field then shows the day that is set.
+        later = (START + timedelta(days=10)).date().isoformat()
+        await browser.post(
+            "/stack/alerts",
+            data={"alerts_until": week, "alerts_until_day": later, "alerts_until_shown": week},
+        )
+        assert (await engine(world).store.alerts_until() or (None,))[0].isoformat() == later  # type: ignore[union-attr]
+        dialog = (await browser.get("/stack/alerts")).text
+        assert f'name="alerts_until_day" value="{later}"' in dialog and " checked>" not in dialog
+
+
 def test_the_platform_word_counts_only_the_parts_the_event_uses() -> None:
     check = Check(START, (Part("admin", "ok"), Part("pizza", "down"), Part("screen", "degraded")))
     assert platform_word(check, {}) == "down"

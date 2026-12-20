@@ -32,6 +32,8 @@ DOES = {
     "tournament": "Matches and brackets",
     "bot": "The Discord bot and its servers",
     "pizza": "Food orders and their pizzerias",
+    "moments": "Stories, cues and sound",
+    "matches": "Runs, rounds and results",
 }
 # What a part that is down means for the event, so the crew knows how urgent it is.
 MEANS = {
@@ -59,12 +61,17 @@ def _clock(check: Check, zone: str) -> str:
     return check.at.astimezone(tz).strftime("%H:%M:%S")
 
 
-def says(part: Part, zone: str) -> str:
-    """What the part says, with a way on; empty while it runs, but Discord's way to its page."""
+def _link(href: str, label: str) -> str:
+    return f'<a class="lanstage-row-way" href="{href}">{label} &rsaquo;</a>'
+
+
+def says(part: Part, zone: str) -> tuple[str, str]:
+    """(what the part says, its way on), as Health Now's "Open … &rsaquo;"; nothing while it
+    runs, but Discord's way to its page."""
     if part.key == "bot" and part.status == "ok":
-        return f'<a class="lanstage-way" href="{DISCORD}">Open Discord</a>'
+        return "", _link(DISCORD, "Open Discord")
     if part.status == "ok":
-        return ""
+        return "", ""
     words = []
     if part.answer_ms is None:
         since = f" since {time_label(part.down_since, zone)}" if part.down_since else ""
@@ -75,10 +82,10 @@ def says(part: Part, zone: str) -> str:
         words.append(MEANS[part.key])
     way = ""
     if part.key == "screen":
-        way = f'<a class="lanstage-way" href="{DEVICES}">Open devices</a>'
+        way = _link(DEVICES, "Open devices")
     elif part.key == "bot" and part.status != "down":
         # /bot/ is the bot's own page: while the bot is down it is an error, so What to check.
-        way = f'<a class="lanstage-way" href="{DISCORD}">Open Discord</a>'
+        way = _link(DISCORD, "Open Discord")
     elif part.status == "down":
         way = (
             # Keyed by part, so health.js keeps it open across a check.
@@ -88,6 +95,4 @@ def says(part: Part, zone: str) -> str:
             f"<code>{esc(part.key)}</code>: is it running, and what does its log say?</p>"
             "</details>"
         )
-    # The dot joins a link onto the words; the What to check block starts its own line.
-    sep = " · " if way.startswith("<a") else ""
-    return f"{esc(' '.join(words))}{sep if words and way else ''}{way}"
+    return esc(" ".join(words)), way

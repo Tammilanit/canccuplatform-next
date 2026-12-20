@@ -31,6 +31,7 @@ from .ui_base import (
     tabs_nav,
     time_label,
 )
+from .ui_platform import platform_bar, platform_header, platform_menu
 from .ui_tips import icon_button, info_tip, status_chip, tooltip
 from .ui_views import empty_state, error_view, front_page, notice
 
@@ -113,15 +114,18 @@ def _menu(
         + (f'<p class="lanstage-menu__about">{esc(about)}</p>' if about else "")
         + "</div>"
     )
+    return (
+        f'<nav class="lanstage-menu" id="lanstage-menu" popover aria-label="Event">{sheet}{groups}'
+        f'<div class="lanstage-menu__foot">{_foot(viewer)}</div></nav>'
+    )
+
+
+def _foot(viewer: Viewer) -> str:
     user = (
         f'<div class="lanstage-user"><span class="lanstage-avatar" aria-hidden="true">'
         f"{esc(initials(viewer.user_name))}</span>{esc(viewer.user_name)}</div>"
     )
-    foot = user + sign_out_form("Sign out", "lanstage-button lanstage-button--ghost")
-    return (
-        f'<nav class="lanstage-menu" id="lanstage-menu" popover aria-label="Event">{sheet}{groups}'
-        f'<div class="lanstage-menu__foot">{foot}</div></nav>'
-    )
+    return user + sign_out_form("Sign out", "lanstage-button lanstage-button--ghost")
 
 
 def _note(notes: Mapping[str, tuple[str, str]], item_id: str) -> str:
@@ -195,11 +199,13 @@ def shell_page(
     plain: bool = False,
     now: datetime | None = None,
     menu_notes: Mapping[str, tuple[str, str]] | None = None,
+    platform: bool = False,
 ) -> str:
     """An organiser page in the shell. `body`, `actions` and `description_html` are HTML; `tabs`
     are (href, label, current); `plain` leaves out the title row, for an error view that is its
     own title; `menu_notes` badge a menu item by id with (status, text) when its page needs a
-    look."""
+    look; `platform` draws the superadmin console's shell (ui_platform.py) instead of an
+    event's."""
     if not plain and not description_html.strip():
         # Every organiser and crew page says what it is for (#782, docs/design/README.md).
         raise ValueError(f"page description required: {title}")
@@ -230,12 +236,17 @@ def shell_page(
         f'<div class="lanstage-content"><main class="lanstage-main{width}">'
         f"{head}{tab_nav}{body}</main></div>"
     )
-    top = _header(event, now) + banner
+    top = (platform_header(now) if platform else _header(event, now)) + banner
+    # An error page is nowhere in the menu, so nothing in it is marked (sheet 8).
+    here = None if plain else current
     if session is None:
         shell = f'<div class="lanstage-shell lanstage-shell--bare">{top}{main}</div>'
+    elif platform:
+        nav, bar = platform_menu(here, _foot(session)), platform_bar(here)
+        shell = f'<div class="lanstage-shell">{top}{nav}{main}{bar}</div>{SHELL_SCRIPT}'
     else:
-        # An error page is nowhere in the menu, so nothing in it is marked (sheet 8).
-        here = None if plain else current
         nav, bar = _menu(session, here, event, menu_notes or {}), _tabbar(session, here, event)
         shell = f'<div class="lanstage-shell">{top}{nav}{main}{bar}</div>{SHELL_SCRIPT}'
+    if platform:
+        return document(title, shell, css=css, surface="platform")
     return document(title, shell, event=event, css=css)
