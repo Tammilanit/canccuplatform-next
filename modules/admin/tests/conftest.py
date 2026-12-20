@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-from fakes import FakeScreen, FakeTenants
+from fakes import FakeOthers, FakeScreen, FakeTenants
 from lanstage_kit import (
     AdminClient,
     Bus,
@@ -21,6 +21,7 @@ from lanstage_kit import (
     RightsChecker,
     ServiceIdentity,
     TenantResolver,
+    tenant_scope,
 )
 from lanstage_kit.access import TenantContext
 from lanstage_kit.rights import Session
@@ -29,6 +30,8 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from lanstage_admin.acting import Acting
 from lanstage_admin.acting_db import MemoryActingStore
+from lanstage_admin.alert_engine import AlertEngine
+from lanstage_admin.alert_store import MemoryAlertStore
 from lanstage_admin.app import create_app
 from lanstage_admin.auth import Auth
 from lanstage_admin.auth_memory import MemoryAuthStore
@@ -194,6 +197,8 @@ class World:
     event: dict[str, str] = field(default_factory=dict)
     """What `GET /api/tenants/current` adds for the shell's event (set before the first page)."""
     superadmins: FakeSuperadmins = field(default_factory=FakeSuperadmins)
+    alerts: AlertEngine | None = None
+    audits: list[tuple[object, ...]] = field(default_factory=list)
 
     def browser(self, session: str | None = None) -> httpx.AsyncClient:
         """Another browser, optionally holding a session cookie."""
@@ -281,6 +286,18 @@ def world(tmp_path: Path) -> World:
     tenants = FakeTenants()
     screen = FakeScreen()
     identity = ServiceIdentity("admin", SERVICE_KEY)
+    audits: list[tuple[object, ...]] = []
+
+    async def alert_settings(tenant: str) -> dict[str, object]:
+        with tenant_scope(tenant):
+            return (await service.store.get_settings("admin"))[1]
+
+    async def audit(*entry: object) -> None:
+        audits.append(entry)
+
+    alerts = AlertEngine(
+        MemoryAlertStore(), bus, FakeOthers(), alert_settings, audit, lambda: clock[0]
+    )
     app = create_app(
         service,
         watch,
@@ -301,6 +318,7 @@ def world(tmp_path: Path) -> World:
             identity,
         ),
         dev=dev,
+        alerts=alerts,
     )
     internal = httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://admin:8080"
@@ -329,6 +347,8 @@ def world(tmp_path: Path) -> World:
         dev,
         event,
         superadmins,
+        alerts,
+        audits,
     )
 
 

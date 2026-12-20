@@ -24,21 +24,21 @@ from lanstage_kit import (
     ValkeyStreamStore,
     bot_admin_key_from_env,
     create_logger,
-    tenant_scope,
     load_config,
     postgres_check,
     service_key_from_env,
+    tenant_scope,
     valkey_check,
 )
 from lanstage_kit.access import tailscale_cidrs
 
 from . import alert_lease
 from .acting import Acting
+from .acting_db import PgActingStore
 from .alert_clients import OtherParts, TenantsAudit
 from .alert_db import PgAlertStore
 from .alert_engine import AlertEngine
 from .alert_facts import on_event, on_tenants_event
-from .acting_db import PgActingStore
 from .app import create_app
 from .auth import Auth, normalize_public_url
 from .auth_db import PgAuthStore

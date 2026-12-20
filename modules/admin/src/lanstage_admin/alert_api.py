@@ -133,7 +133,9 @@ def alert_routes(
         ends = live[scope].ends_at if scope is not None and scope in live else None
         zone = await event_zone(scope) if scope is not None else "UTC"
         until = mute_until(choice, engine.clock(), zone, ends)
-        inc = await engine.mute(scope, request.path_params["id"], until, session.user_id, _note(body))
+        inc = await engine.mute(
+            scope, request.path_params["id"], until, session.user_id, _note(body)
+        )
         return JSONResponse(incident_json(inc))
 
     async def unmute_incident(request: Request) -> Response:

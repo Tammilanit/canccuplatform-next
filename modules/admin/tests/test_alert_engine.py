@@ -5,11 +5,11 @@ and mute audited (O4), the storage read and a deleted event."""
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
+from fakes import FakeOthers
 from lanstage_kit import Bus, Event, KitError
 from lanstage_kit.testing import MemoryStreamStore
 
@@ -21,22 +21,6 @@ from lanstage_admin.alert_store import MemoryAlertStore
 from lanstage_admin.health import Check, Part
 
 T0 = datetime(2026, 12, 20, 20, 0, tzinfo=UTC)
-
-
-@dataclass
-class FakeOthers:
-    live_events: dict[str, LiveEvent] = field(default_factory=dict)
-    quiet_events: set[str] = field(default_factory=set)
-    used: dict[str, tuple[int, int]] = field(default_factory=dict)
-
-    async def live(self) -> dict[str, LiveEvent]:
-        return self.live_events
-
-    async def quiet(self, tenant: str) -> bool:
-        return tenant in self.quiet_events
-
-    async def storage(self, tenant: str) -> tuple[int, int] | None:
-        return self.used.get(tenant)
 
 
 class Desk:
