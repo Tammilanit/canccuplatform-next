@@ -1,7 +1,8 @@
 /**
  * The tick's turn for announcements (contracts/moments.md, Sending, scheduling, editing,
  * withdrawing): scheduled ones follow their run-of-show item and go out when due; live ones lose
- * their item (E15), drop the "Updated" chip after 60 s, and end with their card. From the rows
+ * their item (E15), count down to it as it moves, drop the "Updated" chip after 60 s, and end with
+ * their card. From the rows
  * alone, so a restart loses nothing.
  */
 import type { SqlClient } from "@lanstage/kit";
@@ -67,7 +68,29 @@ export async function tickAnnouncements(c: SqlClient, engine: Engine, now: Date)
       await patchMoments(c, engine, a, joined(a.title ?? "", a.body ?? ""), false, now);
       await saveAnnouncement(c, a);
     }
+    if (a.when.mode === "item") await followCountdown(c, engine, a, itemOf(a, items), now);
   }
+}
+
+/**
+ * A card sent with its item counts down to the item's time as it is now, not as it was at the
+ * send: a delay moves it while the card is live. Read first, locked only to change.
+ */
+async function followCountdown(
+  c: SqlClient,
+  engine: Engine,
+  a: AnnouncementRow,
+  item: RunItem | null,
+  now: Date,
+): Promise<void> {
+  if (item === null || a.card_moment_id === null) return;
+  const at = new Date(item.starts_at).toISOString();
+  const { rows } = await c.query(`SELECT content FROM moments WHERE id = $1`, [a.card_moment_id]);
+  const content = rows[0]?.content as Record<string, unknown> | undefined;
+  if (content === undefined || content.countdown_at === at) return;
+  for (const m of await momentsOf(c, a))
+    if (m.id === a.card_moment_id)
+      await engine.setContent(c, m, { ...m.content, countdown_at: at }, now);
 }
 
 /**
