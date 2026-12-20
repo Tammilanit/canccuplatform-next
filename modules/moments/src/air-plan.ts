@@ -25,6 +25,11 @@ export interface SlotIn {
   /** A story round's segment: the run and round it belongs to, and its place in the round. */
   segment: { round: string; index: number } | null;
   has_steps: boolean;
+  /**
+   * Its override here plays a condensed round it holds (rule 6): it keeps the hero like a moment
+   * with steps, but unlike one it may wait in the rail when a crew action cuts in.
+   */
+  in_round: boolean;
   /** Sent to this zone before: a crew moment pushed aside waits its turn, it cuts no more. */
   shown: boolean;
   /** Screen placed it on this zone at least once. */
@@ -104,7 +109,7 @@ const afterHero = (s: SlotIn): string[] => {
  * and a moment with steps, which plays as one piece and never waits in the rail either.
  */
 const staysOn = (s: SlotIn) =>
-  s.class === "stream" || s.origin === "crew" || s.segment !== null || s.has_steps;
+  s.class === "stream" || s.origin === "crew" || s.segment !== null || s.has_steps || s.in_round;
 
 /** Moved forward first (latest first), then rank, then the longest wait. */
 function queueOrder(a: SlotIn, b: SlotIn): number {

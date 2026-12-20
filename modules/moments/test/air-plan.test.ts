@@ -15,6 +15,7 @@ const slot = (id: string, over: Partial<SlotIn> = {}): SlotIn => ({
   rule_id: null,
   segment: null,
   has_steps: false,
+  in_round: false,
   shown: false,
   placed: true,
   fresh_at: 0,

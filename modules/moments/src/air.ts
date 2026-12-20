@@ -5,7 +5,6 @@
  * override for that zone (`<id>.<zone>`, then `.2`, … after it was held back) as the plan wants
  * it. Every write and event goes in the caller's transaction (the kit's Outbox).
  */
-import { overrideHints } from "./announce/chain.js";
 import { isDeepStrictEqual } from "node:util";
 import type { Outbox, SqlClient } from "@lanstage/kit";
 import { adoptionOf, endOld, slotsEverywhere } from "./air-adopt.js";
@@ -26,13 +25,15 @@ import {
   saveZone,
   slotsOf,
   slotsOn,
+  steppedOn,
   syncExpiry,
   unplacedOn,
   zoneKnown,
 } from "./air-store.js";
 import type { SlotRow } from "./air-store.js";
 import { overrideChanges, rankOn } from "./arbiter.js";
-import type { SentOverride } from "./arbiter.js";
+import { inRound, stepsEnd, wire } from "./air-wire.js";
+import type { Sent } from "./air-wire.js";
 import { endOverride, liveOverrides, loadOrders, putOverride } from "./store.js";
 import { condensedSteps, noteStepDown } from "./air-steps.js";
 import type { Actor, MomentRow } from "./store.js";
@@ -90,6 +91,7 @@ function slotIn(
   air: AirSettings,
   placed: boolean,
   unplaced: ReadonlyMap<string, number>,
+  stepped: ReadonlyMap<string, number>,
 ): SlotIn {
   return {
     moment_id: m.id,
@@ -100,6 +102,8 @@ function slotIn(
     rule_id: m.rule_id,
     segment: segmentOf(m),
     has_steps: m.steps !== null,
+    in_round:
+      m.steps === null && s.override_id !== null && inRound(stepped.get(s.override_id), s.ends_at),
     shown: s.generation > 0,
     placed,
     unplaced_since: s.override_id === null ? null : (unplaced.get(s.override_id) ?? null),
@@ -165,9 +169,10 @@ export async function passZone(
       const s = slots.get(id);
       if (s !== undefined) Object.assign(s, { granted: "inside", inside_of: carried?.holder });
     }
+    const stepped = await steppedOn(c, zone);
     const ins = [...slots.values()].map((s) => {
       const m = moments.get(s.moment_id) as MomentRow;
-      return slotIn(s, m, rankOn(orders, zone, m.class), air, seen.has(m.id), unplaced);
+      return slotIn(s, m, rankOn(orders, zone, m.class), air, seen.has(m.id), unplaced, stepped);
     });
     const plan = planZone(now.getTime(), z0, ins, air);
     const condensed: ZonePlan["condensed"] =
@@ -250,11 +255,6 @@ function apply(
       : new Date(s.on_air_since.getTime() + s.budget_ms - s.played_ms);
 }
 
-interface Sent extends SentOverride {
-  steps: Record<string, unknown>[] | null;
-  starts_at: string;
-}
-
 /** Sends, changes or ends the moment's override on this zone as the plan wants it. */
 async function send(
   c: SqlClient,
@@ -310,10 +310,16 @@ async function send(
     return send(c, outbox, m, s, out, rank, condensed, from, false, actor);
   }
   // A condensed round plays its steps from its `starts_at` and lasts their sum: remade after a
-  // member left, they would run longer and the card would jump. With the same members the step
-  // length holds, so fresh steps carry a renewal's content (rule 5).
-  const shrank = condensed !== null && before.steps?.length !== condensed.length;
-  const steps = shrank && before.steps !== null ? before.steps : base.steps;
+  // member left, they would run longer and the card would jump, and after the last one it would
+  // fall back to the holder's own card (#1366). With the same members the step length holds, so
+  // fresh steps carry a renewal's content (rule 5); so do the holder's own once a renewal outlasts
+  // the round.
+  const kept =
+    m.steps === null &&
+    before.steps !== null &&
+    before.steps.length !== (condensed?.length ?? 0) &&
+    inRound(stepsEnd(before), s.ends_at);
+  const steps = kept ? before.steps : base.steps;
   const next: Sent = { id: before.id, ...base, steps, starts_at: before.starts_at };
   const changed = overrideChanges(before, next);
   if (!isDeepStrictEqual(before.steps ?? null, next.steps)) changed.push("steps");
@@ -371,30 +377,4 @@ export async function withdrawAll(
   // One that ended before a pass adopted it (D19) still has its old override.
   await endOld(c, outbox, m, reason, actor, false);
   return zones;
-}
-
-/** The Override as the events carry it (events.md, Screen overrides; screen.md, claims). */
-function wire(m: MomentRow, s: Sent): Record<string, unknown> {
-  return {
-    id: s.id,
-    kind: s.kind,
-    zones: s.zones,
-    rank: s.rank,
-    template: s.template,
-    content: s.content,
-    regions: s.regions,
-    // From the chain this zone is granted: one held in the rail asks for no hero share.
-    ...overrideHints({ template: s.template, content: s.content, regions: s.regions }),
-    // One place at a time (#787 D7): the food box leaves the zone's other regions while a pizza
-    // moment holds the hero, as it would repeat the moment.
-    ...(m.rule_id === "pizza" ? { covers: ["food_status"] } : {}),
-    expires_at: s.expires_at,
-    source: m.source,
-    effect: m.effect,
-    sound: null,
-    steps: s.steps,
-    on_end: "resume",
-    starts_at: s.starts_at,
-    ends_at: null,
-  };
 }

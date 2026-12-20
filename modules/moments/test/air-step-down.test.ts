@@ -17,6 +17,7 @@ const slot = (id: string, over: Partial<SlotIn> = {}): SlotIn => ({
   rule_id: null,
   segment: null,
   has_steps: false,
+  in_round: false,
   shown: false,
   placed: true,
   fresh_at: 0,
@@ -109,6 +110,7 @@ describe("hero first, then a smaller box", () => {
     ["a crew action", { origin: "crew" }],
     ["a story round", { segment: { round: "r1", index: 0 } }],
     ["a moment with steps", { has_steps: true }],
+    ["a condensed round's holder while its round plays", { in_round: true }],
   ];
   for (const [name, over] of exempt)
     it(`keeps ${name} in the hero until it ends`, () => {
