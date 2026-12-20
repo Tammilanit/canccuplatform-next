@@ -5,8 +5,8 @@
  */
 import { catalogue, oneGame, search } from "../catalogue.js";
 import type { AppDeps } from "../http.js";
-import { html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { Game } from "../model.js";
 
 export interface Row {

@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 from topics import reminder, schedule
 
-from canccu_notify import engine
+from lanstage_notify import engine
 
 NOW = datetime(2026, 11, 20, 17, 0, tzinfo=UTC)
 HELSINKI = ZoneInfo("Europe/Helsinki")

@@ -8,8 +8,8 @@ import html
 import re
 from typing import Any
 
-from canccu_kit.page_check import page_problems
 from conftest import Env
+from lanstage_kit.page_check import page_problems
 from test_pages import topic_types
 from topics import schedule
 
@@ -54,7 +54,7 @@ async def test_each_kind_shows_its_example_and_a_switch(env: Env) -> None:
     assert "Opening ceremony at" in kind and "Starts in 10 min" in kind
     assert "Example of what a phone shows" in kind
     assert "role=switch" in kind and "name=enabled" in kind and "Run of show" in kind
-    assert 'class="canccu-tip__info"' in kind  # the switch says what it does
+    assert 'class="lanstage-tip__info"' in kind  # the switch says what it does
 
 
 async def test_switching_posts_only_enabled_and_keeps_everything_else(env: Env) -> None:
@@ -96,7 +96,7 @@ async def test_channels_read_in_words_each_with_a_tooltip(env: Env) -> None:
     await env.register(schedule())
     kind = card(await get(env, ADVANCED), "schedule")
     for words in ("Phone notification", "Discord message"):
-        assert re.search(rf"{words}</label>\s*<span class=\"canccu-tip\">", kind), words
+        assert re.search(rf"{words}</label>\s*<span class=\"lanstage-tip\">", kind), words
     assert "Push" not in kind and "Discord DM" not in kind
 
 
@@ -104,8 +104,8 @@ async def test_lead_time_is_a_stepper_with_quick_picks(env: Env) -> None:
     await env.register(schedule())
     kind = card(await get(env, ADVANCED), "schedule")
     assert re.search(r'type=number name=param_lead_minutes value="10" min="1" max="1440"', kind)
-    assert kind.count("data-canccu-step") == 2
-    picks = re.findall(r"data-canccu-pick=(\d+)", kind)
+    assert kind.count("data-lanstage-step") == 2
+    picks = re.findall(r"data-lanstage-pick=(\d+)", kind)
     assert picks == ["5", "10", "15", "30"]
     assert "min" in kind  # the unit beside the number
 
@@ -114,17 +114,19 @@ async def test_every_advanced_control_has_a_tooltip(env: Env) -> None:
     await env.register(schedule())
     kind = card(await get(env, ADVANCED), "schedule")
     form = kind.split("<form", 1)[1]
-    controls = len(re.findall(r"<input class=canccu-switch|<input class=\"canccu-input\"", form))
+    controls = len(
+        re.findall(r"<input class=lanstage-switch|<input class=\"lanstage-input\"", form)
+    )
     assert controls >= 4  # on, two channels, the lead time
-    assert form.count('class="canccu-tip__info"') >= controls
+    assert form.count('class="lanstage-tip__info"') >= controls
 
 
 async def test_the_custom_editor_offers_lists(env: Env) -> None:
     await env.register(schedule())
     env.hub.kinds = [{"key": "meal", "name": "Meal"}, {"key": "cosplay", "name": "Cosplay"}]
     page = await get(env, f"{LIST}/new", based_on="schedule")
-    first = page.split('class="canccu-notify-condition"')[1]
-    assert '<select class="canccu-input" name=where_field_0>' in first
+    first = page.split('class="lanstage-notify-condition"')[1]
+    assert '<select class="lanstage-input" name=where_field_0>' in first
     assert '<option value="data.item.kind">Item kind</option>' in first
     assert ">is not</option>" in first
     assert '<option value="cosplay">Cosplay</option>' in page
@@ -136,7 +138,7 @@ async def test_agenda_not_answering_leaves_the_value_as_text(env: Env) -> None:
     env.hub.kinds = None
     page = await get(env, f"{LIST}/new", based_on="schedule")
     assert "name=where_value_0" in page and '<option value="cosplay">' not in page
-    assert 'id="canccu-notify-kinds"' not in page
+    assert 'id="lanstage-notify-kinds"' not in page
 
 
 async def test_a_custom_topic_saved_from_the_lists_equals_the_typed_body(env: Env) -> None:

@@ -26,10 +26,10 @@
 /* The tournament's own settings: one wide card above the band of the others (r5-08b, #1230). */
 .trn-settings {
   max-width: 72rem;
-  margin-block: var(--canccu-gap);
+  margin-block: var(--lanstage-gap);
 }
 /* The two cards under it share one height: setup.css starts every band's card at the top. */
-.canccu-band.trn-settings-band > .canccu-card {
+.lanstage-band.trn-settings-band > .lanstage-card {
   align-self: stretch;
 }
 /* The read-only rules after Save, and the clone under Another tournament: blocks of their own. */
@@ -37,11 +37,11 @@
 .trn-clone {
   margin-block-start: 1rem;
   padding-block-start: 0.75rem;
-  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
 /* The unit after a timing's box (r5-08b): "min", "s". */
 .trn-unit {
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
 }
 .trn-facts {
   margin: 0.75rem 0;
@@ -52,10 +52,10 @@
   justify-content: space-between;
   gap: 0.25rem 1rem;
   padding: 0.5rem 0;
-  border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
 .trn-fact dt {
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
 }
 .trn-fact dd {
   margin: 0;

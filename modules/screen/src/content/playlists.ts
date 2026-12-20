@@ -5,7 +5,7 @@
  * reorder, ADVT settings) become one `PUT`.
  */
 import type { FastifyInstance } from "fastify";
-import type { Bus, RightsChecker, SqlClient } from "@canccu/kit";
+import type { Bus, RightsChecker, SqlClient } from "@lanstage/kit";
 import type { Audit } from "../audit.js";
 import type { Db } from "../db.js";
 import {

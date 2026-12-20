@@ -43,18 +43,19 @@ describe("the beat clock", () => {
 function mount(level: string, region = "_full", more: Record<string, unknown> = {}) {
   const root = document.createElement("main");
   const section = document.createElement("section");
-  section.className = `canccu-region canccu-region--${region}`;
+  section.className = `lanstage-region lanstage-region--${region}`;
   const box = drawWidget("announcement", null, {
     title: "Pizza is here", body: "Order 7", level, starts_at: iso(T0), expires_at: iso(at(180)),
     second_line: "Collect at the café", qr: null, ...more,
   }, null); // prettier-ignore
-  box.classList.add("canccu-is-claim");
+  box.classList.add("lanstage-is-claim");
   section.append(box);
   root.append(section);
   return { root, box };
 }
-const has = (box: HTMLElement, cls: string) => box.classList.contains(`canccu-ann--${cls}`);
-const particles = (box: HTMLElement) => box.querySelectorAll(".canccu-widget__ambient > i").length;
+const has = (box: HTMLElement, cls: string) => box.classList.contains(`lanstage-ann--${cls}`);
+const particles = (box: HTMLElement) =>
+  box.querySelectorAll(".lanstage-widget__ambient > i").length;
 
 describe("an announcement's motion on the screen", () => {
   it("breaks Important in, dims the rest, and keeps a full screen alive", () => {
@@ -79,15 +80,15 @@ describe("an announcement's motion on the screen", () => {
       for (const cls of ["entering", "reemphasis", "second", "alive"])
         expect(has(box, cls)).toBe(false);
     }
-    expect(box.querySelector(".canccu-widget__ambient")).toBeNull();
+    expect(box.querySelector(".lanstage-widget__ambient")).toBeNull();
     expect(root.dataset.breakin).toBeUndefined();
-    expect(box.querySelector(".canccu-widget__second")?.textContent).toBe("Collect at the café");
+    expect(box.querySelector(".lanstage-widget__second")?.textContent).toBe("Collect at the café");
   });
 
   it("keeps the living details current at every level, `none` too", () => {
     const { root, box } = mount("important");
     animateAnnouncements(root, at(150), "none");
-    expect(box.querySelector(".canccu-widget__posted")?.textContent).toBe("Posted 2 min ago");
+    expect(box.querySelector(".lanstage-widget__posted")?.textContent).toBe("Posted 2 min ago");
     // No time left (#1183): the card's own time on screen read as the news's.
     expect(box.textContent).not.toMatch(/\bleft\b|Ending/);
   });
@@ -98,7 +99,7 @@ describe("an announcement's motion on the screen", () => {
     expect(has(calm.box, "entering")).toBe(true);
     expect(calm.root.dataset.breakin).toBeUndefined();
     // The drifting ground stays, at half pace; the particles do not.
-    expect(calm.box.querySelector(".canccu-widget__ambient")).not.toBeNull();
+    expect(calm.box.querySelector(".lanstage-widget__ambient")).not.toBeNull();
     expect(particles(calm.box)).toBe(0);
     for (const [level, region] of [["important", "hero"], ["urgent", "_full"], ["emergency", "_full"]]) {
       const { root, box } = mount(level as string, region);
@@ -153,7 +154,7 @@ describe("a full-screen claim, drawn by the screen", () => {
     return [...lists, box.className];
   };
   const box = (screen: Screen) =>
-    screen.root.querySelector<HTMLElement>(".canccu-widget--announcement.canccu-is-claim");
+    screen.root.querySelector<HTMLElement>(".lanstage-widget--announcement.lanstage-is-claim");
   // The server gives the card its start in its content too (contracts/screen.md).
   const claim = { ...full, content: { ...full.content, starts_at: full.starts_at } };
   /** An edit: new words for the same claim, the same start (screen.ts, redraw in place). */
@@ -165,22 +166,22 @@ describe("a full-screen claim, drawn by the screen", () => {
     shift = at(0.5) - at(30);
     screen.draw(state(claim, "lively"));
     const first = box(screen) as HTMLElement;
-    const phase = first.style.getPropertyValue("--canccu-ann-since");
+    const phase = first.style.getPropertyValue("--lanstage-ann-since");
     expect(phase).toBe("0.5s");
-    const ground = first.querySelector(".canccu-widget__ambient");
+    const ground = first.querySelector(".lanstage-widget__ambient");
     expect(ground).not.toBeNull();
     shift = at(40) - at(30);
     const lists = classesThrough(first, () => screen.draw(edited("Tickets at the bar")));
     expect(box(screen)).toBe(first);
     expect(first.textContent).toContain("Tickets at the bar");
     // The frame breathes on: its class is never gone, so its animation never starts over.
-    for (const list of lists) expect(list).toContain("canccu-ann--alive");
+    for (const list of lists) expect(list).toContain("lanstage-ann--alive");
     expect(has(first, "entering")).toBe(false);
-    expect(first.style.getPropertyValue("--canccu-ann-since")).toBe(phase);
+    expect(first.style.getPropertyValue("--lanstage-ann-since")).toBe(phase);
     // The drifting ground and its particles are the ones drawn first, at the phase they were given.
-    expect(first.querySelector(".canccu-widget__ambient")).toBe(ground);
+    expect(first.querySelector(".lanstage-widget__ambient")).toBe(ground);
     expect(particles(first)).toBe(14 + 12);
-    const dot = first.querySelector<HTMLElement>(".canccu-widget__ambient > i");
+    const dot = first.querySelector<HTMLElement>(".lanstage-widget__ambient > i");
     expect(dot?.style.animationDelay).toBe("-0.5s");
   });
 
@@ -193,6 +194,6 @@ describe("a full-screen claim, drawn by the screen", () => {
     shift = at(0.8) - at(30);
     const lists = classesThrough(first, () => screen.draw(edited("Tickets at the bar")));
     expect(box(screen)).toBe(first);
-    for (const list of lists) expect(list).toContain("canccu-ann--entering");
+    for (const list of lists) expect(list).toContain("lanstage-ann--entering");
   });
 });

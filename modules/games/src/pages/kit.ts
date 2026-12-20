@@ -7,10 +7,10 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { KitError, eventPageCsp, newNonce } from "@canccu/kit";
-import type { TenantContext } from "@canccu/kit";
-import { html, icon } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { KitError, eventPageCsp, newNonce } from "@lanstage/kit";
+import type { TenantContext } from "@lanstage/kit";
+import { html, icon } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 
 export const SIGN_IN = "/admin/sign-in";
@@ -92,7 +92,7 @@ export async function hubPage(
         <link rel="stylesheet" href="${PREFIX}static/games.css" />
         <link rel="stylesheet" href="${PREFIX}static/game.css" />
       </head>
-      <body class="canccu-page canccu-surface canccu-surface--hub games-hub">
+      <body class="lanstage-page lanstage-surface lanstage-surface--hub games-hub">
         ${frame(event?.name ?? "Event", request.tenant, o.signedIn, `${PREFIX}${request.url.replace(/^\//, "")}`)}
         <main class="games-hub__main">
           ${back} ${o.heading === false ? "" : html`<h1 class="games-hub__title">${o.title}</h1>`}
@@ -135,7 +135,9 @@ export const downState = (): Html =>
     kind: "down",
     title: "Games can't be shown",
     text: "Try again in a minute. Your follows are safe and alerts still arrive.",
-    action: html`<a class="canccu-button canccu-button--primary" href="${PREFIX}">Try again</a>`,
+    action: html`<a class="lanstage-button lanstage-button--primary" href="${PREFIX}"
+      >Try again</a
+    >`,
     h1: true,
   });
 
@@ -146,7 +148,7 @@ export async function pageError(
   reply: FastifyReply,
   deps: AppDeps,
 ): Promise<FastifyReply> {
-  const signedIn = request.headers.cookie?.includes("canccu_session=") === true;
+  const signedIn = request.headers.cookie?.includes("lanstage_session=") === true;
   if (err instanceof KitError && (err.status === 401 || err.status === 403))
     return reply.redirect(signInTo(`${PREFIX}${request.url.replace(/^\//, "")}`), 303);
   if (err instanceof KitError && err.status === 404)
@@ -193,7 +195,7 @@ export async function staticFile(name: string, reply: FastifyReply): Promise<Fas
   if (bytes === undefined) {
     const path =
       name === "ui.css"
-        ? createRequire(import.meta.url).resolve("@canccu/ui/ui.css")
+        ? createRequire(import.meta.url).resolve("@lanstage/ui/ui.css")
         : new URL(name, STATIC);
     bytes = readFile(path).catch((err: unknown) => {
       files.delete(name);

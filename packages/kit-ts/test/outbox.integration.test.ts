@@ -1,6 +1,6 @@
 /**
  * The transactional outbox against a real Postgres (RLS cannot be faked), ported from kit-py's
- * tests/test_outbox.py. Skipped unless CANCCU_DATABASE_URL is set, as postgres.integration.test.ts;
+ * tests/test_outbox.py. Skipped unless LANSTAGE_DATABASE_URL is set, as postgres.integration.test.ts;
  * table and role names are this test's own, so it shares a database with the others.
  */
 import pg from "pg";
@@ -17,8 +17,8 @@ import {
 import type { OutboxDb, SqlClient } from "../src/index.js";
 import { MemoryStreamStore } from "../src/testing.js";
 
-const url = process.env.CANCCU_DATABASE_URL;
-const APP_ROLE = "canccu_kit_test_outbox_app";
+const url = process.env.LANSTAGE_DATABASE_URL;
+const APP_ROLE = "lanstage_kit_test_outbox_app";
 
 /** Refuses the next `failures` appends, as Valkey does while it is down. */
 class FlakyStore extends MemoryStreamStore {

@@ -4,7 +4,7 @@
  * the old containers keep serving shows in /api/hello/health (issue #197).
  */
 import { readFile } from "node:fs/promises";
-import type { CheckFn, CheckResult } from "@canccu/kit";
+import type { CheckFn, CheckResult } from "@lanstage/kit";
 
 /** One failure can be a blip (a registry hiccup); two runs in a row is a deploy that fails. */
 const FAILING_AFTER = 2;

@@ -20,22 +20,22 @@ function rulesOf(selector: string): string {
   return out.join("\n");
 }
 
-const CARD = '.canccu-region[data-role="ticker"] > .canccu-widget--announcement';
+const CARD = '.lanstage-region[data-role="ticker"] > .lanstage-widget--announcement';
 
 describe("claims.css, a card in the ticker role", () => {
   it("lays its parts out in one row: the level box is a flex row, not a block", () => {
-    const level = rulesOf(`${CARD} > .canccu-widget__level`);
+    const level = rulesOf(`${CARD} > .lanstage-widget__level`);
     expect(level).toMatch(/display:\s*flex;/);
     expect(level).toMatch(/flex-direction:\s*row;/);
     expect(level).toMatch(/flex-wrap:\s*nowrap;/);
   });
 
   it("falls back to its title: the body stays off the ticker", () => {
-    expect(rulesOf(`${CARD} .canccu-widget__body`)).toMatch(/display:\s*none;/);
+    expect(rulesOf(`${CARD} .lanstage-widget__body`)).toMatch(/display:\s*none;/);
   });
 
   it("keeps its title on one line and cuts a long one with an ellipsis", () => {
-    const title = rulesOf(`${CARD} .canccu-widget__title`);
+    const title = rulesOf(`${CARD} .lanstage-widget__title`);
     expect(title).toMatch(/white-space:\s*nowrap;/);
     expect(title).toMatch(/text-overflow:\s*ellipsis;/);
     expect(title).toMatch(/overflow:\s*clip;/);
@@ -51,12 +51,12 @@ describe("logo.css, a logo in the ticker band", () => {
   const widgets = readFileSync(new URL("../player/src/logo.css", import.meta.url), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/\s+/g, " ");
-  const LOGO = "> .canccu-widget--logo";
+  const LOGO = "> .lanstage-widget--logo";
 
   it("never takes the out-of-header card's large mark and name", () => {
     const card = [
       ...widgets.matchAll(
-        /([^{}]*\.canccu-region:not\(([^)]*)\) > \.canccu-widget--logo[^{}]*)\{/g,
+        /([^{}]*\.lanstage-region:not\(([^)]*)\) > \.lanstage-widget--logo[^{}]*)\{/g,
       ),
     ];
     expect(card.length).toBeGreaterThan(0);
@@ -75,14 +75,14 @@ describe("logo.css, a logo in the ticker band", () => {
 describe("claims.css, a takeover that keeps the ticker running (#780)", () => {
   it("shows the ticker regions again under it, after the rule that hides every region", () => {
     // `~=`: the tournament's claim keeps the header too, "ticker header" (#948).
-    const keep = '.canccu-layout[data-takeover~="ticker"] > .canccu-region[data-role="ticker"]';
+    const keep = '.lanstage-layout[data-takeover~="ticker"] > .lanstage-region[data-role="ticker"]';
     expect(rulesOf(keep)).toMatch(/visibility:\s*visible;/);
-    expect(rules.indexOf(keep)).toBeGreaterThan(rules.indexOf(".canccu-layout[data-takeover]"));
+    expect(rules.indexOf(keep)).toBeGreaterThan(rules.indexOf(".lanstage-layout[data-takeover]"));
   });
 
   it("shows the header again above the tournament's phase (#948)", () => {
-    const keep = '.canccu-layout[data-takeover~="header"] > .canccu-region[data-role="header"]';
+    const keep = '.lanstage-layout[data-takeover~="header"] > .lanstage-region[data-role="header"]';
     expect(rulesOf(keep)).toMatch(/visibility:\s*visible;/);
-    expect(rules.indexOf(keep)).toBeGreaterThan(rules.indexOf(".canccu-layout[data-takeover]"));
+    expect(rules.indexOf(keep)).toBeGreaterThan(rules.indexOf(".lanstage-layout[data-takeover]"));
   });
 });

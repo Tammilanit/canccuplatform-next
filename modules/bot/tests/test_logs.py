@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 import pytest
-from canccu_kit import create_logger
+from lanstage_kit import create_logger
 from logs import kept_session_handlers
 
 

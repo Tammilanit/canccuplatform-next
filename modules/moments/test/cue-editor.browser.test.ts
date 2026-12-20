@@ -18,7 +18,7 @@ import { launch } from "./chromium.js";
 const browser = await launch();
 const file = (url: URL | string) => readFileSync(url, "utf8");
 const css = [
-  file(createRequire(import.meta.url).resolve("@canccu/ui/ui.css")),
+  file(createRequire(import.meta.url).resolve("@lanstage/ui/ui.css")),
   file(new URL("../static/moments.css", import.meta.url)),
   file(new URL("../static/organiser.css", import.meta.url)),
   file(new URL("../static/sound-desk.css", import.meta.url)),
@@ -82,7 +82,7 @@ async function open(body: string, width: number): Promise<Page> {
   await page.route(`${ORIGIN}/**`, (route) =>
     route.fulfill({
       contentType: "text/html; charset=utf-8",
-      body: `<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body class="canccu-page"><main class="canccu-main" style="padding:1rem">${body}</main><script>${script}</script></body></html>`,
+      body: `<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body class="lanstage-page"><main class="lanstage-main" style="padding:1rem">${body}</main><script>${script}</script></body></html>`,
     }),
   );
   await page.goto(`${ORIGIN}/`);
@@ -148,7 +148,7 @@ const fits = (page: Page) =>
     await expect(
       page.locator('input[name=sounds][value="pack.drum-roll"]').isChecked(),
     ).resolves.toBe(true);
-    await expect(page.locator(".canccu-savebar__text").textContent()).resolves.toBe(
+    await expect(page.locator(".lanstage-savebar__text").textContent()).resolves.toBe(
       "Unsaved changes: sounds",
     );
     await chosen.getByRole("checkbox", { name: "Remove Gong" }).click();
@@ -181,7 +181,7 @@ const fits = (page: Page) =>
     await expect(page.locator("[data-heard]").textContent()).resolves.toBe(
       "Heard at 40 %: master 80 % × Urgent 100 % × this cue 50 %.",
     );
-    await expect(page.locator(".canccu-savebar__text").textContent()).resolves.toBe(
+    await expect(page.locator(".lanstage-savebar__text").textContent()).resolves.toBe(
       "Unsaved changes: category, level, not again for, holds for",
     );
   });

@@ -2,7 +2,7 @@
  * News for the pool (contracts/screen.md, The pool, News; #923 D10): a notable change marks
  * `news_at` once per event, a first sight is no news, and a mark stays news for 90 s.
  */
-import { platformKey } from "@canccu/kit";
+import { platformKey } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
 import type { Kv } from "../src/kv.js";
 import { markNews, milestoneOf, notableKey } from "../src/compose/news.js";

@@ -1,5 +1,5 @@
 /**
- * Game art that asks no store: the CI stack (`CANCCU_TOURNAMENT_ART=fake`, dev only) finds a Steam
+ * Game art that asks no store: the CI stack (`LANSTAGE_TOURNAMENT_ART=fake`, dev only) finds a Steam
  * header for every game the catalogue lacks and reads the same placeholder picture for every link,
  * so the screenshot jobs show a session's copied art (game-art.ts) offline and alike on every run.
  */

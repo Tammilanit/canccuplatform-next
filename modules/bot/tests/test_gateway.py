@@ -8,10 +8,10 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 import pytest
-from canccu_kit.testing.discord import FakeDiscord, Intents
 from fakes import connector
+from lanstage_kit.testing.discord import FakeDiscord, Intents
 
-from canccu_bot.gateway import Connector, GatewayClosed, GatewayShard, Transport, backoff
+from lanstage_bot.gateway import Connector, GatewayClosed, GatewayShard, Transport, backoff
 
 
 class Sleeps:
@@ -312,7 +312,7 @@ async def test_a_reconnect_or_invalid_session_before_ready_is_no_failure(
 ) -> None:
     """Discord is up and asks for another connection: no `discord_unavailable`, but the back-off
     still grows over a run of them, so a shard never identifies every second."""
-    monkeypatch.setattr("canccu_bot.gateway.random.uniform", lambda a, b: a)
+    monkeypatch.setattr("lanstage_bot.gateway.random.uniform", lambda a, b: a)
     app = fake.add_application("Demo Bot")
     seen: list[str | None] = []
     shards: list[GatewayShard] = []

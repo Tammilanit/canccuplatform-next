@@ -1,6 +1,6 @@
 /** The current theme as GET /api/theming/current answers it (contracts/theming.md, Reading the current theme). */
-import { requireTenant } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { requireTenant } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { backdropImage, backdropView } from "./backdrop.js";
 import type { BackdropView } from "./backdrop.js";
 import type { Manifest } from "./checks.js";

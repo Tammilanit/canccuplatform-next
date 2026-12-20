@@ -58,7 +58,7 @@ describe.skipIf(browser === undefined)(
       await page.route("**/screen/zones/main", (r) =>
         r.fulfill({
           contentType: "text/html",
-          body: `<body><script>window.seen = []; addEventListener("message", (e) => { window.seen.push(e.data); if (e.data.type === "canccu-screen-preview") e.source.postMessage({ type: "canccu-screen-preview-drawn", id: e.data.id }, e.origin); });</script></body>`,
+          body: `<body><script>window.seen = []; addEventListener("message", (e) => { window.seen.push(e.data); if (e.data.type === "lanstage-screen-preview") e.source.postMessage({ type: "lanstage-screen-preview-drawn", id: e.data.id }, e.origin); });</script></body>`,
         }),
       );
       await page.goto(s.origin + path);
@@ -69,7 +69,7 @@ describe.skipIf(browser === undefined)(
         .frame({ url: /\/screen\/zones\/main$/ })
         ?.evaluate(() => (window as unknown as { seen?: Message[] }).seen)) ?? [];
     const lastState = async (page: Page) =>
-      (await seen(page)).filter((m) => m.type === "canccu-screen-preview").at(-1)?.state;
+      (await seen(page)).filter((m) => m.type === "lanstage-screen-preview").at(-1)?.state;
 
     it("posts the draft's background, not the published one", async () => {
       const applied = await api("PUT", "/api/theming/draft/preset", {
@@ -94,7 +94,7 @@ describe.skipIf(browser === undefined)(
       const put = await fetch(`${s.origin}/api/theming/draft/file?${q}`, {
         method: "PUT",
         headers: {
-          cookie: "canccu_session=embedder",
+          cookie: "lanstage_session=embedder",
           origin: s.origin,
           "content-type": "image/png",
         },
@@ -116,15 +116,17 @@ describe.skipIf(browser === undefined)(
       await api("PUT", "/api/theming/draft/preset", { preset: "default", scheme: "night" });
       const page = await studio();
       await expect.poll(async () => (await lastState(page)) !== undefined).toBe(true);
-      await page.locator('input[name="canccu-live-scene"][value="live"]').check({ force: true });
-      await page.locator('input[name="canccu-live-daypart"][value="late"]').check({ force: true });
+      await page.locator('input[name="lanstage-live-scene"][value="live"]').check({ force: true });
+      await page
+        .locator('input[name="lanstage-live-daypart"][value="late"]')
+        .check({ force: true });
       await expect
         .poll(async () =>
           (await seen(page))
-            .filter((m) => m.type === "canccu-theme-live" && m.state !== undefined)
+            .filter((m) => m.type === "lanstage-theme-live" && m.state !== undefined)
             .at(-1),
         )
-        .toEqual({ type: "canccu-theme-live", state: { scene: "live", daypart: "late" } });
+        .toEqual({ type: "lanstage-theme-live", state: { scene: "live", daypart: "late" } });
     });
 
     it("says so where the draft's background answers neither chip", async () => {
@@ -142,11 +144,11 @@ describe.skipIf(browser === undefined)(
       expect(brand.status).toBe(200);
       const page = await studio();
       for (const name of ["scene", "daypart"]) {
-        const chips = page.locator(`input[name="canccu-live-${name}"]`);
+        const chips = page.locator(`input[name="lanstage-live-${name}"]`);
         expect(await chips.count()).toBe(3);
         for (const chip of await chips.all()) expect(await chip.isDisabled()).toBe(true);
       }
-      const said = await page.locator(".canccu-studio-chips").textContent();
+      const said = await page.locator(".lanstage-studio-chips").textContent();
       expect(said).toContain("This look keeps its background the same however busy it is.");
       expect(said).toContain("This look keeps its background the same all day.");
     });

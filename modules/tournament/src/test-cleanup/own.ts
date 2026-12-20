@@ -3,7 +3,7 @@
  * as the module's own remove takes them (finished ones too), then every other row of the run.
  * Each step reads what is still there, so a rerun does only what is left.
  */
-import { KitError, releaseHeld } from "@canccu/kit";
+import { KitError, releaseHeld } from "@lanstage/kit";
 import type { AppDeps } from "../http.js";
 import { cancelRun } from "../knobs.js";
 import { removePhoto } from "../photos.js";

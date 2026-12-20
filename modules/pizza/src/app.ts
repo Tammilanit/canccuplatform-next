@@ -1,7 +1,7 @@
 /** The pizza module's Fastify app: health and the API, every route on an event's hostname. */
 import Fastify from "fastify";
 import type { FastifyInstance } from "fastify";
-import { install, installTenancy } from "@canccu/kit/fastify";
+import { install, installTenancy } from "@lanstage/kit/fastify";
 import { noteTenant } from "./db.js";
 import type { AppDeps } from "./http.js";
 import { itemRoutes } from "./item-routes.js";

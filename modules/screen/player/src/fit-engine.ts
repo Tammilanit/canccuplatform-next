@@ -1,9 +1,9 @@
 /**
  * The fit cascade's DOM driver (#1088; fit-cascade.ts decides, this measures and applies): each
  * fitted list box (fit-profiles.ts) is measured when its size, its rows, a font or the look's
- * sheets change, planned, and drawn as the plan says: its rows' step (`--canccu-fit-step`, which
+ * sheets change, planned, and drawn as the plan says: its rows' step (`--lanstage-fit-step`, which
  * fit-cascade.css turns into the row type), avatars and second lines dropped (`data-fit-lean`),
- * columns (`--canccu-fit-cols`), each row's page (`data-fit-page`) and the "+N more" line on the
+ * columns (`--lanstage-fit-cols`), each row's page (`data-fit-page`) and the "+N more" line on the
  * last page. The page on screen follows the server's clock (`pageAt`), so every screen and mirror
  * of a zone turns together, and a re-plan (a late font, a theme switch) keeps the page.
  */
@@ -23,14 +23,14 @@ import { turnHot } from "./hot-fit.js";
 
 /** A page is held 8 s (the PO's rq2). */
 export const PAGE_MS = 8000;
-const ROW = "canccu-widget__row";
+const ROW = "lanstage-widget__row";
 const MORE = `${ROW}--more`;
 const OFF = `${ROW}--off`;
 const AWAY = "data-fit-away";
 
 /** The step a plan sets, and what the measures set for a moment. */
 function setStep(box: HTMLElement, step: number, lean: boolean): void {
-  box.style.setProperty("--canccu-fit-step", String(step));
+  box.style.setProperty("--lanstage-fit-step", String(step));
   box.toggleAttribute("data-fit-lean", lean);
 }
 
@@ -48,14 +48,14 @@ function measureOf(
   floor: number,
 ): Measure {
   const view = box.ownerDocument.defaultView as Window;
-  // `--canccu-u` is not a registered length; the scale's meta step is (type-scale.css): 3.4u.
+  // `--lanstage-u` is not a registered length; the scale's meta step is (type-scale.css): 3.4u.
   box.dataset.fitStage = "measure";
-  const meta = parseFloat(view.getComputedStyle(box).getPropertyValue("--canccu-type-meta"));
+  const meta = parseFloat(view.getComputedStyle(box).getPropertyValue("--lanstage-type-meta"));
   const u = meta > 0 ? meta / 3.4 : 1;
   const k = scaleOf(box);
   const top = list.getBoundingClientRect().top;
   const sample = rows[0];
-  const name = (row: HTMLElement) => row.querySelector<HTMLElement>(".canccu-widget__name");
+  const name = (row: HTMLElement) => row.querySelector<HTMLElement>(".lanstage-widget__name");
   // Each name's width in em of its own type, at the base step: the same at every step.
   setStep(box, 4, false);
   const ems = rows.map((row) => {
@@ -77,7 +77,7 @@ function measureOf(
         const colGap = parseFloat(view.getComputedStyle(sample).columnGap) || 0;
         for (const row of rows) {
           const parts = [...row.children].filter(
-            (c) => !c.classList.contains("canccu-widget__name"),
+            (c) => !c.classList.contains("lanstage-widget__name"),
           );
           const own = parts.reduce((sum, p) => sum + p.getBoundingClientRect().width / k + colGap, 0); // prettier-ignore
           lead = Math.max(lead, own);
@@ -117,8 +117,8 @@ function measureOf(
     // As drawn: the box's unit can differ from the type scale's `u` the arithmetic uses.
     fitsColumns: (step, lean, columns, perColumn) => {
       box.toggleAttribute("data-fit-columns", true);
-      box.style.setProperty("--canccu-fit-cols", String(columns));
-      box.style.setProperty("--canccu-fit-rows", String(perColumn));
+      box.style.setProperty("--lanstage-fit-cols", String(columns));
+      box.style.setProperty("--lanstage-fit-rows", String(perColumn));
       setStep(box, step, lean);
       const ok =
         !overflows(box) &&
@@ -127,8 +127,8 @@ function measureOf(
           return n === null || textWidth(n, k) <= n.clientWidth + 1;
         });
       box.removeAttribute("data-fit-columns");
-      box.style.removeProperty("--canccu-fit-cols");
-      box.style.removeProperty("--canccu-fit-rows");
+      box.style.removeProperty("--lanstage-fit-cols");
+      box.style.removeProperty("--lanstage-fit-rows");
       return ok;
     },
   };
@@ -146,8 +146,8 @@ function reset(box: HTMLElement, list: HTMLElement): HTMLElement[] {
   for (const name of list.querySelectorAll("[data-fit-clip]"))
     name.removeAttribute("data-fit-clip");
   box.removeAttribute("data-fit-columns");
-  box.style.removeProperty("--canccu-fit-cols");
-  box.style.removeProperty("--canccu-fit-rows");
+  box.style.removeProperty("--lanstage-fit-cols");
+  box.style.removeProperty("--lanstage-fit-rows");
   return rows;
 }
 
@@ -158,8 +158,8 @@ function apply(box: HTMLElement, list: HTMLElement, rows: HTMLElement[], plan: C
   box.dataset.fitMore = String(plan.more);
   box.toggleAttribute("data-fit-columns", plan.columns > 1);
   if (plan.columns > 1) {
-    box.style.setProperty("--canccu-fit-cols", String(plan.columns));
-    box.style.setProperty("--canccu-fit-rows", String(plan.perPage / plan.columns));
+    box.style.setProperty("--lanstage-fit-cols", String(plan.columns));
+    box.style.setProperty("--lanstage-fit-rows", String(plan.perPage / plan.columns));
   }
   const shown = rows.length - plan.more;
   rows.forEach((row, i) => {
@@ -189,21 +189,21 @@ function turn(box: HTMLElement, list: HTMLElement, now: number): void {
   for (const row of list.querySelectorAll<HTMLElement>(`:scope > .${ROW}[data-fit-page]`))
     row.toggleAttribute(AWAY, row.dataset.fitPage !== page);
   const k = scaleOf(box);
-  for (const name of list.querySelectorAll<HTMLElement>(".canccu-widget__name"))
+  for (const name of list.querySelectorAll<HTMLElement>(".lanstage-widget__name"))
     name.toggleAttribute("data-fit-clip", textWidth(name, k) > name.clientWidth + 1);
   renderDots(box, pages, Number(page));
 }
 
 /** The page dots, at the box's foot (the lead's frame: dots, the current one lit). */
 function renderDots(box: HTMLElement, pages: number, page: number): void {
-  let dots = box.querySelector<HTMLElement>(":scope > .canccu-fit-dots");
+  let dots = box.querySelector<HTMLElement>(":scope > .lanstage-fit-dots");
   if (pages <= 1) {
     dots?.remove();
     return;
   }
   if (dots === null) {
     dots = box.ownerDocument.createElement("div");
-    dots.className = "canccu-fit-dots";
+    dots.className = "lanstage-fit-dots";
     dots.setAttribute("aria-hidden", "true");
     box.append(dots);
   }
@@ -217,7 +217,7 @@ export function fitLists(root: ParentNode, now: number): void {
   for (const box of root.querySelectorAll<HTMLElement>(FITTED)) {
     const profile = profileOf(box);
     const list = box.querySelector<HTMLElement>(
-      ":scope > :is(.canccu-widget__body, .canccu-widget__tourney-names)",
+      ":scope > :is(.lanstage-widget__body, .lanstage-widget__tourney-names)",
     );
     if (profile === undefined || list === null || box.clientHeight === 0) continue;
     const count = list.querySelectorAll(`:scope > .${ROW}:not(.${MORE})`).length;

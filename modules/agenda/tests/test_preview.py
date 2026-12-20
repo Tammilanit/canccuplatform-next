@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from canccu_agenda.preview import Change, moved_line, told
+from lanstage_agenda.preview import Change, moved_line, told
 
 NOW = datetime(2026, 11, 20, 17, 0, tzinfo=UTC)
 TZ = ZoneInfo("Europe/Helsinki")  # UTC+2 in November

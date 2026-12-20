@@ -96,7 +96,7 @@ async function run(
 
 describe("the render socket client", () => {
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "canccu-render-client-"));
+    dir = await mkdtemp(join(tmpdir(), "lanstage-render-client-"));
     received = null;
     decks.length = 0;
   });

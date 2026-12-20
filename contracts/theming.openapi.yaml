@@ -69,7 +69,7 @@ paths:
         event has none published. It ignores the info-page mode, so an event in mode `venue_only` or `sign_in`
         keeps its own look on its own screens: the screen module's server reads it for the event's screens
         (contracts/screen.md, Widgets). Every status of the event. No session: the kit's service identity
-        (`x-canccu-service`, contracts/README.md, Conventions); only the screen module may call it. Internal
+        (`x-lanstage-service`, contracts/README.md, Conventions); only the screen module may call it. Internal
         network only.
       security:
         - {}
@@ -708,7 +708,7 @@ components:
     session:
       type: apiKey
       in: cookie
-      name: canccu_session
+      name: lanstage_session
     device:
       type: http
       scheme: bearer
@@ -869,7 +869,7 @@ components:
           schema:
             $ref: "common.openapi.yaml#/components/schemas/Error"
     ServiceUnauthenticated:
-      description: "`service_unauthenticated`: no valid `x-canccu-service` header (an internal path, no session)."
+      description: "`service_unauthenticated`: no valid `x-lanstage-service` header (an internal path, no session)."
       content:
         application/json:
           schema:
@@ -1312,7 +1312,7 @@ components:
             for admin, sign-in, superadmin and privacy pages.
           type: string
         css_url:
-          description: The compiled CSS (`@layer canccu-theme`); only for the surfaces that take CSS. Absent without CSS.
+          description: The compiled CSS (`@layer lanstage-theme`); only for the surfaces that take CSS. Absent without CSS.
           type: string
         logo_url:
           type: string

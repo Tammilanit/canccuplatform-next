@@ -4,7 +4,7 @@
  * entrants in step with its sign-ups until Lock. Internal paths name their event in `tenant_id`.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Work } from "./act.js";
 import { onRun } from "./act.js";
 import { openLobby } from "./discord.js";

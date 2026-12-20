@@ -79,45 +79,45 @@ describe.skipIf(!DATABASE_URL)("studio playlists and push", () => {
 
   it("draws the builder beside the library, on the first playlist or the one asked for", async () => {
     const body = (await content("editor")).body;
-    expect(body).toContain("canccu-studio-content__side");
+    expect(body).toContain("lanstage-studio-content__side");
     // Playlists by name: Ads, Menu, Welcome loop; a break playlist is in the list too.
     const pick = /<select[^>]*data-playlist-pick[^>]*>(.*?)<\/select>/s.exec(body)?.[1] ?? "";
     expect(pick.indexOf("Ads")).toBeLessThan(pick.indexOf("Menu"));
     expect(pick).toContain(`value="${loop}"`);
     // It opens on the first playlist a window or a push can play, as mockup 10 does.
-    expect((json(body, "canccu-studio-playlist") as Doc).id).toBe(menu);
+    expect((json(body, "lanstage-studio-playlist") as Doc).id).toBe(menu);
     const chosen = json(
       (await content("editor", `?playlist=${loop}`)).body,
-      "canccu-studio-playlist",
+      "lanstage-studio-playlist",
     ) as Doc;
     expect(chosen).toMatchObject({ id: loop, name: "Welcome loop", revision: 1, windows: 2 });
     expect(chosen.items.map((i) => i.asset_id)).toEqual(["as_deck", "as_poster"]);
     // An unknown id falls back to the first, rather than an editor for nothing.
     expect(
-      (json((await content("editor", "?playlist=pl_none")).body, "canccu-studio-playlist") as Doc)
+      (json((await content("editor", "?playlist=pl_none")).body, "lanstage-studio-playlist") as Doc)
         .id,
     ).toBe(menu);
     expect(
-      (json((await content("editor", `?playlist=${ads}`)).body, "canccu-studio-playlist") as Doc)
+      (json((await content("editor", `?playlist=${ads}`)).body, "lanstage-studio-playlist") as Doc)
         .id,
     ).toBe(ads);
   });
 
   it("keeps the chosen playlist through the library's search, and the search through the picker", async () => {
     const body = (await content("editor", `?playlist=${loop}&q=trailer&kind=video`)).body;
-    expect((json(body, "canccu-studio-playlist") as Doc).id).toBe(loop);
+    expect((json(body, "lanstage-studio-playlist") as Doc).id).toBe(loop);
     expect(body).toContain('id="asset-as_trailer"');
     expect(body).not.toContain('id="asset-as_poster"');
     const find = /<form[^>]*role="search"[^>]*>(.*?)<\/form>/s.exec(body)?.[1] ?? "";
     expect(find).toContain(`<input type="hidden" name="playlist" value="${loop}" />`);
-    const pick = /<form[^>]*canccu-studio-pick[^>]*>(.*?)<\/form>/s.exec(body)?.[1] ?? "";
+    const pick = /<form[^>]*lanstage-studio-pick[^>]*>(.*?)<\/form>/s.exec(body)?.[1] ?? "";
     expect(pick).toContain('<input type="hidden" name="q" value="trailer" />');
     expect(pick).toContain('<input type="hidden" name="kind" value="video" />');
     expect(pick).not.toContain('name="after"');
   });
 
   it("gives the builder the whole library it draws from, without sounds", async () => {
-    const library = json((await content("editor")).body, "canccu-studio-library") as Record<
+    const library = json((await content("editor")).body, "lanstage-studio-library") as Record<
       string,
       Record<string, unknown>
     >;
@@ -139,7 +139,7 @@ describe.skipIf(!DATABASE_URL)("studio playlists and push", () => {
     expect(reader).toMatch(/data-playlist-editor[^>]*data-write="false"/);
     expect(reader).not.toContain("data-playlist-new");
     expect(reader).not.toContain("data-drag-asset");
-    expect((json(reader, "canccu-studio-playlist") as Doc).id).toBe(loop);
+    expect((json(reader, "lanstage-studio-playlist") as Doc).id).toBe(loop);
   });
 
   it("offers Push now only to holders of screen.push.write, with every zone and the presets", async () => {
@@ -262,7 +262,7 @@ describe.skipIf(!DATABASE_URL)("studio playlists and push", () => {
       expect(res.statusCode, name).toBe(200);
       expect(res.headers["content-type"]).toContain("text/javascript");
     }
-    const text = json((await content("admin")).body, "canccu-studio-text") as Record<
+    const text = json((await content("admin")).body, "lanstage-studio-text") as Record<
       string,
       string
     >;

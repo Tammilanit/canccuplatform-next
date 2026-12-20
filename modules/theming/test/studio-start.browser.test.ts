@@ -33,7 +33,7 @@ describe.skipIf(browser === undefined)("a depth without a draft", { timeout: 40_
 
   /** The page once it holds the draft it started: the start reloads it on the same tab. */
   async function started(page: Page, tab: string): Promise<void> {
-    await page.waitForSelector(".canccu-studio[data-draft-version]", { timeout: 15_000 });
+    await page.waitForSelector(".lanstage-studio[data-draft-version]", { timeout: 15_000 });
     expect(new URL(page.url()).pathname).toBe(`/theming/studio/${tab}`);
   }
 
@@ -75,8 +75,10 @@ describe.skipIf(browser === undefined)("a depth without a draft", { timeout: 40_
       });
     });
     await page.goto(`${s.origin}/theming/studio/advanced`);
-    await page.waitForSelector(".canccu-studio-notice:not([hidden])", { timeout: 15_000 });
-    expect(await page.textContent(".canccu-studio-notice")).toContain("Your role doesn't include");
+    await page.waitForSelector(".lanstage-studio-notice:not([hidden])", { timeout: 15_000 });
+    expect(await page.textContent(".lanstage-studio-notice")).toContain(
+      "Your role doesn't include",
+    );
     expect(new URL(page.url()).pathname).toBe("/theming/studio/advanced");
     // Once refused, it offers the start as a button instead of trying again by itself.
     expect(await page.locator('[data-action="start"]').isVisible()).toBe(true);

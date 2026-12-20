@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 import pytest
 from fake_s3 import FakeS3
 
-from canccu_tenants import s3, storage_guard
+from lanstage_tenants import s3, storage_guard
 
 NOW = datetime(2026, 12, 8, 12, tzinfo=UTC)
 TARGET = s3.Target(
@@ -133,7 +133,7 @@ async def test_connection_test_steps() -> None:
     fake = FakeS3()
     assert await _test(fake) == {"ok": True}
     assert fake.methods() == ["PUT", "HEAD", "DELETE"]
-    assert fake.seen[0].key.startswith("demo/canccu-test/")
+    assert fake.seen[0].key.startswith("demo/lanstage-test/")
     assert fake.objects == {}
 
     assert await _test(FakeS3(fail={"PUT": 403})) == {"ok": False, "step": "put", "code": "denied"}

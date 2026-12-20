@@ -4,7 +4,7 @@
 // (CI's FAIL lines, say) or those whose file names a branch changed.
 // Usage: node shots-local-pick.mjs shots NAME|GLOB...   `shot NAME GROUP` lines, in CI's order
 //        node shots-local-pick.mjs changed               the same, and `note TEXT` lines for what
-//                                                        it cannot pick (CANCCU_SHOTS_BASE)
+//                                                        it cannot pick (LANSTAGE_SHOTS_BASE)
 //        node shots-local-pick.mjs unreached NAME... < LOG   the names the run's log never reached
 import { execFile } from "node:child_process";
 import { realpathSync } from "node:fs";
@@ -138,7 +138,7 @@ if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
       const out =
         cmd === "shots"
           ? { shots: pick(args, list), notes: [] }
-          : changedShots(changedPaths(process.env.CANCCU_SHOTS_BASE || "origin/main"), list);
+          : changedShots(changedPaths(process.env.LANSTAGE_SHOTS_BASE || "origin/main"), list);
       for (const { name, group } of out.shots) console.log(`shot ${name} ${group}`);
       for (const note of out.notes) console.log(`note ${note}`);
     } else throw new Error(`usage: shots-local-pick.mjs shots|changed|unreached ...`);

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://canccuplatform.invalid/contracts/theme/v1.schema.json",
+  "$id": "https://lanstage.invalid/contracts/theme/v1.schema.json",
   "title": "Theme package manifest (theme.yaml), schema version 1",
   "description": "The manifest of a theme package: tokens, fonts, images, CSS, layouts, widget templates and embeds. Rules beyond this schema (contrast, CSS and template checks, cross-references, limits): contracts/theming.md.",
   "type": "object",

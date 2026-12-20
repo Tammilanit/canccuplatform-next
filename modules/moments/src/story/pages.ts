@@ -4,7 +4,7 @@
  * the API as the same person (viaApi), so it has the API's rights, checks, revision and audit.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { Html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
 import { READ, SETTINGS, TAKE, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { PREFIX, page, pageNeeds, refusal, viaApi, zoneNames } from "../page-kit.js";

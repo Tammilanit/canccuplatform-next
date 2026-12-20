@@ -6,8 +6,8 @@ import {
   cssVar,
   motionStyleOf,
   resolveTheme,
-} from "@canccu/ui";
-import type { FontToken, MotionStyle } from "@canccu/ui";
+} from "@lanstage/ui";
+import type { FontToken, MotionStyle } from "@lanstage/ui";
 import { brandTokens } from "./brand.js";
 import type { Brand } from "./brand.js";
 import { isObject } from "./checks.js";
@@ -144,9 +144,9 @@ function tokenVars(
       Object.entries(tokens.fonts).map(([n, v]) => [cssVar("font", n), fontValue(n, v)]),
     ),
     ...Object.fromEntries(Object.entries(tokens.sizes).map(([n, v]) => [cssVar("size", n), v])),
-    "--canccu-motion-speed": String(SPEED_FACTOR[style.speed]),
-    "--canccu-motion-intensity": String(INTENSITY_FACTOR[style.intensity]),
-    "--canccu-box-opacity": String(boxOpacityFor(tokens.colors, boxOpacity)),
+    "--lanstage-motion-speed": String(SPEED_FACTOR[style.speed]),
+    "--lanstage-motion-intensity": String(INTENSITY_FACTOR[style.intensity]),
+    "--lanstage-box-opacity": String(boxOpacityFor(tokens.colors, boxOpacity)),
     ...extraVars,
   };
 }

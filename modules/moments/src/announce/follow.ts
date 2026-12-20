@@ -4,7 +4,7 @@
  * their item (E15), drop the "Updated" chip after 60 s, and end with their card. From the rows
  * alone, so a restart loses nothing.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Engine } from "../engine.js";
 import { lockMoment } from "../store.js";
 import {

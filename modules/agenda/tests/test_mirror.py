@@ -10,11 +10,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from canccu_kit import Event, tenant_scope
 from conftest import NOW, Env, at
+from lanstage_kit import Event, tenant_scope
 from test_timers import run_at
 
-from canccu_agenda import mirror
+from lanstage_agenda import mirror
 
 FIXTURES = Path(__file__).parent / "fixtures" / "tournament"
 

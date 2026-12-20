@@ -13,8 +13,8 @@ from typing import Any
 import httpx
 import pytest
 import yaml
-from canccu_kit import ServiceIdentity, tenant_scope
 from conftest import SERVICE_KEY, World, owner_and_member
+from lanstage_kit import ServiceIdentity, tenant_scope
 
 ORIGIN = {"origin": "https://admin.example.test"}
 HELSINKI = '<option value="Europe/Helsinki" selected>'

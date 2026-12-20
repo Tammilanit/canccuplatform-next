@@ -75,7 +75,7 @@
 <text x="269" y="800" font-size="13" fill="#3ddcff" font-weight="600" text-anchor="middle" data-box="237 301">Alerts</text>
 <text x="343" y="800" font-size="13" fill="#a9b1d6" font-weight="500" text-anchor="middle" data-box="311 375">More</text>
 <rect x="26" y="110" width="338" height="100" rx="10" fill="#1a2038" stroke="#3ddcff" stroke-width="1"/>
-<text x="40" y="134" font-size="12" fill="#a9b1d6" font-weight="600" text-anchor="start" data-box="40 240">Canccu · now</text>
+<text x="40" y="134" font-size="12" fill="#a9b1d6" font-weight="600" text-anchor="start" data-box="40 240">LANstage · now</text>
 <text x="40" y="160" font-size="14" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="40 356">🔔 Demo Party closes in 30 min</text>
 <text x="40" y="182" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="40 356">You asked for a reminder and have not joined.</text>
 <text x="40" y="198" font-size="12.5" fill="#a9b1d6" font-weight="400" text-anchor="start" data-box="40 356">Tap to join.</text>
@@ -131,7 +131,7 @@
 <text x="1380" y="326" font-size="17" fill="#111827" font-weight="700" text-anchor="start" data-box="1380 1880">Discord · #tournament</text>
 <rect x="1380" y="336" width="508" height="116" rx="10" fill="#161a2e" stroke="#3c446c" stroke-width="1"/>
 <circle cx="1410" cy="366" r="16" fill="#3b82f6"/>
-<text x="1436" y="364" font-size="13.5" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1436 1536">Canccu</text>
+<text x="1436" y="364" font-size="13.5" fill="#f3f5ff" font-weight="700" text-anchor="start" data-box="1436 1536">LANstage</text>
 <rect x="1500" y="350" width="36" height="20" rx="10.0" fill="#22263f" stroke="#3ddcff" stroke-width="1"/>
 <text x="1509" y="361" font-size="10" fill="#3ddcff" font-weight="600" text-anchor="start" data-box="1509 1535">BOT</text>
 <text x="1436" y="388" font-size="13" fill="#f3f5ff" font-weight="400" text-anchor="start" data-box="1436 1876">Last call: Demo Racer time trial closes 21:00</text>

@@ -3,8 +3,8 @@
  * membership and clone. Events come at least once and to every container, so each handler is
  * idempotent: a second run finds nothing left to do.
  */
-import { withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { asTenant, noteTenant } from "./db.js";
 import type { AppDeps } from "./http.js";
 import { cancel } from "./lifecycle.js";

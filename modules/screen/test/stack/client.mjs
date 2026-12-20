@@ -6,9 +6,9 @@
 import { request } from "node:http";
 
 export const SCREEN = { host: "127.0.0.1", port: 8080 };
-export const SESSION = `canccu_session=${process.env.DEMO_SESSION ?? "demo-ci"}`;
+export const SESSION = `lanstage_session=${process.env.DEMO_SESSION ?? "demo-ci"}`;
 /** The demo event's hostname on the CI stack (deploy/compose.ci.yml); an IP literal in IP mode. */
-export const DEMO_HOST = process.env.CANCCU_DEMO_HOST ?? "demo.localhost";
+export const DEMO_HOST = process.env.LANSTAGE_DEMO_HOST ?? "demo.localhost";
 const WAIT_MS = 5000;
 
 /** One event's calls: every request names `host`, which is how screen finds the event. */
@@ -68,12 +68,12 @@ export function event(host) {
     );
     const claimed = expect(
       await call("GET", `/api/screen/pairing/${pairing.body.pairing_id}`, {
-        cookie: cookieOf(pairing, "canccu_pairing") ?? "",
+        cookie: cookieOf(pairing, "lanstage_pairing") ?? "",
       }),
       200,
       "claiming the device cookie",
     );
-    const cookie = cookieOf(claimed, "canccu_device");
+    const cookie = cookieOf(claimed, "lanstage_device");
     if (!cookie) throw new Error("the claim set no device cookie");
     return { id: paired.body.id, cookie };
   }

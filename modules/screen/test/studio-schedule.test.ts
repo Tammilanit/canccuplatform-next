@@ -5,7 +5,7 @@
  * the page's nonce. The harness's event has no dates, so the page shows the week from today
  * (2026-01-01, a Thursday, 12:00 UTC).
  */
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyAgendaEvent } from "../src/content/agenda.js";
 import { DATABASE_URL, SESSIONS, call, harness, pairDevice } from "./helpers.js";
@@ -88,7 +88,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule page", () => {
 
   it("shows the Schedule tab only to holders of screen.content.read, and opens on it for them", async () => {
     const tabs = (body: string) =>
-      [...body.matchAll(/<nav class="canccu-tabs"[^>]*>(.*?)<\/nav>/g)][0]?.[1] ?? "";
+      [...body.matchAll(/<nav class="lanstage-tabs"[^>]*>(.*?)<\/nav>/g)][0]?.[1] ?? "";
     expect(tabs((await page("/admin/screen/live", "admin")).body)).toContain(">Schedule<");
     expect(tabs((await page("/admin/screen/live", "crew")).body)).not.toContain(">Schedule<");
     expect((await page("/admin/screen/", "content")).headers.location).toBe(
@@ -112,18 +112,22 @@ describe.skipIf(!DATABASE_URL)("studio schedule page", () => {
     expect(body).toContain(
       'href="/admin/screen/schedule?zone=all&amp;from=2026-01-01">All zones</a>',
     );
-    expect(body).not.toContain("canccu-sched__lane-names");
+    expect(body).not.toContain("lanstage-sched__lane-names");
     // One line per block, a second when there is room, the rest in its popover.
     expect(body).toContain(
-      '<strong>Welcome loop</strong><span class="canccu-sched__time">09:00–17:00</span>',
+      '<strong>Welcome loop</strong><span class="lanstage-sched__time">09:00–17:00</span>',
     );
-    expect(body).toContain('<span class="canccu-sched__line canccu-sched__more">prio 10</span>');
+    expect(body).toContain(
+      '<span class="lanstage-sched__line lanstage-sched__more">prio 10</span>',
+    );
     expect(body).toContain("<strong>Menu</strong>");
     expect(body).toMatch(
-      /<span id="canccu-sched-\d+" class="canccu-sched__lose">loses to Menu<\/span>/,
+      /<span id="lanstage-sched-\d+" class="lanstage-sched__lose">loses to Menu<\/span>/,
     );
-    expect(body).toMatch(/popovertarget="canccu-sched-\d+-about"/);
-    expect(body).toMatch(/<div id="canccu-sched-\d+-about" class="canccu-sched__about" popover>/);
+    expect(body).toMatch(/popovertarget="lanstage-sched-\d+-about"/);
+    expect(body).toMatch(
+      /<div id="lanstage-sched-\d+-about" class="lanstage-sched__about" popover>/,
+    );
     expect(body).toContain("<li>13:00–14:00: loses to Menu (lower priority)</li>");
     // The key above the grid.
     expect(body).toContain("Window, plays");
@@ -134,9 +138,9 @@ describe.skipIf(!DATABASE_URL)("studio schedule page", () => {
     expect(body).toContain("<span>21:00</span></div>");
     expect(body).not.toContain("<span>22:00</span>");
     // One now line and one badge, in the gutter.
-    expect(count(body, 'class="canccu-sched__now"')).toBe(1);
+    expect(count(body, 'class="lanstage-sched__now"')).toBe(1);
     expect(body).toMatch(
-      /<span id="canccu-sched-\d+" class="canccu-sched__now-badge">now 12:00<\/span>/,
+      /<span id="lanstage-sched-\d+" class="lanstage-sched__now-badge">now 12:00<\/span>/,
     );
     // The side panel.
     expect(body).toContain("13:00–14:00: Welcome loop loses to Menu (lower priority)");
@@ -149,31 +153,33 @@ describe.skipIf(!DATABASE_URL)("studio schedule page", () => {
 
   it("shows every zone on request: lane names in the day's header, still one now line", async () => {
     const body = tight((await page("/admin/screen/schedule?zone=all", "content")).body);
-    const names = /<p class="canccu-sched__lane-names">(.*?)<\/p>/.exec(body)?.[1] ?? "";
+    const names = /<p class="lanstage-sched__lane-names">(.*?)<\/p>/.exec(body)?.[1] ?? "";
     expect(names).toContain("<span>Café</span>");
     expect(names).toMatch(/<span>Main[^<]*<\/span>/);
-    expect(body).toContain("canccu-sched__grid canccu-sched__grid--lanes");
-    expect(count(body, 'class="canccu-sched__now"')).toBe(1);
-    expect(count(body, "canccu-sched__now-badge")).toBe(1);
+    expect(body).toContain("lanstage-sched__grid lanstage-sched__grid--lanes");
+    expect(count(body, 'class="lanstage-sched__now"')).toBe(1);
+    expect(count(body, "lanstage-sched__now-badge")).toBe(1);
   });
 
   it("gives a phone one day at a time: today, or the day picked in the day switch", async () => {
     const today = tight((await page("/admin/screen/schedule", "content")).body);
-    expect(today).toContain('<nav class="canccu-cluster canccu-sched__switch" aria-label="Day">');
     expect(today).toContain(
-      '<a class="canccu-button canccu-button--primary" href="/admin/screen/schedule?zone=main&amp;from=2026-01-01&amp;day=2026-01-01" aria-current="page">Thu 1 Jan</a>',
+      '<nav class="lanstage-cluster lanstage-sched__switch" aria-label="Day">',
     );
-    expect(today.match(/<section id="canccu-sched-\d+" class="canccu-sched__day" /g)).toHaveLength(
-      1,
+    expect(today).toContain(
+      '<a class="lanstage-button lanstage-button--primary" href="/admin/screen/schedule?zone=main&amp;from=2026-01-01&amp;day=2026-01-01" aria-current="page">Thu 1 Jan</a>',
     );
-    expect(today.match(/class="canccu-sched__day canccu-sched__day--off"/g)).toHaveLength(6);
+    expect(
+      today.match(/<section id="lanstage-sched-\d+" class="lanstage-sched__day" /g),
+    ).toHaveLength(1);
+    expect(today.match(/class="lanstage-sched__day lanstage-sched__day--off"/g)).toHaveLength(6);
     const saturday = tight(
       (await page("/admin/screen/schedule?zone=main&from=2026-01-01&day=2026-01-03", "content"))
         .body,
     );
     expect(saturday).toMatch(/aria-current="page">Sat 3 Jan<\/a>/);
     // The now badge belongs to Thursday, which the phone does not show.
-    expect(saturday).toContain("canccu-sched__now-badge canccu-sched__now-badge--off");
+    expect(saturday).toContain("lanstage-sched__now-badge lanstage-sched__now-badge--off");
   });
 
   it("places everything in a style block under the page's nonce, never in inline styles", async () => {
@@ -184,15 +190,15 @@ describe.skipIf(!DATABASE_URL)("studio schedule page", () => {
     const style =
       new RegExp(`<style nonce="${quoted}">([^<]*)</style>`).exec(res.body)?.[1]?.trim() ?? "";
     expect(style).toMatch(
-      /^#canccu-sched-0\{--canccu-sched-hours:14\}(#canccu-sched-\d+\{(top:[\d.-]+%(;height:[\d.]+%)?(;left:[\d.]+%;width:[\d.]+%)?|--canccu-sched-across:\d+)\})+$/,
+      /^#lanstage-sched-0\{--lanstage-sched-hours:14\}(#lanstage-sched-\d+\{(top:[\d.-]+%(;height:[\d.]+%)?(;left:[\d.]+%;width:[\d.]+%)?|--lanstage-sched-across:\d+)\})+$/,
     );
     // 09:00 is an hour into the axis of 14 (08:00–22:00); Welcome loop and Menu share the width.
     expect(style).toContain(`{top:${((60 / 840) * 100).toFixed(4)}%;height:`);
     expect(style).toContain(";left:0.0000%;width:50.0000%}");
     expect(style).toContain(";left:50.0000%;width:50.0000%}");
     // Thursday makes room for its two windows side by side; the other days for one.
-    expect(style.match(/--canccu-sched-across:2\}/g)).toHaveLength(1);
-    expect(style.match(/--canccu-sched-across:1\}/g)).toHaveLength(6);
+    expect(style.match(/--lanstage-sched-across:2\}/g)).toHaveLength(1);
+    expect(style.match(/--lanstage-sched-across:1\}/g)).toHaveLength(6);
     expect(res.body).not.toMatch(/ style="/);
     expect(res.body).toContain('href="/admin/screen/static/studio-schedule.css"');
     expect(res.body).not.toContain("studio-schedule.js");
@@ -213,7 +219,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule page", () => {
   it("picks one zone, and opens the default zone for a zone the event has not", async () => {
     const cafe = (await page("/admin/screen/schedule?zone=cafe", "content")).body;
     expect(cafe).toMatch(
-      /<a class="canccu-button canccu-button--primary" href="\/admin\/screen\/schedule\?zone=cafe&amp;from=2026-01-01" aria-current="page">Café<\/a>/,
+      /<a class="lanstage-button lanstage-button--primary" href="\/admin\/screen\/schedule\?zone=cafe&amp;from=2026-01-01" aria-current="page">Café<\/a>/,
     );
     expect(cafe).not.toContain("Welcome loop");
     expect(cafe).toContain("Nothing scheduled on these days");

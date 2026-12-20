@@ -18,7 +18,7 @@ describe.skipIf(browser === undefined)("one save in flight", { timeout: 40_000 }
   const inline = (f: Frame, name: string) =>
     f.evaluate((n) => document.documentElement.style.getPropertyValue(n), name);
   const state = (page: { getAttribute: (s: string, a: string) => Promise<string | null> }) =>
-    page.getAttribute(".canccu-studio", "data-save-state");
+    page.getAttribute(".lanstage-studio", "data-save-state");
 
   it("posts no saved value to the frames once a save is read back, only what is tried", async () => {
     await eventDraft();
@@ -26,13 +26,13 @@ describe.skipIf(browser === undefined)("one save in flight", { timeout: 40_000 }
     const hub = await frame(page, HUB);
     const before = (await draft()).draft_version;
     await page.click('input[name="roundness"][value="round"]', { force: true });
-    await expect.poll(() => inline(hub, "--canccu-radius")).toBe("1rem");
+    await expect.poll(() => inline(hub, "--lanstage-radius")).toBe("1rem");
     await savedAfter(page, before);
     expect((await draft()).manifest.brand).toMatchObject({ roundness: "round" });
     // Saved, so no longer tried: the frame's own token CSS draws it (an Advanced draft's CSS may
     // redefine it there, which an inline value on the root would override).
-    await expect.poll(async () => inline(await frame(page, HUB), "--canccu-radius")).toBe("");
-    await expect.poll(async () => cssVar(await frame(page, HUB), "--canccu-radius")).toBe("1rem");
+    await expect.poll(async () => inline(await frame(page, HUB), "--lanstage-radius")).toBe("");
+    await expect.poll(async () => cssVar(await frame(page, HUB), "--lanstage-radius")).toBe("1rem");
   });
 
   it("keeps a value typed after a save that stored nothing, until its own save is read back", async () => {
@@ -60,15 +60,15 @@ describe.skipIf(browser === undefined)("one save in flight", { timeout: 40_000 }
     const accent = await page.locator('input[name="colors.accent"]').inputValue();
     await set("colors.accent", accent);
     await expect.poll(() => refreshes.length).toBe(1);
-    const before = await cssVar(screen, "--canccu-color-primary");
+    const before = await cssVar(screen, "--lanstage-color-primary");
     const typed = before === "#123456" ? "#654321" : "#123456";
     await set("colors.primary", typed);
-    await expect.poll(() => cssVar(screen, "--canccu-color-primary")).toBe(typed);
+    await expect.poll(() => cssVar(screen, "--lanstage-color-primary")).toBe(typed);
     await page.waitForTimeout(600);
     await refreshes[0]?.continue();
     await page.waitForTimeout(500);
     // The typed colour is not saved yet: it is still tried in the frame.
-    expect(await cssVar(screen, "--canccu-color-primary")).toBe(typed);
+    expect(await cssVar(screen, "--lanstage-color-primary")).toBe(typed);
     await page.unroute("**/api/theming/draft/tokens");
     await expect.poll(() => saves.length).toBe(1);
     await saves[0]?.continue();
@@ -79,7 +79,7 @@ describe.skipIf(browser === undefined)("one save in flight", { timeout: 40_000 }
       )
       .toBe(typed);
     await expect.poll(() => state(page)).toBe("saved");
-    expect(await page.isVisible(".canccu-studio-notice")).toBe(false);
+    expect(await page.isVisible(".lanstage-studio-notice")).toBe(false);
   });
 
   it("never takes its own newer save for another organiser's", async () => {
@@ -110,7 +110,7 @@ describe.skipIf(browser === undefined)("one save in flight", { timeout: 40_000 }
     await savedAfter(page, before + 1);
     await page.waitForTimeout(300);
     expect(await state(page)).toBe("saved");
-    expect(await page.isVisible(".canccu-studio-notice")).toBe(false);
+    expect(await page.isVisible(".lanstage-studio-notice")).toBe(false);
     expect((await draft()).manifest.brand).toMatchObject({
       roundness: "round",
       font_pair: "space-inter",
@@ -150,7 +150,7 @@ describe.skipIf(browser === undefined)("one save in flight", { timeout: 40_000 }
     await savedAfter(page, before);
     expect((await draft()).manifest.preset).toEqual({ id: "default", scheme: "daylight" });
     await expect
-      .poll(async () => inline(await frame(page, SCREEN), "--canccu-color-background"))
+      .poll(async () => inline(await frame(page, SCREEN), "--lanstage-color-background"))
       .toBe("");
   });
 
@@ -174,7 +174,7 @@ describe.skipIf(browser === undefined)("one save in flight", { timeout: 40_000 }
     const theirs = await draft();
     await saves[0]?.continue();
     await expect.poll(() => state(page)).toBe("conflict");
-    expect(await page.textContent(".canccu-studio-notice")).toContain("Another organiser");
+    expect(await page.textContent(".lanstage-studio-notice")).toContain("Another organiser");
     await page.waitForTimeout(800);
     expect(await draft()).toEqual(theirs);
   });
@@ -202,7 +202,7 @@ describe.skipIf(browser === undefined)("one save in flight", { timeout: 40_000 }
     );
     await expect.poll(() => refreshes.length).toBe(1);
     await page.locator('[data-action="reset-ask"]').click();
-    await page.locator('#canccu-studio-reset [data-action="preset"]').click();
+    await page.locator('#lanstage-studio-reset [data-action="preset"]').click();
     await Promise.all([page.waitForEvent("load"), refreshes[0]?.continue()]);
     expect(await page.locator(input).inputValue()).toBe(first);
   });
@@ -232,10 +232,10 @@ describe.skipIf(browser === undefined)("one save in flight", { timeout: 40_000 }
     await page.locator('[data-action="reset-ask"]').click();
     await refreshes[0]?.continue();
     await page.waitForTimeout(500);
-    expect(await page.isVisible("#canccu-studio-reset")).toBe(true);
+    expect(await page.isVisible("#lanstage-studio-reset")).toBe(true);
     await Promise.all([
       page.waitForEvent("load"),
-      page.locator('#canccu-studio-reset [data-action="preset"]').click(),
+      page.locator('#lanstage-studio-reset [data-action="preset"]').click(),
     ]);
     expect(await page.locator(input).inputValue()).toBe(first);
   });

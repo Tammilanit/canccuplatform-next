@@ -7,7 +7,7 @@
  * and a removed item stays removed. A replay of the event that wrote a row fills its title and
  * visibility only, so a row kept before they were (migration 010) fills at the next start.
  */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import type { Db } from "../db.js";
 import type { AgendaTimes } from "../schedule/winner.js";
 

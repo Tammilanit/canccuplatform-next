@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { sweepArt } from "../src/art.js";
 import { fileArt } from "../src/list.js";
 import {
@@ -174,7 +174,7 @@ describe.skipIf(!DATABASE_URL)("game art", () => {
       url: `/api/games/catalogue/${RACING}/cover`,
       headers: {
         host: "demo.test",
-        cookie: "canccu_session=moderator",
+        cookie: "lanstage_session=moderator",
         "content-type": "image/jpeg",
       },
       payload: png,
@@ -202,7 +202,7 @@ describe.skipIf(!DATABASE_URL)("game art", () => {
       w.app.inject({
         method: "PUT",
         url: `/api/games/catalogue/${RACING}/cover`,
-        headers: { host: "demo.test", cookie: `canccu_session=${who}`, "content-type": type },
+        headers: { host: "demo.test", cookie: `lanstage_session=${who}`, "content-type": type },
         payload: body,
       });
     expect((await send("crew", await picture(10, 10))).statusCode).toBe(403);

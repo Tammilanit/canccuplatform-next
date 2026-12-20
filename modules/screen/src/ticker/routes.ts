@@ -5,7 +5,7 @@
  * The line (set and clear) and window adds and deletes are audited, in the transaction that makes them.
  */
 import type { FastifyInstance } from "fastify";
-import type { Bus, RightsChecker, SqlClient, TenantContext } from "@canccu/kit";
+import type { Bus, RightsChecker, SqlClient, TenantContext } from "@lanstage/kit";
 import type { Audit } from "../audit.js";
 import { weeklyInput } from "../content/input.js";
 import type { Db } from "../db.js";

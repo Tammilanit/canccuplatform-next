@@ -1,6 +1,6 @@
 /** The screens' read of the current theme (contracts/theming.md, Reading the current theme). */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { currentTheme } from "../src/theme.js";
 import {
   DATABASE_URL,

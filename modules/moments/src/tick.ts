@@ -4,8 +4,8 @@
  * ends, from the stored clocks. Rows are taken `FOR UPDATE SKIP LOCKED`, so two
  * containers never end the same moment twice, and a restart resumes from the rows alone.
  */
-import type { Logger, SqlClient } from "@canccu/kit";
-import { withTenant } from "@canccu/kit";
+import type { Logger, SqlClient } from "@lanstage/kit";
+import { withTenant } from "@lanstage/kit";
 import { isolated } from "./db.js";
 import type { Db } from "./db.js";
 import type { Engine } from "./engine.js";

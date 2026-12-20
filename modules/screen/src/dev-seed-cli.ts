@@ -28,8 +28,8 @@ import {
   eventFiles,
   tenantsStorage,
   withTenant,
-} from "@canccu/kit";
-import { install, installTenancy } from "@canccu/kit/fastify";
+} from "@lanstage/kit";
+import { install, installTenancy } from "@lanstage/kit/fastify";
 import { ffprobe } from "./assets/probe.js";
 import { assetRoutes } from "./assets/routes.js";
 import { MAX_UPLOAD_BYTES } from "./assets/upload.js";
@@ -56,7 +56,7 @@ const RIGHTS = [
 /** Admin's session answer for the seed's own session; any other is not signed in. */
 const seedSession: typeof fetch = (_url, init) => {
   const cookie = (init?.headers as Record<string, string> | undefined)?.cookie ?? "";
-  if (cookie !== `canccu_session=${SESSION}`)
+  if (cookie !== `lanstage_session=${SESSION}`)
     return Promise.resolve(
       Response.json({ error: { code: "not_signed_in", message: "sign in" } }, { status: 401 }),
     );
@@ -82,10 +82,10 @@ function tailnetAddress(): string {
 async function run(force: boolean): Promise<string[]> {
   const config = loadConfig();
   if (config.version !== "dev")
-    throw new Refused(`CANCCU_VERSION is ${config.version}, not dev: nothing changed`);
-  const missing = ["CANCCU_DATABASE_URL", "CANCCU_TENANTS_URL"].filter((n) => !process.env[n]);
+    throw new Refused(`LANSTAGE_VERSION is ${config.version}, not dev: nothing changed`);
+  const missing = ["LANSTAGE_DATABASE_URL", "LANSTAGE_TENANTS_URL"].filter((n) => !process.env[n]);
   if (missing.length > 0) throw new Error(`missing environment variable(s): ${missing.join(", ")}`);
-  const tenantsUrl = process.env.CANCCU_TENANTS_URL ?? "";
+  const tenantsUrl = process.env.LANSTAGE_TENANTS_URL ?? "";
   const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
   const tenants = new TenantResolver({ tenantsUrl, service });
   const event = await tenants.byId(DEMO_TENANT);
@@ -93,7 +93,7 @@ async function run(force: boolean): Promise<string[]> {
   if (event.primary_hostname === null)
     throw new Refused("the demo event has no hostname: nothing changed");
   const log = createLogger(config.module);
-  const pool = new pg.Pool({ connectionString: process.env.CANCCU_DATABASE_URL });
+  const pool = new pg.Pool({ connectionString: process.env.LANSTAGE_DATABASE_URL });
   const queueClient = new Valkey(config.valkeyUrl, { maxRetriesPerRequest: 2 });
   queueClient.on("error", () => undefined);
   const db = poolDb(pool);
@@ -133,12 +133,12 @@ async function run(force: boolean): Promise<string[]> {
     return await seedDemoScreen(
       injectApi(app, {
         host: event.primary_hostname,
-        cookie: `canccu_session=${SESSION}`,
+        cookie: `lanstage_session=${SESSION}`,
         ip: tailnetAddress(),
       }),
       {
         version: config.version,
-        media: process.env.CANCCU_DEMO_MEDIA_DIR ?? "/repo/events/demo/media",
+        media: process.env.LANSTAGE_DEMO_MEDIA_DIR ?? "/repo/events/demo/media",
         filesRoot: FILES_ROOT,
         tenant: DEMO_TENANT,
         now: () => new Date(),

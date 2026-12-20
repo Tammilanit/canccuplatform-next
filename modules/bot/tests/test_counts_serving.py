@@ -8,15 +8,15 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from canccu_kit.testing.discord import FakeGuild
 from conftest import API, SHARED_ID, Env
+from lanstage_kit.testing.discord import FakeGuild
 from test_counts import FLAGS, T0, at, game, of
 
-from canccu_bot import lifecycle
-from canccu_bot.feeds import Feeds
-from canccu_bot.guild import unbind
-from canccu_bot.rest import RestClient
-from canccu_bot.router import FEEDS, Directory, Handler, Router
+from lanstage_bot import lifecycle
+from lanstage_bot.feeds import Feeds
+from lanstage_bot.guild import unbind
+from lanstage_bot.rest import RestClient
+from lanstage_bot.router import FEEDS, Directory, Handler, Router
 
 
 class Wired:

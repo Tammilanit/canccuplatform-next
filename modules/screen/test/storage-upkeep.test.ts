@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { holdCount, tenantFile, withTenant } from "@canccu/kit";
+import { holdCount, tenantFile, withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { recount, sweepFiles, upkeepAll } from "../src/assets/upkeep.js";
 import { DATABASE_URL, call, harness, png, upload } from "./helpers.js";

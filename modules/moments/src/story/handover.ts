@@ -3,7 +3,7 @@
  * a story's round live there to end, at most the event's hand-over time (30 s, 0 to 120), so the
  * story that announces the phase plays first. Never longer: a story cannot hold a zone out of it.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { loadStories, readMark, writeMark } from "./store.js";
 
 export async function holdsHandover(c: SqlClient, zone: string, now: Date): Promise<boolean> {

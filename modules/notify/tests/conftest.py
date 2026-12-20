@@ -1,7 +1,7 @@
 """The app against a real Postgres (RLS cannot be faked), with a fake admin session, settings and
 tenants module.
 
-Skipped unless CANCCU_DATABASE_URL is set; CI runs them in the `module (notify)` job.
+Skipped unless LANSTAGE_DATABASE_URL is set; CI runs them in the `module (notify)` job.
 """
 
 from __future__ import annotations
@@ -14,7 +14,8 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit import (
+from fakepush import FakePushService
+from lanstage_kit import (
     Bus,
     Event,
     Health,
@@ -25,20 +26,19 @@ from canccu_kit import (
     current_tenant,
     tenant_scope,
 )
-from canccu_kit.access import TenantContext
-from canccu_kit.errors import AdminError, AdminUnavailable, NotSignedIn
-from canccu_kit.rights import Session, session_id_from_cookie
-from canccu_kit.testing import MemoryStreamStore, require_test_database_url
-from fakepush import FakePushService
+from lanstage_kit.access import TenantContext
+from lanstage_kit.errors import AdminError, AdminUnavailable, NotSignedIn
+from lanstage_kit.rights import Session, session_id_from_cookie
+from lanstage_kit.testing import MemoryStreamStore, require_test_database_url
 
-from canccu_notify import consumer
-from canccu_notify.app import create_app
-from canccu_notify.db import Db
-from canccu_notify.deps import Deps
-from canccu_notify.push import Pusher
-from canccu_notify.webpush import Vapid, keygen, load_private_key
+from lanstage_notify import consumer
+from lanstage_notify.app import create_app
+from lanstage_notify.db import Db
+from lanstage_notify.deps import Deps
+from lanstage_notify.push import Pusher
+from lanstage_notify.webpush import Vapid, keygen, load_private_key
 
-URL = os.environ.get("CANCCU_DATABASE_URL")
+URL = os.environ.get("LANSTAGE_DATABASE_URL")
 NOW = datetime(2026, 11, 20, 17, 0, tzinfo=UTC)
 TOPICS = "notify.topics.write"
 KEY = b"k" * 32
@@ -73,7 +73,7 @@ class FakeRights:
     def sign_in(self, user_id: str, *rights: str) -> dict[str, str]:
         expires = NOW + timedelta(days=30)
         self.sessions[user_id] = Session(user_id, user_id, frozenset(rights), expires)
-        return {"cookie": f"canccu_session={user_id}"}
+        return {"cookie": f"lanstage_session={user_id}"}
 
 
 @dataclass
@@ -301,7 +301,7 @@ DOWN_HOST = "down.example.test"
 @pytest.fixture
 async def env() -> AsyncIterator[Env]:
     if not URL:
-        pytest.skip("needs CANCCU_DATABASE_URL")
+        pytest.skip("needs LANSTAGE_DATABASE_URL")
     await require_test_database_url(URL)  # before connect: it migrates
     db = await Db.connect(URL)
     async with db.pool.acquire() as conn:  # the login role: RLS does not bind it

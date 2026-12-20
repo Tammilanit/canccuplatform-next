@@ -28,7 +28,7 @@ async function fromHub(who: string, session: string) {
     url: `/sessions/${session}/screen`,
     headers: {
       host: "demo.test",
-      cookie: `canccu_session=${who}`,
+      cookie: `lanstage_session=${who}`,
       "content-type": `multipart/form-data; boundary=${boundary}`,
     },
     payload,
@@ -51,7 +51,7 @@ async function fromCrewPage(who: string, session: string, match: string) {
     url: `/crew/sessions/${session}/score/${match}/screen`,
     headers: {
       host: "demo.test",
-      cookie: `canccu_session=${who}`,
+      cookie: `lanstage_session=${who}`,
       "content-type": `multipart/form-data; boundary=${boundary}`,
     },
     payload,
@@ -98,7 +98,7 @@ describe.skipIf(!DATABASE_URL)("a crew member who plays", () => {
     const hub = await w.app.inject({
       method: "GET",
       url: "/",
-      headers: { host: "demo.test", cookie: "canccu_session=mika" },
+      headers: { host: "demo.test", cookie: "lanstage_session=mika" },
     });
     expect(hub.body).toContain(`action="/tournament/sessions/${s.id}/screen"`);
 
@@ -142,7 +142,7 @@ describe.skipIf(!DATABASE_URL)("a crew member who plays", () => {
     const crewPage = await w.app.inject({
       method: "GET",
       url: `/crew/sessions/${s.id}/score/${match}`,
-      headers: { host: "demo.test", cookie: "canccu_session=sanna" },
+      headers: { host: "demo.test", cookie: "lanstage_session=sanna" },
     });
     expect(crewPage.body).toContain("Sending…");
     // The player's is not in the game master's queue until matches has it.

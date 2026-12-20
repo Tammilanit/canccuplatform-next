@@ -10,9 +10,9 @@ export const HOT_PAGE_MS = 10_000;
 
 export function turnHot(root: ParentNode, now: number): void {
   const page = pageAt(now, HOT_PAGE_MS, 2) === 0 ? "facts" : "follow";
-  for (const el of root.querySelectorAll<HTMLElement>(".canccu-widget--hot_game")) {
+  for (const el of root.querySelectorAll<HTMLElement>(".lanstage-widget--hot_game")) {
     // A hot game without a QR has one view only.
-    const next = el.querySelector(".canccu-widget__follow") === null ? "facts" : page;
+    const next = el.querySelector(".lanstage-widget__follow") === null ? "facts" : page;
     if (el.dataset.hotPage !== next) el.dataset.hotPage = next;
   }
 }

@@ -46,43 +46,43 @@ export function spacedCode(code: string): string {
 
 /** The Pulse's header (mockup 02): logo, event and where on the left, date and clock on the right. */
 export function frameHead(text: Pick<FrameText, "event" | "logo" | "where">): HTMLElement {
-  const head = el("header", "canccu-frame__head");
+  const head = el("header", "lanstage-frame__head");
   if (text.logo) {
-    const logo = el("img", "canccu-frame__logo");
+    const logo = el("img", "lanstage-frame__logo");
     logo.src = text.logo;
     logo.alt = "";
     head.append(logo);
   }
   head.append(
     text.event
-      ? el("span", "canccu-frame__event", text.event)
-      : el("span", "canccu-frame__event canccu-frame__event--platform", PLATFORM_MARK),
+      ? el("span", "lanstage-frame__event", text.event)
+      : el("span", "lanstage-frame__event lanstage-frame__event--platform", PLATFORM_MARK),
   );
-  if (text.where) head.append(el("span", "canccu-frame__where", text.where));
-  head.append(el("span", "canccu-frame__date"), el("span", "canccu-frame__clock"));
+  if (text.where) head.append(el("span", "lanstage-frame__where", text.where));
+  head.append(el("span", "lanstage-frame__date"), el("span", "lanstage-frame__clock"));
   return head;
 }
 
 export function frame(kind: FrameKind, text: FrameText): HTMLElement {
-  const root = el("main", `canccu-frame canccu-frame--${kind}`);
+  const root = el("main", `lanstage-frame lanstage-frame--${kind}`);
   root.dataset.frame = kind;
-  const body = el("section", "canccu-frame__body");
-  const top = el("div", "canccu-frame__top");
-  if (text.kicker !== undefined) top.append(el("p", "canccu-frame__kicker", text.kicker));
+  const body = el("section", "lanstage-frame__body");
+  const top = el("div", "lanstage-frame__top");
+  if (text.kicker !== undefined) top.append(el("p", "lanstage-frame__kicker", text.kicker));
   // Drawn by the look per frame kind (player.css); it holds no text.
-  const icon = el("span", "canccu-frame__icon");
+  const icon = el("span", "lanstage-frame__icon");
   icon.setAttribute("aria-hidden", "true");
-  top.append(icon, el("h1", "canccu-frame__title", text.title));
+  top.append(icon, el("h1", "lanstage-frame__title", text.title));
   body.append(top);
   // The pairing code is packages/ui's safety element, centred on the page itself (safetyCode):
   // the frame leaves it the middle of its column.
-  if (kind === "pairing") body.append(el("div", "canccu-frame__code-space"));
-  const bottom = el("div", "canccu-frame__bottom");
+  if (kind === "pairing") body.append(el("div", "lanstage-frame__code-space"));
+  const bottom = el("div", "lanstage-frame__bottom");
   const [lead, ...help] = text.lines ?? [];
-  if (lead !== undefined) bottom.append(el("p", "canccu-frame__lead", lead));
-  for (const line of help) bottom.append(el("p", "canccu-frame__line", line));
+  if (lead !== undefined) bottom.append(el("p", "lanstage-frame__lead", lead));
+  for (const line of help) bottom.append(el("p", "lanstage-frame__line", line));
   body.append(bottom);
-  root.append(frameHead(text), body, el("footer", "canccu-frame__foot", text.foot ?? ""));
+  root.append(frameHead(text), body, el("footer", "lanstage-frame__foot", text.foot ?? ""));
   return root;
 }
 
@@ -93,9 +93,9 @@ export function frame(kind: FrameKind, text: FrameText): HTMLElement {
  * lines past the expiry, which must stay the frame's last line.
  */
 export function pairQr(root: HTMLElement, url: string): void {
-  const bottom = root.querySelector(".canccu-frame__bottom");
+  const bottom = root.querySelector(".lanstage-frame__bottom");
   if (bottom === null) return;
-  const words = el("div", "canccu-frame__words");
+  const words = el("div", "lanstage-frame__words");
   words.append(...bottom.childNodes);
   bottom.append(words, qrFigure(url));
 }
@@ -105,9 +105,9 @@ function qrFigure(url: string): HTMLElement {
   code.addData(url);
   code.make();
   const svg = code.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-  const figure = el("figure", "canccu-frame__qr");
+  const figure = el("figure", "lanstage-frame__qr");
   figure.dataset.url = url;
-  const img = el("img", "canccu-frame__qr-img");
+  const img = el("img", "lanstage-frame__qr-img");
   img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
   // The words beside it say what it is for; a reader gains nothing from the picture's name.
   img.alt = "";
@@ -117,7 +117,7 @@ function qrFigure(url: string): HTMLElement {
 
 /** The pairing code as packages/ui's safety class draws it: no theme can hide, move or restyle it. */
 export function safetyCode(code: string): HTMLElement {
-  return el("p", "canccu-pairing-code", spacedCode(code));
+  return el("p", "lanstage-pairing-code", spacedCode(code));
 }
 
 /**
@@ -126,7 +126,7 @@ export function safetyCode(code: string): HTMLElement {
  */
 export function keepSafetyLast(root: HTMLElement): void {
   for (const node of root.querySelectorAll(
-    ":scope > .canccu-pairing-code, :scope > .canccu-offline-marker, :scope > .canccu-preview-mark",
+    ":scope > .lanstage-pairing-code, :scope > .lanstage-offline-marker, :scope > .lanstage-preview-mark",
   )) {
     root.append(node);
   }
@@ -134,15 +134,15 @@ export function keepSafetyLast(root: HTMLElement): void {
 
 /** The date and clock of a frame's header, in the event's time zone (the device's when unknown). */
 export function setClock(root: ParentNode, ms: number, timeZone?: string): void {
-  const date = root.querySelector(".canccu-frame__date");
-  const clock = root.querySelector(".canccu-frame__clock");
+  const date = root.querySelector(".lanstage-frame__date");
+  const clock = root.querySelector(".lanstage-frame__clock");
   if (date !== null) date.textContent = dateText(ms, timeZone);
   if (clock !== null) clock.textContent = clockText(ms, timeZone);
 }
 
 /** Change a shown frame's footer in place (a countdown), without drawing the frame again. */
 export function setFoot(root: HTMLElement, text: string): void {
-  const foot = root.querySelector(".canccu-frame__foot");
+  const foot = root.querySelector(".lanstage-frame__foot");
   if (foot !== null) foot.textContent = text;
 }
 
@@ -181,19 +181,19 @@ export function minutesLeft(ms: number): string {
  * under it, and no theme can hide it.
  */
 export function offlineMark(sinceText: string): HTMLElement {
-  const mark = el("div", "canccu-offline-marker", `offline since ${sinceText}`);
+  const mark = el("div", "lanstage-offline-marker", `offline since ${sinceText}`);
   mark.setAttribute("role", "status");
   return mark;
 }
 
 /** The `identify` command: which screen is this? (sheet 9: a panel over the dimmed Pulse) */
 export function identifyCard(device: string, zone: string | null, bundle: string): HTMLElement {
-  const card = el("div", "canccu-identify");
+  const card = el("div", "lanstage-identify");
   card.append(
-    el("p", "canccu-identify__kicker", "Identify"),
-    el("p", "canccu-identify__name", device),
-    el("p", "canccu-identify__zone", `${zone ?? "No zone"} · version ${bundle}`),
-    el("p", "canccu-identify__left", ""),
+    el("p", "lanstage-identify__kicker", "Identify"),
+    el("p", "lanstage-identify__name", device),
+    el("p", "lanstage-identify__zone", `${zone ?? "No zone"} · version ${bundle}`),
+    el("p", "lanstage-identify__left", ""),
   );
   return card;
 }

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { MemoryStreamStore } from "@canccu/kit/testing";
+import { MemoryStreamStore } from "@lanstage/kit/testing";
 import { buildApp, helloHealth } from "../src/app.js";
 import { deployCheck } from "../src/deploy.js";
 

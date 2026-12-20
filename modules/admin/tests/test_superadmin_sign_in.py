@@ -9,11 +9,11 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-from canccu_kit import NotSignedIn, tenant_scope
 from conftest import PUBLIC, SUPERADMIN_HOST, TAILNET_IP, World, owner_and_member
+from lanstage_kit import NotSignedIn, tenant_scope
 
-from canccu_admin.auth import digest
-from canccu_admin.discord import Discord
+from lanstage_admin.auth import digest
+from lanstage_admin.discord import Discord
 
 SUPER = f"https://{SUPERADMIN_HOST}"
 ON_TAILNET = {"x-forwarded-for": TAILNET_IP}
@@ -23,7 +23,7 @@ FROM_BROWSER = {"x-forwarded-for": "203.0.113.9"}
 
 def on_super(world: World, session: str | None = None, ip: str = TAILNET_IP) -> httpx.AsyncClient:
     """A browser on the superadmin hostname, through Caddy, from `ip`."""
-    cookies = {"canccu_session": session} if session else {}
+    cookies = {"lanstage_session": session} if session else {}
     return httpx.AsyncClient(
         transport=world.client._transport,
         base_url=SUPER,
@@ -59,7 +59,7 @@ async def superadmin_session(world: World) -> str:
     async with on_super(world) as browser:
         answer = await platform_sign_in(world, browser, "9001")
         assert answer.status_code == 303, answer.text
-        return str(browser.cookies["canccu_session"])
+        return str(browser.cookies["lanstage_session"])
 
 
 async def test_a_superadmin_signs_in_on_the_superadmin_hostname(world: World) -> None:
@@ -68,8 +68,8 @@ async def test_a_superadmin_signs_in_on_the_superadmin_hostname(world: World) ->
         answer = await platform_sign_in(world, browser, "9001")
         assert (answer.status_code, answer.headers["location"]) == (303, "/admin/sign-in")
         cookie = answer.headers["set-cookie"]
-        assert "canccu_session=" in cookie and "Secure" in cookie and "HttpOnly" in cookie
-        session = str(browser.cookies["canccu_session"])
+        assert "lanstage_session=" in cookie and "Secure" in cookie and "HttpOnly" in cookie
+        session = str(browser.cookies["lanstage_session"])
         mine = await browser.get("/api/admin/session")
         assert mine.status_code == 200
         assert (mine.json()["superadmin"], mine.json()["rights"]) == (True, [])
@@ -79,10 +79,10 @@ async def test_a_superadmin_signs_in_on_the_superadmin_hostname(world: World) ->
     assert (discord_id, name, mfa) == ("9001", "Olli", True)
     # Another module asks admin on its internal address, as the kit does.
     kit = await world.internal.get(
-        "/api/admin/session", headers={"cookie": f"canccu_session={session}"}
+        "/api/admin/session", headers={"cookie": f"lanstage_session={session}"}
     )
     assert kit.json()["user"]["id"] == user_id and kit.json()["superadmin"] is True
-    assert (await world.checker.require_superadmin(f"canccu_session={session}")).superadmin
+    assert (await world.checker.require_superadmin(f"lanstage_session={session}")).superadmin
 
 
 async def test_without_discord_two_factor_there_is_no_session(world: World) -> None:
@@ -91,7 +91,7 @@ async def test_without_discord_two_factor_there_is_no_session(world: World) -> N
         answer = await platform_sign_in(world, browser, "9001", mfa=False)
         assert answer.status_code == 403
         assert "two-factor" in answer.text
-        assert "canccu_session" not in browser.cookies
+        assert "lanstage_session" not in browser.cookies
     assert world.superadmins.recorded[0][3] is False
     assert world.store.sessions == {}
 
@@ -101,7 +101,7 @@ async def test_someone_who_is_no_superadmin_gets_no_session(world: World) -> Non
         answer = await platform_sign_in(world, browser, "2002")
         assert answer.status_code == 403
         assert "not a superadmin" in answer.text
-        assert "canccu_session" not in browser.cookies
+        assert "lanstage_session" not in browser.cookies
     assert world.store.sessions == {}
 
 
@@ -111,7 +111,7 @@ async def test_sign_in_waits_when_the_tenants_module_does_not_answer(world: Worl
     async with on_super(world) as browser:
         answer = await platform_sign_in(world, browser, "9001")
         assert answer.status_code == 503
-        assert "canccu_session" not in browser.cookies
+        assert "lanstage_session" not in browser.cookies
 
 
 async def test_the_superadmin_hostname_answers_only_the_tailnet(world: World) -> None:
@@ -168,7 +168,7 @@ async def test_a_platform_session_is_refused_on_a_tenant_hostname(
         assert settings.status_code == 401
     # Every module's kit, in the tenant's scope.
     with tenant_scope("demo"), pytest.raises(NotSignedIn):
-        await world.checker.session(f"canccu_session={session}")
+        await world.checker.session(f"lanstage_session={session}")
     # Still the superadmin's on its own hostname: refusing it elsewhere does not end it.
     async with on_super(world, session) as browser:
         assert (await browser.get("/api/admin/session")).json()["superadmin"] is True
@@ -184,7 +184,7 @@ async def test_a_tenant_session_is_refused_on_the_superadmin_hostname(
         page = await browser.get("/admin/sign-in")
         assert "Continue with Discord" in page.text or "signed out" in page.text
     kit = await world.internal.get(
-        "/api/admin/session", headers={"cookie": f"canccu_session={owner}"}
+        "/api/admin/session", headers={"cookie": f"lanstage_session={owner}"}
     )
     assert kit.json()["superadmin"] is False
     # Still the owner's on the event's hostname.
@@ -198,7 +198,7 @@ async def test_a_removed_superadmin_is_signed_out_of_the_platform(world: World) 
     user_id = world.superadmins.recorded[0][0]
     world.superadmins.remove(user_id)
     kit = await world.internal.get(
-        "/api/admin/session", headers={"cookie": f"canccu_session={session}"}
+        "/api/admin/session", headers={"cookie": f"lanstage_session={session}"}
     )
     assert kit.status_code == 401
     assert world.store.sessions == {}
@@ -219,7 +219,7 @@ async def test_an_identity_without_two_factor_is_never_superadmin(world: World) 
         mfa_enabled=False,
     )
     kit = await world.internal.get(
-        "/api/admin/session", headers={"cookie": "canccu_session=s-nomfa"}
+        "/api/admin/session", headers={"cookie": "lanstage_session=s-nomfa"}
     )
     assert kit.status_code == 401
 
@@ -230,7 +230,7 @@ async def test_a_session_lookup_waits_when_the_tenants_module_does_not_answer(
     session = await superadmin_session(world)
     world.superadmins.down = True
     kit = await world.internal.get(
-        "/api/admin/session", headers={"cookie": f"canccu_session={session}"}
+        "/api/admin/session", headers={"cookie": f"lanstage_session={session}"}
     )
     assert kit.status_code == 503
     assert world.store.sessions != {}

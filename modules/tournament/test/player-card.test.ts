@@ -1,7 +1,7 @@
 // The player card's data (mockup 08 part 3, D24): one function for the organiser's finalists, the
 // champions hero and, later, the finalist feed.
 import { describe, expect, test } from "vitest";
-import { html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
 import { cardOf } from "../src/player-card.js";
 import { playerCardView } from "../src/pages/player-card-view.js";
 

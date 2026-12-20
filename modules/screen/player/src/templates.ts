@@ -36,13 +36,13 @@ const AGENDA_ROW = el(
     el("span", "starts", [f("starts_text")]),
     sec("location", el("span", "where", [f("location")])),
     el("span", null, [t("+"), f("delay_minutes"), t(" min")], {
-      class: [t("canccu-widget__delay canccu-widget__delay--"), f("state")],
+      class: [t("lanstage-widget__delay lanstage-widget__delay--"), f("state")],
     }),
     // "in 12 min": left empty, the player counts it (widget.ts, fillCountdowns); only the run of
     // show's next-item card draws it (run-of-show.css).
     sec("starts_at", el("time", "in", [], { datetime: [f("starts_at")] })),
   ],
-  { class: [t("canccu-widget__row canccu-widget__row--"), f("state")] },
+  { class: [t("lanstage-widget__row lanstage-widget__row--"), f("state")] },
 );
 
 /**
@@ -74,7 +74,7 @@ const PHOTO: TreeNode[] = [
  */
 const bar = (field: string, span: number): TreeNode =>
   el("time", null, [], {
-    class: [t(`canccu-widget__bar canccu-widget__bar--${String(span)}s`)],
+    class: [t(`lanstage-widget__bar lanstage-widget__bar--${String(span)}s`)],
     datetime: [f(field)],
   });
 
@@ -129,7 +129,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     sec(
       "heading",
       el("p", "title", [f("heading")], {
-        class: [t("canccu-widget__title canccu-widget__heading")],
+        class: [t("lanstage-widget__title lanstage-widget__heading")],
       }),
     ),
     // `day` is the player's (run-of-show.ts): the short schedule after the next item's card, only
@@ -167,7 +167,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
       sec(
         "delay_minutes",
         el("span", null, [t("+"), f("delay_minutes"), t(" min")], {
-          class: [t("canccu-widget__delay canccu-widget__delay--delayed")],
+          class: [t("lanstage-widget__delay lanstage-widget__delay--delayed")],
         }),
       ),
     ]),
@@ -197,7 +197,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
             sec("teams", el("strong", "name", [f("name")])),
             sec("results", el("span", "meta", [f("rank"), t(". "), f("points")])),
           ],
-          { class: [t("canccu-widget__row canccu-widget__row--"), f("state")] },
+          { class: [t("lanstage-widget__row lanstage-widget__row--"), f("state")] },
         ),
       ),
     ]),
@@ -246,7 +246,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
           sec(
             "password",
             el("span", null, [f("password")], {
-              class: [t("canccu-widget__meta canccu-widget__password")],
+              class: [t("lanstage-widget__meta lanstage-widget__password")],
             }),
           ),
           not("password", el("span", "meta", [t("Password on the hub")])),

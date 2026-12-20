@@ -3,8 +3,8 @@
  * zones, pizza's orders as its events carry them, and the box as `GET /api/screen/now` serves it.
  */
 import { afterAll, beforeAll, beforeEach, expect } from "vitest";
-import { newId, withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { newId, withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { applyFoodEvent } from "../src/compose/food.js";
 import { call, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";

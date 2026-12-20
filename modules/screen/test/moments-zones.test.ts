@@ -3,7 +3,7 @@
  * "Main hall", not `main`, so Screen lists each zone's key and name to Moments' service identity.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { DATABASE_URL, SERVICE_KEY, call, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 

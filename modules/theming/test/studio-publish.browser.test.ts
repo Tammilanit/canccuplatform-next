@@ -22,7 +22,7 @@ describe.skipIf(browser === undefined)(
     it("keeps Publish locked while the player has not drawn the draft", async () => {
       await heldDraft();
       const { page, posted } = await studio({ main: zoneState("Main", null, []) });
-      const publish = page.locator('.canccu-pagehead [data-action="publish"]');
+      const publish = page.locator('.lanstage-pagehead [data-action="publish"]');
       await expect.poll(() => posted("main")).toBeDefined();
       await expect.poll(() => surfacesShown(page)).toBe(true);
       await page.waitForTimeout(1000);
@@ -32,9 +32,9 @@ describe.skipIf(browser === undefined)(
       const frame = page.locator("iframe[data-screen-preview]");
       await expect
         .poll(() => frame.getAttribute("src"), { timeout: 15_000 })
-        .toMatch(/^\/theming\/studio\/preview\/screen\?canccu_theme=draft/);
+        .toMatch(/^\/theming\/studio\/preview\/screen\?lanstage_theme=draft/);
       await expect.poll(() => publish.isDisabled()).toBe(false);
-      expect(await page.textContent(".canccu-studio-zone")).toBe("");
+      expect(await page.textContent(".lanstage-studio-zone")).toBe("");
     });
 
     it("keeps Publish held after a save the previews do not show, whatever draws next", async () => {
@@ -44,21 +44,21 @@ describe.skipIf(browser === undefined)(
         { main: zoneState("Main", null, []), cafe: zoneState("Cafe", null, []) },
         { ack: true },
       );
-      const publish = page.locator('.canccu-pagehead [data-action="publish"]');
+      const publish = page.locator('.lanstage-pagehead [data-action="publish"]');
       await expect.poll(() => publish.isDisabled()).toBe(false);
       // The font saves, the refused colour keeps the page: the previews still show the old version.
       const primary = page.locator('input[name="primary"]');
       await primary.fill("abc");
       await primary.blur();
-      await expect.poll(() => page.isVisible(".canccu-studio-notice")).toBe(true);
+      await expect.poll(() => page.isVisible(".lanstage-studio-notice")).toBe(true);
       await page.selectOption('select[name="body"]', family);
       await expect.poll(() => publish.isDisabled()).toBe(true);
       // Another zone drawn and confirmed does not release it.
-      await page.selectOption(".canccu-studio-zones", "cafe");
+      await page.selectOption(".lanstage-studio-zones", "cafe");
       await expect.poll(() => posted("cafe")).toBeDefined();
       await page.waitForTimeout(500);
       expect(await publish.isDisabled()).toBe(true);
-      expect(await page.textContent(".canccu-studio-publish-hint")).toContain(
+      expect(await page.textContent(".lanstage-studio-publish-hint")).toContain(
         "Put the colour right",
       );
     });
@@ -67,7 +67,7 @@ describe.skipIf(browser === undefined)(
       await heldDraft();
       const family = ((await draft()).manifest.fonts as { family: string }[])[0]?.family ?? "";
       const { page } = await studio({ main: zoneState("Main", null, []) }, { ack: true });
-      const publish = page.locator('.canccu-pagehead [data-action="publish"]');
+      const publish = page.locator('.lanstage-pagehead [data-action="publish"]');
       await expect.poll(() => publish.isDisabled()).toBe(false);
       const primary = page.locator('input[name="primary"]');
       await primary.fill("abc");
@@ -125,7 +125,7 @@ describe.skipIf(browser === undefined)(
         await r.fulfill({ json: zoneState("Main", null, []) });
       };
       const { page } = await studio({ main: slow }, { ack: true });
-      const publish = page.locator('.canccu-pagehead [data-action="publish"]');
+      const publish = page.locator('.lanstage-pagehead [data-action="publish"]');
       await expect.poll(() => publish.isDisabled()).toBe(false);
       await page.selectOption('select[name="body"]', family);
       await expect.poll(() => reads).toBeGreaterThan(2);
@@ -139,7 +139,7 @@ describe.skipIf(browser === undefined)(
     it("unlocks Publish once the player confirms it drew the draft", async () => {
       await heldDraft();
       const { page } = await studio({ main: zoneState("Main", null, []) }, { ack: true });
-      const publish = page.locator('.canccu-pagehead [data-action="publish"]');
+      const publish = page.locator('.lanstage-pagehead [data-action="publish"]');
       await expect.poll(() => publish.isDisabled()).toBe(false);
     });
   },

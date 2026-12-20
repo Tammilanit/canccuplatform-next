@@ -6,7 +6,7 @@
  * comes back, the bot's statistics reset, a restart or another container never fires it again.
  * Counts only, never who.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 
 export type MilestoneKind = "online" | "hours";
 

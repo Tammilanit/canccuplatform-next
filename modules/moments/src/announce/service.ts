@@ -6,7 +6,7 @@
  * run-of-show and ends what is over from the rows alone.
  */
 import { randomUUID } from "node:crypto";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Engine, MomentRequest } from "../engine.js";
 import { lockMoment } from "../store.js";
 import type { Actor, MomentRow } from "../store.js";

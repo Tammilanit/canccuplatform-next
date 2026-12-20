@@ -40,7 +40,7 @@ describe.skipIf(!DATABASE_URL)("readability warnings", () => {
       packageZip({
         "theme.yaml": theme(["css/base.css", "css/cards.css"]),
         "css/base.css":
-          ":root { font-size: 20px; } .canccu-surface--hub .t-tiny { font-size: 8px; }",
+          ":root { font-size: 20px; } .lanstage-surface--hub .t-tiny { font-size: 8px; }",
         "css/cards.css": ".t-card { font-size: 1.25rem; } .t-big { font-size: 1.5rem; }",
         // Not in theme.yaml, so no part of the theme.
         "css/unused.css": ".t-unused { font-size: 4px; }",

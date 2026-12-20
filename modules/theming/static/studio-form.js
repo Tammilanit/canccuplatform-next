@@ -9,7 +9,7 @@
   const checked = (form, name) => form.querySelector(`input[name="${name}"]:checked`)?.value;
 
   /** The plate, pair, corners and background of the Make it yours form; none on other forms. */
-  window.canccuStudioChoices = (form) => {
+  window.lanstageStudioChoices = (form) => {
     if (form.querySelector('input[name="plate_kind"]') === null) return {};
     const looks = [...form.querySelectorAll('input[name="looks"]:checked')].map((el) => el.value);
     const on = (name) => form.querySelector(`input[name="${name}"]`)?.checked !== false;
@@ -54,7 +54,7 @@
     if (el.matches("input[data-hex-for]")) {
       const hex = hexOf(el);
       if (hex) hex.value = el.value;
-    } else if (el.matches(".canccu-studio-colour__hex") && /^#[0-9a-fA-F]{6}/.test(el.value)) {
+    } else if (el.matches(".lanstage-studio-colour__hex") && /^#[0-9a-fA-F]{6}/.test(el.value)) {
       const swatch = el.form?.querySelector(`input[data-hex-for="${CSS.escape(el.name)}"]`);
       if (swatch) swatch.value = el.value.slice(0, 7).toLowerCase();
     }
@@ -64,10 +64,10 @@
    * the file and leaves the Studio.
    */
   document.addEventListener("dragover", (event) => {
-    if (event.target.closest(".canccu-studio-drop") !== null) event.preventDefault();
+    if (event.target.closest(".lanstage-studio-drop") !== null) event.preventDefault();
   });
   document.addEventListener("drop", (event) => {
-    const box = event.target.closest(".canccu-studio-drop");
+    const box = event.target.closest(".lanstage-studio-drop");
     if (box === null) return;
     event.preventDefault();
     const input = document.getElementById(box.htmlFor);
@@ -81,20 +81,20 @@
    * On a phone Preview and Publish share a row above the bottom bar (sheet 6); it hides while the
    * page moves, so the form gets the height, and comes back when it stops.
    */
-  const pendbar = document.querySelector(".canccu-studio-pendbar");
-  const tabbar = document.querySelector(".canccu-tabbar");
+  const pendbar = document.querySelector(".lanstage-studio-pendbar");
+  const tabbar = document.querySelector(".lanstage-tabbar");
   if (pendbar !== null) {
     const above = () =>
-      pendbar.style.setProperty("--canccu-studio-bar", `${tabbar?.offsetHeight ?? 0}px`);
+      pendbar.style.setProperty("--lanstage-studio-bar", `${tabbar?.offsetHeight ?? 0}px`);
     above();
     addEventListener("resize", above);
     let still;
     addEventListener(
       "scroll",
       () => {
-        pendbar.classList.add("canccu-studio-pendbar--moving");
+        pendbar.classList.add("lanstage-studio-pendbar--moving");
         clearTimeout(still);
-        still = setTimeout(() => pendbar.classList.remove("canccu-studio-pendbar--moving"), 400);
+        still = setTimeout(() => pendbar.classList.remove("lanstage-studio-pendbar--moving"), 400);
       },
       { passive: true },
     );

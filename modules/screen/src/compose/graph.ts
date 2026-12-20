@@ -111,7 +111,7 @@ function minutesSince(from: string, to: string): number {
  * Leaves unnamed each label that would meet the one after it, from the newest back. Measured in
  * bars, not hours of the day: an hour without counts has no bar, so two hours of the step can sit
  * on neighbouring bars (#548). The look ends the newest hour's label on the box's edge instead of
- * centring it under its bar (director.css, `.canccu-widget__hour:last-child`), which moves it left
+ * centring it under its bar (director.css, `.lanstage-widget__hour:last-child`), which moves it left
  * by half a label less half a bar (#527).
  */
 function spaceByBar(named: boolean[], barUnits: number): void {

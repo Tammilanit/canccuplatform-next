@@ -22,7 +22,7 @@ describe.skipIf(!DATABASE_URL)("slide ranges after a deck changes", () => {
   let renderer: FakeRenderer;
   beforeAll(async () => {
     h = await harness();
-    dir = await mkdtemp(join(tmpdir(), "canccu-deck-clamp-"));
+    dir = await mkdtemp(join(tmpdir(), "lanstage-deck-clamp-"));
     renderer = await fakeRenderer(dir, { slides: 10 });
   });
   afterAll(async () => {

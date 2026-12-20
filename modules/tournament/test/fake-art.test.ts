@@ -1,4 +1,4 @@
-// The CI stack's game art (CANCCU_TOURNAMENT_ART=fake): a Steam header for every game, one
+// The CI stack's game art (LANSTAGE_TOURNAMENT_ART=fake): a Steam header for every game, one
 // placeholder picture for every link, and the catalogue as the games module answers it.
 import sharp from "sharp";
 import { describe, expect, test } from "vitest";

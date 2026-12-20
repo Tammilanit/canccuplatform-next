@@ -2,7 +2,7 @@
  * How the screen's regions and ticker move and drift (contracts/screen.md, Motion and burn-in
  * drift); the level they follow is motion.ts's.
  */
-import type { LegacyMotion } from "@canccu/ui";
+import type { LegacyMotion } from "@lanstage/ui";
 
 export type Motion = LegacyMotion;
 
@@ -27,7 +27,7 @@ export function driftAt(serverMs: number): { x: number; y: number } {
  * The screen's size over 1080p (#900 A): the layout's short side (letterboxed to its aspect
  * `ratio`, width over height) over 1080 px. The theme's `gap` and `safe_inset` are lengths at
  * 1080p; screen.css multiplies them by this, so every gutter scales with the screen as the type
- * does (`--canccu-u`), and at 2K and 4K the boxes stand as far apart as on a 1080p kiosk.
+ * does (`--lanstage-u`), and at 2K and 4K the boxes stand as far apart as on a 1080p kiosk.
  */
 export function screenScale(width: number, height: number, ratio: number): number {
   const w = Math.min(width, height * ratio);

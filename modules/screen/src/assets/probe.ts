@@ -6,7 +6,7 @@
  * Replaces the legacy box and EBML parsers, which read the length but never the codecs.
  */
 import { execFile } from "node:child_process";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import { invalidRequest } from "../http.js";
 import type { Sniffed, Unplayable } from "./sniff.js";
 
@@ -27,8 +27,8 @@ export interface FfprobeOutput {
 /** `demuxer` is the sniffed container's (sniff.ts), so ffprobe never guesses the format. */
 export type Ffprobe = (path: string, demuxer: string) => Promise<FfprobeOutput>;
 
-/** The binary comes from `CANCCU_FFPROBE` or the PATH (Debian's `ffmpeg` package in the image). */
-export function ffprobe(bin = process.env.CANCCU_FFPROBE ?? "ffprobe"): Ffprobe {
+/** The binary comes from `LANSTAGE_FFPROBE` or the PATH (Debian's `ffmpeg` package in the image). */
+export function ffprobe(bin = process.env.LANSTAGE_FFPROBE ?? "ffprobe"): Ffprobe {
   const args = ["-v", "error", "-print_format", "json", "-show_format", "-show_streams"];
   // Only the local file may be opened: an upload read as a playlist could name URLs or other files.
   const only = ["-protocol_whitelist", "file"];

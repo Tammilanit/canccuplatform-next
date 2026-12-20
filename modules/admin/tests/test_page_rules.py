@@ -1,11 +1,11 @@
 """Every admin page keeps the page rules (#782): a description under its title, a tooltip on
-every status chip, a label and a tooltip on every icon-only button (canccu_kit.page_check)."""
+every status chip, a label and a tooltip on every icon-only button (lanstage_kit.page_check)."""
 
 from __future__ import annotations
 
 import pytest
-from canccu_kit.page_check import page_problems
 from conftest import World, owner_and_member
+from lanstage_kit.page_check import page_problems
 
 PAGES = [
     "/admin/",

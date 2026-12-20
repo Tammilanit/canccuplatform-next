@@ -16,7 +16,7 @@ function rule(selector: string): string {
 }
 
 describe("the champion's Winner photo", () => {
-  const PHOTO = ".canccu-widget__tourney-portrait:has(> .canccu-widget__tourney-photo)";
+  const PHOTO = ".lanstage-widget__tourney-portrait:has(> .lanstage-widget__tourney-photo)";
 
   it("takes a landscape hero picture when the crew took one", () => {
     const body = rule(PHOTO);
@@ -26,18 +26,18 @@ describe("the champion's Winner photo", () => {
   });
 
   it("draws the photo about 860 × 640 at 1080p, the trophy's medal on its corner (r5-06)", () => {
-    const frame = rule(".canccu-widget__tourney-portrait");
+    const frame = rule(".lanstage-widget__tourney-portrait");
     // The unit is 10.8 px at 1080p: 59 u ≈ 640 px tall, so 4:3 is ≈ 850 px wide.
-    expect(frame).toMatch(/height:\s*calc\(59 \* var\(--canccu-u\)\)/);
-    expect(rule(".canccu-widget__tourney-medal")).toMatch(/border-radius:\s*50%/);
+    expect(frame).toMatch(/height:\s*calc\(59 \* var\(--lanstage-u\)\)/);
+    expect(rule(".lanstage-widget__tourney-medal")).toMatch(/border-radius:\s*50%/);
   });
 
   it('sets the name in the hero type, larger than "Champion"', () => {
     const size = (sel: string) => Number(/font-size:\s*calc\(([\d.]+) \*/.exec(rule(sel))?.[1]);
-    expect(size(".canccu-widget__tourney-champ-name")).toBeGreaterThan(2 * size(".canccu-widget__tourney-champ-title")); // prettier-ignore
+    expect(size(".lanstage-widget__tourney-champ-name")).toBeGreaterThan(2 * size(".lanstage-widget__tourney-champ-title")); // prettier-ignore
   });
 
   it("leaves the initial's portrait at 3:4", () => {
-    expect(rule(".canccu-widget__tourney-portrait")).toMatch(/aspect-ratio:\s*3\s*\/\s*4/);
+    expect(rule(".lanstage-widget__tourney-portrait")).toMatch(/aspect-ratio:\s*3\s*\/\s*4/);
   });
 });

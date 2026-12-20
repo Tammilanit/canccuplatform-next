@@ -8,10 +8,10 @@
  * template cannot draw a list of plain strings.
  */
 import type { FastifyInstance } from "fastify";
-import { withTenant } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { LIVE_SLOT_MS, SLOT_MS, footageOn } from "./footage-feed.js";
-import { installServiceIdentity } from "@canccu/kit/fastify";
+import { installServiceIdentity } from "@lanstage/kit/fastify";
 import type { AppDeps } from "./http.js";
 import { cardView, playerCards } from "./player-card.js";
 import { standingsOf } from "./points.js";

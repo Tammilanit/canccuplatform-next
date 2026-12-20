@@ -4,8 +4,8 @@
  * `packages/ui` classes.
  */
 import { randomBytes } from "node:crypto";
-import type { Html } from "@canccu/ui";
-import { html, notice } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html, notice } from "@lanstage/ui";
 import { PREFIX, formKey } from "../page-kit.js";
 import type { RunItem } from "../announce/store.js";
 import { itemTime, nextRound, untilEventAt } from "./fire-words.js";
@@ -129,12 +129,12 @@ export function crewStories(o: {
           <!-- Enter in a variable field submits the form's first submit button. A disabled one
                first means Enter fires nothing, never the first preset by accident. -->
           <button type="submit" disabled hidden tabindex="-1" aria-hidden="true"></button>
-          ${needsItem ? html`<label class="canccu-field__label" for="fire-item">Item</label>` : ""}
+          ${needsItem ? html`<label class="lanstage-field__label" for="fire-item">Item</label>` : ""}
           <div class="moments-fire__row">
             ${
               needsItem
                 ? html`<select
-                    class="canccu-input moments-fire__item"
+                    class="lanstage-input moments-fire__item"
                     id="fire-item"
                     name="item_id"
                   >
@@ -143,7 +143,7 @@ export function crewStories(o: {
                 : ""
             }
             <details class="moments-fire__chooser">
-              <summary class="canccu-button canccu-button--secondary">Fire…</summary>
+              <summary class="lanstage-button lanstage-button--secondary">Fire…</summary>
               <div class="moments-fire__list">
                 ${takes.map(
                   (s) =>
@@ -155,13 +155,13 @@ export function crewStories(o: {
                       value="${randomBytes(12).toString("base64url")}"
                     >
                       <b>Fire ${s.name}</b
-                      ><span class="canccu-small canccu-muted">${takesText(s)}</span>
+                      ><span class="lanstage-small lanstage-muted">${takesText(s)}</span>
                     </button>`,
                 )}
               </div>
             </details>
           </div>
-          ${vars.map(({ s, name }) => html`<label class="canccu-field__label" for="fire-${s.key}-${name}">${s.name}: {${name}}</label><input class="canccu-input" id="fire-${s.key}-${name}" name="var-${s.key}-${name}" maxlength="120" />`)}
+          ${vars.map(({ s, name }) => html`<label class="lanstage-field__label" for="fire-${s.key}-${name}">${s.name}: {${name}}</label><input class="lanstage-input" id="fire-${s.key}-${name}" name="var-${s.key}-${name}" maxlength="120" />`)}
         </form>`;
   const story = (key: string) => o.stories.find((s) => s.key === key);
   const between = (r: RunView): string => {
@@ -191,24 +191,24 @@ export function crewStories(o: {
           ><strong>${r.name}</strong>${r.test ? " (test)" : ""} ·
           ${r.round === null ? between(r) : r.round.finale ? "finale" : `round ${String(r.round.number)}`}</span
         >
-        <span class="canccu-cluster">
+        <span class="lanstage-cluster">
           <form method="post" action="${PREFIX}storyboards/runs/${r.id}/stop">
             ${formKey()}<input type="hidden" name="back" value="${o.back}" /><button
-              class="canccu-button canccu-button--ghost canccu-button--sm"
+              class="lanstage-button lanstage-button--ghost lanstage-button--sm"
               type="submit"
             >
               Stop loop
             </button>
           </form>
-          ${r.has_finale ? html`<form method="post" action="${PREFIX}storyboards/runs/${r.id}/finale">${formKey()}<input type="hidden" name="back" value="${o.back}" /><button class="canccu-button canccu-button--ghost canccu-button--sm" type="submit">Skip to finale</button></form>` : ""}
+          ${r.has_finale ? html`<form method="post" action="${PREFIX}storyboards/runs/${r.id}/finale">${formKey()}<input type="hidden" name="back" value="${o.back}" /><button class="lanstage-button lanstage-button--ghost lanstage-button--sm" type="submit">Skip to finale</button></form>` : ""}
         </span>
       </li>`,
   );
-  return html`<section class="canccu-card moments-firepanel">
-    <h2 class="canccu-card__title">${o.title ?? "Storyboards"}</h2>
+  return html`<section class="lanstage-card moments-firepanel">
+    <h2 class="lanstage-card__title">${o.title ?? "Storyboards"}</h2>
     ${
       running.length === 0
-        ? html`<p class="canccu-small canccu-muted">No loop is running.</p>`
+        ? html`<p class="lanstage-small lanstage-muted">No loop is running.</p>`
         : html`<ul class="moments-list">
             ${running}
           </ul>`

@@ -32,23 +32,23 @@ describe("the trap checks", () => {
 
   it("flag a selector that reaches any child of a slot without excluding the art", () => {
     const css = `
-      .canccu-region > .canccu-slot--out > * { opacity: 0; }
-      .canccu-region > .canccu-slot--hold > :not(.canccu-widget__kicker) { opacity: 0; }
-      @layer base { .canccu-slot--show :first-child, .canccu-slot--out > .x { opacity: 1; } }`;
+      .lanstage-region > .lanstage-slot--out > * { opacity: 0; }
+      .lanstage-region > .lanstage-slot--hold > :not(.lanstage-widget__kicker) { opacity: 0; }
+      @layer base { .lanstage-slot--show :first-child, .lanstage-slot--out > .x { opacity: 1; } }`;
     expect(fadeSelectorsHidingArt(css)).toEqual([
-      ".canccu-region > .canccu-slot--out > *",
-      ".canccu-region > .canccu-slot--hold > :not(.canccu-widget__kicker)",
-      ".canccu-slot--show :first-child",
+      ".lanstage-region > .lanstage-slot--out > *",
+      ".lanstage-region > .lanstage-slot--hold > :not(.lanstage-widget__kicker)",
+      ".lanstage-slot--show :first-child",
     ]);
   });
 
   it("let a slot rule pass that excludes the art, names its child or styles the slot itself", () => {
     const css = `
-      .canccu-region > .canccu-slot--out > :not(.canccu-widget__art),
-      .canccu-region > .canccu-slot--hold > :not(.canccu-widget__kicker, .canccu-widget__art),
-      .canccu-region > .canccu-slot--show > .canccu-widget__headline,
-      .canccu-region > .canccu-slot--in,
-      :is(.canccu-slot--out, .canccu-slot--in) { opacity: 0; }`;
+      .lanstage-region > .lanstage-slot--out > :not(.lanstage-widget__art),
+      .lanstage-region > .lanstage-slot--hold > :not(.lanstage-widget__kicker, .lanstage-widget__art),
+      .lanstage-region > .lanstage-slot--show > .lanstage-widget__headline,
+      .lanstage-region > .lanstage-slot--in,
+      :is(.lanstage-slot--out, .lanstage-slot--in) { opacity: 0; }`;
     expect(fadeSelectorsHidingArt(css)).toEqual([]);
   });
 });
@@ -63,7 +63,7 @@ describe("screen.css", () => {
   it("never fades a card's art with its text", () => {
     expect(fadeSelectorsHidingArt(SCREEN_CSS)).toEqual([]);
     const slotChildren = cssWalk(SCREEN_CSS).selectors.filter((s) =>
-      /\.canccu-slot--[\w-]+\s*>/.test(s),
+      /\.lanstage-slot--[\w-]+\s*>/.test(s),
     );
     expect(slotChildren.length).toBeGreaterThan(0);
   });

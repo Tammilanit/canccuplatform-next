@@ -1,6 +1,6 @@
 // The test-run cleanup end to end in the tournament (#1034), the other modules faked: the name
 // guard, the order, the ledger that a rerun after a crash finishes from, and the report.
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {

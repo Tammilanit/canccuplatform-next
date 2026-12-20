@@ -1,7 +1,7 @@
 // The footage pages (#951; mockup 25): the hub's "Share a moment" with the sender's own items, the
 // ask on My sessions while a session is scored, and the crew's queue with the organiser's export
 // and settings. Every control is a plain form.
-import { pageProblems } from "@canccu/ui";
+import { pageProblems } from "@lanstage/ui";
 import type pg from "pg";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -18,7 +18,7 @@ const page = (who: string | null, url: string) =>
   w.app.inject({
     method: "GET",
     url,
-    headers: { host: "demo.test", ...(who === null ? {} : { cookie: `canccu_session=${who}` }) },
+    headers: { host: "demo.test", ...(who === null ? {} : { cookie: `lanstage_session=${who}` }) },
   });
 const post = (who: string, url: string, fields: Record<string, string>) =>
   w.app.inject({
@@ -27,7 +27,7 @@ const post = (who: string, url: string, fields: Record<string, string>) =>
     headers: {
       host: "demo.test",
       "content-type": "application/x-www-form-urlencoded",
-      cookie: `canccu_session=${who}`,
+      cookie: `lanstage_session=${who}`,
     },
     payload: new URLSearchParams({
       idempotency_key: `form-${String(Math.random()).slice(2, 12)}`,
@@ -43,7 +43,7 @@ const send = (who: string, parts: Part[]) => {
   return w.app.inject({
     method: "POST",
     url: "/footage",
-    headers: { host: "demo.test", cookie: `canccu_session=${who}`, "content-type": body.type },
+    headers: { host: "demo.test", cookie: `lanstage_session=${who}`, "content-type": body.type },
     payload: body.payload,
   });
 };

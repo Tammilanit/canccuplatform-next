@@ -1,5 +1,5 @@
 /**
- * RLS against a real Postgres: skipped unless CANCCU_DATABASE_URL is set (see README, Integration
+ * RLS against a real Postgres: skipped unless LANSTAGE_DATABASE_URL is set (see README, Integration
  * test). The URL's role must be able to create roles and tables; the tests then run as a plain
  * app role, because a superuser bypasses RLS.
  */
@@ -19,8 +19,8 @@ import {
   tenantTransaction,
 } from "../src/index.js";
 
-const url = process.env.CANCCU_DATABASE_URL;
-const APP_ROLE = "canccu_kit_test_app";
+const url = process.env.LANSTAGE_DATABASE_URL;
+const APP_ROLE = "lanstage_kit_test_app";
 
 describe.skipIf(!url)("tenant tables in Postgres", () => {
   let client: pg.Client;
@@ -148,7 +148,7 @@ describe.skipIf(!url)("migrations of several modules in Postgres", () => {
   }
 
   it("waits while another module's migrations run, though its own lock is free", async () => {
-    const d = await mkdtemp(join(tmpdir(), "canccu-mig-"));
+    const d = await mkdtemp(join(tmpdir(), "lanstage-mig-"));
     await writeFile(join(d, "001.sql"), "CREATE TABLE kit_ts_mig_second ()");
     // `other` stands in for another module mid-run, in either kit: it holds the platform lock.
     const [other, migrator] = [

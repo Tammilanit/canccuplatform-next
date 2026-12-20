@@ -7,7 +7,7 @@
 <circle cx="58.0" cy="140.0" r="14" fill="#f59e0b"/>
 <text x="58.0" y="145.0" font-size="15" fill="#111827" font-weight="700" text-anchor="middle">1</text>
 <text x="82.0" y="146.0" font-size="19" fill="#111827" font-weight="700" text-anchor="start" data-box="82.0 922.0">One pattern, three sizes: the card count follows the width</text>
-<text x="56.0" y="180.0" font-size="14" fill="#4b5563" font-weight="400" text-anchor="start" data-box="56.0 914.0">repeat(auto-fill, minmax(min(100%, var(--canccu-grid-min)), 1fr)), gap 1 rem (tiles 0.5 rem). Each strip is the</text>
+<text x="56.0" y="180.0" font-size="14" fill="#4b5563" font-weight="400" text-anchor="start" data-box="56.0 914.0">repeat(auto-fill, minmax(min(100%, var(--lanstage-grid-min)), 1fr)), gap 1 rem (tiles 0.5 rem). Each strip is the</text>
 <text x="56.0" y="200.0" font-size="14" fill="#4b5563" font-weight="400" text-anchor="start" data-box="56.0 914.0">content&#x27;s width, drawn at 22 %.</text>
 <text x="56.0" y="234.0" font-size="14" fill="#111827" font-weight="700" text-anchor="start">Card 18 rem (min 288 px)</text>
 <rect x="56.0" y="242.0" width="78.8" height="18.0" rx="4" fill="#f9fafb" stroke="#d1d5db" stroke-width="1"/>
@@ -341,5 +341,5 @@
 <rect x="574.0" y="1502.0" width="52.0" height="32.0" rx="2" fill="#e5e7eb"/>
 <text x="466.0" y="1552.0" font-size="13" fill="#111827" font-weight="700" text-anchor="start" data-box="464.0 634.0">A screen</text>
 <text x="466.0" y="1567.0" font-size="11.5" fill="#4b5563" font-weight="400" text-anchor="start" data-box="464.0 634.0">the player&#x27;s regions</text>
-<text x="672.0" y="1374.0" font-size="14" fill="#4b5563" font-weight="400" text-anchor="start" data-box="672.0 1844.0">Each one is marked in its CSS with its kind and reason (canccu-grid: fixed &lt;kind&gt; — &lt;why&gt;), so the guard lets it through and a reviewer sees why.</text>
+<text x="672.0" y="1374.0" font-size="14" fill="#4b5563" font-weight="400" text-anchor="start" data-box="672.0 1844.0">Each one is marked in its CSS with its kind and reason (lanstage-grid: fixed &lt;kind&gt; — &lt;why&gt;), so the guard lets it through and a reviewer sees why.</text>
 </svg>

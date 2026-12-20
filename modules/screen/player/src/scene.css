@@ -1,75 +1,75 @@
 /*
  * A zone's scene on a screen (contracts/screen.md, Motion and burn-in drift, `display.scene`; L10,
  * L14): the heartbeat behind the stage's layers and the blend of the scene's palette and mood
- * (scene.ts sets the custom properties). In `canccu-base`, so a theme restyles any of it.
+ * (scene.ts sets the custom properties). In `lanstage-base`, so a theme restyles any of it.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /*
    * The stage's heartbeat (L10): a slow pulse behind the layers, at lively and party only, so
    * the levels run apart (#1183; contracts/theming.md, Motion vocabulary): calm only drifts. A
-   * scene sets its rate (--canccu-stage-beat, one beat, from Moments). A scene's mood and palette
+   * scene sets its rate (--lanstage-stage-beat, one beat, from Moments). A scene's mood and palette
    * blend over its blend time; the colours are registered below so they can.
    */
-  body.canccu-motion--lively .canccu-stage::before,
-  body.canccu-motion--party .canccu-stage::before {
+  body.lanstage-motion--lively .lanstage-stage::before,
+  body.lanstage-motion--party .lanstage-stage::before {
     content: "";
     position: absolute;
     inset: 0;
     background-image: radial-gradient(
       ellipse 60% 50% at 50% 55%,
-      color-mix(in srgb, var(--canccu-color-primary) 10%, transparent),
+      color-mix(in srgb, var(--lanstage-color-primary) 10%, transparent),
       transparent
     );
-    animation: canccu-beat var(--canccu-stage-beat, 7.5s) ease-in-out infinite;
+    animation: lanstage-beat var(--lanstage-stage-beat, 7.5s) ease-in-out infinite;
   }
 
   /* Party's own: a band of light crosses the stage now and then, over the looks. */
-  body.canccu-motion--party .canccu-stage::after {
+  body.lanstage-motion--party .lanstage-stage::after {
     content: "";
     position: absolute;
     inset: 0 -50%;
     background-image: linear-gradient(
       100deg,
       transparent 38%,
-      color-mix(in srgb, var(--canccu-color-accent) 9%, transparent) 50%,
+      color-mix(in srgb, var(--lanstage-color-accent) 9%, transparent) 50%,
       transparent 62%
     );
     opacity: 0;
-    animation: canccu-stage-sweep 14s ease-in-out infinite;
+    animation: lanstage-stage-sweep 14s ease-in-out infinite;
   }
 
-  body.canccu-scene {
+  body.lanstage-scene {
     transition:
-      --canccu-color-primary var(--canccu-scene-blend, 0s) ease,
-      --canccu-color-accent var(--canccu-scene-blend, 0s) ease;
+      --lanstage-color-primary var(--lanstage-scene-blend, 0s) ease,
+      --lanstage-color-accent var(--lanstage-scene-blend, 0s) ease;
   }
 
-  body.canccu-scene .canccu-stage {
-    transition: --canccu-stage-phase-color var(--canccu-scene-blend, 0s) ease;
+  body.lanstage-scene .lanstage-stage {
+    transition: --lanstage-stage-phase-color var(--lanstage-scene-blend, 0s) ease;
   }
 }
 
 /* Registered so a scene's palette and mood can blend (`transition` above); unregistered custom
    properties change at once. Each keeps its value where a theme sets it. */
-@property --canccu-color-primary {
+@property --lanstage-color-primary {
   syntax: "<color>";
   inherits: true;
   initial-value: transparent;
 }
 
-@property --canccu-color-accent {
+@property --lanstage-color-accent {
   syntax: "<color>";
   inherits: true;
   initial-value: transparent;
 }
 
-@property --canccu-stage-phase-color {
+@property --lanstage-stage-phase-color {
   syntax: "<color>";
   inherits: true;
   initial-value: transparent;
 }
 
-@keyframes canccu-beat {
+@keyframes lanstage-beat {
   0%,
   100% {
     opacity: 0;
@@ -80,7 +80,7 @@
   }
 }
 
-@keyframes canccu-stage-sweep {
+@keyframes lanstage-stage-sweep {
   0% {
     opacity: 0;
     transform: translateX(-35%);

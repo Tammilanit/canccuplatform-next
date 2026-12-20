@@ -4,7 +4,7 @@
  * `icon_urls`, the phone hub's icons (192 and 512 px, and a maskable 512 px on `background`), from
  * `images.icon` or else the logo. A logo with a plate (`brand.logo_plate`) is drawn on it, in both.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Manifest } from "./checks.js";
 import { extOf } from "./files.js";
 import type { FileStore } from "./files.js";

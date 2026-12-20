@@ -6,11 +6,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from canccu_kit import DEMO_TENANT
 from conftest import Env, make_tenant
+from lanstage_kit import DEMO_TENANT
 
-from canccu_tenants.core import Files
-from canccu_tenants.seed import seed_demo
+from lanstage_tenants.core import Files
+from lanstage_tenants.seed import seed_demo
 
 HOST = "alpha.example.org"
 MIGRATION = Path(__file__).parents[1] / "migrations/003_admin_access_internet.sql"

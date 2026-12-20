@@ -161,7 +161,7 @@ components:
     session:
       type: apiKey
       in: cookie
-      name: canccu_session
+      name: lanstage_session
       description: |
         Opaque session id (contracts/admin.md, Session and rights), bound to one tenant, or to the platform on
         the superadmin hostname. Rights are checked through admin.
@@ -253,7 +253,7 @@ components:
             $ref: "#/components/schemas/Binary"
   responses:
     ServiceUnauthenticated:
-      description: "`service_unauthenticated`: no valid `x-canccu-service` header (an internal path, no session)."
+      description: "`service_unauthenticated`: no valid `x-lanstage-service` header (an internal path, no session)."
       content:
         application/json:
           schema:
@@ -875,7 +875,7 @@ components:
               properties:
                 txt_name:
                   type: string
-                  examples: [_canccu-verify.demo.example.org]
+                  examples: [_lanstage-verify.demo.example.org]
                 txt_value:
                   type: string
         held_until:
@@ -935,7 +935,7 @@ components:
       type: string
       description: |
         A sign-in provider's id. Today only `discord` exists; more may be added, so clients accept other values.
-        Which are enabled is the platform setting `CANCCU_SIGN_IN_PROVIDERS` (contracts/admin.md).
+        Which are enabled is the platform setting `LANSTAGE_SIGN_IN_PROVIDERS` (contracts/admin.md).
       pattern: "^[a-z][a-z0-9_]{1,31}$"
       examples: [discord]
     Identity:

@@ -1,6 +1,6 @@
 /** The hand-out (mockup 09, with each person's amount and Paid), cancelling, and an order that is over. */
-import { html } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { html } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import { formKey } from "./kit.js";
 import type { PageCtx } from "./kit.js";
 import { euro } from "./money-format.js";
@@ -35,12 +35,12 @@ function moneyAfter(c: PageCtx, o: OrderView, m: MoneyView, me: string): Slot {
                   html`<li class="pizza-person">
                     <span class="pizza-person__text"
                       ><span class="pizza-person__name">${p.name ?? "—"}</span></span
-                    ><span class="pizza-amount canccu-num">${euro(c, p.amount_cents ?? 0)}</span>
+                    ><span class="pizza-amount lanstage-num">${euro(c, p.amount_cents ?? 0)}</span>
                   </li>`,
               )}
             </ul>`
     }
-    <a class="canccu-button canccu-button--secondary pizza-wide" href="${base(o)}/money"
+    <a class="lanstage-button lanstage-button--secondary pizza-wide" href="${base(o)}/money"
       >${c.t("hand.order_money")}</a
     >
   </section>`;
@@ -109,7 +109,7 @@ export function handOutView(
           data-undo="${c.t("hand.undo")}"
         >
           ${formKey()}
-          <button class="canccu-button pizza-go pizza-wide" type="submit">
+          <button class="lanstage-button pizza-go pizza-wide" type="submit">
             ✓ ${c.t("hand.everyone")}
           </button>
           <p class="pizza-muted pizza-centered">${c.t("hand.everyone_hint")}</p>
@@ -178,11 +178,11 @@ export function handOutView(
                   ? post(
                       `${base(o)}/nudge`,
                       c.t("hand.nudge", { n: waiting }),
-                      "canccu-button--secondary",
+                      "lanstage-button--secondary",
                     )
                   : ""
             }
-            ${post(`${base(o)}/step/done`, c.t("hand.done_button"), "canccu-button--primary")}
+            ${post(`${base(o)}/step/done`, c.t("hand.done_button"), "lanstage-button--primary")}
           </div>`
     }`;
   // The money is read after the people: it comes last once everyone got theirs (09 C).
@@ -195,15 +195,15 @@ export function cancelView(c: PageCtx, o: OrderView, error?: string): Html {
     <form method="post" action="${base(o)}/step/cancel" class="pizza-form">
       ${formKey()}
       <p>${c.t("cancel.what", { n: o.people_count })}</p>
-      <label class="canccu-field"
-        ><span class="canccu-field__label">${c.t("cancel.reason")}</span
+      <label class="lanstage-field"
+        ><span class="lanstage-field__label">${c.t("cancel.reason")}</span
         ><input
-          class="canccu-input"
+          class="lanstage-input"
           name="reason"
           maxlength="200"
           placeholder="${c.t("cancel.placeholder")}"
       /></label>
-      <button class="canccu-button canccu-button--danger pizza-wide" type="submit">
+      <button class="lanstage-button lanstage-button--danger pizza-wide" type="submit">
         ${c.t("cancel.confirm")}
       </button>
       <a class="pizza-center" href="${base(o)}">${c.t("cancel.keep")}</a>

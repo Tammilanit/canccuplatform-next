@@ -41,12 +41,12 @@ async function open(level: string): Promise<Page> {
 
 /** Each standings row's place: where its animations start, where they end, and its old row. */
 const places = (page: Page) =>
-  page.$$eval(".canccu-is-on .canccu-widget__tr-board .canccu-widget__tr-row", (rows) => {
+  page.$$eval(".lanstage-is-on .lanstage-widget__tr-board .lanstage-widget__tr-row", (rows) => {
     const at = (r: Element) => {
       const b = r.getBoundingClientRect();
       return { x: Math.round(b.left), y: Math.round(b.top) };
     };
-    const slides = (r: Element) => r.getAnimations().filter((a) => (a as CSSAnimation).animationName === "canccu-tr-slide"); // prettier-ignore
+    const slides = (r: Element) => r.getAnimations().filter((a) => (a as CSSAnimation).animationName === "lanstage-tr-slide"); // prettier-ignore
     // The page's entrances over (a region's, the frame's), then the rows' own at their start.
     const ended = document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity); // prettier-ignore
     for (const a of ended) a.finish();

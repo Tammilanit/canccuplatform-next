@@ -1,6 +1,6 @@
 /** The pizzas in an order (contracts/pizza.md, Pizzas): add, change, remove and hand out. */
 import type { FastifyInstance } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { body, notFound, ok, write } from "./http.js";
 import type { AppDeps, WriteCtx } from "./http.js";
 import {

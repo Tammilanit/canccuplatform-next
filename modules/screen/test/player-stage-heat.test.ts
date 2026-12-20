@@ -17,43 +17,43 @@ const css = readFileSync(
   "utf8",
 );
 
-const stage = (): HTMLElement => document.querySelector(".canccu-stage") as HTMLElement;
+const stage = (): HTMLElement => document.querySelector(".lanstage-stage") as HTMLElement;
 const layers = (): string[] => [...stage().children].map((c) => c.className);
 
 describe("the stage's heat", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
-    delete document.body.dataset.canccuScene;
+    delete document.body.dataset.lanstageScene;
   });
 
   it("is a layer of its own over the looks and the picture, under the time of day", () => {
     new StageLayer(document.body).apply(undefined, "lively", NOW, BACKDROP, LIFE);
     const order = layers();
-    expect(order).toContain("canccu-stage__heat");
-    expect(order.indexOf("canccu-stage__heat")).toBeGreaterThan(
-      order.indexOf("canccu-stage__look"),
+    expect(order).toContain("lanstage-stage__heat");
+    expect(order.indexOf("lanstage-stage__heat")).toBeGreaterThan(
+      order.indexOf("lanstage-stage__look"),
     );
-    expect(order.indexOf("canccu-stage__heat")).toBeGreaterThan(
-      order.indexOf("canccu-stage__backdrop"),
+    expect(order.indexOf("lanstage-stage__heat")).toBeGreaterThan(
+      order.indexOf("lanstage-stage__backdrop"),
     );
-    expect(order.indexOf("canccu-stage__heat")).toBeLessThan(
-      order.indexOf("canccu-stage__daylight"),
+    expect(order.indexOf("lanstage-stage__heat")).toBeLessThan(
+      order.indexOf("lanstage-stage__daylight"),
     );
   });
 
   it("follows the Studio's posted How busy chip on the next draw", () => {
     const layer = new StageLayer(document.body);
-    document.body.dataset.canccuScene = "quiet";
+    document.body.dataset.lanstageScene = "quiet";
     layer.apply(undefined, "lively", NOW, BACKDROP, LIFE);
-    expect(stage().style.getPropertyValue("--canccu-hype")).toBe("0.1");
-    document.body.dataset.canccuScene = "live";
+    expect(stage().style.getPropertyValue("--lanstage-hype")).toBe("0.1");
+    document.body.dataset.lanstageScene = "live";
     layer.apply(undefined, "lively", NOW + 1000, BACKDROP, LIFE);
-    expect(stage().style.getPropertyValue("--canccu-hype")).toBe("1");
-    expect(stage().classList.contains("canccu-stage--hype-live")).toBe(true);
+    expect(stage().style.getPropertyValue("--lanstage-hype")).toBe("1");
+    expect(stage().classList.contains("lanstage-stage--hype-live")).toBe(true);
   });
 
   it("shows no heat where the theme keeps the stage still", () => {
-    document.body.dataset.canccuScene = "live";
+    document.body.dataset.lanstageScene = "live";
     new StageLayer(document.body).apply(
       undefined,
       "lively",
@@ -61,16 +61,16 @@ describe("the stage's heat", () => {
       { ...BACKDROP, hype: false },
       LIFE,
     );
-    expect(stage().style.getPropertyValue("--canccu-hype")).toBe("");
+    expect(stage().style.getPropertyValue("--lanstage-hype")).toBe("");
     // Without a hype the heat's opacity falls back to none.
-    expect(css).toMatch(/\.canccu-stage__heat \{[^}]*opacity: calc\(var\(--canccu-hype, 0\)/);
+    expect(css).toMatch(/\.lanstage-stage__heat \{[^}]*opacity: calc\(var\(--lanstage-hype, 0\)/);
   });
 
   it("fades in seconds, never over the looks' 40 s crossfade", () => {
-    const rule = /^ {2}\.canccu-stage__heat \{([^}]*)\}/m.exec(css)?.[1] ?? "";
+    const rule = /^ {2}\.lanstage-stage__heat \{([^}]*)\}/m.exec(css)?.[1] ?? "";
     expect(rule).toMatch(/background-image:/);
     // The platform's colours only: the box opacity rule holds text over the primary and accent.
-    for (const colour of rule.matchAll(/var\(--canccu-color-([a-z_]+)\)/g)) {
+    for (const colour of rule.matchAll(/var\(--lanstage-color-([a-z_]+)\)/g)) {
       expect(["primary", "accent"]).toContain(colour[1]);
     }
     const fade = /transition: opacity (\d+(?:\.\d+)?)s/.exec(rule)?.[1];

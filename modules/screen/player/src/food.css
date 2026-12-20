@@ -1,11 +1,11 @@
 /*
  * The food box in the Pulse's built-in look (mockup 14 of step 5, #643; #771), wherever it stands:
  * its own place in the venue rail, or Moments' pizza claim on the ticker. On screen.css's frame
- * and unit, in `canccu-base` like widgets.css, so a theme restyles any of it without `!important`.
+ * and unit, in `lanstage-base` like widgets.css, so a theme restyles any of it without `!important`.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* Never cut at the top: more orders than fit run off the foot, the lead and first row stay. */
-  .canccu-region > .canccu-widget--food_status {
+  .lanstage-region > .lanstage-widget--food_status {
     justify-content: safe center;
   }
 
@@ -16,25 +16,25 @@
    * margins, so 2.6 would be 25.6 px at 1080p, under the CI check's 2.5 % of the screen (27 px).
    * Not on the ticker's one line.
    */
-  .canccu-region:not([data-role="ticker"]) > .canccu-widget--food_status {
+  .lanstage-region:not([data-role="ticker"]) > .lanstage-widget--food_status {
     overflow-wrap: anywhere;
   }
 
-  .canccu-widget--food_status .canccu-widget__row .canccu-widget__meta,
-  .canccu-widget--food_status .canccu-widget__row .canccu-widget__detail {
-    font-size: max(2.8 * var(--canccu-u), calc(3.4 * var(--canccu-u) * var(--canccu-fit, 1)));
-    color: var(--canccu-color-text-muted);
+  .lanstage-widget--food_status .lanstage-widget__row .lanstage-widget__meta,
+  .lanstage-widget--food_status .lanstage-widget__row .lanstage-widget__detail {
+    font-size: max(2.8 * var(--lanstage-u), calc(3.4 * var(--lanstage-u) * var(--lanstage-fit, 1)));
+    color: var(--lanstage-color-text-muted);
   }
 
   /* A pickup note too long for the box even at the type scale's floor (fit-text.ts clampLines). */
-  .canccu-widget--food_status .canccu-widget__detail[data-clamp] {
+  .lanstage-widget--food_status .lanstage-widget__detail[data-clamp] {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     min-width: 0;
     overflow: clip;
   }
 
-  .canccu-widget--food_status .canccu-widget__detail[data-clamp="gone"] {
+  .lanstage-widget--food_status .lanstage-widget__detail[data-clamp="gone"] {
     display: none;
   }
 
@@ -44,35 +44,35 @@
    * the countdown or a theme puts something between them, in a region or beside an announcement
    * (announce.css, the aside). The ticker's one line has no lead: its rules below swap the two.
    */
-  .canccu-widget--food_status .canccu-widget__row .canccu-widget__meta {
+  .lanstage-widget--food_status .lanstage-widget__row .lanstage-widget__meta {
     display: none;
   }
 
   /* The venue rail's half has room for two orders: a third waits for the hub, as the rail's
      third run-of-show row does (rail.css), so the type never steps down for orders unseen. */
-  .canccu-region[data-role="venue_rail"]
-    > .canccu-widget--food_status
-    .canccu-widget__row
-    ~ .canccu-widget__row
-    ~ .canccu-widget__row {
+  .lanstage-region[data-role="venue_rail"]
+    > .lanstage-widget--food_status
+    .lanstage-widget__row
+    ~ .lanstage-widget__row
+    ~ .lanstage-widget__row {
     display: none;
   }
 
   /* The box's mark (the screen-energy rule, docs/design amendment 1): a pizza in the theme's
      accent before its heading, so the box reads as food from across the hall. */
-  .canccu-widget--food_status .canccu-widget__title {
+  .lanstage-widget--food_status .lanstage-widget__title {
     display: flex;
     align-items: center;
-    gap: calc(1.2 * var(--canccu-u));
-    font-size: max(2.8 * var(--canccu-u), calc(3.4 * var(--canccu-u) * var(--canccu-fit, 1)));
+    gap: calc(1.2 * var(--lanstage-u));
+    font-size: max(2.8 * var(--lanstage-u), calc(3.4 * var(--lanstage-u) * var(--lanstage-fit, 1)));
   }
 
-  .canccu-widget--food_status .canccu-widget__title::before {
+  .lanstage-widget--food_status .lanstage-widget__title::before {
     content: "";
     flex: none;
-    width: calc(4.4 * var(--canccu-u));
-    height: calc(4.4 * var(--canccu-u));
-    background: var(--canccu-color-accent);
+    width: calc(4.4 * var(--lanstage-u));
+    height: calc(4.4 * var(--lanstage-u));
+    background: var(--lanstage-color-accent);
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 5.6C8.4 1.6 15.6 1.6 22 5.6l-1.3 2.4C15 4.8 9 4.8 3.3 8z'/%3E%3Cpath fill-rule='evenodd' d='M4.3 9.9C9.3 7.2 14.7 7.2 19.7 9.9L12 22.5zM9.5 10.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM14.6 12.2a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8zM11.6 16a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 1 0 0-2.6z'/%3E%3C/svg%3E")
       center / contain no-repeat;
   }
@@ -81,14 +81,14 @@
    * The lead: the first order's time large, what it is small before it on its line ("Arrives
    * about 14:02", #982), wrapping under a narrow box's long words, never cut.
    */
-  .canccu-widget--food_status .canccu-widget__label {
-    margin-inline-end: calc(1.2 * var(--canccu-u));
-    font-size: max(2.8 * var(--canccu-u), calc(3.4 * var(--canccu-u) * var(--canccu-fit, 1)));
-    color: var(--canccu-color-text-muted);
+  .lanstage-widget--food_status .lanstage-widget__label {
+    margin-inline-end: calc(1.2 * var(--lanstage-u));
+    font-size: max(2.8 * var(--lanstage-u), calc(3.4 * var(--lanstage-u) * var(--lanstage-fit, 1)));
+    color: var(--lanstage-color-text-muted);
   }
 
-  .canccu-widget--food_status .canccu-widget__big {
-    font-size: max(4.4 * var(--canccu-u), calc(7.4 * var(--canccu-u) * var(--canccu-fit, 1)));
+  .lanstage-widget--food_status .lanstage-widget__big {
+    font-size: max(4.4 * var(--lanstage-u), calc(7.4 * var(--lanstage-u) * var(--lanstage-fit, 1)));
   }
 
   /*
@@ -98,47 +98,48 @@
    * beside the heading and the orders. The lead spans the venue rail's two orders and the heading.
    * Spacing comes from margins, not row gaps, so the rows a short list leaves empty add no space.
    */
-  .canccu-region > .canccu-widget--food_status[data-wide] {
+  .lanstage-region > .lanstage-widget--food_status[data-wide] {
     display: grid;
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: the lead beside the orders */
+    /* lanstage-grid: fixed screen — the player's or a layout's own grid: the lead beside the orders */
     grid-template-columns: minmax(0, 1fr) auto;
     align-content: safe center;
     align-items: center;
-    column-gap: calc(3 * var(--canccu-u));
+    column-gap: calc(3 * var(--lanstage-u));
     row-gap: 0;
   }
 
-  .canccu-widget--food_status[data-wide] > * {
+  .lanstage-widget--food_status[data-wide] > * {
     grid-column: 1;
   }
 
-  .canccu-widget--food_status[data-wide] > .canccu-widget__title {
-    margin-block-end: calc(1 * var(--canccu-u));
+  .lanstage-widget--food_status[data-wide] > .lanstage-widget__title {
+    margin-block-end: calc(1 * var(--lanstage-u));
   }
 
-  .canccu-widget--food_status[data-wide] > .canccu-widget__lead {
+  .lanstage-widget--food_status[data-wide] > .lanstage-widget__lead {
     grid-column: 2;
     grid-row: 1 / span 3;
     text-align: end;
   }
 
-  .canccu-widget--food_status[data-wide] .canccu-widget__label {
+  .lanstage-widget--food_status[data-wide] .lanstage-widget__label {
     display: block;
     margin-inline-end: 0;
   }
 
   /* With no time to lead ("Pizza is here"), the heading stands at the left instead, beside the
      pizzeria and its note, so a long pickup note has the box's height to itself. */
-  .canccu-region > .canccu-widget--food_status[data-wide]:not(:has(> .canccu-widget__lead)) {
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: the heading beside the orders */
+  .lanstage-region > .lanstage-widget--food_status[data-wide]:not(:has(> .lanstage-widget__lead)) {
+    /* lanstage-grid: fixed screen — the player's or a layout's own grid: the heading beside the orders */
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .canccu-widget--food_status[data-wide]:not(:has(> .canccu-widget__lead)) > * {
+  .lanstage-widget--food_status[data-wide]:not(:has(> .lanstage-widget__lead)) > * {
     grid-column: 2;
   }
 
-  .canccu-widget--food_status[data-wide]:not(:has(> .canccu-widget__lead)) > .canccu-widget__title {
+  .lanstage-widget--food_status[data-wide]:not(:has(> .lanstage-widget__lead))
+    > .lanstage-widget__title {
     grid-column: 1;
     grid-row: 1 / span 3;
     align-self: start;
@@ -147,19 +148,19 @@
 
   /* A row per order, its pizzeria and its state under it, most urgent first as the server orders
      them. A long name wraps, never cut: the box's fit makes room for it (#775). */
-  .canccu-widget--food_status .canccu-widget__row {
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: one order */
+  .lanstage-widget--food_status .lanstage-widget__row {
+    /* lanstage-grid: fixed screen — the player's or a layout's own grid: one order */
     grid-template-columns: minmax(0, 1fr);
     margin: 0;
   }
 
-  .canccu-widget--food_status .canccu-widget__row + .canccu-widget__row {
-    padding-top: calc(1.5 * var(--canccu-u));
+  .lanstage-widget--food_status .lanstage-widget__row + .lanstage-widget__row {
+    padding-top: calc(1.5 * var(--lanstage-u));
   }
 
-  .canccu-widget--food_status .canccu-widget__name {
-    font-size: max(2.8 * var(--canccu-u), calc(4.4 * var(--canccu-u) * var(--canccu-fit, 1)));
-    color: var(--canccu-color-text);
+  .lanstage-widget--food_status .lanstage-widget__name {
+    font-size: max(2.8 * var(--lanstage-u), calc(4.4 * var(--lanstage-u) * var(--lanstage-fit, 1)));
+    color: var(--lanstage-color-text);
   }
 }
 
@@ -172,14 +173,14 @@
  * steps down with the box's fit (fit-text.ts). The venue rail keeps the look above, fitted to its
  * long words (#775), and so does the ticker.
  */
-@layer canccu-base {
-  .canccu-region:not([data-role="hero"]) .canccu-widget--food_status .canccu-widget__join,
-  .canccu-region:not([data-role="hero"]) .canccu-widget--food_status .canccu-widget__clock {
+@layer lanstage-base {
+  .lanstage-region:not([data-role="hero"]) .lanstage-widget--food_status .lanstage-widget__join,
+  .lanstage-region:not([data-role="hero"]) .lanstage-widget--food_status .lanstage-widget__clock {
     display: none;
   }
 
-  .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
-    > .canccu-widget--food_status {
+  .lanstage-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
+    > .lanstage-widget--food_status {
     container-type: size;
     align-items: center;
     justify-content: safe center;
@@ -188,68 +189,68 @@
 
   /* The rail's rule for the run of show (rail.css: two rows) would hide the order's row, the third
      of the box's lines; the box keeps two orders, as in the venue rail. */
-  .canccu-region[data-role="rail"] > .canccu-widget--food_status > .canccu-widget__row {
+  .lanstage-region[data-role="rail"] > .lanstage-widget--food_status > .lanstage-widget__row {
     display: grid;
   }
 
-  .canccu-region[data-role="rail"]
-    > .canccu-widget--food_status
-    > .canccu-widget__row
-    ~ .canccu-widget__row
-    ~ .canccu-widget__row {
+  .lanstage-region[data-role="rail"]
+    > .lanstage-widget--food_status
+    > .lanstage-widget__row
+    ~ .lanstage-widget__row
+    ~ .lanstage-widget__row {
     display: none;
   }
 
-  .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
-    > .canccu-widget--food_status
-    .canccu-widget__lead {
+  .lanstage-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
+    > .lanstage-widget--food_status
+    .lanstage-widget__lead {
     display: flex;
     flex-direction: column;
     align-items: center;
   }
 
-  .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
-    > .canccu-widget--food_status
-    :is(.canccu-widget__title, .canccu-widget__label, .canccu-widget__clock-label) {
+  .lanstage-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
+    > .lanstage-widget--food_status
+    :is(.lanstage-widget__title, .lanstage-widget__label, .lanstage-widget__clock-label) {
     margin: 0;
     font-size: max(
-      2.8 * var(--canccu-u),
-      calc(min(4.4 * var(--canccu-u), 7cqh) * var(--canccu-fit, 1))
+      2.8 * var(--lanstage-u),
+      calc(min(4.4 * var(--lanstage-u), 7cqh) * var(--lanstage-fit, 1))
     );
   }
 
   /* Food's claim in the hero (Moments' `pizza_placed`): its title is the box's heading (#1006),
      drawn as a claim's kicker was, never as hero.css's claim headline (its pizzeria is that). */
-  .canccu-region[data-role="hero"]
-    > .canccu-widget.canccu-widget--food_status.canccu-is-claim
-    > .canccu-widget__title,
-  .canccu-region--_full
-    > .canccu-widget.canccu-widget--food_status.canccu-is-claim
-    > .canccu-widget__title {
-    font-size: calc(4.1 * var(--canccu-u));
+  .lanstage-region[data-role="hero"]
+    > .lanstage-widget.lanstage-widget--food_status.lanstage-is-claim
+    > .lanstage-widget__title,
+  .lanstage-region--_full
+    > .lanstage-widget.lanstage-widget--food_status.lanstage-is-claim
+    > .lanstage-widget__title {
+    font-size: calc(4.1 * var(--lanstage-u));
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
   }
 
-  .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
-    > .canccu-widget--food_status
-    .canccu-widget__big {
+  .lanstage-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
+    > .lanstage-widget--food_status
+    .lanstage-widget__big {
     font-size: max(
-      4.4 * var(--canccu-u),
-      calc(min(12 * var(--canccu-u), 18cqh, 16cqw) * var(--canccu-fit, 1))
+      4.4 * var(--lanstage-u),
+      calc(min(12 * var(--lanstage-u), 18cqh, 16cqw) * var(--lanstage-fit, 1))
     );
     line-height: 1.05;
   }
 
-  .canccu-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
-    > .canccu-widget--food_status
-    .canccu-widget__name {
+  .lanstage-region:is([data-role="hero"], [data-role="rail"], :not([data-role]))
+    > .lanstage-widget--food_status
+    .lanstage-widget__name {
     font-size: max(
-      2.8 * var(--canccu-u),
-      calc(min(6 * var(--canccu-u), 9cqh, 8cqw) * var(--canccu-fit, 1))
+      2.8 * var(--lanstage-u),
+      calc(min(6 * var(--lanstage-u), 9cqh, 8cqw) * var(--lanstage-fit, 1))
     );
   }
 
@@ -257,67 +258,67 @@
    * A wide box sized by the box (Portrait's Right now strip, #984): the lead beside the orders
    * (above), each part sized by the box's height, which stacked they shared, read from the left.
    */
-  .canccu-region:is([data-role="rail"], :not([data-role]))
-    > .canccu-widget--food_status[data-wide] {
+  .lanstage-region:is([data-role="rail"], :not([data-role]))
+    > .lanstage-widget--food_status[data-wide] {
     text-align: start;
   }
 
-  .canccu-region:is([data-role="rail"], :not([data-role]))
-    > .canccu-widget--food_status[data-wide]
-    > .canccu-widget__lead {
+  .lanstage-region:is([data-role="rail"], :not([data-role]))
+    > .lanstage-widget--food_status[data-wide]
+    > .lanstage-widget__lead {
     align-items: flex-end;
   }
 
-  .canccu-region:is([data-role="rail"], :not([data-role]))
-    > .canccu-widget--food_status[data-wide]
-    :is(.canccu-widget__title, .canccu-widget__label, .canccu-widget__detail) {
+  .lanstage-region:is([data-role="rail"], :not([data-role]))
+    > .lanstage-widget--food_status[data-wide]
+    :is(.lanstage-widget__title, .lanstage-widget__label, .lanstage-widget__detail) {
     font-size: max(
-      2.8 * var(--canccu-u),
-      calc(min(4.4 * var(--canccu-u), 17cqh) * var(--canccu-fit, 1))
+      2.8 * var(--lanstage-u),
+      calc(min(4.4 * var(--lanstage-u), 17cqh) * var(--lanstage-fit, 1))
     );
   }
 
-  .canccu-region:is([data-role="rail"], :not([data-role]))
-    > .canccu-widget--food_status[data-wide]
-    .canccu-widget__big {
+  .lanstage-region:is([data-role="rail"], :not([data-role]))
+    > .lanstage-widget--food_status[data-wide]
+    .lanstage-widget__big {
     font-size: max(
-      4.4 * var(--canccu-u),
-      calc(min(12 * var(--canccu-u), 50cqh, 12cqw) * var(--canccu-fit, 1))
+      4.4 * var(--lanstage-u),
+      calc(min(12 * var(--lanstage-u), 50cqh, 12cqw) * var(--lanstage-fit, 1))
     );
   }
 
-  .canccu-region:is([data-role="rail"], :not([data-role]))
-    > .canccu-widget--food_status[data-wide]
-    .canccu-widget__name {
+  .lanstage-region:is([data-role="rail"], :not([data-role]))
+    > .lanstage-widget--food_status[data-wide]
+    .lanstage-widget__name {
     font-size: max(
-      2.8 * var(--canccu-u),
-      calc(min(6 * var(--canccu-u), 26cqh, 5cqw) * var(--canccu-fit, 1))
+      2.8 * var(--lanstage-u),
+      calc(min(6 * var(--lanstage-u), 26cqh, 5cqw) * var(--lanstage-fit, 1))
     );
   }
 
   /* In the hero the countdown is the largest, and the lead's time a step down from it. */
-  .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__big {
+  .lanstage-region[data-role="hero"] > .lanstage-widget--food_status .lanstage-widget__big {
     font-size: max(
-      4.4 * var(--canccu-u),
-      calc(min(9.3 * var(--canccu-u), 11cqh, 10cqw) * var(--canccu-fit, 1))
+      4.4 * var(--lanstage-u),
+      calc(min(9.3 * var(--lanstage-u), 11cqh, 10cqw) * var(--lanstage-fit, 1))
     );
   }
 
-  .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__clock {
+  .lanstage-region[data-role="hero"] > .lanstage-widget--food_status .lanstage-widget__clock {
     display: flex;
     flex-direction: column;
     align-items: center;
   }
 
-  .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__clock-label {
-    color: var(--canccu-color-text-muted);
+  .lanstage-region[data-role="hero"] > .lanstage-widget--food_status .lanstage-widget__clock-label {
+    color: var(--lanstage-color-text-muted);
   }
 
-  .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__countdown {
-    font-family: var(--canccu-font-display, inherit);
+  .lanstage-region[data-role="hero"] > .lanstage-widget--food_status .lanstage-widget__countdown {
+    font-family: var(--lanstage-font-display, inherit);
     font-size: max(
-      4.4 * var(--canccu-u),
-      calc(min(24 * var(--canccu-u), 24cqh, 13cqw) * var(--canccu-fit, 1))
+      4.4 * var(--lanstage-u),
+      calc(min(24 * var(--lanstage-u), 24cqh, 13cqw) * var(--lanstage-fit, 1))
     );
     font-variant-numeric: tabular-nums;
     line-height: 1;
@@ -330,56 +331,56 @@
    * The QR alone with its caption still fills the box (the fit rule, an empty band at most a
    * quarter of its height): at 56cqh the Pulse's hero left 26 % above and below it.
    */
-  .canccu-region[data-role="hero"] > .canccu-widget--food_status {
-    --canccu-food-qr: min(44 * var(--canccu-u), 62cqh, 46cqw);
+  .lanstage-region[data-role="hero"] > .lanstage-widget--food_status {
+    --lanstage-food-qr: min(44 * var(--lanstage-u), 62cqh, 46cqw);
   }
 
-  .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__join {
+  .lanstage-region[data-role="hero"] > .lanstage-widget--food_status .lanstage-widget__join {
     position: absolute;
     inset: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: calc(1.2 * var(--canccu-u));
+    gap: calc(1.2 * var(--lanstage-u));
     margin: 0;
-    font-size: max(2.8 * var(--canccu-u), min(4.4 * var(--canccu-u), 7cqh));
+    font-size: max(2.8 * var(--lanstage-u), min(4.4 * var(--lanstage-u), 7cqh));
   }
 
-  .canccu-region[data-role="hero"]
-    > .canccu-widget--food_status:not(.canccu-food--join)
-    > .canccu-widget__join,
-  .canccu-region[data-role="hero"]
-    > .canccu-widget--food_status.canccu-food--join
+  .lanstage-region[data-role="hero"]
+    > .lanstage-widget--food_status:not(.lanstage-food--join)
+    > .lanstage-widget__join,
+  .lanstage-region[data-role="hero"]
+    > .lanstage-widget--food_status.lanstage-food--join
     > :is(
-      .canccu-widget__title,
-      .canccu-widget__lead,
-      .canccu-widget__clock,
-      .canccu-widget__row,
-      .canccu-widget__headline
+      .lanstage-widget__title,
+      .lanstage-widget__lead,
+      .lanstage-widget__clock,
+      .lanstage-widget__row,
+      .lanstage-widget__headline
     ) {
     /* The view going out stays visible until its fade ends, so both views fade (#1226): a
        transition takes its timing from the new state, so only the hiding waits. */
-    --canccu-food-hide-after: 400ms;
+    --lanstage-food-hide-after: 400ms;
     visibility: hidden;
     opacity: 0;
   }
 
-  .canccu-layout:not([data-motion="none"])
-    .canccu-region[data-role="hero"]
-    > .canccu-widget--food_status
+  .lanstage-layout:not([data-motion="none"])
+    .lanstage-region[data-role="hero"]
+    > .lanstage-widget--food_status
     > * {
     transition:
       opacity 400ms ease,
-      visibility 0s var(--canccu-food-hide-after, 0s);
+      visibility 0s var(--lanstage-food-hide-after, 0s);
   }
 
-  .canccu-region[data-role="hero"] > .canccu-widget--food_status .canccu-widget__join img {
+  .lanstage-region[data-role="hero"] > .lanstage-widget--food_status .lanstage-widget__join img {
     box-sizing: border-box;
-    width: var(--canccu-food-qr);
-    height: var(--canccu-food-qr);
-    padding: calc(1 * var(--canccu-u));
-    border-radius: var(--canccu-card-radius);
+    width: var(--lanstage-food-qr);
+    height: var(--lanstage-food-qr);
+    padding: calc(1 * var(--lanstage-u));
+    border-radius: var(--lanstage-card-radius);
     background: #fff;
   }
 }

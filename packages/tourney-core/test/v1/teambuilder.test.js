@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { buildTeams } from '@canccu/tourney-core/teambuilder';
+import { buildTeams } from '@lanstage/tourney-core/teambuilder';
 
 // Deterministic rng (LCG) so runs are repeatable.
 const seeded = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);

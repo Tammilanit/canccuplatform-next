@@ -6,13 +6,13 @@
 "use strict";
 
 (() => {
-  const form = document.querySelector(".canccu-studio-editor");
+  const form = document.querySelector(".lanstage-studio-editor");
   if (form === null) return;
-  const text = form.querySelector(".canccu-studio-editor__text");
-  const gutter = form.querySelector(".canccu-studio-editor__gutter");
-  const list = form.querySelector(".canccu-studio-editor__problems");
-  const state = form.querySelector(".canccu-studio-editor__state");
-  const MARK = "canccu-studio-editor__line--";
+  const text = form.querySelector(".lanstage-studio-editor__text");
+  const gutter = form.querySelector(".lanstage-studio-editor__gutter");
+  const list = form.querySelector(".lanstage-studio-editor__problems");
+  const state = form.querySelector(".lanstage-studio-editor__state");
+  const MARK = "lanstage-studio-editor__line--";
   /** Each problem line's severity, an error winning over a warning on the same line. */
   let marks = new Map();
 
@@ -53,7 +53,7 @@
     const items = data.problems.map((p) => {
       if (p.line !== undefined && marks.get(p.line) !== "error") marks.set(p.line, p.severity);
       const li = document.createElement("li");
-      li.className = `canccu-studio-editor__problem canccu-studio-editor__problem--${p.severity}`;
+      li.className = `lanstage-studio-editor__problem lanstage-studio-editor__problem--${p.severity}`;
       li.textContent = `${p.line === undefined ? "" : `Line ${p.line}: `}${plain(p.message)}`;
       return li;
     });

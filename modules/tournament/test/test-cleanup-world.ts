@@ -3,7 +3,7 @@
  * tests: sign-ups by two simulated people and one real person, a match, a champion's photo and a
  * score screen, and tournament events on the event's stream naming either cup.
  */
-import { tenantStream, withTenant } from "@canccu/kit";
+import { tenantStream, withTenant } from "@lanstage/kit";
 import type { World } from "./helpers.js";
 import { createSession } from "./helpers.js";
 

@@ -5,8 +5,8 @@
  */
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import { withTenant } from "@canccu/kit";
-import type { Event, SqlClient } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import { orderedEntries } from "./catalogue.js";
 import { asTenant, noteTenant } from "./db.js";
 import { gamesOn } from "./http.js";

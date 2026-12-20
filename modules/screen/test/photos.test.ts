@@ -6,7 +6,7 @@
  */
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { KitError, withTenant } from "@canccu/kit";
+import { KitError, withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { deleteUserPhotos } from "../src/photos.js";
 import {

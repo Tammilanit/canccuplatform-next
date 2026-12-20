@@ -44,7 +44,7 @@ const LAYOUT = {
   ],
 };
 const COUNTDOWN = Buffer.from(
-  '<div class="canccu-widget t-big">{{title}} <span class="t-time">{{starts_in}}</span></div>',
+  '<div class="lanstage-widget t-big">{{title}} <span class="t-time">{{starts_in}}</span></div>',
 );
 
 describe.skipIf(!DATABASE_URL)("the Advanced page's paths", () => {

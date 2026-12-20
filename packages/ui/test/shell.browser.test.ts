@@ -87,11 +87,11 @@ const middles = (page: Page) =>
       const baseline = range.getBoundingClientRect().top + m.fontBoundingBoxAscent;
       return baseline - m.actualBoundingBoxAscent / 2;
     };
-    const logo = document.querySelector(".canccu-header__logo")?.getBoundingClientRect();
+    const logo = document.querySelector(".lanstage-header__logo")?.getBoundingClientRect();
     return {
       logo: logo ? logo.top + logo.height / 2 : NaN,
-      title: capMiddle(".canccu-header__title"),
-      badge: capMiddle(".canccu-header .canccu-badge"),
+      title: capMiddle(".lanstage-header__title"),
+      badge: capMiddle(".lanstage-header .lanstage-badge"),
     };
   });
 
@@ -107,13 +107,13 @@ async function menuAt(page: Page, y: number) {
       const r = document.querySelector(s)?.getBoundingClientRect();
       return { top: r?.top ?? NaN, bottom: r?.bottom ?? NaN };
     };
-    const menu = document.querySelector(".canccu-menu");
+    const menu = document.querySelector(".lanstage-menu");
     return {
       scrolled: window.scrollY,
-      header: box(".canccu-header").bottom,
-      banner: box(".canccu-banner").bottom,
-      menu: box(".canccu-menu"),
-      foot: box(".canccu-menu__foot"),
+      header: box(".lanstage-header").bottom,
+      banner: box(".lanstage-banner").bottom,
+      menu: box(".lanstage-menu"),
+      foot: box(".lanstage-menu__foot"),
       overflows: menu ? menu.scrollHeight > menu.clientHeight : false,
     };
   });

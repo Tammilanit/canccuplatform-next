@@ -1,6 +1,6 @@
 /** The 409s of the lifecycle: why a step cannot run, and the unique indexes' backstops. */
-import { KitError } from "@canccu/kit";
-import type { ErrorBody, SqlClient } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { ErrorBody, SqlClient } from "@lanstage/kit";
 import { UNPLACED } from "./model.js";
 import type { OrderRow } from "./store.js";
 

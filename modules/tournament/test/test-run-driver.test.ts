@@ -2,7 +2,7 @@
 // opening, the PO's steps under --crew me, failures, and a match played and scored.
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { demoCup, seedDemoCup } from "../src/dev-seed.js";
 import { MAX_FAILS } from "../src/test-run/driver.js";
 import { stepsOf } from "../src/test-run/scenarios.js";

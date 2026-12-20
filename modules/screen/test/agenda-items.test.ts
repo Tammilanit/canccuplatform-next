@@ -1,7 +1,7 @@
 // The screen's copy of the run-of-show, kept from `agenda.*` events (plan #108, D7). Every event
 // may arrive twice or late (a replay of the stream at start), so none may undo a newer one.
-import { withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyAgendaEvent, loadAgendaItems, loadAgendaLabels } from "../src/content/agenda.js";
 import { DATABASE_URL, harness } from "./helpers.js";

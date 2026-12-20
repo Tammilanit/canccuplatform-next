@@ -3,8 +3,8 @@
  * the organiser shell for `pizza.record.read`. Everything is read through the API as the person.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import { html } from "@canccu/ui";
+import { KitError } from "@lanstage/kit";
+import { html } from "@lanstage/ui";
 import { readCsv } from "../csv.js";
 import { tenantOf, today } from "../http.js";
 import type { AppDeps } from "../http.js";

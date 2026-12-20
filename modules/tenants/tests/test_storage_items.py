@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 from conftest import Env, make_tenant
 from storage_helpers import SECRET, call, give_bucket, items
 
-from canccu_tenants import s3
+from lanstage_tenants import s3
 
 HOST = "alpha.example.org"
 FILE = {"module": "screen", "path": "assets/ab/cd.png", "bytes": 120}

@@ -144,7 +144,7 @@ export function withLiving(view) {
  * The slide's path on the stack's own origin: the player draws only an own path
  * (player/src/media.ts), so a `data:` slide left the hero bare and the strip still passed.
  */
-const SLIDE_PATH = "/api/screen/files/canccu-living-slide.svg";
+const SLIDE_PATH = "/api/screen/files/lanstage-living-slide.svg";
 
 /**
  * Serves one of the photo tiles at the slide's path, before the page first asks for it. On the
@@ -184,7 +184,7 @@ export async function livingStrip(page, view, shoot) {
     return await momentsStrip(page, view, shoot);
   if (view in STAGE_FRAMES) return await stageStrip(page, view, shoot);
   if (view === "living-rotation") {
-    await page.waitForSelector(".canccu-region--hero .canccu-rotation__bar");
+    await page.waitForSelector(".lanstage-region--hero .lanstage-rotation__bar");
     const cycle = 4 * TURN_S * 1000;
     await waitUntil(page, Math.ceil(Date.now() / cycle) * cycle + 2500);
     for (const n of [1, 2, 3, 4]) {
@@ -196,16 +196,16 @@ export async function livingStrip(page, view, shoot) {
   }
   await waitUntil(page, oddRunAt + 2500);
   // A slide that does not load fails the strip: the band over a bare hero is no shot of D6a.
-  await page.waitForSelector(".canccu-region--hero .canccu-widget--playlist img");
+  await page.waitForSelector(".lanstage-region--hero .lanstage-widget--playlist img");
   await page.waitForFunction(() =>
-    [...document.querySelectorAll(".canccu-region--hero .canccu-widget--playlist img")].some(
+    [...document.querySelectorAll(".lanstage-region--hero .lanstage-widget--playlist img")].some(
       (img) => img.complete && img.naturalWidth > 0,
     ),
   );
-  await page.waitForSelector(".canccu-region--hero > .canccu-lower-third");
+  await page.waitForSelector(".lanstage-region--hero > .lanstage-lower-third");
   await shoot("f1");
   await waitUntil(page, oddRunAt + 2 * RUN_S * 1000 + 2500);
-  if ((await page.locator(".canccu-lower-third").count()) !== 0)
+  if ((await page.locator(".lanstage-lower-third").count()) !== 0)
     throw new Error("living-slideshow: the even run is not clean");
   await shoot("f2");
 }

@@ -32,15 +32,15 @@ describe.skipIf(browser === undefined)("the spotlight's rings", () => {
     const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), await synthwaveCss()); // prettier-ignore
     try {
       await draw(page, state);
-      const got = await page.$eval(".canccu-widget.canccu-spotlight--trace", (box) => {
+      const got = await page.$eval(".lanstage-widget.lanstage-spotlight--trace", (box) => {
         const edges = (el: Element) => {
           const [b, r] = [box.getBoundingClientRect(), el.getBoundingClientRect()];
           return [r.left - b.left, r.top - b.top, b.right - r.right, b.bottom - r.bottom].map(Math.round); // prettier-ignore
         };
         const border = parseFloat(getComputedStyle(box).borderTopWidth);
-        const trace = box.querySelector(":scope > .canccu-fx-layer--trace");
+        const trace = box.querySelector(":scope > .lanstage-fx-layer--trace");
         // Beside the box in its region: a ring inside the box would be clipped by it.
-        const burst = box.parentElement?.querySelector(":scope > .canccu-fx-layer--burst");
+        const burst = box.parentElement?.querySelector(":scope > .lanstage-fx-layer--burst");
         if (trace === null || burst == null) throw new Error("no trace in the box or no burst beside it"); // prettier-ignore
         const at = (t: number) => {
           for (const a of burst.getAnimations()) {
@@ -53,7 +53,7 @@ describe.skipIf(browser === undefined)("the spotlight's rings", () => {
           border,
           trace: edges(trace),
           radius: [getComputedStyle(trace).borderRadius, getComputedStyle(box).borderRadius],
-          inBox: box.querySelectorAll(".canccu-fx-layer--burst").length,
+          inBox: box.querySelectorAll(".lanstage-fx-layer--burst").length,
           start: at(0),
           end: at(0.99),
         };

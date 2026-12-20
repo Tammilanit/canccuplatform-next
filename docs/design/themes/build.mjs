@@ -8,7 +8,7 @@
 //                                              playwright-core; run it in the Playwright image,
 //                                              see docs/design/themes.md, Rebuild)
 //        node build.mjs --clips [--html DIR]   write the effects clips (GIF, needs gifenc and pngjs:
-//                                              CANCCU_GIF_DIR names a folder with both installed)
+//                                              LANSTAGE_GIF_DIR names a folder with both installed)
 import { createRequire } from "node:module";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -57,7 +57,7 @@ function writeHtml(dir) {
 }
 
 async function render(dir) {
-  const require = createRequire(join(process.env.CANCCU_PLAYWRIGHT_DIR ?? process.cwd(), "noop.js"));
+  const require = createRequire(join(process.env.LANSTAGE_PLAYWRIGHT_DIR ?? process.cwd(), "noop.js"));
   const { chromium } = require("playwright-core");
   const browser = await chromium.launch();
   const screens = new Set(renders().filter((r) => r.screen).map((r) => r.name));
@@ -72,7 +72,7 @@ async function render(dir) {
       // The render check of the mockup rules: text wider than its box is clipped or overlaps.
       const clipped = await pg.evaluate(() =>
         [...document.querySelectorAll("body *")]
-          .filter((el) => !el.closest(".t-pack-frame") && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "visible" && el.clientWidth > 0 && !el.matches(".canccu-stage, .canccu-widget--ticker, .canccu-widget--ticker *"))
+          .filter((el) => !el.closest(".t-pack-frame") && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "visible" && el.clientWidth > 0 && !el.matches(".lanstage-stage, .lanstage-widget--ticker, .lanstage-widget--ticker *"))
           .map((el) => `${el.tagName.toLowerCase()}.${el.className}`),
       );
       const wide = await pg.evaluate(() => document.documentElement.scrollWidth);
@@ -89,10 +89,10 @@ async function render(dir) {
 /** One GIF a look: the four levels side by side, 3 s at 8 frames a second, each frame set to its
  *  moment with the Web Animations API, so the clip is the same on every run. */
 async function clips(dir) {
-  const need = createRequire(join(process.env.CANCCU_GIF_DIR ?? process.cwd(), "noop.js"));
+  const need = createRequire(join(process.env.LANSTAGE_GIF_DIR ?? process.cwd(), "noop.js"));
   const { GIFEncoder, quantize, applyPalette } = need("gifenc");
   const { PNG } = need("pngjs");
-  const pw = createRequire(join(process.env.CANCCU_PLAYWRIGHT_DIR ?? process.cwd(), "noop.js"));
+  const pw = createRequire(join(process.env.LANSTAGE_PLAYWRIGHT_DIR ?? process.cwd(), "noop.js"));
   const browser = await pw("playwright-core").chromium.launch();
   const W = 262;
   try {

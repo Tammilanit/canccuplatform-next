@@ -4,7 +4,7 @@
  * idempotency and audit and nothing of its own.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
 import { ANNOUNCE, SETTINGS, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { PREFIX, page, pageNeeds, refusal, viaApi } from "../page-kit.js";
@@ -211,7 +211,7 @@ export function announcePages(pages: FastifyInstance, deps: AppDeps): void {
       description: "One form for the screens, the ticker, Discord and phones, previewed first.",
       body: html`${flash(request.query.done, o.error ?? request.query.error)}
         <div class="moments-announce">
-          <section class="canccu-card">${left}</section>
+          <section class="lanstage-card">${left}</section>
           <div class="moments-side">
             ${preview}
             ${listView({

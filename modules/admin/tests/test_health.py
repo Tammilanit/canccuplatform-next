@@ -9,11 +9,11 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from canccu_kit import Health
-from canccu_kit.health import CheckResult
+from lanstage_kit import Health
+from lanstage_kit.health import CheckResult
 
-from canccu_admin.health import Check, HealthWatch, Part
-from canccu_admin.health_view import health_body
+from lanstage_admin.health import Check, HealthWatch, Part
+from lanstage_admin.health_view import health_body
 
 T0 = datetime(2026, 3, 14, 18, 39, tzinfo=UTC)
 
@@ -189,9 +189,9 @@ def test_an_unknown_time_zone_reads_as_utc() -> None:
 
 
 def test_food_is_a_part_the_stack_checks() -> None:
-    """Admin checks what CANCCU_HEALTH_TARGETS names (main.py); the stack names Food (P1)."""
+    """Admin checks what LANSTAGE_HEALTH_TARGETS names (main.py); the stack names Food (P1)."""
     compose = (Path(__file__).resolve().parents[3] / "deploy" / "compose.yml").read_text()
-    [line] = [x for x in compose.splitlines() if "CANCCU_HEALTH_TARGETS:" in x]
+    [line] = [x for x in compose.splitlines() if "LANSTAGE_HEALTH_TARGETS:" in x]
     targets = dict(t.split("=", 1) for t in line.split(":", 1)[1].strip().split(","))
     assert targets["pizza"] == "http://pizza:8080/health"
     check = Check(T0, (Part("pizza", "ok", "v1", answer_ms=12),))
@@ -204,6 +204,6 @@ def test_discords_row_opens_the_discord_page_also_while_it_runs() -> None:
     check = Check(T0, (Part("bot", "ok", "v1", answer_ms=12), Part("agenda", "ok", answer_ms=9)))
     _, body = health_body(check, "UTC")
     row = body.split("<b>Discord</b>", 1)[1].split("</tr>", 1)[0]
-    assert '<a class="canccu-way" href="/bot/">Open Discord</a>' in row
+    assert '<a class="lanstage-way" href="/bot/">Open Discord</a>' in row
     agenda = body.split("<b>Run of show</b>", 1)[1].split("</tr>", 1)[0]
-    assert "canccu-way" not in agenda
+    assert "lanstage-way" not in agenda

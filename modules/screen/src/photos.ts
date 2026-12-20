@@ -8,8 +8,8 @@
 import { holdsOf } from "./compose/arc.js";
 import { rm } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
-import { KitError, requireTenant } from "@canccu/kit";
-import type { Bus, SqlClient, TenantContext } from "@canccu/kit";
+import { KitError, requireTenant } from "@lanstage/kit";
+import type { Bus, SqlClient, TenantContext } from "@lanstage/kit";
 import {
   actorOf,
   assertWritable,

@@ -2,8 +2,8 @@
  * The event's food settings (contracts/pizza.md, Settings), saved in admin with
  * `admin.settings.write` and read per event through the kit's settings client.
  */
-import { withTenant } from "@canccu/kit";
-import type { SettingsClient } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { SettingsClient } from "@lanstage/kit";
 
 export interface PizzaSettings {
   /** O3: off stops new orders; the Food page says why. */

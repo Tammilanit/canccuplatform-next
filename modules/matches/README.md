@@ -4,7 +4,7 @@ The matches module serves [contracts/matches.md](../../contracts/matches.md): ev
 
 ## How it works
 
-- **Tenancy:** each crew request's event comes from its `Host` (the kit's `installTenancy`); the owner's internal paths (`/internal/matches/…`) name it in `tenant_id` and carry the kit's service identity. Every table is per tenant under RLS; work runs as `canccu_matches_app`. The global `matches_tenants` lists the events served (the hourly upkeep drops day-old idempotency keys there) and `matches_outbox_tenants` the events with unsent events.
+- **Tenancy:** each crew request's event comes from its `Host` (the kit's `installTenancy`); the owner's internal paths (`/internal/matches/…`) name it in `tenant_id` and carry the kit's service identity. Every table is per tenant under RLS; work runs as `lanstage_matches_app`. The global `matches_tenants` lists the events served (the hourly upkeep drops day-old idempotency keys there) and `matches_outbox_tenants` the events with unsent events.
 - **One write, one run** (`act.ts`): every write locks the run's row (`FOR UPDATE`), does its work, bumps `revision` and stores its events in the outbox in the same transaction (E12). Each write carries an `Idempotency-Key` (`idempotency.ts`, E2). Two presses of one step are taken one after the other: the second is told `step_done`.
 - **The timeline** (`steps.ts`, `effects.ts`): the run's steps (move to lobby, take the roster, make the teams, announce, lock and start, start scoring, score ready) and each bracket match's (announce, start, start scoring, score ready), with who took each and when. A mode's unneeded steps are `not_needed`. Undo takes back the run's latest step until Lock; after Lock only Cancel, Delay and Restart.
 - **Who runs it** (`runner.ts`): a run and each bracket match have a runner; someone else's press is `runner_elsewhere` until they take over. Pressing a step of a run nobody runs makes you its runner.
@@ -20,10 +20,10 @@ The matches module serves [contracts/matches.md](../../contracts/matches.md): ev
 npm ci && npm run lint && npm run typecheck && npm test
 ```
 
-Run `npm ci` in `packages/kit-ts` and `packages/tourney-core` first (`scripts/check-module matches` does it all). The tests need Postgres: `CANCCU_DATABASE_URL` naming a database whose name ends in `_test`; without it they are skipped.
+Run `npm ci` in `packages/kit-ts` and `packages/tourney-core` first (`scripts/check-module matches` does it all). The tests need Postgres: `LANSTAGE_DATABASE_URL` naming a database whose name ends in `_test`; without it they are skipped.
 
 ## Environment
 
-`CANCCU_DATABASE_URL`, `CANCCU_MIGRATE_DATABASE_URL` (the migration role), `CANCCU_TENANTS_URL`, plus the kit's `CANCCU_MODULE`, `CANCCU_VERSION`, `CANCCU_VALKEY_URL`, `CANCCU_ADMIN_URL`, `CANCCU_SERVICE_KEY`. Optional: `CANCCU_SIGNIN_HOSTNAME`, `CANCCU_SUPERADMIN_HOSTNAME`, `CANCCU_IP_MODE=demo` (only with version `dev`).
+`LANSTAGE_DATABASE_URL`, `LANSTAGE_MIGRATE_DATABASE_URL` (the migration role), `LANSTAGE_TENANTS_URL`, plus the kit's `LANSTAGE_MODULE`, `LANSTAGE_VERSION`, `LANSTAGE_VALKEY_URL`, `LANSTAGE_ADMIN_URL`, `LANSTAGE_SERVICE_KEY`. Optional: `LANSTAGE_SIGNIN_HOSTNAME`, `LANSTAGE_SUPERADMIN_HOSTNAME`, `LANSTAGE_IP_MODE=demo` (only with version `dev`).
 
 Through Caddy: `/api/matches/health` and the contract's `/api/matches/…` paths. `/internal/matches/…` is reached only on the stack's network.

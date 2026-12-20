@@ -3,38 +3,38 @@
  * update effect, simply a subtle change"). The drawn tree takes the fresh one's nodes, attributes
  * and text, so it ends as a fresh draw would (refillSlot), but a node the update leaves stays the
  * same node: its CSS animations run on, so a phase's entrance never plays again. A node new to the
- * tree is marked `canccu-is-new`, and keeps the mark, and one whose classes changed
- * `canccu-is-changed` (`canccu-is-changed-again` when it changes at the next update too), for the look to move only those (a name that fades in, a voice disc that
+ * tree is marked `lanstage-is-new`, and keeps the mark, and one whose classes changed
+ * `lanstage-is-changed` (`lanstage-is-changed-again` when it changes at the next update too), for the look to move only those (a name that fades in, a voice disc that
  * pops).
  */
 
-export const NEW = "canccu-is-new";
-export const CHANGED = "canccu-is-changed";
-export const CHANGED_AGAIN = "canccu-is-changed-again";
+export const NEW = "lanstage-is-new";
+export const CHANGED = "lanstage-is-changed";
+export const CHANGED_AGAIN = "lanstage-is-changed-again";
 /**
  * Classes the clock's passes set on a node each tick (the page, card or frame on now,
  * tourney-motion.ts): kept, so a shown page is never off for a moment, which would start its
  * entrance over.
  */
-const CLOCK = ["canccu-is-on"];
+const CLOCK = ["lanstage-is-on"];
 /** The marks this patch sets: they say what an update did, not what the data is. */
 const MARKS = [NEW, CHANGED, CHANGED_AGAIN];
 
 /**
  * The classes the data gives a node: without the clock's, the patch's marks and the motion
- * layer's effects (`canccu-fx`, `canccu-fx--roll` on a number still rolling, motion.ts), so a
+ * layer's effects (`lanstage-fx`, `lanstage-fx--roll` on a number still rolling, motion.ts), so a
  * second update inside a roll is no change of class, and never counts the number up from 0.
  */
 const dataClasses = (el: Element): string[] =>
   [...el.classList].filter(
-    (c) => !CLOCK.includes(c) && !MARKS.includes(c) && !c.startsWith("canccu-fx"),
+    (c) => !CLOCK.includes(c) && !MARKS.includes(c) && !c.startsWith("lanstage-fx"),
   );
 
 const ownClasses = (el: Element): string => dataClasses(el).sort().join(" ");
 
 /**
  * A child's kind: its tag and first class, so a row is never patched into a heading. The class is
- * the data's: a classless node an update brought, marked `canccu-is-new`, is the same kind as
+ * the data's: a classless node an update brought, marked `lanstage-is-new`, is the same kind as
  * its fresh copy, so it is kept rather than faded in again at every later update.
  */
 const kindOf = (n: ChildNode): string =>
@@ -58,11 +58,11 @@ function match(drawn: ChildNode[], fresh: ChildNode[]): (ChildNode | null)[] {
   });
 }
 
-const COUNTED = "data-canccu-counted";
+const COUNTED = "data-lanstage-counted";
 
 /**
- * `drawn` takes `fresh`'s attributes, the clock's classes and `canccu-is-new` kept and
- * `canccu-is-changed` set; whether its own classes changed. A number the phase counted up (tourney-motion.ts, countUps) stays
+ * `drawn` takes `fresh`'s attributes, the clock's classes and `lanstage-is-new` kept and
+ * `lanstage-is-changed` set; whether its own classes changed. A number the phase counted up (tourney-motion.ts, countUps) stays
  * counted while no class above it changed: a new value is given at once and the motion layer rolls
  * it from the old (motion.ts), as Right now's numbers, never counting up from 0 again (#1183, the
  * lead's clips 18 and 19). Under a changed class (the tournament's root takes the phase's) it is
@@ -95,7 +95,7 @@ function patchAttributes(drawn: Element, fresh: Element, entered: boolean): bool
 
 /** The motion's layers in a box (motion.ts): the screen's own, never the data's. */
 const isLayer = (n: ChildNode): boolean =>
-  n instanceof Element && n.classList.contains("canccu-fx-layer");
+  n instanceof Element && n.classList.contains("lanstage-fx-layer");
 
 /**
  * `parent`'s children become `fresh`'s, each kept node patched, never taken off the page. The

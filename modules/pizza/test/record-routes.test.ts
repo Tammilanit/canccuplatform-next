@@ -115,7 +115,7 @@ describe.skipIf(!DATABASE_URL)("the export", () => {
         "",
       ].join("\n"),
     );
-    expect(r.headers["canccu-left-out"]).toBe("2026-10-29-2");
+    expect(r.headers["lanstage-left-out"]).toBe("2026-10-29-2");
     const day = await w.call("treasurer", "GET", "/api/pizza/export.csv?day=2026-10-30");
     expect(day.body.split("\n")).toHaveLength(3);
     expect(day.headers["content-disposition"]).toBe(

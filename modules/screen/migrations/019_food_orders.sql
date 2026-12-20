@@ -4,7 +4,7 @@
 -- too), so an event that comes twice or late changes nothing; a done or cancelled order keeps
 -- its row (`over`) so an older event cannot bring it back.
 CREATE TABLE screen_food_orders (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   order_id text NOT NULL,
   revision integer NOT NULL,
   over boolean NOT NULL DEFAULT false,
@@ -15,6 +15,6 @@ CREATE TABLE screen_food_orders (
 
 ALTER TABLE screen_food_orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_food_orders FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_food_orders USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_food_orders USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON screen_food_orders TO canccu_screen_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON screen_food_orders TO lanstage_screen_app;

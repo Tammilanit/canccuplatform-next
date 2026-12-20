@@ -5,8 +5,8 @@
  * then sets its count at tenants to what its stored files take. A crash between a reserve and its release, a cleanup that failed, or files
  * written without a reserve (publish's generated CSS, files.ts) so stay wrong at most one period.
  */
-import { lockCount, tenantsWithFiles, withTenant } from "@canccu/kit";
-import type { Logger, StorageQuota } from "@canccu/kit";
+import { lockCount, tenantsWithFiles, withTenant } from "@lanstage/kit";
+import type { Logger, StorageQuota } from "@lanstage/kit";
 import type { Db } from "./db.js";
 import { STORED_NAME, TEMP_NAME, lockFiles } from "./files.js";
 import type { FileStore } from "./files.js";

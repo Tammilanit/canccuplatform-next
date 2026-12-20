@@ -39,43 +39,43 @@ notlogged() { if grep -Eq -- "$2" "$stub/log"; then bad "$1 (called: $2)" "$(cat
 echo "# firewall"
 exits "firewall rejects an unknown command" 2 setup/firewall bogus
 has "firewall prints its usage" "usage: firewall"
-exits "firewall apply refuses an empty allow list" 2 env CANCCU_WEB_ALLOW= setup/firewall apply --dry-run
-has "firewall names CANCCU_WEB_ALLOW" "CANCCU_WEB_ALLOW is empty"
-exits "firewall apply refuses 'any' mixed with addresses" 2 env CANCCU_WEB_ALLOW="any 192.0.2.1" setup/firewall apply --dry-run
+exits "firewall apply refuses an empty allow list" 2 env LANSTAGE_WEB_ALLOW= setup/firewall apply --dry-run
+has "firewall names LANSTAGE_WEB_ALLOW" "LANSTAGE_WEB_ALLOW is empty"
+exits "firewall apply refuses 'any' mixed with addresses" 2 env LANSTAGE_WEB_ALLOW="any 192.0.2.1" setup/firewall apply --dry-run
 has "firewall explains 'any' stands alone" "'any' must be the only entry"
-exits "firewall apply refuses a hostname" 2 env CANCCU_WEB_ALLOW=example.org setup/firewall apply --dry-run
+exits "firewall apply refuses a hostname" 2 env LANSTAGE_WEB_ALLOW=example.org setup/firewall apply --dry-run
 has "firewall names the bad entry" "not an IPv4 or IPv6 address: example.org"
 for e in 300.1.1.1 10.0.0.0/40 1.2.3 2001:db8::/200 : "::" 2001:::1; do
-  exits "firewall apply refuses $e" 2 env CANCCU_WEB_ALLOW="$e" setup/firewall apply --dry-run
+  exits "firewall apply refuses $e" 2 env LANSTAGE_WEB_ALLOW="$e" setup/firewall apply --dry-run
 done
-exits "firewall apply accepts /0s and a full IPv6 address" 0 env CANCCU_WEB_ALLOW="0.0.0.0/0 ::/0 2001:db8:0:0:0:0:0:1/128" setup/firewall apply --dry-run
+exits "firewall apply accepts /0s and a full IPv6 address" 0 env LANSTAGE_WEB_ALLOW="0.0.0.0/0 ::/0 2001:db8:0:0:0:0:0:1/128" setup/firewall apply --dry-run
 
-exits "firewall apply --dry-run, IPv4 and IPv6 sources" 0 env CANCCU_WEB_ALLOW="192.0.2.1, 2001:db8::/32" setup/firewall apply --dry-run
+exits "firewall apply --dry-run, IPv4 and IPv6 sources" 0 env LANSTAGE_WEB_ALLOW="192.0.2.1, 2001:db8::/32" setup/firewall apply --dry-run
 for p in 80 443; do
-  fam "IPv4 source allowed to port $p" 4 "-A CANCCU-FIREWALL -s 192.0.2.1 -p tcp -m conntrack --ctstate DNAT --ctorigdstport $p -j RETURN"
-  fam "IPv6 source allowed to port $p" 6 "-A CANCCU-FIREWALL -s 2001:db8::/32 -p tcp -m conntrack --ctstate DNAT --ctorigdstport $p -j RETURN"
+  fam "IPv4 source allowed to port $p" 4 "-A LANSTAGE-FIREWALL -s 192.0.2.1 -p tcp -m conntrack --ctstate DNAT --ctorigdstport $p -j RETURN"
+  fam "IPv6 source allowed to port $p" 6 "-A LANSTAGE-FIREWALL -s 2001:db8::/32 -p tcp -m conntrack --ctstate DNAT --ctorigdstport $p -j RETURN"
 done
 famnot "IPv6 source not in the IPv4 rules" 4 "2001:db8"
 famnot "IPv4 source not in the IPv6 rules" 6 "192\.0\.2\.1"
 for v in 4 6; do
-  fam "IPv$v keeps established connections" $v "-A CANCCU-FIREWALL -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN"
-  fam "IPv$v drops other published traffic" $v "-A CANCCU-FIREWALL -m conntrack --ctstate DNAT -j DROP"
-  fam "IPv$v hooks the chain into DOCKER-USER" $v "-I DOCKER-USER 1 -j CANCCU-FIREWALL"
+  fam "IPv$v keeps established connections" $v "-A LANSTAGE-FIREWALL -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN"
+  fam "IPv$v drops other published traffic" $v "-A LANSTAGE-FIREWALL -m conntrack --ctstate DNAT -j DROP"
+  fam "IPv$v hooks the chain into DOCKER-USER" $v "-I DOCKER-USER 1 -j LANSTAGE-FIREWALL"
 done
 others=$( { family 4; family 6; } | grep -oE 'ctorigdstport [0-9]+' | grep -vE ' (80|443)$')
 if [ -z "$others" ]; then pass "only ports 80 and 443 are opened"; else bad "only ports 80 and 443 are opened" "$others"; fi
 
-exits "firewall apply --dry-run, IPv4 only" 0 env CANCCU_WEB_ALLOW=192.0.2.1 setup/firewall apply --dry-run
+exits "firewall apply --dry-run, IPv4 only" 0 env LANSTAGE_WEB_ALLOW=192.0.2.1 setup/firewall apply --dry-run
 famnot "IPv4-only list opens nothing on IPv6" 6 "ctorigdstport|-s "
 fam "IPv4-only list still drops published IPv6 traffic" 6 "--ctstate DNAT -j DROP"
 
-exits "firewall apply --dry-run, any" 0 env CANCCU_WEB_ALLOW=any setup/firewall apply --dry-run
+exits "firewall apply --dry-run, any" 0 env LANSTAGE_WEB_ALLOW=any setup/firewall apply --dry-run
 for v in 4 6; do for p in 80 443; do
-  fam "'any' opens port $p on IPv$v" $v "-A CANCCU-FIREWALL -p tcp -m conntrack --ctstate DNAT --ctorigdstport $p -j RETURN"
+  fam "'any' opens port $p on IPv$v" $v "-A LANSTAGE-FIREWALL -p tcp -m conntrack --ctstate DNAT --ctorigdstport $p -j RETURN"
 done; done
 famnot "'any' adds no source match" 4 "-s "
 
-exits "firewall reads CANCCU_WEB_ALLOW from an env file" 0 env -u CANCCU_WEB_ALLOW CANCCU_ENV_FILE="$(envfile 'CANCCU_WEB_ALLOW=198.51.100.7\n')" setup/firewall apply --dry-run
+exits "firewall reads LANSTAGE_WEB_ALLOW from an env file" 0 env -u LANSTAGE_WEB_ALLOW LANSTAGE_ENV_FILE="$(envfile 'LANSTAGE_WEB_ALLOW=198.51.100.7\n')" setup/firewall apply --dry-run
 fam "the env file's source is allowed" 4 "-s 198.51.100.7 "
 
 exits "firewall close --dry-run" 0 setup/firewall close --dry-run
@@ -84,46 +84,46 @@ for v in 4 6; do
   famnot "close opens nothing on IPv$v" $v "--ctorigdstport"
 done
 exits "firewall remove --dry-run" 0 setup/firewall remove --dry-run
-for v in 4 6; do fam "remove unhooks the chain on IPv$v" $v "-D DOCKER-USER -j CANCCU-FIREWALL"; done
+for v in 4 6; do fam "remove unhooks the chain on IPv$v" $v "-D DOCKER-USER -j LANSTAGE-FIREWALL"; done
 if [ "$(id -u)" != 0 ]; then
-  exits "firewall apply without root fails clearly" 2 env CANCCU_WEB_ALLOW=192.0.2.1 setup/firewall apply
+  exits "firewall apply without root fails clearly" 2 env LANSTAGE_WEB_ALLOW=192.0.2.1 setup/firewall apply
   has "firewall says it needs root" "needs root"
   exits "firewall check without root fails clearly" 2 setup/firewall check
 fi
 
 echo "# systemd units"
 unit() { grep -E "^$2=" "setup/$1" | sed "s/^$2=//"; }
-if unit canccu-firewall.service Before | grep -qw docker.service; then pass "canccu-firewall runs before docker"; else bad "canccu-firewall runs before docker"; fi
-if unit canccu-firewall.service ExecStart | grep -q 'firewall close'; then pass "canccu-firewall closes the web ports when apply fails"; else bad "canccu-firewall closes the web ports when apply fails"; fi
-if unit canccu-stack.service Requires | grep -qw canccu-firewall.service && unit canccu-stack.service After | grep -qw canccu-firewall.service
-then pass "canccu-stack needs and follows canccu-firewall"; else bad "canccu-stack needs and follows canccu-firewall"; fi
-if unit canccu-firewall.service RequiredBy | grep -qw docker.service; then pass "docker requires canccu-firewall (no start without the firewall)"; else bad "docker requires canccu-firewall (no start without the firewall)"; fi
-if [ "$(unit canccu-firewall.service ExecReload)" = "$(unit canccu-firewall.service ExecStart)" ]; then pass "canccu-firewall reloads with the same command"; else bad "canccu-firewall reloads with the same command"; fi
+if unit lanstage-firewall.service Before | grep -qw docker.service; then pass "lanstage-firewall runs before docker"; else bad "lanstage-firewall runs before docker"; fi
+if unit lanstage-firewall.service ExecStart | grep -q 'firewall close'; then pass "lanstage-firewall closes the web ports when apply fails"; else bad "lanstage-firewall closes the web ports when apply fails"; fi
+if unit lanstage-stack.service Requires | grep -qw lanstage-firewall.service && unit lanstage-stack.service After | grep -qw lanstage-firewall.service
+then pass "lanstage-stack needs and follows lanstage-firewall"; else bad "lanstage-stack needs and follows lanstage-firewall"; fi
+if unit lanstage-firewall.service RequiredBy | grep -qw docker.service; then pass "docker requires lanstage-firewall (no start without the firewall)"; else bad "docker requires lanstage-firewall (no start without the firewall)"; fi
+if [ "$(unit lanstage-firewall.service ExecReload)" = "$(unit lanstage-firewall.service ExecStart)" ]; then pass "lanstage-firewall reloads with the same command"; else bad "lanstage-firewall reloads with the same command"; fi
 # run the unit's ExecStart against a stub setup/firewall: APPLY and CLOSE are the stub's exit codes
 execstart() {
   local d; d=$(mktemp -d); mkdir "$d/setup"
   # shellcheck disable=SC2016  # $1 belongs to the stub script
   printf '#!/bin/sh\ncase "$1" in apply) exit %s ;; close) exit %s ;; esac\nexit 9\n' "$1" "$2" > "$d/setup/firewall"
   chmod +x "$d/setup/firewall"
-  out=$(eval "$(unit canccu-firewall.service ExecStart | sed "s#@REPO@#$d#g")" 2>&1); rc=$?
+  out=$(eval "$(unit lanstage-firewall.service ExecStart | sed "s#@REPO@#$d#g")" 2>&1); rc=$?
   rm -rf "$d"
 }
-execstart 0 9; if [ "$rc" = 0 ]; then pass "canccu-firewall succeeds when apply works"; else bad "canccu-firewall succeeds when apply works (exit $rc)" "$out"; fi
+execstart 0 9; if [ "$rc" = 0 ]; then pass "lanstage-firewall succeeds when apply works"; else bad "lanstage-firewall succeeds when apply works (exit $rc)" "$out"; fi
 execstart 2 0; if [ "$rc" = 0 ]; then pass "a closed firewall lets docker start"; else bad "a closed firewall lets docker start (exit $rc)" "$out"; fi
-execstart 2 3; if [ "$rc" != 0 ]; then pass "canccu-firewall fails (Docker held back) when close fails too"; else bad "canccu-firewall fails (Docker held back) when close fails too"; fi
-if grep -q '/usr/bin/docker' setup/canccu-stack.service || ! grep -q '@DOCKER@' setup/canccu-stack.service
-then bad "canccu-stack gets the docker path from install (@DOCKER@)"; else pass "canccu-stack gets the docker path from install (@DOCKER@)"; fi
-if grep -q 'restart canccu-firewall' setup/check-boot setup/README.md; then bad "docs and hints never restart canccu-firewall"; else pass "docs and hints never restart canccu-firewall"; fi
-if grep -q 'failed, the web ports are closed' setup/install; then bad "install does not claim closed ports when canccu-firewall failed"; else pass "install does not claim closed ports when canccu-firewall failed"; fi
-if unit canccu-deploy.timer OnUnitInactiveSec | grep -q . && unit canccu-deploy.timer WantedBy | grep -qw timers.target
-then pass "canccu-deploy.timer runs the deploy again and again, from boot"; else bad "canccu-deploy.timer runs the deploy again and again, from boot"; fi
-if [ "$(unit canccu-deploy.service ExecStart)" = "@REPO@/setup/deploy" ] && unit canccu-deploy.service After | grep -qw canccu-stack.service
-then pass "canccu-deploy runs setup/deploy after the stack has started"; else bad "canccu-deploy runs setup/deploy after the stack has started"; fi
-if [ "$(unit canccu-deploy.service StateDirectory)" = canccu-deploy ]; then pass "canccu-deploy keeps its state in /var/lib/canccu-deploy"; else bad "canccu-deploy keeps its state in /var/lib/canccu-deploy"; fi
+execstart 2 3; if [ "$rc" != 0 ]; then pass "lanstage-firewall fails (Docker held back) when close fails too"; else bad "lanstage-firewall fails (Docker held back) when close fails too"; fi
+if grep -q '/usr/bin/docker' setup/lanstage-stack.service || ! grep -q '@DOCKER@' setup/lanstage-stack.service
+then bad "lanstage-stack gets the docker path from install (@DOCKER@)"; else pass "lanstage-stack gets the docker path from install (@DOCKER@)"; fi
+if grep -q 'restart lanstage-firewall' setup/check-boot setup/README.md; then bad "docs and hints never restart lanstage-firewall"; else pass "docs and hints never restart lanstage-firewall"; fi
+if grep -q 'failed, the web ports are closed' setup/install; then bad "install does not claim closed ports when lanstage-firewall failed"; else pass "install does not claim closed ports when lanstage-firewall failed"; fi
+if unit lanstage-deploy.timer OnUnitInactiveSec | grep -q . && unit lanstage-deploy.timer WantedBy | grep -qw timers.target
+then pass "lanstage-deploy.timer runs the deploy again and again, from boot"; else bad "lanstage-deploy.timer runs the deploy again and again, from boot"; fi
+if [ "$(unit lanstage-deploy.service ExecStart)" = "@REPO@/setup/deploy" ] && unit lanstage-deploy.service After | grep -qw lanstage-stack.service
+then pass "lanstage-deploy runs setup/deploy after the stack has started"; else bad "lanstage-deploy runs setup/deploy after the stack has started"; fi
+if [ "$(unit lanstage-deploy.service StateDirectory)" = lanstage-deploy ]; then pass "lanstage-deploy keeps its state in /var/lib/lanstage-deploy"; else bad "lanstage-deploy keeps its state in /var/lib/lanstage-deploy"; fi
 if command -v systemd-analyze >/dev/null && systemctl cat docker.service >/dev/null 2>&1; then
   tmp=$(mktemp -d)
-  for u in canccu-firewall.service canccu-stack.service canccu-deploy.service canccu-deploy.timer; do sed "s#@REPO@#$PWD#g; s#@DOCKER@#$(command -v docker || echo /usr/bin/docker)#g" "setup/$u" > "$tmp/$u"; done
-  run systemd-analyze verify "$tmp/canccu-firewall.service" "$tmp/canccu-stack.service" "$tmp/canccu-deploy.service" "$tmp/canccu-deploy.timer"
+  for u in lanstage-firewall.service lanstage-stack.service lanstage-deploy.service lanstage-deploy.timer; do sed "s#@REPO@#$PWD#g; s#@DOCKER@#$(command -v docker || echo /usr/bin/docker)#g" "setup/$u" > "$tmp/$u"; done
+  run systemd-analyze verify "$tmp/lanstage-firewall.service" "$tmp/lanstage-stack.service" "$tmp/lanstage-deploy.service" "$tmp/lanstage-deploy.timer"
   rm -rf "$tmp"
   if [ "$rc" = 0 ] && ! grep -q "$tmp" <<<"$out"; then pass "systemd-analyze verify accepts the units"; else bad "systemd-analyze verify accepts the units" "$out"; fi
 else
@@ -205,21 +205,21 @@ fi
 
 echo "# IPv6 bypass (docker-proxy forwarding IPv6 to an IPv4-only container)"
 proxy() { printf '/usr/bin/docker-proxy -proto tcp -host-ip %s -host-port %s -container-ip %s -container-port 80 -use-listen-fd\n' "$@"; }
-exits "bypass found: :: port 80 to an IPv4 container" 1 env CANCCU_PROXY_ARGS=<(proxy :: 80 172.18.0.5) setup/firewall bypass
+exits "bypass found: :: port 80 to an IPv4 container" 1 env LANSTAGE_PROXY_ARGS=<(proxy :: 80 172.18.0.5) setup/firewall bypass
 has "bypass names the port" "port 80"
-exits "bypass found: :: port 443 to an IPv4 container" 1 env CANCCU_PROXY_ARGS=<(proxy :: 443 172.18.0.5) setup/firewall bypass
-exits "no bypass: :: port 80 to an IPv6 container" 0 env CANCCU_PROXY_ARGS=<(proxy :: 80 fd00:1::2) setup/firewall bypass
-exits "no bypass: IPv4 binding" 0 env CANCCU_PROXY_ARGS=<(proxy 0.0.0.0 80 172.18.0.5) setup/firewall bypass
-exits "no bypass: another port" 0 env CANCCU_PROXY_ARGS=<(proxy ::1 18092 172.18.0.5) setup/firewall bypass
-exits "no bypass: no proxies" 0 env CANCCU_PROXY_ARGS=/dev/null setup/firewall bypass
+exits "bypass found: :: port 443 to an IPv4 container" 1 env LANSTAGE_PROXY_ARGS=<(proxy :: 443 172.18.0.5) setup/firewall bypass
+exits "no bypass: :: port 80 to an IPv6 container" 0 env LANSTAGE_PROXY_ARGS=<(proxy :: 80 fd00:1::2) setup/firewall bypass
+exits "no bypass: IPv4 binding" 0 env LANSTAGE_PROXY_ARGS=<(proxy 0.0.0.0 80 172.18.0.5) setup/firewall bypass
+exits "no bypass: another port" 0 env LANSTAGE_PROXY_ARGS=<(proxy ::1 18092 172.18.0.5) setup/firewall bypass
+exits "no bypass: no proxies" 0 env LANSTAGE_PROXY_ARGS=/dev/null setup/firewall bypass
 
 echo "# check-boot"
 exits "check-boot --dry-run" 0 setup/check-boot --dry-run
-has "check-boot checks canccu-firewall" "canccu-firewall"
+has "check-boot checks lanstage-firewall" "lanstage-firewall"
 has "check-boot checks IPv6" "IPv6"
-has "check-boot checks that docker requires canccu-firewall" "docker.service requires canccu-firewall"
+has "check-boot checks that docker requires lanstage-firewall" "docker.service requires lanstage-firewall"
 has "check-boot checks the services are running and healthy" "running and healthy"
-has "check-boot checks the auto-deploy timer" "canccu-deploy.timer enabled"
+has "check-boot checks the auto-deploy timer" "lanstage-deploy.timer enabled"
 if grep -q 'jq' setup/check-boot; then bad "check-boot does not need jq"; else pass "check-boot does not need jq"; fi
 exits "firewall check --dry-run" 0 setup/firewall check --dry-run
 has "firewall check looks at the final DROP" "DROP"
@@ -227,6 +227,8 @@ has "firewall check looks at FORWARD -> DOCKER-USER" "FORWARD"
 
 # shellcheck source=setup/test-deploy.sh
 . setup/test-deploy.sh
+# shellcheck source=setup/test-rename-env.sh
+. setup/test-rename-env.sh
 
 echo "# shellcheck"
 if command -v shellcheck >/dev/null; then
@@ -234,7 +236,8 @@ if command -v shellcheck >/dev/null; then
   # is installed, so the log names the version that ran.
   v=$(shellcheck --version | sed -n 's/^version: //p')
   echo "     shellcheck ${v:-unknown}"
-  exits "shellcheck" 0 shellcheck -x setup/install setup/firewall setup/check-boot setup/deploy setup/lib.sh setup/test.sh setup/test-install.sh setup/test-deploy.sh
+  exits "shellcheck" 0 shellcheck -x setup/install setup/firewall setup/check-boot setup/deploy setup/lib.sh setup/test.sh setup/test-install.sh setup/test-deploy.sh \
+    setup/rename-env-to-lanstage setup/test-rename-env.sh
 else
   skip "shellcheck" "not installed"
 fi

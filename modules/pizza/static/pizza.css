@@ -8,7 +8,7 @@
 }
 .pizza-hub__head {
   display: grid;
-  /* canccu-grid: fixed row — the way back, the centred title and an empty end, as mockups 07–09 */
+  /* lanstage-grid: fixed row — the way back, the centred title and an empty end, as mockups 07–09 */
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 0.5rem;
@@ -19,15 +19,15 @@
 .pizza-hub__title {
   grid-column: 2;
   margin: 0;
-  font-size: var(--canccu-text-lg);
+  font-size: var(--lanstage-text-lg);
   font-weight: 600;
   text-align: center;
 }
 .pizza-back {
   grid-column: 1;
-  color: var(--canccu-ink-primary);
+  color: var(--lanstage-ink-primary);
   text-decoration: none;
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
 }
 .pizza-hub__main {
   display: grid;
@@ -41,9 +41,9 @@
   gap: 0.25rem;
   margin: 0;
   padding: 0.875rem 1rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: calc(var(--canccu-radius) * 1.5);
-  background: var(--canccu-color-surface);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: calc(var(--lanstage-radius) * 1.5);
+  background: var(--lanstage-color-surface);
   color: inherit;
   text-decoration: none;
 }
@@ -61,10 +61,10 @@
   margin: 0;
 }
 .pizza-card--here {
-  border-color: var(--canccu-color-accent);
+  border-color: var(--lanstage-color-accent);
 }
 .pizza-card--link:hover {
-  border-color: var(--canccu-color-primary);
+  border-color: var(--lanstage-color-primary);
 }
 .pizza-title {
   font-weight: 600;
@@ -72,8 +72,8 @@
 .pizza-meta,
 .pizza-muted {
   margin: 0;
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-sm);
 }
 .pizza-links {
   display: flex;
@@ -82,7 +82,7 @@
 }
 .pizza-links a,
 .pizza-center {
-  color: var(--canccu-ink-primary);
+  color: var(--lanstage-ink-primary);
 }
 .pizza-center {
   display: block;
@@ -117,10 +117,10 @@
   justify-content: center;
 }
 .pizza-go {
-  background: var(--canccu-color-status-ok);
-  border-color: var(--canccu-color-status-ok);
-  color: var(--canccu-color-background);
-  font-size: var(--canccu-text-lg);
+  background: var(--lanstage-color-status-ok);
+  border-color: var(--lanstage-color-status-ok);
+  color: var(--lanstage-color-background);
+  font-size: var(--lanstage-text-lg);
   font-weight: 600;
   min-height: 3.25rem;
 }
@@ -140,7 +140,7 @@
 }
 .pizza-details > summary {
   cursor: pointer;
-  color: var(--canccu-ink-primary);
+  color: var(--lanstage-ink-primary);
   list-style-position: inside;
 }
 .pizza-details[open] > summary {
@@ -154,7 +154,7 @@
 }
 .pizza-call__name {
   margin: 0;
-  font-size: var(--canccu-text-xl);
+  font-size: var(--lanstage-text-xl);
   font-weight: 700;
 }
 .pizza-line {
@@ -162,7 +162,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.875rem 0.25rem;
-  border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
   cursor: pointer;
 }
 /* A line read out is dimmed, so the eye lands on the next one. */
@@ -171,8 +171,8 @@
 }
 .pizza-line__count {
   flex: none;
-  color: var(--canccu-ink-primary);
-  font-size: var(--canccu-text-lg);
+  color: var(--lanstage-ink-primary);
+  font-size: var(--lanstage-text-lg);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -182,16 +182,16 @@
   min-width: 0;
 }
 .pizza-line__label {
-  font-size: var(--canccu-text-lg);
+  font-size: var(--lanstage-text-lg);
   font-weight: 700;
 }
 .pizza-line__note {
-  color: var(--canccu-color-accent);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-color-accent);
+  font-size: var(--lanstage-text-sm);
 }
 .pizza-copy {
   width: 100%;
-  font-family: var(--canccu-font-mono);
+  font-family: var(--lanstage-font-mono);
 }
 
 /* Choices as buttons: the estimate, the payer, the service, who may start. */
@@ -208,7 +208,7 @@
 }
 .pizza-choices {
   display: grid;
-  /* canccu-grid: fixed control — two even columns of answer buttons, as mockups 08 and 17 */
+  /* lanstage-grid: fixed control — two even columns of answer buttons, as mockups 08 and 17 */
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
 }
@@ -226,28 +226,28 @@
 .pizza-choice > span {
   flex: 1;
   padding: 0.75rem 1rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-surface);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
   text-align: center;
 }
 .pizza-choice--row > span {
   text-align: left;
 }
 .pizza-choice > input:checked + span {
-  border-color: var(--canccu-color-primary);
-  background: var(--canccu-color-primary);
-  color: var(--canccu-color-primary-text);
+  border-color: var(--lanstage-color-primary);
+  background: var(--lanstage-color-primary);
+  color: var(--lanstage-color-primary-text);
 }
 .pizza-choice > input:focus-visible + span {
-  outline: 2px solid var(--canccu-color-primary);
+  outline: 2px solid var(--lanstage-color-primary);
   outline-offset: 2px;
 }
 .pizza-about {
   margin: 0;
   min-height: 1.5em;
-  color: var(--canccu-ink-primary);
-  font-size: var(--canccu-text-xl);
+  color: var(--lanstage-ink-primary);
+  font-size: var(--lanstage-text-xl);
   font-weight: 700;
   text-align: center;
 }
@@ -259,15 +259,15 @@
 .pizza-progress {
   width: 100%;
   height: 0.375rem;
-  accent-color: var(--canccu-color-status-ok);
+  accent-color: var(--lanstage-color-status-ok);
 }
 .pizza-cols {
   display: flex;
   justify-content: flex-end;
   margin: 0;
   padding-right: 0.75rem;
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-xs);
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -276,7 +276,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.625rem 0.25rem;
-  border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
 .pizza-person__text {
   display: grid;
@@ -284,8 +284,8 @@
   min-width: 0;
 }
 .pizza-person__what {
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-sm);
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-sm);
 }
 .pizza-tick {
   flex: none;
@@ -302,14 +302,14 @@
   width: 1.75rem;
   height: 1.75rem;
   margin: auto;
-  border: 2px solid var(--canccu-color-border);
+  border: 2px solid var(--lanstage-color-border);
   border-radius: 0.4rem;
 }
 .pizza-tick--on::before {
   content: "✓";
-  border-color: var(--canccu-color-status-ok);
-  background: var(--canccu-color-status-ok);
-  color: var(--canccu-color-background);
+  border-color: var(--lanstage-color-status-ok);
+  background: var(--lanstage-color-status-ok);
+  color: var(--lanstage-color-background);
   font-weight: 700;
   line-height: 1.6rem;
   text-align: center;
@@ -329,25 +329,25 @@
   min-height: 1.5rem;
   padding: 0 0.625rem;
   border-radius: 999px;
-  font-size: var(--canccu-text-xs);
+  font-size: var(--lanstage-text-xs);
   font-weight: 600;
   white-space: nowrap;
 }
 .pizza-badge--ok {
-  background: color-mix(in srgb, var(--canccu-color-status-ok) 18%, transparent);
-  color: var(--canccu-ink-ok);
+  background: color-mix(in srgb, var(--lanstage-color-status-ok) 18%, transparent);
+  color: var(--lanstage-ink-ok);
 }
 .pizza-badge--info {
-  background: color-mix(in srgb, var(--canccu-color-primary) 16%, transparent);
-  color: var(--canccu-ink-primary);
+  background: color-mix(in srgb, var(--lanstage-color-primary) 16%, transparent);
+  color: var(--lanstage-ink-primary);
 }
 .pizza-badge--warn {
-  background: color-mix(in srgb, var(--canccu-color-status-degraded) 24%, transparent);
-  color: var(--canccu-ink-degraded);
+  background: color-mix(in srgb, var(--lanstage-color-status-degraded) 24%, transparent);
+  color: var(--lanstage-ink-degraded);
 }
 .pizza-badge--plain {
-  background: var(--canccu-tint);
-  color: var(--canccu-ink-muted);
+  background: var(--lanstage-tint);
+  color: var(--lanstage-ink-muted);
 }
 
 /* How to get the AI reader's key (#782 item 6). */

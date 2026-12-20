@@ -8,7 +8,7 @@ from typing import Any
 
 from fakes import MemoryKeys
 
-from canccu_bot.live import AS_OF, GuildLive, live_key, live_keys
+from lanstage_bot.live import AS_OF, GuildLive, live_key, live_keys
 
 GUILD = "g"
 

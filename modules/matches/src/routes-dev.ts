@@ -5,7 +5,7 @@
  * a dev server (`devTools`) and only for the tournament, the runs' owner.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { ServiceForbidden, type SqlClient } from "@canccu/kit";
+import { ServiceForbidden, type SqlClient } from "@lanstage/kit";
 import { invalid } from "./errors.js";
 import { inTenant } from "./http.js";
 import type { AppDeps } from "./http.js";

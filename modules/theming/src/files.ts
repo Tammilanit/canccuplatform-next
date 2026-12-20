@@ -2,8 +2,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { requireTenant, tenantFile } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { requireTenant, tenantFile } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 
 /** The types of the files pages and the stylesheet link; an embed may hold these too. */
 const PAGE_TYPES = {

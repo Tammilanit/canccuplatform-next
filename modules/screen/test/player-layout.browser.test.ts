@@ -64,7 +64,7 @@ const DEEP_FONTS = Promise.all([
 ]).then(
   (faces) =>
     faces.join("") +
-    ':root{--canccu-font-body:"t-deep-body",system-ui;--canccu-font-heading:"t-deep-display",system-ui;--canccu-font-display:"t-deep-display",system-ui}',
+    ':root{--lanstage-font-body:"t-deep-body",system-ui;--lanstage-font-heading:"t-deep-display",system-ui;--lanstage-font-display:"t-deep-display",system-ui}',
 );
 
 const SIZES: ["landscape" | "portrait", [number, number]][] = [
@@ -100,9 +100,9 @@ describe.skipIf(browser === undefined)("the player in Chromium", { timeout: 60_0
     const page = await open([1080, 1920], stateOf("portrait"));
     const logo = await page.evaluate(() => {
       const w = document.querySelector<HTMLElement>(
-        '.canccu-region[data-role="header"] > .canccu-widget--logo',
+        '.lanstage-region[data-role="header"] > .lanstage-widget--logo',
       );
-      const name = w?.querySelector<HTMLElement>(".canccu-widget__name");
+      const name = w?.querySelector<HTMLElement>(".lanstage-widget__name");
       return {
         display: w ? getComputedStyle(w).display : null,
         cut: name ? name.scrollWidth > name.clientWidth : null,
@@ -118,13 +118,13 @@ describe.skipIf(browser === undefined)("the player in Chromium", { timeout: 60_0
     const page = await open([1920, 1080], stateOf("landscape"));
     const fit = await page.evaluate(() => {
       const w = document.createElement("div");
-      w.className = "canccu-widget canccu-widget--food_status";
+      w.className = "lanstage-widget lanstage-widget--food_status";
       w.innerHTML =
-        '<p class="canccu-widget__row"><strong class="canccu-widget__name"></strong>' +
-        '<span class="canccu-widget__meta">on the way</span></p>';
-      const name = w.querySelector<HTMLElement>(".canccu-widget__name");
-      const meta = w.querySelector<HTMLElement>(".canccu-widget__meta");
-      document.querySelector('.canccu-region[data-role="ticker"]')?.append(w);
+        '<p class="lanstage-widget__row"><strong class="lanstage-widget__name"></strong>' +
+        '<span class="lanstage-widget__meta">on the way</span></p>';
+      const name = w.querySelector<HTMLElement>(".lanstage-widget__name");
+      const meta = w.querySelector<HTMLElement>(".lanstage-widget__meta");
+      document.querySelector('.lanstage-region[data-role="ticker"]')?.append(w);
       if (name === null || meta === null || !w.isConnected) return null;
       name.textContent = "Pizzeria Napoletana ".repeat(20);
       const right = w.getBoundingClientRect().right + 1;
@@ -144,7 +144,7 @@ describe.skipIf(browser === undefined)("the player in Chromium", { timeout: 60_0
       p.textContent = "gjpqy";
       // flex: none — the hero is a flex column, which would squash the probe to a sliver.
       p.style.cssText = "flex:none;margin:0;overflow:hidden;font-size:80px;line-height:0.75";
-      document.querySelector(".canccu-region--hero > .canccu-widget")?.append(p);
+      document.querySelector(".lanstage-region--hero > .lanstage-widget")?.append(p);
     });
     expect(await cut(page)).toEqual([expect.stringContaining('"gjpqy"')]);
     await page.close();
@@ -157,8 +157,8 @@ describe.skipIf(browser === undefined)("the player in Chromium", { timeout: 60_0
      */
     const crawl = (page: Page) =>
       page.evaluate(() => {
-        const track = document.querySelector<HTMLElement>(".canccu-widget__crawl");
-        const runs = [...document.querySelectorAll<HTMLElement>(".canccu-widget__run")];
+        const track = document.querySelector<HTMLElement>(".lanstage-widget__crawl");
+        const runs = [...document.querySelectorAll<HTMLElement>(".lanstage-widget__run")];
         const anim = track?.getAnimations()[0];
         const [first, second] = runs;
         if (track === null || anim === undefined || !first || !second) return null;
@@ -263,7 +263,7 @@ describe.skipIf(browser === undefined)("the player in Chromium", { timeout: 60_0
     await tick(page, 5000);
     await page.waitForTimeout(300);
     const strip = await page.evaluate(() => {
-      const line = document.querySelector<HTMLElement>('.canccu-widget__line[data-fit="step"]');
+      const line = document.querySelector<HTMLElement>('.lanstage-widget__line[data-fit="step"]');
       if (line === null) return null;
       const r = line.getBoundingClientRect();
       const h = Math.ceil(parseFloat(getComputedStyle(line).fontSize) * 0.3);
@@ -273,7 +273,7 @@ describe.skipIf(browser === undefined)("the player in Chromium", { timeout: 60_0
     if (strip === null) return;
     const shot = () => page.screenshot({ clip: strip, animations: "disabled" });
     const drawn = await shot();
-    await page.addStyleTag({ content: ".canccu-widget__steps{visibility:hidden}" });
+    await page.addStyleTag({ content: ".lanstage-widget__steps{visibility:hidden}" });
     expect(drawn.equals(await shot())).toBe(true);
     await page.close();
   });
@@ -289,11 +289,11 @@ describe.skipIf(browser === undefined)("the player in Chromium", { timeout: 60_0
         const regions: Record<string, string> = {};
         const apart: string[] = [];
         let two = false;
-        for (const el of document.querySelectorAll<HTMLElement>(".canccu-region:not([hidden])")) {
-          const id = [...el.classList].find((c) => c.startsWith("canccu-region--")) ?? "";
+        for (const el of document.querySelectorAll<HTMLElement>(".lanstage-region:not([hidden])")) {
+          const id = [...el.classList].find((c) => c.startsWith("lanstage-region--")) ?? "";
           const b = el.getBoundingClientRect();
           regions[id] = [b.left, b.top, b.width, b.height].map(Math.round).join(",");
-          const widgets = [...el.querySelectorAll<HTMLElement>(":scope > .canccu-widget")];
+          const widgets = [...el.querySelectorAll<HTMLElement>(":scope > .lanstage-widget")];
           if (widgets.length > 1) two = true;
           const [width, height] = [el.clientWidth, el.clientHeight];
           for (const w of widgets) {
@@ -345,8 +345,8 @@ describe.skipIf(browser === undefined)("the player in Chromium", { timeout: 60_0
           const grid = getComputedStyle(document.querySelector("main") as Element);
           return {
             between:
-              edge(".canccu-region--venue_rail-2 > .canccu-widget", "left") -
-              edge(".canccu-region--venue_rail > .canccu-widget", "right"),
+              edge(".lanstage-region--venue_rail-2 > .lanstage-widget", "left") -
+              edge(".lanstage-region--venue_rail > .lanstage-widget", "right"),
             gap: parseFloat(grid.columnGap),
           };
         });

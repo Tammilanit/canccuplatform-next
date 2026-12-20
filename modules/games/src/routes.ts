@@ -21,7 +21,7 @@ import type { Game } from "./model.js";
 import { previewRoutes } from "./preview.js";
 import { STORES } from "./stores.js";
 import type { StoreLink } from "./stores.js";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 
 type Body = Record<string, unknown>;
 type Q = Record<string, string | undefined>;

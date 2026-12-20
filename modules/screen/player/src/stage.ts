@@ -1,6 +1,6 @@
 /**
  * The stage behind a screen's boxes (contracts/theming.md, The two backgrounds; contracts/screen.md,
- * The stage): one `canccu-stage` element, the first child of `<body>`, with its layers, the look cycle at the bottom (#787 D10). The
+ * The stage): one `lanstage-stage` element, the first child of `<body>`, with its layers, the look cycle at the bottom (#787 D10). The
  * server says what it shows; this keeps it current every tick, so a box's tint ends at its `until`
  * on the screen's own clock, also offline. What each layer looks like is stage.css's.
  */
@@ -97,23 +97,23 @@ export function stageLook(
   level: Level,
   now: number,
 ): { classes: string[]; art: { url: string; scrim: number } | null } {
-  const classes = ["canccu-stage"];
+  const classes = ["lanstage-stage"];
   const kind = stage?.kind;
-  if (typeof kind === "string" && KEY.test(kind)) classes.push(`canccu-stage--kind-${kind}`);
+  if (typeof kind === "string" && KEY.test(kind)) classes.push(`lanstage-stage--kind-${kind}`);
   const phase = stage?.phase;
-  if (typeof phase === "string" && KEY.test(phase)) classes.push(`canccu-stage--phase-${phase}`);
+  if (typeof phase === "string" && KEY.test(phase)) classes.push(`lanstage-stage--phase-${phase}`);
   const tint = stage?.tint;
   const until = typeof tint?.until === "string" ? Date.parse(tint.until) : NaN;
   // Tints show only at lively and party; at none and calm only the glows (amendment 1).
   const tinted = (level === "lively" || level === "party") && now < until;
   if (!tinted) return { classes, art: null };
-  classes.push("canccu-stage--tinted");
+  classes.push("lanstage-stage--tinted");
   const url = tint?.art?.url;
   const scrim = tint?.art?.scrim;
   if (typeof url !== "string" || !ART_URL.test(url) || typeof scrim !== "number") {
     return { classes, art: null };
   }
-  classes.push("canccu-stage--art");
+  classes.push("lanstage-stage--art");
   return { classes, art: { url, scrim: Math.min(1, Math.max(0.55, scrim)) } };
 }
 
@@ -128,7 +128,7 @@ export function mountBehindStage(
   keep: string,
   after: HTMLElement[] = [],
 ): boolean {
-  const stage = [...root.children].filter((c) => c.matches(".canccu-stage"));
+  const stage = [...root.children].filter((c) => c.matches(".lanstage-stage"));
   if ((stage[0]?.nextElementSibling ?? root.firstElementChild) === node) return false;
   const kept = [...root.children].filter((c) => c.matches(keep));
   root.replaceChildren(...stage, node, ...kept, ...after);
@@ -155,7 +155,7 @@ function setVideo(layer: HTMLElement, url: string | null, poster: string | undef
   playing?.remove();
   if (url === null) return;
   const video = layer.ownerDocument.createElement("video");
-  video.className = "canccu-stage__video";
+  video.className = "lanstage-stage__video";
   // Muted before src: browsers only autoplay a muted video, and a screen has no one to click play.
   video.muted = true;
   video.loop = true;
@@ -226,9 +226,9 @@ function setParticles(layer: HTMLElement, count: number): void {
   while (layer.childElementCount > count) layer.lastElementChild?.remove();
   for (let i = layer.childElementCount; i < count; i++) {
     const dot = layer.ownerDocument.createElement("i");
-    dot.style.setProperty("--canccu-particle", String(i));
+    dot.style.setProperty("--lanstage-particle", String(i));
     // Spread across the width without a pattern the eye picks up: 41 and 97 share no factor.
-    dot.style.setProperty("--canccu-particle-x", `${String(((i * 41) % 97) + 1)}%`);
+    dot.style.setProperty("--lanstage-particle-x", `${String(((i * 41) % 97) + 1)}%`);
     layer.append(dot);
   }
 }
@@ -248,39 +248,39 @@ export class StageLayer {
     life: StageLife = { zone: "", timeZone: "UTC", hype: null },
   ): void {
     const el = this.element();
-    if (this.fresh) el.style.setProperty("--canccu-look-fade", "0s");
-    else el.style.removeProperty("--canccu-look-fade");
+    if (this.fresh) el.style.setProperty("--lanstage-look-fade", "0s");
+    else el.style.removeProperty("--lanstage-look-fade");
     this.fresh = false;
     const { classes, art } = stageLook(stage, level, now);
     const picture = pictureOf(backdrop);
     const video = videoOf(backdrop, level);
     // At every level: the picture is the theme's ground, as the glows are, not a moment's tint.
-    if (picture !== null) classes.push("canccu-stage--backdrop");
-    if (video !== null) classes.push("canccu-stage--video");
+    if (picture !== null) classes.push("lanstage-stage--backdrop");
+    if (video !== null) classes.push("lanstage-stage--video");
     // An own picture holds still, with no cycle; a theming that predates the looks has the glows.
     const looks = Array.isArray(backdrop?.looks) ? (backdrop.looks as string[]) : ["glows"];
     const look = picture === null ? lookAt(life.zone, looks, now, level) : null;
-    if (look !== null) classes.push(`canccu-stage--look-${look.look}`);
+    if (look !== null) classes.push(`lanstage-stage--look-${look.look}`);
     const posted = this.body.dataset;
     if (backdrop?.daylight !== false) {
-      const part = posted.canccuDaypart ?? daypartAt(now, life.timeZone);
-      if (KEY.test(part)) classes.push(`canccu-stage--daylight-${part}`);
+      const part = posted.lanstageDaypart ?? daypartAt(now, life.timeZone);
+      if (KEY.test(part)) classes.push(`lanstage-stage--daylight-${part}`);
     }
-    const hype = hypeOf(life, backdrop, posted.canccuScene);
-    if (hype !== null) classes.push(`canccu-stage--hype-${hype.phase}`);
-    const game = gameOf(stage, backdrop, life, posted.canccuScene);
-    if (game !== null) classes.push("canccu-stage--game");
+    const hype = hypeOf(life, backdrop, posted.lanstageScene);
+    if (hype !== null) classes.push(`lanstage-stage--hype-${hype.phase}`);
+    const game = gameOf(stage, backdrop, life, posted.lanstageScene);
+    if (game !== null) classes.push("lanstage-stage--game");
     const name = classes.join(" ");
     if (el.className !== name) el.className = name;
     const layerOf = (part: string): HTMLElement =>
-      el.querySelector(`.canccu-stage__${part}`) as HTMLElement;
+      el.querySelector(`.lanstage-stage__${part}`) as HTMLElement;
     // The art stays drawn while it fades out (stage.css), so it only changes, never clears.
     if (art !== null) setImage(layerOf("art"), art.url);
     if (game !== null) setImage(layerOf("game"), game.url);
     if (picture !== null) setImage(layerOf("backdrop"), picture.url);
     setVideo(layerOf("backdrop"), video, picture?.url);
-    if (hype === null) el.style.removeProperty("--canccu-hype");
-    else el.style.setProperty("--canccu-hype", String(hype.level));
+    if (hype === null) el.style.removeProperty("--lanstage-hype");
+    else el.style.setProperty("--lanstage-hype", String(hype.level));
     const particles = layerOf("particles");
     // The dots stay through the 40 s the look fades out, or the fade would show an empty layer.
     const dotsShown = look?.look === "particles" || look?.from === "particles";
@@ -288,21 +288,21 @@ export class StageLayer {
     // One scrim over them all: the larger one keeps the text readable on each.
     const scrims = [art?.scrim, picture?.scrim, game?.scrim].filter((v) => v !== undefined);
     if (scrims.length > 0)
-      el.style.setProperty("--canccu-stage-scrim", String(Math.max(...scrims)));
+      el.style.setProperty("--lanstage-stage-scrim", String(Math.max(...scrims)));
   }
 
   private element(): HTMLElement {
     if (this.el?.isConnected === true) return this.el;
     const el = this.body.ownerDocument.createElement("div");
-    el.className = "canccu-stage";
+    el.className = "lanstage-stage";
     el.setAttribute("aria-hidden", "true");
     for (const layer of LAYERS) {
       const part = this.body.ownerDocument.createElement("div");
-      part.className = `canccu-stage__${layer}`;
+      part.className = `lanstage-stage__${layer}`;
       if (layer === "look") {
         for (const name of LOOK_PARTS) {
           const look = this.body.ownerDocument.createElement("div");
-          look.className = `canccu-stage__${name}`;
+          look.className = `lanstage-stage__${name}`;
           part.append(look);
         }
       }

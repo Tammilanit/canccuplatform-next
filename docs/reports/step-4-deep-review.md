@@ -24,7 +24,7 @@ This review does not repeat the step's follow-up issues #529, #531, #534, #538, 
 - **One transaction runs a whole event's tick.** That covers moment expiries, scheduled announcements, story runs and scenes. One exception in any of them rolls the whole tick back, every second, for that event. See blocking 7. The tick and crew actions also make HTTP calls to Screen, tenants and Valkey while row locks are held; part of that is already filed in #592.
 - **Two copies of the item-visibility rule.** The announcement composer and the storyboard take each check a run-of-show item's visibility on their own. Only the composer applies `canSee` and refuses `{item.*}` from a non-public item. See blocking 5.
 - **Hand-kept lists drift apart.**
-  - The Studio menu (`packages/ui/src/menu.json`, mirrored in `canccu_kit/ui_base.py`) and the Studio's own page guard (`ANY_TAB`) are two lists of the same rights, and they already disagree. See blocking 10.
+  - The Studio menu (`packages/ui/src/menu.json`, mirrored in `lanstage_kit/ui_base.py`) and the Studio's own page guard (`ANY_TAB`) are two lists of the same rights, and they already disagree. See blocking 10.
   - Screen's `REBUILDS` list in the push hub was not extended for `moments.prefetch.changed`. See blocking 9.
   - The CI screenshot list of built-in storyboards (`PRESET_SHOTS`) has no check against the preset catalogue.
 
@@ -33,13 +33,13 @@ This review does not repeat the step's follow-up issues #529, #531, #534, #538, 
 **Checked and clean**
 
 - **Rights.** Every Moments route checks the right the plan's Rights table names: `read`, `announce` (urgent included, U3), `take`, `scenes.take`, `emergency` and `settings.write`.
-- **Tenancy.** Every per-event table in Moments migrations 001–005 and Screen migrations 015–018 has ENABLE + FORCE RLS with the `canccu_tenant` policy. Every query runs inside `db.tenant`. The global tables (`moments_tenants`, `*_outbox_tenants`) are listed in `scripts/tenancy-global-tables.txt`.
+- **Tenancy.** Every per-event table in Moments migrations 001–005 and Screen migrations 015–018 has ENABLE + FORCE RLS with the `lanstage_tenant` policy. Every query runs inside `db.tenant`. The global tables (`moments_tenants`, `*_outbox_tenants`) are listed in `scripts/tenancy-global-tables.txt`.
 - **Internal paths.** Screen's `/internal/screen/` requires the service token. Caddy routes no `/internal/*` path, and the new `/moments/*` strip has the hidden-path guard; the stack smoke checks it.
 - **Requests and emergencies.**
   - Crew actions carry an idempotency key, stored in the action's own transaction.
   - The kit checks Origin on every request.
   - The venue-wide emergency is filtered by `venue_id` and skips archived events.
-- **Escaping.** Organiser text is escaped by `@canccu/ui` `html`, `static/moments.js` writes only with `textContent`, and the video step builds YouTube embed URLs only from a validated id.
+- **Escaping.** Organiser text is escaped by `@lanstage/ui` `html`, `static/moments.js` writes only with `textContent`, and the video step builds YouTube embed URLs only from a validated id.
 - **Kit and access fixes.**
   - Sign-in retry and return links are same-origin.
   - The draft-event answer is fetched again with the cookie and never cached.
@@ -136,7 +136,7 @@ Blocking:
    Evidence: screen.md:236 "adds each file to the `prefetch` of those zones … so the players hold the file before any run". `REBUILDS` lists `moments.override.`, `moments.sound.` and `moments.scene.` but not `moments.prefetch.`, so `handleEvent` returns at line 150. When a later event rebuilds the zone, `diffZone` (`push/diff.ts:52-58`) sends a whole `state` only when the zone, sound, display or bundle changed, and `prefetch` exists only in `state`. Open screens keep the old list until they reconnect. The test (`moments-sound.test.ts:265-277`) reads only a fresh `GET /state`.
    Fix: add `"moments.prefetch."` to `REBUILDS`; in `diffZone`, return `null` when `before.prefetch` and `after.prefetch` differ. Add a stream test.
 10. [correctness] packages/ui/src/menu.json:43 — the "Screen studio" menu item is shown for `screen.content.write` alone, and leads that role to the "no access" page
-   Evidence: #571 added `screen.content.write` to the item's rights (`menu.json:43`, `canccu_kit/ui_base.py:58`), and tests assert that the item shows. `/admin/screen/` is guarded by `pageNeeds(deps.rights, ANY_TAB)` (`modules/screen/src/studio/routes.ts:146`), and `ANY_TAB` has no `screen.content.write`: the Schedule and Content tabs need `screen.content.read` (screen.md "content.read for reads"). A session with only `{"screen.content.write"}` sees the item and gets 403.
+   Evidence: #571 added `screen.content.write` to the item's rights (`menu.json:43`, `lanstage_kit/ui_base.py:58`), and tests assert that the item shows. `/admin/screen/` is guarded by `pageNeeds(deps.rights, ANY_TAB)` (`modules/screen/src/studio/routes.ts:146`), and `ANY_TAB` has no `screen.content.write`: the Schedule and Content tabs need `screen.content.read` (screen.md "content.read for reads"). A session with only `{"screen.content.write"}` sees the item and gets 403.
    Fix: drop `screen.content.write` from the item in both menus, or accept it in `ANY_TAB` and on the Schedule and Content pages. Add a Screen test that the Studio landing answers for every right the menu lists.
 11. [test] modules/moments/ci/stack-smoke.sh:12 — the "API without a session is 401" checks (lines 12, 15, 18) and the sound-pack check (line 32) cannot fail
    Evidence: `[ "$code" = 401 ] && jq -e '.error.code == "not_signed_in"' "$t/r.json"` under `set -euo pipefail`. Bash does not exit when the first command of an `&&` list fails. `bash -c 'set -euo pipefail; code=200; [ "$code" = 401 ] && echo jq; echo continued'` prints "continued" and exits 0. An API answering 200 without a session (an auth regression) passes the smoke.
@@ -162,7 +162,7 @@ Non-blocking:
 - [docs] docs/ci.md:58 — the API tests list does not name Moments' two stack tests (latency p95 < 1 s, sound sync within 200 ms), and `scripts/demo-screenshots-groups.mjs:104` still says demo-stack-test covers admin, agenda, notify and screen only.
 
 Pre-existing:
-- [other] packages/kit-py/src/canccu_kit/outbox.py:117 — the same lock-busy shortcut as the kit-ts port (`pg_try_advisory_xact_lock`, return when taken), with the same late-delivery window.
+- [other] packages/kit-py/src/lanstage_kit/outbox.py:117 — the same lock-busy shortcut as the kit-ts port (`pg_try_advisory_xact_lock`, return when taken), with the same late-delivery window.
 
 Risk: high — the step's packages include a breaking contract change (#587), `.github/` gates and `AGENTS.md` (#585), each needing the maintainer's accept; the rest are normal (new module, additive contracts and migrations).
 Findings: 11 blocking, 17 non-blocking, 1 pre-existing

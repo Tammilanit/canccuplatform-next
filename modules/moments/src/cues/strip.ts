@@ -4,8 +4,8 @@
  * its zone menu, and each zone's use of the hour in a line. Muted, it turns amber and counts down;
  * after a sound check it says in words what each zone did.
  */
-import type { Html } from "@canccu/ui";
-import { html, statusChip } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html, statusChip } from "@lanstage/ui";
 import { PREFIX, formKey } from "../page-kit.js";
 import type { SoundSettings } from "./catalog.js";
 import { meter, slider, toggle } from "./controls.js";
@@ -83,7 +83,7 @@ export function masterStrip(o: {
       ${toggle({ name: "enabled", on: s.enabled, label: "Sound on", enabled: o.canWrite, auto: true })}</label
     >
     ${slider({ id: "master-volume", name: "volume", label: "Master", min: 0, max: 100, value: s.volume, format: "pct", enabled: o.canWrite })}
-    ${o.canWrite ? html`<noscript><button class="canccu-button canccu-button--secondary canccu-button--sm" type="submit">Set</button></noscript>` : ""}
+    ${o.canWrite ? html`<noscript><button class="lanstage-button lanstage-button--secondary lanstage-button--sm" type="submit">Set</button></noscript>` : ""}
   </form>`;
   const mute = muted
     ? html`<form method="post" action="${PREFIX}cues/mute" class="moments-master__muted">
@@ -92,13 +92,13 @@ export function masterStrip(o: {
           >Muted · back at ${o.time(s.muted_until as string).slice(0, 5)}
           (${clockOf(until - o.now.getTime())} left)</span
         >
-        ${o.canTake ? html`<button class="canccu-button canccu-button--primary canccu-button--sm" type="submit">Unmute now</button>` : ""}
+        ${o.canTake ? html`<button class="lanstage-button lanstage-button--primary lanstage-button--sm" type="submit">Unmute now</button>` : ""}
       </form>`
     : o.canTake
       ? html`<form method="post" action="${PREFIX}cues/mute">
           ${formKey()}${back}<input type="hidden" name="minutes" value="15" />
           <button
-            class="canccu-button canccu-button--secondary canccu-button--sm moments-master__mute"
+            class="lanstage-button lanstage-button--secondary lanstage-button--sm moments-master__mute"
             type="submit"
           >
             Mute all 15 min
@@ -110,7 +110,7 @@ export function masterStrip(o: {
     ? html`<form method="post" action="${PREFIX}cues/check" class="moments-master__check">
         ${formKey()}${back}
         <details class="moments-menu">
-          <summary class="canccu-button canccu-button--secondary canccu-button--sm">
+          <summary class="lanstage-button lanstage-button--secondary lanstage-button--sm">
             Sound check
           </summary>
           <div class="moments-menu__list">
@@ -127,13 +127,13 @@ export function masterStrip(o: {
       (z) =>
         html`<li>
           <b>${z.name}</b> ${meter(z.hour, s.hourly_budget, `${z.name} this hour`)}
-          <span class="canccu-small">${z.hour} of ${s.hourly_budget} this hour</span>
+          <span class="lanstage-small">${z.hour} of ${s.hourly_budget} this hour</span>
           ${screenFlag(z)}
         </li>`,
     )}
   </ul>`;
   return html`<section
-    class="canccu-card moments-master${muted ? " moments-master--muted" : ""}"
+    class="lanstage-card moments-master${muted ? " moments-master--muted" : ""}"
     aria-label="Master"
   >
     <div class="moments-master__top">
@@ -142,7 +142,7 @@ export function masterStrip(o: {
     </div>
     <div class="moments-master__foot">
       ${o.check === null ? zones : checkReport(o.check, o.zones, o.time)}
-      ${o.sub === "limits" ? "" : html`<a class="moments-master__link canccu-small" href="${PREFIX}cues/limits">Limits and categories ›</a>`}
+      ${o.sub === "limits" ? "" : html`<a class="moments-master__link lanstage-small" href="${PREFIX}cues/limits">Limits and categories ›</a>`}
     </div>
   </section>`;
 }

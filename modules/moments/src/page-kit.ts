@@ -8,9 +8,9 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { KitError, MissingRight, NotSignedIn, eventPageCsp, newNonce } from "@canccu/kit";
-import type { EventInfo, Html, Slot } from "@canccu/ui";
-import { errorTitle, errorView, html, shellPage } from "@canccu/ui";
+import { KitError, MissingRight, NotSignedIn, eventPageCsp, newNonce } from "@lanstage/kit";
+import type { EventInfo, Html, Slot } from "@lanstage/ui";
+import { errorTitle, errorView, html, shellPage } from "@lanstage/ui";
 import { tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
 
@@ -203,7 +203,7 @@ export function staticRoutes(app: FastifyInstance): void {
       // ui.css is packages/ui's own, so these pages look like every other organiser page.
       const path =
         name === "ui.css"
-          ? createRequire(import.meta.url).resolve("@canccu/ui/ui.css")
+          ? createRequire(import.meta.url).resolve("@lanstage/ui/ui.css")
           : new URL(name, STATIC);
       bytes = readFile(path).catch((err: unknown) => {
         files.delete(name);

@@ -5,7 +5,7 @@
  * milestones the counts reach (`milestone`). The choices themselves are the pure `playlistNow`,
  * `photoWall`, `photoPop`, `statsView` and `milestoneView`.
  */
-import type { SqlClient, TenantContext } from "@canccu/kit";
+import type { SqlClient, TenantContext } from "@lanstage/kit";
 import { playbackOf, readAssetRows } from "../assets/reader.js";
 import { fileUrl } from "../assets/store.js";
 import type { AssetRow } from "../assets/store.js";

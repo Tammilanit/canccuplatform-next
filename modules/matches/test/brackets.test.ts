@@ -1,7 +1,7 @@
 // Brackets and results through the core (design section 6): rounds of simultaneous matches with
 // their own steps, "Next round" filled from the results, best of N, seeding (D13), the frozen
 // format and seeds (D18), the caller's limit, and the run's final placements.
-import { build_format } from "@canccu/tourney-core";
+import { build_format } from "@lanstage/tourney-core";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {

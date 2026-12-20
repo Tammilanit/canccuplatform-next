@@ -126,8 +126,8 @@ function pulse(look: 1 | 2): State {
 function boxes(page: Page): Promise<Record<string, string[]>> {
   return page.evaluate(() => {
     const out: Record<string, string[]> = {};
-    for (const w of document.querySelectorAll<HTMLElement>(".canccu-region > .canccu-widget")) {
-      const id = [...(w.parentElement?.classList ?? [])].find((c) => c.startsWith("canccu-region--")); // prettier-ignore
+    for (const w of document.querySelectorAll<HTMLElement>(".lanstage-region > .lanstage-widget")) {
+      const id = [...(w.parentElement?.classList ?? [])].find((c) => c.startsWith("lanstage-region--")); // prettier-ignore
       const els = [w, ...w.querySelectorAll("*")];
       out[id ?? "?"] = els.map((el) => {
         const attrs = [...el.attributes]
@@ -210,15 +210,16 @@ function motionOf(
   note: boolean,
 ): Promise<{ held: number; fresh: number; names: string[] }> {
   return page.evaluate((keep) => {
-    const w = window as unknown as { canccuNoted?: CSSAnimation[] };
-    const box = document.querySelector(".canccu-region--_full > .canccu-widget");
+    const w = window as unknown as { lanstageNoted?: CSSAnimation[] };
+    const box = document.querySelector(".lanstage-region--_full > .lanstage-widget");
     const own = document.getAnimations().filter((a): a is CSSAnimation => {
       const target = (a.effect as KeyframeEffect | null)?.target ?? null;
-      if (!(a instanceof CSSAnimation) || !a.animationName.startsWith("canccu-ann-")) return false;
+      if (!(a instanceof CSSAnimation) || !a.animationName.startsWith("lanstage-ann-"))
+        return false;
       return target !== null && box?.contains(target) === true;
     });
-    if (keep) w.canccuNoted = own;
-    const noted = w.canccuNoted ?? [];
+    if (keep) w.lanstageNoted = own;
+    const noted = w.lanstageNoted ?? [];
     return {
       held: noted.filter((a) => own.includes(a) && a.playState === "running").length,
       fresh: own.filter((a) => !noted.includes(a)).length,
@@ -230,11 +231,11 @@ function motionOf(
 /** An edit `ms` on, as a live screen draws it: the same box takes the new words in place. */
 async function edit(page: Page, ms: number, body: string): Promise<void> {
   await page.evaluate((step) => {
-    (window as unknown as { canccuNow: number }).canccuNow += step;
+    (window as unknown as { lanstageNow: number }).lanstageNow += step;
   }, ms);
   await draw(page, announced(body));
   await page.waitForTimeout(100);
-  expect(await page.textContent(".canccu-region--_full > .canccu-widget")).toContain(body);
+  expect(await page.textContent(".lanstage-region--_full > .lanstage-widget")).toContain(body);
 }
 
 describe.skipIf(browser === undefined)(
@@ -249,7 +250,7 @@ describe.skipIf(browser === undefined)(
       await draw(page, announced("Tickets at the info desk"));
       await page.waitForTimeout(100);
       const entering = await motionOf(page, true);
-      expect(entering.names).toEqual(["canccu-ann-drift", "canccu-ann-flash", "canccu-ann-rise", "canccu-ann-slide"]); // prettier-ignore
+      expect(entering.names).toEqual(["lanstage-ann-drift", "lanstage-ann-flash", "lanstage-ann-rise", "lanstage-ann-slide"]); // prettier-ignore
       // 0.3 s in, inside the entrance's 2 s: it neither restarts nor ends.
       await edit(page, 300, "Tickets at the bar");
       expect(await motionOf(page, false)).toEqual({ ...entering, fresh: 0 });
@@ -257,7 +258,7 @@ describe.skipIf(browser === undefined)(
       await tick(page, 2000);
       await page.waitForTimeout(100);
       const alive = await motionOf(page, true);
-      expect(alive.names).toEqual(["canccu-ann-breathe", "canccu-ann-drift", "canccu-ann-rise"]);
+      expect(alive.names).toEqual(["lanstage-ann-breathe", "lanstage-ann-drift", "lanstage-ann-rise"]);
       await edit(page, 40_000, "Tickets at the door");
       expect(await motionOf(page, false)).toEqual({ ...alive, fresh: 0 });
     } finally {

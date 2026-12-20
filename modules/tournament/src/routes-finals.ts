@@ -4,8 +4,8 @@
  * photos (U16, D9).
  */
 import type { FastifyInstance } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { correctionsOf } from "./corrections.js";
 import { notFound } from "./errors.js";
 import { dropLater, keepFile, stageFile } from "./file-drops.js";

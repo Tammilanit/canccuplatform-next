@@ -11,7 +11,7 @@ import pytest
 from conftest import Env
 from crew import CREW, World, buttons, click, make_world, slash, submit
 
-from canccu_bot import days
+from lanstage_bot import days
 
 TICKER = "/api/screen/ticker"
 WINDOWS = "/api/screen/ticker/windows"
@@ -287,7 +287,7 @@ def test_days_are_said_short_and_as_they_repeat() -> None:
 
 
 def test_the_schedule_commands_register_as_a_group() -> None:
-    from canccu_bot.ticker import TICKER_COMMAND
+    from lanstage_bot.ticker import TICKER_COMMAND
 
     options = TICKER_COMMAND.payload()["options"]
     assert [(o["name"], o["type"]) for o in options] == [

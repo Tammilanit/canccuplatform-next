@@ -10,11 +10,11 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
-from canccu_kit import DEMO_TENANT, Event, tenant_scope
-from canccu_kit.rights import Session
 from conftest import NOW, Env
+from lanstage_kit import DEMO_TENANT, Event, tenant_scope
+from lanstage_kit.rights import Session
 
-from canccu_agenda import dev_seed, items, mirror, model, store
+from lanstage_agenda import dev_seed, items, mirror, model, store
 
 SESSION_ADDED = Path(__file__).parent / "fixtures" / "tournament" / "session.added.json"
 SESSION_REMOVED = Path(__file__).parent / "fixtures" / "tournament" / "session.removed.json"

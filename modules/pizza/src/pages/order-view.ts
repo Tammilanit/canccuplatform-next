@@ -1,6 +1,6 @@
 /** An order as the Food pages read it from the API, and what the holder's and crew's views share. */
-import { html, timeLabel } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { html, timeLabel } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import { PREFIX, formKey } from "./kit.js";
 import type { PageCtx } from "./kit.js";
 
@@ -87,7 +87,7 @@ export const time = (c: Pick<PageCtx, "zone">, iso: string | null | undefined) =
 export function flash(error: string | undefined): Slot {
   return error === undefined
     ? ""
-    : html`<p class="canccu-notice canccu-notice--down pizza-flash" role="alert">${error}</p>`;
+    : html`<p class="lanstage-notice lanstage-notice--down pizza-flash" role="alert">${error}</p>`;
 }
 
 /** "8 pizzas · 6 people". */
@@ -96,7 +96,7 @@ export const counts = (c: Pick<PageCtx, "t">, o: OrderView) =>
 
 export function post(action: string, label: string, cls: string, extra: Slot = ""): Html {
   return html`<form method="post" action="${action}" class="pizza-inline">
-    ${formKey()}${extra}<button class="canccu-button ${cls}" type="submit">${label}</button>
+    ${formKey()}${extra}<button class="lanstage-button ${cls}" type="submit">${label}</button>
   </form>`;
 }
 

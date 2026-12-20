@@ -1,7 +1,7 @@
 /** On air's reads (#638): the running moments with their placements, and the scene card. */
 import type { FastifyRequest } from "fastify";
-import { html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { desiredOverrides } from "./arbiter.js";
 import { SCENES_TAKE, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
@@ -76,5 +76,5 @@ export async function sceneCard(
   const canTake = request.session?.rights.has(SCENES_TAKE) === true && ctx.status !== "archived";
   return html`${onAirScenes(s.zones, s.scenes, ctx.time_zone, zoneName)}
     ${canTake ? crewButtons(s.scenes, crew === null ? null : { ...crew, until: crew.until.toISOString() }, "on-air") : ""}
-    <a class="canccu-small" href="${PREFIX}scenes">All scenes</a>`;
+    <a class="lanstage-small" href="${PREFIX}scenes">All scenes</a>`;
 }

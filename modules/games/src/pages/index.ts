@@ -5,8 +5,8 @@
  * sent on to Notify as the person. Readable as the event's info-page mode lets in, like the API.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { html, icon } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { html, icon } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { oneGame, search } from "../catalogue.js";
 import { caller, checkOn, guestRead, isMember } from "../http.js";
 import type { AppDeps } from "../http.js";
@@ -274,7 +274,7 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
         kind: "unknown",
         title: "Not listed here",
         text: "The organisers took this game off the list at this event, or it is not a game here.",
-        action: html`<a class="canccu-button canccu-button--secondary" href="${PREFIX}"
+        action: html`<a class="lanstage-button lanstage-button--secondary" href="${PREFIX}"
           >All games</a
         >`,
         h1: true,

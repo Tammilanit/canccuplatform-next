@@ -28,21 +28,21 @@ function declared(selector: string): Map<string, string> {
 
 describe("the logo plate in ui.css", () => {
   for (const [selector, height] of [
-    [".canccu-header__logo", "1.75rem"],
-    [".canccu-poster__logo", "3.5rem"],
+    [".lanstage-header__logo", "1.75rem"],
+    [".lanstage-poster__logo", "3.5rem"],
   ] as const) {
     it(`draws ${selector} on the plate, padded by its own height`, () => {
       const rule = declared(selector);
-      expect(rule.get("--canccu-logo-height")).toBe(height);
-      expect(rule.get("height")).toBe("var(--canccu-logo-height)");
-      expect(rule.get("background")).toBe("var(--canccu-logo-plate, transparent)");
-      expect(rule.get("border-radius")).toBe("var(--canccu-logo-plate-radius, 0)");
+      expect(rule.get("--lanstage-logo-height")).toBe(height);
+      expect(rule.get("height")).toBe("var(--lanstage-logo-height)");
+      expect(rule.get("background")).toBe("var(--lanstage-logo-plate, transparent)");
+      expect(rule.get("border-radius")).toBe("var(--lanstage-logo-plate-radius, 0)");
       expect(rule.get("padding")).toBe(
-        "calc(var(--canccu-logo-height) * var(--canccu-logo-plate-padding, 0))",
+        "calc(var(--lanstage-logo-height) * var(--lanstage-logo-plate-padding, 0))",
       );
       // The padding grows the box around the logo, never shrinks the logo inside it.
       expect(rule.get("box-sizing")).toBe("content-box");
-      expect(rule.get("aspect-ratio")).toBe("var(--canccu-logo-plate-aspect, auto)");
+      expect(rule.get("aspect-ratio")).toBe("var(--lanstage-logo-plate-aspect, auto)");
     });
   }
 });

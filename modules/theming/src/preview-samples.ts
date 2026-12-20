@@ -3,8 +3,8 @@
  * classes only, so a theme restyles them as it will the real surfaces. Each page also takes the
  * live preview's token values (static/preview-live.js).
  */
-import { html, shellPage } from "@canccu/ui";
-import type { EventInfo, Html, Surface } from "@canccu/ui";
+import { html, shellPage } from "@lanstage/ui";
+import type { EventInfo, Html, Surface } from "@lanstage/ui";
 import { STUDIO } from "./studio-views.js";
 
 export const LIVE_SCRIPT = html`<script src="${STUDIO}static/preview-live.js"></script>`;
@@ -20,14 +20,14 @@ export interface Look {
 }
 
 const widget = (type: string, title: string, body: Html | string, footer = ""): Html =>
-  html`<article class="canccu-widget canccu-widget--${type}">
-    <h2 class="canccu-widget__title">${title}</h2>
-    <div class="canccu-widget__body">${body}</div>
-    ${footer === "" ? "" : html`<footer class="canccu-widget__footer">${footer}</footer>`}
+  html`<article class="lanstage-widget lanstage-widget--${type}">
+    <h2 class="lanstage-widget__title">${title}</h2>
+    <div class="lanstage-widget__body">${body}</div>
+    ${footer === "" ? "" : html`<footer class="lanstage-widget__footer">${footer}</footer>`}
   </article>`;
 
 const region = (id: string, content: Html): Html =>
-  html`<section class="canccu-region canccu-region--${id}">${content}</section>`;
+  html`<section class="lanstage-region lanstage-region--${id}">${content}</section>`;
 
 /** The sample content of each surface, in stable classes only. */
 export const SAMPLES: Record<string, { title: string; surface: Surface; body: () => Html }> = {
@@ -35,13 +35,13 @@ export const SAMPLES: Record<string, { title: string; surface: Surface; body: ()
     title: "Demo Event",
     surface: "screen",
     body: () =>
-      html`<div class="canccu-layout canccu-layout--preview">
+      html`<div class="lanstage-layout lanstage-layout--preview">
         ${region(
           "hero",
           widget(
             "agenda",
             "Now",
-            html`<p class="canccu-is-active">Dinner</p>
+            html`<p class="lanstage-is-active">Dinner</p>
               <p>+15 min</p>`,
             "Next: Demo Game Cup, 21:00 · Stage",
           ),
@@ -56,29 +56,34 @@ export const SAMPLES: Record<string, { title: string; surface: Surface; body: ()
     surface: "hub",
     // The hub's home as the pack draws it (sheet 1): now, the next things, and the alerts.
     body: () =>
-      html`<div class="canccu-grid">
-          <section class="canccu-card">
-            <p class="canccu-overline">Now</p>
-            <h2 class="canccu-card__title">
-              Dinner <span class="canccu-badge canccu-badge--late">+15 min</span>
+      html`<div class="lanstage-grid">
+          <section class="lanstage-card">
+            <p class="lanstage-overline">Now</p>
+            <h2 class="lanstage-card__title">
+              Dinner <span class="lanstage-badge lanstage-badge--late">+15 min</span>
             </h2>
             <p>Café · until 19:15</p>
-            <button class="canccu-button canccu-button--primary" type="button">Order pizza</button>
+            <button class="lanstage-button lanstage-button--primary" type="button">
+              Order pizza
+            </button>
           </section>
-          <section class="canccu-card">
-            <h2 class="canccu-card__title">Tournament final</h2>
-            <p class="canccu-muted">Main hall · 20:00</p>
+          <section class="lanstage-card">
+            <h2 class="lanstage-card__title">Tournament final</h2>
+            <p class="lanstage-muted">Main hall · 20:00</p>
           </section>
-          <section class="canccu-card">
-            <h2 class="canccu-card__title">Pizza</h2>
-            <p class="canccu-muted">Orders open until 19:55</p>
+          <section class="lanstage-card">
+            <h2 class="lanstage-card__title">Pizza</h2>
+            <p class="lanstage-muted">Orders open until 19:55</p>
           </section>
-          <section class="canccu-card">
-            <h2 class="canccu-card__title">Schedule</h2>
-            <p class="canccu-muted">6 more today</p>
+          <section class="lanstage-card">
+            <h2 class="lanstage-card__title">Schedule</h2>
+            <p class="lanstage-muted">6 more today</p>
           </section>
         </div>
-        <button class="canccu-button canccu-button--primary canccu-button--block" type="button">
+        <button
+          class="lanstage-button lanstage-button--primary lanstage-button--block"
+          type="button"
+        >
           Turn on alerts
         </button>`,
   },
@@ -89,21 +94,21 @@ export function discordCard(look: Look, event: string): Html {
   const logo =
     look.logo === undefined
       ? ""
-      : html`<img class="canccu-preview-discord__logo" src="${look.logo}" alt="" />`;
+      : html`<img class="lanstage-preview-discord__logo" src="${look.logo}" alt="" />`;
   // An SVG bar, not a style attribute: the page policy allows no inline styles.
-  return html`<div class="canccu-preview-discord">
-    <div class="canccu-preview-discord__embed">
+  return html`<div class="lanstage-preview-discord">
+    <div class="lanstage-preview-discord__embed">
       <svg
-        class="canccu-preview-discord__bar"
+        class="lanstage-preview-discord__bar"
         viewBox="0 0 1 1"
         preserveAspectRatio="none"
         aria-hidden="true"
       >
         <rect width="1" height="1" fill="${look.embedColor}" />
       </svg>
-      <div class="canccu-preview-discord__body">
-        <p class="canccu-preview-discord__author">${logo}${event}</p>
-        <p class="canccu-preview-discord__title">Dinner is 15 min late</p>
+      <div class="lanstage-preview-discord__body">
+        <p class="lanstage-preview-discord__author">${logo}${event}</p>
+        <p class="lanstage-preview-discord__title">Dinner is 15 min late</p>
         <p>Now until 19:15 in the café. The semi-finals start at 19:45.</p>
       </div>
     </div>
@@ -135,18 +140,18 @@ export function organiserPage(
       { href: "#", label: "Day", current: true },
       { href: "#", label: "Templates" },
     ],
-    body: html`<section class="canccu-card">
-        <h2 class="canccu-card__title">Dinner</h2>
-        <p class="canccu-muted">Café · until 19:15</p>
-        <p class="canccu-cluster">
-          <button class="canccu-button canccu-button--primary" type="button">Save</button>
-          <button class="canccu-button canccu-button--ghost" type="button">Undo</button>
+    body: html`<section class="lanstage-card">
+        <h2 class="lanstage-card__title">Dinner</h2>
+        <p class="lanstage-muted">Café · until 19:15</p>
+        <p class="lanstage-cluster">
+          <button class="lanstage-button lanstage-button--primary" type="button">Save</button>
+          <button class="lanstage-button lanstage-button--ghost" type="button">Undo</button>
           <a href="#">A link</a>
         </p>
-        <p class="canccu-cluster">
-          <span class="canccu-badge canccu-badge--ok">Running</span>
-          <span class="canccu-badge canccu-badge--degraded">Slow</span>
-          <span class="canccu-badge canccu-badge--down">Down</span>
+        <p class="lanstage-cluster">
+          <span class="lanstage-badge lanstage-badge--ok">Running</span>
+          <span class="lanstage-badge lanstage-badge--degraded">Slow</span>
+          <span class="lanstage-badge lanstage-badge--down">Down</span>
         </p>
       </section>
       ${LIVE_SCRIPT}`,

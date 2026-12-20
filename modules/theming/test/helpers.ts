@@ -18,9 +18,9 @@ import {
   createLogger,
   runMigrations,
   withTenant,
-} from "@canccu/kit";
-import type { Event, StorageQuota, TenantContext } from "@canccu/kit";
-import { MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
+} from "@lanstage/kit";
+import type { Event, StorageQuota, TenantContext } from "@lanstage/kit";
+import { MemoryStreamStore, requireTestDatabase } from "@lanstage/kit/testing";
 import type { AuditEntry } from "../src/audit.js";
 import { buildApp } from "../src/app.js";
 import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
@@ -33,7 +33,7 @@ import { fakeQuota } from "./quota.js";
 import type { PartialTokens } from "../src/tokens.js";
 
 /** Tests run only on a database named `*_test` (the harness refuses any other). */
-export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
+export const DATABASE_URL = process.env.LANSTAGE_DATABASE_URL;
 
 export const VENUE_IP = "10.0.0.5";
 export const OUTSIDE_IP = "192.0.2.9";
@@ -99,7 +99,7 @@ export function caller(module: string): Record<string, string> {
 
 function fakeAdmin(_url: string | URL | Request, init?: RequestInit): Promise<Response> {
   const cookie = (init?.headers as Record<string, string> | undefined)?.cookie ?? "";
-  const id = cookie.replace("canccu_session=", "");
+  const id = cookie.replace("lanstage_session=", "");
   // An admin that fails, as one that is restarting does.
   if (id === "down") return Promise.resolve(new Response("{}", { status: 502 }));
   const rights = SESSIONS[id];
@@ -153,7 +153,7 @@ export async function harness(opts: { ipMode?: boolean } = {}): Promise<Harness>
     await admin.end();
   }
   const pool = new pg.Pool({ connectionString: DATABASE_URL });
-  const root = await mkdtemp(join(tmpdir(), "canccu-theming-"));
+  const root = await mkdtemp(join(tmpdir(), "lanstage-theming-"));
   const db = poolDb(pool);
   const files = diskFiles(root);
   const store = new MemoryStreamStore();
@@ -345,7 +345,7 @@ export function get(
       ...headers,
       host: c.host ?? "alpha.test",
       "x-forwarded-for": c.ip ?? VENUE_IP,
-      ...(c.session ? { cookie: `canccu_session=${c.session}` } : {}),
+      ...(c.session ? { cookie: `lanstage_session=${c.session}` } : {}),
     },
   });
 }
@@ -364,8 +364,8 @@ export function send(
     headers: {
       host: c.host ?? "alpha.test",
       "x-forwarded-for": c.ip ?? VENUE_IP,
-      ...(c.session === undefined ? { cookie: "canccu_session=admin" } : {}),
-      ...(c.session ? { cookie: `canccu_session=${c.session}` } : {}),
+      ...(c.session === undefined ? { cookie: "lanstage_session=admin" } : {}),
+      ...(c.session ? { cookie: `lanstage_session=${c.session}` } : {}),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
     },
     ...(body === undefined ? {} : { payload: JSON.stringify(body) }),

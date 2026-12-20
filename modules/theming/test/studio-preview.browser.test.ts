@@ -25,7 +25,7 @@ describe.skipIf(browser === undefined)(
       const put = await fetch(`${s.origin}/api/theming/draft/file?${q}`, {
         method: "PUT",
         headers: {
-          cookie: "canccu_session=embedder",
+          cookie: "lanstage_session=embedder",
           origin: s.origin,
           "content-type": "image/png",
         },
@@ -199,14 +199,14 @@ describe.skipIf(browser === undefined)(
         { names: { main: "Main hall", cafe: "Café" } },
       );
       const frame = page.locator("iframe[data-screen-preview]");
-      await expect.poll(() => page.locator(".canccu-studio-zones").isVisible()).toBe(true);
-      await page.selectOption(".canccu-studio-zones", "cafe");
+      await expect.poll(() => page.locator(".lanstage-studio-zones").isVisible()).toBe(true);
+      await page.selectOption(".lanstage-studio-zones", "cafe");
       await expect.poll(() => frame.getAttribute("src")).toBe("/screen/zones/cafe");
       await expect.poll(() => posted("cafe")).toBeDefined();
       release();
       await page.waitForTimeout(500);
       expect(await frame.getAttribute("src")).toBe("/screen/zones/cafe");
-      expect(await page.textContent(".canccu-studio-zone")).toContain("Café");
+      expect(await page.textContent(".lanstage-studio-zone")).toContain("Café");
       expect((await posted("cafe"))?.state.device).toMatchObject({ name: "Cafe" });
     });
   },

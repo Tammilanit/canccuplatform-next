@@ -24,8 +24,8 @@ const LATE_AFTER_MS = 62_000;
 
 /** The pair dialog after Pair with a code no screen shows. */
 const wrongCode = (ready) => async (page) => {
-  await page.fill("#canccu-studio-pair-name", "Hall right");
-  await page.click("#canccu-studio-pair button[type=submit]");
+  await page.fill("#lanstage-studio-pair-name", "Hall right");
+  await page.click("#lanstage-studio-pair button[type=submit]");
   await page.locator("[data-pair-error]:not([hidden])").waitFor();
   await ready(page);
 };

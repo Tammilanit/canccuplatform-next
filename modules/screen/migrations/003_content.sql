@@ -2,7 +2,7 @@
 -- run-of-show (contracts/screen.md, Content and scheduling; #216). Additive: new per-tenant tables.
 
 CREATE TABLE screen_playlists (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   name text NOT NULL,
   type text NOT NULL CHECK (type IN ('regular', 'slideshow', 'break')),
@@ -17,7 +17,7 @@ CREATE TABLE screen_playlists (
 );
 
 CREATE TABLE screen_playlist_items (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   playlist_id text NOT NULL,
   id text NOT NULL,
   position integer NOT NULL,
@@ -35,7 +35,7 @@ CREATE INDEX screen_playlist_items_asset ON screen_playlist_items (tenant_id, as
 -- The zone's foreign key (no cascade) is the backstop of zone_in_use; a playlist's windows go
 -- with it ("Delete a playlist with its items and windows").
 CREATE TABLE screen_schedules (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   zone_key text NOT NULL,
   playlist_id text NOT NULL,
@@ -58,7 +58,7 @@ CREATE INDEX screen_schedules_playlist ON screen_schedules (tenant_id, playlist_
 
 -- A push is active while ended_at is null and until is ahead. zones empty means every zone.
 CREATE TABLE screen_pushes (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   zones text[] NOT NULL,
   playlist_id text,
@@ -76,7 +76,7 @@ CREATE INDEX screen_pushes_open ON screen_pushes (tenant_id, until) WHERE ended_
 -- What the zone's tick alone writes: what plays, the bookmarks and the break state. It goes with
 -- the zone, so a zone made again under the same key starts afresh.
 CREATE TABLE screen_zone_playback (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   zone_key text NOT NULL,
   state jsonb NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -87,7 +87,7 @@ CREATE TABLE screen_zone_playback (
 -- The run-of-show as the agenda's events tell it (src/content/agenda.ts). A removed item stays
 -- as a row with removed = true, so an older event replayed later cannot bring it back.
 CREATE TABLE screen_agenda_items (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   starts_at timestamptz,
   ends_at timestamptz,
@@ -100,22 +100,22 @@ CREATE TABLE screen_agenda_items (
 
 ALTER TABLE screen_playlists ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_playlists FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_playlists USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_playlists USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 ALTER TABLE screen_playlist_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_playlist_items FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_playlist_items USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_playlist_items USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 ALTER TABLE screen_schedules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_schedules FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_schedules USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_schedules USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 ALTER TABLE screen_pushes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_pushes FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_pushes USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_pushes USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 ALTER TABLE screen_zone_playback ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_zone_playback FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_zone_playback USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_zone_playback USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 ALTER TABLE screen_agenda_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE screen_agenda_items FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON screen_agenda_items USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON screen_agenda_items USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON screen_playlists, screen_playlist_items, screen_schedules,
-  screen_pushes, screen_zone_playback, screen_agenda_items TO canccu_screen_app;
+  screen_pushes, screen_zone_playback, screen_agenda_items TO lanstage_screen_app;

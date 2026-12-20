@@ -7,7 +7,7 @@ import { gameAtWrite } from "./session-game.js";
 import type { SentGame } from "./session-game.js";
 import { saveScreenFields, screenFieldsIn, screenFieldsOf } from "./screen-window.js";
 import type { ScreenFields } from "./screen-window.js";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { conflict, invalid } from "./errors.js";
 import { NO_ART, keepArt, storedArt } from "./game-art.js";
 import type { ArtFiles } from "./game-art.js";

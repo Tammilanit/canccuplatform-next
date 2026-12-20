@@ -31,7 +31,7 @@
     max-width: 60rem;
   }
   .pizza-hub__head {
-    /* canccu-grid: fixed row — the way back above the title, both at the column's left edge */
+    /* lanstage-grid: fixed row — the way back above the title, both at the column's left edge */
     grid-template-columns: minmax(0, 1fr);
     padding-top: 1.5rem;
   }
@@ -42,13 +42,13 @@
     grid-column: 1;
     grid-row: 2;
     text-align: left;
-    font-size: var(--canccu-text-2xl);
+    font-size: var(--lanstage-text-2xl);
   }
   .pizza-hub__main {
     gap: 1rem;
   }
   .pizza-pair {
-    /* canccu-grid: fixed master-detail — the thing checked and what it is checked against */
+    /* lanstage-grid: fixed master-detail — the thing checked and what it is checked against */
     grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
     gap: 1rem 2.5rem;
     align-items: start;
@@ -59,7 +59,7 @@
     top: 1rem;
   }
   .pizza-pair--lead {
-    /* canccu-grid: fixed master-detail — the photo read, then the lines read from it */
+    /* lanstage-grid: fixed master-detail — the photo read, then the lines read from it */
     grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
   }
 }

@@ -46,7 +46,7 @@ afterAll(async () => {
   await browser?.close();
 });
 
-const HERO = '.canccu-region[data-role="hero"] > .canccu-widget.canccu-is-active';
+const HERO = '.lanstage-region[data-role="hero"] > .lanstage-widget.lanstage-is-active';
 
 /** The strip drawn at `at` ms after its first step starts; the step's length. */
 async function open(at: number, effect?: unknown): Promise<{ page: Page; step: number }> {
@@ -83,7 +83,7 @@ describe.skipIf(browser === undefined)("the storyboard's food strip", () => {
             const r = el.getBoundingClientRect();
             return r.width > 0 && r.height > 0 && Number(getComputedStyle(el).opacity) > 0 ? r : null; // prettier-ignore
           };
-          const [lead, join] = [shown(".canccu-widget__lead"), shown(".canccu-widget__join")];
+          const [lead, join] = [shown(".lanstage-widget__lead"), shown(".lanstage-widget__join")];
           const meet = lead !== null && join !== null && lead.left < join.right && join.left < lead.right && lead.top < join.bottom && join.top < lead.bottom; // prettier-ignore
           return { lead: lead !== null, join: join !== null, meet };
         });
@@ -105,8 +105,8 @@ describe.skipIf(browser === undefined)("the storyboard's food strip", () => {
       // Into the fourth step (Pizza is here, a flash), its break-in under way.
       await tick(page, 3 * step + 300);
       const dim = await page.evaluate((hero) => {
-        const layout = document.querySelector(".canccu-layout");
-        const others = [...document.querySelectorAll(".canccu-layout > .canccu-region")].filter((r) => r.querySelector(hero) === null && r.getClientRects().length > 0); // prettier-ignore
+        const layout = document.querySelector(".lanstage-layout");
+        const others = [...document.querySelectorAll(".lanstage-layout > .lanstage-region")].filter((r) => r.querySelector(hero) === null && r.getClientRects().length > 0); // prettier-ignore
         for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
         return {
           breakin: layout?.hasAttribute("data-breakin") ?? false,
@@ -122,7 +122,7 @@ describe.skipIf(browser === undefined)("the storyboard's food strip", () => {
       await tick(page, 2000);
       await settle(page);
       const ground = await page.$eval(HERO, (box) => ({
-        flash: box.classList.contains("canccu-step--flash"),
+        flash: box.classList.contains("lanstage-step--flash"),
         color: getComputedStyle(box).backgroundColor,
         // The flash's own layer, gone once it has played.
         layer: getComputedStyle(box, "::before").opacity,
@@ -142,9 +142,9 @@ describe.skipIf(browser === undefined)("the storyboard's food strip", () => {
     const { page, step } = await open(1000, { name: "pop", hold_seconds: 120, fade_seconds: 10 });
     try {
       const frame = () =>
-        page.$eval('.canccu-region[data-role="hero"]', (r) => {
+        page.$eval('.lanstage-region[data-role="hero"]', (r) => {
           const after = getComputedStyle(r, "::after");
-          return { cue: r.classList.contains("canccu-cue"), opacity: after.opacity, shadow: after.boxShadow }; // prettier-ignore
+          return { cue: r.classList.contains("lanstage-cue"), opacity: after.opacity, shadow: after.boxShadow }; // prettier-ignore
         });
       // Not settled: that would finish the frame's own fade, which waits out the cue's hold.
       const before = await frame();
@@ -153,7 +153,9 @@ describe.skipIf(browser === undefined)("the storyboard's food strip", () => {
       expect(before.shadow).not.toBe("none");
       await tick(page, 3 * step - 700);
       const during = await frame();
-      expect(await page.$eval(".canccu-layout", (l) => l.hasAttribute("data-breakin"))).toBe(true);
+      expect(await page.$eval(".lanstage-layout", (l) => l.hasAttribute("data-breakin"))).toBe(
+        true,
+      );
       expect(during.opacity).toBe("1");
       expect(during.shadow).not.toBe("none");
     } finally {

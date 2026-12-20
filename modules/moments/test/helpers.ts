@@ -1,8 +1,8 @@
 /** The engine on a real Postgres (RLS needs one), with the bus in memory and a clock the test moves. */
 import pg from "pg";
-import { Bus, Outbox, runMigrations, withTenant } from "@canccu/kit";
-import type { Event, SqlClient } from "@canccu/kit";
-import { MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
+import { Bus, Outbox, runMigrations, withTenant } from "@lanstage/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
+import { MemoryStreamStore, requireTestDatabase } from "@lanstage/kit/testing";
 import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
 import type { Db } from "../src/db.js";
 import { Engine } from "../src/engine.js";
@@ -12,7 +12,7 @@ import type { ScreenClient, ZoneSoundStatus } from "../src/cues/screen.js";
 import { noteTenant } from "../src/tick.js";
 
 /** Tests run only on a database named `*_test` (the harness refuses any other). */
-export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
+export const DATABASE_URL = process.env.LANSTAGE_DATABASE_URL;
 
 const TABLES = [
   "moments",

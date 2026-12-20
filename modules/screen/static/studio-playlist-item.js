@@ -2,7 +2,7 @@
  * One playlist item's fields in the builder (studio-playlist-editor.js): its seconds, a video's
  * own length, a deck's range and time per slide; and, for readers, what it plays in words.
  */
-const { say } = window.canccuStudio;
+const { say } = window.lanstageStudio;
 
 export const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -13,7 +13,7 @@ const isDeck = (kind) => kind === "pptx" || kind === "pdf";
 
 export function numberField(label, value, min, onValue, changed, props = {}) {
   const input = el("input", {
-    className: "canccu-input canccu-studio-item__num",
+    className: "lanstage-input lanstage-studio-item__num",
     type: "number",
     min,
     step: 1,
@@ -33,9 +33,9 @@ export function numberField(label, value, min, onValue, changed, props = {}) {
 export function itemFields(item, asset, slideshow, changed) {
   const set = (key) => (v) => (item[key] = v);
   if (!asset || (slideshow && asset.kind === "image")) return null;
-  const out = el("div", { className: "canccu-studio-item__fields" });
+  const out = el("div", { className: "lanstage-studio-item__fields" });
   const muted = (key) =>
-    el("span", { className: "canccu-small canccu-muted", textContent: say(key) });
+    el("span", { className: "lanstage-small lanstage-muted", textContent: say(key) });
   if (isDeck(asset.kind)) {
     out.append(
       muted("playlist.slides_word"),
@@ -64,7 +64,7 @@ export function itemFields(item, asset, slideshow, changed) {
       seconds.value = item.duration_seconds ?? "";
       changed();
     });
-    out.append(el("label", { className: "canccu-field--check" }, own, " ", say("playlist.own")));
+    out.append(el("label", { className: "lanstage-field--check" }, own, " ", say("playlist.own")));
   }
   out.append(seconds, muted(isDeck(asset.kind) ? "playlist.s_each" : "playlist.s"));
   return out;

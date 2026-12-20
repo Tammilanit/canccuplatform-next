@@ -8,7 +8,7 @@
  */
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
-import type { ServiceIdentity } from "@canccu/kit";
+import type { ServiceIdentity } from "@lanstage/kit";
 import { laterOf } from "./agenda-rows.js";
 import { botHoursOf, gameHours, hoursOf } from "./bot-hours.js";
 import type { BotHour } from "./bot-hours.js";

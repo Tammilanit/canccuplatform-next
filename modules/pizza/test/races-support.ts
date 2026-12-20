@@ -1,6 +1,6 @@
 /** What the race tests share: lock waits, many callers at once and the events they sent. */
 import type pg from "pg";
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import type { World } from "./helpers.js";
 
 /**

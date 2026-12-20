@@ -6,7 +6,7 @@
     operationId: startPairing
     summary: Ask for a pairing code
     description: |
-      From one of the event's venue addresses (unless the venue IP check is off). Sets the cookie `canccu_pairing`.
+      From one of the event's venue addresses (unless the venue IP check is off). Sets the cookie `lanstage_pairing`.
       429 `rate_limited` over 10 open codes for the event, or over 3 open codes for the request's address.
     security:
       - {}
@@ -49,7 +49,7 @@
     tags: [pairing]
     operationId: getPairing
     summary: Poll a pairing
-    description: Once claimed, the answer sets the device cookie `canccu_device` and the code is spent.
+    description: Once claimed, the answer sets the device cookie `lanstage_device` and the code is spent.
     security:
       - pairing: []
     responses:
@@ -178,7 +178,7 @@
     operationId: redeemTransfer
     summary: Redeem a transfer code
     description: |
-      On the new event's hostname, from its venue address. Sets a new `canccu_device` cookie with a new current token;
+      On the new event's hostname, from its venue address. Sets a new `lanstage_device` cookie with a new current token;
       the replaced token becomes superseded (kept in `superseded_token_hashes`), not revoked. Audited.
     security:
       - {}

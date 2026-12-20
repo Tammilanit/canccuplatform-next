@@ -1,6 +1,6 @@
 /**
  * The demo event's announcements on the dev server (#788): `node dist/dev-seed-cli.js` schedules,
- * for each day of the demo run of show (modules/agenda/src/canccu_agenda/dev_seed.py), one info
+ * for each day of the demo run of show (modules/agenda/src/lanstage_agenda/dev_seed.py), one info
  * announcement 15 minutes before its tournament item and one urgent one 30 minutes before its
  * raffle, so the rail and the ticker get a card and a line each day, as a crew's would.
  *
@@ -10,8 +10,8 @@
  * which), so one someone edited or withdrew is never made again; `force` (resetting the demo
  * event) withdraws the seed's that have not gone out and schedules them afresh.
  */
-import { DEMO_TENANT, withTenant } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { DEMO_TENANT, withTenant } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Db } from "./db.js";
 import { Refused } from "./dev-seed.js";
 import type { AgendaItem } from "./scene-eval.js";
@@ -133,7 +133,7 @@ export async function seedDemoAnnouncements(
   },
 ): Promise<string> {
   if (o.version !== "dev")
-    throw new Refused(`CANCCU_VERSION is ${o.version}, not dev: nothing changed`);
+    throw new Refused(`LANSTAGE_VERSION is ${o.version}, not dev: nothing changed`);
   const now = d.now();
   const planned = plan(o.items ?? [], o.timeZone, now);
   return withTenant(DEMO_TENANT, () =>

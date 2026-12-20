@@ -5,7 +5,7 @@
  * The motion level, `motion_style.speed` and `motion_style.intensity` (the sheet's "strength") have
  * no control: the zone sets the level in Screen settings, and the hype curve covers the rest (D22).
  */
-import { cssVar } from "@canccu/ui";
+import { cssVar } from "@lanstage/ui";
 
 export type ControlGroup = "colours" | "type" | "shapes" | "screen" | "motion";
 
@@ -205,7 +205,7 @@ export const ADVANCED_CONTROLS: readonly Control[] = [
       ["broadcast", "Broadcast"],
       ["arcade", "Arcade"],
     ],
-    cssVar: "--canccu-motion-pack",
+    cssVar: "--lanstage-motion-pack",
   },
   {
     group: "motion",
@@ -219,7 +219,7 @@ export const ADVANCED_CONTROLS: readonly Control[] = [
       ["glow", "Glow"],
       ["trace", "Tracing border"],
     ],
-    cssVar: "--canccu-motion-spotlight",
+    cssVar: "--lanstage-motion-spotlight",
   },
 ];
 

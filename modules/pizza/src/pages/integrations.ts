@@ -7,9 +7,9 @@
  * against the account's limit, warned of from 80 %, so nobody waits for the provider's Console.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import { attrs, html, notice } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { KitError } from "@lanstage/kit";
+import { attrs, html, notice } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import { INTEGRATIONS_WRITE } from "../policy.js";
 import { PROVIDER } from "../reader.js";
@@ -91,7 +91,7 @@ function logView(c: PageCtx, log: ReadLog): Html {
     ${near ? notice({ kind: "warn", title: c.t("reads.near_limit") }) : ""}
     ${
       log.reads.length === 0
-        ? html`<p class="canccu-muted">${c.t("reads.none")}</p>`
+        ? html`<p class="lanstage-muted">${c.t("reads.none")}</p>`
         : html`<ul class="pizza-people pizza-list">
             ${log.reads.map(
               (r) =>
@@ -109,7 +109,7 @@ function logView(c: PageCtx, log: ReadLog): Html {
                             })}`
                       }${r.reason === null ? "" : ` · ${r.reason}`}</span
                     ></span
-                  ><span class="pizza-amount canccu-num">${usd(c, r.cost_micro_usd)}</span>
+                  ><span class="pizza-amount lanstage-num">${usd(c, r.cost_micro_usd)}</span>
                 </li>`,
             )}
           </ul>`
@@ -129,7 +129,7 @@ function howTo(c: PageCtx, set: boolean): Html {
     <summary>${c.t("howto.title")}</summary>
     <ol>${steps}</ol>
     <p>${c.t("howto.cost")}</p>
-    <p class="canccu-muted canccu-small">${c.t("howto.subscription")}</p>
+    <p class="lanstage-muted lanstage-small">${c.t("howto.subscription")}</p>
     <p><a href="${CONSOLE_KEYS}" target="_blank" rel="noopener noreferrer">${c.t("howto.link")}</a></p>
   </details>`;
 }
@@ -138,7 +138,7 @@ function view(c: PageCtx, k: KeyStatus, log: ReadLog, error?: string): Html {
   return html`${flash(error)}
     <section class="pizza-part pizza-stack pizza-key">
       <h2 class="pizza-part__title">${c.t("integrations.reader")}</h2>
-      <p class="canccu-muted">${PROVIDER.name} · ${PROVIDER.model}</p>
+      <p class="lanstage-muted">${PROVIDER.name} · ${PROVIDER.model}</p>
       <p>${c.t("integrations.reader_text")}</p>
       ${
         k.rejected
@@ -153,10 +153,10 @@ function view(c: PageCtx, k: KeyStatus, log: ReadLog, error?: string): Html {
           ? html`<p class="pizza-title">
                 ${c.t("integrations.key_ending", { last_four: k.last4 ?? "" })}
               </p>
-              <p class="canccu-muted">
+              <p class="lanstage-muted">
                 ${c.t("integrations.set_by", { name: k.set_by?.name ?? "—", date: date(c, k.set_at) })}
               </p>
-              <p class="canccu-muted">
+              <p class="lanstage-muted">
                 ${
                   k.last_used_at === null
                     ? c.t("integrations.never_used")
@@ -174,18 +174,18 @@ function view(c: PageCtx, k: KeyStatus, log: ReadLog, error?: string): Html {
       ${howTo(c, k.set)}
       <form method="post" action="${PREFIX}integrations/key" class="pizza-form">
         ${formKey()}
-        <label class="canccu-field"
-          ><span class="canccu-field__label">${c.t("integrations.key")}</span
+        <label class="lanstage-field"
+          ><span class="lanstage-field__label">${c.t("integrations.key")}</span
           ><input
-            class="canccu-input"
+            class="lanstage-input"
             type="password"
             name="api_key"
             autocomplete="off"
             spellcheck="false"
             required
         /></label>
-        <p class="canccu-muted canccu-small">${c.t("integrations.kept")}</p>
-        <button class="canccu-button canccu-button--primary" type="submit">
+        <p class="lanstage-muted lanstage-small">${c.t("integrations.kept")}</p>
+        <button class="lanstage-button lanstage-button--primary" type="submit">
           ${c.t(k.set ? "integrations.replace" : "integrations.set")}
         </button>
       </form>
@@ -193,14 +193,14 @@ function view(c: PageCtx, k: KeyStatus, log: ReadLog, error?: string): Html {
         k.set
           ? html`<form method="post" action="${PREFIX}integrations/revoke" class="pizza-form">
               ${formKey()}
-              <p class="canccu-muted canccu-small">${c.t("integrations.revoke_text")}</p>
-              <button class="canccu-button canccu-button--danger" type="submit">
+              <p class="lanstage-muted lanstage-small">${c.t("integrations.revoke_text")}</p>
+              <button class="lanstage-button lanstage-button--danger" type="submit">
                 ${c.t("integrations.revoke")}
               </button>
             </form>`
           : ""
       }
-      <p class="canccu-muted canccu-small">
+      <p class="lanstage-muted lanstage-small">
         <a href="${PREFIX}crew/settings">${c.t("integrations.off")}</a>
       </p>
     </section>

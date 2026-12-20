@@ -100,17 +100,17 @@ export const HEADER_HANDS = {
   "header-chips-dashboard": (s) => withChips(dashBoxes(s, dash(playing(2, [2, 2])), 2)),
 };
 
-const ROWS = ".canccu-widget--now_playing .canccu-widget__row";
+const ROWS = ".lanstage-widget--now_playing .lanstage-widget__row";
 /** What each view draws before its shot. */
 export const PVB_DRAWN = {
   ...Object.fromEntries([...PVB_VIEWS, ...Object.keys(HEADER_HANDS).map((v) => [v])].map(([view]) => [view, ROWS])), // prettier-ignore
-  ...Object.fromEntries(PVB_RAIL_HELD.map((view) => [view, ".canccu-region--_full .canccu-widget__tourney--lobby"])), // prettier-ignore
+  ...Object.fromEntries(PVB_RAIL_HELD.map((view) => [view, ".lanstage-region--_full .lanstage-widget__tourney--lobby"])), // prettier-ignore
   ...PVB_TOURNEY_DRAWN,
   ...PVB_REVEAL_DRAWN,
   ...PVB_HOT_DRAWN,
-  "pvb-r2-10d-pulse-rail-8-games": ".canccu-region--rail .canccu-widget--now_playing .canccu-widget__row",
+  "pvb-r2-10d-pulse-rail-8-games": ".lanstage-region--rail .lanstage-widget--now_playing .lanstage-widget__row",
   "pvb-r5-03-milestone-full": POP_DRAWN["milestone-full"],
-  "pvb-r5-04-milestone-box": `.canccu-layout:has(${ROWS}) ${POP_DRAWN["milestone-party"]}`,
+  "pvb-r5-04-milestone-box": `.lanstage-layout:has(${ROWS}) ${POP_DRAWN["milestone-party"]}`,
 }; // prettier-ignore
 
 /**
@@ -118,14 +118,14 @@ export const PVB_DRAWN = {
  * the floor (`data-fit-clip`), and no row past the panel's foot.
  */
 async function cascadeFits(page) {
-  const sel = ".canccu-region--_full .canccu-widget__tourney-panel";
+  const sel = ".lanstage-region--_full .lanstage-widget__tourney-panel";
   await page.waitForSelector(`${sel}[data-fit-stage]:not([data-fit-stage="measure"])`, { timeout: 30_000 }); // prettier-ignore
   const cut = await page.$eval(sel, (panel) => {
     const foot = panel.getBoundingClientRect().bottom;
-    return [...panel.querySelectorAll(".canccu-widget__row")]
+    return [...panel.querySelectorAll(".lanstage-widget__row")]
       .filter((r) => r.getClientRects().length > 0)
       .filter((r) => {
-        const n = r.querySelector(".canccu-widget__name");
+        const n = r.querySelector(".lanstage-widget__name");
         const wide = n !== null && !n.hasAttribute("data-fit-clip") && n.scrollWidth > n.clientWidth + 1; // prettier-ignore
         return wide || r.getBoundingClientRect().bottom > foot + 1;
       })
@@ -133,7 +133,7 @@ async function cascadeFits(page) {
   });
   if (cut.length > 0) throw new Error(`the panel cuts ${cut.join(", ")}`);
   // "…" is for the one nick too wide at the floor; more mean the columns were set too tight.
-  const dots = await page.$$eval(`${sel} .canccu-widget__name[data-fit-clip]`, (names) => names.filter((n) => n.getClientRects().length > 0).map((n) => n.textContent)); // prettier-ignore
+  const dots = await page.$$eval(`${sel} .lanstage-widget__name[data-fit-clip]`, (names) => names.filter((n) => n.getClientRects().length > 0).map((n) => n.textContent)); // prettier-ignore
   if (dots.length > 1) throw new Error(`the panel ends ${dots.join(", ")} in "…"`);
 }
 

@@ -9,7 +9,7 @@ const VECTOR = "cs1.1.AAECAwQFBgcICQoL.NGe1aaCRuvBOCbJM3bcA0e2-pmuEbQ";
 
 describe("SecretBox", () => {
   it("opens the cross-kit test vector", () => {
-    const box = SecretBox.fromEnv({ CANCCU_SECRETS_KEY: ENV_KEY1 });
+    const box = SecretBox.fromEnv({ LANSTAGE_SECRETS_KEY: ENV_KEY1 });
     expect(box.openText(VECTOR, "test:aad")).toBe("secret");
     expect(box.open(VECTOR, "test:aad")).toEqual(Buffer.from("secret"));
   });
@@ -64,8 +64,8 @@ describe("SecretBox", () => {
 
   it("rotates a value sealed with a retired key to the current one", () => {
     const box = SecretBox.fromEnv({
-      CANCCU_SECRETS_KEY: `2:${KEY2.toString("base64")}`,
-      CANCCU_SECRETS_KEYS_RETIRED: ` ${ENV_KEY1} `,
+      LANSTAGE_SECRETS_KEY: `2:${KEY2.toString("base64")}`,
+      LANSTAGE_SECRETS_KEYS_RETIRED: ` ${ENV_KEY1} `,
     });
     expect(box.keyVersion(VECTOR)).toBe(1);
     expect(box.needsRotation(VECTOR)).toBe(true);
@@ -81,15 +81,18 @@ describe("SecretBox", () => {
     const k2 = `2:${KEY2.toString("base64url")}`;
     for (const env of [
       {},
-      { CANCCU_SECRETS_KEY: KEY1.toString("base64") },
-      { CANCCU_SECRETS_KEY: `0:${KEY1.toString("base64")}` },
-      { CANCCU_SECRETS_KEY: `x:${KEY1.toString("base64")}` },
-      { CANCCU_SECRETS_KEY: `1:${Buffer.alloc(31).toString("base64")}` },
-      { CANCCU_SECRETS_KEY: `1:${Buffer.alloc(33).toString("base64")}` },
-      { CANCCU_SECRETS_KEY: "1:not*base64!" },
-      { CANCCU_SECRETS_KEY: ENV_KEY1, CANCCU_SECRETS_KEYS_RETIRED: `${k2},${k2}` },
-      { CANCCU_SECRETS_KEY: ENV_KEY1, CANCCU_SECRETS_KEYS_RETIRED: `1:${KEY2.toString("base64")}` },
-      { CANCCU_SECRETS_KEY: ENV_KEY1, CANCCU_SECRETS_KEYS_RETIRED: "2:short" },
+      { LANSTAGE_SECRETS_KEY: KEY1.toString("base64") },
+      { LANSTAGE_SECRETS_KEY: `0:${KEY1.toString("base64")}` },
+      { LANSTAGE_SECRETS_KEY: `x:${KEY1.toString("base64")}` },
+      { LANSTAGE_SECRETS_KEY: `1:${Buffer.alloc(31).toString("base64")}` },
+      { LANSTAGE_SECRETS_KEY: `1:${Buffer.alloc(33).toString("base64")}` },
+      { LANSTAGE_SECRETS_KEY: "1:not*base64!" },
+      { LANSTAGE_SECRETS_KEY: ENV_KEY1, LANSTAGE_SECRETS_KEYS_RETIRED: `${k2},${k2}` },
+      {
+        LANSTAGE_SECRETS_KEY: ENV_KEY1,
+        LANSTAGE_SECRETS_KEYS_RETIRED: `1:${KEY2.toString("base64")}`,
+      },
+      { LANSTAGE_SECRETS_KEY: ENV_KEY1, LANSTAGE_SECRETS_KEYS_RETIRED: "2:short" },
     ]) {
       expect(() => SecretBox.fromEnv(env)).toThrow(ConfigError);
     }

@@ -5,7 +5,7 @@
  * never from another module's data. Unioned with the ledger's earlier scope, so a rerun after the
  * Test Cup's rows went still knows them.
  */
-import { type SqlClient, type StreamStore, tenantStream } from "@canccu/kit";
+import { type SqlClient, type StreamStore, tenantStream } from "@lanstage/kit";
 
 export interface TestScope {
   tournament_id: string;

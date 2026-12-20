@@ -1,6 +1,6 @@
 -- Additive: the dev sign-in (#1035, contracts/admin.md, Dev only: sign-in for dev tools). Only a
 -- dev server writes these, and only a dev server's admin reads the grants (main.py gives Auth the
--- dev store only while CANCCU_VERSION is dev), so a row left here grants nothing elsewhere.
+-- dev store only while LANSTAGE_VERSION is dev), so a row left here grants nothing elsewhere.
 --
 -- Global, as admin_sessions is (scripts/tenancy-global-tables.txt): sign-in is not per tenant
 -- until the central sign-in host (#52).
@@ -18,4 +18,4 @@ CREATE TABLE IF NOT EXISTS admin_dev_grants (
   granted_at timestamptz NOT NULL
 );
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON admin_dev_grants TO canccu_admin_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON admin_dev_grants TO lanstage_admin_app;

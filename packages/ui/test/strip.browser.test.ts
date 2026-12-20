@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 /**
- * A hold's timing strip (`.canccu-strip`, r5-08a and r5-08b; #1230) in Chromium: beside a field
+ * A hold's timing strip (`.lanstage-strip`, r5-08a and r5-08b; #1230) in Chromium: beside a field
  * in the Screens card's narrow column its two parts keep one row, the quiet part's words wrapping
  * inside it, as the frame draws it; four parts on a phone may take two rows.
  */
@@ -12,7 +12,7 @@ const browser = await launch();
 const css = readFileSync(new URL("../ui.css", import.meta.url), "utf8");
 
 const part = (text: string, full = false) =>
-  `<span class="canccu-strip__part${full ? " canccu-strip__part--full" : ""}">${text}</span>`;
+  `<span class="lanstage-strip__part${full ? " lanstage-strip__part--full" : ""}">${text}</span>`;
 
 /** How many rows the strip's parts take at `width` px. */
 async function rows(width: number, parts: string): Promise<number> {
@@ -20,10 +20,10 @@ async function rows(width: number, parts: string): Promise<number> {
   const page = await browser.newPage({ viewport: { width: 1280, height: 600 } });
   try {
     await page.setContent(
-      `<!doctype html><html><head><style>${css}</style></head><body class="canccu-page">` +
-        `<div style="width:${String(width)}px"><div class="canccu-strip">${parts}</div></div></body></html>`,
+      `<!doctype html><html><head><style>${css}</style></head><body class="lanstage-page">` +
+        `<div style="width:${String(width)}px"><div class="lanstage-strip">${parts}</div></div></body></html>`,
     );
-    return await page.$eval(".canccu-strip", (s) => new Set([...s.children].map((c) => Math.round(c.getBoundingClientRect().top))).size); // prettier-ignore
+    return await page.$eval(".lanstage-strip", (s) => new Set([...s.children].map((c) => Math.round(c.getBoundingClientRect().top))).size); // prettier-ignore
   } finally {
     await page.close();
   }

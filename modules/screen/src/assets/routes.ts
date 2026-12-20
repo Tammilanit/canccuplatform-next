@@ -4,8 +4,8 @@
  * catalog.ts; the add paths are ported from the legacy `web-asset.ts` and `youtube-asset.ts`.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { TenantContext } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { TenantContext } from "@lanstage/kit";
 import {
   actorOf,
   assertWritable,

@@ -3,8 +3,8 @@
  * with its live view, where it is and what it shows now, and what to do. On a wide desk (from
  * 1440 px, as Settings' last changes) a Recent panel sits beside it.
  */
-import { attrs, emptyState, html, notice, statusChip } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { attrs, emptyState, html, notice, statusChip } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import { problemsOf, shownZone, uplinkDown } from "./help.js";
 import type { SeenDevice } from "./help.js";
 import { counted } from "./messages.js";
@@ -68,7 +68,7 @@ function statusPart(c: ViewContext, d: SeenDevice, fleet: Fleet): Html {
   const h = d.health;
   const on = h?.online === true;
   const dot = html`<span
-    class="canccu-studio-dot canccu-studio-dot--${on ? "ok" : "down"}"
+    class="lanstage-studio-dot lanstage-studio-dot--${on ? "ok" : "down"}"
     role="img"
     aria-label="${on ? t("device.online") : t("device.offline")}"
   ></span>`;
@@ -102,7 +102,7 @@ function statusPart(c: ViewContext, d: SeenDevice, fleet: Fleet): Html {
   const help =
     problems.length === 0
       ? ""
-      : html`<details class="canccu-studio-help" ${attrs({ open: !on })}>
+      : html`<details class="lanstage-studio-help" ${attrs({ open: !on })}>
           <summary>${t("help.title")}</summary>
           ${problems.map(
             (p) =>
@@ -114,12 +114,15 @@ function statusPart(c: ViewContext, d: SeenDevice, fleet: Fleet): Html {
                 </ol>`,
           )}
         </details>`;
-  return html`<div class="canccu-studio-device__status" ${attrs({ "data-live": `device-${d.id}` })}>
-    <h2 class="canccu-studio-device__name">${dot}${d.name}</h2>
-    ${flags.length > 0 ? html`<p class="canccu-cluster">${flags}</p>` : ""}
-    <p class="canccu-small canccu-muted">${placeLine(c, d, fleet)}</p>
-    ${shows ? html`<p class="canccu-small">${shows}</p>` : ""}
-    <p class="canccu-small canccu-muted">${state.join(" · ")}</p>
+  return html`<div
+    class="lanstage-studio-device__status"
+    ${attrs({ "data-live": `device-${d.id}` })}
+  >
+    <h2 class="lanstage-studio-device__name">${dot}${d.name}</h2>
+    ${flags.length > 0 ? html`<p class="lanstage-cluster">${flags}</p>` : ""}
+    <p class="lanstage-small lanstage-muted">${placeLine(c, d, fleet)}</p>
+    ${shows ? html`<p class="lanstage-small">${shows}</p>` : ""}
+    <p class="lanstage-small lanstage-muted">${state.join(" · ")}</p>
     ${help}
   </div>`;
 }
@@ -151,8 +154,8 @@ function deviceActions(c: ViewContext, d: SeenDevice, { zones, all }: Fleet): Sl
     ...(current.startsWith("mirror-zone:") ? [opt(current, placeLine(c, d, { zones, all }))] : []),
   ];
   const unassigned = current === "";
-  const id = `canccu-studio-${d.id}`;
-  return html`<div class="canccu-card__foot canccu-studio-device__actions">${commandButton(c, d, "identify")}${commandButton(c, d, "test_pattern")}${commandButton(c, d, "reload")}<details class="canccu-studio-assign"><summary class="canccu-button canccu-button--${unassigned ? "primary" : "secondary"} canccu-button--sm">${t(unassigned ? "device.assign" : "device.edit")}</summary><form class="canccu-form"${attrs({ "data-device": d.id, "data-done": t("device.saved") })}><div class="canccu-field"><label class="canccu-field__label" for="${id}-name">${t("device.name")}</label><input${attrs({ class: "canccu-input", id: `${id}-name`, name: "name", value: d.name, required: true, maxlength: 80 })}></div><div class="canccu-field"><label class="canccu-field__label" for="${id}-shows">${t("device.shows")}</label><select class="canccu-input" id="${id}-shows" name="shows">${shows}</select></div><div class="canccu-cluster"><button class="canccu-button canccu-button--primary" type="submit">${t("device.save")}</button><button${attrs({ class: "canccu-button canccu-button--danger-ghost", type: "button", "data-call": "POST", "data-url": `${api}/revoke`, "data-confirm": t("device.revoke_confirm", { device: d.name }) })}>${t("device.revoke")}</button></div></form></details></div>`;
+  const id = `lanstage-studio-${d.id}`;
+  return html`<div class="lanstage-card__foot lanstage-studio-device__actions">${commandButton(c, d, "identify")}${commandButton(c, d, "test_pattern")}${commandButton(c, d, "reload")}<details class="lanstage-studio-assign"><summary class="lanstage-button lanstage-button--${unassigned ? "primary" : "secondary"} lanstage-button--sm">${t(unassigned ? "device.assign" : "device.edit")}</summary><form class="lanstage-form"${attrs({ "data-device": d.id, "data-done": t("device.saved") })}><div class="lanstage-field"><label class="lanstage-field__label" for="${id}-name">${t("device.name")}</label><input${attrs({ class: "lanstage-input", id: `${id}-name`, name: "name", value: d.name, required: true, maxlength: 80 })}></div><div class="lanstage-field"><label class="lanstage-field__label" for="${id}-shows">${t("device.shows")}</label><select class="lanstage-input" id="${id}-shows" name="shows">${shows}</select></div><div class="lanstage-cluster"><button class="lanstage-button lanstage-button--primary" type="submit">${t("device.save")}</button><button${attrs({ class: "lanstage-button lanstage-button--danger-ghost", type: "button", "data-call": "POST", "data-url": `${api}/revoke`, "data-confirm": t("device.revoke_confirm", { device: d.name }) })}>${t("device.revoke")}</button></div></form></details></div>`;
 }
 
 /** Over plain http the kiosk cannot keep its cookies: the page script shows this (#783). */
@@ -167,28 +170,28 @@ function pairDialog(c: ViewContext, zones: readonly ZoneSummary[], venueOnly: bo
     ...zones.map((z) => html`<option value="${z.key}">${z.name}</option>`),
   ];
   const field = (name: string, label: string, control: Html, hint?: string) =>
-    html`<div class="canccu-field">
-      <label class="canccu-field__label" for="canccu-studio-pair-${name}">${label}</label
-      >${control}${hint === undefined ? "" : html`<p class="canccu-field__hint" id="canccu-studio-pair-${name}-hint">${hint}</p>`}
+    html`<div class="lanstage-field">
+      <label class="lanstage-field__label" for="lanstage-studio-pair-${name}">${label}</label
+      >${control}${hint === undefined ? "" : html`<p class="lanstage-field__hint" id="lanstage-studio-pair-${name}-hint">${hint}</p>`}
     </div>`;
-  return html`<dialog class="canccu-studio-dialog" id="canccu-studio-pair">
-    <form class="canccu-form" data-pair method="dialog">
-      <h2 class="canccu-card__title">${t("pair.title")}</h2>
-      ${insecureNotice(c)}${venueOnly ? html`<p class="canccu-field__hint">${t("pair.restricted")}</p>` : ""}
-      ${field("code", t("pair.code"), html`<input class="canccu-input canccu-studio-code" id="canccu-studio-pair-code" name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" aria-describedby="canccu-studio-pair-code-hint" />`, t("pair.code_hint"))}
-      ${field("name", t("pair.name"), html`<input class="canccu-input" id="canccu-studio-pair-name" name="name" required maxlength="80" aria-describedby="canccu-studio-pair-name-hint" />`, t("pair.name_hint"))}
+  return html`<dialog class="lanstage-studio-dialog" id="lanstage-studio-pair">
+    <form class="lanstage-form" data-pair method="dialog">
+      <h2 class="lanstage-card__title">${t("pair.title")}</h2>
+      ${insecureNotice(c)}${venueOnly ? html`<p class="lanstage-field__hint">${t("pair.restricted")}</p>` : ""}
+      ${field("code", t("pair.code"), html`<input class="lanstage-input lanstage-studio-code" id="lanstage-studio-pair-code" name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" aria-describedby="lanstage-studio-pair-code-hint" />`, t("pair.code_hint"))}
+      ${field("name", t("pair.name"), html`<input class="lanstage-input" id="lanstage-studio-pair-name" name="name" required maxlength="80" aria-describedby="lanstage-studio-pair-name-hint" />`, t("pair.name_hint"))}
       ${field(
         "zone",
         t("pair.zone"),
-        html`<select class="canccu-input" id="canccu-studio-pair-zone" name="zone_key">
+        html`<select class="lanstage-input" id="lanstage-studio-pair-zone" name="zone_key">
           ${zoneOptions}
         </select>`,
       )}
-      <p class="canccu-field__error" data-pair-error role="alert" hidden></p>
-      <div class="canccu-cluster">
-        <button class="canccu-button canccu-button--primary" type="submit">
+      <p class="lanstage-field__error" data-pair-error role="alert" hidden></p>
+      <div class="lanstage-cluster">
+        <button class="lanstage-button lanstage-button--primary" type="submit">
           ${t("pair.submit")}</button
-        ><button class="canccu-button canccu-button--ghost" type="button" data-close>
+        ><button class="lanstage-button lanstage-button--ghost" type="button" data-close>
           ${t("pair.cancel")}
         </button>
       </div>
@@ -201,14 +204,14 @@ export function devicesActions(c: ViewContext): Slot {
   const { t } = c;
   if (!c.rights.has("screen.devices.pair")) return "";
   return html`<button
-      class="canccu-button canccu-button--ghost"
+      class="lanstage-button lanstage-button--ghost"
       type="button"
       data-call="DELETE"
       data-url="/api/screen/pairing"
       ${attrs({ "data-confirm": t("devices.clear_codes_confirm"), "data-done": t("devices.cleared"), "data-stay": true })}
     >
       ${t("devices.clear_codes")}</button
-    ><button class="canccu-button canccu-button--primary" type="button" data-open-pair>
+    ><button class="lanstage-button lanstage-button--primary" type="button" data-open-pair>
       ${t("devices.pair")}
     </button>`;
 }
@@ -248,17 +251,17 @@ function recentPanel(c: ViewContext, devices: readonly SeenDevice[]): Html {
     .map(
       ([, iso, text]) =>
         html`<li>
-          <span class="canccu-muted canccu-num">${clockTime(iso, c.timeZone)}</span
+          <span class="lanstage-muted lanstage-num">${clockTime(iso, c.timeZone)}</span
           ><span>${text}</span>
         </li>`,
     );
-  return html`<section class="canccu-card" data-live="devices-recent">
-    <h2 class="canccu-card__title">${t("devices.recent")}</h2>
-    <p class="canccu-card__desc">${t("devices.recent_desc")}</p>
+  return html`<section class="lanstage-card" data-live="devices-recent">
+    <h2 class="lanstage-card__title">${t("devices.recent")}</h2>
+    <p class="lanstage-card__desc">${t("devices.recent_desc")}</p>
     ${
       items.length === 0
-        ? html`<p class="canccu-muted canccu-small">${t("devices.recent_none")}</p>`
-        : html`<ul class="canccu-history">
+        ? html`<p class="lanstage-muted lanstage-small">${t("devices.recent_none")}</p>`
+        : html`<ul class="lanstage-history">
             ${items}
           </ul>`
     }
@@ -277,19 +280,19 @@ export function devicesView(
   const uplink = uplinkDown(devices);
   const fleet = { zones, all: devices, states };
   const summary = html`<div data-live="devices-summary">
-    <p class="canccu-muted canccu-studio-summary">${summaryLine(c, devices)}</p>
+    <p class="lanstage-muted lanstage-studio-summary">${summaryLine(c, devices)}</p>
     ${uplink ? notice({ kind: "down", title: t("devices.uplink_title"), text: t("devices.uplink_text") }) : ""}
   </div>`;
   const cards = devices.map((d) => {
     const zone = shownZone(d, devices);
     const view =
       zone === null
-        ? html`<div class="canccu-studio-thumb canccu-studio-thumb--none">
-            <p class="canccu-studio-thumb__name">${d.name}</p>
-            <p class="canccu-small canccu-muted">${t("device.not_assigned")}</p>
+        ? html`<div class="lanstage-studio-thumb lanstage-studio-thumb--none">
+            <p class="lanstage-studio-thumb__name">${d.name}</p>
+            <p class="lanstage-small lanstage-muted">${t("device.not_assigned")}</p>
           </div>`
         : thumb(zone, t("device.preview", { device: d.name }), { portrait: portraitOf(d) });
-    return html`<article class="canccu-card canccu-studio-device" id="device-${d.id}">
+    return html`<article class="lanstage-card lanstage-studio-device" id="device-${d.id}">
       ${view}${statusPart(c, d, fleet)}${deviceActions(c, d, fleet)}
     </article>`;
   });
@@ -300,10 +303,10 @@ export function devicesView(
           title: t("devices.empty_title"),
           text: t("devices.empty_text"),
         })
-      : html`<div class="canccu-grid canccu-studio-devices">${cards}</div>`;
+      : html`<div class="lanstage-grid lanstage-studio-devices">${cards}</div>`;
   // Amendment 3 (docs/design/grids/04-devices.svg): the summary, the screens, then Recent in the
   // panel band under them at every width, never a column beside them.
   return html`${insecureNotice(c)}${pairedPanel(c, o.paired, devices)}${summary} ${list}
-    <div class="canccu-band">${setupGuide(c)}${recentPanel(c, devices)}</div>
+    <div class="lanstage-band">${setupGuide(c)}${recentPanel(c, devices)}</div>
     ${pairDialog(c, zones, o.venueOnly === true)}`;
 }

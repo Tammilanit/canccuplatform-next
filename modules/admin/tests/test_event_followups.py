@@ -9,15 +9,15 @@ from datetime import UTC, datetime
 from typing import cast
 
 import pytest
-from canccu_kit import TenantContext
-from canccu_kit.rights import Session
 from conftest import World, owner_and_member
+from lanstage_kit import TenantContext
+from lanstage_kit.rights import Session
 from test_event_page import event_page, section
 from test_event_save import BASICS, ORIGIN, owner, sent
 
-from canccu_admin.event_views import event_view
-from canccu_admin.event_widgets import EventData
-from canccu_admin.home_page import home_view
+from lanstage_admin.event_views import event_view
+from lanstage_admin.event_widgets import EventData
+from lanstage_admin.home_page import home_view
 
 
 def reader(*rights: str) -> Session:
@@ -98,7 +98,7 @@ async def test_the_event_page_marks_no_menu_item_and_leads_back_home(
 ) -> None:
     page = await event_page(world, caplog)
     assert 'aria-current="page"' not in page
-    assert re.search(r'<a class="canccu-crumb" href="/admin/">.*?Home</a>', page, re.S)
+    assert re.search(r'<a class="lanstage-crumb" href="/admin/">.*?Home</a>', page, re.S)
 
 
 def test_the_home_lists_the_screen_studio_once() -> None:

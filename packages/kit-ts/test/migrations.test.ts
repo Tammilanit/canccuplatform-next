@@ -30,7 +30,7 @@ function fakeClient(ran: Set<string> = new Set()) {
 }
 
 async function dir(files: Record<string, string>): Promise<string> {
-  const d = await mkdtemp(join(tmpdir(), "canccu-mig-"));
+  const d = await mkdtemp(join(tmpdir(), "lanstage-mig-"));
   for (const [name, sql] of Object.entries(files)) await writeFile(join(d, name), sql);
   return d;
 }
@@ -79,12 +79,12 @@ describe("runMigrations", () => {
     await runMigrations(client, await dir({}), {
       ledger: "m_migrations",
       lock: 7,
-      appRole: "canccu_m_app",
+      appRole: "lanstage_m_app",
       grantTo: 'odd"name',
     });
     // The grant changes shared catalog rows too, so it runs under both locks.
     expect(client.log.slice(-3)).toEqual([
-      'GRANT "canccu_m_app" TO "odd""name"',
+      'GRANT "lanstage_m_app" TO "odd""name"',
       "SELECT pg_advisory_unlock($1)",
       "SELECT pg_advisory_unlock($1)",
     ]);

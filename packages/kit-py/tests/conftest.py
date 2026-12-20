@@ -7,9 +7,9 @@ from typing import Any, cast
 import httpx
 import pytest
 
-from canccu_kit import AdminClient
-from canccu_kit.access import TenantContext
-from canccu_kit.testing import MemoryStreamStore
+from lanstage_kit import AdminClient
+from lanstage_kit.access import TenantContext
+from lanstage_kit.testing import MemoryStreamStore
 
 
 @dataclass

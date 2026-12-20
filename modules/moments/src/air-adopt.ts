@@ -4,7 +4,7 @@
  * left, the hero stays with the one Screen shows, and the old override ends only after the new
  * one started, so a restart with moments on air never blanks a screen.
  */
-import type { Outbox, SqlClient } from "@canccu/kit";
+import type { Outbox, SqlClient } from "@lanstage/kit";
 import { endOverride, knownZones, liveOverrides } from "./store.js";
 import type { Actor, MomentRow } from "./store.js";
 import { covers } from "./engine.js";

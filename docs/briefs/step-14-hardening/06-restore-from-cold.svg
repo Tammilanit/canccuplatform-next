@@ -12,7 +12,7 @@
 <circle cx="86" cy="135" r="5.5" fill="#27c93f"/>
 <text x="562" y="140" font-size="12.5" fill="#8b949e" font-weight="400" text-anchor="middle">fallback laptop · on-call</text>
 <text x="50" y="176" font-size="15" fill="#e6edf3" font-weight="600" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve">$ sudo setup/fallback promote</text>
-<text x="50" y="200" font-size="15" fill="#8b949e" font-weight="400" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve">Emergency kit: canccu-emergency-kit.age</text>
+<text x="50" y="200" font-size="15" fill="#8b949e" font-weight="400" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve">Emergency kit: lanstage-emergency-kit.age</text>
 <text x="50" y="224" font-size="15" fill="#c9d1d9" font-weight="400" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve">Passphrase: ••••••••••••</text>
 <text x="50" y="248" font-size="15" fill="#3fb950" font-weight="400" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve">ok  key version 3 opens the test value</text>
 <text x="50" y="272" font-size="15" fill="#8b949e" font-weight="400" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve">Newest copy on this laptop: base Fri 03:00 + WAL to 21:10</text>

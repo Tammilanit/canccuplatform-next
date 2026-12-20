@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 HERE = Path(__file__).parent
-SCRIPT = HERE.parent / "src/canccu_bot/static/discord.js"
+SCRIPT = HERE.parent / "src/lanstage_bot/static/discord.js"
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

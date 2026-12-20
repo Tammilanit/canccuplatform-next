@@ -4,9 +4,9 @@
  * consumer on the test's word (lock, a round, a match scored, Score ready). The real module has
  * its own tests; this one checks what the tournament makes of its answers and events.
  */
-import { KitError } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
-import { deliverAs, tenantEvent } from "@canccu/kit/testing";
+import { KitError } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
+import { deliverAs, tenantEvent } from "@lanstage/kit/testing";
 import { handleMatchesEvent } from "../src/derive.js";
 import { decideMatch, placesFromGames, refusedGame } from "./fake-games.js";
 import { FakeScreenshots, type Shot } from "./fake-screenshots.js";

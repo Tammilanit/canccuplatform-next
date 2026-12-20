@@ -2,60 +2,60 @@
  * The big moments on the full screen (#1184; frames r5-03 milestone, r5-04 its box): a reached
  * milestone's number at the frame's hero with rings rippling out, what it counts, when it was
  * reached, the bar of its own minute (drain.css), three facts and the effects (fx.css). Sizes are
- * the frames' pixels over 10.8 at 1920 × 1080 (`--canccu-u` is 1 % of the region's short side).
+ * the frames' pixels over 10.8 at 1920 × 1080 (`--lanstage-u` is 1 % of the region's short side).
  */
-@layer canccu-base {
-  .canccu-region[data-role="full"] > .canccu-widget--milestone {
+@layer lanstage-base {
+  .lanstage-region[data-role="full"] > .lanstage-widget--milestone {
     justify-content: center;
-    gap: calc(1.2 * var(--canccu-u));
+    gap: calc(1.2 * var(--lanstage-u));
     outline: none;
     background: radial-gradient(
       circle at 50% 38%,
-      color-mix(in srgb, var(--canccu-color-primary) 18%, transparent),
+      color-mix(in srgb, var(--lanstage-color-primary) 18%, transparent),
       transparent 60%
     );
   }
   /* The head full screen (r5-03): the chip, then "Milestone" in the primary colour on its row. */
-  .canccu-region[data-role="full"] > .canccu-widget--milestone > .canccu-widget__kicker {
+  .lanstage-region[data-role="full"] > .lanstage-widget--milestone > .lanstage-widget__kicker {
     align-self: center;
     justify-content: center;
     align-items: center;
     margin: 0;
-    font-size: calc(3 * var(--canccu-u));
+    font-size: calc(3 * var(--lanstage-u));
     font-weight: 800;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--canccu-color-primary);
+    color: var(--lanstage-color-primary);
     white-space: nowrap;
   }
-  .canccu-widget--milestone .canccu-widget__chip {
+  .lanstage-widget--milestone .lanstage-widget__chip {
     margin: 0;
-    padding: calc(0.6 * var(--canccu-u)) calc(1.8 * var(--canccu-u));
-    border-radius: calc(3 * var(--canccu-u));
+    padding: calc(0.6 * var(--lanstage-u)) calc(1.8 * var(--lanstage-u));
+    border-radius: calc(3 * var(--lanstage-u));
     /* A theme recolours it on its surface (contracts/theming.md): it may not style this class. */
-    background: var(--canccu-milestone-chip-color, var(--canccu-color-accent));
-    color: var(--canccu-color-background);
+    background: var(--lanstage-milestone-chip-color, var(--lanstage-color-accent));
+    color: var(--lanstage-color-background);
     /* At least 2.5 % of the screen's height, the screens' type floor (the readability guard). */
-    font-size: calc(3 * var(--canccu-u));
+    font-size: calc(3 * var(--lanstage-u));
     font-weight: 800;
     letter-spacing: 0.12em;
     text-transform: uppercase;
   }
-  .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__big {
+  .lanstage-region[data-role="full"] > .lanstage-widget--milestone .lanstage-widget__big {
     position: relative;
-    font-size: calc(35 * var(--canccu-u));
-    color: var(--canccu-milestone-number-color, var(--canccu-color-primary));
+    font-size: calc(35 * var(--lanstage-u));
+    color: var(--lanstage-milestone-number-color, var(--lanstage-color-primary));
     text-shadow:
-      0 0 calc(6.5 * var(--canccu-u))
+      0 0 calc(6.5 * var(--lanstage-u))
         color-mix(
           in srgb,
-          var(--canccu-milestone-number-color, var(--canccu-color-primary)) 80%,
+          var(--lanstage-milestone-number-color, var(--lanstage-color-primary)) 80%,
           transparent
         ),
-      0 0 calc(1.7 * var(--canccu-u))
+      0 0 calc(1.7 * var(--lanstage-u))
         color-mix(
           in srgb,
-          var(--canccu-milestone-number-color, var(--canccu-color-primary)) 60%,
+          var(--lanstage-milestone-number-color, var(--lanstage-color-primary)) 60%,
           transparent
         );
   }
@@ -63,128 +63,129 @@
      time, so on an older kiosk it would leave the number with no glow. There the two
      `color-mix()` layers above stay. */
   @supports (color: oklch(from red l c h / calc(0.5 * l))) {
-    .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__big {
+    .lanstage-region[data-role="full"] > .lanstage-widget--milestone .lanstage-widget__big {
       /* r5-03's two glows where the number stands light on a dark ground; a dark number on a light
          ground (Daylight's blue, r5-03b) keeps one soft glow. The number's own lightness decides, as
          a light theme's number is dark for its contrast: the two fade in from 0.56 to 0.66 in OKLCH,
          where the demo themes' light numbers end and their dark ones begin. Static at every level. */
       text-shadow:
-        0 0 calc(6.5 * var(--canccu-u))
+        0 0 calc(6.5 * var(--lanstage-u))
           oklch(
-            from var(--canccu-milestone-number-color, var(--canccu-color-primary)) l c h /
+            from var(--lanstage-milestone-number-color, var(--lanstage-color-primary)) l c h /
               calc(0.8 * clamp(0, (l - 0.56) * 10, 1))
           ),
-        0 0 calc(1.7 * var(--canccu-u))
+        0 0 calc(1.7 * var(--lanstage-u))
           oklch(
-            from var(--canccu-milestone-number-color, var(--canccu-color-primary)) l c h /
+            from var(--lanstage-milestone-number-color, var(--lanstage-color-primary)) l c h /
               calc(0.6 * clamp(0, (l - 0.56) * 10, 1))
           ),
-        0 0 calc(3 * var(--canccu-u))
+        0 0 calc(3 * var(--lanstage-u))
           oklch(
-            from var(--canccu-milestone-number-color, var(--canccu-color-primary)) l c h /
+            from var(--lanstage-milestone-number-color, var(--lanstage-color-primary)) l c h /
               calc(0.7 - 0.7 * clamp(0, (l - 0.56) * 10, 1))
           );
     }
   }
-  .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__label {
-    font-size: calc(8.9 * var(--canccu-u));
+  .lanstage-region[data-role="full"] > .lanstage-widget--milestone .lanstage-widget__label {
+    font-size: calc(8.9 * var(--lanstage-u));
     font-weight: 800;
   }
   /* In its box at the type scale's meta step, 33 px at 1080 as r5-04 (#1248), over the screens'
      type floor (2.5 % of the short side). */
-  .canccu-widget--milestone .canccu-widget__reached {
+  .lanstage-widget--milestone .lanstage-widget__reached {
     margin: 0;
-    font-size: var(--canccu-type-meta);
-    color: var(--canccu-color-text-muted, currentColor);
+    font-size: var(--lanstage-type-meta);
+    color: var(--lanstage-color-text-muted, currentColor);
     opacity: 0.85;
   }
-  .canccu-region[data-role="full"] > .canccu-widget--milestone .canccu-widget__reached {
-    font-size: calc(4.1 * var(--canccu-u));
+  .lanstage-region[data-role="full"] > .lanstage-widget--milestone .lanstage-widget__reached {
+    font-size: calc(4.1 * var(--lanstage-u));
   }
-  .canccu-region[data-role="full"] > .canccu-widget--milestone > .canccu-widget__drain {
-    width: min(100%, calc(92 * var(--canccu-u)));
+  .lanstage-region[data-role="full"] > .lanstage-widget--milestone > .lanstage-widget__drain {
+    width: min(100%, calc(92 * var(--lanstage-u)));
   }
-  .canccu-widget--milestone > .canccu-widget__tiles {
+  .lanstage-widget--milestone > .lanstage-widget__tiles {
     display: flex;
-    gap: calc(2.8 * var(--canccu-u));
+    gap: calc(2.8 * var(--lanstage-u));
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .canccu-widget--milestone > .canccu-widget__tiles:empty {
+  .lanstage-widget--milestone > .lanstage-widget__tiles:empty {
     display: none;
   }
-  .canccu-widget--milestone > .canccu-widget__tiles > li {
+  .lanstage-widget--milestone > .lanstage-widget__tiles > li {
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-width: calc(44 * var(--canccu-u));
-    padding: calc(1.6 * var(--canccu-u));
-    border: calc(0.15 * var(--canccu-u)) solid var(--canccu-color-border);
-    border-radius: var(--canccu-radius, calc(1.4 * var(--canccu-u)));
-    background: var(--canccu-fx-ground);
+    min-width: calc(44 * var(--lanstage-u));
+    padding: calc(1.6 * var(--lanstage-u));
+    border: calc(0.15 * var(--lanstage-u)) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius, calc(1.4 * var(--lanstage-u)));
+    background: var(--lanstage-fx-ground);
   }
-  .canccu-widget--milestone > .canccu-widget__tiles strong {
-    font-family: var(--canccu-font-display);
-    font-size: calc(6.4 * var(--canccu-u));
+  .lanstage-widget--milestone > .lanstage-widget__tiles strong {
+    font-family: var(--lanstage-font-display);
+    font-size: calc(6.4 * var(--lanstage-u));
     line-height: 1.1;
   }
-  .canccu-widget--milestone > .canccu-widget__tiles span {
-    font-size: calc(3 * var(--canccu-u));
+  .lanstage-widget--milestone > .lanstage-widget__tiles span {
+    font-size: calc(3 * var(--lanstage-u));
     font-weight: 700;
     opacity: 0.85;
   }
 
   /* Its own date and clock top right, where the header it covers draws them (r5-03). */
-  .canccu-widget--milestone > .canccu-widget__milestone-clock {
+  .lanstage-widget--milestone > .lanstage-widget__milestone-clock {
     position: absolute;
-    top: calc(3 * var(--canccu-u));
-    right: calc(5 * var(--canccu-u));
+    top: calc(3 * var(--lanstage-u));
+    right: calc(5 * var(--lanstage-u));
     z-index: 1;
     display: flex;
     align-items: baseline;
-    gap: calc(2 * var(--canccu-u));
+    gap: calc(2 * var(--lanstage-u));
     margin: 0;
     white-space: nowrap;
   }
-  .canccu-widget__milestone-clock-date {
-    font-family: var(--canccu-font-display);
-    font-size: calc(3.2 * var(--canccu-u));
-    color: var(--canccu-color-text-muted, currentColor);
+  .lanstage-widget__milestone-clock-date {
+    font-family: var(--lanstage-font-display);
+    font-size: calc(3.2 * var(--lanstage-u));
+    color: var(--lanstage-color-text-muted, currentColor);
   }
-  .canccu-widget__milestone-clock-time {
-    font-family: var(--canccu-font-display);
-    font-size: calc(5.4 * var(--canccu-u));
+  .lanstage-widget__milestone-clock-time {
+    font-family: var(--lanstage-font-display);
+    font-size: calc(5.4 * var(--lanstage-u));
   }
 
   /* The rings rippling out from behind the number (r5-03): still at calm, none and reduced motion. */
-  .canccu-widget--milestone > .canccu-widget__rings {
+  .lanstage-widget--milestone > .lanstage-widget__rings {
     position: absolute;
     /* Under the words, with the effects (fx.css): the widget is their stacking context. */
     z-index: -1;
     left: 50%;
     top: 38%;
-    width: calc(84 * var(--canccu-u));
+    width: calc(84 * var(--lanstage-u));
     aspect-ratio: 1;
     translate: -50% -50%;
     border-radius: 50%;
     pointer-events: none;
     background: repeating-radial-gradient(
       circle,
-      transparent 0 calc(8.4 * var(--canccu-u)),
-      color-mix(in srgb, var(--canccu-color-primary) 50%, transparent) calc(8.4 * var(--canccu-u))
-        calc(8.65 * var(--canccu-u))
+      transparent 0 calc(8.4 * var(--lanstage-u)),
+      color-mix(in srgb, var(--lanstage-color-primary) 50%, transparent)
+        calc(8.4 * var(--lanstage-u)) calc(8.65 * var(--lanstage-u))
     );
     mask-image: radial-gradient(circle, #000 30%, transparent 70%);
   }
   @media (prefers-reduced-motion: no-preference) {
-    body:is(.canccu-motion--lively, .canccu-motion--party)
-      .canccu-widget--milestone
-      > .canccu-widget__rings {
-      animation: canccu-milestone-ripple calc(2400ms * var(--canccu-fx-speed, 1)) linear infinite;
+    body:is(.lanstage-motion--lively, .lanstage-motion--party)
+      .lanstage-widget--milestone
+      > .lanstage-widget__rings {
+      animation: lanstage-milestone-ripple calc(2400ms * var(--lanstage-fx-speed, 1)) linear
+        infinite;
     }
   }
-  @keyframes canccu-milestone-ripple {
+  @keyframes lanstage-milestone-ripple {
     from {
       scale: 0.88;
     }
@@ -200,47 +201,47 @@
      cut (fit-text.ts). */
   /* From the top, not centred: with no bar yet (`drain: null` before the box's hold) the head
      stays at the top, as with it. */
-  .canccu-region:not([data-role="full"]) > .canccu-widget--milestone {
+  .lanstage-region:not([data-role="full"]) > .lanstage-widget--milestone {
     justify-content: flex-start;
   }
-  .canccu-widget--milestone > .canccu-widget__kicker {
+  .lanstage-widget--milestone > .lanstage-widget__kicker {
     display: flex;
     align-self: stretch;
     justify-content: space-between;
-    gap: calc(1.6 * var(--canccu-u));
+    gap: calc(1.6 * var(--lanstage-u));
   }
-  .canccu-region:not([data-role="full"]) > .canccu-widget--milestone > .canccu-widget__big {
+  .lanstage-region:not([data-role="full"]) > .lanstage-widget--milestone > .lanstage-widget__big {
     /* r5-04's glow, 40 px at 70 % in the number's own colour, over the polish's softer one. */
-    text-shadow: 0 0 calc(3.7 * var(--canccu-u)) color-mix(in srgb, currentColor 70%, transparent);
+    text-shadow: 0 0 calc(3.7 * var(--lanstage-u)) color-mix(in srgb, currentColor 70%, transparent);
   }
-  .canccu-region:not([data-role="full"]) > .canccu-widget--milestone > .canccu-widget__label {
+  .lanstage-region:not([data-role="full"]) > .lanstage-widget--milestone > .lanstage-widget__label {
     font-weight: 700;
   }
   /* "New record" stays on one line in a box a third of the screen wide (#1240), whatever the
      theme's heading face makes of the word before it. */
-  .canccu-widget--milestone .canccu-widget__kicker-note {
+  .lanstage-widget--milestone .lanstage-widget__kicker-note {
     white-space: nowrap;
     /* The body face, as the frame sets it: a heading face's wide capitals ran past the box. */
-    font-family: var(--canccu-font-body);
+    font-family: var(--lanstage-font-body);
     font-weight: 400;
     letter-spacing: normal;
     text-transform: none;
     /* Muted and still beside the glowing word, as r5-04's (#1248). */
-    color: var(--canccu-color-text-muted, currentColor);
+    color: var(--lanstage-color-text-muted, currentColor);
     text-shadow: none;
   }
-  .canccu-region:not([data-role="full"]) > .canccu-widget--milestone > .canccu-widget__drain {
+  .lanstage-region:not([data-role="full"]) > .lanstage-widget--milestone > .lanstage-widget__drain {
     margin-top: auto;
     margin-bottom: 0;
   }
   /* In the box a thin line, 6 px at 1080 on a faint track, not the full screen's bar (r5-04). */
-  .canccu-region:not([data-role="full"]) > .canccu-widget--milestone .canccu-widget__bar {
-    height: calc(0.6 * var(--canccu-u));
-    border-radius: calc(0.3 * var(--canccu-u));
+  .lanstage-region:not([data-role="full"]) > .lanstage-widget--milestone .lanstage-widget__bar {
+    height: calc(0.6 * var(--lanstage-u));
+    border-radius: calc(0.3 * var(--lanstage-u));
     box-shadow: none;
     background:
-      linear-gradient(90deg, var(--canccu-color-primary), var(--canccu-color-accent)) 0 0 /
-        calc((1 - var(--canccu-progress, 0)) * 100%) 100% no-repeat,
-      color-mix(in srgb, var(--canccu-color-text) 14%, transparent);
+      linear-gradient(90deg, var(--lanstage-color-primary), var(--lanstage-color-accent)) 0 0 /
+        calc((1 - var(--lanstage-progress, 0)) * 100%) 100% no-repeat,
+      color-mix(in srgb, var(--lanstage-color-text) 14%, transparent);
   }
 }

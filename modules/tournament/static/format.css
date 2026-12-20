@@ -13,7 +13,7 @@
 }
 /* The format card's facts, as the sheet: the estimated length stands out beside the match count. */
 .trn-fcard__time {
-  font-size: var(--canccu-text-lg);
+  font-size: var(--lanstage-text-lg);
   font-weight: 700;
 }
 /* The match count is the big number; format.css loads after setup.css, so it wins ties. */
@@ -29,8 +29,8 @@
 .trn-fcard__off,
 .trn-fcard__on {
   padding: 0.5rem 0.75rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-primary);
-  border-radius: var(--canccu-radius);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-primary);
+  border-radius: var(--lanstage-radius);
   text-align: center;
 }
 .trn-fcard__off {
@@ -38,8 +38,8 @@
 }
 .trn-fcard__on {
   display: none;
-  background: var(--canccu-color-primary);
-  color: var(--canccu-on-primary);
+  background: var(--lanstage-color-primary);
+  color: var(--lanstage-on-primary);
 }
 .trn-fcard input:checked + .trn-fcard__body .trn-fcard__off {
   display: none;

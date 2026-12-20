@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from topics import CONTRACT
 
-from canccu_notify import engine, registry
+from lanstage_notify import engine, registry
 
 NOW = datetime(2026, 11, 21, 16, 0, tzinfo=UTC)
 HELSINKI = ZoneInfo("Europe/Helsinki")

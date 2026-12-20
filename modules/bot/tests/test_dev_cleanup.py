@@ -8,11 +8,11 @@ import asyncio
 from typing import Any
 
 import httpx
-from canccu_kit import Health, ServiceIdentity, TenantResolver
+from lanstage_kit import Health, ServiceIdentity, TenantResolver
 from match_world import RUN, TENANT, World, match_world
 from test_match_voice import open_lobby
 
-from canccu_bot.app import create_app
+from lanstage_bot.app import create_app
 
 KEY = b"k" * 32
 TOURNAMENT = ServiceIdentity("tournament", KEY)

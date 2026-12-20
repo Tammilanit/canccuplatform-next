@@ -1,7 +1,7 @@
 /**
  * Module-to-module identity on internal paths (contracts/README.md, Conventions).
  *
- * Every module of a stack holds the same key (`CANCCU_SERVICE_KEY`), so a valid token proves "a
+ * Every module of a stack holds the same key (`LANSTAGE_SERVICE_KEY`), so a valid token proves "a
  * module of this stack", and names its caller only as far as the modules are honest: any module
  * could sign as another. What it does give: nothing on the network without the key gets in, and
  * the key itself never travels, only a short-lived HMAC bound to one audience.
@@ -10,7 +10,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { ConfigError } from "./config.js";
 import { KitError } from "./errors.js";
 
-export const SERVICE_HEADER = "x-canccu-service";
+export const SERVICE_HEADER = "x-lanstage-service";
 export const SERVICE_KEY_MIN_LENGTH = 32;
 /** A token valid for longer than this is refused, so a leaked one cannot live for days. */
 export const SERVICE_MAX_AHEAD_S = 300;
@@ -39,7 +39,7 @@ function checkName(kind: string, name: string): string {
 function checkKey(key: string): string {
   if (key.length < SERVICE_KEY_MIN_LENGTH) {
     throw new ConfigError(
-      `CANCCU_SERVICE_KEY must be at least ${SERVICE_KEY_MIN_LENGTH} characters`,
+      `LANSTAGE_SERVICE_KEY must be at least ${SERVICE_KEY_MIN_LENGTH} characters`,
     );
   }
   return key;
@@ -47,12 +47,12 @@ function checkKey(key: string): string {
 
 /** The stack's service key; throws ConfigError when missing, short, or a placeholder in a release. */
 export function serviceKeyFromEnv(env: Record<string, string | undefined> = process.env): string {
-  const key = env.CANCCU_SERVICE_KEY;
-  if (!key) throw new ConfigError("missing environment variable(s): CANCCU_SERVICE_KEY");
+  const key = env.LANSTAGE_SERVICE_KEY;
+  if (!key) throw new ConfigError("missing environment variable(s): LANSTAGE_SERVICE_KEY");
   checkKey(key);
   // The Compose defaults carry `local-only`; a release must never run with a key from the repo.
-  if (key.includes("local-only") && env.CANCCU_VERSION !== "dev") {
-    throw new ConfigError("CANCCU_SERVICE_KEY is a local-only placeholder outside a dev version");
+  if (key.includes("local-only") && env.LANSTAGE_VERSION !== "dev") {
+    throw new ConfigError("LANSTAGE_SERVICE_KEY is a local-only placeholder outside a dev version");
   }
   return key;
 }
@@ -85,7 +85,7 @@ export class ServiceIdentity {
 
   private sign(payload: string): string {
     return createHmac("sha256", this.key)
-      .update(`canccu-service.${VERSION}.${payload}`, "utf8")
+      .update(`lanstage-service.${VERSION}.${payload}`, "utf8")
       .digest("base64url");
   }
 

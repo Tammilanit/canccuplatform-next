@@ -1,32 +1,32 @@
 /* Level up demo theme: the frame every widget shares (glass panels, titles, progress bars, the
    backdrop). Targets only stable classes (contracts/theming.md) and its own t- classes.
    Sizes are for a screen read from about 10 m: nothing a viewer must read is under 26px. */
-.canccu-surface--screen {
-  --t-grad: linear-gradient(90deg, var(--canccu-color-primary), var(--canccu-color-accent));
+.lanstage-surface--screen {
+  --t-grad: linear-gradient(90deg, var(--lanstage-color-primary), var(--lanstage-color-accent));
   /* 86% surface keeps text_muted above 5:1 even over a white pixel behind the glass. */
-  --t-glass: color-mix(in srgb, var(--canccu-color-surface) 86%, transparent);
-  --t-well: color-mix(in srgb, var(--canccu-color-background) 55%, transparent);
+  --t-glass: color-mix(in srgb, var(--lanstage-color-surface) 86%, transparent);
+  --t-well: color-mix(in srgb, var(--lanstage-color-background) 55%, transparent);
   --t-pad: 22px;
-  color: var(--canccu-color-text);
-  font-family: var(--canccu-font-body);
+  color: var(--lanstage-color-text);
+  font-family: var(--lanstage-font-body);
   font-weight: 500;
   font-size: 1.75rem;
   line-height: 1.25;
   /* Behind the letterbox and the safe inset, so the edges match the embed's base. */
   background:
-    radial-gradient(60% 50% at 0% 0%, color-mix(in srgb, var(--canccu-color-primary) 9%, transparent), transparent),
-    radial-gradient(60% 50% at 100% 100%, color-mix(in srgb, var(--canccu-color-accent) 9%, transparent), transparent),
-    var(--canccu-color-background);
+    radial-gradient(60% 50% at 0% 0%, color-mix(in srgb, var(--lanstage-color-primary) 9%, transparent), transparent),
+    radial-gradient(60% 50% at 100% 100%, color-mix(in srgb, var(--lanstage-color-accent) 9%, transparent), transparent),
+    var(--lanstage-color-background);
 }
-.canccu-surface--screen p,
-.canccu-surface--screen h2,
-.canccu-surface--screen h3,
-.canccu-surface--screen ol {
+.lanstage-surface--screen p,
+.lanstage-surface--screen h2,
+.lanstage-surface--screen h3,
+.lanstage-surface--screen ol {
   margin: 0;
 }
 
 /* Glass panel */
-.canccu-surface--screen .canccu-widget {
+.lanstage-surface--screen .lanstage-widget {
   container-type: size;
   position: relative;
   box-sizing: border-box;
@@ -36,20 +36,20 @@
   overflow: hidden;
   /* The redesign's polish (#1088, docs/design/screen-redesign/r2-style.md) on the glass: a tint of
      the primary and the accent over it, an ember border and its glow under the drop shadow. */
-  border: var(--canccu-border-width) solid color-mix(in srgb, var(--canccu-color-primary) 60%, var(--canccu-color-border));
-  border-radius: var(--canccu-radius);
+  border: var(--lanstage-border-width) solid color-mix(in srgb, var(--lanstage-color-primary) 60%, var(--lanstage-color-border));
+  border-radius: var(--lanstage-radius);
   background:
-    linear-gradient(135deg, color-mix(in srgb, var(--canccu-color-primary) 12%, transparent), transparent 55%, color-mix(in srgb, var(--canccu-color-accent) 7%, transparent)),
+    linear-gradient(135deg, color-mix(in srgb, var(--lanstage-color-primary) 12%, transparent), transparent 55%, color-mix(in srgb, var(--lanstage-color-accent) 7%, transparent)),
     var(--t-glass);
   backdrop-filter: blur(14px);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 6%),
-    0 0 0 1px color-mix(in srgb, var(--canccu-color-primary) 30%, transparent),
-    0 0 calc(2.85 * var(--canccu-u)) color-mix(in srgb, var(--canccu-color-primary) 35%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--lanstage-color-primary) 30%, transparent),
+    0 0 calc(2.85 * var(--lanstage-u)) color-mix(in srgb, var(--lanstage-color-primary) 35%, transparent),
     0 18px 48px rgb(0 0 0 / 35%);
 }
 /* The accent edge: decoration only, never under text. */
-.canccu-surface--screen .canccu-widget::before {
+.lanstage-surface--screen .lanstage-widget::before {
   content: "";
   position: absolute;
   top: 0;
@@ -62,25 +62,25 @@
 
 /* Every box's heading in the heading face, bold, the announcement's label too (#1023): the screen
    draws all of them in the one look these name. */
-.canccu-surface--screen {
-  --canccu-box-heading-font: var(--canccu-font-heading);
-  --canccu-box-heading-weight: 700;
+.lanstage-surface--screen {
+  --lanstage-box-heading-font: var(--lanstage-font-heading);
+  --lanstage-box-heading-weight: 700;
 }
 
-.canccu-widget__title {
+.lanstage-widget__title {
   display: flex;
   align-items: center;
   gap: 0.55em;
   margin: 0 0 14px;
-  font-family: var(--canccu-font-heading);
+  font-family: var(--lanstage-font-heading);
   /* 28px: the screens' readability check wants 27px (2.5 % of 1080p) of every title. */
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--canccu-color-text-muted);
+  color: var(--lanstage-color-text-muted);
 }
-.canccu-widget__title::before {
+.lanstage-widget__title::before {
   content: "";
   flex: none;
   width: 0.55em;
@@ -91,21 +91,21 @@
 
 /* An announcement's card is not a widget's heading: it keeps the platform's sizes, its floors
    across a hall and its one left edge (#780), in the theme's display face. */
-.canccu-widget--announcement .canccu-widget__title {
+.lanstage-widget--announcement .lanstage-widget__title {
   display: revert-layer;
   margin: revert-layer;
-  font-family: var(--canccu-font-display);
+  font-family: var(--lanstage-font-display);
   font-size: revert-layer;
   letter-spacing: revert-layer;
   text-transform: revert-layer;
-  color: var(--canccu-color-text);
+  color: var(--lanstage-color-text);
 }
-.canccu-widget--announcement .canccu-widget__title::before {
+.lanstage-widget--announcement .lanstage-widget__title::before {
   content: none;
 }
 /* The nearby content beside a full-screen announcement (#780): its clock and now and next lie in
    the card's column, not in panels of their own, so they take their content's height. */
-.canccu-surface--screen .canccu-widget--announcement .canccu-widget {
+.lanstage-surface--screen .lanstage-widget--announcement .lanstage-widget {
   container-type: normal;
   height: auto;
   padding: 0;
@@ -115,23 +115,23 @@
   backdrop-filter: none;
   box-shadow: none;
 }
-.canccu-surface--screen .canccu-widget--announcement .canccu-widget::before {
+.lanstage-surface--screen .lanstage-widget--announcement .lanstage-widget::before {
   content: none;
 }
 
 .t-tag {
-  font-family: var(--canccu-font-heading);
-  font-size: var(--canccu-type-meta);
+  font-family: var(--lanstage-font-heading);
+  font-size: var(--lanstage-type-meta);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--canccu-color-primary);
+  color: var(--lanstage-color-primary);
 }
 .t-tag--quiet {
-  color: var(--canccu-color-text-muted);
+  color: var(--lanstage-color-text-muted);
 }
 .t-empty {
-  color: var(--canccu-color-text-muted);
+  color: var(--lanstage-color-text-muted);
 }
 
 /* Progress bar ("XP bar"): the track shows ten segments, the fill is the gradient up to the
@@ -142,7 +142,7 @@
   display: block;
   height: 18px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--canccu-color-border) 60%, transparent);
+  background: color-mix(in srgb, var(--lanstage-color-border) 60%, transparent);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
 }
 .t-xp::after {
@@ -151,7 +151,7 @@
   inset: 0;
   border-radius: inherit;
   background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 3px),
-    color-mix(in srgb, var(--canccu-color-background) 70%, transparent) calc(10% - 3px) 10%);
+    color-mix(in srgb, var(--lanstage-color-background) 70%, transparent) calc(10% - 3px) 10%);
 }
 .t-xp__fill {
   position: relative;
@@ -161,7 +161,7 @@
   border-radius: inherit;
   background: var(--t-grad);
   background-size: calc(10000% / var(--t-n, 100)) 100%;
-  box-shadow: 0 0 18px color-mix(in srgb, var(--canccu-color-primary) 45%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--lanstage-color-primary) 45%, transparent);
   transition: width 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* The bright head of the bar, so a near-empty bar still shows where it stands. */
@@ -173,8 +173,8 @@
   bottom: -3px;
   width: 6px;
   border-radius: 3px;
-  background: var(--canccu-color-text);
-  box-shadow: 0 0 12px var(--canccu-color-primary);
+  background: var(--lanstage-color-text);
+  box-shadow: 0 0 12px var(--lanstage-color-primary);
 }
 .t-xp__fill--0::after {
   display: none;
@@ -218,12 +218,12 @@
   padding: 0.15em 0.75em 0.15em 0.6em;
   border-radius: 999px;
   white-space: nowrap;
-  font-family: var(--canccu-font-heading);
+  font-family: var(--lanstage-font-heading);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--canccu-color-primary-text);
-  background: var(--canccu-color-status-ok);
+  color: var(--lanstage-color-primary-text);
+  background: var(--lanstage-color-status-ok);
 }
 .t-status::before {
   content: "";
@@ -233,15 +233,15 @@
   background: currentcolor;
 }
 .t-status--degraded {
-  background: var(--canccu-color-status-degraded);
+  background: var(--lanstage-color-status-degraded);
 }
 .t-status--down {
-  background: var(--canccu-color-status-down);
+  background: var(--lanstage-color-status-down);
 }
 
 /* Widgets without a panel */
-.canccu-surface--screen .canccu-widget--logo,
-.canccu-surface--screen .canccu-widget--embed {
+.lanstage-surface--screen .lanstage-widget--logo,
+.lanstage-surface--screen .lanstage-widget--embed {
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -249,20 +249,20 @@
   backdrop-filter: none;
   box-shadow: none;
 }
-.canccu-surface--screen .canccu-widget--logo::before,
-.canccu-surface--screen .canccu-widget--embed::before {
+.lanstage-surface--screen .lanstage-widget--logo::before,
+.lanstage-surface--screen .lanstage-widget--embed::before {
   content: none;
 }
-.canccu-widget--logo img {
+.lanstage-widget--logo img {
   display: block;
   max-width: 100%;
   max-height: 100%;
 }
 /* The backdrop region (this theme's own id) bleeds over the safe inset to the screen's edges. */
-.canccu-surface--screen .canccu-region--backdrop {
-  margin: calc(-1 * var(--canccu-safe-inset));
+.lanstage-surface--screen .lanstage-region--backdrop {
+  margin: calc(-1 * var(--lanstage-safe-inset));
 }
-.canccu-embed {
+.lanstage-embed {
   display: block;
   width: 100%;
   height: 100%;
@@ -270,7 +270,7 @@
 }
 
 /* A rotation brings each widget in with a short rise; nothing moves after that. */
-.canccu-is-active {
+.lanstage-is-active {
   animation: t-arrive 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes t-arrive {
@@ -281,9 +281,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .canccu-surface--screen *,
-  .canccu-surface--screen *::before,
-  .canccu-surface--screen *::after {
+  .lanstage-surface--screen *,
+  .lanstage-surface--screen *::before,
+  .lanstage-surface--screen *::after {
     animation: none !important;
     transition: none !important;
   }

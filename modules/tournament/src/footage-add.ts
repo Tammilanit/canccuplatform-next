@@ -7,8 +7,8 @@
  */
 import { readFile, rm, writeFile } from "node:fs/promises";
 import type { FastifyRequest } from "fastify";
-import { KitError, holdCount, releaseHeld } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError, holdCount, releaseHeld } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { conflict, invalid } from "./errors.js";
 import { offer, place, removeFile, sniffFile, tmpPath, tooLarge } from "./footage-files.js";
 import type { Received } from "./footage-files.js";

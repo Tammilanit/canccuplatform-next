@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * One box heading (#1006): every widget's heading is the same element and class, a
- * `p.canccu-widget__title`, so a theme that styles that one class styles every heading alike.
+ * `p.lanstage-widget__title`, so a theme that styles that one class styles every heading alike.
  * Before, "Playing now", "Top games" and "Coming next" were titles while the graph and Right now
  * were kickers, and Synthwave drew two fonts and two sizes. A kicker stays what the contract makes
  * it: the small line above an announcement's or a hero's headline, never a box's heading.
@@ -39,21 +39,21 @@ const BOXES: [string, Record<string, unknown>, string][] = [
 ];
 
 describe("a box's heading", () => {
-  it.each(BOXES)("is one p.canccu-widget__title in %s, and no kicker", (type, view, words) => {
+  it.each(BOXES)("is one p.lanstage-widget__title in %s, and no kicker", (type, view, words) => {
     const box = draw(type, view);
-    const titles = [...box.querySelectorAll(".canccu-widget__title")];
+    const titles = [...box.querySelectorAll(".lanstage-widget__title")];
     expect(titles.map((t) => [t.tagName, t.textContent])).toEqual([["P", words]]);
-    expect(box.querySelector(".canccu-widget__kicker")).toBeNull();
+    expect(box.querySelector(".lanstage-widget__kicker")).toBeNull();
   });
 
   it("keeps the graph's peak beside its heading, in the one head", () => {
     const head = draw("activity_graph", {
       label: "Online · 24 h",
       meta: "peak 34 · 22:00",
-    }).querySelector(".canccu-widget__head");
+    }).querySelector(".lanstage-widget__head");
     expect([...(head?.children ?? [])].map((c) => c.className)).toEqual([
-      "canccu-widget__title",
-      "canccu-widget__meta",
+      "lanstage-widget__title",
+      "lanstage-widget__meta",
     ]);
   });
 });

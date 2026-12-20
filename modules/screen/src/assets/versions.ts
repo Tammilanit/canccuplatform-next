@@ -5,8 +5,8 @@
  * goes. Versions are rows here, not renamed files, so a revert only moves a pointer back.
  */
 import type { FastifyInstance } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { actorOf, assertWritable, invalidRequest, needs, notFound, tenantOf } from "../http.js";
 import { lockFiles } from "./files.js";
 import { ASSET_USES, FILE_KINDS, isDeck, readAsset, viewAsset } from "./store.js";

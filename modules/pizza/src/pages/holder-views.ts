@@ -4,8 +4,8 @@
  * the hand-out list with "Everyone got theirs". One main action at a time; every step has its undo
  * while the next has not happened. No money here: the money issue adds it.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html, Slot } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html, Slot } from "@lanstage/ui";
 import type { Summary } from "../summary.js";
 import { pizzaChip } from "./crew-views.js";
 import { formKey } from "./kit.js";
@@ -78,30 +78,32 @@ export function checklistView(
   const web = o.pizzeria.website ?? null;
   const main =
     o.state === "open"
-      ? post(`${base(o)}/step/close`, c.t("check.close_now"), "canccu-button--primary pizza-wide")
+      ? post(`${base(o)}/step/close`, c.t("check.close_now"), "lanstage-button--primary pizza-wide")
       : o.state === "closed"
-        ? html`<a class="canccu-button canccu-button--primary pizza-wide" href="${base(o)}/call"
+        ? html`<a class="lanstage-button lanstage-button--primary pizza-wide" href="${base(o)}/call"
             >${c.t("check.open_call")}</a
           >`
         : o.state === "placed"
-          ? html`<a class="canccu-button canccu-button--primary pizza-wide" href="${base(o)}/here"
+          ? html`<a
+              class="lanstage-button lanstage-button--primary pizza-wide"
+              href="${base(o)}/here"
               >${c.t("check.its_here")}</a
             >`
           : o.state === "arrived"
             ? html`<a
-                class="canccu-button canccu-button--primary pizza-wide"
+                class="lanstage-button lanstage-button--primary pizza-wide"
                 href="${base(o)}/hand-out"
                 >${c.t("check.open_hand_out")}</a
               >`
             : "";
   const undo =
     o.state === "closed"
-      ? post(`${base(o)}/step/reopen`, c.t("check.reopen"), "canccu-button--ghost")
+      ? post(`${base(o)}/step/reopen`, c.t("check.reopen"), "lanstage-button--ghost")
       : o.state === "placed" || o.state === "arrived"
         ? post(
             `${base(o)}/step/undo`,
             c.t(o.state === "placed" ? "check.undo_placed" : "check.undo_arrived"),
-            "canccu-button--ghost",
+            "lanstage-button--ghost",
           )
         : "";
   // One flow: the order, its steps with the one action under them, then its money and edit.
@@ -118,8 +120,8 @@ export function checklistView(
     </section>
     ${steps(c, o, s)} ${main}
     <div class="pizza-row">
-      ${unplaced ? post(`${base(o)}/step/release`, c.t("check.release"), "canccu-button--ghost") : undo}
-      ${unplaced ? html`<a class="canccu-danger-link" href="${base(o)}/cancel">${c.t("check.cancel")}</a>` : ""}
+      ${unplaced ? post(`${base(o)}/step/release`, c.t("check.release"), "lanstage-button--ghost") : undo}
+      ${unplaced ? html`<a class="lanstage-danger-link" href="${base(o)}/cancel">${c.t("check.cancel")}</a>` : ""}
     </div>
     ${unplaced ? html`<div class="pizza-row">${undo}</div>` : ""} ${s.aside ?? ""}
     ${o.state === "open" || o.state === "closed" ? editForm(c, o) : ""}`;
@@ -132,20 +134,20 @@ function editForm(c: PageCtx, o: OrderView): Html {
     <form method="post" action="${base(o)}/edit" class="pizza-form">
       ${formKey()}
       <input type="hidden" name="closes_was" value="${time(c, o.closes_at)}" />
-      <label class="canccu-field"
-        ><span class="canccu-field__label">${c.t("edit.closes")}</span
+      <label class="lanstage-field"
+        ><span class="lanstage-field__label">${c.t("edit.closes")}</span
         ><input
-          class="canccu-input"
+          class="lanstage-input"
           type="time"
           name="closes"
           value="${time(c, o.closes_at)}"
           required
       /></label>
-      <label class="canccu-field"
-        ><span class="canccu-field__label">${c.t("edit.note")}</span
-        ><input class="canccu-input" name="note" maxlength="200" value="${o.note ?? ""}"
+      <label class="lanstage-field"
+        ><span class="lanstage-field__label">${c.t("edit.note")}</span
+        ><input class="lanstage-input" name="note" maxlength="200" value="${o.note ?? ""}"
       /></label>
-      <button class="canccu-button canccu-button--secondary" type="submit">
+      <button class="lanstage-button lanstage-button--secondary" type="submit">
         ${c.t("edit.save")}
       </button>
     </form>
@@ -171,7 +173,7 @@ export function notHeldView(c: PageCtx, o: OrderView, error?: string): Html {
     return html`${flash(error)}${head}
       <section class="pizza-block">
         <p>${c.t("hold.needs_someone")}</p>
-        ${post(`${base(o)}/step/claim`, c.t("hold.take_over"), "canccu-button--primary pizza-wide")}
+        ${post(`${base(o)}/step/claim`, c.t("hold.take_over"), "lanstage-button--primary pizza-wide")}
       </section>
       <p class="pizza-muted">${c.t("hold.race")}</p>`;
   const since = o.claimed_at ?? null;
@@ -200,7 +202,9 @@ export function callView(c: PageCtx, o: OrderView, summary: Summary): Html {
     ${
       phone === null
         ? html`<p class="pizza-muted">${c.t("call.no_phone")}</p>`
-        : html`<a class="canccu-button pizza-go pizza-wide" href="tel:${phone.replace(/\s+/g, "")}"
+        : html`<a
+            class="lanstage-button pizza-go pizza-wide"
+            href="tel:${phone.replace(/\s+/g, "")}"
             >📞 ${c.t("pizzeria.call", { phone })}</a
           >`
     }
@@ -216,7 +220,7 @@ export function callView(c: PageCtx, o: OrderView, summary: Summary): Html {
                   l.note === null ? "" : html`<span class="pizza-line__note">${l.note}</span>`
                 }</span
               ><input
-                class="canccu-check"
+                class="lanstage-check"
                 type="checkbox"
                 data-tick="${i}"
                 aria-label="${c.t("call.tick")}"
@@ -226,9 +230,9 @@ export function callView(c: PageCtx, o: OrderView, summary: Summary): Html {
     </ul>
     <details class="pizza-details" data-copy>
       <summary>${c.t("call.copy")}</summary>
-      <textarea class="canccu-input pizza-copy" readonly rows="8">${summary.text}</textarea>
+      <textarea class="lanstage-input pizza-copy" readonly rows="8">${summary.text}</textarea>
     </details>
-    <a class="canccu-button canccu-button--primary pizza-wide" href="${base(o)}/called-in"
+    <a class="lanstage-button lanstage-button--primary pizza-wide" href="${base(o)}/called-in"
       >${c.t("call.called_in")}</a
     >
   </div>`;
@@ -269,7 +273,7 @@ export function calledInView(
         <p class="pizza-about" data-about aria-live="polite"></p>
       </fieldset>
       <fieldset class="pizza-fieldset">
-        <legend class="canccu-overline">${c.t("called.payer")}</legend>
+        <legend class="lanstage-overline">${c.t("called.payer")}</legend>
         ${people.map(
           (p) =>
             html`<label class="pizza-choice pizza-choice--row"
@@ -285,7 +289,7 @@ export function calledInView(
         )}
         <p class="pizza-muted">${c.t("called.payer_hint")}</p>
       </fieldset>
-      <button class="canccu-button canccu-button--primary pizza-wide" type="submit">
+      <button class="lanstage-button lanstage-button--primary pizza-wide" type="submit">
         ${c.t("called.mark")}
       </button>
       <a class="pizza-center" href="${base(o)}/call">${c.t("called.back")}</a>
@@ -300,17 +304,17 @@ export function hereView(c: PageCtx, o: OrderView, error?: string): Html {
       <p class="pizza-muted">
         ${o.estimate_at === null ? c.t("here.no_estimate") : c.t("here.estimate", { time: time(c, o.estimate_at) })}
       </p>
-      <label class="canccu-field"
-        ><span class="canccu-field__label">${c.t("here.where")}</span
+      <label class="lanstage-field"
+        ><span class="lanstage-field__label">${c.t("here.where")}</span
         ><input
-          class="canccu-input"
+          class="lanstage-input"
           name="pickup"
           maxlength="80"
           value="${o.pickup ?? ""}"
           placeholder="${c.t("here.placeholder")}"
       /></label>
       <p class="pizza-muted">${c.t("here.told")}</p>
-      <button class="canccu-button canccu-button--primary pizza-wide" type="submit">
+      <button class="lanstage-button lanstage-button--primary pizza-wide" type="submit">
         ${c.t("here.mark")}
       </button>
     </form>`;

@@ -9,8 +9,8 @@
  * stretched to 1.5 × its own width at most, the generated art otherwise.
  */
 import { readFile } from "node:fs/promises";
-import { layoutProblems, screenStill } from "@canccu/ui/layout-guard.js";
-import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
+import { layoutProblems, screenStill } from "@lanstage/ui/layout-guard.js";
+import type { LayoutProblem } from "@lanstage/ui/layout-guard.js";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
 import { bundle, draw, launch, screenPage, synthwaveCss, tick } from "./player-browser.js";
@@ -35,7 +35,7 @@ afterAll(async () => {
 
 const LARGE = "pvb-r6-01-hot-game-large";
 const SMALL = "pvb-r6-02-hot-game-small-icon";
-const HOT = ".canccu-region--hero > .canccu-widget--hot_game";
+const HOT = ".lanstage-region--hero > .lanstage-widget--hot_game";
 
 interface Opts {
   motion?: string;
@@ -64,8 +64,8 @@ async function open(view: string, size: [number, number], o: Opts = {}): Promise
     // The device's reduced motion, as main.ts hands it to the screen.
     await page.evaluate(() => {
       const w = window as unknown as Record<string, unknown>;
-      const { Screen } = w.canccuPlayer as { Screen: new (host: unknown) => unknown };
-      w.canccuScreen = new Screen({ serverNow: () => w.canccuNow as number, reducedMotion: () => true }); // prettier-ignore
+      const { Screen } = w.lanstagePlayer as { Screen: new (host: unknown) => unknown };
+      w.lanstageScreen = new Screen({ serverNow: () => w.lanstageNow as number, reducedMotion: () => true }); // prettier-ignore
     });
   }
   await draw(page, state);
@@ -87,7 +87,7 @@ describe.skipIf(browser === undefined)("the hot game", { timeout: 120_000 }, () 
       it(`cuts nothing in the hot game or Playing now at ${size.join(" × ")} (${view})`, async () => {
         const page = await open(view, size);
         try {
-          expect(await page.$$eval(`${HOT} .canccu-widget__hot-title`, (t) => t.length)).toBe(1);
+          expect(await page.$$eval(`${HOT} .lanstage-widget__hot-title`, (t) => t.length)).toBe(1);
           const problems = (await page.evaluate(inPage)).filter((p) =>
             ["hero", "rail"].includes(p.box),
           );
@@ -102,7 +102,7 @@ describe.skipIf(browser === undefined)("the hot game", { timeout: 120_000 }, () 
     const none = await open(LARGE, [1920, 1080], { motion: "none" });
     const reduced = await open(LARGE, [1920, 1080], { reduce: true });
     try {
-      expect(await moving(lively)).toContain("canccu-hot-drift");
+      expect(await moving(lively)).toContain("lanstage-hot-drift");
       expect(await moving(none)).toEqual([]);
       expect(await moving(reduced)).toEqual([]);
     } finally {
@@ -131,7 +131,7 @@ describe.skipIf(browser === undefined)("the hot game", { timeout: 120_000 }, () 
   it("keeps its picture once the drift has grown it past 1.5 × its own width", async () => {
     // The drift scales the ground up to 1.06 ×; the choice is the box's size at rest, so a
     // picture that just fits stays, never flipping with the generated art at each redraw.
-    const ART = `${HOT} > .canccu-widget__art`;
+    const ART = `${HOT} > .lanstage-widget__art`;
     const probe = await open(LARGE, [1920, 1080]);
     const rest = await probe.$eval(ART, (el) => (el as HTMLElement).offsetWidth * devicePixelRatio);
     await probe.close();
@@ -155,7 +155,7 @@ describe.skipIf(browser === undefined)("the hot game", { timeout: 120_000 }, () 
     const large = await open(LARGE, [1920, 1080]);
     const small = await open(SMALL, [1920, 1080]);
     const icon = (page: Page) =>
-      page.$eval(`${HOT} .canccu-widget__game-icon`, (el) => {
+      page.$eval(`${HOT} .lanstage-widget__game-icon`, (el) => {
         const img = el as HTMLImageElement;
         const max = parseFloat(getComputedStyle(img).maxWidth);
         return { display: getComputedStyle(img).display, width: img.getBoundingClientRect().width, own: img.naturalWidth, max }; // prettier-ignore
@@ -180,7 +180,7 @@ describe.skipIf(browser === undefined)(
     it("draws its generated ground for the hero's own shape, its stars small and sharp", async () => {
       const page = await open(SMALL, [1920, 1080]);
       try {
-        const got = await page.$eval(`${HOT} > .canccu-widget__art`, (el) => {
+        const got = await page.$eval(`${HOT} > .lanstage-widget__art`, (el) => {
           const svg = atob(
             /base64,([^"')]+)/.exec(getComputedStyle(el).backgroundImage)?.[1] ?? "",
           );
@@ -204,7 +204,7 @@ describe.skipIf(browser === undefined)(
       for (const view of [LARGE, SMALL]) {
         const page = await open(view, [1920, 1080], { motion: "none" });
         try {
-          const layer = await page.$eval(`${HOT} > .canccu-widget__art`, (el) => {
+          const layer = await page.$eval(`${HOT} > .lanstage-widget__art`, (el) => {
             const s = getComputedStyle(el, "::before");
             return { image: s.backgroundImage, z: s.zIndex };
           });
@@ -227,7 +227,7 @@ describe.skipIf(browser === undefined)(
           const page = await open(view, size, { motion: "none" });
           try {
             const hits = await page.$eval(HOT, (box) => {
-              const art = box.querySelector(":scope > .canccu-widget__art") as HTMLElement;
+              const art = box.querySelector(":scope > .lanstage-widget__art") as HTMLElement;
               const a = art.getBoundingClientRect();
               const s = getComputedStyle(art, "::before");
               const sizes = s.backgroundSize.split(",").map((v) => parseFloat(v));
@@ -249,9 +249,9 @@ describe.skipIf(browser === undefined)(
                   words.push({ what: n.textContent ?? "", r });
               }
               for (const el of box.querySelectorAll(
-                ".canccu-widget__avatar, .canccu-widget__hot-players, img",
+                ".lanstage-widget__avatar, .lanstage-widget__hot-players, img",
               )) {
-                if (el.closest(".canccu-widget__art") !== null) continue;
+                if (el.closest(".lanstage-widget__art") !== null) continue;
                 words.push({ what: el.className || el.tagName, r: el.getBoundingClientRect() });
               }
               return sparks.flatMap((k) =>
@@ -280,8 +280,8 @@ describe.skipIf(browser === undefined)(
       try {
         const flames = await page.evaluate(() =>
           [
-            document.querySelector(".canccu-widget--hot_game .canccu-widget__hot-chip"),
-            document.querySelector(".canccu-widget--now_playing .canccu-widget__row:has(> .canccu-widget__hot-flame) .canccu-widget__name"), // prettier-ignore
+            document.querySelector(".lanstage-widget--hot_game .lanstage-widget__hot-chip"),
+            document.querySelector(".lanstage-widget--now_playing .lanstage-widget__row:has(> .lanstage-widget__hot-flame) .lanstage-widget__name"), // prettier-ignore
           ].map((el) => {
             if (el === null) return null;
             const s = getComputedStyle(el, "::before");
@@ -304,10 +304,10 @@ describe.skipIf(browser === undefined)(
       const page = await open(SMALL, [1920, 1080]);
       try {
         const got = await page.$eval(
-          ".canccu-widget--now_playing .canccu-widget__row:has(> .canccu-widget__hot-flame)",
+          ".lanstage-widget--now_playing .lanstage-widget__row:has(> .lanstage-widget__hot-flame)",
           (row) => {
-            const by = row.querySelector(".canccu-widget__rise-by");
-            const arrow = row.querySelector(".canccu-widget__trend--up");
+            const by = row.querySelector(".lanstage-widget__rise-by");
+            const arrow = row.querySelector(".lanstage-widget__trend--up");
             return {
               text: by?.textContent,
               width: by?.getBoundingClientRect().width ?? 0,
@@ -327,9 +327,9 @@ describe.skipIf(browser === undefined)(
       const page = await open(SMALL, [1920, 1080]);
       try {
         const got = await page.$eval(HOT, (box) => {
-          const u = parseFloat(getComputedStyle(box).getPropertyValue("--canccu-u"));
-          const from = box.querySelector(".canccu-widget__rise-from")?.getBoundingClientRect();
-          const who = box.querySelector(".canccu-widget__hot-who")?.getBoundingClientRect();
+          const u = parseFloat(getComputedStyle(box).getPropertyValue("--lanstage-u"));
+          const from = box.querySelector(".lanstage-widget__rise-from")?.getBoundingClientRect();
+          const who = box.querySelector(".lanstage-widget__hot-who")?.getBoundingClientRect();
           return { u, gap: (who?.top ?? 0) - (from?.bottom ?? 0) };
         });
         expect(got.gap, JSON.stringify(got)).toBeGreaterThanOrEqual(2.6 * got.u);

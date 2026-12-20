@@ -2,7 +2,7 @@
 # (modules/tournament/src/dev-seed.ts) into an event with no tournament yet, and moves it to the
 # new days on a later day's run while nobody changed it by hand. Placeholder content only. Each
 # session starts on `day` (0 today, 1 tomorrow, of the seed's run) at `at`, the event's local time,
-# beside the run of show's tournament blocks (modules/agenda/src/canccu_agenda/dev_seed.py).
+# beside the run of show's tournament blocks (modules/agenda/src/lanstage_agenda/dev_seed.py).
 tournaments:
   - name: Demo Game Cup
     sessions:

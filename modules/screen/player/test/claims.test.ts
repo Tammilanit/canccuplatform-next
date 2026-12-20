@@ -73,7 +73,7 @@ const host = { serverNow: () => Date.now() + shift, reducedMotion: () => false }
 /** A widget's text without the ticker's "Info" label, which every ticker carries. */
 const unlabelled = (el: Element | null | undefined): string => {
   const copy = el?.cloneNode(true) as Element | undefined;
-  copy?.querySelectorAll(".canccu-widget__label").forEach((label) => {
+  copy?.querySelectorAll(".lanstage-widget__label").forEach((label) => {
     label.remove();
   });
   return copy?.textContent ?? "";
@@ -81,7 +81,7 @@ const unlabelled = (el: Element | null | undefined): string => {
 /** What a region turned to last: a turn crossfades also at `none` (#787 D5), so the one before
  * may still be leaving. */
 const newest = (screen: Screen, id: string) =>
-  [...screen.root.querySelectorAll(`.canccu-region--${id} > .canccu-widget`)].at(-1);
+  [...screen.root.querySelectorAll(`.lanstage-region--${id} > .lanstage-widget`)].at(-1);
 const text = (screen: Screen, id: string) => unlabelled(newest(screen, id));
 const typeIn = (screen: Screen, id: string) => newest(screen, id)?.className ?? "";
 
@@ -124,7 +124,7 @@ describe("claims on the screen", () => {
   it("draws a claim in its region with its template instead of the rotation", () => {
     const screen = new Screen(host);
     screen.draw(state({ claim: claim() }));
-    expect(typeIn(screen, "rail")).toContain("canccu-widget--announcement");
+    expect(typeIn(screen, "rail")).toContain("lanstage-widget--announcement");
     expect(text(screen, "rail")).toContain("Dinner is served");
   });
 
@@ -187,7 +187,7 @@ describe("claims on the screen", () => {
     const screen = new Screen(host);
     screen.draw(state({ order: [], claim: claim({ on_end: "next" }) }));
     screen.draw(state({ order: [] }));
-    expect(typeIn(screen, "rail")).toContain("canccu-widget--logo");
+    expect(typeIn(screen, "rail")).toContain("lanstage-widget--logo");
     screen.draw(state());
     expect(text(screen, "rail")).toBe("A");
   });
@@ -251,7 +251,7 @@ describe("claims on the screen", () => {
     });
     screen.draw(state({}, null, band));
     expect(screen.root.dataset.takeover).toBeUndefined();
-    expect(typeIn(screen, "_overlay")).toContain("canccu-widget--match_called");
+    expect(typeIn(screen, "_overlay")).toContain("lanstage-widget--match_called");
     expect(text(screen, "rail")).toBe("A");
   });
 

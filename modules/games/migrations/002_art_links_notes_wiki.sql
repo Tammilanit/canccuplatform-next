@@ -39,7 +39,7 @@ ALTER TABLE games_event
 -- a copy that was replaced. The sweep removes `dropping` copies and `writing` ones left behind by a
 -- failure, and gives their bytes back.
 CREATE TABLE games_art (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   file text NOT NULL,
   game_id text NOT NULL,
   kind text NOT NULL CHECK (kind IN ('icon', 'cover')),
@@ -56,5 +56,5 @@ CREATE UNIQUE INDEX games_art_ready ON games_art (tenant_id, game_id, kind) WHER
 
 ALTER TABLE games_art ENABLE ROW LEVEL SECURITY;
 ALTER TABLE games_art FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON games_art USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
-GRANT SELECT, INSERT, UPDATE, DELETE ON games_art TO canccu_games_app;
+CREATE POLICY lanstage_tenant ON games_art USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
+GRANT SELECT, INSERT, UPDATE, DELETE ON games_art TO lanstage_games_app;

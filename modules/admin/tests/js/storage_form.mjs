@@ -15,13 +15,13 @@ Object.assign(test, { hidden: false, disabled: false, formAction: "/admin/event/
 const form = new EventTarget();
 form.querySelector = (sel) =>
   ({
-    "[data-canccu-bucket]": fields,
-    "[data-canccu-storage-test]": test,
-    "[data-canccu-storage-save]": save,
-    "[data-canccu-storage-answer]": answer,
-    "[data-canccu-storage-kind]:checked": radios.find((r) => r.checked) ?? null,
+    "[data-lanstage-bucket]": fields,
+    "[data-lanstage-storage-test]": test,
+    "[data-lanstage-storage-save]": save,
+    "[data-lanstage-storage-answer]": answer,
+    "[data-lanstage-storage-kind]:checked": radios.find((r) => r.checked) ?? null,
   })[sel];
-globalThis.document = { querySelector: (sel) => (sel === "[data-canccu-storage]" ? form : null) };
+globalThis.document = { querySelector: (sel) => (sel === "[data-lanstage-storage]" ? form : null) };
 globalThis.FormData = class {
   constructor(f) {
     assert.equal(f, form);

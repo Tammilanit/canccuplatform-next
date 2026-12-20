@@ -7,12 +7,12 @@
  * key is set and the provider has not refused it, and the day's reads are not used up.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError, checkAdminAccess } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError, checkAdminAccess } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { CREW, SETTINGS, checkWritable, crew, signedIn, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
 import type { DevReader } from "./dev-reader.js";
-import { MissingRight } from "@canccu/kit";
+import { MissingRight } from "@lanstage/kit";
 import { PROVIDER, costMicroUsd } from "./reader.js";
 import type { ReadReason, ReadUsage, Reader } from "./reader.js";
 import { newId } from "./store.js";
@@ -108,7 +108,7 @@ export async function takeReader(
   const r = await row(c);
   if (!(await readerAvailable(c, deps))) throw readerOff();
   await c.query(
-    `SELECT pg_advisory_xact_lock(hashtext(current_setting('canccu.tenant') || ':tournament-reads'))`,
+    `SELECT pg_advisory_xact_lock(hashtext(current_setting('lanstage.tenant') || ':tournament-reads'))`,
     [],
   );
   const now = deps.now();

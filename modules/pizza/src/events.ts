@@ -2,7 +2,7 @@
  * The events the module emits (contracts/pizza.md, Events; the catalog's pizza section), stored in
  * the write's own transaction and sent after it commits (E12). Money never travels on the bus.
  */
-import type { Outbox, SqlClient } from "@canccu/kit";
+import type { Outbox, SqlClient } from "@lanstage/kit";
 import type { People } from "./people.js";
 import { countsOf, itemsOf } from "./store.js";
 import type { ItemRow, OrderRow } from "./store.js";

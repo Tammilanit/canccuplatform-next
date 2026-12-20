@@ -90,7 +90,7 @@
       The top games of `getStats` over the event's own window (`stats_window_hours`), never from before the reset,
       with the player-hours of every other game (past the twelve, or never named) as `others_hours`, and the reset
       itself, from which Screen's peaks and graphs count too (contracts/bot.md, For the screens). Counts only. No
-      session: the kit's service identity (`x-canccu-service`, contracts/README.md, Conventions); only the screen
+      session: the kit's service identity (`x-lanstage-service`, contracts/README.md, Conventions); only the screen
       module may call it (403 `service_forbidden`). Internal network only.
     security:
       - {}

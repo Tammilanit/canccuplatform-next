@@ -5,8 +5,8 @@
  */
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { newId, withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { newId, withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { buildRegions } from "../src/compose/build.js";
 import { displayOf, moodOf } from "../src/compose/display.js";
 import { phaseAt, phaseItems } from "../src/compose/motion.js";
@@ -208,7 +208,7 @@ describe.skipIf(!DATABASE_URL)("Screen's copy of the scenes", () => {
   const apply = (e: Event) => withTenant("alpha", () => applySceneEvent(h.db, e));
   const state = async () =>
     (
-      await call(h, "GET", "/api/screen/device/state", { cookies: { canccu_device: token } })
+      await call(h, "GET", "/api/screen/device/state", { cookies: { lanstage_device: token } })
     ).json<State>();
 
   it("follows the day until a scene is known, then the scene, and keeps the newest", async () => {

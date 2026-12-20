@@ -3,7 +3,7 @@
 # scripts/stack-smoke (docs/ci.md#compose). The renderer parses untrusted decks, so the
 # render-socket volume is its only way in or out (modules/screen-render/README.md).
 set -euo pipefail
-read -ra compose <<< "$CANCCU_SMOKE_COMPOSE_ARGS"
+read -ra compose <<< "$LANSTAGE_SMOKE_COMPOSE_ARGS"
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 docker compose "${compose[@]}" config --format json > "$t/config.json"
 
@@ -22,5 +22,5 @@ if docker compose "${compose[@]}" exec -T screen-render \
 fi
 echo "-- a deck renders through the socket volume (tests/smoke.py)"
 volume="$(jq -r .name "$t/config.json")_render-socket"
-docker build -q --target test -f modules/screen-render/Dockerfile -t canccu-screen-render-test .
-docker run --rm --network none -v "$volume:/run/canccu-render" canccu-screen-render-test python tests/smoke.py
+docker build -q --target test -f modules/screen-render/Dockerfile -t lanstage-screen-render-test .
+docker run --rm --network none -v "$volume:/run/lanstage-render" lanstage-screen-render-test python tests/smoke.py

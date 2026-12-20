@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 HERE = Path(__file__).parent
-STATIC = HERE.parent / "src/canccu_admin/static"
+STATIC = HERE.parent / "src/lanstage_admin/static"
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

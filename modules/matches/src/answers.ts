@@ -3,7 +3,7 @@
  * its request in `ref` ({module: "matches", id}); delivery is at least once, so an answer to a
  * request already answered changes nothing (E12).
  */
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import { onRun } from "./act.js";
 import type { Work } from "./act.js";
 import type { AppDeps } from "./http.js";

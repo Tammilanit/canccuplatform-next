@@ -1,7 +1,7 @@
 /** The moments module's Fastify app: health, the internal request, the venue emergency, the API and the pages. */
 import Fastify from "fastify";
 import type { FastifyInstance } from "fastify";
-import { install, installServiceIdentity, installTenancy } from "@canccu/kit/fastify";
+import { install, installServiceIdentity, installTenancy } from "@lanstage/kit/fastify";
 import type { AppDeps } from "./http.js";
 import { devRoutes } from "./dev-cleanup.js";
 import { internalRoutes, venueRoutes } from "./module-routes.js";

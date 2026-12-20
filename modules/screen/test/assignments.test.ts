@@ -1,4 +1,4 @@
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { takeCommands } from "../src/assignments.js";
 import { DATABASE_URL, call, code, events, harness, pairDevice, setCookie } from "./helpers.js";
@@ -316,7 +316,7 @@ describe.skipIf(!DATABASE_URL)("assignments", () => {
     expect(code(res)).toBe("invalid_request");
     expect(code(await assign(betaDevice, { zone_key: "foyer" }, "beta.test"))).toBe("unknown_zone");
     const start = await call(h, "POST", "/api/screen/pairing", { host: "beta.test" });
-    expect(setCookie(start, "canccu_pairing")).toBeTruthy();
+    expect(setCookie(start, "lanstage_pairing")).toBeTruthy();
     const claim = await call(h, "POST", "/api/screen/devices", {
       ...beta,
       body: { code: start.json<{ code: string }>().code, name: "x", zone_key: "foyer" },

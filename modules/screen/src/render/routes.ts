@@ -6,8 +6,8 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import type { FastifyInstance } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { RightsChecker } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { RightsChecker } from "@lanstage/kit";
 import type { Audit } from "../audit.js";
 import { contentAccess } from "../assets/serve.js";
 import { isDeck, readAsset } from "../assets/store.js";

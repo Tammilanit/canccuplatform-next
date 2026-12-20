@@ -4,9 +4,9 @@
  * next version, a line of the history, `tournament.result.corrected` with the whole new list, and
  * the standings recomputed; the leaderboard lists the latest corrections with their reasons.
  */
-import { points as pointsOf } from "@canccu/tourney-core";
+import { points as pointsOf } from "@lanstage/tourney-core";
 import type { FastifyInstance } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { conflict, invalid } from "./errors.js";
 import { CREW, SETTINGS, actorOf, checkWritable, crew, idempotent } from "./http.js";
 import type { AppDeps } from "./http.js";

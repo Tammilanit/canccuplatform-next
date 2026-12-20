@@ -4,9 +4,9 @@ from dataclasses import dataclass, field, replace
 
 import pytest
 
-from canccu_kit.bus import Event
-from canccu_kit.tenant import current_tenant, require_tenant
-from canccu_kit.testing import TenantLeak, assert_tenant_isolation, deliver_as, tenant_event
+from lanstage_kit.bus import Event
+from lanstage_kit.tenant import current_tenant, require_tenant
+from lanstage_kit.testing import TenantLeak, assert_tenant_isolation, deliver_as, tenant_event
 
 
 @dataclass

@@ -14,9 +14,9 @@ import {
   createHealth,
   requireTenant,
   runMigrations,
-} from "@canccu/kit";
-import type { PublicEvent, SettingValue, StorageQuota } from "@canccu/kit";
-import { MemoryEventFiles, MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
+} from "@lanstage/kit";
+import type { PublicEvent, SettingValue, StorageQuota } from "@lanstage/kit";
+import { MemoryEventFiles, MemoryStreamStore, requireTestDatabase } from "@lanstage/kit/testing";
 import { buildApp } from "../src/app.js";
 import type { Audit, AuditEntry } from "../src/audit.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "../src/db.js";
@@ -39,7 +39,7 @@ import { emptySources } from "./sources-fake.js";
 import type { FakeSources } from "./sources-fake.js";
 
 /** Tests run only on a database named `*_test` (dropTables refuses any other). */
-export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
+export const DATABASE_URL = process.env.LANSTAGE_DATABASE_URL;
 /** The platform's service key in tests: Moments signs its calls to the internal paths with it. */
 export const SERVICE_KEY = "s".repeat(32);
 
@@ -148,9 +148,9 @@ export async function harness(
   const settings: Record<string, Record<string, SettingValue>> = {};
   const adminSettings: Record<string, Record<string, SettingValue>> = {};
   const storage = { used: {} as Record<string, number>, quota: {} as Record<string, number> };
-  const filesRoot = await mkdtemp(join(tmpdir(), "canccu-screen-files-"));
+  const filesRoot = await mkdtemp(join(tmpdir(), "lanstage-screen-files-"));
   const files = new MemoryEventFiles("screen", filesRoot);
-  const playerDir = await mkdtemp(join(tmpdir(), "canccu-screen-player-"));
+  const playerDir = await mkdtemp(join(tmpdir(), "lanstage-screen-player-"));
   await writeFile(join(playerDir, "player.js"), "export {};\n");
   await writeFile(join(playerDir, "player.css"), "body {}\n");
   await writeFile(join(playerDir, "sw.js"), "self;\n");
@@ -354,7 +354,7 @@ export async function pairDevice(
 ): Promise<{ id: string; token: string }> {
   const start = await call(h, "POST", "/api/screen/pairing", { host });
   const pairing = start.json<{ pairing_id: string; code: string }>();
-  const pairingCookie = setCookie(start, "canccu_pairing") ?? "";
+  const pairingCookie = setCookie(start, "lanstage_pairing") ?? "";
   const claim = await call(h, "POST", "/api/screen/devices", {
     host,
     session: "admin",
@@ -362,9 +362,9 @@ export async function pairDevice(
   });
   const poll = await call(h, "GET", `/api/screen/pairing/${pairing.pairing_id}`, {
     host,
-    cookies: { canccu_pairing: pairingCookie },
+    cookies: { lanstage_pairing: pairingCookie },
   });
-  return { id: claim.json<{ id: string }>().id, token: setCookie(poll, "canccu_device") ?? "" };
+  return { id: claim.json<{ id: string }>().id, token: setCookie(poll, "lanstage_device") ?? "" };
 }
 
 export { APP_ROLE };

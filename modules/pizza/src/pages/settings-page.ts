@@ -7,7 +7,7 @@
  * sent back as read. Whoever may only read the event's settings sees them read only.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import type { AppDeps } from "../http.js";
 import { readerKeySet } from "../reader-key.js";
 import { NOTE_MAX, TIME_BOUNDS } from "../settings.js";

@@ -21,7 +21,7 @@ import {
   tenantsStorage,
   requireTenant,
   withTenant,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import { buildApp, screenHealth } from "./app.js";
 import { readAssets } from "./assets/reader.js";
 import { upkeepAll } from "./assets/upkeep.js";
@@ -59,7 +59,7 @@ const OUTBOX_MS = 2000;
 /** How often each event is checked for its storage upkeep, which itself runs once an hour. */
 const UPKEEP_CHECK_MS = 600_000;
 /** In the `render-socket` volume, shared with screen-render alone (deploy/compose.yml). */
-const RENDER_SOCKET = "/run/canccu-render/render.sock";
+const RENDER_SOCKET = "/run/lanstage-render/render.sock";
 
 function env(name: string): string {
   const value = process.env[name];
@@ -85,10 +85,10 @@ async function migrate(url: string, loginRole: string): Promise<void> {
 async function main(): Promise<void> {
   const config = loadConfig();
   const log = createLogger(config.module);
-  const databaseUrl = env("CANCCU_DATABASE_URL");
-  const tenantsUrl = env("CANCCU_TENANTS_URL");
+  const databaseUrl = env("LANSTAGE_DATABASE_URL");
+  const tenantsUrl = env("LANSTAGE_TENANTS_URL");
   await migrate(
-    env("CANCCU_MIGRATE_DATABASE_URL"),
+    env("LANSTAGE_MIGRATE_DATABASE_URL"),
     decodeURIComponent(new URL(databaseUrl).username),
   );
 
@@ -129,10 +129,10 @@ async function main(): Promise<void> {
     tenantsUrl,
     service,
     platformHosts: [
-      process.env.CANCCU_SIGNIN_HOSTNAME,
-      process.env.CANCCU_SUPERADMIN_HOSTNAME,
+      process.env.LANSTAGE_SIGNIN_HOSTNAME,
+      process.env.LANSTAGE_SUPERADMIN_HOSTNAME,
     ].filter((h): h is string => !!h),
-    ...(process.env.CANCCU_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
+    ...(process.env.LANSTAGE_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
   const admin = new AdminClient(config.adminUrl);
   const rights = new RightsChecker(admin, { service });
@@ -194,13 +194,13 @@ async function main(): Promise<void> {
   // The service names of deploy/compose.yml; a stack that moves them sets the variables.
   const sources = httpSources(
     {
-      agenda: process.env.CANCCU_AGENDA_URL ?? "http://agenda:8080",
+      agenda: process.env.LANSTAGE_AGENDA_URL ?? "http://agenda:8080",
       tenants: tenantsUrl,
-      theming: process.env.CANCCU_THEMING_URL ?? "http://theming:8080",
-      notify: process.env.CANCCU_NOTIFY_URL ?? "http://notify:8080",
-      bot: process.env.CANCCU_BOT_URL ?? "http://bot:8080",
-      tournament: process.env.CANCCU_TOURNAMENT_URL ?? "http://tournament:8080",
-      games: process.env.CANCCU_GAMES_URL ?? "http://games:8080",
+      theming: process.env.LANSTAGE_THEMING_URL ?? "http://theming:8080",
+      notify: process.env.LANSTAGE_NOTIFY_URL ?? "http://notify:8080",
+      bot: process.env.LANSTAGE_BOT_URL ?? "http://bot:8080",
+      tournament: process.env.LANSTAGE_TOURNAMENT_URL ?? "http://tournament:8080",
+      games: process.env.LANSTAGE_GAMES_URL ?? "http://games:8080",
     },
     service,
     log,
@@ -211,7 +211,7 @@ async function main(): Promise<void> {
     version: config.version,
     playerDir: PLAYER_DIR,
     dir: bundlesDir(FILES_ROOT),
-    statusFile: process.env.CANCCU_DEPLOY_STATUS_FILE,
+    statusFile: process.env.LANSTAGE_DEPLOY_STATUS_FILE,
   });
   const app = buildApp({
     service,
@@ -226,8 +226,8 @@ async function main(): Promise<void> {
     log,
     tenants,
     devTools: config.version === "dev",
-    ...(process.env.CANCCU_SUPERADMIN_HOSTNAME
-      ? { superadminHost: process.env.CANCCU_SUPERADMIN_HOSTNAME }
+    ...(process.env.LANSTAGE_SUPERADMIN_HOSTNAME
+      ? { superadminHost: process.env.LANSTAGE_SUPERADMIN_HOSTNAME }
       : {}),
     settings,
     adminSettings,
@@ -245,7 +245,7 @@ async function main(): Promise<void> {
     bundles,
     push,
     // Covers are read as a guest's browser reads them: through the edge, with the event's hostname.
-    art: new ArtCache(kv, edgeReader(process.env.CANCCU_EDGE_URL ?? "http://caddy")),
+    art: new ArtCache(kv, edgeReader(process.env.LANSTAGE_EDGE_URL ?? "http://caddy")),
     health: screenHealth({
       module: config.module,
       version: config.version,
@@ -323,7 +323,7 @@ async function main(): Promise<void> {
     filesRoot: FILES_ROOT,
     now: Date.now,
     log,
-    socketPath: process.env.CANCCU_RENDER_SOCKET ?? RENDER_SOCKET,
+    socketPath: process.env.LANSTAGE_RENDER_SOCKET ?? RENDER_SOCKET,
   });
 
   const tick = tickRunner({

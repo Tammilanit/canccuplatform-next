@@ -112,9 +112,9 @@ describe("shellPage", () => {
           }),
         ),
       )?.[1];
-    expect(main("wide")).toBe("canccu-main canccu-main--wide");
-    expect(main("narrow")).toBe("canccu-main canccu-main--narrow");
-    expect(main()).toBe("canccu-main");
+    expect(main("wide")).toBe("lanstage-main lanstage-main--wide");
+    expect(main("narrow")).toBe("lanstage-main lanstage-main--narrow");
+    expect(main()).toBe("lanstage-main");
   });
   it("is phone-ready and escapes the event's name", () => {
     expect(doc).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
@@ -123,7 +123,7 @@ describe("shellPage", () => {
   });
   it("marks the current page in the menu and the tabs", () => {
     expect(doc).toMatch(
-      /<a class="canccu-menu__item[^"]*" href="\/theming\/studio\/" aria-current="page">/,
+      /<a class="lanstage-menu__item[^"]*" href="\/theming\/studio\/" aria-current="page">/,
     );
     expect(doc).toMatch(/href="\/theming\/studio\/" aria-current="page">Brand kit/);
     expect(doc).not.toContain("/agenda/");
@@ -151,8 +151,8 @@ describe("shellPage", () => {
   });
   it("shows the event's dates, state and clock with its zone", () => {
     expect(doc).toContain("Sat 14 – Sun 15 Mar");
-    expect(doc).toContain('canccu-badge canccu-badge--ok">Live');
-    expect(doc).toMatch(/class="canccu-clock"[^>]*>18:42<small>UTC<\/small>/);
+    expect(doc).toContain('lanstage-badge lanstage-badge--ok">Live');
+    expect(doc).toMatch(/class="lanstage-clock"[^>]*>18:42<small>UTC<\/small>/);
   });
   it("has no clock before the event starts", () => {
     const early = s(
@@ -165,7 +165,7 @@ describe("shellPage", () => {
       }),
     );
     expect(early).toContain("Starts Sat");
-    expect(early).not.toContain("canccu-clock");
+    expect(early).not.toContain("lanstage-clock");
   });
   it("leaves out of More what the bar shows", () => {
     const writer = {
@@ -175,8 +175,8 @@ describe("shellPage", () => {
     const page = s(
       shellPage({ title: "x", description: "d", event: EVENT, session: writer, body: "" }),
     );
-    expect(page).toContain('class="canccu-menu__item canccu-menu__item--bar" href="/agenda/"');
-    expect(page).toContain('class="canccu-menu__item" href="/admin/settings"');
+    expect(page).toContain('class="lanstage-menu__item lanstage-menu__item--bar" href="/agenda/"');
+    expect(page).toContain('class="lanstage-menu__item" href="/admin/settings"');
     expect(page).toContain("Sat 14 – Sun 15 Mar · Demo Venue");
   });
   it("offers Quick add only with the right to add", () => {
@@ -198,7 +198,7 @@ describe("shellPage", () => {
       }),
     );
     expect(archived).toContain(">Archived<");
-    expect(archived).toContain("canccu-banner");
+    expect(archived).toContain("lanstage-banner");
   });
   it("leaves Quick add out of the bar of an archived event", () => {
     const writer = { userName: "W", rights: new Set(["agenda.items.write"]) };
@@ -211,10 +211,10 @@ describe("shellPage", () => {
   });
   it("shows the event's logo, which is its initials without one (theming's /theming/logo)", () => {
     expect(doc).toContain(
-      '<header class="canccu-header"><img class="canccu-header__logo" src="/theming/logo" alt="">',
+      '<header class="lanstage-header"><img class="lanstage-header__logo" src="/theming/logo" alt="">',
     );
     const bare = s(shellPage({ title: "x", description: "d", body: "" }));
-    expect(bare).not.toContain("canccu-header__logo");
+    expect(bare).not.toContain("lanstage-header__logo");
   });
   it("shows three sub-page tabs on a phone and the rest behind a count", () => {
     const tabs = ["Live", "Devices", "Zones", "Schedule", "Content", "Ticker"].map((label) => ({
@@ -225,16 +225,16 @@ describe("shellPage", () => {
     const page = s(
       shellPage({ title: "Studio", description: "d", session: ORGANISER, tabs, body: "" }),
     );
-    const nav = /<nav class="canccu-tabs".*?<\/nav>/.exec(page)?.[0] ?? "";
+    const nav = /<nav class="lanstage-tabs".*?<\/nav>/.exec(page)?.[0] ?? "";
     // The current tab stays among the three a phone shows.
     for (const shown of ["Live", "Devices", "Content"]) {
       expect(nav).toMatch(new RegExp(`<a href="/s/${shown}"[^>]*>${shown}</a>`));
     }
     for (const extra of ["Zones", "Schedule", "Ticker"]) {
-      expect(nav).toContain(`<a class="canccu-tabs__extra" href="/s/${extra}">${extra}</a>`);
+      expect(nav).toContain(`<a class="lanstage-tabs__extra" href="/s/${extra}">${extra}</a>`);
     }
-    expect(nav).toContain('popovertarget="canccu-tabs-more">3 more</button>');
-    const more = nav.slice(nav.indexOf('id="canccu-tabs-more"'));
+    expect(nav).toContain('popovertarget="lanstage-tabs-more">3 more</button>');
+    const more = nav.slice(nav.indexOf('id="lanstage-tabs-more"'));
     expect(more).toContain('<a href="/s/Zones">Zones</a>');
     const two = s(
       shellPage({
@@ -245,7 +245,7 @@ describe("shellPage", () => {
         body: "",
       }),
     );
-    expect(two).not.toContain("canccu-tabs__more");
+    expect(two).not.toContain("lanstage-tabs__more");
   });
 });
 
@@ -327,28 +327,28 @@ describe("parts", () => {
     expect(
       s(frontPage({ title: "Sign in", event: EVENT, card: html`<h1>Sign in</h1>`, now: NOW })),
     ).toContain(
-      '<div class="canccu-poster"><img class="canccu-poster__logo" src="/theming/logo" alt=""><div class="canccu-poster__name">Demo &lt;Event&gt;',
+      '<div class="lanstage-poster"><img class="lanstage-poster__logo" src="/theming/logo" alt=""><div class="lanstage-poster__name">Demo &lt;Event&gt;',
     );
   });
   it("front page without an event shows the platform poster, never an empty one (#708)", () => {
     const doc = s(frontPage({ title: "Sign in", card: html`<h1>Sign in</h1>` }));
-    expect(doc).not.toContain('<div class="canccu-poster__name"></div>');
+    expect(doc).not.toContain('<div class="lanstage-poster__name"></div>');
     expect(doc).not.toContain("/theming/logo"); // no event, so theming has no logo to give
     expect(doc).toContain(
-      '<div class="canccu-poster canccu-poster--platform"><span class="canccu-poster__mark" aria-hidden="true">L</span><div class="canccu-poster__name">LANstage</div><p class="canccu-poster__meta">Organisers and crew sign in here</p></div>',
+      '<div class="lanstage-poster lanstage-poster--platform"><span class="lanstage-poster__mark" aria-hidden="true">L</span><div class="lanstage-poster__name">LANstage</div><p class="lanstage-poster__meta">Organisers and crew sign in here</p></div>',
     );
   });
   it("front page without an event leaves the organisers' line off the hub's pages (#708)", () => {
     const doc = s(frontPage({ title: "Check in", card: "", surface: "hub" }));
-    expect(doc).toContain('<div class="canccu-poster__name">LANstage</div></div>');
+    expect(doc).toContain('<div class="lanstage-poster__name">LANstage</div></div>');
     expect(doc).not.toContain("Organisers and crew");
   });
   it("front page with the privacy tag as the page's last child", () => {
     const doc = s(frontPage({ title: "Check in", card: "", privacy: "/notify/privacy" }));
     expect(doc).toContain(
-      '<a class="canccu-privacy-link" href="/notify/privacy">Privacy</a>\n</body>',
+      '<a class="lanstage-privacy-link" href="/notify/privacy">Privacy</a>\n</body>',
     );
-    expect(doc).toContain("canccu-front--privacy");
+    expect(doc).toContain("lanstage-front--privacy");
   });
 });
 
@@ -384,7 +384,7 @@ describe("the page description (#782)", () => {
     const page = s(
       shellPage({ title: "Settings", description: "What this page is for.", body: "" }),
     );
-    expect(page).toContain('<p class="canccu-pagehead__desc">What this page is for.</p>');
+    expect(page).toContain('<p class="lanstage-pagehead__desc">What this page is for.</p>');
   });
 
   it("refuses an organiser page without one", () => {
@@ -405,7 +405,7 @@ describe("the page description (#782)", () => {
   it("needs none on a plain error page", () => {
     expect(
       s(shellPage({ title: "Not found", plain: true, description: "", body: "x" })),
-    ).not.toContain("canccu-pagehead__desc");
+    ).not.toContain("lanstage-pagehead__desc");
   });
 });
 
@@ -415,15 +415,15 @@ describe("the event's short name and poster text", () => {
   it("puts the short name in the header for phones and the name for wider screens", () => {
     const doc = s(shellPage({ title: "X", description: "For X.", event: named, body: "" }));
     expect(doc).toContain(
-      '<span class="canccu-header__title"><span class="canccu-hide-phone">Demo &lt;Event&gt;</span><span class="canccu-show-phone">Demo</span></span>',
+      '<span class="lanstage-header__title"><span class="lanstage-hide-phone">Demo &lt;Event&gt;</span><span class="lanstage-show-phone">Demo</span></span>',
     );
     expect(s(shellPage({ title: "X", description: "For X.", event: EVENT, body: "" }))).toContain(
-      '<span class="canccu-header__title">Demo &lt;Event&gt;</span>',
+      '<span class="lanstage-header__title">Demo &lt;Event&gt;</span>',
     );
   });
   it("shows the poster text under the event's name on the front door", () => {
     const front = s(frontPage({ title: "Sign in", event: named, card: "" }));
-    expect(front).toContain('<p class="canccu-poster__about">A weekend of &lt;games&gt;.</p>');
+    expect(front).toContain('<p class="lanstage-poster__about">A weekend of &lt;games&gt;.</p>');
     expect(s(frontPage({ title: "Sign in", event: EVENT, card: "" }))).not.toContain(
       "poster__about",
     );

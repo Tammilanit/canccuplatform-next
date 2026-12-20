@@ -6,10 +6,10 @@ import {
   tenantTransaction,
   trackTransactions,
   withTenant,
-} from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+} from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 
-export const APP_ROLE = "canccu_screen_app";
+export const APP_ROLE = "lanstage_screen_app";
 
 /** Rows of `devices`, the global table (contracts/screen.md, Tenancy). */
 export interface DeviceRow {

@@ -10,16 +10,16 @@ from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
-from canccu_kit import Event, tenant_scope
-from canccu_kit.testing.discord import FakeGuild
 from conftest import API, NOW, SHARED_ID, Env
+from lanstage_kit import Event, tenant_scope
+from lanstage_kit.testing.discord import FakeGuild
 from test_dms import HeldClient
 from test_framework import FakeLook
 from test_guild import bound
 
-from canccu_bot.match_voice import MatchVoice
-from canccu_bot.rest import RestClient
-from canccu_bot.room_watch import RoomWatch
+from lanstage_bot.match_voice import MatchVoice
+from lanstage_bot.rest import RestClient
+from lanstage_bot.room_watch import RoomWatch
 
 TENANT = "ev-a"
 HOST = "a.example.test"

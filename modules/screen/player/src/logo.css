@@ -1,64 +1,64 @@
 /*
  * The logo widget in the Pulse's built-in look (#375; out of widgets.css, which holds the other
  * widgets): beside the event's name in the header and the ticker's band, or a card of its own in
- * an empty region, and on the theme's logo plate where the theme sets one. In `canccu-base`, so a
+ * an empty region, and on the theme's logo plate where the theme sets one. In `lanstage-base`, so a
  * theme restyles any of it without `!important`.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /* The ticker's one-row band draws an idle logo as the header does: the card's below is taller
      than the band and was cut in half (#771). */
-  .canccu-region:is([data-role="header"], [data-role="ticker"]) > .canccu-widget--logo {
+  .lanstage-region:is([data-role="header"], [data-role="ticker"]) > .lanstage-widget--logo {
     flex-direction: row;
     justify-content: flex-start;
     align-items: center;
-    gap: calc(1.8 * var(--canccu-u));
+    gap: calc(1.8 * var(--lanstage-u));
     white-space: nowrap;
   }
 
-  .canccu-widget--logo .canccu-widget__image {
-    height: calc(4.6 * var(--canccu-u));
-    max-width: calc(18 * var(--canccu-u));
+  .lanstage-widget--logo .lanstage-widget__image {
+    height: calc(4.6 * var(--lanstage-u));
+    max-width: calc(18 * var(--lanstage-u));
   }
 
-  .canccu-widget--logo .canccu-widget__name {
+  .lanstage-widget--logo .lanstage-widget__name {
     min-width: 0;
     overflow: clip;
     text-overflow: ellipsis;
-    font-size: calc(3.6 * var(--canccu-u));
+    font-size: calc(3.6 * var(--lanstage-u));
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
-  .canccu-widget--logo .canccu-widget__zone {
-    font-size: calc(3.4 * var(--canccu-u));
-    color: var(--canccu-color-text-muted);
+  .lanstage-widget--logo .lanstage-widget__zone {
+    font-size: calc(3.4 * var(--lanstage-u));
+    color: var(--lanstage-color-text-muted);
   }
 
   /*
    * On a portrait layout the header's half is narrow and two rows high: the zone goes under the
    * event's name, beside the logo, so the name is not cut short.
    */
-  @container canccu-layout (aspect-ratio < 1) {
-    .canccu-region[data-role="header"] > .canccu-widget--logo {
+  @container lanstage-layout (aspect-ratio < 1) {
+    .lanstage-region[data-role="header"] > .lanstage-widget--logo {
       display: grid;
-      /* canccu-grid: fixed screen — the player's or a layout's own grid: the photo beside the name and zone */
+      /* lanstage-grid: fixed screen — the player's or a layout's own grid: the photo beside the name and zone */
       grid-template: "image name" auto "image zone" auto / auto minmax(0, 1fr);
       align-content: center;
-      row-gap: calc(0.6 * var(--canccu-u));
+      row-gap: calc(0.6 * var(--lanstage-u));
     }
   }
 
   /* Out of the query: a theme that makes its widgets containers would turn it off for these. */
-  .canccu-widget--logo > .canccu-widget__image {
+  .lanstage-widget--logo > .lanstage-widget__image {
     grid-area: image;
   }
 
-  .canccu-widget--logo > .canccu-widget__name {
+  .lanstage-widget--logo > .lanstage-widget__name {
     grid-area: name;
   }
 
-  .canccu-widget--logo > .canccu-widget__zone {
+  .lanstage-widget--logo > .lanstage-widget__zone {
     grid-area: zone;
   }
 
@@ -66,24 +66,24 @@
    * A logo out of the header and the ticker (an empty region's idle choice): a card like the
    * rail's others, the mark large over the event's name, both in its middle.
    */
-  .canccu-region:not([data-role="header"], [data-role="ticker"]) > .canccu-widget--logo {
+  .lanstage-region:not([data-role="header"], [data-role="ticker"]) > .lanstage-widget--logo {
     justify-content: center;
     align-items: center;
-    gap: calc(2.4 * var(--canccu-u));
+    gap: calc(2.4 * var(--lanstage-u));
     text-align: center;
   }
 
-  .canccu-region:not([data-role="header"], [data-role="ticker"])
-    > .canccu-widget--logo
-    .canccu-widget__image {
-    height: calc(14 * var(--canccu-u));
+  .lanstage-region:not([data-role="header"], [data-role="ticker"])
+    > .lanstage-widget--logo
+    .lanstage-widget__image {
+    height: calc(14 * var(--lanstage-u));
     max-width: 80%;
   }
 
-  .canccu-region:not([data-role="header"], [data-role="ticker"])
-    > .canccu-widget--logo
-    .canccu-widget__name {
-    font-size: calc(5.5 * var(--canccu-u));
+  .lanstage-region:not([data-role="header"], [data-role="ticker"])
+    > .lanstage-widget--logo
+    .lanstage-widget__name {
+    font-size: calc(5.5 * var(--lanstage-u));
   }
 
   /*
@@ -92,18 +92,18 @@
    * so the header's small logo and the card's large one wear the same plate; a circle plate is
    * square around the logo, which keeps its proportions inside.
    */
-  .canccu-widget--logo .canccu-widget__image {
+  .lanstage-widget--logo .lanstage-widget__image {
     box-sizing: content-box;
-    padding: calc(4.6 * var(--canccu-u) * var(--canccu-logo-plate-padding, 0));
-    border-radius: var(--canccu-logo-plate-radius, 0);
-    background: var(--canccu-logo-plate, transparent);
-    aspect-ratio: var(--canccu-logo-plate-aspect, auto);
+    padding: calc(4.6 * var(--lanstage-u) * var(--lanstage-logo-plate-padding, 0));
+    border-radius: var(--lanstage-logo-plate-radius, 0);
+    background: var(--lanstage-logo-plate, transparent);
+    aspect-ratio: var(--lanstage-logo-plate-aspect, auto);
     object-fit: contain;
   }
 
-  .canccu-region:not([data-role="header"], [data-role="ticker"])
-    > .canccu-widget--logo
-    .canccu-widget__image {
-    padding: calc(14 * var(--canccu-u) * var(--canccu-logo-plate-padding, 0));
+  .lanstage-region:not([data-role="header"], [data-role="ticker"])
+    > .lanstage-widget--logo
+    .lanstage-widget__image {
+    padding: calc(14 * var(--lanstage-u) * var(--lanstage-logo-plate-padding, 0));
   }
 }

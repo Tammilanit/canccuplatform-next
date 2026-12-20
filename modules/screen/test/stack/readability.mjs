@@ -192,7 +192,7 @@ export function collectSamples() {
   const where = (el) => {
     const parts = [];
     for (let n = el; n && n !== document.body && parts.length < 4; n = n.parentElement) {
-      const cls = [...n.classList].filter((c) => c.startsWith("canccu-")).slice(0, 2);
+      const cls = [...n.classList].filter((c) => c.startsWith("lanstage-")).slice(0, 2);
       parts.unshift(n.tagName.toLowerCase() + cls.map((c) => `.${c}`).join(""));
     }
     return parts.join(" > ");
@@ -274,7 +274,7 @@ export function collectSamples() {
   const moving = (el) => {
     // A stepping ticker (no motion) shows its wrapped text a line at a time, so the rest is cut
     // off by design, as a crawl's is (player/src/ticker.ts).
-    if (el.closest(".canccu-widget__steps") !== null) return true;
+    if (el.closest(".lanstage-widget__steps") !== null) return true;
     for (let n = el; n; n = n.parentElement) {
       const endless = n.getAnimations().some((a) => a.effect?.getTiming().iterations === Infinity);
       if (endless) return true;
@@ -284,7 +284,7 @@ export function collectSamples() {
   // A value mid change effect (motion.ts: a number's roll, a time's flap, 600–700 ms after it
   // changed) is squashed or slid through its box on purpose until the effect's class goes: a
   // clock whose minute turned during a shot read as cut off (#1326).
-  const turning = (el) => el.closest(".canccu-fx") !== null;
+  const turning = (el) => el.closest(".lanstage-fx") !== null;
   const samples = [];
   for (const el of document.body.querySelectorAll("*")) {
     const nodes = [...el.childNodes].filter(
@@ -324,8 +324,8 @@ export function collectSamples() {
   document.documentElement.append(probe);
   const tokens = Object.fromEntries(
     names.map((k) => {
-      if (root.getPropertyValue(`--canccu-color-${k}`).trim() === "") return [k, ""];
-      probe.style.color = `var(--canccu-color-${k})`;
+      if (root.getPropertyValue(`--lanstage-color-${k}`).trim() === "") return [k, ""];
+      probe.style.color = `var(--lanstage-color-${k})`;
       return [k, getComputedStyle(probe).color];
     }),
   );

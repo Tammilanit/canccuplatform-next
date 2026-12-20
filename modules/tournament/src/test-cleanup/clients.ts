@@ -3,7 +3,7 @@
  * the test-run cleanup): `POST /internal/<module>/dev/cleanup` and `/dev/residue`, each with the
  * scope as its body. Signed for the module, as every internal call is.
  */
-import type { ServiceIdentity } from "@canccu/kit";
+import type { ServiceIdentity } from "@lanstage/kit";
 import type { ModuleCleaner } from "./run.js";
 import type { TestScope } from "./scope.js";
 

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
 import sharp from "sharp";
-import { pictures } from "@canccu/kit/art";
+import { pictures } from "@lanstage/kit/art";
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from "fastify";
 import {
   AdminClient,
@@ -18,9 +18,9 @@ import {
   createLogger,
   runMigrations,
   withTenant,
-} from "@canccu/kit";
-import type { Event, SqlClient, TenantContext } from "@canccu/kit";
-import { MemoryStreamStore, requireTestDatabase } from "@canccu/kit/testing";
+} from "@lanstage/kit";
+import type { Event, SqlClient, TenantContext } from "@lanstage/kit";
+import { MemoryStreamStore, requireTestDatabase } from "@lanstage/kit/testing";
 import { buildApp } from "../src/app.js";
 import type { AuditEntry } from "../src/audit.js";
 import { MemoryCache } from "../src/cache.js";
@@ -35,7 +35,7 @@ import type { ListSource } from "../src/list.js";
 import { DEFAULT_RULE } from "../src/surges.js";
 import type { SurgeRule } from "../src/surge-rule.js";
 
-export const DATABASE_URL = process.env.CANCCU_DATABASE_URL;
+export const DATABASE_URL = process.env.LANSTAGE_DATABASE_URL;
 
 const TABLES = [
   "games_list",
@@ -161,7 +161,7 @@ function fakeSettings(method: string, init?: RequestInit): Promise<Response> {
 function fakeAdmin(url: string | URL | Request, init?: RequestInit): Promise<Response> {
   const path = new URL(url instanceof Request ? url.url : url).pathname;
   const cookie = (init?.headers as Record<string, string> | undefined)?.cookie ?? "";
-  const id = cookie.replace("canccu_session=", "");
+  const id = cookie.replace("lanstage_session=", "");
   if (RIGHTS[id] === undefined) {
     return Promise.resolve(
       Response.json({ error: { code: "not_signed_in", message: "no" } }, { status: 401 }),
@@ -228,7 +228,7 @@ export interface World {
   hearing: Map<string, Hearing | null>;
 }
 
-const userOf = (cookie: string): string => `u_${cookie.replace("canccu_session=", "")}`;
+const userOf = (cookie: string): string => `u_${cookie.replace("lanstage_session=", "")}`;
 
 export async function world(pool: pg.Pool): Promise<World> {
   const db = poolDb(pool);
@@ -370,7 +370,7 @@ export async function world(pool: pg.Pool): Promise<World> {
       host = "demo.test",
     ) => {
       const headers: Record<string, string> = { host };
-      if (who !== null) headers.cookie = `canccu_session=${who}`;
+      if (who !== null) headers.cookie = `lanstage_session=${who}`;
       if (body !== undefined) headers["content-type"] = "application/json";
       return app.inject({
         method: method ?? "GET",

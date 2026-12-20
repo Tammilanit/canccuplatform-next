@@ -3,7 +3,7 @@
  * Postgres, so a line and the windows survive restarts (0018), where the legacy kept the bot's
  * windows in memory.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Emit } from "../zones.js";
 import { resolveTicker } from "./resolve.js";
 import type { ManualTicker, TickerNow, TickerWindowTimes } from "./resolve.js";

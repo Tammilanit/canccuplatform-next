@@ -1,9 +1,9 @@
 /*
  * The loudest moments on the hero (R17, S1, R22; split out of hero.css): a sting, a storyboard
  * step that enters with a flash, and the full-screen sting's ring burst and confetti. In
- * `canccu-base`, loaded right after hero.css, whose sizes these refine.
+ * `lanstage-base`, loaded right after hero.css, whose sizes these refine.
  */
-@layer canccu-base {
+@layer lanstage-base {
   /*
    * Stings are the loudest moments (R17, S1, R22): the box turns to the theme's gradient, primary
    * to accent, with the ink computed for the primary (design decision 1) and a light sweep across
@@ -12,8 +12,8 @@
    * look (#1183, the product owner: the flash colour does not stay); the gradient sits under the
    * card's content, and at `none` it does not show.
    */
-  .canccu-region > .canccu-widget--sting.canccu-is-claim,
-  .canccu-region > .canccu-widget.canccu-is-claim.canccu-step--flash::before {
+  .lanstage-region > .lanstage-widget--sting.lanstage-is-claim,
+  .lanstage-region > .lanstage-widget.lanstage-is-claim.lanstage-step--flash::before {
     background:
       linear-gradient(
         112deg,
@@ -23,26 +23,26 @@
         rgb(255 255 255 / 12%) 32% 36%,
         transparent 36%
       ),
-      linear-gradient(135deg, var(--canccu-color-primary), var(--canccu-color-accent));
+      linear-gradient(135deg, var(--lanstage-color-primary), var(--lanstage-color-accent));
   }
 
-  .canccu-region > .canccu-widget--sting.canccu-is-claim {
+  .lanstage-region > .lanstage-widget--sting.lanstage-is-claim {
     border-color: transparent;
     box-shadow: none;
-    color: var(--canccu-color-primary-text);
+    color: var(--lanstage-color-primary-text);
   }
 
   /* An opaque ground under the sweep and the gradient: what the readability check reads as the
      ground of the ink, as a see-through one would let the page's own colour count (#625). */
-  .canccu-region > .canccu-widget--sting.canccu-is-claim {
-    background-color: var(--canccu-color-primary);
+  .lanstage-region > .lanstage-widget--sting.lanstage-is-claim {
+    background-color: var(--lanstage-color-primary);
   }
 
-  .canccu-region > .canccu-widget.canccu-is-claim.canccu-step--flash {
+  .lanstage-region > .lanstage-widget.lanstage-is-claim.lanstage-step--flash {
     isolation: isolate;
   }
 
-  .canccu-region > .canccu-widget.canccu-is-claim.canccu-step--flash::before {
+  .lanstage-region > .lanstage-widget.lanstage-is-claim.lanstage-step--flash::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -52,13 +52,14 @@
     pointer-events: none;
   }
 
-  .canccu-layout:not([data-motion="none"])
-    .canccu-region
-    > .canccu-widget.canccu-is-claim.canccu-step--flash::before {
-    animation: canccu-step-flash-ground calc(1600ms * var(--canccu-smoothness, 1)) ease-out both;
+  /* prettier-ignore */
+  .lanstage-layout:not([data-motion="none"])
+    .lanstage-region
+    > .lanstage-widget.lanstage-is-claim.lanstage-step--flash::before {
+    animation: lanstage-step-flash-ground calc(1600ms * var(--lanstage-smoothness, 1)) ease-out both;
   }
 
-  @keyframes canccu-step-flash-ground {
+  @keyframes lanstage-step-flash-ground {
     from,
     30% {
       opacity: 1;
@@ -69,19 +70,21 @@
     }
   }
 
-  .canccu-region[data-role="hero"]
-    > .canccu-widget.canccu-is-claim.canccu-widget--sting
-    .canccu-widget__big {
-    font-size: max(8.1 * var(--canccu-u), calc(21.3 * var(--canccu-u) * var(--canccu-fit, 1)));
+  /* prettier-ignore */
+  .lanstage-region[data-role="hero"]
+    > .lanstage-widget.lanstage-is-claim.lanstage-widget--sting
+    .lanstage-widget__big {
+    font-size: max(8.1 * var(--lanstage-u), calc(21.3 * var(--lanstage-u) * var(--lanstage-fit, 1)));
     font-weight: 800;
     line-height: 0.95;
     letter-spacing: -0.02em;
   }
 
-  .canccu-region[data-role="hero"]
-    > .canccu-widget.canccu-is-claim.canccu-step--flash
-    .canccu-widget__title {
-    font-size: max(8.1 * var(--canccu-u), calc(17.6 * var(--canccu-u) * var(--canccu-fit, 1)));
+  /* prettier-ignore */
+  .lanstage-region[data-role="hero"]
+    > .lanstage-widget.lanstage-is-claim.lanstage-step--flash
+    .lanstage-widget__title {
+    font-size: max(8.1 * var(--lanstage-u), calc(17.6 * var(--lanstage-u) * var(--lanstage-fit, 1)));
     font-weight: 800;
   }
 
@@ -89,20 +92,21 @@
    * Full screen (Midnight, S2; sheet 09): the sting covers the screen edge to edge, with a ring
    * burst and a scatter of confetti from its centre.
    */
-  .canccu-region--_full > .canccu-widget--sting {
-    inset: calc(-1 * var(--canccu-screen-inset));
+  .lanstage-region--_full > .lanstage-widget--sting {
+    inset: calc(-1 * var(--lanstage-screen-inset));
     border: 0;
     border-radius: 0;
   }
 
-  .canccu-region--_full > .canccu-widget--sting .canccu-widget__big {
-    font-size: max(8.1 * var(--canccu-u), calc(27.8 * var(--canccu-u) * var(--canccu-fit, 1)));
+  /* prettier-ignore */
+  .lanstage-region--_full > .lanstage-widget--sting .lanstage-widget__big {
+    font-size: max(8.1 * var(--lanstage-u), calc(27.8 * var(--lanstage-u) * var(--lanstage-fit, 1)));
     font-weight: 800;
     line-height: 0.95;
     letter-spacing: -0.02em;
   }
 
-  .canccu-region--_full > .canccu-widget--sting::after {
+  .lanstage-region--_full > .lanstage-widget--sting::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -129,16 +133,17 @@
       radial-gradient(circle at 36% 62%, rgb(255 255 255 / 60%) 0.3%, transparent 0.4%);
   }
 
-  .canccu-region--_full > .canccu-widget--sting > * {
+  .lanstage-region--_full > .lanstage-widget--sting > * {
     position: relative;
     z-index: 1;
   }
 
-  .canccu-layout[data-motion="moderate"] .canccu-region--_full > .canccu-widget--sting::after {
-    animation: canccu-hero-burst 900ms ease-out both;
+  /* prettier-ignore */
+  .lanstage-layout[data-motion="moderate"] .lanstage-region--_full > .lanstage-widget--sting::after {
+    animation: lanstage-hero-burst 900ms ease-out both;
   }
 
-  @keyframes canccu-hero-burst {
+  @keyframes lanstage-hero-burst {
     from {
       opacity: 0;
       transform: scale(0.6);

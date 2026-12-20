@@ -2,7 +2,7 @@
 # Moments' checks against the running stack; CI runs it through scripts/stack-smoke (docs/ci.md#compose).
 set -euo pipefail
 # One check per line: under set -e a failing first command of an && list does not stop the script.
-base=$CANCCU_SMOKE_BASE_URL
+base=$LANSTAGE_SMOKE_BASE_URL
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 
 echo "-- moments health through Caddy is ok"

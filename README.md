@@ -2,7 +2,7 @@
 
 A general platform for running LAN events, big or small: the screen view, tournament, games, pizza orders, a Discord bot and one admin, all on one host with Docker Compose.
 
-The product is called LANstage ([0035](docs/decisions/0035-the-product-is-lanstage.md)). `canccuplatform-next` is the repo's working name; the repo takes the name `lanstage` at the switch. Code, packages, variables and images keep the `canccu` prefix ([0017](docs/decisions/0017-naming.md)).
+The product is called LANstage ([0035](docs/decisions/0035-the-product-is-lanstage.md)). `canccuplatform-next` is the repo's working name; the repo takes the name `lanstage` at the switch. Code, packages, variables and images use the `lanstage` prefix ([0036](docs/decisions/0036-internal-names-are-lanstage.md)).
 
 Status: skeleton. The stack runs with the hello and admin modules; `setup/install` starts it (see [setup/README.md](setup/README.md)).
 

@@ -3,7 +3,7 @@
  * Registering). Without it Notify knows no topic for `moments.announcement.sent`, and "Push to
  * phones" reaches nobody. Sent at every start by every container: the call is idempotent.
  */
-import type { Logger, ServiceIdentity } from "@canccu/kit";
+import type { Logger, ServiceIdentity } from "@lanstage/kit";
 
 /** Exactly the contract's JSON block (test/topic.test.ts holds the two together). */
 export const ANNOUNCEMENTS_TOPIC = {

@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from canccu_kit.testing.discord import FakeDiscord
+from lanstage_kit.testing.discord import FakeDiscord
 
 API = "https://discord.test/api/v10"
 

@@ -1,5 +1,5 @@
 /** The storyboards' rows (contracts/moments.md, Storyboards); every function runs in the caller's tenant transaction. */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Actor } from "../store.js";
 import { PRESETS, RETIRED_PRESETS } from "./presets.js";
 import type { Story } from "./model.js";
@@ -221,7 +221,7 @@ function values(r: RunRow): unknown[] {
  * it held leaves the stories for the next second; an event or a take, which comes only once,
  * waits, and then starts nothing for a source the cleanup removed (`cleanedSource`).
  */
-const STORIES_LOCK = `hashtext('moments.stories:' || current_setting('canccu.tenant'))`;
+const STORIES_LOCK = `hashtext('moments.stories:' || current_setting('lanstage.tenant'))`;
 
 export async function shareStories(c: SqlClient): Promise<boolean> {
   const { rows } = await c.query(`SELECT pg_try_advisory_xact_lock_shared(${STORIES_LOCK}) AS ok`);

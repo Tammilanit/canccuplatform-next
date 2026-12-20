@@ -205,8 +205,8 @@ describe.skipIf(browser === undefined)("the coming hours' now pill", { timeout: 
               const r = el.getBoundingClientRect();
               return { left: r.left, top: r.top, right: r.right };
             });
-          const track = await box(".canccu-widget__track");
-          const pill = await box(".canccu-widget__now-pill");
+          const track = await box(".lanstage-widget__track");
+          const pill = await box(".lanstage-widget__now-pill");
           expect(pill.left).toBeGreaterThanOrEqual(track.left - 0.5);
           expect(pill.top).toBeGreaterThanOrEqual(track.top - 0.5);
           expect(pill.right).toBeLessThanOrEqual(track.right + 0.5);
@@ -251,10 +251,13 @@ describe.skipIf(browser === undefined)("the coming hours' now line", { timeout: 
         await tick(page, 0);
         // A box whose line would cut a label or leave an item out draws the day schedule (#981):
         // no line there to cross any text, and the schedule in its place.
-        const list = await page.$eval(".canccu-widget--agenda_timeline", (w) => {
+        const list = await page.$eval(".lanstage-widget--agenda_timeline", (w) => {
           const shown = (sel: string) => (w.querySelector(sel)?.getClientRects().length ?? 0) > 0;
           return (w as HTMLElement).dataset.form === "list"
-            ? { line: shown(".canccu-widget__now"), schedule: shown(".canccu-widget__schedule") }
+            ? {
+                line: shown(".lanstage-widget__now"),
+                schedule: shown(".lanstage-widget__schedule"),
+              }
             : null;
         });
         if (list !== null) {
@@ -263,7 +266,7 @@ describe.skipIf(browser === undefined)("the coming hours' now line", { timeout: 
           return;
         }
         const crossings = await page.evaluate(() => {
-          const line = document.querySelector(".canccu-widget__now");
+          const line = document.querySelector(".lanstage-widget__now");
           if (line === null) return null;
           // The screen takes no pointer, and elementsFromPoint skips what takes none: probe with it on.
           const probe = document.createElement("style");
@@ -273,14 +276,14 @@ describe.skipIf(browser === undefined)("the coming hours' now line", { timeout: 
           const x = r.left + r.width / 2;
           const out: { part: string; onTop: boolean }[] = [];
           for (const el of document.querySelectorAll(
-            ".canccu-widget__block, .canccu-widget__name, .canccu-widget__mark",
+            ".lanstage-widget__block, .lanstage-widget__name, .lanstage-widget__mark",
           )) {
             const b = el.getBoundingClientRect();
             if (b.width === 0 || x <= b.left + 1 || x >= b.right - 1) continue;
             if (b.bottom <= r.top || b.top >= r.bottom) continue;
             // Top first: the item (or its label's text) must come before the line.
             const stack = document.elementsFromPoint(x, b.top + b.height / 2);
-            const line = stack.findIndex((e) => e.closest(".canccu-widget__now") !== null);
+            const line = stack.findIndex((e) => e.closest(".lanstage-widget__now") !== null);
             const item = stack.findIndex((e) => e === el || el.contains(e));
             out.push({ part: el.className, onTop: line === -1 || (item !== -1 && item < line) });
           }

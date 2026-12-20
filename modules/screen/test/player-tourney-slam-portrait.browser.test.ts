@@ -35,7 +35,7 @@ describe.skipIf(browser === undefined)("a finished solo final's winner slam", ()
     try {
       await draw(page, state);
       const shown = await page.$$eval(
-        ".canccu-region--_full :is(.canccu-widget__tr-points, .canccu-widget__tr-score, .canccu-widget__tr-name)",
+        ".lanstage-region--_full :is(.lanstage-widget__tr-points, .lanstage-widget__tr-score, .lanstage-widget__tr-name)",
         (els) => els.filter((e) => e.getClientRects().length > 0).map((e) => (e.getAttribute("class") ?? "").replace(/.*tr-/, "")),
       ); // prettier-ignore
       expect(shown).toEqual(expect.arrayContaining(["name", "points", "score"]));

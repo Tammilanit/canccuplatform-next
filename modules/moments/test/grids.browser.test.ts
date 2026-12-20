@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 /**
  * On air and the storyboard catalogue in Chromium (amendment 3; docs/design/grids/02 and 05): the
- * zones and the storyboard cards fill the width in `.canccu-grid`, the crew band stays above and
+ * zones and the storyboard cards fill the width in `.lanstage-grid`, the crew band stays above and
  * the panel band below at every width, and a phone reads them in the page's order. The pages are
  * the server's own views at the content widths of a 320 and a 390 px phone and of 1100, 1280 and
  * 1920 px desks. On air's 10-second reload, from static/moments.js, waits while "+n more" is open.
@@ -10,8 +10,8 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
-import { html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { presetOf } from "../src/story/presets.js";
 import { pickerView } from "../src/story/picker-view.js";
 import type { Story } from "../src/story/model.js";
@@ -24,7 +24,7 @@ import { launch } from "./chromium.js";
 const browser = await launch();
 const file = (url: URL | string) => readFileSync(url, "utf8");
 const css = [
-  file(createRequire(import.meta.url).resolve("@canccu/ui/ui.css")),
+  file(createRequire(import.meta.url).resolve("@lanstage/ui/ui.css")),
   ...["moments", "organiser", "on-air"].map((n) =>
     file(new URL(`../static/${n}.css`, import.meta.url)),
   ),
@@ -96,7 +96,7 @@ async function open(body: Html, width: number): Promise<Page> {
     viewport: { width: Math.max(width, 400) + 40, height: 900 },
   });
   await page.setContent(
-    `<!doctype html><html><head><style>${css}</style></head><body class="canccu-page"><main class="canccu-main canccu-main--wide" style="width:${String(width)}px;margin:0;padding:0">${String(body)}</main></body></html>`,
+    `<!doctype html><html><head><style>${css}</style></head><body class="lanstage-page"><main class="lanstage-main lanstage-main--wide" style="width:${String(width)}px;margin:0;padding:0">${String(body)}</main></body></html>`,
   );
   return page;
 }
@@ -157,7 +157,7 @@ describe.skipIf(browser === undefined)(
 
     it("keeps the crew band in one row from 1100 px (764 px of content), the emergency at its right", async () => {
       const page = await open(onAir(2), 764);
-      const title = await box(page, ".moments-onair__crew > .canccu-card__title");
+      const title = await box(page, ".moments-onair__crew > .lanstage-card__title");
       const emergency = await box(page, ".moments-onair__crew .moments-emergency");
       const announce = await box(page, ".moments-onair__buttons > a");
       expect(emergency.top).toBeLessThan(title.bottom);
@@ -175,7 +175,7 @@ describe.skipIf(browser === undefined)(
         loads += 1;
         return route.fulfill({
           contentType: "text/html",
-          body: `<!doctype html><html><head><style>${css}</style></head><body class="canccu-page">${String(onAir(6, 6))}<script>${script}</script></body></html>`,
+          body: `<!doctype html><html><head><style>${css}</style></head><body class="lanstage-page">${String(onAir(6, 6))}<script>${script}</script></body></html>`,
         });
       });
       await page.goto("http://moments.test/moments/on-air");

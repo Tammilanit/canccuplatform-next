@@ -10,9 +10,9 @@ from typing import Any
 import pytest
 from fakes import MemoryKeys
 
-from canccu_bot.lease import lease_key, lease_value, runs_on
-from canccu_bot.pool import Pool
-from canccu_bot.status import StatusBoard
+from lanstage_bot.lease import lease_key, lease_value, runs_on
+from lanstage_bot.pool import Pool
+from lanstage_bot.status import StatusBoard
 
 SHARED = "100000000000000002"
 OWN = "100000000000000003"

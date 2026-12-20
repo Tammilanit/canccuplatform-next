@@ -4,8 +4,8 @@
  * never on − / + steppers. The read only suggests: the holder confirms or corrects every number,
  * and a difference from the menu, a line with no pizza and a pizza with no line are all shown.
  */
-import { attrs, html } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { PROVIDER } from "../reader.js";
 import type { ReceiptMatch } from "../receipt-match.js";
 import { formKey } from "./kit.js";
@@ -14,7 +14,7 @@ import type { PageCtx } from "./kit.js";
 import { euro } from "./money-format.js";
 import { outsideNotice } from "./money-views.js";
 import { base, flash } from "./order-view.js";
-import type { Slot } from "@canccu/ui";
+import type { Slot } from "@lanstage/ui";
 import type { OrderView } from "./order-view.js";
 
 const plain = (cents: number | null) =>
@@ -25,7 +25,7 @@ const plain = (cents: number | null) =>
 /** An amount field the pad fills; the phone's decimal keyboard without a script. */
 function amountField(name: string, value: number | null, label: string, big = false): Html {
   return html`<input${attrs({
-    class: `canccu-input pizza-amount-input${big ? " pizza-amount-input--big" : ""}`,
+    class: `lanstage-input pizza-amount-input${big ? " pizza-amount-input--big" : ""}`,
     name,
     inputmode: "decimal",
     autocomplete: "off",
@@ -61,7 +61,7 @@ export function padView(
             </button>`,
         )}
       </div>
-      <button class="canccu-button canccu-button--primary pizza-wide" type="submit">
+      <button class="lanstage-button lanstage-button--primary pizza-wide" type="submit">
         ${c.t("pad.save")}
       </button>
       ${
@@ -128,7 +128,7 @@ export function scanView(
         <span class="pizza-muted">${c.t("scan.drop")}</span>
         <input class="pizza-drop__input" type="file" name="photo" accept="${PHOTO_TYPES}" />
       </label>
-      <button class="canccu-button canccu-button--primary pizza-wide" type="submit">
+      <button class="lanstage-button lanstage-button--primary pizza-wide" type="submit">
         ${c.t(s.reader ? "scan.read" : "scan.keep")}
       </button>
       <a class="pizza-center" href="${base(o)}/money">${c.t("scan.cancel")}</a>
@@ -254,7 +254,7 @@ export function checkView(
                         html`<li class="pizza-person">
                           <span class="pizza-person__text"
                             ><span class="pizza-person__name">${l.name}</span></span
-                          ><span class="pizza-amount canccu-num">${euro(c, l.amount_cents)}</span>
+                          ><span class="pizza-amount lanstage-num">${euro(c, l.amount_cents)}</span>
                         </li>`,
                     )}
                   </ul>`
@@ -274,10 +274,10 @@ export function checkView(
               : c.t("check.off_by", { sum: euro(c, sum), total: euro(c, r.total_cents ?? 0) })
           }
         </p>
-        <a class="canccu-button canccu-button--secondary" href="${base(o)}/money/scan"
+        <a class="lanstage-button lanstage-button--secondary" href="${base(o)}/money/scan"
           >${c.t("check.retake")}</a
         >
-        <button class="canccu-button canccu-button--primary" type="submit">
+        <button class="lanstage-button lanstage-button--primary" type="submit">
           ${c.t("check.confirm")}
         </button>
       </div>

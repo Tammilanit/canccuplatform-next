@@ -59,7 +59,7 @@ The step's issues are #116, #117, #118, #119, #643, #644, #703, #750, #704 and #
   - A privacy delete leaves the holder's name on the public screens (blocking 2).
 - **Already filed, not repeated:**
   - Admin sessions not bound to a tenant, and every session counted as a member (#665, #753).
-  - The placeholder-key check missing `CANCCU_SECRETS_KEYS_RETIRED` (#699).
+  - The placeholder-key check missing `LANSTAGE_SECRETS_KEYS_RETIRED` (#699).
   - `noteCrew` running before the membership and venue checks (#676).
 
 ## Contracts
@@ -74,7 +74,7 @@ The catalog's "one open order per event" became "one per pizzeria" without remov
 - **Scheduler:** the times and defaults, and the late and superseded rules.
 - **Settings:** names, defaults and ranges agree across pizza.md, `admin/declarations/pizza.yaml` and `settings.ts`.
 - **Money:** the split, the largest-remainder rounding, ties by name, and negative extras falling back to even.
-- **Export CSV:** columns and their order, `<day>-<seq>`, the event's offset, LF, no BOM, `amount` on every row or none, the `canccu-left-out` header and the file name.
+- **Export CSV:** columns and their order, `<day>-<seq>`, the event's offset, LF, no BOM, `amount` on every row or none, the `lanstage-left-out` header and the file name.
 - **Menu CSV:** BOM, CRLF, quoting, the limits and row numbering.
 - **Receipts:** the 10 MB limit (413), at most 10, 2,576 px and the folder path.
 

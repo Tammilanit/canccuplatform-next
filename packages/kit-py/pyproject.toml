@@ -3,7 +3,7 @@ requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "canccu-kit"
+name = "lanstage-kit"
 version = "0.1.0"
 description = "Shared plumbing for LANstage modules: bus, health, settings, rights, errors, logging."
 requires-python = ">=3.12"
@@ -16,7 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 starlette = ["starlette==1.10.0"]
-# The fake Discord as a container (canccu_kit.testing.discord, deploy/compose.ci.yml).
+# The fake Discord as a container (lanstage_kit.testing.discord, deploy/compose.ci.yml).
 fake-discord = ["starlette==1.10.0", "uvicorn==0.38.0", "websockets==15.0.1"]
 dev = [
   "starlette==1.10.0",
@@ -31,7 +31,7 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/canccu_kit"]
+packages = ["src/lanstage_kit"]
 
 [tool.ruff]
 line-length = 100
@@ -54,7 +54,7 @@ ignore_missing_imports = true
 
 # Mutation testing in the weekly run (docs/ci.md#weekly).
 [tool.mutmut]
-paths_to_mutate = ["src/canccu_kit/"]
+paths_to_mutate = ["src/lanstage_kit/"]
 tests_dir = ["tests/"]
 
 [tool.pytest.ini_options]

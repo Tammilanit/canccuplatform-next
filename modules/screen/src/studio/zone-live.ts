@@ -4,7 +4,7 @@
  * pool widget is doing now, for the pool's rows. Read with the page; a failed read leaves the
  * rows saying only what the zone's own settings say, never an error page.
  */
-import type { TenantContext } from "@canccu/kit";
+import type { TenantContext } from "@lanstage/kit";
 import { shownAt } from "../compose/build.js";
 import { NEWS_MS } from "../compose/news.js";
 import type { RegionView } from "../compose/region.js";

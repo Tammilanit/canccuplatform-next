@@ -3,11 +3,11 @@
 
 .pizza-section {
   margin: 0.5rem 0 0;
-  font-size: var(--canccu-text-xs);
+  font-size: var(--lanstage-text-xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--canccu-ink-muted);
+  color: var(--lanstage-ink-muted);
 }
 .pizza-live {
   max-width: 32rem;
@@ -21,7 +21,7 @@
   gap: 0.5rem;
 }
 /* The field's own bottom margin would lift it above the button beside it. */
-.pizza-filter > .canccu-field {
+.pizza-filter > .lanstage-field {
   flex: 1;
   margin-bottom: 0;
 }
@@ -39,7 +39,7 @@
   gap: 0.75rem;
   min-height: 3rem;
   padding: 0.75rem 0.5rem;
-  border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
   cursor: pointer;
 }
 .pizza-menu__item > input {
@@ -50,11 +50,11 @@
   cursor: pointer;
 }
 .pizza-menu__item:has(:checked) {
-  background: color-mix(in srgb, var(--canccu-color-primary) 14%, transparent);
-  box-shadow: inset 3px 0 0 var(--canccu-color-primary);
+  background: color-mix(in srgb, var(--lanstage-color-primary) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--lanstage-color-primary);
 }
 .pizza-menu__item:has(:focus-visible) {
-  outline: 2px solid var(--canccu-color-primary);
+  outline: 2px solid var(--lanstage-color-primary);
   outline-offset: 2px;
 }
 .pizza-menu__text {
@@ -67,7 +67,7 @@
   white-space: nowrap;
 }
 .pizza-choices--stack {
-  /* canccu-grid: fixed row — lays out one item's own parts: one choice per line */
+  /* lanstage-grid: fixed row — lays out one item's own parts: one choice per line */
   grid-template-columns: minmax(0, 1fr);
 }
 .pizza-choice > .pizza-choice__stack {
@@ -76,7 +76,7 @@
   text-align: left;
 }
 .pizza-choice__hint {
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
   opacity: 0.8;
 }
 .pizza-choice > input:disabled + span {

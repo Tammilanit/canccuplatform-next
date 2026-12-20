@@ -6,7 +6,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment --
    a claim's content is the template's free-form view-model. */
 import { describe, expect, it, vi } from "vitest";
-import type { TenantContext } from "@canccu/kit";
+import type { TenantContext } from "@lanstage/kit";
 import type { BuildInput } from "../src/compose/build.js";
 import type { ZoneFacts } from "../src/compose/widgets.js";
 import { viewOf } from "../src/compose/widgets.js";

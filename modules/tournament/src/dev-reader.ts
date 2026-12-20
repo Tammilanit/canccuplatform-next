@@ -1,11 +1,11 @@
 /**
- * The dev reader (`CANCCU_TOURNAMENT_READER=fake`, dev only; test harness H3, #1040): a score
+ * The dev reader (`LANSTAGE_TOURNAMENT_READER=fake`, dev only; test harness H3, #1040): a score
  * screen the test run drew reads as the run registered it, by the SHA-256 of its stored copy
  * (`tournament_dev_readings`). Any other picture goes to the real reader with the event's key, or
  * is unreadable when no key is set, so the PO's dev server reads without a provider key at all.
  */
 import { createHash } from "node:crypto";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Db } from "./db.js";
 import { FAKE_USAGE } from "./fake-reader.js";
 import { ReaderFailed } from "./reader.js";

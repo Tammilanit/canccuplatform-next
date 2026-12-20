@@ -4,7 +4,7 @@
 /* Chip rows: the label in one column, the chips wrapping beside it (sheet 05, 2; sheet 06, 2). */
 .moments-chiprow {
   display: grid;
-  /* canccu-grid: fixed form — lays out fields: a chip row's label and chips */
+  /* lanstage-grid: fixed form — lays out fields: a chip row's label and chips */
   grid-template-columns: 6.5rem minmax(0, 1fr);
   gap: 0.5rem 1rem;
   align-items: start;
@@ -24,7 +24,7 @@
 .moments-rule-line {
   margin: 1rem 0;
   border: 0;
-  border-top: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
 
 /* A chip opens its own small form on a row of its own. */
@@ -42,11 +42,11 @@
   max-width: 100%;
   min-height: 2rem;
   padding: 0.25rem 0.875rem 0.25rem 0.625rem;
-  border: 1.5px solid color-mix(in srgb, var(--canccu-color-primary) 55%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--lanstage-color-primary) 55%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--canccu-color-primary) 16%, transparent);
-  color: var(--canccu-ink-primary);
-  font-size: var(--canccu-text-sm);
+  background: color-mix(in srgb, var(--lanstage-color-primary) 16%, transparent);
+  color: var(--lanstage-ink-primary);
+  font-size: var(--lanstage-text-sm);
   font-weight: 600;
   list-style: none;
   overflow-wrap: anywhere;
@@ -60,9 +60,9 @@
   flex: none;
 }
 .moments-chip--add > .moments-chip__face {
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
   background: transparent;
-  color: var(--canccu-color-text-muted);
+  color: var(--lanstage-color-text-muted);
   font-weight: 400;
 }
 .moments-chip--add > .moments-chip__face::before {
@@ -70,7 +70,7 @@
   font-weight: 600;
 }
 .moments-chip__face:focus-visible {
-  outline: 2px solid var(--canccu-ink-primary);
+  outline: 2px solid var(--lanstage-ink-primary);
   outline-offset: 2px;
 }
 .moments-chip__body {
@@ -79,9 +79,9 @@
   justify-items: start;
   margin-top: 0.5rem;
   padding: 0.875rem 1rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-background);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-background);
 }
 .moments-chip__body > .moments-grid,
 .moments-chip__body > .moments-field {
@@ -91,13 +91,13 @@
 /* Fields on a grid: two even columns, the label above each (sheet 05, 6). */
 .moments-grid {
   display: grid;
-  /* canccu-grid: fixed form — lays out fields: the step form's two field columns */
+  /* lanstage-grid: fixed form — lays out fields: the step form's two field columns */
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.875rem 1rem;
   align-items: start;
 }
-.moments-field.canccu-field,
-.moments-grid > .canccu-field {
+.moments-field.lanstage-field,
+.moments-grid > .lanstage-field {
   min-width: 0;
   margin-bottom: 0;
 }
@@ -126,7 +126,7 @@
   align-items: center;
   gap: 0.625rem;
   min-height: 2rem;
-  font-size: var(--canccu-text-sm);
+  font-size: var(--lanstage-text-sm);
   cursor: pointer;
 }
 .moments-switch__input {
@@ -143,9 +143,9 @@
   flex: none;
   width: 2.5rem;
   height: 1.375rem;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--canccu-color-text) 14%, transparent);
+  background: color-mix(in srgb, var(--lanstage-color-text) 14%, transparent);
   transition: background 0.15s;
 }
 .moments-switch__track::after {
@@ -156,19 +156,19 @@
   width: 1rem;
   height: 1rem;
   border-radius: 50%;
-  background: var(--canccu-color-text-muted);
+  background: var(--lanstage-color-text-muted);
   transition: transform 0.15s;
 }
 .moments-switch__input:checked + .moments-switch__track {
-  border-color: var(--canccu-color-primary);
-  background: var(--canccu-color-primary);
+  border-color: var(--lanstage-color-primary);
+  background: var(--lanstage-color-primary);
 }
 .moments-switch__input:checked + .moments-switch__track::after {
-  background: var(--canccu-on-primary);
+  background: var(--lanstage-on-primary);
   transform: translateX(1.125rem);
 }
 .moments-switch__input:focus-visible + .moments-switch__track {
-  outline: 2px solid var(--canccu-ink-primary);
+  outline: 2px solid var(--lanstage-ink-primary);
   outline-offset: 2px;
 }
 .moments-switch__input:disabled + .moments-switch__track {
@@ -176,8 +176,8 @@
 }
 .moments-switch__hint {
   display: block;
-  color: var(--canccu-ink-muted);
-  font-size: var(--canccu-text-xs);
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-xs);
 }
 
 /* A two- or three-way switch. */
@@ -187,9 +187,9 @@
   gap: 2px;
   max-width: 100%;
   padding: 3px;
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
-  background: var(--canccu-color-background);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-background);
 }
 .moments-seg__opt {
   position: relative;
@@ -204,23 +204,23 @@
 .moments-seg__opt > span {
   display: block;
   padding: 0.3125rem 0.75rem;
-  border-radius: calc(var(--canccu-radius) - 2px);
-  color: var(--canccu-color-text-muted);
-  font-size: var(--canccu-text-sm);
+  border-radius: calc(var(--lanstage-radius) - 2px);
+  color: var(--lanstage-color-text-muted);
+  font-size: var(--lanstage-text-sm);
   white-space: nowrap;
 }
 .moments-seg__opt > input:checked + span {
-  background: color-mix(in srgb, var(--canccu-color-primary) 18%, transparent);
-  color: var(--canccu-ink-primary);
+  background: color-mix(in srgb, var(--lanstage-color-primary) 18%, transparent);
+  color: var(--lanstage-ink-primary);
   font-weight: 600;
 }
 .moments-seg__opt > input:focus-visible + span {
-  outline: 2px solid var(--canccu-ink-primary);
+  outline: 2px solid var(--lanstage-ink-primary);
 }
 
 @media (max-width: 40rem) {
   .moments-chiprow {
-    /* canccu-grid: fixed form — lays out fields: a chip row */
+    /* lanstage-grid: fixed form — lays out fields: a chip row */
     grid-template-columns: minmax(0, 1fr);
   }
   .moments-chiprow__label {
@@ -229,10 +229,10 @@
     align-items: baseline;
   }
   .moments-grid {
-    /* canccu-grid: fixed form — lays out fields: the step form */
+    /* lanstage-grid: fixed form — lays out fields: the step form */
     grid-template-columns: minmax(0, 1fr);
   }
-  .moments-inline .canccu-input {
+  .moments-inline .lanstage-input {
     max-width: 100%;
   }
 }

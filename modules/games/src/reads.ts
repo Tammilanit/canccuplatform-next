@@ -3,7 +3,7 @@
  * and followers per game from Notify, counts only. Each answers null while its module does not,
  * and the order then goes on without that key (E2).
  */
-import type { Logger, ServiceIdentity } from "@canccu/kit";
+import type { Logger, ServiceIdentity } from "@lanstage/kit";
 
 export interface Reads {
   /** Player-minutes per game id since the statistics' reset. */

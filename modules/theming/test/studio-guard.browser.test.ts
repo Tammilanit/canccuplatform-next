@@ -9,10 +9,10 @@ import { heldDraft, openStudio, zoneState } from "./screen-preview-page.js";
 import { browser, studioSuite } from "./studio-page.js";
 
 const box = (id: string, left: number, inner: string) =>
-  `<div class="canccu-region canccu-region--${id}" style="position:absolute;left:${String(left)}px;top:40px;width:600px;height:400px"><div class="canccu-widget canccu-widget--${id} canccu-is-active" style="box-sizing:border-box;width:100%;height:100%;padding:24px;overflow:hidden">${inner}</div></div>`;
+  `<div class="lanstage-region lanstage-region--${id}" style="position:absolute;left:${String(left)}px;top:40px;width:600px;height:400px"><div class="lanstage-widget lanstage-widget--${id} lanstage-is-active" style="box-sizing:border-box;width:100%;height:100%;padding:24px;overflow:hidden">${inner}</div></div>`;
 /** A screen as the player lays it out: Top games, its first name cut with no …, beside a graph. */
 const screen = (name: string, kicker: string) =>
-  `<div class="canccu-layout" style="position:relative;width:1920px;height:1080px;font:28px sans-serif">${box("top_games", 40, `<p class="canccu-widget__title" style="margin:0;font:600 30px sans-serif">Top games</p><strong class="canccu-widget__name" style="display:block;white-space:nowrap;overflow:hidden;width:200px">${name}</strong>`)}${box("online", 680, `<p class="canccu-widget__kicker" style="margin:0;font:600 ${kicker} sans-serif">Online · 24 h</p>`)}</div>`;
+  `<div class="lanstage-layout" style="position:relative;width:1920px;height:1080px;font:28px sans-serif">${box("top_games", 40, `<p class="lanstage-widget__title" style="margin:0;font:600 30px sans-serif">Top games</p><strong class="lanstage-widget__name" style="display:block;white-space:nowrap;overflow:hidden;width:200px">${name}</strong>`)}${box("online", 680, `<p class="lanstage-widget__kicker" style="margin:0;font:600 ${kicker} sans-serif">Online · 24 h</p>`)}</div>`;
 
 describe.skipIf(browser === undefined)(
   "the layout guard in the Studio's screen preview",
@@ -34,14 +34,14 @@ describe.skipIf(browser === undefined)(
         "Headings differ in 1 box: Online · 24 h",
         "Text is cut in Top games",
       ]);
-      const publish = page.locator('.canccu-pagehead [data-action="publish"]');
+      const publish = page.locator('.lanstage-pagehead [data-action="publish"]');
       await expect.poll(() => publish.isDisabled()).toBe(false);
     });
 
     it("looks only at a still screen: not while a box's widgets cross", async () => {
       await heldDraft(s);
       // Mid-turn for five seconds: the outgoing widget still on the page (player/src/slots.ts).
-      const turning = `<div class="canccu-slot--out" id="out"></div><script>setTimeout(() => document.getElementById("out").remove(), 5000)</script>`;
+      const turning = `<div class="lanstage-slot--out" id="out"></div><script>setTimeout(() => document.getElementById("out").remove(), 5000)</script>`;
       const { page } = await openStudio(
         s,
         { main: zoneState("Main", null, []) },
@@ -83,7 +83,7 @@ describe.skipIf(browser === undefined)(
         { main: zoneState("Main", null, []) },
         { ack: true, screen: screen("Demo Game", "30px") },
       );
-      const publish = page.locator('.canccu-pagehead [data-action="publish"]');
+      const publish = page.locator('.lanstage-pagehead [data-action="publish"]');
       await expect.poll(() => publish.isDisabled()).toBe(false);
       // The guard has looked at the drawn screen by the time its first check is in.
       await expect

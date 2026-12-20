@@ -170,7 +170,7 @@ export const GRAPH_HANDS = Object.fromEntries(
 /** What each view draws before its shot: the hour by day, the last form to fill its box. */
 export const GRAPH_DRAWN = {
   ...Object.fromEntries(
-    GRAPH_VIEWS.map(([view]) => [view, ".canccu-widget__heat .canccu-widget__cell--peak"]),
+    GRAPH_VIEWS.map(([view]) => [view, ".lanstage-widget__heat .lanstage-widget__cell--peak"]),
   ),
-  "pulse-chart-hero": ".canccu-region--hero > .canccu-rotation .canccu-rotation__bar",
+  "pulse-chart-hero": ".lanstage-region--hero > .lanstage-rotation .lanstage-rotation__bar",
 };

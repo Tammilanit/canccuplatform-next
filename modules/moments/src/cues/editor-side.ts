@@ -4,8 +4,8 @@
  * that says what changed from the default pack, with Reset to default, or that the cue is the
  * event's own, with Remove.
  */
-import type { Html } from "@canccu/ui";
-import { html } from "@canccu/ui";
+import type { Html } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 import { PREFIX } from "../page-kit.js";
 import { BUILTIN_CUES, EFFECTS, HOLD_MAX, HOLD_MIN } from "./catalog.js";
 import type { Cue } from "./catalog.js";
@@ -49,14 +49,14 @@ export function pictureCard(o: { cue: Cue | null; name: string }): Html {
   const c = o.cue;
   const chosen = c?.effects ?? ["pop", "glow"];
   const word = cueTitle(o.name === "" ? "cue" : o.name).split(" ")[0] ?? "";
-  return html`<section class="canccu-card moments-editor__picture">
-    <h2 class="canccu-card__title">Picture</h2>
+  return html`<section class="lanstage-card moments-editor__picture">
+    <h2 class="lanstage-card__title">Picture</h2>
     <fieldset class="moments-fieldset">
       <legend class="moments-label">Effects</legend>
-      <div class="canccu-chips">
+      <div class="lanstage-chips">
         ${EFFECTS.map(
           (e) =>
-            html`<label class="canccu-chip"
+            html`<label class="lanstage-chip"
               ><input
                 type="checkbox"
                 name="effects"
@@ -66,7 +66,7 @@ export function pictureCard(o: { cue: Cue | null; name: string }): Html {
             >`,
         )}
       </div>
-      <p class="canccu-small canccu-muted">
+      <p class="lanstage-small lanstage-muted">
         Picked at random, never twice running. None: the cue only sounds.
       </p>
     </fieldset>
@@ -75,7 +75,7 @@ export function pictureCard(o: { cue: Cue | null; name: string }): Html {
       <span></span><span class="moments-mini__box" data-preview-box>${word}</span><span></span>
       <span></span><span></span><span></span>
     </div>
-    <p class="canccu-small canccu-muted">
+    <p class="lanstage-small lanstage-muted">
       The chosen effects play here when you try the cue: the move once, then the frame and glow hold
       and fade.
     </p>
@@ -90,8 +90,8 @@ export function tryCard(o: {
 }): Html {
   const zones = o.canTake && o.name !== "" ? o.zones : [];
   const where = [["here", "Here"], ...zones.map((z) => [z.key, z.name])];
-  return html`<section class="canccu-card">
-    <h2 class="canccu-card__title">Try it</h2>
+  return html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">Try it</h2>
     <fieldset class="moments-fieldset">
       <legend class="moments-label">Where</legend>
       <div class="moments-segments" role="radiogroup" aria-label="Where">
@@ -110,15 +110,15 @@ export function tryCard(o: {
     </fieldset>
     <p>
       <button
-        class="canccu-button canccu-button--secondary"
+        class="lanstage-button lanstage-button--secondary"
         ${o.name === "" ? html`type="button"` : html`type="submit" formaction="${PREFIX}cues/edit/${o.name}/try"`}
         data-try
       >
         ▶ Play sound and picture
       </button>
     </p>
-    <p class="canccu-small" data-try-note role="status" hidden></p>
-    <p class="canccu-small canccu-muted">
+    <p class="lanstage-small" data-try-note role="status" hidden></p>
+    <p class="lanstage-small lanstage-muted">
       "Here" plays in this browser; a zone plays the first sound as a sound check, silently unless
       its sound is on. Trying saves nothing.
     </p>
@@ -129,11 +129,11 @@ export function packCard(o: { cue: Cue | null; title: (id: string) => string }):
   const c = o.cue;
   if (c === null) return html``;
   if (!c.builtin)
-    return html`<section class="canccu-card">
-      <h2 class="canccu-card__title">The event's own</h2>
-      <p class="canccu-small canccu-muted">This cue is not in the default pack.</p>
+    return html`<section class="lanstage-card">
+      <h2 class="lanstage-card__title">The event's own</h2>
+      <p class="lanstage-small lanstage-muted">This cue is not in the default pack.</p>
       <button
-        class="canccu-button canccu-button--ghost canccu-danger-link"
+        class="lanstage-button lanstage-button--ghost lanstage-danger-link"
         type="submit"
         form="${RESET_FORM}"
       >
@@ -142,14 +142,14 @@ export function packCard(o: { cue: Cue | null; title: (id: string) => string }):
     </section>`;
   const seed = BUILTIN_CUES.find((b) => b.name === c.name);
   const changes = seed === undefined ? [] : changesFromSeed(c, seed, o.title);
-  return html`<section class="canccu-card">
-    <h2 class="canccu-card__title">From the default pack</h2>
+  return html`<section class="lanstage-card">
+    <h2 class="lanstage-card__title">From the default pack</h2>
     ${
       changes.length === 0
-        ? html`<p class="canccu-small canccu-muted">Same as the default pack.</p>`
-        : html`<p class="canccu-small">Changed here: ${changes.join(", ")}.</p>
+        ? html`<p class="lanstage-small lanstage-muted">Same as the default pack.</p>`
+        : html`<p class="lanstage-small">Changed here: ${changes.join(", ")}.</p>
             <button
-              class="canccu-button canccu-button--ghost canccu-danger-link"
+              class="lanstage-button lanstage-button--ghost lanstage-danger-link"
               type="submit"
               form="${RESET_FORM}"
             >

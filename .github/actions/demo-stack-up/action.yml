@@ -21,7 +21,7 @@ runs:
     - name: Fresh secrets for this run (never a fixed key in the repo)
       shell: bash
       run: |
-        echo "CANCCU_SECRETS_KEY=1:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+        echo "LANSTAGE_SECRETS_KEY=1:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
         # A module's own (notify's VAPID key, ...) come from its ci/stack-env.sh (docs/ci.md#compose).
         scripts/stack-smoke env >> "$GITHUB_ENV"
     - uses: docker/setup-buildx-action@v3
@@ -38,15 +38,15 @@ runs:
         targets=$(docker buildx bake -f compose.yml -f compose.ci.yml --print 2>/dev/null | jq -r '.target | keys[]')
         test -n "$targets"
         {
-          echo "set<<CANCCU_EOF"
+          echo "set<<LANSTAGE_EOF"
           for t in $targets; do
-            echo "$t.tags=canccuplatform-$t"
+            echo "$t.tags=lanstage-$t"
             echo "$t.cache-from=type=gha,scope=$t"
             if [ "$WRITE" = true ]; then
               echo "$t.cache-to=type=gha,mode=max,scope=$t,ignore-error=true"
             fi
           done
-          echo "CANCCU_EOF"
+          echo "LANSTAGE_EOF"
         } >> "$GITHUB_OUTPUT"
     - name: Build the module images
       uses: docker/bake-action@v6
@@ -73,14 +73,14 @@ runs:
       if: inputs.browser == 'true' || inputs.write-cache == 'true'
       uses: actions/cache/restore@v4
       with:
-        path: ${{ runner.temp }}/canccu-playwright
+        path: ${{ runner.temp }}/lanstage-playwright
         key: demo-stack-playwright-${{ steps.browser.outputs.version }}
         lookup-only: ${{ inputs.browser != 'true' }}
     - name: Load the browser image, or pull it
       if: inputs.browser == 'true' || (inputs.write-cache == 'true' && steps.browser-cache.outputs.cache-hit != 'true')
       shell: bash
       env:
-        DIR: ${{ runner.temp }}/canccu-playwright
+        DIR: ${{ runner.temp }}/lanstage-playwright
         HIT: ${{ steps.browser-cache.outputs.cache-hit }}
         WRITE: ${{ inputs.write-cache }}
         VERSION: ${{ steps.browser.outputs.version }}
@@ -98,7 +98,7 @@ runs:
       if: inputs.write-cache == 'true' && steps.browser-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v4
       with:
-        path: ${{ runner.temp }}/canccu-playwright
+        path: ${{ runner.temp }}/lanstage-playwright
         key: demo-stack-playwright-${{ steps.browser.outputs.version }}
     - name: Start the stack with the demo event, wait for every health check
       shell: bash

@@ -5,8 +5,8 @@
  * two internal paths Moments asks.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { ServiceIdentity, newId, withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { ServiceIdentity, newId, withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { applyOverrideEvent } from "../src/compose/overrides.js";
 import { applySceneEvent } from "../src/compose/scenes.js";
 import { applyPrefetchEvent, applySoundEvent } from "../src/moments-sound.js";
@@ -98,7 +98,7 @@ describe.skipIf(!DATABASE_URL)("Moments' sounds on the screens", () => {
   const apply = (e: Event) => withTenant("alpha", () => applySoundEvent(h.db, e));
   const state = async (token: string) =>
     (
-      await call(h, "GET", "/api/screen/device/state", { cookies: { canccu_device: token } })
+      await call(h, "GET", "/api/screen/device/state", { cookies: { lanstage_device: token } })
     ).json<State>();
 
   it("gives every screen of the zone the sound with its play_at; only the sound screen plays it", async () => {
@@ -134,7 +134,7 @@ describe.skipIf(!DATABASE_URL)("Moments' sounds on the screens", () => {
   it("returns what the device's heartbeat said it played, so a reload never repeats it", async () => {
     await apply(play("snd_1"));
     const beat = await call(h, "POST", "/api/screen/device/heartbeat", {
-      cookies: { canccu_device: sound.token },
+      cookies: { lanstage_device: sound.token },
       body: {
         state_version: 1,
         bundle_version: "b1",

@@ -6,7 +6,7 @@
  * zone's version and rebuild time as they were (#1122's rule).
  */
 import { readFileSync } from "node:fs";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyFoodEvent } from "../src/compose/food.js";
 import { BUILT_IN_LAYOUTS } from "../src/compose/layouts.js";

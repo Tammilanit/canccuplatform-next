@@ -1,5 +1,5 @@
 /** The engine's rows and their SQL; every function runs inside the caller's tenant transaction. */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { DEFAULT_ORDERS, isClass } from "./arbiter.js";
 import type { Class, Orders, SentOverride } from "./arbiter.js";
 import type { Picture } from "./cues/service.js";
@@ -251,7 +251,7 @@ export async function addZone(c: SqlClient, zone: string): Promise<void> {
  */
 export async function lockSettings(c: SqlClient, name: string): Promise<void> {
   await c.query(
-    `SELECT pg_advisory_xact_lock(hashtext('moments:' || current_setting('canccu.tenant') || ':' || $1))`,
+    `SELECT pg_advisory_xact_lock(hashtext('moments:' || current_setting('lanstage.tenant') || ':' || $1))`,
     [name],
   );
 }

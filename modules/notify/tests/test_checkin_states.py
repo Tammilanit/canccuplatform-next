@@ -13,7 +13,7 @@ from conftest import NOW, Env
 from test_checkin import code, recorded
 from test_checkin_page import page, submit
 
-from canccu_notify.hub import HubReader
+from lanstage_notify.hub import HubReader
 
 HOST = "a.example.test"
 
@@ -32,7 +32,7 @@ async def test_attendees_get_their_own_sign_in_step(env: Env) -> None:
     assert '<form method="post" action="/admin/sign-in">' in text
     assert f'name="next" value="/notify/check-in?p=arrival&c={shown}"' in text
     assert "Continue with Discord" in text and "Checking in is optional." in text
-    assert '<a class="canccu-privacy-link" href="/notify/privacy">Privacy</a></body>' in text
+    assert '<a class="lanstage-privacy-link" href="/notify/privacy">Privacy</a></body>' in text
 
 
 async def test_a_cancelled_discord_sign_in_has_its_own_card(env: Env) -> None:
@@ -96,7 +96,7 @@ async def test_an_expired_code_offers_scan_again_and_the_info_desk(env: Env) -> 
     text = _text(await submit(env, form, "u_a"))
     assert "This code has expired" in text
     assert "The code on the screen changes every 30 seconds." in text
-    assert "data-canccu-scan" in text and "Scan again" in text
+    assert "data-lanstage-scan" in text and "Scan again" in text
     assert "No luck? The info desk can check you in." in text
     assert 'src="/notify/static/check-in.js"' in text
 
@@ -113,7 +113,7 @@ async def test_done_shows_the_wifi_and_what_is_on_now(env: Env) -> None:
     assert "Wi-Fi: demo-guest" in text and "<details" in text and "hunter22" in text
     assert "Now: Dinner" in text and "+15 min" in text and "Café · until 19:15" in text
     # Read as the person, on the event's hostname.
-    assert env.hub.asked[-1] == (HOST, "canccu_session=u_a")
+    assert env.hub.asked[-1] == (HOST, "lanstage_session=u_a")
     again = _text(await submit(env, form, "u_a"))
     assert "Since 17:00 today. Nothing more to do." in again and "Now: Dinner" in again
 
@@ -128,7 +128,7 @@ async def test_couldnt_check_in_is_said_plainly(env: Env) -> None:
     # The page also carries the card for a phone that never reaches the event (check-in.js).
     env.settings.down = False
     ready = _text(await page(env, f"p=arrival&c={form['c']}", "u_a"))
-    assert "data-canccu-unreachable" in ready
+    assert "data-lanstage-unreachable" in ready
     assert "Your phone didn't reach the event. You may have just lost signal." in ready
 
 
@@ -179,15 +179,15 @@ async def test_the_hub_reader_reads_as_the_person_and_never_fails_the_page() -> 
         "http://agenda:8080",
         httpx.AsyncClient(transport=httpx.MockTransport(answer)),
     )
-    assert await reader.venue_wifi(HOST, "canccu_session=s") == [
+    assert await reader.venue_wifi(HOST, "lanstage_session=s") == [
         {"ssid": "x", "visibility": "public"}
     ]
-    assert await reader.agenda_now(HOST, "canccu_session=s") is None
+    assert await reader.agenda_now(HOST, "lanstage_session=s") is None
     assert [r.headers["host"] for r in seen] == [HOST, HOST]
     assert "x-forwarded-for" not in seen[1].headers
     await reader.agenda_now(HOST, None, "192.0.2.10")
     assert seen[2].headers["x-forwarded-for"] == "192.0.2.10"
-    assert seen[0].headers["cookie"] == "canccu_session=s"
+    assert seen[0].headers["cookie"] == "lanstage_session=s"
 
 
 async def test_already_checked_in_on_an_earlier_day_names_the_day(env: Env) -> None:

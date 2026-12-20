@@ -8,7 +8,7 @@ import { access } from "node:fs/promises";
 import multipart from "@fastify/multipart";
 import Fastify from "fastify";
 import type { FastifyInstance, FastifyServerOptions } from "fastify";
-import { FILES_ROOT, Outbox, createHealth, postgresCheck } from "@canccu/kit";
+import { FILES_ROOT, Outbox, createHealth, postgresCheck } from "@lanstage/kit";
 import type {
   Bus,
   CheckFn,
@@ -21,8 +21,8 @@ import type {
   StorageQuota,
   StreamStore,
   TenantResolver,
-} from "@canccu/kit";
-import { install, installServiceIdentity, installTenancy } from "@canccu/kit/fastify";
+} from "@lanstage/kit";
+import { install, installServiceIdentity, installTenancy } from "@lanstage/kit/fastify";
 import type { Audit } from "./audit.js";
 import type { Db } from "./db.js";
 import { ffprobe } from "./assets/probe.js";
@@ -82,9 +82,9 @@ export interface ScreenDeps {
   tenants: TenantResolver;
   /** Checks the modules that call `/internal/screen/` (Moments); without it those paths are 404. */
   service?: ServiceIdentity;
-  /** `CANCCU_SUPERADMIN_HOSTNAME`, the one host the device registry answers on. */
+  /** `LANSTAGE_SUPERADMIN_HOSTNAME`, the one host the device registry answers on. */
   superadminHost?: string;
-  /** A dev server's tools (`CANCCU_VERSION=dev`): the test-run cleanup's paths (dev-cleanup.ts). */
+  /** A dev server's tools (`LANSTAGE_VERSION=dev`): the test-run cleanup's paths (dev-cleanup.ts). */
   devTools?: boolean;
   health: Health;
   settings: Settings;

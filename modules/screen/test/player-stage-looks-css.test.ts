@@ -17,8 +17,10 @@ describe("stage-looks.css", () => {
   });
 
   it("moves nothing at none, and draws no particles there", () => {
-    expect(css).not.toMatch(/canccu-motion--none[^{]*\{[^}]*animation/);
-    expect(css).toMatch(/body\.canccu-motion--none \.canccu-stage__particles \{\s*display: none;/);
+    expect(css).not.toMatch(/lanstage-motion--none[^{]*\{[^}]*animation/);
+    expect(css).toMatch(
+      /body\.lanstage-motion--none \.lanstage-stage__particles \{\s*display: none;/,
+    );
     for (const m of css.matchAll(/animation: ([^;]*);/g)) {
       const s = Number(/(\d+)s/.exec(m[1] ?? "")?.[1]);
       expect(s, m[1]).toBeGreaterThanOrEqual(10);
@@ -28,16 +30,16 @@ describe("stage-looks.css", () => {
   it("draws the hearth and the sky still, each under its own look class (plan issue-785 D12)", () => {
     for (const look of ["hearth", "sky"]) {
       const rule =
-        new RegExp(`^ *\\.canccu-stage__${look} \\{([^}]*)\\}`, "m").exec(css)?.[1] ?? "";
+        new RegExp(`^ *\\.lanstage-stage__${look} \\{([^}]*)\\}`, "m").exec(css)?.[1] ?? "";
       expect(rule, look).toMatch(/background-image:/);
       expect(rule, look).not.toMatch(/animation|transform/);
-      expect(css).toContain(`.canccu-stage--look-${look} .canccu-stage__${look}`);
+      expect(css).toContain(`.lanstage-stage--look-${look} .lanstage-stage__${look}`);
     }
   });
 
   it("fades from one look to the next over 40 s at every level", () => {
     expect(css).toMatch(
-      /\.canccu-stage__look > \* \{\s*opacity: 0;[\s\S]*?transition: opacity var\(--canccu-look-fade, 40s\)/,
+      /\.lanstage-stage__look > \* \{\s*opacity: 0;[\s\S]*?transition: opacity var\(--lanstage-look-fade, 40s\)/,
     );
   });
 });
@@ -46,12 +48,12 @@ describe("change-glow.css", () => {
   it("moves nothing but the fade change-glow.ts drives", () => {
     const css = read("change-glow.css");
     expect(css).not.toMatch(/animation|transition|@keyframes/);
-    expect(css).toMatch(/--canccu-changed/);
+    expect(css).toMatch(/--lanstage-changed/);
   });
 });
 
 describe("stage.css", () => {
   it("leaves the time of day to the stage's own layer", () => {
-    expect(read("stage.css")).not.toMatch(/data-canccu-daypart/);
+    expect(read("stage.css")).not.toMatch(/data-lanstage-daypart/);
   });
 });

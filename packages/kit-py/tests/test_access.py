@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from canccu_kit.access import (
+from lanstage_kit.access import (
     DEFAULT_TAILSCALE_CIDRS,
     AdminAccessRestricted,
     DeviceUnknown,
@@ -172,9 +172,9 @@ def test_admin_internet_from_anywhere() -> None:
     check_admin_access(tenant_context(admin_access="internet"), ELSEWHERE)
 
 
-def test_tailscale_prefixes_come_from_canccu_tailscale_cidrs() -> None:
+def test_tailscale_prefixes_come_from_lanstage_tailscale_cidrs() -> None:
     assert tailscale_cidrs({}) == list(DEFAULT_TAILSCALE_CIDRS)
-    assert tailscale_cidrs({"CANCCU_TAILSCALE_CIDRS": " 10.0.0.0/8 , fd00::/8 "}) == [
+    assert tailscale_cidrs({"LANSTAGE_TAILSCALE_CIDRS": " 10.0.0.0/8 , fd00::/8 "}) == [
         "10.0.0.0/8",
         "fd00::/8",
     ]
@@ -184,14 +184,14 @@ def test_tailscale_prefixes_come_from_canccu_tailscale_cidrs() -> None:
 def test_tailscale_prefixes_default_from_the_process_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("CANCCU_TAILSCALE_CIDRS", "10.0.0.0/8")
+    monkeypatch.setenv("LANSTAGE_TAILSCALE_CIDRS", "10.0.0.0/8")
     check_admin_access(tenant_context(), "10.1.2.3")
     with pytest.raises(AdminAccessRestricted):
         check_admin_access(tenant_context(), "100.101.102.103")
 
 
 def test_parsed_prefixes_are_cached_per_address_list() -> None:
-    from canccu_kit.access import parsed_cidrs
+    from lanstage_kit.access import parsed_cidrs
 
     parsed_cidrs.cache_clear()
     first = parsed_cidrs(("192.0.2.0/24", "bad"))
@@ -204,9 +204,9 @@ def test_parsed_prefixes_are_cached_per_address_list() -> None:
 
 
 def test_tailscale_prefixes_are_read_once_per_value() -> None:
-    env = {"CANCCU_TAILSCALE_CIDRS": "100.100.0.0/16"}
+    env = {"LANSTAGE_TAILSCALE_CIDRS": "100.100.0.0/16"}
     assert tailscale_cidrs(env) == tailscale_cidrs(env) == ["100.100.0.0/16"]
-    from canccu_kit.access import parsed_cidrs
+    from lanstage_kit.access import parsed_cidrs
 
     before = parsed_cidrs.cache_info().misses
     for _ in range(3):
@@ -215,7 +215,7 @@ def test_tailscale_prefixes_are_read_once_per_value() -> None:
 
 
 def test_parse_time_reads_z_and_a_time_without_a_zone_as_utc() -> None:
-    from canccu_kit import parse_time
+    from lanstage_kit import parse_time
 
     assert parse_time("2026-11-14T17:00:00Z") == datetime(2026, 11, 14, 17, tzinfo=UTC)
     assert parse_time("2026-11-14T17:00:00") == datetime(2026, 11, 14, 17, tzinfo=UTC)

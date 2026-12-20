@@ -12,7 +12,7 @@ import pytest
 from conftest import Env, make_tenant
 from storage_helpers import call, give_bucket, items
 
-from canccu_tenants import mover, timers
+from lanstage_tenants import mover, timers
 
 TARGET_PATH = "/api/tenants/current/storage/target"
 

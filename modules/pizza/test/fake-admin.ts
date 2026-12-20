@@ -16,7 +16,7 @@ export function fakeAdminSettings(
 ): AppDeps["admin"] {
   return {
     request: (method, path, o = {}) => {
-      const id = (o.headers?.cookie ?? "").replace("canccu_session=", "");
+      const id = (o.headers?.cookie ?? "").replace("lanstage_session=", "");
       const rights = rightsOf(id);
       const status = (code: number, body: unknown) => Promise.resolve({ status: code, body });
       if (path !== "/api/admin/settings/pizza") return status(404, {});

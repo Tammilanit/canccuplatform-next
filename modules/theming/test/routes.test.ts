@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { assertTenantIsolation } from "@canccu/kit/testing";
+import { assertTenantIsolation } from "@lanstage/kit/testing";
 import { platformTokens } from "../src/tokens.js";
 import { DATABASE_URL, OUTSIDE_IP, code, get, harness, seedRevision } from "./helpers.js";
 import type { Harness } from "./helpers.js";
@@ -33,7 +33,7 @@ describe.skipIf(!DATABASE_URL)("theming core", () => {
       expect(body).not.toHaveProperty("css_url");
       const css = await get(h, body.tokens_css_url as string, { host: "beta.test" });
       expect(css.statusCode).toBe(200);
-      expect(css.body).toContain("--canccu-color-primary: #3b82f6;");
+      expect(css.body).toContain("--lanstage-color-primary: #3b82f6;");
     });
 
     it("answers the highest revision, with its files served", async () => {
@@ -57,9 +57,9 @@ describe.skipIf(!DATABASE_URL)("theming core", () => {
       expect(typeof body.published_at).toBe("string");
       // The theme fails the contrast rules, so admin pages get the platform colours.
       const admin = await get(h, body.admin_tokens_css_url as string);
-      expect(admin.body).toContain("--canccu-color-text: #f8fafc;");
+      expect(admin.body).toContain("--lanstage-color-text: #f8fafc;");
       const own = await get(h, body.tokens_css_url as string);
-      expect(own.body).toContain("--canccu-color-text: #0f172a;");
+      expect(own.body).toContain("--lanstage-color-text: #0f172a;");
     });
 
     it("applies the event profile's theme over the defaults at revision 0", async () => {
@@ -73,7 +73,7 @@ describe.skipIf(!DATABASE_URL)("theming core", () => {
       const css = await get(h, body.tokens_css_url as string, { host: "venue.test" });
       expect(css.statusCode).toBe(200);
       expect(css.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
-      expect(css.body).toContain("--canccu-color-primary: #14b8a6;");
+      expect(css.body).toContain("--lanstage-color-primary: #14b8a6;");
       // Generated from this event's profile, so another event never serves it.
       const elsewhere = await get(h, body.tokens_css_url as string, { host: "beta.test" });
       expect(elsewhere.statusCode).toBe(404);

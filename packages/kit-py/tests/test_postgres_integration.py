@@ -1,6 +1,6 @@
 """RLS against a real Postgres.
 
-Runs only when CANCCU_DATABASE_URL is set; see README, Integration test. The URL's role must be
+Runs only when LANSTAGE_DATABASE_URL is set; see README, Integration test. The URL's role must be
 able to create roles and tables; the tests then run as a plain app role, because a superuser
 bypasses RLS. Role and table names differ from the kit-ts test so both can share one database.
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 import asyncpg
 import pytest
 
-from canccu_kit.db import (
+from lanstage_kit.db import (
     TENANT_COLUMN_SQL,
     RlsBypassed,
     check_app_role,
@@ -24,10 +24,10 @@ from canccu_kit.db import (
     tenant_transaction,
 )
 
-URL = os.environ.get("CANCCU_DATABASE_URL", "")
-APP_ROLE = "canccu_kit_test_app_py"
+URL = os.environ.get("LANSTAGE_DATABASE_URL", "")
+APP_ROLE = "lanstage_kit_test_app_py"
 
-pytestmark = pytest.mark.skipif(not URL, reason="CANCCU_DATABASE_URL is not set")
+pytestmark = pytest.mark.skipif(not URL, reason="LANSTAGE_DATABASE_URL is not set")
 
 
 @pytest.fixture

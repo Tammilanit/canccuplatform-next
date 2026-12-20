@@ -35,8 +35,8 @@ const toStrip = (state: State): void => {
 
 /** The screen's unit of the region's widget, in px. */
 const unitOf = (page: Page, id: string): Promise<number> =>
-  page.$eval(`.canccu-region--${id} > .canccu-widget`, (w) =>
-    parseFloat(getComputedStyle(w).getPropertyValue("--canccu-u")),
+  page.$eval(`.lanstage-region--${id} > .lanstage-widget`, (w) =>
+    parseFloat(getComputedStyle(w).getPropertyValue("--lanstage-u")),
   );
 
 describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 60_000 }, () => {
@@ -63,10 +63,10 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
     const got = await inBox("Pulse hero", { entry: VIEWS.countdown() }, async (page) => {
       const u = await unitOf(page, "hero");
       return page.$eval(
-        ".canccu-region--_overlay .canccu-widget__detail",
+        ".lanstage-region--_overlay .lanstage-widget__detail",
         (d, unit) => ({
           size: parseFloat(getComputedStyle(d).fontSize) / unit,
-          same: getComputedStyle(d).color === getComputedStyle(d.closest(".canccu-widget") ?? d).color,
+          same: getComputedStyle(d).color === getComputedStyle(d.closest(".lanstage-widget") ?? d).color,
         }),
         u,
       );
@@ -77,9 +77,9 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
 
   it("a theme's food template that prints a status in __meta outside a row keeps it", async () => {
     const shown = await inBox("Pulse rail", { entry: VIEWS.food() }, (page) =>
-      page.$eval(".canccu-region--rail > .canccu-widget--food_status", (w) => {
+      page.$eval(".lanstage-region--rail > .lanstage-widget--food_status", (w) => {
         const meta = document.createElement("p");
-        meta.className = "canccu-widget__meta";
+        meta.className = "lanstage-widget__meta";
         meta.textContent = "Open";
         w.append(meta);
         return getComputedStyle(meta).display;
@@ -101,9 +101,9 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
     });
     if (view === null) throw new Error("the coming hours are empty");
     const slot = await inBox("Dashboard grown box", { entry: entry("agenda_timeline", view) }, (page) =>
-      page.$eval(".canccu-region--right_now .canccu-widget__slot", (s) => ({
-        name: getComputedStyle(s.querySelector(".canccu-widget__name") ?? s).whiteSpace,
-        where: getComputedStyle(s.querySelector(".canccu-widget__where") ?? s).display,
+      page.$eval(".lanstage-region--right_now .lanstage-widget__slot", (s) => ({
+        name: getComputedStyle(s.querySelector(".lanstage-widget__name") ?? s).whiteSpace,
+        where: getComputedStyle(s.querySelector(".lanstage-widget__where") ?? s).display,
       })),
       "", toStrip); // prettier-ignore
     expect(slot.name).not.toBe("nowrap");
@@ -113,7 +113,7 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
   it("a countdown in a Dashboard strip says when and counts on one line", async () => {
     const dir = await inBox("Dashboard grown box", { entry: VIEWS.countdown() }, (page) =>
       page.$eval(
-        ".canccu-region--right_now .canccu-widget__count",
+        ".lanstage-region--right_now .lanstage-widget__count",
         (c) => getComputedStyle(c).flexDirection,
       ),
       "", toStrip); // prettier-ignore
@@ -123,11 +123,11 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
   it("a countdown with game art stays centred while its tracing ring is on", async () => {
     const withArt = entry("countdown", { ...(VIEWS.countdown() as { view: object }).view, game: GAME }); // prettier-ignore
     const moved = await inBox("Pulse hero", { entry: withArt }, (page) =>
-      page.$eval(".canccu-region--hero > .canccu-widget--countdown", (w) => {
-        const count = w.querySelector(".canccu-widget__count") ?? w;
+      page.$eval(".lanstage-region--hero > .lanstage-widget--countdown", (w) => {
+        const count = w.querySelector(".lanstage-widget__count") ?? w;
         const before = count.getBoundingClientRect().top;
         const ring = document.createElement("span");
-        ring.className = "canccu-fx-layer canccu-fx-layer--trace";
+        ring.className = "lanstage-fx-layer lanstage-fx-layer--trace";
         w.append(ring);
         return count.getBoundingClientRect().top - before;
       }),
@@ -137,7 +137,7 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
   it("a countdown is not fitted again each second as its digits tick", async () => {
     const keys = await inBox("Dashboard box", { entry: VIEWS.countdown() }, async (page) => {
       const key = () =>
-        page.$eval(".canccu-region--right_now > .canccu-widget--countdown", (w) => (w as HTMLElement).dataset.fit); // prettier-ignore
+        page.$eval(".lanstage-region--right_now > .lanstage-widget--countdown", (w) => (w as HTMLElement).dataset.fit); // prettier-ignore
       const first = await key();
       await tick(page, 1000);
       return [first, await key()];
@@ -150,7 +150,7 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
     const still = VIEWS.stats() as { view: Record<string, unknown> };
     const keys = await inBox("Dashboard box", { entry: still }, async (page) => {
       const key = () =>
-        page.$eval(".canccu-region--right_now > .canccu-widget--stats", (w) => (w as HTMLElement).dataset.fit); // prettier-ignore
+        page.$eval(".lanstage-region--right_now > .lanstage-widget--stats", (w) => (w as HTMLElement).dataset.fit); // prettier-ignore
       const first = await key();
       const next = entry("stats", { ...still.view, in_voice_trend: "up", checked_in_trend: "up" });
       await draw(page, stateFor("Dashboard box", { entry: next }));
@@ -172,9 +172,9 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
       detail_text: note,
     }));
     const got = await inBox("Dashboard hero", { entry: entry("food_status", { ...food.view, orders }) }, (page) =>
-      page.$eval(".canccu-region--hero > .canccu-widget--food_status", (w) => ({
-        down: (w as HTMLElement).style.getPropertyValue("--canccu-fit"),
-        notes: [...w.querySelectorAll<HTMLElement>(".canccu-widget__detail")].map((d) => d.dataset.clamp ?? "whole"),
+      page.$eval(".lanstage-region--hero > .lanstage-widget--food_status", (w) => ({
+        down: (w as HTMLElement).style.getPropertyValue("--lanstage-fit"),
+        notes: [...w.querySelectorAll<HTMLElement>(".lanstage-widget__detail")].map((d) => d.dataset.clamp ?? "whole"),
       })),
     ); // prettier-ignore
     // A step down while a note still shows is the bug: the names shrank for a note that could go.
@@ -194,9 +194,9 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
       ["top_games", games],
     ] as const) {
       const out = await inBox("Dashboard box", { entry: held }, (page) =>
-        page.$eval(`.canccu-region--right_now > .canccu-widget--${type}`, (w) => {
+        page.$eval(`.lanstage-region--right_now > .lanstage-widget--${type}`, (w) => {
           const box = w.getBoundingClientRect();
-          return [...w.querySelectorAll(".canccu-widget__row .canccu-widget__meta")]
+          return [...w.querySelectorAll(".lanstage-widget__row .lanstage-widget__meta")]
             .map((m) => m.getBoundingClientRect())
             .filter((r) => r.width > 0 && (r.left < box.left - 1 || r.right > box.right + 1))
             .map((r) => `${String(Math.round(r.left - box.left))}..${String(Math.round(r.right - box.left))} of ${String(Math.round(box.width))}`);
@@ -212,7 +212,7 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
     ] as const) {
       const size = await inBox(box, { entry: entry("logo", { url: null, name: "Demo Event", zone_name: null }) }, async (page) => {
         const u = await unitOf(page, id);
-        return page.$eval(`.canccu-region--${id} .canccu-widget__name`, (n, unit) => parseFloat(getComputedStyle(n).fontSize) / unit, u);
+        return page.$eval(`.lanstage-region--${id} .lanstage-widget__name`, (n, unit) => parseFloat(getComputedStyle(n).fontSize) / unit, u);
       }); // prettier-ignore
       expect(size, box).toBeCloseTo(5.5, 1);
     }
@@ -225,7 +225,7 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
     };
     const size = await inBox("Pulse rail", { entry: logo }, async (page) => {
       const u = await unitOf(page, "ticker");
-      return page.$eval(".canccu-region--ticker .canccu-widget__name", (n, unit) => parseFloat(getComputedStyle(n).fontSize) / unit, u);
+      return page.$eval(".lanstage-region--ticker .lanstage-widget__name", (n, unit) => parseFloat(getComputedStyle(n).fontSize) / unit, u);
     }, "", idle); // prettier-ignore
     expect(size).toBeCloseTo(4.4, 1);
   });
@@ -237,8 +237,8 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
       if (r !== undefined) r.area = { ...(r.area as object), columns: 4 };
     };
     const got = await inBox("Dashboard hero", { entry: VIEWS.countdown() }, (page) =>
-      page.$eval(".canccu-region--hero > .canccu-widget--countdown", (w) => ({
-        fit: getComputedStyle(w).getPropertyValue("--canccu-fit").trim(),
+      page.$eval(".lanstage-region--hero > .lanstage-widget--countdown", (w) => ({
+        fit: getComputedStyle(w).getPropertyValue("--lanstage-fit").trim(),
         wide: w.scrollWidth > w.clientWidth,
       })),
       css, narrow); // prettier-ignore
@@ -260,7 +260,7 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
       ["Dashboard box", await synthwaveCss()],
     ] as const) {
       const out = await inBox(box, { entry: entry("activity_graph", view) }, (page) =>
-        page.$eval(".canccu-widget__cell--peak", (cell) => {
+        page.$eval(".lanstage-widget__cell--peak", (cell) => {
           const s = getComputedStyle(cell);
           const reach = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset);
           const r = cell.getBoundingClientRect();

@@ -9,7 +9,7 @@ import type { Region } from "../src/state.js";
 import { screenState } from "./fake.js";
 
 const T0 = Date.parse("2026-03-14T18:00:00Z");
-const P = "--canccu-progress";
+const P = "--lanstage-progress";
 
 function bar(): { root: HTMLElement; el: HTMLElement } {
   const root = document.createElement("main");
@@ -33,10 +33,10 @@ describe("a gliding bar", () => {
 
   it("empties instead where it counts what is left", () => {
     const { root, el } = bar();
-    setGlide(el, "--canccu-left", T0, T0 + 10_000, T0 + 2500, "left");
-    expect(el.style.getPropertyValue("--canccu-left")).toBe("0.75");
+    setGlide(el, "--lanstage-left", T0, T0 + 10_000, T0 + 2500, "left");
+    expect(el.style.getPropertyValue("--lanstage-left")).toBe("0.75");
     glideFrame(root, T0 + 5000);
-    expect(el.style.getPropertyValue("--canccu-left")).toBe("0.5");
+    expect(el.style.getPropertyValue("--lanstage-left")).toBe("0.5");
   });
 
   it("never steps back within its span, and starts a new span where that one is", () => {
@@ -94,7 +94,7 @@ describe("the screen's bars between ticks", () => {
       }),
     );
     screen.start();
-    const marks = root.querySelector<HTMLElement>(".canccu-rotation");
+    const marks = root.querySelector<HTMLElement>(".lanstage-rotation");
     expect(marks?.style.getPropertyValue(P)).toBe("0.4");
     await vi.advanceTimersByTimeAsync(500);
     expect(Number(marks?.style.getPropertyValue(P))).toBeCloseTo(0.45, 2);

@@ -1,13 +1,20 @@
 /** The one way a request writes a stored file and the rows that use it (plan #108, D9). */
 import { rm } from "node:fs/promises";
-import type { Bus, EventFiles, Logger, RightsChecker, SqlClient, StorageQuota } from "@canccu/kit";
+import type {
+  Bus,
+  EventFiles,
+  Logger,
+  RightsChecker,
+  SqlClient,
+  StorageQuota,
+} from "@lanstage/kit";
 import type { Audit } from "../audit.js";
 import type { Db } from "../db.js";
 import type { Settings } from "../health.js";
 import { collect, dropUnreferenced, place } from "./files.js";
 import type { Dropped, Placed } from "./files.js";
 import type { Ffprobe } from "./probe.js";
-import { holdCount, releaseHeld } from "@canccu/kit";
+import { holdCount, releaseHeld } from "@lanstage/kit";
 import type { Prepared } from "./upload.js";
 import type { RenderQueue } from "../render/queue.js";
 

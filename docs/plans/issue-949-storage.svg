@@ -63,7 +63,7 @@
 <text x="822" y="515" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">demo-event-files</text>
 <text x="654" y="550" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Folder in the bucket (optional)</text>
 <rect x="654" y="558" width="446" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
-<text x="666" y="581" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">canccu/</text>
+<text x="666" y="581" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">lanstage/</text>
 <rect x="654" y="599" width="34" height="20" rx="10" fill="#1f2440" stroke="#616788" stroke-width="1"/>
 <circle cx="664" cy="609" r="7" fill="#ffffff"/>
 <text x="698" y="614" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Path-style addresses</text>
@@ -124,7 +124,7 @@
 <text x="1382" y="672" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">demo-event-files</text>
 <text x="1214" y="707" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Folder in the bucket (optional)</text>
 <rect x="1214" y="715" width="446" height="36" rx="7" fill="#0b0d1a" stroke="#616788" stroke-width="1"/>
-<text x="1226" y="738" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">canccu/</text>
+<text x="1226" y="738" font-size="14" fill="#f3f5ff" font-weight="400" text-anchor="start">lanstage/</text>
 <rect x="1214" y="756" width="34" height="20" rx="10" fill="#1f2440" stroke="#616788" stroke-width="1"/>
 <circle cx="1224" cy="766" r="7" fill="#ffffff"/>
 <text x="1258" y="771" font-size="14.5" fill="#f3f5ff" font-weight="600" text-anchor="start">Path-style addresses</text>

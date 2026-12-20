@@ -18,7 +18,7 @@ function identity(module: string, key = KEY, now = NOW): ServiceIdentity {
 }
 
 function sign(payload: string, key = KEY): string {
-  return createHmac("sha256", key).update(`canccu-service.v1.${payload}`).digest("base64url");
+  return createHmac("sha256", key).update(`lanstage-service.v1.${payload}`).digest("base64url");
 }
 
 function token(caller: string, audience: string, expires: number, key = KEY): string {
@@ -28,22 +28,22 @@ function token(caller: string, audience: string, expires: number, key = KEY): st
 
 describe("serviceKeyFromEnv", () => {
   it("reads a key of at least 32 characters", () => {
-    expect(serviceKeyFromEnv({ CANCCU_SERVICE_KEY: KEY })).toBe(KEY);
+    expect(serviceKeyFromEnv({ LANSTAGE_SERVICE_KEY: KEY })).toBe(KEY);
   });
 
   it("refuses a missing or short key", () => {
     expect(() => serviceKeyFromEnv({})).toThrow(ConfigError);
-    expect(() => serviceKeyFromEnv({ CANCCU_SERVICE_KEY: "k".repeat(31) })).toThrow(ConfigError);
+    expect(() => serviceKeyFromEnv({ LANSTAGE_SERVICE_KEY: "k".repeat(31) })).toThrow(ConfigError);
   });
 
   it("refuses a local-only placeholder key outside a dev version", () => {
-    const placeholder = "canccu-local-only-service-key-0123456789";
-    expect(serviceKeyFromEnv({ CANCCU_SERVICE_KEY: placeholder, CANCCU_VERSION: "dev" })).toBe(
+    const placeholder = "lanstage-local-only-service-key-0123456789";
+    expect(serviceKeyFromEnv({ LANSTAGE_SERVICE_KEY: placeholder, LANSTAGE_VERSION: "dev" })).toBe(
       placeholder,
     );
     for (const version of ["v1.0.0", undefined]) {
       expect(() =>
-        serviceKeyFromEnv({ CANCCU_SERVICE_KEY: placeholder, CANCCU_VERSION: version }),
+        serviceKeyFromEnv({ LANSTAGE_SERVICE_KEY: placeholder, LANSTAGE_VERSION: version }),
       ).toThrow(ConfigError);
     }
   });

@@ -4,8 +4,8 @@
  * tournament's settings, a new tournament and the clone from the series.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import { button, html } from "@canccu/ui";
+import { KitError } from "@lanstage/kit";
+import { button, html } from "@lanstage/ui";
 import type { CatalogueGame } from "../games.js";
 import { tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
@@ -169,7 +169,7 @@ export function setupPages(app: FastifyInstance, deps: AppDeps): void {
         "Each tournament's points, finals and timings; a new tournament; the clone from the last event of the series.",
       // The tournament's own settings in one wide card; the other two cards share the band below.
       body: html`${switcher(all, t, "crew/settings")}${t === undefined ? "" : settingsForm(t)}
-        <div class="canccu-band trn-settings-band">
+        <div class="lanstage-band trn-settings-band">
           ${moreTournaments(earlier)}${readerCard(reader, c)}
         </div>`,
     });

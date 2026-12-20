@@ -6,7 +6,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from canccu_bot.discord_api import DiscordApi, DiscordRefused
+from lanstage_bot.discord_api import DiscordApi, DiscordRefused
 
 
 def answering(status: int) -> DiscordApi:

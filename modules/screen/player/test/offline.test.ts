@@ -38,8 +38,8 @@ function store(caches = new FakeCaches(), w = worker()) {
 }
 
 const shown = (): string | undefined =>
-  document.body.querySelector(".canccu-layout") === null
-    ? document.body.querySelector<HTMLElement>(".canccu-frame")?.dataset.frame
+  document.body.querySelector(".lanstage-layout") === null
+    ? document.body.querySelector<HTMLElement>(".lanstage-frame")?.dataset.frame
     : "playing";
 
 describe("the offline store", () => {
@@ -66,7 +66,7 @@ describe("the offline store", () => {
     const saved = await s.load();
     expect(saved?.state.state_version).toBe(2);
     expect(saved?.seenAt).toBe(T0 + SAVE_DELAY_MS);
-    expect(w.posted).toEqual([{ type: "canccu-screen-files", files: [logo] }]);
+    expect(w.posted).toEqual([{ type: "lanstage-screen-files", files: [logo] }]);
     // A new state that names the same files costs the worker no pass.
     s.save(screenState({ state_version: 3, theme }));
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
@@ -129,8 +129,8 @@ describe("a cold boot", () => {
       expect(shown()).toBe("playing");
       expect(player.state?.zone?.key).toBe("main");
       await vi.advanceTimersByTimeAsync(OFFLINE_AFTER_MS);
-      expect(document.body.classList.contains("canccu-is-offline")).toBe(true);
-      expect(document.querySelector(".canccu-offline-marker")?.textContent).toBe(
+      expect(document.body.classList.contains("lanstage-is-offline")).toBe(true);
+      expect(document.querySelector(".lanstage-offline-marker")?.textContent).toBe(
         "offline since 18:40",
       );
       player.live.stop();
@@ -177,8 +177,8 @@ describe("a cold boot", () => {
     const player = await boot(api, caches);
     const stale = (id: string) =>
       document
-        .querySelector(`.canccu-region--${id} > .canccu-widget`)
-        ?.classList.contains("canccu-is-stale");
+        .querySelector(`.lanstage-region--${id} > .lanstage-widget`)
+        ?.classList.contains("lanstage-is-stale");
     expect(stale("ticker")).toBe(false);
     await vi.advanceTimersByTimeAsync(OFFLINE_AFTER_MS + 1000);
     expect(stale("ticker")).toBe(true);
@@ -262,7 +262,7 @@ describe("a preview on a screen (#444)", () => {
     const preview = { until: null, at: "2026-01-02T19:30:00Z", theme: true };
     const player = await boot(screenState({ preview }), caches);
     const mark = document.body.lastElementChild;
-    expect(mark?.className).toBe("canccu-preview-mark");
+    expect(mark?.className).toBe("lanstage-preview-mark");
     expect(mark?.textContent).toBe("Preview · Fri 19:30");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
     // A reboot without the server must show the live zone, never a draft someone previewed.
@@ -275,23 +275,23 @@ describe("a preview on a screen (#444)", () => {
       screenState({ preview: { until: null, at: null, theme: false } }),
       new FakeCaches(),
     );
-    expect(document.querySelector(".canccu-preview-mark")?.textContent).toBe("Preview");
+    expect(document.querySelector(".lanstage-preview-mark")?.textContent).toBe("Preview");
     player.settle({ status: 200, body: screenState({ preview: null }) } as Parameters<
       typeof player.settle
     >[0]);
-    expect(document.querySelector(".canccu-preview-mark")).toBeNull();
+    expect(document.querySelector(".lanstage-preview-mark")).toBeNull();
     player.live.stop();
   });
 
   it("puts no mark on the archived frame while a preview still runs", async () => {
     const preview = { until: null, at: null, theme: false };
     const player = await boot(screenState({ preview }), new FakeCaches());
-    expect(document.querySelector(".canccu-preview-mark")).not.toBeNull();
+    expect(document.querySelector(".lanstage-preview-mark")).not.toBeNull();
     const tenant = { id: "alpha", name: "Demo Event", time_zone: "UTC", status: "archived" };
     player.settle({ status: 200, body: screenState({ preview, tenant }) } as Parameters<
       typeof player.settle
     >[0]);
-    expect(document.querySelector(".canccu-preview-mark")).toBeNull();
+    expect(document.querySelector(".lanstage-preview-mark")).toBeNull();
     player.live.stop();
   });
 });

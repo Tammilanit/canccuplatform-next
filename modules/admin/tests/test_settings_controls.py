@@ -14,9 +14,9 @@ from conftest import World
 from starlette.datastructures import FormData
 from test_settings_form import ORIGIN, field_of, screen_form
 
-from canccu_admin.declarations import DeclarationError, _parse, check_values, load_declarations
-from canccu_admin.forms import field_html, from_form
-from canccu_admin.zones import zone_groups
+from lanstage_admin.declarations import DeclarationError, _parse, check_values, load_declarations
+from lanstage_admin.forms import field_html, from_form
+from lanstage_admin.zones import zone_groups
 
 DECLARATIONS = Path(__file__).parent.parent / "declarations"
 
@@ -116,15 +116,15 @@ def test_on_or_off_is_a_switch() -> None:
     box = one(type="boolean", label="Show progress bars", default=True)
     html = field_html(box, None)
     assert (
-        '<input class="canccu-switch" type=checkbox role=switch id=canccu-field-k name=k checked'
-        in html
+        '<input class="lanstage-switch" type=checkbox role=switch id=lanstage-field-k name=k '
+        "checked" in html
     )
 
 
 def test_a_time_zone_is_a_dropdown_by_region_with_the_events_zone_first() -> None:
     zone = one(type="string", label="Time zone", choices_from="timezones", default="UTC")
     html = field_html(zone, "Europe/Helsinki")
-    assert '<select class="canccu-input" id=canccu-field-k name=k data-canccu-zones' in html
+    assert '<select class="lanstage-input" id=lanstage-field-k name=k data-lanstage-zones' in html
     first = html.index("<optgroup")
     assert html[first:].startswith('<optgroup label="Suggested">')
     suggested = html[first : html.index("</optgroup>", first)]
@@ -148,13 +148,13 @@ def test_a_list_from_choices_is_a_row_of_chips() -> None:
     html = field_html(channels, ["push", "screen"])
     # The "i" sits in the legend beside the label; the group is still named by the label alone.
     assert (
-        '<fieldset class="canccu-field" data-canccu-was="screen, push"'
-        ' aria-labelledby="canccu-legend-k" data-canccu-chips>'
-        '<legend class="canccu-field__label canccu-field__labelrow">'
-        '<span id="canccu-legend-k">Channels</span><span class="canccu-tip">'
+        '<fieldset class="lanstage-field" data-lanstage-was="screen, push"'
+        ' aria-labelledby="lanstage-legend-k" data-lanstage-chips>'
+        '<legend class="lanstage-field__label lanstage-field__labelrow">'
+        '<span id="lanstage-legend-k">Channels</span><span class="lanstage-tip">'
     ) in html
     assert (
-        '<label class="canccu-chip">'
+        '<label class="lanstage-chip">'
         '<input type=checkbox name="k" value="screen" checked>Screen</label>'
     ) in html
     assert '<input type=checkbox name="k" value="discord_dm">Discord DM</label>' in html
@@ -168,19 +168,19 @@ def test_a_list_from_choices_is_a_row_of_chips() -> None:
 def test_a_number_has_a_stepper_with_its_unit_and_range() -> None:
     cap = one(type="integer", label="Pushes an hour", min=1, max=60, default=6)
     html = field_html(cap, None)
-    assert '<span class="canccu-stepper">' in html
-    assert '<button type=button class="canccu-stepper__button" data-canccu-step=-1' in html
+    assert '<span class="lanstage-stepper">' in html
+    assert '<button type=button class="lanstage-stepper__button" data-lanstage-step=-1' in html
     assert 'aria-label="Less">' in html and 'aria-label="More">' in html
     assert "type=number step=1 inputmode=numeric min=1 max=60" in html
-    assert '<p class="canccu-field__hint">From 1 to 60. Default: 6.</p>' in html
-    assert "data-canccu-pick" not in html
+    assert '<p class="lanstage-field__hint">From 1 to 60. Default: 6.</p>' in html
+    assert "data-lanstage-pick" not in html
 
 
 def test_a_duration_has_quick_picks_in_its_range() -> None:
     gap = one(type="integer", label="Least time between (seconds)", min=0, max=3600, default=60)
     html = field_html(gap, None)
-    assert 'canccu-inputgroup__add">seconds</span>' in html
-    picks = re.findall(r"data-canccu-pick=(\d+)>([^<]+)<", html)
+    assert 'lanstage-inputgroup__add">seconds</span>' in html
+    picks = re.findall(r"data-lanstage-pick=(\d+)>([^<]+)<", html)
     assert picks == [
         ("5", "5 s"),
         ("15", "15 s"),
@@ -189,9 +189,9 @@ def test_a_duration_has_quick_picks_in_its_range() -> None:
         ("600", "10 min"),
         ("3600", "1 h"),
     ]
-    assert 'data-canccu-for="canccu-field-k"' in html
+    assert 'data-lanstage-for="lanstage-field-k"' in html
     wait = one(type="integer", label="Remind after (minutes)", min=5, max=240, default=30)
-    assert re.findall(r"data-canccu-pick=(\d+)>([^<]+)<", field_html(wait, None)) == [
+    assert re.findall(r"data-lanstage-pick=(\d+)>([^<]+)<", field_html(wait, None)) == [
         ("5", "5 min"),
         ("10", "10 min"),
         ("30", "30 min"),
@@ -205,7 +205,8 @@ def test_a_colour_is_a_swatch() -> None:
     accent = one(type="string", label="Accent", format="color", default="#ff8800")
     html = field_html(accent, "#00aa33")
     assert (
-        '<input class="canccu-swatch" type=color id=canccu-field-k name=k value="#00aa33"' in html
+        '<input class="lanstage-swatch" type=color id=lanstage-field-k name=k value="#00aa33"'
+        in html
     )
     assert "Default: #ff8800." in html
 
@@ -213,14 +214,14 @@ def test_a_colour_is_a_swatch() -> None:
 def test_a_link_is_a_url_field_with_a_preview() -> None:
     page = one(type="string", label="Info page", format="url", default="", example="https://…")
     html = field_html(page, "https://example.org/info")
-    assert 'type=url id=canccu-field-k name=k value="https://example.org/info"' in html
+    assert 'type=url id=lanstage-field-k name=k value="https://example.org/info"' in html
     assert 'placeholder="https://…"' in html
     assert (
-        '<a class="canccu-field__preview" data-canccu-preview href="https://example.org/info" '
+        '<a class="lanstage-field__preview" data-lanstage-preview href="https://example.org/info" '
         'target=_blank rel="noopener noreferrer">Open https://example.org/info</a>'
     ) in html
     # Nothing to open yet: the preview waits hidden.
-    assert "data-canccu-preview hidden" in field_html(page, "")
+    assert "data-lanstage-preview hidden" in field_html(page, "")
 
 
 def test_every_field_says_what_it_is_for_with_an_example_and_its_default() -> None:
@@ -233,11 +234,13 @@ def test_every_field_says_what_it_is_for_with_an_example_and_its_default() -> No
     )
     html = field_html(note, None)
     assert 'placeholder="Back at 18:00"' in html
-    assert '<p class="canccu-field__hint">Shown on the Food page while ordering is off.</p>' in html
+    assert (
+        '<p class="lanstage-field__hint">Shown on the Food page while ordering is off.</p>' in html
+    )
     leads = one(type="list", items="integer", label="Leads (minutes)", default=[30, 10])
     assert "Separate them with commas. Default: 30, 10.</p>" in field_html(leads, None)
     box = one(type="boolean", label="Bars", help="A thin bar.", default=False)
-    assert '<p class="canccu-field__hint">A thin bar. Default: off.</p>' in field_html(box, None)
+    assert '<p class="lanstage-field__hint">A thin bar. Default: off.</p>' in field_html(box, None)
     pick = one(type="string", label="Look", choices=["default", "high_contrast"], default="default")
     assert "Starts as the default.</p>" in field_html(pick, None)
     assert "Default: Default." not in field_html(pick, None)
@@ -268,8 +271,8 @@ async def test_the_screen_form_draws_its_controls(
 ) -> None:
     browser = await screen_form(world, caplog)
     text = (await browser.get("/admin/settings/screen")).text
-    assert "role=switch id=canccu-field-progress_bars name=progress_bars checked" in text
-    assert "data-canccu-pick=" in field_of(text, "offline_after_seconds")
+    assert "role=switch id=lanstage-field-progress_bars name=progress_bars checked" in text
+    assert "data-lanstage-pick=" in field_of(text, "offline_after_seconds")
     # A stepper's buttons go with the form's script; a save still posts only the values.
     r = await browser.post(
         "/admin/settings/screen",
@@ -286,7 +289,7 @@ def test_the_script_drives_picks_steppers_chips_previews_and_zones() -> None:
         [
             "node",
             here / "js/settings_controls.mjs",
-            here.parent / "src/canccu_admin/static/settings.js",
+            here.parent / "src/lanstage_admin/static/settings.js",
         ],
         capture_output=True,
         text=True,
@@ -298,7 +301,7 @@ def test_the_script_drives_picks_steppers_chips_previews_and_zones() -> None:
 
 
 def test_a_trailing_newline_is_not_a_colour_or_a_link() -> None:
-    from canccu_admin.declarations import COLOR_RE, URL_RE
+    from lanstage_admin.declarations import COLOR_RE, URL_RE
 
     assert COLOR_RE.fullmatch("#ff8800") and not COLOR_RE.fullmatch("#ff8800\n")
     assert URL_RE.fullmatch("https://x.org") and not URL_RE.fullmatch("https://x.org\n")
@@ -308,13 +311,13 @@ def test_chips_quote_a_choice_with_a_space_and_hold_only_choices_as_was() -> Non
     s = one(type="list", label="Ways", choices=["a b", "c"], default=[])
     html = field_html(s, ["c", "gone"])
     assert 'value="a b"' in html
-    assert 'data-canccu-was="c"' in html
+    assert 'data-lanstage-was="c"' in html
 
 
 # Tooltips on every label (#782, D4): the help line stays under the field, and the label's
 # tooltip says it with the default and the range.
 def _tip_of(field: str) -> str:
-    found = re.search(r'role="tooltip" id="[^"]+" class="canccu-tip__text">([^<]*)<', field)
+    found = re.search(r'role="tooltip" id="[^"]+" class="lanstage-tip__text">([^<]*)<', field)
     return html.unescape(found.group(1)) if found else ""
 
 
@@ -322,15 +325,15 @@ def test_every_declared_setting_s_label_has_a_tooltip() -> None:
     for module, settings in load_declarations(DECLARATIONS).items():
         for s in settings.settings:
             field = field_html(s, None)
-            assert 'class="canccu-tip__info"' in field, f"{module}.{s.key}"
+            assert 'class="lanstage-tip__info"' in field, f"{module}.{s.key}"
             assert s.help in _tip_of(field), f"{module}.{s.key}"
 
 
 def test_a_field_s_info_button_sits_beside_its_label() -> None:
     s = one(type="string", label="Name", help="What attendees see.", default="")
     assert re.search(
-        r'<div class="canccu-field__labelrow"><label class="canccu-field__label" for=[^>]+>Name'
-        r'</label><span class="canccu-tip"><button type="button" class="canccu-tip__info"',
+        r'<div class="lanstage-field__labelrow"><label class="lanstage-field__label" for=[^>]+>Name'
+        r'</label><span class="lanstage-tip"><button type="button" class="lanstage-tip__info"',
         field_html(s, None),
     )
 

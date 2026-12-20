@@ -4,7 +4,7 @@
  * applies one to the draft. Reset to the preset is the same call with the draft's own `preset`.
  */
 import type { FastifyInstance } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { stringify } from "yaml";
 import type { Audit } from "./audit.js";
 import { isObject } from "./checks.js";

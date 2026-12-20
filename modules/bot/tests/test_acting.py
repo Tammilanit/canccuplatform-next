@@ -10,10 +10,10 @@ from collections.abc import Callable
 
 import httpx
 import pytest
-from canccu_kit import ACTING_HEADER, ServiceIdentity
+from lanstage_kit import ACTING_HEADER, ServiceIdentity
 
-from canccu_bot.acting import IDEMPOTENCY_HEADER, ActingClient
-from canccu_bot.framework import Unreachable
+from lanstage_bot.acting import IDEMPOTENCY_HEADER, ActingClient
+from lanstage_bot.framework import Unreachable
 
 KEY = b"bot-tests-service-key-0123456789abcdef"
 TOKEN = "acting-token-never-logged"
@@ -99,7 +99,7 @@ async def test_a_second_drop_is_unreachable_and_logged_without_the_token(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     far = Far(closed, {"/api/moments/announcements": 2})
-    with caplog.at_level(logging.WARNING, "canccu_bot.acting"), pytest.raises(Unreachable):
+    with caplog.at_level(logging.WARNING, "lanstage_bot.acting"), pytest.raises(Unreachable):
         await call(client(far))
     assert len(far.to("/api/moments/announcements")) == 2
     [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
@@ -111,7 +111,7 @@ async def test_a_second_drop_is_unreachable_and_logged_without_the_token(
 
 async def test_admin_unreachable_is_logged_with_its_path(caplog: pytest.LogCaptureFixture) -> None:
     far = Far(refused, {TOKENS: 2})
-    with caplog.at_level(logging.WARNING, "canccu_bot.acting"), pytest.raises(Unreachable):
+    with caplog.at_level(logging.WARNING, "lanstage_bot.acting"), pytest.raises(Unreachable):
         await call(client(far))
     [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
     said = record.getMessage()
@@ -125,7 +125,7 @@ async def test_a_timeout_after_sending_is_not_sent_again(caplog: pytest.LogCaptu
         return httpx.ReadTimeout("timed out", request=request)
 
     far = Far(slow, {"/api/moments/announcements": 1})
-    with caplog.at_level(logging.WARNING, "canccu_bot.acting"), pytest.raises(Unreachable):
+    with caplog.at_level(logging.WARNING, "lanstage_bot.acting"), pytest.raises(Unreachable):
         await call(client(far))
     assert len(far.to("/api/moments/announcements")) == 1
     assert "ReadTimeout" in caplog.records[-1].getMessage()
@@ -136,7 +136,7 @@ async def test_a_module_error_is_unreachable_and_logged_with_its_status(
 ) -> None:
     far = Far(None, {})
     far.module_status = 503
-    with caplog.at_level(logging.WARNING, "canccu_bot.acting"), pytest.raises(Unreachable):
+    with caplog.at_level(logging.WARNING, "lanstage_bot.acting"), pytest.raises(Unreachable):
         await call(client(far))
     assert len(far.to("/api/moments/announcements")) == 1
     [record] = [r for r in caplog.records if r.levelno == logging.WARNING]

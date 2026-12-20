@@ -11,8 +11,8 @@ from conftest import Env
 from test_delivery import raise_alert, statuses
 from topics import alert, quiet, reminder, schedule
 
-from canccu_notify import delivery
-from canccu_notify import quiet as quiet_hours
+from lanstage_notify import delivery
+from lanstage_notify import quiet as quiet_hours
 
 
 async def agenda(env: Env, type: str, version: int, n: int, **data: Any) -> None:

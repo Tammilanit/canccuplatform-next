@@ -17,7 +17,7 @@ import {
   serviceKeyFromEnv,
   tenantsStorage,
   withTenant,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import { poolDb } from "./db.js";
 import { Refused, demoCup, seedDemoCup } from "./dev-seed.js";
 import { httpMatches } from "./matches-client.js";
@@ -27,17 +27,17 @@ const FILES_DIR = "/files";
 async function run(force: boolean): Promise<string[]> {
   const config = loadConfig();
   if (config.version !== "dev")
-    throw new Refused(`CANCCU_VERSION is ${config.version}, not dev: nothing changed`);
-  const need = ["CANCCU_DATABASE_URL", "CANCCU_TENANTS_URL", "CANCCU_MATCHES_URL"];
+    throw new Refused(`LANSTAGE_VERSION is ${config.version}, not dev: nothing changed`);
+  const need = ["LANSTAGE_DATABASE_URL", "LANSTAGE_TENANTS_URL", "LANSTAGE_MATCHES_URL"];
   const missing = need.filter((n) => !process.env[n]);
   if (missing.length > 0) throw new Error(`missing environment variable(s): ${missing.join(", ")}`);
-  const cup = await demoCup(process.env.CANCCU_DEMO_EVENT_DIR ?? "/repo/events/demo");
+  const cup = await demoCup(process.env.LANSTAGE_DEMO_EVENT_DIR ?? "/repo/events/demo");
   const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
-  const tenantsUrl = process.env.CANCCU_TENANTS_URL ?? "";
+  const tenantsUrl = process.env.LANSTAGE_TENANTS_URL ?? "";
   const tenants = new TenantResolver({ tenantsUrl, service });
   const event = await tenants.byId(DEMO_TENANT);
   if (event === null) throw new Refused("there is no demo event: nothing changed");
-  const pool = new pg.Pool({ connectionString: process.env.CANCCU_DATABASE_URL });
+  const pool = new pg.Pool({ connectionString: process.env.LANSTAGE_DATABASE_URL });
   try {
     const log = createLogger(config.module);
     const db = poolDb(pool);
@@ -45,7 +45,7 @@ async function run(force: boolean): Promise<string[]> {
     const deps = {
       db,
       outbox: new Outbox(bus, db, { log }),
-      matches: httpMatches(process.env.CANCCU_MATCHES_URL ?? "", service),
+      matches: httpMatches(process.env.LANSTAGE_MATCHES_URL ?? "", service),
       now: () => new Date(),
       log,
       // A removed session's art copy goes from the files volume, as main.ts keeps it.

@@ -14,8 +14,8 @@ import {
   holdCount,
   releaseHeld,
   withTenant,
-} from "@canccu/kit";
-import { installServiceIdentity } from "@canccu/kit/fastify";
+} from "@lanstage/kit";
+import { installServiceIdentity } from "@lanstage/kit/fastify";
 import { invalid, notFound } from "./errors.js";
 import { addFootage, discordSender, incomingOf, maxBytes } from "./footage-add.js";
 import { exportRows, exportStream } from "./footage-export.js";

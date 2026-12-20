@@ -10,11 +10,11 @@ from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
-from canccu_kit import Health, KitError
-from canccu_kit.access import TenantContext
-from canccu_kit.resolve import TenantResolver
-from canccu_kit.starlette import install, install_tenancy
-from canccu_kit.tenant import current_tenant
+from lanstage_kit import Health, KitError
+from lanstage_kit.access import TenantContext
+from lanstage_kit.resolve import TenantResolver
+from lanstage_kit.starlette import install, install_tenancy
+from lanstage_kit.tenant import current_tenant
 
 from .conftest import tenant_context
 

@@ -4,8 +4,8 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type pg from "pg";
-import type { Event } from "@canccu/kit";
-import { withTenant } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
+import { withTenant } from "@lanstage/kit";
 import { handlePlatformEvent, handleTenantEvent } from "../src/consumer.js";
 import {
   ARENA,

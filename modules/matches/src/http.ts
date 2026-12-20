@@ -1,5 +1,5 @@
 /** What the routes share: the app's dependencies, who the caller is, and the write wrapper. */
-import { KitError, NotSignedIn, checkAdminAccess, isTenantId, withTenant } from "@canccu/kit";
+import { KitError, NotSignedIn, checkAdminAccess, isTenantId, withTenant } from "@lanstage/kit";
 import type {
   Health,
   Logger,
@@ -10,7 +10,7 @@ import type {
   SqlClient,
   TenantContext,
   TenantResolver,
-} from "@canccu/kit";
+} from "@lanstage/kit";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { onRun } from "./act.js";
 import type { Work } from "./act.js";
@@ -37,7 +37,7 @@ export interface AppDeps {
   health: Health;
   log: Logger;
   now: () => Date;
-  /** A dev server's tools (`CANCCU_VERSION=dev`): the test-run cleanup's paths (routes-dev.ts). */
+  /** A dev server's tools (`LANSTAGE_VERSION=dev`): the test-run cleanup's paths (routes-dev.ts). */
   devTools?: boolean;
 }
 

@@ -41,9 +41,9 @@ async function boxes(page, selector) {
     };
     const top = document.querySelector(sel);
     const region = top.parentElement;
-    const others = [...document.querySelectorAll(".canccu-layout > .canccu-region")]
+    const others = [...document.querySelectorAll(".lanstage-layout > .lanstage-region")]
       .filter((r) => r !== region && getComputedStyle(r).visibility !== "hidden")
-      .flatMap((r) => [...r.querySelectorAll(":scope > .canccu-widget")].map(rect));
+      .flatMap((r) => [...r.querySelectorAll(":scope > .lanstage-widget")].map(rect));
     return { top: rect(top), others };
   }, selector);
 }
@@ -54,14 +54,14 @@ const overlaps = (a, b) =>
 
 /** The Match called bar lies over no box: the boxes give it the grid's last row. */
 async function barTakesRoom(page) {
-  const { top, others } = await boxes(page, ".canccu-region--_overlay > .canccu-widget");
+  const { top, others } = await boxes(page, ".lanstage-region--_overlay > .lanstage-widget");
   const under = others.filter((o) => overlaps(top, o)).map((o) => o.name);
   if (under.length > 0) throw new Error(`the Match called bar covers ${under.join(", ")}`);
 }
 
 /** A full-screen card that keeps the ticker ends short of it: its frame covered the ticker's text. */
 async function fullClearsTicker(page) {
-  const { top, others } = await boxes(page, ".canccu-region--_full > .canccu-widget");
+  const { top, others } = await boxes(page, ".lanstage-region--_full > .lanstage-widget");
   const ticker = others.filter((o) => o.name.includes("ticker") && overlaps(top, o));
   if (ticker.length > 0) throw new Error("the full-screen card covers the ticker it keeps");
 }

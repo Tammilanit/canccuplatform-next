@@ -45,7 +45,7 @@ const FONTS = Promise.all([
 ]).then(
   (faces) =>
     faces.join("") +
-    ':root{--canccu-font-body:"t-body";--canccu-font-heading:"t-display";--canccu-font-display:"t-display"}',
+    ':root{--lanstage-font-body:"t-body";--lanstage-font-heading:"t-display";--lanstage-font-display:"t-display"}',
 );
 
 export const browser = await launch();
@@ -244,7 +244,7 @@ export async function drawn(
   await page.waitForTimeout(800);
   await tick(page, 0);
   await tick(page, 0);
-  const sel = `.canccu-region--${box} > .canccu-widget--${drawnType}`;
+  const sel = `.lanstage-region--${box} > .lanstage-widget--${drawnType}`;
   const out = await page.$eval(sel, (w) => {
     const sizes: Record<string, number> = {};
     let smallest = Infinity;
@@ -255,7 +255,7 @@ export async function drawn(
       if (el === null || (n.textContent ?? "").trim() === "" || !el.checkVisibility()) continue;
       if (el.getBoundingClientRect().height === 0) continue;
       const px = parseFloat(getComputedStyle(el).fontSize);
-      const key = [...el.classList].find((c) => c.startsWith("canccu-widget__")) ?? el.tagName;
+      const key = [...el.classList].find((c) => c.startsWith("lanstage-widget__")) ?? el.tagName;
       sizes[key] = Math.max(sizes[key] ?? 0, px);
       smallest = Math.min(smallest, px);
       biggest = Math.max(biggest, px);
@@ -266,7 +266,7 @@ export async function drawn(
   const { samples } = await page.evaluate(collectSamples);
   const count = `(${linesIn.toString()})(document.querySelector(${JSON.stringify(sel)}))`;
   const lines = await page.evaluate<[number, number]>(count);
-  await page.$eval(sel, (w: HTMLElement) => w.style.removeProperty("--canccu-u"));
+  await page.$eval(sel, (w: HTMLElement) => w.style.removeProperty("--lanstage-u"));
   const plainLines = await page.evaluate<[number, number]>(count);
   await page.close();
   return {
@@ -287,13 +287,13 @@ export async function bands(kind: "landscape" | "portrait", size: [number, numbe
   await tick(page, 0);
   const px = (sel: string) => page.$eval(sel, (el) => parseFloat(getComputedStyle(el).fontSize));
   const out = {
-    name: await px(".canccu-widget--logo .canccu-widget__name"),
-    time: await px(".canccu-widget--clock .canccu-widget__big"),
-    date: await px(".canccu-widget--clock .canccu-widget__meta"),
-    ticker: await px(".canccu-widget--ticker .canccu-widget__run"),
+    name: await px(".lanstage-widget--logo .lanstage-widget__name"),
+    time: await px(".lanstage-widget--clock .lanstage-widget__big"),
+    date: await px(".lanstage-widget--clock .lanstage-widget__meta"),
+    ticker: await px(".lanstage-widget--ticker .lanstage-widget__run"),
   };
   const nameCut = await page.$eval(
-    ".canccu-widget--logo .canccu-widget__name",
+    ".lanstage-widget--logo .lanstage-widget__name",
     (el) => el.scrollWidth > el.clientWidth + 1,
   );
   const { samples } = await page.evaluate(collectSamples);

@@ -4,8 +4,8 @@
  * address alone is never enough, and a token alone only while the emergency switch is off.
  */
 import type { FastifyRequest, preHandlerAsyncHookHandler } from "fastify";
-import { DeviceUnknown, checkScreenAccess, hashDeviceToken } from "@canccu/kit";
-import type { SqlClient, TenantContext } from "@canccu/kit";
+import { DeviceUnknown, checkScreenAccess, hashDeviceToken } from "@lanstage/kit";
+import type { SqlClient, TenantContext } from "@lanstage/kit";
 import type { Db, DeviceRow } from "./db.js";
 import { DEVICE_COOKIE, cookie, deviceMoved, tenantOf } from "./http.js";
 

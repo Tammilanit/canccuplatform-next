@@ -46,19 +46,19 @@ export function postedText(sinceMs: number): string {
 
 const LEVELS = ["info", "important", "urgent", "emergency"] as const;
 const levelIn = (box: HTMLElement): string =>
-  LEVELS.find((l) => box.querySelector(`.canccu-widget__level--${l}`) !== null) ?? "info";
+  LEVELS.find((l) => box.querySelector(`.lanstage-widget__level--${l}`) !== null) ?? "info";
 
-const MOVING = ["canccu-ann--entering", "canccu-ann--reemphasis", "canccu-ann--second"];
+const MOVING = ["lanstage-ann--entering", "lanstage-ann--reemphasis", "lanstage-ann--second"];
 
 /**
  * The seconds since `starts_at` when the box was first drawn: the endless motion's delay
  * (announce-motion.css). Set once per box, so a redraw in place keeps it (slots.ts, refillSlot);
  * set again, the running drift would jump ahead by the time the box was shown.
  */
-export const ANN_SINCE = "--canccu-ann-since";
+export const ANN_SINCE = "--lanstage-ann-since";
 
 /** A living full screen's clipped layer (keepAmbient); a redraw in place leaves it running. */
-export const AMBIENT = "canccu-widget__ambient";
+export const AMBIENT = "lanstage-widget__ambient";
 
 /**
  * Brings every claimed announcement under `root` to `nowMs`. A redraw in place (an edit, or the
@@ -68,17 +68,17 @@ export const AMBIENT = "canccu-widget__ambient";
 export function animateAnnouncements(root: HTMLElement, nowMs: number, level: Level): void {
   let breakIn = false;
   for (const box of root.querySelectorAll<HTMLElement>(
-    ".canccu-widget--announcement.canccu-is-claim",
+    ".lanstage-widget--announcement.lanstage-is-claim",
   )) {
     const startsAt = Date.parse(
-      box.querySelector(".canccu-widget__posted")?.getAttribute("datetime") ?? "",
+      box.querySelector(".lanstage-widget__posted")?.getAttribute("datetime") ?? "",
     );
     if (Number.isNaN(startsAt)) continue;
     tickDetails(box, startsAt, nowMs);
     const cardLevel = levelIn(box);
-    const full = box.closest(".canccu-region--_full") !== null;
+    const full = box.closest(".lanstage-region--_full") !== null;
     const alive = full && (cardLevel === "info" || cardLevel === "important") && level !== "none";
-    box.classList.toggle("canccu-ann--alive", alive);
+    box.classList.toggle("lanstage-ann--alive", alive);
     if (box.style.getPropertyValue(ANN_SINCE) === "")
       box.style.setProperty(ANN_SINCE, `${String((nowMs - startsAt) / 1000)}s`);
     keepAmbient(box, alive, level === "calm" ? 0 : PARTICLES, (nowMs - startsAt) / 1000);
@@ -99,7 +99,7 @@ export function animateAnnouncements(root: HTMLElement, nowMs: number, level: Le
 
 /** "Posted …" as words, kept current at every motion level. */
 function tickDetails(box: HTMLElement, startsAt: number, nowMs: number): void {
-  const posted = box.querySelector(".canccu-widget__posted");
+  const posted = box.querySelector(".lanstage-widget__posted");
   const words = postedText(Math.max(0, nowMs - startsAt));
   if (posted !== null && posted.textContent !== words) posted.textContent = words;
 }

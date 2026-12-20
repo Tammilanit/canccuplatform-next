@@ -3,7 +3,7 @@
  * this event, and its deletion. A run that has started keeps the caller's slot, anonymised, so its
  * bracket and placements stay whole; a run still in set-up drops them.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { FastifyInstance } from "fastify";
 import { signedIn } from "./http.js";
 import type { AppDeps } from "./http.js";

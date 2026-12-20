@@ -4,7 +4,7 @@
  * `screen.content.read`, so both answer only Moments' service identity, and only for images.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import { DATABASE_URL, SERVICE_KEY, fixture, harness, png, upload } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 

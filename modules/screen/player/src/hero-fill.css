@@ -2,14 +2,14 @@
  * The idle rotation's hero items fill their region (#787 D1, the clear-screen check in
  * test/stack/clear.mjs: no empty band over a quarter of the hero). The coming hours do it in
  * timeline.css; this is the statistics: one row a number, the rows sharing the box, each number as
- * large as its row allows. In `canccu-base` like widgets.css, so a theme restyles it.
+ * large as its row allows. In `lanstage-base` like widgets.css, so a theme restyles it.
  */
-@layer canccu-base {
-  .canccu-region[data-role="hero"] > .canccu-widget--stats {
+@layer lanstage-base {
+  .lanstage-region[data-role="hero"] > .lanstage-widget--stats {
     container-type: size;
   }
 
-  .canccu-region[data-role="hero"] > .canccu-widget--stats .canccu-widget__stats {
+  .lanstage-region[data-role="hero"] > .lanstage-widget--stats .lanstage-widget__stats {
     flex: 1 1 auto;
     flex-direction: column;
     flex-wrap: nowrap;
@@ -18,7 +18,7 @@
     min-height: 0;
   }
 
-  .canccu-region[data-role="hero"] > .canccu-widget--stats .canccu-widget__stat {
+  .lanstage-region[data-role="hero"] > .lanstage-widget--stats .lanstage-widget__stat {
     flex: 1 1 0;
     align-items: center;
     justify-content: center;
@@ -26,10 +26,10 @@
     text-align: center;
   }
 
-  .canccu-region[data-role="hero"]
-    > .canccu-widget--stats
-    .canccu-widget__stat
-    .canccu-widget__big {
+  .lanstage-region[data-role="hero"]
+    > .lanstage-widget--stats
+    .lanstage-widget__stat
+    .lanstage-widget__big {
     /* Its size is the type scale's (type-scale.css, #1030); at the display step a line of 1 let
        its digits' face reach into the label under it, and 1.2 left no room for three numbers. */
     line-height: 1.1;
@@ -39,26 +39,26 @@
    * Two numbers share the box in two tall rows: at the three-row size each leaves a quarter of
    * the box empty between them, so they grow with the room the second row's share gives.
    */
-  .canccu-region[data-role="hero"]
-    > .canccu-widget--stats
-    .canccu-widget__stat:first-child:nth-last-child(2),
-  .canccu-region[data-role="hero"]
-    > .canccu-widget--stats
-    .canccu-widget__stat:first-child:nth-last-child(2)
-    + .canccu-widget__stat {
-    --canccu-two-big: min(calc(36 * var(--canccu-u)), 34cqh);
+  .lanstage-region[data-role="hero"]
+    > .lanstage-widget--stats
+    .lanstage-widget__stat:first-child:nth-last-child(2),
+  .lanstage-region[data-role="hero"]
+    > .lanstage-widget--stats
+    .lanstage-widget__stat:first-child:nth-last-child(2)
+    + .lanstage-widget__stat {
+    --lanstage-two-big: min(calc(36 * var(--lanstage-u)), 34cqh);
   }
 
-  .canccu-region[data-role="hero"]
-    > .canccu-widget--stats
-    .canccu-widget__stat:first-child:nth-last-child(2)
-    .canccu-widget__big,
-  .canccu-region[data-role="hero"]
-    > .canccu-widget--stats
-    .canccu-widget__stat:first-child:nth-last-child(2)
-    + .canccu-widget__stat
-    .canccu-widget__big {
-    font-size: var(--canccu-two-big);
+  .lanstage-region[data-role="hero"]
+    > .lanstage-widget--stats
+    .lanstage-widget__stat:first-child:nth-last-child(2)
+    .lanstage-widget__big,
+  .lanstage-region[data-role="hero"]
+    > .lanstage-widget--stats
+    .lanstage-widget__stat:first-child:nth-last-child(2)
+    + .lanstage-widget__stat
+    .lanstage-widget__big {
+    font-size: var(--lanstage-two-big);
   }
 
   /*
@@ -68,14 +68,14 @@
    * The width cap holds three figures and the trend arrow in the widest bold figures a screen's
    * font may have (about 0.7 em each, as on CI's Chrome), not only in the narrower ones here.
    */
-  .canccu-region[data-role="hero"] > .canccu-widget--stats .canccu-widget__stat:only-child {
+  .lanstage-region[data-role="hero"] > .lanstage-widget--stats .lanstage-widget__stat:only-child {
     justify-content: space-evenly;
   }
 
-  .canccu-region[data-role="hero"]
-    > .canccu-widget--stats
-    .canccu-widget__stat:only-child
-    .canccu-widget__big {
-    font-size: min(calc(48 * var(--canccu-u)), 58cqh, 44cqw);
+  .lanstage-region[data-role="hero"]
+    > .lanstage-widget--stats
+    .lanstage-widget__stat:only-child
+    .lanstage-widget__big {
+    font-size: min(calc(48 * var(--lanstage-u)), 58cqh, 44cqw);
   }
 }

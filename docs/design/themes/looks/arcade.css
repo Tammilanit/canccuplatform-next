@@ -8,13 +8,13 @@
    contrast under them (the pack's build checks it); pointer-events are off. Motion: the roll band
    only, by transform and opacity. */
 
-.canccu-surface--screen {
-  font-family: var(--canccu-font-body);
+.lanstage-surface--screen {
+  font-family: var(--lanstage-font-body);
   font-size: 2.25rem;
 }
 
 /* Scanlines (a 4 px period) and the vignette, over everything. */
-.canccu-surface--screen::after {
+.lanstage-surface--screen::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -26,7 +26,7 @@
 }
 
 /* The roll band: a faint light bar moves down the screen once every 9 s (6 s at party). */
-.canccu-surface--screen::before {
+.lanstage-surface--screen::before {
   content: "";
   position: fixed;
   top: -14vh;
@@ -36,12 +36,12 @@
   z-index: 9;
   opacity: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--canccu-color-text) 40%, transparent), transparent);
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--lanstage-color-text) 40%, transparent), transparent);
 }
-.canccu-motion--lively.canccu-surface--screen::before {
+.lanstage-motion--lively.lanstage-surface--screen::before {
   animation: t-arcade-roll 9s linear infinite;
 }
-.canccu-motion--party.canccu-surface--screen::before {
+.lanstage-motion--party.lanstage-surface--screen::before {
   animation: t-arcade-roll 6s linear infinite;
 }
 @keyframes t-arcade-roll {
@@ -50,26 +50,26 @@
 }
 
 /* Chunky boxes: a 4 px border with stepped corners drawn by shadows, never round. */
-.canccu-surface--screen .canccu-widget {
-  border: 4px solid var(--canccu-color-border);
+.lanstage-surface--screen .lanstage-widget {
+  border: 4px solid var(--lanstage-color-border);
   border-radius: 0;
   box-shadow:
-    4px 4px 0 0 var(--canccu-color-background),
-    8px 8px 0 0 color-mix(in srgb, var(--canccu-color-primary) 70%, var(--canccu-color-background));
+    4px 4px 0 0 var(--lanstage-color-background),
+    8px 8px 0 0 color-mix(in srgb, var(--lanstage-color-primary) 70%, var(--lanstage-color-background));
 }
 
-.canccu-surface--screen .canccu-widget:not(.canccu-widget--announcement) .canccu-widget__title {
-  font-family: var(--canccu-font-heading);
+.lanstage-surface--screen .lanstage-widget:not(.lanstage-widget--announcement) .lanstage-widget__title {
+  font-family: var(--lanstage-font-heading);
   font-size: 1.875rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--canccu-color-primary);
-  text-shadow: 3px 3px 0 var(--canccu-color-background);
+  color: var(--lanstage-color-primary);
+  text-shadow: 3px 3px 0 var(--lanstage-color-background);
 }
 
-.canccu-surface--screen .canccu-widget__kicker { border-radius: 0; font-family: var(--canccu-font-heading); font-size: 1.7rem; }
-.canccu-surface--screen .canccu-widget--announcement .canccu-widget__title { font-family: var(--canccu-font-heading); font-size: 5rem; line-height: 1.2; text-transform: uppercase; }
-.canccu-surface--screen .canccu-widget--announcement .canccu-widget__body { font-size: 2.75rem; }
+.lanstage-surface--screen .lanstage-widget__kicker { border-radius: 0; font-family: var(--lanstage-font-heading); font-size: 1.7rem; }
+.lanstage-surface--screen .lanstage-widget--announcement .lanstage-widget__title { font-family: var(--lanstage-font-heading); font-size: 5rem; line-height: 1.2; text-transform: uppercase; }
+.lanstage-surface--screen .lanstage-widget--announcement .lanstage-widget__body { font-size: 2.75rem; }
 
 /* The high-score table (templates/hiscore.mustache): 1ST, 2ND, … with dotted leaders. */
 .t-arcade-hiscore {
@@ -88,17 +88,17 @@
 }
 .t-arcade-hiscore__rank,
 .t-arcade-hiscore__score {
-  font-family: var(--canccu-font-heading);
+  font-family: var(--lanstage-font-heading);
   font-size: 1.7rem;
 }
 .t-arcade-hiscore__rank {
-  color: var(--canccu-color-accent);
+  color: var(--lanstage-color-accent);
 }
 .t-arcade-hiscore__row:first-child {
-  color: var(--canccu-color-primary);
+  color: var(--lanstage-color-primary);
 }
 .t-arcade-hiscore__dots {
-  border-bottom: 4px dotted color-mix(in srgb, var(--canccu-color-text-muted) 70%, transparent);
+  border-bottom: 4px dotted color-mix(in srgb, var(--lanstage-color-text-muted) 70%, transparent);
   transform: translateY(-0.3em);
 }
 .t-arcade-hiscore__score {
@@ -107,16 +107,16 @@
 
 /* Big digits (templates/clock.mustache). */
 .t-arcade-clock {
-  font-family: var(--canccu-font-heading);
+  font-family: var(--lanstage-font-heading);
   font-size: 3.5rem;
   line-height: 1;
   text-align: right;
-  color: var(--canccu-color-primary);
-  text-shadow: 4px 4px 0 var(--canccu-color-background);
+  color: var(--lanstage-color-primary);
+  text-shadow: 4px 4px 0 var(--lanstage-color-background);
 }
 .t-arcade-clock__day {
   display: block;
   margin-top: 8px;
   font-size: 1.7rem;
-  color: var(--canccu-color-text-muted);
+  color: var(--lanstage-color-text-muted);
 }

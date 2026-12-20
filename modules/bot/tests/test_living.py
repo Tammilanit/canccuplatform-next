@@ -9,7 +9,7 @@ import pytest
 from conftest import Env
 from living_world import HOLDER_DISCORD_ID, HOST, World, item, raw, text, world
 
-from canccu_bot.guild import unbind
+from lanstage_bot.guild import unbind
 
 NINE = "100000000000000999"
 
@@ -267,7 +267,7 @@ async def test_the_boards_items_go_through_the_guard(w: World) -> None:
 
 
 async def test_a_pin_that_hits_a_temporary_error_does_not_post_the_board_again(w: World) -> None:
-    from canccu_bot.rest import RestError
+    from lanstage_bot.rest import RestError
 
     real, down = w.editor.rest.request, [True]
 

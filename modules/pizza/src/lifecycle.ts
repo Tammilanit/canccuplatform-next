@@ -5,8 +5,8 @@
  * it moved on, and is told why or, for a step already taken, gets the order back without a second
  * event (E2). Events go through the outbox in the same transaction (E12).
  */
-import { KitError } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { Conflict, cannot, guarded, uniqueConflict } from "./conflicts.js";
 import { emitOrder, personOf } from "./events.js";
 import type { Emitter } from "./events.js";

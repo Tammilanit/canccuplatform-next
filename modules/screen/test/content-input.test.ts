@@ -3,7 +3,7 @@
 // ranges; the asset-kind rules need the assets of #217) and the settings of
 // `admin-api-advt.test.ts`, as one whole-document `Playlist` instead of legacy's form posts.
 import { describe, expect, test } from "vitest";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import { playlistInput, pushInput, scheduleInput } from "../src/content/input.js";
 
 function refused(fn: () => unknown): string {

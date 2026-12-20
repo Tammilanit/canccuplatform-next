@@ -1,13 +1,13 @@
 /**
- * The privacy sweep's search (`findStoredValues`): skipped unless CANCCU_DATABASE_URL is set. It
+ * The privacy sweep's search (`findStoredValues`): skipped unless LANSTAGE_DATABASE_URL is set. It
  * reads the columns from information_schema, so a column added later is searched too.
  */
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { findStoredValues, requireTestDatabase } from "../src/testing.js";
 
-const url = process.env.CANCCU_DATABASE_URL;
-const ROLE = "canccu_kit_sweep_test";
+const url = process.env.LANSTAGE_DATABASE_URL;
+const ROLE = "lanstage_kit_sweep_test";
 
 describe.skipIf(!url)("findStoredValues", () => {
   let client: pg.Client;

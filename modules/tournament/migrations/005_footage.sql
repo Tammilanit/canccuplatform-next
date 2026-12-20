@@ -2,7 +2,7 @@
 -- uploads and links, the bot's #tournaments pickup and the #photos reactions. Every item is kept
 -- for the event's export, a rejected one too; only the crew's delete removes a row and its file.
 CREATE TABLE tournament_footage (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   session_id text,
   kind text NOT NULL CHECK (kind IN ('photo', 'clip', 'link')),
@@ -40,7 +40,7 @@ CREATE INDEX tournament_footage_codec ON tournament_footage (tenant_id, codec) W
 
 -- The event's footage settings: the link hosts and the limits (D22: settings, the mockup's defaults).
 CREATE TABLE tournament_footage_settings (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   hosts text[] NOT NULL,
   clip_mb integer NOT NULL,
   photo_mb integer NOT NULL,
@@ -51,10 +51,10 @@ CREATE TABLE tournament_footage_settings (
 
 ALTER TABLE tournament_footage ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_footage FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_footage USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_footage USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE tournament_footage_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournament_footage_settings FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON tournament_footage_settings USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON tournament_footage_settings USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON tournament_footage, tournament_footage_settings TO canccu_tournament_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON tournament_footage, tournament_footage_settings TO lanstage_tournament_app;

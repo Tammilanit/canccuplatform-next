@@ -203,16 +203,16 @@ describe("the lower third on the screen", () => {
   it("lays a band at the hero's foot and leaves the food box out of the venue rail meanwhile", () => {
     const screen = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false });
     const root = screen.draw(state([hero(T0 + 120_000), venue(openOrder)]));
-    const band = root.querySelector(".canccu-region--hero > .canccu-lower-third");
+    const band = root.querySelector(".lanstage-region--hero > .lanstage-lower-third");
     expect(band?.textContent).toContain("Pizza order open");
     expect(band?.querySelector("img")?.getAttribute("src")).toBe("data:image/svg+xml;base64,AA==");
     const venueShows = root.querySelector(
-      ".canccu-region--venue_rail > .canccu-widget.canccu-is-active",
+      ".lanstage-region--venue_rail > .lanstage-widget.lanstage-is-active",
     );
-    expect(venueShows?.classList.contains("canccu-widget--venue_info")).toBe(true);
+    expect(venueShows?.classList.contains("lanstage-widget--venue_info")).toBe(true);
     vi.setSystemTime(T0 + 140_000);
     screen.tick();
-    expect(root.querySelector(".canccu-region--hero > .canccu-lower-third")).toBeNull();
+    expect(root.querySelector(".lanstage-region--hero > .lanstage-lower-third")).toBeNull();
   });
 
   it("lays none when a claim's `next` skips the rest of the slideshow's turn", () => {
@@ -236,17 +236,17 @@ describe("the lower third on the screen", () => {
     // The state drops the claim mid-turn: the hero shows the turn after the slideshow's.
     const root = screen.draw(state([hero(T0 + 120_000), venue(openOrder)]));
     screen.tick();
-    const hero_ = root.querySelector(".canccu-region--hero");
-    expect(hero_?.querySelector(".canccu-widget--playlist.canccu-is-active")).toBeNull();
-    expect(hero_?.querySelector(".canccu-widget--ticker.canccu-is-active")).not.toBeNull();
-    expect(root.querySelector(".canccu-lower-third")).toBeNull();
+    const hero_ = root.querySelector(".lanstage-region--hero");
+    expect(hero_?.querySelector(".lanstage-widget--playlist.lanstage-is-active")).toBeNull();
+    expect(hero_?.querySelector(".lanstage-widget--ticker.lanstage-is-active")).not.toBeNull();
+    expect(root.querySelector(".lanstage-lower-third")).toBeNull();
   });
 
   it("lays the band again when a redraw took it out of the hero", () => {
     const screen = new Screen({ serverNow: () => Date.now(), reducedMotion: () => false });
     const root = screen.draw(state([hero(T0 + 120_000), venue(openOrder)]));
-    root.querySelector(".canccu-lower-third")?.remove();
+    root.querySelector(".lanstage-lower-third")?.remove();
     screen.tick();
-    expect(root.querySelector(".canccu-region--hero > .canccu-lower-third")).not.toBeNull();
+    expect(root.querySelector(".lanstage-region--hero > .lanstage-lower-third")).not.toBeNull();
   });
 });

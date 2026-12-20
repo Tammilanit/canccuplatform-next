@@ -57,18 +57,18 @@ describe("who plays a game", () => {
 describe("the banner's template", () => {
   it("draws the art, the avatars, the nicks, +N, the count's trend and the facts", () => {
     const games = (withPlayers({ games: [{ name: "Quest", players: 5, trend: "up", art_url: ART, names: ["Juno", "Pike", "Olli", "Lumi", "Rax"], facts: [{ text: "since 21:40 · peak 6 at 22:15" }, { text: "9 h tonight" }] }] }).games); // prettier-ignore
-    const row = draw({ available: true, games }).querySelector(".canccu-widget__row");
-    expect(row?.querySelector("img.canccu-widget__cover")?.getAttribute("src")).toBe(ART);
-    expect([...(row?.querySelectorAll(".canccu-widget__avatar") ?? [])].map((a) => a.textContent)).toEqual(["J", "P", "O", "L"]); // prettier-ignore
-    expect(row?.querySelector(".canccu-widget__nicks")?.textContent).toBe("Juno, Pike");
-    expect(row?.querySelector(".canccu-widget__more")?.textContent).toBe("+3");
-    expect(row?.querySelector(".canccu-widget__trend--up")).not.toBeNull();
-    expect([...(row?.querySelectorAll(".canccu-widget__fact") ?? [])].map((f) => f.textContent)).toEqual(["since 21:40 · peak 6 at 22:15", "9 h tonight"]); // prettier-ignore
+    const row = draw({ available: true, games }).querySelector(".lanstage-widget__row");
+    expect(row?.querySelector("img.lanstage-widget__cover")?.getAttribute("src")).toBe(ART);
+    expect([...(row?.querySelectorAll(".lanstage-widget__avatar") ?? [])].map((a) => a.textContent)).toEqual(["J", "P", "O", "L"]); // prettier-ignore
+    expect(row?.querySelector(".lanstage-widget__nicks")?.textContent).toBe("Juno, Pike");
+    expect(row?.querySelector(".lanstage-widget__more")?.textContent).toBe("+3");
+    expect(row?.querySelector(".lanstage-widget__trend--up")).not.toBeNull();
+    expect([...(row?.querySelectorAll(".lanstage-widget__fact") ?? [])].map((f) => f.textContent)).toEqual(["since 21:40 · peak 6 at 22:15", "9 h tonight"]); // prettier-ignore
   });
 
   it("draws a plain name and count for a game with none of them", () => {
-    const row = draw({ available: true, games: [{ name: "Kart", players: 2 }] }).querySelector(".canccu-widget__row"); // prettier-ignore
-    for (const part of ["cover", "who", "fact"]) expect(row?.querySelector(`.canccu-widget__${part}`), part).toBeNull(); // prettier-ignore
+    const row = draw({ available: true, games: [{ name: "Kart", players: 2 }] }).querySelector(".lanstage-widget__row"); // prettier-ignore
+    for (const part of ["cover", "who", "fact"]) expect(row?.querySelector(`.lanstage-widget__${part}`), part).toBeNull(); // prettier-ignore
     // "playing" is the grown banner's unit under the count; games-banner.css shows it only there.
     expect(row?.textContent).toBe("Kart2playing");
   });

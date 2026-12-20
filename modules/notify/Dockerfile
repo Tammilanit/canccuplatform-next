@@ -9,7 +9,7 @@ COPY modules/notify/ modules/notify/
 RUN sed -i 's#file:../../packages/kit-py#file:///repo/packages/kit-py#' modules/notify/pyproject.toml \
  && pip install ./modules/notify
 WORKDIR /repo/modules/notify
-ENV CANCCU_MIGRATIONS_DIR=/repo/modules/notify/migrations CANCCU_UI_CSS=/repo/packages/ui/ui.css
+ENV LANSTAGE_MIGRATIONS_DIR=/repo/modules/notify/migrations LANSTAGE_UI_CSS=/repo/packages/ui/ui.css
 USER nobody
 EXPOSE 8080
-CMD ["python", "-m", "canccu_notify.main"]
+CMD ["python", "-m", "lanstage_notify.main"]

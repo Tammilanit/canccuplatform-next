@@ -8,7 +8,7 @@ COPY modules/bot/ modules/bot/
 RUN sed -i 's#file:../../packages/kit-py#file:///repo/packages/kit-py#' modules/bot/pyproject.toml \
  && pip install ./modules/bot
 WORKDIR /repo/modules/bot
-ENV CANCCU_MIGRATIONS_DIR=/repo/modules/bot/migrations
+ENV LANSTAGE_MIGRATIONS_DIR=/repo/modules/bot/migrations
 USER nobody
 EXPOSE 8080
-CMD ["python", "-m", "canccu_bot.main"]
+CMD ["python", "-m", "lanstage_bot.main"]

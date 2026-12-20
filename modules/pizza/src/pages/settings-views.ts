@@ -5,8 +5,8 @@
  * count, quick picks and a stepper for a duration, and a help line saying what it is for and its
  * default. The fields post as they always did (`on`/`off`, whole numbers), so saving is unchanged.
  */
-import { attrs, html, notice } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, html, notice } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { PROVIDER } from "../reader.js";
 import {
   DEFAULT_SETTINGS,
@@ -56,30 +56,30 @@ function picksFor(min: number, max: number): number[] {
 
 const fid = (key: string) => `pizza-${key}`;
 const hint = (...parts: string[]) =>
-  html`<p class="canccu-field__hint">${parts.filter((p) => p !== "").join(" ")}</p>`;
+  html`<p class="lanstage-field__hint">${parts.filter((p) => p !== "").join(" ")}</p>`;
 
 function section(c: PageCtx, title: MessageKey, desc: MessageKey, fields: Html): Html {
   // A heading and space part the sections, never a frame each (amendment 3, #771).
   return html`<section class="pizza-part">
     <h2 class="pizza-part__title">${c.t(title)}</h2>
     <p class="pizza-part__desc">${c.t(desc)}</p>
-    <div class="canccu-form">${fields}</div>
+    <div class="lanstage-form">${fields}</div>
   </section>`;
 }
 
 /** The form's fields, for the values read from admin (defaults where none is saved). */
 function fields(c: PageCtx, v: Values) {
   const sw = (key: keyof typeof DEFAULT_SETTINGS, label: MessageKey, help: MessageKey) =>
-    html`<div class="canccu-field canccu-field--check">
+    html`<div class="lanstage-field lanstage-field--check">
       <input type="hidden" name="${key}" value="off" /><input${attrs({
-        class: "canccu-switch",
+        class: "lanstage-switch",
         type: "checkbox",
         role: "switch",
         id: fid(key),
         name: key,
         value: "on",
         checked: v[key] === true,
-      })} /><label class="canccu-field__label" for="${fid(key)}">${c.t(label)}</label>
+      })} /><label class="lanstage-field__label" for="${fid(key)}">${c.t(label)}</label>
       ${hint(
         c.t(help),
         c.t("settings.default", {
@@ -91,15 +91,15 @@ function fields(c: PageCtx, v: Values) {
     const button = (step: number, words: MessageKey, sign: string) =>
       html`<button
         type="button"
-        class="canccu-stepper__button"
-        data-canccu-step="${step}"
-        data-canccu-for="${fid(key)}"
+        class="lanstage-stepper__button"
+        data-lanstage-step="${step}"
+        data-lanstage-for="${fid(key)}"
         aria-label="${c.t(words)}"
       >
         ${sign}
       </button>`;
     const input = html`<input${attrs({
-      class: "canccu-input",
+      class: "lanstage-input",
       type: "number",
       inputmode: "numeric",
       id: fid(key),
@@ -110,20 +110,20 @@ function fields(c: PageCtx, v: Values) {
       value: Number(v[key]),
       required: true,
     })} />`;
-    return html`<span class="canccu-stepper"
+    return html`<span class="lanstage-stepper"
       >${button(-1, "settings.less", "−")}${
         unit === ""
           ? input
-          : html`<span class="canccu-inputgroup"
-              >${input}<span class="canccu-inputgroup__add">${unit}</span></span
+          : html`<span class="lanstage-inputgroup"
+              >${input}<span class="lanstage-inputgroup__add">${unit}</span></span
             >`
       }${button(1, "settings.more", "+")}</span
     >`;
   };
   const count = (key: CountKey, label: MessageKey, help: MessageKey) => {
     const [min, max] = COUNTS[key];
-    return html`<div class="canccu-field">
-      <label class="canccu-field__label" for="${fid(key)}">${c.t(label)}</label>
+    return html`<div class="lanstage-field">
+      <label class="lanstage-field__label" for="${fid(key)}">${c.t(label)}</label>
       ${stepper(key, min, max, "")}
       ${hint(
         c.t(help),
@@ -134,19 +134,19 @@ function fields(c: PageCtx, v: Values) {
   };
   const time = (key: TimeKey) => {
     const [min, max] = TIME_BOUNDS[key];
-    return html`<div class="canccu-field">
-      <label class="canccu-field__label" for="${fid(key)}"
+    return html`<div class="lanstage-field">
+      <label class="lanstage-field__label" for="${fid(key)}"
         >${c.t(`settings.${key}` as MessageKey)}</label
       >
       ${stepper(key, min, max, c.t("settings.min_unit"))}
-      <div class="canccu-chips canccu-field__picks">
+      <div class="lanstage-chips lanstage-field__picks">
         ${picksFor(min, max).map(
           (n) =>
             html`<button
               type="button"
-              class="canccu-chip"
-              data-canccu-for="${fid(key)}"
-              data-canccu-pick="${n}"
+              class="lanstage-chip"
+              data-lanstage-for="${fid(key)}"
+              data-lanstage-pick="${n}"
             >
               ${duration(c, n)}
             </button>`,
@@ -161,7 +161,7 @@ function fields(c: PageCtx, v: Values) {
   };
   const by = v.open_by === "crew" ? "crew" : "anyone";
   const chip = (value: "anyone" | "crew", label: MessageKey) =>
-    html`<label class="canccu-chip"
+    html`<label class="lanstage-chip"
       ><input${attrs({
         type: "radio",
         name: "open_by",
@@ -171,11 +171,11 @@ function fields(c: PageCtx, v: Values) {
     >`;
   const note = typeof v.ordering_note === "string" ? v.ordering_note : "";
   const ordering = html`${sw("ordering_open", "settings.ordering_open", "settings.ordering_open_hint")}
-    <div class="canccu-field">
-      <label class="canccu-field__label" for="${fid("ordering_note")}"
+    <div class="lanstage-field">
+      <label class="lanstage-field__label" for="${fid("ordering_note")}"
         >${c.t("settings.ordering_note")}</label
       ><input${attrs({
-        class: "canccu-input",
+        class: "lanstage-input",
         id: fid("ordering_note"),
         name: "ordering_note",
         maxlength: NOTE_MAX,
@@ -184,9 +184,9 @@ function fields(c: PageCtx, v: Values) {
       })} />
       ${hint(c.t("settings.ordering_note_hint"))}
     </div>
-    <fieldset class="canccu-field">
-      <legend class="canccu-field__label">${c.t("settings.open_by")}</legend>
-      <div class="canccu-chips">
+    <fieldset class="lanstage-field">
+      <legend class="lanstage-field__label">${c.t("settings.open_by")}</legend>
+      <div class="lanstage-chips">
         ${chip("anyone", "settings.anyone")}${chip("crew", "settings.crew_only")}
       </div>
       ${hint(
@@ -199,7 +199,7 @@ function fields(c: PageCtx, v: Values) {
   const times = html`${TIMES.map(time)}
   ${sw("auto_close", "settings.auto_close", "settings.auto_close_hint")}
   ${sw("close_forgotten", "settings.close_forgotten", "settings.close_forgotten_hint")}`;
-  const settling = html`<p class="canccu-field__hint">
+  const settling = html`<p class="lanstage-field__hint">
       ${c.t("settings.organiser")}, ${c.t("settings.organiser_hint")}
     </p>
     ${sw("settle_to_payer", "settings.settle_to_payer", "settings.settle_to_payer_hint")}`;
@@ -224,7 +224,7 @@ export function settingsForm(
 ): Html {
   const f = fields(c, { ...DEFAULT_SETTINGS, ...s.values });
   return html`${flash(s.error)}
-    <form method="post" action="${PREFIX}crew/settings" class="canccu-settings">
+    <form method="post" action="${PREFIX}crew/settings" class="lanstage-settings">
       ${formKey()}<input type="hidden" name="settings_version" value="${s.version}" />
       <fieldset class="pizza-settings" ${s.write ? "" : html` disabled`}>
         ${section(c, "settings.ordering", "settings.ordering_desc", f.ordering)}
@@ -234,16 +234,16 @@ export function settingsForm(
       </fieldset>
       ${
         s.write
-          ? html`<div class="canccu-savebar">
-              <span class="canccu-savebar__text">${c.t("settings.saved_where")}</span>
-              <a class="canccu-button canccu-button--secondary" href="${PREFIX}crew/settings"
+          ? html`<div class="lanstage-savebar">
+              <span class="lanstage-savebar__text">${c.t("settings.saved_where")}</span>
+              <a class="lanstage-button lanstage-button--secondary" href="${PREFIX}crew/settings"
                 >${c.t("settings.cancel")}</a
               >
-              <button class="canccu-button canccu-button--primary" type="submit">
+              <button class="lanstage-button lanstage-button--primary" type="submit">
                 ${c.t("settings.save")}
               </button>
             </div>`
-          : html`<p class="canccu-muted">${c.t("settings.read_only")}</p>`
+          : html`<p class="lanstage-muted">${c.t("settings.read_only")}</p>`
       }
     </form>`;
 }

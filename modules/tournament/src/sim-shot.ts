@@ -6,7 +6,7 @@
  */
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type { Db } from "./db.js";
 import { registerShot } from "./dev-reader.js";
 import type { ReadPlayer, ScreenRead } from "./scoring-sheet.js";

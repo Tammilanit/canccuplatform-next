@@ -1,60 +1,60 @@
 /* The Theme studio's depths (plan issue-784 D1, D2; pack sheets 1 and 2): the controls beside the
    live preview column, which stays in view as the controls scroll; on a phone the preview first. */
-.canccu-main:has(.canccu-studio-depth) {
+.lanstage-main:has(.lanstage-studio-depth) {
   max-width: 100rem;
 }
-.canccu-studio-depth {
+.lanstage-studio-depth {
   display: grid;
-  /* canccu-grid: fixed master-detail — the controls and what they draw */
+  /* lanstage-grid: fixed master-detail — the controls and what they draw */
   grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
 }
-.canccu-studio-controls {
+.lanstage-studio-controls {
   display: grid;
   gap: 1.25rem;
   min-width: 0;
 }
-.canccu-studio-column {
+.lanstage-studio-column {
   position: sticky;
   top: 1rem;
   display: grid;
   gap: 0.75rem;
   min-width: 0;
 }
-.canccu-studio-column__head {
+.lanstage-studio-column__head {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
   margin: 0;
 }
-.canccu-studio-column .canccu-studio-previews__row {
-  /* canccu-grid: fixed master-detail — the preview row: the phone beside the hub page */
+.lanstage-studio-column .lanstage-studio-previews__row {
+  /* lanstage-grid: fixed master-detail — the preview row: the phone beside the hub page */
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
 }
-.canccu-studio-column .canccu-studio-preview {
+.lanstage-studio-column .lanstage-studio-preview {
   margin: 0;
 }
 @media (max-width: 60rem) {
-  .canccu-studio-depth {
-    /* canccu-grid: fixed master-detail — one column, the preview first */
+  .lanstage-studio-depth {
+    /* lanstage-grid: fixed master-detail — one column, the preview first */
     grid-template-columns: minmax(0, 1fr);
   }
-  .canccu-studio-column {
+  .lanstage-studio-column {
     position: static;
   }
-  .canccu-studio-column__head,
-  .canccu-studio-column > .canccu-button {
+  .lanstage-studio-column__head,
+  .lanstage-studio-column > .lanstage-button {
     display: none;
   }
 }
 
 /* The preview's chips: how busy, the time of day (D21). */
-.canccu-studio-chips {
+.lanstage-studio-chips {
   display: grid;
   gap: 0.5rem;
 }
-.canccu-studio-chips__row {
+.lanstage-studio-chips__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -63,34 +63,34 @@
   padding: 0;
   border: 0;
 }
-.canccu-studio-chips__row legend {
+.lanstage-studio-chips__row legend {
   float: left;
   min-width: 6rem;
 }
 /* A row the draft's background cannot answer (#895): greyed, not clickable, with why. */
-.canccu-studio-chips__row:disabled .canccu-studio-segments {
+.lanstage-studio-chips__row:disabled .lanstage-studio-segments {
   opacity: 0.5;
 }
-.canccu-studio-chips__row:disabled .canccu-studio-segment,
-.canccu-studio-chips__row:disabled .canccu-studio-segment input {
+.lanstage-studio-chips__row:disabled .lanstage-studio-segment,
+.lanstage-studio-chips__row:disabled .lanstage-studio-segment input {
   cursor: not-allowed;
 }
-.canccu-studio-chips__row > p {
+.lanstage-studio-chips__row > p {
   flex-basis: 100%;
   margin: 0;
 }
 
 /* Title row: saved, Export, Import, Publish. */
-.canccu-studio-saved {
+.lanstage-studio-saved {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
 }
-.canccu-studio-import {
+.lanstage-studio-import {
   display: inline-flex;
   margin: 0;
 }
-.canccu-studio-import .canccu-studio-file {
+.lanstage-studio-import .lanstage-studio-file {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -98,160 +98,160 @@
 }
 
 /* Pick a look: each preset's schemes as one-click thumbnails. */
-.canccu-studio-preset__title {
+.lanstage-studio-preset__title {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.5rem 0.75rem;
   margin: 0 0 0.75rem;
-  font-size: var(--canccu-text-lg, 1.125rem);
+  font-size: var(--lanstage-text-lg, 1.125rem);
 }
-.canccu-studio-schemes {
+.lanstage-studio-schemes {
   display: grid;
-  /* canccu-grid: fixed control — a picker of thumbnails, as many a row as fit */
+  /* lanstage-grid: fixed control — a picker of thumbnails, as many a row as fit */
   grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
   gap: 0.75rem;
 }
-.canccu-studio-scheme {
+.lanstage-studio-scheme {
   display: grid;
   gap: 0.25rem;
   padding: 0.5rem 0.5rem 0.625rem;
   font: inherit;
-  color: var(--canccu-color-text);
+  color: var(--lanstage-color-text);
   text-align: start;
-  background: var(--canccu-color-surface);
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
+  background: var(--lanstage-color-surface);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
   cursor: pointer;
 }
-.canccu-studio-scheme[aria-pressed="true"] {
-  border-color: var(--canccu-ink-primary);
-  box-shadow: 0 0 0 1px var(--canccu-ink-primary);
+.lanstage-studio-scheme[aria-pressed="true"] {
+  border-color: var(--lanstage-ink-primary);
+  box-shadow: 0 0 0 1px var(--lanstage-ink-primary);
 }
-.canccu-studio-scheme:disabled {
+.lanstage-studio-scheme:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
-.canccu-studio-scheme__name {
+.lanstage-studio-scheme__name {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
   font-weight: 600;
 }
-.canccu-studio-thumb {
+.lanstage-studio-thumb {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: calc(var(--canccu-radius) - 0.25rem);
+  border-radius: calc(var(--lanstage-radius) - 0.25rem);
 }
-.canccu-studio-next {
+.lanstage-studio-next {
   display: flex;
   justify-content: flex-end;
   margin: 0;
 }
 
 /* Make it yours: sections of choices. */
-.canccu-studio-section {
+.lanstage-studio-section {
   display: grid;
   gap: 0.75rem;
   padding-bottom: 1.25rem;
-  border-bottom: var(--canccu-border-width) solid var(--canccu-color-border);
+  border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
-.canccu-studio-section > .canccu-card__title,
-.canccu-studio-section > .canccu-card__desc {
+.lanstage-studio-section > .lanstage-card__title,
+.lanstage-studio-section > .lanstage-card__desc {
   margin: 0;
 }
-.canccu-studio-choice {
+.lanstage-studio-choice {
   display: grid;
   gap: 0.5rem;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.canccu-studio-colour-choice {
+.lanstage-studio-colour-choice {
   display: grid;
   gap: 0.375rem;
 }
-.canccu-studio-colour-choice p {
+.lanstage-studio-colour-choice p {
   margin: 0;
 }
-.canccu-studio-swatch-pick {
+.lanstage-studio-swatch-pick {
   width: 2.25rem;
   height: 2.25rem;
   padding: 0.1875rem;
   background: none;
-  border: var(--canccu-border-width) solid var(--canccu-line-field);
+  border: var(--lanstage-border-width) solid var(--lanstage-line-field);
   border-radius: 50%;
   cursor: pointer;
 }
-.canccu-studio-swatch-pick svg {
+.lanstage-studio-swatch-pick svg {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: 50%;
 }
-.canccu-studio-pairs {
+.lanstage-studio-pairs {
   display: grid;
-  /* canccu-grid: fixed control — a picker of font pairs, as many a row as fit */
+  /* lanstage-grid: fixed control — a picker of font pairs, as many a row as fit */
   grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
   gap: 0.5rem;
 }
-.canccu-studio-pair,
-.canccu-studio-look {
+.lanstage-studio-pair,
+.lanstage-studio-look {
   position: relative;
   display: grid;
-  /* canccu-grid: fixed row — lays out one look's own parts: its swatch and name */
+  /* lanstage-grid: fixed row — lays out one look's own parts: its swatch and name */
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 0.125rem;
   padding: 0.5rem 0.625rem;
-  background: var(--canccu-color-surface);
-  border: var(--canccu-border-width) solid var(--canccu-color-border);
-  border-radius: var(--canccu-radius);
+  background: var(--lanstage-color-surface);
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
   cursor: pointer;
 }
-.canccu-studio-pair input,
-.canccu-studio-look input {
+.lanstage-studio-pair input,
+.lanstage-studio-look input {
   position: absolute;
   inset: 0;
   margin: 0;
   opacity: 0;
   cursor: pointer;
 }
-.canccu-studio-pair:has(input:checked),
-.canccu-studio-look:has(input:checked) {
-  border-color: var(--canccu-ink-primary);
-  box-shadow: 0 0 0 1px var(--canccu-ink-primary);
+.lanstage-studio-pair:has(input:checked),
+.lanstage-studio-look:has(input:checked) {
+  border-color: var(--lanstage-ink-primary);
+  box-shadow: 0 0 0 1px var(--lanstage-ink-primary);
 }
-.canccu-studio-pair:has(input:focus-visible),
-.canccu-studio-look:has(input:focus-visible) {
-  outline: 2px solid var(--canccu-ink-primary);
+.lanstage-studio-pair:has(input:focus-visible),
+.lanstage-studio-look:has(input:focus-visible) {
+  outline: 2px solid var(--lanstage-ink-primary);
   outline-offset: 2px;
 }
-.canccu-studio-pair__name {
+.lanstage-studio-pair__name {
   font-size: 1.0625rem;
   font-weight: 700;
 }
-.canccu-studio-looks {
+.lanstage-studio-looks {
   display: grid;
-  /* canccu-grid: fixed control — a picker of the looks of the cycle */
+  /* lanstage-grid: fixed control — a picker of the looks of the cycle */
   grid-template-columns: repeat(auto-fill, minmax(min(7rem, 100%), 1fr));
   gap: 0.5rem;
 }
-.canccu-studio-look {
+.lanstage-studio-look {
   min-height: 3.5rem;
   align-content: end;
   font-weight: 600;
 }
-.canccu-studio-switch {
+.lanstage-studio-switch {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
 }
-.canccu-studio-switch > span {
+.lanstage-studio-switch > span {
   display: grid;
 }
-.canccu-studio-note {
+.lanstage-studio-note {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
@@ -259,11 +259,11 @@
 }
 
 /* Your looks (D18): a saved preset's thumbnail with its Delete under it. */
-.canccu-studio-mine {
+.lanstage-studio-mine {
   display: grid;
   gap: 0.25rem;
   justify-items: start;
 }
-.canccu-studio-mine > .canccu-studio-scheme {
+.lanstage-studio-mine > .lanstage-studio-scheme {
   justify-self: stretch;
 }

@@ -108,7 +108,7 @@ describe.skipIf(!DATABASE_URL)("bundle store", () => {
 // copied in first, so it is never a version to serve once this container runs another (#1257).
 describe("a kept copy of the old shared dev version", () => {
   it("is no version a pin may name or hold, and is pruned, while the store runs another", async () => {
-    const root = await mkdtemp(join(tmpdir(), "canccu-bundles-"));
+    const root = await mkdtemp(join(tmpdir(), "lanstage-bundles-"));
     const kept = join(root, "bundles");
     await mkdir(join(kept, "dev"), { recursive: true });
     await writeFile(join(kept, "dev", "player.js"), "/* stale */\n");

@@ -84,7 +84,7 @@ test("an unknown module or option is a usage error", () => {
 });
 
 test("without names it takes the modules the working tree changes against the base", () => {
-  // CANCCU_SHOTS_BASE=HEAD: CI's shallow checkout has no origin/main. The tree's own changes
+  // LANSTAGE_SHOTS_BASE=HEAD: CI's shallow checkout has no origin/main. The tree's own changes
   // decide; the test holds the dry run to the same list.
   const git = (...args) =>
     execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
@@ -95,7 +95,7 @@ test("without names it takes the modules the working tree changes against the ba
   const run = spawnSync("scripts/shots-local.sh", ["--dry-run"], {
     cwd: ROOT,
     encoding: "utf8",
-    env: { ...process.env, CANCCU_SHOTS_BASE: "HEAD" },
+    env: { ...process.env, LANSTAGE_SHOTS_BASE: "HEAD" },
   });
   // A tree that changes a path CI runs in full (the scripts it shares, say) stops, loudly.
   if (run.status === 2) return assert.match(run.stderr, /CI runs every shard/);
@@ -108,14 +108,14 @@ test("a base git cannot find is a clear error, not an empty run", () => {
   const run = spawnSync("scripts/shots-local.sh", ["--dry-run"], {
     cwd: ROOT,
     encoding: "utf8",
-    env: { ...process.env, CANCCU_SHOTS_BASE: "no-such-ref" },
+    env: { ...process.env, LANSTAGE_SHOTS_BASE: "no-such-ref" },
   });
   assert.equal(run.status, 2);
   assert.match(run.stderr, /no-such-ref/);
 });
 
 test("the run never touches a stack it did not start: the host's project names are refused", () => {
-  for (const env of [{ CANCCU_SHOTS_PROJECT: "canccuplatform" }, { CANCCU_SHOTS_PROJECT: "x", COMPOSE_PROJECT_NAME: "x" }]) {
+  for (const env of [{ LANSTAGE_SHOTS_PROJECT: "lanstage" }, { LANSTAGE_SHOTS_PROJECT: "x", COMPOSE_PROJECT_NAME: "x" }]) {
     const run = spawnSync("scripts/shots-local.sh", ["--dry-run", "screen"], {
       cwd: ROOT, encoding: "utf8", env: { ...process.env, COMPOSE_PROJECT_NAME: "", ...env },
     });
@@ -124,9 +124,9 @@ test("the run never touches a stack it did not start: the host's project names a
   }
   // COMPOSE_PROJECT_NAME alone does not name the shots project.
   const run = spawnSync("scripts/shots-local.sh", ["--dry-run", "screen"], {
-    cwd: ROOT, encoding: "utf8", env: { ...process.env, CANCCU_SHOTS_PROJECT: "", COMPOSE_PROJECT_NAME: "mine" },
+    cwd: ROOT, encoding: "utf8", env: { ...process.env, LANSTAGE_SHOTS_PROJECT: "", COMPOSE_PROJECT_NAME: "mine" },
   });
-  assert.match(run.stdout, /--env-file \/dev\/null -p canccu-shots-[a-z0-9-]+ /);
+  assert.match(run.stdout, /--env-file \/dev\/null -p lanstage-shots-[a-z0-9-]+ /);
 });
 
 test("automatic mode stops for paths CI runs in full or on the dev-seed shard, never 'no module changed'", () => {
@@ -149,9 +149,9 @@ test("two worktrees get two stack names, so their runs never share a Compose pro
     cpSync(join(ROOT, "scripts"), join(root, "scripts"), { recursive: true });
     mkdirSync(join(root, "modules", "screen"), { recursive: true });
     const run = spawnSync("scripts/shots-local.sh", ["--dry-run", "screen"], {
-      cwd: root, encoding: "utf8", env: { ...process.env, CANCCU_SHOTS_PROJECT: "", COMPOSE_PROJECT_NAME: "" },
+      cwd: root, encoding: "utf8", env: { ...process.env, LANSTAGE_SHOTS_PROJECT: "", COMPOSE_PROJECT_NAME: "" },
     });
-    return /-p (canccu-shots-[a-z0-9-]+) /.exec(run.stdout)?.[1];
+    return /-p (lanstage-shots-[a-z0-9-]+) /.exec(run.stdout)?.[1];
   });
   assert.ok(names[0] && names[1], "dry run names the project");
   assert.notEqual(names[0], names[1]);
@@ -259,9 +259,9 @@ test("--changed picks the screen shots a changed file is named for, and says wha
     assert.match(own.notes.join("\n"), /names no screen shot/);
   }
   // Another module's views are not picked shot by shot.
-  const admin = run(["modules/admin/src/canccu_admin/app.py"]);
+  const admin = run(["modules/admin/src/lanstage_admin/app.py"]);
   assert.deepEqual(admin.shots, []);
-  assert.match(admin.notes.join("\n"), /canccu_admin\/app\.py.*admin/);
+  assert.match(admin.notes.join("\n"), /lanstage_admin\/app\.py.*admin/);
   assert.deepEqual(run(["docs/ci.md", "modules/hello/src/a.ts"]), { shots: [], notes: [] });
 });
 
@@ -330,11 +330,11 @@ function fakeRoot(containers) {
     spawnSync(join(root, "scripts", "shots-local.sh"), args, {
       cwd: root,
       encoding: "utf8",
-      env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}`, CANCCU_SHOTS_PROJECT: "canccu-shots-t", COMPOSE_PROJECT_NAME: "" },
+      env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}`, LANSTAGE_SHOTS_PROJECT: "lanstage-shots-t", COMPOSE_PROJECT_NAME: "" },
     });
   const keep = () => {
     mkdirSync(join(root, "shots-local"), { recursive: true });
-    writeFileSync(join(root, "shots-local", "kept"), "canccu-shots-t\n");
+    writeFileSync(join(root, "shots-local", "kept"), "lanstage-shots-t\n");
   };
   const calls = () => (existsSync(log) ? readFileSync(log, "utf8") : "");
   return { root, run, keep, calls };
@@ -346,17 +346,17 @@ test("a stack --keep left is reused; one it did not leave is refused; none is st
   f.keep();
   let run = f.run("--dry-run", "--shots", name);
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /the stack: canccu-shots-t, kept by an earlier --keep: reused/);
+  assert.match(run.stdout, /the stack: lanstage-shots-t, kept by an earlier --keep: reused/);
   f = fakeRoot("abc123");
   run = f.run("--dry-run", "--shots", name);
   assert.equal(run.status, 2);
-  assert.match(run.stderr, /canccu-shots-t already has containers shots-local did not keep/);
+  assert.match(run.stderr, /lanstage-shots-t already has containers shots-local did not keep/);
   for (const kept of [false, true]) {
     f = fakeRoot("");
     if (kept) f.keep(); // a mark whose stack is gone
     run = f.run("--dry-run", "--shots", name);
     assert.equal(run.status, 0, run.stderr);
-    assert.match(run.stdout, /the stack: canccu-shots-t, fresh: built, started, the platform smoke/);
+    assert.match(run.stdout, /the stack: lanstage-shots-t, fresh: built, started, the platform smoke/);
   }
 });
 
@@ -365,7 +365,7 @@ test("--down removes only the stack --keep left", () => {
   f.keep();
   let run = f.run("--down");
   assert.equal(run.status, 0, run.stderr);
-  assert.match(f.calls(), /compose --env-file \/dev\/null -p canccu-shots-t .* down -v/);
+  assert.match(f.calls(), /compose --env-file \/dev\/null -p lanstage-shots-t .* down -v/);
   assert.ok(!existsSync(join(f.root, "shots-local", "kept")), "the mark goes with the stack");
   f = fakeRoot("abc123");
   run = f.run("--down");
@@ -381,7 +381,7 @@ test("--down removes only the stack --keep left", () => {
 test("the per-shot mode refuses the host's project names too", () => {
   for (const args of [["--dry-run", "--shots", "admin-home"], ["--down"]]) {
     const run = spawnSync("scripts/shots-local.sh", args, {
-      cwd: ROOT, encoding: "utf8", env: { ...process.env, CANCCU_SHOTS_PROJECT: "canccuplatform" },
+      cwd: ROOT, encoding: "utf8", env: { ...process.env, LANSTAGE_SHOTS_PROJECT: "lanstage" },
     });
     assert.equal(run.status, 2);
     assert.match(run.stderr, /host's own stack/);

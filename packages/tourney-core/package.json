@@ -1,5 +1,5 @@
 {
-  "name": "@canccu/tourney-core",
+  "name": "@lanstage/tourney-core",
   "version": "2.0.0",
   "private": true,
   "description": "The tourney core: formats as data, brackets, team building, placements to points and standings. From finals-core by c22dragoon.",

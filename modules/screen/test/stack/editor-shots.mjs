@@ -25,10 +25,10 @@ const steps = (ready) => ({
   // Preview, pressed by `ready`, stops at the out-of-range seconds with the notice's reason.
   refuse: async (page) => {
     // The hero's wall is part of its own list (#923, sheet 01).
-    await page.click('section[data-region="hero"] label[for="canccu-studio-r-hero-own"]');
+    await page.click('section[data-region="hero"] label[for="lanstage-studio-r-hero-own"]');
     await page.fill('section[data-region="hero"] [name=photo_seconds]', "4");
     await ready(page);
-    await page.locator(".canccu-studio-notice:not([hidden])").waitFor({ timeout: 5000 });
+    await page.locator(".lanstage-studio-notice:not([hidden])").waitFor({ timeout: 5000 });
   },
   // Into the visually hidden input by Tab, so its button shows the keyboard's focus ring.
   focus: async (page) => {
@@ -44,7 +44,7 @@ const steps = (ready) => ({
   // Preview draws the Pulse the warning names; a refusal above it would contradict it (#540).
   gone: async (page) => {
     await ready(page);
-    const said = page.locator(".canccu-studio-notice:not([hidden])");
+    const said = page.locator(".lanstage-studio-notice:not([hidden])");
     if ((await said.count()) > 0) throw new Error(`Preview refused: ${await said.textContent()}`);
   },
 });

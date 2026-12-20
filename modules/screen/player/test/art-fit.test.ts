@@ -35,7 +35,7 @@ describe("the player's choice of art", () => {
       ],
     }, undefined); // prettier-ignore
     document.body.append(el);
-    const covers = [...el.querySelectorAll<HTMLImageElement>("img.canccu-widget__cover")];
+    const covers = [...el.querySelectorAll<HTMLImageElement>("img.lanstage-widget__cover")];
     for (const img of covers) laidOut(img, 1000);
     fitArt(el);
     expect(covers.map((i) => i.getAttribute("src"))).toEqual([gameArt("Demo Quest"), COVER, gameArt("Demo Kart")]); // prettier-ignore
@@ -54,7 +54,7 @@ describe("the player's choice of art", () => {
     }; // prettier-ignore
     const el = drawWidget("hot_game", null, view, undefined);
     document.body.append(el);
-    const art = el.querySelector<HTMLElement>(".canccu-widget__art");
+    const art = el.querySelector<HTMLElement>(".lanstage-widget__art");
     if (art === null) throw new Error("no card art");
     laidOut(art, 1700);
     fitArt(el);
@@ -71,6 +71,6 @@ describe("the player's choice of art", () => {
     const view = { game: { id: "g_1", name: "Starfall Rally", cover_url: null, icon_url: ICON, icon_width: 128 }, players: 9 }; // prettier-ignore
     const el = drawWidget("hot_game", null, view, undefined);
     expect(el.dataset.art).toBe("generated");
-    expect(el.querySelector("img.canccu-widget__game-icon")?.getAttribute("src")).toBe(ICON);
+    expect(el.querySelector("img.lanstage-widget__game-icon")?.getAttribute("src")).toBe(ICON);
   });
 });

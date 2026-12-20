@@ -12,9 +12,9 @@ const at = (ms: number): string => new Date(T0 + ms).toISOString();
 function box(runLeft: number, chipLeft: number, secondsLeft: number): HTMLElement {
   const root = document.createElement("div");
   root.innerHTML =
-    `<p class="canccu-widget__next">Doors <time class="canccu-widget__in" datetime="${at(runLeft)}"></time></p>` +
-    `<p class="canccu-widget__chip">Cup <time class="canccu-widget__chip-time" datetime="${at(chipLeft)}"></time></p>` +
-    `<p class="canccu-widget__big"><time datetime="${at(secondsLeft)}"></time></p>`; // prettier-ignore
+    `<p class="lanstage-widget__next">Doors <time class="lanstage-widget__in" datetime="${at(runLeft)}"></time></p>` +
+    `<p class="lanstage-widget__chip">Cup <time class="lanstage-widget__chip-time" datetime="${at(chipLeft)}"></time></p>` +
+    `<p class="lanstage-widget__big"><time datetime="${at(secondsLeft)}"></time></p>`; // prettier-ignore
   document.body.replaceChildren(root);
   return root;
 }
@@ -38,9 +38,9 @@ function recorded(root: HTMLElement, now: number, parts: string[]): Record<strin
   );
 }
 
-const RUN = ".canccu-widget__in";
-const CHIP = ".canccu-widget__chip";
-const SECONDS = ".canccu-widget__big";
+const RUN = ".lanstage-widget__in";
+const CHIP = ".lanstage-widget__chip";
+const SECONDS = ".lanstage-widget__big";
 const text = (root: HTMLElement, s: string): string => root.querySelector(s)?.textContent ?? "";
 
 describe("fillCountdowns writes only what changes", () => {
@@ -80,6 +80,6 @@ describe("fillCountdowns writes only what changes", () => {
     run.textContent = "soon";
     fillCountdowns(root, T0);
     expect(run.textContent).toBe("soon");
-    expect(run.dataset.canccuCountdown).toBeUndefined();
+    expect(run.dataset.lanstageCountdown).toBeUndefined();
   });
 });

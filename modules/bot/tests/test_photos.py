@@ -122,8 +122,8 @@ async def test_the_menus_are_off_with_the_photo_wall(world: World) -> None:
 
 
 def test_the_menus_register_as_message_commands() -> None:
-    from canccu_bot.photos import REMOVE as REMOVE_COMMAND
-    from canccu_bot.photos import SEND as SEND_COMMAND
+    from lanstage_bot.photos import REMOVE as REMOVE_COMMAND
+    from lanstage_bot.photos import SEND as SEND_COMMAND
 
     assert SEND_COMMAND.payload() == {
         "name": SEND,

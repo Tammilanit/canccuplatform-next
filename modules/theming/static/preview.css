@@ -1,63 +1,63 @@
-/* The sample content of the preview surfaces (plan issue-185 D9). In canccu-base, so the theme's
+/* The sample content of the preview surfaces (plan issue-185 D9). In lanstage-base, so the theme's
    layer restyles it as it will the real surfaces; an unlayered rule would win over the theme. */
-@layer canccu-base {
-  .canccu-layout--preview {
+@layer lanstage-base {
+  .lanstage-layout--preview {
     display: grid;
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: the preview's hero and rail */
+    /* lanstage-grid: fixed screen — the player's or a layout's own grid: the preview's hero and rail */
     grid-template-columns: 2fr 1fr;
     grid-template-rows: 1fr auto;
-    gap: var(--canccu-gap);
-    height: calc(100vh - 2 * var(--canccu-safe-inset) - 8rem);
+    gap: var(--lanstage-gap);
+    height: calc(100vh - 2 * var(--lanstage-safe-inset) - 8rem);
   }
-  .canccu-region--hero {
+  .lanstage-region--hero {
     grid-column: 1;
   }
-  .canccu-region--ticker {
+  .lanstage-region--ticker {
     grid-column: 1 / -1;
   }
-  .canccu-widget {
+  .lanstage-widget {
     height: 100%;
-    padding: var(--canccu-gap);
-    background: var(--canccu-color-surface);
-    border: var(--canccu-border-width) solid var(--canccu-color-border);
-    border-radius: var(--canccu-radius);
+    padding: var(--lanstage-gap);
+    background: var(--lanstage-color-surface);
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius);
   }
-  .canccu-surface--screen .canccu-widget__body {
+  .lanstage-surface--screen .lanstage-widget__body {
     font-size: 3rem;
   }
-  .canccu-widget__title {
-    color: var(--canccu-color-accent);
+  .lanstage-widget__title {
+    color: var(--lanstage-color-accent);
   }
-  .canccu-widget__footer {
-    color: var(--canccu-color-text-muted);
+  .lanstage-widget__footer {
+    color: var(--lanstage-color-text-muted);
   }
 
   /* Discord's own look: only the embed colour and the logo are the event's. The page is the
      channel, so it has no header of the event's. */
-  .canccu-page:has(.canccu-preview-discord) > .canccu-header {
+  .lanstage-page:has(.lanstage-preview-discord) > .lanstage-header {
     display: none;
   }
-  .canccu-page:has(.canccu-preview-discord) > .canccu-main {
+  .lanstage-page:has(.lanstage-preview-discord) > .lanstage-main {
     max-width: none;
     padding: 0;
   }
-  .canccu-preview-discord {
+  .lanstage-preview-discord {
     min-height: 100vh;
     padding: 1rem;
     background: #313338;
     color: #dbdee1;
     font-family: system-ui, sans-serif;
   }
-  .canccu-preview-discord__embed {
+  .lanstage-preview-discord__embed {
     display: flex;
     overflow: hidden;
     background: #2b2d31;
     border-radius: 4px;
   }
-  .canccu-preview-discord__body p {
+  .lanstage-preview-discord__body p {
     margin: 0 0 0.375rem;
   }
-  .canccu-preview-discord__author {
+  .lanstage-preview-discord__author {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -65,18 +65,18 @@
     font-weight: 600;
     color: #f2f3f5;
   }
-  .canccu-preview-discord__bar {
+  .lanstage-preview-discord__bar {
     flex: 0 0 4px;
     width: 4px;
   }
-  .canccu-preview-discord__body {
+  .lanstage-preview-discord__body {
     padding: 0.75rem 1rem;
   }
-  .canccu-preview-discord__logo {
+  .lanstage-preview-discord__logo {
     max-width: 2.5rem;
     max-height: 1.5rem;
   }
-  .canccu-preview-discord__title {
+  .lanstage-preview-discord__title {
     font-weight: 600;
     color: #ffffff;
   }

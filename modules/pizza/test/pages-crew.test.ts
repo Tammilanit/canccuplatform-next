@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import { pageProblems } from "@canccu/ui";
+import { pageProblems } from "@lanstage/ui";
 import { DEFAULT_SETTINGS } from "../src/settings.js";
 import { SPEC_MENU } from "./fixtures.js";
 import {
@@ -92,17 +92,17 @@ describe.skipIf(!DATABASE_URL)("the crew's Food page", () => {
     expect(r.body).toMatch(/aria-current="page"[^>]*>\s*\w{3} \d{1,2}\.\d{1,2}\.\s*</);
     // The section's tabs scroll on a phone, so Settings is never behind "1 more".
     const css = await w.app.inject({ url: "/static/crew.css", headers: { host: "demo.test" } });
-    expect(css.body).toContain(".canccu-tabs__extra");
+    expect(css.body).toContain(".lanstage-tabs__extra");
     expect(css.body).toContain("overflow-x: auto");
   });
 
   it("parts Settings and one order's page by headings, never a frame per section (C2, C3)", async () => {
     const settings = await view(w, "organiser", "/crew/settings");
     expect(settings.statusCode).toBe(200);
-    expect(settings.body).not.toContain("canccu-card");
+    expect(settings.body).not.toContain("lanstage-card");
     expect(settings.body).toMatch(/<h2 class="pizza-part__title">/);
     const one = await view(w, "crew", `/crew/orders/${id}`);
-    expect(one.body).not.toContain("canccu-card");
+    expect(one.body).not.toContain("lanstage-card");
     expect(one.body).toMatch(/<h2 class="pizza-part__title">/);
   });
 
@@ -309,7 +309,7 @@ describe.skipIf(!DATABASE_URL)("Food settings", () => {
     const r = await view(w, "reader", "/crew/settings");
     expect(r.statusCode).toBe(200);
     expect(r.body).toMatch(/<fieldset[^>]*disabled/);
-    expect(r.body).not.toContain("canccu-savebar");
+    expect(r.body).not.toContain("lanstage-savebar");
     expect(r.body).toContain("Only organisers change these.");
     expect(r.body).toContain('href="/pizza/crew/settings"');
     const saved = await form(w, "reader", "/crew/settings", { settings_version: "1" });
@@ -320,15 +320,17 @@ describe.skipIf(!DATABASE_URL)("Food settings", () => {
   it("draws each field with the shared control and says what it is for (sheet 06)", async () => {
     const r = await view(w, "organiser", "/crew/settings");
     // A switch for on/off, chips for a choice, a stepper with its range and default for counts.
-    expect(r.body).toMatch(/<input[^>]*class="canccu-switch"[^>]*name="ordering_open"/);
-    expect(r.body).toMatch(/<label class="canccu-chip"\s*>\s*<input[^>]*name="open_by"/);
-    expect(r.body).toMatch(/class="canccu-stepper"[\s\S]*?name="max_open_orders"/);
+    expect(r.body).toMatch(/<input[^>]*class="lanstage-switch"[^>]*name="ordering_open"/);
+    expect(r.body).toMatch(/<label class="lanstage-chip"\s*>\s*<input[^>]*name="open_by"/);
+    expect(r.body).toMatch(/class="lanstage-stepper"[\s\S]*?name="max_open_orders"/);
     expect(r.body).toContain("From 1 to 20. Default: 3.");
     // Durations: quick picks inside the bounds, a stepper with its unit; no slider.
     expect(r.body).not.toContain('type="range"');
-    expect(r.body).toMatch(/data-canccu-for="pizza-last_call_minutes"[^>]*data-canccu-pick="10"/);
+    expect(r.body).toMatch(
+      /data-lanstage-for="pizza-last_call_minutes"[^>]*data-lanstage-pick="10"/,
+    );
     expect(r.body).not.toMatch(
-      /data-canccu-for="pizza-last_call_minutes"[^>]*data-canccu-pick="90"/,
+      /data-lanstage-for="pizza-last_call_minutes"[^>]*data-lanstage-pick="90"/,
     );
     expect(r.body).toContain("From 1 min to 1 h. Default: 5 min.");
     expect(r.body).toContain("People in an order hear the last call this long before it closes.");

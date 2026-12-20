@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 /**
  * The shots' readability check (test/stack/readability.mjs) and a value mid change effect: a clock
- * whose minute turned during the shot flaps its new time in (motion.ts, `canccu-fx--flap`, 600 ms
+ * whose minute turned during the shot flaps its new time in (motion.ts, `lanstage-fx--flap`, 600 ms
  * from `scaleY(0.1)`), and that frame read as text cut off by its box
  * (tourney-last-call-final, #1326).
  */
@@ -34,7 +34,9 @@ async function cut(html: string): Promise<string[]> {
 
 describe.skipIf(browser === undefined)("a value mid change effect in the readability check", () => {
   it("is not cut while its flap plays", async () => {
-    expect(await cut('<span class="turning canccu-fx canccu-fx--flap">11:30</span>')).toEqual([]);
+    expect(await cut('<span class="turning lanstage-fx lanstage-fx--flap">11:30</span>')).toEqual(
+      [],
+    );
   });
 
   it("is still cut when squashed so with no change effect playing", async () => {

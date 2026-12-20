@@ -4,7 +4,7 @@
  * kept from the catalog's events; each zone's scene as last sent; and the pass that sends
  * `moments.scene.changed` for each zone whose scene or heartbeat changed.
  */
-import type { Event, Outbox, SqlClient } from "@canccu/kit";
+import type { Event, Outbox, SqlClient } from "@lanstage/kit";
 import { CREW_WHY, pickScene, heartbeatOf } from "./scene-eval.js";
 import type { AgendaItem, SceneFacts } from "./scene-eval.js";
 import { heldHype, hypeOf } from "./hype.js";

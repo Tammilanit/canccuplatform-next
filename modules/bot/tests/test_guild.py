@@ -7,10 +7,10 @@ import asyncio
 from typing import Any
 
 import pytest
-from canccu_kit.testing.discord import FakeGuild
 from conftest import SHARED_ID, SUPERADMIN, Env
+from lanstage_kit.testing.discord import FakeGuild
 
-from canccu_bot import guild as guild_paths
+from lanstage_bot import guild as guild_paths
 
 
 async def bound(env: Env, tenant: str = "ev-a", app_id: str = SHARED_ID) -> FakeGuild:

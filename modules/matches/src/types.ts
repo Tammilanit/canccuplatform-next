@@ -1,5 +1,5 @@
 /** A run as the tables hold it (migrations/001_matches.sql), read whole for each write. */
-import type { Format } from "@canccu/tourney-core";
+import type { Format } from "@lanstage/tourney-core";
 
 export type Mode = "one_match" | "team_best_of_n" | "solo_rounds";
 export type TemplateKind = "single_elimination" | "double_elimination" | "heat";

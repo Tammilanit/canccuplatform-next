@@ -1,6 +1,6 @@
 /** Types for studio-playlist-builder.js, which the page loads as it is; only the tests read these. */
 
-/** What the builder knows of an asset (the page's `canccu-studio-library` block). */
+/** What the builder knows of an asset (the page's `lanstage-studio-library` block). */
 export interface BuilderAsset {
   kind: "image" | "video" | "audio" | "pptx" | "pdf" | "web" | "youtube";
   title: string;

@@ -3,8 +3,8 @@
  * properties) around its template drawn from the view-model, and the parts that tick on the device
  * between pushes: the clock's fields and the time left to a `<time datetime>`.
  */
-import { embedWidget } from "@canccu/ui";
-import type { EmbedOptions } from "@canccu/ui";
+import { embedWidget } from "@lanstage/ui";
+import type { EmbedOptions } from "@lanstage/ui";
 import { currentItem, drawMedia } from "./media.js";
 import { skipVideo, videoItem, videoPosition } from "./story-video.js";
 import type { MediaOptions } from "./media.js";
@@ -51,9 +51,9 @@ export function drawWidget(
     type === "embed"
       ? drawEmbed(view, media.reducedMotion === true)
       : document.createElement("div");
-  el.className = `canccu-widget canccu-widget--${type}`;
-  if (view.empty === true) el.classList.add("canccu-is-empty");
-  if (view.stale === true) el.classList.add("canccu-is-stale");
+  el.className = `lanstage-widget lanstage-widget--${type}`;
+  if (view.empty === true) el.classList.add("lanstage-is-empty");
+  if (view.stale === true) el.classList.add("lanstage-is-stale");
   if (type === "playlist") {
     const item = currentItem(view, media.nowMs);
     const shown = item === null ? null : drawMedia(item, media);
@@ -74,11 +74,11 @@ export function drawWidget(
   const footage = type === "tournament" ? drawFootage(view, media) : null;
   // The scoring frame's card or the live cycle's page holds it (#1089, r2-07, q7); elsewhere it
   // fills the phase behind.
-  const card = el.querySelector(".canccu-widget__tw-footage, .canccu-widget__tw-shot, .canccu-widget__tr-clip"); // prettier-ignore
+  const card = el.querySelector(".lanstage-widget__tw-footage, .lanstage-widget__tw-shot, .lanstage-widget__tr-clip"); // prettier-ignore
   if (footage !== null && card !== null) card.prepend(footage);
   else if (footage !== null) {
     el.prepend(footage);
-    el.classList.add("canccu-has-footage");
+    el.classList.add("lanstage-has-footage");
   }
   return el;
 }
@@ -93,7 +93,7 @@ function drawAside(view: View, themeTemplates: unknown): HTMLElement[] {
   if (typeof aside?.widget !== "string" || typeof aside.view !== "object" || aside.view === null)
     return [];
   const box = document.createElement("div");
-  box.className = "canccu-widget__aside";
+  box.className = "lanstage-widget__aside";
   const clock = view.aside_clock;
   if (typeof clock === "object" && clock !== null)
     box.append(drawWidget("clock", null, clock as View, themeTemplates));
@@ -121,7 +121,7 @@ function drawStoryVideo(view: View, media: MediaOptions): HTMLElement[] {
   } else {
     // A YouTube frame that never loads: offline, or YouTube refuses the embed.
     setTimeout(() => {
-      if (shown.classList.contains("canccu-is-failed"))
+      if (shown.classList.contains("lanstage-is-failed"))
         skipVideo(claim, "youtube-playback-error", typeof view.url === "string" ? view.url : "");
     }, 9000);
   }
@@ -135,7 +135,7 @@ function drawStoryVideo(view: View, media: MediaOptions): HTMLElement[] {
 /** Each Playing now banner's picture, for the choice by its drawn width (art-fit.ts). */
 function markRowArt(el: HTMLElement, view: View): void {
   const games = Array.isArray(view.games) ? (view.games as View[]) : [];
-  const covers = el.querySelectorAll<HTMLElement>("img.canccu-widget__cover");
+  const covers = el.querySelectorAll<HTMLElement>("img.lanstage-widget__cover");
   games
     .filter((g) => typeof g.art_url === "string")
     .forEach((g, i) => {
@@ -152,10 +152,10 @@ function cardArt(view: View): HTMLElement | null {
   const veil = given?.veil;
   if (typeof url !== "string" || !CARD_URL.test(url) || typeof veil !== "number") return null;
   const art = document.createElement("div");
-  art.className = "canccu-widget__art";
+  art.className = "lanstage-widget__art";
   art.setAttribute("aria-hidden", "true");
   art.style.backgroundImage = `url("${url.replace(/["\\]/g, "\\$&")}")`;
-  art.style.setProperty("--canccu-card-veil", String(Math.min(1, Math.max(0.5, veil))));
+  art.style.setProperty("--lanstage-card-veil", String(Math.min(1, Math.max(0.5, veil))));
   if (typeof given?.fallback === "string") {
     markArt(art, url, given.width, given.fallback);
     art.dataset.artVeil = String(Math.min(1, Math.max(0.5, veil)));
@@ -257,7 +257,7 @@ export function shownView(type: string, view: View, nowMs: number): View {
 }
 
 /**
- * Offline, the widgets whose content the server keeps dim (`canccu-is-stale`); the clock,
+ * Offline, the widgets whose content the server keeps dim (`lanstage-is-stale`); the clock,
  * countdowns and the kept playlist run on at full strength.
  */
 export const dimsOffline = (type: string): boolean => !KEPT_ON_DEVICE.has(type);
@@ -270,19 +270,19 @@ function codeExpired(view: View, nowMs: number): boolean {
 }
 
 /** A template's progress bar (templates.ts, `bar`) and the seconds it spans. */
-const BAR_SPAN = /(?:^| )canccu-widget__bar--(\d+)s(?: |$)/;
+const BAR_SPAN = /(?:^| )lanstage-widget__bar--(\d+)s(?: |$)/;
 
 /**
- * The milliseconds a bar spans: from its class, or from its `canccu-widget__bar-end` child, the
+ * The milliseconds a bar spans: from its class, or from its `lanstage-widget__bar-end` child, the
  * time one span after the bar's own (templates.ts, `CODE_BAR`). `undefined` for a time that is no
  * bar, `null` for a bar whose span is unknown.
  */
 function barSpan(el: HTMLTimeElement, target: number): number | null | undefined {
   const fixed = BAR_SPAN.exec(el.className)?.[1];
   if (fixed !== undefined) return Number(fixed) * 1000;
-  if (!el.classList.contains("canccu-widget__bar")) return undefined;
+  if (!el.classList.contains("lanstage-widget__bar")) return undefined;
   const end = Date.parse(
-    el.querySelector(".canccu-widget__bar-end")?.getAttribute("datetime") ?? "",
+    el.querySelector(".lanstage-widget__bar-end")?.getAttribute("datetime") ?? "",
   );
   return Number.isNaN(end) || end <= target ? null : end - target;
 }
@@ -322,44 +322,44 @@ export function fillCountdowns(root: ParentNode, nowMs: number): void {
   for (const el of root.querySelectorAll<HTMLTimeElement>("time[datetime]")) {
     // A bar's end is data for the bar, and an effects layer's time is when its moment began (fx.ts):
     // neither is a countdown, and a write here would also drop the layer's canvas.
-    if (el.classList.contains("canccu-widget__bar-end")) continue;
-    if (el.classList.contains("canccu-widget__fx")) continue;
+    if (el.classList.contains("lanstage-widget__bar-end")) continue;
+    if (el.classList.contains("lanstage-widget__fx")) continue;
     const target = Date.parse(el.getAttribute("datetime") ?? "");
     if (Number.isNaN(target)) continue;
     const span = barSpan(el, target);
     if (span === null) continue;
     if (span !== undefined) {
       // Empty before its last `span`, full at its time, gliding between (glide.ts, #922).
-      setGlide(el, "--canccu-progress", target - span, target, nowMs);
+      setGlide(el, "--lanstage-progress", target - span, target, nowMs);
       continue;
     }
-    if (el.textContent !== "" && el.dataset.canccuCountdown === undefined) continue;
-    el.dataset.canccuCountdown ??= "";
+    if (el.textContent !== "" && el.dataset.lanstageCountdown === undefined) continue;
+    el.dataset.lanstageCountdown ??= "";
     // The heat's time counts up from its start (#1089, 06a), minutes and seconds in its first hour.
-    if (el.classList.contains("canccu-widget__tw-elapsed")) {
+    if (el.classList.contains("lanstage-widget__tw-elapsed")) {
       setText(el, elapsedText(nowMs - target));
       continue;
     }
     const left = target - nowMs;
     // The hero's chip (#779): when an earlier item starts, in words, so the card keeps one clock.
     // Once it has started the chip goes, also offline, rather than say "in 1 min" until a new state.
-    if (el.classList.contains("canccu-widget__chip-time")) {
-      setHidden(el.closest<HTMLElement>(".canccu-widget__chip"), left <= 0);
+    if (el.classList.contains("lanstage-widget__chip-time")) {
+      setHidden(el.closest<HTMLElement>(".lanstage-widget__chip"), left <= 0);
       setText(el, left <= 0 ? "" : chipText(left));
       continue;
     }
     // The run of show's next item says how long until it starts, in words, and stays silent once
     // it has (the server's next push moves on to the following item).
-    if (el.classList.contains("canccu-widget__in")) {
+    if (el.classList.contains("lanstage-widget__in")) {
       setText(el, left <= 0 ? "" : `in ${chipText(left)}`);
       continue;
     }
     // The window's "Starts 23:00 · in 04:47" keeps its time and drops the countdown once it passes.
-    setHidden(el.closest<HTMLElement>(".canccu-widget__tw-in"), left <= 0);
+    setHidden(el.closest<HTMLElement>(".lanstage-widget__tw-in"), left <= 0);
     // A story's step counts its last hour as minutes and seconds, at hero size (sheet 08, 7).
     setText(
       el,
-      left <= 3_600_000 && el.closest(".canccu-is-claim") !== null
+      left <= 3_600_000 && el.closest(".lanstage-is-claim") !== null
         ? countdownText(left).slice(3)
         : countdownText(left),
     );

@@ -4,8 +4,8 @@
  * info-page mode as the hub's other reads do.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { InfoPagesClosed, NotSignedIn, checkInfoAccess, sessionIdFromCookie } from "@canccu/kit";
-import type { RightsChecker, SqlClient } from "@canccu/kit";
+import { InfoPagesClosed, NotSignedIn, checkInfoAccess, sessionIdFromCookie } from "@lanstage/kit";
+import type { RightsChecker, SqlClient } from "@lanstage/kit";
 import { tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
 

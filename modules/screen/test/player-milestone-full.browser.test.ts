@@ -17,8 +17,8 @@
  * (`pvb-r5-03-milestone-full`, the frame's data).
  */
 import { readFile } from "node:fs/promises";
-import { layoutProblems, screenStill } from "@canccu/ui/layout-guard.js";
-import type { LayoutProblem } from "@canccu/ui/layout-guard.js";
+import { layoutProblems, screenStill } from "@lanstage/ui/layout-guard.js";
+import type { LayoutProblem } from "@lanstage/ui/layout-guard.js";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
 import {
@@ -55,7 +55,7 @@ const THEMES: [string, () => Promise<string>][] = [
   ["synthwave", SYNTHWAVE],
   ["daylight", DAYLIGHT],
 ];
-const FULL = ".canccu-region--_full > .canccu-widget--milestone";
+const FULL = ".lanstage-region--_full > .lanstage-widget--milestone";
 
 /** The frame's milestone full screen at `size`, at the motion level `motion`. */
 async function open(
@@ -74,8 +74,8 @@ async function open(
     // The device's reduced motion, as main.ts hands it to the screen.
     await page.evaluate(() => {
       const w = window as unknown as Record<string, unknown>;
-      const { Screen } = w.canccuPlayer as { Screen: new (host: unknown) => unknown };
-      w.canccuScreen = new Screen({ serverNow: () => w.canccuNow as number, reducedMotion: () => true }); // prettier-ignore
+      const { Screen } = w.lanstagePlayer as { Screen: new (host: unknown) => unknown };
+      w.lanstageScreen = new Screen({ serverNow: () => w.lanstageNow as number, reducedMotion: () => true }); // prettier-ignore
     });
   }
   await draw(page, state);
@@ -91,13 +91,13 @@ const measure = (page: Page) =>
       return getComputedStyle(el);
     };
     const probe = document.createElement("i");
-    probe.style.cssText = "position:absolute;width:calc(100 * var(--canccu-u))";
+    probe.style.cssText = "position:absolute;width:calc(100 * var(--lanstage-u))";
     box.append(probe);
     const u = probe.getBoundingClientRect().width / 100;
     probe.remove();
     const units = (px: number) => Math.round((px / u) * 10) / 10;
     // "oklch(0.72 0.25 341 / 0.8) 0px 0px 70px, …" (or rgba, color(srgb …)): each layer's alpha and blur.
-    const layers = style(".canccu-widget__big")
+    const layers = style(".lanstage-widget__big")
       .textShadow.split(/,(?![^(]*\))/)
       .map((l) => {
         const [, fn = "", colour = ""] = /([a-z]+)\(([^)]*)\)/.exec(l) ?? [];
@@ -112,8 +112,8 @@ const measure = (page: Page) =>
       .filter(([, alpha]) => alpha > 0.01);
     return {
       layers,
-      label: units(parseFloat(style(".canccu-widget__label").fontSize)),
-      reached: units(parseFloat(style(".canccu-widget__reached").fontSize)),
+      label: units(parseFloat(style(".lanstage-widget__label").fontSize)),
+      reached: units(parseFloat(style(".lanstage-widget__reached").fontSize)),
     };
   });
 
@@ -154,7 +154,7 @@ describe.skipIf(browser === undefined)("the milestone's full screen", { timeout:
       const want = (await measure(lively)).layers;
       for (const page of [none, reduced]) {
         expect((await measure(page)).layers).toEqual(want);
-        const moving = await page.$eval(`${FULL} .canccu-widget__big`, (el) =>
+        const moving = await page.$eval(`${FULL} .lanstage-widget__big`, (el) =>
           el.getAnimations().map((a) => (a as CSSAnimation).animationName),
         );
         expect(moving).toEqual([]);
@@ -207,17 +207,17 @@ describe.skipIf(browser === undefined)(
         try {
           await draw(page, state);
           const got = await page.$eval(
-            ".canccu-region--_full > .canccu-widget--milestone",
+            ".lanstage-region--_full > .lanstage-widget--milestone",
             (box) => {
               const part = (s: string) => {
                 const el = box.querySelector(s);
                 if (el === null) throw new Error(`no ${s}`);
                 return { el, r: el.getBoundingClientRect() };
               };
-              const kicker = part(".canccu-widget__kicker");
-              const chip = part(".canccu-widget__chip");
-              const clock = part(".canccu-widget__milestone-clock");
-              const big = part(".canccu-widget__big");
+              const kicker = part(".lanstage-widget__kicker");
+              const chip = part(".lanstage-widget__chip");
+              const clock = part(".lanstage-widget__milestone-clock");
+              const big = part(".lanstage-widget__big");
               return {
                 kicker: {
                   shown: kicker.r.height > 0,
@@ -266,25 +266,25 @@ describe.skipIf(browser === undefined)(
       const now = Math.floor(Date.now() / 60_000) * 60_000 + 50_000;
       const state = withPops("milestone-full")({ ...structuredClone(ZONES.landscape), time: new Date(now).toISOString() }); // prettier-ignore
       const page = await screenPage(browser, code, [1920, 1080], now, await presetCss("default"));
-      const box = ".canccu-region--_full > .canccu-widget--milestone";
+      const box = ".lanstage-region--_full > .lanstage-widget--milestone";
       try {
         await draw(page, state);
         // The nodes themselves, held on the page: a patch keeps a node but gives it the fresh attributes.
         const before = await page.$eval(box, (el) => {
           const w = window as unknown as Record<string, unknown>;
-          w.testBig = el.querySelector(".canccu-widget__big");
-          w.testRings = el.querySelector(".canccu-widget__rings");
-          return el.querySelector(".canccu-widget__milestone-clock")?.textContent;
+          w.testBig = el.querySelector(".lanstage-widget__big");
+          w.testRings = el.querySelector(".lanstage-widget__rings");
+          return el.querySelector(".lanstage-widget__milestone-clock")?.textContent;
         });
         await tick(page, 15_000);
         const after = await page.$eval(box, (el) => {
           const w = window as unknown as Record<string, unknown>;
-          const big = el.querySelector(".canccu-widget__big");
+          const big = el.querySelector(".lanstage-widget__big");
           return {
-            clock: el.querySelector(".canccu-widget__milestone-clock")?.textContent,
+            clock: el.querySelector(".lanstage-widget__milestone-clock")?.textContent,
             big: big !== null && big === w.testBig,
             rings:
-              el.querySelector(".canccu-widget__rings") === w.testRings && w.testRings !== null,
+              el.querySelector(".lanstage-widget__rings") === w.testRings && w.testRings !== null,
           };
         });
         const info = JSON.stringify({ before, after });

@@ -126,21 +126,21 @@ test("a red push files one release-red issue named after its sha, with the inves
   assert.equal(arg("--title"), "release red at aaaaaaa");
   assert.equal(arg("--label"), "release-red");
   const body = arg("--body");
-  assert.match(body, /<!-- canccu-release-red: a{40} -->/);
+  assert.match(body, /<!-- lanstage-release-red: a{40} -->/);
   assert.match(body, /actions\/runs\/2/, "links the failed run");
   assert.match(body, /compare\/v0\.4\.0\.\.\.a{40}/, "links the commits since the last v0 tag");
   assert.match(body, /fix it, or report why not/i);
 });
 
 test("a red push whose issue is already open files nothing more", () => {
-  const open = { number: 9, title: "release red at aaaaaaa", body: `x\n<!-- canccu-release-red: ${SHA} -->` };
+  const open = { number: 9, title: "release red at aaaaaaa", body: `x\n<!-- lanstage-release-red: ${SHA} -->` };
   const gh = repo({ ci: "failure", issues: [open] });
   assert.deepEqual(run({ gh, env }), { action: "red", filed: false, issue: 9 });
   assert.deepEqual(gh.writes, []);
 });
 
 test("the issue of another sha does not count as this one's", () => {
-  const other = { number: 9, title: "release red at bbbbbbb", body: `<!-- canccu-release-red: ${NEWER} -->` };
+  const other = { number: 9, title: "release red at bbbbbbb", body: `<!-- lanstage-release-red: ${NEWER} -->` };
   const gh = repo({ ci: "failure", issues: [other] });
   assert.equal(run({ gh, env }).filed, true);
 });
@@ -152,7 +152,7 @@ test("no open step milestone fails the tag instead of guessing one", () => {
 });
 
 test("a red push whose issue was closed already files nothing more", () => {
-  const closed = { number: 9, state: "closed", body: `x\n<!-- canccu-release-red: ${SHA} -->` };
+  const closed = { number: 9, state: "closed", body: `x\n<!-- lanstage-release-red: ${SHA} -->` };
   const gh = repo({ ci: "failure", issues: (q) => (q.get("state") === "open" ? [] : [closed]) });
   assert.deepEqual(run({ gh, env }), { action: "red", filed: false, issue: 9 });
   assert.deepEqual(gh.writes, []);

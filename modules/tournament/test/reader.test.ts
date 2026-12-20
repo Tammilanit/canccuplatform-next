@@ -103,7 +103,7 @@ describe.skipIf(!DATABASE_URL)("the score-screen reader", () => {
       url: `${base}/score-screens`,
       headers: {
         host: "demo.test",
-        cookie: "canccu_session=mika",
+        cookie: "lanstage_session=mika",
         "content-type": "image/jpeg",
         "idempotency-key": "jpeg-upload-1",
       },

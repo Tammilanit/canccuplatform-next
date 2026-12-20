@@ -6,8 +6,8 @@
  * called-in order leaves it after 3 hours, and holder names follow the event's setting.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { newId, withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { newId, withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { applyOverrideEvent } from "../src/compose/overrides.js";
 import { DATABASE_URL, TENANTS, call, context } from "./helpers.js";
 import type { Harness } from "./helpers.js";

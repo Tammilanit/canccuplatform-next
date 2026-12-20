@@ -8,8 +8,8 @@ import { request } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import { Bus } from "@canccu/kit";
-import type { TenantSubscription } from "@canccu/kit";
+import { Bus } from "@lanstage/kit";
+import type { TenantSubscription } from "@lanstage/kit";
 import {
   DATABASE_URL,
   freshDatabase,
@@ -83,7 +83,7 @@ function follow(
         headers: {
           host,
           accept: "text/event-stream",
-          ...(who === null ? {} : { cookie: `canccu_session=${who}` }),
+          ...(who === null ? {} : { cookie: `lanstage_session=${who}` }),
         },
       },
       (res) => {

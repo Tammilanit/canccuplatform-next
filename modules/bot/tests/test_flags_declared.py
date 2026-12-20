@@ -9,11 +9,11 @@ from pathlib import Path
 
 import yaml
 
-from canccu_bot import commands
-from canccu_bot.match_voice import FLAG as MATCH_VOICE
-from canccu_bot.purposes import CATALOGUE
-from canccu_bot.router import MATCH_VOICE_FLAG
-from canccu_bot.setup_check import FEATURES
+from lanstage_bot import commands
+from lanstage_bot.match_voice import FLAG as MATCH_VOICE
+from lanstage_bot.purposes import CATALOGUE
+from lanstage_bot.router import MATCH_VOICE_FLAG
+from lanstage_bot.setup_check import FEATURES
 
 FLAGS = Path(__file__).resolve().parents[3] / "contracts" / "flags.yaml"
 

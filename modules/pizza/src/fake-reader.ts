@@ -1,5 +1,5 @@
 /**
- * A reader that calls no provider: the tests and the CI stack (`CANCCU_PIZZA_READER=fake`, dev
+ * A reader that calls no provider: the tests and the CI stack (`LANSTAGE_PIZZA_READER=fake`, dev
  * only) read with it. It answers the receipt of mockup 18 and the synthetic two-column menu (`fake-menu.ts`), and keeps what
  * it was sent, so a test sees that only a shrunk photo left the module.
  */

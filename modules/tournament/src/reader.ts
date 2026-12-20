@@ -5,8 +5,8 @@
  * shared: the step plan moves it to the kit with its third user. CI uses `FakeReader` and never
  * calls the provider.
  */
-import { KitError } from "@canccu/kit";
-import type { ErrorBody } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { ErrorBody } from "@lanstage/kit";
 import type { ScreenRead } from "./scoring-sheet.js";
 
 /** What one read used: the read log's tokens and so its cost. */

@@ -3,7 +3,7 @@
  * previewed by the lead and the crew. Every write is one session's, under its row lock.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { conflict, invalid } from "./errors.js";
 import { NO_ART, readArts, storedArt, withArtFiles } from "./game-art.js";
 import { resolveGame } from "./games.js";

@@ -5,8 +5,8 @@
  * with a day of the event and a 24 h time, so every time reads as the platform writes it
  * ("Fri 13 Nov 19:20"), never as a browser's own date picker would. The read is schedule-at.ts.
  */
-import { attrs, dayLabel, html, timeLabel } from "@canccu/ui";
-import type { Html } from "@canccu/ui";
+import { attrs, dayLabel, html, timeLabel } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import type { AgendaItem } from "../compose/widgets.js";
 import type { AgendaLabel } from "../content/agenda.js";
 import type { Answer, WhatPlays, WindowFacts } from "./schedule-at.js";
@@ -125,7 +125,7 @@ function answerView(c: ViewContext, w: WhatPlays, n: AtNames): Html | string {
   const { t } = c;
   const a = w.answer;
   if (a === null) return "";
-  if (a === "bad") return html`<p class="canccu-sched__warn" role="alert">${t("at.bad")}</p>`;
+  if (a === "bad") return html`<p class="lanstage-sched__warn" role="alert">${t("at.bad")}</p>`;
   const instant = (iso: string) => `${dayLabel(iso, c.timeZone)} ${timeLabel(iso, c.timeZone)}`;
   const zoneName = n.zones.find((z) => z.key === a.zone_key)?.name ?? a.zone_key;
   const window = n.windows.find((x) => x.id === a.schedule_id);
@@ -144,10 +144,10 @@ function answerView(c: ViewContext, w: WhatPlays, n: AtNames): Html | string {
       : p === null
         ? t("at.break_next_plain", at)
         : t("at.break_next", { ...at, name: p.name, every: Math.round(p.everySeconds / 60) });
-  return html`<h3 class="canccu-sched__zone">
+  return html`<h3 class="lanstage-sched__zone">
       ${t("at.heading", { when: instant(a.at), zone: zoneName })}
     </h3>
-    <ul class="canccu-sched__regions">
+    <ul class="lanstage-sched__regions">
       ${a.roles.has("hero") ? html`<li>${heroLine(c, a, n)}</li>` : ""}
       ${a.roles.has("rail") ? html`<li>${railLine(c, a)}</li>` : ""}
       ${a.roles.has("ticker") ? html`<li>${tickerLine(c, a)}</li>` : ""}
@@ -155,11 +155,11 @@ function answerView(c: ViewContext, w: WhatPlays, n: AtNames): Html | string {
     ${
       window === undefined
         ? ""
-        : html`<p class="canccu-small canccu-muted">${about(c, window, n)}</p>
+        : html`<p class="lanstage-small lanstage-muted">${about(c, window, n)}</p>
             <p>${beat.length === 0 ? t("at.alone") : t("at.beats", { list: beat.join(", ") })}</p>`
     }
     ${movedLine(c, a, n)} ${breakLine === "" ? "" : html`<p>${breakLine}</p>`}
-    <p class="canccu-small canccu-muted">
+    <p class="lanstage-small lanstage-muted">
       ${
         a.next_change_at === null
           ? t("at.no_next")
@@ -167,10 +167,10 @@ function answerView(c: ViewContext, w: WhatPlays, n: AtNames): Html | string {
       }
     </p>
     <p>
-      <a${attrs({ class: "canccu-sched__virtual", href: zoneFrame(a.zone_key), target: "_blank", rel: "noopener", "aria-describedby": "canccu-sched-at-virtual" })}
+      <a${attrs({ class: "lanstage-sched__virtual", href: zoneFrame(a.zone_key), target: "_blank", rel: "noopener", "aria-describedby": "lanstage-sched-at-virtual" })}
         >${t("at.virtual")} <span aria-hidden="true">▸</span></a
       >
-      <span class="canccu-small canccu-muted" id="canccu-sched-at-virtual">${t("at.virtual_hint")}</span>
+      <span class="lanstage-small lanstage-muted" id="lanstage-sched-at-virtual">${t("at.virtual_hint")}</span>
     </p>`;
 }
 
@@ -182,18 +182,18 @@ export function whatPlaysCard(c: ViewContext, w: WhatPlays, n: AtNames): Html {
   // one that is no real date cannot be drawn, so it is left out.
   const days = n.days.includes(w.day) || !isDate(w.day) ? n.days : [...n.days, w.day].sort();
   const dayName = (d: string) => dayLabel(new Date(wallInstant(d, 720, c.timeZone)).toISOString(), c.timeZone); // prettier-ignore
-  return html`<section class="canccu-card" id="canccu-sched-at">
-    <h2 class="canccu-card__title">${t("at.title")}</h2>
-    <form method="get" action="${STUDIO}schedule" class="canccu-sched__at">
+  return html`<section class="lanstage-card" id="lanstage-sched-at">
+    <h2 class="lanstage-card__title">${t("at.title")}</h2>
+    <form method="get" action="${STUDIO}schedule" class="lanstage-sched__at">
       ${hidden("zone", n.page.zone)}${hidden("from", n.page.from)}${hidden("day", n.page.day)}
-      <label class="canccu-field__label" for="canccu-sched-at-day">${t("at.day")}</label>
-      <select class="canccu-input" id="canccu-sched-at-day" name="at_day">
+      <label class="lanstage-field__label" for="lanstage-sched-at-day">${t("at.day")}</label>
+      <select class="lanstage-input" id="lanstage-sched-at-day" name="at_day">
         ${days.map((d) => html`<option${attrs({ value: d, selected: d === w.day })}>${dayName(d)}</option>`)}
       </select>
-      <label class="canccu-field__label" for="canccu-sched-at-time">${t("at.time")}</label>
+      <label class="lanstage-field__label" for="lanstage-sched-at-time">${t("at.time")}</label>
       <input${attrs({
-        class: "canccu-input canccu-num",
-        id: "canccu-sched-at-time",
+        class: "lanstage-input lanstage-num",
+        id: "lanstage-sched-at-time",
         name: "at",
         value: w.time,
         inputmode: "numeric",
@@ -201,17 +201,19 @@ export function whatPlaysCard(c: ViewContext, w: WhatPlays, n: AtNames): Html {
         placeholder: "19:20",
         autocomplete: "off",
         required: true,
-        "aria-describedby": "canccu-sched-at-hint",
+        "aria-describedby": "lanstage-sched-at-hint",
       })} />
-      <p class="canccu-small canccu-muted" id="canccu-sched-at-hint">${t("at.time_hint")}</p>
-      <label class="canccu-field__label" for="canccu-sched-at-zone">${t("at.zone")}</label>
-      <select class="canccu-input" id="canccu-sched-at-zone" name="at_zone">
+      <p class="lanstage-small lanstage-muted" id="lanstage-sched-at-hint">${t("at.time_hint")}</p>
+      <label class="lanstage-field__label" for="lanstage-sched-at-zone">${t("at.zone")}</label>
+      <select class="lanstage-input" id="lanstage-sched-at-zone" name="at_zone">
         ${n.zones.map(
           (z) =>
             html`<option${attrs({ value: z.key, selected: z.key === w.zone })}>${z.name}</option>`,
         )}
       </select>
-      <button class="canccu-button canccu-button--secondary" type="submit">${t("at.ask")}</button>
+      <button class="lanstage-button lanstage-button--secondary" type="submit">
+        ${t("at.ask")}
+      </button>
     </form>
     <div aria-live="polite">${answerView(c, w, n)}</div>
   </section>`;

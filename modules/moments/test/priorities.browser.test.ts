@@ -17,7 +17,7 @@ import { launch } from "./chromium.js";
 const browser = await launch();
 const file = (url: URL | string) => readFileSync(url, "utf8");
 const css = [
-  file(createRequire(import.meta.url).resolve("@canccu/ui/ui.css")),
+  file(createRequire(import.meta.url).resolve("@lanstage/ui/ui.css")),
   file(new URL("../static/moments.css", import.meta.url)),
   file(new URL("../static/organiser.css", import.meta.url)),
 ].join("\n");
@@ -60,7 +60,7 @@ async function open(width: number, height = 900): Promise<Page> {
   await page.route(`${ORIGIN}/**`, (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: `<!doctype html><html><head><style>${css}</style></head><body class="canccu-page">${String(body)}<script>${script}</script></body></html>`,
+      body: `<!doctype html><html><head><style>${css}</style></head><body class="lanstage-page">${String(body)}<script>${script}</script></body></html>`,
     }),
   );
   await page.goto(`${ORIGIN}/moments/priorities?scope=`);

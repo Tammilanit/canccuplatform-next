@@ -36,7 +36,7 @@ async function fitters(): Promise<string> {
     },
     bundle: true,
     format: "iife",
-    globalName: "canccuFitters",
+    globalName: "lanstageFitters",
     write: false,
     target: "chrome109",
     logLevel: "silent",
@@ -65,7 +65,7 @@ async function overflowsAt(row: number, scale: number): Promise<boolean> {
   const page = await opened(listBox(row, scale));
   try {
     return await page.evaluate(() => {
-      const { overflows } = (window as unknown as { canccuFitters: typeof import("../player/src/rows-fit.js") }).canccuFitters; // prettier-ignore
+      const { overflows } = (window as unknown as { lanstageFitters: typeof import("../player/src/rows-fit.js") }).lanstageFitters; // prettier-ignore
       const box = document.getElementById("box");
       if (box === null) throw new Error("no box");
       return overflows(box);
@@ -80,21 +80,21 @@ async function overflowsAt(row: number, scale: number): Promise<boolean> {
  * is a sheet's: fitHeads clears its parts' own styles before it measures.
  */
 const headBox = (scale: number) =>
-  `<style>.canccu-widget__head{display:flex;column-gap:24px;font:20px monospace}` +
-  `.canccu-widget__head>:first-child{flex:1;min-width:0;overflow:hidden;white-space:nowrap}` +
-  `.canccu-widget__head>:last-child{flex:none;white-space:nowrap}</style>` +
-  `<div class="canccu-layout"><div class="canccu-widget canccu-widget--activity_graph" ` +
+  `<style>.lanstage-widget__head{display:flex;column-gap:24px;font:20px monospace}` +
+  `.lanstage-widget__head>:first-child{flex:1;min-width:0;overflow:hidden;white-space:nowrap}` +
+  `.lanstage-widget__head>:last-child{flex:none;white-space:nowrap}</style>` +
+  `<div class="lanstage-layout"><div class="lanstage-widget lanstage-widget--activity_graph" ` +
   `style="width:300px;transform-origin:0 0;transform:scale(${String(scale)})">` +
-  `<div class="canccu-widget__head"><span>Players online over the weekend</span>` +
+  `<div class="lanstage-widget__head"><span>Players online over the weekend</span>` +
   `<span>peak 34 · Fri 22:00</span></div></div></div>`;
 
 async function stackedWidth(scale: number): Promise<string> {
   const page = await opened(headBox(scale));
   try {
     return await page.evaluate(() => {
-      const { fitHeads } = (window as unknown as { canccuFitters: typeof import("../player/src/fit-text.js") }).canccuFitters; // prettier-ignore
+      const { fitHeads } = (window as unknown as { lanstageFitters: typeof import("../player/src/fit-text.js") }).lanstageFitters; // prettier-ignore
       fitHeads(document.body);
-      const meta = document.querySelector<HTMLElement>(".canccu-widget__head > :last-child");
+      const meta = document.querySelector<HTMLElement>(".lanstage-widget__head > :last-child");
       if (meta === null) throw new Error("no peak");
       return meta.style.width;
     });
@@ -119,7 +119,7 @@ async function fittedAt(
       try {
         return await page.evaluate(
           ([f, sel, a]) => {
-            const all = (window as unknown as { canccuFitters: Record<string, (root: ParentNode) => void> }).canccuFitters; // prettier-ignore
+            const all = (window as unknown as { lanstageFitters: Record<string, (root: ParentNode) => void> }).lanstageFitters; // prettier-ignore
             all[f]?.(document.body);
             const el = document.querySelector(sel);
             if (el === null) throw new Error(`no ${sel}`);
@@ -137,8 +137,8 @@ async function fittedAt(
 /** A widget of `type` in a box region, drawn from its top left at `scale`. */
 const inRegion = (scale: number, type: string, style: string, inner: string, sheet = "") =>
   `<style>p,ul{margin:0;padding:0;list-style:none}${sheet}</style>` +
-  `<div class="canccu-region" data-role="cell"><div id="box" class="canccu-widget ` +
-  `canccu-widget--${type}" style="position:absolute;left:0;top:0;box-sizing:border-box;` +
+  `<div class="lanstage-region" data-role="cell"><div id="box" class="lanstage-widget ` +
+  `lanstage-widget--${type}" style="position:absolute;left:0;top:0;box-sizing:border-box;` +
   `overflow:hidden;transform-origin:0 0;transform:scale(${String(scale)});${style}">${inner}</div></div>`;
 
 /** 40 px of padding round 120 px of room, as listBox: a part 119 px high ends inside it. */
@@ -151,18 +151,18 @@ const CLAMP = "[data-clamp]{display:-webkit-box;-webkit-box-orient:vertical;over
 /** An hour's time on the axis every 70.4 px, 60 px wide: 10.4 px apart, over the 10 px gap. */
 const axis = (scale: number) =>
   inRegion(scale, "agenda_timeline", "width:400px;height:100px",
-    `<div class="canccu-widget__axis" style="position:relative;height:30px">${[0, 1, 2, 3]
-      .map((i) => `<span class="canccu-widget__tick" style="position:absolute;left:${String(i * 70.4)}px;width:0;white-space:nowrap;font-size:20px">${run(60)}</span>`) // prettier-ignore
+    `<div class="lanstage-widget__axis" style="position:relative;height:30px">${[0, 1, 2, 3]
+      .map((i) => `<span class="lanstage-widget__tick" style="position:absolute;left:${String(i * 70.4)}px;width:0;white-space:nowrap;font-size:20px">${run(60)}</span>`) // prettier-ignore
       .join("")}</div>`); // prettier-ignore
 
 /** A stair row of ten 40 px columns: a bar over the first three, a 200 px name cut in the fourth. */
 const stair = (scale: number) =>
   inRegion(scale, "agenda_timeline", "width:400px;height:100px",
-    `<ul class="canccu-widget__stair"><li><span class="canccu-widget__block"></span>` +
-      `<span class="canccu-widget__stair-label">${run(200)}</span></li></ul>`,
-    ".canccu-widget__stair>li{display:grid;grid-template-columns:repeat(10,40px)}" +
-      ".canccu-widget__block{grid-column:1/4;grid-row:1;height:20px}" +
-      ".canccu-widget__stair-label{grid-column:4/5;grid-row:1;overflow:hidden;white-space:nowrap}"); // prettier-ignore
+    `<ul class="lanstage-widget__stair"><li><span class="lanstage-widget__block"></span>` +
+      `<span class="lanstage-widget__stair-label">${run(200)}</span></li></ul>`,
+    ".lanstage-widget__stair>li{display:grid;grid-template-columns:repeat(10,40px)}" +
+      ".lanstage-widget__block{grid-column:1/4;grid-row:1;height:20px}" +
+      ".lanstage-widget__stair-label{grid-column:4/5;grid-row:1;overflow:hidden;white-space:nowrap}"); // prettier-ignore
 
 describe.skipIf(browser === undefined)("fitters measured during a scaled entrance", () => {
   it("a list's row that ends inside the content area fits, scaled or not", async () => {
@@ -185,7 +185,7 @@ describe.skipIf(browser === undefined)("fitters measured during a scaled entranc
   it("an announcement whose body ends inside the card keeps its size, scaled or not", async () => {
     const card = (s: number) =>
       inRegion(s, "announcement", PADDED, '<div style="height:119px"></div>');
-    expect(await fittedAt(card, "fitAnnouncements", "#box", "data-canccu-down")).toEqual([
+    expect(await fittedAt(card, "fitAnnouncements", "#box", "data-lanstage-down")).toEqual([
       "0",
       "0",
       "0",
@@ -198,9 +198,9 @@ describe.skipIf(browser === undefined)("fitters measured during a scaled entranc
         s,
         "stats",
         PADDED,
-        '<div class="canccu-widget__stat" style="height:119px">12</div>',
+        '<div class="lanstage-widget__stat" style="height:119px">12</div>',
       );
-    expect(await fittedAt(stats, "fitAnnouncements", "#box", "data-canccu-down")).toEqual([
+    expect(await fittedAt(stats, "fitAnnouncements", "#box", "data-lanstage-down")).toEqual([
       "0",
       "0",
       "0",
@@ -209,12 +209,12 @@ describe.skipIf(browser === undefined)("fitters measured during a scaled entranc
 
   it("the food box's note keeps the lines it has room for, scaled or not", async () => {
     // Four 20 px lines in 70 px: three fit; a scaled count would start at two.
-    const food = (s: number) => inRegion(s, "food_status", "width:400px;height:70px;line-height:20px;font-size:16px", '<p class="canccu-widget__detail">a<br>b<br>c<br>d</p>', CLAMP); // prettier-ignore
-    expect(await fittedAt(food, "fitAnnouncements", ".canccu-widget__detail", "style")).toEqual(Array(3).fill("-webkit-line-clamp: 3;")); // prettier-ignore
+    const food = (s: number) => inRegion(s, "food_status", "width:400px;height:70px;line-height:20px;font-size:16px", '<p class="lanstage-widget__detail">a<br>b<br>c<br>d</p>', CLAMP); // prettier-ignore
+    expect(await fittedAt(food, "fitAnnouncements", ".lanstage-widget__detail", "style")).toEqual(Array(3).fill("-webkit-line-clamp: 3;")); // prettier-ignore
   });
 
   it("a lone game whose name runs 1.5 px past its row does not grow, scaled or not", async () => {
-    const games = (s: number) => inRegion(s, "top_games", "width:300px;height:200px", `<ul><li class="canccu-widget__row" style="width:200px"><span class="canccu-widget__name" style="display:inline-block;width:201.5px">Kestrel</span></li></ul>`); // prettier-ignore
+    const games = (s: number) => inRegion(s, "top_games", "width:300px;height:200px", `<ul><li class="lanstage-widget__row" style="width:200px"><span class="lanstage-widget__name" style="display:inline-block;width:201.5px">Kestrel</span></li></ul>`); // prettier-ignore
     expect(await fittedAt(games, "growRows", "#box", "data-rows-grown")).toEqual([
       null,
       null,
@@ -223,17 +223,17 @@ describe.skipIf(browser === undefined)("fitters measured during a scaled entranc
   });
 
   it("the axis keeps every hour's time when they stand apart, scaled or not", async () => {
-    expect(await fittedAt(axis, "fitTimelineAxis", ".canccu-widget__tick:nth-child(2)", "class")).toEqual(Array(3).fill("canccu-widget__tick")); // prettier-ignore
+    expect(await fittedAt(axis, "fitTimelineAxis", ".lanstage-widget__tick:nth-child(2)", "class")).toEqual(Array(3).fill("lanstage-widget__tick")); // prettier-ignore
   });
 
   it("a stair's cut name takes the room after its bar, scaled or not", async () => {
-    expect(await fittedAt(stair, "fitTimelineForm", ".canccu-widget__stair-label", "style")).toEqual(Array(3).fill("grid-column: 4 / 11; text-align: start;")); // prettier-ignore
+    expect(await fittedAt(stair, "fitTimelineForm", ".lanstage-widget__stair-label", "style")).toEqual(Array(3).fill("grid-column: 4 / 11; text-align: start;")); // prettier-ignore
   });
 
   it("Playing now's nicks fold where the first two do not fit, scaled or not", async () => {
     // who-fit.ts measures only scroll and client sizes, layout px at any scale: this holds it so.
-    const who = (s: number) => inRegion(s, "now_playing", "width:300px;height:200px", `<div class="canccu-widget__who"><span class="canccu-widget__nicks" style="display:block;width:100px;overflow:hidden;white-space:nowrap">${run(150)}</span><span class="canccu-widget__who-folded"></span></div>`); // prettier-ignore
-    expect(await fittedAt(who, "fitWho", ".canccu-widget__who", "data-who-folded")).toEqual([
+    const who = (s: number) => inRegion(s, "now_playing", "width:300px;height:200px", `<div class="lanstage-widget__who"><span class="lanstage-widget__nicks" style="display:block;width:100px;overflow:hidden;white-space:nowrap">${run(150)}</span><span class="lanstage-widget__who-folded"></span></div>`); // prettier-ignore
+    expect(await fittedAt(who, "fitWho", ".lanstage-widget__who", "data-who-folded")).toEqual([
       "",
       "",
       "",

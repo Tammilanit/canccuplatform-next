@@ -77,7 +77,7 @@ export const PVB_HOT = Object.fromEntries(
 
 /** What each draws before its shot: the hero's bars and the rail's banners. */
 export const PVB_HOT_DRAWN = Object.fromEntries(
-  Object.keys(VIEWS).map((view) => [view, ".canccu-region--hero .canccu-widget--hot_game .canccu-widget__hot-bar ~ .canccu-widget__hot-bar--hot"]), // prettier-ignore
+  Object.keys(VIEWS).map((view) => [view, ".lanstage-region--hero .lanstage-widget--hot_game .lanstage-widget__hot-bar ~ .lanstage-widget__hot-bar--hot"]), // prettier-ignore
 );
 
 /** The views at 2560 × 1440 too (screen-views.mjs, WIDE_VIEWS), the frames' own size. */

@@ -56,7 +56,7 @@ describe("a shot of the screen render", () => {
     const failed: string[] = [];
     const { open, attempt } = screenPages({
       browser,
-      cookieOn: (c) => ({ name: "canccu_device", value: c }),
+      cookieOn: (c) => ({ name: "lanstage_device", value: c }),
       fail: (m) => failed.push(m),
     });
     await attempt("pulse", () => open([1280, 800], "a"));

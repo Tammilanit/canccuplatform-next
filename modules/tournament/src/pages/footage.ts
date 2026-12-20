@@ -5,9 +5,9 @@
  */
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import { html } from "@canccu/ui";
-import type { SqlClient } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import { html } from "@lanstage/ui";
+import type { SqlClient } from "@lanstage/kit";
 import { addFootage, incomingOf, maxBytes } from "../footage-add.js";
 import { receive } from "../footage-files.js";
 import { STATES, exportSize, mineOf, queueOf, settingsOf } from "../footage.js";

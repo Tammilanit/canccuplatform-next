@@ -1,6 +1,6 @@
 // The test-run cleanup's moments part (#1034; contracts/moments.md, Dev only): live story runs
 // end before their rows go, live moments end through the engine, and the Demo Game Cup's stay.
-import { ServiceIdentity } from "@canccu/kit";
+import { ServiceIdentity } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import type { MomentRequest } from "../src/engine.js";

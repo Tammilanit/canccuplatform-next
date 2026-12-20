@@ -1,10 +1,10 @@
 /*
  * The Pulse on the screen (plan #109, S7, S11) and its built-in look (#375: mockups 02–04 of the
  * step 3 brief, with the sizes of sheet 9 of docs/design): the layout letterboxed to its aspect,
- * its grid at the screen's size, and type in `--canccu-u`, 1 % of the layout's short side, so a
+ * its grid at the screen's size, and type in `--lanstage-u`, 1 % of the layout's short side, so a
  * widget reads the same at 1080p and 4K, landscape and portrait, from 20 m. Nothing is under
  * 3.4u, 33 px at 1080p, and what people look for from the back (times, names) is 5.5u or more.
- * Colours, fonts and sizes are the theme's custom properties; all of it sits in `canccu-base`,
+ * Colours, fonts and sizes are the theme's custom properties; all of it sits in `lanstage-base`,
  * below the theme's layer, so a theme restyles any of it without `!important`. Claims, media and
  * embeds: claims.css; each widget's own look: widgets.css and rail.css.
  */
@@ -14,49 +14,49 @@
  * theme does) would shrink every letter to its widget. Registered, so it inherits as a length, not
  * as the text `1cqmin`; on the children, since a container's own units read the one around it.
  */
-@property --canccu-u {
+@property --lanstage-u {
   syntax: "<length>";
   inherits: true;
   initial-value: 1vmin;
 }
 
-@layer canccu-base {
-  .canccu-layout > * {
-    --canccu-u: 1cqmin;
+@layer lanstage-base {
+  .lanstage-layout > * {
+    --lanstage-u: 1cqmin;
   }
 
-  .canccu-layout {
-    --canccu-layout-ratio: 1.7778;
-    --canccu-card-radius: calc(var(--canccu-radius) * 1.5);
+  .lanstage-layout {
+    --lanstage-layout-ratio: 1.7778;
+    --lanstage-card-radius: calc(var(--lanstage-radius) * 1.5);
     position: fixed;
     inset: 0;
     margin: auto;
     box-sizing: border-box;
-    width: min(100vw, calc(100vh * var(--canccu-layout-ratio)));
-    height: min(100vh, calc(100vw / var(--canccu-layout-ratio)));
+    width: min(100vw, calc(100vh * var(--lanstage-layout-ratio)));
+    height: min(100vh, calc(100vw / var(--lanstage-layout-ratio)));
     /*
      * Every gutter scales with the screen (#900 A): the theme's gap and safe inset are lengths at
-     * 1080p, times the player's `--canccu-screen-scale` (the layout's short side over 1080 px,
+     * 1080p, times the player's `--lanstage-screen-scale` (the layout's short side over 1080 px,
      * display.ts), so at 2K and 4K the boxes stand as far apart as on a 1080p kiosk instead of
      * closing up to a hairline. Everything inside the layout uses these two, never the tokens.
      */
-    --canccu-screen-gap: calc(var(--canccu-gap) * var(--canccu-screen-scale, 1));
-    --canccu-screen-inset: calc(var(--canccu-safe-inset) * var(--canccu-screen-scale, 1));
+    --lanstage-screen-gap: calc(var(--lanstage-gap) * var(--lanstage-screen-scale, 1));
+    --lanstage-screen-inset: calc(var(--lanstage-safe-inset) * var(--lanstage-screen-scale, 1));
     display: grid;
-    gap: var(--canccu-screen-gap);
-    padding: var(--canccu-screen-inset);
-    container-name: canccu-layout;
+    gap: var(--lanstage-screen-gap);
+    padding: var(--lanstage-screen-inset);
+    container-name: lanstage-layout;
     container-type: size;
     overflow: hidden;
     /* Burn-in drift: a unit vector from the player, a quarter of the safe inset long. */
     transform: translate(
-      calc(var(--canccu-screen-inset) * 0.25 * var(--canccu-drift-x, 0)),
-      calc(var(--canccu-screen-inset) * 0.25 * var(--canccu-drift-y, 0))
+      calc(var(--lanstage-screen-inset) * 0.25 * var(--lanstage-drift-x, 0)),
+      calc(var(--lanstage-screen-inset) * 0.25 * var(--lanstage-drift-y, 0))
     );
   }
 
-  .canccu-layout[data-motion="moderate"],
-  .canccu-layout[data-motion="calm"] {
+  .lanstage-layout[data-motion="moderate"],
+  .lanstage-layout[data-motion="calm"] {
     transition: transform 4s ease-in-out;
   }
 
@@ -67,25 +67,25 @@
    * theme lays its widgets out in the flow, which put the incoming one under the outgoing one, a
    * region's height lower, off the screen's foot in the ticker's band).
    */
-  .canccu-region {
+  .lanstage-region {
     position: relative;
     min-width: 0;
     min-height: 0;
     display: grid;
-    /* canccu-grid: fixed screen — one cell that every widget of the region shares */
+    /* lanstage-grid: fixed screen — one cell that every widget of the region shares */
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   }
 
-  .canccu-region[hidden] {
+  .lanstage-region[hidden] {
     display: none;
   }
 
   /* A box that shows nothing under the list that took its cells (box-merge.ts, #1088). */
-  .canccu-region[data-merged-under] {
+  .lanstage-region[data-merged-under] {
     visibility: hidden;
   }
 
-  .canccu-region > * {
+  .lanstage-region > * {
     grid-area: 1 / 1;
   }
 
@@ -95,31 +95,31 @@
    * band shorter than its line, and the band cut the line's top and foot. The unit is then at most
    * a sixth of the band, which holds a 4.4-unit line at 1.25 with room for any font's ink.
    */
-  .canccu-region:is([data-role="header"], [data-role="ticker"]) {
+  .lanstage-region:is([data-role="header"], [data-role="ticker"]) {
     container-type: size;
-    --canccu-band-u: var(--canccu-u);
+    --lanstage-band-u: var(--lanstage-u);
   }
 
-  .canccu-region:is([data-role="header"], [data-role="ticker"]) > * {
-    --canccu-u: min(var(--canccu-band-u), 100cqh / 6.2);
+  .lanstage-region:is([data-role="header"], [data-role="ticker"]) > * {
+    --lanstage-u: min(var(--lanstage-band-u), 100cqh / 6.2);
   }
 
-  .canccu-region > .canccu-widget {
+  .lanstage-region > .lanstage-widget {
     position: absolute;
     inset: 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: calc(1 * var(--canccu-u));
-    padding: calc(2.4 * var(--canccu-u)) calc(2.8 * var(--canccu-u));
+    gap: calc(1 * var(--lanstage-u));
+    padding: calc(2.4 * var(--lanstage-u)) calc(2.8 * var(--lanstage-u));
     overflow: hidden;
-    border: var(--canccu-border-width) solid var(--canccu-color-border);
-    border-radius: var(--canccu-card-radius);
-    background: var(--canccu-color-surface);
-    color: var(--canccu-color-text);
-    font-family: var(--canccu-font-body);
-    font-size: calc(3.4 * var(--canccu-u));
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-card-radius);
+    background: var(--lanstage-color-surface);
+    color: var(--lanstage-color-text);
+    font-family: var(--lanstage-font-body);
+    font-size: calc(3.4 * var(--lanstage-u));
     line-height: 1.2;
   }
 
@@ -131,10 +131,10 @@
    * older kiosk it would turn the box transparent. There the plain background above stays.
    */
   @supports (background: color-mix(in srgb, red 50%, transparent)) {
-    .canccu-region > .canccu-widget {
+    .lanstage-region > .lanstage-widget {
       background: color-mix(
         in srgb,
-        var(--canccu-color-surface) calc(var(--canccu-box-opacity, 1) * 100%),
+        var(--lanstage-color-surface) calc(var(--lanstage-box-opacity, 1) * 100%),
         transparent
       );
     }
@@ -146,24 +146,24 @@
    * removes the outgoing widget after as long); an opacity crossfade of 400 ms alone at `none`
    * and under reduced motion, whatever the smoothness.
    */
-  .canccu-layout[data-motion="moderate"] .canccu-region > .canccu-widget,
-  .canccu-layout[data-motion="calm"] .canccu-region > .canccu-widget {
+  .lanstage-layout[data-motion="moderate"] .lanstage-region > .lanstage-widget,
+  .lanstage-layout[data-motion="calm"] .lanstage-region > .lanstage-widget {
     transition:
-      opacity calc(1200ms * var(--canccu-smoothness, 1)) var(--canccu-smooth-ease, ease),
-      transform calc(1200ms * var(--canccu-smoothness, 1)) var(--canccu-smooth-ease, ease);
+      opacity calc(1200ms * var(--lanstage-smoothness, 1)) var(--lanstage-smooth-ease, ease),
+      transform calc(1200ms * var(--lanstage-smoothness, 1)) var(--lanstage-smooth-ease, ease);
   }
 
-  .canccu-layout[data-motion="none"] .canccu-region > .canccu-widget {
+  .lanstage-layout[data-motion="none"] .lanstage-region > .lanstage-widget {
     transition: opacity 400ms linear;
   }
 
   /* Before the slot rules, which match as strongly: a stale widget still fades in and out. */
-  .canccu-widget.canccu-is-stale {
+  .lanstage-widget.lanstage-is-stale {
     opacity: 0.7;
   }
 
-  .canccu-region > .canccu-slot--in,
-  .canccu-region > .canccu-slot--out {
+  .lanstage-region > .lanstage-slot--in,
+  .lanstage-region > .lanstage-slot--out {
     opacity: 0;
   }
 
@@ -172,68 +172,68 @@
    * the fade's first half and the incoming's comes over its second, so no frame shows two
    * widgets' text over each other; the cards under them keep the box's ground.
    */
-  .canccu-region > .canccu-slot--out > :not(.canccu-widget__art),
-  .canccu-region > .canccu-slot--hold > :not(.canccu-widget__art) {
+  .lanstage-region > .lanstage-slot--out > :not(.lanstage-widget__art),
+  .lanstage-region > .lanstage-slot--hold > :not(.lanstage-widget__art) {
     opacity: 0;
   }
 
-  .canccu-region > .canccu-slot--out > :not(.canccu-widget__art),
-  .canccu-region > .canccu-slot--show > :not(.canccu-widget__art) {
-    transition: opacity var(--canccu-half-fade, 600ms) linear;
+  .lanstage-region > .lanstage-slot--out > :not(.lanstage-widget__art),
+  .lanstage-region > .lanstage-slot--show > :not(.lanstage-widget__art) {
+    transition: opacity var(--lanstage-half-fade, 600ms) linear;
   }
 
   /* The pack's move (contracts/theming.md, Motion vocabulary): standard rises, broadcast slides,
      arcade scales up. */
-  .canccu-layout:not([data-motion="none"]) .canccu-region > .canccu-slot--in {
-    transform: translateY(calc(1.5 * var(--canccu-u)));
+  .lanstage-layout:not([data-motion="none"]) .lanstage-region > .lanstage-slot--in {
+    transform: translateY(calc(1.5 * var(--lanstage-u)));
   }
 
-  .canccu-motion-pack--broadcast
-    .canccu-layout:not([data-motion="none"])
-    .canccu-region
-    > .canccu-slot--in {
-    transform: translateX(calc(3 * var(--canccu-u)));
+  .lanstage-motion-pack--broadcast
+    .lanstage-layout:not([data-motion="none"])
+    .lanstage-region
+    > .lanstage-slot--in {
+    transform: translateX(calc(3 * var(--lanstage-u)));
   }
 
-  .canccu-motion-pack--arcade
-    .canccu-layout:not([data-motion="none"])
-    .canccu-region
-    > .canccu-slot--in {
+  .lanstage-motion-pack--arcade
+    .lanstage-layout:not([data-motion="none"])
+    .lanstage-region
+    > .lanstage-slot--in {
     transform: scale(0.94);
   }
 
-  .canccu-widget p,
-  .canccu-widget figure,
-  .canccu-widget ul,
-  .canccu-widget ol {
+  .lanstage-widget p,
+  .lanstage-widget figure,
+  .lanstage-widget ul,
+  .lanstage-widget ol {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   /* Small labels: NOW, NEXT, WI-FI, a widget's title. */
-  .canccu-widget__title,
-  .canccu-widget__kicker,
-  .canccu-widget__state {
-    font-size: calc(3.4 * var(--canccu-u));
+  .lanstage-widget__title,
+  .lanstage-widget__kicker,
+  .lanstage-widget__state {
+    font-size: calc(3.4 * var(--lanstage-u));
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--canccu-color-text-muted);
+    color: var(--lanstage-color-text-muted);
   }
 
-  .canccu-widget__kicker {
-    color: var(--canccu-color-primary);
+  .lanstage-widget__kicker {
+    color: var(--lanstage-color-primary);
   }
 
-  .canccu-widget__headline {
+  .lanstage-widget__headline {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     min-width: 0;
     overflow: clip;
-    font-family: var(--canccu-font-display);
-    font-size: calc(9.3 * var(--canccu-u));
+    font-family: var(--lanstage-font-display);
+    font-size: calc(9.3 * var(--lanstage-u));
     font-weight: 700;
     line-height: 1.05;
     text-wrap: balance;
@@ -249,119 +249,119 @@
    * of those boxes also sets `min-width: 0`: a clip, unlike `hidden`, makes no scroll container, so
    * a flex or grid item's minimum stays its whole line, which then runs past its card with no "…".
    */
-  .canccu-widget
+  .lanstage-widget
     :is(
-      .canccu-widget__headline,
-      .canccu-widget__name,
-      .canccu-widget__line,
-      .canccu-widget__level,
-      .canccu-widget__title,
-      .canccu-widget__ticker-line,
-      .canccu-widget__password,
-      .canccu-widget__when
+      .lanstage-widget__headline,
+      .lanstage-widget__name,
+      .lanstage-widget__line,
+      .lanstage-widget__level,
+      .lanstage-widget__title,
+      .lanstage-widget__ticker-line,
+      .lanstage-widget__password,
+      .lanstage-widget__when
     ) {
     overflow-clip-margin: 0.13em;
   }
 
-  .canccu-widget__big {
-    font-family: var(--canccu-font-display);
-    font-size: calc(6.6 * var(--canccu-u));
+  .lanstage-widget__big {
+    font-family: var(--lanstage-font-display);
+    font-size: calc(6.6 * var(--lanstage-u));
     font-weight: 700;
     line-height: 1.05;
     font-variant-numeric: tabular-nums;
   }
 
-  .canccu-widget__meta,
-  .canccu-widget__caption,
-  .canccu-widget__where,
-  .canccu-widget__body {
-    font-size: calc(3.4 * var(--canccu-u));
-    color: var(--canccu-color-text-muted);
+  .lanstage-widget__meta,
+  .lanstage-widget__caption,
+  .lanstage-widget__where,
+  .lanstage-widget__body {
+    font-size: calc(3.4 * var(--lanstage-u));
+    color: var(--lanstage-color-text-muted);
   }
 
-  /* Pinned to the bottom of its card; `.canccu-widget p` above would reset a lone class's margin. */
-  .canccu-widget .canccu-widget__count {
+  /* Pinned to the bottom of its card; `.lanstage-widget p` above would reset a lone class's margin. */
+  .lanstage-widget .lanstage-widget__count {
     margin-top: auto;
     display: flex;
     align-items: baseline;
-    gap: calc(1.6 * var(--canccu-u));
-    font-size: calc(4.4 * var(--canccu-u));
+    gap: calc(1.6 * var(--lanstage-u));
+    font-size: calc(4.4 * var(--lanstage-u));
   }
 
-  .canccu-widget__count .canccu-widget__big {
-    color: var(--canccu-color-primary);
+  .lanstage-widget__count .lanstage-widget__big {
+    color: var(--lanstage-color-primary);
   }
 
-  /* A bar filled to `--canccu-progress` (widget.ts, fillCountdowns), in the theme's two colours. */
-  .canccu-widget__bar,
-  .canccu-rotation__bar {
+  /* A bar filled to `--lanstage-progress` (widget.ts, fillCountdowns), in the theme's two colours. */
+  .lanstage-widget__bar,
+  .lanstage-rotation__bar {
     display: block;
     flex: none;
-    height: calc(0.7 * var(--canccu-u));
-    border-radius: calc(1 * var(--canccu-u));
+    height: calc(0.7 * var(--lanstage-u));
+    border-radius: calc(1 * var(--lanstage-u));
     background:
-      linear-gradient(90deg, var(--canccu-color-primary), var(--canccu-color-accent)) 0 0 /
-        calc(var(--canccu-progress, 0) * 100%) 100% no-repeat,
-      var(--canccu-color-border);
+      linear-gradient(90deg, var(--lanstage-color-primary), var(--lanstage-color-accent)) 0 0 /
+        calc(var(--lanstage-progress, 0) * 100%) 100% no-repeat,
+      var(--lanstage-color-border);
   }
 
-  .canccu-widget__body {
+  .lanstage-widget__body {
     display: flex;
     flex-direction: column;
-    gap: calc(2 * var(--canccu-u));
+    gap: calc(2 * var(--lanstage-u));
     min-height: 0;
   }
 
-  .canccu-widget__row {
+  .lanstage-widget__row {
     display: grid;
-    /* canccu-grid: fixed screen — the player's or a layout's own grid: a row's label and value */
+    /* lanstage-grid: fixed screen — the player's or a layout's own grid: a row's label and value */
     grid-template-columns: 1fr auto;
     align-items: baseline;
-    column-gap: calc(1.6 * var(--canccu-u));
+    column-gap: calc(1.6 * var(--lanstage-u));
   }
 
-  .canccu-widget__name {
-    font-size: calc(4.4 * var(--canccu-u));
+  .lanstage-widget__name {
+    font-size: calc(4.4 * var(--lanstage-u));
     font-weight: 700;
   }
 
   /* The view-model has the delay on every row; it shows only on a delayed one, as a solid badge. */
-  .canccu-widget__delay {
+  .lanstage-widget__delay {
     justify-self: end;
-    padding: calc(0.3 * var(--canccu-u)) calc(1.4 * var(--canccu-u));
-    border-radius: calc(99 * var(--canccu-u));
-    background: var(--canccu-color-status-degraded);
-    color: var(--canccu-color-background);
-    font-size: calc(3.4 * var(--canccu-u));
+    padding: calc(0.3 * var(--lanstage-u)) calc(1.4 * var(--lanstage-u));
+    border-radius: calc(99 * var(--lanstage-u));
+    background: var(--lanstage-color-status-degraded);
+    color: var(--lanstage-color-background);
+    font-size: calc(3.4 * var(--lanstage-u));
     font-weight: 700;
     white-space: nowrap;
   }
 
-  .canccu-widget__delay:not(.canccu-widget__delay--delayed) {
+  .lanstage-widget__delay:not(.lanstage-widget__delay--delayed) {
     display: none;
   }
 
-  .canccu-widget__qr {
+  .lanstage-widget__qr {
     display: flex;
     align-items: center;
-    gap: calc(1.6 * var(--canccu-u));
+    gap: calc(1.6 * var(--lanstage-u));
   }
 
-  .canccu-widget__code {
-    height: calc(16 * var(--canccu-u));
+  .lanstage-widget__code {
+    height: calc(16 * var(--lanstage-u));
     aspect-ratio: 1;
-    border-radius: var(--canccu-radius);
+    border-radius: var(--lanstage-radius);
     background: #fff;
   }
 
-  .canccu-widget__image {
+  .lanstage-widget__image {
     min-height: 0;
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
   }
 
-  .canccu-widget__level--urgent .canccu-widget__title {
-    color: var(--canccu-color-status-degraded);
+  .lanstage-widget__level--urgent .lanstage-widget__title {
+    color: var(--lanstage-color-status-degraded);
   }
 }

@@ -4,9 +4,9 @@
  * `moments.settings.write` edits, `moments.take` fires, stops and skips (SU1).
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
-import { requireRight } from "@canccu/kit/fastify";
+import { KitError } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
+import { requireRight } from "@lanstage/kit/fastify";
 import { invalid } from "../content.js";
 import {
   READ,

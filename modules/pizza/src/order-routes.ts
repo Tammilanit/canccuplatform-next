@@ -1,7 +1,7 @@
 /** The orders API (contracts/pizza.md, Orders): reading, opening and every step of the lifecycle. */
 import type { FastifyInstance } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { emitOrder } from "./events.js";
 import { body, guestRead, ok, tenantOf, today, whoIs, write } from "./http.js";
 import type { AppDeps, WriteCtx } from "./http.js";

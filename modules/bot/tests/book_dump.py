@@ -1,7 +1,7 @@
 """What the fake Discord recorded in each test, written as JSON for a screenshot book's Discord
 frames (scripts/discord-frame.mjs; the step 6 book, #874): the real commands' and living messages'
 payloads, drawn as a person sees them. Loaded only on purpose, never by CI:
-`CANCCU_BOOK_DIR=<dir> PYTHONPATH=tests pytest -p book_dump <tests>` writes one
+`LANSTAGE_BOOK_DIR=<dir> PYTHONPATH=tests pytest -p book_dump <tests>` writes one
 `<dir>/<test name>.json` per test."""
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from canccu_kit.testing.discord import FakeDiscord
+from lanstage_kit.testing.discord import FakeDiscord
 
 
 def _record(fake: FakeDiscord) -> dict[str, Any]:
@@ -43,7 +43,7 @@ def _fake_of(item: pytest.Item) -> FakeDiscord | None:
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_teardown(item: pytest.Item) -> Iterator[None]:
-    out, fake = os.environ.get("CANCCU_BOOK_DIR"), _fake_of(item)
+    out, fake = os.environ.get("LANSTAGE_BOOK_DIR"), _fake_of(item)
     if out and fake is not None:
         # A parametrized test's first parameter names its case: `test_x-hub`.
         spec = getattr(item, "callspec", None)

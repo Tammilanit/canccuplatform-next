@@ -60,8 +60,8 @@ const fitOf = (box: Box, holds: Json, ms = 0): Promise<Fit> =>
   inBox(box, { entry: holds }, async (page) => {
     if (ms > 0) await tick(page, ms);
     return page.evaluate(() => {
-      const w = document.querySelector<HTMLElement>(".canccu-widget[data-fit-stage]");
-      const rows = [...(w?.querySelectorAll<HTMLElement>(".canccu-widget__row") ?? [])];
+      const w = document.querySelector<HTMLElement>(".lanstage-widget[data-fit-stage]");
+      const rows = [...(w?.querySelectorAll<HTMLElement>(".lanstage-widget__row") ?? [])];
       return {
         stage: w?.dataset.fitStage ?? null,
         pages: Number(w?.dataset.fitPages ?? 0),
@@ -69,13 +69,13 @@ const fitOf = (box: Box, holds: Json, ms = 0): Promise<Fit> =>
         more: Number(w?.dataset.fitMore ?? 0),
         paged: rows.filter(
           (r) =>
-            r.dataset.fitPage !== undefined && !r.classList.contains("canccu-widget__row--more"),
+            r.dataset.fitPage !== undefined && !r.classList.contains("lanstage-widget__row--more"),
         ).length,
         moreText:
-          [...(w?.querySelectorAll<HTMLElement>(".canccu-widget__row--more") ?? [])]
+          [...(w?.querySelectorAll<HTMLElement>(".lanstage-widget__row--more") ?? [])]
             .find((m) => m.getClientRects().length > 0)
             ?.textContent.trim() ?? null,
-        cut: [...(w?.querySelectorAll<HTMLElement>(".canccu-widget__name") ?? [])]
+        cut: [...(w?.querySelectorAll<HTMLElement>(".lanstage-widget__name") ?? [])]
           .filter((n) => n.getClientRects().length > 0 && n.scrollWidth > n.clientWidth + 1)
           .map((n) => n.textContent),
       };
@@ -121,15 +121,15 @@ describe.skipIf(browser === undefined)("the fit cascade", { timeout: 600_000 }, 
       await draw(page, stateFor("Dashboard box", { entry: board(90, "Renamed") }));
       await tick(page, 16000);
       return page.evaluate(() => {
-        const w = document.querySelector<HTMLElement>(".canccu-widget[data-fit-stage]");
-        const more = [...(w?.querySelectorAll<HTMLElement>(".canccu-widget__row--more") ?? [])];
+        const w = document.querySelector<HTMLElement>(".lanstage-widget[data-fit-stage]");
+        const more = [...(w?.querySelectorAll<HTMLElement>(".lanstage-widget__row--more") ?? [])];
         return {
           pages: Number(w?.dataset.fitPages ?? 0),
-          dots: w?.querySelectorAll(".canccu-fit-dots").length ?? 0,
+          dots: w?.querySelectorAll(".lanstage-fit-dots").length ?? 0,
           more: more.some((m) => m.getClientRects().length > 0),
           // Every player on a page or in the "+N more" count, as before the redraw.
           accounted:
-            [...(w?.querySelectorAll<HTMLElement>(".canccu-widget__row:not(.canccu-widget__row--more)") ?? [])].filter((r) => r.dataset.fitPage !== undefined).length + Number(w?.dataset.fitMore ?? 0), // prettier-ignore
+            [...(w?.querySelectorAll<HTMLElement>(".lanstage-widget__row:not(.lanstage-widget__row--more)") ?? [])].filter((r) => r.dataset.fitPage !== undefined).length + Number(w?.dataset.fitMore ?? 0), // prettier-ignore
         };
       });
     });

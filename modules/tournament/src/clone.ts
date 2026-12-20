@@ -6,8 +6,8 @@
  */
 import { screenFieldsIn } from "./screen-window.js";
 import type { FastifyInstance } from "fastify";
-import { MissingRight, isTenantId, withTenant } from "@canccu/kit";
-import type { SqlClient } from "@canccu/kit";
+import { MissingRight, isTenantId, withTenant } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { conflict, invalid } from "./errors.js";
 import {
   SETTINGS,

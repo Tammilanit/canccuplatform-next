@@ -53,7 +53,7 @@ describe.skipIf(!DATABASE_URL)("the composed state", () => {
   const state = async (token: string) =>
     call(h, "GET", "/api/screen/device/state", {
       host: "alpha.test",
-      cookies: { canccu_device: token },
+      cookies: { lanstage_device: token },
     });
   const assignMain = async (id: string) => {
     await call(h, "GET", "/api/screen/zones", { host: "alpha.test", session: "admin" });
@@ -120,7 +120,7 @@ describe.skipIf(!DATABASE_URL)("the composed state", () => {
     await assignMain(id);
     await call(h, "POST", "/api/screen/device/heartbeat", {
       host: "alpha.test",
-      cookies: { canccu_device: token },
+      cookies: { lanstage_device: token },
       body: {
         state_version: 0,
         bundle_version: "test",
@@ -233,7 +233,10 @@ describe.skipIf(!DATABASE_URL)("the composed state after review", () => {
   const host = "alpha.test";
   const version = async (token: string) =>
     (
-      await call(h, "GET", "/api/screen/device/state", { host, cookies: { canccu_device: token } })
+      await call(h, "GET", "/api/screen/device/state", {
+        host,
+        cookies: { lanstage_device: token },
+      })
     ).json<State>().state_version;
   const placeIn = async (id: string) => {
     await call(h, "GET", "/api/screen/zones", { host, session: "admin" });
@@ -251,7 +254,7 @@ describe.skipIf(!DATABASE_URL)("the composed state after review", () => {
     await placeIn(tall.id);
     await call(h, "POST", "/api/screen/device/heartbeat", {
       host,
-      cookies: { canccu_device: tall.token },
+      cookies: { lanstage_device: tall.token },
       body: {
         state_version: 0,
         bundle_version: "test",
@@ -298,7 +301,7 @@ describe.skipIf(!DATABASE_URL)("the composed state after review", () => {
       (
         await call(h, "GET", "/api/screen/device/state", {
           host,
-          cookies: { canccu_device: screen.token },
+          cookies: { lanstage_device: screen.token },
         })
       ).json<State>();
     const before = await read();
@@ -334,7 +337,7 @@ describe.skipIf(!DATABASE_URL)("the composed state after review", () => {
       (
         await call(h, "GET", "/api/screen/device/state", {
           host,
-          cookies: { canccu_device: screen.token },
+          cookies: { lanstage_device: screen.token },
         })
       ).json<State>();
     const ids = (s: State) => s.regions.map((r) => r.id);

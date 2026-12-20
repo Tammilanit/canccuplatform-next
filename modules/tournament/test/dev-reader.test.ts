@@ -1,7 +1,7 @@
 // Readable generated score screens and the dev reader that knows them (test harness H3, #1040):
 // the simulator's drawn shot is registered by the hash of the stored copy, and the dev reader
 // answers it; an unknown picture goes to the real reader, or is unreadable without a key.
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type pg from "pg";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -193,14 +193,14 @@ describe.skipIf(!DATABASE_URL)("readable generated score screens", () => {
     const hub = await w.app.inject({
       method: "GET",
       url: "/",
-      headers: { host: "demo.test", cookie: "canccu_session=p1" },
+      headers: { host: "demo.test", cookie: "lanstage_session=p1" },
     });
     expect(hub.body).toContain(`href="/tournament/sessions/${s.id}/sample-shot"`);
 
     const sample = await w.app.inject({
       method: "GET",
       url: `/sessions/${s.id}/sample-shot`,
-      headers: { host: "demo.test", cookie: "canccu_session=p1" },
+      headers: { host: "demo.test", cookie: "lanstage_session=p1" },
     });
     expect(sample.statusCode).toBe(200);
     expect(sample.headers["content-type"]).toBe("image/png");
@@ -223,7 +223,7 @@ describe.skipIf(!DATABASE_URL)("readable generated score screens", () => {
       w.app.inject({
         method: "GET",
         url: `/sessions/${s.id}/sample-shot`,
-        headers: { host: "demo.test", cookie: `canccu_session=${who}` },
+        headers: { host: "demo.test", cookie: `lanstage_session=${who}` },
       });
     expect((await get("p9")).statusCode).toBe(404);
     delete w.deps.devReader;
@@ -231,7 +231,7 @@ describe.skipIf(!DATABASE_URL)("readable generated score screens", () => {
     const hub = await w.app.inject({
       method: "GET",
       url: "/",
-      headers: { host: "demo.test", cookie: "canccu_session=p1" },
+      headers: { host: "demo.test", cookie: "lanstage_session=p1" },
     });
     expect(hub.body).not.toContain("sample-shot");
   });
@@ -242,7 +242,7 @@ describe.skipIf(!DATABASE_URL)("readable generated score screens", () => {
       w.app.inject({
         method: "GET",
         url: "/",
-        headers: { host: "demo.test", cookie: "canccu_session=p1" },
+        headers: { host: "demo.test", cookie: "lanstage_session=p1" },
       });
     expect((await hub()).body).toContain("sample-shot");
     // Between matches: nothing of theirs is in play, so the link would only lead to a 404.

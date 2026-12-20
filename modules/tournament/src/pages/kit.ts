@@ -8,10 +8,10 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { KitError, NotSignedIn, checkAdminAccess, eventPageCsp, newNonce } from "@canccu/kit";
-import type { Session } from "@canccu/kit";
-import { attrs, errorTitle, errorView, html, icon, shellPage } from "@canccu/ui";
-import type { EventInfo, Html, Slot, Tab } from "@canccu/ui";
+import { KitError, NotSignedIn, checkAdminAccess, eventPageCsp, newNonce } from "@lanstage/kit";
+import type { Session } from "@lanstage/kit";
+import { attrs, errorTitle, errorView, html, icon, shellPage } from "@lanstage/ui";
+import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
 import { CREW, SETTINGS, SIGN_IN, maybeSignedIn, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
 import type { AsPerson } from "../matches-client.js";
@@ -46,7 +46,7 @@ export const press = (
     action,
     html`${Object.entries(o.fields ?? {}).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}" />`)}<button${attrs(
       {
-        class: `canccu-button canccu-button--${o.variant ?? "secondary"}`,
+        class: `lanstage-button lanstage-button--${o.variant ?? "secondary"}`,
         type: "submit",
         disabled: o.disabled,
       },
@@ -204,7 +204,7 @@ export async function hubPage(
         <link rel="stylesheet" href="${PREFIX}static/footage.css" />
         <script src="${PREFIX}static/tournament.js" defer></script>
       </head>
-      <body class="canccu-page canccu-surface canccu-surface--hub trn-hub">
+      <body class="lanstage-page lanstage-surface lanstage-surface--hub trn-hub">
         <header class="trn-frame">
           <a class="trn-frame__event" href="/"
             ><img class="trn-frame__logo" src="/theming/logo" alt="" /><span
@@ -238,17 +238,17 @@ export async function hubPage(
 function notices(request: FastifyRequest): Slot {
   const q = request.query as { done?: string; error?: string };
   if (typeof q.error === "string" && q.error !== "")
-    return html`<div class="canccu-notice canccu-notice--down" role="alert">
+    return html`<div class="lanstage-notice lanstage-notice--down" role="alert">
       ${icon("alert")}
-      <div class="canccu-notice__body">
-        <p class="canccu-notice__title">That did not work</p>
+      <div class="lanstage-notice__body">
+        <p class="lanstage-notice__title">That did not work</p>
         <p>${q.error}</p>
       </div>
     </div>`;
   if (typeof q.done === "string" && q.done !== "")
-    return html`<div class="canccu-notice canccu-notice--ok" role="status">
+    return html`<div class="lanstage-notice lanstage-notice--ok" role="status">
       ${icon("check-circle")}
-      <div class="canccu-notice__body"><p class="canccu-notice__title">${q.done}</p></div>
+      <div class="lanstage-notice__body"><p class="lanstage-notice__title">${q.done}</p></div>
     </div>`;
   return "";
 }
@@ -305,7 +305,7 @@ export function staticRoutes(app: FastifyInstance): void {
       // ui.css is packages/ui's own, so these pages look like every other platform page.
       const path =
         name === "ui.css"
-          ? createRequire(import.meta.url).resolve("@canccu/ui/ui.css")
+          ? createRequire(import.meta.url).resolve("@lanstage/ui/ui.css")
           : new URL(name, STATIC);
       bytes = readFile(path).catch((err: unknown) => {
         files.delete(name);

@@ -6,7 +6,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from canccu_kit.testing.discord import FakeDiscord, Intents
+from lanstage_kit.testing.discord import FakeDiscord, Intents
 
 PROBE = Intents.GUILDS | Intents.GUILD_PRESENCES
 

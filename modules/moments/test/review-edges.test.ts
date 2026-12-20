@@ -5,7 +5,7 @@
  */
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import { handleTenantEvent } from "../src/consumer.js";
 import { lockMoment } from "../src/store.js";
 import { ensureStories, loadStories, writeStories, DEFAULT_SETTINGS } from "../src/story/store.js";

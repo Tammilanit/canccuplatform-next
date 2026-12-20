@@ -17,8 +17,8 @@ import { mkdir, open, rename, rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { KitError, requireTenant, tenantFile } from "@canccu/kit";
-import type { EventFiles, Logger, SqlClient, StorageQuota } from "@canccu/kit";
+import { KitError, requireTenant, tenantFile } from "@lanstage/kit";
+import type { EventFiles, Logger, SqlClient, StorageQuota } from "@lanstage/kit";
 import type { Db } from "../db.js";
 
 /** Advisory-lock class of screen's file names; the two-key form never meets the migration lock. */

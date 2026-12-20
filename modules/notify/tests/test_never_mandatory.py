@@ -11,7 +11,7 @@ from conftest import Env
 from test_checkin import code, recorded
 from topics import play, reminder, schedule
 
-import canccu_notify
+import lanstage_notify
 
 # The topic-type list and its configuration are the organisers' (right notify.topics.write).
 READS = ("/api/notify/inbox", "/api/notify/topics")
@@ -57,6 +57,6 @@ async def test_every_read_answers_the_same_after_a_check_in(env: Env) -> None:
 def test_only_the_check_in_code_reads_check_ins() -> None:
     """D11: no Notify path but the check-in API and page, the export and the deletes (a person's
     own, the archive's and retention's) touches check-ins, so none can depend on one."""
-    src = Path(canccu_notify.__file__).parent
+    src = Path(lanstage_notify.__file__).parent
     readers = sorted(p.name for p in src.glob("*.py") if "notify_check_ins" in p.read_text())
     assert readers == ["checkin.py", "lifecycle.py", "me.py"]

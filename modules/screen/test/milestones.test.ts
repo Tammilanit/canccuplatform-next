@@ -4,8 +4,8 @@
  * restart or another container never fires the same mark again.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
-import type { TenantContext } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { TenantContext } from "@lanstage/kit";
 import { contentFacts } from "../src/compose/content.js";
 import { noSources } from "../src/compose/sources.js";
 import type { BotGameHours } from "../src/compose/sources.js";

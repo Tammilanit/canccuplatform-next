@@ -3,7 +3,7 @@ then the channel's overwrites for @everyone, for the bot's roles and for the bot
 
 from __future__ import annotations
 
-from canccu_bot.perms import (
+from lanstage_bot.perms import (
     ADMINISTRATOR,
     EMBED_LINKS,
     PIN_MESSAGES,

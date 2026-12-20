@@ -4,7 +4,7 @@
 # stack's Caddy container, as scripts/demo-screenshots runs (see there for why).
 # Usage: a11y-check [--dry-run] [BASE_URL] [OUT_DIR]   (defaults http://127.0.0.1, a11y-report)
 # Writes OUT_DIR/a11y.md and a11y.json; exit 1 on a serious or critical finding or a page that
-# could not be checked. Needs Docker and node (the dry run only node); CANCCU_DEMO_COMPOSE as in
+# could not be checked. Needs Docker and node (the dry run only node); LANSTAGE_DEMO_COMPOSE as in
 # scripts/demo-screenshots.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
@@ -30,7 +30,7 @@ if [ "$dry" = 1 ]; then
 fi
 
 command -v docker >/dev/null || { echo "error: docker not found" >&2; exit 2; }
-read -ra COMPOSE <<< "${CANCCU_DEMO_COMPOSE:-docker compose -f deploy/compose.yml -f deploy/compose.ci.yml}"
+read -ra COMPOSE <<< "${LANSTAGE_DEMO_COMPOSE:-docker compose -f deploy/compose.yml -f deploy/compose.ci.yml}"
 caddy=$("${COMPOSE[@]}" ps -q caddy 2>/dev/null | head -n1)
 if [ -z "$caddy" ]; then
   echo "error: the stack's caddy container is not running; start the stack first" >&2
@@ -58,5 +58,5 @@ if ! docker run --rm -u "$user" -e HOME=/tmp -v "$work:/work" -w /work "$IMAGE" 
   exit 1
 fi
 docker run --rm --network "container:$caddy" -u "$user" -e HOME=/tmp \
-  -e CANCCU_DEMO_HOST -e DEMO_SESSION -v "$work:/work" -v "$out:/out" -w /work "$IMAGE" \
+  -e LANSTAGE_DEMO_HOST -e DEMO_SESSION -v "$work:/work" -v "$out:/out" -w /work "$IMAGE" \
   node scripts/a11y-check.mjs --base "$BASE" --out /out

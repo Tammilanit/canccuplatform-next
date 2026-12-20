@@ -5,7 +5,7 @@
  */
 import multipart from "@fastify/multipart";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import { MAX_PHOTO_BYTES, tooLarge } from "../photos.js";
 import { MAX_PAGES } from "../reader.js";
 import type { Photo } from "./kit.js";

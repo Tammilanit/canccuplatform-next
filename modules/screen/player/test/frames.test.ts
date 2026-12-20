@@ -8,7 +8,7 @@ const T0 = Date.parse("2026-01-01T18:40:00Z");
 
 function setup(api: FakeApi, hash = "") {
   document.body.replaceChildren();
-  document.body.className = "canccu-page canccu-surface canccu-surface--screen";
+  document.body.className = "lanstage-page lanstage-surface lanstage-surface--screen";
   const nav = fakeNav(hash);
   const player = new Player({ fetch: api.fetch, nav, root: document.body, bundle: "1.0.0" });
   return { player, nav };
@@ -16,8 +16,8 @@ function setup(api: FakeApi, hash = "") {
 
 /** The frame on screen, or `playing` while a zone's layout is drawn. */
 const shown = (): string | undefined =>
-  document.body.querySelector(".canccu-layout") === null
-    ? document.body.querySelector<HTMLElement>(".canccu-frame")?.dataset.frame
+  document.body.querySelector(".lanstage-layout") === null
+    ? document.body.querySelector<HTMLElement>(".lanstage-frame")?.dataset.frame
     : "playing";
 const text = (): string => document.body.textContent;
 const settle = async (ms = 0): Promise<void> => {
@@ -268,17 +268,17 @@ describe("while playing", () => {
     api.streamAnswer = () => Promise.reject(new TypeError("offline"));
     api.dropStream();
     await settle(OFFLINE_AFTER_MS - 1);
-    expect(document.body.classList.contains("canccu-is-offline")).toBe(false);
+    expect(document.body.classList.contains("lanstage-is-offline")).toBe(false);
     await settle(1);
-    expect(document.body.classList.contains("canccu-is-offline")).toBe(true);
-    expect(document.querySelector(".canccu-offline-marker")?.textContent).toBe(
+    expect(document.body.classList.contains("lanstage-is-offline")).toBe(true);
+    expect(document.querySelector(".lanstage-offline-marker")?.textContent).toBe(
       "offline since 18:40",
     );
     expect(shown()).toBe("playing");
     api.streamAnswer = () => api.openStream();
     await settle(30_000);
-    expect(document.body.classList.contains("canccu-is-offline")).toBe(false);
-    expect(document.querySelector(".canccu-offline-marker")).toBeNull();
+    expect(document.body.classList.contains("lanstage-is-offline")).toBe(false);
+    expect(document.querySelector(".lanstage-offline-marker")).toBeNull();
   });
 
   it("polls the state every 10 s after three failed connects", async () => {
@@ -345,16 +345,16 @@ describe("while playing", () => {
       regions: [ticker("Hello")],
     });
     const api = new FakeApi().on("GET /api/screen/device/state", () => json(200, playing));
-    const layout = () => document.body.querySelector(".canccu-layout");
+    const layout = () => document.body.querySelector(".lanstage-layout");
     const { player } = setup(api);
     await player.start();
     await settle();
     const first = layout();
-    expect(first?.querySelector(".canccu-widget__line")?.textContent).toBe("Hello");
+    expect(first?.querySelector(".lanstage-widget__line")?.textContent).toBe("Hello");
     api.send("widget", { state_version: 4, region_id: "ticker", index: 0, view: { text: "Bye" } });
     await settle(2000);
     expect(layout()).toBe(first);
-    expect(first?.querySelector(".canccu-widget__line")?.textContent).toBe("Bye");
+    expect(first?.querySelector(".lanstage-widget__line")?.textContent).toBe("Bye");
   });
 
   it("takes the server's time from the state until a heartbeat answers", async () => {
@@ -382,11 +382,11 @@ describe("while playing", () => {
     const expires = new Date(T0 + 60_000).toISOString();
     api.send("command", { command: "identify", expires_at: expires });
     await settle();
-    expect(document.querySelector(".canccu-identify")?.textContent).toContain("Hall left");
+    expect(document.querySelector(".lanstage-identify")?.textContent).toContain("Hall left");
     expect(text()).toContain("Main hall · version 1.0.0");
     expect(text()).toContain("15 s left");
     await settle(15_000);
-    expect(document.querySelector(".canccu-identify")).toBeNull();
+    expect(document.querySelector(".lanstage-identify")).toBeNull();
     api.send("command", { command: "reload", expires_at: expires });
     await settle();
     expect(nav.reloads).toBe(1);

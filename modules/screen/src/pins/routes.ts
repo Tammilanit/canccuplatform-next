@@ -6,8 +6,8 @@
  * `reload`; a `PUT` that changes nothing does none of it.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { KitError } from "@canccu/kit";
-import type { Outbox, PublicEvent, RightsChecker } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
+import type { Outbox, PublicEvent, RightsChecker } from "@lanstage/kit";
 import type { Audit } from "../audit.js";
 import type { Sources } from "../compose/sources.js";
 import type { Db } from "../db.js";

@@ -25,7 +25,7 @@ describe.skipIf(!DATABASE_URL)("studio content", () => {
   beforeAll(async () => {
     SESSIONS.decks = ["screen.content.read"];
     h = await harness();
-    dir = await mkdtemp(join(tmpdir(), "canccu-studio-content-"));
+    dir = await mkdtemp(join(tmpdir(), "lanstage-studio-content-"));
   });
   afterAll(async () => {
     Reflect.deleteProperty(SESSIONS, "decks");
@@ -88,7 +88,7 @@ describe.skipIf(!DATABASE_URL)("studio content", () => {
   // Schedule shares the right and comes first (mockups 09, 10), so the home opens on it.
   it("shows the Content tab only to holders of screen.content.read, after Schedule", async () => {
     const tabs = (body: string) =>
-      [...body.matchAll(/<nav class="canccu-tabs"[^>]*>(.*?)<\/nav>/g)][0]?.[1] ?? "";
+      [...body.matchAll(/<nav class="lanstage-tabs"[^>]*>(.*?)<\/nav>/g)][0]?.[1] ?? "";
     expect(tabs((await page("/admin/screen/live", "admin")).body)).toContain(">Content<");
     expect(tabs((await page("/admin/screen/live", "crew")).body)).not.toContain(">Content<");
     const nav = tabs((await page("/admin/screen/live", "admin")).body);
@@ -120,8 +120,9 @@ describe.skipIf(!DATABASE_URL)("studio content", () => {
     const body = (await content()).body;
     expect(body).toContain('data-storage="/api/tenants/current/storage"');
     const text = JSON.parse(
-      /<script type="application\/json" id="canccu-studio-text">(.*?)<\/script>/s.exec(body)?.[1] ??
-        "{}",
+      /<script type="application\/json" id="lanstage-studio-text">(.*?)<\/script>/s.exec(
+        body,
+      )?.[1] ?? "{}",
     ) as Record<string, string>;
     for (const key of ["storage.used", "upload.quota", "upload.too_large", "upload.refused"]) {
       expect(text[key], key).toBeTruthy();
@@ -137,8 +138,8 @@ describe.skipIf(!DATABASE_URL)("studio content", () => {
     // The library itself; the builder beside it lists every asset to add (#264).
     const grid = (body: string) =>
       body.slice(
-        body.indexOf("canccu-studio-content__main"),
-        body.indexOf("canccu-studio-content__side"),
+        body.indexOf("lanstage-studio-content__main"),
+        body.indexOf("lanstage-studio-content__side"),
       );
     await addImage("menu-board.png");
     await addDeck("Sponsors.pdf");

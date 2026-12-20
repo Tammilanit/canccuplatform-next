@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from canccu_bot.activity_tracker import ActivityTracker
+from lanstage_bot.activity_tracker import ActivityTracker
 
 
 def playing(uid: str, *activities: dict[str, Any], status: str = "online") -> dict[str, Any]:

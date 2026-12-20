@@ -12,7 +12,7 @@ from test_flags_declared import declared
 from test_purposes import create, put, server
 from test_setup_check import feature, run
 
-from canccu_bot.perms import VIEW_CHANNEL
+from lanstage_bot.perms import VIEW_CHANNEL
 
 CONNECT = 1 << 20
 OFF = str(VIEW_CHANNEL | CONNECT)
@@ -32,7 +32,7 @@ async def test_on_dev_a_lobby_is_made_inside_the_private_category_and_stays_priv
     w = await match_world(env)
     env.deps.dev = True
     env.contexts["ev-a"]["flags"] = {k: v["default"] for k, v in declared().items()}
-    tester = env.discord.add_role(w.guild.id, "canccu test")
+    tester = env.discord.add_role(w.guild.id, "lanstage test")
     bot_user = env.discord.applications[SHARED_ID].bot_user_id
     hidden = private(w.guild.id, bot_user, tester)
     w.guild.channels[w.category]["permission_overwrites"] = hidden
@@ -54,7 +54,7 @@ async def test_a_private_text_channel_takes_the_posts(env: Env) -> None:
     guild = await server(env)
     bot_user = env.discord.applications[SHARED_ID].bot_user_id
     hidden = env.discord.add_channel(
-        guild.id, "canccu-test", overwrites=private(guild.id, bot_user)
+        guild.id, "lanstage-test", overwrites=private(guild.id, bot_user)
     )
     r = await put(env, "announcements", hidden)
     assert r.status_code == 200 and r.json()["state"] == "bound"

@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from canccu_kit.db import (
+from lanstage_kit.db import (
     CURRENT_TENANT_SQL,
     TENANT_COLUMN_SQL,
     RlsBypassed,
@@ -15,7 +15,7 @@ from canccu_kit.db import (
     rls_sql,
     tenant_transaction,
 )
-from canccu_kit.tenant import NoTenant, current_tenant, tenant_scope
+from lanstage_kit.tenant import NoTenant, current_tenant, tenant_scope
 
 
 class FakeConnection:
@@ -63,7 +63,7 @@ async def test_sets_the_tenant_with_set_local_semantics_inside_one_transaction()
     assert current_tenant() is None
     assert conn.calls == [
         ("BEGIN", ()),
-        ("SELECT set_config('canccu.tenant', $1, true)", ("demo",)),
+        ("SELECT set_config('lanstage.tenant', $1, true)", ("demo",)),
         ("SELECT 1", ()),
         ("COMMIT", ()),
     ]
@@ -95,7 +95,7 @@ async def test_rolls_back_and_reraises_when_the_work_fails() -> None:
 
 
 def test_column_defaults_to_the_setting_and_treats_an_empty_setting_as_none() -> None:
-    assert CURRENT_TENANT_SQL == "NULLIF(current_setting('canccu.tenant', true), '')"
+    assert CURRENT_TENANT_SQL == "NULLIF(current_setting('lanstage.tenant', true), '')"
     assert TENANT_COLUMN_SQL == f"tenant_id text NOT NULL DEFAULT {CURRENT_TENANT_SQL}"
 
 
@@ -104,7 +104,8 @@ def test_rls_sql_enables_forces_and_adds_the_tenant_policy() -> None:
         [
             "ALTER TABLE pizza_orders ENABLE ROW LEVEL SECURITY;",
             "ALTER TABLE pizza_orders FORCE ROW LEVEL SECURITY;",
-            f"CREATE POLICY canccu_tenant ON pizza_orders USING (tenant_id = {CURRENT_TENANT_SQL})"
+            "CREATE POLICY lanstage_tenant ON pizza_orders USING (tenant_id = "
+            f"{CURRENT_TENANT_SQL})"
             f" WITH CHECK (tenant_id = {CURRENT_TENANT_SQL});",
         ]
     )
@@ -125,7 +126,7 @@ async def test_check_app_role_passes_a_role_that_is_subject_to_rls() -> None:
 
 async def test_check_app_role_refuses_a_superuser_or_a_bypassrls_role() -> None:
     conn = FakeConnection()
-    conn.row = {"rolname": "canccu", "rolsuper": True, "rolbypassrls": False}
+    conn.row = {"rolname": "lanstage", "rolsuper": True, "rolbypassrls": False}
     with pytest.raises(RlsBypassed):
         await check_app_role(conn)
     conn.row = {"rolname": "app", "rolsuper": False, "rolbypassrls": True}
@@ -143,7 +144,7 @@ async def test_refuses_a_tenant_transaction_nested_on_the_same_connection() -> N
             pass
     assert [q for q, _ in conn.calls] == [
         "BEGIN",
-        "SELECT set_config('canccu.tenant', $1, true)",
+        "SELECT set_config('lanstage.tenant', $1, true)",
         "ROLLBACK",
     ]
     async with tenant_transaction(conn, "acme"):
@@ -163,11 +164,19 @@ async def test_refuses_to_start_inside_a_callers_plain_transaction() -> None:
 @pytest.mark.parametrize(
     ("row", "safe"),
     [
-        ({"rolname": "canccu_app", "rolsuper": False, "rolbypassrls": False, "owns": False}, True),
-        ({"rolname": "canccu", "rolsuper": True, "rolbypassrls": False, "owns": False}, False),
+        (
+            {"rolname": "lanstage_app", "rolsuper": False, "rolbypassrls": False, "owns": False},
+            True,
+        ),
+        ({"rolname": "lanstage", "rolsuper": True, "rolbypassrls": False, "owns": False}, False),
         ({"rolname": "x", "rolsuper": False, "rolbypassrls": True, "owns": False}, False),
         (
-            {"rolname": "canccu_migrator", "rolsuper": False, "rolbypassrls": False, "owns": True},
+            {
+                "rolname": "lanstage_migrator",
+                "rolsuper": False,
+                "rolbypassrls": False,
+                "owns": True,
+            },
             False,
         ),
         (None, False),
@@ -176,7 +185,7 @@ async def test_refuses_to_start_inside_a_callers_plain_transaction() -> None:
 async def test_check_login_role_wants_a_plain_role_that_owns_nothing(
     row: dict[str, Any] | None, safe: bool
 ) -> None:
-    from canccu_kit.db import check_login_role
+    from lanstage_kit.db import check_login_role
 
     conn = FakeConnection()
     conn.row = row
@@ -188,21 +197,21 @@ async def test_check_login_role_wants_a_plain_role_that_owns_nothing(
 
 
 def test_quote_ident_doubles_quotes() -> None:
-    from canccu_kit.db import quote_ident
+    from lanstage_kit.db import quote_ident
 
-    assert quote_ident("canccu_app") == '"canccu_app"'
+    assert quote_ident("lanstage_app") == '"lanstage_app"'
     assert quote_ident('a"b') == '"a""b"'
 
 
 async def test_migrations_hold_the_platform_lock_around_the_module_lock_and_the_grant(
     tmp_path: Path,
 ) -> None:
-    from canccu_kit.db import PLATFORM_MIGRATION_LOCK, run_migrations
+    from lanstage_kit.db import PLATFORM_MIGRATION_LOCK, run_migrations
 
     (tmp_path / "001_a.sql").write_text("CREATE TABLE a ()")
     conn = FakeConnection()
     await run_migrations(
-        conn, tmp_path, ledger="m_migrations", lock=7, app_role="canccu_m_app", grant_to="login"
+        conn, tmp_path, ledger="m_migrations", lock=7, app_role="lanstage_m_app", grant_to="login"
     )
     calls = [(query, args) for query, args in conn.calls if query not in ("BEGIN", "COMMIT")]
     assert calls[:2] == [
@@ -210,14 +219,14 @@ async def test_migrations_hold_the_platform_lock_around_the_module_lock_and_the_
         ("SELECT pg_advisory_lock($1)", (7,)),
     ]
     assert calls[-3:] == [
-        ('GRANT "canccu_m_app" TO "login"', ()),
+        ('GRANT "lanstage_m_app" TO "login"', ()),
         ("SELECT pg_advisory_unlock($1)", (7,)),
         ("SELECT pg_advisory_unlock($1)", (PLATFORM_MIGRATION_LOCK,)),
     ]
 
 
 async def test_migrations_release_both_locks_when_a_file_fails(tmp_path: Path) -> None:
-    from canccu_kit.db import PLATFORM_MIGRATION_LOCK, run_migrations
+    from lanstage_kit.db import PLATFORM_MIGRATION_LOCK, run_migrations
 
     (tmp_path / "001_a.sql").write_text("boom")
     conn = FakeConnection()

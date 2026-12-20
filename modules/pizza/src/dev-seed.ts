@@ -21,8 +21,8 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
-import { DEMO_TENANT, withTenant } from "@canccu/kit";
-import type { Outbox, SqlClient } from "@canccu/kit";
+import { DEMO_TENANT, withTenant } from "@lanstage/kit";
+import type { Outbox, SqlClient } from "@lanstage/kit";
 import type { Db } from "./db.js";
 import { stepTakeaway } from "./dev-seed-takeaway.js";
 import type { Takeaway } from "./dev-seed-takeaway.js";
@@ -224,7 +224,7 @@ export async function seedDemoFood(
   },
 ): Promise<string[]> {
   if (o.version !== "dev")
-    throw new Refused(`CANCCU_VERSION is ${o.version}, not dev: nothing changed`);
+    throw new Refused(`LANSTAGE_VERSION is ${o.version}, not dev: nothing changed`);
   const list = pizzeriasOf(o.pizzerias);
   const want = hash(list);
   const markFile = join(d.filesRoot, DEMO_TENANT, "pizza", MARK);

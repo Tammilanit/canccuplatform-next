@@ -1,6 +1,6 @@
 """The acting-token store: the memory twin and Postgres must behave the same.
 
-The Postgres half runs when CANCCU_DATABASE_URL is set, in a schema of its own that is dropped
+The Postgres half runs when LANSTAGE_DATABASE_URL is set, in a schema of its own that is dropped
 afterwards (as tests/test_auth_store.py).
 """
 
@@ -14,13 +14,13 @@ from datetime import UTC, datetime, timedelta
 import asyncpg
 import pytest
 
-from canccu_admin.acting_db import ActingStore, ActingToken, MemoryActingStore, PgActingStore
-from canccu_admin.auth_db import AuthStore, PgAuthStore
-from canccu_admin.auth_memory import MemoryAuthStore
-from canccu_admin.db import MIGRATIONS
+from lanstage_admin.acting_db import ActingStore, ActingToken, MemoryActingStore, PgActingStore
+from lanstage_admin.auth_db import AuthStore, PgAuthStore
+from lanstage_admin.auth_memory import MemoryAuthStore
+from lanstage_admin.db import MIGRATIONS
 
 NOW = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)
-URL = os.environ.get("CANCCU_DATABASE_URL")
+URL = os.environ.get("LANSTAGE_DATABASE_URL")
 
 
 @pytest.fixture(params=["memory", "postgres"])
@@ -30,7 +30,7 @@ async def stores(request: pytest.FixtureRequest) -> AsyncIterator[tuple[AuthStor
         yield auth, MemoryActingStore(auth)
         return
     if not URL:
-        pytest.skip("CANCCU_DATABASE_URL not set")
+        pytest.skip("LANSTAGE_DATABASE_URL not set")
     schema = f"test_{secrets.token_hex(6)}"
     admin = await asyncpg.connect(URL)
     await admin.execute(f"CREATE SCHEMA {schema}")

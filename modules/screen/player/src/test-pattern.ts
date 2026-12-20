@@ -8,26 +8,26 @@
 import { el } from "./frames.js";
 
 export function testPattern(device: string, width: number, height: number): HTMLElement {
-  const pattern = el("div", "canccu-test-pattern");
+  const pattern = el("div", "lanstage-test-pattern");
   pattern.setAttribute("role", "status");
   for (const corner of ["tl", "tr", "bl", "br"]) {
     pattern.append(
-      el("span", `canccu-test-pattern__corner canccu-test-pattern__corner--${corner}`),
+      el("span", `lanstage-test-pattern__corner lanstage-test-pattern__corner--${corner}`),
     );
   }
-  const bars = el("div", "canccu-test-pattern__bars");
-  for (let i = 0; i < 6; i++) bars.append(el("span", "canccu-test-pattern__bar"));
-  const label = el("div", "canccu-test-pattern__label");
+  const bars = el("div", "lanstage-test-pattern__bars");
+  for (let i = 0; i < 6; i++) bars.append(el("span", "lanstage-test-pattern__bar"));
+  const label = el("div", "lanstage-test-pattern__label");
   label.append(
-    el("p", "canccu-test-pattern__kicker", "Test pattern"),
-    el("p", "canccu-test-pattern__name", device),
+    el("p", "lanstage-test-pattern__kicker", "Test pattern"),
+    el("p", "lanstage-test-pattern__name", device),
     el(
       "p",
-      "canccu-test-pattern__size",
+      "lanstage-test-pattern__size",
       `${width}×${height}${height > width ? " · portrait" : ""}`,
     ),
-    el("p", "canccu-test-pattern__left", ""),
+    el("p", "lanstage-test-pattern__left", ""),
   );
-  pattern.append(el("div", "canccu-test-pattern__circle"), bars, label);
+  pattern.append(el("div", "lanstage-test-pattern__circle"), bars, label);
   return pattern;
 }

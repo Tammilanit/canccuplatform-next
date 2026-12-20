@@ -1,9 +1,9 @@
 /** The hello test module: a Fastify app that serves the shared /health, nothing else. */
 import Fastify from "fastify";
 import type { FastifyInstance } from "fastify";
-import { createHealth, postgresCheck, valkeyCheck } from "@canccu/kit";
-import type { Check, CheckFn, Health, StreamStore } from "@canccu/kit";
-import { install } from "@canccu/kit/fastify";
+import { createHealth, postgresCheck, valkeyCheck } from "@lanstage/kit";
+import type { Check, CheckFn, Health, StreamStore } from "@lanstage/kit";
+import { install } from "@lanstage/kit/fastify";
 import { deployCheck } from "./deploy.js";
 
 export interface HelloDeps {
@@ -12,7 +12,7 @@ export interface HelloDeps {
   store: StreamStore;
   /** Runs `SELECT 1` against Postgres. */
   query: () => Promise<unknown>;
-  /** The auto-deploy's status file (CANCCU_DEPLOY_STATUS_FILE); without it, no `deploy` check. */
+  /** The auto-deploy's status file (LANSTAGE_DEPLOY_STATUS_FILE); without it, no `deploy` check. */
   deployStatusFile?: string;
 }
 

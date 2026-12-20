@@ -1,5 +1,5 @@
 /** The fake tenants module: the events the tests run on, by hostname and by id. */
-import type { TenantContext } from "@canccu/kit";
+import type { TenantContext } from "@lanstage/kit";
 
 export function context(id: string, overrides: Partial<TenantContext> = {}): TenantContext {
   return {

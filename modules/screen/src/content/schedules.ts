@@ -5,7 +5,7 @@
  * `schedule-repo.ts` (one day per window there; ISO `days` here).
  */
 import type { FastifyInstance } from "fastify";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Settings } from "../health.js";
 import {
   actorOf,

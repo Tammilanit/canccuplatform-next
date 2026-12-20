@@ -3,7 +3,7 @@
  * on-air clock) and each zone's hero. The clock is stored as played time plus the start of the
  * stretch that runs now, so a restart resumes it from the rows alone (E2).
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Grant, ZoneIn } from "./air-plan.js";
 
 export interface SlotRow {

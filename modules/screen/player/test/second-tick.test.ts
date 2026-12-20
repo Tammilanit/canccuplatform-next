@@ -131,7 +131,7 @@ describe("the player's countdowns under timer jitter", () => {
         left.add(m === null ? null : Number(m[1]));
       });
       expect(left.values).toEqual(Array.from({ length: 15 }, (_, i) => 15 - i));
-      expect(document.querySelector(".canccu-identify")).toBeNull();
+      expect(document.querySelector(".lanstage-identify")).toBeNull();
       await vi.advanceTimersByTimeAsync(137 * (card + 1));
     }
   });

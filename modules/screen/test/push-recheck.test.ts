@@ -5,8 +5,8 @@
  */
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { noSources } from "../src/compose/sources.js";
 import { refreshZone } from "../src/push/device-state.js";
 import { MemoryFanout, MemoryZoneStore } from "../src/push/store.js";

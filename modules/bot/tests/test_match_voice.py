@@ -13,7 +13,7 @@ import pytest
 from conftest import SHARED_ID, Env
 from match_world import RUN, TENANT, World, match_world
 
-from canccu_bot.match_rooms import rooms_of
+from lanstage_bot.match_rooms import rooms_of
 
 REF = {"module": "matches"}
 

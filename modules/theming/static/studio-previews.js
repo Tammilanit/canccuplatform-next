@@ -9,11 +9,12 @@
   /* Each preview is a page at its own size, scaled to its box's width. */
   const scaled = new ResizeObserver((entries) => {
     for (const { target } of entries) {
-      const width = parseFloat(getComputedStyle(target).getPropertyValue("--canccu-studio-w"));
-      if (width > 0) target.style.setProperty("--canccu-studio-scale", target.clientWidth / width);
+      const width = parseFloat(getComputedStyle(target).getPropertyValue("--lanstage-studio-w"));
+      if (width > 0)
+        target.style.setProperty("--lanstage-studio-scale", target.clientWidth / width);
     }
   });
-  for (const box of document.querySelectorAll(".canccu-studio-preview__box")) scaled.observe(box);
+  for (const box of document.querySelectorAll(".lanstage-studio-preview__box")) scaled.observe(box);
 
   /*
    * The screen preview is screen's virtual screen of one of the event's zones: the real player and
@@ -24,8 +25,8 @@
    * sample screen stands in.
    */
   const screenFrame = document.querySelector("iframe[data-screen-preview]");
-  const PREVIEW_MESSAGE = "canccu-screen-preview";
-  const DRAWN_MESSAGE = "canccu-screen-preview-drawn";
+  const PREVIEW_MESSAGE = "lanstage-screen-preview";
+  const DRAWN_MESSAGE = "lanstage-screen-preview-drawn";
   /*
    * How long the player may take to answer before the sample screen stands in: one that refused
    * the state, or a pinned bundle from before the answer, would otherwise hold Publish for good.
@@ -187,7 +188,7 @@
   }
 
   function fallback() {
-    const caption = document.querySelector(".canccu-studio-zone");
+    const caption = document.querySelector(".lanstage-studio-zone");
     if (caption !== null) caption.textContent = "";
     load(screenFrame.dataset.fallbackSrc, () => {
       screenShown = isSurface(screenFrame);
@@ -201,7 +202,7 @@
     const state = await readJson(`/api/screen/zones/${key}/state`);
     if (pick !== zonePicks) return;
     if (state === undefined || !Array.isArray(state.regions)) return fallback();
-    const caption = document.querySelector(".canccu-studio-zone");
+    const caption = document.querySelector(".lanstage-studio-zone");
     if (caption !== null) caption.textContent = `· ${zone.name}`;
     load(`/screen/zones/${key}`, () => {
       zoneKey = key;
@@ -249,14 +250,14 @@
     screenShown = true;
     // The layout guard looks at each version the screen has drawn (studio-guard.js, #1007).
     screenFrame.dataset.drawn = String(awaited);
-    screenFrame.dispatchEvent(new Event("canccu-screen-drawn"));
+    screenFrame.dispatchEvent(new Event("lanstage-screen-drawn"));
     check();
   });
 
   async function startScreen() {
     const zones = (await readJson("/api/screen/zones"))?.zones;
     if (!Array.isArray(zones) || zones.length === 0) return fallback();
-    const select = document.querySelector(".canccu-studio-zones");
+    const select = document.querySelector(".lanstage-studio-zones");
     const first = zones.find((z) => z.key === "main") ?? zones[0];
     if (select !== null && zones.length > 1) {
       for (const z of zones) select.add(new Option(z.name, z.key, false, z === first));
@@ -277,7 +278,9 @@
   function isSurface(frame) {
     const doc = frame.contentDocument;
     return (
-      doc !== null && doc.readyState === "complete" && doc.querySelector(".canccu-surface") !== null
+      doc !== null &&
+      doc.readyState === "complete" &&
+      doc.querySelector(".lanstage-surface") !== null
     );
   }
   const shown = (frame) =>
@@ -286,12 +289,12 @@
   const held = () => [...document.querySelectorAll("[data-needs-preview]")];
   const frames = [...document.querySelectorAll("iframe[data-preview]")];
   // Set by studio.js once a save has made the drawn version older than the draft (until a reload).
-  const stale = () => document.querySelector(".canccu-studio")?.dataset.previewStale === "1";
+  const stale = () => document.querySelector(".lanstage-studio")?.dataset.previewStale === "1";
   function check() {
     const buttons = held();
     if (buttons.length === 0 || stale() || !frames.every(shown)) return;
     for (const button of buttons) button.disabled = false;
-    const hint = document.querySelector(".canccu-studio-publish-hint");
+    const hint = document.querySelector(".lanstage-studio-publish-hint");
     if (hint !== null) hint.textContent = "Previews shown: this version can be published.";
   }
   /*
@@ -308,9 +311,9 @@
       .map((r) => r.bottom);
     if (bottoms.length === 0) return;
     const h = Math.min(800, Math.max(360, Math.ceil(Math.max(...bottoms)) + 24));
-    const figure = frame.closest(".canccu-studio-preview");
-    figure.style.setProperty("--canccu-studio-h", `${h}px`);
-    figure.style.setProperty("--canccu-studio-aspect", `1280 / ${h}`);
+    const figure = frame.closest(".lanstage-studio-preview");
+    figure.style.setProperty("--lanstage-studio-h", `${h}px`);
+    figure.style.setProperty("--lanstage-studio-aspect", `1280 / ${h}`);
   }
   for (const frame of frames) {
     if (frame === screenFrame) continue;
@@ -327,7 +330,7 @@
    * reload, so its boxes stay where a paired screen has them; the hub frames load the saved version.
    * Publish waits for both again when it holds for the preview.
    */
-  document.addEventListener("canccu-studio-redraw", (event) => {
+  document.addEventListener("lanstage-studio-redraw", (event) => {
     const doc = event.detail;
     const next = doc.querySelector("iframe[data-screen-preview]");
     if (screenFrame !== null && next !== null) {

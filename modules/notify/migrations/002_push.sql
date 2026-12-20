@@ -11,7 +11,7 @@ ALTER TABLE notify_event_state ADD COLUMN IF NOT EXISTS status text;
 -- anyone push to the phone, are sealed with the kit's SecretBox (plan D4). The subscription token
 -- is kept only as its SHA-256. user_id NULL is a guest.
 CREATE TABLE IF NOT EXISTS notify_subscriptions (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   user_id text,
   token_hash text NOT NULL,
@@ -31,7 +31,7 @@ CREATE INDEX IF NOT EXISTS notify_subscriptions_token
 -- reference: a sent row still counts toward the cap after its subscription is gone. `sending` is
 -- claimed and being sent outside any transaction; done_at is then its lease (delivery.py).
 CREATE TABLE IF NOT EXISTS notify_deliveries (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id bigserial NOT NULL,
   notification_id text NOT NULL,
   recipient text NOT NULL,
@@ -58,13 +58,13 @@ CREATE TABLE IF NOT EXISTS notify_delivery_tenants (
 
 ALTER TABLE notify_subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notify_subscriptions FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON notify_subscriptions USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON notify_subscriptions USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE notify_deliveries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notify_deliveries FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON notify_deliveries USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON notify_deliveries USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON notify_subscriptions, notify_deliveries
-  TO canccu_notify_app;
-GRANT USAGE ON SEQUENCE notify_deliveries_id_seq TO canccu_notify_app;
-GRANT SELECT, INSERT, DELETE ON notify_delivery_tenants TO canccu_notify_app;
+  TO lanstage_notify_app;
+GRANT USAGE ON SEQUENCE notify_deliveries_id_seq TO lanstage_notify_app;
+GRANT SELECT, INSERT, DELETE ON notify_delivery_tenants TO lanstage_notify_app;

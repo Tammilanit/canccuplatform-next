@@ -7,7 +7,7 @@
  * emptied of everything but its revision, so an older event cannot bring it back and no name
  * stays once it is over.
  */
-import type { Event, SqlClient } from "@canccu/kit";
+import type { Event, SqlClient } from "@lanstage/kit";
 import type { Db } from "../db.js";
 
 /** What the box keeps of an order: the catalog's Order, names only as its holder's. */

@@ -7,7 +7,7 @@
  * Pure, from the loaded sessions; screen-feed.ts puts them in place.
  */
 import { DEFAULT_TIMINGS } from "./store.js";
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { StandingRow } from "./points.js";
 import type { Loaded } from "./store.js";
 import type { Person, RunMatch, RunView, SessionRow } from "./types.js";

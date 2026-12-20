@@ -40,7 +40,7 @@ describe("tenantTransaction", () => {
     expect(result).toBe("demo");
     expect(client.calls).toEqual([
       ["BEGIN", undefined],
-      ["SELECT set_config('canccu.tenant', $1, true)", ["demo"]],
+      ["SELECT set_config('lanstage.tenant', $1, true)", ["demo"]],
       ["SELECT 1", undefined],
       ["COMMIT", undefined],
     ]);
@@ -70,7 +70,7 @@ describe("tenantTransaction", () => {
 
 describe("RLS SQL", () => {
   it("defaults the column to the tenant setting and treats an empty setting as none", () => {
-    expect(CURRENT_TENANT_SQL).toBe("NULLIF(current_setting('canccu.tenant', true), '')");
+    expect(CURRENT_TENANT_SQL).toBe("NULLIF(current_setting('lanstage.tenant', true), '')");
     expect(TENANT_COLUMN_SQL).toBe(`tenant_id text NOT NULL DEFAULT ${CURRENT_TENANT_SQL}`);
   });
 
@@ -79,7 +79,7 @@ describe("RLS SQL", () => {
       [
         "ALTER TABLE pizza_orders ENABLE ROW LEVEL SECURITY;",
         "ALTER TABLE pizza_orders FORCE ROW LEVEL SECURITY;",
-        `CREATE POLICY canccu_tenant ON pizza_orders USING (tenant_id = ${CURRENT_TENANT_SQL})` +
+        `CREATE POLICY lanstage_tenant ON pizza_orders USING (tenant_id = ${CURRENT_TENANT_SQL})` +
           ` WITH CHECK (tenant_id = ${CURRENT_TENANT_SQL});`,
       ].join("\n"),
     );
@@ -99,7 +99,7 @@ describe("checkAppRole", () => {
 
   it("refuses a superuser or a BYPASSRLS role", async () => {
     const client = new FakeClient();
-    client.rows = [{ rolname: "canccu", rolsuper: true, rolbypassrls: false }];
+    client.rows = [{ rolname: "lanstage", rolsuper: true, rolbypassrls: false }];
     await expect(checkAppRole(client)).rejects.toThrow(RlsBypassed);
     client.rows = [{ rolname: "app", rolsuper: false, rolbypassrls: true }];
     await expect(checkAppRole(client)).rejects.toThrow(/bypasses/);
@@ -118,7 +118,7 @@ describe("tenantTransaction safety", () => {
     ).rejects.toThrow(/already/);
     expect(client.calls.map(([t]) => t)).toEqual([
       "BEGIN",
-      "SELECT set_config('canccu.tenant', $1, true)",
+      "SELECT set_config('lanstage.tenant', $1, true)",
       "ROLLBACK",
     ]);
     await tenantTransaction(client, () => Promise.resolve(), { tenant: "acme" });

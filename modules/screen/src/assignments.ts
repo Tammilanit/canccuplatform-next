@@ -4,8 +4,8 @@
  * earlier event's admin can neither assign nor command a device that has moved on.
  */
 import type { FastifyInstance } from "fastify";
-import { tenantKey } from "@canccu/kit";
-import type { Bus, RightsChecker, SqlClient } from "@canccu/kit";
+import { tenantKey } from "@lanstage/kit";
+import type { Bus, RightsChecker, SqlClient } from "@lanstage/kit";
 import type { Audit } from "./audit.js";
 import { announcePreview, endPreview } from "./preview/store.js";
 import type { Db } from "./db.js";

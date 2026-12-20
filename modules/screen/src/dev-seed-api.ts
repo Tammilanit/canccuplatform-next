@@ -22,7 +22,7 @@ export interface SeedApi {
   ): Promise<Answer>;
 }
 
-const BOUNDARY = "canccu-dev-seed";
+const BOUNDARY = "lanstage-dev-seed";
 
 function answer(res: LightMyRequestResponse): Answer {
   const text = res.body;

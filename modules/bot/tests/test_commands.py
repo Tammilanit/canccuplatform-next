@@ -12,7 +12,7 @@ from conftest import SHARED_ID, Env
 from test_guild import bound, slow_discord
 from trial import FLAG, TRIAL
 
-from canccu_bot import commands
+from lanstage_bot import commands
 
 
 def writes(env: Env, guild_id: str) -> int:

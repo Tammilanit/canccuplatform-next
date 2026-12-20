@@ -4,7 +4,7 @@
 # Usage: check-boot [--dry-run]      (needs root for the firewall check)
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
-checks="docker.service enabled, canccu-firewall.service enabled, docker.service requires canccu-firewall, canccu-stack.service enabled, canccu-deploy.timer enabled (while CANCCU_VERSION is dev), restart policies of the running services, services running and healthy, firewall in place and not closed (IPv4 and IPv6)"
+checks="docker.service enabled, lanstage-firewall.service enabled, docker.service requires lanstage-firewall, lanstage-stack.service enabled, lanstage-deploy.timer enabled (while LANSTAGE_VERSION is dev), restart policies of the running services, services running and healthy, firewall in place and not closed (IPv4 and IPv6)"
 case "${1:-}" in
   "") ;;
   --dry-run) echo "dry run, would check: $checks"; exit 0 ;;
@@ -15,16 +15,16 @@ command -v docker >/dev/null || { echo "error: docker not found" >&2; exit 2; }
 fail=0
 ok() { echo "ok   $1"; }
 no() { echo "FAIL $1" >&2; fail=1; }
-for u in docker canccu-firewall canccu-stack; do
+for u in docker lanstage-firewall lanstage-stack; do
   if systemctl is-enabled --quiet "$u" 2>/dev/null; then ok "$u.service enabled at boot"; else no "$u.service enabled at boot"; fi
 done
-# the auto-deploy timer matters only while CANCCU_VERSION in deploy/.env is dev (setup/deploy)
-version=$(sed -n 's/^CANCCU_VERSION=//p' "${CANCCU_ENV_FILE:-deploy/.env}" 2>/dev/null | tail -n1 | tr -d "\"'")
-if [ "${version:-dev}" != dev ]; then ok "canccu-deploy.timer not needed (CANCCU_VERSION is $version, not dev)"
-elif systemctl is-enabled --quiet canccu-deploy.timer 2>/dev/null; then ok "canccu-deploy.timer enabled at boot"
-else no "canccu-deploy.timer enabled at boot (CANCCU_VERSION is dev; to pause auto-deploy on purpose, ignore this line)"; fi
-if systemctl show -p Requires --value docker 2>/dev/null | grep -qw canccu-firewall.service
-then ok "docker.service requires canccu-firewall"; else no "docker.service requires canccu-firewall"; fi
+# the auto-deploy timer matters only while LANSTAGE_VERSION in deploy/.env is dev (setup/deploy)
+version=$(sed -n 's/^LANSTAGE_VERSION=//p' "${LANSTAGE_ENV_FILE:-deploy/.env}" 2>/dev/null | tail -n1 | tr -d "\"'")
+if [ "${version:-dev}" != dev ]; then ok "lanstage-deploy.timer not needed (LANSTAGE_VERSION is $version, not dev)"
+elif systemctl is-enabled --quiet lanstage-deploy.timer 2>/dev/null; then ok "lanstage-deploy.timer enabled at boot"
+else no "lanstage-deploy.timer enabled at boot (LANSTAGE_VERSION is dev; to pause auto-deploy on purpose, ignore this line)"; fi
+if systemctl show -p Requires --value docker 2>/dev/null | grep -qw lanstage-firewall.service
+then ok "docker.service requires lanstage-firewall"; else no "docker.service requires lanstage-firewall"; fi
 want=$(docker compose -f deploy/compose.yml config --services 2>/dev/null | sort)
 mapfile -t ids < <(docker compose -f deploy/compose.yml ps -aq 2>/dev/null)
 have=""; [ "${#ids[@]}" = 0 ] || have=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}} {{.HostConfig.RestartPolicy.Name}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}' "${ids[@]}" 2>/dev/null | sort)
@@ -37,7 +37,7 @@ else
   else ok "services running and healthy"; fi
 fi
 if fw=$(setup/firewall check); then
-  if grep -q '^closed' <<<"$fw"; then no "firewall is closed; fix CANCCU_WEB_ALLOW in deploy/.env and run: systemctl reload canccu-firewall"
+  if grep -q '^closed' <<<"$fw"; then no "firewall is closed; fix LANSTAGE_WEB_ALLOW in deploy/.env and run: systemctl reload lanstage-firewall"
   else ok "firewall in place (IPv4 and IPv6)"; fi
 else
   printf '%s\n' "$fw"; no "firewall in place (IPv4 and IPv6)"

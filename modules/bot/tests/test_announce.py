@@ -11,13 +11,13 @@ from typing import Any
 
 import httpx
 import pytest
-from canccu_kit import create_logger
 from conftest import Env
 from crew import CREW, PLAYER, World, buttons, click, make_world, slash, submit
+from lanstage_kit import create_logger
 from logs import kept_session_handlers
 from test_framework import HOST
 
-from canccu_bot import colors
+from lanstage_bot import colors
 
 PREVIEW = "/api/moments/announcements/preview"
 SEND = "/api/moments/announcements"
@@ -223,7 +223,7 @@ async def test_no_interaction_token_reaches_the_log(
     tokens |= {f"tok-{interaction}" for interaction, _ in discord.interaction_answers}
     assert len(tokens) == 3  # /announce, the form, Send now: each answered with its token
     # The happy path may log nothing itself; a marker proves the INFO log is live and read.
-    logging.getLogger("canccu_bot.main").info("log is live")
+    logging.getLogger("lanstage_bot.main").info("log is live")
     logged = [f"{r.getMessage()} {r.__dict__}" for r in production_logging.records]
     assert any("log is live" in line for line in logged)
     assert [t for t in tokens if any(t in line for line in logged)] == []

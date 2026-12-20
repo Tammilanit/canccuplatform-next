@@ -4,7 +4,7 @@
  * the current tenant's cache only, so an id never reaches another event's art.
  */
 import type { FastifyInstance } from "fastify";
-import type { RightsChecker } from "@canccu/kit";
+import type { RightsChecker } from "@lanstage/kit";
 import type { Db } from "../db.js";
 import { contentAccess } from "../assets/serve.js";
 import { notFound } from "../http.js";

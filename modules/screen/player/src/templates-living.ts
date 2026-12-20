@@ -15,19 +15,19 @@ const QR: TreeNode = sec(
 // A template cannot compute, so a place on the line travels as classes, ten minutes a column
 // (src/compose/timeline.ts); the look sets the grid (timeline.css, timeline-cols.css).
 const at = (col: string, cols: string): TreeNode[] => [
-  t(" canccu-widget__col-"),
+  t(" lanstage-widget__col-"),
   f(col),
-  t(" canccu-widget__cols-"),
+  t(" lanstage-widget__cols-"),
   f(cols),
-  t(" canccu-widget__lane-"),
+  t(" lanstage-widget__lane-"),
   f("row"),
-  t(" canccu-widget__span--"),
+  t(" lanstage-widget__span--"),
   f("kind"),
 ];
 
 // An item is two parts in its lane: its box, as long as it runs, and its label from its start,
 // which runs on past a short box into the room the server gave it.
-const BOX = el("i", null, [], { class: [t("canccu-widget__block"), ...at("col", "cols")] });
+const BOX = el("i", null, [], { class: [t("lanstage-widget__block"), ...at("col", "cols")] });
 const SPAN = el(
   "div",
   null,
@@ -38,7 +38,7 @@ const SPAN = el(
   ],
   {
     class: [
-      t("canccu-widget__span canccu-widget__span--"),
+      t("lanstage-widget__span lanstage-widget__span--"),
       f("align"),
       ...at("label_col", "label_cols"),
     ],
@@ -60,21 +60,21 @@ const SLOT = el("li", "slot", [
 const STAIR_ROW = el("li", null, [
   el("i", null, [], {
     class: [
-      t("canccu-widget__block canccu-widget__span--"),
+      t("lanstage-widget__block lanstage-widget__span--"),
       f("kind"),
-      t(" canccu-widget__col-"),
+      t(" lanstage-widget__col-"),
       f("col"),
-      t(" canccu-widget__cols-"),
+      t(" lanstage-widget__cols-"),
       f("cols"),
     ],
   }),
   el("strong", null, [f("name")], {
     class: [
-      t("canccu-widget__stair-label canccu-widget__stair-label--"),
+      t("lanstage-widget__stair-label lanstage-widget__stair-label--"),
       f("stair_align"),
-      t(" canccu-widget__col-"),
+      t(" lanstage-widget__col-"),
       f("stair_col"),
-      t(" canccu-widget__cols-"),
+      t(" lanstage-widget__cols-"),
       f("stair_cols"),
     ],
   }),
@@ -86,9 +86,9 @@ const MARK = el(
   [el("span", "mark-label", [f("label")]), el("span", "mark-time", [f("at_text")])],
   {
     class: [
-      t("canccu-widget__mark canccu-widget__mark--"),
+      t("lanstage-widget__mark lanstage-widget__mark--"),
       f("align"),
-      t(" canccu-widget__col-"),
+      t(" lanstage-widget__col-"),
       f("col"),
     ],
   },
@@ -102,7 +102,9 @@ export const PAGES = sec(
     el("span", "dots", [
       sec(
         "pages",
-        el("span", null, [], { class: [t("canccu-widget__dot canccu-widget__dot--"), f("state")] }),
+        el("span", null, [], {
+          class: [t("lanstage-widget__dot lanstage-widget__dot--"), f("state")],
+        }),
       ),
     ]),
   ]),
@@ -127,13 +129,13 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         el("time", null, [el("span", "now-pill", [t("now")])], {
           datetime: [f("to")],
           class: [
-            t("canccu-widget__now canccu-widget__bar canccu-widget__bar--"),
+            t("lanstage-widget__now lanstage-widget__bar lanstage-widget__bar--"),
             f("span_seconds"),
             t("s"),
           ],
         }),
       ],
-      { class: [t("canccu-widget__track canccu-widget__track--h"), f("hours")] },
+      { class: [t("lanstage-widget__track lanstage-widget__track--h"), f("hours")] },
     ),
     el("ol", "schedule", [sec("items", SLOT)]),
     PAGES,

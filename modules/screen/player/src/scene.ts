@@ -13,8 +13,8 @@ export interface SceneView {
 }
 
 const COLOUR = /^#[0-9a-fA-F]{6}$/;
-const PALETTE = { primary: "--canccu-color-primary", accent: "--canccu-color-accent" } as const;
-const ALL = ["--canccu-scene-blend", "--canccu-stage-beat", ...Object.values(PALETTE)];
+const PALETTE = { primary: "--lanstage-color-primary", accent: "--lanstage-color-accent" } as const;
+const ALL = ["--lanstage-scene-blend", "--lanstage-stage-beat", ...Object.values(PALETTE)];
 
 /** The custom properties a scene sets, checked again: a colour goes into the page's style. */
 export function sceneStyle(scene: SceneView | undefined): {
@@ -25,8 +25,8 @@ export function sceneStyle(scene: SceneView | undefined): {
   const blend = typeof scene.blend_seconds === "number" ? scene.blend_seconds : 0;
   const bpm = typeof scene.heartbeat_bpm === "number" ? scene.heartbeat_bpm : 8;
   const vars: Record<string, string> = {
-    "--canccu-scene-blend": `${Math.min(600, Math.max(0, Math.round(blend)))}s`,
-    "--canccu-stage-beat": `${60 / Math.min(30, Math.max(4, bpm))}s`,
+    "--lanstage-scene-blend": `${Math.min(600, Math.max(0, Math.round(blend)))}s`,
+    "--lanstage-stage-beat": `${60 / Math.min(30, Math.max(4, bpm))}s`,
   };
   for (const [key, name] of Object.entries(PALETTE)) {
     const colour = scene.palette?.[key as keyof typeof PALETTE];
@@ -46,7 +46,7 @@ export class SceneLayer {
       else if (this.body.style.getPropertyValue(name) !== value)
         this.body.style.setProperty(name, value);
     }
-    this.body.classList.toggle("canccu-scene", scene !== undefined);
-    this.body.classList.toggle("canccu-scene--quiet", quiet);
+    this.body.classList.toggle("lanstage-scene", scene !== undefined);
+    this.body.classList.toggle("lanstage-scene--quiet", quiet);
   }
 }

@@ -1,5 +1,5 @@
 /** Where the event profile's `theme` comes from (contracts/theming.md; contracts/admin.md, For theming). */
-import type { ServiceIdentity } from "@canccu/kit";
+import type { ServiceIdentity } from "@lanstage/kit";
 import type { PartialTokens } from "./tokens.js";
 
 /** The profile's `theme` of one event, or undefined when it sets none. */

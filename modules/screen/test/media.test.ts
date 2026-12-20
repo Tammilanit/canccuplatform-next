@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { KitError } from "@canccu/kit";
+import { KitError } from "@lanstage/kit";
 import { ffprobe, judgeMedia } from "../src/assets/probe.js";
 import { sniff } from "../src/assets/sniff.js";
 import type { Sniffed } from "../src/assets/sniff.js";

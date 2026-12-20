@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS admin_first_run (
   used_by text REFERENCES admin_users (id) ON DELETE SET NULL
 );
 
--- The login role reaches them through canccu_admin_app, the same grant as the tenant tables.
+-- The login role reaches them through lanstage_admin_app, the same grant as the tenant tables.
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON admin_users, admin_roles, admin_sessions, admin_sign_in_flows, admin_first_run
-  TO canccu_admin_app;
+  TO lanstage_admin_app;

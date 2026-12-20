@@ -5,8 +5,8 @@
  */
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { newId, withTenant } from "@canccu/kit";
-import type { Event } from "@canccu/kit";
+import { newId, withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
 import { applyOverrideEvent } from "../src/compose/overrides.js";
 import { applyPrefetchEvent } from "../src/moments-sound.js";
 import { DATABASE_URL, TENANTS, call, context, harness } from "./helpers.js";
@@ -73,7 +73,7 @@ describe.skipIf(!DATABASE_URL)("the push channel", () => {
     await sse.ended;
     // No stream is open now: the next read builds the change, as a polling screen's would.
     await ticker("Bring your own cup");
-    await call(h, "GET", "/api/screen/device/state", { cookies: { canccu_device: token } });
+    await call(h, "GET", "/api/screen/device/state", { cookies: { lanstage_device: token } });
 
     const resumed = open(token, first.id);
     const missed = await resumed.next();
@@ -105,7 +105,7 @@ describe.skipIf(!DATABASE_URL)("the push channel", () => {
     sse.close();
     await sse.ended;
     await ticker("Mind the step");
-    await call(h, "GET", "/api/screen/device/state", { cookies: { canccu_device: token } });
+    await call(h, "GET", "/api/screen/device/state", { cookies: { lanstage_device: token } });
     const resumed = open(token, first.id);
     const missed = await resumed.next();
     expect(missed.event).toBe("ticker");
@@ -254,7 +254,7 @@ describe.skipIf(!DATABASE_URL)("the push channel", () => {
     });
     const version = first.data.state_version as number;
     const beat = await call(h, "POST", "/api/screen/device/heartbeat", {
-      cookies: { canccu_device: token },
+      cookies: { lanstage_device: token },
       body: { state_version: version - 1, bundle_version: "test", theme_revision: 0 },
     });
     expect(beat.statusCode).toBe(200);

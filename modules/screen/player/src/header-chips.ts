@@ -31,7 +31,7 @@ const sameLine = (a: DOMRect, b: DOMRect): boolean =>
 function crowded(clock: HTMLElement, chips: HTMLElement[]): boolean {
   if (clock.scrollWidth > clock.clientWidth + 1) return true;
   const times = [
-    ...clock.querySelectorAll(":scope > .canccu-widget__meta, :scope > .canccu-widget__big"),
+    ...clock.querySelectorAll(":scope > .lanstage-widget__meta, :scope > .lanstage-widget__big"),
   ]
     .map((t) => t.getBoundingClientRect())
     .filter((r) => r.width > 0);
@@ -60,8 +60,8 @@ function fitsEvery(clock: HTMLElement, chips: HTMLElement[], per: number): boole
 }
 
 export function syncHeaderChips(root: ParentNode, now: number): void {
-  for (const clock of root.querySelectorAll<HTMLElement>(".canccu-widget--clock")) {
-    const chips = [...clock.querySelectorAll<HTMLElement>(":scope > .canccu-widget__chip")];
+  for (const clock of root.querySelectorAll<HTMLElement>(".lanstage-widget--clock")) {
+    const chips = [...clock.querySelectorAll<HTMLElement>(":scope > .lanstage-widget__chip")];
     // With the last chip gone the clock was redrawn, its chips' marks with it (slots.ts, refillSlot).
     if (chips.length === 0 || clock.clientWidth === 0) continue;
     const turn = Math.floor(now / CHIP_MS);

@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from canccu_bot.components import MAX_AGE, Component, ComponentKeys
+from lanstage_bot.components import MAX_AGE, Component, ComponentKeys
 
 NOW = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)
 KEYS = ComponentKeys(b"k" * 32)

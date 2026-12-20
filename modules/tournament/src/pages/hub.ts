@@ -5,8 +5,8 @@
  * signed out, or not a member, gets the sign-in link, not a place (U12 B).
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import type { SqlClient } from "@canccu/kit";
-import { emptyState, html } from "@canccu/ui";
+import type { SqlClient } from "@lanstage/kit";
+import { emptyState, html } from "@lanstage/ui";
 import { SIGN_IN, maybeSignedIn, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { gameLinksOf } from "./game-links.js";
@@ -32,7 +32,7 @@ import type { Mine } from "./my-sessions-view.js";
 type P = { Params: { session: string }; Querystring: { t?: string } };
 
 const signIn = html`<a
-  class="canccu-button canccu-button--primary"
+  class="lanstage-button lanstage-button--primary"
   href="${SIGN_IN}?next=${encodeURIComponent(PREFIX)}"
   >Sign in with Discord to play</a
 >`;

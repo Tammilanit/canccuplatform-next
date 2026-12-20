@@ -7,7 +7,7 @@ ALTER TABLE agenda_state ADD COLUMN IF NOT EXISTS templates_seeded boolean NOT N
 
 -- `minutes` is the default length; null makes a moment in time (no end).
 CREATE TABLE IF NOT EXISTS agenda_templates (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   name text NOT NULL,
   kind text NOT NULL,
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS agenda_templates (
 
 ALTER TABLE agenda_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agenda_templates FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON agenda_templates USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON agenda_templates USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON agenda_templates TO canccu_agenda_app;
-GRANT USAGE ON SEQUENCE agenda_templates_position_seq TO canccu_agenda_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON agenda_templates TO lanstage_agenda_app;
+GRANT USAGE ON SEQUENCE agenda_templates_position_seq TO lanstage_agenda_app;

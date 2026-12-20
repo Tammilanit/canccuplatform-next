@@ -6,8 +6,8 @@
  * ready is the result's version 1 (D7), and the reveal (`tournament.result.revealed`) carries the
  * winners, the awards and how the standings moved, for the screens.
  */
-import { points as pointsOf } from "@canccu/tourney-core";
-import type { SqlClient } from "@canccu/kit";
+import { points as pointsOf } from "@lanstage/tourney-core";
+import type { SqlClient } from "@lanstage/kit";
 import { pointsRows, resultsOf, standingsOf } from "./points.js";
 import type { Published } from "./scoring.js";
 import type { AwardGiven, SheetRow } from "./scoring-sheet.js";

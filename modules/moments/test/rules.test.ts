@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
-import type { Event } from "@canccu/kit";
+import type { Event } from "@lanstage/kit";
 import { handleTenantEvent, handleZoneReplay } from "../src/consumer.js";
 import { spotlightRequest } from "../src/content.js";
 import { RULE_IDS, checkRule, loadRules } from "../src/rules.js";

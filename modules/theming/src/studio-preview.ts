@@ -1,6 +1,6 @@
 /**
  * The Studio's preview (plan issue-185 D9): sample surface pages that render the draft with
- * `?canccu_theme=draft` (else the current theme), the draft's CSS they link, and the demo themes as
+ * `?lanstage_theme=draft` (else the current theme), the draft's CSS they link, and the demo themes as
  * starting points (D7). The hub does not exist yet; its sample needs only the stable classes, which
  * every later surface keeps (contracts/theming.md). The screen sample is only the fallback of the
  * preview column's screen, which is screen's real player (studio-column.ts).
@@ -9,10 +9,10 @@ import { readFile, readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { eventPageCsp, newNonce, requireTenant } from "@canccu/kit";
-import type { Logger, RightsChecker, SqlClient, TenantResolver } from "@canccu/kit";
-import { html, page } from "@canccu/ui";
-import type { EventInfo, Html } from "@canccu/ui";
+import { eventPageCsp, newNonce, requireTenant } from "@lanstage/kit";
+import type { Logger, RightsChecker, SqlClient, TenantResolver } from "@lanstage/kit";
+import { html, page } from "@lanstage/ui";
+import type { EventInfo, Html } from "@lanstage/ui";
 import { isObject, list } from "./checks.js";
 import { compiledCss } from "./compile.js";
 import { StyleError } from "./css.js";
@@ -142,13 +142,13 @@ function previewPage(
 
 /** The preview surfaces, in the Studio pages' scope (their errors are pages). */
 export function previewRoutes(app: FastifyInstance, deps: StudioDeps): void {
-  app.get<{ Params: { surface: string }; Querystring: { canccu_theme?: string } }>(
+  app.get<{ Params: { surface: string }; Querystring: { lanstage_theme?: string } }>(
     `${STUDIO}preview/:surface`,
     { preHandler: pageNeeds(deps.rights, WRITE) },
     async (request, reply) => {
       const look = await deps.db.tenant(
         async (c) =>
-          (request.query.canccu_theme === "draft" ? await draftLook(c) : undefined) ??
+          (request.query.lanstage_theme === "draft" ? await draftLook(c) : undefined) ??
           currentLook(c, deps),
       );
       const event = await eventOf(request, deps.tenants);

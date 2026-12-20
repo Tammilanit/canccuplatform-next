@@ -9,7 +9,7 @@ COPY modules/agenda/ modules/agenda/
 RUN sed -i 's#file:../../packages/kit-py#file:///repo/packages/kit-py#' modules/agenda/pyproject.toml \
  && pip install ./modules/agenda
 WORKDIR /repo/modules/agenda
-ENV CANCCU_MIGRATIONS_DIR=/repo/modules/agenda/migrations CANCCU_UI_CSS=/repo/packages/ui/ui.css
+ENV LANSTAGE_MIGRATIONS_DIR=/repo/modules/agenda/migrations LANSTAGE_UI_CSS=/repo/packages/ui/ui.css
 USER nobody
 EXPOSE 8080
-CMD ["python", "-m", "canccu_agenda.main"]
+CMD ["python", "-m", "lanstage_agenda.main"]

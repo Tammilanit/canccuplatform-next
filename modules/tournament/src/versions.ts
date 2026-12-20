@@ -1,5 +1,5 @@
 /** A session's result versions (D7): Score ready is version 1, each correction the next. */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { Actor } from "./types.js";
 
 /** Keeps `results` as the session's next version and answers its number. */

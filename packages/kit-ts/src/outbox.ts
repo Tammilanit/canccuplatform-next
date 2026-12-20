@@ -1,12 +1,12 @@
 /**
- * Transactional outbox, as kit-py's (canccu_kit/outbox.py): a write stores its bus events in its
+ * Transactional outbox, as kit-py's (lanstage_kit/outbox.py): a write stores its bus events in its
  * own transaction, and they are sent after the commit. A committed write then never loses its
  * events, and a rolled-back one sends none.
  *
  * Each module that uses it has two tables in its migrations (`<module>` is the bus's module):
  *
  *     CREATE TABLE <module>_outbox (
- *       tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+ *       tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
  *       seq bigint GENERATED ALWAYS AS IDENTITY,
  *       event text NOT NULL,
  *       PRIMARY KEY (tenant_id, seq)

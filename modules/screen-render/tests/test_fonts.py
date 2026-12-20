@@ -1,4 +1,4 @@
-from canccu_screen_render.fonts import base_family, parse_pdffonts, pdf_warnings, pptx_warnings
+from lanstage_screen_render.fonts import base_family, parse_pdffonts, pdf_warnings, pptx_warnings
 
 IMAGE = {"liberation sans": "Liberation Sans", "dejavu sans": "DejaVu Sans", "carlito": "Carlito"}
 SUBSTITUTES = {"calibri": "Carlito", "arial": "Liberation Sans"}

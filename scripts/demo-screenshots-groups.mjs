@@ -112,12 +112,12 @@ const MAP = [
   // The local run of the same checks (#817): its own tests run in the ci-scripts job.
   ["scripts/shots-local*", "docs"],
   // The modules' dev seeds (#715): their own surfaces and the shard that runs them.
-  ["modules/admin/src/canccu_admin/dev_seed.py", ["admin", "dev-seed"]],
-  ["modules/agenda/src/canccu_agenda/dev_seed.py", ["agenda", "dev-seed"]],
+  ["modules/admin/src/lanstage_admin/dev_seed.py", ["admin", "dev-seed"]],
+  ["modules/agenda/src/lanstage_agenda/dev_seed.py", ["agenda", "dev-seed"]],
   ["modules/pizza/src/dev-seed*", ["pizza", "dev-seed"]],
   ["modules/moments/src/dev-seed*", ["moments", "dev-seed"]],
   ["modules/screen/src/dev-seed*", ["screens", "dev-seed"]],
-  ["modules/tenants/src/canccu_tenants/dev_seed.py", ["admin", "dev-seed"]],
+  ["modules/tenants/src/lanstage_tenants/dev_seed.py", ["admin", "dev-seed"]],
   ["modules/admin/*", ["admin"]],
   // People and the sign-in page's events come from tenants.
   ["modules/tenants/*", ["admin"]],

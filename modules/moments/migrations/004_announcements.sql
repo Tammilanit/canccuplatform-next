@@ -4,7 +4,7 @@
 -- (`moments` rows); this row keeps what they were made from, so an edit or a scheduled send fills
 -- the texts again, and the tick can send, follow the item and end it from the rows alone.
 CREATE TABLE moments_announcements (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id text NOT NULL,
   status text NOT NULL,
   level text NOT NULL,
@@ -42,7 +42,7 @@ CREATE INDEX moments_announcements_open ON moments_announcements (tenant_id, sta
 
 -- The event's own templates; the built-ins are platform data in the code.
 CREATE TABLE moments_announcement_templates (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   key text NOT NULL,
   name text NOT NULL,
   title text NOT NULL,
@@ -54,10 +54,10 @@ CREATE TABLE moments_announcement_templates (
 
 ALTER TABLE moments_announcements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE moments_announcements FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON moments_announcements USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON moments_announcements USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 ALTER TABLE moments_announcement_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE moments_announcement_templates FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON moments_announcement_templates USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON moments_announcement_templates USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON moments_announcements, moments_announcement_templates TO canccu_moments_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON moments_announcements, moments_announcement_templates TO lanstage_moments_app;

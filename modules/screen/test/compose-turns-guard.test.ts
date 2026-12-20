@@ -5,7 +5,7 @@
  * stay in the first stage. It walks each timed phase and the milestone from turn to turn, so a new
  * timed stage is held to the rule without a line of its own here.
  */
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { noSources } from "../src/compose/sources.js";
 import { keepPresence } from "../src/compose/stats.js";

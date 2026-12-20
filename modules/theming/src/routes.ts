@@ -6,8 +6,8 @@ import {
   checkInfoAccess,
   requireTenant,
   sessionIdFromCookie,
-} from "@canccu/kit";
-import type { RightsChecker, Session } from "@canccu/kit";
+} from "@lanstage/kit";
+import type { RightsChecker, Session } from "@lanstage/kit";
 import type { Db } from "./db.js";
 import { CONTENT_TYPES, FILE_NAME, extOf } from "./files.js";
 import type { FileStore } from "./files.js";

@@ -5,7 +5,7 @@
 import { PLATES } from "./data.mjs";
 
 export const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
-export const icon = (name) => `<span class="canccu-i canccu-i--${name}" aria-hidden="true"></span>`;
+export const icon = (name) => `<span class="lanstage-i lanstage-i--${name}" aria-hidden="true"></span>`;
 
 /** The demo event's logo as an organiser might upload it: black on transparent (plan D20). */
 export const LOGO_BLACK = `data:image/svg+xml,${encodeURIComponent(
@@ -14,9 +14,9 @@ export const LOGO_BLACK = `data:image/svg+xml,${encodeURIComponent(
 
 /** The variables a theme's tokens set, scoped to one preview (contracts/theming.md, custom properties). */
 export function vars(k, o = {}) {
-  const v = Object.entries(k).map(([n, x]) => `--canccu-color-${n.replace("_", "-")}:${x}`);
-  if (o.fonts) v.push(`--canccu-font-heading:"${o.fonts.heading}",system-ui,sans-serif`, `--canccu-font-body:"${o.fonts.body}",system-ui,sans-serif`);
-  if (o.radius !== undefined) v.push(`--canccu-radius:${o.radius}px`);
+  const v = Object.entries(k).map(([n, x]) => `--lanstage-color-${n.replace("_", "-")}:${x}`);
+  if (o.fonts) v.push(`--lanstage-font-heading:"${o.fonts.heading}",system-ui,sans-serif`, `--lanstage-font-body:"${o.fonts.body}",system-ui,sans-serif`);
+  if (o.radius !== undefined) v.push(`--lanstage-radius:${o.radius}px`);
   return v.join(";");
 }
 
@@ -26,7 +26,7 @@ export const plateColor = (plate, k) => (plate === "light" ? PLATES.light : plat
 /** A logo on its plate; `h` is the logo's drawn height, padding a factor of it (D4). */
 export function logo(k, { plate = "none", shape = "rounded", pad = 0.15, h = 32, src = LOGO_BLACK } = {}) {
   const p = plate === "none" ? 0 : Math.round(h * pad);
-  const radius = shape === "circle" ? "999px" : "calc(var(--canccu-radius, 8px) * 0.75)";
+  const radius = shape === "circle" ? "999px" : "calc(var(--lanstage-radius, 8px) * 0.75)";
   const w = shape === "circle" ? `width:${h + 2 * p}px;height:${h + 2 * p}px;` : "";
   return `<span class="plate" style="background:${plateColor(plate, k)};padding:${p}px;border-radius:${radius};${w}"><img src="${src}" alt="" style="height:${shape === "circle" ? h * 0.6 : h}px"></span>`;
 }
@@ -125,11 +125,11 @@ export function previewColumn(k, o = {}) {
   const phoneW = Math.round(w * 0.3);
   const hubW = w - phoneW - 16;
   return `<aside class="pv" style="width:${w}px">
-  <div class="pv__head"><span class="canccu-overline">Live preview</span><span class="pv__state">${icon("check")}Follows your changes live</span></div>
+  <div class="pv__head"><span class="lanstage-overline">Live preview</span><span class="pv__state">${icon("check")}Follows your changes live</span></div>
   <figure>${screen(k, { ...o, width: w })}<figcaption>Screen · Main hall</figcaption></figure>
   ${stateChips(o)}
   <div class="pv__row"><figure>${phone(k, { ...o, width: phoneW })}<figcaption>Phone</figcaption></figure><figure>${hubPage(k, { ...o, width: hubW })}<figcaption>Hub page</figcaption></figure></div>
-  <div class="pv__foot"><a class="canccu-button canccu-button--secondary" href="#">${icon("monitor")}Preview on a screen</a></div>
+  <div class="pv__foot"><a class="lanstage-button lanstage-button--secondary" href="#">${icon("monitor")}Preview on a screen</a></div>
 </aside>`;
 }
 
@@ -159,22 +159,22 @@ const MENU = [
 
 /** The organiser shell around a studio page: header, the Event menu, the page head and the depth tabs. */
 export function shell({ tab, body, status = "Saved", k }) {
-  const menu = MENU.map(([label, items]) => `<div class="canccu-menu__group"><p class="canccu-overline canccu-menu__label">${label}</p>${items
-    .map(([t, i, cur]) => `<a class="canccu-menu__item" href="#"${cur ? ' aria-current="page"' : ""}>${icon(i)}${t}</a>`)
-    .join("")}</div>`).join("") + `<div class="canccu-menu__foot"><div class="canccu-user"><span class="canccu-avatar" aria-hidden="true">AO</span>Alex Organiser</div></div>`;
+  const menu = MENU.map(([label, items]) => `<div class="lanstage-menu__group"><p class="lanstage-overline lanstage-menu__label">${label}</p>${items
+    .map(([t, i, cur]) => `<a class="lanstage-menu__item" href="#"${cur ? ' aria-current="page"' : ""}>${icon(i)}${t}</a>`)
+    .join("")}</div>`).join("") + `<div class="lanstage-menu__foot"><div class="lanstage-user"><span class="lanstage-avatar" aria-hidden="true">AO</span>Alex Organiser</div></div>`;
   // On a phone the shell's tabs show two and fold the rest under "more": this one and a neighbour.
   const shown = new Set([tab, tab === "Make it yours" ? "Pick a look" : "Make it yours"]);
   const tabs = ["Pick a look", "Make it yours", "Advanced", "History"]
-    .map((t) => `<a class="canccu-tabs__item${shown.has(t) ? "" : " canccu-tabs__extra"}" href="#"${t === tab ? ' aria-current="page"' : ""}>${t}</a>`).join("") +
-    `<button class="canccu-tabs__more" type="button">2 more</button>`;
-  return `<div class="canccu-shell">
-<header class="canccu-header">${logo(k, { plate: "light", h: 22, pad: 0.2 })}<span class="canccu-header__title">Demo Event</span><span class="canccu-header__sep"></span><span class="canccu-header__meta">Sat 14 – Sun 15 March</span><span class="canccu-badge canccu-badge--ok">Live</span><span class="canccu-header__end"></span></header>
-<nav class="canccu-menu" aria-label="Event">${menu}</nav>
-<nav class="canccu-tabbar" aria-label="Shortcuts"><a class="canccu-tabbar__item" href="#">${icon("calendar")}Run of show</a><a class="canccu-tabbar__item" href="#">${icon("food")}Food</a><a class="canccu-tabbar__item" href="#">${icon("monitor")}Screens</a><a class="canccu-tabbar__item" href="#" aria-current="page">${icon("palette")}Theme</a><button class="canccu-tabbar__item" type="button">${icon("more")}More</button></nav>
-<div class="canccu-content"><main class="canccu-main canccu-main--wide">
-<div class="canccu-pagehead"><div><h1 class="canccu-pagehead__title">Theme studio</h1><p class="canccu-pagehead__desc">How your screens, the hub and the organiser pages look. Changes stay a draft until you publish.</p></div>
-<div class="canccu-cluster"><span class="savestate">${icon(status === "Saved" ? "check" : "clock")}${status}</span><a class="canccu-button canccu-button--secondary" href="#">${icon("download")}Export</a><a class="canccu-button canccu-button--secondary" href="#"><span class="canccu-i canccu-i--download up" aria-hidden="true"></span>Import</a><a class="canccu-button canccu-button--primary" href="#">Publish</a></div></div>
-<nav class="canccu-tabs" aria-label="Theme studio">${tabs}</nav>
+    .map((t) => `<a class="lanstage-tabs__item${shown.has(t) ? "" : " lanstage-tabs__extra"}" href="#"${t === tab ? ' aria-current="page"' : ""}>${t}</a>`).join("") +
+    `<button class="lanstage-tabs__more" type="button">2 more</button>`;
+  return `<div class="lanstage-shell">
+<header class="lanstage-header">${logo(k, { plate: "light", h: 22, pad: 0.2 })}<span class="lanstage-header__title">Demo Event</span><span class="lanstage-header__sep"></span><span class="lanstage-header__meta">Sat 14 – Sun 15 March</span><span class="lanstage-badge lanstage-badge--ok">Live</span><span class="lanstage-header__end"></span></header>
+<nav class="lanstage-menu" aria-label="Event">${menu}</nav>
+<nav class="lanstage-tabbar" aria-label="Shortcuts"><a class="lanstage-tabbar__item" href="#">${icon("calendar")}Run of show</a><a class="lanstage-tabbar__item" href="#">${icon("food")}Food</a><a class="lanstage-tabbar__item" href="#">${icon("monitor")}Screens</a><a class="lanstage-tabbar__item" href="#" aria-current="page">${icon("palette")}Theme</a><button class="lanstage-tabbar__item" type="button">${icon("more")}More</button></nav>
+<div class="lanstage-content"><main class="lanstage-main lanstage-main--wide">
+<div class="lanstage-pagehead"><div><h1 class="lanstage-pagehead__title">Theme studio</h1><p class="lanstage-pagehead__desc">How your screens, the hub and the organiser pages look. Changes stay a draft until you publish.</p></div>
+<div class="lanstage-cluster"><span class="savestate">${icon(status === "Saved" ? "check" : "clock")}${status}</span><a class="lanstage-button lanstage-button--secondary" href="#">${icon("download")}Export</a><a class="lanstage-button lanstage-button--secondary" href="#"><span class="lanstage-i lanstage-i--download up" aria-hidden="true"></span>Import</a><a class="lanstage-button lanstage-button--primary" href="#">Publish</a></div></div>
+<nav class="lanstage-tabs" aria-label="Theme studio">${tabs}</nav>
 ${body}
 </main></div></div>`;
 }

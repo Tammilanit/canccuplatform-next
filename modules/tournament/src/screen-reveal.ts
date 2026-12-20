@@ -5,7 +5,7 @@
  * and the run of full frames the screens play from the reveal's start (decision q3 B). The run is
  * the tournament's, as its holds are: a bracket's early match holds the screens only that long.
  */
-import type { SqlClient } from "@canccu/kit";
+import type { SqlClient } from "@lanstage/kit";
 import { fileUrl } from "./footage.js";
 import { bracketLate, bracketSpot } from "./screen-bracket.js";
 import { advancesTo, awardStat, revealScore, roundsOf } from "./screen-extras.js";

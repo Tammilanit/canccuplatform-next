@@ -7,4 +7,4 @@ COPY packages/kit-py/ packages/kit-py/
 RUN pip install './packages/kit-py[fake-discord]'
 USER nobody
 EXPOSE 8080
-CMD ["python", "-m", "canccu_kit.testing.discord"]
+CMD ["python", "-m", "lanstage_kit.testing.discord"]

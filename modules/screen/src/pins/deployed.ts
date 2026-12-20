@@ -8,7 +8,7 @@
  * read once.
  */
 import { readFile } from "node:fs/promises";
-import type { Logger } from "@canccu/kit";
+import type { Logger } from "@lanstage/kit";
 import type { Db } from "../db.js";
 import { BundleStore, platformBundle } from "./bundles.js";
 import { keepBundles } from "./store.js";
@@ -31,10 +31,10 @@ async function deployedCommit(file: string): Promise<string | null> {
 }
 
 export interface DeployedOptions {
-  /** `CANCCU_VERSION`: only `dev` takes the commit; a release keeps its version. */
+  /** `LANSTAGE_VERSION`: only `dev` takes the commit; a release keeps its version. */
   version: string;
   playerDir: string;
-  /** `CANCCU_DEPLOY_STATUS_FILE`; unset, the version is #1024's. */
+  /** `LANSTAGE_DEPLOY_STATUS_FILE`; unset, the version is #1024's. */
   statusFile: string | undefined;
 }
 

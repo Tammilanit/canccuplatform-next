@@ -30,7 +30,7 @@ const picture = (a, b) =>
  * or the player marks itself offline after 10 s (player/src/live.ts) and the book shows it.
  */
 export async function stillOnline(page) {
-  if ((await page.$(".canccu-offline-marker")) !== null)
+  if ((await page.$(".lanstage-offline-marker")) !== null)
     throw new Error('it shows "offline since": the held-back stream reads as an outage');
 }
 /**

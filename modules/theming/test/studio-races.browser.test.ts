@@ -22,7 +22,7 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
   const s = studioSuite();
   const { open, api, draft, savedAfter } = s;
   const eventDraft = () => startDraft(s);
-  const root = ".canccu-studio";
+  const root = ".lanstage-studio";
   /** What the preview posted on the frame's root; a token nobody tried has none, so the CSS rules. */
   const inline = (f: Frame, name: string) =>
     f.evaluate((n) => document.documentElement.style.getPropertyValue(n), name);
@@ -44,14 +44,14 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
     const screen = await frame(page, SCREEN);
     const before = (await draft()).draft_version;
     await slider.fill("0.5");
-    await expect.poll(() => cssVar(screen, "--canccu-box-opacity")).toBe("0.5");
+    await expect.poll(() => cssVar(screen, "--lanstage-box-opacity")).toBe("0.5");
     await savedAfter(page, before);
     expect((await draft()).manifest.brand).toMatchObject({ box_opacity: min });
     // The save raised it: the frame and the slider show what the screens draw, not what was asked.
-    await expect.poll(() => cssVar(screen, "--canccu-box-opacity")).toBe(String(min));
+    await expect.poll(() => cssVar(screen, "--lanstage-box-opacity")).toBe(String(min));
     await expect.poll(() => slider.inputValue()).toBe(String(min));
     await expect
-      .poll(() => page.locator('output[for="canccu-studio-box-opacity"]').textContent())
+      .poll(() => page.locator('output[for="lanstage-studio-box-opacity"]').textContent())
       .toBe(seeThrough(min));
   });
 
@@ -80,7 +80,7 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
     before = (await draft()).draft_version;
     await page.click('input[name="font_pair"][value="space-inter"]', { force: true });
     await savedAfter(page, before);
-    expect(await page.getAttribute(".canccu-studio", "data-save-state")).toBe("saved");
+    expect(await page.getAttribute(".lanstage-studio", "data-save-state")).toBe("saved");
     expect((await draft()).manifest.brand).toMatchObject({
       roundness: "square",
       font_pair: "space-inter",
@@ -106,9 +106,10 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
     const before = (await draft()).draft_version;
     await page.click('input[name="roundness"][value="round"]', { force: true });
     await page.waitForFunction(
-      () => document.querySelector<HTMLElement>(".canccu-studio")?.dataset.saveState === "conflict",
+      () =>
+        document.querySelector<HTMLElement>(".lanstage-studio")?.dataset.saveState === "conflict",
     );
-    expect(await page.textContent(".canccu-studio-notice")).toContain("Another organiser");
+    expect(await page.textContent(".lanstage-studio-notice")).toContain("Another organiser");
     const stored = await draft();
     expect(stored.draft_version).toBeGreaterThan(before + 1);
     await page.click('input[name="roundness"][value="square"]', { force: true });
@@ -122,7 +123,7 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
     const screen = await frame(page, SCREEN);
     const tokens = (await draft()).manifest.tokens as { colors: { background: string } };
     const night = tokens.colors.background;
-    await expect.poll(() => cssVar(screen, "--canccu-color-background")).toBe(night);
+    await expect.poll(() => cssVar(screen, "--lanstage-color-background")).toBe(night);
     await page.route("**/api/theming/draft/preset", (r) =>
       r.fulfill({
         status: 403,
@@ -131,8 +132,8 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
       }),
     );
     await page.click('[data-action="preset"][data-preset="default"][data-scheme="daylight"]');
-    await expect.poll(() => page.isVisible(".canccu-studio-notice")).toBe(true);
-    await expect.poll(() => cssVar(screen, "--canccu-color-background")).toBe(night);
+    await expect.poll(() => page.isVisible(".lanstage-studio-notice")).toBe(true);
+    await expect.poll(() => cssVar(screen, "--lanstage-color-background")).toBe(night);
 
     // Own CSS under the preset: the look waits for a yes, and the frames with it.
     await page.unroute("**/api/theming/draft/preset");
@@ -140,19 +141,19 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
       `${s.origin}/api/theming/draft/file?path=css%2Fextra.css&draft_version=${(await draft()).draft_version}`,
       {
         method: "PUT",
-        headers: { cookie: "canccu_session=embedder", origin: s.origin },
+        headers: { cookie: "lanstage_session=embedder", origin: s.origin },
         body: "a { color: red; }",
       },
     );
     expect(css.status).toBe(200);
     const asked = await open("/theming/studio/");
     const asking = await frame(asked, SCREEN);
-    await expect.poll(() => cssVar(asking, "--canccu-color-background")).toBe(night);
+    await expect.poll(() => cssVar(asking, "--lanstage-color-background")).toBe(night);
     await asked.click('[data-action="preset"][data-preset="default"][data-scheme="daylight"]');
-    await expect.poll(() => asked.isVisible("#canccu-studio-replace")).toBe(true);
-    await asked.click('#canccu-studio-replace [data-action="dialog-close"]');
+    await expect.poll(() => asked.isVisible("#lanstage-studio-replace")).toBe(true);
+    await asked.click('#lanstage-studio-replace [data-action="dialog-close"]');
     await asked.waitForTimeout(300);
-    expect(await cssVar(asking, "--canccu-color-background")).toBe(night);
+    expect(await cssVar(asking, "--lanstage-color-background")).toBe(night);
     expect((await draft()).manifest.preset).toEqual({ id: "default", scheme: "night" });
   });
 
@@ -225,7 +226,7 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
     await expect.poll(() => saves.length).toBe(1);
     for (const selector of [SCREEN, PHONE, HUB]) {
       await expect
-        .poll(async () => cssVar(await frame(page, selector), "--canccu-color-primary"))
+        .poll(async () => cssVar(await frame(page, selector), "--lanstage-color-primary"))
         .toBe("#ff7a45");
     }
     await page.unroute("**/api/theming/draft/brand");
@@ -238,7 +239,7 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
     // The save's answer comes before the page's re-read and the screen frame's reload to the new
     // version, so the frame is read once it has settled, not in between.
     await expect
-      .poll(async () => cssVar(await frame(page, SCREEN), "--canccu-color-primary"))
+      .poll(async () => cssVar(await frame(page, SCREEN), "--lanstage-color-primary"))
       .toBe("#ff7a45");
   });
 
@@ -262,8 +263,8 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
       expect(tokens.fonts.body, preset).toBe("Inter");
       expect(tokens.sizes.radius, preset).toBe("1rem");
       const hub = await frame(page, HUB);
-      await expect.poll(() => cssVar(hub, "--canccu-radius")).toBe("1rem");
-      await expect.poll(() => cssVar(hub, "--canccu-font-heading")).toContain("Space Grotesk");
+      await expect.poll(() => cssVar(hub, "--lanstage-radius")).toBe("1rem");
+      await expect.poll(() => cssVar(hub, "--lanstage-font-heading")).toContain("Space Grotesk");
       await page.close();
     }
   }, 120_000);
@@ -274,8 +275,8 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
       `${s.origin}/api/theming/draft/file?path=css%2Ftheme.css&draft_version=${(await draft()).draft_version}`,
       {
         method: "PUT",
-        headers: { cookie: "canccu_session=embedder", origin: s.origin },
-        body: ":root { --canccu-radius: 0 !important; }",
+        headers: { cookie: "lanstage_session=embedder", origin: s.origin },
+        body: ":root { --lanstage-radius: 0 !important; }",
       },
     );
     expect(css.status).toBe(200);
@@ -289,14 +290,14 @@ describe.skipIf(browser === undefined)("the live preview's races", { timeout: 40
     const hub = await frame(page, HUB);
     // Nothing edited: the saved values are not posted over what the theme's CSS sets.
     await page.waitForTimeout(300);
-    expect(await cssVar(hub, "--canccu-radius")).toBe("0");
-    expect(await inline(hub, "--canccu-radius")).toBe("");
+    expect(await cssVar(hub, "--lanstage-radius")).toBe("0");
+    expect(await inline(hub, "--lanstage-radius")).toBe("");
     const before = (await draft()).draft_version;
     await page.click('input[name="font_pair"][value="space-inter"]', { force: true });
     await savedAfter(page, before);
     // The frame loads the saved version again; poll through its navigation.
-    await expect.poll(() => cssVar(hub, "--canccu-font-heading")).toContain("Space Grotesk");
-    await expect.poll(() => cssVar(hub, "--canccu-radius")).toBe("0");
-    await expect.poll(() => inline(hub, "--canccu-radius")).toBe("");
+    await expect.poll(() => cssVar(hub, "--lanstage-font-heading")).toContain("Space Grotesk");
+    await expect.poll(() => cssVar(hub, "--lanstage-radius")).toBe("0");
+    await expect.poll(() => inline(hub, "--lanstage-radius")).toBe("");
   });
 });

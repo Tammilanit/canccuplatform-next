@@ -4,8 +4,8 @@
  * through its own route: it is in no `Game` and no event, which say at most `has_note`.
  */
 import type { FastifyInstance } from "fastify";
-import { KitError, isLanAddress } from "@canccu/kit";
-import type { Session, SqlClient } from "@canccu/kit";
+import { KitError, isLanAddress } from "@lanstage/kit";
+import type { Session, SqlClient } from "@lanstage/kit";
 import { COVER_EDGE, finishCopy, reserveCopy } from "./art.js";
 import { conflict, invalid, notFound } from "./errors.js";
 import {

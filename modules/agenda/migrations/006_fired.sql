@@ -2,7 +2,7 @@
 -- `announce: false` a reminder that already fired does not fire again (contracts/agenda.md,
 -- Reminders). A fired timer row is deleted, so this is the only record of it. Additive: one table.
 CREATE TABLE IF NOT EXISTS agenda_reminders_fired (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   item_id text NOT NULL,
   lead_minutes integer NOT NULL,
   PRIMARY KEY (tenant_id, item_id, lead_minutes)
@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS agenda_reminders_fired (
 
 ALTER TABLE agenda_reminders_fired ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agenda_reminders_fired FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON agenda_reminders_fired USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON agenda_reminders_fired USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
 -- No DELETE: a fired reminder stays recorded, also when an announced move arms it again.
-GRANT SELECT, INSERT ON agenda_reminders_fired TO canccu_agenda_app;
+GRANT SELECT, INSERT ON agenda_reminders_fired TO lanstage_agenda_app;

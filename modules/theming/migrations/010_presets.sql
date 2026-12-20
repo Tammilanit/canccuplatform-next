@@ -6,7 +6,7 @@
 -- revision's are, by owner `p:<id>` in theming_file_refs, theming_package_files and
 -- theming_embed_files, so the quota counts them and they go only when nothing refers to them.
 CREATE TABLE theming_presets (
-  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('canccu.tenant', true), ''),
+  tenant_id text NOT NULL DEFAULT NULLIF(current_setting('lanstage.tenant', true), ''),
   id integer GENERATED ALWAYS AS IDENTITY,
   name text NOT NULL CHECK (length(name) BETWEEN 1 AND 60),
   manifest jsonb NOT NULL,
@@ -17,9 +17,9 @@ CREATE TABLE theming_presets (
 
 ALTER TABLE theming_presets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE theming_presets FORCE ROW LEVEL SECURITY;
-CREATE POLICY canccu_tenant ON theming_presets USING (tenant_id = NULLIF(current_setting('canccu.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('canccu.tenant', true), ''));
+CREATE POLICY lanstage_tenant ON theming_presets USING (tenant_id = NULLIF(current_setting('lanstage.tenant', true), '')) WITH CHECK (tenant_id = NULLIF(current_setting('lanstage.tenant', true), ''));
 
-GRANT SELECT, INSERT, DELETE ON theming_presets TO canccu_theming_app;
+GRANT SELECT, INSERT, DELETE ON theming_presets TO lanstage_theming_app;
 
 ALTER TABLE theming_file_refs DROP CONSTRAINT theming_file_refs_owner_check;
 ALTER TABLE theming_file_refs ADD CONSTRAINT theming_file_refs_owner_check

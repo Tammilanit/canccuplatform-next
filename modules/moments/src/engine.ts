@@ -6,7 +6,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import type { Outbox, SqlClient } from "@canccu/kit";
+import type { Outbox, SqlClient } from "@lanstage/kit";
 import type { Class } from "./arbiter.js";
 import { passZone, withdraw, withdrawAll } from "./air.js";
 import { saveSlot, slotsOf } from "./air-store.js";

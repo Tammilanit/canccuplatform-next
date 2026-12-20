@@ -4,7 +4,7 @@
 // minute before its close, and a failed unreadable shot is sent again without the readable one.
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { withTenant } from "@canccu/kit";
+import { withTenant } from "@lanstage/kit";
 import type { RunMatch, RunView } from "../src/types.js";
 import { type StepCtx, sessionTime } from "../src/test-run/ctx.js";
 import { runDue } from "../src/test-run/driver.js";
