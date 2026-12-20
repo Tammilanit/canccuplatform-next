@@ -143,11 +143,22 @@ jobs:
           }
           # a run still going may have read the comments before this verdict: wait for it
           busy() { grep -qvE ' (completed|action_required|waiting)$' <<<"$1"; }
+          # A failed listing (a 502, say) is tried again; pipefail would end the step on it, and
+          # an empty list would pass as "no run yet". `ok` holds whether the last try listed.
+          ok=
           for _ in $(seq 1 30); do
-            list=$(runs)
-            busy "$list" || break
+            if list=$(runs); then
+              ok=1
+              busy "$list" || break
+            else
+              list= ok=
+            fi
             sleep 15
           done
+          if [ -z "$ok" ]; then
+            echo "::error title=review-gate::could not list the review-gate runs for ${head:0:7}; re-run them by hand."
+            exit 1
+          fi
           if [ -z "$list" ]; then
             echo "::notice title=review-gate::No review-gate run for ${head:0:7} yet; it reads the verdict when it runs."
             exit 0
