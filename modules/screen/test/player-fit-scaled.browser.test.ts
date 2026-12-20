@@ -111,7 +111,7 @@ async function stackedWidth(scale: number): Promise<string> {
  */
 async function headsOf(role: string): Promise<[string | undefined, boolean]> {
   const graph = (region: string, title: string) =>
-    `<div class="lanstage-region" data-role="${region}"><div class="lanstage-widget lanstage-widget--activity_graph" style="width:300px"><div class="lanstage-widget__head"><span>${title}</span></div></div></div>`; // prettier-ignore
+    `<div class="lanstage-region" data-role="${region}"><div class="lanstage-widget lanstage-widget--activity_graph" style="width:300px"><div class="lanstage-widget__head"><span>${title}</span><span>peak 3</span></div></div></div>`; // prettier-ignore
   const page = await opened(
     `${HEAD_STYLE}<div class="lanstage-layout">${graph(role, "Players online over the whole weekend")}${graph("cell", "Online")}</div>`); // prettier-ignore
   try {

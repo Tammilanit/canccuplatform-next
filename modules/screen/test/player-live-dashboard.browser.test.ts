@@ -65,7 +65,7 @@ const LIVE = {
       window_hours: 96, others: { hours: 234 },
       games: [
         { game_id: "g_1", rank: 1, name: "Demo Quest: The Long Winter Campaign", hours: 53, level: 10, peak_players: 4 },
-        { game_id: "g_2", rank: 2, name: "stats.cc", hours: 33, level: 6, peak_players: 1 },
+        { game_id: "g_2", rank: 2, name: "Demo Stats", hours: 33, level: 6, peak_players: 1 },
       ],
     })), // prettier-ignore
     region("right_now", null, [5, 7, 4, 5], widget("stats", { online: 17, online_peak: { count: 26, time_text: "20:32" }, in_voice: 0, in_voice_peak: { count: 2, time_text: "22:28" }, checked_in: 0 })), // prettier-ignore

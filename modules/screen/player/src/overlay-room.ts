@@ -1,6 +1,6 @@
 /**
- * An overlay claim takes its own room (#983; contracts/screen.md, Region roles: the claim's
- * template sets the band's place). The bar lay over the boxes' feet, over the coming hours' axis
+ * An overlay claim takes its own room (#983; contracts/screen.md, What a claimed region shows:
+ * `overlay` takes a row of its own). The bar lay over the boxes' feet, over the coming hours' axis
  * and the QR's caption, so while it shows the grid's last row grows to the bar's height
  * (`--lanstage-overlay-band`, screen.css) and the other rows shrink to give it room: the bar fills
  * that row, a box reaching into it ends above it, and what lies wholly in it (the ticker, Hero's

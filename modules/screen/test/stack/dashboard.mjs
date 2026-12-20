@@ -1,5 +1,6 @@
 // The Dashboard's own checks on its stack shots (#405, #416; test/stack/screens.mjs): the boxes a
 // missing source gives away, the showcase's strips, and statistics that never run together.
+import { screenStill } from "../../../../packages/ui/src/layout-guard.ts";
 
 /**
  * Dashboard before the bot's data (contracts/screen.md, Boxes waiting for their source, and The
@@ -207,18 +208,26 @@ export async function graphsScaled(page) {
 }
 
 /**
- * The player fits a countdown to its box on its next tick after a font or a text arrives (fit.ts):
- * a check that measures at once reads the frame before that fit, with the name on two lines past
- * the box, at the hours the demo's next item has a long name (#1023). Waited out first.
+ * The player fits a countdown to its box on its next frame after a font or a text arrives
+ * (fit-text.ts, on every frame screen.ts draws): a check that measures at once reads the frame
+ * before that fit, with the name on two lines past the box, at the hours the demo's next item has
+ * a long name (#1023). So the fonts first, then a still screen, then two frames, by which the fit
+ * has measured what the check sees: no fixed wait that adds to every shard and proves nothing.
  */
-const REFIT_MS = 4000;
+async function refitted(page) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(screenStill, undefined, { timeout: 20_000, polling: 250 });
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+}
 
 /**
  * The hero's turn inside its box (#918): nothing above the box's padding, as the art band once ran
  * past the top edge, cut off, and nothing under the rotation bar at its foot.
  */
 export async function heroInItsBox(page) {
-  await page.waitForTimeout(REFIT_MS);
+  await refitted(page);
   const out = await page.evaluate(() => {
     const hero = document.querySelector(".lanstage-region--hero");
     const card = hero?.querySelector(":scope > .lanstage-widget.lanstage-is-active:not(.lanstage-is-claim)");

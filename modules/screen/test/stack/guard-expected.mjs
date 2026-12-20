@@ -30,17 +30,32 @@ export const EXPECTED = ENTRIES.flatMap(({ themes, ...e }) =>
 
 const matches = (rule, value) => (rule instanceof RegExp ? rule.test(value) : rule === value);
 
+/** Whether entry `x` may cover what `view` of `theme` at `size` shows. */
+const covers = (x, theme, size, view) =>
+  x.theme === theme &&
+  (x.view ?? /./).test(view) &&
+  (x.size ?? [size]).some((z) => z[0] === size[0] && z[1] === size[1]);
+
+/** The entries that may cover a problem of `view` of `theme` at `size`. */
+export const coveringOf = (theme, size, view, entries = EXPECTED) =>
+  entries.filter((x) => covers(x, theme, size, view));
+
+/**
+ * The entries of a run of `themes` that no view needed (none in `seen`): each goes. Not one that a
+ * view never judged (`unjudged`: its page did not open, or the view threw), which may be needed.
+ */
+export const unneeded = (themes, seen, unjudged, entries = EXPECTED) =>
+  entries.filter(
+    (e) => themes.includes(e.theme) && e.strict !== false && !seen.has(e) && !unjudged.has(e),
+  );
+
 /** The problems of one view no entry covers (`open`), and the entries that covered one (`hit`). */
 export function expectedOf(theme, size, view, problems) {
   const hit = new Set();
   const open = problems.filter((p) => {
     const e = EXPECTED.find(
       (x) =>
-        x.theme === theme &&
-        matches(x.check, p.check) &&
-        (x.box ?? /./).test(p.box) &&
-        (x.view ?? /./).test(view) &&
-        (x.size ?? [size]).some((z) => z[0] === size[0] && z[1] === size[1]),
+        covers(x, theme, size, view) && matches(x.check, p.check) && (x.box ?? /./).test(p.box),
     );
     if (e === undefined) return true;
     hit.add(e);

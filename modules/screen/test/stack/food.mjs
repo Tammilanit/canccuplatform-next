@@ -13,10 +13,11 @@ const PICKUP = "the long table by the stage, left of the bar, under the screen b
 const CUE = { name: "pop", hold_seconds: 60, fade_seconds: 10 };
 
 /**
- * A `pizza_placed` claim drawn as the food box draws its order: the server's foodFields view, its
- * kicker Moments' title (the last call's "Last call") where it has one.
+ * A `pizza_placed` claim drawn as the food box draws its order: the server's foodFields view, which
+ * a live screen draws in place of Moments' content (food-view.ts, foodClaim), so the last call's
+ * kicker is the box's "Food" too, never Moments' "Last call".
  */
-function placed(state, lead, status, { title = "Food", detail = status } = {}) {
+function placed(state, lead, status, { detail = status } = {}) {
   const order = {
     state,
     seq: 7,
@@ -32,9 +33,10 @@ function placed(state, lead, status, { title = "Food", detail = status } = {}) {
     detail_text: detail,
   };
   const content = {
-    title,
+    title: "Food",
     big_label: lead?.[0] ?? null,
     big_text: lead?.[1] ?? null,
+    countdown_label: lead === null ? null : state === "open" ? "Closes in" : "Arrives in",
     state,
     seq: order.seq,
     pizzeria_name: NAME,
@@ -59,7 +61,7 @@ export const FOOD_CLAIM_OF = {
     "open",
     ["Order closes at", "18:30"],
     "Open · closes 18:30 · 12 pizzas",
-    { title: "Last call", detail: "12 pizzas" },
+    { detail: "12 pizzas" },
   ),
   "claim-food-on-the-way-long": placed(
     "placed",

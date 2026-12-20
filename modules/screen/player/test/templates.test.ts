@@ -106,15 +106,16 @@ describe("the player's default templates", () => {
       title: "Food",
       state: "open",
       pizzeria_name: "Demo Pizzeria",
-      big_label: "Open · closes",
+      big_label: "Order closes at",
       big_text: "18:30",
       orders,
     });
     expect(box.querySelector(".lanstage-widget__title")?.textContent).toBe("Food");
     const lead = box.querySelector(".lanstage-widget__lead");
-    expect(lead?.querySelector(".lanstage-widget__label")?.textContent).toBe("Open · closes");
+    expect(lead?.querySelector(".lanstage-widget__label")?.textContent).toBe("Order closes at");
     expect(lead?.querySelector(".lanstage-widget__big")?.textContent).toBe("18:30");
-    // The look hides the first row's status after a lead, which says it (rail.css).
+    // The rows follow the lead; the look hides a row's status where its detail or the lead says
+    // it (food.css).
     expect(lead?.nextElementSibling?.className).toBe("lanstage-widget__row");
     const rows = [...box.querySelectorAll(".lanstage-widget__row")].map((r) => r.textContent);
     expect(rows).toEqual([
