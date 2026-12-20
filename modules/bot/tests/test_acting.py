@@ -153,3 +153,19 @@ async def test_a_module_error_is_unreachable_and_logged_with_its_status(
     said = record.getMessage()
     assert "moments" in said and "/api/moments/announcements" in said and "503" in said
     assert TOKEN not in said
+
+
+async def test_admin_down_is_a_warning_not_a_refusal(caplog: pytest.LogCaptureFixture) -> None:
+    """A short admin outage (5xx) is not the bot's setup: logged as unreachable, as a module's."""
+
+    def down(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(503, json={"error": {"code": "unavailable", "message": ""}})
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(down))
+    acting = ActingClient("http://admin", ServiceIdentity("bot", KEY), b"admin-key", http)
+    with caplog.at_level(logging.WARNING, "lanstage_bot.acting"), pytest.raises(Unreachable):
+        await call(acting)
+    [record] = caplog.records
+    assert record.levelno == logging.WARNING
+    said = record.getMessage()
+    assert "admin" in said and TOKENS in said and "HTTP 503" in said and "refused" not in said

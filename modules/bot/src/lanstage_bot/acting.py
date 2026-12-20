@@ -110,6 +110,8 @@ class ActingClient:
         )
         if response.status_code == 201:
             return str(response.json()["token"])
+        if response.status_code >= 500:
+            raise unreachable("admin", TOKENS_PATH, f"HTTP {response.status_code}")
         code, _ = _code(response)
         if code in ("no_account", "not_a_member"):
             raise NeedsSignIn()
