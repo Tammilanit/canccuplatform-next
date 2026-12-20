@@ -157,6 +157,34 @@ describe("the effects the hype lets through", () => {
   });
 });
 
+describe("the countdown spotlight under a changing hype", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    document.body.replaceChildren();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const countdown = `<p>Final</p><time datetime="${new Date(T0 + 4 * 60_000).toISOString()}" data-lanstage-countdown>00:04:00</time>`;
+  const parts = (box: Element) =>
+    ["pop", "burst"].filter((p) => box.classList.contains(`lanstage-spotlight--${p}`));
+
+  // #1328: the parts were picked again only when the level changed, so the hype going live left a
+  // spotlight without its pop and burst, and the hype ending kept them.
+  it("adds the pop and burst when the hype goes live, and drops them when it ends", () => {
+    const layer = new MotionLayer(document.body);
+    const { root, box } = stage(countdown, "countdown");
+    layer.apply(root, "party", STYLE, T0, "building");
+    expect(parts(box)).toEqual([]);
+    layer.apply(root, "party", STYLE, T0 + 1000, "live");
+    expect(parts(box)).toEqual(["pop", "burst"]);
+    expect(box.parentElement?.querySelector(".lanstage-fx-layer--burst")).not.toBeNull();
+    layer.apply(root, "party", STYLE, T0 + 2000, "after");
+    expect(parts(box)).toEqual([]);
+  });
+});
+
 describe("the level gate", () => {
   it("takes the first level at once", () => {
     expect(new LevelGate().level("party", "0", T0)).toBe("party");
