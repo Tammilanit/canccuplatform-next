@@ -85,4 +85,6 @@ def says(part: Part, zone: str) -> str:
             f"<code>{esc(part.key)}</code>: is it running, and what does its log say?</p>"
             "</details>"
         )
-    return f"{esc(' '.join(words))}{' · ' if words and way else ''}{way}"
+    # The dot joins a link onto the words; the What to check block starts its own line.
+    sep = " · " if way.startswith("<a") else ""
+    return f"{esc(' '.join(words))}{sep if words and way else ''}{way}"

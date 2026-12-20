@@ -14,6 +14,7 @@ from lanstage_kit.health import CheckResult
 
 from lanstage_admin.alert_pages import last_check
 from lanstage_admin.health import Check, HealthWatch, Part
+from lanstage_admin.health_view import says
 from lanstage_admin.stack_views import parts
 
 T0 = datetime(2026, 3, 14, 18, 39, tzinfo=UTC)
@@ -207,3 +208,8 @@ def test_discords_row_opens_the_discord_page_also_while_it_runs() -> None:
     assert '<a class="lanstage-way" href="/bot/">Open Discord</a>' in row
     agenda = body.split("<b>Run of show</b>", 1)[1].split("</article>", 1)[0]
     assert "lanstage-way" not in agenda
+
+
+def test_a_down_part_s_words_and_what_to_check_have_no_dot_between() -> None:
+    text = says(Part("notify", "down"), "UTC")
+    assert text.startswith("No answer.") and "What to check" in text and " · " not in text

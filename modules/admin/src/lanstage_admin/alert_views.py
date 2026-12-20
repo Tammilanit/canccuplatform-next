@@ -169,7 +169,8 @@ def counts(c: Counts) -> str:
     )
     line = f"{c.need} need you · {c.muted} muted · platform {platform}"
     return (
-        f'<div data-lanstage-live="tiles"><div class="lanstage-stats lanstage-health-tiles lanstage-hide-phone">{boxes}'
+        '<div data-lanstage-live="tiles">'
+        f'<div class="lanstage-stats lanstage-health-tiles lanstage-hide-phone">{boxes}'
         f'</div><p class="lanstage-only-phone lanstage-health-summary">{esc(line)}</p></div>'
     )
 
@@ -220,9 +221,11 @@ def platform_band(word: str) -> str:
 
 
 def _size(used: int, quota: int) -> str:
-    if quota >= GIB:
-        return f"{used / GIB:.1f} of {quota / GIB:.0f} GiB used"
     mib = 1024**2
+    if quota >= GIB:
+        # Under a tenth of a GiB would read 0.0, so small use stays in MiB.
+        amount = f"{used // mib} MiB" if used < GIB / 10 else f"{used / GIB:.1f}"
+        return f"{amount} of {quota / GIB:.0f} GiB used"
     return f"{used // mib} of {quota // mib} MiB used"
 
 

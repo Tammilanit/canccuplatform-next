@@ -251,6 +251,9 @@ def test_the_event_s_parts_are_the_modules_it_has_on() -> None:
     rows = event_parts(facts, "ok", off, None, (450 * 1024**2, 512 * 1024**2))
     assert "Food orders" not in rows and "Notifications" not in rows
     assert "450 of 512 MiB used" in rows and "Nearly full" in rows
+    # A nearly empty store says MiB, never "0.0 of 2 GiB".
+    rows = event_parts({}, "ok", off, None, (12 * 1024**2, 2 * 1024**3))
+    assert "12 MiB of 2 GiB used" in rows
     rows = event_parts({}, "ok", {}, Check(START, (Part("pizza", "down"),)), None)
     assert "Orders can&#x27;t be made" in rows or "Orders can't be made" in rows
 
