@@ -87,27 +87,48 @@ describe("the screen shots' pages", () => {
   });
 
   it("skips a name in quarantine, naming its issue, and runs the others", async () => {
+    const flaky = "theming-default-screen-food-placed-1920x1080";
+    const list = new Map([[flaky, "#1"]]);
+    vi.resetModules();
+    vi.doMock("./stack/quarantine.mjs", async () => {
+      const real =
+        await vi.importActual<typeof import("./stack/quarantine.mjs")>("./stack/quarantine.mjs");
+      return { quarantined: (name: string) => real.quarantined(name, list) };
+    });
     const { browser } = fakeBrowser();
     const ran: string[] = [];
     const said: string[] = [];
     const log = vi.spyOn(console, "log").mockImplementation((m: string) => void said.push(m));
     try {
-      const { attempt } = screenPages({ browser, cookieOn: () => ({}), fail: () => undefined });
-      const flaky = "guard default 1920×1080 fit-pulse-90-turn2";
+      const pages = await import("./stack/screen-pages.mjs");
+      const { attempt } = pages.screenPages({
+        browser,
+        cookieOn: () => ({}),
+        fail: () => undefined,
+      });
       await attempt(flaky, () => Promise.resolve(void ran.push(flaky)));
-      // #1348's shot is back: its rail no longer waits on the rotation's clock.
-      const back = "theming-default-screen-food-arrived-1920x1080";
-      await attempt(back, () => Promise.resolve(void ran.push(back)));
-      expect(ran).toEqual([back]);
-      expect(said).toEqual([`skip ${flaky}: quarantined as flaky until #1349 closes`]);
+      const other = "theming-default-screen-food-arrived-1920x1080";
+      await attempt(other, () => Promise.resolve(void ran.push(other)));
+      expect(ran).toEqual([other]);
+      expect(said).toEqual([`skip ${flaky}: quarantined as flaky until #1 closes`]);
     } finally {
       log.mockRestore();
+      vi.doUnmock("./stack/quarantine.mjs");
+      vi.resetModules();
     }
   });
 
-  it("quarantines the guard's flaky check by its full name", () => {
-    expect(quarantined("guard default 1920×1080 fit-pulse-90-turn2")).toContain("#1349");
+  // #1348's rail no longer waits on the rotation's clock; #1349's Playing now no longer holds the
+  // player some 20 s (rows-fit.ts). Both run again, the guard's check at every size.
+  it("runs the once flaky shot and guard check again", async () => {
+    expect(quarantined("guard default 1920×1080 fit-pulse-90-turn2")).toBeNull();
     expect(quarantined("guard default 2560×1440 fit-pulse-90-turn2")).toBeNull();
+    const { browser } = fakeBrowser();
+    const ran: string[] = [];
+    const { attempt } = screenPages({ browser, cookieOn: () => ({}), fail: () => undefined });
+    const back = "theming-default-screen-food-arrived-1920x1080";
+    await attempt(back, () => Promise.resolve(void ran.push(back)));
+    expect(ran).toEqual([back]);
   });
 
   it("closes a page once when the view and the run close it together", async () => {

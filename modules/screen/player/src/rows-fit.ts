@@ -116,8 +116,9 @@ function othersRow(box: HTMLElement, list: Element): HTMLElement {
 
 /**
  * "+N more games · Demo Chess, Demo Puzzle … · M playing" on Playing now's folded row (#1088,
- * frame r2-10b), else as the server sent it: the folded games named, as many as the line holds
- * whole, the rest in "…" (the games the server never listed have no name to give).
+ * frame r2-10b), else as the server sent it: its name, its players and the folded games' line.
+ * The line is one line that clips, so its words never change the row's height the fold measures;
+ * `foldedNames` fits them once the fold has ended (#1349).
  */
 function moreGames(others: HTMLElement, games: number, names: string[]): void {
   const name = others.querySelector(".lanstage-widget__name");
@@ -134,11 +135,31 @@ function moreGames(others: HTMLElement, games: number, names: string[]): void {
     else others.append(folded);
   }
   folded.hidden = false;
-  for (let shown = names.length; shown > 0; shown -= 1) {
-    folded.textContent = names.slice(0, shown).join(", ") + (shown < names.length ? " …" : "");
-    if (folded.scrollWidth <= folded.clientWidth + 1) return;
-  }
-  folded.hidden = true;
+  folded.textContent = names.join(", ");
+}
+
+/**
+ * The folded games named, as many as the line holds whole, the rest in "…" (the games the server
+ * never listed have no name to give); no line when not one name fits. Each read lays the page out:
+ * tried for each game folded and each length, 90 games took thousands and held the player some
+ * 20 s (#1349). So all names first, then from one name up: each line adds a name to the one before,
+ * so the first that does not fit ends the search.
+ */
+function foldedNames(others: HTMLElement, names: string[]): void {
+  const folded = others.querySelector<HTMLElement>(`:scope > .${FOLDED}`);
+  if (folded === null) return;
+  const line = (shown: number) =>
+    names.slice(0, shown).join(", ") + (shown < names.length ? " …" : "");
+  const fits = (shown: number) => {
+    folded.textContent = line(shown);
+    return folded.scrollWidth <= folded.clientWidth + 1;
+  };
+  folded.hidden = false;
+  if (names.length > 0 && fits(names.length)) return;
+  let shown = 0;
+  while (shown + 1 < names.length && fits(shown + 1)) shown += 1;
+  folded.textContent = line(shown);
+  folded.hidden = shown === 0;
 }
 
 export function fitGameRows(root: ParentNode): void {
@@ -202,6 +223,8 @@ export function fitGameRows(root: ParentNode): void {
     }
     // One row always stays: a list of one game says more than "Other games" alone.
     fold(1);
+    const more = games > 0 ? list.querySelector<HTMLElement>(`.${OTHERS}`) : null;
+    if (playing && more !== null) foldedNames(more, names.filter(Boolean));
     box.dataset.rowsFit = key;
     if (over()) box.dataset.rowsOver = key;
     else delete box.dataset.rowsOver;
