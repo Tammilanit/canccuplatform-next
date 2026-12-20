@@ -12,6 +12,7 @@ import { adoptionOf, endOld, slotsEverywhere } from "./air-adopt.js";
 import { drainOnZone } from "./air-drain.js";
 import { planZone } from "./air-plan.js";
 import type { SlotIn, SlotOut, ZonePlan } from "./air-plan.js";
+import { patienceSeconds } from "./air-settings.js";
 import type { AirSettings } from "./air-settings.js";
 import {
   dropSlot,
@@ -26,6 +27,8 @@ import {
   slotsOf,
   slotsOn,
   syncExpiry,
+  unplacedOn,
+  zoneKnown,
 } from "./air-store.js";
 import type { SlotRow } from "./air-store.js";
 import { overrideChanges, rankOn } from "./arbiter.js";
@@ -68,7 +71,7 @@ const budgetOf = (m: MomentRow): number | null =>
 /** When it goes stale: its class's time after it was fresh news, shortened by its own patience. */
 export function staleAt(m: MomentRow, air: AirSettings): number {
   const fresh = (m.fresh_at ?? m.starts_at).getTime();
-  return fresh + Math.min(air.stale_after_ms[m.class], m.patience_seconds * 1000);
+  return fresh + patienceSeconds(m, air) * 1000;
 }
 
 /** A story round's segment from its key, `story:<run>:<round>:<f?><segment>` (story/round.ts). */
@@ -80,7 +83,14 @@ function segmentOf(m: MomentRow): SlotIn["segment"] {
   return k === null ? null : { round: k[1] as string, index: Number(k[2]) };
 }
 
-function slotIn(s: SlotRow, m: MomentRow, rank: number, air: AirSettings, placed: boolean): SlotIn {
+function slotIn(
+  s: SlotRow,
+  m: MomentRow,
+  rank: number,
+  air: AirSettings,
+  placed: boolean,
+  unplaced: ReadonlyMap<string, number>,
+): SlotIn {
   return {
     moment_id: m.id,
     class: m.class,
@@ -92,6 +102,7 @@ function slotIn(s: SlotRow, m: MomentRow, rank: number, air: AirSettings, placed
     has_steps: m.steps !== null,
     shown: s.generation > 0,
     placed,
+    unplaced_since: s.override_id === null ? null : (unplaced.get(s.override_id) ?? null),
     // The planner counts stale from `fresh_at` with the class's time; a shorter own patience moves it.
     fresh_at: staleAt(m, air) - air.stale_after_ms[m.class],
     queued_since: s.queued_since.getTime(),
@@ -116,12 +127,16 @@ export async function passZone(
   reason: EndReason = "cleared",
   requested: string | null = null,
 ): Promise<void> {
+  // A zone Screen reports before its `screen.zone.saved` or after its removal: overrides sent
+  // there would never end, as an end on a zone the moment does not cover returns early.
+  if (!(await zoneKnown(c, zone))) return;
   let z0 = await lockZone(c, zone, lock);
   if (z0 === null) return;
   const { air, ...orders } = await loadOrders(c);
   // Ends change who is live, so the plan is made again after them; each round ends at least one.
   const own = new Set<string>();
   const seen = await placedOn(c, zone);
+  const unplaced = await unplacedOn(c, zone);
   const adopted = new Map<string, MomentRow>();
   // A round that ended something plans again with the new holder already set, so the condensed
   // round it just made goes on into the next one (rule 6).
@@ -152,7 +167,7 @@ export async function passZone(
     }
     const ins = [...slots.values()].map((s) => {
       const m = moments.get(s.moment_id) as MomentRow;
-      return slotIn(s, m, rankOn(orders, zone, m.class), air, seen.has(m.id));
+      return slotIn(s, m, rankOn(orders, zone, m.class), air, seen.has(m.id), unplaced);
     });
     const plan = planZone(now.getTime(), z0, ins, air);
     const condensed: ZonePlan["condensed"] =
@@ -191,7 +206,6 @@ export async function passZone(
         restart ? now : own.has(m.id) ? m.starts_at : new Date(now.getTime() - playedAt(s, now)),
         restart,
         actor,
-        reason,
       );
       await saveSlot(c, s);
       await syncExpiry(c, m.id);
@@ -253,10 +267,11 @@ async function send(
   from: Date,
   restart: boolean,
   actor: Actor | null,
-  reason: EndReason,
 ): Promise<void> {
   // A restart is a new generation: a `.changed` never moves `starts_at` (contracts/screen.md).
-  if (out.regions === null || restart) await withdraw(c, outbox, s, reason, actor, false);
+  // The moment keeps running, so the take-back is nobody's and no end's: the pass's own reason
+  // and actor belong to what made the pass, another moment's end or a crew action.
+  if (out.regions === null || restart) await withdraw(c, outbox, s, "cleared", null, false);
   if (out.regions === null) return;
   const by = actor?.user_id ?? null;
   const base = {
@@ -292,9 +307,14 @@ async function send(
     ?.sent as Sent | undefined;
   if (before === undefined) {
     s.override_id = null;
-    return send(c, outbox, m, s, out, rank, condensed, from, false, actor, reason);
+    return send(c, outbox, m, s, out, rank, condensed, from, false, actor);
   }
-  const next: Sent = { id: before.id, ...base, starts_at: before.starts_at };
+  // A condensed round plays its steps from its `starts_at` and lasts their sum: remade after a
+  // member left, they would run longer and the card would jump. With the same members the step
+  // length holds, so fresh steps carry a renewal's content (rule 5).
+  const shrank = condensed !== null && before.steps?.length !== condensed.length;
+  const steps = shrank && before.steps !== null ? before.steps : base.steps;
+  const next: Sent = { id: before.id, ...base, steps, starts_at: before.starts_at };
   const changed = overrideChanges(before, next);
   if (!isDeepStrictEqual(before.steps ?? null, next.steps)) changed.push("steps");
   if (changed.length === 0) return;

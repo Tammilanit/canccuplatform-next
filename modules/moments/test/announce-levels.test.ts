@@ -140,6 +140,20 @@ describe.skipIf(!DATABASE_URL)("announcements by level", () => {
     });
   });
 
+  it("a live card's countdown moves with its run-of-show item", async () => {
+    await w.tx("demo", (c) => storeAgenda(c, { agenda_version: 1, items: [FINALS] }));
+    await send({ item_id: "it_finals", when: { mode: "item", minutes_before: 0 } });
+    await w.tx("demo", (c) => tickTenant(c, w.engine, new Date("2026-01-01T21:00:00Z")));
+    const later = { ...FINALS, starts_at: "2026-01-01T21:20:00Z" };
+    await w.tx("demo", (c) => storeAgenda(c, { agenda_version: 2, items: [later] }));
+    await w.tx("demo", (c) => tickTenant(c, w.engine, new Date("2026-01-01T21:00:01Z")));
+    const changed = w
+      .events("demo")
+      .filter((e) => e.type === "moments.override.changed")
+      .map((e) => (e.data.override as { content: Record<string, unknown> }).content);
+    expect(changed.at(-1)).toMatchObject({ countdown_at: "2026-01-01T21:20:00.000Z" });
+  });
+
   it("an edit of a live Important plays no cue and starts nothing again", async () => {
     const a = await send();
     const before = w.events("demo").length;

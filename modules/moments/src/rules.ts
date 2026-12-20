@@ -126,6 +126,8 @@ export const RULES: readonly RuleDef[] = [
       "pizza.order.placed",
       "pizza.order.changed",
       "pizza.order.arrived",
+      "pizza.order.reopened",
+      "pizza.order.reverted",
     ],
     ends: ["pizza.order.closed", "pizza.order.cancelled", "pizza.order.done"],
     templates: ["pizza_placed"],

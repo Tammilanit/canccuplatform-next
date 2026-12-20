@@ -64,7 +64,9 @@ export function poolDb(pool: pg.Pool): Db {
         out = await fn(client);
         await client.query("COMMIT");
       } catch (err) {
-        await client.query("ROLLBACK");
+        // As the kit's tenantTransaction: a failed ROLLBACK (a dead connection) must not hide
+        // `err`, whose 40P01 the retry below checks for.
+        await client.query("ROLLBACK").catch(() => undefined);
         throw err;
       }
       await runCommitted(client);

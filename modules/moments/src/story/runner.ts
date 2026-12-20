@@ -3,8 +3,9 @@
  * each live run follows its item (a delay moves T, a cancel ends it silently, SE3), plays its
  * live round, and when none is live ends by its planned end (with the finale), by the 6 h cap
  * (`until_event` only, a video's time not counted), or starts the round due now: rounds whose
- * time ran out are skipped and written so (SE1, SE2, SE4); a round over the airtime cap or behind
- * a waiting lower moment waits for the next minute (SO1). From the rows alone.
+ * time ran out are skipped and written so (SE1, SE2, SE4). A round that finds a region held waits
+ * in the zones' queues like any moment; stories have no airtime cap and no yield (#777). From the
+ * rows alone.
  */
 import type { Logger, SqlClient } from "@lanstage/kit";
 import type { Engine } from "../engine.js";

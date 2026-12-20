@@ -12,6 +12,7 @@ import type {
   TenantResolver,
 } from "@lanstage/kit";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { patienceSeconds } from "./air-settings.js";
 import { rankOf } from "./arbiter.js";
 import type { Audit } from "./audit.js";
 import type { Cues } from "./cues/service.js";
@@ -174,7 +175,7 @@ export async function momentViews(
     actor: m.actor_user_id === null ? null : { user_id: m.actor_user_id, name: m.actor_name ?? "" },
     starts_at: m.starts_at.toISOString(),
     expires_at: m.expires_at?.toISOString() ?? null,
-    patience_seconds: m.patience_seconds,
+    patience_seconds: patienceSeconds(m, orders.air),
     qr: m.qr,
     binding: m.binding,
     placements: rows

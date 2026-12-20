@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import { applyClaims } from "../src/placements.js";
 import { storeAgenda } from "../src/scene-store.js";
-import { addZone } from "../src/store.js";
+import { addZone, lockMoment } from "../src/store.js";
 import { DEFAULT_SETTINGS, writeStories } from "../src/story/store.js";
 import { DATABASE_URL, claims, freshDatabase } from "./helpers.js";
 import { appWorld, idOf } from "./app.js";
@@ -185,6 +185,34 @@ describe.skipIf(!DATABASE_URL)("On air and the zones' names", () => {
     expect(main).toMatch(
       /<p class="lanstage-small lanstage-muted">\s*1 on air · 2 waiting\s*<\/p>/,
     );
+  });
+
+  it("extends a moment Screen holds hidden, and says its time is paused (#1339)", async () => {
+    const t0 = w.now.getTime();
+    const id = idOf(
+      await w.call("crew", "POST", "/api/moments/spotlight", {
+        show: "message",
+        title: "Behind the full screen",
+        zones: ["main"],
+      }),
+    );
+    const report = (s: number, placed: [string, string][], hidden: string[]) => {
+      w.now = new Date(t0 + s * 1000);
+      return w.tx("demo", (c) =>
+        applyClaims(c, claims("main", placed, [], hidden), w.now, w.engine),
+      );
+    };
+    await report(0, [[`${id}.main`, "hero"]], []);
+    await report(10, [], [`${id}.main`]);
+    const page = (await w.call("crew", "GET", "/on-air")).body;
+    const item = page.slice(page.indexOf("Behind the full screen"));
+    expect(item).toMatch(/·\s*paused\s*</);
+    expect(page).toContain("Extend +5");
+    const ext = await w.call("crew", "POST", `/api/moments/moments/${id}/extend`, { seconds: 300 });
+    expect(ext.statusCode).toBe(200);
+    await report(20, [[`${id}.main`, "hero"]], []);
+    const m = await w.tx("demo", (c) => lockMoment(c, id));
+    expect(m?.expires_at?.toISOString()).toBe(new Date(t0 + (20 + 290 + 300) * 1000).toISOString());
   });
 
   it("says a story fired on no item is on now, by the take's own clock", async () => {
