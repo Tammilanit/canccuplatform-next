@@ -28,6 +28,9 @@ from .event_zone import with_zone, without_zone
 
 SetZone = Callable[[str], Awaitable[None]]
 """Sets the event record's time zone as the person who loads a profile (event_zone.py)."""
+SettingsGuard = Callable[[int, dict[str, Any]], Awaitable[dict[str, Any]]]
+"""What of a profile's admin settings (at that settings version) the person who loads it may
+store: the alert settings only with their right, audited (alert_api.guard_settings)."""
 
 log = logging.getLogger("lanstage.admin")
 
@@ -199,17 +202,25 @@ class Service:
         await self._publish_profile("admin.profile.saved", document, actor)
         return _summary(document, None)
 
-    async def load_profile(self, actor: str, set_zone: SetZone | None = None) -> dict[str, Any]:
+    async def load_profile(
+        self, actor: str, set_zone: SetZone | None = None, guard: SettingsGuard | None = None
+    ) -> dict[str, Any]:
         """Read the profile from the event folder and apply it."""
         loaded = await asyncio.to_thread(prof.read_profile_dir, self.event_dir, self.validator)
-        await self._apply(loaded.document, actor, set_zone)
+        await self._apply(loaded.document, actor, set_zone, guard)
         await self._publish_profile("admin.profile.loaded", loaded.document, actor)
         return {**_summary(loaded.document, loaded.upgraded_from), "warnings": loaded.warnings}
 
-    async def _apply(self, document: dict[str, Any], actor: str, set_zone: SetZone | None) -> None:
+    async def _apply(
+        self,
+        document: dict[str, Any],
+        actor: str,
+        set_zone: SetZone | None,
+        guard: SettingsGuard | None = None,
+    ) -> None:
         """The profile's `admin.timezone` goes to the event record through `set_zone`, first, so
         a refusal changes nothing; without one (the dev seed, which no person runs) it is left
-        to the event record as it is."""
+        to the event record as it is. Admin's settings pass `guard`, the same way."""
         for module, values in document.get("settings", {}).items():
             problem = check_values(self.declarations.get(module, []), values)
             if problem:
@@ -219,6 +230,8 @@ class Service:
             await set_zone(zone)
         for module, values in document.get("settings", {}).items():
             version, _ = await self.store.get_settings(module)
+            if module == ZONE_MODULE and guard is not None:
+                values = await guard(version, values)
             await self.put_settings(module, version, values, actor)
         # Last: "Loaded … by" must not claim a load that a failed settings write cut short.
         record = {k: v for k, v in document.items() if k != "settings"}
@@ -247,13 +260,17 @@ class Service:
         return str(loaded.document["name"]), None
 
     async def import_zip(
-        self, data: bytes, actor: str, set_zone: SetZone | None = None
+        self,
+        data: bytes,
+        actor: str,
+        set_zone: SetZone | None = None,
+        guard: SettingsGuard | None = None,
     ) -> dict[str, Any]:
         """Apply a profile zip; every file it names must be in it (contracts/profile.md)."""
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(prof.unpack_zip, data, staging)
-            return await self._import_staged(staging, actor, set_zone)
+            return await self._import_staged(staging, actor, set_zone, guard)
 
     async def import_dir(self, source: Path, parts: tuple[str, ...], actor: str) -> dict[str, Any]:
         """Apply the profile in `source` as an import does: only `parts` of it (the profile and
@@ -264,12 +281,16 @@ class Service:
             return await self._import_staged(staging, actor, None)
 
     async def _import_staged(
-        self, staging: Path, actor: str, set_zone: SetZone | None
+        self,
+        staging: Path,
+        actor: str,
+        set_zone: SetZone | None,
+        guard: SettingsGuard | None = None,
     ) -> dict[str, Any]:
         loaded = await asyncio.to_thread(prof.read_profile_dir, staging, self.validator)
         if loaded.warnings:
             raise prof.ProfileInvalid(loaded.warnings[0])
-        await self._apply(loaded.document, actor, set_zone)
+        await self._apply(loaded.document, actor, set_zone, guard)
         await asyncio.to_thread(_replace_dir, self.event_dir, staging)
         # Only now: theming re-reads the logo on this event, so the new files must be in place.
         await self._publish_profile("admin.profile.loaded", loaded.document, actor)

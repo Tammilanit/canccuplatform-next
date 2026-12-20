@@ -8,7 +8,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime
 from typing import Any
 
-from lanstage_kit import KitError, require_tenant
+from lanstage_kit import KitError, MissingRight, require_tenant
 from lanstage_kit.rights import Session
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -220,25 +220,59 @@ async def mute_for(
     return await engine.mute(scope, incident_id, until, user, note)
 
 
-async def save_settings(
-    engine: AlertEngine, service: Service, user: str, version: int, values: dict[str, Any]
-) -> dict[str, Any]:
-    """Save the alert settings among admin's own (the event's time zone is tenants', never
-    stored here) and audit what changed, as one `admin.alert_settings.changed`."""
-    held, stored = await service.store.get_settings("admin")
-    old = values_of(stored)
-    merged = {k: v for k, v in stored.items() if k != ZONE_KEY} | values
-    service.check_settings("admin", merged)
-    new = values_of(merged)
-    changes = {k: {"old": old[k], "new": new[k]} for k in KEYS if old[k] != new[k]}
+def _changes(stored: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
+    old, new = values_of(stored), values_of(values)
+    return {k: {"old": old[k], "new": new[k]} for k in KEYS if old[k] != new[k]}
+
+
+async def _audit_settings(
+    engine: AlertEngine, user: str, held: int, version: int, changes: dict[str, Any]
+) -> None:
     if changes and held == version:
         # Audited before it commits (engine.audited_change); a save the version check will
         # refuse (409) is no change to audit.
         await engine.audited_change(
             require_tenant(), user, "admin.alert_settings.changed", "admin", changes
         )
+
+
+async def save_settings(
+    engine: AlertEngine, service: Service, user: str, version: int, values: dict[str, Any]
+) -> dict[str, Any]:
+    """Save the alert settings among admin's own (the event's time zone is tenants', never
+    stored here) and audit what changed, as one `admin.alert_settings.changed`."""
+    held, stored = await service.store.get_settings("admin")
+    merged = {k: v for k, v in stored.items() if k != ZONE_KEY} | values
+    service.check_settings("admin", merged)
+    await _audit_settings(engine, user, held, version, _changes(stored, merged))
     saved = await service.put_settings("admin", version, merged, user)
     return {"settings_version": saved["settings_version"], "values": values_of(saved["values"])}
+
+
+async def guard_settings(
+    engine: AlertEngine,
+    service: Service,
+    session: Session,
+    version: int,
+    values: dict[str, Any],
+    *,
+    refuse: bool,
+) -> dict[str, Any]:
+    """The admin settings a save of all of them (`PUT /api/admin/settings/admin`, a profile
+    import) may store: a changed alert setting needs `admin.alerts.write` and is audited first,
+    as `save_settings` does. Without the right the `PUT` is refused (`refuse`) and an import
+    keeps the event's own alert settings."""
+    held, stored = await service.store.get_settings("admin")
+    changes = _changes(stored, values)
+    if not changes:
+        return values
+    if not session.has("admin.alerts.write"):
+        if refuse:
+            raise MissingRight("admin.alerts.write changes the alert settings")
+        kept = {k: stored[k] for k in KEYS if k in stored}
+        return {k: v for k, v in values.items() if k not in KEYS} | kept
+    await _audit_settings(engine, session.user_id, held, version, changes)
+    return values
 
 
 async def set_alerts_until(engine: AlertEngine, user: str, raw: object) -> None:

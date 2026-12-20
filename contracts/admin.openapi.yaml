@@ -128,7 +128,9 @@ paths:
       description: |
         Needs right `admin.settings.write`. Optimistic concurrency: send the `settings_version` you read;
         a stale one gets 409 `version_conflict`. On success `settings_version` goes up by one and
-        `admin.settings.changed` is emitted.
+        `admin.settings.changed` is emitted. A change to admin's alert settings (the `alerts`
+        group) also needs `admin.alerts.write` (403 `missing_right` otherwise) and is audited as
+        `admin.alert_settings.changed` first (503 `tenants_unavailable` when the audit log refuses it).
       requestBody:
         required: true
         content:
@@ -152,6 +154,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "admin/alerts.openapi.yaml#/components/responses/AuditUnavailable"
   /internal/admin/settings/{module}:
     parameters:
       - $ref: "#/components/parameters/Module"

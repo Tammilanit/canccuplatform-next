@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 from collections.abc import Iterable
+from functools import partial
 
 from lanstage_kit import (
     KitError,
@@ -24,7 +25,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from . import profile as prof
-from .alert_api import alert_routes
+from .alert_api import alert_routes, guard_settings
 from .alert_engine import AlertEngine, NoOthers
 from .alert_pages import alert_pages
 from .alert_store import MemoryAlertStore
@@ -50,7 +51,7 @@ from .platform_sign_in import PlatformHost
 from .presets import PRESETS
 from .profile_pages import capped_body, profile_routes
 from .roles import RIGHTS_WRITE
-from .service import BadSettings, Service
+from .service import BadSettings, Service, SettingsGuard
 from .settings_pages import module_of, settings_routes
 from .stack_pages import stack_pages
 from .tenancy import TenantPaths
@@ -88,6 +89,11 @@ def create_app(
         alerts = AlertEngine(
             MemoryAlertStore(), service.bus, NoOthers(), no_settings, no_audit, auth.now
         )
+
+    engine = alerts
+
+    def guard(session: Session) -> SettingsGuard:
+        return partial(guard_settings, engine, service, session, refuse=False)
 
     async def need(request: Request, right: str) -> Session:
         return await authorize(request.headers.get("cookie"), right)
@@ -217,6 +223,10 @@ def create_app(
             raise BadSettings("body needs settings_version and values")
         values = body["values"]
         service.check_settings(module, values)
+        if module == ZONE_MODULE:  # admin's own: its alert settings need their right (O4)
+            values = await guard_settings(
+                engine, service, session, body["settings_version"], values, refuse=True
+            )
         wanted = values.get(ZONE_KEY) if module == ZONE_MODULE else None
         was = body.get("was")  # optional: the values as the caller read them, as the form's was.*
         unchanged = isinstance(was, dict) and was.get(ZONE_KEY) == wanted
@@ -241,7 +251,9 @@ def create_app(
         session = await need(request, "admin.profile.write")
         body = await capped_body(request, prof.MAX_ZIP_BYTES)
         return JSONResponse(
-            await service.import_zip(body, session.user_id, lambda z: zone.save(request, z))
+            await service.import_zip(
+                body, session.user_id, lambda z: zone.save(request, z), guard(session)
+            )
         )
 
     async def rights_presets(request: Request) -> Response:
@@ -294,7 +306,7 @@ def create_app(
             *stack_pages(alerts, platform_session, watch, names_of),
             Route("/static/ui.css", static_ui_css, methods=["GET"]),
             Route("/static/{name}.js", static_script, methods=["GET"]),
-            *profile_routes(service, auth, need, zone),
+            *profile_routes(service, auth, need, zone, guard),
             *auth_routes(auth, authorize, on_event, viewer),
             *people_routes(auth, need, on_event),
             *event_routes(need, tenants_api, auth.users, service.declarations),

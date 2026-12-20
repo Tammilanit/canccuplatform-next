@@ -3,6 +3,7 @@ two ways to replace it, Load from the event folder and Upload, each asking first
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
@@ -21,7 +22,7 @@ from .auth import Auth
 from .auth_routes import Need
 from .event_zone import EventZone
 from .pages import BASE, event_of, page
-from .service import Service
+from .service import Service, SettingsGuard
 from .settings_view import when
 
 DOWNLOAD = '<a class="lanstage-button lanstage-button--secondary" href="/api/admin/profile" '
@@ -111,8 +112,15 @@ def _ask(title: str, replaced: str, loaded: bool, form: str, problem: str = "") 
     )
 
 
-def profile_routes(service: Service, auth: Auth, need: Need, zone: EventZone) -> list[Route]:
-    """`zone` is the event record's time zone, which a profile's `admin.timezone` is (#891)."""
+def profile_routes(
+    service: Service,
+    auth: Auth,
+    need: Need,
+    zone: EventZone,
+    guard: Callable[[Session], SettingsGuard],
+) -> list[Route]:
+    """`zone` is the event record's time zone, which a profile's `admin.timezone` is (#891);
+    `guard` what of a profile's alert settings the person who loads it may store."""
 
     async def ask_page(
         request: Request, session: Session, body: str, status: int = 200
@@ -215,7 +223,7 @@ def profile_routes(service: Service, auth: Auth, need: Need, zone: EventZone) ->
                     raise prof.ProfileInvalid("profile zip is too large")
                 data = await file.read()
             result = await service.import_zip(
-                data, session.user_id, lambda z: zone.save(request, z)
+                data, session.user_id, lambda z: zone.save(request, z), guard(session)
             )
         except KitError as exc:
             if exc.status != 400:
@@ -241,7 +249,9 @@ def profile_routes(service: Service, auth: Auth, need: Need, zone: EventZone) ->
 
     async def profile_load(request: Request) -> Response:
         session = await need(request, "admin.profile.write")
-        result = await service.load_profile(session.user_id, lambda z: zone.save(request, z))
+        result = await service.load_profile(
+            session.user_id, lambda z: zone.save(request, z), guard(session)
+        )
         query = urlencode(
             [("message", f"Loaded {result['name']}")] + [("warn", w) for w in result["warnings"]]
         )
