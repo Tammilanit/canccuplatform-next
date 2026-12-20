@@ -7,7 +7,7 @@
 //                                                      image, see the pack's README section)
 // The HTML stays out of the repo: it carries about 1 MB of embedded fonts and is rebuilt exactly.
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -85,15 +85,30 @@ async function writeHtml(htmlDir, fontsDir) {
   console.log(`wrote ${SHEETS.reduce((n, s) => n + s.widths.length, 0)} sheets to ${htmlDir}`);
 }
 
+/**
+ * The pages --render shoots: the current SHEETS at their widths, never whatever else the HTML folder
+ * holds (a renamed sheet's stale page would come back as a stray PNG).
+ */
+export function renderPages(htmlDir) {
+  return SHEETS.flatMap((s) =>
+    s.widths.map((width) => {
+      const name = `${s.file}-${width}`;
+      const html = join(htmlDir, `${name}.html`);
+      if (!existsSync(html)) throw new Error(`${html} is missing: run node build.mjs first`);
+      return { name, width, html };
+    }),
+  );
+}
+
 async function render(htmlDir) {
+  const pages = renderPages(htmlDir);
   const require = createRequire(join(process.env.LANSTAGE_PLAYWRIGHT_DIR ?? process.cwd(), "noop.js"));
   const { chromium } = require("playwright-core");
   const browser = await chromium.launch();
   try {
-    for (const name of readdirSync(htmlDir).filter((f) => f.endsWith(".html")).sort()) {
-      const w = Number(name.match(/-(\d+)\.html$/)[1]);
+    for (const { name, width: w, html } of pages) {
       const pg = await browser.newPage({ viewport: { width: w, height: 900 }, deviceScaleFactor: 1 });
-      await pg.goto(pathToFileURL(join(htmlDir, name)).href);
+      await pg.goto(pathToFileURL(html).href);
       await pg.evaluate(() => document.fonts.ready);
       // The render check of the mockup rules: text wider than its box is clipped or overlaps.
       const clipped = await pg.evaluate(() =>
@@ -104,11 +119,10 @@ async function render(htmlDir) {
       const wide = await pg.evaluate(() => document.documentElement.scrollWidth);
       if (wide > w) clipped.push(`the page is ${wide} px wide`);
       if (clipped.length) console.warn(`${name}: ${clipped.slice(0, 8).join(", ")}`);
-      const png = name.replace(/\.html$/, "");
-      await pg.screenshot({ path: join(HERE, `${png}.png`), fullPage: true });
-      if (SCROLLED.has(png)) {
+      await pg.screenshot({ path: join(HERE, `${name}.png`), fullPage: true });
+      if (SCROLLED.has(name)) {
         await pg.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-        await pg.screenshot({ path: join(HERE, `${png}-scrolled.png`) });
+        await pg.screenshot({ path: join(HERE, `${name}-scrolled.png`) });
       }
       await pg.close();
     }
