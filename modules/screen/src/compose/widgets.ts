@@ -43,6 +43,8 @@ export interface ZoneFacts extends FeatureFacts {
    * (src/compose/state.ts). Absent: not read; `null`: nothing to show, or (`checkin`) the read failed.
    */
   playlist?: PlaylistView | null;
+  /** The zone's own playlist once through, also while a break's view has none (playing.ts). */
+  playlistRun?: number | null;
   /** Each distinct wall the zone's `photo` entries ask for, by wallKey; null: no photos to show. */
   photos?: Record<string, Record<string, unknown> | null>;
   checkin?: CheckinCode | null;
