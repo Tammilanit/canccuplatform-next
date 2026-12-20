@@ -266,7 +266,9 @@ export class Engine {
     now: Date,
   ): Promise<boolean> {
     const slot = (await slotsOf(c, m.id)).find((s) => s.zone_key === zone);
-    if (slot === undefined || slot.granted === "hero" || slot.granted === "pass") return false;
+    // Only a waiting slot has a queue place (queue-data.ts): one on air, stepped down or inside a
+    // condensed round would write a move that moves nothing.
+    if (slot === undefined || (slot.granted !== null && slot.granted !== "rail")) return false;
     slot.forward_at = now;
     await saveSlot(c, slot);
     await this.history(c, m, now, { action: "moved", zone, actor });

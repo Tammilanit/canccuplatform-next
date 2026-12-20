@@ -84,4 +84,25 @@ run("airtime follow-ups (#1339)", () => {
     await tick(600);
     expect((await row(h.id))?.end_reason).toBe("stale");
   });
+
+  it("moves forward only a moment that waits, never one stepped down to a smaller box", async () => {
+    const a = await start({ ...hot(1), ttl_seconds: 600 }, 0);
+    const b = await start(hot(2), 0);
+    await tick(91);
+    const granted = await w.tx("demo", async (c) =>
+      (await c.query(`SELECT granted FROM moment_slots WHERE moment_id = $1`, [a.id])).rows[0]
+        ?.granted,
+    );
+    expect(granted).toBe("down");
+    const actor = { user_id: "u_1", name: "Demo crew" };
+    const moved = await w.tx("demo", async (c) =>
+      w.engine.forward(c, (await lockMoment(c, a.id))!, "main", actor, w.at(92)),
+    );
+    expect(moved).toBe(false);
+    const rows = await w.tx("demo", (c) =>
+      c.query(`SELECT 1 FROM moments_history WHERE action = 'moved'`),
+    );
+    expect(rows.rowCount).toBe(0);
+    expect((await row(b.id))?.ended_at).toBeNull();
+  });
 });
