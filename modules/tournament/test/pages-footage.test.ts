@@ -187,4 +187,16 @@ describe.skipIf(!DATABASE_URL)("the footage pages", () => {
     expect(pageProblems(desk.body)).toEqual([]);
     expect(desk.body).toContain("The screens skip this clip: its format could not be converted.");
   });
+
+  test("a link sent with its file is not shown as a file asked for; one with no copy is", async () => {
+    const s = await startedSession(w);
+    const link = (n: string) => ({ name: "link", value: `https://www.youtube.com/watch?v=${n}` });
+    await send("p1", [{ name: "session_id", value: s.id }, link("both"), fileOf("c.mp4", mp4(), "video/mp4")]); // prettier-ignore
+    const desk = async () => (await page("mika", "/crew/footage")).body;
+    expect(await desk()).not.toContain("the file was asked for");
+    await send("p2", [{ name: "session_id", value: s.id }, link("alone")]);
+    expect((await desk()).match(/the file was asked for/g)).toHaveLength(1);
+    const csv = await w.call("lead", "GET", "/api/tournament/footage/export");
+    expect(csv.rawPayload.toString("latin1").match(/,file asked/g)).toHaveLength(1);
+  });
 });

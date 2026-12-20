@@ -57,7 +57,14 @@ export function linksCsv(rows: Row[]): string {
       r.state,
       r.file ?? "",
       r.link ?? "",
-      r.link === null ? "" : r.copy === "saved" ? "copy saved" : "file asked",
+      // A link sent with its file needs no copy (`none`): only `failed` asked for the file.
+      r.link === null
+        ? ""
+        : r.copy === "saved"
+          ? "copy saved"
+          : r.copy === "failed"
+            ? "file asked"
+            : "",
     ]);
   return `${lines.map((l) => l.map(cell).join(",")).join("\n")}\n`;
 }
