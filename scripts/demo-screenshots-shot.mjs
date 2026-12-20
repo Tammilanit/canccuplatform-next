@@ -54,6 +54,25 @@ export function descriptionProblem(path, seen) {
 }
 
 /**
+ * What the page rule reads on a page: whether it has a title row and its description's text,
+ * without a status chip's tooltip, which is shown on demand (as both page_check twins read it).
+ * Runs in the page through `page.evaluate`, so it keeps its helper inside.
+ */
+export function pageHeadSeen(doc = document) {
+  const textOf = (node) =>
+    node.nodeType === 3
+      ? node.data
+      : node.classList?.contains("lanstage-tip__text")
+        ? ""
+        : [...node.childNodes].map(textOf).join("");
+  const desc = doc.querySelector("main .lanstage-pagehead__desc");
+  return {
+    head: doc.querySelector("main .lanstage-pagehead") !== null,
+    text: desc ? textOf(desc).replace(/\s+/g, " ").trim() : "",
+  };
+}
+
+/**
  * `shot(name, path, viewport, cookie, options)`: one page in a fresh context, written to
  * `out/<name>.png` unless `check`. A failure is handed to `fail`, never thrown, so the run goes on.
  * Without `book`, a window only the book takes fails.
@@ -110,16 +129,7 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
           .catch(() => undefined);
       if (refused.length)
         throw new Error(`its API reads answered ${refused.join(", ")}`);
-      const described = descriptionProblem(
-        path,
-        await page.evaluate(() => ({
-          head: document.querySelector("main .lanstage-pagehead") !== null,
-          text:
-            document
-              .querySelector("main .lanstage-pagehead__desc")
-              ?.textContent?.trim() ?? "",
-        })),
-      );
+      const described = descriptionProblem(path, await page.evaluate(pageHeadSeen));
       if (described) throw new Error(described);
       if (tall) {
         // A full-page capture would leave the sticky bottom bar where the window ended.
