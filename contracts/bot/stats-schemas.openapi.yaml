@@ -1,0 +1,157 @@
+# Part of bot.openapi.yaml: the schemas of the statistics' answers (contracts/bot.md, Counts),
+# referenced from bot/stats.openapi.yaml and linted through bot.openapi.yaml (contracts/README.md,
+# Shared components). Kept apart so bot.openapi.yaml stays within its size.
+Stats:
+  type: object
+  required: [hours, top_games, window_hours, window_defaulted]
+  additionalProperties: false
+  properties:
+    window_hours:
+      type: integer
+      minimum: 1
+      maximum: 168
+      description: The hours counted back from now (`hours`, or the event's `stats_window_hours`).
+    since:
+      $ref: "#/Since"
+      description: Sent while `window_defaulted` is `false`, absent while it is `true` (#990).
+    window_defaulted:
+      $ref: "#/WindowDefaulted"
+    hours:
+      type: array
+      items:
+        type: object
+        required: [hour, online, online_max, in_voice, messages]
+        additionalProperties: false
+        properties:
+          hour:
+            type: string
+            format: date-time
+            description: The hour's start.
+          online:
+            type: [number, "null"]
+            minimum: 0
+            description: Members online, the average of the hour's minutes; `null` while the presence feed was off.
+          online_max:
+            type: [integer, "null"]
+            minimum: 0
+            description: The most members online in one minute of the hour.
+          in_voice:
+            type: [number, "null"]
+            minimum: 0
+            description: Members in voice, the average of the hour's minutes; `null` while the voice feed was off.
+          messages:
+            type: [integer, "null"]
+            minimum: 0
+            description: Messages in the hour, in channels everyone can read; `null` while the messages feed was off.
+    top_games:
+      type: array
+      maxItems: 12
+      items:
+        $ref: "#/GameHoursEntry"
+WindowDefaulted:
+  type: boolean
+  description: >-
+    Additive (#990): `true` while admin has not answered the event's first read of the bot's settings,
+    so the window is the default 96 hours with no reset (contracts/bot.md, Counts).
+Since:
+  type: [string, "null"]
+  format: date-time
+  description: The statistics' reset (`stats_since`, contracts/bot.md, Counts); `null` when there is none.
+GameHoursEntry:
+  type: object
+  required: [game_id, name, player_hours, previous_rank]
+  additionalProperties: false
+  properties:
+    game_id:
+      type: [string, "null"]
+      description: The game in the event's catalogue; `null` for a game Discord detected that no catalogue game claims.
+    application_id:
+      type: string
+      description: Only with `game_id` `null`, the Discord application the game is keyed by (#916).
+    name:
+      type: string
+      description: The catalogue's name, or a detected game's as most of its minutes spell it; never free text.
+    player_hours:
+      type: number
+      minimum: 0
+      description: Player-minutes over the window, divided by 60 and rounded to two decimals.
+    peak_players:
+      type: integer
+      minimum: 0
+      description: >-
+        Additive (#987): the most players at once in the window, per activity name or application
+        (contracts/bot.md, Player-hours over a window).
+    previous_rank:
+      type: [integer, "null"]
+      minimum: 1
+      description: Its place in the same window ending an hour earlier; `null` when it had no minutes then.
+GameHours:
+  type: object
+  required: [window_hours, window_defaulted, games, others_hours]
+  additionalProperties: false
+  properties:
+    since:
+      $ref: "#/Since"
+      description: Sent while `window_defaulted` is `false`, absent while it is `true` (#990).
+    window_defaulted:
+      $ref: "#/WindowDefaulted"
+    window_hours:
+      type: integer
+      minimum: 1
+      maximum: 168
+    games:
+      type: array
+      maxItems: 12
+      items:
+        $ref: "#/GameHoursEntry"
+    others_hours:
+      type: number
+      minimum: 0
+      description: The player-hours of every game past `games` and of the activities never named.
+    counts_from:
+      type: [string, "null"]
+      format: date-time
+      description: >-
+        Additive (#918): the oldest count the bot keeps (an hour's start or a minute), `null` while
+        it keeps none. Screen's peaks and graphs count from it as from `since`, so counts that are
+        gone here leave the screens too.
+    total_hours:
+      type: number
+      minimum: 0
+      description: >-
+        Additive (#960): every player-hour from `since` on (from the first count without a reset),
+        named or not, hidden games left out, whatever the window: Screen's `hours` milestone.
+        Absent while `window_defaulted` is `true` (#990).
+    hours:
+      type: array
+      description: >-
+        Additive (#987): the last week by the hour (168 hours at most, the hour going on the last),
+        oldest first, an hour with neither counts nor play left out (contracts/bot.md, For the screens).
+      items:
+        type: object
+        required: [hour, online, in_voice, messages, player_hours, top_game]
+        additionalProperties: false
+        properties:
+          hour:
+            type: string
+            format: date-time
+            description: The hour's start.
+          online:
+            type: [integer, "null"]
+            minimum: 0
+            description: The hour's highest count of members online; `null` with no count in it.
+          in_voice:
+            type: [integer, "null"]
+            minimum: 0
+            description: The hour's highest count of members in voice; `null` with no count in it.
+          messages:
+            type: [integer, "null"]
+            minimum: 0
+            description: Messages in the hour; `null` with no count in it.
+          player_hours:
+            type: number
+            minimum: 0
+            description: Every player-hour of a game played in the hour, two decimals.
+          top_game:
+            type: [string, "null"]
+            description: The hour's most played game as the top games name it; `null` while none is named.
