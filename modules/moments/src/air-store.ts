@@ -5,6 +5,8 @@
  */
 import type { SqlClient } from "@lanstage/kit";
 import type { Grant, ZoneIn } from "./air-plan.js";
+import { stepsEnd } from "./air-wire.js";
+import type { Sent } from "./air-wire.js";
 
 /**
  * The one order every path takes zone rows in: main first (the tick passes it first), then by
@@ -99,16 +101,17 @@ export async function unplacedOn(c: SqlClient, zone: string): Promise<Map<string
 }
 
 /**
- * The overrides on `zone` sent with steps: a story's, or a condensed round's, which plays as one
- * piece until it ends even once the moments inside it have all ended (rule 6, #1366).
+ * The overrides on `zone` sent with steps, by when the steps end: a story's, or a condensed
+ * round's, which plays as one piece until then even once the moments inside it have all ended
+ * (rule 6, #1366).
  */
-export async function steppedOn(c: SqlClient, zone: string): Promise<Set<string>> {
+export async function steppedOn(c: SqlClient, zone: string): Promise<Map<string, number>> {
   const { rows } = await c.query(
-    `SELECT o.override_id FROM moment_overrides o JOIN moment_slots s USING (override_id)
+    `SELECT o.override_id, o.sent FROM moment_overrides o JOIN moment_slots s USING (override_id)
      WHERE s.zone_key = $1 AND NOT o.ended AND jsonb_typeof(o.sent -> 'steps') = 'array'`,
     [zone],
   );
-  return new Set(rows.map((r) => r.override_id as string));
+  return new Map(rows.map((r) => [r.override_id as string, stepsEnd(r.sent as Sent) as number]));
 }
 
 export async function slotsOf(c: SqlClient, momentId: string): Promise<SlotRow[]> {

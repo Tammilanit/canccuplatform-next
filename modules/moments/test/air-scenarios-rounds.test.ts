@@ -7,6 +7,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import { DATABASE_URL, freshDatabase, world } from "./helpers.js";
+import type { MomentRequest } from "../src/engine.js";
 import { card, hot, scenario } from "./air-scenario-kit.js";
 
 const run = DATABASE_URL ? describe : describe.skip;
@@ -130,4 +131,63 @@ run("condensed rounds across passes (#1366)", () => {
     await s.tick(134);
     expect(await s.ended("hot1")).toBe("expired");
   });
+  it("#1371 review: a crew cut into a round puts the holder in the rail, and nothing flashes there", async () => {
+    await s.airtime('{"gap_seconds": 0}');
+    await s.request(0, "card", card);
+    await s.report(0, "main", { placed: ["card.main"] });
+    await s.request(1, "st", standings);
+    for (let i = 1; i <= 4; i += 1) await s.request(1 + i, `hot${String(i)}`, hot(i));
+    await s.tick(60);
+    expect(s.screen("main").map((o) => [o.id, o.regions, o.steps?.length])).toEqual([
+      ["st.main.2", ["hero", "rail"], 5],
+    ]);
+    await s.request(75, "spot", spotlight);
+    // Still marked as a round's holder in the pass that pushes it aside, it is the rail's.
+    expect(s.screen("main").map((o) => [o.id, o.regions])).toEqual([
+      ["spot.main", ["hero"]],
+      ["st.main.2", ["rail"]],
+    ]);
+    await s.tick(76);
+    expect(s.sent("hot1.main")).toEqual([]);
+    expect(s.sent("st.main.3")).toEqual([]);
+  });
+
+  it("#1371 review: a round's holder renewed past the round shows its renewal, and steps down", async () => {
+    await queue(4);
+    await s.tick(70);
+    expect(s.screen("main").map((o) => [o.id, o.until, o.steps?.length])).toEqual([
+      ["hot1.main.2", 160, 4],
+    ]);
+    for (const n of [2, 3, 4]) await s.end(80 + n, `hot${String(n)}`);
+    const renewed = hot(1, 300);
+    await s.request(110, "hot1", { ...renewed, content: { ...renewed.content, players: 99 } });
+    // The round's steps would end at 160 and leave an ended moment's card in the hero until 410.
+    expect(s.screen("main")).toEqual([
+      { id: "hot1.main.2", regions: ["hero", "rail"], from: 70, until: 410, steps: null },
+    ]);
+    await s.tick(200);
+    expect(s.screen("main").map((o) => [o.id, o.regions])).toEqual([["hot1.main.2", ["rail"]]]);
+  });
 });
+
+const standings: MomentRequest = {
+  class: "tournament",
+  template: "leaderboard",
+  content: { title: "Cup", rows: [{ rank: 1 }] },
+  origin: "rule",
+  rule_id: "standings",
+  why: "rule: tournament.match.finished",
+  regions: ["hero", "rail"],
+  dedupe_key: "standings:",
+};
+
+const spotlight: MomentRequest = {
+  class: "spotlight",
+  template: "title_card",
+  content: { title: "Crew pick" },
+  origin: "crew",
+  why: "crew",
+  regions: ["hero"],
+  ttl_seconds: 30,
+  actor: { user_id: "u", name: "Crew" },
+};

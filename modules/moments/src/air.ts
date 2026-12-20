@@ -32,7 +32,7 @@ import {
 } from "./air-store.js";
 import type { SlotRow } from "./air-store.js";
 import { overrideChanges, rankOn } from "./arbiter.js";
-import { wire } from "./air-wire.js";
+import { inRound, stepsEnd, wire } from "./air-wire.js";
 import type { Sent } from "./air-wire.js";
 import { endOverride, liveOverrides, loadOrders, putOverride } from "./store.js";
 import { condensedSteps, noteStepDown } from "./air-steps.js";
@@ -91,7 +91,7 @@ function slotIn(
   air: AirSettings,
   placed: boolean,
   unplaced: ReadonlyMap<string, number>,
-  stepped: ReadonlySet<string>,
+  stepped: ReadonlyMap<string, number>,
 ): SlotIn {
   return {
     moment_id: m.id,
@@ -101,7 +101,9 @@ function slotIn(
     origin: m.origin,
     rule_id: m.rule_id,
     segment: segmentOf(m),
-    has_steps: m.steps !== null || (s.override_id !== null && stepped.has(s.override_id)),
+    has_steps: m.steps !== null,
+    in_round:
+      m.steps === null && s.override_id !== null && inRound(stepped.get(s.override_id), s.ends_at),
     shown: s.generation > 0,
     placed,
     unplaced_since: s.override_id === null ? null : (unplaced.get(s.override_id) ?? null),
@@ -310,9 +312,13 @@ async function send(
   // A condensed round plays its steps from its `starts_at` and lasts their sum: remade after a
   // member left, they would run longer and the card would jump, and after the last one it would
   // fall back to the holder's own card (#1366). With the same members the step length holds, so
-  // fresh steps carry a renewal's content (rule 5).
+  // fresh steps carry a renewal's content (rule 5); so do the holder's own once a renewal outlasts
+  // the round.
   const kept =
-    m.steps === null && before.steps !== null && before.steps.length !== (condensed?.length ?? 0);
+    m.steps === null &&
+    before.steps !== null &&
+    before.steps.length !== (condensed?.length ?? 0) &&
+    inRound(stepsEnd(before), s.ends_at);
   const steps = kept ? before.steps : base.steps;
   const next: Sent = { id: before.id, ...base, steps, starts_at: before.starts_at };
   const changed = overrideChanges(before, next);
