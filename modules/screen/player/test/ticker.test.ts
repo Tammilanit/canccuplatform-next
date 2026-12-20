@@ -5,7 +5,7 @@
  * the sizes the browser would measure.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { STEP_MS, fitTickers } from "../src/ticker.js";
+import { STEP_MS, fitTickers, speedOf } from "../src/ticker.js";
 import { Player } from "../src/player.js";
 import { Screen } from "../src/screen.js";
 import { FakeApi, fakeNav, json, screenState } from "./fake.js";
@@ -162,6 +162,12 @@ describe("the ticker's line", () => {
 
   // Fix-check on #779: a new pace timed a line not laid out over a 0-wide track, a 1 s loop that
   // was never timed again.
+  // #1328: since #922 the event's `normal` is 120 px a second and 180 is `fast`.
+  it("crawls at the event's normal pace for a state that names none", () => {
+    expect(speedOf({ text: "x" })).toBe(120);
+    expect(speedOf({ speed: 80 })).toBe(80);
+  });
+
   it("keeps a new pace for a crawling line until it is laid out again", () => {
     layOutLines(1600, 2400);
     const root = document.createElement("main");
