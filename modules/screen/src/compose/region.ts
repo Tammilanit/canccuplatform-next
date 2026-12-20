@@ -126,9 +126,11 @@ export function region(
   });
   const skipEmpty = setting.skip_empty !== false;
   const off = new Set(role === "hero" ? [...NOT_HERO, ...(input.heroOff ?? [])] : []);
-  // A chip is drawn inside the box over its turns (#919), never a turn of its own.
+  // A chip is drawn inside the box over its turns (#919), never a turn of its own. A milestone
+  // has a card only for 5 minutes after a mark, else it is skipped whatever `skip_empty` says
+  // (#1328): it is on every built-in rail, and was an empty turn each cycle.
   const sequence = widgets.flatMap((w, i) =>
-    (skipEmpty && w.view.empty) ||
+    ((skipEmpty || w.widget === "milestone") && w.view.empty) ||
     off.has(w.widget) ||
     w.enabled === false ||
     CHIPS.has(w.widget) ||

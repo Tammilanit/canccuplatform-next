@@ -165,7 +165,7 @@ A zone sets, per region id of its layout (`Zone.regions.<region id>`):
 | `rotation` | `sequence` (in order), `shuffle` (a new order each cycle, seeded per zone and cycle so all screens of a zone agree) or `director` (The Director) | `director` for the region whose role is `hero` and for a box that picks from the pool (The pool), else `sequence` |
 | `indicator` | How a hero region's screens show its turn: `line` (a thin line that fills over the turn, with a dot per widget: one for each widget, however often it comes in `order`, #977), `ring` (a ring that fills, in the top right corner) or `off` (The Director) | `line` |
 | `dwell_seconds` | One dwell for every widget, 5–3600; a widget entry's `props.dwell_seconds` overrides it | the layout's `rotate_seconds` |
-| `skip_empty` | Skip widgets with `empty: true` | `true` |
+| `skip_empty` | Skip widgets with `empty: true` (an empty `milestone` is skipped either way, #1328) | `true` |
 | `idle` | What the region shows when every widget is empty: `logo` (a region of statistics only gives its cells away instead, see Boxes waiting for their source), `blank`, `collapse` (the region's cells are left to the regions it overlaps or the background), or `next` (the zone's next public run-of-show item with a big countdown, else the logo) | `logo` |
 | `area` | The region's place on the layout's grid (`column`, `row`, `columns`, `rows`, as the layout's `area`), in place of the layout's: the box's size and position (see Box sizes and hidden boxes) | `null`: the layout's |
 | `hidden` | `true`: the region is not drawn (see Box sizes and hidden boxes) | `false` |

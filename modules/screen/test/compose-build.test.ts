@@ -194,6 +194,18 @@ describe("the builder", () => {
     expect(hero?.widgets.every((w) => w.dwell_seconds === 20)).toBe(true);
   });
 
+  // #1328: the milestone is on every built-in rail, and its card is empty but for 5 minutes after
+  // a mark; `skip_empty: false` gave such a rail an empty turn every cycle.
+  it("never gives an empty milestone a turn, whatever skip_empty says", () => {
+    const zone = { key: "main", layoutId: null, regions: { rail: { skip_empty: false } } };
+    const rail = buildRegions(input({ zone })).regions.find((r) => r.id === "rail");
+    const at = rail?.widgets.findIndex((w) => w.widget === "milestone") ?? -1;
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(rail?.widgets[at]?.view.empty).toBe(true);
+    expect(rail?.order).not.toContain(at);
+    expect(rail?.order.length).toBeGreaterThan(0);
+  });
+
   it("shuffles the same way for every screen of a zone within a cycle", () => {
     const zone = {
       key: "main",
