@@ -185,6 +185,45 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
     expect(d.more?.name).toBe("+5 more games");
   });
 
+  // #1349: with 90 games the folded line was measured again for each game folded, every length
+  // of its names each time, thousands of layouts: the player stood still for some 20 s, and the
+  // layout guard's wait on the Pulse ran out. The line is measured once the fold has ended.
+  it("90 games in the Pulse rail: the folded line is measured once, not once a game", async () => {
+    const entry = poolEntry("now_playing", 8) as { view: { games: Record<string, unknown>[] } };
+    const [first] = entry.view.games;
+    entry.view.games = Array.from({ length: 90 }, (_, i) => ({ ...first, game_id: `g_${String(i)}`, name: `Demo Game ${String(i + 1)}`, players: 90 - i })); // prettier-ignore
+    const d = await inBox("Pulse rail", { entry }, async (page) => {
+      // A new size folds the box again (rows-fit.ts), now with the line's reads counted.
+      await page.evaluate(() => {
+        const w = window as unknown as { lanstageReads: number };
+        w.lanstageReads = 0;
+        // Over Element's own getter, which it reads on with the element as `this`.
+        Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
+          configurable: true,
+          get(this: HTMLElement): number {
+            if (this.classList.contains("lanstage-widget__folded")) w.lanstageReads += 1;
+            return Reflect.get<Element, "scrollWidth">(Element.prototype, "scrollWidth", this);
+          },
+        });
+      });
+      await page.setViewportSize({ width: 2560, height: 1440 });
+      await tick(page, 0);
+      return page.evaluate(() => {
+        const more = document.querySelector(".lanstage-widget--now_playing .lanstage-widget__row--others"); // prettier-ignore
+        return {
+          reads: (window as unknown as { lanstageReads: number }).lanstageReads,
+          name: more?.querySelector(".lanstage-widget__name")?.textContent ?? "",
+          folded: more?.querySelector(".lanstage-widget__folded:not([hidden])")?.textContent ?? "",
+        };
+      });
+    });
+    expect(d.name).toMatch(/^\+8\d more games$/);
+    // "+87 more games" and its players leave the rail's line no room for a whole name.
+    expect(d.folded).toBe("");
+    expect(d.reads, "reads of the folded line's width").toBeGreaterThan(0);
+    expect(d.reads, "reads of the folded line's width").toBeLessThan(20);
+  });
+
   // The lead's plan-vs-build check: the letters in the display face read as outlined in
   // Synthwave; frame r3-10a draws them solid, in the body face, bold.
   it("draws the avatars' letters in the body face, bold", async () => {
