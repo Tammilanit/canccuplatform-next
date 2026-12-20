@@ -89,6 +89,29 @@ async def tenant_by_id(request: Request) -> Response:
         return JSONResponse(await core.tenant_context(conn, tid, d.declared_flags))
 
 
+async def live_tenants(request: Request) -> Response:
+    """The live events, for admin's alert window (contracts/tenants.md, The live events): only
+    `status=live`, the one list a module needs across events."""
+    if request.query_params.get("status") != "live":
+        raise bad_request("status: live")
+    async with deps(request).db.platform() as conn:
+        rows = await conn.fetch(
+            "SELECT id, name, ends_at FROM tenants WHERE status = 'live' ORDER BY id"
+        )
+    return JSONResponse(
+        {
+            "tenants": [
+                {
+                    "tenant_id": r["id"],
+                    "name": r["name"],
+                    "ends_at": r["ends_at"].isoformat() if r["ends_at"] else None,
+                }
+                for r in rows
+            ]
+        }
+    )
+
+
 async def append_audit(request: Request) -> Response:
     d = deps(request)
     body = await body_of(request)
@@ -127,6 +150,7 @@ async def _append(conn: Any, tid: str | None, actor: dict[str, Any], e: dict[str
 ROUTES = [
     Route("/internal/tenants/resolve", resolve, methods=["GET"]),
     Route("/internal/tenants/ask", ask, methods=["GET"]),
+    Route("/internal/tenants/tenants", live_tenants, methods=["GET"]),
     Route("/internal/tenants/tenants/{tenant_id}", tenant_by_id, methods=["GET"]),
     Route("/internal/tenants/ip-mode", ip_mode, methods=["GET"]),
     Route("/internal/tenants/venues/{venue_id}", internal_venue, methods=["GET"]),

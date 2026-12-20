@@ -255,3 +255,20 @@ async def test_the_venue_info_and_the_usage_read_share_one_member_check(env: Env
     assert member_usage.status_code == 200
     assert [w["ssid"] for w in nobody_info.json()["wifi"]] == ["guest"]
     assert nobody_usage.status_code == 403
+
+
+async def test_a_module_reads_an_event_s_usage_by_its_id(env: Env) -> None:
+    """Admin's storage alert reads each live event's usage (contracts/tenants.md, Storage quota)."""
+    await make_tenant(env.db, "alpha", "alpha.example.org")
+    await set_quota(env, "alpha", 1000)
+    async with env.module("screen") as c:
+        await change(c, "reserve", "alpha", "screen", 900)
+    async with env.module("admin") as c:
+        read = await c.get("/internal/tenants/storage", params={"tenant_id": "alpha"})
+        unknown = await c.get("/internal/tenants/storage", params={"tenant_id": "nobody"})
+    assert read.status_code == 200
+    assert (read.json()["used_bytes"], read.json()["quota_bytes"]) == (900, 1000)
+    assert unknown.status_code == 404
+    async with env.client("tenants:8080") as c:
+        unsigned = await c.get("/internal/tenants/storage", params={"tenant_id": "alpha"})
+    assert unsigned.status_code == 401

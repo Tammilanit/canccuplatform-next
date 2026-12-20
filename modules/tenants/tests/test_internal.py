@@ -117,3 +117,26 @@ async def test_the_settings_time_zone_save_moves_every_modules_tenant_context(en
         by_id = await c.get("/internal/tenants/tenants/alpha")
     assert by_host.json()["time_zone"] == by_id.json()["time_zone"] == "Europe/Helsinki"
     assert ("t:alpha:events:tenants", "tenants.tenant.changed") in env.events()
+
+
+async def test_the_live_events_list_names_only_live_events(env: Env) -> None:
+    """Admin's alert window (contracts/tenants.md, The live events): which events are live."""
+    for tid, status in (("draft-one", "draft"), ("live-one", "live"), ("old-one", "archived")):
+        await make_tenant(env.db, tid, f"{tid}.example.org", status=status)
+    async with env.db.platform() as conn:
+        await conn.execute(
+            "UPDATE tenants SET ends_at = '2026-06-07T18:00:00Z' WHERE id = 'live-one'"
+        )
+    async with env.module("admin") as c:
+        live = await c.get("/internal/tenants/tenants", params={"status": "live"})
+        other = await c.get("/internal/tenants/tenants", params={"status": "draft"})
+    assert live.status_code == 200
+    assert [(t["tenant_id"], t["ends_at"]) for t in live.json()["tenants"]] == [
+        ("live-one", "2026-06-07T18:00:00+00:00")
+    ]
+    assert live.json()["tenants"][0]["name"]
+    assert other.status_code == 400
+    async with env.client("tenants:8080") as c:
+        assert (
+            await c.get("/internal/tenants/tenants", params={"status": "live"})
+        ).status_code == 401
