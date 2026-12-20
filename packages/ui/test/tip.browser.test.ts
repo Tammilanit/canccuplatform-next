@@ -103,6 +103,35 @@ describe.skipIf(browser === undefined)("tooltips (#782)", () => {
     await page.close();
   });
 
+  it("leave no tooltip fixed over the form after a click or Enter on a PC (#1343)", async () => {
+    const page = await render(1280, false);
+    await page.locator(".lanstage-tip__info").click();
+    await page.locator("#away").hover();
+    expect(await shown(page, ".lanstage-tip__info")).toBe("hidden");
+    await page.locator(".lanstage-tip__info").focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await page.mouse.move(0, 790);
+    expect(await shown(page, ".lanstage-tip__info")).toBe("hidden");
+    await page.close();
+  });
+
+  it("keep a hushed tooltip hushed while the pointer stays on its button (#1343)", async () => {
+    const page = await render(1280, false);
+    const button = await page.locator(".lanstage-tip__info").boundingBox();
+    if (!button) throw new Error("no info button");
+    await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
+    expect(await shown(page, ".lanstage-tip__info")).toBe("visible");
+    await page.keyboard.press("Escape");
+    // From the icon to the button's own edge: still on the button.
+    await page.mouse.move(button.x + 1, button.y + button.height / 2);
+    expect(await shown(page, ".lanstage-tip__info")).toBe("hidden");
+    await page.mouse.move(0, 790);
+    await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
+    expect(await shown(page, ".lanstage-tip__info")).toBe("visible");
+    await page.close();
+  });
+
   it("a hidden tooltip near the right edge does not widen the page at 390 px", async () => {
     const page = await render(
       390,

@@ -5,9 +5,16 @@ open, `admin_access` in plain words, read and saved through the tenants API as t
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
+from typing import cast
 
 import pytest
 from conftest import World, owner_and_member
+from lanstage_kit import TenantContext
+from lanstage_kit.rights import Session
+
+from lanstage_admin.event_views import access
+from lanstage_admin.event_widgets import EventData
 
 ANYWHERE = "From anywhere, after signing in"
 VENUE = "Only from the venue&#x27;s network"
@@ -86,6 +93,20 @@ async def test_a_refusal_from_tenants_is_the_shell_s_error_page(
         headers={"origin": "https://admin.example.test"},
     )
     assert r.status_code == 403 and title in r.text and "raw detail" not in r.text
+
+
+async def test_a_session_that_ends_before_tenants_answers_goes_to_sign_in(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    # The session passed admin's own check, then ended before tenants read it (#1343).
+    owner, _ = await owner_and_member(world, caplog)
+    world.tenants.refuse = (401, "not_signed_in")
+    r = await world.browser(owner).post(
+        "/admin/access",
+        data={"admin_access": "internet", "revision": "3"},
+        headers={"origin": "https://admin.example.test"},
+    )
+    assert r.status_code == 303 and r.headers["location"] == "/admin/sign-in"
 
 
 async def test_a_missing_right_on_save_shows_the_page_read_only(
@@ -174,3 +195,11 @@ async def test_the_read_only_page_says_where_screens_play(
     world.tenants.full = False
     r = await world.browser(owner).get("/admin/event")
     assert SCREENS_ANYWHERE in r.text and "name=screen_access" not in r.text
+
+
+def test_a_context_without_screen_access_reads_as_the_venue_s_network() -> None:
+    # Both kits treat a missing `screen_access` as restricted, so the page says that (#1343).
+    reader = Session("u1", "Aino", frozenset({"admin.settings.read"}), datetime.now(UTC))
+    ctx = cast(TenantContext, {"tenant_id": "demo", "admin_access": "internet"})
+    page = access(reader, EventData(tenant={"name": "Demo Event"}, ctx=ctx), None)
+    assert SCREENS_VENUE in page and SCREENS_ANYWHERE not in page
