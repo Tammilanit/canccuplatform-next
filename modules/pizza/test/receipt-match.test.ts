@@ -1,7 +1,7 @@
 /** The split of a receipt line over its pizzas, and the photo sent to the provider. */
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
-import { PROVIDER_MAX_BYTES, forProvider } from "../src/photos.js";
+import { PROVIDER_MAX_BYTES, TALL_EDGE, forProvider } from "../src/photos.js";
 import { matchReceipt } from "../src/receipt-match.js";
 import type { ReceiptLine } from "../src/reader.js";
 
@@ -66,6 +66,15 @@ describe("the photo sent to the provider", () => {
     expect(sent.type).toBe("image/jpeg");
     expect(sent.image.length).toBeLessThanOrEqual(PROVIDER_MAX_BYTES);
     expect((await sharp(sent.image).metadata()).format).toBe("jpeg");
+  });
+  it("sends a tall receipt's PNG kept before #789 at the tall edge, as cleanPhoto keeps one", async () => {
+    const tall = await sharp({
+      create: { width: 1000, height: 3000, channels: 3, background: "#fff" },
+    })
+      .png()
+      .toBuffer();
+    const sent = await forProvider(tall, "image/png");
+    expect(await sharp(sent.image).metadata()).toMatchObject({ width: 800, height: TALL_EDGE });
   });
   it("keeps a JPEG that already fits", async () => {
     const jpeg = await sharp({ create: { width: 50, height: 50, channels: 3, background: "#fff" } })

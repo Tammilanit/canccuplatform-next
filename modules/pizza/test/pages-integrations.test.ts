@@ -68,6 +68,33 @@ describe.skipIf(!DATABASE_URL)("the read log in Admin → Integrations", () => {
     expect(body).toContain("2,000 tokens");
   });
 
+  it("names one page of a menu read in the singular", async () => {
+    await logged({ kind: "menu", pages: 1, cost: 300 });
+    const body = await page();
+    expect(body).toMatch(/Menu, 1 page\s/);
+    expect(body).not.toContain("1 pages");
+  });
+
+  it("shows a read still running as reading, not failed, until it is past its time", async () => {
+    // A reservation the reader has not noted yet: outcome failed, no time taken.
+    const reserved = (at: string) =>
+      pool.query(
+        `INSERT INTO pizza_reads (tenant_id, at, day, kind, outcome, pages)
+         VALUES ('demo', $1, '2026-10-29', 'receipt', 'failed', 1)`,
+        [at],
+      );
+    await reserved(new Date(w.now.getTime() - 20_000).toISOString());
+    let body = await page();
+    expect(body).toContain("Still reading");
+    expect(body).not.toContain("Failed");
+    // One the process never noted (it died mid-call) stays failed.
+    await pool.query("DELETE FROM pizza_reads");
+    await reserved(new Date(w.now.getTime() - 3600_000).toISOString());
+    body = await page();
+    expect(body).toContain("Failed");
+    expect(body).not.toContain("Still reading");
+  });
+
   it("says when nothing was read this month", async () => {
     expect(await page()).toContain("No reads yet this month.");
   });

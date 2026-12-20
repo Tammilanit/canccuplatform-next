@@ -5,7 +5,9 @@
  * pages…" and then the table; a read past the page's time limit with Try again; and the table's
  * rows added, deleted and merged in place.
  */
+import { randomBytes } from "node:crypto";
 import type pg from "pg";
+import sharp from "sharp";
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "../src/settings.js";
@@ -112,6 +114,47 @@ describe.skipIf(browser === undefined)("reading a menu in Chromium", { timeout: 
     await page.getByText("The read is taking too long. Try again, or type the menu.").waitFor();
     await page.getByRole("button", { name: "Try again" }).waitFor();
     expect(await page.getByRole("button", { name: "Try again" }).isEnabled()).toBe(true);
+    await page.context().close();
+  });
+
+  it("counts the page's time limit from the end of the upload, so slow Wi-Fi is not a slow read", async () => {
+    const page = await open(1280);
+    // Noise does not compress: seconds to send at 100 kB/s, well past the 1.5 s limit.
+    const noise = await sharp(randomBytes(1200 * 1200 * 3), {
+      raw: { width: 1200, height: 1200, channels: 3 },
+    })
+      .png()
+      .toBuffer();
+    await page
+      .locator(".pizza-drop__input")
+      .setInputFiles([{ name: "p1.png", mimeType: "image/png", buffer: noise }]);
+    await page.locator("form[data-pages]").evaluate((f) => {
+      f.setAttribute("data-timeouts", "1500,1500,1500,1500,1500,1500");
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: 100_000,
+    });
+    const started = Date.now();
+    await page.getByRole("button", { name: "Read the photos" }).click();
+    const outcome = page.getByText(/Read 9 items · check them first|The read is taking too long/);
+    await outcome.waitFor({ timeout: 40_000 });
+    expect(await outcome.textContent()).toContain("Read 9 items");
+    // The upload itself took longer than the limit: only its end started the clock.
+    expect(Date.now() - started).toBeGreaterThan(1500);
+    await page.context().close();
+  });
+
+  it("goes to sign-in, as without the script, when the session ended before the read", async () => {
+    const page = await open(1280);
+    await page.locator(".pizza-drop__input").setInputFiles(await pages([410]));
+    await page.context().clearCookies();
+    await page.getByRole("button", { name: "Read the photos" }).click();
+    await page.waitForURL(/\/admin\/sign-in\?next=/);
+    expect(w.reader.menuCalls).toEqual([]);
     await page.context().close();
   });
 
