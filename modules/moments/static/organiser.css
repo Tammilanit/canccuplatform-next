@@ -114,6 +114,7 @@
   overflow: hidden;
   aspect-ratio: 16 / 9;
   margin-bottom: 0.75rem;
+  container-type: inline-size;
 }
 .moments-preview__frame iframe {
   position: absolute;
@@ -124,6 +125,13 @@
   border: 0;
   transform-origin: 0 0;
   transform: scale(var(--lanstage-preview-scale, 0.2));
+}
+/* Without moments.js (pages must work without it) the box's own width scales the frame; a
+   browser that cannot divide a length by one keeps the fixed fallback above. */
+@supports (scale: calc(100cqw / 1920px)) {
+  .moments-preview__frame iframe {
+    transform: scale(var(--lanstage-preview-scale, calc(100cqw / 1920px)));
+  }
 }
 
 /* The built-in rules: every rule on one grid, so the fields line up from row to row. */

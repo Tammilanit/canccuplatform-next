@@ -26,7 +26,7 @@ const script = file(new URL("../static/moments.js", import.meta.url));
 
 const ORIGIN = "http://moments.test";
 
-async function open(width: number): Promise<Page> {
+async function open(width: number, withScript = true): Promise<Page> {
   if (browser === undefined) throw new Error("the suite runs only with a browser");
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   const page = await context.newPage();
@@ -50,7 +50,7 @@ async function open(width: number): Promise<Page> {
   await page.route(`${ORIGIN}/moments/**`, (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: `<!doctype html><html><head><style>${css}</style></head><body class="lanstage-page">${String(body)}<script>${script}</script></body></html>`,
+      body: `<!doctype html><html><head><style>${css}</style></head><body class="lanstage-page">${String(body)}${withScript ? `<script>${script}</script>` : ""}</body></html>`,
     }),
   );
   await page.goto(`${ORIGIN}/moments/priorities?scope=`);
@@ -65,9 +65,15 @@ describe.skipIf(browser === undefined)(
       await browser?.close();
     });
 
-    for (const width of [1280, 390]) {
-      it(`draws the player at 1920 × 1080, scaled to fill its box, at ${String(width)} px`, async () => {
-        const page = await open(width);
+    // Pages work without moments.js too (its header): the CSS alone then scales the frame (#1339).
+    for (const [width, withScript] of [
+      [1280, true],
+      [390, true],
+      [1280, false],
+      [390, false],
+    ] as const) {
+      it(`draws the player at 1920 × 1080, scaled to fill its box, at ${String(width)} px${withScript ? "" : " without the script"}`, async () => {
+        const page = await open(width, withScript);
         const frame = page.frameLocator("iframe[data-preview]");
         await frame.locator("title").waitFor({ state: "attached" });
         const inner = await frame

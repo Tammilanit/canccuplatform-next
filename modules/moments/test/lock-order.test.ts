@@ -6,9 +6,9 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import type { MomentRequest } from "../src/engine.js";
-import { lockZone } from "../src/air-store.js";
+import { lockZone, slotsOf } from "../src/air-store.js";
 import { applyClaims } from "../src/placements.js";
-import { lockMoment } from "../src/store.js";
+import { knownZones, lockMoment } from "../src/store.js";
 import { DATABASE_URL, claims, freshDatabase, world } from "./helpers.js";
 import type { World } from "./helpers.js";
 
@@ -105,39 +105,59 @@ run("a crew action's lock order", () => {
   });
 
   /**
-   * The tick passes main first and skips a held zone, so it can hold main and then wait for
-   * entrance (its sound pump goes in key order), while a crew end holds entrance and waits for
-   * main: Postgres ends one of them. The end must still happen (#845: a withdrawn announcement
-   * answered 500 and stayed on air for its 15 minutes).
+   * Where two transactions still cross (the tick holds main and its sound pump waits for
+   * entrance, while a crew action holds entrance), Postgres ends one. A crew end it picks must
+   * still happen (#845: a withdrawn announcement answered 500 and stayed on air for its 15
+   * minutes). The crew starts waiting first, so its deadlock check runs first and it is the victim.
    */
-  it("a crew end that deadlocks with the tick is retried and ends the moment", async () => {
+  it("a crew end that Postgres picks as a deadlock's victim runs again and ends the moment", async () => {
     await w.tx("demo", (c) => c.query(`INSERT INTO moments_zones (zone_key) VALUES ('entrance')`));
     const started = await w.tx("demo", (c) => w.engine.request(c, spot, w.at(0)));
     if (started.status !== "started") throw new Error("not started");
     const id = started.moment.id;
     let mainHeld = (): void => undefined;
     const mainIsHeld = new Promise<void>((r) => (mainHeld = r));
-    let crewGoes = (): void => undefined;
-    const crewWent = new Promise<void>((r) => (crewGoes = r));
+    let entranceHeld = (): void => undefined;
+    const crewHoldsEntrance = new Promise<void>((r) => (entranceHeld = r));
     const tick = w.tx("demo", async (c) => {
       await lockZone(c, "main", "skip");
       mainHeld();
-      await crewWent;
-      // The crew end has taken entrance by now and waits for main.
-      await new Promise((r) => setTimeout(r, 300));
+      await crewHoldsEntrance;
+      // The crew is waiting for main by now; Postgres' deadlock check runs after 1 s of waiting.
+      await new Promise((r) => setTimeout(r, 500));
       await lockZone(c, "entrance", "wait");
     });
     await mainIsHeld;
+    let attempts = 0;
     const crew = w.tx("demo", async (c) => {
+      attempts += 1;
+      if (attempts === 1) {
+        await lockZone(c, "entrance", "wait");
+        entranceHeld();
+        await lockZone(c, "main", "wait");
+      }
       const m = await lockMoment(c, id);
       if (m !== null) await w.engine.end(c, m, "cleared", null, w.at(1));
     });
-    crewGoes();
     await Promise.all([tick, crew]);
+    expect(attempts).toBe(2);
     const { rows } = await w.tx("demo", (c) =>
       c.query(`SELECT ended_at FROM moments WHERE id = $1`, [id]),
     );
     expect(rows[0]?.ended_at).not.toBeNull();
+  });
+
+  it("walks a moment's zones in the one order every path locks them in: main, then by key", async () => {
+    for (const z of ["zz", "entrance", "aa"])
+      await w.tx("demo", (c) => c.query(`INSERT INTO moments_zones (zone_key) VALUES ($1)`, [z]));
+    const started = await w.tx("demo", (c) => w.engine.request(c, spot, w.at(0)));
+    if (started.status !== "started") throw new Error("not started");
+    const zones = await w.tx("demo", async (c) =>
+      (await slotsOf(c, started.moment.id)).map((s) => s.zone_key),
+    );
+    const known = await w.tx("demo", (c) => knownZones(c));
+    expect(zones).toEqual(["main", "aa", "entrance", "zz"]);
+    expect(known).toEqual(zones);
   });
 
   it("a rule's renewal waits for the zone before it locks the moment", async () => {

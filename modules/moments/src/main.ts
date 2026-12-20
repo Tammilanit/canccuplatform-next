@@ -118,7 +118,7 @@ async function main(): Promise<void> {
   // Screen tells it: read fresh at each arrival, a rare event; a failed read keeps the 5 minutes.
   const foodFullMinutes = (tenant: string) => screen.foodFullMinutes(tenant);
   const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn, foodFullMinutes }; // prettier-ignore
-  platformBus.subscribe(["tenants", "admin"], async (event) => {
+  const platformSub = platformBus.subscribe(["tenants", "admin"], async (event) => {
     if (event.source === "tenants") tenants.handleEvent(event);
     else rights.handleEvent(event);
     await handlePlatformEvent(consumer, event);
@@ -126,20 +126,25 @@ async function main(): Promise<void> {
   // An event that has no stream yet at the scan at start (one made before this boot, first used
   // after it) is found at the next rescan: every 5 seconds, as Screen's, not the kit's 30, so its
   // first placements reach On air while its moments still run.
-  tenantBus.subscribeTenants(
+  const tenantSub = tenantBus.subscribeTenants(
     TENANT_STREAMS,
     (event) => {
-      // `tenants.flags.changed` comes on the event's own stream, which the cache does not hear:
-      // a flag turned off counts from its next event, not 30 seconds later (#918).
+      // `tenants.flags.changed` comes on the event's own stream, which the host cache does not
+      // hear: the pages' requests see a flag change at once, not 30 seconds later. Food (#918)
+      // needs none of it: `foodOn` asks `byId`, never cached, at each pizza event, a rare one.
       if (event.source === "tenants") tenants.handleEvent(event);
       return handleTenantEvent(consumer, event);
     },
     { rescanMs: 5000 },
   );
-  replayBus.subscribeTenants(["screen"], (event) => handleZoneReplay(consumer, event), {
-    fromId: "0",
-    rescanMs: 5000,
-  });
+  const replaySub = replayBus.subscribeTenants(
+    ["screen"],
+    (event) => handleZoneReplay(consumer, event),
+    {
+      fromId: "0",
+      rescanMs: 5000,
+    },
+  );
 
   const app = buildApp({
     db,
@@ -194,10 +199,14 @@ async function main(): Promise<void> {
   const stop = async (): Promise<void> => {
     for (const t of [tick, resend, hourly]) clearInterval(t);
     await app.close();
+    // The loops stop first: closed, a read that fails as its connection quits logs nothing. Their
+    // close waits out the blocking read (5 s), so the grace below bounds it with the rest.
+    const loops = [platformSub, tenantSub, replaySub].map((s) => s.close());
     // A dependency that is down may never answer; do not let it hold the exit.
     const grace = new Promise((resolve) => setTimeout(resolve, 2000).unref());
     await Promise.race([
       Promise.allSettled([
+        ...loops,
         store.close(),
         ...listenStores.map((s) => s.close()),
         counters.close(),
