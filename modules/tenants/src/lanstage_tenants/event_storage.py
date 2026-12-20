@@ -298,15 +298,18 @@ async def _redirect_waiting(conn: Any, old: Mapping[str, Any] | None, new: Any) 
     on the platform they stay where they are (their bytes were never released), and for a new
     bucket they go there. A new generation makes an upload under way lose, as a module's call
     does; one that was going to the old bucket then deletes what it wrote there. A setting that
-    keeps the place only renames the target: an upload under way writes the very key the new one
-    would, so it finishes (#1343)."""
+    keeps the place keeps the generation and the claim: an upload under way writes the very key
+    the new one would, so it finishes (#1343). Either way the files retry at once with no error,
+    since a new secret is how an organiser answers a revoked key's `denied`."""
     if new is None:
         await conn.execute("DELETE FROM storage_items WHERE state = 'pending'")
         return
     target_id = new["id"]
     if old is not None and same_place(old, new):
         await conn.execute(
-            "UPDATE storage_items SET target_id = $1 WHERE state = 'pending'", target_id
+            "UPDATE storage_items SET target_id = $1, attempts = 0, next_try_at = now(),"
+            " last_error = NULL, failing_since = NULL, updated_at = now() WHERE state = 'pending'",
+            target_id,
         )
         return
     await conn.execute(

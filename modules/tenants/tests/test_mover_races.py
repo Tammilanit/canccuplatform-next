@@ -58,6 +58,30 @@ async def test_a_rotated_secret_lets_an_upload_under_way_finish(env: Env) -> Non
     assert KEY not in [s.key for s in env.bucket.seen if s.method == "DELETE"]
 
 
+async def test_a_rotated_secret_retries_a_file_backing_off_at_once(env: Env) -> None:
+    target = await _admin_event(env)
+    await _write_and_offer(env)
+    # The old key was revoked: the file waits out its backoff with the bucket's refusal.
+    async with env.db.tenant("alpha") as conn:
+        await conn.execute(
+            "UPDATE storage_items SET attempts = 5, next_try_at = now() + interval '1 hour',"
+            " last_error = 'denied', failing_since = now() - interval '1 hour'"
+        )
+    [before] = await items(env, "alpha")
+    await _save(env, _same_place(target))
+    [row] = await items(env, "alpha")
+    assert row["state"] == "pending" and row["target_id"] != target
+    assert row["attempts"] == 0 and row["last_error"] is None and row["failing_since"] is None
+    async with env.db.tenant("alpha") as conn:
+        assert await conn.fetchval("SELECT next_try_at <= now() FROM storage_items")
+    # Still the same place, so an upload under way keeps its generation and finishes.
+    assert row["generation"] == before["generation"]
+    await mover.run_due(env.deps)
+    assert env.bucket.objects == {KEY: DATA}
+    [row] = await items(env, "alpha")
+    assert row["state"] == "stored"
+
+
 async def test_a_lost_upload_never_deletes_a_copy_stored_at_the_same_place(env: Env) -> None:
     target = await _admin_event(env)
     await _write_and_offer(env)
