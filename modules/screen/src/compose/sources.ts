@@ -10,7 +10,7 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { ServiceIdentity } from "@lanstage/kit";
 import { laterOf } from "./agenda-rows.js";
-import { MAX_GAMES } from "./bot-live.js";
+import { MAX_GAMES, type BotPlaying, type BotVoice } from "./bot-live.js";
 import { botHoursOf, gameHours, hoursOf } from "./bot-hours.js";
 import type { BotHour } from "./bot-hours.js";
 import type { AgendaItem, AgendaNow, CheckinCode, VenueInfo } from "./widgets.js";
@@ -43,27 +43,8 @@ export interface EventPublic {
   name: string;
 }
 
-/** The bot's players per game, counts only (contracts/bot.md, For the screens). */
-export interface BotPlaying {
-  available: boolean;
-  as_of: string | null;
-  /** `application_id`: a game Discord detected while the event has no catalogue (#916). */
-  games: {
-    game_id: string | null;
-    application_id?: string;
-    name: string | null;
-    player_count: number;
-  }[];
-  /** The people playing a game past Screen's twelve, each once (asked with `listed`, #1386). */
-  others_players?: number;
-}
-
-/** The bot's public voice rooms with people in them, counts only. */
-export interface BotVoice {
-  available: boolean;
-  as_of: string | null;
-  channels: { channel_id: string; name: string; member_count: number }[];
-}
+// The bot's live counts' answers sit with their reader.
+export type { BotPlaying, BotVoice };
 
 /**
  * The bot's top games by player-hours over the event's window, and its statistics' reset

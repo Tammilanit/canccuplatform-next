@@ -7,9 +7,31 @@
 import { randomUUID } from "node:crypto";
 import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
-import type { BotPlaying, BotVoice, Sources } from "./sources.js";
+import type { Sources } from "./sources.js";
 import { byCount, placeMove, placesBefore } from "./list-move.js";
 import { trendOf } from "./stats.js";
+
+/** The bot's players per game, counts only (contracts/bot.md, For the screens). */
+export interface BotPlaying {
+  available: boolean;
+  as_of: string | null;
+  /** `application_id`: a game Discord detected while the event has no catalogue (#916). */
+  games: {
+    game_id: string | null;
+    application_id?: string;
+    name: string | null;
+    player_count: number;
+  }[];
+  /** The people playing a game past Screen's twelve, each once (asked with `listed`, #1386). */
+  others_players?: number;
+}
+
+/** The bot's public voice rooms with people in them, counts only. */
+export interface BotVoice {
+  available: boolean;
+  as_of: string | null;
+  channels: { channel_id: string; name: string; member_count: number }[];
+}
 
 /** A count older than this many intervals no longer says who is in voice now. */
 const LIVE_INTERVALS = 3;
