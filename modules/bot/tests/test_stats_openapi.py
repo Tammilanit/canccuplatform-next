@@ -16,29 +16,28 @@ from test_stats_defaulted import TABLE
 CONTRACTS = Path(__file__).resolve().parents[3] / "contracts"
 
 
-def _schemas() -> dict[str, Any]:
-    spec = yaml.safe_load((CONTRACTS / "bot.openapi.yaml").read_text())
-    schemas: dict[str, Any] = spec["components"]["schemas"]
-    return schemas
+def _load(path: Path) -> Any:
+    return yaml.safe_load(path.read_text())
 
 
-def _answer_schema(path: str) -> str:
-    """The name of the schema the path's 200 answer refers to (contracts/bot/stats.openapi.yaml)."""
-    paths = yaml.safe_load((CONTRACTS / "bot" / "stats.openapi.yaml").read_text())
-    ref: str = paths[path]["get"]["responses"]["200"]["content"]["application/json"]["schema"][
-        "$ref"
-    ]
-    return ref.rsplit("/", 1)[1]
+def _resolve(ref: str, base: Path) -> tuple[Any, Path]:
+    """The node a `$ref` points to, and the file it is in (refs are relative to their file)."""
+    file, _, pointer = ref.partition("#")
+    path = (base.parent / file).resolve() if file else base
+    node = _load(path)
+    for part in pointer.strip("/").split("/"):
+        if part:
+            node = node[part.replace("~1", "/").replace("~0", "~")]
+    return node, path
 
 
-def _mismatches(schema: dict[str, Any], value: Any, schemas: dict[str, Any], at: str) -> list[str]:
+def _mismatches(schema: dict[str, Any], value: Any, base: Path, at: str) -> list[str]:
     if "$ref" in schema:
-        return _mismatches(schemas[schema["$ref"].rsplit("/", 1)[1]], value, schemas, at)
+        target, path = _resolve(schema["$ref"], base)
+        return _mismatches(target, value, path, at)
     if isinstance(value, list):
         items = schema.get("items", {})
-        return [
-            m for i, v in enumerate(value) for m in _mismatches(items, v, schemas, f"{at}[{i}]")
-        ]
+        return [m for i, v in enumerate(value) for m in _mismatches(items, v, base, f"{at}[{i}]")]
     if not isinstance(value, dict) or "properties" not in schema:
         return []
     props: dict[str, Any] = schema["properties"]
@@ -48,15 +47,19 @@ def _mismatches(schema: dict[str, Any], value: Any, schemas: dict[str, Any], at:
         out += [f"{at}.{k} is sent but not declared" for k in value if k not in props]
     for k, v in value.items():
         if k in props:
-            out += _mismatches(props[k], v, schemas, f"{at}.{k}")
+            out += _mismatches(props[k], v, base, f"{at}.{k}")
     return out
 
 
 @pytest.mark.parametrize("answer", ["GET /api/bot/stats", "GET /internal/bot/stats/games"])
 def test_the_schema_declares_every_field_the_stats_send(answer: str) -> None:
-    schemas = _schemas()
-    name = _answer_schema(answer.split(" ", 1)[1])
+    """The 200 answer of the path as bot.openapi.yaml routes it, through every `$ref`."""
+    bot = CONTRACTS / "bot.openapi.yaml"
+    path_item, base = _resolve(f"#/paths/{answer.split(' ', 1)[1].replace('/', '~1')}", bot)
+    if "$ref" in path_item:
+        path_item, base = _resolve(path_item["$ref"], base)
+    schema = path_item["get"]["responses"]["200"]["content"]["application/json"]["schema"]
     _, own, defaulted = TABLE[answer]
-    found = _mismatches(schemas[name], own, schemas, f"{name}(own)")
-    found += _mismatches(schemas[name], defaulted, schemas, f"{name}(defaulted)")
+    found = _mismatches(schema, own, base, "own")
+    found += _mismatches(schema, defaulted, base, "defaulted")
     assert found == []
