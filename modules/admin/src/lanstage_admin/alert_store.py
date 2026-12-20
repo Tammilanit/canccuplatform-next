@@ -138,9 +138,7 @@ class MemoryAlertStore:
             self._mutes.setdefault(scope, {})[subject] = mute
 
     async def alert_tenants(self) -> list[str]:
-        return sorted(
-            {s for s in (*self._facts, *self._incidents) if s is not None}, key=str
-        )
+        return sorted({s for s in (*self._facts, *self._incidents) if s is not None}, key=str)
 
     async def alerts_until(self) -> tuple[date, str] | None:
         return self._until

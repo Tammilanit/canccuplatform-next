@@ -154,7 +154,9 @@ class PgAlertStore:
 
     async def alerts_until(self) -> tuple[date, str] | None:
         async with self._conn(None) as conn:
-            row = await conn.fetchrow("SELECT alerts_until, actor_user_id FROM admin_platform_alerts")
+            row = await conn.fetchrow(
+                "SELECT alerts_until, actor_user_id FROM admin_platform_alerts"
+            )
         return None if row is None else (row["alerts_until"], row["actor_user_id"])
 
     async def set_alerts_until(self, day: date | None, actor: str, now: datetime) -> None:

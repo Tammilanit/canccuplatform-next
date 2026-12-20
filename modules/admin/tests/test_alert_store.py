@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -52,7 +53,7 @@ def incident(n: int, subject: str = "screen:a", **over: object) -> Incident:
         timeline=({"at": T0.isoformat(), "what": "opened"},),
         parts=("a", "b"),
     )
-    return base.__class__(**{**base.__dict__, **over})  # type: ignore[arg-type]
+    return replace(base, **over)  # type: ignore[arg-type]
 
 
 async def test_incidents_round_trip_whole(store: AlertStore) -> None:
