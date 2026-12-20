@@ -332,12 +332,12 @@
     color: var(--lanstage-color-text-muted);
   }
 
-  /* Its boxes' text keeps the column's size (announce.css), not the card's body size: the card's
-     rules reach every `__body` under it. */
+  /* Its boxes' text keeps the column's size (announce.css, `.lanstage-widget__aside > .lanstage-widget`),
+     not the card's body size: the card's rules reach every `__body` under it. */
   .lanstage-region--_full
     > .lanstage-widget.lanstage-is-claim
     .lanstage-widget__aside
     .lanstage-widget__body {
-    font-size: inherit;
+    font-size: calc(3 * var(--lanstage-ann-u));
   }
 }
