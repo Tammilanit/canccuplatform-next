@@ -22,7 +22,7 @@ import {
   TICKER_IN_PLACE,
   seedDemoScreen,
 } from "../src/dev-seed.js";
-import { injectApi } from "../src/dev-seed-api.js";
+import { injectApi, tailnetAddress } from "../src/dev-seed-api.js";
 import type { SeedApi } from "../src/dev-seed-api.js";
 import { DATABASE_URL, TENANTS, VENUE_IP, call, context, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";
@@ -30,6 +30,27 @@ import type { Harness } from "./helpers.js";
 const MEDIA = fileURLToPath(new URL("../../../events/demo/media/", import.meta.url));
 const HOST = "demo.test";
 const OFF = "demo-off.test";
+
+describe("the dev seed's address", () => {
+  it("lies inside the first Tailscale prefix", () => {
+    expect(tailnetAddress(["100.64.0.0/10"])).toBe("100.64.0.1");
+    expect(tailnetAddress(["fd7a:115c:a1e0::/48"])).toBe("fd7a:115c:a1e0::1");
+  });
+
+  it("is the address itself for a single-address prefix", () => {
+    expect(tailnetAddress(["100.101.102.103/32"])).toBe("100.101.102.103");
+    expect(tailnetAddress(["fd7a:115c:a1e0::5/128"])).toBe("fd7a:115c:a1e0::5");
+  });
+
+  it("never runs past the last octet", () => {
+    expect(tailnetAddress(["10.0.0.255/24"])).toBe("10.0.0.1");
+    expect(tailnetAddress(["10.0.0.255/32"])).toBe("10.0.0.255");
+  });
+
+  it("skips a prefix that is not an address", () => {
+    expect(tailnetAddress(["not-a-prefix", "100.64.0.0/10"])).toBe("100.64.0.1");
+  });
+});
 
 describe.skipIf(!DATABASE_URL)("the dev seed's screen content", () => {
   let h: Harness;
