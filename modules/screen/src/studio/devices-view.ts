@@ -72,10 +72,12 @@ function statusPart(c: ViewContext, d: SeenDevice, fleet: Fleet): Html {
     role="img"
     aria-label="${on ? t("device.online") : t("device.offline")}"
   ></span>`;
+  // Named by the device and flag: the page's refresh replaces a part only when its markup changed,
+  // which would close an open tooltip and drop the focus on every tick (static/studio.js).
   const flags = (h?.flags ?? []).map((f) =>
     f === "clock_drift"
-      ? statusChip("degraded", t("device.flag.clock_drift"), t("device.flag.clock_drift.tip"))
-      : statusChip("degraded", t("device.flag.shared_token"), t("device.flag.shared_token.tip")),
+      ? statusChip("degraded", t("device.flag.clock_drift"), t("device.flag.clock_drift.tip"), `${d.id}-clock`) // prettier-ignore
+      : statusChip("degraded", t("device.flag.shared_token"), t("device.flag.shared_token.tip"), `${d.id}-token`), // prettier-ignore
   );
   const zone = shownZone(d, fleet.all);
   const what = zone === null ? null : nowShowing(t, fleet.states.get(zone), portraitOf(d), c.nowMs);

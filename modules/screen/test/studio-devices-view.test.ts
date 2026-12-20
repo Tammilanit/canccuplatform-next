@@ -60,3 +60,18 @@ describe("the Shows choice", () => {
     expect(select).toMatch(/<option value="device:d_t" selected>[^<]*Lobby[^<]*<\/option>/);
   });
 });
+
+describe("a device's live part", () => {
+  it("draws the same markup each time while nothing changed, so a refresh leaves it in place", () => {
+    const flagged: SeenDevice = {
+      ...offline("d_a", "2026-11-15T07:05:00Z"),
+      health: { online: true, last_seen_at: "2026-11-15T09:59:50Z", flags: ["clock_drift", "shared_token"] }, // prettier-ignore
+    };
+    const part = (page: string) =>
+      /<[^>]*data-live="device-d_a"[^>]*>(.*?)<\/(?:div|section|li|p)>\s*<\/?/s.exec(page)?.[1] ??
+      page;
+    const first = part(draw([flagged]));
+    expect(first).toContain("aria-describedby");
+    expect(part(draw([flagged]))).toBe(first);
+  });
+});
