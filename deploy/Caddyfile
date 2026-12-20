@@ -387,7 +387,9 @@
 }
 
 # Plain http on the public URL's host goes to https once LANSTAGE_PUBLIC_URL is https; every other
-# name (a LAN name, an IP, the stack's own health checks) stays on plain http.
+# name (a LAN name, an IP, the stack's own health checks) stays on plain http. The comparison is
+# exact, so the value must be written as https://<host>: lower case, no port, no trailing slash.
+# Admin accepts other spellings and warns at start that this redirect is then off.
 :80 {
 	@to-https expression `{env.LANSTAGE_PUBLIC_URL} == "https://" + {http.request.host}`
 	redir @to-https https://{host}{uri} 308
