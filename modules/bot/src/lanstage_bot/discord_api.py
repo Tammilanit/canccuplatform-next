@@ -45,7 +45,8 @@ class DiscordApi:
             )
         except httpx.HTTPError as exc:
             raise DiscordRefused(unavailable) from exc
-        if response.status_code >= 500:
+        # A rate limit is Discord being busy, never the person's code or the bot's guild.
+        if response.status_code >= 500 or response.status_code == 429:
             raise DiscordRefused(unavailable)
         return response
 
