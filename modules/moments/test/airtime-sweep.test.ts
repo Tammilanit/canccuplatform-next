@@ -161,4 +161,25 @@ run("airtime follow-ups (#1339)", () => {
     const air = await w.tx("demo", (c) => c.query(`SELECT zone_key FROM moments_zone_air`));
     expect(air.rows).toEqual([]);
   });
+
+  it("a hero holder Screen keeps unplaced goes stale and frees the hero", async () => {
+    const lost = await start({ ...card, regions: ["hero"], ttl_seconds: 120 }, 0);
+    await report(1, [], [`${lost.id}.main`], []);
+    await tick(1800);
+    expect((await row(lost.id))?.end_reason).toBeNull();
+    await tick(1801);
+    expect((await row(lost.id))?.end_reason).toBe("stale");
+    const next = await start(hot(1), 1801);
+    await tick(1812);
+    const hero = await w.tx("demo", (c) => c.query(`SELECT holder FROM moments_zone_air`));
+    expect(hero.rows).toEqual([{ holder: next.id }]);
+  });
+
+  it("a hero holder placed and then hidden keeps the hero past its stale time", async () => {
+    const held = await start({ ...card, regions: ["hero"], ttl_seconds: 120 }, 0);
+    await report(1, [[`${held.id}.main`, "hero"]], [], []);
+    await report(2, [], [], [`${held.id}.main`]);
+    await tick(1900);
+    expect((await row(held.id))?.ended_at).toBeNull();
+  });
 });

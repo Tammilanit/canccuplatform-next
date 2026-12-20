@@ -89,6 +89,15 @@ export async function placedOn(c: SqlClient, zone: string): Promise<Set<string>>
   return new Set(rows.map((r) => r.moment_id as string));
 }
 
+/** Each override Screen reports `unplaced` on `zone` now, with since when. */
+export async function unplacedOn(c: SqlClient, zone: string): Promise<Map<string, number>> {
+  const { rows } = await c.query(
+    `SELECT override_id, since FROM moment_placements WHERE zone_key = $1 AND state = 'unplaced'`,
+    [zone],
+  );
+  return new Map(rows.map((r) => [r.override_id as string, (r.since as Date).getTime()]));
+}
+
 export async function slotsOf(c: SqlClient, momentId: string): Promise<SlotRow[]> {
   const { rows } = await c.query(
     `SELECT * FROM moment_slots WHERE moment_id = $1 ORDER BY ${ZONE_ORDER}`,

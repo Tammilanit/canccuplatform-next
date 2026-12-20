@@ -27,6 +27,7 @@ import {
   slotsOf,
   slotsOn,
   syncExpiry,
+  unplacedOn,
   zoneKnown,
 } from "./air-store.js";
 import type { SlotRow } from "./air-store.js";
@@ -82,7 +83,14 @@ function segmentOf(m: MomentRow): SlotIn["segment"] {
   return k === null ? null : { round: k[1] as string, index: Number(k[2]) };
 }
 
-function slotIn(s: SlotRow, m: MomentRow, rank: number, air: AirSettings, placed: boolean): SlotIn {
+function slotIn(
+  s: SlotRow,
+  m: MomentRow,
+  rank: number,
+  air: AirSettings,
+  placed: boolean,
+  unplaced: ReadonlyMap<string, number>,
+): SlotIn {
   return {
     moment_id: m.id,
     class: m.class,
@@ -94,6 +102,7 @@ function slotIn(s: SlotRow, m: MomentRow, rank: number, air: AirSettings, placed
     has_steps: m.steps !== null,
     shown: s.generation > 0,
     placed,
+    unplaced_since: s.override_id === null ? null : (unplaced.get(s.override_id) ?? null),
     // The planner counts stale from `fresh_at` with the class's time; a shorter own patience moves it.
     fresh_at: staleAt(m, air) - air.stale_after_ms[m.class],
     queued_since: s.queued_since.getTime(),
@@ -127,6 +136,7 @@ export async function passZone(
   // Ends change who is live, so the plan is made again after them; each round ends at least one.
   const own = new Set<string>();
   const seen = await placedOn(c, zone);
+  const unplaced = await unplacedOn(c, zone);
   const adopted = new Map<string, MomentRow>();
   // A round that ended something plans again with the new holder already set, so the condensed
   // round it just made goes on into the next one (rule 6).
@@ -157,7 +167,7 @@ export async function passZone(
     }
     const ins = [...slots.values()].map((s) => {
       const m = moments.get(s.moment_id) as MomentRow;
-      return slotIn(s, m, rankOn(orders, zone, m.class), air, seen.has(m.id));
+      return slotIn(s, m, rankOn(orders, zone, m.class), air, seen.has(m.id), unplaced);
     });
     const plan = planZone(now.getTime(), z0, ins, air);
     const condensed: ZonePlan["condensed"] =
