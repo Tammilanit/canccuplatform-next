@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { shownAt } from "../player/src/rotation.js";
-import type { Rotating } from "../player/src/rotation.js";
 import { withPops } from "./stack/handed-pops.mjs";
 
 type Widget = { widget: string; view: Record<string, unknown> };
@@ -67,6 +66,16 @@ describe("withPops counts the milestone's times from the moment it is handed", (
   });
 });
 
+/** A region of the composed state as the rotation and withPops read it. */
+type Box = {
+  id: string;
+  role: string | null;
+  rotation: string;
+  order: number[];
+  claim: unknown;
+  widgets: { widget: string; dwell_seconds: number; view?: Record<string, unknown> }[];
+};
+
 // The food-arrived shot waits 30 s for the arrived card in the rail (screens.mjs, POP_DRAWN). Handed
 // as one more turn among the rail's own, the rail's clock (rotation.ts) showed those turns first
 // for a stretch of each cycle, and a shot started there timed out: about 1 run in 50 (#1348).
@@ -74,7 +83,7 @@ describe("withPops hands food-arrived a rail that shows the arrived card", () =>
   it("at every second of the rail's cycle, whatever the clock", async () => {
     const fixture = new URL("fixtures/pulse-states.json", import.meta.url);
     const { landscape } = JSON.parse(await readFile(fixture, "utf8")) as {
-      landscape: { regions: (Rotating & { role: string | null })[] };
+      landscape: { regions: Box[] };
     };
     const rail = withPops("food-arrived")(landscape).regions.find((r) => r.role === "rail");
     if (rail === undefined) throw new Error("the fixture has no rail");
