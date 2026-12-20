@@ -74,11 +74,11 @@ function statusPart(c: ViewContext, d: SeenDevice, fleet: Fleet): Html {
   ></span>`;
   // Named by the device and flag: the page's refresh replaces a part only when its markup changed,
   // which would close an open tooltip and drop the focus on every tick (static/studio.js).
-  const flags = (h?.flags ?? []).map((f) =>
-    f === "clock_drift"
-      ? statusChip("degraded", t("device.flag.clock_drift"), t("device.flag.clock_drift.tip"), `${d.id}-clock`) // prettier-ignore
-      : statusChip("degraded", t("device.flag.shared_token"), t("device.flag.shared_token.tip"), `${d.id}-token`), // prettier-ignore
-  );
+  const flags = (h?.flags ?? []).map((f) => {
+    const flag = f === "clock_drift" ? "clock_drift" : "shared_token";
+    const words = [t(`device.flag.${flag}`), t(`device.flag.${flag}.tip`)] as const;
+    return statusChip("degraded", ...words, `${d.id}-${flag}`);
+  });
   const zone = shownZone(d, fleet.all);
   const what = zone === null ? null : nowShowing(t, fleet.states.get(zone), portraitOf(d), c.nowMs);
   // An offline screen keeps drawing the last state it got, so it shows what that state shows.
