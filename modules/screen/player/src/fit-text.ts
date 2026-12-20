@@ -308,6 +308,12 @@ export function fitTyped(root: ParentNode): void {
 const HEADS = ".lanstage-widget--activity_graph > .lanstage-widget__head";
 /** The peak in two balanced lines takes a little over half its one line's width. */
 const STACKED = 0.56;
+/**
+ * The heads the step to meta reaches: a box's own, as guards.css sizes them. A claim's or a full
+ * screen's heading keeps its size, so one too long there wraps without stepping the boxes' down.
+ */
+const STEPPED =
+  '.lanstage-region:not([data-role="header"], [data-role="ticker"], [data-role="overlay"], [data-role="full"]) > .lanstage-widget:not(.lanstage-is-claim) > .lanstage-widget__head';
 
 /**
  * Each graph's head fitted to one row (#1006), keeping one heading size on the screen (#1023,
@@ -350,7 +356,7 @@ export function fitHeads(root: ParentNode): void {
   }
   // The type scale's one step down (#1030): every heading to meta, together, so they stay alike.
   let step = "";
-  if (parts.some(over)) {
+  if (parts.some((p) => p.head.matches(STEPPED) && over(p))) {
     step = "meta";
     layout.dataset.headsStep = step;
   }

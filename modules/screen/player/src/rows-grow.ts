@@ -50,14 +50,17 @@ function cut(box: HTMLElement, lines: number): boolean {
 export function growRows(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(LISTS)) {
     if (box.clientHeight === 0) continue;
-    const rows = box.querySelectorAll(".lanstage-widget__row").length;
+    const list = [...box.querySelectorAll(".lanstage-widget__row")];
+    const rows = list.length;
     const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${String(rows)}`;
     if (box.dataset.rowsGrow === key) continue;
-    // A list the fit folded or drew closer is full: it has no room to grow into.
+    // A list the fit folded or drew closer is full: it has no room to grow into. So is one whose
+    // look hides a row (the Dashboard's strip draws the first only): its line stays (#1329).
     const full =
       rows > FEW ||
       box.querySelector(".lanstage-widget__row--off") !== null ||
-      box.dataset.rowsTight !== undefined;
+      box.dataset.rowsTight !== undefined ||
+      list.some((r) => r.getClientRects().length === 0);
     delete box.dataset.rowsGrown;
     if (!full) {
       // Two top games or two rooms: a name beside its rank, or on half the box, may take two lines.

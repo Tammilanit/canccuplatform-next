@@ -84,4 +84,25 @@ describe("the activity graph's settings", () => {
     const regions = calls[0]?.body.regions as Regions;
     expect(regions.online?.widgets).toEqual(widgets);
   });
+
+  // #1329 item 15: the save above changes nothing, so it would pass were every graph rewritten.
+  it("saves an edit to the first of two graphs on that graph alone", async () => {
+    const widgets = [
+      { widget: "activity_graph", props: { metric: "in_voice" } },
+      { widget: "activity_graph", props: { window: "event", type: "area" } },
+    ];
+    const { region, calls, submit } = await open(
+      zone({ layout_id: "dashboard", regions: { online: { widgets } } }),
+    );
+    const online = region("online");
+    ownList(online);
+    set(online, "graph_metric", "messages");
+    set(online, "graph_type", "hour_by_day");
+    await submit();
+    const regions = calls[0]?.body.regions as Regions;
+    expect(regions.online?.widgets).toEqual([
+      { widget: "activity_graph", props: { metric: "messages", type: "hour_by_day" } },
+      { widget: "activity_graph", props: { window: "event", type: "area" } },
+    ]);
+  });
 });

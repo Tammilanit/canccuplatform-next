@@ -1,6 +1,8 @@
 // The food box's fit check on the CI screenshots (#775): its rules on what the browser measures,
 // held here without a stack or a browser; the views it judges are in stack/food.mjs.
 import { describe, expect, it } from "vitest";
+import { foodFields } from "../src/compose/food.js";
+import type { FoodOrder } from "../src/compose/food.js";
 import { FOOD_CLAIM_OF, judgeFood } from "./stack/food.mjs";
 import type { FoodMeasure } from "./stack/food.mjs";
 
@@ -107,6 +109,23 @@ describe("the food box's fit check", () => {
       expect(role).toBe("venue_rail");
       // As Moments' `pizza` rule sends it, with the cue whose frame the check measures.
       expect(placed).toMatchObject({ template: "pizza_placed", effect: { name: "pop" } });
+    }
+  });
+
+  // #1329 item 4: a live screen draws a `pizza_placed` claim as the food box's view of its order
+  // (food-view.ts, foodClaim), so the shot shows its heading and countdown words, never Moments'.
+  it("hands each claim the heading and countdown words a live screen draws", () => {
+    for (const [, placed] of Object.values(FOOD_CLAIM_OF)) {
+      const c = placed.content;
+      const [row] = c.orders as Record<string, unknown>[];
+      const order = { ...row, id: "o_7", placed_at: null, arrived_at: null } as unknown as FoodOrder; // prettier-ignore
+      const live = foodFields([order], {
+        nowMs: Date.parse("2026-03-14T18:00:00Z"),
+        time: (iso) => iso,
+        names: false,
+      });
+      expect(c.title).toBe(live?.title);
+      expect(c.countdown_label).toBe(live?.countdown_label);
     }
   });
 });

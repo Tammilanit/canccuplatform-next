@@ -43,8 +43,16 @@
    * `detail_text`); the box shows the second, so the lead's words are never said twice, wherever
    * the countdown or a theme puts something between them, in a region or beside an announcement
    * (announce.css, the aside). The ticker's one line has no lead: its rules below swap the two.
+   * Only where something else says it: the row's detail, or for the first row the lead; a theme's
+   * template that prints the status with no detail keeps it on every other row (#1329 item 3).
+   * `:where` keeps them weaker than the ticker's rule that shows it (food-ticker.css).
    */
-  .lanstage-widget--food_status .lanstage-widget__row .lanstage-widget__meta {
+  .lanstage-widget--food_status
+    .lanstage-widget__row:where(:has(> .lanstage-widget__detail))
+    .lanstage-widget__meta,
+  .lanstage-widget--food_status
+    .lanstage-widget__row:where(.lanstage-widget__lead ~ :not(.lanstage-widget__row ~ *))
+    .lanstage-widget__meta {
     display: none;
   }
 

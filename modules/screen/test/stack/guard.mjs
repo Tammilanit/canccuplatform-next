@@ -16,7 +16,7 @@ import { handStates, screenPages } from "./screen-pages.mjs";
 import { THEMES } from "./screen-views.mjs";
 import { layout } from "./screen-waits.mjs";
 import { storiesOff } from "./stories.mjs";
-import { EXPECTED, expectedOf } from "./guard-expected.mjs";
+import { coveringOf, expectedOf, unneeded } from "./guard-expected.mjs";
 import { quarantined } from "./quarantine.mjs";
 import { fitViews, presetView } from "./fit-sweep.mjs";
 import {
@@ -179,6 +179,7 @@ export async function guardRun({
   let device;
   const { open, attempt } = screenPages({ browser, cookieOn, fail });
   const seen = new Set();
+  const unjudged = new Set();
   try {
     back.push(await seedScreens(demo, Date.now(), { portrait: true }));
     device = await demo.pair("Layout guard", "main");
@@ -186,6 +187,7 @@ export async function guardRun({
       await publishTheme(demo, theme);
       for (const { size, layout: layoutId, views } of passesOf(theme, sweep)) {
         await saveZone(demo, "main", { layout_id: layoutId });
+        const judged = new Set();
         await attempt(`guard ${theme} ${size.join("×")}`, async () => {
           const { page, close } = await open(size, device.cookie);
           await page.addInitScript(shiftableClock);
@@ -227,6 +229,7 @@ export async function guardRun({
               const problems = [...first, ...later];
               const { open: left, hit } = expectedOf(theme, size, view, problems);
               for (const e of hit) seen.add(e);
+              judged.add(view);
               if (left.length === 0) ok(`guard ${name}`);
               else
                 fail(`guard ${name}: ${left.length} problems\n      ${left.slice(0, 6).map((p) => `${p.check}: ${p.box} ${p.element}: ${p.detail}`).join("\n      ")}`); // prettier-ignore
@@ -236,13 +239,16 @@ export async function guardRun({
           }
           await close();
         });
+        // A view the pass never judged (its page did not open, it threw, or it was skipped) may
+        // need its entries still: they are not named for removal.
+        for (const [view] of views)
+          if (!judged.has(view)) for (const e of coveringOf(theme, size, view)) unjudged.add(e);
       }
     }
     // A failure expected until its issue merges, which no view of its theme showed: the entry goes.
     // The sweep draws other views, so only the guard's own run judges the entries.
-    for (const e of sweep ? [] : EXPECTED)
-      if (themes.includes(e.theme) && e.strict !== false && !seen.has(e))
-        fail(`guard: expected to fail until ${e.issue}, but passed: drop the entry ${e.theme} ${e.check}`); // prettier-ignore
+    for (const e of sweep ? [] : unneeded(themes, seen, unjudged))
+      fail(`guard: expected to fail until ${e.issue}, but passed: drop the entry ${e.theme} ${e.check}`); // prettier-ignore
   } finally {
     await saveZone(demo, "main", { layout_id: null }).catch(() => undefined);
     if (device) await demo.revoke(device.id).catch(() => undefined);

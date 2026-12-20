@@ -35,8 +35,14 @@ describe("food.css", () => {
   it("draws each row's detail in the box and its status only on the ticker", () => {
     expect(rules).not.toMatch(/__lead\s*\+/);
     // Anywhere the box is drawn, beside an announcement too (the aside is in no region of its own);
-    // a row's status only, so a theme's template that prints one in `__meta` keeps it (#1256).
-    expect(rulesOf(`${BOX} .lanstage-widget__row .lanstage-widget__meta`)).toMatch(
+    // a row's status only, so a theme's template that prints one in `__meta` keeps it (#1256),
+    // and only where the row's detail or the lead says it (#1329: player-food-meta.browser.test.ts).
+    for (const row of [
+      ".lanstage-widget__row:where(:has(> .lanstage-widget__detail))",
+      ".lanstage-widget__row:where(.lanstage-widget__lead ~ :not(.lanstage-widget__row ~ *))",
+    ])
+      expect(rulesOf(`${BOX} ${row} .lanstage-widget__meta`)).toMatch(/display:\s*none;/);
+    expect(rulesOf(`${BOX} .lanstage-widget__row .lanstage-widget__meta`)).not.toMatch(
       /display:\s*none;/,
     );
     expect(rulesOf(`${BOX} .lanstage-widget__meta`)).not.toMatch(/display:\s*none;/);
