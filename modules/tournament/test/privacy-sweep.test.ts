@@ -28,6 +28,7 @@ import {
   type World,
 } from "./helpers.js";
 import { CREW, RUN_MANAGE, RUN_READ, SETTINGS } from "../src/http.js";
+import { PLACES } from "../src/privacy-places.js";
 import type { RunView } from "../src/types.js";
 import { handleBotEvent } from "../src/where-to-go.js";
 import { fileOf, multipart, share } from "./footage-world.js";
@@ -297,73 +298,8 @@ async function footage(session: string) {
 const where = (hits: StoredValue[]) =>
   [...new Set(hits.map((h) => `${h.table}.${h.column}`))].sort();
 
-/**
- * Where the export shows each place the person is stored: an export section, and for a crew
- * member's act its `crew_actions` entry. A place the sweep finds that is in neither list fails the
- * export test, so a new column gets a decision: export it, or say here why not.
- */
-const EXPORTED: Record<string, string> = {
-  "tournament_registrations.user_id": "registrations",
-  "tournament_registrations.discord_user_id": "registrations",
-  "tournament_registrations.name": "registrations",
-  // A run's entrants are the sign-ups; matches' own export holds the run.
-  "tournament_sessions.run": "registrations",
-  "tournament_sessions.lobby_roster": "presence",
-  "tournament_sessions.not_in_voice": "presence",
-  "tournament_interests.user_id": "interests",
-  "tournament_interests.discord_user_id": "interests",
-  "tournament_interests.name": "interests",
-  "tournament_join_requests.user_id": "join_requests",
-  "tournament_join_requests.discord_user_id": "join_requests",
-  "tournament_join_requests.name": "join_requests",
-  "tournament_join_requests.decided_by_user_id": "crew_actions:join_request.decided",
-  "tournament_points.user_id": "results",
-  "tournament_points.discord_user_id": "results",
-  "tournament_points.name": "results",
-  "tournament_points.side_name": "results",
-  // Copies of the result the points hold: the session's, the match's, the reveal, each version
-  // and the sheets' rows (a walk-in's too) that Score ready turned into the points.
-  "tournament_sessions.results": "results",
-  "tournament_sessions.reveal": "results",
-  "tournament_matches.results": "results",
-  "tournament_result_versions.results": "results",
-  "tournament_sheets.decisions": "results",
-  "tournament_sheets.published": "results",
-  "tournament_sheets.updated_by_user_id": "crew_actions:sheet.updated",
-  "tournament_result_versions.actor_user_id": "crew_actions:result.version",
-  "tournament_result_versions.actor_name": "crew_actions:result.version",
-  "tournament_game_names.user_id": "game_names",
-  "tournament_game_names.name": "game_names",
-  // The name as the code keys it (lower case, migration 012): the export shows the name.
-  "tournament_game_names.name_key": "game_names",
-  // A score screen's read names the person by their in-game name, which game_names shows.
-  "tournament_screens.read": "game_names",
-  "tournament_screens.uploaded_by_user_id": "score_screens",
-  "tournament_screens.uploaded_by_name": "score_screens",
-  "tournament_finalists.user_id": "finalists",
-  "tournament_finalists.name": "finalists",
-  "tournament_finalists.confirmed_by_user_id": "crew_actions:finalists.confirmed",
-  "tournament_history.actor_user_id": "history",
-  "tournament_history.actor_name": "history",
-  "tournament_history.data": "history",
-  // A tie-break's order is recorded in the history too.
-  "tournament_tournaments.tie_break": "history",
-  "tournament_photos.uploaded_by_user_id": "crew_actions:photo.uploaded",
-  "tournament_reader.set_by_user_id": "crew_actions:reader_key.set",
-  "tournament_reader.set_by_name": "crew_actions:reader_key.set",
-  "tournament_footage.user_id": "footage",
-  "tournament_footage.discord_user_id": "footage",
-  "tournament_footage.name": "footage",
-  "tournament_footage.tagged": "footage",
-  "tournament_footage.decided_by_user_id": "crew_actions:footage.decided",
-};
-
-/** Places the export leaves out on purpose, and why. The delete still clears them. */
-const NOT_EXPORTED: Record<string, string> = {
-  "tournament_idempotency.caller":
-    "a write's key, kept 24 hours so a retry gets the same answer: the person's own requests",
-  "tournament_idempotency.body": "that stored answer, which the person was already given",
-};
+/** Where the export shows a place (src/privacy-places.ts): a section, or `section:action`. */
+const EXPORTED = new Map(PLACES.map((p) => [`${p.table}.${p.column}`, p.export]));
 
 describe.skipIf(!DATABASE_URL)("the privacy sweep", () => {
   let before: StoredValue[] = [];
@@ -418,17 +354,20 @@ describe.skipIf(!DATABASE_URL)("the privacy sweep", () => {
     expect(where(old)).not.toContain("tournament_game_names.name");
   });
 
+  test("every place the seed stores the person in is in the delete's registry", () => {
+    expect(where(before).filter((p) => !EXPORTED.has(p))).toEqual([]);
+  });
+
   test("the export shows every place the person is stored", async () => {
     const out = json(await ok(w.call(WHO, "GET", "/api/tournament/me/export")));
     const places = where(before);
-    expect(places.filter((p) => !(p in EXPORTED) && !(p in NOT_EXPORTED))).toEqual([]);
     const shown = (p: string) => {
-      const [section = "", action] = (EXPORTED[p] ?? "").split(":");
+      const [section = "", action] = (EXPORTED.get(p) ?? "").split(":");
       const rows = out[section];
       if (!Array.isArray(rows) || rows.length === 0) return false;
       return action === undefined || rows.some((r) => (r as { action?: string }).action === action);
     };
-    expect(places.filter((p) => p in EXPORTED && !shown(p))).toEqual([]);
+    expect(places.filter((p) => EXPORTED.get(p) !== null && !shown(p))).toEqual([]);
     expect(out.presence).toEqual([
       expect.objectContaining({ lobby: "missing", not_in_voice: [expect.objectContaining({ team: "Team 1", room: "Team 1" })] }), // prettier-ignore
     ]);

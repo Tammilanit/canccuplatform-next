@@ -38,7 +38,7 @@ export async function mine(c: SqlClient, user: string) {
        WHERE actor_user_id = $1 OR data->'user_ids' ? $1 ORDER BY at, id`,
     ),
     // The screens' presence data (#948): the lobby roster keeps names only, so the caller is
-    // found there by the name they signed up with, as the delete does (forgetPresence).
+    // found there by the name they signed up with, as the delete does (privacy-walkers.ts).
     presence: await q(
       `SELECT s.id AS session_id,
          CASE WHEN s.lobby_roster->'present' ? r.name THEN 'present'

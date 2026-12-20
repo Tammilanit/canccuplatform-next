@@ -228,24 +228,3 @@ export async function footageOfPerson(c: SqlClient, user: string) {
   );
   return rows;
 }
-
-/**
- * The privacy delete's part: the footage stays for the event's video (D22), as the results do,
- * but no longer says who sent it or who is in it; the crew delete an item on request (as D9's).
- */
-export async function forgetFootage(c: SqlClient, user: string, removed: string): Promise<void> {
-  await c.query(
-    `UPDATE tournament_footage SET user_id = NULL, discord_user_id = NULL, name = $2 WHERE user_id = $1`,
-    [user, removed],
-  );
-  await c.query(
-    `UPDATE tournament_footage SET tagged = (SELECT COALESCE(jsonb_agg(t), '[]'::jsonb)
-       FROM jsonb_array_elements(tagged) t WHERE t->>'user_id' <> $1)
-     WHERE tagged @> jsonb_build_array(jsonb_build_object('user_id', $1::text))`,
-    [user],
-  );
-  await c.query(
-    `UPDATE tournament_footage SET decided_by_user_id = NULL WHERE decided_by_user_id = $1`,
-    [user],
-  );
-}
