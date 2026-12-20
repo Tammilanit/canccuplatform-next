@@ -147,13 +147,12 @@ async def test_health_counts_parts_and_says_when_it_last_checked(
 ) -> None:
     world.watch.latest = TROUBLE
     text = (await stack(world)).text
-    for value, label in (("4", "parts"), ("2", "running"), ("1", "slow"), ("1", "down")):
-        assert f'stat__value">{value}</p><p class="lanstage-stat__label">{label}</p>' in text
-    last = '<span data-lanstage-live="last-check">Last check 12:00:00.</span>'
-    assert f"checked every 10 seconds. {last}" in text
+    # plan-stack-health callout 1: one summary line, which says when platform alerts go out.
+    assert '<span data-lanstage-live="last-check">4 parts · 2 ok · 1 slow · 1 down' in text
+    assert "no event live · alerts off</span>" in text
     # health.js follows the checks by swapping only these, never by reloading the page.
-    assert '<div class="lanstage-stats" data-lanstage-live="tiles">' in text
-    assert 'data-lanstage-live="parts"><table class="lanstage-table">' in text
+    assert '<section data-lanstage-live="parts">' in text
+    assert '<section data-lanstage-live="needs">' in text
     assert '<script src="/admin/static/health.js" defer></script>' in text
     assert 'href="/admin/stack?check=now"' in text
 
@@ -165,13 +164,12 @@ async def test_health_says_what_each_part_does_and_how_fast_it_answered(
     text = (await stack(world)).text
     assert "<b>Screen rendering</b>" in text and "Turns decks into slides" in text
     assert "<b>Admin</b>" in text and "Sign-in, settings, people" in text
-    assert 'lanstage-num">3 ms</td>' in text and ">no answer</td>" in text
-    assert '<code class="lanstage-muted">screen-render</code>' in text
-    # Trouble first: the part that is down leads.
+    assert "answers in 3 ms" in text and "no answer" in text
+    # By name: trouble shows on its card and never moves it (plan-stack-health).
     assert (
-        text.index("<b>Notifications</b>")
+        text.index("<b>Admin</b>")
+        < text.index("<b>Notifications</b>")
         < text.index("<b>Screens</b>")
-        < text.index("<b>Admin</b>")
     )
 
 

@@ -76,6 +76,16 @@ async def test_history_is_newest_first_and_pages_by_opening(store: AlertStore) -
     assert [i.id for i in rest] == ["inc2", "inc1"]
 
 
+async def test_history_takes_open_and_closed_and_filters_by_kind(store: AlertStore) -> None:
+    back = incident(1, "screen:a", closed_at=T0 + timedelta(hours=2))
+    still = replace(incident(2, "bot"), kind="bot_offline")
+    await store.save("demo", [back, still])
+    both = await store.incidents("demo", closed=None, before=None, limit=5)
+    assert [i.id for i in both] == ["inc2", "inc1"]
+    bots = await store.incidents("demo", closed=None, before=None, limit=5, kinds=("bot_offline",))
+    assert [i.id for i in bots] == ["inc2"]
+
+
 async def test_facts_and_mutes_per_scope(store: AlertStore) -> None:
     fact = Fact("screen:a", False, T0, "screen_dark", "Lobby", flips=(T0,), zone="main")
     await store.put_fact("demo", fact)

@@ -110,15 +110,23 @@ class PgAlertStore:
         return found[0] if found else None
 
     async def incidents(
-        self, scope: Scope, *, closed: bool, before: datetime | None, limit: int
+        self,
+        scope: Scope,
+        *,
+        closed: bool | None,
+        before: datetime | None,
+        limit: int,
+        kinds: tuple[str, ...] = (),
     ) -> list[Incident]:
-        state = "closed_at IS NOT NULL" if closed else "closed_at IS NULL"
+        state = {True: "closed_at IS NOT NULL", False: "closed_at IS NULL", None: "true"}[closed]
         return await self._select(
             scope,
             f"WHERE {state} AND ($1::timestamptz IS NULL OR opened_at < $1)"
+            " AND (cardinality($3::text[]) = 0 OR kind = ANY($3::text[]))"
             " ORDER BY opened_at DESC LIMIT $2",
             before,
             limit,
+            list(kinds),
         )
 
     async def mutes(self, scope: Scope, now: datetime) -> dict[str, Mute]:

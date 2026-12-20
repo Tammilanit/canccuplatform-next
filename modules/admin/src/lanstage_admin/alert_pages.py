@@ -1,41 +1,50 @@
-"""Health's pages for event crew (sheets 02 and 03: Now, History, an incident, Alert settings)
-and the superadmin's Stack health (plan-stack-health), over the alert engine and the watch's
-checks. Forms post here and come back with `?saved=1`; the JSON API is alert_api.py."""
+"""Health's pages for event crew (sheets 02 and 03, plan-alert-settings: Now, History, an
+incident and its Mute sheet, Alert settings), and the incident pages and actions Stack health
+shares (stack_pages.py). Forms post here and come back with `?saved=1`; the JSON API is
+alert_api.py."""
 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Iterable
-from datetime import UTC, datetime, timedelta
-from urllib.parse import quote
+from datetime import datetime, time
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from lanstage_kit import KitError, require_tenant
 from lanstage_kit.rights import Session
-from lanstage_kit.ui import esc, icon, notice
+from lanstage_kit.ui import icon, time_label
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from .alert_api import PAGE, mute_for, platform_alerts, save_settings, set_alerts_until
-from .alert_engine import AlertEngine
+from .alert_api import PAGE, mute_for, save_settings
+from .alert_detail_views import (
+    FILTER_KINDS,
+    Row,
+    history_list,
+    incident_detail,
+    mute_sheet,
+    older_link,
+)
+from .alert_detail_views import heading as incident_heading
+from .alert_engine import AlertEngine, mute_until
 from .alert_rules import Incident
-from .alert_settings import DEFAULTS, GROUP, KEYS, values_of
+from .alert_settings import DEFAULTS, KEYS, values_of
+from .alert_settings_view import alert_rows, window_line
 from .alert_store import Scope
 from .alert_views import (
     HEALTH,
     STACK,
+    Counts,
+    counts,
     event_parts,
     health_tabs,
-    history_list,
-    incident_detail,
-    muted_panel,
+    muted_and_fixed,
     needs_you,
+    platform_band,
     platform_word,
-    tiles,
-    window_line,
 )
 from .forms import from_form
-from .health import HealthWatch
-from .health_view import every_part
+from .health import EVERY_SECONDS, HealthWatch
 from .pages import BASE, event_of, page
 from .service import Service
 from .settings_form import failure, settings_form
@@ -46,8 +55,8 @@ Names = Callable[[Iterable[str]], Awaitable[dict[str, str]]]
 SCRIPT = f'<script src="{BASE}/static/health.js" defer></script>'
 
 
-def _people(incidents: Iterable[Incident]) -> set[str]:
-    ids = set()
+def people(incidents: Iterable[Incident], more: Iterable[str] = ()) -> set[str]:
+    ids = set(more)
     for inc in incidents:
         ids |= {str(t["actor_user_id"]) for t in inc.timeline if t.get("actor_user_id")}
         if inc.acked_by:
@@ -55,11 +64,50 @@ def _people(incidents: Iterable[Incident]) -> set[str]:
     return ids
 
 
-def _check_now(base: str) -> str:
+def check_now(base: str) -> str:
     return (
         f'<a class="lanstage-button lanstage-button--secondary" href="{base}?check=now">'
         f"{icon('refresh')}Check now</a>"
     )
+
+
+def last_check(last: datetime | None, zone: str) -> str:
+    """ "Last check HH:MM:SS · every 10 s" (sheet 02), as the page's line under its title: the
+    page rule wants one (decision 8), and this is the line the sheet draws by Check now."""
+    said = f"Last check {_local(last, zone):%H:%M:%S}" if last else "The first check is running"
+    return (
+        '<span class="lanstage-hide-phone" data-lanstage-live="last-check">'
+        f"{said} · every {EVERY_SECONDS} s</span>"
+    )
+
+
+def _local(at: datetime, zone: str) -> datetime:
+    try:
+        return at.astimezone(ZoneInfo(zone))
+    except (ZoneInfoNotFoundError, ValueError):
+        return at.astimezone(ZoneInfo("UTC"))
+
+
+def midnight(now: datetime, zone: str) -> datetime:
+    """The start of the event's day: "today" on Now and History."""
+    local = _local(now, zone)
+    return datetime.combine(local.date(), time(0), tzinfo=local.tzinfo)
+
+
+Where = Callable[[Request, str], Awaitable[tuple[Scope, str, Session, str]]]
+
+
+def where_of(need: Need, platform_session: PlatformSession) -> Where:
+    async def where(request: Request, right: str) -> tuple[Scope, str, Session, str]:
+        """(scope, the pages' base, the session, the time zone): the event's on its hostname,
+        the platform's under /stack on the superadmin hostname."""
+        if request.url.path.startswith("/stack"):
+            return None, STACK, await platform_session(request), "UTC"
+        session = await need(request, right)
+        event = await event_of(request)
+        return require_tenant(), HEALTH, session, event.time_zone if event else "UTC"
+
+    return where
 
 
 def alert_pages(
@@ -72,93 +120,92 @@ def alert_pages(
     event_flags: Callable[[str], Awaitable[dict[str, bool]]],
     names_of: Names,
 ) -> list[Route]:
-    async def where(request: Request, right: str) -> tuple[Scope, str, Session, str]:
-        """(scope, the pages' base, the session, the time zone): the event's on its hostname,
-        the platform's under /stack on the superadmin hostname."""
-        if request.url.path.startswith("/stack"):
-            return None, STACK, await platform_session(request), "UTC"
-        session = await need(request, right)
-        event = await event_of(request)
-        return require_tenant(), HEALTH, session, event.time_zone if event else "UTC"
+    where = where_of(need, platform_session)
 
-    async def now_parts(request: Request) -> str:
-        """What health.js swaps every 10 s: the tiles, Needs you, the parts and the muted."""
+    async def now_parts(request: Request) -> tuple[str, str, str]:
+        """(the platform band, the rest, "Last check"): what health.js swaps every 10 s."""
         scope, base, _, zone = await where(request, "admin.health.read")
+        assert scope is not None
         now = engine.clock()
         opened = sorted(
             (await engine.store.open_incidents(scope)).values(), key=lambda i: i.opened_at
         )
         muted = [i for i in opened if i.muted_until and i.muted_until > now]
         needing = [i for i in opened if i not in muted]
-        day = now - timedelta(hours=24)
+        day = midnight(now, zone)
         back = await engine.store.incidents(scope, closed=True, before=None, limit=PAGE)
-        names = await names_of(_people(opened))
-        tiles_html = tiles(
-            [
-                (" lanstage-stat--down" if needing else "", len(needing), "Needs you"),
-                ("", len(muted), "Muted"),
-                ("", sum(1 for i in back if i.closed_at and i.closed_at > day), "Back today"),
-            ]
-        )
+        fixed = [i for i in back if i.closed_at and i.closed_at >= day and not i.acked_at]
+        mutes = await engine.store.mutes(scope, now)
+        names = await names_of(people([*opened, *fixed], (m.by for m in mutes.values())))
         check = await watch.current()
-        if scope is None:
-            parts = every_part(check, zone)
-        else:
-            parts = event_parts(
-                await engine.store.facts(scope), platform_word(check, await event_flags(scope))
-            )
-        return (
-            tiles_html
-            + f'<div data-lanstage-live="needs">{needs_you(needing, base, now, zone, names)}</div>'
-            + parts
-            + f'<div data-lanstage-live="muted">{muted_panel(muted, base, zone)}</div>'
+        flags = await event_flags(scope)
+        word = platform_word(check, flags)
+        storage = await engine.others.storage(scope)
+        rest = (
+            counts(Counts(len(needing), len(muted), len(fixed), word))
+            + needs_you(needing, base, now, zone, names)
+            + event_parts(await engine.store.facts(scope), word, flags, check, storage)
+            + muted_and_fixed(muted, fixed, base, zone, names, mutes)
         )
+        return platform_band(word), rest, last_check(check.at if check else None, zone)
 
     async def now_page(request: Request) -> Response:
-        scope, base, session, _ = await where(request, "admin.health.read")
+        _, base, session, _ = await where(request, "admin.health.read")
         # "Check now" checks at once, then the plain page, so a reload reads the watch's check.
         if request.query_params.get("check") == "now":
             await watch.check()
             return RedirectResponse(base, status_code=303)
         live = f'<div data-lanstage-live-src="{base}/live" hidden></div>'
-        if scope is None:
-            body = await platform_switch(request) + await now_parts(request) + live + SCRIPT
-            return await page(
-                request,
-                "Stack health",
-                body,
-                session=session,
-                current="health",
-                description_html="Every part of the platform, and its incidents.",
-                actions=_check_now(base),
-            )
-        body = health_tabs("now") + await now_parts(request) + live + SCRIPT
+        band, rest, said = await now_parts(request)
         return await page(
             request,
             "Health",
-            body,
+            band + health_tabs("now") + rest + live + SCRIPT,
             session=session,
             current="health",
-            description_html="What needs you now, and this event's own parts.",
-            actions=_check_now(base),
+            description_html=said,
+            actions=check_now(base),
         )
 
     async def live_page(request: Request) -> Response:
-        return HTMLResponse(await now_parts(request))
+        return HTMLResponse("".join(await now_parts(request)))
 
     async def history_page(request: Request) -> Response:
-        scope, base, session, zone = await where(request, "admin.health.read")
+        scope, _, session, zone = await where(request, "admin.health.read")
+        assert scope is not None
+        now = engine.clock()
+        shown = request.query_params.get("show", "today")
+        shown = shown if shown in FILTER_KINDS else "today"
         raw = request.query_params.get("before")
         try:
             before = datetime.fromisoformat(raw) if raw else None
         except ValueError:
             before = None
-        found = await engine.store.incidents(scope, closed=True, before=before, limit=PAGE)
         more = ""
-        if len(found) == PAGE:
-            more = f"{base}/history?before={quote(found[-1].opened_at.isoformat())}"
-        names = await names_of(_people(found))
-        body = health_tabs("history") + history_list(found, base, zone, names, more)
+        if shown == "today":
+            day = midnight(now, zone)
+
+            def today(found: list[Incident]) -> list[Incident]:
+                return [i for i in found if (i.closed_at or now) >= day]
+
+            mine = today(await engine.store.incidents(scope, closed=None, before=None, limit=100))
+            theirs = today(await engine.store.incidents(None, closed=None, before=None, limit=100))
+            rows = [Row(i, False) for i in mine] + [Row(i, True) for i in theirs]
+            rows.sort(key=lambda r: r.inc.opened_at, reverse=True)
+        else:
+            platform = shown == "platform"
+            found = await engine.store.incidents(
+                None if platform else scope,
+                closed=None,
+                before=before,
+                limit=PAGE,
+                kinds=FILTER_KINDS[shown],
+            )
+            rows = [Row(i, platform) for i in found]
+            if len(found) == PAGE:
+                more = older_link(shown, found[-1])
+        names = await names_of(people(r.inc for r in rows if not r.platform))
+        body = health_tabs("history") + history_list(rows, shown, now, zone, names, more)
         return await page(
             request,
             "Health",
@@ -168,7 +215,7 @@ def alert_pages(
             description_html="Every incident this event had, newest first.",
         )
 
-    async def incident_page(request: Request) -> Response:
+    async def incident_body(request: Request, sheet: bool) -> Response:
         scope, base, session, zone = await where(request, "admin.health.read")
         inc = await engine.store.incident(scope, request.path_params["id"])
         if inc is None:
@@ -182,16 +229,27 @@ def alert_pages(
                 if session.has(right)
             }
         )
-        body = incident_detail(inc, base, engine.clock(), zone, await names_of(_people([inc])), can)
+        now = engine.clock()
+        names = await names_of(people([inc]))
+        body = incident_detail(inc, base, now, zone, names, can)
+        if sheet and "mute" in can and inc.closed_at is None:
+            ends = time_label(mute_until("1h", now, zone, None), zone)
+            body += mute_sheet(inc, f"{base}/incidents/{inc.id}", ends, base == HEALTH)
         return await page(
             request,
             inc.title(),
             body,
             session=session,
             current="health",
-            description_html="What happened, what still works and what to check.",
+            description_html=incident_heading(inc, now, zone, names),
             crumb=(base, "Stack health" if scope is None else "Health"),
         )
+
+    async def incident_page(request: Request) -> Response:
+        return await incident_body(request, sheet=False)
+
+    async def mute_page(request: Request) -> Response:
+        return await incident_body(request, sheet=True)
 
     async def act(request: Request) -> Response:
         action = request.path_params["action"]
@@ -215,20 +273,8 @@ def alert_pages(
             await engine.mute(scope, incident_id, None, session.user_id, None)
         return RedirectResponse(f"{base}/incidents/{incident_id}?saved=1", status_code=303)
 
-    def alerts_form(stored: dict[str, object], version: int, *, saved: bool, failed: str) -> str:
-        declared = [s for s in service.declarations.get("admin", []) if s.key in KEYS]
-        groups = [g for g in service.groups.get("admin", []) if g.id == GROUP]
-        values = {**DEFAULTS, **stored}
-        return settings_form(
-            declared,
-            groups,
-            values,
-            values,
-            version,
-            f"{HEALTH}/alerts",
-            saved=saved,
-            failed=failed,
-        )
+    def declared() -> list:  # type: ignore[type-arg]
+        return [s for s in service.declarations.get("admin", []) if s.key in KEYS]
 
     async def alerts_page(request: Request, failed: str = "", status: int = 200) -> Response:
         session = await need(request, "admin.health.read")
@@ -237,16 +283,22 @@ def alert_pages(
         tenant = require_tenant()
         quiet = await engine.others.quiet(tenant)
         state = event.status if event else "draft"
-        body = (
-            health_tabs("alerts")
-            + window_line(await engine.in_window(tenant), state, quiet)
-            + alerts_form(
-                values_of(stored),
-                version,
-                saved=bool(request.query_params.get("saved")),
-                failed=failed,
-            )
+        values = {**DEFAULTS, **values_of(stored)}
+        fields = alert_rows(declared(), values, values) + window_line(
+            await engine.in_window(tenant), state, quiet
         )
+        form = settings_form(
+            declared(),
+            [],
+            values,
+            values,
+            version,
+            f"{HEALTH}/alerts",
+            saved=bool(request.query_params.get("saved")),
+            failed=failed,
+            body=fields,
+        )
+        body = health_tabs("alerts") + f'<div class="lanstage-form-page">{form}</div>'
         return await page(
             request,
             "Health",
@@ -260,70 +312,28 @@ def alert_pages(
     async def alerts_save(request: Request) -> Response:
         session = await need(request, "admin.alerts.write")
         form = await request.form()
-        declared = [s for s in service.declarations.get("admin", []) if s.key in KEYS]
         try:
             version = int(str(form.get("settings_version", "")))
-            values = from_form(declared, form)
+            values = from_form(declared(), form)
             await save_settings(engine, service, session.user_id, version, values)
         except ValueError:
             return await alerts_page(request, "The form was out of date: try again.", 400)
         except KitError as exc:
-            return await alerts_page(request, failure(declared, exc), exc.status)
+            return await alerts_page(request, failure(declared(), exc), exc.status)
         return RedirectResponse(f"{HEALTH}/alerts?saved=1", status_code=303)
-
-    async def platform_switch(request: Request) -> str:
-        """D25: "Alerts on until …", for test days between events; at most 14 days ahead."""
-        state = await platform_alerts(engine)
-        today = engine.clock().astimezone(UTC).date()
-        chips = "".join(
-            f'<button class="lanstage-chip" type="submit" name="alerts_until" '
-            f'value="{(today + timedelta(days=n)).isoformat()}">{label}</button>'
-            for n, label in ((1, "Tomorrow"), (3, "3 days"), (7, "7 days"), (14, "14 days"))
-        )
-        until = state["alerts_until"]
-        said = (
-            f"Alerts are on until the end of {esc(until)} (UTC)."
-            if until
-            else "Platform alerts are sent while an event is live."
-        )
-        clear = (
-            '<button class="lanstage-button lanstage-button--secondary lanstage-button--sm" '
-            'type="submit" name="alerts_until" value="">Turn off</button>'
-            if until
-            else ""
-        )
-        saved = notice("ok", "Saved.") if request.query_params.get("saved") else ""
-        return (
-            f'{saved}<section class="lanstage-card"><h2 class="lanstage-card__title">'
-            f'Alerts on until …</h2><p class="lanstage-card__desc">{said}</p>'
-            f'<form method="post" action="{STACK}/alerts" class="lanstage-chips">{chips}'
-            f'</form><form method="post" action="{STACK}/alerts" class="lanstage-inline-form">'
-            f'<input class="lanstage-input" type="date" name="alerts_until" '
-            f'min="{today.isoformat()}" max="{(today + timedelta(days=14)).isoformat()}" '
-            f'aria-label="Until a day"><button class="lanstage-button lanstage-button--sm" '
-            f'type="submit">Set</button>{clear}</form></section>'
-        )
-
-    async def platform_switch_save(request: Request) -> Response:
-        session = await platform_session(request)
-        form = await request.form()
-        # The date input posts alongside a chip: the pressed chip's value comes first.
-        picked = [str(v) for v in form.getlist("alerts_until")]
-        await set_alerts_until(engine, session.user_id, next((v for v in picked if v), ""))
-        return RedirectResponse(f"{STACK}?saved=1", status_code=303)
 
     routes = []
     for base in ("/health-view", "/stack"):
         routes += [
-            Route(base, now_page),
-            Route(f"{base}/live", live_page),
             Route(f"{base}/incidents/{{id}}", incident_page, methods=["GET"]),
+            Route(f"{base}/incidents/{{id}}/mute", mute_page, methods=["GET"]),
             Route(f"{base}/incidents/{{id}}/{{action}}", act, methods=["POST"]),
         ]
     return [
         *routes,
+        Route("/health-view", now_page),
+        Route("/health-view/live", live_page),
         Route("/health-view/history", history_page),
         Route("/health-view/alerts", alerts_page, methods=["GET"]),
         Route("/health-view/alerts", alerts_save, methods=["POST"]),
-        Route("/stack/alerts", platform_switch_save, methods=["POST"]),
     ]

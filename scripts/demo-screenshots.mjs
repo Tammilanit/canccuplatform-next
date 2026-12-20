@@ -264,7 +264,7 @@ if (opts.trouble || opts["agenda-down"]) {
   for (const [name, path, viewport, how] of opts.trouble
     ? TROUBLE
     : AGENDA_DOWN) {
-    await shot(name, path, viewport, SESSION, how);
+    await shot(name, path, viewport, how.cookie ?? SESSION, how);
   }
   await browser.close();
   if (failures.length) process.exit(1);

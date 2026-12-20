@@ -12,8 +12,9 @@ import httpx
 from lanstage_kit import Health
 from lanstage_kit.health import CheckResult
 
+from lanstage_admin.alert_pages import last_check
 from lanstage_admin.health import Check, HealthWatch, Part
-from lanstage_admin.health_view import health_body
+from lanstage_admin.stack_views import parts
 
 T0 = datetime(2026, 3, 14, 18, 39, tzinfo=UTC)
 
@@ -101,8 +102,8 @@ async def test_screen_rendering_stays_a_part_when_screens_do_not_say() -> None:
     assert len(check.parts) == 3  # admin, Screens and Screen rendering
     # Screens did answer: the page must not say "No answer" for its renderer.
     assert render.answer_ms is not None and render.answer_ms == by_key(check)["screen"].answer_ms
-    _, body = health_body(check, "UTC")
-    assert "No answer" not in body and ">no answer</td>" not in body
+    body = parts(check)
+    assert "No answer" not in body and "no answer" not in body
 
 
 async def test_a_part_without_an_answer_is_down_since_its_first_failed_check() -> None:
@@ -183,9 +184,8 @@ async def test_closing_the_watch_closes_its_http_client() -> None:
 
 def test_an_unknown_time_zone_reads_as_utc() -> None:
     check = Check(T0, (Part("notify", "down", down_since=T0),))
-    description, body = health_body(check, "Nowhere/Atlantis")
-    assert "Last check 18:39:00." in description
-    assert "No answer since 18:39." in body
+    assert "Last check 18:39:00" in last_check(T0, "Nowhere/Atlantis")
+    assert "No answer since 18:39." in parts(check, "Nowhere/Atlantis")
 
 
 def test_food_is_a_part_the_stack_checks() -> None:
@@ -195,15 +195,15 @@ def test_food_is_a_part_the_stack_checks() -> None:
     targets = dict(t.split("=", 1) for t in line.split(":", 1)[1].strip().split(","))
     assert targets["pizza"] == "http://pizza:8080/health"
     check = Check(T0, (Part("pizza", "ok", "v1", answer_ms=12),))
-    _, body = health_body(check, "UTC")
+    body = parts(check)
     assert "<b>Food</b>" in body and "Food orders and their pizzerias" in body
 
 
 def test_discords_row_opens_the_discord_page_also_while_it_runs() -> None:
     """The bot's real state is on the Discord page's Overview, not in Running (P1)."""
     check = Check(T0, (Part("bot", "ok", "v1", answer_ms=12), Part("agenda", "ok", answer_ms=9)))
-    _, body = health_body(check, "UTC")
-    row = body.split("<b>Discord</b>", 1)[1].split("</tr>", 1)[0]
+    body = parts(check)
+    row = body.split("<b>Discord</b>", 1)[1].split("</article>", 1)[0]
     assert '<a class="lanstage-way" href="/bot/">Open Discord</a>' in row
-    agenda = body.split("<b>Run of show</b>", 1)[1].split("</tr>", 1)[0]
+    agenda = body.split("<b>Run of show</b>", 1)[1].split("</article>", 1)[0]
     assert "lanstage-way" not in agenda

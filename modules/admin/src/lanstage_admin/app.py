@@ -52,6 +52,7 @@ from .profile_pages import capped_body, profile_routes
 from .roles import RIGHTS_WRITE
 from .service import BadSettings, Service
 from .settings_pages import module_of, settings_routes
+from .stack_pages import stack_pages
 from .tenancy import TenantPaths
 
 log = logging.getLogger("lanstage.admin")
@@ -290,6 +291,7 @@ def create_app(
                 event_flags,
                 names_of,
             ),
+            *stack_pages(alerts, platform_session, watch, names_of),
             Route("/static/ui.css", static_ui_css, methods=["GET"]),
             Route("/static/{name}.js", static_script, methods=["GET"]),
             *profile_routes(service, auth, need, zone),

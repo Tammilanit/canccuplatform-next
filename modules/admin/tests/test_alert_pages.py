@@ -14,8 +14,8 @@ from test_alert_api import ON_DUTY, as_role, dark, engine, keep_roles  # noqa: F
 from test_superadmin_sign_in import on_super, superadmin_session
 
 from lanstage_admin.alert_clients import LiveEvent
-from lanstage_admin.alert_rules import Fact
-from lanstage_admin.alert_views import platform_word
+from lanstage_admin.alert_rules import Fact, Mute
+from lanstage_admin.alert_views import event_parts, platform_word
 from lanstage_admin.health import Check, Part
 
 
@@ -31,13 +31,23 @@ async def test_now_shows_what_needs_you_and_the_event_s_parts(
     await engine(world).store.put_fact(
         "demo", Fact("bot", False, START, "bot_offline", "Discord bot", detail="token_invalid")
     )
+    engine(world).others.used["demo"] = (1288490188, 2 * 1024**3)  # type: ignore[attr-defined]
     page = await world.browser(owner).get("/health-view")
     assert page.status_code == 200
     text = page.text
     assert "Needs you" in text and "Screen dev1 in Lobby is dark" in text
     assert "Not sent: outside the window" in text  # never told: the event was not live
+    # Sheet 02: the four tiles, the phone's summary line, and each card's Ack, Mute and Open.
+    for tile in ("need you", "muted", "fixed by themselves today", "platform"):
+        assert f'lanstage-stat__label">{tile}<' in text
+    assert "1 need you · 0 muted · platform ok" in text
+    assert 'href="/admin/health-view/incidents/inc1/mute"' in text and ">Open</a>" in text
+    assert "Last check" in text and "every 10 s" in text
     assert "This event&#x27;s parts" in text or "This event's parts" in text
     assert "Discord bot" in text and "Platform" in text
+    assert "Food orders" in text and "Notifications" in text  # on unless switched off
+    assert "1.2 of 2 GiB used" in text and "Open devices &rsaquo;</a>" in text
+    assert "Nothing is muted." in text and "Fixed by themselves today" in text
     # Every part by name is Stack health's: the event's crew gets one platform word (D18).
     assert "Turns decks into slides" not in text
     live = await world.browser(owner).get("/health-view/live")
@@ -59,16 +69,25 @@ async def test_ack_and_mute_from_the_incident_page_are_audited(
     await as_role(world, member, ON_DUTY)
     browser = world.browser(member)
     page = await browser.get("/health-view/incidents/inc1")
-    assert page.status_code == 200 and "What to check" in page.text and 'name="for"' in page.text
+    assert (
+        page.status_code == 200 and "What to check" in page.text and "What still works" in page.text
+    )
+    assert "since 00:00" in page.text or "since " in page.text
+    sheet = await browser.get("/health-view/incidents/inc1/mute")
+    assert sheet.status_code == 200 and 'name="for"' in sheet.text
+    assert 'value="event_end"' in sheet.text and "never for ever" in sheet.text
     r = await browser.post("/health-view/incidents/inc1/ack", data={"note": "on it"})
     assert r.status_code == 303 and r.headers["location"].endswith("/incidents/inc1?saved=1")
     assert last_audit(world) == "admin.alert.acked"
-    r = await browser.post("/health-view/incidents/inc1/mute", data={"for": "1h"})
+    r = await browser.post(
+        "/health-view/incidents/inc1/mute", data={"for": "1h", "note": "PC moved"}
+    )
     assert r.status_code == 303 and last_audit(world) == "admin.alert.muted"
     inc = await engine(world).store.incident("demo", "inc1")
     assert inc is not None and inc.acked_at is not None and inc.muted_until is not None
     page = await browser.get("/health-view")
     assert "Muted" in page.text and "/incidents/inc1/unmute" in page.text
+    assert "&quot;PC moved&quot;" in page.text  # the band says who muted it and why
     r = await browser.post("/health-view/incidents/inc1/unmute")
     assert last_audit(world) == "admin.alert.unmuted"
     # The timeline says who acked.
@@ -84,8 +103,20 @@ async def test_history_lists_what_is_back(world: World, caplog: pytest.LogCaptur
     from dataclasses import replace
 
     await engine(world).store.save("demo", [replace(back, closed_at=START + timedelta(minutes=5))])
+    slow = replace(dark(4, "part:agenda", "platform"), kind="part_slow", state="slow")
+    await engine(world).store.save(None, [slow])
     text = (await world.browser(owner).get("/health-view/history")).text
     assert "Screen dev1 in Lobby is dark" in text and "/health-view/incidents/inc2" in text
+    # Sheet 03 D: the filters, the day's line, an outcome per row and the retention note; the
+    # platform's own incidents in one coarse word, never a part's name (D18).
+    assert 'href="/admin/health-view/history?show=screens"' in text
+    assert "2 incidents today · longest" in text and ">Auto</span>" in text
+    assert (
+        "Platform slow" in text and "not yours to fix" in text and "Run of show is slow" not in text
+    )
+    assert "Kept for the event" in text
+    bots = (await world.browser(owner).get("/health-view/history?show=bot")).text
+    assert "Screen dev1 in Lobby is dark" not in bots and "No incidents" in bots
 
 
 async def test_history_shows_older_past_the_first_page(
@@ -104,9 +135,9 @@ async def test_history_shows_older_past_the_first_page(
     ]
     await engine(world).store.save("demo", back)
     browser = world.browser(owner)
-    first = (await browser.get("/health-view/history")).text
+    first = (await browser.get("/health-view/history?show=all")).text
     assert "/health-view/incidents/inc0" not in first
-    older = re.search(r'href="([^"]*history\?before=[^"]*)"', first)
+    older = re.search(r'href="([^"]*history\?show=all&amp;before=[^"]*)"', first)
     assert older is not None
     text = (await browser.get(html.unescape(older.group(1)))).text
     assert '/health-view/incidents/inc0"' in text
@@ -121,6 +152,16 @@ async def test_alert_settings_save_with_the_window_line(
     page = await browser.get("/health-view/alerts")
     assert "Alerts are sent while the event is live" in page.text
     assert "alerts_screen_dark_minutes" in page.text
+    # plan-alert-settings: the plan's kind names, a row each, Reminders on their own, 40 rem.
+    for name in (
+        "A screen is dark",
+        "A screen is stuck",
+        "The bot is offline",
+        "Storage nearly full",
+    ):
+        assert name in page.text
+    assert ">Reminders</h2>" in page.text and "lanstage-form-page" in page.text
+    assert "Where alerts go" not in page.text  # the Discord delivery ticket's
     # Live by its record, but not yet in the engine's live list: no "draft" against "Live".
     assert "Now: the event just went live" in page.text
     current = (await browser.get("/api/admin/alerts/settings")).json()
@@ -158,11 +199,21 @@ async def test_stack_health_is_the_superadmin_s(
         assert page.status_code == 200
         assert "Not sent: outside the window" in page.text and "Alerts on until" in page.text
         assert "Sign-in, settings, people" in page.text  # every part by name, admin first
+        assert "no event live · alerts off" in page.text
+        dialog = (await browser.get("/stack/alerts")).text
+        assert "1 incident is open and was not sent" in dialog and ">7 days<" in dialog
+        assert "At most 14 days ahead." in dialog
         day = (START + timedelta(days=3)).date().isoformat()
         r = await browser.post("/stack/alerts", data={"alerts_until": [day, ""]})
         assert r.status_code == 303
         assert (await engine(world).store.alerts_until() or (None,))[0] is not None
         assert last_audit(world) == "admin.platform_alerts.changed"
+        dialog = (await browser.get("/stack/alerts")).text
+        assert ">Turn off</button>" in dialog
+        r = await browser.post("/stack/alerts", data={"alerts_until": day, "off": "1"})
+        assert r.status_code == 303 and await engine(world).store.alerts_until() is None
+        r = await browser.post("/stack/alerts", data={"alerts_until": day})
+        assert (await engine(world).store.alerts_until() or (None,))[0] is not None
         r = await browser.post("/stack/incidents/inc3/ack", data={})
         assert r.status_code == 303
         assert "Acked" in (await browser.get("/stack/incidents/inc3")).text
@@ -175,3 +226,44 @@ def test_the_platform_word_counts_only_the_parts_the_event_uses() -> None:
     assert platform_word(check, {}) == "down"
     assert platform_word(check, {"pizza.enabled": False}) == "slow"
     assert platform_word(check, {"pizza.enabled": False, "screen.enabled": False}) == "ok"
+
+
+async def test_platform_down_is_one_red_band_and_tile_for_the_crew(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    owner, _ = await owner_and_member(world, caplog)
+    down = Check(START, (Part("admin", "ok"), Part("notify", "down")))
+
+    async def current() -> Check:
+        return down
+
+    world.watch.current = current  # type: ignore[method-assign]
+    text = (await world.browser(owner).get("/health-view")).text
+    # Sheet 13 E6: a band at the top and a red platform tile, never the part by name.
+    assert "Platform: down. The platform team is on it." in text
+    assert 'lanstage-stat--down"><p class="lanstage-stat__value">down<' in text
+    assert "0 need you · 0 muted · platform down" in text
+
+
+def test_the_event_s_parts_are_the_modules_it_has_on() -> None:
+    facts = {"storage": Fact("storage", False, START, "storage_nearly_full", detail="93")}
+    off = {"pizza.enabled": False, "notify.enabled": False}
+    rows = event_parts(facts, "ok", off, None, (450 * 1024**2, 512 * 1024**2))
+    assert "Food orders" not in rows and "Notifications" not in rows
+    assert "450 of 512 MiB used" in rows and "Nearly full" in rows
+    rows = event_parts({}, "ok", {}, Check(START, (Part("pizza", "down"),)), None)
+    assert "Orders can&#x27;t be made" in rows or "Orders can't be made" in rows
+
+
+async def test_the_muted_band_names_who_muted_and_why(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    from dataclasses import replace
+
+    owner, _ = await owner_and_member(world, caplog)
+    me = (await world.browser(owner).get("/api/admin/session")).json()["user"]
+    until = START + timedelta(hours=1)
+    await engine(world).store.save("demo", [replace(dark(), muted_until=until)])
+    await engine(world).store.set_mute("demo", "screen:dev1", Mute(until, me["id"], "PC moved"))
+    text = (await world.browser(owner).get("/health-view")).text
+    assert "0 need you · 1 muted" in text and f"{me['name']}" in text

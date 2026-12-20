@@ -29,12 +29,12 @@ export const firstLine = (err) =>
     .split("\n")[0]
     .slice(0, 300);
 
-export const cookieOn = (pair) => {
+export const cookieOn = (pair, domain = DEMO_HOST) => {
   const cut = pair.indexOf("=");
   return {
     name: pair.slice(0, cut),
     value: pair.slice(cut + 1),
-    domain: DEMO_HOST,
+    domain,
     path: "/",
   };
 };
@@ -56,6 +56,7 @@ export function descriptionProblem(path, seen) {
 /**
  * `shot(name, path, viewport, cookie, options)`: one page in a fresh context, written to
  * `out/<name>.png` unless `check`. A failure is handed to `fail`, never thrown, so the run goes on.
+ * `host` opens it on another hostname than the demo event's (the superadmin's, #1302).
  * Without `book`, a window only the book takes fails.
  */
 export function shooter({ browser, at, out, check, book = false, fail, ok }) {
@@ -72,17 +73,18 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
       tall = false,
       touch = false,
       inTier = false,
+      host,
     } = {},
   ) {
     if (!book && !inTier && bookOnly(viewport)) return fail(outsideBook(name, viewport));
     const refused = screenSizeProblem(path, viewport);
     if (refused) return fail(`${name}: ${refused}`);
-    const url = at(path);
+    const url = host ? at(path).replace(`//${DEMO_HOST}`, `//${host}`) : at(path);
     // A touch screen has no hover, so a phone page's `(hover: none)` rules apply.
     const finger = touch ? { hasTouch: true, isMobile: true } : {};
     const context = await browser.newContext({ viewport, ...finger });
     try {
-      if (cookie !== null) await context.addCookies([cookieOn(cookie)]);
+      if (cookie !== null) await context.addCookies([cookieOn(cookie, host)]);
       const page = await context.newPage();
       // A page whose data read is refused still answers 200 and draws an error view. A 404 is how
       // some reads say "nothing yet", so it passes.

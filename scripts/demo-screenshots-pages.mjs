@@ -108,8 +108,10 @@ const followsACheck = async (page) => {
   );
   if (!(await page.evaluate(() => window.lanstageSameDocument === true)))
     throw new Error("Health reloaded the page instead of swapping the check");
-  if (!(await page.getByText("The platform team is on it").count()))
+  if (!(await page.getByText("Platform: down. The platform team is on it.").count()))
     throw new Error("Health does not say the platform is down while notify is stopped");
+  if (!(await page.locator(".lanstage-incident").count()))
+    throw new Error("Health shows no incident card while the seeded incidents are open");
 };
 // Last, the page asks scripts/demo-screenshots to start notify again (a file in the work
 // directory, which it watches) and must clear the menu's "1 down" from a check, not a reload.
@@ -132,9 +134,32 @@ const followsRecovery = async (page) => {
 const noted = async (page) => {
   await page.locator(HEALTH_NOTE).waitFor({ timeout: 30000 });
 };
+// Stack health on the superadmin hostname (plan-stack-health), as the CI stack's superadmin
+// (scripts/demo-screenshots-health.sql seeds the session): it waits for notify's incident, which
+// opens once three checks in a row agree (contracts/admin.md), and health.js swaps it in.
+const SUPERADMIN = "superadmin.localhost";
+const AS_SUPERADMIN = { host: SUPERADMIN, cookie: "lanstage_session=demo-superadmin" };
+const notifyIncident = async (page) => {
+  await page.waitForFunction(
+    () => document.querySelector('[data-lanstage-live="needs"] .lanstage-incident'),
+    null,
+    { timeout: 90000 },
+  );
+};
+// Health while the platform is down (sheet 13): the red band and tile over the seeded incidents
+// (scripts/demo-screenshots-health.sql), named for their frames as the health pass's are.
 export const TROUBLE = [
-  ["health-view-trouble", "/admin/health-view", DESK, { ready: followsACheck }],
-  ["health-view-trouble-phone", "/admin/health-view", PHONE, {}],
+  ["pvb-13-1280", "/admin/health-view", DESK, { ready: followsACheck }],
+  ["pvb-13-390", "/admin/health-view", PHONE, {}],
+  [
+    "pvb-plan-stack-health-1280",
+    "/admin/stack",
+    DESK,
+    { ...AS_SUPERADMIN, ready: notifyIncident },
+  ],
+  ["pvb-plan-stack-health-390", "/admin/stack", PHONE, { ...AS_SUPERADMIN, touch: true }],
+  ["pvb-plan-stack-health-b-1280", "/admin/stack/alerts", DESK, AS_SUPERADMIN],
+  ["pvb-plan-stack-health-b-390", "/admin/stack/alerts", PHONE, { ...AS_SUPERADMIN, touch: true }],
   ["agenda-trouble", "/agenda/", DESK, { ready: noted }],
   ["screen-devices-trouble", "/admin/screen/devices", DESK, { ready: noted }],
   [
@@ -236,8 +261,8 @@ export const OTHERS = [
 export function troubleListed(at) {
   const listed = (list, pass) =>
     list.map(
-      ([name, path, { width, height }]) =>
-        `  ${name}.png  ${at(path)}  (${width}×${height}, ${pass})`,
+      ([name, path, { width, height }, o]) =>
+        `  ${name}.png  ${o?.host ? at(path).replace(/\/\/[^/:]+/, `//${o.host}`) : at(path)}  (${width}×${height}, ${pass})`,
     );
   return [
     ...listed(TROUBLE, "--trouble"),

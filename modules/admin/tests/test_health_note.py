@@ -62,9 +62,9 @@ async def test_the_live_parts_are_the_pages_without_the_shell(
     async with on_super(world, await superadmin_session(world)) as browser:
         r = await browser.get("/admin/stack/live")
     assert r.status_code == 200
-    for live in ("tiles", "needs", "parts", "last-check", "muted"):
+    for live in ("last-check", "needs", "parts", "band"):
         assert f'data-lanstage-live="{live}"' in r.text
-    assert "Last check 12:00:00." in r.text and "<b>Notifications</b>" in r.text
+    assert "4 parts · 2 ok" in r.text and "<b>Notifications</b>" in r.text
     # Only what health.js swaps: no menu, header or script to read every 10 seconds.
     assert "lanstage-menu" not in r.text and "<script" not in r.text and "<html" not in r.text
 
