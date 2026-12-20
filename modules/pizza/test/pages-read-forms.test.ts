@@ -189,6 +189,37 @@ describe.skipIf(!DATABASE_URL)("the menu table's form", () => {
     });
   });
 
+  it("leaves the checked rows' prices alone when an earlier row names a stale category price", async () => {
+    const base = DEMO_MENU_ROWS.find((r) => r.number === "21") as MenuRow;
+    const kebab = { ...base, category: "Kebabit", category_price_cents: 1490 };
+    // The crew moved a mis-read Pizzat row to Kebabit and gave it its own price; its hidden
+    // category price is still the one read for Pizzat.
+    const rows: MenuRow[] = [
+      { ...kebab, number: "1", name: "Fixed", price_cents: 1590, category_price_cents: 1290 },
+      { ...kebab, number: "2", name: "Kebab A", price_cents: 1490, price_from_category: true },
+      { ...kebab, number: "3", name: "Kebab B", price_cents: 1490, price_from_category: true },
+    ];
+    const fields = tableFields({ rows, notes: [], conflicts: [] });
+    w.reader.menu = [{ ...base, number: "9", name: "Demo Uusi", page: 1 }];
+    w.reader.menuNotes = [];
+    const r = await upload(
+      w,
+      "organiser",
+      table(),
+      [await photo()],
+      { ...fields, do: "more" },
+      "photo",
+      NDJSON,
+    );
+    const back = tableOf(posted(r.body)).rows;
+    expect(back.map((x) => [x.name, x.price_cents])).toEqual([
+      ["Fixed", 1590],
+      ["Kebab A", 1490],
+      ["Kebab B", 1490],
+      ["Demo Uusi", 1390],
+    ]);
+  });
+
   it("says a menu read takes at most 6 pages when more files than the form takes are sent", async () => {
     const fields = tableFields({ rows: read(), notes: [], conflicts: [] });
     const files = await Promise.all(Array.from({ length: 11 }, () => png()));

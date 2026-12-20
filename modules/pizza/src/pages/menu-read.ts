@@ -241,9 +241,12 @@ export function menuReadPages(app: FastifyInstance, deps: AppDeps): void {
       const offset = Math.max(0, ...table.rows.map((x) => x.page));
       const added = r.rows.map((x) => ({ ...x, page: x.page + offset }));
       const merged = mergeRows(table.rows, added);
+      // A new page's item in a category priced on an earlier page takes that price too. The rows
+      // already there stay as posted: the crew may have checked them, and a row's stale hidden
+      // category price would otherwise reprice its whole category.
+      const priced = applyCategories(merged.rows);
       return show(request, reply, steps, c, {
-        // A new page's item in a category priced on an earlier page takes that price too.
-        rows: applyCategories(merged.rows),
+        rows: merged.rows.map((x, i) => (i < table.rows.length ? x : (priced[i] as MenuRow))),
         notes: [...table.notes, ...r.notes.map((n) => ({ ...n, page: n.page + offset }))],
         conflicts: [...new Set([...table.conflicts, ...merged.conflicts])],
       });
