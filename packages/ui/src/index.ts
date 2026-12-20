@@ -13,8 +13,6 @@ export {
   dateRange,
   dayLabel,
   emptyState,
-  errorTitle,
-  errorView,
   frontPage,
   icon,
   initials,
@@ -24,13 +22,12 @@ export {
   stateBadge,
   timeLabel,
 } from "./shell.js";
+export { errorTitle, errorView, type ErrorContext, type PageError } from "./error-view.js";
 export type {
   DocumentOptions,
-  ErrorContext,
   EventInfo,
   FrontOptions,
   MenuItem,
-  PageError,
   ShellOptions,
   Tab,
   Viewer,

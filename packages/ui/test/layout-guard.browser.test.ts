@@ -205,6 +205,9 @@ describe.skipIf(browser === undefined)("the layout guard in Chromium", { timeout
       await page.evaluate(() => document.getElementById("card")?.setAttribute("style", "animation:rise 1.5s linear"));
       expect(await page.evaluate(still)).toBe(false);
       await expect.poll(() => page.evaluate(still), { timeout: 5000 }).toBe(true);
+      // A short animation repeated for minutes runs as long as a glow: part of the screen (#1342).
+      await page.evaluate(() => document.getElementById("card")?.setAttribute("style", "animation:rise 1s linear 200"));
+      expect(await page.evaluate(still)).toBe(true);
     } finally {
       await page.close();
     }

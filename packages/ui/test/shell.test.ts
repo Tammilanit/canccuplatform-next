@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { errorView } from "../src/error-view.js";
 import { html, type Slot } from "../src/html.js";
 import {
   barFor,
   dateRange,
   emptyState,
-  errorView,
   frontPage,
   initials,
   menuFor,

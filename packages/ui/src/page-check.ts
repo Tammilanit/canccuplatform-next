@@ -15,7 +15,8 @@ const TIP_OPEN = '<span class="lanstage-tip">';
 const MAX_DESCRIPTION = 240;
 
 // Python's html.unescape knows every HTML5 name; the twin decodes every number and the names the
-// platform's markup writes, and leaves any other as written.
+// platform's markup writes, and counts any other name as the one character it stands for, so an
+// icon written as `&times;` is still icon-only here (#1342).
 const ENTITIES: Record<string, string> = {
   amp: "&",
   lt: "<",
@@ -28,10 +29,11 @@ const ENTITIES: Record<string, string> = {
   mdash: "\u2014",
   middot: "\u00b7",
   hellip: "\u2026",
+  times: "\u00d7",
 };
 const decode = (m: string, e: string): string => {
   const n = /^#x([0-9a-f]+)$/i.exec(e)?.[1] ?? /^#(\d+)$/.exec(e)?.[1];
-  if (n === undefined) return ENTITIES[e] ?? m;
+  if (n === undefined) return ENTITIES[e] ?? "\ufffd";
   const code = Number.parseInt(n, e[1]?.toLowerCase() === "x" ? 16 : 10);
   return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "\ufffd";
 };
