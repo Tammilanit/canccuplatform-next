@@ -7,7 +7,6 @@ import { pathToFileURL } from "node:url";
 
 const [script] = process.argv.slice(2);
 const page = new EventTarget();
-page.documentElement = { dataset: {} };
 const inert = [{ disabled: true }, { disabled: true }];
 page.querySelectorAll = (sel) => (sel === "form[data-bot-api] > fieldset[disabled]" ? inert : []);
 globalThis.document = page;
@@ -28,7 +27,6 @@ globalThis.fetch = async (url, init) => {
   return answer();
 };
 await import(pathToFileURL(script).href);
-assert.equal(page.documentElement.dataset.botScript, "");
 assert.deepEqual(inert, [{ disabled: false }, { disabled: false }]);
 
 const field = (name, value, data = {}, checked = false) => ({ name, value, dataset: data, checked });

@@ -81,8 +81,7 @@ def _options(server: live.Server, kind: str) -> list[tuple[str, str]]:
 
 
 def _pick(p: dict[str, Any], server: live.Server, setup: bool) -> str:
-    """A wide picker that saves as soon as one is picked (discord.js sends the change); the
-    Save button under it is for a browser without script (channels.css hides it with one)."""
+    """A wide picker that saves as soon as one is picked (discord.js sends the change)."""
     name, current = p["purpose"], p["target_id"] if p["state"] == "bound" else None
     empty = "Pick a role…" if p["kind"] == "role" else "Pick a channel…"
     options = f'<option value="">{empty}</option>' + "".join(
@@ -93,7 +92,6 @@ def _pick(p: dict[str, Any], server: live.Server, setup: bool) -> str:
     body = (
         f'<select class="{cls}" name="target_id" data-bot-null data-bot-autosubmit'
         f' aria-label="{esc(TITLES[name])}">{options}</select>'
-        f"{button('Save', cls='bot-save')}"
     )
     done = f"{here('/channels', setup)}{'&' if setup else '?'}saved={name}#p-{name}"
     return form(f"/api/bot/guild/purposes/{name}", "PUT", done, body)

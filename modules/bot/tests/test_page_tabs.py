@@ -51,8 +51,8 @@ async def test_channels_is_one_list_per_section(env: Env) -> None:
     food = row(text, "food")
     assert ">Missing<" in food and "bot-pick--empty" in food
     assert '<option value="">Pick a channel…</option>' in food
-    # Picking saves at once; the Save button is for a browser without script.
-    assert "data-bot-autosubmit" in food and "bot-save" in food
+    # Picking saves at once (with script; without, the page says it needs script, #1353).
+    assert "data-bot-autosubmit" in food
     assert 'data-bot-api="/api/bot/guild/purposes/food"' in food
     assert 'data-bot-done="/bot/channels?saved=food#p-food"' in food
     assert ">Create # food<" in food

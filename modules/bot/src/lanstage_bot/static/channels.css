@@ -78,13 +78,6 @@
   border-style: dashed;
   color: var(--lanstage-ink-muted);
 }
-/* Without script the pick needs its own Save, 12 px under it; with script it saves at once. */
-.bot-save {
-  margin-top: 0.75rem;
-}
-[data-bot-script] .bot-save {
-  display: none;
-}
 .lanstage-button.bot-create {
   min-height: 0;
   padding: 0;
