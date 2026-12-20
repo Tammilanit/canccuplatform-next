@@ -208,27 +208,29 @@ export async function graphsScaled(page) {
 }
 
 /**
- * The player fits a countdown to its box on its next frame after a font or a text arrives
- * (fit-text.ts, on every frame screen.ts draws): a check that measures at once reads the frame
- * before that fit, with the name on two lines past the box, at the hours the demo's next item has
- * a long name (#1023). So the fonts first, then a still screen, then two frames, by which the fit
- * has measured what the check sees: no fixed wait that adds to every shard and proves nothing.
- */
-async function refitted(page) {
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForFunction(screenStill, undefined, { timeout: 20_000, polling: 250 });
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
-}
-
-/**
  * The hero's turn inside its box (#918): nothing above the box's padding, as the art band once ran
  * past the top edge, cut off, and nothing under the rotation bar at its foot.
  */
 export async function heroInItsBox(page) {
-  await refitted(page);
-  const out = await page.evaluate(() => {
+  // The player fits a countdown to its box on its next tick after a font or a text arrives
+  // (`fitAll` in screen.ts's once-a-second tick; a face's load only bumps fit.ts's measureEpoch),
+  // so a measure taken in between reads the fit before it, with the name on two lines past the
+  // box, at the hours the demo's next item has a long name (#1023). So the fonts and a still
+  // screen first, then measure again for a few ticks, as statsApart does: only the last counts.
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(screenStill, undefined, { timeout: 20_000, polling: 250 });
+  let out = [];
+  for (let tries = 0; tries < 6; tries += 1) {
+    out = await heroOutside(page);
+    if (out.length === 0) return;
+    await page.waitForTimeout(1000);
+  }
+  throw new Error(`the Dashboard's hero leaves its box: ${out.join("; ")}`);
+}
+
+/** What the hero's active card draws outside its box, one line each. */
+async function heroOutside(page) {
+  return page.evaluate(() => {
     const hero = document.querySelector(".lanstage-region--hero");
     const card = hero?.querySelector(":scope > .lanstage-widget.lanstage-is-active:not(.lanstage-is-claim)");
     if (!hero || !card) return [];
@@ -244,5 +246,4 @@ export async function heroInItsBox(page) {
       .filter(([, r]) => r.height > 0 && (r.top < top || r.bottom > bar + 1))
       .map(([name, r]) => `${name}: ${Math.round(r.top)}–${Math.round(r.bottom)} px, box from ${Math.round(top)}, bar at ${Math.round(bar)}`);
   }); // prettier-ignore
-  if (out.length > 0) throw new Error(`the Dashboard's hero leaves its box: ${out.join("; ")}`);
 }
