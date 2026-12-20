@@ -145,13 +145,16 @@ export function resume(s: SlotRow, now: Date): void {
   if (s.on_air_since === null) s.on_air_since = now;
 }
 
-/** The moment's `expires_at`: the latest end among its zones (null: no end of its own). */
+/**
+ * The moment's `expires_at`: the latest end among its zones, or null while one has no end (no
+ * TTL, or paused on air: On air and the Extend audit must not show an end it no longer has).
+ */
 export async function syncExpiry(c: SqlClient, momentId: string): Promise<void> {
   await c.query(
     `UPDATE moments SET expires_at = s.e
-     FROM (SELECT max(ends_at) AS e, bool_or(ends_at IS NULL) AS open FROM moment_slots
-           WHERE moment_id = $1) s
-     WHERE id = $1 AND NOT s.open AND s.e IS NOT NULL AND expires_at IS DISTINCT FROM s.e`,
+     FROM (SELECT CASE WHEN bool_or(ends_at IS NULL) THEN NULL ELSE max(ends_at) END AS e
+           FROM moment_slots WHERE moment_id = $1 HAVING count(*) > 0) s
+     WHERE id = $1 AND expires_at IS DISTINCT FROM s.e`,
     [momentId],
   );
 }

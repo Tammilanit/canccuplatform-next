@@ -7,9 +7,10 @@ import type pg from "pg";
 import type { MomentRequest } from "../src/engine.js";
 import { DEFAULT_ORDERS } from "../src/arbiter.js";
 import { momentViews } from "../src/http.js";
+import { applyClaims } from "../src/placements.js";
 import { tickTenant } from "../src/tick.js";
 import { lockMoment } from "../src/store.js";
-import { DATABASE_URL, freshDatabase, world } from "./helpers.js";
+import { DATABASE_URL, claims, freshDatabase, world } from "./helpers.js";
 import type { World } from "./helpers.js";
 
 const run = DATABASE_URL ? describe : describe.skip;
@@ -54,6 +55,10 @@ run("airtime follow-ups (#1339)", () => {
     if (a.status === "refused") throw new Error("refused");
     return a.moment;
   };
+  const report = (s: number, placed: [string, string][], unplaced: string[], hidden: string[]) =>
+    w.tx("demo", (c) =>
+      applyClaims(c, claims("main", placed, unplaced, hidden), w.at(s), w.engine),
+    );
   const tick = (s: number) => w.tx("demo", (c) => tickTenant(c, w.engine, w.at(s)));
   const row = (id: string) => w.tx("demo", (c) => lockMoment(c, id));
   const airtime = (json: string) =>
@@ -104,5 +109,15 @@ run("airtime follow-ups (#1339)", () => {
     );
     expect(rows.rowCount).toBe(0);
     expect((await row(b.id))?.ended_at).toBeNull();
+  });
+
+  it("a paused holder has no end of its own until its clock runs again", async () => {
+    const c = await start({ ...card, ttl_seconds: 120 }, 0);
+    await report(0, [[`${c.id}.main`, "hero"]], [], []);
+    expect((await row(c.id))?.expires_at?.toISOString()).toBe(w.at(120).toISOString());
+    await report(10, [], [], [`${c.id}.main`]);
+    expect((await row(c.id))?.expires_at).toBeNull();
+    await report(20, [[`${c.id}.main`, "hero"]], [], []);
+    expect((await row(c.id))?.expires_at?.toISOString()).toBe(w.at(130).toISOString());
   });
 });
