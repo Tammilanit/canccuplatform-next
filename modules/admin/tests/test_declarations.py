@@ -41,6 +41,14 @@ def test_shipped_declarations_load_with_contract_defaults() -> None:
     assert (rise.type, rise.choices, rise.default) == ("string", ("off", "2", "4"), "2")
 
 
+def test_pizza_last_call_matches_the_contract() -> None:
+    # contracts/pizza.md, Settings: 1–60, 5 by default since #787. The form fills an unsaved field
+    # with this default, so 10 here would show 10 and save it over pizza's own 5 (#1332).
+    pizza = {s.key: s for s in load_declarations(DECL)["pizza"].settings}
+    last_call = pizza["last_call_minutes"]
+    assert (last_call.type, last_call.min, last_call.max, last_call.default) == ("integer", 1, 60, 5)
+
+
 def test_screen_declaration_matches_the_contract() -> None:
     # contracts/screen.md, Settings: the bounds and defaults the screen module reads.
     screen = {s.key: s for s in load_declarations(DECL)["screen"].settings}
