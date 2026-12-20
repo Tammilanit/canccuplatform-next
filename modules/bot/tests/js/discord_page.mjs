@@ -1,12 +1,15 @@
 // Runs the Discord page's discord.js against a stand-in page (test_discord_js.py): the JSON body
 // its fields build, how an answer's error becomes ?error=<code>, the `made` names, and a done
-// page that differs only by its #fragment reloading instead of staying.
+// page that differs only by its #fragment reloading instead of staying; and the changes' controls,
+// inert in the page as served (a disabled fieldset, for a browser without script), opened.
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
 const [script] = process.argv.slice(2);
 const page = new EventTarget();
 page.documentElement = { dataset: {} };
+const inert = [{ disabled: true }, { disabled: true }];
+page.querySelectorAll = (sel) => (sel === "form[data-bot-api] > fieldset[disabled]" ? inert : []);
 globalThis.document = page;
 const nav = { assigned: [], reloads: 0 };
 globalThis.location = {
@@ -26,6 +29,7 @@ globalThis.fetch = async (url, init) => {
 };
 await import(pathToFileURL(script).href);
 assert.equal(page.documentElement.dataset.botScript, "");
+assert.deepEqual(inert, [{ disabled: false }, { disabled: false }]);
 
 const field = (name, value, data = {}, checked = false) => ({ name, value, dataset: data, checked });
 function form(data, fields) {
