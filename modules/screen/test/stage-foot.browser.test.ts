@@ -9,7 +9,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Page } from "playwright-core";
 import { launch } from "./player-browser.js";
-import { pastFoot } from "./stack/handed-tourney.mjs";
+import { pastFoot, tallBody } from "./stack/handed-tourney.mjs";
 
 const browser = await launch();
 afterAll(async () => {
@@ -54,5 +54,22 @@ describe.skipIf(browser === undefined)("what a frame draws past its stage's foot
     expect(
       await over(`<div class="panel" style="height:150px;overflow:hidden">${tall}</div>`),
     ).toEqual([]);
+  });
+
+  // #1344: the fit check still fails a frame that really is taller than its stage.
+  it("fails the frame whose card really runs past its stage", async () => {
+    if (browser === undefined) throw new Error("no browser");
+    const page: Page = await browser.newPage();
+    try {
+      await page.setContent(
+        `<style>.lanstage-widget__tourney-body{height:200px;display:flex;flex-direction:column}</style>` +
+          `<div class="frame"><div class="lanstage-widget__tourney-body"><p class="card" style="margin:0;flex:none;height:260px">Nova</p></div></div>`,
+      );
+      expect(await tallBody(page, ".frame", "the frame")).toEqual([
+        "the frame: taller than its stage (past its foot: card 60)",
+      ]);
+    } finally {
+      await page.close();
+    }
   });
 });
