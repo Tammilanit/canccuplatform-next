@@ -111,6 +111,8 @@ class Room:
             self.env.discord.reactions.pop((self.channel, mid), None)
             await self._dispatch("MESSAGE_REACTION_REMOVE_ALL", data)
         else:
+            marks = self.env.discord.reactions.get((self.channel, mid), [])
+            marks[:] = [m for m in marks if m != emoji]
             data["emoji"] = {"id": None, "name": emoji}
             await self._dispatch("MESSAGE_REACTION_REMOVE_EMOJI", data)
 
@@ -236,6 +238,34 @@ async def test_clearing_one_emoji_takes_the_picture_off_only_when_no_crew_reacti
     await room.clear(mid, emoji="👍")
     [gone] = room.calls("DELETE")
     assert gone.headers["x-lanstage-acting"] == f"acting-{CREW}"
+    assert room.marks(mid) == []
+
+
+async def test_clearing_the_marks_emoji_puts_the_mark_back_while_the_crew_holds_it(
+    room: Room,
+) -> None:
+    """Discord takes the bot's ✅ with the ✅ clear; another crew emoji keeps the picture on the
+    wall, so the mark comes back."""
+    mid = room.post()
+    await room.react(mid, emoji="🔥")
+    await room.react(mid, user=SECOND, emoji="✅")
+    await room.clear(mid, emoji="✅")
+    assert room.calls("DELETE") == []
+    assert room.marks(mid) == ["✅"]
+
+
+async def test_a_clear_takes_the_picture_off_as_another_cleared_crew_member_when_one_cannot(
+    room: Room,
+) -> None:
+    mid = room.post()
+    await room.react(mid)
+    exists = {"error": {"code": "photo_exists", "message": "x"}}
+    room.outside.on("screen", "POST", PHOTOS, RIGHT, lambda r: httpx.Response(409, json=exists))
+    await room.react(mid, user=SECOND, emoji="👍")
+    room.outside.rights[SECOND] = set()  # the last to react lost the right since
+    await room.clear(mid)
+    tried = [(c.url.path, c.headers["x-lanstage-acting"]) for c in room.calls("DELETE")]
+    assert tried[-1] == (f"{PHOTOS}/ph1", f"acting-{CREW}")
     assert room.marks(mid) == []
 
 

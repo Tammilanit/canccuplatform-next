@@ -35,7 +35,7 @@ from . import attachments, footage_pickup
 from .deps import Deps
 from .framework import NeedsSignIn, NoRight, Refused, Unreachable
 from .notes import Notes
-from .photos import CREW, KEEP_S, PHOTOS, mark, picture_of, upload
+from .photos import CREW, KEEP_S, MARK, PHOTOS, mark, picture_of, upload
 
 log = logging.getLogger("lanstage_bot.photo_reactions")
 
@@ -167,22 +167,43 @@ class PhotoReactions:
         held = await notes.get(CREW, message)
         crew = [] if not held else held["crew"]
         gone = [[u, e] for u, e in crew if user in (None, u) and emoji in (None, e)]
-        if not held or not gone:
+        if not held:
             return
         held["crew"] = [r for r in crew if r not in gone]
-        if not held["crew"]:
-            try:
-                await self._act(ctx, gone[-1][0], "DELETE", f"{PHOTOS}/{held['photo']}", None)
-            except Refused as refused:
-                if refused.code != "not_found":  # removed in Screen studio: the same outcome
-                    return await _kept(notes, message, held, refused.code)
-            except (NoRight, NeedsSignIn, Unreachable) as exc:
-                return await _kept(notes, message, held, type(exc).__name__)
-            await notes.drop("photo", message)
-            await notes.drop(CREW, message)
-            await mark(self._rest(), ctx["tenant_id"], str(held["channel"]), message)
+        if held["crew"]:
+            if gone:
+                await notes.put(CREW, message, held, KEEP_S)
+            if user is None and emoji == MARK:
+                # Discord took the bot's ✅ with the clear, but the crew still holds the picture.
+                await mark(self._rest(), ctx["tenant_id"], str(held["channel"]), message, on=True)
             return
-        await notes.put(CREW, message, held, KEEP_S)
+        if not gone:
+            return
+        why = await self._take_off(ctx, held["photo"], [u for u, _ in reversed(gone)])
+        if why is not None:
+            return await _kept(notes, message, held, why)
+        await notes.drop("photo", message)
+        await notes.drop(CREW, message)
+        await mark(self._rest(), ctx["tenant_id"], str(held["channel"]), message)
+
+    async def _take_off(self, ctx: TenantContext, photo: str, users: list[str]) -> str | None:
+        """The photo off the wall as the crew member whose reaction went last, else the one
+        before (a clear takes several, and one may have lost the right since); None once it is
+        off, else why it stayed."""
+        why = "no_crew"
+        for user in dict.fromkeys(users):
+            try:
+                await self._act(ctx, user, "DELETE", f"{PHOTOS}/{photo}", None)
+                return None
+            except Refused as refused:
+                if refused.code == "not_found":  # removed in Screen studio: the same outcome
+                    return None
+                why = refused.code
+            except (NoRight, NeedsSignIn) as exc:
+                why = type(exc).__name__
+            except Unreachable:
+                return "Unreachable"
+        return why
 
 
 async def _footage(
