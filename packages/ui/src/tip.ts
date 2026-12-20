@@ -50,8 +50,12 @@ export function iconButton(o: IconButtonOptions): Html {
   return html`<span class="lanstage-tip">${trigger}${text(id, o.label, true)}</span>`;
 }
 
-/** A status chip (the shell's badge colours) whose tooltip says what the status means. */
-export function statusChip(kind: string, label: string, words: string): Html {
-  const id = nextId();
+/**
+ * A status chip (the shell's badge colours) whose tooltip says what the status means. `key` names
+ * it within the page instead of the running count, for a part a page reads again and replaces only
+ * when it changed: the same chip then draws the same markup (screen's Devices, #1327).
+ */
+export function statusChip(kind: string, label: string, words: string, key?: string): Html {
+  const id = key === undefined ? nextId() : `lanstage-tip-${key}`;
   return html`<span class="lanstage-tip"><span${attrs({ class: `lanstage-badge lanstage-badge--${kind}`, tabindex: 0, "aria-describedby": id })}>${label}</span>${text(id, words)}</span>`;
 }

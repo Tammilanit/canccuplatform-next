@@ -41,4 +41,10 @@ describe("the tooltip (#782)", () => {
     expect(out).toContain(`aria-describedby="${tipId(out)}"`);
     expect(out).toContain("The part does not answer.");
   });
+
+  it("draws a keyed status chip the same each time", () => {
+    const chip = () => s(statusChip("down", "Down", "The part does not answer.", "d_1-clock"));
+    expect(tipId(chip())).toBe("lanstage-tip-d_1-clock");
+    expect(chip()).toBe(chip());
+  });
 });

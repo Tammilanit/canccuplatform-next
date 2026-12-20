@@ -38,7 +38,7 @@ import { playlistRoutes } from "./content/playlists.js";
 import { scheduleRoutes } from "./content/schedules.js";
 import { poolDb } from "./db.js";
 import { Refused, seedDemoScreen } from "./dev-seed.js";
-import { injectApi } from "./dev-seed-api.js";
+import { injectApi, tailnetAddress } from "./dev-seed-api.js";
 import { photoRoutes } from "./photos.js";
 import { ValkeyRenderQueue } from "./render/queue.js";
 import { ValkeyZoneStore } from "./push/store.js";
@@ -69,15 +69,6 @@ const seedSession: typeof fetch = (_url, init) => {
     }),
   );
 };
-
-/** An address of the first Tailscale prefix: admin pages' address rule lets it in. */
-function tailnetAddress(): string {
-  const [base = "100.64.0.0"] = (tailscaleCidrs()[0] ?? "100.64.0.0/10").split("/");
-  if (base.includes(":")) return base.endsWith("::") ? `${base}1` : base;
-  const octets = base.split(".").map(Number);
-  octets[3] = (octets[3] ?? 0) + 1;
-  return octets.join(".");
-}
 
 async function run(force: boolean): Promise<string[]> {
   const config = loadConfig();
@@ -134,7 +125,7 @@ async function run(force: boolean): Promise<string[]> {
       injectApi(app, {
         host: event.primary_hostname,
         cookie: `lanstage_session=${SESSION}`,
-        ip: tailnetAddress(),
+        ip: tailnetAddress(tailscaleCidrs()),
       }),
       {
         version: config.version,

@@ -64,7 +64,7 @@ interface HealthRecord {
 }
 
 /** Long enough that admin still shows when a device was last seen after a weekend off. */
-const RECORD_TTL_MS = 7 * 24 * 3600_000;
+export const RECORD_TTL_MS = 7 * 24 * 3600_000;
 const PLAYING_QUIET_MS = 10_000;
 const CLOCK_DRIFT_MS = 2_000;
 

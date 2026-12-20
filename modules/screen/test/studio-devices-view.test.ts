@@ -1,6 +1,7 @@
 /**
  * The Devices page's words for an outage and its "Shows" choice (#539): an outage from another day
- * names that day, and a screen that mirrors one without a zone keeps that mirror as its choice.
+ * names that day, and a screen that mirrors one without a zone keeps that mirror as its choice. A
+ * device's flag chips sit in a live part apart from its time-counting lines (#1327).
  */
 import { describe, expect, it } from "vitest";
 import { devicesView } from "../src/studio/devices-view.js";
@@ -39,6 +40,17 @@ describe("an offline screen", () => {
     expect(page).toContain("offline since Sat 14 Nov 23:40");
     expect(page).toContain("is offline since Sat 14 Nov 23:40");
   });
+
+  it("names no time when it was paired before health's memory and never seen there", () => {
+    const old: SeenDevice = {
+      ...offline("Lobby", "2026-11-15T07:05:00Z"),
+      health: { online: false, last_seen_at: null },
+      paired_at: "2026-11-07T10:00:00Z",
+    };
+    const page = draw([old]);
+    expect(page).toContain("Lobby is offline; it has not been seen for over a week.");
+    expect(page).not.toContain("offline since");
+  });
 });
 
 describe("the Shows choice", () => {
@@ -58,5 +70,27 @@ describe("the Shows choice", () => {
     const page = draw([target, mirror]);
     const select = /id="lanstage-studio-d_m-shows"[^>]*>(.*?)<\/select>/s.exec(page)?.[1] ?? "";
     expect(select).toMatch(/<option value="device:d_t" selected>[^<]*Lobby[^<]*<\/option>/);
+  });
+});
+
+describe("a device's live parts", () => {
+  it("keep the flag chips in a part the clock does not change, so a refresh leaves them in place", () => {
+    const flagged: SeenDevice = {
+      ...offline("d_a", "2026-11-15T07:05:00Z"),
+      health: { online: true, last_seen_at: "2026-11-15T09:59:50Z", flags: ["clock_drift", "shared_token"] }, // prettier-ignore
+    };
+    const part = (page: string, key: string) =>
+      new RegExp(`data-live="${key}"[^>]*>(.*?)</div>`, "s").exec(page)?.[1] ?? "";
+    // The next refresh, 10 s on: "seen 10 s ago" becomes "seen 20 s ago".
+    const first = devicesView(c, zones, [flagged], new Map()).toString();
+    const later = devicesView(
+      { ...c, nowMs: NOW + 10_000 },
+      zones,
+      [flagged],
+      new Map(),
+    ).toString();
+    expect(part(first, "device-d_a")).toContain("aria-describedby");
+    expect(part(later, "device-d_a")).toBe(part(first, "device-d_a"));
+    expect(part(later, "device-d_a-state")).not.toBe(part(first, "device-d_a-state"));
   });
 });

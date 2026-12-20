@@ -3,6 +3,7 @@
  * is the likely cause, and which plain steps a device that needs help shows. Pure, so they are
  * tested apart from any page.
  */
+import { RECORD_TTL_MS } from "../health.js";
 import type { MessageKey } from "./messages.js";
 
 /** A device as `GET /api/screen/devices` answers it, as far as the rules read it. */
@@ -26,14 +27,23 @@ export interface SeenDevice {
 /** A screen paired this long ago and never seen has not connected (#783): its kiosk polls every 2 s. */
 export const CONNECT_WITHIN_MS = 60_000;
 
-/** Paired, never seen, and past the time a kiosk needs to collect its token and connect. */
+/**
+ * Paired, never seen, and past the time a kiosk needs to collect its token and connect. Health
+ * forgets when a screen was seen after `RECORD_TTL_MS`, so past that a null proves nothing: a
+ * screen that played and was then off for a week is offline, not unconnected.
+ */
 export function notConnected(device: SeenDevice, nowMs: number): boolean {
-  const paired = Date.parse(device.paired_at ?? "");
+  const ago = pairedAgo(device, nowMs);
   return (
     (device.health?.last_seen_at ?? null) === null &&
-    Number.isFinite(paired) &&
-    nowMs - paired >= CONNECT_WITHIN_MS
+    ago >= CONNECT_WITHIN_MS &&
+    ago < RECORD_TTL_MS
   );
+}
+
+/** How long ago the device was paired; NaN when unknown. */
+function pairedAgo(device: SeenDevice, nowMs: number): number {
+  return nowMs - Date.parse(device.paired_at ?? "");
 }
 
 /** Screens that all went quiet within this of each other dropped together (E2). */
@@ -88,9 +98,12 @@ export function problemsOf(
   }
   const uplink = uplinkDown(all);
   const otherOnline = all.some((o) => o.id !== device.id && o.health?.online === true);
-  if (h !== undefined && !h.online && h.last_seen_at !== null) {
+  // Seen once, or paired so long ago that health no longer knows when it was seen.
+  const seenOnce = h?.last_seen_at != null || pairedAgo(device, nowMs) >= RECORD_TTL_MS;
+  if (h !== undefined && !h.online && seenOnce) {
     problems.push({
-      title: "help.offline",
+      // Without a sighting there is no "since" to name.
+      title: h.last_seen_at == null ? "help.offline_long" : "help.offline",
       steps: [
         ...(uplink ? ["help.offline.uplink_down" as const] : []),
         "help.offline.power",
