@@ -156,6 +156,48 @@ run("the arbiter", () => {
     expect(placed.map((h) => [h.zone_key, h.region])).toContainEqual(["main", "rail"]);
   });
 
+  // #1328: Screen hides an announcement's ticker line while its own card holds the hero or the
+  // whole screen (#899). That line is not under anything: the card shows the announcement.
+  it("records no hidden line beside its own full-screen card, and no takeover of everything", async () => {
+    const source = { module: "moments", event_id: null, ref: "an_1" };
+    const crew = { origin: "crew", class: "announcement", source, zones: ["main"] } as const;
+    const line = await start({
+      ...crew,
+      template: "ticker",
+      regions: ["ticker"],
+      content: {
+        text: "Doors close",
+        until: null,
+        source: "moments",
+        urgent: false,
+        updated: false,
+      },
+      why: "Demo Crew · announcement",
+    });
+    const card = await start({
+      ...crew,
+      template: "announcement",
+      regions: ["full"],
+      content: { title: "Doors close", body: "", level: "info", starts_at: T0.toISOString() },
+      why: "Demo Crew · announcement",
+    });
+    if (line.status === "refused" || card.status === "refused") throw new Error("refused");
+    const overrides = w
+      .events("demo")
+      .map((e) => e.data.override as { id: string; template: string });
+    const idOf = (template: string) => overrides.find((o) => o.template === template)?.id ?? "";
+    await report(claims("main", [[idOf("announcement"), "full"]], [], [idOf("ticker")]));
+    const rows = await history();
+    expect(rows.filter((h) => h.action === "placed")).toEqual([
+      expect.objectContaining({ region: "full", displaced: null }),
+    ]);
+    expect(rows.map((h) => h.action)).not.toContain("hidden");
+    const { rows: placements } = await w.tx("demo", (c) =>
+      c.query(`SELECT state FROM moment_placements WHERE moment_id = $1`, [line.moment.id]),
+    );
+    expect(placements).toEqual([]);
+  });
+
   it("never refuses people's moments: they wait", async () => {
     const top = await start({ ...takeover, ttl_seconds: 600 });
     if (top.status === "refused") throw new Error("refused");
