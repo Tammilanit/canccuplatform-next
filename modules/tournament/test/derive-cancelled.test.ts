@@ -1,6 +1,7 @@
-// A cancelled session stays as the cancel left it (#1377): every matches.* event derive.ts
-// handles, delivered after the cancel, changes nothing and emits nothing. Each row first acts on
-// a live session, so a row whose payload does nothing cannot pass for the guard.
+// A session that ended stays as its end left it (#1377, #1389): every matches.* event derive.ts
+// handles, delivered after a cancel (the run's or the crew's) or after Score ready, changes
+// nothing and emits nothing. Each row first acts on a live session, so a row whose payload does
+// nothing cannot pass for the guard.
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { HANDLED_TYPES } from "../src/derive.js";
@@ -26,8 +27,6 @@ interface Row {
   locked?: boolean;
   /** The event's data; it may move the run on first, as the run would. */
   data?: (run: RunView) => Data;
-  /** The one thing the event may still do after the cancel: keep its run (derive.ts, AFTER_CANCEL). */
-  keepsRun?: boolean;
 }
 
 const person = (run: RunView, i: number) => run.entrants[i];
@@ -70,7 +69,6 @@ const ROWS: Row[] = [
   },
   {
     type: "matches.run.cancelled",
-    keepsRun: true,
     data: (run) => {
       run.state = "cancelled";
       return { reason: "Again." };
@@ -107,12 +105,9 @@ const UNLISTED: Row = { type: "matches.run.teams_changed" };
 const runOf = (id: string) => w.matches.runs.get(id) as RunView;
 
 /** The session's row and matches, and how many rows each of the module's tables holds. */
-async function snapshot(id: string, keepsRun = false) {
-  const row = (await pool.query(`SELECT * FROM tournament_sessions WHERE id = $1`, [id]))
+async function snapshot(id: string) {
+  const s = (await pool.query(`SELECT * FROM tournament_sessions WHERE id = $1`, [id]))
     .rows[0] as Data;
-  const s = Object.fromEntries(
-    Object.entries(row).filter(([k]) => !keepsRun || (k !== "run" && k !== "run_revision")),
-  );
   const matches = (
     await pool.query<Data>(`SELECT * FROM tournament_matches WHERE session_id = $1 ORDER BY id`, [
       id,
@@ -140,6 +135,29 @@ async function setUp(row: Row, players: string[], label: string) {
   return s;
 }
 
+/** How a session ends; each is a terminal status the guard in derive.ts holds. */
+const ENDS = {
+  "cancelled by its run": async (row: Row, runId: string) => {
+    const run = runOf(runId);
+    run.state = "cancelled";
+    run.revision += 1;
+    await w.matches.emit(runId, "matches.run.cancelled", { reason: "Power cut." });
+  },
+  // The crew's cancel cancels the run too; the row's `matches.run.cancelled` is then that run's
+  // own late event.
+  "cancelled by the crew": async (_row: Row, _runId: string, session: string) => {
+    const r = await w.call("mika", "POST", `/api/tournament/sessions/${session}/cancel`, {
+      reason: "Power cut.",
+    });
+    expect(r.statusCode).toBe(200);
+  },
+  finished: async (row: Row, runId: string) => {
+    if (!row.locked) await w.matches.lock(runId, row.bracket);
+    await w.matches.settle(runId);
+  },
+} as const;
+type End = keyof typeof ENDS;
+
 /** The row's event as the run sends it: its run one revision on, so a kept run would change. */
 async function deliver(runId: string, row: Row) {
   const run = runOf(runId);
@@ -165,36 +183,57 @@ describe.skipIf(!DATABASE_URL)("an event after the cancel", () => {
     expect(HANDLED_TYPES).not.toContain(UNLISTED.type);
   });
 
-  test.each([...ROWS, UNLISTED].map((r) => [r.type, r] as const))(
-    "%s changes nothing and emits nothing",
-    async (_type, row) => {
-      const live = await setUp(row, ["p1", "p2", "p3", "p4"], "Live");
-      const gone = await setUp(row, ["p5", "p6", "p7", "p8"], "Gone");
-      const run = runOf(gone.run_id);
-      run.state = "cancelled";
-      run.revision += 1;
-      await w.matches.emit(gone.run_id, "matches.run.cancelled", { reason: "Power cut." });
+  const CASES = Object.keys(ENDS).flatMap((end) =>
+    [...ROWS, UNLISTED].map((r) => [r.type, end as End, r] as const),
+  );
 
-      const liveBefore = await snapshot(live.id);
-      const sent = w.events().length;
-      await deliver(live.run_id, row);
-      const acted = w.events().length > sent || JSON.stringify(await snapshot(live.id)) !== JSON.stringify(liveBefore); // prettier-ignore
-      expect(acted, "the row's event acts on a live session").toBe(true);
+  test.each(CASES)("%s after the session %s changes nothing and emits nothing", async (_type, end, row) => {
+    const live = await setUp(row, ["p1", "p2", "p3", "p4"], "Live");
+    const gone = await setUp(row, ["p5", "p6", "p7", "p8"], "Gone");
+    await ENDS[end](row, gone.run_id, gone.id);
 
-      const before = await snapshot(gone.id, row.keepsRun);
-      const emitted = w.events().length;
-      await deliver(gone.run_id, row);
-      expect(
-        w
-          .events()
-          .slice(emitted)
-          .map((e) => e.type),
-      ).toEqual([]);
-      expect(await snapshot(gone.id, row.keepsRun)).toEqual(before);
-      if (row.keepsRun) {
-        const kept = await pool.query(`SELECT run FROM tournament_sessions WHERE id = $1`, [gone.id]); // prettier-ignore
-        expect((kept.rows[0] as { run: RunView }).run.revision).toBe(run.revision);
+    const liveBefore = await snapshot(live.id);
+    const sent = w.events().length;
+    await deliver(live.run_id, row);
+    const acted = w.events().length > sent || JSON.stringify(await snapshot(live.id)) !== JSON.stringify(liveBefore); // prettier-ignore
+    expect(acted, "the row's event acts on a live session").toBe(true);
+
+    const before = await snapshot(gone.id);
+    expect(before.s.status).toBe(end === "finished" ? "finished" : "cancelled");
+    const emitted = w.events().length;
+    await deliver(gone.run_id, row);
+    expect(
+      w
+        .events()
+        .slice(emitted)
+        .map((e) => e.type),
+    ).toEqual([]);
+    expect(await snapshot(gone.id)).toEqual(before);
+  }); // prettier-ignore
+
+  // The run's late cancel no longer keeps its run, so the crew's cancel keeps it: otherwise the
+  // session would keep a locked run for good.
+  test.each([false, true])(
+    "the crew's cancel keeps the ended run (run cancelled first: %s)",
+    async (runFirst) => {
+      const s = await createSession(w);
+      await signUp(w, s.id, "p1", "p2");
+      await w.matches.lock(s.run_id);
+      const run = runOf(s.run_id);
+      if (runFirst) {
+        run.state = "cancelled";
+        run.revision += 1;
       }
+      const r = await w.call("mika", "POST", `/api/tournament/sessions/${s.id}/cancel`, {});
+      expect(r.statusCode).toBe(200);
+      const kept = await pool.query(
+        `SELECT run, run_revision FROM tournament_sessions WHERE id = $1`,
+        [s.id],
+      );
+      expect(kept.rows[0]).toMatchObject({
+        run: { state: "cancelled", revision: run.revision },
+        run_revision: run.revision,
+      });
     },
   );
 });
