@@ -6,7 +6,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
-import { bundle, draw, entrancesDone, launch, screenPage, tick } from "./player-browser.js";
+import { bundle, draw, launch, screenPage, tick } from "./player-browser.js";
 
 interface Region {
   id: string;
