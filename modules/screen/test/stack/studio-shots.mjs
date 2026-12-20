@@ -10,6 +10,7 @@ import { offsetOf } from "./day.mjs";
 import { eventZone, saveZone } from "./fixture.mjs";
 import { pairedShots } from "./paired-shots.mjs";
 import { previewShots } from "./preview-shots.mjs";
+import { storiesOff } from "./stories.mjs";
 import { studioReady } from "./studio-ready.mjs";
 
 const DESK = { width: 1280, height: 800 };
@@ -319,6 +320,9 @@ async function reported(demo, ids) {
 }
 
 export async function studioShots({ browser, demo, at, cookieOn, shot }) {
+  // The live views play the main hall after the fixture's run of show, which starts Moments'
+  // stories as it does for the screens (stories.mjs, #813).
+  const back = await storiesOff(demo);
   const devices = [];
   const contexts = [];
   let assets = [];
@@ -391,6 +395,7 @@ export async function studioShots({ browser, demo, at, cookieOn, shot }) {
         ...contexts.map((context) => () => context.close()),
         ...devices.map((device) => () => demo.revoke(device.id)),
         () => removeContent(demo, assets),
+        back,
       ],
       threw,
     );

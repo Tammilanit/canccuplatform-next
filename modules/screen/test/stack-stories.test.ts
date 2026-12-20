@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { screenShots } from "./stack/screens.mjs";
 import { storiesOff } from "./stack/stories.mjs";
+import { studioShots } from "./stack/studio-shots.mjs";
 
 const PATH = "/api/moments/storyboards";
 
@@ -85,6 +86,16 @@ describe("the storyboards while the screens are shot", () => {
       "GET on: ",
       "PUT on: doors_open,meal_served",
     ]);
+    expect(doc.stories).toEqual(STORIES);
+  });
+
+  // The Screen studio's live views play the main hall after the same run of show (#1333).
+  it("are off while the Screen studio is shot, and on again when it ends", async () => {
+    const { demo, doc, calls } = moments(STORIES);
+    const shot = () => Promise.resolve();
+    await expect(studioShots({ browser: undefined, demo, at: String, cookieOn: String, shot })).rejects.toThrow(/the stack is down/);
+    expect(calls.slice(0, 2)).toEqual(["GET on: doors_open,meal_served", "PUT on: "]);
+    expect(calls.slice(-2)).toEqual(["GET on: ", "PUT on: doors_open,meal_served"]);
     expect(doc.stories).toEqual(STORIES);
   });
 });
