@@ -181,9 +181,9 @@
   }
 }
 /* The Dashboard's small hero (#918): the sheen above takes the countdown's ::after, where the
-   screen keeps the rotation bar's room, so the room is the card's padding here. Stable classes
-   only (contracts/theming.md): the rotation bar and a claim have none, so a countdown without the
-   bar keeps the same room at its foot. */
+   screen keeps the rotation bar's room, so the room is the card's padding here. Stable classes and
+   the region's `data-role` only (contracts/theming.md): the rotation bar and a claim have none, so
+   a countdown without the bar keeps the same room at its foot. */
 .lanstage-surface--screen .lanstage-layout--dashboard .lanstage-region[data-role="hero"] > .lanstage-widget--countdown {
   padding-bottom: calc(5.6 * var(--lanstage-u));
 }
