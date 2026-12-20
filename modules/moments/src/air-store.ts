@@ -6,6 +6,13 @@
 import type { SqlClient } from "@lanstage/kit";
 import type { Grant, ZoneIn } from "./air-plan.js";
 
+/**
+ * The one order every path takes zone rows in: main first (the tick passes it first), then by
+ * key. Walking a moment's zones in another order deadlocked two crew actions on a moment of two
+ * zones (#1339).
+ */
+export const ZONE_ORDER = `zone_key <> 'main', zone_key`;
+
 export interface SlotRow {
   moment_id: string;
   zone_key: string;
@@ -83,7 +90,10 @@ export async function placedOn(c: SqlClient, zone: string): Promise<Set<string>>
 }
 
 export async function slotsOf(c: SqlClient, momentId: string): Promise<SlotRow[]> {
-  const { rows } = await c.query(`SELECT * FROM moment_slots WHERE moment_id = $1`, [momentId]);
+  const { rows } = await c.query(
+    `SELECT * FROM moment_slots WHERE moment_id = $1 ORDER BY ${ZONE_ORDER}`,
+    [momentId],
+  );
   return rows.map(slotOf);
 }
 

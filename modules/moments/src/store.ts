@@ -3,7 +3,7 @@ import type { SqlClient } from "@lanstage/kit";
 import { DEFAULT_ORDERS, isClass } from "./arbiter.js";
 import type { Class, Orders, SentOverride } from "./arbiter.js";
 import type { Picture } from "./cues/service.js";
-import { lockZone } from "./air-store.js";
+import { ZONE_ORDER, lockZone } from "./air-store.js";
 import { DEFAULT_AIR, airOf } from "./air-settings.js";
 import type { AirSettings } from "./air-settings.js";
 
@@ -74,13 +74,13 @@ const momentOf = (r: Record<string, unknown>): MomentRow => ({
 });
 
 /**
- * Locks a moment for a crew action. The zones it sits on are locked first, in key order: a zone's
+ * Locks a moment for a crew action. The zones it sits on are locked first, in `ZONE_ORDER`: a zone's
  * pass takes its zone row and then the moment and slot rows, so an end that took the moment first
  * and the zone after deadlocked with the pass and failed with a 500 (#777).
  */
 export async function lockMoment(c: SqlClient, id: string): Promise<MomentRow | null> {
   const zones = await c.query(
-    `SELECT DISTINCT zone_key FROM moment_slots WHERE moment_id = $1 ORDER BY zone_key`,
+    `SELECT zone_key FROM moment_slots WHERE moment_id = $1 ORDER BY ${ZONE_ORDER}`,
     [id],
   );
   for (const z of zones.rows) await lockZone(c, z.zone_key as string, "wait");
@@ -103,11 +103,12 @@ export async function lockRunningByKey(c: SqlClient, key: string): Promise<Momen
 /**
  * Running moments, highest rank first is the caller's. `lock` "skip" leaves rows another
  * transaction holds (only the expiry pass may: it retries next tick); "wait" blocks for them,
- * for changes that must reach every moment (end, re-rank, archive). Both take rows in
- * `starts_at, id` order, which `applyClaims` follows too, so these waits cannot deadlock one
- * another. The tick's patience pass (tick.ts) still can, against another container's tick: it
- * waits on one moment (`lockMoment`) while holding its expiry pass's rows. Postgres then aborts
- * one tick, and the next one heals it.
+ * for changes that must reach every moment (end, re-rank, archive, a zone removed, a live
+ * binding). "wait" takes every zone first, in `ZONE_ORDER`, as `lockMoment` does: the passes
+ * those changes run take a zone and then its moments, so moments locked first deadlocked with
+ * the tick (#1339). Both take rows in `starts_at, id` order, which `applyClaims` follows too.
+ * What still crosses (the tick's sound pump against a crew action) Postgres ends as a deadlock,
+ * and the victim's transaction runs again (db.ts).
  */
 export async function runningMoments(
   c: SqlClient,
@@ -115,6 +116,7 @@ export async function runningMoments(
   values: unknown[] = [],
   lock: false | "skip" | "wait" = false,
 ): Promise<MomentRow[]> {
+  if (lock === "wait") for (const z of await knownZones(c)) await lockZone(c, z, "wait");
   const { rows } = await c.query(
     `SELECT ${COLUMNS} FROM moments WHERE ended_at IS NULL AND (${where})
      ORDER BY starts_at, id${lock === "skip" ? " FOR UPDATE SKIP LOCKED" : lock === "wait" ? " FOR UPDATE" : ""}`,
@@ -233,10 +235,7 @@ export async function splitZones(c: SqlClient, momentId: string): Promise<string
 
 /** The event's zones, `main` first: every event starts with it (contracts/screen.md, Zones). */
 export async function knownZones(c: SqlClient): Promise<string[]> {
-  const { rows } = await c.query(
-    `SELECT zone_key FROM moments_zones ORDER BY zone_key <> 'main', zone_key`,
-    [],
-  );
+  const { rows } = await c.query(`SELECT zone_key FROM moments_zones ORDER BY ${ZONE_ORDER}`, []);
   return rows.map((r) => r.zone_key as string);
 }
 
