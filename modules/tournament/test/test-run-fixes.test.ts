@@ -95,6 +95,25 @@ describe.skipIf(!DATABASE_URL)("the driver's follow-ups", () => {
     expect(run.state).toBe("running");
   });
 
+  test("a pause no tick saw moves the Test Cup's sessions on resume, not one the PO made meanwhile", async () => {
+    const d = driverOf(w, fakeDevSignIn());
+    await startRun(w, newRun());
+    let run = await tickAt(w, d, 0);
+    for (const m of [2, 5, 6]) run = await tickAt(w, d, m);
+    const before = await cupSessions(run.tournament_id);
+    await inDemo(() => w.deps.db.tenant((c) => pauseRun(c, at(6))));
+    // No tick while paused; the PO adds a session to the Test Cup at the times they want.
+    w.now = at(20);
+    const mine = await createSession(w, { tournament_id: run.tournament_id, label: "Mine" });
+    await inDemo(() => w.deps.db.tenant((c) => resumeRun(c, at(40))));
+    run = await tickAt(w, d, 40);
+    const after = await cupSessions(run.tournament_id);
+    const close = (label: string, rows: typeof after) =>
+      rows.find((s) => s.label === label)?.registration_closes_at.getTime();
+    expect(close("Mine", after)).toBe(new Date(mine.registration_closes_at).getTime());
+    for (const s of before) expect(close(s.label, after)).toBe(s.registration_closes_at.getTime() + 34 * 60_000); // prettier-ignore
+  });
+
   test("a Test Cup made by a tick whose end was lost is taken, not made again", async () => {
     const made = await w.call("lead", "POST", "/api/tournament/tournaments", {
       name: "Tournament",

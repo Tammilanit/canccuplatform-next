@@ -190,8 +190,9 @@ async function apply(w: Work, deps: AppDeps, tenant: string, type: string, data:
       return;
     }
     case "matches.match.scored": {
-      // A session's one match finishes with the run's placements (matches.run.settled).
-      if (!isBracket(l.s) || runMatch === undefined || run === null) return;
+      // A session's one match finishes with the run's placements (matches.run.settled). A score
+      // the bus delivers after the cancel finishes nothing, as a late settle does not.
+      if (!isBracket(l.s) || runMatch === undefined || run === null || l.s.status === "cancelled") return; // prettier-ignore
       const results = bracketResults(run, runMatch);
       await w.c.query(`UPDATE tournament_matches SET results = $2 WHERE id = $1`, [
         runMatch.id,

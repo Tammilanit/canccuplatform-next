@@ -272,7 +272,7 @@ export function queueView(o: {
                     ${f.session?.name ?? "No session"} ·
                     ${f.sender.name}${f.tagged.length === 0 ? "" : `, tags: ${f.tagged.map((t) => t.name).join(", ")}`}${f.bytes > 0 ? ` · ${mb(f.bytes)}` : ""}
                     ·
-                    ${SOURCE[f.source]}${f.link === null ? "" : f.copy === "saved" ? " · copy saved" : " · no copy: the file was asked for"}
+                    ${SOURCE[f.source]}${f.link === null ? "" : f.copy === "saved" ? " · copy saved" : f.copy === "failed" ? " · no copy: the file was asked for" : ""}
                     · ${hhmm(f.created_at, o.zone)}
                   </p>
                   ${f.codec === "warn" ? html`<p class="trn-footage__warn">The screens skip this clip: its format could not be converted.</p>` : ""}

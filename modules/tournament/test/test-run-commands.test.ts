@@ -174,6 +174,25 @@ describe.skipIf(!DATABASE_URL)("the verbs", () => {
     await startCommand(d, "demo", START);
   });
 
+  test("cleanup --force ends the run also when the cleanup and the revoke throw", async () => {
+    await startRun(w, newRun({ tournament_id: "tt_1" }));
+    const admin = { ...fakeDevSignIn(), revoke: () => Promise.reject(new Error("admin down")) };
+    const d = deps({
+      admin,
+      cleanup: () => Promise.reject(new Refused("there is no tournament tt_1: nothing changed")),
+    });
+    const tried = await cleanupCommand(d, "demo", null);
+    expect(tried).toEqual({
+      text: "cleanup: failed: there is no tournament tt_1: nothing changed\nadmin: failed: admin down",
+      clean: false,
+    });
+    expect((await readActive(d, "demo"))?.state).toBe("cleaning");
+    const forced = await cleanupCommand(d, "demo", null, true);
+    expect(forced.clean).toBe(false);
+    expect(forced.text).toMatch(/admin: failed: admin down\nforced: the run is cleaned/);
+    expect(await readActive(d, "demo")).toBeNull();
+  });
+
   test("a cleaned run keeps nobody: the PO's id and name, the sims' ids in the memo and the ended sessions go", async () => {
     const po = { user_id: "u_po", name: "Product Owner", session: "po-session" };
     const people = { sims: [{ user_id: "u_p1", name: "Player 1", session: "p1" }], crew: "lead", me: po }; // prettier-ignore

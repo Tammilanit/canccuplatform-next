@@ -142,8 +142,9 @@ export const readActive = (d: CommandDeps, tenant: string) =>
 /**
  * Ends the run: the driver stops first (`cleaning`, committed before anything goes), then #1034's
  * cleanup of the Test Cup and admin's revoke of the run's sessions and simulated users. `cleaned`
- * only when both are done, so a rerun finishes what is left; `force` marks it so anyway, since one
- * run left in `cleaning` refuses every new one, and the report says what is left.
+ * only when both are done, so a rerun finishes what is left; `force` marks it so anyway, also when
+ * a step threw, since one run left in `cleaning` refuses every new one, and the report says what
+ * is left.
  */
 export async function cleanupCommand(
   d: CommandDeps,
@@ -157,21 +158,33 @@ export async function cleanupCommand(
     if (r.state !== "cleaned") await saveRun(c, r.id, { state: "cleaning" });
     return r;
   });
+  // A step that throws is a line of the answer, not the end of it: `force` must still end a run
+  // whose Test Cup is gone by hand or whose admin is down.
+  const failed = (what: string, e: unknown) =>
+    `${what}: failed: ${e instanceof Error ? e.message : String(e)}`;
   const report =
     run.tournament_id === ""
       ? { text: "clean", clean: true }
-      : await d.cleanup(tenant, run.tournament_id);
-  const ended = await d.admin.revoke(run.id);
+      : await d
+          .cleanup(tenant, run.tournament_id)
+          .catch((e: unknown) => ({ text: failed("cleanup", e), clean: false }));
   const lines = report.clean ? [] : [report.text];
-  lines.push(`admin: ${String(ended.length)} signed-in people ended`);
-  if (report.clean || force) {
+  let revoked = true;
+  try {
+    lines.push(`admin: ${String((await d.admin.revoke(run.id)).length)} signed-in people ended`);
+  } catch (e) {
+    revoked = false;
+    lines.push(failed("admin", e));
+  }
+  const done = report.clean && revoked;
+  if (done || force) {
     // The sessions are ended now: a cleaned row keeps no one's id, name or session value. The
     // memo goes too: the steps keep players' ids and session ids in it (no_show, signed, sessions).
     const nobody = { sims: [], crew: "", me: null };
     await inTenant(d, tenant, (c) =>
       saveRun(c, run.id, { state: "cleaned", me: null, people: nobody, memo: {} }),
     );
-    lines.push(report.clean ? "clean" : "forced: the run is cleaned; what is left above stays");
+    lines.push(done ? "clean" : "forced: the run is cleaned; what is left above stays");
   }
-  return { text: lines.join("\n"), clean: report.clean };
+  return { text: lines.join("\n"), clean: done };
 }

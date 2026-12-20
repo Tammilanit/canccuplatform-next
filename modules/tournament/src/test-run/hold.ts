@@ -27,21 +27,29 @@ export async function keepTimes(x: StepCtx): Promise<boolean> {
   const resumed = typeof memo.resumed_ms === "number" ? memo.resumed_ms : 0;
   if (held === null && resumed === 0) return false;
   const pause = Math.ceil(resumed / 60_000);
-  const ids = held ?? (await notUnderWay(x));
+  // No paused tick held them (the pause fell between two ticks, or the module was down): the ones
+  // the PO made meanwhile stay where they put them.
+  const from = typeof memo.paused_from === "string" ? new Date(memo.paused_from) : null;
+  const ids = held ?? (await notUnderWay(x, from));
   delete memo.held;
   delete memo.resumed_ms;
+  delete memo.paused_from;
   await move(x, ids, pause - (held === null ? 0 : HOLD_MINUTES));
   x.log(`resumed: ${String(ids.length)} sessions moved ${String(pause)} minutes later`);
   return true;
 }
 
-/** The Test Cup's sessions the schedule still acts on, as it picks them (schedule.ts). */
-async function notUnderWay(x: StepCtx): Promise<string[]> {
+/**
+ * The Test Cup's sessions the schedule still acts on, as it picks them (schedule.ts); `before`:
+ * only those made before then.
+ */
+async function notUnderWay(x: StepCtx, before: Date | null = null): Promise<string[]> {
   const r = await x.c.query(
     `SELECT id FROM tournament_sessions WHERE tournament_id = $1
        AND status IN ('scheduled', 'registration_open', 'registration_closed')
-       AND (run IS NULL OR run->>'state' = 'setup') ORDER BY starts_at, id`,
-    [x.run.tournament_id],
+       AND (run IS NULL OR run->>'state' = 'setup')
+       AND ($2::timestamptz IS NULL OR created_at < $2) ORDER BY starts_at, id`,
+    [x.run.tournament_id, before],
   );
   return (r.rows as { id: string }[]).map((s) => s.id);
 }
