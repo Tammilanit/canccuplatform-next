@@ -27,3 +27,13 @@ async def test_a_refused_secret_is_client_secret_invalid() -> None:
     with pytest.raises(DiscordRefused) as refused:
         await answering(401).check_secret("100000000000000002", "a-secret-of-16-chars")
     assert refused.value.code == "client_secret_invalid"
+
+
+async def test_a_rate_limited_bind_check_is_discord_unavailable() -> None:
+    """A bind's reads of the person and of the bot's guild: a 429 says nothing of the code nor of
+    where the bot is."""
+    api = answering(429)
+    for check in (api.person("a-bearer"), api.bot_in_guild("a-token", "100000000000000005")):
+        with pytest.raises(DiscordRefused) as refused:
+            await check
+        assert refused.value.code == "discord_unavailable"

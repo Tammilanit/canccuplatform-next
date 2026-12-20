@@ -48,6 +48,8 @@ async def test_channels_is_one_list_per_section(env: Env) -> None:
     news_row = row(text, "announcements")
     assert ">Bound<" in news_row and "Announcements and the run of show" in news_row
     assert f'value="{news}" selected>' in news_row
+    # Landing on the placeholder would save null at once and unbind the purpose.
+    assert '<option value="" disabled>Pick a channel…</option>' in news_row
     food = row(text, "food")
     assert ">Missing<" in food and "bot-pick--empty" in food
     assert '<option value="">Pick a channel…</option>' in food

@@ -350,3 +350,14 @@ async def test_the_screens_count_only_from_the_oldest_count_the_bot_keeps(env: E
     assert (await internal(env)).json()["counts_from"] == iso(HOUR - timedelta(minutes=30))
     await env.sql("ev-a", "DELETE FROM bot_counts_minute")
     assert (await internal(env)).json()["counts_from"] is None
+
+
+def test_a_detected_game_s_spellings_tied_on_minutes_name_it_as_playing_now_does() -> None:
+    """Among spellings with equal minutes, the first in order, as presence_paths.py's Playing
+    now: the same game never shows under two names on one screen."""
+    rows = [
+        {"name": name, "application_id": "900", "minutes": 30}
+        for name in ("Zeta Rocket", "Alpha Rocket")
+    ]
+    [game] = tally(rows, Catalogue()).games
+    assert game["name"] == "Alpha Rocket"
