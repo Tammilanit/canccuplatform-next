@@ -1,0 +1,87 @@
+/**
+ * Airtime defects the old reviews left as follow-ups (#1339) on Postgres: a stale time raised for
+ * moments already waiting, a step-down slot moved forward, and the rest of the sweep's pass edges.
+ */
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import type pg from "pg";
+import type { MomentRequest } from "../src/engine.js";
+import { DEFAULT_ORDERS } from "../src/arbiter.js";
+import { momentViews } from "../src/http.js";
+import { tickTenant } from "../src/tick.js";
+import { lockMoment } from "../src/store.js";
+import { DATABASE_URL, freshDatabase, world } from "./helpers.js";
+import type { World } from "./helpers.js";
+
+const run = DATABASE_URL ? describe : describe.skip;
+
+const card: MomentRequest = {
+  class: "finals",
+  template: "winner_card",
+  content: { title: "Demo Cup: champion", names: ["Demo Team"], points: 3, image_url: null },
+  origin: "rule",
+  rule_id: "finals_result",
+  why: "rule: tournament.match.finished",
+  regions: ["hero"],
+  ttl_seconds: null,
+  dedupe_key: "finals_result:m_1",
+};
+const hot = (n: number): MomentRequest => ({
+  class: "hot_game",
+  template: "hot_game",
+  content: { game: { id: `g_${String(n)}`, name: `Game ${String(n)}` }, players: 10 + n },
+  origin: "rule",
+  rule_id: "hot_game",
+  why: "rule: games.surge.started",
+  regions: ["hero", "rail"],
+  dedupe_key: `hot_game:g_${String(n)}`,
+});
+
+run("airtime follow-ups (#1339)", () => {
+  let pool: pg.Pool | undefined;
+  let w: World;
+  beforeEach(async () => {
+    if (pool !== undefined) await pool.end();
+    pool = await freshDatabase();
+    w = world(pool);
+    await w.tx("demo", (c) => c.query(`INSERT INTO moments_zones (zone_key) VALUES ('main')`));
+  });
+  afterAll(async () => {
+    await pool?.end();
+  });
+
+  const start = async (r: MomentRequest, s = 0) => {
+    const a = await w.tx("demo", (c) => w.engine.request(c, r, w.at(s)));
+    if (a.status === "refused") throw new Error("refused");
+    return a.moment;
+  };
+  const tick = (s: number) => w.tx("demo", (c) => tickTenant(c, w.engine, w.at(s)));
+  const row = (id: string) => w.tx("demo", (c) => lockMoment(c, id));
+  const airtime = (json: string) =>
+    w.tx("demo", (c) =>
+      c.query(
+        `INSERT INTO moments_priorities (event_order, zone_orders, revision, airtime)
+         VALUES ($1, '{}', 1, $2)
+         ON CONFLICT (tenant_id) DO UPDATE SET airtime = EXCLUDED.airtime`,
+        [DEFAULT_ORDERS.order, json],
+      ),
+    );
+
+  it("a stale time raised while a moment waits reaches that moment", async () => {
+    await start(card, 0);
+    const h = await start(hot(1), 0);
+    await airtime('{"stale_after_minutes": {"hot_game": 60}}');
+    await tick(1800);
+    expect((await row(h.id))?.ended_at).toBeNull();
+    const [view] = await w.tx("demo", async (c) => momentViews(c, [(await lockMoment(c, h.id))!]));
+    expect(view?.patience_seconds).toBe(3600);
+    await tick(3600);
+    expect((await row(h.id))?.end_reason).toBe("stale");
+  });
+
+  it("a request's own patience still shortens its stale time", async () => {
+    await start(card, 0);
+    const h = await start({ ...hot(1), patience_seconds: 600 }, 0);
+    await tick(600);
+    expect((await row(h.id))?.end_reason).toBe("stale");
+  });
+});

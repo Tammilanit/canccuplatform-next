@@ -12,6 +12,7 @@ import { adoptionOf, endOld, slotsEverywhere } from "./air-adopt.js";
 import { drainOnZone } from "./air-drain.js";
 import { planZone } from "./air-plan.js";
 import type { SlotIn, SlotOut, ZonePlan } from "./air-plan.js";
+import { patienceSeconds } from "./air-settings.js";
 import type { AirSettings } from "./air-settings.js";
 import {
   dropSlot,
@@ -68,7 +69,7 @@ const budgetOf = (m: MomentRow): number | null =>
 /** When it goes stale: its class's time after it was fresh news, shortened by its own patience. */
 export function staleAt(m: MomentRow, air: AirSettings): number {
   const fresh = (m.fresh_at ?? m.starts_at).getTime();
-  return fresh + Math.min(air.stale_after_ms[m.class], m.patience_seconds * 1000);
+  return fresh + patienceSeconds(m, air) * 1000;
 }
 
 /** A story round's segment from its key, `story:<run>:<round>:<f?><segment>` (story/round.ts). */
