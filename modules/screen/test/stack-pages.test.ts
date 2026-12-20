@@ -105,8 +105,9 @@ describe("the screen shots' pages", () => {
     }
   });
 
-  it("quarantines the guard's flaky check by its full name", () => {
-    expect(quarantined("guard default 1920×1080 fit-pulse-90-turn2")).toContain("#1349");
+  // #1349: Playing now's 90 games held the player some 20 s (rows-fit.ts); fixed, the check runs.
+  it("runs the guard's once flaky check again at every size", () => {
+    expect(quarantined("guard default 1920×1080 fit-pulse-90-turn2")).toBeNull();
     expect(quarantined("guard default 2560×1440 fit-pulse-90-turn2")).toBeNull();
   });
 
