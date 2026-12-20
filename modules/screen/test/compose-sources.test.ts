@@ -202,7 +202,8 @@ describe("the sources' reads", () => {
     const playing = await sources().botPlaying("alpha");
     expect(playing?.games).toEqual([{ game_id: null, name: null, player_count: 4 }]);
     expect(seen.at(-1)).toMatchObject({
-      path: "/internal/bot/presence/playing?tenant_id=alpha",
+      // Screen lists twelve games: the bot counts the people of the rest once each (#1386).
+      path: "/internal/bot/presence/playing?tenant_id=alpha&listed=12",
       caller: "screen",
     });
     expect(await sources().botVoice("alpha")).toEqual({ available: false, as_of: null, channels: [] }); // prettier-ignore
