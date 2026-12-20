@@ -160,7 +160,12 @@ run("the arbiter", () => {
   // whole screen (#899). That line is not under anything: the card shows the announcement.
   it("records no hidden line beside its own full-screen card, and no takeover of everything", async () => {
     const source = { module: "moments", event_id: null, ref: "an_1" };
-    const crew = { origin: "crew", class: "announcement", source, zones: ["main"] } as const;
+    const crew = {
+      origin: "crew",
+      class: "announcement",
+      source,
+      zones: ["main"],
+    } satisfies Partial<MomentRequest>;
     const line = await start({
       ...crew,
       template: "ticker",
