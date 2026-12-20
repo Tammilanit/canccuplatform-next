@@ -159,7 +159,8 @@ def tally(rows: list[Any], cat: Catalogue) -> Tally:
         entry["minutes"] += minutes
         entry["peak"] = max(entry["peak"], peak)
     for key, spelling in spelled.items():
-        named[key]["name"] = max(spelling.items(), key=lambda s: (s[1], s[0]))[0]
+        # Among equals the first in order, as Playing now (presence_paths.py): one name per game.
+        named[key]["name"] = max(sorted(spelling), key=spelling.__getitem__)
     out.games = sorted(named.values(), key=lambda g: (-g["minutes"], g["name"].casefold()))
     return out
 
