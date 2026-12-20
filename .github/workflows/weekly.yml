@@ -285,15 +285,6 @@ jobs:
               echo "FAIL $n: not taken again on the rerun" | tee -a "$RUNNER_TEMP/shots-run.log"; status=1
             fi
           done
-          # DEMO ONLY (#1345), reverted before the PR is ready: attempt 1 of the head leg fails one
-          # screen shot on purpose, so a rerun shows what it shoots again.
-          if [ "$SIDE" = head ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && [ "$status" = 0 ]; then
-            listed=$(scripts/demo-screenshots --dry-run --groups screens "${flags[@]}")
-            demo=$(grep -m1 -oE '^ +\S+-1920x1080\.png' <<< "$listed" | tr -d ' ')
-            rm -f "screenshots/$demo"
-            echo "FAIL ${demo%.png}: a deliberate failure, the #1345 rerun demo" | tee -a "$RUNNER_TEMP/shots-run.log"
-            status=1
-          fi
           cp "$RUNNER_TEMP/shots-run.log" screenshots/shots-run.log
           echo "$status" > screenshots/shots-run.status
           exit "$status"
