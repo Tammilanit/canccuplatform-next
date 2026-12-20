@@ -116,7 +116,7 @@ describe("problemsOf", () => {
       problemsOf(old, [old], Date.parse(at(nowS))).map((p) => p.title);
     expect(titles(6 * 86_400)).toEqual(["help.not_connected"]);
     expect(titles(8 * 86_400)).not.toContain("help.not_connected");
-    expect(titles(8 * 86_400)).toEqual(["help.offline"]);
+    expect(titles(8 * 86_400)).toEqual(["help.offline_long"]);
   });
 });
 

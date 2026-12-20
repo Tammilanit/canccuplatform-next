@@ -39,6 +39,17 @@ describe("an offline screen", () => {
     expect(page).toContain("offline since Sat 14 Nov 23:40");
     expect(page).toContain("is offline since Sat 14 Nov 23:40");
   });
+
+  it("names no time when it was paired before health's memory and never seen there", () => {
+    const old: SeenDevice = {
+      ...offline("Lobby", "2026-11-15T07:05:00Z"),
+      health: { online: false, last_seen_at: null },
+      paired_at: "2026-11-07T10:00:00Z",
+    };
+    const page = draw([old]);
+    expect(page).toContain("Lobby is offline; it has not been seen for over a week.");
+    expect(page).not.toContain("offline since");
+  });
 });
 
 describe("the Shows choice", () => {

@@ -102,7 +102,8 @@ export function problemsOf(
   const seenOnce = h?.last_seen_at != null || pairedAgo(device, nowMs) >= RECORD_TTL_MS;
   if (h !== undefined && !h.online && seenOnce) {
     problems.push({
-      title: "help.offline",
+      // Without a sighting there is no "since" to name.
+      title: h.last_seen_at == null ? "help.offline_long" : "help.offline",
       steps: [
         ...(uplink ? ["help.offline.uplink_down" as const] : []),
         "help.offline.power",
