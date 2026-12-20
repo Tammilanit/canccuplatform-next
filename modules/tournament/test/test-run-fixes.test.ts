@@ -110,7 +110,7 @@ describe.skipIf(!DATABASE_URL)("the driver's follow-ups", () => {
     const after = await cupSessions(run.tournament_id);
     const close = (label: string, rows: typeof after) =>
       rows.find((s) => s.label === label)?.registration_closes_at.getTime();
-    expect(close("Mine", after)).toBe(new Date(mine.registration_closes_at as string).getTime());
+    expect(close("Mine", after)).toBe(new Date(mine.registration_closes_at).getTime());
     for (const s of before) expect(close(s.label, after)).toBe(s.registration_closes_at.getTime() + 34 * 60_000); // prettier-ignore
   });
 
