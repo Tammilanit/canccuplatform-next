@@ -14,6 +14,7 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
+from uvicorn.logging import AccessFormatter
 
 from lanstage_kit import JsonFormatter, create_logger
 
@@ -34,6 +35,17 @@ async def callback(request: Request) -> PlainTextResponse:
     return PlainTextResponse("signed in")
 
 
+async def _get(port: int) -> bytes:
+    # A bare request: an HTTP client would log the URL itself, which is not the line here.
+    reader, writer = await asyncio.open_connection("127.0.0.1", port)
+    target = "/auth/callback?code=oauth-code-1&state=state-2"
+    writer.write(f"GET {target} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n".encode())
+    try:
+        return await reader.read()
+    finally:
+        writer.close()
+
+
 async def test_the_access_log_keeps_the_path_and_drops_the_query(
     restored_logging: None, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -46,12 +58,10 @@ async def test_the_access_log_keeps_the_path_and_drops_the_query(
     server = uvicorn.Server(uvicorn.Config(app, log_config=None))
     serving = asyncio.create_task(server.serve(sockets=[listening]))
     try:
-        # A bare request: an HTTP client would log the URL itself, which is not the line here.
-        reader, writer = await asyncio.open_connection("127.0.0.1", port)
-        target = "/auth/callback?code=oauth-code-1&state=state-2"
-        writer.write(f"GET {target} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n".encode())
-        assert (await reader.read()).startswith(b"HTTP/1.1 200")
-        writer.close()
+        # Bounded: the socket accepts before uvicorn serves, so a server that fails to start
+        # would leave the read waiting for CI's global timeout (#1343).
+        answer = await asyncio.wait_for(_get(port), timeout=30)
+        assert answer.startswith(b"HTTP/1.1 200")
     finally:
         server.should_exit = True
         await serving
@@ -65,3 +75,24 @@ async def test_the_access_log_keeps_the_path_and_drops_the_query(
     access = [message for message in messages if "/auth/callback" in message]
     assert len(access) == 1
     assert '"GET /auth/callback HTTP/1.1" 200' in access[0]
+
+
+def test_uvicorns_own_access_formatter_still_formats_a_filtered_line(
+    restored_logging: None,
+) -> None:
+    """The filter stays on `uvicorn.access` for the process, and uvicorn's own AccessFormatter
+    (a default `log_config`) unpacks the record's five arguments (#1343)."""
+    create_logger("admin")
+    record = logging.LogRecord(
+        "uvicorn.access",
+        logging.INFO,
+        __file__,
+        1,
+        '%s - "%s %s HTTP/%s" %d',
+        ("127.0.0.1:5000", "GET", "/auth/callback?code=oauth-code-1", "1.1", 200),
+        None,
+    )
+    assert logging.getLogger("uvicorn.access").filter(record)
+    formatter = AccessFormatter('%(client_addr)s - "%(request_line)s" %(status_code)s')
+    line = formatter.format(record)
+    assert "oauth-code-1" not in line and "GET /auth/callback HTTP/1.1" in line

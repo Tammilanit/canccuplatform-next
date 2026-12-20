@@ -63,8 +63,18 @@ class _DropQuery(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         message = record.getMessage()
-        if "?" in message:
-            record.msg, record.args = self._QUERY.sub("", message), None
+        if "?" not in message:
+            return True
+        args = record.args
+        # uvicorn's own AccessFormatter unpacks five arguments, and the filter stays on the logger
+        # for the process (#1343): cut the path's query and keep them. If the line still has a
+        # query (a uvicorn that reorders them), the whole line is rewritten as before.
+        if isinstance(args, tuple) and len(args) == 5 and isinstance(args[2], str):
+            record.args = (*args[:2], self._QUERY.sub("", args[2]), *args[3:])
+            if "?" not in record.getMessage():
+                return True
+            record.args = args
+        record.msg, record.args = self._QUERY.sub("", message), None
         return True
 
 
