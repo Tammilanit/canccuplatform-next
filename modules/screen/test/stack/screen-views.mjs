@@ -294,7 +294,8 @@ export function chosen({
 /**
  * The layout guard's themes for `part` [i, n] (its CI shards, #1093): the i-th of n runs of the
  * themes in order, each about as long, since every theme checks the same views. All without one.
- * `themes` (`--themes`) narrows that share, as it narrows the screens; the cut stays the same.
+ * `themes` (`--themes`) narrows that share on a local run; the cut stays the same. CI's guard
+ * shards never get `--themes` (demo-stack-plan.mjs `shardsFor`): they check every theme.
  */
 export function guardThemes(part = null, themes = THEMES) {
   if (!part) return THEMES.filter((t) => themes.includes(t));
