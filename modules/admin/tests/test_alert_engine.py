@@ -16,7 +16,7 @@ from lanstage_kit.testing import MemoryStreamStore
 from lanstage_admin import alert_lease
 from lanstage_admin.alert_clients import LiveEvent
 from lanstage_admin.alert_engine import AlertEngine, MuteRefused, mute_until
-from lanstage_admin.alert_facts import on_event, on_tenants_event
+from lanstage_admin.alert_facts import PartWatch, on_event, on_tenants_event
 from lanstage_admin.alert_store import MemoryAlertStore
 from lanstage_admin.health import Check, Part
 
@@ -99,6 +99,21 @@ async def test_a_part_down_three_checks_in_a_row_opens_a_platform_incident() -> 
     assert desk.said(PLATFORM) == ["admin.alert.opened", "admin.alert.recovered"]
 
 
+async def test_a_new_engine_waits_for_its_first_check_before_closing() -> None:
+    """A tick before the first check knows nothing of the parts: an open platform incident
+    stays open, never "back" then "down" again across a redeploy of admin."""
+    desk = Desk()
+    desk.live()
+    for _ in range(4):
+        await desk.check(Part("agenda", "down"))
+    desk.engine.parts = PartWatch()  # a new container's engine
+    await desk.tick(10 / 60)
+    await desk.tick(10 / 60)
+    await desk.check(Part("agenda", "down"))
+    assert desk.said(PLATFORM) == ["admin.alert.opened"]
+    assert list(await desk.store.open_incidents(None)) == ["part:agenda"]
+
+
 async def test_platform_alerts_wait_for_a_live_event_or_the_switch() -> None:
     """The window: no live event and the switch off keeps it; setting the switch while it is
     still open sends exactly one message."""
@@ -158,6 +173,31 @@ async def test_a_dark_screen_of_a_live_event_and_its_recovery() -> None:
     await desk.event("screen.device.online", device_id="dev123456", zone_key="lobby")
     await desk.tick(1)
     assert desk.said(DEMO) == ["admin.alert.opened", "admin.alert.recovered"]
+
+
+@pytest.mark.parametrize("gone", ["screen.device.revoked", "screen.device.released"])
+async def test_a_dark_screen_revoked_or_released_recovers(gone: str) -> None:
+    desk = Desk()
+    desk.live()
+    await desk.event("screen.device.offline", device_id="dev1", zone_key="lobby")
+    await desk.tick(3)
+    await desk.event(gone, device_id="dev1", actor_user_id="u_1")
+    assert "screen:dev1" not in await desk.store.facts("demo")
+    await desk.tick(10 / 60)
+    assert desk.said(DEMO) == ["admin.alert.opened", "admin.alert.recovered"]
+
+
+async def test_a_dark_screen_assigned_elsewhere_follows_or_unassigned_goes() -> None:
+    desk = Desk()
+    await desk.event("screen.device.offline", device_id="dev1", zone_key="main")
+    await desk.event("screen.device.assigned", device_id="dev1", zone_key="lobby", mirror_of=None)
+    fact = (await desk.store.facts("demo"))["screen:dev1"]
+    assert (fact.ok, fact.zone, fact.name) == (False, "lobby", "Screen dev1 in Lobby")
+    assert fact.since == T0  # still dark since it went dark
+    await desk.event("screen.device.assigned", device_id="dev1", zone_key=None, mirror_of=None)
+    assert "screen:dev1" not in await desk.store.facts("demo")
+    await desk.event("screen.device.assigned", device_id="dev2", zone_key="main", mirror_of=None)
+    assert "screen:dev2" not in await desk.store.facts("demo")  # no fact to move
 
 
 async def test_a_draft_event_keeps_its_incidents() -> None:

@@ -119,7 +119,10 @@ class AlertEngine:
         if check is not None:
             self.parts.observe(check)
         now = self.clock()
-        await self._step(None, self.parts.folded(), Timing(), self.parts.grace, now)
+        if self.parts.checked:
+            # Before a new engine's first check every part would look gone, and an open platform
+            # incident would close as "back" only to open again on the next check.
+            await self._step(None, self.parts.folded(), Timing(), self.parts.grace, now)
         tenants = {*await self.store.alert_tenants(), *await self.others.live()}
         for tenant in sorted(tenants):
             try:

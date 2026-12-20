@@ -52,6 +52,14 @@ async def on_event(event: Event, store: AlertStore, zone_names: ZoneNames) -> No
             return
         subject = f"screen:{device}"
         was = (await store.facts(tenant)).get(subject)
+        if event.type in ("screen.device.revoked", "screen.device.released"):
+            # No longer one of this event's screens: nothing of it is left to be dark or stuck,
+            # and no `.online` will ever come to close its incident.
+            await store.drop_fact(tenant, subject)
+            return
+        if event.type == "screen.device.assigned":
+            await _reassigned(tenant, store, zone_names, was, zone, bool(data.get("mirror_of")))
+            return
         if event.type == "screen.device.offline":
             kind: str | None = "screen_dark"
         elif event.type == "screen.device.online":
@@ -62,8 +70,7 @@ async def on_event(event: Event, store: AlertStore, zone_names: ZoneNames) -> No
             kind = "screen_stuck" if data.get("now_playing") is None else None
         else:
             return
-        zone_name = (await zone_names(tenant)).get(zone, zone or "no zone")
-        name = f"Screen {device[:6]} in {zone_name}"
+        name = await _screen_name(tenant, zone_names, device, zone)
         fact = Fact(subject, kind is None, at, kind, name, zone=zone or None)
         await store.put_fact(tenant, changed(was, fact))
     elif event.type == "bot.client.changed":
@@ -75,6 +82,31 @@ async def on_event(event: Event, store: AlertStore, zone_names: ZoneNames) -> No
             "bot", ok, since, None if ok else "bot_offline", "The Discord bot", detail=detail
         )
         await store.put_fact(tenant, changed((await store.facts(tenant)).get("bot"), fact))
+
+
+async def _screen_name(tenant: str, zone_names: ZoneNames, device: str, zone: str) -> str:
+    zone_name = (await zone_names(tenant)).get(zone, zone or "no zone")
+    return f"Screen {device[:6]} in {zone_name}"
+
+
+async def _reassigned(
+    tenant: str,
+    store: AlertStore,
+    zone_names: ZoneNames,
+    was: Fact | None,
+    zone: str,
+    mirrors: bool,
+) -> None:
+    """A screen in another zone counts toward that zone (O8); one unassigned shows nothing, so
+    its fact goes and its incident closes. Its state is unchanged, so `since` and flips stay."""
+    if was is None:
+        return
+    if not zone and not mirrors:
+        await store.drop_fact(tenant, was.subject)
+        return
+    device = was.subject.removeprefix("screen:")
+    name = await _screen_name(tenant, zone_names, device, zone)
+    await store.put_fact(tenant, replace(was, zone=zone or None, name=name))
 
 
 def storage_fact(was: Fact | None, used: int, quota: int, mark: int, now: datetime) -> Fact:
@@ -118,8 +150,10 @@ class PartWatch:
     facts: dict[str, Fact] = field(default_factory=dict)
     versions: dict[str, str] = field(default_factory=dict)
     grace: dict[str, datetime] = field(default_factory=dict)
+    checked: bool = False  # until the first check it knows nothing of the parts
 
     def observe(self, check: Check) -> None:
+        self.checked = True
         for part in check.parts:
             subject = f"part:{part.key}"
             held = self.debounce.get(part.key)
