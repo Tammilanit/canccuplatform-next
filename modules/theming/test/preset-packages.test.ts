@@ -18,7 +18,10 @@ import type { Preset } from "../src/presets.js";
 import { textSmallProblems } from "../src/readability.js";
 import { parseTemplate } from "../src/template.js";
 
-/** Black over the whole screen at its darkest point, by preset: Arcade's scanlines (arcade.css). */
+/**
+ * Black over the whole screen, by preset: Arcade's scanlines (arcade.css). Its vignette adds up to
+ * 0.6 more towards the edges, which this leaves out (the accepted look; #1082 asks the PO).
+ */
 const OVERLAY: Readonly<Record<string, number>> = { arcade: 0.3 };
 const LEVELS = [".lanstage-motion--calm", ".lanstage-motion--lively", ".lanstage-motion--party"];
 
