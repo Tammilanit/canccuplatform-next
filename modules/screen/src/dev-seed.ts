@@ -144,7 +144,7 @@ async function seedPhotos(api: SeedApi, o: SeedOptions, mark: Mark): Promise<str
   if (skip !== null) return skip;
   for (const id of (mark.photos ?? []).filter((p) => ids.includes(p))) {
     ok(await api.json("DELETE", `/api/screen/photos/${id}`), "removing a demo photo", 204);
-    mark.photos = mark.photos?.filter((p) => p !== id);
+    mark.photos = (mark.photos ?? []).filter((p) => p !== id);
   }
   const now = o.now().getTime();
   const added: string[] = [];
@@ -272,7 +272,7 @@ async function seedTicker(api: SeedApi, o: SeedOptions, mark: Mark): Promise<str
   if (skip !== null) return skip;
   for (const id of (mark.ticker ?? []).filter((w) => ids.includes(w))) {
     ok(await api.json("DELETE", `/api/screen/ticker/windows/${id}`), "removing a demo line", 204);
-    mark.ticker = mark.ticker?.filter((w) => w !== id);
+    mark.ticker = (mark.ticker ?? []).filter((w) => w !== id);
   }
   const added: string[] = [];
   mark.ticker = added;
