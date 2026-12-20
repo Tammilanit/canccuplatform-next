@@ -86,8 +86,15 @@ export function levelWithHype(
   hype: ZoneHype | null | undefined,
   o: { followTheDay: boolean; pin: MotionLevel | null },
 ): MotionLevel {
-  if (hype == null || !o.followTheDay || o.pin !== null) return ceiling;
-  return hypedLevel(ceiling, hype.level);
+  return hypeApplies(hype, o) ? hypedLevel(ceiling, hype.level) : ceiling;
+}
+
+/** Whether the hype moves the level; while it does, the day's next phase change does not. */
+export function hypeApplies(
+  hype: ZoneHype | null | undefined,
+  o: { followTheDay: boolean; pin: MotionLevel | null },
+): hype is ZoneHype {
+  return hype != null && o.followTheDay && o.pin === null;
 }
 
 /** The stage's mood: the scene's, else the day's phase. */
@@ -106,10 +113,9 @@ export function displayOf(input: DisplayInput): { display: Display; motion: Zone
   // Moments says when a scene or the hype changes: the phase's next change no longer moves the level.
   const ceiling =
     scene === null ? byPhase : { ...byPhase, level: sceneLevel(levels, scene), next: null };
-  const motion =
-    hype === null || !levels.followTheDay || levels.pin !== null
-      ? ceiling
-      : { ...ceiling, level: levelWithHype(ceiling.level, hype, levels), next: null };
+  const motion = hypeApplies(hype, levels)
+    ? { ...ceiling, level: levelWithHype(ceiling.level, hype, levels), next: null }
+    : ceiling;
   return {
     display: {
       motion_level: motion.level,

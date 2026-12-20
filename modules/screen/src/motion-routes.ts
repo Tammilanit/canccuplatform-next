@@ -22,7 +22,7 @@ import {
   zoneMotion,
 } from "./compose/motion.js";
 import type { ZoneHype, ZoneScene } from "./compose/scenes.js";
-import { levelWithHype } from "./compose/display.js";
+import { hypeApplies, levelWithHype } from "./compose/display.js";
 import type { MotionLevel, MotionPhase, ThemeMotion } from "./compose/motion.js";
 import type { Settings } from "./health.js";
 import { actorOf, assertWritable, body, invalidRequest, needs, tenantOf } from "./http.js";
@@ -164,7 +164,7 @@ export async function readMotion(
       // A zone in a scene moves with it (D5); when it next changes is Moments' to know.
       const ceiling = z.scene === null ? m.level : sceneLevel(levels, z.scene);
       const level = levelWithHype(ceiling, z.hype, levels);
-      const next = z.scene === null && level === ceiling ? m.next : null;
+      const next = z.scene === null && !hypeApplies(z.hype, levels) ? m.next : null;
       return {
         key: z.key,
         name: z.name,
