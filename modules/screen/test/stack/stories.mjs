@@ -31,3 +31,22 @@ export async function storiesOff(demo) {
       "turning the storyboards back on",
     );
 }
+
+/**
+ * The stories off from the screens until `release` (the driver, scripts/demo-screenshots.mjs):
+ * through the groups that follow them in one run (theming, the Screen studio), where a story due
+ * meanwhile would take the hero of their shots, and back on before the moments group or at the
+ * end. A run stopped by Ctrl-C or a timeout's signal puts them back too: the next run on a kept
+ * stack would find none on and leave them off.
+ */
+export async function holdStoriesOff(demo, fail) {
+  let back = await storiesOff(demo);
+  const release = async () => {
+    const now = back;
+    back = async () => undefined;
+    await now().catch((err) => fail(`stories back on: ${String(err).split("\n")[0]}`));
+  };
+  for (const signal of ["SIGINT", "SIGTERM"])
+    process.once(signal, () => void release().finally(() => process.exit(130)));
+  return release;
+}

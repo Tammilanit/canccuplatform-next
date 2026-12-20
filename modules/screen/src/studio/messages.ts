@@ -127,6 +127,7 @@ const EN = {
   "device.preview": "Live view of {device}",
   "help.title": "What to check",
   "help.offline": "{device} is offline since {since}. It keeps showing its last state.",
+  "help.offline_long": "{device} is offline; it has not been seen for over a week.",
   "help.offline.power": "Is the TV on, and the computer awake?",
   "help.offline.network": "Is its network cable or Wi-Fi up?",
   "help.offline.uplink_fine": "Other screens are online, so the venue uplink is fine.",

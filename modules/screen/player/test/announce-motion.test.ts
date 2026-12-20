@@ -73,6 +73,15 @@ describe("an announcement's motion on the screen", () => {
     expect(has(box, "second")).toBe(true);
   });
 
+  it("dims the rest for the break-in's one second only, while the entrance's glow runs on", () => {
+    const { root, box } = mount("important");
+    animateAnnouncements(root, at(0.9), "party");
+    expect(root.dataset.breakin).toBe("");
+    animateAnnouncements(root, at(1.5), "party");
+    expect(root.dataset.breakin).toBeUndefined();
+    expect(has(box, "entering")).toBe(true);
+  });
+
   it("moves nothing at `none`: no motion class, no particles, the second line kept in place", () => {
     const { root, box } = mount("important");
     for (const s of [0.5, 25.2, 43]) {

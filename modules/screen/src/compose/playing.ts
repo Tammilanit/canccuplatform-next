@@ -178,21 +178,23 @@ function resumeAt(input: PlayingInput, nowMs: number): number {
 export function playlistNow(
   input: PlayingInput,
   nowMs: number,
-): { view: PlaylistView; changesAt: number } | null {
+): { view: PlaylistView; changesAt: number; run: number | null } | null {
+  // The zone's own playlist once through, also during a break, which pauses it: compose's turn
+  // for the slideshow keeps its length then, so the hero's runs never jump (#1327).
+  const playlist = input.state.playing?.playlistId == null ? null : own(input)?.playlist;
+  const run = playlist == null ? null : cycleSeconds(playlist, input.assets);
   const inBreak = breakAt(input, nowMs);
   if (inBreak !== null) {
     const end = inBreak.endsAt;
     const next =
       end < inBreak.breakEndsAt ? breakAt(input, end) : ownAt(input, end, inBreak.breakEndsAt);
     const view = { item: inBreak.item, next_item: next?.item ?? null, run_seconds: null };
-    return { view, changesAt: end };
+    return { view, changesAt: end, run };
   }
   const resume = resumeAt(input, nowMs);
   const now = ownAt(input, nowMs, resume);
   if (now === null) return null;
   const next = ownAt(input, now.endsAt, resume);
-  const playlist = input.state.playing?.playlistId == null ? null : own(input)?.playlist;
-  const run = playlist == null ? null : cycleSeconds(playlist, input.assets);
   const view = { item: now.item, next_item: next?.item ?? null, run_seconds: run };
-  return { view, changesAt: now.endsAt };
+  return { view, changesAt: now.endsAt, run };
 }

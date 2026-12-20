@@ -72,7 +72,7 @@ const RUN_MAX_S = 300;
 
 /** The slideshow's turn in the hero: one run, at most 5 minutes; undefined while unknown. */
 const runDwell = (widget: string, facts: BuildInput["facts"]): number | undefined => {
-  const run = widget === "playlist" ? facts.playlist?.run_seconds : null;
+  const run = widget === "playlist" ? (facts.playlistRun ?? facts.playlist?.run_seconds) : null;
   return typeof run === "number" ? Math.min(RUN_MAX_S, Math.max(5, Math.ceil(run))) : undefined;
 };
 
