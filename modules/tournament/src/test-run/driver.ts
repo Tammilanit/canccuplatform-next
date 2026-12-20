@@ -92,6 +92,9 @@ export async function runDue(x: StepCtx, steps: Step[] = stepsOf(x.run)): Promis
     const step = steps[run.step];
     if (step === undefined || x.now < atMinute(x, step.at)) return;
     let outcome: "done" | "wait";
+    // A step that fails in the tick's transaction would abort it, and its failure would never be
+    // saved: the step would be retried forever and never pause the run. Only its own writes go.
+    await x.c.query(`SAVEPOINT step`);
     try {
       outcome =
         step.who === "po" && run.crew === "me" && step.done !== undefined
@@ -102,6 +105,7 @@ export async function runDue(x: StepCtx, steps: Step[] = stepsOf(x.run)): Promis
               : "wait"
           : await step.act(x);
     } catch (err) {
+      await x.c.query(`ROLLBACK TO SAVEPOINT step`);
       run.step_fails += 1;
       run.error = `${step.does}: ${message(err)}`;
       x.log(`failed (${String(run.step_fails)}): ${run.error}`);
@@ -112,6 +116,7 @@ export async function runDue(x: StepCtx, steps: Step[] = stepsOf(x.run)): Promis
       }
       return;
     }
+    await x.c.query(`RELEASE SAVEPOINT step`);
     if (outcome === "wait") return;
     x.log(`done: ${step.does}`);
     run.step += 1;
