@@ -1,7 +1,7 @@
 """The alert engine (O2: in admin, beside the health checks): every 10 seconds, on the one container
 that holds the lease (alert_lease.py, E15), it steps the platform and every event with facts or
 incidents through the rules (alert_rules.py), keeps what changed in Postgres and emits the
-`admin.alert.*` events: an event's on its stream, the platform's on `events:admin` (D3).
+`admin.alert.*` events: an event's on its stream, the platform's on admin's platform stream (D3).
 
 Ack, mute and unmute come from people (the API) on any container; each is audited (O4).
 """
