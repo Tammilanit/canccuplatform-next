@@ -33,6 +33,12 @@ const slotOf = (r: Record<string, unknown>): SlotRow => ({
  * Locks the zone's hero row for this transaction, so two containers never give it twice; with
  * `skip`, null when another transaction holds it (the tick tries again next second).
  */
+/** Whether Moments knows `zone` from Screen's zone events (a pass runs only there, #1339). */
+export async function zoneKnown(c: SqlClient, zone: string): Promise<boolean> {
+  const { rows } = await c.query(`SELECT 1 FROM moments_zones WHERE zone_key = $1`, [zone]);
+  return rows.length > 0;
+}
+
 export async function lockZone(
   c: SqlClient,
   zone: string,

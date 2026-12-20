@@ -27,6 +27,7 @@ import {
   slotsOf,
   slotsOn,
   syncExpiry,
+  zoneKnown,
 } from "./air-store.js";
 import type { SlotRow } from "./air-store.js";
 import { overrideChanges, rankOn } from "./arbiter.js";
@@ -117,6 +118,9 @@ export async function passZone(
   reason: EndReason = "cleared",
   requested: string | null = null,
 ): Promise<void> {
+  // A zone Screen reports before its `screen.zone.saved` or after its removal: overrides sent
+  // there would never end, as an end on a zone the moment does not cover returns early.
+  if (!(await zoneKnown(c, zone))) return;
   let z0 = await lockZone(c, zone, lock);
   if (z0 === null) return;
   const { air, ...orders } = await loadOrders(c);

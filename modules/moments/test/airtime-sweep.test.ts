@@ -150,4 +150,15 @@ run("airtime follow-ups (#1339)", () => {
     expect((await row(a.id))?.ended_at).toBeNull();
     expect((await row(b.id))?.ended_at).toBeNull();
   });
+
+  it("a report on a zone Moments does not know runs no pass there", async () => {
+    const m = await start({ ...hot(1), zones: ["side"], ttl_seconds: 60 }, 0);
+    await w.tx("demo", (c) =>
+      applyClaims(c, claims("side", [], [`${m.id}.side`], []), w.at(1), w.engine),
+    );
+    const sent = w.events("demo").filter((e) => e.type.startsWith("moments.override."));
+    expect(sent).toEqual([]);
+    const air = await w.tx("demo", (c) => c.query(`SELECT zone_key FROM moments_zone_air`));
+    expect(air.rows).toEqual([]);
+  });
 });
