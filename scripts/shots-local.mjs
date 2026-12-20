@@ -6,7 +6,7 @@
 //        LANSTAGE_SHOTS_BASE (default origin/main)
 // Prints `module NAME GROUPS` and `shard NAME GROUPS MODULES` lines (comma lists, `-` for none).
 import { execFileSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { readdirSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { SHARDS, asModule, needsOf } from "./demo-screenshots-groups.mjs";
 
@@ -33,7 +33,8 @@ export const modulesOf = (paths) =>
  * every path: one that needs the full tier or the dev-seed shard cannot be run here, and saying
  * "no module changed" for it would be a green light CI then withholds, so it throws. Theming's
  * own paths are the full tier too, but have their local groups (LOCAL). Names git lists that are
- * not module directories (a deleted module, say) are dropped.
+ * not module directories (a deleted module, say) are dropped, and so are a module's docs, which CI
+ * shoots nothing for.
  */
 export function autoModules(paths, known) {
   const blocked = paths.filter((path) => {
@@ -48,7 +49,7 @@ export function autoModules(paths, known) {
       `CI runs every shard (the full tier or the dev-seed shard) for: ${blocked.slice(0, 5).join(", ")}` +
         `${blocked.length > 5 ? ", …" : ""}; a local run cannot stand in for it. Push and let CI run, or name modules.`,
     );
-  return modulesOf(paths).filter((m) => known.includes(m));
+  return modulesOf(paths.filter((path) => needsOf(path) !== "docs")).filter((m) => known.includes(m));
 }
 
 /** The screenshot groups of a module's views; none for a module without pages. */
@@ -96,7 +97,8 @@ export function changedPaths(ref) {
   ];
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Through a link to the script too: Node runs the file it points to.
+if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const known = readdirSync(`${ROOT}/modules`, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name);
