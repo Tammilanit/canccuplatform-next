@@ -4,12 +4,14 @@ or an audit the tenants module refused is never lost (AGENTS.md, a write that sp
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 from lanstage_kit import KitError
 from test_alert_engine import DEMO, PLATFORM, Desk
 
 from lanstage_admin.alert_kinds import words
-from lanstage_admin.health import Part
+from lanstage_admin.health import Check, Part
 
 
 class Refusing:
@@ -176,3 +178,21 @@ async def test_an_ack_the_bus_refused_goes_out_on_the_next_round() -> None:
     assert desk.said(DEMO) == ["admin.alert.opened"]
     await desk.tick(10 / 60)
     assert desk.said(DEMO) == ["admin.alert.opened", "admin.alert.acked"]
+
+
+async def test_a_check_seen_twice_counts_once() -> None:
+    """The engine's round and the health loop's run apart: two rounds may see one check, which
+    is still one of the 3 in a row."""
+    desk = Desk()
+    desk.live()
+    await desk.check(Part("screen", "ok"))
+    for _ in range(2):
+        desk.now += timedelta(seconds=10)
+        check = Check(desk.now, (Part("screen", "down"),))
+        await desk.engine.tick(check)
+        desk.now += timedelta(seconds=10)
+        await desk.engine.tick(check)
+    assert desk.said(PLATFORM) == []
+    assert desk.engine.parts.facts["part:screen"].ok
+    await desk.check(Part("screen", "down"))
+    assert desk.said(PLATFORM) == ["admin.alert.opened"]

@@ -153,8 +153,14 @@ class PartWatch:
     versions: dict[str, str] = field(default_factory=dict)
     grace: dict[str, datetime] = field(default_factory=dict)
     checked: bool = False  # until the first check it knows nothing of the parts
+    last_at: datetime | None = None
 
     def observe(self, check: Check) -> None:
+        # The engine's rounds and the health loop's run apart, so two rounds may hand in one
+        # check: it is still one of the 3 in a row (contracts/admin.md).
+        if check.at == self.last_at:
+            return
+        self.last_at = check.at
         self.checked = True
         for part in check.parts:
             subject = f"part:{part.key}"
