@@ -244,13 +244,18 @@ function sourceField(v: Json, key: "module" | "ref"): string | null {
 /**
  * An announcement's ticker line whose card holds `hero` or `full` on this zone (#899): the card is
  * in no other place there. The card walks first: Moments starts it a millisecond after its line,
- * at the same rank, and the later start wins a tie.
+ * at the same rank, and the later start wins a tie. A card hidden under a higher `full` claim
+ * shows nowhere, so its line stays where a kept ticker draws it.
  */
-function lineOfShownCard(o: Override, placed: readonly { o: Override; role: Role }[]): boolean {
+function lineOfShownCard(
+  o: Override,
+  placed: readonly { o: Override; role: Role; hidden: boolean }[],
+): boolean {
   if (o.template !== "ticker" || o.source_ref === null) return false;
   return placed.some(
     (p) =>
       (p.role === "hero" || p.role === "full") &&
+      !p.hidden &&
       p.o.template === "announcement" &&
       p.o.source_module === o.source_module &&
       p.o.source_ref === o.source_ref,
