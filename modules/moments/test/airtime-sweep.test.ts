@@ -182,4 +182,32 @@ run("airtime follow-ups (#1339)", () => {
     await tick(1900);
     expect((await row(held.id))?.ended_at).toBeNull();
   });
+
+  it("a condensed round keeps the steps it was sent with when a moment inside it ends", async () => {
+    await airtime('{"gap_seconds": 0}');
+    const c = await start({ ...card, ttl_seconds: 60 }, 0);
+    await report(0, [[`${c.id}.main`, "hero"]], [], []);
+    const hots = [];
+    for (const n of [1, 2, 3, 4, 5]) hots.push(await start(hot(n), n));
+    await tick(60);
+    const first = (hots[0] as { id: string }).id;
+    const roundId = `${first}.main.2`;
+    const sent = () =>
+      w
+        .events("demo")
+        .filter((e) => (e.data.override as { id?: string } | undefined)?.id === roundId)
+        .map((e) => e.data.override as { steps: { duration_ms: number }[]; starts_at: string });
+    expect(sent().at(-1)?.steps).toHaveLength(5);
+    const inside = (hots[2] as { id: string }).id;
+    await w.tx("demo", async (x) =>
+      w.engine.end(x, await mustLock(x, inside), "source_ended", null, w.at(70)),
+    );
+    const last = sent().at(-1);
+    expect(last?.starts_at).toBe(w.at(60).toISOString());
+    expect(last?.steps.map((s) => s.duration_ms)).toEqual([18000, 18000, 18000, 18000, 18000]);
+    await tick(149);
+    expect((await row(first))?.ended_at).toBeNull();
+    await tick(150);
+    expect((await row(first))?.end_reason).toBe("expired");
+  });
 });
