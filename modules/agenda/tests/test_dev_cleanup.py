@@ -89,3 +89,13 @@ async def test_the_last_post_goes_only_when_it_names_the_run(env: Env) -> None:
             '{"item": {"links": {"tournament_session_id": "ts_test"}}}',
         )
     assert (await post(env, "cleanup")).json()["removed"] == {"agenda_last_post": 1}
+
+
+async def test_an_item_linked_by_the_cup_alone_counts_once(env: Env) -> None:
+    # #1342: a session the run does not list, of the Test Cup: no mirror pass removes its item, the
+    # rows' delete does, and the report counted it before the mirror pass and again there.
+    await feed(env, "added", session=session(id="ts_extra", tournament_id="tn_test"))
+    assert (await post(env, "residue")).json()["left"]["agenda_items"] == 1
+    removed = (await post(env, "cleanup")).json()["removed"]
+    assert removed["agenda_items"] == 1
+    assert await items(env) == []

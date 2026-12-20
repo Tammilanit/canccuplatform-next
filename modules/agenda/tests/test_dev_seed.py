@@ -156,6 +156,18 @@ async def test_the_tournaments_own_items_do_not_stop_a_later_day(env: Env) -> No
     assert [r["tournament_session_id"] for r in rows if r["managed_by"]] == ["ts_1"]
 
 
+async def test_only_the_seeds_own_items_say_it_is_on_today(env: Env) -> None:
+    # #1342: the seed's items are on other days, the demo cup's item on today (19:00, the first
+    # of all): today's cup must not make the seed's run look up to date.
+    env.clock[0] = NOW + timedelta(days=1)
+    await seed(env)
+    env.clock[0] = NOW
+    await add_a_cup_session(env)
+    assert await seed(env) == dev_seed.SEEDED
+    seeded = [r for r in await demo_rows(env) if r["managed_by"] is None]
+    assert {local_day(r) for r in seeded} == {NOW.date(), NOW.date() + timedelta(days=1)}
+
+
 async def test_the_tournaments_removals_do_not_stop_a_later_day(env: Env) -> None:
     # The tournament seed removes the old cup items on day 2; their rows are gone, so only the
     # actor of the `removed` changes keeps day 3 from reading them as hand changes.
