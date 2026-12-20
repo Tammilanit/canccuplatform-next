@@ -2,7 +2,7 @@
 // screens shoots again, and what it keeps from the attempt before.
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -88,6 +88,17 @@ test("a failure named by its group shoots that group whole, the screens with the
   assert.deepEqual([screens.mode, screens.groups, screens.select], ["some", ["screens"], select]);
 });
 
+test("a guard line, which the guard and the fit sweep both print, shoots both of them again", () => {
+  const groups = ["screens", "guard", "fit"];
+  const listed = new Map(groups.map((g) => [g, new Set()]));
+  for (const log of ["FAIL guard esports 1920x1080 pulse: 2 problems\n", "FAIL guard: expected to fail until #1\n"]) {
+    const out = plan({ ...base, groups, listed, status: "1", log });
+    assert.deepEqual([out.mode, out.groups], ["some", ["guard", "fit"]], log);
+  }
+  const fitOnly = plan({ ...base, groups: ["fit"], listed, status: "1", log: "FAIL guard esports x: y\n" });
+  assert.deepEqual([fitOnly.mode, fitOnly.groups], ["some", ["fit"]]);
+});
+
 test("a failure that names no shot, view or group, or an error line, shoots the whole run again", () => {
   for (const log of [
     "FAIL the run of show's day: HTTP 500\n",
@@ -154,4 +165,41 @@ test("weekly.yml reshoots only on a pull request's rerun, from the previous atte
   assert.match(screens, /weekly-rerun\.mjs/);
   assert.match(screens, /shots-run\.status/);
   assert.match(screens, /shots-run\.log/);
+});
+
+/** The `run: |` script of the screens job's step `name`, unindented. */
+function stepScript(name) {
+  const m = new RegExp(`\\n      - name: ${name}\\n(?:        (?!run:).*\\n)*        run: \\|\\n((?:(?:          .*)?\\n)+)`).exec(WEEKLY);
+  assert.ok(m, `weekly.yml has the step ${name} with a run: | script`);
+  return m[1].replace(/^ {10}/gm, "");
+}
+
+test("the screenshots step fails, and records 1, when the wrapper fails behind its tee", () => {
+  const script = stepScript("The screenshots");
+  for (const [mode, code] of [["full", 1], ["full", 0], ["some", 1]]) {
+    const dir = mkdtempSync(join(tmpdir(), "canccu-weekly-step-"));
+    try {
+      mkdirSync(join(dir, "scripts"));
+      mkdirSync(join(dir, "screenshots"));
+      const wrapper = join(dir, "scripts", "demo-screenshots");
+      writeFileSync(wrapper, `#!/usr/bin/env bash\necho "FAIL admin-people: boom"\nexit ${code}\n`);
+      chmodSync(wrapper, 0o755);
+      // GitHub runs a step with no shell: of its own as bash -e, without pipefail.
+      const env = { ...process.env, RUNNER_TEMP: dir, EVENT: "pull_request", SIDE: "head", MODE: mode };
+      Object.assign(env, { PLAN_GROUPS: "admin", PLAN_SELECT: "", RERUN_GROUPS: "admin", RERUN_SELECT: "", RERUN_PNGS: "" });
+      let exit = 0;
+      try {
+        execFileSync("bash", ["--noprofile", "--norc", "-e", "-c", script], { cwd: dir, env, stdio: "pipe" });
+      } catch (err) {
+        exit = err.status;
+      }
+      assert.equal(exit, code, `${mode}: the step's exit`);
+      const status = join(dir, "screenshots", "shots-run.status");
+      assert.ok(existsSync(status), `${mode}: the status is written`);
+      assert.equal(readFileSync(status, "utf8").trim(), String(code), `${mode}: the recorded status`);
+      assert.match(readFileSync(join(dir, "screenshots", "shots-run.log"), "utf8"), /FAIL admin-people/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
 });

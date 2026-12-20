@@ -54,6 +54,9 @@ export function plan({ status, log, groups, select = "", listed, isView }) {
       else whole.add(group);
     } else if (groups.includes("screens") && isView(name)) {
       screens.push(name);
+    } else if (name.split(" ")[0] === "guard" && groups.some((g) => g === "guard" || g === "fit")) {
+      // The guard and the fit sweep both print `FAIL guard …`: either may have failed it.
+      for (const g of ["guard", "fit"]) if (groups.includes(g)) whole.add(g);
     } else if (groups.includes(name.split(" ")[0])) {
       whole.add(name.split(" ")[0]);
     } else {

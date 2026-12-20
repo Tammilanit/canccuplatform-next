@@ -257,6 +257,8 @@ jobs:
           RERUN_SELECT: ${{ steps.rerun.outputs.select }}
           RERUN_PNGS: ${{ steps.rerun.outputs.pngs }}
         run: |
+          # bash -e has no pipefail: without it the tee below would hide the wrapper's exit code.
+          set -o pipefail
           groups=$PLAN_GROUPS select=$PLAN_SELECT
           if [ "$SIDE" = base ]; then select=; fi
           case "$MODE" in
