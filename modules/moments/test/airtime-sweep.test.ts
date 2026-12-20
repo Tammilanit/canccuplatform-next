@@ -15,6 +15,12 @@ import type { World } from "./helpers.js";
 
 const run = DATABASE_URL ? describe : describe.skip;
 
+async function mustLock(c: Parameters<typeof lockMoment>[0], id: string) {
+  const m = await lockMoment(c, id);
+  if (m === null) throw new Error(`no moment ${id}`);
+  return m;
+}
+
 const card: MomentRequest = {
   class: "finals",
   template: "winner_card",
@@ -77,7 +83,7 @@ run("airtime follow-ups (#1339)", () => {
     await airtime('{"stale_after_minutes": {"hot_game": 60}}');
     await tick(1800);
     expect((await row(h.id))?.ended_at).toBeNull();
-    const [view] = await w.tx("demo", async (c) => momentViews(c, [(await lockMoment(c, h.id))!]));
+    const [view] = await w.tx("demo", async (c) => momentViews(c, [await mustLock(c, h.id)]));
     expect(view?.patience_seconds).toBe(3600);
     await tick(3600);
     expect((await row(h.id))?.end_reason).toBe("stale");
@@ -94,20 +100,22 @@ run("airtime follow-ups (#1339)", () => {
     const a = await start({ ...hot(1), ttl_seconds: 600 }, 0);
     const b = await start(hot(2), 0);
     await tick(91);
-    const granted = await w.tx("demo", async (c) =>
-      (await c.query(`SELECT granted FROM moment_slots WHERE moment_id = $1`, [a.id])).rows[0]
-        ?.granted,
+    const granted = await w.tx(
+      "demo",
+      async (c) =>
+        (await c.query(`SELECT granted FROM moment_slots WHERE moment_id = $1`, [a.id])).rows[0]
+          ?.granted,
     );
     expect(granted).toBe("down");
     const actor = { user_id: "u_1", name: "Demo crew" };
     const moved = await w.tx("demo", async (c) =>
-      w.engine.forward(c, (await lockMoment(c, a.id))!, "main", actor, w.at(92)),
+      w.engine.forward(c, await mustLock(c, a.id), "main", actor, w.at(92)),
     );
     expect(moved).toBe(false);
     const rows = await w.tx("demo", (c) =>
       c.query(`SELECT 1 FROM moments_history WHERE action = 'moved'`),
     );
-    expect(rows.rowCount).toBe(0);
+    expect(rows.rows).toHaveLength(0);
     expect((await row(b.id))?.ended_at).toBeNull();
   });
 
@@ -119,5 +127,27 @@ run("airtime follow-ups (#1339)", () => {
     expect((await row(c.id))?.expires_at).toBeNull();
     await report(20, [[`${c.id}.main`, "hero"]], [], []);
     expect((await row(c.id))?.expires_at?.toISOString()).toBe(w.at(130).toISOString());
+  });
+
+  it("a moment taken off a zone while it keeps running names no person and no end of another", async () => {
+    const a = await start({ ...hot(1), ttl_seconds: 600 }, 0);
+    const b = await start(hot(2), 1);
+    const c = await start(hot(3), 2);
+    const rail = w
+      .events("demo")
+      .filter((e) => e.type === "moments.override.started")
+      .map((e) => e.data.override as { id: string; regions: string[] })
+      .find((o) => o.id.startsWith(b.id));
+    expect(rail?.regions[0]).toBe("rail");
+    const actor = { user_id: "u_1", name: "Demo crew" };
+    await w.tx("demo", async (x) =>
+      w.engine.forward(x, await mustLock(x, c.id), "main", actor, w.at(5)),
+    );
+    const ended = w
+      .events("demo")
+      .filter((e) => e.type === "moments.override.ended" && e.data.override_id === rail?.id);
+    expect(ended.map((e) => [e.data.reason, e.data.actor_user_id])).toEqual([["cleared", null]]);
+    expect((await row(a.id))?.ended_at).toBeNull();
+    expect((await row(b.id))?.ended_at).toBeNull();
   });
 });

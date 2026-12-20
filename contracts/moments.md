@@ -315,7 +315,7 @@ Emitter `moments`, on the tenant's stream; listed in the catalog ([events.md](ev
 |---|---|---|
 | `moments.override.started` | An override starts | `override` (Override), `actor_user_id` |
 | `moments.override.changed` | Its rank, zones, content or `expires_at` changed | `override`, `changed` (field names), `actor_user_id` |
-| `moments.override.ended` | It left zones or ended | `override_id`, `zones`, `reason`, `final`, `actor_user_id` |
+| `moments.override.ended` | It left zones or ended | `override_id`, `zones`, `reason`, `final`, `actor_user_id`; an override taken back from a moment that keeps running (held back, out of the rail, a condensed round sent again) says `cleared` with no `actor_user_id`, whatever made that pass |
 | `moments.scene.changed` | A zone's scene, heartbeat or hype changed (Scenes) | `zone_key`, `scene`, `since`, `why`, `heartbeat_bpm`, `hype`, `actor_user_id` |
 | `moments.announcement.sent` | An announcement went out (now, or when its time came) | `id`, `level`, `urgent`, `full_screen`, `title`, `body`, `channels`, `zones`, `visibility` (`public`), `item_id`, `sent_at`, `expires_at`, `actor_user_id` |
 | `moments.announcement.changed` | A live announcement was edited | the same, plus `changed` (field names) |

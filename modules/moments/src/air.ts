@@ -192,7 +192,6 @@ export async function passZone(
         restart ? now : own.has(m.id) ? m.starts_at : new Date(now.getTime() - playedAt(s, now)),
         restart,
         actor,
-        reason,
       );
       await saveSlot(c, s);
       await syncExpiry(c, m.id);
@@ -254,10 +253,11 @@ async function send(
   from: Date,
   restart: boolean,
   actor: Actor | null,
-  reason: EndReason,
 ): Promise<void> {
   // A restart is a new generation: a `.changed` never moves `starts_at` (contracts/screen.md).
-  if (out.regions === null || restart) await withdraw(c, outbox, s, reason, actor, false);
+  // The moment keeps running, so the take-back is nobody's and no end's: the pass's own reason
+  // and actor belong to what made the pass, another moment's end or a crew action.
+  if (out.regions === null || restart) await withdraw(c, outbox, s, "cleared", null, false);
   if (out.regions === null) return;
   const by = actor?.user_id ?? null;
   const base = {
@@ -293,7 +293,7 @@ async function send(
     ?.sent as Sent | undefined;
   if (before === undefined) {
     s.override_id = null;
-    return send(c, outbox, m, s, out, rank, condensed, from, false, actor, reason);
+    return send(c, outbox, m, s, out, rank, condensed, from, false, actor);
   }
   const next: Sent = { id: before.id, ...base, starts_at: before.starts_at };
   const changed = overrideChanges(before, next);
