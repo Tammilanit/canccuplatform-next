@@ -77,20 +77,15 @@ describe.skipIf(!DATABASE_URL)("the dev seed's screen content", () => {
 
   const api = (host = HOST) =>
     injectApi(h.app, { host, cookie: "lanstage_session=admin", ip: VENUE_IP });
-  const seed = (
-    o: { force?: boolean; version?: string; host?: string; through?: SeedApi } = {},
-  ) =>
-    seedDemoScreen(
-      o.through ?? api(o.host),
-      {
-        version: o.version ?? "dev",
-        media: MEDIA,
-        filesRoot: h.filesRoot,
-        tenant: "demo",
-        now: () => new Date(h.clock.now),
-        force: o.force ?? false,
-      },
-    );
+  const seed = (o: { force?: boolean; version?: string; host?: string; through?: SeedApi } = {}) =>
+    seedDemoScreen(o.through ?? api(o.host), {
+      version: o.version ?? "dev",
+      media: MEDIA,
+      filesRoot: h.filesRoot,
+      tenant: "demo",
+      now: () => new Date(h.clock.now),
+      force: o.force ?? false,
+    });
   const get = async <T>(url: string): Promise<T> =>
     (await call(h, "GET", url, { host: HOST, session: "admin" })).json<T>();
   const photos = async () =>
@@ -251,7 +246,9 @@ describe.skipIf(!DATABASE_URL)("the dev seed's screen content", () => {
   });
 
   it("force removes what a failed run added", async () => {
-    const run = seed({ through: failing((m, u) => m === "POST" && u.endsWith("/ticker/windows"), 3) });
+    const run = seed({
+      through: failing((m, u) => m === "POST" && u.endsWith("/ticker/windows"), 3),
+    });
     await expect(run).rejects.toThrow("network down");
     expect((await windows()).length).toBe(2);
     expect((await seed({ force: true }))[2]).toBe(TICKER_ADDED);

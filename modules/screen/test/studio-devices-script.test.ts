@@ -105,6 +105,13 @@ describe("the pair dialog", () => {
     expect(win.location.hash).toBe("");
   });
 
+  it("opens empty from a QR address whose escapes are broken", () => {
+    run("#pair=%E0");
+    expect(dialog().open).toBe(true);
+    expect(field("code").value).toBe("");
+    expect(win.location.hash).toBe("");
+  });
+
   it("opens with the code a signed-out scan kept through sign-in", () => {
     win.sessionStorage.setItem("lanstage-studio-pair", "K7Q49WXP");
     run();

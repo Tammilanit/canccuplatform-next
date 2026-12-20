@@ -27,6 +27,15 @@ export const cleanCode = (value) =>
     .replace(/[^A-Za-z0-9]/g, "")
     .toUpperCase();
 
+/** The code in the QR's fragment; empty where its escapes are broken (`%E0`), to be typed. */
+function fragmentCode(raw) {
+  try {
+    return cleanCode(decodeURIComponent(raw));
+  } catch {
+    return "";
+  }
+}
+
 /** Wires the page; `doc`, `win` and `helpers` are the page's own outside tests. */
 export function pairing(doc, win, helpers) {
   const { api, failure, reloadWith, say } = helpers;
@@ -53,7 +62,7 @@ export function pairing(doc, win, helpers) {
   doc.querySelector("[data-open-pair]")?.addEventListener("click", () => open(""));
   dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
   if (win.location.hash.startsWith("#pair=")) {
-    const code = cleanCode(decodeURIComponent(win.location.hash.slice(6)));
+    const code = fragmentCode(win.location.hash.slice(6));
     win.history.replaceState(null, "", win.location.pathname + win.location.search);
     open(code);
   } else if (kept) open(kept);

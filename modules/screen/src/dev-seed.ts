@@ -167,9 +167,7 @@ async function seedPhotos(api: SeedApi, o: SeedOptions, mark: Mark): Promise<str
 }
 
 /** The playlists and schedule windows as they stand: what a change by hand would alter. */
-async function loopState(
-  api: SeedApi,
-): Promise<{ state: string; empty: boolean; ids: string[] }> {
+async function loopState(api: SeedApi): Promise<{ state: string; empty: boolean; ids: string[] }> {
   const playlists = list<{ id: string; revision: number }>(
     ok(await api.json("GET", "/api/screen/playlists"), "listing the playlists", 200),
     "playlists",
@@ -194,7 +192,10 @@ async function seedLoop(api: SeedApi, o: SeedOptions, mark: Mark): Promise<strin
     was === undefined
       ? null
       : unfinished
-        ? sameSet(before.ids, [was.playlist, was.schedule].filter((id) => id !== undefined))
+        ? sameSet(
+            before.ids,
+            [was.playlist, was.schedule].filter((id) => id !== undefined),
+          )
         : was.state === before.state;
   const skip = verdict(o.force, mine, before.empty, unfinished, {
     inPlace: LOOP_IN_PLACE,
