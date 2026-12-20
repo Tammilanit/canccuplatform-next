@@ -131,6 +131,10 @@ class RestClient:
         """Seconds until the invalid-request pause ends; 0 when not paused."""
         return max(0.0, self._paused_until - self._clock())
 
+    def limited_for(self) -> float:
+        """Seconds until Discord's global rate limit ends; 0 when none holds."""
+        return max(0.0, self._global_until - self._clock())
+
     async def request(
         self, method: str, path: str, *, tenant: str | None = None, json: Any = None
     ) -> Any:
