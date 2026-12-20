@@ -22,6 +22,7 @@ from test_photos import form
 from lanstage_bot.acting import ActingClient
 from lanstage_bot.commands import COMMANDS
 from lanstage_bot.components import ComponentKeys
+from lanstage_bot import photo_reactions
 from lanstage_bot.notes import Notes
 from lanstage_bot.photo_reactions import NO_PHOTO, PhotoReactions
 from lanstage_bot.photos import CREW as PHOTO_CREW
@@ -424,3 +425,33 @@ async def test_the_remove_button_after_a_menu_send_leaves_no_mark_behind(room: R
     await room.world.run(click(buttons(room.world.shown)["Remove"]["custom_id"], user=CREW))
     assert room.world.shown["content"] == "Removed from the photo wall."
     assert room.marks(mid) == []
+
+
+async def test_the_photos_channel_is_read_once_per_while_not_per_reaction(
+    room: Room, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every reaction in every channel of a bound guild asks which channel is #photos: kept as
+    the routes and flags are, a busy chat costs no tenant query per reaction."""
+    reads: list[str] = []
+    real = photo_reactions.photos_channel
+
+    async def counted(d: Any, tenant: str) -> str | None:
+        reads.append(tenant)
+        return await real(d, tenant)
+
+    monkeypatch.setattr(photo_reactions, "photos_channel", counted)
+    now = [0.0]
+
+    async def context(tenant: str) -> Any:
+        return room.env.contexts.get(tenant)
+
+    handler = PhotoReactions(room.d, context, lambda: room.rest, clock=lambda: now[0])
+    elsewhere = {"channel_id": "100000000000000777", "message_id": "1", "guild_id": "g"}
+    with tenant_scope("ev-a"):
+        for user in (CREW, SECOND, PLAYER):
+            await handler("MESSAGE_REACTION_ADD", {**elsewhere, "user_id": user})
+        assert reads == ["ev-a"]
+        now[0] += 10.0  # a purpose picked since counts once the routes' while is over
+        await handler("MESSAGE_REACTION_ADD", {**elsewhere, "user_id": CREW})
+    assert reads == ["ev-a", "ev-a"]
+    assert room.outside.calls == []

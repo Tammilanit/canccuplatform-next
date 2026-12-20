@@ -3,7 +3,8 @@ someone with `screen.photos.write` on a message with a picture sends it to the p
 "Send to the screen" does, as that person through the acting token, and the bot marks it ✅. When
 the last crew reaction on it goes, it comes off, as the person whose reaction that was; also when
 a moderator clears the message's reactions, all or one emoji's (#928), as the crew member who
-reacted last among those cleared.
+reacted last among those cleared, else the one before. A clear of the ✅ alone that leaves a crew
+reaction puts the bot's ✅ back.
 
 Only the `photos` purpose's channel, only a person (never a bot, so never the bot's own ✅).
 Anyone else's reaction does nothing and gets no answer: a refusal is logged with its reason,
@@ -25,6 +26,7 @@ from __future__ import annotations
 
 import logging
 import secrets
+import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -36,6 +38,7 @@ from .deps import Deps
 from .framework import NeedsSignIn, NoRight, Refused, Unreachable
 from .notes import Notes
 from .photos import CREW, KEEP_S, MARK, PHOTOS, mark, picture_of, upload
+from .router import FRESH_S
 
 log = logging.getLogger("lanstage_bot.photo_reactions")
 
@@ -59,10 +62,23 @@ class PhotoReactions:
         d: Deps,
         context: Callable[[str], Awaitable[TenantContext | None]],
         rest: Callable[[], Any],
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._d = d
         self._context = context
         self._rest = rest
+        self._clock = clock
+        self._channels: dict[str, tuple[float, str | None]] = {}
+
+    async def _photos_channel(self, tenant: str) -> str | None:
+        """Kept for `FRESH_S`, as the routes and flags are: every reaction in every channel of a
+        bound guild asks, so a busy chat would otherwise cost a tenant query per reaction."""
+        hit = self._channels.get(tenant)
+        if hit is not None and self._clock() - hit[0] < FRESH_S:
+            return hit[1]
+        found = await photos_channel(self._d, tenant)
+        self._channels[tenant] = (self._clock(), found)
+        return found
 
     async def __call__(self, event: str, data: dict[str, Any]) -> None:
         """A router handler: runs inside the event's tenant, as its own task."""
@@ -73,7 +89,7 @@ class PhotoReactions:
         cleared = event in CLEARED
         if tenant is None or not (channel and message and (cleared or (user and person))):
             return
-        if channel != await photos_channel(self._d, tenant):
+        if channel != await self._photos_channel(tenant):
             return
         ctx = await self._context(tenant)
         if ctx is None:
