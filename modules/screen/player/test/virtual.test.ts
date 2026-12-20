@@ -311,6 +311,63 @@ describe("the virtual screen", () => {
     );
   });
 
+  /** A preview post of `state` with `id`, from the framing page `parent`. */
+  const posted = (state: unknown, id: number, parent: unknown) => {
+    const event = new MessageEvent("message", {
+      origin: "https://alpha.test",
+      data: { type: PREVIEW_MESSAGE, id, state },
+    });
+    Object.defineProperty(event, "source", { value: parent });
+    return event;
+  };
+
+  // #1328: the sheets' 5 s and then the fonts' 5 s added up to 10 s, past the Studio's 8 s wait.
+  it("answers within the Studio's wait when a slow sheet is followed by a slow font", async () => {
+    const live = screenState({ device: mirror });
+    const api = streaming(new FakeApi()).on(`GET ${ZONE_STATE}`, () => json(200, live));
+    const zone = setup(api);
+    await zone.start();
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: { ready: new Promise(() => undefined), addEventListener: () => undefined },
+    });
+    try {
+      const parent = { postMessage: vi.fn() };
+      const state = { ...live, theme: { ...live.theme, css_url: "/theming/studio/slower.css" } };
+      zone.preview(posted(state, 11, parent), parent, "https://alpha.test");
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(parent.postMessage).toHaveBeenCalledExactlyOnceWith(
+        { type: PREVIEW_DRAWN, id: 11 },
+        "https://alpha.test",
+      );
+    } finally {
+      delete (document as { fonts?: unknown }).fonts;
+    }
+  });
+
+  // #1328: a second post naming the sheet the first is still loading found it in place and was
+  // answered at once, while the old sheet still drew the screen.
+  it("waits for a sheet still loading when a second preview names it too", async () => {
+    const live = screenState({ device: mirror });
+    const api = streaming(new FakeApi()).on(`GET ${ZONE_STATE}`, () => json(200, live));
+    const zone = setup(api);
+    await zone.start();
+    const parent = { postMessage: vi.fn() };
+    const state = { ...live, theme: { ...live.theme, css_url: "/theming/studio/twice.css" } };
+    zone.preview(posted(state, 12, parent), parent, "https://alpha.test");
+    await vi.advanceTimersByTimeAsync(100);
+    zone.preview(posted(state, 13, parent), parent, "https://alpha.test");
+    await vi.advanceTimersByTimeAsync(100);
+    expect(parent.postMessage).not.toHaveBeenCalled();
+    document.head
+      .querySelector('link[href="/theming/studio/twice.css"]')
+      ?.dispatchEvent(new Event("load"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(parent.postMessage.mock.calls.map(([m]) => (m as { id: number }).id).sort()).toEqual([
+      12, 13,
+    ]);
+  });
+
   it("takes a live look from the framing page: token values and the preview's chips (#784)", async () => {
     const api = streaming(new FakeApi()).on(`GET ${ZONE_STATE}`, () =>
       json(200, screenState({ device: mirror })),

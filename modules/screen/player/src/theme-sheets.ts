@@ -7,8 +7,11 @@
  */
 import { restyled } from "./fit.js";
 
-/** How long a sheet may take before the old one goes anyway: under the Studio's 8 s wait. */
+/** How long a sheet may take before the old one goes anyway; a preview's answer has one deadline for all (virtual.ts). */
 export const SHEET_WAIT_MS = 5000;
+
+/** A sheet still loading, until it swaps: a second post naming it waits for it too. */
+const loading = new WeakMap<HTMLLinkElement, Promise<void>>();
 
 /** Resolves once every new sheet has loaded, failed or outwaited `SHEET_WAIT_MS`. */
 export function setThemeSheets(theme: {
@@ -29,7 +32,11 @@ export function setThemeSheets(theme: {
       continue;
     }
     const last = olds.at(-1);
-    if (last?.getAttribute("href") === href) continue;
+    if (last?.getAttribute("href") === href) {
+      const pending = loading.get(last);
+      if (pending !== undefined) waits.push(pending);
+      continue;
+    }
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = href;
@@ -37,23 +44,24 @@ export function setThemeSheets(theme: {
     // Right after the sheet it replaces, so the tokens still come before the theme's CSS.
     if (last === undefined) head.append(link);
     else last.after(link);
-    waits.push(
-      new Promise((resolve) => {
-        let done = false;
-        const swap = (): void => {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          for (const old of olds) old.remove();
-          // The boxes are measured again under the new look (fit.ts).
-          restyled();
-          resolve();
-        };
-        const timer = setTimeout(swap, SHEET_WAIT_MS);
-        link.addEventListener("load", swap, { once: true });
-        link.addEventListener("error", swap, { once: true });
-      }),
-    );
+    const swapped = new Promise<void>((resolve) => {
+      let done = false;
+      const swap = (): void => {
+        if (done) return;
+        done = true;
+        loading.delete(link);
+        clearTimeout(timer);
+        for (const old of olds) old.remove();
+        // The boxes are measured again under the new look (fit.ts).
+        restyled();
+        resolve();
+      };
+      const timer = setTimeout(swap, SHEET_WAIT_MS);
+      link.addEventListener("load", swap, { once: true });
+      link.addEventListener("error", swap, { once: true });
+    });
+    loading.set(link, swapped);
+    waits.push(swapped);
   }
   return Promise.all(waits).then(() => undefined);
 }
