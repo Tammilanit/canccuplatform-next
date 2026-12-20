@@ -146,7 +146,11 @@ async def _named(request: Request) -> set[str] | None:
     named = body.get("purposes")
     if named is None:
         return None
-    if not isinstance(named, list) or not named or not all(isinstance(n, str) and n in BY_NAME for n in named):
+    if (
+        not isinstance(named, list)
+        or not named
+        or not all(isinstance(n, str) and n in BY_NAME for n in named)
+    ):
         why = "purposes: a list of the catalogue's purposes"
         raise KitError(why, status=400, code="invalid_request")
     return set(named)

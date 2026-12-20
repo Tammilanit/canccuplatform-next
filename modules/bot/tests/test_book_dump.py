@@ -32,7 +32,9 @@ def run(
 ) -> pytest.RunResult:
     pytester.makepyfile(**files)
     monkeypatch.setenv("LANSTAGE_BOOK_DIR", str(out))
-    return pytester.runpytest_inprocess("-p", "no:asyncio", "-p", "book_dump", "-W", "error::pytest.PytestWarning")
+    return pytester.runpytest_inprocess(
+        "-p", "no:asyncio", "-p", "book_dump", "-W", "error::pytest.PytestWarning"
+    )
 
 
 def test_a_missing_dump_dir_is_made_and_teardown_still_runs(
