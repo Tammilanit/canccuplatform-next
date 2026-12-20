@@ -292,6 +292,10 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.ok(one.length > 0 && two.length > 0);
     assert.deepEqual([...one, ...two].sort(), [...all].sort());
     assert.deepEqual([...themes(one)].filter((t) => themes(two).has(t)), []);
+    // `--themes` narrows the guard as it does the screens, so a local run that adds the studios
+    // does not publish (and leave behind) every other theme first.
+    assert.deepEqual([...themes(guard("--themes", "daylight"))], ["daylight"]);
+    assert.deepEqual([...themes(guard("--themes", "default,daylight", "--part", "2/2"))].sort(), [...themes(guard("--themes", "default,daylight"))].filter((t) => themes(two).has(t)).sort());
   }); // prettier-ignore
   // In a repo of its own: the file at the revision, not the working tree's (an edit a PR adding
   // a page makes, before its commit, AGENTS.md step 4).
