@@ -240,7 +240,7 @@ export function attemptOf(name) {
 }
 
 /** A strip: frames of one view over time, `-f1…fN` or the surge's before, during and after. */
-const isStrip = (name) => /-f\d+$/.test(name) || attemptOf(name).includes("-stage-surge-");
+export const isStrip = (name) => /-f\d+$/.test(name) || attemptOf(name).includes("-stage-surge-");
 
 /**
  * The book's 4K (docs/ci.md#tiers): one shot per layout, in the default theme. The Pulse's attempt
