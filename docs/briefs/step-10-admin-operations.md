@@ -267,7 +267,7 @@ More of step 10 is in place than the roadmap's text suggests, and some of it wai
 - **Tenants:** venues, each event's venue info with "copy again" (U15), the storage quota with its read, the audit write, the lifecycle. Series, support windows and tenants' clone are still #150's.
 - **Tournament:** crew pages, its own clone page, the dev **test-run command** (#1041), which builds, drives and cleans a Test Cup on the dev server, and its cross-module cleanup (#1034). The gate uses it ([test slots](#the-step-10-gate)).
 - **Setup:** the boot unit and firewall (#79), the dev auto-deploy with its rollback, and `setup/install` generating `LANSTAGE_SERVICE_KEY` (#1062). There is no deploy hold, no backup, no watchdog and no scheduled cleanup on main; the only cleanup is the dev test run's.
-- **Still not built:** any alert, incident, mute or redaction code; a socket proxy or `ops` sidecar; superadmin sessions (#52, admin fails closed); #150.
+- **Still not built:** any alert, incident, mute or redaction code; a socket proxy or `ops` sidecar; superadmin sessions (#52, admin fails closed); #150. *Plan: the superadmin sign-in moved into step 10, its first ticket (#1301).*
 
 So step 10 can start with the alert engine, the event crew's Health and, now that the bot is built, its Discord half. Its superadmin, series and venue pages wait for the Go-public track ([P4](step-10-admin-operations/questions.md#p4-series-and-clone-overlap-with-the-go-public-track), needs you).
 
@@ -478,7 +478,7 @@ Rules from step 7 for every issue with a page or a screen: organiser sheets keep
 - [ ] The alert kinds of D1 from the built health checks and from the built events (`screen.device.offline` and `.online`, `bot.client.changed`) and the storage read (D9), with the words of L2 grown from Health's built "What to check"
 - [ ] Rights `admin.health.read`, `admin.alerts.ack`, `admin.alerts.mute`, `admin.alerts.write` and the `on_duty` preset beside the built presets; roles holding `admin.settings.read` keep Health (U1); audited (O4); event incidents under RLS, platform incidents in an allow-listed global table (D7); retention (D8)
 - [ ] Health: Now with "Needs you", History, Alert settings, at 1280 px and 390 px ([mockups 02, 03, 05](step-10-admin-operations/02-health-needs-you.svg)); the event's parts and one coarse platform word from the modules switched on (U2, D18)
-- [ ] Stack health on the superadmin hostname, read-only, with platform incidents and room for step 14's rows ([mockup 06](step-10-admin-operations/06-stack-health.svg)); its pages wait for #52's superadmin sessions
+- [ ] Stack health on the superadmin hostname, read-only, with platform incidents and room for step 14's rows ([mockup 06](step-10-admin-operations/06-stack-health.svg)); its pages wait for #52's superadmin sessions *Plan: they wait for the superadmin sign-in, step 10's first ticket (#1301), not #52.*
 
 **Decisions:** U1, U2, U5, U6, U7, U9, U10, L1, L2, L3, L6, L8, L9, L10, D1, D2, D3, D7, D8, D9, D18, E3, E4, E5, E6, E9, E10, E12, E14, E15, E16, O1, O2, O4, O7, O8.
 Out of scope: Discord delivery (the next issue); fixes and logs (the fixes issue); series and venues; anything for attendees (U9).
