@@ -85,7 +85,10 @@ def _pick(p: dict[str, Any], server: live.Server, setup: bool) -> str:
     Save button under it is for a browser without script (channels.css hides it with one)."""
     name, current = p["purpose"], p["target_id"] if p["state"] == "bound" else None
     empty = "Pick a role…" if p["kind"] == "role" else "Pick a channel…"
-    options = f'<option value="">{empty}</option>' + "".join(
+    # On a bound row the placeholder would send null as soon as a key or a slip lands on it,
+    # unbinding the purpose with no confirm: there it cannot be picked.
+    off = " disabled" if current else ""
+    options = f'<option value=""{off}>{empty}</option>' + "".join(
         f'<option value="{esc(v)}"{" selected" if v == current else ""}>{esc(label)}</option>'
         for v, label in _options(server, p["kind"])
     )
