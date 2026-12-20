@@ -122,8 +122,10 @@ test("a book embeds its PNGs from the artifact folder, falling back to the book'
   assert.match(html, /<td><img [^>]*alt="Front page"/, "images stay where the book puts them");
 });
 
-test("a pack built by a script lists PNG sheets beside SVGs, and --check compares them too", () => {
+test("a pack built by a script lists PNG sheets beside SVGs, and --check compares them too", (t) => {
   const base = git("rev-parse", "HEAD");
+  // In t.after, so a failed assertion cannot leave its commits in the shared fixture repo.
+  t.after(() => git("reset", "-q", "--hard", base));
   mkdirSync(join(repo, "docs/design/png-pack"), { recursive: true });
   writeFileSync(
     join(repo, "docs/design/png-pack.md"),
@@ -149,7 +151,30 @@ test("a pack built by a script lists PNG sheets beside SVGs, and --check compare
   writeFileSync(join(repo, "docs/design/png-pack/01-a-1280.png"), png(6));
   const head = commit("re-render a sheet");
   assert.deepEqual(checkPage(html, head, repo).diffs.map((d) => d.src), ["docs/design/png-pack/01-a-1280.png"]);
-  git("reset", "-q", "--hard", base);
+});
+
+test("a row that links a reference PNG before its SVG takes the SVG as the sheet, and a remote link is none", (t) => {
+  t.after(() => {
+    rmSync(join(repo, "docs/design/ref-pack"), { recursive: true, force: true });
+    rmSync(join(repo, "docs/design/ref-pack.md"), { force: true });
+  });
+  mkdirSync(join(repo, "docs/design/ref-pack"), { recursive: true });
+  writeFileSync(
+    join(repo, "docs/design/ref-pack.md"),
+    "# Ref pack\n\n## Every mockup\n\n| Reference | Sheet | Shows |\n|---|---|---|\n" +
+      "| [old.png](ref-pack/old.png) | [01-a.svg](ref-pack/01-a.svg) | The first |\n" +
+      "| [far](https://example.invalid/far.png) | The second, elsewhere |\n",
+  );
+  writeFileSync(join(repo, "docs/design/ref-pack/old.png"), png(7));
+  writeFileSync(join(repo, "docs/design/ref-pack/01-a.svg"), "<svg xmlns='http://www.w3.org/2000/svg'/>");
+  const html = buildPage({ md: join(repo, "docs/design/ref-pack.md") });
+  assert.deepEqual(embedded(html).filter((e) => e.sheet).map((e) => e.src), ["docs/design/ref-pack/01-a.svg"]);
+  assert.doesNotMatch(html, /not listed in Every mockup/, "the SVG is the row's sheet, not an extra");
+});
+
+test("--check names a sheet without a repo path a sheet, whatever its type", () => {
+  const page = `<img class="sheet" src="data:image/png;base64,${png(3).toString("base64")}" alt="">`;
+  assert.deepEqual(checkPage(page, "HEAD", repo).diffs, [{ src: "(a sheet)", reason: "has no repo path to check" }]);
 });
 
 test("a missing image stops the build with its name", () => {
@@ -163,9 +188,10 @@ test("--check passes when every embedded SVG matches the ref", () => {
   assert.deepEqual(r.diffs, []);
 });
 
-test("--check fails on a sheet changed at the ref, a sheet missing there, or a page edited by hand", () => {
+test("--check fails on a sheet changed at the ref, a sheet missing there, or a page edited by hand", (t) => {
   const html = buildPage({ md: brief() });
   const base = git("rev-parse", "HEAD");
+  t.after(() => git("reset", "-q", "--hard", base));
   writeFileSync(join(repo, "docs/briefs/demo-pack/01-directions.svg"), sheet("01-directions.svg").toString() + " ");
   rmSync(join(repo, "docs/briefs/demo-pack/03-extra.svg"));
   const head = commit("change a sheet");
@@ -177,12 +203,16 @@ test("--check fails on a sheet changed at the ref, a sheet missing there, or a p
   const b64 = Buffer.from(sheet("02-flow.svg")).toString("base64");
   const edited = html.replace(b64, Buffer.from(sheet("02-flow.svg").toString().replace("19:52", "19:53")).toString("base64"));
   assert.deepEqual(checkPage(edited, base, repo).diffs.map((d) => d.src), ["docs/briefs/demo-pack/02-flow.svg"]);
-  git("reset", "-q", "--hard", base);
 });
 
-test("the CLI writes the page, and --check exits 0 on a match, 1 on a difference, 2 on bad usage", () => {
+test("the CLI writes the page, and --check exits 0 on a match, 1 on a difference, 2 on bad usage", (t) => {
   // Outside the repo: the commits below add every file in it.
   const outDir = mkdtempSync(join(tmpdir(), "pack-page-out-"));
+  const base = git("rev-parse", "HEAD");
+  t.after(() => {
+    git("reset", "-q", "--hard", base);
+    rmSync(outDir, { recursive: true, force: true });
+  });
   const out = join(outDir, "page.html");
   const run = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd: repo, encoding: "utf8" });
   assert.equal(run(brief(), "--out", out).status, 0);
@@ -194,8 +224,10 @@ test("the CLI writes the page, and --check exits 0 on a match, 1 on a difference
   assert.match(failed.stderr, /02-flow\.svg/);
   assert.equal(run("--check", "HEAD").status, 2);
   assert.equal(run().status, 2);
-  git("reset", "-q", "--hard", "HEAD~1");
-  rmSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, "empty.html"), "<p>no images</p>");
+  const empty = run("--check", "HEAD", join(outDir, "empty.html"));
+  assert.equal(empty.status, 1);
+  assert.match(empty.stderr, /the page embeds no sheet to check/);
 });
 
 test("Markdown: nested lists, ordered lists, tables with escaped pipes, quotes, code and emphasis", () => {
