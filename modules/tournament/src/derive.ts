@@ -12,7 +12,7 @@ import { awardsOf, matchAwards, movesOf, reveal, settleSession } from "./settle.
 import { keepRun } from "./sessions.js";
 import { onSession, remember } from "./store.js";
 import type { Loaded, Work } from "./store.js";
-import type { Actor, MatchRow, RunMatch, RunView } from "./types.js";
+import type { Actor, MatchRow, RunMatch, RunView, Status } from "./types.js";
 import { keepVersion } from "./versions.js";
 import { resent, rosterTaken } from "./where-to-go.js";
 import { isBracket, matchView, singleMatchId, teamOf } from "./views.js";
@@ -211,7 +211,7 @@ const HANDLERS: Record<string, (x: Ctx) => Promise<void> | void> = {
   },
   "matches.run.settled": async ({ w, deps, run }) => {
     const l = w.l;
-    if (run === null || l.s.status === "finished") return;
+    if (run === null) return;
     const results = await settleSession(w, run);
     await w.c.query(
       // The lobby's presence data goes with the session's end (migration 004).
@@ -279,20 +279,18 @@ const HANDLERS: Record<string, (x: Ctx) => Promise<void> | void> = {
 export const HANDLED_TYPES: readonly string[] = Object.keys(HANDLERS);
 
 /**
- * What still reaches a cancelled session, each with its reason (#1377). Every other event the
- * bus delivers after the cancel is dropped whole, its run included: a late lock, score or
- * settle would otherwise start, finish or award a session that no longer runs.
+ * The statuses a session ends in (#1377, #1389). An event the bus delivers after either is dropped
+ * whole, its run included: a late lock, round, delay or settle would otherwise start, move, finish
+ * or award a session that is over. The run's own late cancel is dropped too: the crew's cancel
+ * keeps the run matches answers (knobs.ts, `cancelSession`).
  */
-const AFTER_CANCEL: Record<string, string> = {
-  "matches.run.cancelled":
-    "the crew's cancel ends the session before its run; the run's own cancel then keeps the ended run, or the screens still take its locked run for a live one (screen-feed.ts)",
-};
+const ENDED: ReadonlySet<Status> = new Set<Status>(["cancelled", "finished"]);
 
 async function apply(w: Work, deps: AppDeps, tenant: string, type: string, data: Data) {
-  if (w.l.s.status === "cancelled" && AFTER_CANCEL[type] === undefined) {
+  if (ENDED.has(w.l.s.status)) {
     deps.log.info(
-      { session: w.l.s.id, event: type },
-      "an event for a cancelled session is dropped",
+      { session: w.l.s.id, status: w.l.s.status, event: type },
+      "an event for an ended session is dropped",
     );
     return;
   }
