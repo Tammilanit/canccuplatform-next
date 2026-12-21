@@ -153,7 +153,7 @@ The Pulse hero (design guideline sheets 9 and 10) draws a countdown's item with 
 | `chip` | `label`, `target_at`: the zone's next public item, when it is not the countdown's own item and starts before it, so a hero that holds tonight's final still says when the semis start; `null` otherwise |
 
 ### QR handoff
-Any widget entry may carry `props.qr`: `auto` (the type's natural target above), `none` (the default), or a path on the event's hostname starting with `/`. The view-model's `qr` is then `{"url", "label", "image_url"}` or `null`: `url` is absolute on the tenant's `primary_hostname` ([tenants.md](tenants.md#resolving-the-tenant)), `image_url` a `data:image/svg+xml` QR code made by Screen, so a template draws it with `<img src="{{qr.image_url}}">`. The hub itself is the app track.
+Any widget entry may carry `props.qr`: `auto` (the type's natural target above), `none` (the default), or a path on the event's hostname starting with `/`. The view-model's `qr` is then `{"url", "label", "image_url"}` or `null`: `url` is absolute on the tenant's `primary_hostname` ([tenants.md](tenants.md#resolving-the-tenant)), `image_url` a `data:image/svg+xml` QR code made by Screen, so a template draws it with `<img src="{{qr.image_url}}">`. The hot game is the exception: its "Follow it" QR (`follow`) takes the handoff's place, so the player draws no `qr` on it, though the view-model carries one (#1412). The hub itself is the app track.
 
 ## The Pulse options
 A zone sets, per region id of its layout (`Zone.regions.<region id>`):
