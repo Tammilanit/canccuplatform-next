@@ -110,9 +110,9 @@ export function withGameArt(type: string, view: View): View {
       const game = objectOr(g);
       const name = nameOf(game);
       if (game === null || name === null) return g;
-      return typeof game.art_url === "string"
-        ? { ...game, art_fallback: gameArt(name) }
-        : { ...game, art_url: gameArt(name) };
+      if (typeof game.art_url !== "string") return { ...game, art_url: gameArt(name) };
+      // A cover of no known width is never too wide: it keeps its picture, as card art does.
+      return typeof game.art_width === "number" ? { ...game, art_fallback: gameArt(name) } : game;
     });
     return { ...view, games };
   }
