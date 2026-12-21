@@ -19,7 +19,7 @@ import { wikiLink } from "./wiki.js";
 /** The per-event rate limit: one page a second. */
 export const WIKI_GAP_MS = 1000;
 const DAY_MS = 24 * 3600_000;
-/** The most pages one run asks; the rest wait for the next day. */
+/** The most pages one run asks; the rest, checked longest ago first, wait for the next day. */
 const MAX_PAGES = 500;
 const TIMEOUT_MS = 5000;
 const LAN_TIMEOUT_MS = 2000;
@@ -27,7 +27,11 @@ const LAN_TIMEOUT_MS = 2000;
 type Deps = Pick<AppDeps, "db" | "tenants" | "outbound" | "now" | "log">;
 
 /** The check of the current event, when it is due; the number of pages asked. */
-export async function runWikiCheck(deps: Deps, tenant: string): Promise<number> {
+export async function runWikiCheck(
+  deps: Deps,
+  tenant: string,
+  maxPages = MAX_PAGES,
+): Promise<number> {
   const ctx = await deps.tenants.byId(tenant);
   if (ctx === null || ctx.status === "archived" || !gamesOn(ctx)) return 0;
   const now = deps.now();
@@ -46,8 +50,9 @@ export async function runWikiCheck(deps: Deps, tenant: string): Promise<number> 
   const { rows } = await deps.db.tenant((c) =>
     c.query(
       `SELECT id, coalesce(own_name, name) AS name FROM games_entries
-       WHERE status = 'active' AND wiki_url IS NULL AND NOT wiki_none ORDER BY id LIMIT ${MAX_PAGES}`,
-      [],
+       WHERE status = 'active' AND wiki_url IS NULL AND NOT wiki_none
+       ORDER BY wiki_asked_at NULLS FIRST, id LIMIT $1`,
+      [maxPages],
     ),
   );
   const looked = new Map<string, Promise<string[]>>();
@@ -61,6 +66,10 @@ export async function runWikiCheck(deps: Deps, tenant: string): Promise<number> 
   let lan: boolean | null = null;
   let changed = false;
   for (const g of rows as { id: string; name: string }[]) {
+    // Taken, whatever comes of it (a bad link, a refused address), so the next run moves on.
+    await deps.db.tenant((c) =>
+      c.query(`UPDATE games_entries SET wiki_asked_at = $2 WHERE id = $1`, [g.id, now]),
+    );
     // wikiView compares the raw link: URL's href may re-encode it (' → %27, an upper-case host).
     const link = wikiLink(pattern, g.name);
     let url: URL;
