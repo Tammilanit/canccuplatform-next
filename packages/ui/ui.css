@@ -1346,6 +1346,77 @@
     min-width: min(100%, 22rem);
     max-width: 48rem;
   }
+  /* The control center and the crew desk (admin: control_center.py, crew_desk.py; the admin
+     control room brief, sheets 02 and 03). Quick actions are one row of buttons that wraps on a
+     desk and scrolls sideways on a phone, so the page starts with them at any width. */
+  .lanstage-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  /* A tile is a part's card that leads to it: its name, one number, one line. */
+  :where(.lanstage-page) a.lanstage-tile {
+    color: inherit;
+    text-decoration: none;
+  }
+  a.lanstage-tile:hover {
+    background: var(--lanstage-tint);
+  }
+  /* The day down the page: the time in a column of its own, the controls at the row's end;
+     on a phone the controls go under the title, so the title keeps its width. */
+  .lanstage-desk__item {
+    flex-wrap: wrap;
+  }
+  .lanstage-desk__item--done {
+    color: var(--lanstage-ink-muted);
+  }
+  .lanstage-desk__time {
+    flex: none;
+    width: 4.5rem;
+    display: grid;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+  }
+  .lanstage-desk__time small {
+    color: var(--lanstage-ink-muted);
+    font-weight: 400;
+  }
+  .lanstage-desk__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  /* The now line: a rule in the primary colour with the time on it, between what ran and what
+     comes. */
+  .lanstage-desk__now {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.25rem 1.25rem;
+    color: var(--lanstage-ink-primary);
+    font-size: var(--lanstage-text-sm);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .lanstage-desk__now::after {
+    content: "";
+    flex: 1;
+    border-top: 2px solid var(--lanstage-color-primary);
+  }
+  @media (max-width: 40rem) {
+    .lanstage-quick {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+    }
+    .lanstage-quick > * {
+      flex: none;
+    }
+    .lanstage-desk__controls {
+      flex-basis: 100%;
+      padding-inline-start: 5.375rem;
+    }
+  }
   /* Health's incidents (admin, alert_views.py): a badge and its age over the title, and a foot
      of small forms (Ack, Unmute) that sit in a row like plain buttons. */
   .lanstage-incident__head {

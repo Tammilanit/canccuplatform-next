@@ -41,6 +41,7 @@ from .health import HealthWatch
 from .home_routes import home_routes
 from .internal_people import internal_routes
 from .pages import (
+    BASE,
     not_signed_in,
     page_error_handler,
     static_script,
@@ -317,6 +318,8 @@ def create_app(
     app.state.tenants = resolver  # the event the shell's header names (pages.event_of)
     app.state.health_watch = watch  # the menu's note on Health (pages.page)
     platform_origin = auth.platform.origin if auth.platform else None
+    # A superadmin's Platform entry in an event's header (#744): Stack health on its hostname.
+    app.state.platform_href = f"{platform_origin}{BASE}/stack" if platform_origin else None
     app.add_middleware(OriginCheck, origin=auth.public_origin, platform_origin=platform_origin)
     # Outside the origin check: off the tailnet, the superadmin hostname says nothing else.
     app.add_middleware(PlatformHost, platform=auth.platform)
