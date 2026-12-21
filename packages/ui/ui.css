@@ -1555,10 +1555,21 @@
   .lanstage-form-page {
     max-width: 40rem;
   }
-  .lanstage-form-section + .lanstage-form-section {
+  .lanstage-form-section + .lanstage-form-section,
+  .lanstage-form-page > .lanstage-form-section + form {
     margin-top: 1.5rem;
     padding-top: 1.5rem;
     border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  }
+  /* On a phone a form page's facts stack, the label over its value (plan-alert-settings B). */
+  @media (max-width: 40rem) {
+    .lanstage-form-page .lanstage-dl {
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+    }
+    .lanstage-form-page .lanstage-dl dd + dt {
+      margin-top: 0.75rem;
+    }
   }
   .lanstage-kinds {
     display: grid;

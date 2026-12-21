@@ -1,6 +1,7 @@
 """The delivery parts of the alert engine as main.py builds them (#1303): the deliveries and the
 event's webhook in Postgres, the secrets key that seals it, the platform's webhook from
-`LANSTAGE_PLATFORM_ALERT_WEBHOOK`, and the links "Open in admin" points at."""
+`LANSTAGE_PLATFORM_ALERT_WEBHOOK`, the links "Open in admin" points at, and the bot
+(`LANSTAGE_BOT_URL`) that names the alert channel and role on Alert settings."""
 
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ from .alert_engine import AlertEngine
 from .alert_store import Scope
 from .alert_webhook import Fallback
 from .alert_webhook_store import Webhooks
+from .alert_where import bot_purposes
 
 log = logging.getLogger("lanstage.admin")
 
@@ -69,6 +71,8 @@ def give_delivery(
         secrets_box(source),
         source.get("LANSTAGE_PLATFORM_ALERT_WEBHOOK", "").strip() or None,
     )
+    bot = source.get("LANSTAGE_BOT_URL", "").strip() or "http://bot:8080"
+    engine.bot_purposes = bot_purposes(bot, httpx.AsyncClient(timeout=5.0))
     superadmin = source.get("LANSTAGE_SUPERADMIN_HOSTNAME") or None
     engine.fallback = Fallback(
         engine.deliveries,

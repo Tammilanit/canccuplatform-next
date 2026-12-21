@@ -33,6 +33,7 @@ from .alert_settings import storage_mark, timing_of
 from .alert_store import AlertStore, Scope
 from .alert_webhook import Fallback
 from .alert_webhook_store import MemoryWebhookStore, Webhooks
+from .alert_where import Purposes
 from .alert_window import event_window, platform_window
 from .health import Check
 
@@ -143,6 +144,8 @@ class AlertEngine:
         self.fallback: Fallback | None = None
         """The webhook fallback (#1303): None until main.py gives it a webhook to post to."""
         self.webhooks = Webhooks(MemoryWebhookStore(), None)
+        self.bot_purposes: Purposes | None = None
+        """Alert settings' channel and role as the bot names them (alert_where.py); main.py's."""
 
     async def in_window(self, scope: Scope) -> bool:
         live = await self.others.live()

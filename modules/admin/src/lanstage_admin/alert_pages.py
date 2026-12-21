@@ -318,12 +318,20 @@ def alert_pages(
             failed=failed,
             body=fields,
         )
+        kept = webhook_status(await engine.webhooks.store.get(tenant))
+        read = engine.bot_purposes
+        host = request.headers.get("host", "").split(":")[0]
+        targets = None if read is None else await read(host, request.headers.get("cookie"))
+        set_by = (await names_of([kept["set_by"]])).get(kept["set_by"]) if kept["set"] else None
         where_to = webhook_section(
-            webhook_status(await engine.webhooks.store.get(tenant)),
+            kept,
             session.has("admin.integrations.write"),
             request.query_params.get("webhook", ""),
+            targets,
+            set_by,
         )
-        body = health_tabs("alerts") + f'<div class="lanstage-form-page">{form}{where_to}</div>'
+        # The plan's order: where alerts go, then what alerts.
+        body = health_tabs("alerts") + f'<div class="lanstage-form-page">{where_to}{form}</div>'
         return await page(
             request,
             "Health",

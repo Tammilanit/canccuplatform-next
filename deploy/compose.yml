@@ -391,6 +391,8 @@ services:
       LANSTAGE_SCREEN_URL: http://screen:8080
       # The alert engine reads the event's quiet hours (#1302).
       LANSTAGE_AGENDA_URL: http://agenda:8080
+      # Alert settings name the alert channel and role as the bot says (#1303).
+      LANSTAGE_BOT_URL: http://bot:8080
       LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
       LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
       # The same switch as the tenants module's: admin serves the demo tenant on an IP literal
