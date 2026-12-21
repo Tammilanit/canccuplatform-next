@@ -156,6 +156,22 @@ function build(nodes: TreeNode[], scopes: Scope, depth: number, walk: Walk): Nod
 
 const MOTION_KEY = "data-motion-key";
 
+/**
+ * The fields an element's template draws as its own text, in its sections too, shown or not: an
+ * optional inline section (a theme's `{{#suffix}} {{suffix}}{{/suffix}}`) that comes or goes with
+ * an update keeps the key, so the number beside it still rolls (#1413).
+ */
+function inlineFields(nodes: TreeNode[], depth: number, into: string[] = []): string[] {
+  for (const node of nodes) {
+    if ("field" in node && typeof node.field === "string") {
+      if (!into.includes(node.field)) into.push(node.field);
+    } else if ("section" in node && Array.isArray(node.children) && depth < MAX_DEPTH) {
+      inlineFields(node.children, depth + 1, into);
+    }
+  }
+  return into;
+}
+
 function element(
   node: { element: string; attrs: Record<string, TreeNode[]>; children: TreeNode[] },
   scopes: Scope,
@@ -177,7 +193,8 @@ function element(
     // the row's id and the field, so no row added or gone and no equal value moves an effect.
     // A template may hold no `data-` attribute (theming.md), so a theme's never clashes with it.
     if (walk.fields.length > 0 && path !== null) {
-      el.setAttribute(MOTION_KEY, `${path === "" ? "" : `${path}:`}${walk.fields.join("+")}`);
+      const fields = inlineFields(node.children, depth).join("+");
+      el.setAttribute(MOTION_KEY, `${path === "" ? "" : `${path}:`}${fields}`);
     }
   }
   return el;
