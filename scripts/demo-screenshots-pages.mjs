@@ -160,6 +160,12 @@ export const TROUBLE = [
   ["pvb-plan-stack-health-390", "/admin/stack", PHONE, { ...AS_SUPERADMIN, touch: true }],
   ["pvb-plan-stack-health-b-1280", "/admin/stack/alerts", DESK, AS_SUPERADMIN],
   ["pvb-plan-stack-health-b-390", "/admin/stack/alerts", PHONE, { ...AS_SUPERADMIN, touch: true }],
+  // Fixes (#1304, sheets 06 and 07): the restart dialog over Stack health, a part's last lines
+  // (read through the ops sidecar from the CI stack's own containers) and the Fixes page.
+  ["fixes-restart-1280", "/admin/stack/parts/agenda/restart", DESK, AS_SUPERADMIN],
+  ["fixes-logs-1280", "/admin/stack/parts/agenda/logs", DESK, AS_SUPERADMIN],
+  ["fixes-1280", "/admin/fixes", DESK, AS_SUPERADMIN],
+  ["fixes-390", "/admin/fixes", PHONE, { ...AS_SUPERADMIN, touch: true }],
   ["agenda-trouble", "/agenda/", DESK, { ready: noted }],
   ["screen-devices-trouble", "/admin/screen/devices", DESK, { ready: noted }],
   [
