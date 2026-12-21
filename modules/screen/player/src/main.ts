@@ -71,6 +71,7 @@ import "./announce-beside.css";
 import "./test-pattern.css";
 import "./guards.css";
 import "./type-scale.css";
+import "./type-scale-roles.css";
 import "./fit-cascade.css";
 import "./trend.css";
 import "./header-chips.css";
