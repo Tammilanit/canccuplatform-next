@@ -113,7 +113,11 @@ export function internalRoutes(
     // Health records sit under the tenant's keys, so they are read in its context too.
     return withTenant(ctx.tenant_id, async () => {
       const ids = await deps.db.tenant(async (c) => {
-        const { rows } = await c.query(`SELECT id FROM devices`, []);
+        // `devices` is one global table without RLS: the event's screens are those it holds now.
+        const { rows } = await c.query(
+          `SELECT id FROM devices WHERE current_tenant_id = $1 AND revoked_at IS NULL`,
+          [ctx.tenant_id],
+        );
         return rows.map((r) => r.id as string);
       });
       const health = await healthOf(deps.kv, ids, now());

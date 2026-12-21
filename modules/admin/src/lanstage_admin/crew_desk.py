@@ -61,10 +61,20 @@ def part_of(item: Mapping[str, Any]) -> str | None:
 
 
 def desk_parts(session: Session) -> list[str] | None:
-    """The parts a module's crew crew; None for crew of the whole run of show (and organisers)."""
+    """The parts a module's crew crew; None for crew of the whole run of show (and organisers),
+    and for crew of no part (on duty), who see the run of show they may read."""
     if any(session.has(r) for r in RUN_OF_SHOW_RIGHTS):
         return None
-    return [p for p, rights in PART_RIGHTS.items() if any(session.has(r) for r in rights)]
+    parts = [p for p, rights in PART_RIGHTS.items() if any(session.has(r) for r in rights)]
+    return parts or None
+
+
+def readable(session: Session, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The items the agenda lets this person see: `crew` ones need `agenda.crew.read`
+    (contracts/agenda.md, For modules: the caller filters by `visibility`)."""
+    if session.has("agenda.crew.read"):
+        return items
+    return [i for i in items if i.get("visibility") != "crew"]
 
 
 def _today(items: list[dict[str, Any]], now: datetime, zone: str) -> list[dict[str, Any]]:
@@ -178,8 +188,7 @@ def day_section(
             f'<a class="{BUTTON}" href="{AGENDA}/">Run of show</a>',
         )
         return f'<section aria-labelledby="desk-today">{head}{body}</section>'
-    if not session.has("agenda.crew.read"):
-        items = [i for i in items if i.get("visibility") != "crew"]
+    items = readable(session, items)
     parts = desk_parts(session)
     today = _today(items, now, zone)
     if parts is not None:

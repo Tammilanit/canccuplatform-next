@@ -42,6 +42,19 @@ describe.skipIf(!DATABASE_URL)("Screen's status for admin", () => {
     expect((await status("alpha")).json()).toEqual({ devices: 2, online: 1 });
   });
 
+  it("counts only the event's own screens, not another event's or a revoked one", async () => {
+    await pairDevice(h, "beta.test", "Stage");
+    const gone = await pairDevice(h, "beta.test", "Old stage");
+    const revoke = await call(h, "POST", `/api/screen/devices/${gone.id}/revoke`, {
+      host: "beta.test",
+      session: "admin",
+    });
+    expect(revoke.statusCode).toBe(204);
+    expect((await status("beta")).json()).toMatchObject({ devices: 1 });
+    // alpha's two from the test above stay alpha's: beta's screens do not join them.
+    expect((await status("alpha")).json()).toMatchObject({ devices: 2 });
+  });
+
   it("answers only admin's service identity, and 404 for an event it does not know", async () => {
     const refused = await status("alpha", "moments");
     expect(refused.statusCode).toBe(403);

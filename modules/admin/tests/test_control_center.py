@@ -3,14 +3,18 @@ control center, crew on the crew desk, a module's crew on the desk of their modu
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from conftest import START, World, owner_and_member
+from fakes import FakeParts
 from lanstage_kit.page_check import page_problems
+from lanstage_kit.rights import Session
 from test_dev_sign_in import mint
 
 from lanstage_admin.alert_rules import Incident
+from lanstage_admin.control_center import control_center_view
+from lanstage_admin.tiles import Reads
 
 
 def incident(key: str, minutes_ago: int, *, acked: bool = False) -> Incident:
@@ -123,3 +127,17 @@ async def test_a_person_without_a_role_still_goes_to_sign_in(
     for path in ("/admin/", "/admin/desk"):
         r = await world.browser(member).get(path)
         assert r.status_code == 303 and r.headers["location"] == "/admin/sign-in"
+
+
+def test_crew_items_stay_off_the_control_center_without_the_crew_read() -> None:
+    # Rights are granted one by one (contracts/tenants.md): settings and run of show edits, but
+    # not agenda.crew.read. After the raffle, the next item is the crew-only briefing.
+    rights = frozenset({"admin.settings.read", "agenda.items.write"})
+    member = Session("u9", "Kai", rights, datetime(2030, 1, 1, tzinfo=UTC))
+    after_raffle = datetime(2026, 11, 7, 16, 30, tzinfo=UTC)
+    reads = Reads(FakeParts().items)
+    html = control_center_view(member, None, reads, None, None, after_raffle, "UTC")
+    assert "Briefing" not in html and "/agenda/items/briefing/delay" not in html
+    crew = Session("u9", "Kai", rights | {"agenda.crew.read"}, datetime(2030, 1, 1, tzinfo=UTC))
+    html = control_center_view(crew, None, reads, None, None, after_raffle, "UTC")
+    assert "Briefing" in html and 'href="/agenda/items/briefing/delay"' in html

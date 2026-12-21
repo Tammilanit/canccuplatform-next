@@ -64,6 +64,17 @@ def test_general_crew_and_organisers_see_every_part() -> None:
     assert desk_parts(CREW) is None
 
 
+def test_crew_of_no_part_see_the_run_of_show_they_may_read() -> None:
+    # The on-duty preset: health and alerts only, no part's right and no run of show right.
+    rights = frozenset({"admin.health.read", "admin.alerts.ack", "admin.alerts.mute"})
+    on_duty = Session("u6", "Ari", rights, LATER)
+    assert desk_parts(on_duty) is None
+    html = desk_view(on_duty, ITEMS, None, NOW, "UTC")
+    ids = [r.split('data-item="')[1].split('"')[0] for r in rows(html)]
+    assert ids == ["doors", "group", "dinner", "raffle"]
+    assert "Nothing on the run of show today" not in html
+
+
 def test_an_empty_day_and_an_agenda_that_does_not_answer() -> None:
     assert "Nothing on the run of show today" in desk_view(CREW, [], None, NOW, "UTC")
     gone = desk_view(CREW, None, None, NOW, "UTC")

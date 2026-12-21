@@ -7,6 +7,7 @@ on its tile and the rest of the page draws."""
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import datetime
 from typing import Any
 
@@ -14,6 +15,7 @@ from lanstage_kit.rights import Session
 from lanstage_kit.ui import esc, icon, notice
 
 from .alert_rules import Incident
+from .crew_desk import readable
 from .home_needs import needs_section
 from .home_page import EVENT_RIGHTS, event_section, may_see_screens, pages_section, screens_section
 from .pages import BASE
@@ -137,6 +139,8 @@ def control_center_view(
     now: datetime,
     zone: str,
 ) -> str:
+    if reads.items is not None:
+        reads = replace(reads, items=readable(session, reads.items))
     tiles = tiles_for(session, reads, now, zone)
     _, upcoming = now_and_next(reads.items or [], now)
     band = (
