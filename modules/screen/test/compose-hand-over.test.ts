@@ -93,7 +93,8 @@ describe("the hand-over by runs", () => {
 
   // #1121: matched on its first area, the rail took voice's column and the run on its left both,
   // and grew to cols 1–12 × rows 2–11 over the hero and online. Matched on its area as grown,
-  // it takes the run on its left (the first run) and online takes voice: no cell left blank.
+  // it takes the run on its left, the only box over exactly that run's rows (the runs are offered
+  // all at once, #1166), and online takes voice: no cell left blank.
   it("never grows a box over another: a taker is matched on its area as grown so far", () => {
     const blank = { idle: "blank" };
     const regions = build({ regions: { online: blank } }, { showcase: "keep" });

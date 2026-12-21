@@ -90,4 +90,20 @@ describe("the guard's page turns", () => {
         }
     expect(missed).toEqual([]);
   });
+
+  // #1331: the "never shown" problem was covered only by the CI guard shards.
+  it("names a page the guard never reached as a problem of its own", async () => {
+    const page = {
+      evaluate: (fn: unknown) =>
+        Promise.resolve(fn === pagedBoxes ? [{ box: "right_now", page: 0, pages: PAGES }] : null),
+    } as unknown as Page;
+    const later = await laterPageProblems(page, [], {
+      turn: () => Promise.resolve(),
+      settle: () => Promise.resolve(),
+      check: () => Promise.resolve([]),
+    });
+    expect(later).toEqual([
+      expect.objectContaining({ check: "pages", box: "right_now", detail: "page 2/3, 3/3 never shown to the guard" }), // prettier-ignore
+    ]);
+  });
 });

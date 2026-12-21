@@ -177,7 +177,14 @@ describe("food.css, the hero's two views (#1183, #1226)", () => {
     expect(turn).toMatch(/visibility 0s var\(--lanstage-food-hide-after, 0s\)/);
   });
 
+  // #1331: this asked for the ungated selector, which no rule has, so it passed whatever the CSS
+  // said. Now every rule that fades the hero's food views must be gated off at motion none.
   it("turns the views with no fade at motion none (and so with reduced motion)", () => {
-    expect(rulesOf(`${HERO} > *`)).not.toMatch(/transition/);
+    const fading = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) => /transition/.test(m[2] ?? "") && (m[1] ?? "").includes(BOX))
+      .flatMap((m) => (m[1] ?? "").split(",").map((sel) => sel.replace(/\s+/g, " ").trim()))
+      .filter((sel) => sel.includes('[data-role="hero"]'));
+    expect(fading.length).toBeGreaterThan(0);
+    for (const sel of fading) expect(sel).toContain(':not([data-motion="none"])');
   });
 });
