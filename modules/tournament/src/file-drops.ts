@@ -13,7 +13,7 @@
  *
  * The upkeep's sweep (`sweepFiles`) then forgets each file in tenants, deletes it and gives its
  * bytes back, one file per transaction; a file it cannot drop yet (tenants down) stays recorded
- * and is tried again at the next upkeep. Doing it twice is harmless: a file already gone is
+ * and is tried again at the next upkeep, behind the files due before it. Doing it twice is harmless: a file already gone is
  * forgotten again and deleted as nothing, and the record goes only with its bytes' release.
  */
 import { holdCount } from "@lanstage/kit";
@@ -29,6 +29,11 @@ export const PENDING_GRACE_MS = 10 * 60_000;
 export const REGISTER_DEADLINE_MS = 60 * 60_000;
 /** One sweep's work per event; the next upkeep takes the rest. */
 const SWEEP_LIMIT = 200;
+/**
+ * A file that failed to drop is due again after this, an upkeep on: behind the files due before
+ * it, so a batch full of files that keep failing never keeps the others waiting.
+ */
+const RETRY_AFTER_MS = 60 * 60_000;
 
 type Deps = Pick<AppDeps, "db" | "files" | "filesDir" | "storage" | "log" | "now">;
 
@@ -131,6 +136,13 @@ export async function sweepFiles(deps: Deps): Promise<number> {
       if (await dropOne(deps, d.kind, d.file)) dropped += 1;
     } catch (err) {
       failed ??= err instanceof Error ? err : new Error(String(err));
+      await deps.db.tenant((c) =>
+        c.query(`UPDATE tournament_file_drops SET due_at = $3 WHERE kind = $1 AND file = $2`, [
+          d.kind,
+          d.file,
+          new Date(now.getTime() + RETRY_AFTER_MS),
+        ]),
+      );
     }
   }
   if (failed !== null) throw failed;
