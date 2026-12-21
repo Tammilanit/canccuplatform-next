@@ -224,6 +224,42 @@ describe.skipIf(browser === undefined)("Playing now as banners", { timeout: 120_
     expect(d.reads, "reads of the folded line's width").toBeLessThan(20);
   });
 
+  // #1413: the case above names no game, so the search up through the names that fit was never
+  // counted. Short names in the wide hero: several fit, each line read once (all names first,
+  // then one name more each time until one does not fit), never once a name per fold.
+  it("90 short-named games in the Pulse hero: the names that fit are searched once", async () => {
+    const entry = poolEntry("now_playing", 8) as { view: { games: Record<string, unknown>[] } };
+    const [first] = entry.view.games;
+    entry.view.games = Array.from({ length: 90 }, (_, i) => ({ ...first, game_id: `g_${String(i)}`, name: `G${String(i + 1)}`, players: 90 - i })); // prettier-ignore
+    const d = await inBox("Pulse hero", { entry }, async (page) => {
+      await page.evaluate(() => {
+        const w = window as unknown as { lanstageReads: number };
+        w.lanstageReads = 0;
+        Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
+          configurable: true,
+          get(this: HTMLElement): number {
+            if (this.classList.contains("lanstage-widget__folded")) w.lanstageReads += 1;
+            return Reflect.get<Element, "scrollWidth">(Element.prototype, "scrollWidth", this);
+          },
+        });
+      });
+      await page.setViewportSize({ width: 2560, height: 1440 });
+      await tick(page, 0);
+      return page.evaluate(() => {
+        const more = document.querySelector(".lanstage-widget--now_playing .lanstage-widget__row--others"); // prettier-ignore
+        return {
+          reads: (window as unknown as { lanstageReads: number }).lanstageReads,
+          folded: more?.querySelector(".lanstage-widget__folded:not([hidden])")?.textContent ?? "",
+        };
+      });
+    });
+    expect(d.folded).toMatch(/ …$/);
+    const named = d.folded.replace(/ …$/, "").split(", ");
+    expect(named.length, "the names the line holds").toBeGreaterThanOrEqual(3);
+    // One fit: all names, then 1, 2, … names and the first that does not fit.
+    expect(d.reads, "reads of the folded line's width").toBeLessThanOrEqual(named.length + 2);
+  });
+
   // The lead's plan-vs-build check: the letters in the display face read as outlined in
   // Synthwave; frame r3-10a draws them solid, in the body face, bold.
   it("draws the avatars' letters in the body face, bold", async () => {

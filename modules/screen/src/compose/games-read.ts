@@ -1,7 +1,7 @@
 /**
  * The games module's reads for the hot game and Playing now's art (contracts/games.md, For the
  * screens; #1265): the event's entries, each with its art and status, and the surges on now. Each
- * answer is kept per event in Valkey as the bot's are (bot-live.ts, keptRead), so every container
+ * answer is kept per event in Valkey as the bot's are (kept-read.ts, keptRead), so every container
  * draws the same and a games module that is down leaves the boxes as they were for 5 minutes.
  * An event of the games stream drops the kept answer it moves (`gamesMoved`), so a new surge
  * reaches the screens at once; each counted minute marks the surges to be read again (their
@@ -9,7 +9,7 @@
  */
 import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
-import { keptChangesAt, keptRead } from "./bot-live.js";
+import { keptChangesAt, keptRead } from "./kept-read.js";
 import type { GameRead, LiveSurge } from "./hot-game.js";
 
 /** Both reads answer null when the games module is down or refuses, so a screen never goes blank. */

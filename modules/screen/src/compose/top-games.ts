@@ -9,7 +9,7 @@
  */
 import { tenantKey } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
-import { keptChangesAt, keptRead } from "./bot-live.js";
+import { keptChangesAt, keptRead } from "./kept-read.js";
 import { placeMove } from "./list-move.js";
 import type { BotGameHours, Sources } from "./sources.js";
 

@@ -4,13 +4,8 @@
  */
 import { tenantKey, withTenant } from "@lanstage/kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  keepVoice,
-  keptRead,
-  playingView,
-  readNowPlaying,
-  readVoice,
-} from "../src/compose/bot-live.js";
+import { keepVoice, playingView, readNowPlaying, readVoice } from "../src/compose/bot-live.js";
+import { keptRead } from "../src/compose/kept-read.js";
 import type { BotPlaying, BotVoice, Sources } from "../src/compose/sources.js";
 import { noSources } from "../src/compose/sources.js";
 import { MemoryKv } from "../src/kv.js";
