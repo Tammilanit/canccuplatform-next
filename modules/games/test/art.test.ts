@@ -242,6 +242,32 @@ describe.skipIf(!DATABASE_URL)("game art", () => {
     expect(w.quota.used).toBe(ready);
   });
 
+  it("a Steam id set while the sweep fetches the old picture is looked for next round", async () => {
+    w.art.set(`${STEAM}/1000003/library_hero.jpg`, await picture(1920, 620));
+    const fetch = w.deps.art.fetch;
+    let rearmed = false;
+    w.deps.art.fetch = async (url) => {
+      if (url === BLOCKS_COVER && !rearmed) {
+        rearmed = true;
+        const { revision } = await game(BLOCKS);
+        const r = await w.call("moderator", "PATCH", `/api/games/catalogue/${BLOCKS}`, {
+          revision,
+          store_ids: { steam: "1000003" },
+        });
+        expect(r.statusCode).toBe(200);
+      }
+      return fetch(url);
+    };
+    try {
+      await sweep();
+    } finally {
+      w.deps.art.fetch = fetch;
+    }
+    expect(rearmed).toBe(true);
+    await sweep();
+    expect((await game(BLOCKS)).art.cover).toMatchObject({ width: 1920 });
+  });
+
   it("an upload whose audit fails gives its reserved bytes back", async () => {
     await sweep();
     const used = w.quota.used;

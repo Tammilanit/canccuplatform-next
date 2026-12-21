@@ -152,6 +152,7 @@ interface Wanted {
   has_icon: boolean;
   has_cover: boolean;
   art_tries: number;
+  revision: number;
 }
 
 /** One round for the current event: clean up, then find the art of entries that want it. */
@@ -161,7 +162,7 @@ export async function sweepArt(deps: Deps): Promise<void> {
   const { rows } = await deps.db.tenant((c) =>
     c.query(
       `SELECT e.id, e.list_id, coalesce(e.store_ids->>'steam', e.steam_sku) AS steam_sku,
-         l.icon_hash, l.cover_image_hash, e.art_tries,
+         l.icon_hash, l.cover_image_hash, e.art_tries, e.revision,
          EXISTS (SELECT 1 FROM games_art a WHERE a.game_id = e.id AND a.kind = 'icon'
                  AND a.state = 'ready') AS has_icon,
          EXISTS (SELECT 1 FROM games_art a WHERE a.game_id = e.id AND a.kind = 'cover'
@@ -190,16 +191,19 @@ export async function sweepArt(deps: Deps): Promise<void> {
     }
     const tries = missing ? w.art_tries + 1 : w.art_tries;
     const after = failed ? STALE_MS : RETRY_MS * tries;
+    // Only the row this round read: a change meanwhile (a new Steam id re-arms the large
+    // picture, moderation.ts) bumps the revision, so the game stays wanted for the next round.
     await deps.db.tenant((c) =>
       c.query(
         `UPDATE games_entries SET art_wanted = $2, art_tries = $3, art_after = $4,
-           art_cover_stale = art_cover_stale AND NOT $5 WHERE id = $1`,
+           art_cover_stale = art_cover_stale AND NOT $5 WHERE id = $1 AND revision = $6`,
         [
           w.id,
           failed || (missing && tries < MAX_TRIES),
           tries,
           new Date(now.getTime() + after),
           coverDone,
+          w.revision,
         ],
       ),
     );
