@@ -78,7 +78,7 @@ describe.skipIf(!DATABASE_URL)("a score screen matches refuses, or not yet throu
 
   test("a match scored while the screen's file is written refuses the upload; nothing reaches matches", async () => {
     const heat = await lockedHeat(w, ["p1", "p2"]);
-    const reserve = w.deps.storage.reserve;
+    const reserve = w.deps.storage.reserve.bind(w.deps.storage);
     w.deps.storage.reserve = async (bytes) => {
       const run = w.matches.runs.get(heat.s.run_id);
       for (const m of run?.matches ?? []) m.state = "scored";
