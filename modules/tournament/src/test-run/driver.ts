@@ -48,10 +48,18 @@ export async function tickTestRun(d: DriverDeps, tenant: string): Promise<void> 
         stage: stageOf(ctx, d.app, d.deps.matches),
         log: (line) => lines.push(line),
       };
-      // Holding or putting back the sessions is the tick's work: it wrote in the transaction.
-      if (!(await keepTimes(x)) && run.state === "running") {
-        await noteScreen(x);
-        await runDue(x);
+      // Holding or putting back the sessions is the tick's work: it wrote in the transaction. Under a
+      // savepoint, as a step: a query failing there would abort the tick, and nothing would be saved.
+      await x.c.query(`SAVEPOINT tick`);
+      try {
+        if (!(await keepTimes(x)) && run.state === "running") {
+          await noteScreen(x);
+          await x.c.query(`RELEASE SAVEPOINT tick`);
+          await runDue(x);
+        } else await x.c.query(`RELEASE SAVEPOINT tick`);
+      } catch (err) {
+        await x.c.query(`ROLLBACK TO SAVEPOINT tick`);
+        failed(x, "holding the sessions or reading the screen", err);
       }
       await saveRun(c, run.id, {
         tournament_id: run.tournament_id,
@@ -86,6 +94,19 @@ async function noteScreen(x: StepCtx): Promise<void> {
   }
 }
 
+/** A failure kept on the run; one that repeats pauses it, with its error in `status`. */
+function failed(x: StepCtx, does: string, err: unknown): void {
+  const run = x.run;
+  run.step_fails += 1;
+  run.error = `${does}: ${message(err)}`;
+  x.log(`failed (${String(run.step_fails)}): ${run.error}`);
+  if (run.step_fails >= MAX_FAILS && run.state !== "paused") {
+    run.state = "paused";
+    run.paused_at = x.now;
+    x.log("paused after repeated failures: see the error, then resume");
+  }
+}
+
 export async function runDue(x: StepCtx, steps: Step[] = stepsOf(x.run)): Promise<void> {
   const run: TestRun = x.run;
   while (run.step < steps.length) {
@@ -106,14 +127,7 @@ export async function runDue(x: StepCtx, steps: Step[] = stepsOf(x.run)): Promis
           : await step.act(x);
     } catch (err) {
       await x.c.query(`ROLLBACK TO SAVEPOINT step`);
-      run.step_fails += 1;
-      run.error = `${step.does}: ${message(err)}`;
-      x.log(`failed (${String(run.step_fails)}): ${run.error}`);
-      if (run.step_fails >= MAX_FAILS) {
-        run.state = "paused";
-        run.paused_at = x.now;
-        x.log("paused after repeated failures: see the error, then resume");
-      }
+      failed(x, step.does, err);
       return;
     }
     await x.c.query(`RELEASE SAVEPOINT step`);
