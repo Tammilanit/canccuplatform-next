@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# docs/ci.md's Checks table against .github/workflows/*.yml (#1403): every job has one row, every
+# row names a job, its Needs are the job's `needs:`, and only `CI` and `review-gate` are required.
+#   check-ci-doc [ROOT]     exit 1 lists each disagreement; exit 2 when ROOT lacks the files
+#   check-ci-doc --self-test
+set -euo pipefail
+dir=$(cd "$(dirname "$0")" && pwd)
+if [ "${1:-}" = "--self-test" ]; then exec node --test "$dir/check-ci-doc.test.mjs"; fi
+exec node "$dir/check-ci-doc.mjs" "$@"
