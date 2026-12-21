@@ -9,7 +9,7 @@
  */
 import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
-import { keptChangesAt, keptRead } from "./bot-live.js";
+import { BOT_REREAD_MS, keptChangesAt, keptRead } from "./bot-live.js";
 import type { GameRead, LiveSurge } from "./hot-game.js";
 
 /** Both reads answer null when the games module is down or refuses, so a screen never goes blank. */
@@ -57,14 +57,32 @@ export function gamesReads(get: (path: string) => Promise<unknown>): Required<Ga
  * What an event of the games or the bot's stream moves: a surge drops the kept surges, a game's
  * change the kept entries and surges (its art, an ignore), a counted minute marks the surges to be read again.
  */
-export async function gamesMoved(kv: Kv, tenant: string, type: string): Promise<boolean> {
+export async function gamesMoved(
+  kv: Kv,
+  tenant: string,
+  type: string,
+  data?: unknown,
+): Promise<boolean> {
   return withTenant(tenant, async () => {
     if (type.startsWith("games.surge.")) await kv.del(surgesKey());
     // A game ignored or merged keeps its surge on in games: the kept surges go with the entries.
     else if (type.startsWith("games.game.")) await kv.del(entriesKey(), surgesKey());
-    else if (type === "bot.presence.counted") await kv.set(staleKey(), "1", MARK_MS);
-    else return false;
+    else if (type === "bot.presence.counted") {
+      // The mark names the minute: it stays until a read holds it (`caughtUp`).
+      const at = isObject(data) && typeof data.counted_at === "string" ? data.counted_at : "";
+      await kv.set(staleKey(), at, MARK_MS);
+    } else return false;
     return true;
+  });
+}
+
+/** Whether every surge read holds the marked minute; a mark with no time is met by any read. */
+function caughtUp(surges: readonly LiveSurge[], mark: string): boolean {
+  const counted = Date.parse(mark);
+  if (Number.isNaN(counted)) return true;
+  return surges.every((s) => {
+    const newest = s.minutes.at(-1)?.at;
+    return newest === undefined || Date.parse(newest) >= counted;
   });
 }
 
@@ -100,9 +118,13 @@ export async function readGames(
       kv,
       surgesKey(),
       async () => {
-        // The mark goes before the read: a minute counted meanwhile marks it again.
-        if (stale) await kv.del(staleKey());
-        return read(tenant);
+        const surges = await read(tenant);
+        // The bot counts a minute just before games stores it (bot.activities.counted), so a read
+        // right after the mark may answer the minute before: the mark stays until one holds it.
+        // Read again after the read, so a newer minute's mark set meanwhile stays.
+        const mark = await kv.get(staleKey());
+        if (mark !== null && surges !== null && caughtUp(surges, mark)) await kv.del(staleKey());
+        return surges;
       },
       (k) => stale || nowMs - k.read_at >= REREAD_MS,
       nowMs,
@@ -110,6 +132,8 @@ export async function readGames(
     surges = answer;
     const at = keptChangesAt(kept, answer !== null && answer.length > 0, nowMs, REREAD_MS);
     if (at !== null) changes.push(at);
+    // Still behind the counted minute: read again at the first chance.
+    if (kept !== null && (await kv.get(staleKey())) !== null) changes.push(Math.max(kept.read_at + BOT_REREAD_MS, nowMs + 1)); // prettier-ignore
   }
   return { entries, surges, changesAt: changes.length === 0 ? null : Math.min(...changes) };
 }

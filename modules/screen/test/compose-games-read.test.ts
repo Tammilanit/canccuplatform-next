@@ -72,6 +72,27 @@ describe("the games reads", () => {
     expect(await gamesMoved(w.kv, "alpha", "agenda.item.changed")).toBe(false);
   });
 
+  // The bot counts the minute (bot.presence.counted) just before games stores it from
+  // bot.activities.counted: a read in between answers the minute before (#1412).
+  it("keeps a counted minute's mark until the surges read hold that minute", async () => {
+    const w = world();
+    const upTo = (at: number) => [{ ...surge, minutes: [{ at: new Date(at).toISOString(), players: 5 }] }]; // prettier-ignore
+    w.answers.surges = upTo(T0 - 60_000);
+    await w.read(T0);
+    const counted = T0 + 30_000;
+    await gamesMoved(w.kv, "alpha", "bot.presence.counted", { counted_at: new Date(counted).toISOString() }); // prettier-ignore
+    const early = await w.read(T0 + 31_000);
+    expect(w.reads.surges).toBe(2);
+    // Not stored yet: read again at the first chance, 30 s on.
+    expect(early.changesAt).toBe(T0 + 61_000);
+    w.answers.surges = upTo(counted);
+    expect((await w.read(T0 + 61_000)).surges).toEqual(upTo(counted));
+    expect(w.reads.surges).toBe(3);
+    // Caught up: the mark is gone, and the kept answer holds.
+    await w.read(T0 + 92_000);
+    expect(w.reads.surges).toBe(3);
+  });
+
   it("asks for a rebuild while a surge is drawn, none with nothing on", async () => {
     const w = world();
     expect((await w.read(T0)).changesAt).toBe(T0 + 120_000);
