@@ -93,7 +93,7 @@ function menuNav(viewer: Viewer, current: string | undefined, event: EventInfo |
   const inBar = new Set(barFor(viewer.rights, event?.status === "archived").map((b) => b.id));
   const groups = menuFor(viewer.rights).map(
     (g) =>
-      html`<div class="${g.items.every((i) => inBar.has(i.id)) ? "lanstage-menu__group lanstage-menu__group--bar" : "lanstage-menu__group"}"><p class="lanstage-overline lanstage-menu__label">${g.label}</p>${g.items.map(
+      html`<div class="${g.items.every((i) => inBar.has(i.id)) ? "lanstage-menu__group lanstage-menu__group--bar" : "lanstage-menu__group"}">${g.label ? html`<p class="lanstage-overline lanstage-menu__label">${g.label}</p>` : ""}${g.items.map(
         (i) =>
           html`<a${attrs({ class: inBar.has(i.id) ? "lanstage-menu__item lanstage-menu__item--bar" : "lanstage-menu__item", href: i.href, "aria-current": i.id === current ? "page" : undefined })}>${icon(i.icon)}${i.label}</a>`,
       )}</div>`,

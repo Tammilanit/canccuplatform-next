@@ -35,6 +35,7 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     "demo-screenshots-games.mjs",
     "demo-screenshots-games-crew.mjs",
     "demo-screenshots-health.mjs",
+    "demo-screenshots-control.mjs",
   ]) {
     check(
       `the shards of ${script} take every shot of the full run, each once`,
@@ -252,6 +253,7 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
       ["demo-screenshots-games.mjs"],
       ["demo-screenshots-games-crew.mjs"],
       ["demo-screenshots-health.mjs"],
+      ["demo-screenshots-control.mjs"],
     ].flatMap(([script, ...args]) =>
       execFileSync("node", [new URL(script, import.meta.url).pathname, "--dry-run", ...args], {
         encoding: "utf8",
