@@ -31,6 +31,10 @@ SEEN = {
     "holds": ("Holds again", ""),
     "joined": ("Joined a larger incident", "One incident speaks for the cause or the zone."),
     "recovered": ("Back", "It holds again; the message says so."),
+    # A fix's entries (#1304): each try, a block and a give-up, with what happened in words.
+    "fix_ran": ("Auto-fix tried", ""),
+    "fix_blocked": ("Auto-fix waited", ""),
+    "fix_gave_up": ("Auto-fix gave up", "No more tries until it is back."),
 }
 # The page that fixes a subject, as the incident's action band and "What to check" lead there.
 WAYS = {"screen_dark": DEVICES, "screen_stuck": DEVICES, "bot_offline": DISCORD}
@@ -71,7 +75,7 @@ def _timeline(inc: Incident, zone: str, names: Mapping[str, str]) -> str:
         if who:
             title = f"{title} by {who}"
         note = f'"{t["note"]}"' if t.get("note") else ""
-        sub = " ".join(x for x in (sub, note) if x)
+        sub = " ".join(x for x in (str(t.get("fix") or ""), sub, note) if x)
         at = datetime.fromisoformat(str(t["at"]))
         rows.append(
             f'<li class="lanstage-timeline__row lanstage-timeline__row--{esc(what)}">'
