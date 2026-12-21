@@ -52,7 +52,9 @@ export async function cDatabase(admin: pg.Client, name: string): Promise<void> {
   const made = await admin.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [name]);
   if (made.rowCount === 0)
     await admin
-      .query(`CREATE DATABASE "${name}" TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER libc LOCALE 'C'`)
+      .query(
+        `CREATE DATABASE "${name}" TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER libc LOCALE 'C'`,
+      )
       .catch((e: unknown) => {
         if (!["42P04", "23505"].includes((e as { code?: string }).code ?? "")) throw e;
       });

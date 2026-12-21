@@ -25,7 +25,12 @@ describe("the instructions link field", () => {
     // The scheme in any case, as the API's `new URL` takes it and stores it normalised (#1416).
     for (const good of ["HTTPS://example.org/rules", "Https://example.org"])
       expect(takes.test(good), good).toBe(true);
-    for (const bad of ["http://example.org/rules", "HTTP://example.org", "example.org", "ftp://example.org"])
+    for (const bad of [
+      "http://example.org/rules",
+      "HTTP://example.org",
+      "example.org",
+      "ftp://example.org",
+    ])
       expect(takes.test(bad), bad).toBe(false);
   });
 });

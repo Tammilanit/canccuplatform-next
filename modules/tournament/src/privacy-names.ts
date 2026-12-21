@@ -65,7 +65,8 @@ export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames
     if (
       r.user_id === user &&
       !regs.some(
-        (o) => o.session_id === r.session_id && o.user_id !== user && lower(o.name) === lower(r.name),
+        (o) =>
+          o.session_id === r.session_id && o.user_id !== user && lower(o.name) === lower(r.name),
       )
     )
       add(bySession, r.session_id, r.name);

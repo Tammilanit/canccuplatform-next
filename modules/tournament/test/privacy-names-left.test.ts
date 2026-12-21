@@ -34,8 +34,9 @@ const readNames = async (): Promise<string[]> =>
     }
   ).read.players.map((p) => p.name);
 
-const forget = async (who: string) =>
+const forget = async (who: string) => {
   expect((await w.call(who, "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+};
 
 describe.skipIf(!DATABASE_URL)("names the privacy delete takes out", () => {
   beforeAll(async () => {
@@ -138,10 +139,10 @@ describe.skipIf(!DATABASE_URL)("names the privacy delete takes out", () => {
           .poll(
             async () =>
               (
-                await pool.query(
+                await pool.query<{ n: number }>(
                   `SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`,
                 )
-              ).rows[0]?.n as number,
+              ).rows[0]?.n,
             { timeout: 5000 },
           )
           .toBeGreaterThanOrEqual(n);
