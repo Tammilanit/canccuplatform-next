@@ -77,4 +77,5 @@ def give_delivery(
         links(public, superadmin, resolver),
         httpx.AsyncClient(timeout=10.0),
         lambda: datetime.now(UTC),
+        lambda user_id: pool.fetchval("SELECT discord_id FROM admin_users WHERE id = $1", user_id),
     )

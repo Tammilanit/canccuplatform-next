@@ -27,7 +27,7 @@ OPENED = {
     "title": "Tournament is down",
     "audience": "event",
     "state": "down",
-    "since": "2026-12-21T20:29:00+00:00",
+    "since": (NOW - timedelta(minutes=2)).isoformat(),
     "deliver": True,
 }
 
@@ -124,19 +124,40 @@ async def test_a_down_incident_is_one_message_with_buttons_and_the_role(env: Env
     assert row["message_id"] == post["id"] and row["pending"] == "[]"
 
 
+ACKER = "100000000000000902"
+ACKED = {"id": "inc1", "actor_user_id": "u_two", "note": "Going to the PC", "deliver": True}
+
+
 async def test_an_ack_and_the_recovery_edit_the_same_message(env: Env) -> None:
+    env.users.discord_ids["u_two"] = ACKER
     a = await alerting(env)
     await a.hear("admin.alert.opened", OPENED)
     await a.tick()
-    await a.hear("admin.alert.acked", {"id": "inc1", "note": "on it", "deliver": True})
+    await a.hear("admin.alert.acked", ACKED)
     await a.tick()
     [post] = a.messages
     assert labels(post) == ["Mute 1 h", "Open in admin"]
-    await a.hear("admin.alert.recovered", {"id": "inc1", "down_seconds": 300, "deliver": True})
+    # Who acked shows as their name (a user mention that pings nobody); the role's mention
+    # was for the first post only (frame 04).
+    assert f"<@{ACKER}> is on it: “Going to the PC”." in post["embeds"][0]["description"]
+    assert post["content"] == "" and post["allowed_mentions"] == {"parse": []}
+    back = {"id": "inc1", "title": "Tournament is back", "down_seconds": 300, "deliver": True}
+    await a.hear("admin.alert.recovered", back)
     await a.tick()
     [post] = a.messages
     assert labels(post) == ["Open in admin"]
+    assert post["embeds"][0]["title"] == "Tournament is back"
+    assert post["embeds"][0]["description"].endswith(f"Acked by <@{ACKER}>.")
     assert post["edited_timestamp"] is not None
+
+
+async def test_an_acker_without_a_discord_account_is_someone(env: Env) -> None:
+    a = await alerting(env)
+    await a.hear("admin.alert.opened", OPENED)
+    await a.hear("admin.alert.acked", ACKED)
+    await a.tick()
+    [post] = a.messages
+    assert "Someone is on it: “Going to the PC”." in post["embeds"][0]["description"]
 
 
 async def test_a_slow_incident_mentions_nobody(env: Env) -> None:
@@ -152,7 +173,8 @@ async def test_a_reminder_is_a_reply_under_the_message(env: Env) -> None:
     a = await alerting(env)
     await a.hear("admin.alert.opened", OPENED)
     await a.tick()
-    await a.hear("admin.alert.reminded", {"id": "inc1", "minutes": 10, "deliver": True})
+    reminded = {"id": "inc1", "since": OPENED["since"], "number": 1, "deliver": True}
+    await a.hear("admin.alert.reminded", reminded)
     await a.tick()
     first, reply = a.messages
     assert reply["message_reference"]["message_id"] == first["id"]

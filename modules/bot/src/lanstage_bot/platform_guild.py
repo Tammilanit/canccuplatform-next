@@ -195,8 +195,8 @@ def stack_view(status: dict[str, Any], link: str | None) -> dict[str, Any]:
     versions = status.get("versions") or []
     if versions:
         lines.append(f"Version {', '.join(versions)}")
-    window = "now" if status.get("in_window") else "not now: outside the alert window"
-    lines.append(f"Platform alerts are sent {window}.")
+    window = "sent now" if status.get("in_window") else "not sent now: outside the alert window"
+    lines.append(f"Platform alerts are {window}.")
     buttons = []
     if link:
         buttons = [{"type": 2, "style": 5, "label": "Open stack health", "url": link}]

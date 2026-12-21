@@ -24,7 +24,7 @@ INCIDENTS = "/api/admin/incidents"
 
 
 def _since(iso: str | None) -> str:
-    return f"<t:{int(datetime.fromisoformat(iso).timestamp())}:R>" if iso else ""
+    return f"<t:{int(datetime.fromisoformat(iso).timestamp())}:t>" if iso else ""
 
 
 def incident_line(inc: dict[str, Any]) -> str:
@@ -38,12 +38,13 @@ async def status(ctx: Context) -> Reply:
     found = await ctx.act("admin", "GET", f"{INCIDENTS}?state=open", None)
     incidents = found.get("incidents") or []
     count = len(incidents)
-    title = f"{ctx.event_name}: {'all clear' if count == 0 else f'{count} needs you'}"
+    needs = "all clear" if count == 0 else f"{count} {'needs' if count == 1 else 'need'} you"
+    title = f"{ctx.event_name}: {needs}"
     lines = [incident_line(i) for i in incidents[:10]]
     if count > 10:
         lines.append(f"… and {count - 10} more on Health.")
-    window = "now" if found.get("in_window") else "not now: outside the alert window"
-    lines.append(f"Alerts are sent {window}.")
+    window = "sent now" if found.get("in_window") else "not sent now: outside the alert window"
+    lines.append(f"Alerts are {window}.")
     page = ctx.page(HEALTH)
     buttons = [] if page is None else [Button("Open Health", url=page, style="link")]
     return Reply(embeds=[{"title": title[:256], "description": "\n".join(lines)}], buttons=buttons)

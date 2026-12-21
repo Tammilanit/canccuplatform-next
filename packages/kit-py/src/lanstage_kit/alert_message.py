@@ -27,6 +27,7 @@ def merge(view: dict[str, Any] | None, type_: str, data: dict[str, Any]) -> dict
     what = type_.rsplit(".", 1)[-1]
     if what == "acked":
         out["acked"] = True
+        out["acked_by"] = data.get("actor_user_id")
         out["ack_note"] = data.get("note")
     elif what == "muted":
         out["muted_until"] = data.get("until")
@@ -53,13 +54,17 @@ def is_open(view: dict[str, Any]) -> bool:
     return not view.get("closed")
 
 
-def embed(view: dict[str, Any]) -> dict[str, Any]:
-    """The incident as one embed: its title, what is true now, and since when."""
+def embed(view: dict[str, Any], acker: str | None = None) -> dict[str, Any]:
+    """The incident as one embed: its title, what is true now, and since when. `acker` names who
+    acked (`acked_by`) as the sender can: a Discord mention, which shows as the person's name and
+    pings nobody under the senders' allowed mentions; without it, "Someone"."""
     state = str(view.get("state") or "down")
     since = view.get("since")
     fields: list[dict[str, Any]] = []
     if view.get("closed") == "recovered":
         lines = [f"Back after {minutes(view.get('down_seconds'))}. Nothing more to do."]
+        if view.get("acked") and acker:
+            lines.append(f"Acked by {acker}.")
         color = BACK
     elif view.get("closed") == "joined":
         lines = ["Now part of a larger incident: its message says the rest."]
@@ -70,7 +75,7 @@ def embed(view: dict[str, Any]) -> dict[str, Any]:
         color = SLOW if state == "slow" else DOWN
         if view.get("acked"):
             note = view.get("ack_note")
-            lines.append(f"Acked: someone is on it{f': “{note}”' if note else ''}.")
+            lines.append(f"{acker or 'Someone'} is on it{f': “{note}”' if note else ''}.")
         else:
             lines.append("Not acked yet.")
         if view.get("muted_until"):

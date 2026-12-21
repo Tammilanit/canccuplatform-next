@@ -90,8 +90,13 @@ def fallback(world: World, hook: Hook, url: str | None = HOOK) -> Fallback:
         link_of,
         httpx.AsyncClient(transport=httpx.MockTransport(hook.handler)),
         lambda: world.clock[0],
+        discord_of,
     )
     return engine.fallback
+
+
+async def discord_of(user_id: str) -> str | None:
+    return {"u_two": "100000000000000902"}.get(user_id)
 
 
 async def test_a_deliverable_event_is_kept_before_the_bus_and_others_are_not(world: World) -> None:
@@ -269,3 +274,17 @@ def test_a_platform_delivery_is_kept_apart() -> None:
     row = Delivery.of({"id": "e1", "type": "admin.alert.opened", "data": {"id": "p1"}}, START)
     assert row.incident_id == "p1" and row.state == "waiting"
     assert isinstance(engine.deliveries, MemoryDeliveryStore)
+
+
+async def test_the_webhook_says_who_acked_and_that_it_is_back(world: World) -> None:
+    hook = Hook()
+    fallback(world, hook)
+    closed = START + timedelta(minutes=12)
+    inc = replace(dark(), acked_at=START, acked_by="u_two", closed_at=closed)
+    await queue(world, inc, "admin.alert.recovered")
+    world.clock[0] = START + WAIT
+    await world.alerts._flush("demo")  # type: ignore[union-attr]
+    [(_, _, body)] = hook.calls
+    [shown] = body["embeds"]
+    assert shown["title"] == "Screen dev1 in Lobby is back"
+    assert shown["description"].endswith("Acked by <@100000000000000902>.")

@@ -35,9 +35,20 @@ def test_the_ack_its_note_and_a_mute_show_in_place() -> None:
     view = merge(view, "admin.alert.acked", {"id": "inc1", "note": "Going to the PC"})
     view = merge(view, "admin.alert.muted", {"id": "inc1", "until": "2026-12-21T22:29:00+00:00"})
     text = embed(view)["description"]
-    assert "Acked: someone is on it: “Going to the PC”." in text
+    assert "Someone is on it: “Going to the PC”." in text
     assert "Muted until <t:1797892140:t>." in text
     assert embed(view)["fields"][1]["value"] == "Down, acked"
+
+
+def test_the_ack_names_who_acked_while_open_and_once_back() -> None:
+    acked = {"id": "inc1", "actor_user_id": "u_two", "note": "Going to the PC"}
+    view = merge(merge(None, "admin.alert.opened", OPENED), "admin.alert.acked", acked)
+    assert view["acked_by"] == "u_two"
+    assert "<@901> is on it: “Going to the PC”." in embed(view, acker="<@901>")["description"]
+    view = merge(view, "admin.alert.recovered", {"id": "inc1", "down_seconds": 720})
+    back = embed(view, acker="<@901>")["description"]
+    assert back == "Back after 12 min. Nothing more to do.\nAcked by <@901>."
+    assert embed(view)["description"] == "Back after 12 min. Nothing more to do."
 
 
 def test_slow_then_back_after_minutes() -> None:

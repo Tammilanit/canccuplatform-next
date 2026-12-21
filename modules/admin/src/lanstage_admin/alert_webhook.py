@@ -48,6 +48,8 @@ def view_of(inc: Incident) -> dict[str, Any]:
     if inc.closed_at is not None:
         joined = any(e.get("what") == "joined" for e in inc.timeline)
         view["closed"] = "joined" if joined else "recovered"
+        if not joined:
+            view["title"] = inc.back_title()
         view["down_seconds"] = int((inc.closed_at - inc.opened_at).total_seconds())
     return view
 
@@ -67,6 +69,7 @@ class Fallback:
         link_of: Callable[[Scope, str], Awaitable[str | None]],
         http: httpx.AsyncClient,
         clock: Callable[[], datetime],
+        discord_of: Callable[[str], Awaitable[str | None]] | None = None,
     ) -> None:
         self.store = store
         self._incident = incident
@@ -74,6 +77,7 @@ class Fallback:
         self._link_of = link_of
         self._http = http
         self._clock = clock
+        self._discord_of = discord_of
 
     async def round(self, scope: Scope) -> None:
         """Every delivery that is due, oldest first; never raises for one of them."""
@@ -102,7 +106,8 @@ class Fallback:
         if inc is None:  # gone with its event: nothing left to say
             return replace(row, sent_at=now, how="gone")
         link = await self._link_of(scope, inc.id)
-        body: dict[str, Any] = {"embeds": [embed(view_of(inc))], "components": _buttons(link)}
+        shown = embed(view_of(inc), await self._acker(inc))
+        body: dict[str, Any] = {"embeds": [shown], "components": _buttons(link)}
         message = await self.store.message_of(scope, inc.id)
         if message is not None and row.type not in FIRSTS:
             if await self._edit(url, message, body):
@@ -116,6 +121,19 @@ class Fallback:
             return await self._capped(scope, row, url, now, sent)
         posted = await self._post(url, body)
         return replace(row, sent_at=now, how=how, message_id=posted if how == "post" else None)
+
+    async def _acker(self, inc: Incident) -> str | None:
+        """Who acked, as the bot names them (kit's alert_message.embed): a mention that pings
+        nobody under NO_PINGS; None, "Someone", when their account has no Discord id."""
+        if inc.acked_by is None or self._discord_of is None:
+            return None
+        try:
+            discord_id = await self._discord_of(inc.acked_by)
+        except Exception:
+            log.warning("reading who acked an alert failed; the message says someone")
+            return None
+        # A dev or seeded account's id is no snowflake: a mention of it would show as raw text.
+        return f"<@{discord_id}>" if discord_id and discord_id.isdigit() else None
 
     async def _capped(
         self, scope: Scope, row: Delivery, url: str, now: datetime, sent: list[Delivery]

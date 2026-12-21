@@ -212,6 +212,19 @@ class AlertSender:
         )
         self._digests[key] = _Digest(channel, str(posted["id"]), 1, now)
 
+    async def _acker(self, view: dict[str, Any]) -> str | None:
+        """Who acked as a user mention (their name in Discord, a ping to nobody), when their
+        platform account has a Discord id; else None and the message says "Someone"."""
+        user = view.get("acked_by")
+        if not view.get("acked") or not isinstance(user, str):
+            return None
+        try:
+            discord_id = await self._d.users.discord_id(user)
+        except Exception:
+            log.warning("reading who acked an alert failed; the message says someone")
+            return None
+        return f"<@{discord_id}>" if discord_id else None
+
     async def _show(
         self,
         scope: Scope,
@@ -225,7 +238,7 @@ class AlertSender:
         view, data = post.view, item.get("data") or {}
         message_id = post.message_id if post.channel_id == channel else None
         body: dict[str, Any] = {
-            "embeds": [embed(view)],
+            "embeds": [embed(view, await self._acker(view))],
             "components": self._buttons(scope, ctx, view),
         }
         reminded = item["type"] == "admin.alert.reminded"
@@ -242,7 +255,8 @@ class AlertSender:
         if message_id is not None:
             try:
                 path = f"/channels/{channel}/messages/{message_id}"
-                await self._send(scope, "PATCH", path, guarded(body))
+                # The role's mention is the first post's only (frame 04): an edit takes it off.
+                await self._send(scope, "PATCH", path, guarded(body | {"content": ""}))
                 return message_id
             except RestError as exc:
                 if exc.status != 404:

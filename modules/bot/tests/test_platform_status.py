@@ -23,7 +23,7 @@ from lanstage_bot.platform_command import PLATFORM
 from lanstage_bot.platform_guild import PlatformGuild
 from lanstage_bot.rest import RestClient
 
-OPEN_AT = "2026-12-21T20:00:00+00:00"
+OPEN_AT = (NOW - timedelta(minutes=6)).isoformat()
 NOT_SUPER, NO_MFA = "100000000000000904", "100000000000000905"
 
 
@@ -60,12 +60,13 @@ async def test_status_in_an_event_guild_is_the_event_s_view_for_the_asker_only(
     assert outside.reads == [("state=open", f"acting-{CREW}")]
     assert world.answers[0] == {"type": 5, "data": {"flags": 64}}
     [shown] = world.shown["embeds"]
-    assert shown["title"].endswith(": 12 needs you")
+    assert shown["title"].endswith(": 12 need you")
     lines = shown["description"].split("\n")
     assert len(lines) == 12  # ten incidents, the rest counted, the window
-    assert lines[0].startswith("Down: Screen 0 is dark (since <t:") and lines[0].endswith("acked)")
+    assert lines[0].startswith("Down: Screen 0 is dark (since <t:")
+    assert lines[0].endswith(":t>, acked)")
     assert lines[10] == "… and 2 more on Health."
-    assert lines[11] == "Alerts are sent not now: outside the alert window."
+    assert lines[11] == "Alerts are not sent now: outside the alert window."
     [[health]] = [row["components"] for row in world.shown["components"]]
     assert health["label"] == "Open Health" and health["url"].endswith("/admin/health-view")
 
