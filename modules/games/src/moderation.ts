@@ -202,6 +202,15 @@ export async function edit(w: Change, id: string, b: Edit): Promise<Game> {
   if (b.store_ids !== undefined) {
     changes.store_ids = { old: before.store_ids, new: b.store_ids };
     await w.c.query(`UPDATE games_entries SET store_ids = $2 WHERE id = $1`, [id, b.store_ids]);
+    // The large picture comes from Steam first: a new Steam id has the sweep look again, and its
+    // copy replaces the old one unless the organiser uploaded their own (art.ts).
+    if ((b.store_ids.steam ?? e.steam_sku) !== (before.store_ids.steam ?? null)) {
+      await w.c.query(
+        `UPDATE games_entries SET art_wanted = true, art_tries = 0, art_after = NULL,
+           art_cover_stale = true WHERE id = $1`,
+        [id],
+      );
+    }
   }
   if (b.store_links !== undefined) {
     changes.store_links = { old: e.store_links, new: b.store_links };

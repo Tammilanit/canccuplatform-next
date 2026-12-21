@@ -4,7 +4,7 @@
  * through its own route: it is in no `Game` and no event, which say at most `has_note`.
  */
 import type { FastifyInstance } from "fastify";
-import { KitError, isLanAddress } from "@lanstage/kit";
+import { KitError, isLanAddress, releaseHeld } from "@lanstage/kit";
 import type { Session, SqlClient } from "@lanstage/kit";
 import { COVER_EDGE, finishCopy, reserveCopy } from "./art.js";
 import { conflict, invalid, notFound } from "./errors.js";
@@ -262,19 +262,26 @@ export function linkRoutes(app: FastifyInstance, deps: AppDeps): void {
     if (pic === null) throw invalid("body", "must be a PNG, JPEG or WebP picture");
     const id = gameId(request.params.game_id);
     // Step one commits the copy's row and the audit entry; the file and the event follow.
+    let reserved = 0;
     const file = await change(deps, ctx.tenant_id, session, async (w) => {
       const e = await entered(w, id);
       if (e.status === "merged") throw conflict("game_merged", "A merged game cannot be changed.");
       const made = await reserveCopy(deps, w.c, id, "cover", pic, true, w.now);
+      reserved = pic.data.length;
       await w.audit("games.game.changed", id, {
         cover_url: { old: gameView(e).cover_url, new: "uploaded" },
       });
       return made;
+    }).catch(async (err: unknown) => {
+      // The row rolled back with the audit or the commit; tenants still holds its bytes.
+      await releaseHeld(deps.files.storage, reserved, deps.log);
+      throw err;
     });
     await finishCopy(deps, file, pic.data);
     return change(deps, ctx.tenant_id, session, async (w) => {
       await w.c.query(
-        `UPDATE games_entries SET revision = revision + 1, art_wanted = false WHERE id = $1`,
+        // art_wanted stays: the sweep may still owe the icon, and it never replaces this cover.
+        `UPDATE games_entries SET revision = revision + 1 WHERE id = $1`,
         [id],
       );
       const game = gameView(await reread(w.c, id));
