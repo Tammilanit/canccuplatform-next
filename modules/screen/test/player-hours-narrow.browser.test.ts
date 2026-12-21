@@ -56,6 +56,8 @@ const EVENING: [string, string, number, number][] = [
 interface Drawn {
   form: string;
   hours: DOMRectLike[];
+  /** The heading and, beside it, the stair's "next N h" (timeline-stair.css). */
+  heading: (DOMRectLike & { text: string })[];
   names: (DOMRectLike & { text: string })[];
   bars: DOMRectLike[];
 }
@@ -117,8 +119,11 @@ async function hoursIn(
       view: { qr: null, stale: false, empty: false, ...view },
     },
   ];
-  // The rail's old place, under the box, holds nothing else.
-  for (const r of state.regions) if (r !== rail && r.id !== "header") r.widgets = [];
+  // The box alone where it stands: the boxes it would lie over leave, the layers stay.
+  const apart = (a: Area) =>
+    a.column + a.columns <= area.column || area.column + area.columns <= a.column ||
+    a.row + a.rows <= area.row || area.row + area.rows <= a.row; // prettier-ignore
+  state.regions = state.regions.filter((r) => r === rail || r.id.startsWith("_") || apart(r.area));
   const size: [number, number] = orientation === "landscape" ? [1920, 1080] : [1080, 1920];
   const page = await screenPage(browser, code, size, now, theme === "synthwave" ? await synthwaveCss() : await plainCss()); // prettier-ignore
   try {
@@ -153,7 +158,12 @@ async function hoursIn(
       const bars = [...widget.querySelectorAll(".lanstage-widget__block")]
         .filter(shown)
         .map((e) => rect(e.getBoundingClientRect()));
-      return { form: widget.dataset.form ?? "line", hours, names, bars };
+      const heading = [
+        ...widget.querySelectorAll(".lanstage-widget__title, .lanstage-widget__span-text"),
+      ]
+        .filter(shown)
+        .map((e) => ({ ...text(e), text: e.textContent }));
+      return { form: widget.dataset.form ?? "line", hours, heading, names, bars };
     });
   } finally {
     await page.close();
@@ -165,7 +175,10 @@ const meet = (a: DOMRectLike, b: DOMRectLike): boolean =>
   Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
   Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
 
-/** The overlaps drawn: a name or a bar over an hour's time, two bars over each other. */
+/**
+ * The overlaps drawn: a name or a bar over an hour's time, two bars over each other, the span
+ * over the heading.
+ */
 function overlaps(d: Drawn): string[] {
   const found: string[] = [];
   for (const [h, hour] of d.hours.entries()) {
@@ -176,6 +189,9 @@ function overlaps(d: Drawn): string[] {
   for (const [a, bar] of d.bars.entries())
     for (const [b, other] of d.bars.entries())
       if (b > a && meet(bar, other)) found.push(`bar ${String(a)} over bar ${String(b)}`);
+  const [title, span] = d.heading;
+  if (title !== undefined && span !== undefined && meet(title, span))
+    found.push(`"${span.text}" over "${title.text}"`);
   return found;
 }
 

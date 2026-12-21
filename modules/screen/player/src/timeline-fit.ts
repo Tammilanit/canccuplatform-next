@@ -169,6 +169,26 @@ function placeStair(widget: HTMLElement): void {
   }
 }
 
+const SPAN_OFF = "lanstage-widget__span-text--off";
+
+/**
+ * The stair's "next N h" stands at the heading's line, at the box's right edge
+ * (timeline-stair.css): in a box so narrow that the heading wraps (360 px wide, a portrait
+ * screen's third) it lay over the heading's words (#1419), so it goes there. The subtitle and the
+ * axis still say how many hours the line holds.
+ */
+function placeSpan(widget: HTMLElement): void {
+  const span = widget.querySelector<HTMLElement>(".lanstage-widget__span-text");
+  const title = widget.querySelector<HTMLElement>(".lanstage-widget__title");
+  if (span === null || title === null) return;
+  span.classList.remove(SPAN_OFF);
+  if (!shown(span)) return;
+  const a = textBox(title);
+  const b = textBox(span);
+  if (a.right > b.left && b.right > a.left && a.bottom > b.top && b.bottom > a.top)
+    span.classList.add(SPAN_OFF);
+}
+
 export function fitTimelineForm(root: ParentNode): void {
   for (const widget of root.querySelectorAll<HTMLElement>(WIDGET)) {
     // Not laid out yet: it waits for a tick on the page.
@@ -180,6 +200,7 @@ export function fitTimelineForm(root: ParentNode): void {
     for (const slot of slots) slot.classList.remove(SLOT_OFF);
     // The rows folded at the last fit shown first: hidden, placeStair found nothing to place.
     for (const row of widget.querySelectorAll(`.${STAIR_OFF}`)) row.classList.remove(STAIR_OFF);
+    placeSpan(widget);
     placeStair(widget);
     foldStair(widget);
     // The ranges go first: each item's times stand on the axis under it, as a small box draws
