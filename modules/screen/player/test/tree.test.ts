@@ -97,3 +97,94 @@ describe("the template tree renderer (contracts/theming.md, The parsed tree)", (
     expect(html([node], { v: true })).toBe("");
   });
 });
+
+// #1397: the motion layer (motion.ts) matches a value with its own by this key alone, so a row
+// added or gone, or two rows with equal values, never moves an animation to another element.
+describe("the motion keys the renderer gives (#1397)", () => {
+  const keysOf = (nodes: TreeNode[], view: Record<string, unknown>): string[] => {
+    const box = document.createElement("div");
+    box.append(...renderTree(nodes, view));
+    return [...box.querySelectorAll("[data-motion-key]")].map(
+      (el) => `${el.getAttribute("data-motion-key") ?? ""}=${el.textContent}`,
+    );
+  };
+  const row: TreeNode = {
+    section: "rows",
+    inverted: false,
+    children: [
+      {
+        element: "li",
+        attrs: {},
+        children: [
+          { element: "strong", attrs: {}, children: [{ field: "name" }] },
+          { element: "span", attrs: {}, children: [{ text: "+" }, { field: "players" }] },
+          { element: "em", attrs: {}, children: [{ text: "players" }] },
+        ],
+      },
+    ],
+  };
+
+  it("keys each element that shows a field by its row's id and the field", () => {
+    const view = { rows: [{ id: "a", name: "Ann", players: 3 }, { id: "b", name: "Bo", players: 3 }] }; // prettier-ignore
+    expect(keysOf([row], view)).toEqual([
+      "rows=a:name=Ann",
+      "rows=a:players=+3",
+      "rows=b:name=Bo",
+      "rows=b:players=+3",
+    ]);
+  });
+
+  it("keeps a row's keys when a row is added before it", () => {
+    const one = { rows: [{ game_id: "g2", name: "B", players: 4 }] };
+    const two = { rows: [{ game_id: "g1", name: "A", players: 9 }, ...one.rows] };
+    expect(keysOf([row], two).slice(2)).toEqual(keysOf([row], one));
+  });
+
+  it("takes the row's own id, else its name, else its place", () => {
+    const keys = (item: Record<string, unknown>) => keysOf([row], { rows: [item] })[0];
+    expect(keys({ id: "i", game_id: "g", name: "N" })).toBe("rows=i:name=N");
+    expect(keys({ game_id: null, application_id: "app", name: "N" })).toBe("rows=app:name=N");
+    expect(keys({ seq: 4, name: "N" })).toBe("rows=4:name=N");
+    expect(keys({ name: "N" })).toBe("rows=N:name=N");
+    expect(keysOf([row], { rows: [{ players: 1 }, { players: 2 }] })).toEqual([
+      "rows#0:name=",
+      "rows#0:players=+1",
+      "rows#1:name=",
+      "rows#1:players=+2",
+    ]);
+  });
+
+  // PR #1398 review: told apart by their order, a removed row would move its value to the next.
+  it("tells rows that share a name apart by their time, else keys none of them", () => {
+    const at = (name: string, starts_at?: string) => ({ name, players: 1, starts_at });
+    expect(keysOf([row], { rows: [at("A", "19:00"), at("A", "20:00"), at("B")] })).toEqual([
+      "rows=A@19:00:name=A",
+      "rows=A@19:00:players=+1",
+      "rows=A@20:00:name=A",
+      "rows=A@20:00:players=+1",
+      "rows=B:name=B",
+      "rows=B:players=+1",
+    ]);
+    expect(keysOf([row], { rows: [at("A"), at("A", "20:00"), at("B")] })).toEqual([
+      "rows=A@20:00:name=A",
+      "rows=A@20:00:players=+1",
+      "rows=B:name=B",
+      "rows=B:players=+1",
+    ]);
+    expect(keysOf([row], { rows: [at("A", "19:00"), at("A", "19:00")] })).toEqual([]);
+  });
+
+  it("names the sections over objects on the way, and keys no element without a field", () => {
+    const nodes: TreeNode[] = [
+      { element: "p", attrs: {}, children: [{ text: "static" }] },
+      {
+        section: "game",
+        inverted: false,
+        children: [
+          { element: "b", attrs: { class: [{ field: "name" }] }, children: [{ field: "name" }] },
+        ],
+      },
+    ];
+    expect(keysOf(nodes, { game: { name: "chess" } })).toEqual(["game:name=chess"]);
+  });
+});

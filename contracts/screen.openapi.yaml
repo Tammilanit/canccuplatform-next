@@ -1491,6 +1491,12 @@ components:
                     ends_at:
                       type: [string, "null"]
                       format: date-time
+            hype_moves_level:
+              type: boolean
+              description: |
+                Additive (#1396): set with `hype`; whether the hype moves the zone's level (step 4a). `false` for a zone
+                that pins its level or has Follow the day off: the player then plays every effect the level allows,
+                whatever the hype (contracts/screen.md, Motion and burn-in drift).
             scene:
               type: object
               description: |

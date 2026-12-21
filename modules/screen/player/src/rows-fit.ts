@@ -107,8 +107,13 @@ function othersRow(box: HTMLElement, list: Element): HTMLElement {
   name.textContent = "Other games";
   const meta = doc.createElement("span");
   meta.className = "lanstage-widget__meta";
+  // Its keys as the renderer gives the server's own row (tree.ts), so its count rolls into that
+  // row's when the server sends one (motion.ts): Top games counts hours, Playing now players.
+  const hours = box.classList.contains("lanstage-widget--top_games");
+  name.dataset.motionKey = "others:name";
+  meta.dataset.motionKey = hours ? "others:hours" : "others:players";
   meta.append(doc.createTextNode("0"));
-  if (box.classList.contains("lanstage-widget--top_games")) meta.append(doc.createTextNode(" h"));
+  if (hours) meta.append(doc.createTextNode(" h"));
   row.append(name, meta);
   list.append(row);
   return row;

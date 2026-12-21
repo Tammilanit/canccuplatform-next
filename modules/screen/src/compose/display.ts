@@ -31,6 +31,11 @@ export interface Display {
   scene?: SceneLook;
   /** The zone's hype as Moments sent it (#787 D12); absent while none is known. */
   hype?: ZoneHype;
+  /**
+   * Whether the hype moves the zone's level (step 4a), set with `hype`: the player lets the hype
+   * gate the effects only then, so a pinned zone plays all its level allows (#1396).
+   */
+  hype_moves_level?: boolean;
   /** The zone's `smoothness` (#922), set with the zone's views as the stage is. */
   smoothness?: Smoothness;
 }
@@ -122,7 +127,7 @@ export function displayOf(input: DisplayInput): { display: Display; motion: Zone
       motion_style: motionStyleOf(input.tokens?.motion_style),
       motion: legacyMotion(motion.level),
       drift: input.settings.get("burn_in_drift", false) === true,
-      ...(hype === null ? {} : { hype }),
+      ...(hype === null ? {} : { hype, hype_moves_level: hypeApplies(hype, levels) }),
       ...(scene === null
         ? {}
         : {

@@ -77,6 +77,8 @@ export interface ScreenState {
     scene?: SceneView;
     /** The zone's hype (#787 D12); absent until Moments sends one. */
     hype?: { level: number; phase: string; item: unknown };
+    /** Whether the hype moves the zone's level (#1396); absent without a hype, and from an older server. */
+    hype_moves_level?: boolean;
     /** The zone's smoothness (#922); absent from a server that predates it: `smooth`. */
     smoothness?: string;
   };

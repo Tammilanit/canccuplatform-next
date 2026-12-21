@@ -1,5 +1,8 @@
 // @vitest-environment happy-dom
-/** The motion vocabulary on the screen (contracts/theming.md, Motion vocabulary). */
+/**
+ * The motion vocabulary on the screen (contracts/theming.md, Motion vocabulary). Each value carries
+ * the motion key the renderer gives it (tree.ts, #1397), as the layer animates only those.
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { motionStyleOf } from "@lanstage/ui";
 import { MotionLayer, SPOTLIGHT_GAP_MS, spotlightParts } from "../src/motion.js";
@@ -51,10 +54,13 @@ describe("the motion layer", () => {
   });
 
   it("rolls a changed number and flaps a changed time, never on the first draw", () => {
-    const { root, box } = stage("<b>12</b><span>19:30</span><i>Players</i>");
+    const { root, box } = stage(
+      "<b data-motion-key='n'>12</b><span data-motion-key='t'>19:30</span><i>Players</i>",
+    );
     layer.apply(root, "calm", STYLE, T0);
     expect(box.querySelector(".lanstage-fx")).toBeNull();
-    box.innerHTML = "<b>13</b><span>19:45</span><i>Players</i>";
+    box.innerHTML =
+      "<b data-motion-key='n'>13</b><span data-motion-key='t'>19:45</span><i>Players</i>";
     layer.apply(root, "calm", STYLE, T0 + 1000);
     expect(box.querySelector("b")?.className).toBe("lanstage-fx lanstage-fx--roll");
     expect(box.querySelector("span")?.className).toBe("lanstage-fx lanstage-fx--flap");
@@ -64,51 +70,51 @@ describe("the motion layer", () => {
   });
 
   it("rolls a changed decimal: only `:` separates a time", () => {
-    const { root, box } = stage("<b>12.50</b>");
+    const { root, box } = stage("<b data-motion-key='n'>12.50</b>");
     layer.apply(root, "calm", STYLE, T0);
-    box.innerHTML = "<b>13.75</b>";
+    box.innerHTML = "<b data-motion-key='n'>13.75</b>";
     layer.apply(root, "calm", STYLE, T0 + 1000);
     expect(box.querySelector("b")?.className).toBe("lanstage-fx lanstage-fx--roll");
   });
 
   it("plays nothing at none, nor on a clock, nor on a running countdown", () => {
-    const { root, box } = stage("<b>12</b>");
+    const { root, box } = stage("<b data-motion-key='n'>12</b>");
     layer.apply(root, "none", STYLE, T0);
-    box.innerHTML = "<b>13</b>";
+    box.innerHTML = "<b data-motion-key='n'>13</b>";
     layer.apply(root, "none", STYLE, T0 + 1000);
     expect(box.querySelector(".lanstage-fx")).toBeNull();
-    const clock = stage("<b>20:00</b>", "clock");
+    const clock = stage("<b data-motion-key='n'>20:00</b>", "clock");
     layer.apply(clock.root, "party", STYLE, T0);
-    clock.box.innerHTML = "<b>20:01</b>";
+    clock.box.innerHTML = "<b data-motion-key='n'>20:01</b>";
     layer.apply(clock.root, "party", STYLE, T0 + 60_000);
     expect(clock.box.querySelector(".lanstage-fx")).toBeNull();
   });
 
   it("sweeps a changed box at lively, one spotlight every 10 seconds, the next waiting its turn", () => {
-    const a = stage("<b>1</b>");
-    const b = stage("<b>1</b>");
+    const a = stage("<b data-motion-key='n'>1</b>");
+    const b = stage("<b data-motion-key='n'>1</b>");
     const root = document.body;
     layer.apply(root, "lively", STYLE, T0);
-    a.box.innerHTML = "<b>2</b>";
+    a.box.innerHTML = "<b data-motion-key='n'>2</b>";
     layer.apply(root, "lively", STYLE, T0 + 1000);
     expect(a.box.querySelector(".lanstage-fx-layer--sweep")).not.toBeNull();
-    b.box.innerHTML = "<b>2</b>";
+    b.box.innerHTML = "<b data-motion-key='n'>2</b>";
     layer.apply(root, "lively", STYLE, T0 + 2000);
     expect(b.box.querySelector(".lanstage-fx-layer--sweep")).toBeNull();
     layer.apply(root, "lively", STYLE, T0 + 1000 + SPOTLIGHT_GAP_MS);
     expect(b.box.querySelector(".lanstage-fx-layer--sweep")).not.toBeNull();
     // No sweep at calm: only the values change.
-    const c = stage("<b>1</b>");
+    const c = stage("<b data-motion-key='n'>1</b>");
     layer.apply(root, "calm", STYLE, T0 + 60_000);
-    c.box.innerHTML = "<b>5</b>";
+    c.box.innerHTML = "<b data-motion-key='n'>5</b>";
     layer.apply(root, "calm", STYLE, T0 + 80_000);
     expect(c.box.querySelector(".lanstage-fx-layer--sweep")).toBeNull();
   });
 
   it("adds a pop or a tilt after the sweep at party", () => {
-    const { root, box } = stage("<b>1</b>");
+    const { root, box } = stage("<b data-motion-key='n'>1</b>");
     layer.apply(root, "party", STYLE, T0);
-    box.innerHTML = "<b>2</b>";
+    box.innerHTML = "<b data-motion-key='n'>2</b>";
     layer.apply(root, "party", STYLE, T0 + 1000);
     expect(box.classList.contains("lanstage-fx--pop")).toBe(true);
   });
@@ -174,9 +180,9 @@ describe("the motion layer", () => {
 
   it("ends the spotlight at the start, and holds sweeps back while it lasts", () => {
     const cd = stage(countdown(4 * 60_000), "countdown");
-    const other = stage("<b>1</b>");
+    const other = stage("<b data-motion-key='n'>1</b>");
     layer.apply(document.body, "lively", STYLE, T0);
-    other.box.innerHTML = "<b>2</b>";
+    other.box.innerHTML = "<b data-motion-key='n'>2</b>";
     layer.apply(document.body, "lively", STYLE, T0 + 20_000);
     expect(other.box.querySelector(".lanstage-fx-layer--sweep")).toBeNull();
     layer.apply(document.body, "lively", STYLE, T0 + 4 * 60_000);

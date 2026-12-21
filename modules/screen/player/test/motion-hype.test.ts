@@ -7,11 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { motionStyleOf } from "@lanstage/ui";
 import { CHANGE_FADE_MS, CHANGE_HOLD_MS } from "../src/change-glow.js";
 import { LevelGate } from "../src/level-gate.js";
-import { MotionLayer, SPOTLIGHT_GAP_MS } from "../src/motion.js";
+import { MotionLayer, SPOTLIGHT_GAP_MS, gatingHype } from "../src/motion.js";
 import type { Level } from "../src/motion.js";
 
 const STYLE = motionStyleOf(undefined);
 const T0 = Date.parse("2026-06-01T20:00:00Z");
+/** A number as the renderer draws one, with its motion key (tree.ts). */
+const B12 = `<b data-motion-key="n">12</b>`;
+const B13 = `<b data-motion-key="n">13</b>`;
 
 function stage(inner: string, type = "stats"): { root: HTMLElement; box: HTMLElement } {
   const root = document.createElement("main");
@@ -44,10 +47,10 @@ describe("the change glow", () => {
 
   for (const level of ["none", "calm", "lively", "party"] as Level[]) {
     it(`holds on a changed box for the hold time and fades over 10 s, at ${level}`, () => {
-      const { root, box } = stage("<b>12</b>");
+      const { root, box } = stage(B12);
       layer.apply(root, level, STYLE, T0);
       expect(glow(box)).toBe(0);
-      box.innerHTML = "<b>13</b>";
+      box.innerHTML = B13;
       layer.apply(root, level, STYLE, T0 + 1000);
       expect(glow(box)).toBe(1);
       layer.apply(root, level, STYLE, T0 + 1000 + CHANGE_HOLD_MS);
@@ -60,9 +63,9 @@ describe("the change glow", () => {
   }
 
   it("comes back after a redraw in place resets the box's classes", () => {
-    const { root, box } = stage("<b>12</b>");
+    const { root, box } = stage(B12);
     layer.apply(root, "calm", STYLE, T0);
-    box.innerHTML = "<b>13</b>";
+    box.innerHTML = B13;
     layer.apply(root, "calm", STYLE, T0 + 1000);
     box.className = "lanstage-widget lanstage-widget--stats lanstage-is-active";
     layer.apply(root, "calm", STYLE, T0 + 2000);
@@ -70,20 +73,20 @@ describe("the change glow", () => {
   });
 
   it("glows only for a change a new state brings, never for one the screen's clock makes", () => {
-    const { root, box } = stage("<b>12</b>");
+    const { root, box } = stage(B12);
     layer.apply(root, "calm", STYLE, T0, undefined, 7);
-    box.innerHTML = "<b>13</b>";
+    box.innerHTML = B13;
     layer.apply(root, "calm", STYLE, T0 + 1000, undefined, 7);
     expect(box.classList.contains("lanstage-changed")).toBe(false);
-    box.innerHTML = "<b>14</b>";
+    box.innerHTML = `<b data-motion-key="n">14</b>`;
     layer.apply(root, "calm", STYLE, T0 + 2000, undefined, 8);
     expect(box.classList.contains("lanstage-changed")).toBe(true);
   });
 
   it("never glows on the first draw or on a clock", () => {
-    const { root, box } = stage("<b>19:30</b>", "clock");
+    const { root, box } = stage(`<b data-motion-key="time">19:30</b>`, "clock");
     layer.apply(root, "lively", STYLE, T0);
-    box.innerHTML = "<b>19:31</b>";
+    box.innerHTML = `<b data-motion-key="time">19:31</b>`;
     layer.apply(root, "lively", STYLE, T0 + 60_000);
     expect(box.classList.contains("lanstage-changed")).toBe(false);
   });
@@ -91,9 +94,9 @@ describe("the change glow", () => {
   // #1183: the tournament's updates are quiet, so its stage never glows after an update.
   for (const level of ["none", "calm", "lively", "party"] as Level[]) {
     it(`never glows on a changed tournament box, though its number still rolls, at ${level}`, () => {
-      const { root, box } = stage("<b>12</b>", "tournament");
+      const { root, box } = stage(B12, "tournament");
       layer.apply(root, level, STYLE, T0);
-      box.innerHTML = "<b>13</b>";
+      box.innerHTML = B13;
       layer.apply(root, level, STYLE, T0 + 1000);
       expect(box.classList.contains("lanstage-changed")).toBe(false);
       expect(box.querySelector("b")?.classList.contains("lanstage-fx--roll")).toBe(
@@ -115,9 +118,9 @@ describe("the effects the hype lets through", () => {
   /** The effect layers and moves a change plays on a box at party, with the hype's phase. */
   function played(phase: string | undefined): string[] {
     const layer = new MotionLayer(document.body);
-    const { root, box } = stage("<b>12</b><i>Players</i>");
+    const { root, box } = stage(`${B12}<i>Players</i>`);
     layer.apply(root, "party", STYLE, T0, phase);
-    box.innerHTML = "<b>13</b><i>Players</i>";
+    box.innerHTML = `${B13}<i>Players</i>`;
     layer.apply(root, "party", STYLE, T0 + SPOTLIGHT_GAP_MS, phase);
     const fx = [...box.querySelectorAll(".lanstage-fx-layer")].map((e) => e.className);
     const moves = ["lanstage-fx--pop", "lanstage-fx--tilt"].filter((c) =>
@@ -139,6 +142,21 @@ describe("the effects the hype lets through", () => {
     ]);
     // A server that sends no hype: the level alone decides, as before.
     expect(played(undefined)).toEqual(played("live"));
+  });
+
+  // #1396, PR #833 (motion.ts:121): the hype gated the effects of a zone that pins its level or
+  // has Follow the day off too, so a zone pinned to party got no sweep, pop or burst for most of
+  // the day. Such a zone keeps its own level (screen.md, step 4a): every effect it allows plays.
+  it("lets a pinned zone, or one not following the day, play every effect its level allows", () => {
+    const pinned = { hype: { level: 0.1, phase: "quiet" }, hype_moves_level: false };
+    expect(gatingHype(pinned)).toBeUndefined();
+    expect(played(gatingHype(pinned))).toEqual(played("live"));
+    expect(gatingHype({ hype: { level: 0.1, phase: "quiet" }, hype_moves_level: true })).toBe(
+      "quiet",
+    );
+    // A server that predates the flag: the hype gates, as before.
+    expect(gatingHype({ hype: { level: 0.1, phase: "quiet" } })).toBe("quiet");
+    expect(gatingHype(undefined)).toBeUndefined();
   });
 
   // #1183, the lead's clip 13: the full-screen announcement's "Posted 3 min ago" turned with the
@@ -182,6 +200,20 @@ describe("the countdown spotlight under a changing hype", () => {
     expect(box.parentElement?.querySelector(".lanstage-fx-layer--burst")).not.toBeNull();
     layer.apply(root, "party", STYLE, T0 + 2000, "after");
     expect(parts(box)).toEqual([]);
+  });
+
+  // #1396, PR #833 (motion.ts:204): the parts are picked again at every update, so a spotlight
+  // that started while `building` takes its pop and burst once the zone keeps its own level (it
+  // was pinned to party), though neither the level nor the hype's phase changed.
+  it("picks the parts again at every update: a spotlight started while building, then pinned", () => {
+    const layer = new MotionLayer(document.body);
+    const { root, box } = stage(countdown, "countdown");
+    const building = { hype: { level: 0.5, phase: "building" } };
+    layer.apply(root, "party", STYLE, T0, gatingHype({ ...building, hype_moves_level: true }));
+    expect(parts(box)).toEqual([]);
+    layer.apply(root, "party", STYLE, T0 + 1000, gatingHype({ ...building, hype_moves_level: false })); // prettier-ignore
+    expect(parts(box)).toEqual(["pop", "burst"]);
+    expect(box.parentElement?.querySelector(".lanstage-fx-layer--burst")).not.toBeNull();
   });
 });
 
