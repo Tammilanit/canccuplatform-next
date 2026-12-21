@@ -218,9 +218,15 @@
   min-height: 2.75rem;
   display: flex;
   align-items: center;
+  list-style: none;
 }
 
-/* A flex summary loses the disclosure marker: draw one, as the assign row does. */
+/* A flex summary loses the disclosure marker: draw one, as the assign row does, and hide
+   WebKit's, which a flex summary may still draw. */
+.lanstage-studio-setup summary::-webkit-details-marker {
+  display: none;
+}
+
 .lanstage-studio-setup summary::after {
   content: "▾";
   margin-left: 0.375rem;
