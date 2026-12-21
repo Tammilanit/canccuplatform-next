@@ -50,17 +50,30 @@ describe("the food strip's frames", () => {
 });
 
 // #1413: f2 comes 2 s after f1; a busy runner whose f1 shot and checks took over 3.5 s shot the
-// next step's info view as f2, quietly. A frame that can no longer land in its view fails.
-describe("a food strip frame that comes late", () => {
+// next step's info view as f2, quietly. A frame that can no longer land in its view fails; a frame
+// whose view still shows is shot, however late (#1425: only a step with a join QR turns at its half).
+describe("a strip frame that comes late", () => {
   const T = Date.parse("2026-06-01T20:00:00Z");
 
   it("is shot while its view still shows", () => {
-    expect(frameLate("f2", 4500, T, T + 4500)).toBeNull();
-    expect(frameLate("f2", 4500, T, T + 5700)).toBeNull();
+    expect(frameLate("living-food", 1, T, T + 4500)).toBeNull();
+    expect(frameLate("living-food", 1, T, T + 5700)).toBeNull();
   });
 
   it("fails once its view turns before the shot can land", () => {
-    expect(frameLate("f2", 4500, T, T + 5900)).toMatch(/f2 .*1400 ms late/);
-    expect(frameLate("f1", 2500, T, T + 2900)).toMatch(/f1 .*400 ms late/);
+    expect(frameLate("living-food", 1, T, T + 5900)).toMatch(/living-food: f2 .*1400 ms late/);
+    expect(frameLate("living-food", 0, T, T + 2900)).toMatch(/living-food: f1 .*400 ms late/);
+  });
+
+  it("is shot past the half step when its food step has no join view", () => {
+    // f4, On the way, shows until its stage ends at 18 s.
+    expect(frameLate("living-food", 3, T, T + 17_500)).toBeNull();
+    expect(frameLate("living-food", 3, T, T + 17_900)).toMatch(/f4 .*3400 ms late/);
+  });
+
+  it("is shot within its stage on the stepdown strip", () => {
+    // f2, the result in the rail, shows until its 60 s step ends at 66 s.
+    expect(frameLate("living-stepdown", 1, T, T + 8900)).toBeNull();
+    expect(frameLate("living-stepdown", 1, T, T + 65_900)).toMatch(/living-stepdown: f2 .* late/);
   });
 });

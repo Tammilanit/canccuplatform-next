@@ -146,20 +146,31 @@ export const MOMENTS_FRAMES_MS = {
   "living-stepdown": [2500, STEP_S * 1000 + 2500],
 };
 
-/** A food step's views turn at each half (food-views.ts); every frame sits within one half. */
+/** A food step with a join QR turns its views at each half (food-views.ts). */
 const HALF_MS = (STEP_S * 1000) / 2;
+
+/**
+ * When each frame's view ends, in ms into the strip: the shot must land before it. Only a food
+ * step with a join QR turns its views at the half (food-views.ts: a box without one never turns),
+ * so the open order and last call end at their halves; On the way and Pizza is here at their
+ * stage's end. Stepdown's hero result ends with its hero time, and the rail's at its 60 s step.
+ */
+const VIEW_ENDS_MS = {
+  "living-food": [HALF_MS, STEP_S * 1000, STEP_S * 1000 + HALF_MS, 3 * STEP_S * 1000, 4 * STEP_S * 1000], // prettier-ignore
+  "living-stepdown": [STEP_S * 1000, STEP_S * 1000 + 60_000],
+};
 /** How long a shot takes to land once asked for. */
 const CAPTURE_MS = 200;
 
 /**
- * Why the frame `name`, due `ms` into the strip that started at `start`, cannot be shot at `now`:
- * its view turns before the shot lands (a busy runner's earlier frame took too long, and `waitUntil`
+ * Why frame `n` of `view`, due in the strip that started at `start`, cannot be shot at `now`: its
+ * view ends before the shot lands (a busy runner's earlier frame took too long, and `waitUntil`
  * returns at once when late), or null. Without it a late f2 quietly shot the next view (#1413).
  */
-export function frameLate(name, ms, start, now) {
-  const turns = start + Math.ceil((ms + 1) / HALF_MS) * HALF_MS;
-  if (now + CAPTURE_MS <= turns) return null;
-  return `${name} is ${String(now - start - ms)} ms late: its view turns before the shot lands`;
+export function frameLate(view, n, start, now) {
+  const ms = MOMENTS_FRAMES_MS[view][n];
+  if (now + CAPTURE_MS <= start + VIEW_ENDS_MS[view][n]) return null;
+  return `${view}: f${String(n + 1)} is ${String(now - start - ms)} ms late: its view ends before the shot lands`; // prettier-ignore
 }
 
 /**
@@ -172,8 +183,8 @@ export async function momentsStrip(page, view, shoot) {
   );
   for (const [n, ms] of MOMENTS_FRAMES_MS[view].entries()) {
     await waitUntil(page, startsAt + ms);
-    const late = frameLate(`f${String(n + 1)}`, ms, startsAt, Date.now());
-    if (late !== null) throw new Error(`${view}: ${late}`);
+    const late = frameLate(view, n, startsAt, Date.now());
+    if (late !== null) throw new Error(late);
     await shoot(`f${String(n + 1)}`);
   }
   if (view === "living-food") {

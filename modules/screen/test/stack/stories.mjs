@@ -41,21 +41,49 @@ export async function storiesOff(demo) {
  * studio holds them itself (studio-shots.mjs). A run stopped by Ctrl-C or a timeout's signal puts
  * them back too: the next run on a kept stack would find none on and leave them off. It exits
  * with the signal's own code, and `release` takes its listeners away again.
+ *
+ * A hold taken while one is active (the Screen studio's inside the driver's) joins it: only the
+ * last release puts them back, and one set of listeners exits only after that put back. Two
+ * holds' listeners would race, and the inner one's (nothing to put back) exited before the
+ * outer one's PUT went out, leaving every story off (#1425).
  */
 export async function holdStoriesOff(demo, fail) {
+  if (held) return held.join();
+  held = await sharedHold(demo, fail);
+  return held.join();
+}
+
+/** The active hold, shared by every holder until the last lets go (holdStoriesOff). */
+let held = null;
+
+async function sharedHold(demo, fail) {
   let back = await storiesOff(demo);
+  let holders = 0;
   const stops = Object.entries(SIGNAL_EXITS).map(([signal, code]) => [
     signal,
-    () => void release().finally(() => process.exit(code)),
+    () => void putBack().finally(() => process.exit(code)),
   ]);
-  const release = async () => {
+  const putBack = async () => {
     for (const [signal, stop] of stops) process.removeListener(signal, stop);
+    if (held === hold) held = null;
     const now = back;
     back = async () => undefined;
     await now().catch((err) => fail(`stories back on: ${String(err).split("\n")[0]}`));
   };
+  const hold = {
+    join() {
+      holders += 1;
+      let released = false;
+      return async () => {
+        if (released) return;
+        released = true;
+        holders -= 1;
+        if (holders === 0) await putBack();
+      };
+    },
+  };
   for (const [signal, stop] of stops) process.once(signal, stop);
-  return release;
+  return hold;
 }
 
 /** 128 + the signal's number, as a shell reports a run the signal stopped. */

@@ -130,6 +130,43 @@ describe("the screens' hold on the stories", () => {
     },
   );
 
+  it("is shared with a hold taken inside it: only the last release puts them back", async () => {
+    const { demo, calls, on } = moments(STORIES);
+    const outer = await holdStoriesOff(demo, () => undefined);
+    const inner = await holdStoriesOff(demo, () => undefined);
+    await inner();
+    expect(on()).toEqual([]);
+    await outer();
+    expect(on()).toEqual(["doors_open", "meal_served"]);
+    expect(calls.filter((c) => c.startsWith("PUT")).length).toBe(2);
+    for (const signal of SIGNALS) expect(process.listeners(signal)).toEqual(listening.get(signal));
+  });
+
+  it("puts them back before exiting when a signal stops a run holding them twice", async () => {
+    // The driver holds them for the screens and the Screen studio holds them again (#1425): the
+    // inner hold's exit must not cut off the outer hold's put back over HTTP.
+    const { demo, on } = moments(STORIES);
+    const slow = {
+      call: async (method: string, path: string, o?: { body?: unknown }) => {
+        await new Promise((done) => setTimeout(done, 5));
+        return demo.call(method, path, o);
+      },
+    };
+    let exited: string[] | null = null;
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => {
+      exited ??= on();
+      return undefined as never;
+    });
+    await holdStoriesOff(slow, () => undefined);
+    await holdStoriesOff(slow, () => undefined);
+    process.emit("SIGTERM");
+    await vi.waitFor(() => {
+      expect(exit).toHaveBeenCalledWith(143);
+    });
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(exited).toEqual(["doors_open", "meal_served"]);
+  });
+
   it("leaves no signal listener behind once released", async () => {
     const { demo } = moments(STORIES);
     const release = await holdStoriesOff(demo, () => undefined);
