@@ -46,9 +46,12 @@ class FakeDocker:
         path = request.url.path
         self.seen.append((request.method, path))
         if request.method == "GET" and path == "/containers/json":
-            wanted = json.loads(parse_qs(request.url.query.decode())["filters"][0])["label"]
+            query = parse_qs(request.url.query.decode())
+            wanted = json.loads(query["filters"][0])["label"]
             pairs = [w.split("=", 1) for w in wanted]
             found = [b for b in self.boxes if all(b.labels.get(k) == v for k, v in pairs)]
+            if query.get("all") != ["1"]:  # Docker lists only running containers without it
+                found = [b for b in found if b.state == "running"]
             return httpx.Response(200, json=[{"Id": b.id, "Labels": b.labels} for b in found])
         parts = path.strip("/").split("/")
         box = self._box(parts[1]) if len(parts) >= 2 else None
@@ -82,6 +85,16 @@ class FakeDocker:
         }
 
 
-def part(name: str, project: str = "lanstage", ident: str | None = None) -> Box:
-    labels = {"lanstage.part": name, "com.docker.compose.project": project}
-    return Box(ident or f"{project}-{name}-id", labels)
+def part(
+    name: str,
+    project: str = "lanstage",
+    ident: str | None = None,
+    state: str = "running",
+    oneoff: bool = False,
+) -> Box:
+    labels = {
+        "lanstage.part": name,
+        "com.docker.compose.project": project,
+        "com.docker.compose.oneoff": str(oneoff),  # Compose writes "True" or "False"
+    }
+    return Box(ident or f"{project}-{name}-id", labels, state=state)

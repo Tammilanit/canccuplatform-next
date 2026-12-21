@@ -7,7 +7,7 @@ The ops sidecar (#1304, the [step 10 plan](../docs/briefs/step-10-admin-operatio
 - Admin offers these to the superadmin only, as typed actions with a guard and an audit entry ([admin.md](admin.md#fixes)).
 
 ## Parts
-A **part** is a container of the stack's Compose project labelled `lanstage.part=<name>` in `deploy/compose.yml`: the modules that admin's health checks watch (tenants, agenda, notify, screen, theming, moments, bot, pizza, matches, games, tournament). Postgres, Valkey, Caddy, admin and the sidecar carry no label and cannot be restarted or read. A name that is not exactly one part of this project is 404 `not_a_part`.
+A **part** is a container of the stack's Compose project labelled `lanstage.part=<name>` in `deploy/compose.yml`: the modules that admin's health checks watch (tenants, agenda, notify, screen, theming, moments, bot, pizza, matches, games, tournament). Postgres, Valkey, Caddy, admin, screen's render pool (`screen-render`) and the sidecar carry no label and cannot be restarted or read. A part is found in any state, so a stopped one (`exited`, or `created` after a dependency failed) can be restarted and read; a `docker compose run` container of a part is none. A name that is not exactly one part of this project is 404 `not_a_part`.
 
 ## Paths
 - `GET /internal/ops/parts/{part}` → `{"part", "state", "health", "started_at", "restart_count"}`: Docker's state (`running`, `restarting`, `exited`, …), its health check's status (`healthy`, `unhealthy`, `starting` or null), when it last started.

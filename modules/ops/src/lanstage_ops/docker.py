@@ -23,10 +23,11 @@ from lanstage_kit import KitError
 
 PART_LABEL = "lanstage.part"
 PROJECT_LABEL = "com.docker.compose.project"
+ONEOFF_LABEL = "com.docker.compose.oneoff"
 PART_RE = re.compile(r"[a-z][a-z0-9-]{0,39}")
 _ID = r"[A-Za-z0-9_.-]+"
 ALLOWED = (
-    ("GET", re.compile(r"/containers/json\?filters=[^&]+")),
+    ("GET", re.compile(r"/containers/json\?all=1&filters=[^&]+")),
     ("GET", re.compile(rf"/containers/{_ID}/json")),
     ("POST", re.compile(rf"/containers/{_ID}/restart\?t=[0-9]+")),
     ("GET", re.compile(rf"/containers/{_ID}/logs\?stdout=1&stderr=1&timestamps=1&tail=[0-9]+")),
@@ -89,9 +90,16 @@ class DockerApi:
         return response
 
     async def ids(self, part: str) -> list[str]:
-        """The containers of this stack labelled as `part`."""
-        labels = [f"{PART_LABEL}={part}", f"{PROJECT_LABEL}={self.project}"]
-        query = urlencode({"filters": json.dumps({"label": labels})})
+        """The containers of this stack labelled as `part`, in every state: without `all` Docker
+        lists only running ones, and a stopped part is the one most in need of Restart and Logs.
+        A `compose run` container carries the part's labels too and is left out, so a stale one
+        never makes the part look scaled."""
+        labels = [
+            f"{PART_LABEL}={part}",
+            f"{PROJECT_LABEL}={self.project}",
+            f"{ONEOFF_LABEL}=False",
+        ]
+        query = urlencode({"all": "1", "filters": json.dumps({"label": labels})})
         found = (await self.call("GET", f"/containers/json?{query}")).json()
         return [str(c["Id"]) for c in found if isinstance(c, dict) and "Id" in c]
 

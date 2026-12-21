@@ -81,3 +81,23 @@ async def test_restart_inspects_then_restarts_the_one_part() -> None:
     assert fake.restarted == ["abc"]
     assert [m for m, _ in fake.seen] == ["GET", "GET", "POST", "GET", "GET"]
     assert fake.seen[2] == ("POST", "/containers/abc/restart")
+
+
+async def test_a_stopped_part_is_found_restarted_and_read() -> None:
+    """A part stopped by hand, or left `created` after a dependency failed, is the one most in
+    need of Restart and Logs: the list asks for every state, not only running ones."""
+    fake = FakeDocker([part("screen", ident="abc", state="exited")])
+    fake.boxes[0].log = [(2, "2026-12-21T09:00:01.000000000Z fatal: no database")]
+    assert (await api(fake).inspect("screen"))["State"]["Status"] == "exited"
+    await api(fake).restart("screen")
+    assert fake.restarted == ["abc"]
+    [line] = await api(fake).logs("screen", 200)
+    assert line.text == "fatal: no database"
+
+
+async def test_a_one_off_container_of_the_part_is_not_a_second_one() -> None:
+    """A stale `docker compose run screen …` carries the part's labels too; it is never counted,
+    so the part stays one container and is restarted, never refused as scaled."""
+    fake = FakeDocker([part("screen", ident="abc"), part("screen", ident="run1", oneoff=True)])
+    await api(fake).restart("screen")
+    assert fake.restarted == ["abc"]
