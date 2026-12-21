@@ -127,6 +127,28 @@ describe("the airtime scheduler", () => {
     expect(planZone(1_800_000, held, [card({ budget_ms: null })], DEFAULT_AIR).ends).toEqual([]);
   });
 
+  it("only the hero holder goes stale unplaced, counted from its last renewal", () => {
+    const stale = (id: string) => [{ moment_id: id, reason: "stale" }];
+    const holder = (over: Partial<SlotIn>) =>
+      card({ budget_ms: null, on_air_since: null, played_ms: 1000, unplaced_since: 0, ...over });
+    expect(planZone(1_800_000, held, [holder({})], DEFAULT_AIR).ends).toEqual(stale("card"));
+    // Renewed at 10 minutes: its stale time counts from there.
+    const renewed = holder({ fresh_at: 600_000 });
+    expect(planZone(2_399_999, held, [renewed], DEFAULT_AIR).ends).toEqual([]);
+    expect(planZone(2_400_000, held, [renewed], DEFAULT_AIR).ends).toEqual(stale("card"));
+    // A rail announcement placed once and pushed out of every role since keeps its time.
+    const rail = pizza({
+      chain: ["rail"],
+      granted: "pass",
+      on_air_since: null,
+      played_ms: 1000,
+      unplaced_since: 0,
+    });
+    expect(planZone(1_900_000, held, [card({ budget_ms: null }), rail], DEFAULT_AIR).ends).toEqual(
+      [],
+    );
+  });
+
   it("a pass-through moment nobody sees goes stale; one on screen does not", () => {
     const ticker = (over: Partial<SlotIn>) =>
       slot("ticker", { class: "announcement", chain: ["ticker"], budget_ms: null, ...over });

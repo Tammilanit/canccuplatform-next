@@ -75,8 +75,9 @@ export function poolDb(pool: pg.Pool): Db {
       client.release();
     }
   };
-  // The tick passes main first and skips a held zone, then waits for zones in key order, as a
-  // crew action does: no one lock order holds for both, so Postgres may end one as a deadlock's
+  // Crew actions and the tick's passes take zones in `ZONE_ORDER` and then their moments; two
+  // paths still cross (store.ts, `runningMoments`): the tick's sound pump, and an event that
+  // renews a moment by key and then refreshes a bound source. Postgres ends one as a deadlock's
   // victim. Its transaction rolled back whole (its after-commit work never ran), so it runs again;
   // the other one has gone on by then. A crew end lost this way left a moment on air (#845).
   const retried = async <T>(fn: (c: SqlClient) => Promise<T>, tenant: string | null) => {

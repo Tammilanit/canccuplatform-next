@@ -33,6 +33,7 @@ import { Cues } from "./cues/service.js";
 import { SceneTicker, StatusTicker, TICK_MS, tickAll, upkeep } from "./tick.js";
 import { httpAgenda, timeZones } from "./agenda.js";
 import { registerTopic } from "./announce/topic.js";
+import { shutdown } from "./shutdown.js";
 
 const PORT = 8080;
 /** pg_advisory_lock key of the moments migrations; each module has its own. */
@@ -197,23 +198,18 @@ async function main(): Promise<void> {
   for (const t of [tick, resend, hourly]) t.unref();
 
   const stop = async (): Promise<void> => {
-    for (const t of [tick, resend, hourly]) clearInterval(t);
-    await app.close();
-    // The loops stop first: closed, a read that fails as its connection quits logs nothing. Their
-    // close waits out the blocking read (5 s), so the grace below bounds it with the rest.
-    const loops = [platformSub, tenantSub, replaySub].map((s) => s.close());
-    // A dependency that is down may never answer; do not let it hold the exit.
-    const grace = new Promise((resolve) => setTimeout(resolve, 2000).unref());
-    await Promise.race([
-      Promise.allSettled([
-        ...loops,
-        store.close(),
-        ...listenStores.map((s) => s.close()),
-        counters.close(),
-        pool.end(),
-      ]),
-      grace,
-    ]);
+    await shutdown({
+      timers: [tick, resend, hourly],
+      app,
+      loops: [platformSub, tenantSub, replaySub].map((s) => () => s.close()),
+      rest: [
+        () => store.close(),
+        ...listenStores.map((s) => () => s.close()),
+        () => counters.close(),
+        () => pool.end(),
+      ],
+      graceMs: 2000,
+    });
     process.exit(0);
   };
   process.once("SIGTERM", () => void stop());

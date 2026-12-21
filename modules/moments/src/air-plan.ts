@@ -138,8 +138,11 @@ export function planZone(
     else if (
       (waiting(s) && now >= s.fresh_at + air.stale_after_ms[s.class]) ||
       // Unplaced on air its clock is paused, so its time never runs out: a hero holder on a
-      // layout that hides the hero would keep the zone for good (#1339). Hidden keeps its time.
-      (s.unplaced_since !== null && now >= s.unplaced_since + air.stale_after_ms[s.class])
+      // layout that hides the hero would keep the zone for good (#1339). Only the holder, which
+      // keeps others from the hero; a renewal restarts the wait. Hidden keeps its time.
+      (s.moment_id === zone.holder &&
+        s.unplaced_since !== null &&
+        now >= Math.max(s.unplaced_since, s.fresh_at) + air.stale_after_ms[s.class])
     )
       ends.push({ moment_id: s.moment_id, reason: "stale" });
   }

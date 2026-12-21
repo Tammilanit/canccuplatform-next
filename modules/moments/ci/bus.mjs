@@ -5,7 +5,14 @@ import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { connect } from "node:net";
 
-export function xadd(tenant, module, type, data) {
+// `at` is for the tests: the checks always reach the stack's Valkey.
+export function xadd(
+  tenant,
+  module,
+  type,
+  data,
+  at = { host: "valkey", port: 6379, timeoutMs: 5000 },
+) {
   const e = {
     id: randomUUID(),
     type,
@@ -19,10 +26,10 @@ export function xadd(tenant, module, type, data) {
   const cmd = `*${args.length}\r\n${args.map((a) => `$${Buffer.byteLength(a)}\r\n${a}\r\n`).join("")}`;
   return new Promise((resolve, reject) => {
     let replied = false;
-    const s = connect(6379, "valkey", () => s.write(cmd));
+    const s = connect(at.port, at.host, () => s.write(cmd));
     // A Valkey that takes the connection and never answers fails the check, not the CI job's
     // timeout: neither `data` nor `error` would ever fire.
-    s.setTimeout(5000, () => s.destroy(new Error("XADD timed out")));
+    s.setTimeout(at.timeoutMs, () => s.destroy(new Error("XADD timed out")));
     s.once("data", (d) => {
       replied = true;
       s.end();
