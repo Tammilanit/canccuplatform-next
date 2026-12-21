@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import logging
 import secrets
-import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -38,7 +37,6 @@ from .deps import Deps
 from .framework import NeedsSignIn, NoRight, Refused, Unreachable
 from .notes import Notes
 from .photos import CREW, KEEP_S, MARK, PHOTOS, mark, picture_of, upload
-from .router import FRESH_S
 
 log = logging.getLogger("lanstage_bot.photo_reactions")
 
@@ -50,35 +48,20 @@ CLEARED = frozenset({"MESSAGE_REACTION_REMOVE_ALL", "MESSAGE_REACTION_REMOVE_EMO
 NO_PHOTO = f"{PHOTOS}/00000000-0000-0000-0000-000000000000"
 
 
-async def photos_channel(d: Deps, tenant: str) -> str | None:
-    async with d.db.tenant(tenant) as conn:
-        found = await conn.fetchval("SELECT target_id FROM bot_purposes WHERE purpose = 'photos'")
-    return None if found is None else str(found)
-
-
 class PhotoReactions:
     def __init__(
         self,
         d: Deps,
         context: Callable[[str], Awaitable[TenantContext | None]],
         rest: Callable[[], Any],
-        clock: Callable[[], float] = time.monotonic,
+        channel: Callable[[str], Awaitable[str | None]],
     ) -> None:
+        """`channel` names the event's #photos: the directory's kept copy (router.py), which a
+        purpose change makes every container forget."""
         self._d = d
         self._context = context
         self._rest = rest
-        self._clock = clock
-        self._channels: dict[str, tuple[float, str | None]] = {}
-
-    async def _photos_channel(self, tenant: str) -> str | None:
-        """Kept for `FRESH_S`, as the routes and flags are: every reaction in every channel of a
-        bound guild asks, so a busy chat would otherwise cost a tenant query per reaction."""
-        hit = self._channels.get(tenant)
-        if hit is not None and self._clock() - hit[0] < FRESH_S:
-            return hit[1]
-        found = await photos_channel(self._d, tenant)
-        self._channels[tenant] = (self._clock(), found)
-        return found
+        self._photos_channel = channel
 
     async def __call__(self, event: str, data: dict[str, Any]) -> None:
         """A router handler: runs inside the event's tenant, as its own task."""

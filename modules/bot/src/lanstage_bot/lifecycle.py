@@ -104,6 +104,13 @@ async def on_platform(d: Deps, event: Event) -> None:
         await user_deleted(d, value)
 
 
+async def on_bot(directory: Directory, event: Event) -> None:
+    """The bot's own events, as every container reads them: a purpose picked, moved or cleared
+    reaches the kept #photos channel at once, whichever container made the change."""
+    if event.tenant is not None and event.type == "bot.purposes.changed":
+        directory.forget(event.tenant)
+
+
 async def on_tenant(d: Deps, directory: Directory, event: Event) -> None:
     """An event's own tenants events: a status or flags change reaches the routers at once, and
     the guild's commands follow (an archived event's are removed); a new name renames the bot."""

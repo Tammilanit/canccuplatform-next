@@ -97,6 +97,12 @@ Handler = Callable[[str, dict[str, Any]], Awaitable[None]]
 """(gateway event, its data), run inside the event's tenant."""
 
 
+async def photos_channel(d: Deps, tenant: str) -> str | None:
+    async with d.db.tenant(tenant) as conn:
+        found = await conn.fetchval("SELECT target_id FROM bot_purposes WHERE purpose = 'photos'")
+    return None if found is None else str(found)
+
+
 class Directory:
     """Guild routes and events' contexts as every router of the container reads them, kept for
     `FRESH_S`, so a presence storm does not ask Postgres or the tenants module per message."""
@@ -107,6 +113,7 @@ class Directory:
         self._routes: dict[str, tuple[str, str]] = {}
         self._routes_at = -FRESH_S
         self._contexts: dict[str, tuple[float, TenantContext | None]] = {}
+        self._photos: dict[str, tuple[float, str | None]] = {}
 
     async def route(self, guild_id: str, *, fresh: bool = False) -> tuple[str, str] | None:
         """(tenant, application) of a bound guild."""
@@ -151,12 +158,25 @@ class Directory:
         self._contexts[tenant] = (self._clock(), ctx)
         return ctx
 
+    async def photos_channel(self, tenant: str) -> str | None:
+        """The `photos` purpose's channel (photo_reactions.py): every reaction in every channel
+        of a bound guild asks, so a busy chat would otherwise cost a tenant query per reaction."""
+        hit = self._photos.get(tenant)
+        if hit is not None and self._clock() - hit[0] < FRESH_S:
+            return hit[1]
+        found = await photos_channel(self._d, tenant)
+        self._photos[tenant] = (self._clock(), found)
+        return found
+
     def forget(self, tenant: str | None = None) -> None:
-        """A tenants event changed an event's status or flags, or a binding changed here."""
+        """A tenants event changed an event's status or flags, its purposes changed, or a
+        binding changed here."""
         if tenant is None:
             self._contexts.clear()
+            self._photos.clear()
         else:
             self._contexts.pop(tenant, None)
+            self._photos.pop(tenant, None)
         self._routes_at = -FRESH_S
 
 

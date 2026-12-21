@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import replace
+from functools import partial
 from typing import Any
 
 import httpx
@@ -26,6 +27,7 @@ from lanstage_bot.notes import Notes
 from lanstage_bot.photo_reactions import NO_PHOTO, PhotoReactions
 from lanstage_bot.photos import CREW as PHOTO_CREW
 from lanstage_bot.rest import RestClient
+from lanstage_bot.router import photos_channel
 
 PHOTOS = "/api/screen/photos"
 RIGHT = "screen.photos.write"
@@ -124,7 +126,8 @@ class Room:
 
         # A fresh handler each time, as after a restart: only Valkey's keys outlive it.
         with tenant_scope("ev-a"):
-            await PhotoReactions(self.d, context, lambda: self.rest)(event, data)
+            channel = partial(photos_channel, self.d)
+            await PhotoReactions(self.d, context, lambda: self.rest, channel)(event, data)
 
     def marks(self, mid: str) -> list[str]:
         return self.env.discord.reactions.get((self.channel, mid), [])

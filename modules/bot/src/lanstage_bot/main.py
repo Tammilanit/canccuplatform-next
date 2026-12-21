@@ -158,12 +158,16 @@ async def serve() -> None:
         resolver.handle_event(event)  # a status change (archived) reaches the next request
         await lifecycle.on_tenant(d, directory, event)
 
+    async def on_bot(event: Event) -> None:
+        await lifecycle.on_bot(directory, event)
+
     async def on_moments(event: Event) -> None:
         await posts.on_moments(d, event)
 
     bus.subscribe(["admin"], on_admin)
     bus.subscribe(["tenants"], on_platform)
     bus.subscribe_tenants(["tenants"], on_tenant)
+    bus.subscribe_tenants(["bot"], on_bot)
     bus.subscribe_tenants(["admin"], d.settings.handle_event)
     bus.subscribe_tenants(["moments"], on_moments)
     dms = Dms(d)
@@ -212,7 +216,9 @@ async def serve() -> None:
         editor = Editor(d, application_id, directory)
         handlers: dict[str, Any] = {key: feeds.on for key in (*set(FEEDS.values()), "guild")}
         handlers["interaction"] = interactions
-        handlers["photos"] = PhotoReactions(d, directory.context, lambda: holder[0].rest)
+        handlers["photos"] = PhotoReactions(
+            d, directory.context, lambda: holder[0].rest, directory.photos_channel
+        )
         handlers["match_voice"] = watch.on
         footage = handlers["footage"] = FootagePosts(d, directory.context, lambda: holder[0].rest)
         router = Router(d, application_id, directory, handlers=handlers)
