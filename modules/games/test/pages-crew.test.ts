@@ -49,6 +49,29 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
       expect(location(r)).toMatch(/sign-in\?next=%2Fgames%2Fcrew/);
     });
 
+    it("sends a guest's form to sign in and back to the page, not to the form's address", async () => {
+      const r = await post(w, null, "/crew/featured", { game_ids: "g_1" });
+      expect(r.statusCode).toBe(303);
+      expect(location(r)).toMatch(/sign-in\?next=%2Fgames%2Fcrew$/);
+    });
+
+    it("answers a form it cannot take with its own 4xx, not a failure", async () => {
+      const big = await post(w, "admin", "/crew/featured", { game_ids: "x".repeat(70_000) });
+      expect(big.statusCode).toBe(413);
+      expect(text(big)).toContain("Couldn't do that");
+      const odd = await w.app.inject({
+        method: "POST",
+        url: "/crew/featured",
+        headers: {
+          host: "demo.test",
+          cookie: "lanstage_session=admin",
+          "content-type": "text/csv",
+        },
+        payload: "a,b",
+      });
+      expect(odd.statusCode).toBe(415);
+    });
+
     it("refuses a member without a games right with the No access page", async () => {
       const r = await open(w, "member", "/crew");
       expect(r.statusCode).toBe(403);
