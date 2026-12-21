@@ -3,14 +3,15 @@
  * screen for the sound gates (D16, E12, E13), an asset its library links (D23), and the event's
  * images with their files for the crew spotlight's photo picker (#624), and the zones' names its
  * pages show instead of keys (#638), and how long "Pizza is here" holds the full screen, which
- * admin gives only to Screen as Screen's setting (#1184). Module calls
+ * admin gives only to Screen as Screen's setting (#1184); and admin's control center asks how many
+ * screens are paired and online (#744). Module calls
  * by the service name, so they name the event in `tenant_id` and need the kit's service identity
  * (app.ts installs it for `/internal/screen/`); no Caddy route reaches them.
  */
 import { open } from "node:fs/promises";
 import type { Readable } from "node:stream";
 import type { FastifyInstance } from "fastify";
-import { withTenant } from "@lanstage/kit";
+import { ServiceForbidden, withTenant } from "@lanstage/kit";
 import type { EventFiles, TenantResolver } from "@lanstage/kit";
 import { filePath } from "./assets/files.js";
 import { ASSET_SELECT, fileUrl, viewAsset } from "./assets/store.js";
@@ -101,6 +102,23 @@ export function internalRoutes(
       const fresh = deps.settings.load?.(ctx.tenant_id) ?? deps.settings.ensure();
       await fresh.catch(() => deps.settings.ensure());
       return { food_full_minutes: foodFullMinutesOf((key, fallback) => deps.settings.get(key, fallback)) }; // prettier-ignore
+    });
+  });
+
+  // Admin's Screens tile (#744): counts only, and only for admin.
+  app.get<Query>("/internal/screen/status", async (request) => {
+    if (request.service !== "admin")
+      throw new ServiceForbidden(`module ${request.service ?? "none"} may not call this`);
+    const ctx = await event(request.query.tenant_id);
+    // Health records sit under the tenant's keys, so they are read in its context too.
+    return withTenant(ctx.tenant_id, async () => {
+      const ids = await deps.db.tenant(async (c) => {
+        const { rows } = await c.query(`SELECT id FROM devices`, []);
+        return rows.map((r) => r.id as string);
+      });
+      const health = await healthOf(deps.kv, ids, now());
+      const online = ids.filter((id) => health.get(id)?.online === true).length;
+      return { devices: ids.length, online };
     });
   });
 

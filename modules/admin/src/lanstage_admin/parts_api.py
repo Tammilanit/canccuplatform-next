@@ -1,7 +1,7 @@
 """What the control center and the crew desk read from the other parts (#744), as admin's service:
-the agenda's items (contracts/agenda.md, Reading: For modules), each part's one small status for
-its tile (`GET /internal/<module>/status`, each in its own contract) and Notify's count of arrival
-check-ins (contracts/notify.md, The count).
+the agenda's items (contracts/agenda.md, Reading: For modules) and each part's one small status for
+its tile (`GET /internal/<module>/status`, each in its own contract; Notify's also counts the
+arrivals the People tile shows).
 
 Every read goes out at once and waits a short while at most: a part that does not answer, refuses
 or answers nonsense reads None, and its tile says "No answer" (the brief's E2). A page never waits
@@ -18,8 +18,7 @@ from typing import Any
 import httpx
 from lanstage_kit import ServiceIdentity
 
-# The parts with a status read for their tile, and the agenda and Notify, which have reads of
-# their own; `LANSTAGE_<PART>_URL` names each (main.py).
+# Every part read; `LANSTAGE_<PART>_URL` names each (main.py). The agenda's read is its items.
 PARTS = ("agenda", "screen", "pizza", "tournament", "moments", "notify")
 STATUS_PARTS = ("screen", "pizza", "tournament", "moments", "notify")
 WAIT_S = 2.0
@@ -31,7 +30,6 @@ class Reads:
 
     items: list[dict[str, Any]] | None
     status: Mapping[str, dict[str, Any] | None] = field(default_factory=dict)
-    checked_in: int | None = None
 
 
 class PartsApi:
@@ -76,17 +74,8 @@ class PartsApi:
     async def status(self, part: str, tenant: str) -> dict[str, Any] | None:
         return await self._get(part, f"/internal/{part}/status", tenant_id=tenant)
 
-    async def checked_in(self, tenant: str) -> int | None:
-        found = await self._get(
-            "notify", "/internal/notify/check-ins/count", tenant_id=tenant, purpose="arrival"
-        )
-        count = found.get("count") if found else None
-        return count if isinstance(count, int) else None
-
     async def read(self, tenant: str) -> Reads:
-        items, checked_in, *status = await asyncio.gather(
-            self.items(tenant),
-            self.checked_in(tenant),
-            *(self.status(p, tenant) for p in STATUS_PARTS),
+        items, *status = await asyncio.gather(
+            self.items(tenant), *(self.status(p, tenant) for p in STATUS_PARTS)
         )
-        return Reads(items, dict(zip(STATUS_PARTS, status, strict=True)), checked_in)
+        return Reads(items, dict(zip(STATUS_PARTS, status, strict=True)))

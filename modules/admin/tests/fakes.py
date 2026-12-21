@@ -246,7 +246,7 @@ def _item(key: str, start: str, end: str | None = None, **more: object) -> dict[
 @dataclass
 class FakeParts:
     """What the control center and the crew desk read as admin's service (#744): the agenda's
-    items, each part's status and Notify's count of arrivals; a part in `down` never answers."""
+    items and each part's status; a part in `down` never answers."""
 
     items: list[dict[str, object]] = field(
         default_factory=lambda: [
@@ -270,10 +270,9 @@ class FakeParts:
             "pizza": {"open_orders": 2, "next_close_at": _at("12:30")},
             "tournament": {"sessions_running": 1, "next_session_at": None},
             "moments": {"on_air": 1, "next_announcement_at": None},
-            "notify": {"followers": 212, "last_sent_at": _at("11:55")},
+            "notify": {"push_subscriptions": 212, "last_push_at": _at("11:55"), "checked_in": 84},
         }
     )
-    checked_in: int = 84
     down: set[str] = field(default_factory=set)
     seen: list[httpx.Request] = field(default_factory=list)
 
@@ -285,8 +284,6 @@ class FakeParts:
         path = request.url.path
         if path == "/internal/agenda/items":
             return httpx.Response(200, json={"agenda_version": 7, "items": self.items})
-        if path == "/internal/notify/check-ins/count":
-            return httpx.Response(200, json={"purpose": "arrival", "count": self.checked_in})
         if path == f"/internal/{module}/status" and module in self.status:
             return httpx.Response(200, json=self.status[module])
         return httpx.Response(404, json={"error": {"code": "not_found", "message": path}})

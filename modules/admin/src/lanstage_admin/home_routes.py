@@ -63,7 +63,7 @@ def home_routes(
 
     async def reads(tenant: str | None) -> Reads:
         if tenant is None or parts is None:
-            return Reads(None, {}, None)
+            return Reads(None)
         return await parts.read(tenant)
 
     async def center(request: Request, session: Session) -> Response:

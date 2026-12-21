@@ -139,9 +139,9 @@ def _moments(s: Mapping[str, Any], now: datetime, zone: str) -> Words:
 
 
 def _notify(s: Mapping[str, Any], now: datetime, zone: str) -> Words:
-    last = s.get("last_sent_at")
-    line = f"following · last push {when(last, now, zone)}" if last else "following · no push yet"
-    return str(int(s.get("followers") or 0)), line, ""
+    last = s.get("last_push_at")
+    line = f"phones · last push {when(last, now, zone)}" if last else "phones · no push yet"
+    return str(int(s.get("push_subscriptions") or 0)), line, ""
 
 
 Worder = Callable[[Mapping[str, Any], datetime, str], Words]
@@ -172,12 +172,13 @@ def tiles_for(session: Session, reads: Reads, now: datetime, zone: str) -> list[
     tiles = [tile(page, title, status(part, w)) for page, title, part, w in STATUS_TILES]
     agenda = None if reads.items is None else _run_of_show(reads.items, now, zone)
     tiles.append(tile("agenda", "Run of show", agenda))
-    here = reads.checked_in
+    found = reads.status.get("notify")
+    here = found.get("checked_in") if found else None
     tiles.append(
         tile(
             "people",
             "People",
-            None if here is None else (f"{here} here", "checked in at the door", ""),
+            None if not isinstance(here, int) else (f"{here} here", "checked in at the door", ""),
         )
     )
     tiles.append(tile("notify", "Notifications", status("notify", _notify)))

@@ -26,7 +26,6 @@ async def test_reads_every_part_for_the_event() -> None:
     reads = await api(parts).read("demo")
     assert reads.items is not None and [i["id"] for i in reads.items][:2] == ["doors", "group"]
     assert reads.status["screen"] == {"devices": 8, "online": 7}
-    assert reads.checked_in == 84
     assert {q.url.params["tenant_id"] for q in parts.seen} == {"demo"}
     assert all(q.headers["x-lanstage-service"] for q in parts.seen)
 
@@ -36,7 +35,7 @@ async def test_a_part_down_or_refusing_or_slow_reads_none() -> None:
     parts.status.pop("moments")  # 404
     reads = await api(parts).read("demo")
     assert reads.status["pizza"] is None and reads.status["moments"] is None
-    assert reads.checked_in is None
+    assert reads.status["notify"] is None
     assert reads.status["screen"] is not None
 
     async def slow(request: httpx.Request) -> httpx.Response:
