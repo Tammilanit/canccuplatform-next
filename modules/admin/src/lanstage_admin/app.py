@@ -32,7 +32,7 @@ from .alert_store import MemoryAlertStore
 from .auth import Auth
 from .auth_routes import Authorize, OnEvent, OriginCheck, Viewer, auth_routes
 from .dev_sign_in import DevSignIn, dev_routes
-from .event_owners import ScreenApi, TenantsApi
+from .event_owners import TenantsApi
 from .event_pages import event_routes
 from .event_zone import KEY as ZONE_KEY
 from .event_zone import MODULE as ZONE_MODULE
@@ -72,7 +72,6 @@ def create_app(
     identity: ServiceIdentity,
     viewer: Viewer | None = None,
     tenants_api: TenantsApi | None = None,
-    screen_api: ScreenApi | None = None,
     dev: DevSignIn | None = None,
     alerts: AlertEngine | None = None,
     parts_api: PartsApi | None = None,
@@ -291,7 +290,7 @@ def create_app(
             Route("/api/admin/profile", put_profile, methods=["PUT"]),
             Route("/api/admin/health/note", health_note, methods=["GET"]),
             Route("/api/admin/rights/presets", rights_presets, methods=["GET"]),
-            *home_routes(read_session, tenants_api, screen_api, parts_api, alerts),
+            *home_routes(read_session, tenants_api, parts_api, alerts),
             *alert_routes(alerts, service, need, platform_session, event_time_zone),
             *settings_routes(service, auth, need, zone),
             *alert_pages(

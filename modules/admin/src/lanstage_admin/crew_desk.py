@@ -3,9 +3,10 @@ down the page with a now line, what needs you above it, and on each item the liv
 kind and the person's rights allow.
 
 A control opens the page where that action already lives, with its own confirm: a delay chip the
-agenda's delay confirm (move the later items too, tell people), a tournament session the
-tournament's crew page, a moment's item the moments' On air. The desk adds no second way to change
-anything, so each part's rules and audit stay its own.
+desk's delay sheet, whose button opens the agenda's delay confirm (move the later items too, tell
+people); a tournament session the tournament's crew page; a moment's item the moments' On air, and
+Skip the agenda's cancel; a meal Food's orders. The desk adds no second way to change anything, so
+each part's rules and audit stay its own.
 
 A module's crew (rights in some parts, none on the run of show itself) see the items of their
 parts only, with a link to each part's page; everyone else sees every item they may read.
@@ -13,20 +14,22 @@ parts only, with a link to each part's page; everyone else sees every item they 
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from datetime import datetime
+from collections.abc import Mapping, Sequence
+from datetime import date, datetime
 from typing import Any
 
 from lanstage_kit.rights import Session
 from lanstage_kit.ui import esc, icon, local_time, menu_for, notice, status_chip
 
-from .alert_rules import Incident
-from .home_needs import needs_section
+from .desk_sheet import day_chips, delay_href, delay_sheet
+from .home_needs import Need, needs_section
+from .home_page import page_head
 from .tiles import _at, runs
 
 AGENDA = "/agenda"
 DELAY_CHIPS = (5, 15, 30)
-BUTTON = "lanstage-button lanstage-button--secondary"
+BUTTON = "lanstage-button lanstage-button--secondary lanstage-button--sm"
+PRIMARY = "lanstage-button lanstage-button--primary lanstage-button--sm"
 # A module's crew: the menu item that is their part, and how an item of the run of show belongs
 # to it (contracts/agenda.md, Items: `links`, `managed_by`). Food and the screens have no items.
 PARTS: dict[str, tuple[str, str]] = {
@@ -44,7 +47,7 @@ PART_RIGHTS: dict[str, tuple[str, ...]] = {
 # An item's own part, with the page crew run it from and the right that page needs.
 OWN_ACTIONS: dict[str, tuple[str, str, str]] = {
     "tournament": ("/tournament/crew", "Open in Tournament", "tournament.crew.manage"),
-    "moments": ("/moments/on-air", "Open On air", "moments.take"),
+    "moments": ("/moments/on-air", "Fire now", "moments.take"),
 }
 RUN_OF_SHOW_RIGHTS = ("agenda.items.write", "agenda.crew.read")
 
@@ -77,9 +80,7 @@ def readable(session: Session, items: list[dict[str, Any]]) -> list[dict[str, An
     return [i for i in items if i.get("visibility") != "crew"]
 
 
-def _today(items: list[dict[str, Any]], now: datetime, zone: str) -> list[dict[str, Any]]:
-    day = local_time(now, zone).date()
-
+def _today(items: list[dict[str, Any]], day: date, zone: str) -> list[dict[str, Any]]:
     def on_day(item: Mapping[str, Any]) -> bool:
         starts, ends = _at(item, "starts_at"), _at(item, "ends_at")
         if starts is None:
@@ -101,25 +102,35 @@ def _state(item: Mapping[str, Any], now: datetime) -> str:
     return "done"
 
 
-def _controls(session: Session, item: Mapping[str, Any], state: str) -> str:
+def _controls(session: Session, item: Mapping[str, Any], state: str, day: date) -> str:
+    """The item's own action first (sheet 03: Fire now, Open orders), then the delay chips, then
+    Skip; each only for those whose rights cover it."""
     links = []
+    part = part_of(item)
+    own = OWN_ACTIONS.get(part or "")
+    if own and session.has(own[2]) and state != "done":
+        href, label, _ = own
+        links.append(
+            f'<a class="{PRIMARY if part == "moments" else BUTTON}" href="{href}">{label}</a>'
+        )
+    if item.get("kind") == "meal" and session.has("pizza.order.manage") and state != "done":
+        links.append(f'<a class="{BUTTON}" href="/pizza/crew">Open orders</a>')
     # The agenda refuses a delay to a started item without an end (409 item_started), and a done
     # item has nothing left to move.
-    if session.has("agenda.items.write") and state != "done":
-        base = f"{AGENDA}/items/{esc(item['id'])}/delay?minutes="
+    may_edit = session.has("agenda.items.write") and state != "done"
+    if may_edit:
         links += [
-            f'<a class="{BUTTON}" href="{base}{m}"'
+            f'<a class="{BUTTON}" href="{esc(delay_href(day, str(item["id"]), m))}"'
             f' aria-label="Delay {esc(item.get("title"))} by {m} minutes">+{m}</a>'
             for m in DELAY_CHIPS
         ]
-    own = OWN_ACTIONS.get(part_of(item) or "")
-    if own and session.has(own[2]):
-        href, label, _ = own
-        links.append(f'<a class="{BUTTON}" href="{href}">{label}</a>')
+    # A session's item is the tournament's to cancel (409 item_managed).
+    if may_edit and state == "next" and part == "moments":
+        links.append(f'<a class="{BUTTON}" href="{AGENDA}/items/{esc(item["id"])}/cancel">Skip</a>')
     return f'<span class="lanstage-desk__controls">{"".join(links)}</span>' if links else ""
 
 
-def _row(session: Session, item: Mapping[str, Any], now: datetime, zone: str) -> str:
+def _row(session: Session, item: Mapping[str, Any], now: datetime, zone: str, day: date) -> str:
     state = _state(item, now)
     starts, ends = _at(item, "starts_at"), _at(item, "ends_at")
     assert starts is not None
@@ -132,16 +143,16 @@ def _row(session: Session, item: Mapping[str, Any], now: datetime, zone: str) ->
     delay = int(item.get("delay_minutes") or 0)
     if delay:
         chips.append(status_chip("late", f"{delay:+d} min", "Moved from its planned time."))
-    meta = " · ".join(esc(v) for v in (item.get("location"),) if v)
+    meta = " · ".join(esc(v) for v in (item.get("location"), item.get("description")) if v)
     return (
-        f'<li class="lanstage-desk__item lanstage-list__row lanstage-desk__item--{state}"'
+        f'<li class="lanstage-desk__item lanstage-desk__item--{state}"'
         f' data-item="{esc(item["id"])}">'
         f'<span class="lanstage-desk__time"><time datetime="{esc(item["starts_at"])}">'
         f"{local_time(starts, zone):%H:%M}</time>{until}</span>"
-        '<span class="lanstage-list__main">'
-        f'<p class="lanstage-list__title">{esc(item.get("title"))}</p>'
-        f'<p class="lanstage-list__meta">{" ".join(chips)}{" " if chips and meta else ""}'
-        f"{meta}</p></span>{_controls(session, item, state)}</li>"
+        '<div class="lanstage-desk__box"><div class="lanstage-desk__head">'
+        f'<p class="lanstage-list__title">{esc(item.get("title"))}</p>{" ".join(chips)}</div>'
+        f'<p class="lanstage-list__meta">{meta}</p>'
+        f"{_controls(session, item, state, day)}</div></li>"
     )
 
 
@@ -174,11 +185,23 @@ def _part_links(session: Session, parts: list[str]) -> str:
 
 
 def day_section(
-    session: Session, items: list[dict[str, Any]] | None, now: datetime, zone: str
+    session: Session,
+    items: list[dict[str, Any]] | None,
+    now: datetime,
+    zone: str,
+    day: date,
 ) -> str:
+    today_is = day == local_time(now, zone).date()
     head = (
-        '<h2 class="lanstage-card__title" id="desk-today">Today '
-        f'<span class="lanstage-muted lanstage-small">{local_time(now, zone):%a %-d %b}</span></h2>'
+        '<div class="lanstage-section-head"><h2 class="lanstage-card__title" id="desk-today">'
+        f"{'Today' if today_is else f'{day:%a %-d %b}'}</h2>"
+        + (
+            '<span class="lanstage-muted lanstage-small">Delays move the later items too if you'
+            " say so; attendees see the new times.</span>"
+            if session.has("agenda.items.write")
+            else ""
+        )
+        + "</div>"
     )
     if items is None:
         body = notice(
@@ -190,51 +213,65 @@ def day_section(
         return f'<section aria-labelledby="desk-today">{head}{body}</section>'
     items = readable(session, items)
     parts = desk_parts(session)
-    today = _today(items, now, zone)
+    shown = _today(items, day, zone)
     if parts is not None:
-        today = [i for i in today if part_of(i) in parts]
-    if not today:
+        shown = [i for i in shown if part_of(i) in parts]
+    if not shown:
         names = " or ".join(PARTS[p][1] for p in parts or ())
+        whose = "today's" if today_is else "this day's"
+        when = "today" if today_is else "on this day"
         said = (
-            f"None of today's items are {names}'s."
+            f"None of {whose} items are {names}'s."
             if parts
-            else "Nothing on the run of show today."
+            else f"Nothing on the run of show {when}."
         )
         return f'<section aria-labelledby="desk-today">{head}{notice("info", said)}</section>'
     rows: list[str] = []
-    drawn = False
-    for item in today:
+    drawn = not today_is  # the now line belongs to today only
+    for item in shown:
         starts = _at(item, "starts_at")
         if not drawn and starts is not None and starts > now:
             rows.append(_now_line(now, zone))
             drawn = True
-        rows.append(_row(session, item, now, zone))
+        rows.append(_row(session, item, now, zone, day))
     if not drawn:
         rows.append(_now_line(now, zone))
-    hint = (
-        '<p class="lanstage-muted lanstage-small">A delay moves the later items too if you say so;'
-        " attendees see the new times.</p>"
-        if session.has("agenda.items.write")
-        else ""
-    )
     return (
-        f'<section aria-labelledby="desk-today">{head}{hint}<div class="lanstage-card '
-        f'lanstage-card--flush"><ol class="lanstage-list lanstage-desk">{"".join(rows)}</ol>'
-        "</div></section>"
+        f'<section aria-labelledby="desk-today">{head}'
+        f'<ol class="lanstage-desk">{"".join(rows)}</ol></section>'
     )
+
+
+def desk_head(now: datetime, zone: str, day: date | None, days: Sequence[date]) -> str:
+    today = local_time(now, zone).date()
+    return page_head("Crew desk", day_chips(days, day or today, today))
 
 
 def desk_view(
     session: Session,
     items: list[dict[str, Any]] | None,
-    incidents: list[Incident] | None,
+    needs: Sequence[Need] | None,
     now: datetime,
     zone: str,
+    *,
+    health: bool = False,
+    day: date | None = None,
+    days: Sequence[date] = (),
+    delay: str | None = None,
+    minutes: int | None = None,
 ) -> str:
-    """Needs you first, so it leads on a phone too; then the person's parts, then today."""
+    """The day chips, then Needs you, so it leads on a phone too; then the person's parts, then
+    the day, and over it the delay sheet when a delay chip was tapped."""
+    shown = day or local_time(now, zone).date()
     parts = desk_parts(session)
+    sheet = ""
+    if delay and items is not None and session.has("agenda.items.write"):
+        found = next((i for i in readable(session, items) if str(i.get("id")) == delay), None)
+        if found is not None:
+            sheet = delay_sheet(found, minutes, shown, zone)
     return (
-        needs_section(incidents, now, zone)
+        needs_section(needs, health=health)
         + (_part_links(session, parts) if parts else "")
-        + day_section(session, items, now, zone)
+        + day_section(session, items, now, zone, shown)
+        + sheet
     )

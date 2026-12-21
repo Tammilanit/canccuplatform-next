@@ -41,7 +41,7 @@ from lanstage_admin.declarations import load_declarations
 from lanstage_admin.dev_sign_in import DevSignIn
 from lanstage_admin.dev_sign_in_db import MemoryDevStore
 from lanstage_admin.discord import Discord
-from lanstage_admin.event_owners import ScreenApi, TenantsApi
+from lanstage_admin.event_owners import TenantsApi
 from lanstage_admin.health import HealthWatch
 from lanstage_admin.parts_api import PARTS, PartsApi
 from lanstage_admin.platform_sign_in import Flags, Platform
@@ -315,11 +315,6 @@ def world(tmp_path: Path) -> World:
         viewer=viewer,  # as main.py reads sessions: through the rights checker
         tenants_api=TenantsApi(
             "http://tenants", httpx.AsyncClient(transport=httpx.MockTransport(tenants.handler))
-        ),
-        screen_api=ScreenApi(
-            "http://screen",
-            httpx.AsyncClient(transport=httpx.MockTransport(screen.handler)),
-            identity,
         ),
         dev=dev,
         alerts=alerts,

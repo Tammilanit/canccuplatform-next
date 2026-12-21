@@ -256,7 +256,6 @@ async def serve() -> None:
         identity=identity,
         viewer=rights.session,
         tenants_api=TenantsApi(tenants_url(), httpx.AsyncClient(timeout=5.0)),
-        screen_api=screen_api(identity),
         parts_api=parts_api(identity),
         dev=None
         if dev_store is None

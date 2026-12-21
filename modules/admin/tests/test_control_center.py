@@ -13,7 +13,7 @@ from lanstage_kit.rights import Session
 from test_dev_sign_in import mint
 
 from lanstage_admin.alert_rules import Incident
-from lanstage_admin.control_center import control_center_view
+from lanstage_admin.control_center import Home, control_center_view
 from lanstage_admin.tiles import Reads
 
 
@@ -38,8 +38,21 @@ async def test_an_organiser_lands_on_the_control_center(
     r = await world.browser(owner).get("/admin/")
     assert r.status_code == 200
     assert "<title>Control center" in r.text
-    for words in ("Now", "Next", "The event", "Screens", "Food", "Run of show", "Event basics"):
-        assert words in r.text
+    main = r.text.split("<main")[1]
+    # Sheet 02's order: the actions, now and next, needs you, the tiles, then the two cards.
+    marks = [
+        "lanstage-quick",
+        'id="home-now"',
+        'id="home-needs-you"',
+        'id="home-parts"',
+        'id="home-modules"',
+        'id="home-basics"',
+    ]
+    at = [main.index(m) for m in marks]
+    assert at == sorted(at)
+    assert "lanstage-pagehead__desc" not in main and "Everything on time" in main
+    for words in ("Screens", "Food", "Run of show", "Run of show →", "Health →"):
+        assert words in main
     # The tiles read each part as admin's service, for the request's own event.
     asked = {q.url.path: q for q in world.parts.seen}
     assert asked["/internal/pizza/status"].url.params["tenant_id"] == "demo"
@@ -56,7 +69,7 @@ async def test_quick_actions_follow_the_rights(
         'href="/moments/announce"',
         'href="/agenda/add"',
         'href="/moments/on-air"',
-        'href="/admin/desk"',
+        'href="/pizza/crew"',
         # Delay next item opens the agenda's own confirm for the next item.
         'href="/agenda/items/dinner/delay"',
     ):
@@ -89,6 +102,28 @@ async def test_needs_you_ranks_the_open_incidents_and_caps_at_four(
     assert order == sorted(order)
     assert "inc-e" not in needs and "inc-f" not in needs
     assert "+2 more" in needs and 'href="/admin/health-view"' in needs
+    # Its count, and each row's one-tap way on.
+    assert '<span class="lanstage-count">6</span>' in needs
+    assert 'href="/admin/health-view/incidents/inc-b"' in needs and ">Open</a>" in needs
+
+
+async def test_needs_you_lists_a_food_order_not_called_in(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    owner, _ = await owner_and_member(world, caplog)
+    waiting = {
+        "id": "o2",
+        "seq": 2,
+        "pizzeria_name": "Pizzeria Demo",
+        "holder_name": "Sami",
+        "closed_at": "2030-01-01T09:40:00Z",
+    }
+    world.parts.status["pizza"] = {**world.parts.status["pizza"], "not_called_in": [waiting]}
+    r = await world.browser(owner).get("/admin/")
+    needs = r.text.split('id="home-needs-you"')[1].split("</section>")[0]
+    assert "Pizza order 2 is not called in yet" in needs
+    assert "Held by Sami · Pizzeria Demo · ordering closed at" in needs
+    assert 'href="/pizza/crew/orders/o2"' in needs and ">Open order</a>" in needs
 
 
 async def test_nothing_needs_you_says_so(world: World, caplog: pytest.LogCaptureFixture) -> None:
@@ -136,8 +171,9 @@ def test_crew_items_stay_off_the_control_center_without_the_crew_read() -> None:
     member = Session("u9", "Kai", rights, datetime(2030, 1, 1, tzinfo=UTC))
     after_raffle = datetime(2026, 11, 7, 16, 30, tzinfo=UTC)
     reads = Reads(FakeParts().items)
-    html = control_center_view(member, None, reads, None, None, after_raffle, "UTC")
+    home = Home(None, None, reads, None, False)
+    html = control_center_view(member, home, after_raffle, "UTC")
     assert "Briefing" not in html and "/agenda/items/briefing/delay" not in html
     crew = Session("u9", "Kai", rights | {"agenda.crew.read"}, datetime(2030, 1, 1, tzinfo=UTC))
-    html = control_center_view(crew, None, reads, None, None, after_raffle, "UTC")
+    html = control_center_view(crew, home, after_raffle, "UTC")
     assert "Briefing" in html and 'href="/agenda/items/briefing/delay"' in html

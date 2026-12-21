@@ -9,26 +9,27 @@ event comes from the request's hostname here, and a hostname that is no event's 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
+from datetime import date
 from typing import Any
 
 from lanstage_kit import KitError, TenantResolver
 from lanstage_kit.rights import Session
-from lanstage_kit.ui import esc, menu_for
+from lanstage_kit.ui import menu_for
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
 
 from .alert_engine import AlertEngine
-from .alert_rules import Incident
-from .control_center import control_center_view, is_organiser
-from .crew_desk import desk_view
-from .event_owners import ScreenApi, TenantsApi
-from .home_page import EVENT_RIGHTS, may_see_screens
+from .control_center import Home, control_center_head, control_center_view, is_organiser
+from .crew_desk import desk_head, desk_view
+from .desk_sheet import event_days
+from .event_owners import TenantsApi
+from .home_needs import Need, food_needs, incident_needs
+from .home_page import EVENT_RIGHTS
 from .pages import BASE, event_of, page
 from .parts_api import PartsApi, Reads
 
-CENTER_ABOUT = "The event right now: what runs, what needs you, and every part at a glance."
-DESK_ABOUT = "Today's run of show, with the controls your role allows."
+FLAGS = "/api/tenants/current/flags"
 
 
 async def event_context(request: Request) -> Mapping[str, Any] | None:
@@ -44,10 +45,20 @@ async def event_context(request: Request) -> Mapping[str, Any] | None:
     return found.context
 
 
+def _day(raw: str | None) -> date | None:
+    try:
+        return date.fromisoformat(raw) if raw else None
+    except ValueError:
+        return None
+
+
+def _minutes(raw: str | None) -> int | None:
+    return int(raw) if raw and raw.isdigit() else None
+
+
 def home_routes(
     read_session: Callable[[str | None], Awaitable[Session]],
     tenants: TenantsApi | None,
-    screen: ScreenApi | None,
     parts: PartsApi | None,
     alerts: AlertEngine,
 ) -> list[Route]:
@@ -55,11 +66,17 @@ def home_routes(
         session = await read_session(request.headers.get("cookie"))
         return session if menu_for(session) else None
 
-    async def incidents(session: Session, tenant: str | None) -> list[Incident] | None:
-        """The event's open incidents for whoever may open Health; None hides the section."""
-        if tenant is None or not session.has("admin.health.read"):
-            return None
-        return list((await alerts.store.open_incidents(tenant)).values())
+    async def needs(
+        session: Session, tenant: str | None, food: Mapping[str, Any] | None, zone: str
+    ) -> list[Need] | None:
+        """Health's open incidents for whoever may open Health, and Food's orders waiting to be
+        called in for its crew; None hides the band from someone who may see neither."""
+        now = alerts.clock()
+        found = food_needs(session, food, now, zone)
+        if tenant is not None and session.has("admin.health.read"):
+            incidents = (await alerts.store.open_incidents(tenant)).values()
+            return incident_needs(incidents, now, zone) + found
+        return found or None
 
     async def reads(tenant: str | None) -> Reads:
         if tenant is None or parts is None:
@@ -71,45 +88,61 @@ def home_routes(
         tenant = context["tenant_id"] if context else None
         zone = str(context.get("time_zone") or "UTC") if context else "UTC"
         event: Mapping[str, Any] | None = None
+        flags: Mapping[str, Any] | None = None
         if any(session.has(r) for r in EVENT_RIGHTS):
             event = await tenants.read(request) if tenants else None
             if event is None:  # tenants' answer for everyone, as the shell's header has it
                 known = await event_of(request)
                 event = vars(known) if known else None
-        zones = None
-        if may_see_screens(session) and screen is not None and tenant is not None:
-            zones = await screen.zones(tenant)
-        body = control_center_view(
-            session,
+            flags = await tenants.read(request, FLAGS) if tenants else None
+        got = await reads(tenant)
+        home = Home(
             event,
-            await reads(tenant),
-            await incidents(session, tenant),
-            zones,
-            alerts.clock(),
-            zone,
+            flags,
+            got,
+            await needs(session, tenant, got.status.get("pizza"), zone),
+            session.has("admin.health.read"),
         )
+        now = alerts.clock()
         return await page(
             request,
             "Control center",
-            body,
+            control_center_view(session, home, now, zone),
             session=session,
             current="home",
-            description_html=esc(CENTER_ABOUT),
+            own_head=control_center_head(session, home, now, zone),
         )
 
-    async def desk(request: Request, session: Session, current: str | None) -> Response:
+    async def desk(request: Request, session: Session) -> Response:
         context = await event_context(request)
         tenant = context["tenant_id"] if context else None
         zone = str(context.get("time_zone") or "UTC") if context else "UTC"
         items = await parts.items(tenant) if parts is not None and tenant is not None else None
-        body = desk_view(session, items, await incidents(session, tenant), alerts.clock(), zone)
+        food = await parts.status("pizza", tenant) if parts and tenant else None
+        known = await event_of(request)
+        days = event_days(known.starts_at, known.ends_at, zone) if known else []
+        q = request.query_params
+        day = _day(q.get("day"))
+        day = day if day in days else None
+        body = desk_view(
+            session,
+            items,
+            await needs(session, tenant, food, zone),
+            alerts.clock(),
+            zone,
+            health=session.has("admin.health.read"),
+            day=day,
+            days=days,
+            delay=q.get("delay"),
+            minutes=_minutes(q.get("minutes")),
+        )
         return await page(
             request,
             "Crew desk",
             body,
             session=session,
-            current=current,
-            description_html=esc(DESK_ABOUT),
+            current="desk",
+            own_head=desk_head(alerts.clock(), zone, day, days),
         )
 
     async def index(request: Request) -> Response:
@@ -118,12 +151,12 @@ def home_routes(
             return RedirectResponse(f"{BASE}/sign-in", status_code=303)
         if is_organiser(session):
             return await center(request, session)
-        return await desk(request, session, "home")
+        return await desk(request, session)
 
     async def desk_page(request: Request) -> Response:
         session = await signed_in(request)
         if session is None:
             return RedirectResponse(f"{BASE}/sign-in", status_code=303)
-        return await desk(request, session, None)
+        return await desk(request, session)
 
     return [Route("/", index), Route("/desk", desk_page, methods=["GET"])]

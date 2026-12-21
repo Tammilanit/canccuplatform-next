@@ -58,12 +58,23 @@ def words(reads: Reads, session: Session = OWNER) -> dict[str, tuple[str, str, s
 def test_each_part_says_its_status_in_words() -> None:
     said = words(Reads(ITEMS, STATUS))
     assert said["Screens"] == ("7 of 8", "online · 1 offline", "down")
-    assert said["Food"] == ("2 open", "orders · next closes 18:30", "")
-    assert said["Tournament"] == ("1 running", "sessions · next at 20:00", "")
-    assert said["Moments"] == ("3 on air", "no announcement planned", "")
-    assert said["Notifications"] == ("212", "phones · last push 17:55", "")
+    # The tone is the tile's dot (sheet 02): green when the part runs, amber when it waits on
+    # someone, red when it is down, blue for news.
+    assert said["Food"] == ("2 open", "orders · close 18:30", "ok")
+    assert said["Tournament"] == ("1 running", "sessions · next at 20:00", "ok")
+    assert said["Moments"] == ("3 on air", "no announcement planned", "info")
+    assert said["Notifications"] == ("212", "subscribed · 17:55", "ok")
     assert said["Run of show"] == ("On time", "2 items left today", "ok")
-    assert said["People"] == ("84 here", "checked in at the door", "")
+    assert said["People"] == ("84 here", "checked in at the door", "ok")
+
+
+def test_an_order_not_called_in_turns_the_food_tile_amber() -> None:
+    waiting = {"id": "o2", "seq": 2, "pizzeria_name": "Pizzeria", "holder_name": None}
+    pizza = {
+        **(STATUS["pizza"] or {}),
+        "not_called_in": [{**waiting, "closed_at": "2026-11-07T18:05:00Z"}],
+    }
+    assert words(Reads(ITEMS, {**STATUS, "pizza": pizza}))["Food"][2] == "late"
 
 
 def test_a_part_that_does_not_answer_says_so_and_the_others_still_show() -> None:
@@ -93,7 +104,7 @@ def test_quiet_parts_say_what_is_not_there() -> None:
     assert said["Food"] == ("None open", "no food order is open", "")
     assert said["Tournament"] == ("None running", "no session planned", "")
     assert said["Moments"] == ("0 on air", "next announcement Sun 09:00", "")
-    assert said["Notifications"] == ("0", "phones · no push yet", "")
+    assert said["Notifications"] == ("0", "subscribed · no push yet", "")
     assert said["People"] == ("0 here", "checked in at the door", "")
     assert said["Run of show"] == ("Nothing today", "add items to the run of show", "")
 

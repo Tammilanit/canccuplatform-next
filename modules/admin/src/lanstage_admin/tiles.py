@@ -31,7 +31,9 @@ class Tile:
     href: str
     value: str
     line: str
-    tone: str = ""  # "ok", "late" or "down"; "" for plain
+    # The dot in the tile's corner (sheet 02): "ok" runs, "late" waits on someone, "down" is down,
+    # "info" has news; "" is a part with nothing on.
+    tone: str = ""
 
 
 def when(value: str, now: datetime, zone: str) -> str:
@@ -116,32 +118,36 @@ def _screen(s: Mapping[str, Any], now: datetime, zone: str) -> Words:
 
 def _food(s: Mapping[str, Any], now: datetime, zone: str) -> Words:
     count = int(s.get("open_orders") or 0)
+    tone = "late" if s.get("not_called_in") else "ok"
     if not count:
-        return "None open", "no food order is open", ""
+        return "None open", "no food order is open", "late" if tone == "late" else ""
     closes = s.get("next_close_at")
-    line = f"orders · next closes {when(closes, now, zone)}" if closes else "orders"
-    return f"{count} open", line, ""
+    line = f"orders · close {when(closes, now, zone)}" if closes else "orders"
+    return f"{count} open", line, tone
 
 
 def _tournament(s: Mapping[str, Any], now: datetime, zone: str) -> Words:
     count = int(s.get("sessions_running") or 0)
     after = s.get("next_session_at")
     value = f"{count} running" if count else "None running"
+    tone = "ok" if count else ""
     if after:
-        return value, f"sessions · next at {when(after, now, zone)}", ""
-    return value, "sessions now" if count else "no session planned", ""
+        return value, f"sessions · next at {when(after, now, zone)}", tone
+    return value, "sessions now" if count else "no session planned", tone
 
 
 def _moments(s: Mapping[str, Any], now: datetime, zone: str) -> Words:
     after = s.get("next_announcement_at")
     line = f"next announcement {when(after, now, zone)}" if after else "no announcement planned"
-    return f"{int(s.get('on_air') or 0)} on air", line, ""
+    on_air = int(s.get("on_air") or 0)
+    return f"{on_air} on air", line, "info" if on_air else ""
 
 
 def _notify(s: Mapping[str, Any], now: datetime, zone: str) -> Words:
     last = s.get("last_push_at")
-    line = f"phones · last push {when(last, now, zone)}" if last else "phones · no push yet"
-    return str(int(s.get("push_subscriptions") or 0)), line, ""
+    line = f"subscribed · {when(last, now, zone)}" if last else "subscribed · no push yet"
+    count = int(s.get("push_subscriptions") or 0)
+    return str(count), line, "ok" if count else ""
 
 
 Worder = Callable[[Mapping[str, Any], datetime, str], Words]
@@ -178,7 +184,9 @@ def tiles_for(session: Session, reads: Reads, now: datetime, zone: str) -> list[
         tile(
             "people",
             "People",
-            None if not isinstance(here, int) else (f"{here} here", "checked in at the door", ""),
+            None
+            if not isinstance(here, int)
+            else (f"{here} here", "checked in at the door", "ok" if here else ""),
         )
     )
     tiles.append(tile("notify", "Notifications", status("notify", _notify)))

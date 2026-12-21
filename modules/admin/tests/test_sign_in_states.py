@@ -47,8 +47,9 @@ async def test_check_again_lets_them_in_once_they_have_a_role(
     aino = next(u for u, _ in await world.store.list_users() if u.name == "Aino")
     await world.auth.set_role(aino.id, "admin", "u_owner")
     r = await world.browser(member).get("/admin/")
-    # Home, which lists the pages their role opens (#782; before it, the first of them, #772).
-    assert r.status_code == 200 and "Your pages" in r.text and 'href="/agenda/"' in r.text
+    # The control center, whose menu holds the pages their role opens (#782, #744).
+    assert r.status_code == 200 and "<title>Control center" in r.text
+    assert 'href="/agenda/"' in r.text
     # Signed in with a role, the sign-in page has nothing to offer: on to the pages.
     r = await world.browser(member).get("/admin/sign-in")
     assert r.status_code == 303 and r.headers["location"] == "/admin/"

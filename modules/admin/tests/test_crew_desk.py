@@ -3,12 +3,12 @@ a now line, and on each item the live controls its kind and the person's rights 
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from fakes import FakeParts
 from lanstage_kit.rights import Session
 
-from lanstage_admin.crew_desk import desk_parts, desk_view
+from lanstage_admin.crew_desk import desk_head, desk_parts, desk_view
 
 NOW = datetime(2026, 11, 7, 12, 0, tzinfo=UTC)
 LATER = datetime(2030, 1, 1, tzinfo=UTC)
@@ -29,15 +29,50 @@ def test_todays_items_in_order_with_a_now_line_before_the_next() -> None:
     assert "12:00" in html.split("lanstage-desk__now")[1][:200]
 
 
-def test_delay_chips_open_the_agendas_confirm_for_items_still_to_come() -> None:
+def test_delay_chips_open_the_desks_sheet_for_items_still_to_come() -> None:
     html = desk_view(CREW, ITEMS, None, NOW, "UTC")
     by_id = {r.split('data-item="')[1].split('"')[0]: r for r in rows(html)}
     for minutes in (5, 15, 30):
-        assert f'href="/agenda/items/dinner/delay?minutes={minutes}"' in by_id["dinner"]
+        sheet = f"/admin/desk?day=2026-11-07&amp;delay=dinner&amp;minutes={minutes}#desk-delay"
+        assert f'href="{sheet}"' in by_id["dinner"]
     # A running item with an end may still be delayed; a past moment without an end may not.
-    assert "/agenda/items/group/delay?minutes=5" in by_id["group"]
-    assert "/delay" not in by_id["doors"]
+    assert "delay=group&amp;minutes=5" in by_id["group"]
+    assert "delay=" not in by_id["doors"]
     assert "Done" in by_id["doors"] and "Now" in by_id["group"]
+    assert "desk-delay-title" not in html
+
+
+def test_the_delay_sheet_picks_from_chips_and_hands_over_to_the_agendas_confirm() -> None:
+    """Sheet 03, C: a delay is chips, never a typed number; the agenda's confirm then asks
+    whether the later items move and whether attendees are told."""
+    picked = desk_view(CREW, ITEMS, None, NOW, "UTC", delay="raffle", minutes=15)
+    sheet = picked.split('id="desk-delay"')[1]
+    assert "Delay Raffle" in sheet and "<input" not in sheet
+    chips = [c.split(" min<")[0] for c in sheet.split('class="lanstage-chip"')[1:]]
+    assert [c.rsplit("+", 1)[1] for c in chips] == ["5", "10", "15", "30"]
+    assert 'minutes=15#desk-delay" aria-current="true"' in sheet
+    assert "New time: 16:15" in sheet
+    assert 'href="/agenda/items/raffle/delay?minutes=15">Delay 15 min</a>' in sheet
+    assert 'href="/admin/desk?day=2026-11-07">Cancel</a>' in sheet
+    unpicked = desk_view(CREW, ITEMS, None, NOW, "UTC", delay="raffle")
+    assert "Pick how much later" in unpicked and "/agenda/items/raffle/delay" not in unpicked
+    # Without the right to delay, or for an item the person may not read, there is no sheet.
+    reader = Session("u7", "Ida", frozenset({"agenda.crew.read"}), LATER)
+    assert "desk-delay-title" not in desk_view(reader, ITEMS, None, NOW, "UTC", delay="raffle")
+    general = Session("u8", "Oona", frozenset({"agenda.items.write"}), LATER)
+    assert "desk-delay-title" not in desk_view(general, ITEMS, None, NOW, "UTC", delay="briefing")
+
+
+def test_day_chips_show_another_day_of_the_event_without_a_now_line() -> None:
+    days = [date(2026, 11, 6), date(2026, 11, 7), date(2026, 11, 8)]
+    chips = desk_head(NOW, "UTC", None, days).split('aria-label="Days"')[1].split("</nav>")[0]
+    assert ">Fri 6<" in chips and 'aria-current="page">Sat 7 · today<' in chips
+    assert 'href="/admin/desk?day=2026-11-08"' in chips
+    other = desk_view(CREW, ITEMS, None, NOW, "UTC", days=days, day=date(2026, 11, 8))
+    assert "Nothing on the run of show on this day" in other
+    assert "lanstage-desk__now" not in other
+    # A one-day event has no chips: its desk is always today.
+    assert 'aria-label="Days"' not in desk_head(NOW, "UTC", None, days[:1])
 
 
 def test_an_items_own_part_is_one_tap_away_for_those_who_crew_it() -> None:
@@ -47,9 +82,22 @@ def test_an_items_own_part_is_one_tap_away_for_those_who_crew_it() -> None:
         for r in rows(desk_view(both, ITEMS, None, NOW, "UTC"))
     }
     assert 'href="/tournament/crew"' in by_id["group"]
-    assert 'href="/moments/on-air"' in by_id["raffle"]
+    # Sheet 03: a moment's item is fired from On air, and skipped through the agenda's cancel.
+    assert 'href="/moments/on-air">Fire now</a>' in by_id["raffle"]
+    assert 'href="/agenda/items/raffle/cancel">Skip</a>' in by_id["raffle"]
     plain = desk_view(CREW, ITEMS, None, NOW, "UTC")
     assert 'href="/tournament/crew"' not in plain and 'href="/moments/on-air"' not in plain
+
+
+def test_a_meal_opens_foods_orders_for_food_crew() -> None:
+    meal = [{**i, "kind": "meal"} if i["id"] == "dinner" else i for i in ITEMS]
+    food = Session("u9", "Sami", CREW.rights | {"pizza.order.manage"}, LATER)
+    by_id = {
+        r.split('data-item="')[1].split('"')[0]: r
+        for r in rows(desk_view(food, meal, None, NOW, "UTC"))
+    }
+    assert 'href="/pizza/crew">Open orders</a>' in by_id["dinner"]
+    assert "Open orders" not in desk_view(CREW, meal, None, NOW, "UTC")
 
 
 def test_crew_items_only_for_those_who_may_read_them() -> None:
