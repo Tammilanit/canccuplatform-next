@@ -114,6 +114,28 @@ describe.skipIf(!DATABASE_URL)("the driver's follow-ups", () => {
     for (const s of before) expect(close(s.label, after)).toBe(s.registration_closes_at.getTime() + 34 * 60_000); // prettier-ignore
   });
 
+  test("a pause no tick saw, then one a tick holds: the PO's session made in the first moves by the second only", async () => {
+    const d = driverOf(w, fakeDevSignIn());
+    await startRun(w, newRun());
+    let run = await tickAt(w, d, 0);
+    for (const m of [2, 5, 6]) run = await tickAt(w, d, m);
+    const before = await cupSessions(run.tournament_id);
+    await inDemo(() => w.deps.db.tenant((c) => pauseRun(c, at(6))));
+    w.now = at(20);
+    const mine = await createSession(w, { tournament_id: run.tournament_id, label: "Mine" });
+    await inDemo(() => w.deps.db.tenant((c) => resumeRun(c, at(40))));
+    // Paused again before any tick: this pause's tick holds the sessions (#1416).
+    await inDemo(() => w.deps.db.tenant((c) => pauseRun(c, at(41))));
+    await tickAt(w, d, 42);
+    await inDemo(() => w.deps.db.tenant((c) => resumeRun(c, at(50))));
+    run = await tickAt(w, d, 50);
+    const after = await cupSessions(run.tournament_id);
+    const close = (label: string) =>
+      after.find((s) => s.label === label)?.registration_closes_at.getTime();
+    expect(close("Mine")).toBe(new Date(mine.registration_closes_at).getTime() + 9 * 60_000);
+    for (const s of before) expect(close(s.label)).toBe(s.registration_closes_at.getTime() + 43 * 60_000); // prettier-ignore
+  });
+
   test("a Test Cup made by a tick whose end was lost is taken, not made again", async () => {
     const made = await w.call("lead", "POST", "/api/tournament/tournaments", {
       name: "Tournament",
