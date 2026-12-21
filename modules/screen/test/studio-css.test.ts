@@ -10,7 +10,7 @@ const CSS = readFileSync(join(import.meta.dirname, "../static/studio.css"), "utf
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 describe("studio.css disclosure markers", () => {
-  const drawn = [...CSS.matchAll(/^([^{}\n]*summary)::after \{[^}]*content: "▾"/gm)].map((m) => m[1]); // prettier-ignore
+  const drawn = [...CSS.matchAll(/^([^{}\n]*summary)::after \{[^}]*content: "▾"/gm)].map((m) => m[1] ?? ""); // prettier-ignore
 
   it("finds the summaries that draw their own marker", () => {
     expect(drawn).toEqual(expect.arrayContaining([".lanstage-studio-setup summary"]));

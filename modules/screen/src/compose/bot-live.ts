@@ -222,7 +222,9 @@ export async function keptRead<T>(
 async function withDeadline<T>(read: Promise<T | null>): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), READ_DEADLINE_MS);
+    timer = setTimeout(() => {
+      resolve(null);
+    }, READ_DEADLINE_MS);
   });
   try {
     return await Promise.race([read, late]);

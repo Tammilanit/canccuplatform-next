@@ -114,25 +114,27 @@ describe("the screens' hold on the stories", () => {
   it.each([
     ["SIGINT", 130],
     ["SIGTERM", 143],
-  ] as const)("puts them back when the run is stopped by %s, and exits %i", async (signal, code) => {
-    const { demo, on } = moments(STORIES);
-    const exit = vi.spyOn(process, "exit").mockImplementation(() => {
-      return undefined as never;
-    });
-    await holdStoriesOff(demo, () => undefined);
-    process.emit(signal);
-    await vi.waitFor(() => {
-      expect(exit).toHaveBeenCalledWith(code);
-    });
-    expect(on()).toEqual(["doors_open", "meal_served"]);
-  });
+  ] as const)(
+    "puts them back when the run is stopped by %s, and exits %i",
+    async (signal, code) => {
+      const { demo, on } = moments(STORIES);
+      const exit = vi.spyOn(process, "exit").mockImplementation(() => {
+        return undefined as never;
+      });
+      await holdStoriesOff(demo, () => undefined);
+      process.emit(signal);
+      await vi.waitFor(() => {
+        expect(exit).toHaveBeenCalledWith(code);
+      });
+      expect(on()).toEqual(["doors_open", "meal_served"]);
+    },
+  );
 
   it("leaves no signal listener behind once released", async () => {
     const { demo } = moments(STORIES);
     const release = await holdStoriesOff(demo, () => undefined);
     await release();
-    for (const signal of SIGNALS)
-      expect(process.listeners(signal)).toEqual(listening.get(signal));
+    for (const signal of SIGNALS) expect(process.listeners(signal)).toEqual(listening.get(signal));
   });
 });
 
@@ -285,7 +287,7 @@ describe("the storyboards while the Screen studio is shot", () => {
       call: (method: string, path: string, o?: { body?: unknown }) => {
         if (path === PATH) return demo.call(method, path, o);
         process.emit("SIGTERM");
-        return new Promise(() => undefined);
+        return new Promise<{ status: number; body: unknown }>(() => undefined);
       },
     };
     const shot = () => Promise.resolve();
