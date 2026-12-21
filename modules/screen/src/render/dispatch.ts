@@ -34,6 +34,7 @@ export const LEASE_MS = 30_000;
 const RENEW_MS = 5_000;
 /** The renderer stops a job at 10 minutes; this only catches a renderer that stopped answering. */
 const TIMEOUT_MS = 11 * 60_000;
+const STORAGE_OUT = new Set(["storage_unavailable", "tenants_unavailable"]);
 const QUOTA_FULL =
   "The slides would pass this event's storage quota. Delete files the event no longer needs, or ask for a larger quota, then submit the deck again.";
 
@@ -167,9 +168,10 @@ async function runJob(d: DispatchDeps, jobId: string): Promise<{ ran: boolean; s
     await mkdir(tmp, { recursive: true });
     // A deck in the event's own bucket is copied to the volume, where the renderer reads it. A
     // storage outage is no fault of the deck: it goes back to its place and is tried again (#1257).
-    // Only a file gone from storage fails it.
+    // Only an outage: a failure that will not clear (a full disk, a refused stat) would otherwise
+    // put it back every second for good, and the event's later decks behind it (#1412).
     deckPath = await d.files.localCopy(`files/${started.file}`).catch((err: unknown) => {
-      if (!(err instanceof KitError && err.code === "not_found")) {
+      if (err instanceof KitError && STORAGE_OUT.has(err.code)) {
         d.log?.warn({ err, job_id: jobId }, "copying a deck from storage failed");
         halt("requeue");
       }

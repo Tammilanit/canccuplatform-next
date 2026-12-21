@@ -144,6 +144,13 @@ describe.skipIf(!DATABASE_URL)("render dispatch failures", () => {
     expect((await jobOf(id))?.state).toBe("failed");
   });
 
+  it("fails a deck whose copy from storage fails for a reason that will not clear", async () => {
+    const id = await addDeck();
+    const full = Object.assign(new Error("no space left on device"), { code: "ENOSPC" });
+    await h.dispatch(renderer.path, { files: copyFailingOnce(full) });
+    expect((await jobOf(id))?.state).toBe("failed");
+  });
+
   it("still renders when announcing the start fails", async () => {
     const id = await addDeck();
     const bus = {
