@@ -57,3 +57,17 @@ describe("the motion layer's keys", () => {
     expect(wasOf([["18:00", "0"], ["19:00", "1"]], [["18:00", "1"], ["19:00", "1"]])).toEqual(["0", "1"]); // prettier-ignore
   });
 });
+
+describe("the motion layer's keys, in the box's order", () => {
+  // #1331: after a row added above, the values matched by their text came first and the new ones
+  // after, while the next tick lists every one in the box's order. The motion layer compares the
+  // two lists as they come, so an unchanged box read as changed, and glowed and swept for nothing.
+  it("lists the holders as the box draws them after an update, as at the next tick", () => {
+    const before = textsOf(holderKeys(box([["18:00", "12"], ["19:00", "40"]]))); // prettier-ignore
+    const el = box([["17:30", "7"], ["18:00", "12"], ["19:00", "40"]]); // prettier-ignore
+    const update = textsOf(holderKeys(el, before));
+    const next = textsOf(holderKeys(el, update));
+    expect([...update.values()]).toEqual([...next.values()]);
+    expect([...holderKeys(el, before).values()]).toEqual([...el.querySelectorAll("time, span")]);
+  });
+});

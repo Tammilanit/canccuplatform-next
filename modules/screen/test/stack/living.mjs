@@ -4,7 +4,7 @@
 // at 1080p and portrait (#787 Q7). The frames stand in for the short video CI cannot capture.
 import { turnsSettled } from "./dashboard.mjs";
 import { TILES } from "./handed.mjs";
-import { momentsStrip, withMoments } from "./living-moments.mjs";
+import { MOMENTS_FRAMES_MS, momentsStrip, withMoments } from "./living-moments.mjs";
 import { STAGE_FRAMES, stageStrip, withStageLife } from "./living-stage.mjs";
 
 export const LIVING_THEMES = ["default", "level-up"];
@@ -12,8 +12,8 @@ export const LIVING_STRIPS = [
   { view: "living-rotation", frames: 4 },
   { view: "living-slideshow", frames: 2 },
   // Part B (#787 D7, D8): sheet 02's food moments and sheet 05's step-down.
-  { view: "living-food", frames: 4 },
-  { view: "living-stepdown", frames: 2 },
+  { view: "living-food", frames: MOMENTS_FRAMES_MS["living-food"].length },
+  { view: "living-stepdown", frames: MOMENTS_FRAMES_MS["living-stepdown"].length },
   // Part C (#787 D10–D13): sheet 03's day and sheet 04's hype, low and high.
   ...Object.entries(STAGE_FRAMES).map(([view, frames]) => ({ view, frames: frames.length })),
 ];

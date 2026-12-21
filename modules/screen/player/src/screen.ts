@@ -245,7 +245,6 @@ export class Screen {
     turnPages(this.root, now);
     turnFrames(this.root, now);
     countUps(this.root, motion === "none");
-    syncEffects(this.root, level);
     turnFoodViews(this.root, now);
     const life = lifeOf(state);
     const style = motionStyleOf(state.display?.motion_style);
@@ -261,6 +260,9 @@ export class Screen {
       placeRegions(this.root, drawns, rows, bar, this.merge.areas);
       fitAll(this.root, now);
     });
+    // The celebrations' layers as fitted and placed: read before, a new or resized one drew at its
+    // old size, or nothing, until the next tick (#1331).
+    syncEffects(this.root, level);
     // The effects after the fits, which measure the boxes at rest: a count rolling in from below
     // read as an overflow, and the list dropped a type step until its next change (#1183).
     this.motion.apply(this.root, level, style, now, hype, state.state_version);

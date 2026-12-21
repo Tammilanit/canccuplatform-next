@@ -1,0 +1,226 @@
+/*
+ * The type scale's roles for every widget (type-scale.css, #1030): heading, a name in a row, a big
+ * number, meta. Split from type-scale.css for the file-size rule and loaded right after it
+ * (main.ts), so the cascade is the one file's.
+ */
+@layer lanstage-base {
+  /* --- The roles, for every widget: heading, a name in a row, a big number, meta. A claimed
+     hot game, countdown or Right now is drawn as the widget is, so it takes them too. --- */
+  .lanstage-layout:not(.lanstage-layout--ambient)
+    > .lanstage-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
+    > .lanstage-widget:not(
+      .lanstage-widget--announcement,
+      .lanstage-is-claim:not(
+        .lanstage-widget--hot_game,
+        .lanstage-widget--countdown,
+        .lanstage-widget--stats
+      )
+    ) {
+    /* Each box's heading, a kicker too: guards.css, one rule for all of them (#1006), at the
+       heading step. */
+
+    & .lanstage-widget__name,
+    & .lanstage-widget__rank {
+      font-size: var(--lanstage-type-row) !important;
+    }
+
+    & .lanstage-widget__big {
+      font-size: var(--lanstage-type-number) !important;
+    }
+
+    &
+      :is(
+        .lanstage-widget__meta,
+        .lanstage-widget__subtitle,
+        .lanstage-widget__state,
+        .lanstage-widget__count,
+        .lanstage-widget__peak,
+        .lanstage-widget__move,
+        .lanstage-widget__tag,
+        .lanstage-widget__caption,
+        .lanstage-widget__label,
+        .lanstage-widget__detail,
+        .lanstage-widget__gridline,
+        .lanstage-widget__hour,
+        .lanstage-widget__tick,
+        .lanstage-widget__range,
+        .lanstage-widget__now-pill,
+        .lanstage-widget__legend,
+        .lanstage-widget__initial,
+        .lanstage-widget__day-name,
+        .lanstage-widget__heat-hours
+      ) {
+      font-size: var(--lanstage-type-meta) !important;
+    }
+
+    /* A claimed widget's label in the hero is that box's heading, as an announcement's (above). */
+    &.lanstage-is-claim:is([data-role="hero"] > *) .lanstage-widget__kicker {
+      font-size: var(--lanstage-type-heading) !important;
+    }
+
+    /* Lists: name, rank and count in a row at the row step (Top games, Playing now, Voice
+       rooms, Standings). */
+    &:is(
+        .lanstage-widget--now_playing,
+        .lanstage-widget--top_games,
+        .lanstage-widget--voice_rooms,
+        .lanstage-widget--leaderboard
+      )
+      .lanstage-widget__row
+      > :is(.lanstage-widget__name, .lanstage-widget__meta, .lanstage-widget__rank),
+    &.lanstage-widget--top_games .lanstage-widget__game > .lanstage-widget__name {
+      font-size: var(--lanstage-type-row) !important;
+    }
+
+    /* Playing now's banners keep their own steps: games-banner.css, under this selector. */
+
+    /* A list of one or two rows (rows-grow.ts; a fitted list grown, fit-engine.ts): its rows at the title step, a lone row's count
+       at the number step (plan D4). */
+    &[data-rows-grown]
+      .lanstage-widget__row
+      > :is(.lanstage-widget__name, .lanstage-widget__meta, .lanstage-widget__rank),
+    &[data-rows-grown].lanstage-widget--top_games .lanstage-widget__game > .lanstage-widget__name {
+      font-size: var(--lanstage-type-title) !important;
+    }
+
+    &[data-rows-grown] .lanstage-widget__row:only-child > .lanstage-widget__meta,
+    &[data-fit-stage="grow"] .lanstage-widget__row:only-child > .lanstage-widget__meta {
+      font-size: var(--lanstage-type-number) !important;
+    }
+
+    /* In the large hero its count is a stat as the hero's numbers are, at display (plan D6). */
+    &[data-large][data-rows-grown] .lanstage-widget__row:only-child > .lanstage-widget__meta,
+    &[data-large][data-fit-stage="grow"] .lanstage-widget__row:only-child > .lanstage-widget__meta {
+      font-size: var(--lanstage-type-display) !important;
+    }
+
+    /* The header and the ticker; the event-name card in a box is at title, with the clock. */
+    &.lanstage-widget--logo:is([data-role="header"] > *, [data-role="ticker"] > *)
+      .lanstage-widget__name,
+    &.lanstage-widget--ticker :is(.lanstage-widget__run, .lanstage-widget__run *) {
+      font-size: var(--lanstage-type-band) !important;
+    }
+
+    /* An event name too long for the header's line steps down (fit-text.ts fitTyped). */
+    &.lanstage-widget--logo .lanstage-widget__name[data-lanstage-step="row"] {
+      font-size: var(--lanstage-type-row) !important;
+    }
+    &.lanstage-widget--logo .lanstage-widget__name[data-lanstage-step="meta"] {
+      font-size: var(--lanstage-type-meta) !important;
+    }
+    &.lanstage-widget--clock .lanstage-widget__big,
+    &.lanstage-widget--logo .lanstage-widget__name {
+      font-size: var(--lanstage-type-title) !important;
+    }
+
+    /* A header chip with no room beside the date and the time (header-chips.ts): the time a step
+       down, never the date gone. */
+    &.lanstage-widget--clock[data-chips-small] .lanstage-widget__big {
+      font-size: var(--lanstage-type-band) !important;
+    }
+
+    /* The countdown: its headline the title, its start and place a row, its digits a number. */
+    &.lanstage-widget--countdown .lanstage-widget__headline {
+      font-size: var(--lanstage-type-title) !important;
+    }
+
+    &.lanstage-widget--countdown
+      :is(.lanstage-widget__starts, .lanstage-widget__where, .lanstage-widget__delay) {
+      font-size: var(--lanstage-type-row) !important;
+    }
+
+    /* Now and next: what is on now, its times, the title; the next item's name a row. */
+    &.lanstage-widget--agenda_now
+      :is(.lanstage-widget__name, .lanstage-widget__starts, .lanstage-widget__until) {
+      font-size: var(--lanstage-type-title) !important;
+    }
+
+    &.lanstage-widget--agenda_now :is(.lanstage-widget__where, .lanstage-widget__delay),
+    &.lanstage-widget--agenda_now
+      .lanstage-widget__row
+      + .lanstage-widget__row
+      .lanstage-widget__name {
+      font-size: var(--lanstage-type-row) !important;
+    }
+
+    /* The coming hours: a dense timeline, its labels meta. */
+    &.lanstage-widget--agenda_timeline
+      :is(.lanstage-widget__name, .lanstage-widget__starts, .lanstage-widget__where) {
+      font-size: var(--lanstage-type-meta) !important;
+    }
+
+    /* Wi-Fi's name, read from across the hall; a long one steps to row, then meta (fit-text.ts
+       fitTyped), and the password stays at meta. */
+    &.lanstage-widget--venue_info .lanstage-widget__name {
+      font-size: var(--lanstage-type-title) !important;
+    }
+
+    &.lanstage-widget--venue_info .lanstage-widget__name[data-lanstage-step="row"] {
+      font-size: var(--lanstage-type-row) !important;
+    }
+
+    &.lanstage-widget--venue_info
+      :is(.lanstage-widget__name[data-lanstage-step="meta"], .lanstage-widget__password) {
+      font-size: var(--lanstage-type-meta) !important;
+    }
+
+    /* The large hero (a hero of most of the screen, fit.ts `markWide`): its number on display,
+       its headline a number (plan D6). The one box beside it: the milestone's, a celebration, not
+       a stat (#1248, r5-04), its label at title; the layout guard flags display in any other. */
+    &.lanstage-widget--milestone .lanstage-widget__label {
+      font-size: var(--lanstage-type-title) !important;
+    }
+
+    &:is([data-large], .lanstage-widget--milestone) .lanstage-widget__big {
+      font-size: var(--lanstage-type-display) !important;
+    }
+
+    &[data-large].lanstage-widget--countdown .lanstage-widget__headline {
+      font-size: var(--lanstage-type-number) !important;
+    }
+
+    /* A countdown, a hot game, Right now's numbers or the food box too large for its box steps
+       whole steps down (fit-text.ts stepDown, `data-lanstage-down`), never to a size between. */
+    &:is([data-lanstage-down="1"]) .lanstage-widget__big {
+      font-size: var(--lanstage-type-title) !important;
+    }
+
+    &[data-lanstage-down="2"] .lanstage-widget__big {
+      font-size: var(--lanstage-type-row) !important;
+    }
+
+    &:is([data-lanstage-down="3"], [data-lanstage-down="4"]) .lanstage-widget__big {
+      font-size: var(--lanstage-type-meta) !important;
+    }
+
+    &:is([data-large], .lanstage-widget--milestone):is([data-lanstage-down="1"])
+      .lanstage-widget__big {
+      font-size: var(--lanstage-type-number) !important;
+    }
+
+    &:is([data-large], .lanstage-widget--milestone):is([data-lanstage-down="2"])
+      .lanstage-widget__big {
+      font-size: var(--lanstage-type-title) !important;
+    }
+
+    &:is([data-large], .lanstage-widget--milestone):is([data-lanstage-down="3"])
+      .lanstage-widget__big {
+      font-size: var(--lanstage-type-row) !important;
+    }
+
+    &.lanstage-widget--countdown[data-lanstage-down]:not([data-lanstage-down="0"])
+      .lanstage-widget__headline {
+      font-size: var(--lanstage-type-row) !important;
+    }
+
+    &[data-large].lanstage-widget--countdown[data-lanstage-down="1"] .lanstage-widget__headline {
+      font-size: var(--lanstage-type-title) !important;
+    }
+
+    /* Portrait's ticker band is 4/3 of landscape's: its run takes the title step to fill it. */
+    &.lanstage-widget--ticker:is(.lanstage-layout--pulse_portrait *)
+      :is(.lanstage-widget__run, .lanstage-widget__run *) {
+      font-size: var(--lanstage-type-title) !important;
+    }
+  }
+}

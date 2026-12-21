@@ -62,4 +62,29 @@ describe("the effects' layer", () => {
     fxFrame(root, 0);
     expect(drawn).toBeGreaterThan(first);
   });
+
+  // #1331: the still was keyed by its size and the theme only, so a layer kept while its moment's
+  // effects or start changed showed the old print.
+  it("draws the still print again at none when the effects or their start change", () => {
+    const el = layer();
+    const root = document.querySelector(".root") as HTMLElement;
+    const again = (change: () => void): boolean => {
+      syncEffects(root, "none");
+      fxFrame(root, 0);
+      const first = drawn;
+      change();
+      syncEffects(root, "none");
+      fxFrame(root, 0);
+      return drawn > first;
+    };
+    const fireworks = () => {
+      el.className = "lanstage-widget__fx lanstage-widget__fx--fireworks";
+    };
+    expect(again(fireworks)).toBe(true);
+    const later = () => {
+      el.setAttribute("datetime", "2026-01-01T00:00:05Z");
+    };
+    expect(again(later)).toBe(true);
+    expect(again(() => undefined)).toBe(false);
+  });
 });

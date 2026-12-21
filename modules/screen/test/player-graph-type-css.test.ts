@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 
 const read = (file: string) =>
   readFileSync(new URL(`../player/src/${file}`, import.meta.url), "utf8");
-const scale = read("type-scale.css");
+// The roles moved to type-scale-roles.css, loaded right after it (the file-size rule).
+const scale = read("type-scale.css") + read("type-scale-roles.css");
 
 describe("the graphs' labels", () => {
   it.each(["graphs.css", "graph-heat.css"])("%s sizes no text of its own", (file) => {
