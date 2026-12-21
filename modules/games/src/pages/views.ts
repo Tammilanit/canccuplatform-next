@@ -135,13 +135,18 @@ export const followedNote = (
       </p>
       <p>We'll send a push when many people start playing it at ${event}.</p>
       ${here ? "" : html`<p class="games-followed__small">It won't show in the lists until then.</p>`}
+      ${
+        // Switches drawn from the defaults would let Done save them over the person's own choice.
+        hearing === null
+          ? html`<p class="games-followed__small">
+              How you hear it can't be read right now. Your choice stays as it was.
+            </p>`
+          : ""
+      }
     </div>
     ${
-      // Switches drawn from the defaults would let Done save them over the person's own choice.
       hearing === null
-        ? html`<p class="games-followed__small">
-            How you hear it can't be read right now. Your choice stays as it was.
-          </p>`
+        ? ""
         : html`<form class="games-hearing" method="post" action="${PREFIX}${g.id}/hearing">
             <h2 class="games-section__title">How you hear it</h2>
             <input type="hidden" name="sent" value="1" />
