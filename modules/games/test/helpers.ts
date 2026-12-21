@@ -97,6 +97,8 @@ export const TENANTS: Record<string, TenantContext> = {
   "demo.test": ctx("demo"),
   "two.test": ctx("two"),
   "closed.test": ctx("closed", { info_page_mode: "sign_in" }),
+  "draft.test": ctx("draft", { status: "draft" }),
+  "venue.test": ctx("venue", { info_page_mode: "venue_only" }),
   "archived.test": ctx("archived", { status: "archived" }),
   "off.test": ctx("off", { flags: { "games.enabled": false } }),
   // A superadmin approved its LAN wiki's hostname (contracts/tenants.md, Approved LAN hostnames).
