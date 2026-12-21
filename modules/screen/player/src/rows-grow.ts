@@ -6,7 +6,7 @@
  * step (#1030 D4, type-scale.css) while every row still fits and every name stays whole;
  * sparse-lists.css spreads the rows over the box's height and draws a lone row as a card.
  */
-import { scaleOf } from "./fit.js";
+import { measureEpoch, scaleOf } from "./fit.js";
 import { overflows } from "./rows-fit.js";
 
 // Voice rooms fit by the cascade (fit-engine.ts, #1088).
@@ -52,7 +52,9 @@ export function growRows(root: ParentNode): void {
     if (box.clientHeight === 0) continue;
     const list = [...box.querySelectorAll(".lanstage-widget__row")];
     const rows = list.length;
-    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${String(rows)}`;
+    // The fonts and sheets too: one that changes the names' widths, or hides a row, at the same
+    // size decides again.
+    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${String(rows)}:${measureEpoch()}`;
     if (box.dataset.rowsGrow === key) continue;
     // A list the fit folded or drew closer is full: it has no room to grow into. So is one whose
     // look hides a row (the Dashboard's strip draws the first only): its line stays (#1329).
