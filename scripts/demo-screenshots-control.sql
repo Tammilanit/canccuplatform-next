@@ -49,10 +49,12 @@ INSERT INTO pizza_orders (tenant_id, id, day, seq, pizzeria_id, pizzeria_name, s
   ) AS o (n, id, pz, name, state, closes, holder, holder_name)
   ON CONFLICT DO NOTHING;
 
--- Arrivals name nobody on the control center, so made-up people do.
+-- Arrivals name nobody on the control center, so made-up people do. They fill up to the frame's
+-- 84: the front pass's check-in shots have already checked the demo user in.
 INSERT INTO notify_check_ins (tenant_id, id, user_id, purpose, checked_in_at)
   SELECT 'demo', 'cc-ci-' || n, 'u_cc_' || n, 'arrival', now() - n * interval '2 min'
-  FROM generate_series(1, 84) AS n
+  FROM generate_series(1, 84 - (SELECT count(*) FROM notify_check_ins
+                                WHERE tenant_id = 'demo' AND purpose = 'arrival')) AS n
   ON CONFLICT DO NOTHING;
 INSERT INTO notify_subscriptions (tenant_id, id, token_hash, endpoint, keys_sealed, created_at)
   SELECT 'demo', 'cc-sub-' || n, 'cc-' || n, 'https://push.invalid/cc/' || n, 'none',
