@@ -99,6 +99,16 @@ describe("the screen's service worker", () => {
     expect((await caches.keys()).sort()).toEqual([SHELL_CACHE, STATE_CACHE].sort());
   });
 
+  // A screen paired before the prefix's rename keeps the old prefix's caches, media included (#1412).
+  it("drops the screen's caches of an earlier prefix too, never another page's", async () => {
+    const { caches, sw } = setup();
+    await caches.open("earlier-screen-files-v1");
+    await caches.open("lanstage-hub-v1");
+    await sw.activate();
+    expect(await caches.keys()).not.toContain("earlier-screen-files-v1");
+    expect(await caches.keys()).toContain("lanstage-hub-v1");
+  });
+
   it("keeps the bundle the cached loader names, even when the worker was registered for another", async () => {
     // A page booted from an older cached loader registers its own version; the server already
     // serves the next one, whose loader is what the worker caches.
