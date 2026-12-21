@@ -4,7 +4,7 @@
  */
 import { tenantKey, withTenant } from "@lanstage/kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { keepVoice, playingView, readNowPlaying, readVoice } from "../src/compose/bot-live.js";
+import { keepVoice, keptRead, playingView, readNowPlaying, readVoice } from "../src/compose/bot-live.js";
 import type { BotPlaying, BotVoice, Sources } from "../src/compose/sources.js";
 import { noSources } from "../src/compose/sources.js";
 import { MemoryKv } from "../src/kv.js";
@@ -131,6 +131,99 @@ describe("#1369: a zone that loses the claim waits for the winner's answer", () 
     const [one, two] = await zones;
     expect(one.view).toEqual({ rooms: [{ name: "Lobby", member_count: 3 }] });
     expect(two).toEqual(one);
+  });
+});
+
+describe("#1413: the claim's edges", () => {
+  const playingRead = () => inTenant(() => Promise.resolve(tenantKey("screen", "playing", "read")));
+  // The claim's life runs on the faked clock here.
+  beforeEach(() => vi.setSystemTime(T0));
+  const old = JSON.stringify({ answer: ["old"], read_at: T0 - 10 * MIN, answered_at: T0 - MIN });
+
+  it("reads when the kept answer is dropped between its look and its claim", async () => {
+    const kv = new MemoryKv(() => Date.now());
+    await kv.set("k", old, 10 * MIN);
+    // A games event (gamesMoved) drops the kept answer just as the zone claims the read.
+    const claim = kv.setIfAbsent.bind(kv);
+    kv.setIfAbsent = async (key, value, ttl) => {
+      await kv.del("k");
+      return claim(key, value, ttl);
+    };
+    const got = await keptRead(kv, "k", () => Promise.resolve(["new"]), () => true, T0);
+    expect(got.answer).toEqual(["new"]);
+  });
+
+  it("keeps waiting for the winner when the kept answer is dropped meanwhile", async () => {
+    const kv = new MemoryKv(() => Date.now());
+    await kv.set("k", old, 10 * MIN);
+    await kv.setIfAbsent("k:claim", "winner", 5_000);
+    let reads = 0;
+    const waiting = keptRead(kv, "k", () => Promise.resolve(++reads && ["mine"]), () => true, T0); // prettier-ignore
+    await settle();
+    await kv.del("k");
+    await settle();
+    await kv.set("k", JSON.stringify({ answer: ["new"], read_at: T0, answered_at: T0 }), 10 * MIN);
+    await kv.del("k:claim");
+    await settle();
+    expect((await waiting).answer).toEqual(["new"]);
+    expect(reads).toBe(0);
+  });
+
+  it("ends a trickling read before its claim lapses, so a waiting zone never reads too", async () => {
+    const kv = new MemoryKv(() => Date.now());
+    const a = container();
+    const b = container();
+    const zones = Promise.all([
+      inTenant(() => readNowPlaying(kv, a.sources, "alpha", T0)),
+      inTenant(() => readNowPlaying(kv, b.sources, "alpha", T0)),
+    ]);
+    // The winner's bot never finishes its answer; the claim's 5 s pass.
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(a.reads() + b.reads()).toBe(1);
+    const views = await zones;
+    expect(views.map((v) => v.view)).toEqual([null, null]);
+    expect(await inTenant(async () => kv.live(await playingCounts(), T0))).toHaveLength(0);
+  });
+
+  it("asks for a near rebuild when the wait runs out with nothing kept", async () => {
+    const kv = new MemoryKv(() => Date.now());
+    // A container took the first read's claim and died before it wrote.
+    await kv.setIfAbsent(`${await playingRead()}:claim`, "dead", 5_000);
+    const a = container();
+    const b = container();
+    const zones = Promise.all([
+      inTenant(() => readNowPlaying(kv, a.sources, "alpha", T0)),
+      inTenant(() => readNowPlaying(kv, b.sources, "alpha", T0)),
+    ]);
+    await vi.advanceTimersByTimeAsync(5_000);
+    // One zone takes the lapsed claim and reads; the other has waited out the claim's life.
+    expect(a.reads() + b.reads()).toBe(1);
+    (a.reads() === 1 ? a : b).answer(playing([game("g_1", 3)]));
+    await settle();
+    const views = await zones;
+    const gaveUp = views.find((v) => v.view === null);
+    expect(views.filter((v) => v.view !== null)).toHaveLength(1);
+    expect(gaveUp?.changesAt).toBeGreaterThan(T0);
+    expect(gaveUp?.changesAt).toBeLessThanOrEqual(T0 + 10_000);
+  });
+
+  it("gives a zone that waited out the claim with an old answer a near rebuild, not 30 s", async () => {
+    const kv = new MemoryKv(() => Date.now());
+    const key = await playingRead();
+    await kv.set(key, JSON.stringify({ answer: playing([game("g_1", 2)]), read_at: T0 - 3 * MIN, answered_at: T0 - 3 * MIN }), 10 * MIN); // prettier-ignore
+    await kv.setIfAbsent(`${key}:claim`, "dead", 5_000);
+    const a = container();
+    const b = container();
+    const zones = Promise.all([
+      inTenant(() => readNowPlaying(kv, a.sources, "alpha", T0)),
+      inTenant(() => readNowPlaying(kv, b.sources, "alpha", T0)),
+    ]);
+    await vi.advanceTimersByTimeAsync(5_000);
+    (a.reads() === 1 ? a : b).answer(playing([game("g_1", 7)]));
+    await settle();
+    const views = await zones;
+    const gaveUp = views.find((v) => (v.view as { games: { players: number }[] }).games[0]?.players === 2); // prettier-ignore
+    expect(gaveUp?.changesAt).toBeLessThanOrEqual(T0 + 10_000);
   });
 });
 

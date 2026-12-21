@@ -87,16 +87,16 @@ export async function readGames(
   let entries: GamesFacts["entries"] = null;
   if (wants.entries && sources.gamesEntries !== undefined) {
     const read = sources.gamesEntries;
-    const { answer, kept } = await keptRead(kv, entriesKey(), () => read(tenant), (k) => nowMs - k.read_at >= REREAD_MS, nowMs); // prettier-ignore
+    const { answer, kept, retryAt } = await keptRead(kv, entriesKey(), () => read(tenant), (k) => nowMs - k.read_at >= REREAD_MS, nowMs); // prettier-ignore
     entries = answer === null ? null : new Map(answer.map((g) => [g.id, g]));
-    const at = keptChangesAt(kept, answer !== null, nowMs, REREAD_MS);
+    const at = keptChangesAt(kept, answer !== null, nowMs, REREAD_MS, retryAt);
     if (at !== null) changes.push(at);
   }
   let surges: LiveSurge[] | null = null;
   if (wants.surges && sources.gamesSurges !== undefined) {
     const read = sources.gamesSurges;
     const stale = (await kv.get(staleKey())) !== null;
-    const { answer, kept } = await keptRead(
+    const { answer, kept, retryAt } = await keptRead(
       kv,
       surgesKey(),
       async () => {
@@ -108,7 +108,7 @@ export async function readGames(
       nowMs,
     );
     surges = answer;
-    const at = keptChangesAt(kept, answer !== null && answer.length > 0, nowMs, REREAD_MS);
+    const at = keptChangesAt(kept, answer !== null && answer.length > 0, nowMs, REREAD_MS, retryAt);
     if (at !== null) changes.push(at);
   }
   return { entries, surges, changesAt: changes.length === 0 ? null : Math.min(...changes) };
