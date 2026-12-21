@@ -12,6 +12,7 @@ export * from "./log.js";
 export * from "./migrations.js";
 export * from "./outbound.js";
 export * from "./outbox.js";
+export * from "./redact.js";
 export * from "./resolve.js";
 export * from "./rights.js";
 export * from "./secrets.js";

@@ -107,6 +107,8 @@ services:
     tmpfs: [/data, /config]
     network_mode: none
     read_only: true
+    tmpfs:
+      - /tmp
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_READ_SEARCH]
     security_opt: ["no-new-privileges:true"]
@@ -138,6 +140,8 @@ services:
         source: deploy-status
         target: /run/lanstage-deploy
         read_only: true
+    tmpfs:
+      - /tmp
     depends_on:
       <<: [*after-db, *after-files]
     healthcheck:
@@ -176,6 +180,8 @@ services:
         source: deploy-status
         target: /run/lanstage-deploy
         read_only: true
+    tmpfs:
+      - /tmp
     depends_on:
       <<: [*after-db, *after-files]
       # Started first, so the empty volume takes the renderer image's directory and owner; screen
@@ -189,6 +195,8 @@ services:
         - node
         - -e
         - "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+    labels:
+      lanstage.part: screen
     restart: unless-stopped
 
   theming:
@@ -215,6 +223,8 @@ services:
         - node
         - -e
         - "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+    labels:
+      lanstage.part: theming
     restart: unless-stopped
 
   moments:
@@ -242,6 +252,8 @@ services:
         - node
         - -e
         - "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+    labels:
+      lanstage.part: moments
     restart: unless-stopped
 
   pizza:
@@ -274,6 +286,8 @@ services:
         - node
         - -e
         - "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+    labels:
+      lanstage.part: pizza
     restart: unless-stopped
 
   matches:
@@ -298,6 +312,8 @@ services:
         - node
         - -e
         - "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+    labels:
+      lanstage.part: matches
     restart: unless-stopped
 
   games:
@@ -330,6 +346,8 @@ services:
         - node
         - -e
         - "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+    labels:
+      lanstage.part: games
     restart: unless-stopped
 
   tournament:
@@ -367,6 +385,8 @@ services:
         - node
         - -e
         - "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+    labels:
+      lanstage.part: tournament
     restart: unless-stopped
 
   admin:
@@ -397,14 +417,53 @@ services:
       LANSTAGE_PUBLIC_URL: ${LANSTAGE_PUBLIC_URL:-}
       LANSTAGE_DISCORD_CLIENT_ID: ${LANSTAGE_DISCORD_CLIENT_ID:-}
       LANSTAGE_DISCORD_CLIENT_SECRET: ${LANSTAGE_DISCORD_CLIENT_SECRET:-}
+      # The ops sidecar (#1304): Restart and Logs of a part, superadmin only.
+      LANSTAGE_OPS_URL: http://ops:8080
     volumes:
       - files:/files
+    networks:
+      - default
+      - ops
     depends_on:
       <<: [*after-db, *after-files]
       hello:
         condition: service_healthy
       tenants:
         condition: service_healthy
+    healthcheck:
+      <<: *health-timing
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8080/health').status==200 else 1)"
+    restart: unless-stopped
+
+  # The ops sidecar (#1304, D10 B, contracts/ops.md): the only container with the Docker socket.
+  # Its code is the fence: it can only list, inspect, restart and read the logs of containers of
+  # this project labelled `lanstage.part`, and only admin may call it. It sits on the `ops`
+  # network alone with admin, so no other container (Caddy included) can reach it at all. Root in
+  # the container only to open the root-owned socket; no capabilities, a read-only filesystem.
+  ops:
+    build:
+      context: ..
+      dockerfile: modules/ops/Dockerfile
+    environment:
+      LANSTAGE_VERSION: ${LANSTAGE_VERSION:-dev}
+      LANSTAGE_SERVICE_KEY: ${LANSTAGE_SERVICE_KEY:-lanstage-local-only-service-key-change-me}
+      LANSTAGE_OPS_PROJECT: ${COMPOSE_PROJECT_NAME}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - ops
+    user: "0:0"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       <<: *health-timing
       test:
@@ -448,6 +507,8 @@ services:
         - python
         - -c
         - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8080/health').status==200 else 1)"
+    labels:
+      lanstage.part: tenants
     restart: unless-stopped
 
   # The render job (modules/screen-render): parses untrusted PPTX and PDF decks, so it gets nothing
@@ -459,6 +520,8 @@ services:
       dockerfile: modules/screen-render/Dockerfile
     network_mode: none
     read_only: true
+    tmpfs:
+      - /tmp
     tmpfs:
       - /tmp:size=2g,mode=1777
     volumes:
@@ -500,6 +563,8 @@ services:
         - python
         - -c
         - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8080/health').status==200 else 1)"
+    labels:
+      lanstage.part: agenda
     restart: unless-stopped
 
   notify:
@@ -536,6 +601,8 @@ services:
         - python
         - -c
         - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8080/health').status==200 else 1)"
+    labels:
+      lanstage.part: notify
     restart: unless-stopped
 
   bot:
@@ -578,6 +645,8 @@ services:
         - python
         - -c
         - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8080/health').status==200 else 1)"
+    labels:
+      lanstage.part: bot
     restart: unless-stopped
 
   caddy:
@@ -621,6 +690,9 @@ networks:
     ipam:
       config:
         - subnet: fd8c:6a3e:51e2:1::/64
+  # Admin and the ops sidecar only (#1304), and no way out of the host.
+  ops:
+    internal: true
 
 volumes:
   postgres-data:
