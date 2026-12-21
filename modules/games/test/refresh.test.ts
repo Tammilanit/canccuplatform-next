@@ -13,8 +13,8 @@ interface Raw {
   cover_image_hash?: string;
   third_party_skus: { distributor: string; id: string; sku: string }[];
 }
-const standIn = async (): Promise<Raw[]> =>
-  JSON.parse(await readFile(STAND_IN, "utf8")) as Raw[];
+const standIn = async () =>
+  JSON.parse(await readFile(STAND_IN, "utf8")) as [Raw, Raw, Raw, ...Raw[]];
 
 interface Changed {
   game: { id: string };

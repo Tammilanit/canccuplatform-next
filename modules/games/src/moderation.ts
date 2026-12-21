@@ -10,6 +10,7 @@ import { keyOf, listGame } from "./list.js";
 import { gameView, listIdOf } from "./model.js";
 import type { Entry, Game } from "./model.js";
 import type { StoreLink } from "./stores.js";
+import { oneGame } from "./catalogue.js";
 import { noteTenant } from "./db.js";
 import { bump, entry, entryOrEnter } from "./store.js";
 
@@ -136,7 +137,12 @@ export async function ignore(w: Change, id: string): Promise<Game> {
 
 export async function unignore(w: Change, id: string): Promise<Game> {
   const e = await entry(w.c, id, true);
-  if (e === null) throw notFound("game");
+  if (e === null) {
+    // A listed game that has not entered is active already: un-ignoring it changes nothing.
+    const listed = await oneGame(w.c, id);
+    if (listed === null) throw notFound("game");
+    return listed;
+  }
   if (e.status === "merged") throw conflict("game_merged", "A merged game cannot be changed.");
   if (e.status === "active") return gameView(e);
   await w.c.query(
