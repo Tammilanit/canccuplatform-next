@@ -37,20 +37,29 @@ export async function storiesOff(demo) {
  * The stories off from the screens until `release` (the driver, scripts/demo-screenshots.mjs):
  * through the groups that follow them in one run (theming, the Screen studio), where a story due
  * meanwhile would take the hero of their shots, and back on before the moments group or at the
- * end. A run of the Theme studio without the screens holds them too (storiesHeld). A run stopped by Ctrl-C or a timeout's signal puts them back too: the next run on a kept
- * stack would find none on and leave them off.
+ * end. A run of the Theme studio without the screens holds them too (storiesHeld), and the Screen
+ * studio holds them itself (studio-shots.mjs). A run stopped by Ctrl-C or a timeout's signal puts
+ * them back too: the next run on a kept stack would find none on and leave them off. It exits
+ * with the signal's own code, and `release` takes its listeners away again.
  */
 export async function holdStoriesOff(demo, fail) {
   let back = await storiesOff(demo);
+  const stops = Object.entries(SIGNAL_EXITS).map(([signal, code]) => [
+    signal,
+    () => void release().finally(() => process.exit(code)),
+  ]);
   const release = async () => {
+    for (const [signal, stop] of stops) process.removeListener(signal, stop);
     const now = back;
     back = async () => undefined;
     await now().catch((err) => fail(`stories back on: ${String(err).split("\n")[0]}`));
   };
-  for (const signal of ["SIGINT", "SIGTERM"])
-    process.once(signal, () => void release().finally(() => process.exit(130)));
+  for (const [signal, stop] of stops) process.once(signal, stop);
   return release;
 }
+
+/** 128 + the signal's number, as a shell reports a run the signal stopped. */
+const SIGNAL_EXITS = { SIGINT: 130, SIGTERM: 143 };
 
 /**
  * Whether a run's groups (`want`, the driver's) hold the stories off: the screens, and the Theme
@@ -61,9 +70,16 @@ export async function holdStoriesOff(demo, fail) {
  */
 export const storiesHeld = (want) => ["screens", "theming"].some(want);
 
-/** The round the story `key`'s run from `source` has among Moments' running moments (`body`). */
+/**
+ * The round the story `key`'s test run from `source` has among Moments' running moments (`body`).
+ * A test-fire with an item has the source the clock's run of that item has (`item:<id>`); the test
+ * round is the crew's, the clock's the rule's (Moments' round origin), so the clock's never stands
+ * in for it.
+ */
 export const roundOf = (body, key, source) =>
-  body?.moments?.find((m) => m.rule_id === `story:${key}` && m.source?.ref === source);
+  body?.moments?.find(
+    (m) => m.rule_id === `story:${key}` && m.source?.ref === source && m.origin === "crew",
+  );
 
 /**
  * Main's hero free before a preset is test-fired (the moments group's stories): a round of a run
@@ -78,4 +94,24 @@ export async function airForRound(moments, clear) {
     if (run.status === "live" && !run.test)
       await moments("POST", `${PATH}/runs/${run.id}/stop`, {});
   await clear();
+}
+
+/**
+ * A preset's test run `fire`d on main's hero freed by `airForRound`, once its round is on air
+ * (`onAir`): the run's id. A clock run that first fires between the freeing and the round's place
+ * queues the round behind it, so a wait that runs out stops the run and fires once more on a hero
+ * freed again; a second wait that runs out fails the shot.
+ */
+export async function airedRound({ moments, clear, fire, onAir, stop }) {
+  for (let tries = 0; ; tries++) {
+    await airForRound(moments, clear);
+    const run = await fire();
+    try {
+      await onAir(run);
+      return run;
+    } catch (err) {
+      if (tries >= 1) throw err;
+      await stop(run);
+    }
+  }
 }

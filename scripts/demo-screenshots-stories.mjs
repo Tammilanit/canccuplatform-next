@@ -16,7 +16,7 @@ import { SESSION } from "../modules/screen/test/stack/client.mjs";
 import { clearAir, image, moments, placed } from "./demo-screenshots-moments.mjs";
 import { firstLine } from "./demo-screenshots-shot.mjs";
 import { placeStories } from "./demo-screenshots-fire-inputs.mjs";
-import { airForRound, roundOf } from "../modules/screen/test/stack/stories.mjs";
+import { airedRound, roundOf } from "../modules/screen/test/stack/stories.mjs";
 import {
   chooserOpen,
   FIRE_PAGES,
@@ -85,6 +85,21 @@ async function roundPlaced(key, run) {
   const m = roundOf(r.body, key, source);
   if (m === undefined) throw new Error(`${key}: its round is not on air`);
   await placed(m.id, ["main"]);
+}
+
+/** `key` test-fired on main's freed hero, its round on air: the run, also kept in `runs`. */
+function presetOnAir(key, item, runs) {
+  return airedRound({
+    moments,
+    clear: clearAir,
+    fire: async () => {
+      const run = await testFire(key, item());
+      runs.push(run);
+      return run;
+    },
+    onAir: (run) => roundPlaced(key, run),
+    stop,
+  });
 }
 
 /** A round test-fired on a page already drawing the zone, then shot step by step. */
@@ -198,10 +213,7 @@ export async function storiesShots({ demo, shot, sequence, fail }) {
     const premiere = await setUpPremiere(demo, add);
     const itemOf = await itemsFor(demo, quiet);
     for (const [i, [key, , pick]] of PRESET_SHOTS.entries()) {
-      await airForRound(moments, clearAir);
-      const run = await testFire(key, itemOf(pick));
-      runs.push(run);
-      await roundPlaced(key, run);
+      const run = await presetOnAir(key, () => itemOf(pick), runs);
       const [name, path, viewport, o] = PRESET_PAGES[i];
       await shot(name, path, viewport, SESSION, o);
       await stop(run);
@@ -211,10 +223,7 @@ export async function storiesShots({ demo, shot, sequence, fail }) {
       await shot(name, path, viewport, SESSION, o);
     const [builder, ...steps] = PREMIERE_PAGES;
     await shot(builder[0], builder[1], builder[2], SESSION, builder[3]);
-    await airForRound(moments, clearAir);
-    const film = await testFire("premiere", premiere);
-    runs.push(film);
-    await roundPlaced("premiere", film);
+    const film = await presetOnAir("premiere", () => premiere, runs);
     for (const [name, path, viewport, o] of steps)
       await shot(name, path, viewport, SESSION, o);
     await stop(film);
