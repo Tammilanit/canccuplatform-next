@@ -259,3 +259,22 @@ describe.skipIf(!DATABASE_URL)("the test-run cleanup", () => {
     expect(Object.values(again.removed.tournament ?? {}).every((n) => n === 0)).toBe(true);
   });
 });
+
+describe("the cleanup's report", () => {
+  // The tournament's failure is the standings' re-send after its own residue was counted (#1416):
+  // that count is current, not one a failed module gave last.
+  test("the tournament's own residue is never marked as last seen before a failure", () => {
+    const text = formatReport({
+      removed: {},
+      left: { tournament: { tournament_sessions: 1 }, notify: { notify_notifications: 2 } },
+      failed: { tournament: "sending the default cup's standings again: down", notify: "down" },
+      clean: false,
+    });
+    expect(text.split("\n")).toEqual([
+      "tournament: failed: sending the default cup's standings again: down",
+      "notify: failed: down",
+      "tournament.tournament_sessions: 1",
+      "notify.notify_notifications: 2 (last seen before it failed)",
+    ]);
+  });
+});
