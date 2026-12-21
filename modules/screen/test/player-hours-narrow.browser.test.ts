@@ -10,7 +10,15 @@ import { afterAll, describe, expect, it } from "vitest";
 import { timelineFields } from "../src/compose/timeline.js";
 import { unitsWide } from "../src/compose/layouts.js";
 import type { Layout } from "../src/compose/layouts.js";
-import { bundle, draw, launch, screenPage, synthwaveCss, tick } from "./player-browser.js";
+import {
+  bundle,
+  draw,
+  launch,
+  plainCss,
+  screenPage,
+  synthwaveCss,
+  tick,
+} from "./player-browser.js";
 
 interface Area {
   column: number;
@@ -58,7 +66,11 @@ interface DOMRectLike {
   bottom: number;
 }
 
-async function hoursIn(orientation: "landscape" | "portrait", area: Area): Promise<Drawn> {
+async function hoursIn(
+  orientation: "landscape" | "portrait",
+  area: Area,
+  theme: "synthwave" | "default",
+): Promise<Drawn> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
   const state = structuredClone(STATES[orientation]);
   const now = Date.parse(state.time);
@@ -108,7 +120,7 @@ async function hoursIn(orientation: "landscape" | "portrait", area: Area): Promi
   // The rail's old place, under the box, holds nothing else.
   for (const r of state.regions) if (r !== rail && r.id !== "header") r.widgets = [];
   const size: [number, number] = orientation === "landscape" ? [1920, 1080] : [1080, 1920];
-  const page = await screenPage(browser, code, size, now, await synthwaveCss());
+  const page = await screenPage(browser, code, size, now, theme === "synthwave" ? await synthwaveCss() : await plainCss()); // prettier-ignore
   try {
     await draw(page, state);
     // To the Hours page (run-of-show.ts: Next 12 s, then Hours 10 s), its fits made.
@@ -171,16 +183,22 @@ describe.skipIf(browser === undefined)(
   "the run of show's Hours page in its narrowest box",
   { timeout: 60_000 },
   () => {
+    // 640 × 360 of 1920 × 1080: four of the twelve columns, four of the twelve rows.
+    const LANDSCAPE = { column: 9, row: 8, columns: 4, rows: 4 };
+    // 360 × 720 of 1080 × 1920: two of the six columns, six of the sixteen rows.
+    const PORTRAIT = { column: 1, row: 9, columns: 2, rows: 6 };
+    // Synthwave's type is the largest of the demo themes: frame r6-02's.
     it.each([
-      // 640 × 360 of 1920 × 1080: four of the twelve columns, four of the twelve rows.
-      ["landscape", { column: 9, row: 8, columns: 4, rows: 4 }],
-      // 360 × 720 of 1080 × 1920: two of the six columns, six of the sixteen rows.
-      ["portrait", { column: 1, row: 9, columns: 2, rows: 6 }],
-    ] as const)("draws no name or bar over another in %s", async (orientation, area) => {
-      const d = await hoursIn(orientation, area);
-      // The page drew its hours and its items: an empty page would pass by drawing nothing.
-      expect(d.hours.length).toBeGreaterThanOrEqual(2);
+      ["landscape", "synthwave", LANDSCAPE],
+      ["landscape", "default", LANDSCAPE],
+      ["portrait", "synthwave", PORTRAIT],
+      ["portrait", "default", PORTRAIT],
+    ] as const)("draws no name or bar over another in %s, %s", async (orientation, theme, area) => {
+      const d = await hoursIn(orientation, area, theme);
+      // The page drew its items, on the line with its hours or as the day schedule (#981): an
+      // empty page would pass by drawing nothing.
       expect(d.names.length).toBeGreaterThanOrEqual(1);
+      if (d.form !== "list") expect(d.hours.length).toBeGreaterThanOrEqual(2);
       expect(overlaps(d)).toEqual([]);
     });
   },

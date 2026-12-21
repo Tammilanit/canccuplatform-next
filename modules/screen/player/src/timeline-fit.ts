@@ -80,6 +80,8 @@ function lineFits(widget: HTMLElement): boolean {
   if (overflows(widget)) return false;
   // A stair's rows stand in for the lanes, which are not drawn then (timeline-stair.css).
   const stair = widget.querySelector(".lanstage-widget__stair > li") !== null;
+  // A box too short for even its first row over the axis: the day schedule, never a row on the hours.
+  if (stair && stairOver(widget)) return false;
   // The lanes' own row is the bound, not the box's: under it are the marks and the hours, which a
   // label that runs past it would cover (the guard's axis check, #1109). foldStair keeps a stair's.
   const bottom = (
@@ -114,20 +116,23 @@ function fontsIn(doc: Document): number {
 
 const STAIR_OFF = "lanstage-widget__stair-row--off";
 
+/** Whether a stair's last shown row runs onto the axis, or the widget out of its box. */
+function stairOver(widget: HTMLElement): boolean {
+  const axis = widget.querySelector(".lanstage-widget__axis");
+  const last = [...widget.querySelectorAll(`.lanstage-widget__stair > li:not(.${STAIR_OFF})`)].at(-1); // prettier-ignore
+  if (axis === null || last === undefined) return false;
+  return last.getBoundingClientRect().bottom > axis.getBoundingClientRect().top + scaleOf(widget) || overflows(widget); // prettier-ignore
+}
+
 /**
- * A stair's rows the box has no room for fold from the last, two kept, as the day schedule's do:
- * in a 640 × 450 box the fourth row ran onto the axis and pushed the footer out (brief E).
+ * A stair's rows the box has no room for fold from the last, one kept, as the day schedule's: in
+ * a 640 × 450 box the fourth row ran onto the axis and pushed the footer out (brief E), and in the
+ * Hours page's narrowest box, 640 × 360, the second drew its name and bar over the hours (#1419).
  */
 function foldStair(widget: HTMLElement): void {
   const rows = [...widget.querySelectorAll<HTMLElement>(".lanstage-widget__stair > li")];
-  const axis = widget.querySelector(".lanstage-widget__axis");
-  if (rows.length === 0 || axis === null) return;
-  const px = scaleOf(widget);
-  const over = (): boolean => {
-    const last = rows.filter((r) => !r.classList.contains(STAIR_OFF)).at(-1);
-    return last !== undefined && (last.getBoundingClientRect().bottom > axis.getBoundingClientRect().top + px || overflows(widget)); // prettier-ignore
-  };
-  for (let n = rows.length - 1; n >= 2 && over(); n -= 1) rows[n]?.classList.add(STAIR_OFF);
+  for (let n = rows.length - 1; n >= 1 && stairOver(widget); n -= 1)
+    rows[n]?.classList.add(STAIR_OFF);
 }
 
 /**
