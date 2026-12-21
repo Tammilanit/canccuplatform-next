@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { motionStyleOf } from "@lanstage/ui";
 import { FX_MS, MotionLayer, SPOTLIGHT_GAP_MS } from "../src/motion.js";
 import type { Level } from "../src/motion.js";
+import { fitGameRows } from "../src/rows-fit.js";
+import { DEFAULT_TEMPLATES } from "../src/templates.js";
 import { renderTree } from "../src/tree.js";
 import type { TreeNode } from "../src/tree.js";
 import { el, f, sec } from "../src/tree-build.js";
@@ -143,6 +145,47 @@ describe("the motion layer keys each value by its row's id and field (#1396, #13
     box.append(Object.assign(document.createElement("b"), { textContent: "6" }));
     layer.apply(root, "calm", STYLE, T0 + 1000, undefined, 99);
     expect(box.querySelector("b")?.classList.contains("lanstage-fx")).toBe(false);
+  });
+
+  // PR #1398 review: rows named only by a label many share (every run-of-show mark is "Pizza order
+  // closes") were told apart by their order, so the mark after a removed one took its old time.
+  it("moves nothing when one of two rows with the same label is removed", () => {
+    const marks: TreeNode[] = [
+      sec("marks", el("p", "mark", [el("span", "label", [f("label")]), el("time", "at", [f("at_text")])])), // prettier-ignore
+    ];
+    const mark = (at: string) => ({ label: "Pizza order closes", at: `2026-06-01T${at}:00Z`, at_text: at }); // prettier-ignore
+    const redraw = (ats: string[], at: number, v: number) => {
+      box.replaceChildren(...renderTree(marks, { marks: ats.map(mark) }));
+      layer.apply(root, "calm", STYLE, at, undefined, v);
+    };
+    redraw(["19:00", "20:00"], T0, 1);
+    redraw(["20:00"], T0 + 1000, 2);
+    expect(played(box)).toEqual(["Pizza order closes", "20:00"]);
+  });
+
+  // PR #1398 review: the Other games row the fit adds holds hours in Top games, as the server's own
+  // row does, so the hours roll when the server's row takes its place.
+  it("rolls Top games' hours from the Other games row the fit added to the server's own", () => {
+    const top = stage("top_games");
+    const view = (others?: number) => ({
+      window_hours: 96,
+      games: [1, 2, 3].map((i) => ({ game_id: `g${String(i)}`, name: `Game ${String(i)}`, rank: i, hours: 10, move: "flat" })), // prettier-ignore
+      ...(others === undefined ? {} : { others: { hours: others } }),
+    });
+    const tree = DEFAULT_TEMPLATES.top_games ?? [];
+    top.box.replaceChildren(...renderTree(tree, view()));
+    // Room for two rows of 50 px: the fit folds two games into an Other games row of 20 h.
+    const rows = () => top.box.querySelectorAll("li:not(.lanstage-widget__row--off)").length;
+    Object.defineProperty(top.box, "clientHeight", { configurable: true, value: 100 });
+    Object.defineProperty(top.box, "scrollHeight", { configurable: true, get: () => 50 * rows() });
+    fitGameRows(top.root);
+    const meta = () => top.box.querySelector(".lanstage-widget__row--others .lanstage-widget__meta"); // prettier-ignore
+    expect(meta()?.textContent).toBe("20 h");
+    layer.apply(top.root, "calm", STYLE, T0, undefined, 1);
+    top.box.replaceChildren(...renderTree(tree, view(25)));
+    layer.apply(top.root, "calm", STYLE, T0 + 1000, undefined, 2);
+    expect(meta()?.textContent).toBe("25 h");
+    expect(meta()?.classList.contains("lanstage-fx--roll")).toBe(true);
   });
 
   // #1396, PR #1220 (motion.ts:189, twice): the tournament's updates are quiet (#1183): its

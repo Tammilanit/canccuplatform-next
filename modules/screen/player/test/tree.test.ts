@@ -154,6 +154,26 @@ describe("the motion keys the renderer gives (#1397)", () => {
     ]);
   });
 
+  // PR #1398 review: told apart by their order, a removed row would move its value to the next.
+  it("tells rows that share a name apart by their time, else keys none of them", () => {
+    const at = (name: string, starts_at?: string) => ({ name, players: 1, starts_at });
+    expect(keysOf([row], { rows: [at("A", "19:00"), at("A", "20:00"), at("B")] })).toEqual([
+      "rows=A@19:00:name=A",
+      "rows=A@19:00:players=+1",
+      "rows=A@20:00:name=A",
+      "rows=A@20:00:players=+1",
+      "rows=B:name=B",
+      "rows=B:players=+1",
+    ]);
+    expect(keysOf([row], { rows: [at("A"), at("A", "20:00"), at("B")] })).toEqual([
+      "rows=A@20:00:name=A",
+      "rows=A@20:00:players=+1",
+      "rows=B:name=B",
+      "rows=B:players=+1",
+    ]);
+    expect(keysOf([row], { rows: [at("A", "19:00"), at("A", "19:00")] })).toEqual([]);
+  });
+
   it("names the sections over objects on the way, and keys no element without a field", () => {
     const nodes: TreeNode[] = [
       { element: "p", attrs: {}, children: [{ text: "static" }] },

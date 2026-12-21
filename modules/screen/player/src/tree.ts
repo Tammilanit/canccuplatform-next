@@ -80,35 +80,56 @@ function attrText(nodes: TreeNode[], scopes: Scope, inClass: boolean, depth: num
  * a food order's number, then its name or title. A row with none is known by its place.
  */
 const ROW_IDS = ["id", "game_id", "application_id", "seq", "key", "name", "label", "title"];
+/** What tells apart rows that share their name (every run-of-show mark is "Pizza order closes"). */
+const ROW_TIES = ["at", "starts_at"];
 
-/** A row's part of a motion key: `games=g12`, or `games#3` for a row known only by its place. */
-function rowKey(section: string, item: unknown, index: number): string {
-  const values = isObject(item) ? ROW_IDS.map((k) => item[k]) : [item];
-  const id = values.map(asText).find((v) => v !== "");
-  return id === undefined ? `${section}#${String(index)}` : `${section}=${id}`;
+const firstOf = (item: unknown, fields: string[]): string | undefined =>
+  (isObject(item) ? fields.map((k) => item[k]) : [item]).map(asText).find((v) => v !== "");
+
+/**
+ * Each row's part of a motion key: `games=g12`, `marks=Pizza order closes@2026-06-01T19:00:00Z`
+ * when its name repeats, or `games#3` for a row known only by its place. Rows whose name still
+ * repeats get none (null): told apart by their order, a removed one would move its value to the
+ * next (PR #1398 review), so they rather never roll or flap.
+ */
+function rowKeys(section: string, items: unknown[]): (string | null)[] {
+  const ids = items.map((item) => firstOf(item, ROW_IDS));
+  const count = (list: (string | undefined)[], id: string) => list.filter((v) => v === id).length;
+  const tied = ids.map((id, i) => {
+    if (id === undefined || count(ids, id) === 1) return id;
+    const tie = firstOf(items[i], ROW_TIES);
+    return tie === undefined ? undefined : `${id}@${tie}`;
+  });
+  return ids.map((id, i) => {
+    if (id === undefined) return `${section}#${String(i)}`;
+    const key = tied[i];
+    return key === undefined || count(tied, key) > 1 ? null : `${section}=${key}`;
+  });
 }
 
 function sectionScopes(
   node: { section: string; inverted: boolean; children: TreeNode[] },
   scopes: Scope,
-  path: string,
-): { scopes: Scope; path: string }[] {
+  path: string | null,
+): { scopes: Scope; path: string | null }[] {
   const value = lookup(node.section, scopes);
   const items = showings(value);
   if (node.inverted) return items.length === 0 ? [{ scopes, path }] : [];
-  const at = path === "" ? "" : `${path}/`;
-  return items.map((item, i) => ({
-    scopes: [...scopes, item],
-    path: Array.isArray(value) ? at + rowKey(node.section, item, i) : at + node.section,
-  }));
+  const keys = Array.isArray(value) ? rowKeys(node.section, items) : [];
+  const at = (part: string | null | undefined) =>
+    path === null || part === null
+      ? null
+      : `${path === "" ? "" : `${path}/`}${part ?? node.section}`;
+  return items.map((item, i) => ({ scopes: [...scopes, item], path: at(keys[i]) }));
 }
 
 /**
- * What one build hands down: the motion path (the sections on the way, each row by its id) and
- * the fields the element being built shows as its own text.
+ * What one build hands down: the motion path (the sections on the way, each row by its id; null
+ * inside a row that has no key of its own) and the fields the element being built shows as its
+ * own text.
  */
 interface Walk {
-  path: string;
+  path: string | null;
   fields: string[];
 }
 
@@ -139,7 +160,7 @@ function element(
   node: { element: string; attrs: Record<string, TreeNode[]>; children: TreeNode[] },
   scopes: Scope,
   depth: number,
-  path: string,
+  path: string | null,
 ): HTMLElement {
   const el = document.createElement(node.element);
   for (const [name, value] of Object.entries(isObject(node.attrs) ? node.attrs : {})) {
@@ -155,11 +176,8 @@ function element(
     // The key the motion layer matches a value by before and after a redraw (motion.ts, #1397):
     // the row's id and the field, so no row added or gone and no equal value moves an effect.
     // A template may hold no `data-` attribute (theming.md), so a theme's never clashes with it.
-    if (walk.fields.length > 0) {
-      el.setAttribute(
-        MOTION_KEY,
-        `${walk.path === "" ? "" : `${walk.path}:`}${walk.fields.join("+")}`,
-      );
+    if (walk.fields.length > 0 && path !== null) {
+      el.setAttribute(MOTION_KEY, `${path === "" ? "" : `${path}:`}${walk.fields.join("+")}`);
     }
   }
   return el;
