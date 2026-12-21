@@ -107,8 +107,6 @@ services:
     tmpfs: [/data, /config]
     network_mode: none
     read_only: true
-    tmpfs:
-      - /tmp
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_READ_SEARCH]
     security_opt: ["no-new-privileges:true"]
@@ -140,8 +138,6 @@ services:
         source: deploy-status
         target: /run/lanstage-deploy
         read_only: true
-    tmpfs:
-      - /tmp
     depends_on:
       <<: [*after-db, *after-files]
     healthcheck:
@@ -180,8 +176,6 @@ services:
         source: deploy-status
         target: /run/lanstage-deploy
         read_only: true
-    tmpfs:
-      - /tmp
     depends_on:
       <<: [*after-db, *after-files]
       # Started first, so the empty volume takes the renderer image's directory and owner; screen
@@ -520,8 +514,6 @@ services:
       dockerfile: modules/screen-render/Dockerfile
     network_mode: none
     read_only: true
-    tmpfs:
-      - /tmp
     tmpfs:
       - /tmp:size=2g,mode=1777
     volumes:
