@@ -236,7 +236,13 @@ def alert_pages(
             }
         )
         if fixes is not None and scope is None:
-            can.add("part")
+            # Only a part the sidecar may touch: screen's render pool, admin, or a part health
+            # no longer reports would answer Logs and Restart with 404 `not_a_part`.
+            if (
+                inc.subject.startswith("part:")
+                and inc.subject.removeprefix("part:") in fixes.parts()
+            ):
+                can.add("part")
         elif fixes is not None:
             can |= {w for w, r in FIX_RIGHTS.items() if session.superadmin or session.has(r)}
         now = engine.clock()

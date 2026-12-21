@@ -216,4 +216,17 @@ async def test_screen_s_render_pool_has_no_actions_and_no_switch(
         assert (await browser.get("/stack/parts/screen-render/logs")).status_code == 404
         r = await browser.post("/stack/parts/screen-render/restart", data={"confirm": ""})
         assert r.status_code == 404
+        # Its incident page offers no action the sidecar would refuse (404 `not_a_part`), and
+        # neither does a part's incident whose part health no longer reports; screen's has both.
+        down = [
+            dark(n, f"part:{part}", "platform")
+            for n, part in ((7, "screen-render"), (8, "gone"), (9, "screen"))
+        ]
+        await engine(world).store.save(None, down)
+        for n, part in ((7, "screen-render"), (8, "gone")):
+            page = (await browser.get(f"/stack/incidents/inc{n}")).text
+            assert f"/admin/stack/parts/{part}/" not in page and ">Logs<" not in page
+        page = (await browser.get("/stack/incidents/inc9")).text
+        assert "/admin/stack/parts/screen/logs" in page
+        assert "/admin/stack/parts/screen/restart" in page
     assert clients(world).calls == []
