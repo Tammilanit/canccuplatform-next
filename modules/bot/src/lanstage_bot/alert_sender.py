@@ -91,15 +91,16 @@ class AlertSender:
         except Exception:
             log.exception("reading the guild routes of application %s failed", self._app)
             return
-        scopes: list[tuple[Scope, TenantContext | None]] = []
-        for tenant in served:
-            ctx = await self._directory.context(tenant, fresh=True)
-            if ctx is not None and ctx["status"] != "archived":
-                scopes.append((tenant, ctx))
+        scopes: list[Scope] = list(served)
         if self.shared:
-            scopes.append((None, None))
-        for scope, ctx in scopes:
+            scopes.append(None)
+        for scope in scopes:
             try:
+                # Per scope, as living.py does: tenants being away for one tick only holds
+                # that event's alerts, never the platform's or the next event's.
+                ctx = None if scope is None else await self._directory.context(scope, fresh=True)
+                if scope is not None and (ctx is None or ctx["status"] == "archived"):
+                    continue
                 await self.flush(scope, ctx)
             except _NotNow:
                 log.info("alerts of %s wait for Discord or admin", scope or "the platform")
@@ -261,7 +262,11 @@ class AlertSender:
     async def run(self, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
         while True:
             await sleep(TICK_S)
-            await self.tick()
+            try:
+                await self.tick()
+            except Exception:
+                # The task is the client's only alert path: a tick that breaks must not end it.
+                log.exception("an alert tick failed")
 
     def start(self) -> None:
         self._task = asyncio.create_task(self.run())

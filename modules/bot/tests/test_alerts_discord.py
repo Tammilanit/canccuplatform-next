@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from conftest import API, NOW, SHARED_ID, SUPERADMIN, Env
-from lanstage_kit import Event
+from lanstage_kit import Event, TenantsUnavailable
 from test_framework import KEY
 from test_guild import bound
 
@@ -240,3 +240,56 @@ async def test_platform_alerts_go_to_the_platform_binding(env: Env) -> None:
     signed = keys.read(custom, ":platform", NOW + timedelta(days=2), max_age=None)
     assert signed is not None
     assert (signed.command, signed.step, signed.args) == ("platform", "ack", "inc1")
+
+
+async def test_a_failed_tenants_lookup_skips_one_tick_and_never_the_platform(env: Env) -> None:
+    a = await alerting(env)
+    guild = env.discord.add_guild("Platform crew", bots=[SHARED_ID])
+    channel = env.discord.add_channel(guild.id, "platform-alerts")
+    await env.platform_sql(
+        "INSERT INTO bot_platform_binding (guild_id, alerts_channel_id, bound_by, bound_at)"
+        " VALUES ($1, $2, 'u_root', $3)",
+        guild.id,
+        channel,
+        NOW,
+    )
+    real = a.sender._directory.context
+    failures = [TenantsUnavailable("tenants is down")]
+
+    async def flaky(tenant: str, *, fresh: bool = False) -> Any:
+        if failures:
+            raise failures.pop()
+        return await real(tenant, fresh=fresh)
+
+    a.sender._directory.context = flaky  # type: ignore[method-assign]
+    await a.hear("admin.alert.opened", OPENED)
+    await a.hear("admin.alert.opened", {**OPENED, "audience": "platform"}, tenant=None)
+    await a.tick()
+    assert len(env.discord.messages[channel]) == 1  # the platform's alert still goes out
+    assert a.messages == []
+    await a.tick()
+    assert len(a.messages) == 1  # the event's, on the next tick
+
+
+async def test_a_tick_that_raises_does_not_end_the_loop(env: Env) -> None:
+    a = await alerting(env)
+    ticks: list[int] = []
+
+    async def tick() -> None:
+        ticks.append(len(ticks))
+        if len(ticks) == 1:
+            raise RuntimeError("one bad tick")
+
+    class Stop(Exception):
+        pass
+
+    async def sleep(_: float) -> None:
+        if len(ticks) == 3:
+            raise Stop
+
+    a.sender.tick = tick  # type: ignore[method-assign]
+    try:
+        await a.sender.run(sleep)
+    except Stop:
+        pass
+    assert ticks == [0, 1, 2]
