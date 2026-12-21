@@ -41,20 +41,23 @@ describe.skipIf(!DATABASE_URL)("Tournament's read of the catalogue", () => {
   const read = (tenant: string, module = "tournament") =>
     w.app.inject({ url: `/internal/games/catalogue/active?tenant_id=${tenant}`, headers: as(module) }); // prettier-ignore
 
-  it.each(MODES)("answers the active games in the order in a $mode event", async ({ tenant, host }) => {
-    await w.counted(tenant, ["Racing League", "Space Pilots", "Block Builders"].map((name) => ({ application_id: null, name }))); // prettier-ignore
-    // The order is not the name's: Main games first, then player-time.
-    expect((await w.call("moderator", "PUT", "/api/games/featured", { game_ids: [PILOTS] }, host)).statusCode).toBe(200); // prettier-ignore
-    w.played.set(tenant, new Map([[BLOCKS, 5]]));
-    w.now = new Date(w.now.getTime() + 61_000);
-    expect((await w.call("crew", "PUT", `/api/games/catalogue/${RACING}/ignored`, undefined, host)).statusCode).toBe(200); // prettier-ignore
-    const res = await read(tenant);
-    expect(res.statusCode).toBe(200);
-    const body = res.json<Read>();
-    expect(body.games.map((g) => g.id)).toEqual([PILOTS, BLOCKS]);
-    expect(body.games.map((g) => g.name)).toEqual(["Space Pilots", "Block Builders"]);
-    expect(body.featured).toEqual([PILOTS]);
-  });
+  it.each(MODES)(
+    "answers the active games in the order in a $mode event",
+    async ({ tenant, host }) => {
+      await w.counted(tenant, ["Racing League", "Space Pilots", "Block Builders"].map((name) => ({ application_id: null, name }))); // prettier-ignore
+      // The order is not the name's: Main games first, then player-time.
+      expect((await w.call("moderator", "PUT", "/api/games/featured", { game_ids: [PILOTS] }, host)).statusCode).toBe(200); // prettier-ignore
+      w.played.set(tenant, new Map([[BLOCKS, 5]]));
+      w.now = new Date(w.now.getTime() + 61_000);
+      expect((await w.call("crew", "PUT", `/api/games/catalogue/${RACING}/ignored`, undefined, host)).statusCode).toBe(200); // prettier-ignore
+      const res = await read(tenant);
+      expect(res.statusCode).toBe(200);
+      const body = res.json<Read>();
+      expect(body.games.map((g) => g.id)).toEqual([PILOTS, BLOCKS]);
+      expect(body.games.map((g) => g.name)).toEqual(["Space Pilots", "Block Builders"]);
+      expect(body.featured).toEqual([PILOTS]);
+    },
+  );
 
   it("widens nothing a guest may read", async () => {
     for (const host of ["draft.test", "closed.test", "venue.test"])

@@ -42,14 +42,17 @@ function fakeGames(asked: URL[]): typeof fetch {
 const service = new ServiceIdentity({ module: "tournament", key: SERVICE_KEY });
 
 describe("the game picker's catalogue", () => {
-  it.each(Object.entries(MODES))("lists the catalogue in its order in the %s event (%s)", async (tenant) => {
-    const asked: URL[] = [];
-    const games = httpGames("http://games:8080/", service, fakeGames(asked));
-    expect(await games.catalogue(tenant)).toEqual(ORDERED);
-    expect(asked.map((u) => u.href)).toEqual([
-      `http://games:8080/internal/games/catalogue/active?tenant_id=${tenant}`,
-    ]);
-  });
+  it.each(Object.entries(MODES))(
+    "lists the catalogue in its order in the %s event (%s)",
+    async (tenant) => {
+      const asked: URL[] = [];
+      const games = httpGames("http://games:8080/", service, fakeGames(asked));
+      expect(await games.catalogue(tenant)).toEqual(ORDERED);
+      expect(asked.map((u) => u.href)).toEqual([
+        `http://games:8080/internal/games/catalogue/active?tenant_id=${tenant}`,
+      ]);
+    },
+  );
 
   it("is null while games does not answer, and with no games module", async () => {
     const asked: URL[] = [];

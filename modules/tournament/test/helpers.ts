@@ -136,6 +136,8 @@ export interface World {
   artBytes: Buffer | null;
   /** Null: the games module does not answer. */
   catalogue: CatalogueGame[] | null;
+  /** The events whose catalogue was read: by id, as a module reads it (#1418). */
+  catalogueAsked: string[];
   /** The catalogue entries' store and wiki links and notes, as a member reads them (#1267). */
   gameLinks: Map<string, GameLinks>;
   linksAsked: { id: string; cookie: string }[];
@@ -185,11 +187,15 @@ export async function world(pool: pg.Pool): Promise<World> {
     artRead: [],
     artBytes: await artImage(460, 215),
     catalogue: FAKE_CATALOGUE,
+    catalogueAsked: [],
     gameLinks: new Map(),
     linksAsked: [],
   } as unknown as World;
   const games: Games = {
-    catalogue: () => Promise.resolve(w.catalogue),
+    catalogue: (tenant) => {
+      w.catalogueAsked.push(tenant);
+      return Promise.resolve(w.catalogue);
+    },
     links: (_host, cookie, id) => {
       w.linksAsked.push({ id, cookie });
       return Promise.resolve(w.gameLinks.get(id) ?? null);
@@ -294,6 +300,7 @@ export async function world(pool: pg.Pool): Promise<World> {
     | "artRead"
     | "artBytes"
     | "catalogue"
+    | "catalogueAsked"
     | "gameLinks"
     | "linksAsked"
   >);
