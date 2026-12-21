@@ -68,7 +68,7 @@ describe("the effects' layer", () => {
   it("draws the still print again at none when the effects or their start change", () => {
     const el = layer();
     const root = document.querySelector(".root") as HTMLElement;
-    const again = (change: () => void) => {
+    const again = (change: () => void): boolean => {
       syncEffects(root, "none");
       fxFrame(root, 0);
       const first = drawn;
@@ -77,8 +77,14 @@ describe("the effects' layer", () => {
       fxFrame(root, 0);
       return drawn > first;
     };
-    expect(again(() => (el.className = "lanstage-widget__fx lanstage-widget__fx--fireworks"))).toBe(true); // prettier-ignore
-    expect(again(() => el.setAttribute("datetime", "2026-01-01T00:00:05Z"))).toBe(true);
+    const fireworks = () => {
+      el.className = "lanstage-widget__fx lanstage-widget__fx--fireworks";
+    };
+    expect(again(fireworks)).toBe(true);
+    const later = () => {
+      el.setAttribute("datetime", "2026-01-01T00:00:05Z");
+    };
+    expect(again(later)).toBe(true);
     expect(again(() => undefined)).toBe(false);
   });
 });
