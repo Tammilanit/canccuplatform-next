@@ -8,12 +8,14 @@ import html
 import re
 from typing import Any
 
+import pytest
 from conftest import Env
+from lanstage_kit import KitError
 from lanstage_kit.page_check import page_problems
 from test_pages import topic_types
 from topics import schedule
 
-from lanstage_notify.custom_form import rows_html
+from lanstage_notify.custom_form import conditions_from, rows_html
 
 LIST = "/admin/topics"
 ADVANCED = "/admin/topics/advanced"
@@ -177,6 +179,13 @@ def test_a_base_without_item_kinds_suggests_none() -> None:
     rows = rows_html([], ["data.order.pickup"], KINDS)
     assert "lanstage-notify-kinds" not in rows and "cosplay" not in rows
     assert "lanstage-notify-kinds" in rows_html([], ["data.item.kind"], KINDS)
+
+
+def test_a_kind_of_only_spaces_is_refused_as_no_kind() -> None:
+    # The text input shown while the agenda is down, or a crafted post: stripped, it is no kind.
+    form = {"where_field_0": "data.item.kind", "where_op_0": "eq", "where_value_0": "   "}
+    with pytest.raises(KitError, match="choose a kind"):
+        conditions_from(form)
 
 
 async def test_a_kind_left_on_choose_is_refused_not_saved_empty(env: Env) -> None:

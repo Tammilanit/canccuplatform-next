@@ -63,7 +63,8 @@ def conditions_from(form: Mapping[str, Any]) -> list[Any]:
         if not path:
             continue
         op = str(form.get(f"where_op_{i}") or "")
-        if path == KINDS and op in ("eq", "ne") and not str(form.get(f"where_value_{i}") or ""):
+        value = str(form.get(f"where_value_{i}") or "").strip()
+        if path == KINDS and op in ("eq", "ne") and not value:
             raise bad(f"where[{i}]: choose a kind")  # the list's empty choice, never a kind ""
         cond: dict[str, Any] = {"field": path, "op": op}
         if op != "exists":
