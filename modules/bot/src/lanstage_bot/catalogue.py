@@ -150,7 +150,10 @@ class GamesReader:
         self._list: ListCopy | None = None
         self._list_at = float("-inf")
         self._entries: dict[str, tuple[float, list[dict[str, Any]]]] = {}
-        self._lock = asyncio.Lock()
+        # A lock for the list and one per event, never one across every event's HTTP calls:
+        # a games module that hangs (8 s per call) would queue every event's minute and reads.
+        self._list_lock = asyncio.Lock()
+        self._locks: dict[str, asyncio.Lock] = {}
 
     async def _get(self, path: str, params: dict[str, Any]) -> Any:
         try:
@@ -182,13 +185,17 @@ class GamesReader:
         body = await self._get("/internal/games/catalogue", {"tenant_id": tenant})
         games = body.get("games") if isinstance(body, dict) else None
         if not isinstance(games, list):
-            # Kept, and asked again on the next read.
-            return [] if held is None else held[1]
+            # The last copy kept, and asked again only after ENTRIES_SECONDS, as a good read is.
+            games = [] if held is None else held[1]
         self._entries[tenant] = (self._clock(), games)
         return games
 
     async def __call__(self, tenant: str) -> Catalogue:
-        async with self._lock:
-            await self._refresh_list()
+        # While another call reads the list, the last copy serves; only before the first one
+        # is it worth waiting for.
+        if self._list is None or not self._list_lock.locked():
+            async with self._list_lock:
+                await self._refresh_list()
+        async with self._locks.setdefault(tenant, asyncio.Lock()):
             entries = await self._entries_of(tenant)
         return Catalogue(entries, self._list)
