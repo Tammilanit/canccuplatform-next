@@ -294,7 +294,9 @@ jobs:
         run: scripts/check-file-size
 
   # The release and regression issues' logic (docs/ci.md#releases, #regressions) runs only on main
-  # and on a schedule, so its tests run here, where a change to it is reviewed.
+  # and on a schedule, so its tests run here, where a change to it is reviewed; so do the other
+  # scripts' tests. Quoted, so Node expands the globs (`**` included); node-tests.test.mjs fails
+  # when a test file outside modules/ and packages/ matches none of them (#1421).
   ci-scripts:
     name: ci-scripts (self-test)
     needs: same-tree
@@ -305,8 +307,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Tests of .github/scripts/*.mjs, the weekly accessibility check's rules and the local shots' plan
-        run: node --test .github/scripts/*.test.mjs scripts/a11y-check.test.mjs scripts/shots-local.test.mjs
+      - name: Tests of .github/scripts/, scripts/ and docs/design/
+        run: node --test '.github/scripts/*.test.mjs' 'scripts/**/*.test.mjs' 'docs/design/**/*.test.mjs'
       - name: Every workflow step runs bash with pipefail
         run: node .github/scripts/workflow-shell.mjs
 
