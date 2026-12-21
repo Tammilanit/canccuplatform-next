@@ -14,6 +14,12 @@ on:
 permissions:
   contents: read
 
+# `shell: bash` is `bash -eo pipefail`, so a failing command before a pipe (`| tee`) fails its
+# step; a step with no shell would get `bash -e` (#1358, .github/scripts/workflow-shell.mjs).
+defaults:
+  run:
+    shell: bash
+
 # The event is in the group so the nightly run never cancels a push's run on main.
 concurrency:
   group: ci-${{ github.ref }}-${{ github.event_name }}
@@ -301,6 +307,8 @@ jobs:
           node-version: 22
       - name: Tests of .github/scripts/*.mjs, the weekly accessibility check's rules and the local shots' plan
         run: node --test .github/scripts/*.test.mjs scripts/a11y-check.test.mjs scripts/shots-local.test.mjs
+      - name: Every workflow step runs bash with pipefail
+        run: node .github/scripts/workflow-shell.mjs
 
   contracts:
     name: contracts
@@ -347,7 +355,6 @@ jobs:
           for t in shellcheck jq docker; do command -v "$t" >/dev/null || { echo "::error::$t missing"; exit 1; }; done
           docker info >/dev/null && docker compose version
       - name: setup/test.sh
-        shell: bash  # -eo pipefail: a failing test.sh fails the step despite tee
         run: setup/test.sh | tee "$RUNNER_TEMP/setup-test.log"
       - name: No setup check skipped (systemd-analyze may skip)
         run: |

@@ -31,6 +31,12 @@ on:
 permissions:
   contents: read
 
+# `shell: bash` is `bash -eo pipefail`, so a failing command before a pipe (`| tee`) fails its
+# step; a step with no shell would get `bash -e` (#1358, .github/scripts/workflow-shell.mjs).
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: weekly-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
@@ -280,8 +286,6 @@ jobs:
           RERUN_SELECT: ${{ steps.rerun.outputs.select }}
           RERUN_PNGS: ${{ steps.rerun.outputs.pngs }}
         run: |
-          # bash -e has no pipefail: without it the tee below would hide the wrapper's exit code.
-          set -o pipefail
           groups=$PLAN_GROUPS select=$PLAN_SELECT
           if [ "$SIDE" = base ]; then select=; fi
           case "$MODE" in
