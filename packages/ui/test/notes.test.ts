@@ -29,6 +29,15 @@ describe("a crew's note as HTML (contracts/games.md, Links and notes)", () => {
     expect(out("[x](javascript:alert(1))")).toBe("<p>[x](javascript:alert(1))</p>");
   });
 
+  it("bold and italics never reach into a link's address; they still mark its text and around it", () => {
+    expect(out("[Rules](https://wiki.example.org/a*b*c) and [x](https://e.org/**y**)")).toBe(
+      '<p><a href="https://wiki.example.org/a*b*c" target="_blank" rel="noopener noreferrer">Rules</a> and <a href="https://e.org/**y**" target="_blank" rel="noopener noreferrer">x</a></p>',
+    );
+    expect(out("*see [the **rules**](https://e.org/a*b)*")).toBe(
+      '<p><em>see <a href="https://e.org/a*b" target="_blank" rel="noopener noreferrer">the <strong>rules</strong></a></em></p>',
+    );
+  });
+
   it("raw HTML is escaped, never passed through", () => {
     expect(out('<img src=x onerror="a()"> **<b>**')).toBe(
       "<p>&lt;img src=x onerror=&quot;a()&quot;&gt; <strong>&lt;b&gt;</strong></p>",
