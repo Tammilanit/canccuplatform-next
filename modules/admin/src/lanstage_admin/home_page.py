@@ -1,25 +1,21 @@
-"""The admin home (#782 part B, plan D6): the event at a glance with a link to its Event page, its
-screens with each zone's live view, and the pages the person may open. The PO asked for the screens
-"already on the front page of /admin" (2026-11-23); #744's control center later replaces this page.
-"""
+"""The home's sections every role's home shares (#782 part B, plan D6; #744): the event at a glance
+with a link to its Event page, its screens with each zone's live view, and the pages the person may
+open. The PO asked for the screens "already on the front page of /admin" (2026-11-23), so the
+control center keeps them below its tiles. The homes themselves: control_center.py, crew_desk.py,
+and home_routes.py, which picks one by role."""
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from lanstage_kit import KitError, TenantResolver
 from lanstage_kit.rights import Session
 from lanstage_kit.ui import EventInfo, date_range, esc, icon, menu_for, notice
-from starlette.requests import Request
-from starlette.responses import RedirectResponse, Response
 
-from .event_owners import ScreenApi, TenantsApi
-from .pages import BASE, event_of, page
+from .pages import BASE
 from .zones import zone_label
 
 EVENT_PAGE = f"{BASE}/event"
-STUDIO = f"{BASE}/screen/"
 PAIR = f"{BASE}/screen/devices#pair="
 EVENT_RIGHTS = ("tenants.event.write", "admin.settings.read")
 DESCRIPTION = "Where to start: the event at a glance, its screens and every page your role opens."
@@ -59,7 +55,7 @@ def _section(title: str, body: str) -> str:
     )
 
 
-def _event(event: Mapping[str, Any]) -> str:
+def event_section(event: Mapping[str, Any]) -> str:
     zone = str(event.get("time_zone") or "UTC")
     info = EventInfo(
         name=event.get("name"),
@@ -71,15 +67,15 @@ def _event(event: Mapping[str, Any]) -> str:
     when = date_range(info) or "No dates yet"
     about = f"{when} · {zone_label(zone)}"
     row = _row(EVENT_PAGE, "box", f"{info.name or 'The event'}: details", about)
-    return _section("Event", f'<div class="lanstage-list">{row}</div>')
+    return _section("Event basics", f'<div class="lanstage-list">{row}</div>')
 
 
-def _screens(session: Session, zones: Sequence[tuple[str, str]] | None) -> str:
+def screens_section(session: Session, zones: Sequence[tuple[str, str]] | None) -> str:
+    """Each zone's live view; the Screens tile above leads to the Screen studio."""
     rows = [
         _row(f"/screen/zones/{key}", "monitor", name, "Open the live view", external=True)
         for key, name in zones or ()
     ]
-    rows.append(_row(STUDIO, "sliders", "Screen studio", "Zones, screens and what they play."))
     if session.has("screen.devices.pair"):
         rows.append(_row(PAIR, "plus", "Pair a screen", "Connect a new screen with its code."))
     if zones is None:
@@ -91,7 +87,7 @@ def _screens(session: Session, zones: Sequence[tuple[str, str]] | None) -> str:
     return _section("Screens", f'{warn}<div class="lanstage-list">{"".join(rows)}</div>')
 
 
-def _pages(session: Session, skip: set[str]) -> str:
+def pages_section(session: Session, skip: set[str]) -> str:
     rows = [
         _row(item["href"], item["icon"], item["label"], ABOUT.get(item["id"], ""))
         for group in menu_for(session)
@@ -103,75 +99,3 @@ def _pages(session: Session, skip: set[str]) -> str:
 
 def may_see_screens(session: Session) -> bool:
     return any(i["id"] == "screen" for g in menu_for(session) for i in g["items"])
-
-
-def home_view(
-    session: Session,
-    event: Mapping[str, Any] | None,
-    zones: Sequence[tuple[str, str]] | None,
-) -> str:
-    """The home's sections this session may follow; `zones` None when Screen did not answer."""
-    parts = []
-    if event is not None and any(session.has(r) for r in EVENT_RIGHTS):
-        parts.append(_event(event))
-    skip = {"home"}
-    if may_see_screens(session):
-        parts.append(_screens(session, zones))
-        skip.add("screen")  # the Screens section lists the Screen studio already
-    parts.append(_pages(session, skip))
-    return "".join(parts)
-
-
-async def tenant_id_of(request: Any) -> str | None:
-    """The request's event, when its hostname is one: `/admin/` is not a tenant path, as the
-    sign-in hostname serves it too (tenancy.py)."""
-    resolver: TenantResolver | None = getattr(request.app.state, "tenants", None)
-    if resolver is None:
-        return None
-    try:
-        found = await resolver.resolve(request.headers.get("host"))
-    except KitError:
-        return None
-    return found.context["tenant_id"] if found.context is not None else None
-
-
-async def home_page(
-    request: Any,
-    session: Session,
-    tenants: TenantsApi | None,
-    screen: ScreenApi | None,
-) -> Any:
-    event: Mapping[str, Any] | None = None
-    if any(session.has(r) for r in EVENT_RIGHTS):
-        event = await tenants.read(request) if tenants else None
-        if event is None:  # tenants' answer for everyone, as the shell's header has it
-            known = await event_of(request)
-            event = vars(known) if known else None
-    zones = None
-    if may_see_screens(session) and screen is not None:
-        tenant = await tenant_id_of(request)
-        zones = None if tenant is None else await screen.zones(tenant)
-    return await page(
-        request,
-        "Home",
-        home_view(session, event, zones),
-        session=session,
-        current="home",
-        description_html=esc(DESCRIPTION),
-    )
-
-
-def home_route(
-    read_session: Callable[[str | None], Awaitable[Session]],
-    tenants: TenantsApi | None,
-    screen: ScreenApi | None,
-) -> Callable[[Request], Awaitable[Response]]:
-    async def index(request: Request) -> Response:
-        """Home for anyone with a role; without one, "No role yet" on sign-in."""
-        session = await read_session(request.headers.get("cookie"))
-        if not menu_for(session):
-            return RedirectResponse(f"{BASE}/sign-in", status_code=303)
-        home: Response = await home_page(request, session, tenants, screen)
-        return home
-
-    return index

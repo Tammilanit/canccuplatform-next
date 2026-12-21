@@ -15,9 +15,10 @@ from lanstage_kit.rights import Session
 from test_event_page import event_page, section
 from test_event_save import BASICS, ORIGIN, owner, sent
 
+from lanstage_admin.control_center import control_center_view
 from lanstage_admin.event_views import event_view
 from lanstage_admin.event_widgets import EventData
-from lanstage_admin.home_page import home_view
+from lanstage_admin.parts_api import Reads
 
 
 def reader(*rights: str) -> Session:
@@ -103,7 +104,8 @@ async def test_the_event_page_marks_no_menu_item_and_leads_back_home(
 
 def test_the_home_lists_the_screen_studio_once() -> None:
     owner_ = reader("screen.content.read", "screen.devices.read", "screen.zones.write")
-    page = home_view(owner_, None, [("main", "Main hall")])
+    zones = [("main", "Main hall")]
+    page = control_center_view(owner_, None, Reads(None), None, zones, datetime.now(UTC), "UTC")
     assert page.count('href="/admin/screen/"') == 1
 
 

@@ -1,8 +1,9 @@
-"""The admin home (#782 part B, plan D6): the event at a glance, its screens with their live
-views, and the pages the person may open."""
+"""The home's shared sections (#782 part B, plan D6), now under the control center (#744): the
+event at a glance, its screens with their live views, and the pages the person may open."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
 
 import pytest
@@ -10,7 +11,15 @@ from conftest import World, owner_and_member
 from lanstage_kit.page_check import page_problems
 from lanstage_kit.rights import Session
 
-from lanstage_admin.home_page import home_view
+from lanstage_admin.control_center import control_center_view
+from lanstage_admin.parts_api import Reads
+
+
+def home_view(
+    session: Session, event: Mapping[str, object] | None, zones: list[tuple[str, str]] | None
+) -> str:
+    when = datetime(2030, 1, 1, tzinfo=UTC)
+    return control_center_view(session, event, Reads(None), None, zones, when, "UTC")
 
 
 def session(*rights: str) -> Session:
