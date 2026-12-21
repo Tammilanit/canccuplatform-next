@@ -148,8 +148,13 @@ async def _one_token(d: Deps, app_id: str, token: str) -> None:
         raise unavailable()
     url = text_field(gateway, "url")
     # Not a websocket address: connecting would fail outside the probe's errors, as a 500.
-    parts = urlsplit(url)
-    if parts.scheme not in ("ws", "wss") or not parts.netloc:
+    # urlsplit refuses a broken host and `.port` a port that is no number, both as ValueError.
+    try:
+        parts = urlsplit(url)
+        usable = parts.scheme in ("ws", "wss") and bool(parts.hostname) and parts.port != 0
+    except ValueError:
+        usable = False
+    if not usable:
         raise unavailable()
     try:
         held = await held_elsewhere(d.gateway, url, token)
