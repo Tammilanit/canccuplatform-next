@@ -93,7 +93,8 @@ export function holderKeys(
 ): Map<string, Element> {
   const keys = new Map<string, Element>();
   const free: Element[] = [];
-  for (const el of holders(box)) {
+  const all = holders(box);
+  for (const el of all) {
     const row = el.closest(ROW);
     const name = row?.querySelector(NAME)?.textContent.trim();
     if (row === null || name === undefined || name === "") free.push(el);
@@ -137,7 +138,15 @@ export function holderKeys(
     used.add(`${role}${String(n)}`);
     keys.set(`${role}${String(n)}`, el);
   }
-  return keys;
+  // In the box's order, as the next tick lists them: the layer compares the texts as listed, and
+  // the matched first would read an unchanged box as changed at that tick (#1331).
+  const keyOf = new Map([...keys].map(([key, el]) => [el, key]));
+  const ordered = new Map<string, Element>();
+  for (const el of all) {
+    const key = keyOf.get(el);
+    if (key !== undefined) ordered.set(key, el);
+  }
+  return ordered;
 }
 
 function typeOf(box: Element): string {
