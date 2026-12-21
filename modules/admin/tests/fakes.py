@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from lanstage_admin.alert_clients import LiveEvent
+
 
 @dataclass
 class FakeTenants:
@@ -196,3 +198,22 @@ class FakeScreen:
         if self.down:
             raise httpx.ConnectTimeout("screen is down", request=request)
         return httpx.Response(200, json={"zones": self.zones})
+
+
+@dataclass
+class FakeOthers:
+    """What the alert engine reads from other parts (alert_clients.OtherParts): the live events,
+    which are quiet now, and each event's storage."""
+
+    live_events: dict[str, LiveEvent] = field(default_factory=dict)
+    quiet_events: set[str] = field(default_factory=set)
+    used: dict[str, tuple[int, int]] = field(default_factory=dict)
+
+    async def live(self) -> dict[str, LiveEvent]:
+        return self.live_events
+
+    async def quiet(self, tenant: str) -> bool:
+        return tenant in self.quiet_events
+
+    async def storage(self, tenant: str) -> tuple[int, int] | None:
+        return self.used.get(tenant)

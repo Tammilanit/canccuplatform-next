@@ -23,6 +23,22 @@
     --lanstage-gap: 1rem;
     --lanstage-safe-inset: 48px;
   }
+  /* The superadmin console (lanstage_kit.ui_platform) has no event, so no theme: it wears the
+     default theme's navy and cyan (events/demo/themes/default), as the crew's pages do by default
+     and plan-stack-health draws it. Set on the body, where the derived inks below are computed. */
+  .lanstage-surface--platform {
+    --lanstage-color-background: #0b0d1a;
+    --lanstage-color-surface: #161a2e;
+    --lanstage-color-border: #343c66;
+    --lanstage-color-text: #f3f5ff;
+    --lanstage-color-text-muted: #a9b1d6;
+    --lanstage-color-primary: #3ddcff;
+    --lanstage-color-primary-text: #0b0d1a;
+    --lanstage-color-accent: #b98cff;
+    --lanstage-color-status-ok: #3ee39a;
+    --lanstage-color-status-degraded: #ffc94d;
+    --lanstage-color-status-down: #ff6b7d;
+  }
 
   /* Derived values, not tokens: an event's tokens restyle them all at once. A colour used as text
      (an "ink") is mixed toward the text colour, which every theme already keeps readable on its
@@ -214,6 +230,25 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
+  }
+  /* The console's header (plan-stack-health A): the Platform pill and the Tailscale chip. */
+  .lanstage-header__pill {
+    flex: none;
+    padding: 0.25rem 0.875rem;
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-accent);
+    color: var(--lanstage-color-primary-text);
+    font-size: var(--lanstage-text-sm);
+    font-weight: 600;
+  }
+  .lanstage-header__chip {
+    flex: none;
+    padding: 0.125rem 0.625rem;
+    border: var(--lanstage-border-width) solid
+      color-mix(in srgb, var(--lanstage-color-accent) 55%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--lanstage-color-accent) 14%, transparent);
+    font-size: var(--lanstage-text-xs);
   }
   /* The event clock: large enough to run the day from. */
   .lanstage-clock {
@@ -1070,6 +1105,7 @@
     cursor: pointer;
   }
   .lanstage-chip[aria-current="true"],
+  .lanstage-chip[aria-current="page"],
   .lanstage-chip[aria-pressed="true"] {
     border-color: var(--lanstage-color-primary);
     background: color-mix(in srgb, var(--lanstage-color-primary) 16%, transparent);
@@ -1309,6 +1345,407 @@
     flex: 1 1 22rem;
     min-width: min(100%, 22rem);
     max-width: 48rem;
+  }
+  /* Health's incidents (admin, alert_views.py): a badge and its age over the title, and a foot
+     of small forms (Ack, Unmute) that sit in a row like plain buttons. */
+  .lanstage-incident__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+  }
+  .lanstage-incident__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  /* Health and Stack health (admin: alert_views.py and its siblings; sheets 02, 03, 13,
+     plan-alert-settings and plan-stack-health). */
+  .lanstage-health-tabs {
+    margin: 0;
+  }
+  /* Four count tiles side by side on a desk (sheet 02); a phone has the summary line instead. */
+  .lanstage-health-tiles {
+    /* lanstage-grid: fixed form — Health's four count tiles: need you, muted, fixed, the platform */
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .lanstage-incident .lanstage-card__title a {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* What only a phone shows as a block (a summary line in place of tiles, a list in place of
+     cards); .lanstage-show-phone is inline. */
+  .lanstage-only-phone {
+    display: none;
+  }
+  .lanstage-health-summary {
+    margin: 0 0 0.5rem;
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
+  }
+  .lanstage-incident {
+    border-inline-start: 3px solid var(--lanstage-color-status-degraded);
+  }
+  .lanstage-incident--down {
+    border-inline-start-color: var(--lanstage-color-status-down);
+  }
+  .lanstage-incident .lanstage-card__desc {
+    margin: 0.25rem 0;
+  }
+  .lanstage-incident__told {
+    margin: 0.5rem 0 0;
+    font-size: var(--lanstage-text-sm);
+    color: var(--lanstage-ink-muted);
+  }
+  .lanstage-incident__told--warn {
+    color: var(--lanstage-ink-degraded);
+  }
+  .lanstage-incident__told--ok {
+    color: var(--lanstage-ink-ok);
+  }
+  .lanstage-platform-band {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0 0 1rem;
+    padding: 0.875rem 1rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-status-down);
+    border-radius: var(--lanstage-radius);
+    background: color-mix(in srgb, var(--lanstage-color-status-down) 22%, transparent);
+    color: var(--lanstage-ink-down);
+  }
+  .lanstage-platform-band > span {
+    color: var(--lanstage-color-text);
+    font-size: var(--lanstage-text-sm);
+  }
+  .lanstage-platform-band--slow {
+    border-color: var(--lanstage-color-status-degraded);
+    background: color-mix(in srgb, var(--lanstage-color-status-degraded) 16%, transparent);
+    color: var(--lanstage-ink-degraded);
+  }
+  .lanstage-parts__way {
+    text-align: end;
+    white-space: nowrap;
+  }
+  :where(.lanstage-page) a.lanstage-row-way {
+    color: var(--lanstage-ink-primary);
+    font-size: var(--lanstage-text-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .lanstage-panel-rows {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lanstage-panel-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    font-size: var(--lanstage-text-sm);
+  }
+  .lanstage-panel-row > form {
+    margin-inline-start: auto;
+  }
+  .lanstage-panel-row--time {
+    flex-wrap: nowrap;
+  }
+  .lanstage-incident-band {
+    margin: 0 0 1rem;
+  }
+  .lanstage-stack {
+    display: grid;
+    gap: var(--lanstage-gap);
+    align-content: start;
+  }
+  .lanstage-timeline {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+    padding: 0 0 0 1rem;
+    list-style: none;
+    border-inline-start: 2px solid var(--lanstage-color-border);
+  }
+  .lanstage-timeline__row {
+    position: relative;
+    display: grid;
+    /* lanstage-grid: fixed form — a timeline entry: its time beside what happened */
+    grid-template-columns: 3.5rem 1fr;
+    gap: 0.75rem;
+    font-size: var(--lanstage-text-sm);
+  }
+  .lanstage-timeline__row::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: calc(-1rem - 6px);
+    top: 0.35em;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--lanstage-color-text-muted);
+  }
+  .lanstage-timeline__row--opened::before {
+    background: var(--lanstage-color-status-down);
+  }
+  .lanstage-timeline__row--acked::before,
+  .lanstage-timeline__row--recovered::before {
+    background: var(--lanstage-color-status-ok);
+  }
+  .lanstage-timeline__row b,
+  .lanstage-timeline__row b + span {
+    display: block;
+    font-weight: 550;
+  }
+  .lanstage-checks {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding-inline-start: 1.25rem;
+    font-size: var(--lanstage-text-sm);
+  }
+  .lanstage-still {
+    display: flex;
+    gap: 0.5rem;
+    font-size: var(--lanstage-text-sm);
+  }
+  .lanstage-still > .lanstage-i {
+    color: var(--lanstage-ink-ok);
+  }
+  .lanstage-raw {
+    margin: 1rem 0 0;
+    color: var(--lanstage-ink-muted);
+    font-family: var(--lanstage-font-mono);
+    font-size: 0.75rem;
+  }
+  /* A sheet over its page (Mute, "Alerts on until …"): no script; Cancel leads back. */
+  .lanstage-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: color-mix(in srgb, var(--lanstage-color-background) 72%, transparent);
+  }
+  .lanstage-sheet {
+    width: min(100%, 34rem);
+    max-height: 100%;
+    overflow: auto;
+  }
+  .lanstage-history-filters {
+    margin: 0 0 0.75rem;
+  }
+  .lanstage-history-summary {
+    margin: 0 0 0.75rem;
+  }
+  .lanstage-history__time {
+    flex: none;
+    width: 3rem;
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
+  }
+  .lanstage-history-kept {
+    margin-top: 1rem;
+  }
+  /* A form page (plan-alert-settings): 40 rem, one compact row per kind. */
+  .lanstage-form-page {
+    max-width: 40rem;
+  }
+  .lanstage-form-section + .lanstage-form-section {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  }
+  .lanstage-kinds {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1rem 0;
+  }
+  .lanstage-kind {
+    display: grid;
+    /* lanstage-grid: fixed form — lays out a setting's row: its switch and name, the word, the number */
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .lanstage-kind > .lanstage-field {
+    margin: 0;
+  }
+  .lanstage-kind > .lanstage-kind__name {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .lanstage-kind__name > label {
+    display: grid;
+    font-size: 0.9375rem;
+  }
+  .lanstage-kind__sub,
+  .lanstage-kind__word {
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
+  }
+  .lanstage-kind__after .lanstage-input {
+    width: 4rem;
+    text-align: center;
+  }
+  .lanstage-window {
+    display: flex;
+    gap: 0.75rem;
+    margin: 1.5rem 0 0;
+    padding: 1rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-primary);
+    border-radius: var(--lanstage-radius);
+    background: color-mix(in srgb, var(--lanstage-color-primary) 12%, transparent);
+    font-size: var(--lanstage-text-sm);
+  }
+  .lanstage-window p {
+    margin: 0.125rem 0 0;
+  }
+  .lanstage-window > .lanstage-i {
+    flex: none;
+    color: var(--lanstage-ink-primary);
+  }
+  .lanstage-window__title {
+    font-weight: 600;
+  }
+  /* A part's card (plan-stack-health A): the cards of a row are as tall as the row, with the
+     words in one rhythm and the way on ("Open … ›") at the foot, so a row reads level. */
+  .lanstage-part {
+    display: flex;
+    flex-direction: column;
+    border-inline-start: 3px solid transparent;
+  }
+  .lanstage-part > p {
+    margin: 0 0 0.25rem;
+  }
+  .lanstage-part > .lanstage-incident__head {
+    margin-bottom: 0.25rem;
+  }
+  .lanstage-part > .lanstage-card__desc {
+    margin-bottom: 0.5rem;
+  }
+  .lanstage-part__way {
+    margin-top: auto;
+    padding-top: 0.75rem;
+  }
+  .lanstage-part__way .lanstage-way > summary {
+    color: var(--lanstage-ink-primary);
+    font-size: var(--lanstage-text-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .lanstage-part--degraded {
+    border-inline-start-color: var(--lanstage-color-status-degraded);
+  }
+  .lanstage-part--down {
+    border-inline-start-color: var(--lanstage-color-status-down);
+  }
+  .lanstage-more-parts {
+    margin: var(--lanstage-gap) 0 0;
+    padding: 0.875rem 1rem;
+    border: var(--lanstage-border-width) dashed var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
+  }
+  :where(.lanstage-page) a.lanstage-switch-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    color: var(--lanstage-color-text);
+    text-decoration: none;
+  }
+  .lanstage-switch-row > :last-child {
+    margin-inline-start: auto;
+  }
+  .lanstage-switch-look {
+    position: relative;
+    flex: none;
+    width: 2.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background: var(--lanstage-color-border);
+  }
+  .lanstage-switch-look::after {
+    content: "";
+    position: absolute;
+    top: 0.1875rem;
+    inset-inline-start: 0.1875rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 50%;
+    background: var(--lanstage-color-text-muted);
+  }
+  .lanstage-switch-look--on {
+    background: var(--lanstage-color-primary);
+  }
+  .lanstage-switch-look--on::after {
+    inset-inline-start: auto;
+    inset-inline-end: 0.1875rem;
+    background: var(--lanstage-color-primary-text);
+  }
+  @media (max-width: 40rem) {
+    .lanstage-only-phone {
+      display: block;
+    }
+    .lanstage-stats.lanstage-hide-phone {
+      display: none;
+    }
+    .lanstage-incident-page > :first-child {
+      order: 2;
+    }
+    .lanstage-sheet-backdrop {
+      place-items: end stretch;
+      padding: 0;
+    }
+    .lanstage-sheet {
+      width: 100%;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+    .lanstage-kind {
+      /* lanstage-grid: fixed form — a phone's setting row: its switch and name beside the number */
+      grid-template-columns: 1fr auto;
+    }
+    /* "2 min ›" on a phone: the number stays a field to type in, without Less and More. */
+    .lanstage-kind__after .lanstage-stepper__button {
+      display: none;
+    }
+    .lanstage-kind__after .lanstage-inputgroup,
+    .lanstage-kind__after .lanstage-input,
+    .lanstage-kind__after .lanstage-inputgroup__add {
+      border: 0;
+      background: transparent;
+    }
+    .lanstage-kind__after .lanstage-input {
+      width: 2.5rem;
+      padding-inline: 0;
+      text-align: end;
+    }
+  }
+  .lanstage-inline-form {
+    display: inline;
+    margin: 0;
+  }
+  .lanstage-inline-form > .lanstage-input {
+    display: inline-block;
+    width: auto;
+    margin: 0.75rem 0.5rem 0 0;
+  }
+  .lanstage-section-title {
+    margin: 1.5rem 0 0.75rem;
+    font-size: var(--lanstage-text-lg);
+  }
+  /* A title inside a flush card, which has no padding of its own. */
+  .lanstage-card--flush > .lanstage-pad {
+    padding: 1rem 1rem 0.5rem;
   }
   .lanstage-stat {
     padding: 1rem 1.25rem;

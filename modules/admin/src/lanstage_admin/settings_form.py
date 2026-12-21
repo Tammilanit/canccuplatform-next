@@ -90,16 +90,22 @@ def settings_form(
     *,
     saved: bool = False,
     failed: str = "",
+    body: str | None = None,
 ) -> str:
     """`values` are what the fields hold (the saved values, or a failed save's), `stored` what
-    is saved; `href` is the form's own page, where Undo goes without the script."""
+    is saved; `href` is the form's own page, where Undo goes without the script. `body` stands in
+    for the group cards where a page lays its fields out itself (Health's Alert settings)."""
     by_key = {s.key: s for s in settings}
-    cards = "".join(
-        f'<section class="lanstage-card"><h2 class="lanstage-card__title">{esc(g.label)}</h2>'
-        + (f'<p class="lanstage-card__desc">{esc(g.description)}</p>' if g.description else "")
-        + f'<div class="lanstage-form">{_fields([by_key[k] for k in g.keys], values, stored)}'
-        "</div></section>"
-        for g in groups
+    cards = (
+        body
+        if body is not None
+        else "".join(
+            f'<section class="lanstage-card"><h2 class="lanstage-card__title">{esc(g.label)}</h2>'
+            + (f'<p class="lanstage-card__desc">{esc(g.description)}</p>' if g.description else "")
+            + f'<div class="lanstage-form">{_fields([by_key[k] for k in g.keys], values, stored)}'
+            "</div></section>"
+            for g in groups
+        )
     )
     previews = tuple(p for g in groups for p in g.previews)
     # Saved and a change are never shown together (sheet 4): the script hides Saved at the first

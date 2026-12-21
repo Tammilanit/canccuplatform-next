@@ -20,6 +20,8 @@ tags:
     description: Health of a module. Every module serves it.
   - name: settings
     description: Per-module settings stored by admin.
+  - name: alerts
+    description: Incidents, ack and mute, the alert settings and the platform's "Alerts on until …" (contracts/admin.md, Alerts and incidents).
   - name: session
     description: The signed-in user and their rights.
   - name: rights
@@ -61,7 +63,7 @@ paths:
       operationId: getHealthNote
       summary: What the organiser menu's Health item says
       description: |
-        Needs right `admin.settings.read`. From admin's latest check of every part, never waiting for a new one;
+        Needs right `admin.health.read`. From admin's latest check of every part, never waiting for a new one;
         `ok` with no text before the first check (contracts/admin.md, Health note).
       responses:
         "200":
@@ -74,6 +76,30 @@ paths:
           $ref: "common.openapi.yaml#/components/responses/Unauthorized"
         "403":
           $ref: "common.openapi.yaml#/components/responses/Forbidden"
+  /api/admin/incidents:
+    $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1incidents"
+  /api/admin/incidents/{incident_id}:
+    $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1incidents~1{incident_id}"
+  /api/admin/incidents/{incident_id}/ack:
+    $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1incidents~1{incident_id}~1ack"
+  /api/admin/incidents/{incident_id}/mute:
+    $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1incidents~1{incident_id}~1mute"
+  /api/admin/incidents/{incident_id}/unmute:
+    $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1incidents~1{incident_id}~1unmute"
+  /api/admin/platform/incidents:
+    $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1incidents"
+  /api/admin/platform/incidents/{incident_id}:
+    $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1incidents~1{incident_id}"
+  /api/admin/platform/incidents/{incident_id}/ack:
+    $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1incidents~1{incident_id}~1ack"
+  /api/admin/platform/incidents/{incident_id}/mute:
+    $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1incidents~1{incident_id}~1mute"
+  /api/admin/platform/incidents/{incident_id}/unmute:
+    $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1incidents~1{incident_id}~1unmute"
+  /api/admin/alerts/settings:
+    $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1alerts~1settings"
+  /api/admin/platform/alerts:
+    $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1platform~1alerts"
   /api/admin/settings/{module}:
     parameters:
       - $ref: "#/components/parameters/Module"
@@ -102,7 +128,9 @@ paths:
       description: |
         Needs right `admin.settings.write`. Optimistic concurrency: send the `settings_version` you read;
         a stale one gets 409 `version_conflict`. On success `settings_version` goes up by one and
-        `admin.settings.changed` is emitted.
+        `admin.settings.changed` is emitted. A change to admin's alert settings (the `alerts`
+        group) also needs `admin.alerts.write` (403 `missing_right` otherwise) and is audited as
+        `admin.alert_settings.changed` first (503 `tenants_unavailable` when the audit log refuses it).
       requestBody:
         required: true
         content:
@@ -126,6 +154,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "admin/alerts.openapi.yaml#/components/responses/AuditUnavailable"
   /internal/admin/settings/{module}:
     parameters:
       - $ref: "#/components/parameters/Module"

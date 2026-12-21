@@ -59,7 +59,7 @@ def test_the_menu_is_packages_ui_s_own() -> None:
 
 
 def test_menu_lists_only_pages_the_rights_open() -> None:
-    groups = menu_for(Viewer("agenda.crew.read", "admin.settings.read"))
+    groups = menu_for(Viewer("agenda.crew.read", "admin.settings.read", "admin.health.read"))
     assert [(g["label"], [i["id"] for i in g["items"]]) for g in groups] == [
         # The settings right opens Games too: its Wiki panel and Hot games settings (#1266).
         ("Run the event", ["home", "agenda", "games"]),
@@ -107,7 +107,7 @@ def test_a_menu_item_says_when_its_page_needs_a_look() -> None:
         "Settings",
         "",
         description_html="d",
-        session=Viewer("admin.settings.read"),
+        session=Viewer("admin.health.read"),
         menu_notes={"health": ("degraded", "1 <slow>")},
     )
     badge = '<span class="lanstage-badge lanstage-badge--degraded">1 &lt;slow&gt;</span>'

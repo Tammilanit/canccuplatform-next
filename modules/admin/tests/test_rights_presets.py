@@ -51,6 +51,10 @@ def blocks(text: str) -> list[str]:
     return ["\n".join(b) for b in found]
 
 
+# Admin's presets the step 10 plan names without a prefix (U1); only admin.md defines them.
+UNPREFIXED = ("on_duty",)
+
+
 def defined_presets(texts: dict[str, str] | None = None) -> dict[str, tuple[str, ...]]:
     """Each preset a module's own contract defines (`<module>_<name>` in `contracts/<module>.md`),
     with the rights it lists. Another contract may mention a preset (matches.md names the
@@ -65,8 +69,9 @@ def defined_presets(texts: dict[str, str] | None = None) -> dict[str, tuple[str,
         texts = {p.stem: p.read_text(encoding="utf-8") for p in sorted(CONTRACTS.glob("*.md"))}
     found: dict[str, tuple[str, ...]] = {}
     for module, text in texts.items():
-        name = re.compile(rf"`({module}_[a-z0-9_]+)`")
-        shape = re.compile(rf"`({module}_[a-z0-9_]+)`\)?\**:\s*{RIGHT}")
+        own = rf"{module}_[a-z0-9_]+" + ("|" + "|".join(UNPREFIXED) if module == "admin" else "")
+        name = re.compile(rf"`({own})`")
+        shape = re.compile(rf"`({own})`\)?\**:\s*{RIGHT}")
         for block in blocks(text):
             about_presets = re.search(r"\bpresets?\b", block, re.IGNORECASE) is not None
             presets = [
@@ -150,7 +155,7 @@ def test_each_preset_holds_exactly_the_rights_its_contract_names() -> None:
     # Both ways: a right dropped from presets.py, or added to a contract's list, fails.
     defined = defined_presets()
     for preset in PRESETS:
-        assert preset.id.startswith(f"{preset.module}_")
+        assert preset.id.startswith(f"{preset.module}_") or preset.id in UNPREFIXED
         assert set(defined[preset.id]) == set(preset.rights), preset.id
 
 

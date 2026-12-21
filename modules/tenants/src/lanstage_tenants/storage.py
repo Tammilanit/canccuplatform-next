@@ -185,7 +185,16 @@ async def get_storage(request: Request) -> Response:
         return JSONResponse(await usage(conn, row["storage_quota_bytes"]))
 
 
+async def internal_storage(request: Request) -> Response:
+    """An event's usage by its id, as the read above answers it, for admin's storage alert."""
+    tid = _tenant_query(request)
+    async with deps(request).db.tenant(tid) as conn:
+        row = await _quota(conn, tid)
+        return JSONResponse(await usage(conn, row["storage_quota_bytes"]))
+
+
 INTERNAL_ROUTES = [
+    Route("/internal/tenants/storage", internal_storage, methods=["GET"]),
     Route("/internal/tenants/storage/reserve", reserve, methods=["POST"]),
     Route("/internal/tenants/storage/release", release, methods=["POST"]),
     Route("/internal/tenants/storage/modules/{module}", set_count, methods=["PUT"]),

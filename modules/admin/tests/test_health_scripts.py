@@ -24,3 +24,16 @@ def test_the_note_follows_each_swap_and_reads_one_at_a_time() -> None:
     )
     assert run.returncode == 0, run.stderr
     assert run.stdout.strip() == "ok"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_until_date_follows_the_picked_chip() -> None:
+    run = subprocess.run(
+        ["node", HERE / "js/alerts_until.mjs", STATIC / "alerts-until.js"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.strip() == "ok"

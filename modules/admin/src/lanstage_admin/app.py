@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from collections.abc import Iterable
+from functools import partial
 
 from lanstage_kit import (
     KitError,
@@ -16,14 +18,17 @@ from lanstage_kit import (
 )
 from lanstage_kit.rights import Session, session_id_from_cookie
 from lanstage_kit.starlette import install, install_service_identity
-from lanstage_kit.ui import icon
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from . import profile as prof
+from .alert_api import alert_routes, guard_settings
+from .alert_engine import AlertEngine, NoOthers
+from .alert_pages import alert_pages
+from .alert_store import MemoryAlertStore
 from .auth import Auth
 from .auth_routes import Authorize, OnEvent, OriginCheck, Viewer, auth_routes
 from .dev_sign_in import DevSignIn, dev_routes
@@ -33,14 +38,10 @@ from .event_zone import KEY as ZONE_KEY
 from .event_zone import MODULE as ZONE_MODULE
 from .event_zone import EventZone
 from .health import HealthWatch
-from .health_view import health_body, health_live
 from .home_page import home_route
 from .internal_people import internal_routes
 from .pages import (
-    BASE,
-    event_of,
     not_signed_in,
-    page,
     page_error_handler,
     static_script,
     static_ui_css,
@@ -50,8 +51,9 @@ from .platform_sign_in import PlatformHost
 from .presets import PRESETS
 from .profile_pages import capped_body, profile_routes
 from .roles import RIGHTS_WRITE
-from .service import BadSettings, Service
+from .service import BadSettings, Service, SettingsGuard
 from .settings_pages import module_of, settings_routes
+from .stack_pages import stack_pages
 from .tenancy import TenantPaths
 
 log = logging.getLogger("lanstage.admin")
@@ -70,11 +72,28 @@ def create_app(
     tenants_api: TenantsApi | None = None,
     screen_api: ScreenApi | None = None,
     dev: DevSignIn | None = None,
+    alerts: AlertEngine | None = None,
 ) -> Starlette:
     """`viewer` reads a cookie's session as the kit does, for pages that need no right; without
     it, admin's own sessions. `tenants_api` reads and saves Event access as the person."""
 
     zone = EventZone(tenants_api)
+    if alerts is None:  # tests that need no alerts: an engine that asks no other module
+
+        async def no_settings(tenant: str) -> dict[str, object]:
+            return {}
+
+        async def no_audit(*_: object) -> None:
+            return None
+
+        alerts = AlertEngine(
+            MemoryAlertStore(), service.bus, NoOthers(), no_settings, no_audit, auth.now
+        )
+
+    engine = alerts
+
+    def guard(session: Session) -> SettingsGuard:
+        return partial(guard_settings, engine, service, session, refuse=False)
 
     async def need(request: Request, right: str) -> Session:
         return await authorize(request.headers.get("cookie"), right)
@@ -86,6 +105,22 @@ def create_app(
         if session.superadmin:
             raise NotSignedIn("sign in on this event's hostname")
         return session
+
+    async def platform_session(request: Request) -> Session:
+        """A superadmin's session, on the superadmin hostname only (#1301): elsewhere the
+        platform's paths are not there."""
+        if auth.platform is None or not auth.platform.on_host(request):
+            raise KitError("Not found.", status=404, code="not_found")
+        cookie = session_id_from_cookie(request.headers.get("cookie"))
+        return await auth.session(cookie, platform=True)
+
+    async def event_flags(tenant: str) -> dict[str, bool]:
+        context = await resolver.by_id(tenant)
+        return dict(context["flags"]) if context else {}
+
+    async def event_time_zone(tenant: str) -> str:
+        context = await resolver.by_id(tenant)
+        return str(context["time_zone"]) if context else "UTC"
 
     # --- API
     async def zone_of(request: Request, module: str) -> str | None:
@@ -188,6 +223,10 @@ def create_app(
             raise BadSettings("body needs settings_version and values")
         values = body["values"]
         service.check_settings(module, values)
+        if module == ZONE_MODULE:  # admin's own: its alert settings need their right (O4)
+            values = await guard_settings(
+                engine, service, session, body["settings_version"], values, refuse=True
+            )
         wanted = values.get(ZONE_KEY) if module == ZONE_MODULE else None
         was = body.get("was")  # optional: the values as the caller read them, as the form's was.*
         unchanged = isinstance(was, dict) and was.get(ZONE_KEY) == wanted
@@ -212,7 +251,9 @@ def create_app(
         session = await need(request, "admin.profile.write")
         body = await capped_body(request, prof.MAX_ZIP_BYTES)
         return JSONResponse(
-            await service.import_zip(body, session.user_id, lambda z: zone.save(request, z))
+            await service.import_zip(
+                body, session.user_id, lambda z: zone.save(request, z), guard(session)
+            )
         )
 
     async def rights_presets(request: Request) -> Response:
@@ -223,40 +264,17 @@ def create_app(
 
     index = home_route(read_session, tenants_api, screen_api)
 
-    async def health_page(request: Request) -> Response:
-        session = await need(request, "admin.settings.read")
-        # "Check now" checks at once, then sends the browser on to the plain page, so a reload
-        # (or health.js) reads the watch's latest check instead of checking again.
-        if request.query_params.get("check") == "now":
-            await watch.check()
-            return RedirectResponse(f"{BASE}/health-view", status_code=303)
-        check = await watch.current()
-        event = await event_of(request)
-        description, body = health_body(check, event.time_zone if event else "UTC")
-        return await page(
-            request,
-            "Health",
-            body,
-            session=session,
-            current="health",
-            description_html=description,
-            actions=f'<a class="lanstage-button lanstage-button--secondary" '
-            f'href="{BASE}/health-view?check=now">{icon("refresh")}Check now</a>',
-        )
+    async def names_of(ids: Iterable[str]) -> dict[str, str]:
+        found = {i: await auth.user(i) for i in ids}
+        return {i: u.name for i, u in found.items() if u is not None}
 
     async def health_note(request: Request) -> Response:
         """The Health menu note for every organiser shell (admin's shell.js draws it): the watch's
         latest check only, as every page of every module asks."""
-        await need(request, "admin.settings.read")
+        await need(request, "admin.health.read")
         note = watch.latest.menu_note() if watch.latest else None
         status, text = note or ("ok", "")
         return JSONResponse({"status": status, "text": text})
-
-    async def health_page_live(request: Request) -> Response:
-        """The Health page's live parts alone, which health.js swaps in every 10 s."""
-        await need(request, "admin.settings.read")
-        event = await event_of(request)
-        return HTMLResponse(health_live(await watch.current(), event.time_zone if event else "UTC"))
 
     app = Starlette(
         routes=[
@@ -273,12 +291,22 @@ def create_app(
             Route("/api/admin/health/note", health_note, methods=["GET"]),
             Route("/api/admin/rights/presets", rights_presets, methods=["GET"]),
             Route("/", index),
+            *alert_routes(alerts, service, need, platform_session, event_time_zone),
             *settings_routes(service, auth, need, zone),
-            Route("/health-view", health_page),
-            Route("/health-view/live", health_page_live),
+            *alert_pages(
+                alerts,
+                service,
+                need,
+                platform_session,
+                watch,
+                event_time_zone,
+                event_flags,
+                names_of,
+            ),
+            *stack_pages(alerts, platform_session, watch, names_of),
             Route("/static/ui.css", static_ui_css, methods=["GET"]),
             Route("/static/{name}.js", static_script, methods=["GET"]),
-            *profile_routes(service, auth, need, zone),
+            *profile_routes(service, auth, need, zone, guard),
             *auth_routes(auth, authorize, on_event, viewer),
             *people_routes(auth, need, on_event),
             *event_routes(need, tenants_api, auth.users, service.declarations),

@@ -122,6 +122,8 @@ paths:
     $ref: "tenants/superadmin.openapi.yaml#/~1api~1tenants~1superadmins~1{user_id}"
   /internal/tenants/resolve:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1resolve"
+  /internal/tenants/tenants:
+    $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1tenants"
   /internal/tenants/tenants/{tenant_id}:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1tenants~1{tenant_id}"
   /internal/tenants/tenants/{tenant_id}/users/{user_id}:
@@ -142,6 +144,8 @@ paths:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1superadmins~1sign-in"
   /internal/tenants/superadmins/{user_id}:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1superadmins~1{user_id}"
+  /internal/tenants/storage:
+    $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1storage"
   /internal/tenants/storage/reserve:
     $ref: "tenants/internal.openapi.yaml#/~1internal~1tenants~1storage~1reserve"
   /internal/tenants/storage/release:

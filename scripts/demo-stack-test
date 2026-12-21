@@ -47,7 +47,7 @@ TESTS=(
   "PUT settings with a stale version is 409 version_conflict"
   "unknown module is 404 not_found"
   "GET /api/admin/profile exports a zip with profile.yaml and its assets"
-  "health view page names admin, the run of show and screen rendering"
+  "health view page names the event's parts and the platform as one word, no part of it by name"
   "importing the demo zip again restores the demo profile's settings"
   "admin's own GET /api/admin/session without a session is 401 not_signed_in"
   "the sign-in page answers and offers the first-run code"

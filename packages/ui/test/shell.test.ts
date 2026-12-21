@@ -27,7 +27,9 @@ const ORGANISER = { userName: "Demo Organiser", rights: new Set(["theming.theme.
 
 describe("menuFor", () => {
   it("lists only the pages the rights open and drops empty groups", () => {
-    const groups = menuFor(new Set(["agenda.crew.read", "admin.settings.read"]));
+    const groups = menuFor(
+      new Set(["agenda.crew.read", "admin.settings.read", "admin.health.read"]),
+    );
     expect(groups.map((g) => [g.label, g.items.map((i) => i.id)])).toEqual([
       // The settings right opens Games too: its Wiki panel and Hot games settings (#1266).
       ["Run the event", ["home", "agenda", "games"]],

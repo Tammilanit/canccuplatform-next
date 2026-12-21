@@ -31,7 +31,7 @@ def test_ip_mode_follows_the_tenants_modules_switch(monkeypatch: pytest.MonkeyPa
         ("/api/admin/session", False),
         ("/api/admin/settingsx", False),
         ("/health", False),
-        ("/health-view", False),
+        ("/health-view", True),
         ("/people", False),
         ("/sign-in", False),
         ("/", False),

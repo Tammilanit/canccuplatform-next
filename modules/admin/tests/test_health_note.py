@@ -6,6 +6,7 @@ from __future__ import annotations
 import pytest
 from conftest import START, World, owner_and_member
 from test_pages import TROUBLE
+from test_superadmin_sign_in import on_super, superadmin_session
 
 from lanstage_admin.health import Check, Part
 from lanstage_admin.roles import EVENT_ADMIN_RIGHTS, ROLE_RIGHTS
@@ -57,13 +58,13 @@ async def test_the_note_needs_the_right_to_open_health(
 async def test_the_live_parts_are_the_pages_without_the_shell(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
-    owner, _ = await owner_and_member(world, caplog)
     world.watch.latest = TROUBLE
-    r = await world.browser(owner).get("/admin/health-view/live")
+    async with on_super(world, await superadmin_session(world)) as browser:
+        r = await browser.get("/admin/stack/live")
     assert r.status_code == 200
-    for live in ("tiles", "parts", "last-check"):
+    for live in ("last-check", "needs", "parts", "band"):
         assert f'data-lanstage-live="{live}"' in r.text
-    assert "Last check 12:00:00." in r.text and "<b>Notifications</b>" in r.text
+    assert "4 parts · 2 ok" in r.text and "<b>Notifications</b>" in r.text
     # Only what health.js swaps: no menu, header or script to read every 10 seconds.
     assert "lanstage-menu" not in r.text and "<script" not in r.text and "<html" not in r.text
 
@@ -77,7 +78,7 @@ async def test_the_live_parts_need_the_right_to_open_health(
     r = await world.browser(member).get("/admin/health-view/live")
     assert r.status_code == 303 and r.headers["location"] == "/admin/sign-in"
     # A role without the right to open Health is refused.
-    monkeypatch.setitem(ROLE_RIGHTS, "admin", EVENT_ADMIN_RIGHTS - {"admin.settings.read"})
+    monkeypatch.setitem(ROLE_RIGHTS, "admin", EVENT_ADMIN_RIGHTS - {"admin.health.read"})
     me = (await world.browser(member).get("/api/admin/session")).json()["user"]["id"]
     await world.auth.set_role(me, "admin", "u_owner")
     world.checker.forget_session(member)  # as admin.rights.changed drops it

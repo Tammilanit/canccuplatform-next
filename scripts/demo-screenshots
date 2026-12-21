@@ -95,7 +95,8 @@ if [ "$dry" = 1 ]; then
   listed=$(node scripts/demo-screenshots-games-crew.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT") || exit 1
   [ -z "$listed" ] || printf '%s\n' "$listed"
   echo "then, after scripts/demo-screenshots-front.sql seeds people, three more events and a Discord server:"
-  exec node scripts/demo-screenshots-front.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT"
+  node scripts/demo-screenshots-front.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT" || exit 1
+  exec node scripts/demo-screenshots-health.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT"
 fi
 
 command -v docker >/dev/null || { echo "error: docker not found" >&2; exit 2; }
@@ -222,6 +223,16 @@ if ! "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -v ON_ERROR_S
   exit 1
 fi
 shoot demo-screenshots-front.mjs || status=1
+# Health beside its frames (#1302): the demo event's incidents and the superadmin's session, which
+# the trouble pass's Stack health shots need too, after the front pass, whose pages they'd change.
+if takes demo-screenshots-health.mjs '\.png ' || takes demo-screenshots.mjs ', --trouble)'; then
+  if "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -v ON_ERROR_STOP=1 -q \
+    < scripts/demo-screenshots-health.sql; then
+    if takes demo-screenshots-health.mjs '\.png '; then shoot demo-screenshots-health.mjs || status=1; fi
+  else
+    echo "error: could not seed Health's incidents" >&2; status=1
+  fi
+fi
 # Whatever ends the run from here (a failed pass, Ctrl-C, a cancelled CI job), the parts the
 # passes stop start again: a stack left with a part down fails every later check against it. One
 # handler for both, set before either stops (a second trap would replace the first), and one

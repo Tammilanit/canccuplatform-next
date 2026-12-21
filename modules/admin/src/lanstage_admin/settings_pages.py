@@ -13,8 +13,10 @@ from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
 
 from .access_pages import access_row
+from .alert_settings import GROUP as ALERTS_GROUP
 from .auth import Auth
 from .auth_routes import Need
+from .declarations import Group, Setting
 from .event_zone import KEY as ZONE_KEY
 from .event_zone import MODULE as ZONE_MODULE
 from .event_zone import EventZone, with_zone
@@ -116,15 +118,26 @@ def settings_routes(service: Service, auth: Auth, need: Need, zone: EventZone) -
             ),
         )
 
+    def form_of(module: str) -> tuple[list[Setting], list[Group]]:
+        """The module's fields and cards, but admin's alert settings, whose own form is on
+        Health (alert_pages.py, right `admin.alerts.write`)."""
+        declared, groups = service.declarations.get(module, []), service.groups.get(module, [])
+        if module != "admin":
+            return declared, groups
+        groups = [g for g in groups if g.id != ALERTS_GROUP]
+        keys = {k for g in groups for k in g.keys}
+        return [d for d in declared if d.key in keys], groups
+
     async def settings_form(request: Request) -> Response:
         module = module_of(request)
         session = await need(request, "admin.settings.read")
         if module in SETTINGS_TABS:
             return RedirectResponse(SETTINGS_TABS[module], status_code=303)
         version, stored = await shown(request, module)
+        declared, groups = form_of(module)
         body = settings_form_html(
-            service.declarations.get(module, []),
-            service.groups.get(module, []),
+            declared,
+            groups,
             stored,
             stored,
             version,
@@ -137,7 +150,7 @@ def settings_routes(service: Service, auth: Auth, need: Need, zone: EventZone) -
         module = module_of(request)
         session = await need(request, "admin.settings.write")
         form = await request.form()
-        declared = service.declarations.get(module, [])
+        declared, groups = form_of(module)
         try:
             version = int(str(form.get("settings_version", "")))
         except ValueError as exc:
@@ -164,7 +177,7 @@ def settings_routes(service: Service, auth: Auth, need: Need, zone: EventZone) -
             kept = kept_after_conflict(declared, form, typed(declared, form), stored)
             body = settings_form_html(
                 declared,
-                service.groups.get(module, []),
+                groups,
                 kept,
                 stored,
                 version,

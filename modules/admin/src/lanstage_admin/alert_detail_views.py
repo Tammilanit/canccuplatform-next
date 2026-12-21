@@ -1,0 +1,243 @@
+"""One incident (sheet 03 A and B), its Mute sheet (03 C) and History (03 D), as HTML."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from urllib.parse import quote
+
+from lanstage_kit.ui import esc, icon, status_chip, time_label
+
+from .alert_kinds import words
+from .alert_rules import Incident
+from .alert_views import HEALTH, age, badge, link_button, post, span, told_line
+from .health_view import DEVICES, DISCORD
+
+MUTES = (("15m", "15 min"), ("1h", "1 hour"), ("until_0600", "Until 06:00"))
+END_MUTE = ("event_end", "Until the event ends")
+# Each timeline entry in words (sheet 03 callout 2): what happened, and what it means.
+SEEN = {
+    "opened": ("Incident opened", "Confirmed after the kind's wait."),
+    "not_sent": ("Not sent: outside the window", "One message goes when the window opens."),
+    "told": ("Told the crew", "One message; it changes in place as this does."),
+    "reminded": ("Reminded the crew", "Still not acked."),
+    "acked": ("Acked", "Reminders stop. The message says who is on it."),
+    "muted": ("Muted", "No alerts or reminders for it until the mute ends."),
+    "unmuted": ("Mute ended by hand", ""),
+    "mute_ended": ("Mute ended", "It is still not back, so it says so at once."),
+    "changed": ("Changed", ""),
+    "keeps_changing": ("Keeps changing", "Said once; quiet until it holds 5 min."),
+    "holds": ("Holds again", ""),
+    "joined": ("Joined a larger incident", "One incident speaks for the cause or the zone."),
+    "recovered": ("Back", "It holds again; the message says so."),
+}
+# The page that fixes a subject, as the incident's action band and "What to check" lead there.
+WAYS = {"screen_dark": DEVICES, "screen_stuck": DEVICES, "bot_offline": DISCORD}
+WAY_WORDS = {DEVICES: "Open devices", DISCORD: "Open bot"}
+FILTERS = (
+    ("today", "Today", ()),
+    ("screens", "Screens", ("screen_dark", "screen_stuck")),
+    ("bot", "Bot", ("bot_offline",)),
+    ("platform", "Platform", ()),
+    ("all", "All", ()),
+)
+FILTER_KINDS = {key: kinds for key, _, kinds in FILTERS}
+KEPT = "Kept for the event's life; who acted shows as long as the person exists (audit references)."
+
+
+def heading(inc: Incident, now: datetime, zone: str, names: Mapping[str, str]) -> str:
+    """The incident's chips and since line, under its title (the page's description)."""
+    acked = (
+        status_chip("ok", f"Acked by {names.get(inc.acked_by or '', 'someone')}", "Acked")
+        if inc.acked_at
+        else ""
+    )
+    back = status_chip("ok", "Back", "It holds again") if inc.closed_at else ""
+    since = f"since {time_label(inc.opened_at, zone)} · {age(inc, now)} · {inc.kind}"
+    return (
+        f'<span class="lanstage-cluster">{badge(inc)}{acked}{back}<span>{esc(since)}</span></span>'
+    )
+
+
+def _timeline(inc: Incident, zone: str, names: Mapping[str, str]) -> str:
+    rows = []
+    for t in inc.timeline:
+        if not t.get("at"):
+            continue
+        what = str(t.get("what"))
+        title, sub = SEEN.get(what, (what, ""))
+        who = names.get(str(t.get("actor_user_id") or ""), "")
+        if who:
+            title = f"{title} by {who}"
+        note = f'"{t["note"]}"' if t.get("note") else ""
+        sub = " ".join(x for x in (sub, note) if x)
+        at = datetime.fromisoformat(str(t["at"]))
+        rows.append(
+            f'<li class="lanstage-timeline__row lanstage-timeline__row--{esc(what)}">'
+            f'<span class="lanstage-num lanstage-muted">{time_label(at, zone)}</span>'
+            f"<span><b>{esc(title)}</b>"
+            + (f'<span class="lanstage-muted">{esc(sub)}</span>' if sub else "")
+            + "</span></li>"
+        )
+    return f'<ol class="lanstage-timeline">{"".join(rows)}</ol>'
+
+
+def incident_detail(
+    inc: Incident, base: str, now: datetime, zone: str, names: Mapping[str, str], can: set[str]
+) -> str:
+    """One incident (sheet 03 A, B): the crew's actions as one band, then what happened beside
+    what to check and what still works, with the raw check as the grey last line."""
+    said = words(inc.kind, inc.name, subject=inc.subject, parts=inc.parts, detail=inc.detail)
+    href = f"{base}/incidents/{esc(inc.id)}"
+    way = WAYS.get(inc.kind, "")
+    acts = []
+    if inc.closed_at is None and "mute" in can:
+        if inc.muted_until is not None:
+            acts.append(post(f"{href}/unmute", "Unmute"))
+        else:
+            acts.append(link_button(f"{href}/mute", "Mute"))
+    if inc.closed_at is None and inc.acked_at is None and "ack" in can:
+        acts.append(post(f"{href}/ack", "Ack", "primary"))
+    if way:
+        acts.append(link_button(way, WAY_WORDS[way]))
+    told, tone = told_line(inc, zone, names)
+    checks = "".join(f"<li>{esc(c)}</li>" for c in said.to_check)
+    raw = " · ".join(x for x in (inc.subject, inc.kind, inc.detail) if x)
+    open_way = (
+        f'<p><a class="lanstage-row-way" href="{esc(way)}">{esc(WAY_WORDS[way])} &rsaquo;</a></p>'
+        if way
+        else ""
+    )
+    return (
+        (f'<div class="lanstage-incident__actions lanstage-incident-band">{"".join(acts)}</div>')
+        + '<div class="lanstage-band lanstage-incident-page">'
+        '<section class="lanstage-card"><h2 class="lanstage-card__title">What happened</h2>'
+        f"{_timeline(inc, zone, names)}"
+        f'<p class="lanstage-incident__told lanstage-incident__told--{tone}">'
+        f"{esc('Back' if inc.closed_at else told)}</p></section>"
+        '<div class="lanstage-stack">'
+        '<section class="lanstage-card"><h2 class="lanstage-card__title">What to check</h2>'
+        f'<ol class="lanstage-checks">{checks}</ol>{open_way}</section>'
+        '<section class="lanstage-card"><h2 class="lanstage-card__title">What still works</h2>'
+        f'<p class="lanstage-still">{icon("check")}{esc(said.still_works)}</p>'
+        f'<p class="lanstage-raw">Raw: {esc(raw)}</p></section></div></div>'
+    )
+
+
+def mute_sheet(inc: Incident, href: str, until_1h: str, event_end: bool) -> str:
+    """Sheet 03 C: one subject, for a set time, never for ever; over the incident's page.
+    `until_1h` is when the default (1 hour) ends, in the event's time."""
+    choices = (*MUTES, END_MUTE) if event_end else MUTES
+    chips = "".join(
+        f'<label class="lanstage-chip"><input type="radio" name="for" value="{k}"'
+        + (" checked" if k == "1h" else "")
+        + f">{esc(v)}</label>"
+        for k, v in choices
+    )
+    name = inc.name or inc.title()
+    return (
+        '<div class="lanstage-sheet-backdrop">'
+        f'<form method="post" action="{esc(href)}/mute" class="lanstage-card lanstage-dialog '
+        'lanstage-sheet" aria-labelledby="lanstage-mute-title">'
+        f'<h2 class="lanstage-card__title" id="lanstage-mute-title">Mute {esc(name)}</h2>'
+        '<p class="lanstage-card__desc">No alerts, reminders or fixes for it until then. Health '
+        "still shows it.</p>"
+        f'<div class="lanstage-chips" role="radiogroup" aria-label="For how long">{chips}</div>'
+        '<label class="lanstage-field"><span class="lanstage-field__label">Note for the crew '
+        '(optional)</span><input class="lanstage-input" name="note" maxlength="500" '
+        'placeholder="PC is being swapped"></label>'
+        f'<p class="lanstage-muted lanstage-small">1 hour mutes until {esc(until_1h)} · never for '
+        "ever</p>"
+        '<div class="lanstage-dialog__actions">'
+        '<a class="lanstage-button lanstage-button--secondary"'
+        f' href="{esc(href)}">Cancel</a><button class="lanstage-button lanstage-button--primary" '
+        'type="submit">Mute</button></div></form></div>'
+    )
+
+
+@dataclass(frozen=True)
+class Row:
+    inc: Incident
+    platform: bool  # one of the platform's: coarse words only (D18)
+
+
+def _outcome(row: Row) -> str:
+    if row.platform:
+        return '<span class="lanstage-badge lanstage-badge--plain">Platform</span>'
+    if row.inc.closed_at is None:
+        return status_chip("down", "Open", "Still not back")
+    if row.inc.acked_at:
+        return status_chip("ok", "Fixed", "Back after the crew acked it")
+    return '<span class="lanstage-badge lanstage-badge--primary">Auto</span>'
+
+
+def _row(row: Row, now: datetime, zone: str, names: Mapping[str, str]) -> str:
+    i = row.inc
+    if row.platform:
+        title = f"Platform {'down' if i.state == 'down' else 'slow'}"
+        meta = f"{age(i, now)} · not yours to fix"
+    else:
+        title = i.title()
+        bits = [age(i, now)]
+        if i.acked_by:
+            bits.append(f"acked by {names.get(i.acked_by, 'someone')}")
+        elif i.closed_at:
+            bits.append("back by itself")
+        if not i.told_at:
+            bits.append("not sent: outside the window")
+        meta = " · ".join(bits)
+    body = (
+        f'<span class="lanstage-history__time lanstage-num">{time_label(i.opened_at, zone)}</span>'
+        f'<span class="lanstage-list__main"><p class="lanstage-list__title">{esc(title)}</p>'
+        f'<p class="lanstage-list__meta">{esc(meta)}</p></span>'
+        f'<span class="lanstage-list__end">{_outcome(row)}</span>'
+    )
+    if row.platform:
+        return f'<div class="lanstage-list__row">{body}</div>'
+    return f'<a class="lanstage-list__row" href="{HEALTH}/incidents/{esc(i.id)}">{body}</a>'
+
+
+def history_list(
+    rows: list[Row], shown: str, now: datetime, zone: str, names: Mapping[str, str], more: str
+) -> str:
+    """Sheet 03 D: filter chips, the day's summary line, one row per incident with its outcome,
+    and how long it is kept."""
+    chips = "".join(
+        f'<a class="lanstage-chip" href="{HEALTH}/history?show={key}"'
+        + (' aria-current="true"' if key == shown else "")
+        + f">{label}</a>"
+        for key, label, _ in FILTERS
+    )
+    if rows:
+        longest = span(
+            max(((r.inc.closed_at or now) - r.inc.opened_at).total_seconds() for r in rows)
+        )
+        n = len(rows)
+        when = " today" if shown == "today" else ""
+        summary = f"{n} incident{'s' if n != 1 else ''}{when} · longest {longest}"
+        listed = "".join(_row(r, now, zone, names) for r in rows)
+        body = (
+            '<div class="lanstage-card lanstage-card--flush">'
+            f'<div class="lanstage-list">{listed}</div></div>'
+        )
+    else:
+        summary = "No incidents" + (" today" if shown == "today" else "")
+        body = ""
+    older = (
+        f'<p><a class="lanstage-button lanstage-button--secondary" href="{esc(more)}">'
+        "Show older</a></p>"
+        if more
+        else ""
+    )
+    return (
+        f'<nav class="lanstage-chips lanstage-history-filters" aria-label="Show">{chips}</nav>'
+        f'<p class="lanstage-muted lanstage-history-summary">{esc(summary)}</p>{body}{older}'
+        f'<p class="lanstage-muted lanstage-small lanstage-history-kept">{esc(KEPT)}</p>'
+    )
+
+
+def older_link(shown: str, last: Incident | None) -> str:
+    if last is None:
+        return ""
+    return f"{HEALTH}/history?show={shown}&before={quote(last.opened_at.isoformat())}"

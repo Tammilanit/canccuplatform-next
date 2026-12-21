@@ -26,6 +26,50 @@
         $ref: "../tenants.openapi.yaml#/components/responses/BadRequest"
       "404":
         $ref: "../tenants.openapi.yaml#/components/responses/NotFound"
+/internal/tenants/tenants:
+  get:
+    tags: [internal]
+    operationId: listLiveTenants
+    summary: The live events
+    description: |
+      Every event whose status is `live`, by id, with its name and end, for admin's alert window and its
+      "until the event ends" mute (contracts/admin.md, Alerts and incidents). Only `status=live`: any other
+      value is 400. Internal network only.
+    security:
+      - {}
+    parameters:
+      - name: status
+        in: query
+        required: true
+        schema:
+          type: string
+          enum: [live]
+    responses:
+      "200":
+        description: The live events, by id.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tenants]
+              properties:
+                tenants:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [tenant_id, name, ends_at]
+                    properties:
+                      tenant_id:
+                        type: string
+                      name:
+                        type: string
+                      ends_at:
+                        type: [string, "null"]
+                        format: date-time
+      "400":
+        $ref: "../tenants.openapi.yaml#/components/responses/BadRequest"
 /internal/tenants/tenants/{tenant_id}:
   parameters:
     - $ref: "../tenants.openapi.yaml#/components/parameters/TenantId"
@@ -275,6 +319,30 @@
       "409":
         $ref: "../tenants.openapi.yaml#/components/responses/Conflict"
         description: "`provider_disabled`: the provider is not in `LANSTAGE_SIGN_IN_PROVIDERS`."
+/internal/tenants/storage:
+  parameters:
+    - $ref: "../tenants.openapi.yaml#/components/parameters/TenantQuery"
+  get:
+    tags: [internal, storage]
+    operationId: readStorageById
+    summary: An event's storage usage by its id
+    description: |
+      The same answer as `GET /api/tenants/current/storage`, for a module that watches every live event's
+      usage: admin's "storage nearly full" alert (contracts/admin.md, Alerts and incidents). Every status; an
+      unknown tenant is 404 `not_found`. Internal network only.
+    security:
+      - {}
+    responses:
+      "200":
+        description: The event's usage.
+        content:
+          application/json:
+            schema:
+              $ref: "../tenants.openapi.yaml#/components/schemas/StorageUsage"
+      "400":
+        $ref: "../tenants.openapi.yaml#/components/responses/BadRequest"
+      "404":
+        $ref: "../tenants.openapi.yaml#/components/responses/NotFound"
 /internal/tenants/storage/reserve:
   parameters:
     - $ref: "../tenants.openapi.yaml#/components/parameters/TenantQuery"

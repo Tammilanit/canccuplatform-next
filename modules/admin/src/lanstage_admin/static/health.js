@@ -9,7 +9,10 @@
 const EVERY_MS = 10000;
 const LIVE = "[data-lanstage-live]";
 const WAY = "details[data-lanstage-part]";
-const LIVE_PARTS = "/admin/health-view/live";
+// Health and Stack health each name their own live parts; Health's is the default.
+const LIVE_PARTS =
+  document.querySelector("[data-lanstage-live-src]")?.dataset.lanstageLiveSrc ??
+  "/admin/health-view/live";
 let timer;
 let reading = false;
 

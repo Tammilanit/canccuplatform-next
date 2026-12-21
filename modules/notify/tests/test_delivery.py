@@ -14,7 +14,7 @@ from lanstage_notify import delivery
 
 async def raise_alert(env: Env, n: int, *, urgent: bool = False, vis: str = "public") -> None:
     data = {"title": f"Alert {n}", "urgent": urgent, "visibility": vis}
-    await env.emit("ev-a", "admin.alert.raised", data, id=f"alert-{n}")
+    await env.emit("ev-a", "admin.alert.opened", data, id=f"alert-{n}")
 
 
 async def inbox(env: Env) -> list[Any]:

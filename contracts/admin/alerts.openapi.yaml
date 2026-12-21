@@ -1,0 +1,472 @@
+# Admin's alerts and incidents (contracts/admin.md, Alerts and incidents), referenced from
+# admin.openapi.yaml's paths. The platform's paths are the same under /api/admin/platform/, for a
+# superadmin's session on the superadmin hostname only; elsewhere they are 404.
+/api/admin/incidents:
+  get:
+    tags: [alerts]
+    operationId: listIncidents
+    summary: The event's incidents, newest first
+    description: |
+      Right `admin.health.read`. 25 at a time; `before` is the `opened_at` of the last one shown. `in_window`
+      says whether the event's alerts may be delivered now (the event is live, outside its quiet hours).
+    parameters:
+      - $ref: "#/components/parameters/State"
+      - $ref: "#/components/parameters/Before"
+    responses:
+      "200":
+        $ref: "#/components/responses/Incidents"
+      "400":
+        $ref: "../common.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+/api/admin/incidents/{incident_id}:
+  parameters:
+    - $ref: "#/components/parameters/IncidentId"
+  get:
+    tags: [alerts]
+    operationId: getIncident
+    summary: One of the event's incidents, with its timeline
+    description: Right `admin.health.read`. Another event's incident is 404 `not_found`.
+    responses:
+      "200":
+        $ref: "#/components/responses/Incident"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "#/components/responses/NoIncident"
+/api/admin/incidents/{incident_id}/ack:
+  parameters:
+    - $ref: "#/components/parameters/IncidentId"
+  post:
+    tags: [alerts]
+    operationId: ackIncident
+    summary: Say someone is on it
+    description: |
+      Right `admin.alerts.ack`. The reminders stop; the first ack stands, and a closed incident takes no ack
+      (409 `incident_closed`). Audited (`admin.alert.acked`); emits `admin.alert.acked`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Note"
+    responses:
+      "200":
+        $ref: "#/components/responses/Incident"
+      "400":
+        $ref: "../common.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "#/components/responses/NoIncident"
+      "409":
+        $ref: "#/components/responses/Closed"
+      "503":
+        $ref: "#/components/responses/AuditUnavailable"
+/api/admin/incidents/{incident_id}/mute:
+  parameters:
+    - $ref: "#/components/parameters/IncidentId"
+  post:
+    tags: [alerts]
+    operationId: muteIncident
+    summary: Silence the incident's subject for a while
+    description: |
+      Right `admin.alerts.mute`. `for` is `15m`, `1h`, `until_0600` (the event's time zone; UTC for the
+      platform) or `event_end` (an event's only, while it is live with an end). Never forever. A closed
+      incident takes no mute (409 `incident_closed`). Audited (`admin.alert.muted`); emits `admin.alert.muted`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MuteRequest"
+    responses:
+      "200":
+        $ref: "#/components/responses/Incident"
+      "400":
+        $ref: "../common.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "#/components/responses/NoIncident"
+      "409":
+        $ref: "#/components/responses/Closed"
+      "503":
+        $ref: "#/components/responses/AuditUnavailable"
+/api/admin/incidents/{incident_id}/unmute:
+  parameters:
+    - $ref: "#/components/parameters/IncidentId"
+  post:
+    tags: [alerts]
+    operationId: unmuteIncident
+    summary: End the subject's mute now
+    description: |
+      Right `admin.alerts.mute`. A closed incident takes no unmute (409 `incident_closed`). Audited
+      (`admin.alert.unmuted`); emits `admin.alert.muted` with `until` null.
+    responses:
+      "200":
+        $ref: "#/components/responses/Incident"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "#/components/responses/NoIncident"
+      "409":
+        $ref: "#/components/responses/Closed"
+      "503":
+        $ref: "#/components/responses/AuditUnavailable"
+/api/admin/alerts/settings:
+  get:
+    tags: [alerts]
+    operationId: getAlertSettings
+    summary: The event's alert settings
+    description: Right `admin.health.read`. The settings group `alerts` of admin's settings, with defaults.
+    responses:
+      "200":
+        description: The alert settings.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertSettings"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+  put:
+    tags: [alerts]
+    operationId: putAlertSettings
+    summary: Change the event's alert settings
+    description: |
+      Right `admin.alerts.write`. Only the alert settings' keys; the rest of admin's settings stay. A stale
+      `settings_version` is 409 `version_conflict`. `admin.settings.changed` follows; audited as
+      `admin.alert_settings.changed`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [settings_version, values]
+            properties:
+              settings_version:
+                type: integer
+                minimum: 0
+              values:
+                $ref: "#/components/schemas/AlertValues"
+    responses:
+      "200":
+        description: The saved alert settings.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [settings_version, values]
+              properties:
+                settings_version:
+                  type: integer
+                values:
+                  $ref: "#/components/schemas/AlertValues"
+      "400":
+        $ref: "../common.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+      "409":
+        $ref: "../common.openapi.yaml#/components/responses/Conflict"
+      "503":
+        $ref: "#/components/responses/AuditUnavailable"
+/api/admin/platform/alerts:
+  get:
+    tags: [alerts]
+    operationId: getPlatformAlerts
+    summary: The platform's "Alerts on until …" day
+    description: Superadmin only, on the superadmin hostname. A day that has passed reads null.
+    responses:
+      "200":
+        $ref: "#/components/responses/PlatformAlerts"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "#/components/responses/NoIncident"
+  put:
+    tags: [alerts]
+    operationId: putPlatformAlerts
+    summary: Set or clear "Alerts on until …"
+    description: |
+      Superadmin only, on the superadmin hostname. A day from today to 14 days ahead (UTC), or null to clear
+      it; it ends by itself after that day. Audited as `admin.platform_alerts.changed` (a platform entry).
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [alerts_until]
+            properties:
+              alerts_until:
+                type: [string, "null"]
+                format: date
+    responses:
+      "200":
+        $ref: "#/components/responses/PlatformAlerts"
+      "400":
+        $ref: "../common.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "#/components/responses/NoIncident"
+      "503":
+        $ref: "#/components/responses/AuditUnavailable"
+components:
+  parameters:
+    IncidentId:
+      name: incident_id
+      in: path
+      required: true
+      schema:
+        type: string
+    State:
+      name: state
+      in: query
+      schema:
+        type: string
+        enum: [open, closed]
+        default: open
+    Before:
+      name: before
+      in: query
+      schema:
+        type: string
+        format: date-time
+  responses:
+    Closed:
+      description: >-
+        `incident_closed`: the incident is back, so nothing was changed; or `version_conflict`: the engine kept
+        changing it meanwhile, so read it again and retry.
+      content:
+        application/json:
+          schema:
+            $ref: "../common.openapi.yaml#/components/schemas/Error"
+    AuditUnavailable:
+      description: "`tenants_unavailable`: the audit log did not answer, so nothing was changed."
+      content:
+        application/json:
+          schema:
+            $ref: "../common.openapi.yaml#/components/schemas/Error"
+    Incident:
+      description: The incident.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Incident"
+    Incidents:
+      description: The incidents and whether alerts are delivered now.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [incidents, in_window]
+            properties:
+              incidents:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Incident"
+              in_window:
+                type: boolean
+    NoIncident:
+      description: "`not_found`: no such incident here (another event's, or off the superadmin hostname)."
+      content:
+        application/json:
+          schema:
+            $ref: "../common.openapi.yaml#/components/schemas/Error"
+    PlatformAlerts:
+      description: The day and whether platform alerts are delivered now.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [alerts_until, in_window]
+            properties:
+              alerts_until:
+                type: [string, "null"]
+                format: date
+              in_window:
+                type: boolean
+  schemas:
+    Note:
+      type: object
+      additionalProperties: false
+      properties:
+        note:
+          type: [string, "null"]
+          maxLength: 500
+    MuteRequest:
+      type: object
+      additionalProperties: false
+      required: [for]
+      properties:
+        for:
+          type: string
+          enum: [15m, 1h, until_0600, event_end]
+        note:
+          type: [string, "null"]
+          maxLength: 500
+    Incident:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - kind
+        - subject
+        - state
+        - badge
+        - title
+        - still_works
+        - to_check
+        - audience
+        - parts
+        - opened_at
+        - closed_at
+        - sent
+        - acked_at
+        - acked_by
+        - ack_note
+        - muted_until
+        - reminders
+        - timeline
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum:
+            - part_down
+            - part_slow
+            - screen_dark
+            - screen_stuck
+            - bot_offline
+            - storage_nearly_full
+            - fix_gave_up
+            - fix_blocked
+        subject:
+          type: string
+          description: "What it is about: `part:<key>`, `cause:<service>`, `screen:<id>`, `zone:<key>`, `bot`, `storage`."
+        state:
+          type: string
+          enum: [down, slow, keeps_changing]
+        badge:
+          type: string
+        title:
+          type: string
+        still_works:
+          type: string
+        to_check:
+          type: array
+          items:
+            type: string
+        audience:
+          type: string
+          enum: [event, platform]
+        parts:
+          type: array
+          items:
+            type: string
+        opened_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: [string, "null"]
+          format: date-time
+        sent:
+          type: boolean
+          description: Whether the crew was ever told; false reads "not sent, outside the window".
+        acked_at:
+          type: [string, "null"]
+          format: date-time
+        acked_by:
+          type: [string, "null"]
+        ack_note:
+          type: [string, "null"]
+        muted_until:
+          type: [string, "null"]
+          format: date-time
+        reminders:
+          type: integer
+          minimum: 0
+        timeline:
+          type: array
+          items:
+            type: object
+            required: [at, what]
+            properties:
+              at:
+                type: string
+                format: date-time
+              what:
+                type: string
+              actor_user_id:
+                type: string
+              note:
+                type: string
+              until:
+                type: string
+              into:
+                type: string
+    AlertValues:
+      type: object
+      additionalProperties: false
+      properties:
+        alerts_screen_dark:
+          type: boolean
+        alerts_screen_dark_minutes:
+          type: integer
+          minimum: 1
+          maximum: 30
+        alerts_screen_stuck:
+          type: boolean
+        alerts_screen_stuck_minutes:
+          type: integer
+          minimum: 1
+          maximum: 30
+        alerts_bot_offline:
+          type: boolean
+        alerts_bot_offline_minutes:
+          type: integer
+          minimum: 1
+          maximum: 30
+        alerts_storage_nearly_full:
+          type: boolean
+        alerts_storage_percent:
+          type: integer
+          minimum: 50
+          maximum: 99
+        alerts_reminder_minutes:
+          type: integer
+          minimum: 10
+          maximum: 120
+    AlertSettings:
+      type: object
+      additionalProperties: false
+      required: [settings_version, values, in_window]
+      properties:
+        settings_version:
+          type: integer
+        values:
+          $ref: "#/components/schemas/AlertValues"
+        in_window:
+          type: boolean

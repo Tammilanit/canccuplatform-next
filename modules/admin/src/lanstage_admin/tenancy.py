@@ -16,6 +16,9 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 TENANT_PATHS = (
     "/api/admin/settings",
     "/api/admin/profile",
+    "/api/admin/incidents",
+    "/api/admin/alerts",
+    "/health-view",
     "/settings",
     "/profile",
     "/access",

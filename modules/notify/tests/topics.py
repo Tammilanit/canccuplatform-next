@@ -76,7 +76,7 @@ def alert() -> dict[str, Any]:
         },
         "triggers": [
             {
-                "event": "admin.alert.raised",
+                "event": "admin.alert.opened",
                 "part": "event",
                 "audience": {"field": "data.visibility"},
                 "urgent": {"field": "data.urgent"},

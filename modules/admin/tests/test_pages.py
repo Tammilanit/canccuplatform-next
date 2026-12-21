@@ -5,9 +5,11 @@ from __future__ import annotations
 import re
 from datetime import timedelta
 
+import httpx
 import pytest
 from conftest import START, World, owner_and_member
 from lanstage_kit import tenant_scope
+from test_superadmin_sign_in import on_super, superadmin_session
 
 from lanstage_admin.health import Check, Part
 
@@ -20,6 +22,13 @@ TROUBLE = Check(
         Part("screen-render", "ok", "v1", answer_ms=41),
     ),
 )
+
+
+async def stack(world: World, query: str = "") -> httpx.Response:
+    """Stack health, where every part shows by name (#1302: an event's crew sees one word)."""
+    session = await superadmin_session(world)
+    async with on_super(world, session) as browser:
+        return await browser.get(f"/admin/stack{query}")
 
 
 async def test_pages_are_in_the_shell_with_the_event_and_menu(
@@ -57,12 +66,9 @@ async def test_settings_fields_have_units_and_hints(
 async def test_health_names_every_part_with_a_badge(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
-    owner, _ = await owner_and_member(world, caplog)
-    r = await world.browser(owner).get("/admin/health-view")
+    r = await stack(world)
     assert "<b>Admin</b>" in r.text
-    assert re.search(
-        r'lanstage-badge--ok" tabindex="0" aria-describedby="[^"]+">Running</span>', r.text
-    )
+    assert re.search(r'lanstage-badge--ok" tabindex="0" aria-describedby="[^"]+">OK</span>', r.text)
 
 
 async def test_food_s_settings_open_in_food_s_own_settings_tab(
@@ -130,52 +136,49 @@ async def test_last_changes_name_settings_in_words_never_by_key(
 async def test_health_has_no_empty_message_column(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
-    owner, _ = await owner_and_member(world, caplog)
-    r = await world.browser(owner).get("/admin/health-view")
+    r = await stack(world)
     assert "What it says" not in r.text
 
 
 async def test_health_counts_parts_and_says_when_it_last_checked(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
-    owner, _ = await owner_and_member(world, caplog)
     world.watch.latest = TROUBLE
-    text = (await world.browser(owner).get("/admin/health-view")).text
-    for value, label in (("4", "parts"), ("2", "running"), ("1", "slow"), ("1", "down")):
-        assert f'stat__value">{value}</p><p class="lanstage-stat__label">{label}</p>' in text
-    last = '<span data-lanstage-live="last-check">Last check 12:00:00.</span>'
-    assert f"checked every 10 seconds. {last}" in text
+    text = (await stack(world)).text
+    # plan-stack-health callout 1: one summary line, which says when platform alerts go out.
+    assert '<span data-lanstage-live="last-check">4 parts · 2 ok · 1 slow · 1 down' in text
+    assert "no event live · alerts off</span>" in text
     # health.js follows the checks by swapping only these, never by reloading the page.
-    assert '<div class="lanstage-stats" data-lanstage-live="tiles">' in text
-    assert 'data-lanstage-live="parts"><table class="lanstage-table">' in text
+    assert '<section data-lanstage-live="parts">' in text
+    assert '<section data-lanstage-live="needs">' in text
     assert '<script src="/admin/static/health.js" defer></script>' in text
-    assert 'href="/admin/health-view?check=now"' in text
+    assert 'href="/admin/stack?check=now"' in text
 
 
 async def test_health_says_what_each_part_does_and_how_fast_it_answered(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
-    owner, _ = await owner_and_member(world, caplog)
     world.watch.latest = TROUBLE
-    text = (await world.browser(owner).get("/admin/health-view")).text
+    text = (await stack(world)).text
     assert "<b>Screen rendering</b>" in text and "Turns decks into slides" in text
     assert "<b>Admin</b>" in text and "Sign-in, settings, people" in text
-    assert 'lanstage-num">3 ms</td>' in text and ">no answer</td>" in text
-    assert '<code class="lanstage-muted">screen-render</code>' in text
-    # Trouble first: the part that is down leads.
+    assert "answers in 3 ms" in text
+    # A part that does not answer says so once, with since when (look round 2, item 3).
+    parts = text[text.index('<section data-lanstage-live="parts">') :]
+    assert parts.lower().count("no answer") == 1 and "No answer since" in parts
+    # By name: trouble shows on its card and never moves it (plan-stack-health).
     assert (
-        text.index("<b>Notifications</b>")
+        text.index("<b>Admin</b>")
+        < text.index("<b>Notifications</b>")
         < text.index("<b>Screens</b>")
-        < text.index("<b>Admin</b>")
     )
 
 
 async def test_a_part_in_trouble_says_what_it_means_and_offers_a_way_on(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
-    owner, _ = await owner_and_member(world, caplog)
     world.watch.latest = TROUBLE
-    text = (await world.browser(owner).get("/admin/health-view")).text
+    text = (await stack(world)).text
     assert "No answer since 11:57. Messages wait and go out when it is back." in text
     # Keyed by part, so an open one stays open when health.js swaps the table.
     way = (
@@ -184,29 +187,30 @@ async def test_a_part_in_trouble_says_what_it_means_and_offers_a_way_on(
     assert way in text
     assert "<code>notify</code>" in text
     assert "valkey: slow" in text
-    assert 'href="/admin/screen/devices">Open devices</a>' in text
+    # The ways on read as Health Now's, "Open … &rsaquo;", not as underlined links.
+    assert (
+        '<a class="lanstage-row-way" href="/admin/screen/devices">Open devices &rsaquo;</a>' in text
+    )
 
 
 async def test_the_bot_is_discord_and_says_what_its_trouble_means(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
-    owner, _ = await owner_and_member(world, caplog)
     world.watch.latest = Check(
         START, (Part("bot", "down", down_since=START - timedelta(minutes=3)),)
     )
-    text = (await world.browser(owner).get("/admin/health-view")).text
+    text = (await stack(world)).text
     assert "<b>Discord</b>" in text and "The Discord bot and its servers" in text
     assert "Discord commands and posts wait; screens and pages keep working." in text
 
 
 async def test_check_now_checks_again(world: World, caplog: pytest.LogCaptureFixture) -> None:
-    owner, _ = await owner_and_member(world, caplog)
     world.watch.latest = TROUBLE
-    r = await world.browser(owner).get("/admin/health-view?check=now")
+    r = await stack(world, "?check=now")
     # Sent on to the plain page, so a reload or health.js never checks again by itself.
-    assert r.status_code == 303 and r.headers["location"] == "/admin/health-view"
+    assert r.status_code == 303 and r.headers["location"] == "/admin/stack"
     assert world.watch.latest is not TROUBLE
-    text = (await world.browser(owner).get("/admin/health-view")).text
+    text = (await stack(world)).text
     assert "<b>Notifications</b>" not in text
 
 

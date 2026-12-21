@@ -1,14 +1,14 @@
-"""The Health page (docs/design/mockups.html, sheet 4): count tiles, then every part by name with
-what it does, its status, what it says with a way on, its version, answer time and log name."""
+"""What each part does and says, for Stack health's part cards (stack_views.py) and Health's
+event rows (alert_views.py): its line, what its being down means, and a way on."""
 
 from __future__ import annotations
 
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from lanstage_kit.ui import esc, status_chip, time_label
+from lanstage_kit.ui import esc, time_label
 
-from .health import EVERY_SECONDS, Check, Part
-from .pages import BASE, HEALTH_ORDER, HEALTH_WORDS, part_name
+from .health import Check, Part
+from .pages import BASE
 
 # What a part's status means, in its chip's tooltip (#782).
 HEALTH_TIPS = {
@@ -32,6 +32,8 @@ DOES = {
     "tournament": "Matches and brackets",
     "bot": "The Discord bot and its servers",
     "pizza": "Food orders and their pizzerias",
+    "moments": "Stories, cues and sound",
+    "matches": "Runs, rounds and results",
 }
 # What a part that is down means for the event, so the crew knows how urgent it is.
 MEANS = {
@@ -46,7 +48,7 @@ MEANS = {
 }
 DEVICES = f"{BASE}/screen/devices"
 # The bot's own state (its client, the server, the commands) is on the Discord page's Overview,
-# beyond what Running can say, so its row always leads there (P1 of the step 6 book).
+# beyond what Running can say, so its row leads there while it answers (P1 of the step 6 book).
 DISCORD = "/bot/"
 
 
@@ -59,12 +61,17 @@ def _clock(check: Check, zone: str) -> str:
     return check.at.astimezone(tz).strftime("%H:%M:%S")
 
 
-def _says(part: Part, zone: str) -> str:
-    """What the part says, with a way on; empty while it runs, but Discord's way to its page."""
+def _link(href: str, label: str) -> str:
+    return f'<a class="lanstage-row-way" href="{href}">{label} &rsaquo;</a>'
+
+
+def says(part: Part, zone: str) -> tuple[str, str]:
+    """(what the part says, its way on), as Health Now's "Open … &rsaquo;"; nothing while it
+    runs, but Discord's way to its page."""
     if part.key == "bot" and part.status == "ok":
-        return f'<a class="lanstage-way" href="{DISCORD}">Open Discord</a>'
+        return "", _link(DISCORD, "Open Discord")
     if part.status == "ok":
-        return ""
+        return "", ""
     words = []
     if part.answer_ms is None:
         since = f" since {time_label(part.down_since, zone)}" if part.down_since else ""
@@ -75,10 +82,10 @@ def _says(part: Part, zone: str) -> str:
         words.append(MEANS[part.key])
     way = ""
     if part.key == "screen":
-        way = f'<a class="lanstage-way" href="{DEVICES}">Open devices</a>'
+        way = _link(DEVICES, "Open devices")
     elif part.key == "bot" and part.status != "down":
         # /bot/ is the bot's own page: while the bot is down it is an error, so What to check.
-        way = f'<a class="lanstage-way" href="{DISCORD}">Open Discord</a>'
+        way = _link(DISCORD, "Open Discord")
     elif part.status == "down":
         way = (
             # Keyed by part, so health.js keeps it open across a check.
@@ -88,70 +95,4 @@ def _says(part: Part, zone: str) -> str:
             f"<code>{esc(part.key)}</code>: is it running, and what does its log say?</p>"
             "</details>"
         )
-    return f"{esc(' '.join(words))}{' · ' if words and way else ''}{way}"
-
-
-def _tiles(check: Check) -> str:
-    counts = check.counts()
-    tiles = [("", len(check.parts), "parts")] + [
-        (f" lanstage-stat--{k}", counts[k], HEALTH_WORDS[k].lower())
-        for k in ("ok", "degraded", "down")
-    ]
-    return (
-        '<div class="lanstage-stats" data-lanstage-live="tiles">'
-        + "".join(
-            f'<div class="lanstage-card lanstage-stat{cls}"><p class="lanstage-stat__value">{n}</p>'
-            f'<p class="lanstage-stat__label">{label}</p></div>'
-            for cls, n, label in tiles
-        )
-        + "</div>"
-    )
-
-
-def health_body(check: Check, zone: str) -> tuple[str, str]:
-    """(the page's description, its body), both HTML, for one check in the event's time zone."""
-    description, body = _live(check, zone)
-    # health.js swaps each data-lanstage-live part as the checks come in; the page's only script.
-    return description, body + f'<script src="{BASE}/static/health.js" defer></script>'
-
-
-def health_live(check: Check, zone: str) -> str:
-    """Only the parts health.js swaps (each data-lanstage-live), as HTML: what it reads every 10 s,
-    so it never reads the whole page with its menu and header."""
-    return "".join(_live(check, zone))
-
-
-def _live(check: Check, zone: str) -> tuple[str, str]:
-    parts = sorted(check.parts, key=lambda p: (HEALTH_ORDER.get(p.status, 0), part_name(p.key)))
-    says = {p.key: _says(p, zone) for p in parts}
-    # "What it says" only when some part says something: an empty column is only noise.
-    said = any(says.values())
-    rows = "".join(
-        f"<tr><td><b>{esc(part_name(p.key))}</b>"
-        + (f'<span class="lanstage-table__sub">{esc(DOES[p.key])}</span>' if p.key in DOES else "")
-        + "</td><td>"
-        + status_chip(
-            p.status, HEALTH_WORDS.get(p.status, p.status), HEALTH_TIPS.get(p.status, OTHER_TIP)
-        )
-        + "</td>"
-        + (f"<td>{says[p.key]}</td>" if said else "")
-        + f'<td class="lanstage-hide-phone lanstage-num">{esc(p.version)}</td>'
-        f'<td class="lanstage-hide-phone lanstage-num">'
-        f"{'no answer' if p.answer_ms is None else f'{p.answer_ms} ms'}</td>"
-        f'<td class="lanstage-hide-phone"><code class="lanstage-muted">{esc(p.key)}</code></td>'
-        "</tr>"
-        for p in parts
-    )
-    table = (
-        '<section class="lanstage-card lanstage-card--flush" data-lanstage-live="parts">'
-        '<table class="lanstage-table">'
-        f"<thead><tr><th>Part</th><th>Status</th>{'<th>What it says</th>' if said else ''}"
-        '<th class="lanstage-hide-phone">Version</th><th class="lanstage-hide-phone">Answer</th>'
-        '<th class="lanstage-hide-phone">Log name</th>'
-        f"</tr></thead><tbody>{rows}</tbody></table></section>"
-    )
-    description = (
-        f"Every part of the platform, checked every {EVERY_SECONDS} seconds. "
-        f'<span data-lanstage-live="last-check">Last check {_clock(check, zone)}.</span>'
-    )
-    return description, _tiles(check) + table
+    return esc(" ".join(words)), way
