@@ -118,10 +118,44 @@ const toggle = (name: string, label: string, on: boolean): Html =>
   </label>`;
 
 /**
- * The confirmation after a follow (sheet 04, plan-hub-games): the gold star, what the follow
- * means, and how the person hears it, a push and a Discord message, which Done saves in Notify.
+ * How the person hears it, a push and a Discord message, which Done saves in Notify. When Notify
+ * did not answer the read there are no switches: shown as defaults, Done would save them over
+ * the person's own choice.
  */
-export const followedNote = (g: Game, here: boolean, event: string, hearing: Hearing): Html =>
+const hearingForm = (g: Game, hearing: Hearing | null): Html =>
+  hearing === null
+    ? html`<div class="games-hearing">
+        <h2 class="games-section__title">How you hear it</h2>
+        <p class="lanstage-muted">
+          How you hear it can't be shown right now; it stays as you set it.
+        </p>
+        <a class="lanstage-button lanstage-button--primary lanstage-button--block" href="${PREFIX}"
+          >Done</a
+        >
+      </div>`
+    : html`<form class="games-hearing" method="post" action="${PREFIX}${g.id}/hearing">
+        <h2 class="games-section__title">How you hear it</h2>
+        <input type="hidden" name="sent" value="1" />
+        ${toggle("push", "Push on this phone", hearing.push)}
+        ${toggle("discord_dm", "Discord message", hearing.discord_dm)}
+        <button
+          class="lanstage-button lanstage-button--primary lanstage-button--block"
+          type="submit"
+        >
+          Done
+        </button>
+      </form>`;
+
+/**
+ * The confirmation after a follow (sheet 04, plan-hub-games): the gold star, what the follow
+ * means, and how the person hears it; `hearing` null: Notify did not answer its read.
+ */
+export const followedNote = (
+  g: Game,
+  here: boolean,
+  event: string,
+  hearing: Hearing | null,
+): Html =>
   html`<section class="games-followed" aria-labelledby="games-followed-title" role="status">
     <div class="games-followed__note">
       <p class="games-followed__title" id="games-followed-title">
@@ -130,15 +164,7 @@ export const followedNote = (g: Game, here: boolean, event: string, hearing: Hea
       <p>We'll send a push when many people start playing it at ${event}.</p>
       ${here ? "" : html`<p class="games-followed__small">It won't show in the lists until then.</p>`}
     </div>
-    <form class="games-hearing" method="post" action="${PREFIX}${g.id}/hearing">
-      <h2 class="games-section__title">How you hear it</h2>
-      <input type="hidden" name="sent" value="1" />
-      ${toggle("push", "Push on this phone", hearing.push)}
-      ${toggle("discord_dm", "Discord message", hearing.discord_dm)}
-      <button class="lanstage-button lanstage-button--primary lanstage-button--block" type="submit">
-        Done
-      </button>
-    </form>
+    ${hearingForm(g, hearing)}
   </section>`;
 
 /** A follow or unfollow Notify refused (the follow limit) or did not answer: nothing changed. */

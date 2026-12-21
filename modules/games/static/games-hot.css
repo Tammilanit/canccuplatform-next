@@ -57,7 +57,7 @@
   .gms-preview__what {
     font-size: var(--lanstage-text-lg);
   }
-  /* The day as one line: each hot game a dot at its hour, its time and name under it. */
+  /* The day as one line: each hot game a dot at its hour, its time under it. */
   .gms-day {
     position: relative;
     min-height: 3.5rem;
@@ -122,14 +122,15 @@
     left: auto;
     right: 0;
   }
+  /* Times only, as the plan draws the day: a name under every second mark read as if half the
+     hot games had none. The names stay for a screen reader, which reads the list as text. */
   .gms-day__game {
+    position: absolute;
+    width: 1px;
+    height: 1px;
     overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
-    text-overflow: ellipsis;
-    max-width: 7rem;
-  }
-  .gms-day__mark:nth-child(even) .gms-day__game {
-    display: none;
   }
   .gms-at-0 {
     left: 0%;
@@ -202,10 +203,5 @@
   }
   .gms-at-23 {
     left: 95.833%;
-  }
-  @media (max-width: 40rem) {
-    .gms-day__game {
-      display: none;
-    }
   }
 }

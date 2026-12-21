@@ -168,6 +168,21 @@ describe.skipIf(!DATABASE_URL)("the Games pages as the plan draws them", () => {
     );
   });
 
+  it("a follow whose 'How you hear it' Notify does not answer shows no switches, so Done saves nothing over the person's choice", async () => {
+    w.follows.set("u_member", new Set());
+    await post("member", `/${DELVERS}/follow?q=dungeon`);
+    w.hearing.set("u_member", null);
+    const note = part(
+      (await get("member", `/?followed=${DELVERS}`)).page,
+      'class="games-followed"',
+    );
+    expect(note).toContain("You follow Dungeon Delvers");
+    expect(note).not.toContain('role="switch"');
+    expect(note).not.toContain("/hearing");
+    expect(note).toContain("How you hear it can't be shown right now");
+    expect(note).toMatch(/<a class="lanstage-button[^"]*" href="\/games\/"\s*>Done<\/a/);
+  });
+
   it("the states: the red '!', and 'Not listed here' under no other heading", async () => {
     const listed = (await get("member", `/g_${"9".repeat(18)}`)).page;
     expect(listed.match(/<h1/g)).toHaveLength(1);
