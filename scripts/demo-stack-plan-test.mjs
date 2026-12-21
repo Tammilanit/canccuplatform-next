@@ -134,6 +134,11 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
       ["--strips --part 1/2", "--strips --part 2/2"],
     );
   }); // prettier-ignore
+  check("the guard's and the fit sweep's shards check every theme, whatever the screens take", () => {
+    const shards = plan({ event: "pull_request", paths: ["events/demo/themes/terminal/css/terminal.css"] }).shards;
+    assert.match(shards.find((s) => s.shard === "screens-1").select, /--themes terminal/);
+    for (const s of shards.filter((s) => /^(guard|fit)/.test(s.shard))) assert.doesNotMatch(s.select, /--themes/, s.shard);
+  }); // prettier-ignore
   check("a theme change and the guard itself are the full run, guard and all", () => {
     for (const path of ["events/demo/themes/synthwave/css/synthwave.css", "packages/ui/src/layout-guard.ts"])
       assert.ok(pr(path).shards.some((s) => s.shard.startsWith("guard-")), path);

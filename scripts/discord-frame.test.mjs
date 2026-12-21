@@ -2,7 +2,7 @@
 // a screenshot book's frame draws. The drawing itself runs in the Playwright image.
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -88,6 +88,24 @@ test("run through a path with a space and a link, the script still runs (and ask
     const run = spawnSync(process.execPath, [link], { encoding: "utf8" });
     assert.equal(run.status, 2, run.stderr);
     assert.match(run.stderr, /usage: discord-frame\.mjs/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a --scenes path is read from the working directory, as --dumps and --out are", () => {
+  const dir = mkdtempSync(join(tmpdir(), "discord-scenes-"));
+  try {
+    writeFileSync(
+      join(dir, "my-scenes.mjs"),
+      'console.log("scenes from the working directory");\nexport const SCENES = [{ name: "x", tests: ["none"] }];\n',
+    );
+    const script = fileURLToPath(new URL("./discord-frame.mjs", import.meta.url));
+    const run = spawnSync(process.execPath, [script, "--dumps", "dumps", "--out", "out", "--scenes", "./my-scenes.mjs"], {
+      cwd: dir,
+      encoding: "utf8",
+    });
+    assert.match(run.stdout, /scenes from the working directory/, run.stderr);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

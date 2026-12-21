@@ -2,7 +2,7 @@
 // findings fail the weekly run. The browser run itself is the weekly run's.
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -127,9 +127,47 @@ test("a comment marker inside a string hides no import, and a comment right afte
   }
 });
 
+test("a string or template continued with a backslash at a line's end still ends where it ends", () => {
+  const root = mkdtempSync(join(tmpdir(), "a11y-continued-"));
+  const put = (f, src) => writeFileSync(join(root, f), src);
+  try {
+    put(
+      "entry.mjs",
+      [
+        "const cmd = `run \\",
+        "  x`;",
+        '// old: import { b } from "./gone.mjs";',
+        'import { a } from "./a.mjs";',
+        "const y = `z`;",
+        "",
+      ].join("\n"),
+    );
+    put("a.mjs", "export const a = 1;\n");
+    assert.deepEqual(localImports(root, "entry.mjs"), ["a.mjs", "entry.mjs"]);
+    put("quoted.mjs", ['const s = "/* \\', '"; import { a } from "./a.mjs"; // */', ""].join("\n"));
+    assert.deepEqual(localImports(root, "quoted.mjs"), ["a.mjs", "quoted.mjs"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("the CLI lists them one per line for scripts/a11y-check to copy", () => {
   const out = execFileSync(process.execPath, ["scripts/a11y-check.mjs", "--imports"], { cwd: ROOT, encoding: "utf8" });
   assert.deepEqual(out.trim().split("\n"), localImports(ROOT, "scripts/a11y-check.mjs"));
+});
+
+test("imported with no script path the module loads, and run through a link the CLI still answers", () => {
+  const url = new URL("./a11y-check.mjs", import.meta.url).href;
+  execFileSync(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(url)})`], { cwd: ROOT });
+  const dir = mkdtempSync(join(tmpdir(), "a11y-link-"));
+  try {
+    const link = join(dir, "check.mjs");
+    symlinkSync(join(ROOT, "scripts/a11y-check.mjs"), link);
+    const out = execFileSync(process.execPath, [link, "--imports"], { cwd: ROOT, encoding: "utf8" });
+    assert.deepEqual(out.trim().split("\n"), localImports(ROOT, "scripts/a11y-check.mjs"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 // #884: axe goes in as an inline script, which a page's `script-src 'self'` refused on 11 pages.

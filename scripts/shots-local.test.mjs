@@ -322,6 +322,16 @@ test("the screens' dry run with --shots lists exactly the Pulse attempt's four s
   assert.deepEqual(listed, ["pulse", "identify", "test-pattern", "offline"].map((v) => `theming-default-screen-${v}-1920x1080`));
 });
 
+test("--themes narrows the fit sweep as it does the guard", () => {
+  const run = spawnSync("node", ["scripts/demo-screenshots.mjs", "--dry-run", "--groups", "guard,fit", "--themes", "daylight"], {
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
+    encoding: "utf8",
+  });
+  assert.equal(run.status, 0, run.stderr);
+  const themes = new Set([...run.stdout.matchAll(/^ +guard (\S+) /gm)].map((m) => m[1]));
+  assert.deepEqual([...themes], ["daylight"]);
+});
+
 test("the per-shot dry run hands CI's check-mode pass the named shots of their groups", () => {
   const run = sh("--dry-run", "--shots", "theming-default-screen-identify-1920x1080", "admin-home.png");
   assert.equal(run.status, 0, run.stderr);

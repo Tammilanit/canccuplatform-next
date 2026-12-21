@@ -17,7 +17,7 @@
 //   --check   the merge queue's pass: every check, no PNG of a page.
 //   The screens' choice (modules/screen/test/stack/screen-views.mjs `chosen`; docs/ci.md#tiers):
 //   every view at 1920×1080 in every theme, without the frame strips, unless
-//   --themes  only these demo themes (a comma list),
+//   --themes  only these demo themes (a comma list; the layout guard's and the fit sweep's too),
 //   --strips  with the frame strips,
 //   --book    the screenshot book: portrait 1080×1920 and one 4K shot per layout too, and the
 //             pages' screens at 4K and in portrait (BOOK_ONLY),
@@ -200,7 +200,7 @@ if (opts["dry-run"]) {
         ]
       : []),
     ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []), // prettier-ignore
-    ...(want("guard") ? guardListed(guardThemes(part, list(opts.themes))) : []), ...(want("fit") ? guardListed(undefined, true) : []), // prettier-ignore
+    ...(want("guard") ? guardListed(guardThemes(part, list(opts.themes))) : []), ...(want("fit") ? guardListed(guardThemes(null, list(opts.themes)), true) : []), // prettier-ignore
   ];
   for (const name of want("screens") ? screenNames : []) {
     lines.push(`  ${name}.png  ${at("/screen/")}  (a paired screen)`);
@@ -329,7 +329,7 @@ try {
   }
   // Each theme's layout (its `--part` share, #1093), then the fit sweep (#1007, #1088).
   if (want("guard")) await guardRun({ browser, demo, at, cookieOn, fail, ok, themes: guardThemes(part, list(opts.themes)) }).catch((err) => fail(`guard: ${firstLine(err)}`)); // prettier-ignore
-  if (want("fit")) await guardRun({ browser, demo, at, cookieOn, fail, ok, sweep: true }).catch((err) => fail(`fit: ${firstLine(err)}`)); // prettier-ignore
+  if (want("fit")) await guardRun({ browser, demo, at, cookieOn, fail, ok, themes: guardThemes(null, list(opts.themes)), sweep: true }).catch((err) => fail(`fit: ${firstLine(err)}`)); // prettier-ignore
   await brandKitShots(run);
   if (want("theming")) {
     // After the screens, so the zone plays the fixture's run of show.
