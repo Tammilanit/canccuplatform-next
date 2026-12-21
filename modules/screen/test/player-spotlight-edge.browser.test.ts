@@ -70,3 +70,46 @@ describe.skipIf(browser === undefined)("the spotlight's rings", () => {
     }
   });
 });
+
+// #1396, PR #1220 (motion.ts:306): the trace's layer is the box's last child, so box-fill.css's
+// "last part" rule under the game's art band took the layer, and the countdown dropped from
+// centred to the bottom for its whole spotlight. The parts must sit where they sit without it.
+describe.skipIf(browser === undefined)("the trace under the countdown's art band", () => {
+  it("leaves the countdown's parts where they are without the trace", async () => {
+    if (browser === undefined || code === undefined) throw new Error("no browser");
+    const cover = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23446%22/%3E%3C/svg%3E"; // prettier-ignore
+    const game = { id: "g_demo", name: "Demo Arena", cover_url: cover };
+    const withGame = (s: State & { regions: { role: string; widgets: { widget: string; view: Record<string, unknown> }[] }[] }) => ({
+      ...s,
+      regions: s.regions.map((r) => r.role !== "hero" ? r : {
+        ...r,
+        widgets: r.widgets.map((w) => w.widget === "countdown" ? { ...w, view: { ...w.view, game } } : w),
+      }),
+    }); // prettier-ignore
+    const state = withMotion("party", "standard")(withGame(structuredClone(PULSE) as never)) as State; // prettier-ignore
+    state.time = new Date().toISOString();
+    const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), await synthwaveCss()); // prettier-ignore
+    try {
+      await draw(page, state);
+      const got = await page.$eval(
+        ".lanstage-region > .lanstage-widget--countdown.lanstage-spotlight--trace:has(> .lanstage-widget__band:not(.lanstage-widget__band--theme))",
+        (box) => {
+          const parts = () =>
+            [...box.children]
+              .filter((c) => !c.classList.contains("lanstage-fx-layer"))
+              .map((c) => Math.round(c.getBoundingClientRect().top));
+          const trace = box.querySelector(":scope > .lanstage-fx-layer--trace");
+          if (trace === null) throw new Error("no trace in the box");
+          const traced = parts();
+          trace.remove();
+          const bare = parts();
+          box.append(trace);
+          return { traced, bare };
+        },
+      ); // prettier-ignore
+      expect(got.traced).toEqual(got.bare);
+    } finally {
+      await page.close();
+    }
+  });
+});
