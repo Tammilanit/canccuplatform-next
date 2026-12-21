@@ -35,7 +35,8 @@
 #   its sections as forms (#782); it is granted rights, not the event-admin role. The cookies
 #   lanstage_session=demo-crew and demo-tournament-crew hold the screen_crew and tournament_crew
 #   presets' rights (modules/admin/src/lanstage_admin/presets.py), so the screenshots show /admin
-#   as the crew desk, whole and for one part (#744). Any other cookie
+#   as the crew desk, whole and for one part (#744); demo-food-crew is Sami, who runs the run of
+#   show and Food, the crew member of the crew desk's frame (sheet 03). Any other cookie
 #   is 401 not_signed_in. Every other path goes on to admin, so the modules still read their
 #   settings there. Anyone who can reach Caddy can send that cookie, which is why this file is
 #   for CI only.
@@ -155,6 +156,14 @@ services:
         	handle @crew {
         		header Content-Type application/json
         		respond `{"user": {"id": "u_demo_crew", "name": "Demo Crew"}, "rights": ["screen.devices.read", "screen.devices.pair", "screen.devices.write", "screen.ticker.write", "agenda.items.write", "agenda.crew.read", "games.ignore.write", "games.notes.write"], "expires_at": "2099-01-01T00:00:00Z"}` 200
+        	}
+        	@food_crew {
+        		path /api/admin/session
+        		header_regexp Cookie (^|;\s*)lanstage_session=demo-food-crew(;|$$)
+        	}
+        	handle @food_crew {
+        		header Content-Type application/json
+        		respond `{"user": {"id": "u_demo_sami", "name": "Sami"}, "rights": ["agenda.items.write", "agenda.crew.read", "pizza.order.manage", "pizza.record.read", "moments.take", "moments.read"], "expires_at": "2099-01-01T00:00:00Z"}` 200
         	}
         	@tournament_crew {
         		path /api/admin/session

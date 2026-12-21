@@ -11,8 +11,8 @@ export const CHECK_IN = "@check-in";
 // Each surface people use, at the width they use it at, full page. A new page joins here. The
 // organiser shell's pages are shot at both widths: on a phone the menu becomes the bottom bar.
 const SHELL = [
-  // The admin home: the organiser's control center (#744), with the event's screens; the crew
-  // desk as an organiser opens it; and the Event page with every base setting (#782).
+  // The admin home: the organiser's control center (#744); the crew desk as an organiser opens
+  // it; and the Event page with every base setting (#782).
   ["admin-home", "/admin/"],
   ["admin-desk", "/admin/desk"],
   ["admin-event", "/admin/event"],
@@ -298,7 +298,9 @@ export function pagesListed(at) {
     const how =
       o.cookie === null
         ? ", signed out"
-        : o.status
+        : o.cookie
+          ? `, as ${o.cookie.split("=")[1]}`
+          : o.status
           ? `, answering ${o.status}`
           : "";
     lines.push(`  ${name}.png  ${at(path)}  (${width}×${height}${how})`);
@@ -359,6 +361,7 @@ export async function pageShots({ demo, at, shot, fail, admin }) {
     await shot(name, SETTINGS_FORM, viewport, SESSION, o);
   }
   for (const [name, path, viewport, o] of OTHERS) {
-    await shot(name, path, viewport, o.cookie === null ? null : SESSION, o);
+    // A shot's own session (the crew desk's crew, #744), else the organiser's; null signed out.
+    await shot(name, path, viewport, o.cookie === undefined ? SESSION : o.cookie, o);
   }
 }
