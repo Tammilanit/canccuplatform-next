@@ -60,6 +60,7 @@ FEATURES = (
         " screen” in a message's Apps menu still does.",
     ),
     Feature("crew", None, ("crew",)),
+    Feature("alerts", None, ("alerts",)),
     Feature(
         "tournaments",
         "tournament.enabled",
@@ -90,6 +91,7 @@ LABELS = {
     "food": "Food",
     "photos": "Photos",
     "crew": "Crew",
+    "alerts": "Alerts",
     "tournaments": "Tournaments",
     "match_voice": "Match voice",
 }

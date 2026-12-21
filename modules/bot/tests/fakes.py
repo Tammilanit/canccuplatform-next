@@ -116,7 +116,7 @@ class FakeAudit:
 
     async def append(
         self,
-        tenant_id: str,
+        tenant_id: str | None,
         actor_user_id: str | None,
         action: str,
         target: dict[str, str],
