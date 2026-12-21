@@ -1564,6 +1564,7 @@
   /* On a phone a form page's facts stack, the label over its value (plan-alert-settings B). */
   @media (max-width: 40rem) {
     .lanstage-form-page .lanstage-dl {
+      /* lanstage-grid: fixed row — lays out one item's own parts: label over value */
       grid-template-columns: 1fr;
       gap: 0.25rem;
     }
