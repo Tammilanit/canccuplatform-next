@@ -24,6 +24,33 @@ from .alert_webhook_store import WEBHOOK, Kept, aad, status
 READ, WRITE = "admin.health.read", "admin.integrations.write"
 
 
+def check_url(url: object) -> str:
+    if not isinstance(url, str) or not WEBHOOK.fullmatch(url.strip()):
+        raise bad("url: a Discord webhook address (https://discord.com/api/webhooks/…)")
+    return url.strip()
+
+
+async def set_webhook(engine: AlertEngine, tenant: str, user: str, url: object) -> Kept:
+    """Seal and keep the event's webhook, audited first (the API and the Alert settings page)."""
+    url = check_url(url)
+    if engine.webhooks.box is None:
+        raise KitError("no secrets key on this stack", status=503, code="secrets_unavailable")
+    was = await engine.webhooks.store.get(tenant)
+    kept = Kept(engine.webhooks.box.seal(url, aad(tenant)), url[-4:], user, engine.clock())
+    changes = {"last4": {"old": was.last4 if was else None, "new": kept.last4}}
+    await engine.audited_change(tenant, user, "admin.alert_webhook.set", "", changes)
+    await engine.webhooks.store.put(tenant, kept)
+    return kept
+
+
+async def revoke_webhook(engine: AlertEngine, tenant: str, user: str) -> None:
+    was = await engine.webhooks.store.get(tenant)
+    if was is not None:
+        changes = {"last4": {"old": was.last4, "new": None}}
+        await engine.audited_change(tenant, user, "admin.alert_webhook.revoked", "", changes)
+        await engine.webhooks.store.clear(tenant)
+
+
 def webhook_routes(engine: AlertEngine, need: Need) -> list[Route]:
     """Read `engine.webhooks` on each call: main.py sets it once the secrets key is read."""
 
@@ -34,29 +61,12 @@ def webhook_routes(engine: AlertEngine, need: Need) -> list[Route]:
     async def put(request: Request) -> Response:
         session = await need(request, WRITE)
         url = (await _body(request)).get("url")
-        if not isinstance(url, str) or not WEBHOOK.fullmatch(url.strip()):
-            raise bad("url: a Discord webhook address (https://discord.com/api/webhooks/…)")
-        if engine.webhooks.box is None:
-            raise KitError("no secrets key on this stack", status=503, code="secrets_unavailable")
-        tenant, url = require_tenant(), url.strip()
-        was = await engine.webhooks.store.get(tenant)
-        kept = Kept(
-            engine.webhooks.box.seal(url, aad(tenant)), url[-4:], session.user_id, engine.clock()
-        )
-        changes = {"last4": {"old": was.last4 if was else None, "new": kept.last4}}
-        await engine.audited_change(tenant, session.user_id, "admin.alert_webhook.set", "", changes)
-        await engine.webhooks.store.put(tenant, kept)
+        kept = await set_webhook(engine, require_tenant(), session.user_id, url)
         return JSONResponse(status(kept))
 
     async def revoke(request: Request) -> Response:
         session = await need(request, WRITE)
-        tenant = require_tenant()
-        was = await engine.webhooks.store.get(tenant)
-        if was is not None:
-            changes = {"last4": {"old": was.last4, "new": None}}
-            action = "admin.alert_webhook.revoked"
-            await engine.audited_change(tenant, session.user_id, action, "", changes)
-            await engine.webhooks.store.clear(tenant)
+        await revoke_webhook(engine, require_tenant(), session.user_id)
         return Response(status_code=204)
 
     return [
