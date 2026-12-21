@@ -17,11 +17,12 @@ export function wikiName(name: string): string {
 export const wikiLink = (pattern: string, name: string): string =>
   pattern.replace(PLACEHOLDER, wikiName(name));
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /**
- * The pattern an example page gives: the game's name, in any of the forms wikis write it in an
- * address, replaced by `{Game_Name}`; null when the name is not in the address.
+ * The pattern an example page gives: the game's name, as `wikiName` writes it, replaced by
+ * `{Game_Name}`; null when the name is not in the address. Only a pattern whose link for the
+ * example game is the example page itself counts, so a page written another way (`-`, `+`,
+ * `%20`, lower case) asks the organiser to type the pattern. The last place the name stands wins:
+ * a short name may also sit inside an earlier part (`/trusted/Rust`).
  */
 export function derivePattern(example: string, name: string): string | null {
   let url: URL;
@@ -30,26 +31,36 @@ export function derivePattern(example: string, name: string): string | null {
   } catch {
     return null;
   }
-  const n = name.trim().replace(/\s+/g, " ");
+  const written = wikiName(name);
+  if (written === "") return null;
+  // As the address writes it: a query encodes what a path leaves (' → %27).
   const forms = new Set([
-    wikiName(n),
-    n.replace(/ /g, "_"),
-    encodeURIComponent(n.replace(/ /g, "_")),
-    encodeURIComponent(n),
-    encodeURIComponent(n).replace(/%20/g, "+"),
-    n.replace(/ /g, "-"),
+    written,
+    new URL(`https://x/${written}`).pathname.slice(1),
+    new URL(`https://x/?${written}`).search.slice(1),
   ]);
   const rest = url.href.slice(url.origin.length);
-  for (const form of [...forms].sort((a, b) => b.length - a.length)) {
-    const at = new RegExp(escape(form), "i").exec(rest);
-    if (at !== null) {
-      return (
-        url.origin + rest.slice(0, at.index) + PLACEHOLDER + rest.slice(at.index + form.length)
-      );
+  const places: { at: number; form: string }[] = [];
+  for (const form of forms) {
+    for (let at = rest.indexOf(form); at >= 0; at = rest.indexOf(form, at + 1)) {
+      places.push({ at, form });
     }
+  }
+  places.sort((a, b) => b.at - a.at || b.form.length - a.form.length);
+  for (const { at, form } of places) {
+    const pattern = url.origin + rest.slice(0, at) + PLACEHOLDER + rest.slice(at + form.length);
+    if (sameAddress(wikiLink(pattern, name), url.href)) return pattern;
   }
   return null;
 }
+
+const sameAddress = (a: string, href: string): boolean => {
+  try {
+    return new URL(a).href === href;
+  } catch {
+    return false;
+  }
+};
 
 /** The event's wiki setting, as games_event keeps it. */
 export interface WikiSetting {
