@@ -14,7 +14,7 @@ from typing import Any
 from lanstage_kit import KitError, new_id
 
 from .alert_store import Scope
-from .fix_engine import ACTION_WORDS, FixEngine
+from .fix_engine import ACTION_WORDS, NOT_OPS_PARTS, FixEngine
 from .fix_guard import LiveWork, live_work
 from .fix_rules import RULES
 from .fix_store import FixRow
@@ -51,9 +51,9 @@ class FixActions:
         self.clients = engine.clients
 
     def parts(self) -> set[str]:
-        """The parts admin checks, which are the parts the sidecar may touch (admin aside)."""
+        """The parts admin checks that the sidecar may touch."""
         found = {s.removeprefix("part:") for s in self.alerts.parts.facts}
-        return found - {"admin"}
+        return found - NOT_OPS_PARTS
 
     def _part(self, part: str) -> str:
         if part not in self.parts():

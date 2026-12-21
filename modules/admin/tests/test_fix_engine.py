@@ -115,10 +115,10 @@ def down(part: str = "screen") -> Check:
     return Check(T0, (Part(part, "down", detail="connect refused"), Part("bot", "ok")))
 
 
-async def platform_rounds(w: World, n: int, minutes: float) -> None:
+async def platform_rounds(w: World, n: int, minutes: float, part: str = "screen") -> None:
     for _ in range(n):
         w.now += timedelta(minutes=minutes)
-        await w.engine.tick(Check(w.now, down().parts))
+        await w.engine.tick(Check(w.now, down(part).parts))
         await w.fixes.tick()
 
 
@@ -130,6 +130,16 @@ async def test_a_part_is_restarted_only_with_its_switch_on() -> None:
     await platform_rounds(w, 12, 0.2)
     assert w.clients.calls == [("restart", "screen")]
     assert w.results(None) == [("restart", "done")]
+
+
+async def test_screen_s_render_pool_is_never_restarted() -> None:
+    """It is a health part without the `lanstage.part` label: the sidecar cannot restart it, so
+    its switch is never read and an outage never runs failing tries (contracts/ops.md)."""
+    w = World()
+    await w.fix_store.set_switch("restart_down_part:screen-render", True, "u_super", w.now)
+    await platform_rounds(w, 30, 0.2, part="screen-render")
+    assert w.clients.calls == []
+    assert w.results(None) == []
 
 
 async def test_a_restart_waits_while_an_event_runs_live_work_and_says_so_once() -> None:

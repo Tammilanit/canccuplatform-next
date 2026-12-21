@@ -189,3 +189,29 @@ async def test_the_bot_s_reconnect_is_audited_and_a_failure_says_so(
     assert "shared client" in r.json()["error"]["message"]
     r = await world.browser(owner).post("/api/admin/fixes/screens/dev1/reboot")
     assert r.status_code == 400
+
+
+async def test_screen_s_render_pool_has_no_actions_and_no_switch(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Health shows the render pool as a part, but it has no `lanstage.part` label, so the
+    sidecar can neither restart it nor read it (contracts/ops.md, Parts)."""
+    check = Check(world.clock[0], (Part("screen", "ok"), Part("screen-render", "down")))
+    await engine(world).tick(check)
+
+    async def current() -> Check:
+        return check
+
+    world.watch.current = current  # type: ignore[method-assign]
+    session = await superadmin_session(world)
+    async with on_super(world, session) as browser:
+        stack = (await browser.get("/stack")).text
+        assert "/admin/stack/parts/screen/restart" in stack
+        assert "/admin/stack/parts/screen-render/" not in stack
+        rules = (await browser.get("/api/admin/platform/fixes")).json()["rules"]
+        parts = {r["key"]: r.get("parts") for r in rules}["restart_down_part"]
+        assert parts == {"screen": False}
+        assert (await browser.get("/stack/parts/screen-render/logs")).status_code == 404
+        r = await browser.post("/stack/parts/screen-render/restart", data={"confirm": ""})
+        assert r.status_code == 404
+    assert clients(world).calls == []

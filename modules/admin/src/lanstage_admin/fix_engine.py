@@ -23,6 +23,7 @@ from .fix_clients import FixClients
 from .fix_guard import LiveWork, clear, live_work, said
 from .fix_rules import RULES, WINDOW, Rule, Track, step
 from .fix_store import FixRow, FixStore, switch_on
+from .health import RENDER_PART
 
 log = logging.getLogger("lanstage.admin")
 ACTION_WORDS = {
@@ -32,6 +33,9 @@ ACTION_WORDS = {
     "identify": "Identify",
     "reconnect": "Reconnect",
 }
+# Health parts that are no part of the sidecar's (contracts/ops.md, Parts): admin, and screen's
+# render pool, which screen's health reports but which carries no `lanstage.part` label.
+NOT_OPS_PARTS = frozenset({"admin", RENDER_PART})
 SHARED_DEPS = ("postgres:", "valkey:")  # a part down because of these waits for them
 Triggers = dict[str, tuple[str, bool]]  # subject: (its name, whether the rule's trigger holds)
 
@@ -84,7 +88,7 @@ class FixEngine:
         out: Triggers = {}
         for subject, fact in self.alerts.parts.facts.items():
             part = subject.removeprefix("part:")
-            if part == "admin" or not switch_on(switches, rule.key, part):
+            if part in NOT_OPS_PARTS or not switch_on(switches, rule.key, part):
                 continue
             down = fact.kind == "part_down" and not any(d in fact.detail for d in SHARED_DEPS)
             out[subject] = (fact.name, down)
