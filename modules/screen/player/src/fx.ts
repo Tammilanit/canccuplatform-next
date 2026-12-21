@@ -4,7 +4,7 @@
  * datetime="<when it began>">` (a template holds no canvas); here each gets its canvas, drawn on
  * the screen's frame loop from the server clock (fx-draw.ts). The zone's motion level, written on
  * each tick, sets how lively they are; at `none` (and with reduced motion) the canvas holds one
- * still print and is not drawn again until its size or the theme changes.
+ * still print and is not drawn again until its size, the theme or its effects change.
  */
 import { EFFECTS, drawEffects } from "./fx-draw.js";
 import type { Ctx, Effect } from "./fx-draw.js";
@@ -81,14 +81,16 @@ export function fxFrame(root: ParentNode, nowMs: number): void {
       canvas = document.createElement("canvas");
       el.append(canvas);
     }
-    // The theme too: a switch to Daylight at none prints the still in its colours.
-    const still = `${String(w)}x${String(h)}:${String(light)}:${palette.join(",")}`;
+    const effects = effectsOf(el, level);
+    // The theme, the effects and their start too: a switch to Daylight at none, or a layer kept
+    // for another moment, prints the still again (#1331).
+    const still = `${String(w)}x${String(h)}:${String(light)}:${palette.join(",")}:${effects.join("-")}:${String(from)}`; // prettier-ignore
     if (level === "none" && canvas.dataset.lanstageStill === still) continue;
     if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
     const ctx = canvas.getContext("2d") as unknown as Ctx | null;
     if (ctx === null) continue;
     const scene = { ctx, w, h, level, palette, light };
-    drawEffects(scene, effectsOf(el, level), (nowMs - from) / 1000);
+    drawEffects(scene, effects, (nowMs - from) / 1000);
     if (level === "none") canvas.dataset.lanstageStill = still;
     else delete canvas.dataset.lanstageStill;
   }
