@@ -118,6 +118,7 @@ async def page(
         css=[CSS],
         menu_notes={"health": note} if note else None,
         platform=bool(session and session.superadmin),
+        platform_href=getattr(request.app.state, "platform_href", None),
         **shell,
     )
     return HTMLResponse(doc, status_code=status)

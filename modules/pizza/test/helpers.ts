@@ -10,6 +10,7 @@ import {
   Outbox,
   RightsChecker,
   SecretBox,
+  ServiceIdentity,
   TenantResolver,
   createHealth,
   createLogger,
@@ -34,6 +35,7 @@ import { INTEGRATIONS_WRITE, MANAGE, MENU_WRITE, OPEN, RECORD_READ } from "../sr
 
 /** Tests run only on a database named `*_test` (the harness refuses any other). */
 export const DATABASE_URL = process.env.LANSTAGE_DATABASE_URL;
+export const SERVICE_KEY = "s".repeat(32);
 
 const TABLES = [
   "pizza_due",
@@ -217,6 +219,7 @@ export async function world(pool: pg.Pool, o: Partial<AppDeps> = {}): Promise<Wo
     outbox,
     rights: new RightsChecker(new AdminClient("http://admin", { fetch: fakeAdmin })),
     tenants: new TenantResolver({ tenantsUrl: "http://tenants", fetch: fakeTenants }),
+    service: new ServiceIdentity({ module: "pizza", key: SERVICE_KEY }),
     audit: (e) => {
       audit.push(e);
       return Promise.resolve();

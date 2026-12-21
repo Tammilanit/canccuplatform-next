@@ -19,7 +19,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const run = promisify(execFile);
 
 // The passes of scripts/demo-screenshots and the groups each can take; the dev-seed, the two
-// Games passes and Health's take their own group only. The main pass alone takes the screens, so it alone knows
+// Games passes, Health's and the control room's take their own group only. The main pass alone takes the screens, so it alone knows
 // `--strips`.
 const PASSES = [
   ["demo-screenshots.mjs", GROUPS.filter((g) => g !== "dev-seed"), ["--strips"]],
@@ -28,6 +28,7 @@ const PASSES = [
   ["demo-screenshots-games.mjs", ["games"], []],
   ["demo-screenshots-games-crew.mjs", ["games"], []],
   ["demo-screenshots-health.mjs", ["admin"], []],
+  ["demo-screenshots-control.mjs", ["admin"], []],
 ];
 
 /**

@@ -1,5 +1,6 @@
-"""The admin home (#782 part B, plan D6): the event at a glance, its screens with their live
-views, and the pages the person may open."""
+"""The control center's cards under its tiles (#744, sheet 02): Modules, how many parts are on and
+which are off, and Event basics, each with its link to the Event page. The pages themselves are in
+the menu, which the control center and the crew desk lead (the PO's look round, 2026-12-21)."""
 
 from __future__ import annotations
 
@@ -8,94 +9,55 @@ from datetime import UTC, datetime
 import pytest
 from conftest import World, owner_and_member
 from lanstage_kit.page_check import page_problems
-from lanstage_kit.rights import Session
 
-from lanstage_admin.home_page import home_view
-
-
-def session(*rights: str) -> Session:
-    return Session("u1", "Aino", frozenset(rights), datetime(2030, 1, 1, tzinfo=UTC))
+from lanstage_admin.home_page import basics_card, modules_card
 
 
-async def test_home_lists_each_zone_with_its_live_view(
+async def test_home_shows_the_modules_and_the_event_basics(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
     owner, _ = await owner_and_member(world, caplog)
     r = await world.browser(owner).get("/admin/")
     assert r.status_code == 200
-    assert "Main hall" in r.text and "Stage" in r.text
-    assert 'href="/screen/zones/main"' in r.text and 'href="/screen/zones/stage"' in r.text
-    assert r.text.count("Open the live view") == 2
-    # Read as admin's service, for the request's own event.
-    asked = world.screen.seen[-1]
-    assert asked.url.params["tenant_id"] == "demo" and "x-lanstage-service" in asked.headers
+    modules = r.text.split('id="home-modules"')[1].split("</section>")[0]
+    assert "Manage modules →" in modules and 'href="/admin/event#modules"' in modules
+    basics = r.text.split('id="home-basics"')[1].split("</section>")[0]
+    assert "Demo Event" not in basics  # the header names the event
+    assert "Fri 4 \u2013 Sun 6 Dec" in basics and "Europe / Helsinki" in basics
+    assert 'href="/admin/event">Edit basics →' in basics
     assert page_problems(r.text) == []
 
 
-async def test_home_links_the_screen_studio_and_pairing(
+async def test_the_home_lists_no_pages_the_menu_holds(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
     owner, _ = await owner_and_member(world, caplog)
     r = await world.browser(owner).get("/admin/")
-    assert 'href="/admin/screen/"' in r.text
-    assert 'href="/admin/screen/devices#pair="' in r.text
+    main = r.text.split("<main")[1]
+    for gone in ("Your pages", "Open the live view", "Pair a screen", "lanstage-pagehead__desc"):
+        assert gone not in main
+    # The menu leads with the control center, then the crew desk, without a heading.
+    menu = r.text.split('id="lanstage-menu"')[1]
+    first = menu.split('<p class="lanstage-overline')[0]
+    assert 'href="/admin/" aria-current="page"' in first and ">Control center<" in first
+    assert 'href="/admin/desk"' in first and ">Crew desk<" in first
 
 
-async def test_screens_not_answering_leave_the_page_with_a_notice(
-    world: World, caplog: pytest.LogCaptureFixture
-) -> None:
-    owner, _ = await owner_and_member(world, caplog)
-    world.screen.down = True
-    r = await world.browser(owner).get("/admin/")
-    assert r.status_code == 200
-    assert "Screens didn&#x27;t answer" in r.text
-    assert 'href="/admin/screen/"' in r.text
+def test_modules_count_the_parts_on_and_name_those_off() -> None:
+    on = modules_card({"flags_version": 1, "flags": {}})
+    assert "8 on · 0 off" in on
+    off = modules_card({"flags": {"pizza.enabled": False, "moments.enabled": False}})
+    assert "6 on · 2 off (Moments, Food)" in off
+    assert "didn&#x27;t answer" in modules_card(None)
 
 
-async def test_home_shows_the_event_with_a_link_to_its_details(
-    world: World, caplog: pytest.LogCaptureFixture
-) -> None:
-    owner, _ = await owner_and_member(world, caplog)
-    r = await world.browser(owner).get("/admin/")
-    assert "Demo Event" in r.text
-    assert "Fri 4 \u2013 Sun 6 Dec" in r.text and "Europe / Helsinki" in r.text
-    assert 'href="/admin/event"' in r.text
-
-
-async def test_home_leads_the_menu_and_lists_the_other_pages(
-    world: World, caplog: pytest.LogCaptureFixture
-) -> None:
-    owner, _ = await owner_and_member(world, caplog)
-    r = await world.browser(owner).get("/admin/")
-    assert 'href="/admin/" aria-current="page"' in r.text
-    for href in ('href="/agenda/"', 'href="/admin/settings"', 'href="/theming/studio/"'):
-        assert href in r.text
-
-
-async def test_a_person_without_a_role_still_goes_to_sign_in(
-    world: World, caplog: pytest.LogCaptureFixture
-) -> None:
-    _, member = await owner_and_member(world, caplog)
-    r = await world.browser(member).get("/admin/")
-    assert r.status_code == 303 and r.headers["location"] == "/admin/sign-in"
-
-
-def test_no_screens_section_without_a_screen_studio_right() -> None:
-    view = home_view(session("moments.announce"), None, [("main", "Main hall")])
-    assert "Main hall" not in view and "/admin/screen/" not in view
-    assert 'href="/moments/announce"' in view
-
-
-def test_pair_a_screen_needs_the_pairing_right() -> None:
-    zones = [("main", "Main hall")]
-    reader = home_view(session("screen.devices.read"), None, zones)
-    pairer = home_view(session("screen.devices.read", "screen.devices.pair"), None, zones)
-    assert "Open the live view" in reader and "#pair=" not in reader
-    assert 'href="/admin/screen/devices#pair="' in pairer
-
-
-def test_the_event_card_needs_the_event_or_settings_right() -> None:
-    event = {"name": "Demo Event", "time_zone": "UTC", "starts_at": None, "ends_at": None}
-    assert "/admin/event" not in home_view(session("moments.announce"), event, None)
-    assert 'href="/admin/event"' in home_view(session("admin.settings.read"), event, None)
-    assert 'href="/admin/event"' in home_view(session("tenants.event.write"), event, None)
+def test_event_basics_say_the_dates_zone_and_venue() -> None:
+    event = {
+        "name": "Demo Event",
+        "time_zone": "UTC",
+        "starts_at": datetime(2030, 3, 1, 10, tzinfo=UTC).isoformat(),
+        "ends_at": datetime(2030, 3, 3, 16, tzinfo=UTC).isoformat(),
+        "venue": {"name": "Demo Hall"},
+    }
+    assert "Fri 1 \u2013 Sun 3 Mar · UTC · Demo Hall" in basics_card(event)
+    assert "No dates yet" in basics_card({"name": "Demo Event", "time_zone": "UTC"})
