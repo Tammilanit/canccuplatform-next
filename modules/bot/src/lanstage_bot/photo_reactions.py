@@ -4,7 +4,7 @@ someone with `screen.photos.write` on a message with a picture sends it to the p
 the last crew reaction on it goes, it comes off, as the person whose reaction that was; also when
 a moderator clears the message's reactions, all or one emoji's (#928), as the crew member who
 reacted last among those cleared, else the one before. A clear of the ✅ alone that leaves a crew
-reaction puts the bot's ✅ back.
+reaction puts the bot's ✅ back, as does a clear whose picture none of them could take off.
 
 Only the `photos` purpose's channel, only a person (never a bot, so never the bot's own ✅).
 Anyone else's reaction does nothing and gets no answer: a refusal is logged with its reason,
@@ -182,7 +182,11 @@ class PhotoReactions:
             return
         why = await self._take_off(ctx, held["photo"], [u for u, _ in reversed(gone)])
         if why is not None:
-            return await _kept(notes, message, held, why)
+            await _kept(notes, message, held, why)
+            if user is None and emoji in (None, MARK):
+                # The clear took the bot's ✅ too, but the picture is still on the wall.
+                await mark(self._rest(), ctx["tenant_id"], str(held["channel"]), message, on=True)
+            return
         await notes.drop("photo", message)
         await notes.drop(CREW, message)
         await mark(self._rest(), ctx["tenant_id"], str(held["channel"]), message)

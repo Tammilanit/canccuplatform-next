@@ -94,6 +94,16 @@ async def test_a_clear_takes_the_picture_off_as_another_cleared_crew_member_when
     assert room.marks(mid) == []
 
 
+async def test_a_clear_that_cannot_take_the_picture_off_puts_the_mark_back(room: Room) -> None:
+    """#1417: when no cleared crew member can take the picture off (all lost the right), it stays
+    on the wall; Discord took the bot's ✅ with the clear, so the mark comes back with it."""
+    mid = room.post()
+    await room.react(mid)
+    room.outside.rights[CREW] = set()
+    await room.clear(mid)
+    assert room.marks(mid) == ["✅"]
+
+
 async def test_a_clear_on_a_message_nobody_holds_does_nothing(room: Room) -> None:
     mid = room.post()
     await room.clear(mid)
