@@ -151,7 +151,9 @@ describe("the effects the hype lets through", () => {
     const pinned = { hype: { level: 0.1, phase: "quiet" }, hype_moves_level: false };
     expect(gatingHype(pinned)).toBeUndefined();
     expect(played(gatingHype(pinned))).toEqual(played("live"));
-    expect(gatingHype({ hype: { level: 0.1, phase: "quiet" }, hype_moves_level: true })).toBe("quiet");
+    expect(gatingHype({ hype: { level: 0.1, phase: "quiet" }, hype_moves_level: true })).toBe(
+      "quiet",
+    );
     // A server that predates the flag: the hype gates, as before.
     expect(gatingHype({ hype: { level: 0.1, phase: "quiet" } })).toBe("quiet");
     expect(gatingHype(undefined)).toBeUndefined();

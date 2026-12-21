@@ -54,10 +54,13 @@ describe("the motion layer", () => {
   });
 
   it("rolls a changed number and flaps a changed time, never on the first draw", () => {
-    const { root, box } = stage("<b data-motion-key='n'>12</b><span data-motion-key='t'>19:30</span><i>Players</i>");
+    const { root, box } = stage(
+      "<b data-motion-key='n'>12</b><span data-motion-key='t'>19:30</span><i>Players</i>",
+    );
     layer.apply(root, "calm", STYLE, T0);
     expect(box.querySelector(".lanstage-fx")).toBeNull();
-    box.innerHTML = "<b data-motion-key='n'>13</b><span data-motion-key='t'>19:45</span><i>Players</i>";
+    box.innerHTML =
+      "<b data-motion-key='n'>13</b><span data-motion-key='t'>19:45</span><i>Players</i>";
     layer.apply(root, "calm", STYLE, T0 + 1000);
     expect(box.querySelector("b")?.className).toBe("lanstage-fx lanstage-fx--roll");
     expect(box.querySelector("span")?.className).toBe("lanstage-fx lanstage-fx--flap");

@@ -147,7 +147,9 @@ describe("the motion keys the renderer gives (#1397)", () => {
     expect(keys({ seq: 4, name: "N" })).toBe("rows=4:name=N");
     expect(keys({ name: "N" })).toBe("rows=N:name=N");
     expect(keysOf([row], { rows: [{ players: 1 }, { players: 2 }] })).toEqual([
+      "rows#0:name=",
       "rows#0:players=+1",
+      "rows#1:name=",
       "rows#1:players=+2",
     ]);
   });
@@ -158,7 +160,9 @@ describe("the motion keys the renderer gives (#1397)", () => {
       {
         section: "game",
         inverted: false,
-        children: [{ element: "b", attrs: { class: [{ field: "name" }] }, children: [{ field: "name" }] }],
+        children: [
+          { element: "b", attrs: { class: [{ field: "name" }] }, children: [{ field: "name" }] },
+        ],
       },
     ];
     expect(keysOf(nodes, { game: { name: "chess" } })).toEqual(["game:name=chess"]);

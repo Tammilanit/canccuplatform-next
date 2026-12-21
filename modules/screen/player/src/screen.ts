@@ -11,7 +11,7 @@ import type { ClaimState } from "./claims.js";
 import { driftAt, screenScale } from "./display.js";
 import type { Motion } from "./display.js";
 import { legacyMotion, motionStyleOf } from "@lanstage/ui";
-import { MotionLayer, levelOf } from "./motion.js";
+import { MotionLayer, gatingHype, levelOf } from "./motion.js";
 import { SceneLayer } from "./scene.js";
 import { LevelGate } from "./level-gate.js";
 import { StageLayer, lifeOf } from "./stage.js";
@@ -248,7 +248,8 @@ export class Screen {
     turnFoodViews(this.root, now);
     const life = lifeOf(state);
     const style = motionStyleOf(state.display?.motion_style);
-    const hype = life.hype?.phase as string | undefined;
+    // The hype gates the effects only where it moves the zone's level (#1396).
+    const hype = gatingHype(state.display);
     // The level and pack first: a pack's shapes may change a box's size, which the fits measure.
     this.motion.mark(level, style);
     this.stage.apply(state.display?.stage, level, now, state.theme.backdrop as BackdropView, life);

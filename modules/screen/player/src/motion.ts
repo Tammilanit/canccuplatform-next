@@ -72,81 +72,41 @@ function holders(box: Element): Element[] {
   );
 }
 
-const ROW = ".lanstage-widget__row, .lanstage-widget__tw-race-row";
-const NAME = ".lanstage-widget__name, .lanstage-widget__tw-bar-name";
-
-/** A holder's own classes: not the motion's (a value still rolling) nor the marks of an update. */
-const roleOf = (el: Element): string =>
-  [...el.classList].filter((c) => !c.startsWith("lanstage-fx") && !c.startsWith("lanstage-is-")).join(" "); // prettier-ignore
+const MOTION_KEY = "data-motion-key";
 
 /**
- * Each holder's key, so a value is matched with its own before a redraw though the list grew or
- * its rows changed places (#1183): a named row's holders by the name and their place in the row.
- * The others by their classes, in their order. Only when a class's count of holders changed (a row
- * added or gone) does one whose text is as `before` had it take that key, so a row added above rolls
- * no unchanged number and flaps no unchanged time (#1256); with the count unchanged the values
- * changed in place, and pairing by text there would hand one holder another's old key.
+ * Each animated holder by its key, the row's id and the field the renderer gave it (tree.ts,
+ * #1397), so a value is matched with its own though rows came, went or hold equal values. Never
+ * by place or text: those handed a value another's old one (#1396). A key that repeats in the box
+ * (a field drawn twice) counts its repeats in the box's order. A holder with no key never moves.
  */
-export function holderKeys(
-  box: Element,
-  before?: ReadonlyMap<string, string>,
-): Map<string, Element> {
+export function holderKeys(box: Element): Map<string, Element> {
   const keys = new Map<string, Element>();
-  const free: Element[] = [];
-  const all = holders(box);
-  for (const el of all) {
-    const row = el.closest(ROW);
-    const name = row?.querySelector(NAME)?.textContent.trim();
-    if (row === null || name === undefined || name === "") free.push(el);
-    else keys.set(`${name}\u0000${String([...row.querySelectorAll("*")].indexOf(el))}`, el);
+  for (const el of box.querySelectorAll(`[${MOTION_KEY}]`)) {
+    if (isCountdown(el) || el.closest(".lanstage-fx-layer") !== null) continue;
+    const key = el.getAttribute(MOTION_KEY) ?? "";
+    let unique = key;
+    for (let n = 1; keys.has(unique); n++) unique = `${key}#${String(n)}`;
+    keys.set(unique, el);
   }
-  const counts = (roles: Iterable<string>) => {
-    const n = new Map<string, number>();
-    for (const r of roles) n.set(r, (n.get(r) ?? 0) + 1);
-    return n;
-  };
-  const now = counts(free.map((el) => `${roleOf(el)}#`));
-  const had = counts(
-    [...(before?.keys() ?? [])].flatMap((k) =>
-      k.includes("\u0000") ? [] : (/^.*#(?=\d+$)/.exec(k) ?? []),
-    ),
-  );
-  const used = new Set<string>();
-  const left: Element[] = [];
-  for (const el of free) {
-    const role = `${roleOf(el)}#`;
-    if (now.get(role) === (had.get(role) ?? 0)) {
-      left.push(el);
-      continue;
-    }
-    const text = ownText(el);
-    const same = [...(before ?? [])].find(
-      ([key, was]) => was === text && key.startsWith(role) && !used.has(key),
-    );
-    if (same === undefined) left.push(el);
-    else {
-      used.add(same[0]);
-      keys.set(same[0], el);
-    }
-  }
-  const next = new Map<string, number>();
-  for (const el of left) {
-    const role = `${roleOf(el)}#`;
-    let n = next.get(role) ?? 0;
-    while (used.has(`${role}${String(n)}`)) n += 1;
-    next.set(role, n + 1);
-    used.add(`${role}${String(n)}`);
-    keys.set(`${role}${String(n)}`, el);
-  }
-  // In the box's order, as the next tick lists them: the layer compares the texts as listed, and
-  // the matched first would read an unchanged box as changed at that tick (#1331).
-  const keyOf = new Map([...keys].map(([key, el]) => [el, key]));
-  const ordered = new Map<string, Element>();
-  for (const el of all) {
-    const key = keyOf.get(el);
-    if (key !== undefined) ordered.set(key, el);
-  }
-  return ordered;
+  return keys;
+}
+
+/** What a box shows, in its order: whether an update changed it, for the glow and the sweep. */
+const contentOf = (box: Element): string => holders(box).map(ownText).join("\u0000");
+
+/**
+ * The hype's phase that gates the effects (#787 D13), or undefined where the hype moves no level:
+ * a zone that pins its level or has Follow the day off keeps its own (screen.md, step 4a), so
+ * every effect that level allows plays (#1396). A server that predates `hype_moves_level` gates.
+ */
+export function gatingHype(
+  display:
+    { hype?: { level?: unknown; phase?: unknown } | null; hype_moves_level?: unknown } | undefined,
+): string | undefined {
+  const phase = display?.hype?.phase;
+  if (typeof phase !== "string" || display?.hype_moves_level === false) return undefined;
+  return phase;
 }
 
 function typeOf(box: Element): string {
@@ -167,11 +127,12 @@ function countdownIn(box: Element, now: number): number | null {
 const SPOTLIGHT_PARTS = ["outline", "glow", "trace", "pop", "burst"] as const;
 
 export class MotionLayer {
-  private seen = new WeakMap<Element, Map<string, string>>();
+  /** Each box's content and its keyed values, as the last tick saw them. */
+  private seen = new WeakMap<Element, { content: string; texts: Map<string, string> }>();
   private lastSpotlight = Number.NEGATIVE_INFINITY;
   private pending: Element | null = null;
-  /** The spotlit countdown, with the level and hype phase its parts were picked for. */
-  private countdown: { box: Element; level: Level; hype: string | undefined } | null = null;
+  /** The spotlit countdown, with the parts it draws. */
+  private countdown: { box: Element; parts: string[] } | null = null;
   /**
    * The starts whose ring burst has played: it marks the 5-minute point once, not each time the
    * rotation brings the countdown's box back.
@@ -237,19 +198,19 @@ export class MotionLayer {
   /** A box drawn again with new data: rolls and flaps on the changed values, a sweep queued. */
   private changes(box: Element, level: Level, style: MotionStyle, at: number): void {
     const before = this.seen.get(box);
-    const now = holderKeys(box, before);
+    const now = holderKeys(box);
     const texts = new Map([...now].map(([key, el]) => [key, ownText(el)]));
-    this.seen.set(box, texts);
+    const content = contentOf(box);
+    this.seen.set(box, { content, texts });
     if (before === undefined || LIVE.has(typeOf(box))) return;
-    const flat = (m: Map<string, string>) => [...m.values()].join("\u0000");
-    if (flat(before) === flat(texts)) return;
+    if (before.content === content) return;
     const quiet = QUIET.has(typeOf(box));
     // The glow shows at none too, as a still outline (#787 D11); nothing else moves there. A quiet
     // box never glows, or the tournament stage would glow after every update (#1183).
     if (this.newState && !quiet) this.glow.mark(box, at);
     if (level === "none") return;
     for (const [key, text] of texts) {
-      const was = before.get(key);
+      const was = before.texts.get(key);
       if (was === undefined || text === was) continue;
       const kind = TIME.test(text) ? "flap" : NUMBER.test(text) ? "roll" : null;
       const el = now.get(key);
@@ -305,21 +266,22 @@ export class MotionLayer {
       this.countdown = null;
     }
     if (box === null || start === null) return;
+    // Picked at every update, not only when the level changes: the hype's phase and whether it
+    // gates move them too (#1396).
+    const parts = spotlightParts(level, style).filter(
+      (p) => (p !== "pop" && p !== "burst") || this.allows("pop"),
+    );
     if (this.countdown === null) {
       if (now - this.lastSpotlight < SPOTLIGHT_GAP_MS) return;
       this.lastSpotlight = now;
     } else if (
-      this.countdown.level === level &&
-      this.countdown.hype === this.hype &&
+      this.countdown.parts.join() === parts.join() &&
       box.classList.contains("lanstage-spotlight")
     ) {
       // An in-place redraw (screen.ts) takes the box's layers: the trace's goes on again.
       traceOn(box, box.classList.contains(part("trace")));
       return;
     }
-    const parts = spotlightParts(level, style).filter(
-      (p) => (p !== "pop" && p !== "burst") || this.allows("pop"),
-    );
     box.classList.remove(...SPOTLIGHT_PARTS.map(part));
     box.classList.add("lanstage-spotlight", ...parts.map(part));
     traceOn(box, parts.includes("trace"));
@@ -330,7 +292,7 @@ export class MotionLayer {
       const ring = this.layer(box.parentElement ?? box, "burst", FX_MS.burst, style);
       spread(ring, box);
     }
-    this.countdown = { box, level, hype: this.hype };
+    this.countdown = { box, parts };
   }
 
   private play(el: Element, kinds: string[], ms: number, style: MotionStyle): void {

@@ -84,7 +84,13 @@ describe("the motion layer keys each value by its row's id and field (#1396, #13
 
   it("still rolls and flaps a row's own changed values when a row is inserted before it", () => {
     update([["b", "18:00", 12]], T0);
-    update([["a", "17:30", 7], ["b", "18:15", 13]], T0 + 1000);
+    update(
+      [
+        ["a", "17:30", 7],
+        ["b", "18:15", 13],
+      ],
+      T0 + 1000,
+    );
     expect(played(box)).toEqual(["17:30", "7", "18:15 flap", "13 roll"]);
   });
 
