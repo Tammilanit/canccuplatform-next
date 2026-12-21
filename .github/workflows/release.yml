@@ -27,6 +27,12 @@ on:
 permissions:
   contents: read
 
+# `shell: bash` is `bash -eo pipefail`, so a failing command before a pipe (`| tee`) fails its
+# step; a step with no shell would get `bash -e` (#1358, .github/scripts/workflow-shell.mjs).
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   # A call's ref is main's, so the tag keeps it out of the push builds' group.
   group: images-${{ inputs.tag || github.ref }}
