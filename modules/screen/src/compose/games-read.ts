@@ -121,9 +121,9 @@ export async function readGames(
         const surges = await read(tenant);
         // The bot counts a minute just before games stores it (bot.activities.counted), so a read
         // right after the mark may answer the minute before: the mark stays until one holds it.
-        // Read again after the read, so a newer minute's mark set meanwhile stays.
+        // Read the mark after the read, and clear only that mark: a newer minute's mark set meanwhile stays.
         const mark = await kv.get(staleKey());
-        if (mark !== null && surges !== null && caughtUp(surges, mark)) await kv.del(staleKey());
+        if (mark !== null && surges !== null && caughtUp(surges, mark)) await kv.delIfEquals(staleKey(), mark); // prettier-ignore
         return surges;
       },
       (k) => stale || nowMs - k.read_at >= REREAD_MS,

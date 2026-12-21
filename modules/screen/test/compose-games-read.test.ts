@@ -93,6 +93,37 @@ describe("the games reads", () => {
     expect(w.reads.surges).toBe(3);
   });
 
+  it("keeps a newer minute's mark counted while a read clears the one before", async () => {
+    const w = world();
+    const upTo = (at: number) => [{ ...surge, minutes: [{ at: new Date(at).toISOString(), players: 5 }] }]; // prettier-ignore
+    const first = T0 + 30_000;
+    const next = T0 + 90_000;
+    const counted = (at: number) => gamesMoved(w.kv, "alpha", "bot.presence.counted", { counted_at: new Date(at).toISOString() }); // prettier-ignore
+    w.answers.surges = upTo(first);
+    await counted(first);
+    // The next minute is counted between the read's look at the mark and its clearing of it.
+    const get = w.kv.get.bind(w.kv);
+    let racing = false;
+    w.kv.get = async (key) => {
+      const value = await get(key);
+      if (racing && key.endsWith("surges-stale")) {
+        racing = false;
+        await counted(next);
+      }
+      return value;
+    };
+    const sources = {
+      gamesSurges: () => {
+        racing = true;
+        return Promise.resolve(w.answers.surges);
+      },
+    };
+    const facts = await withTenant("alpha", () => readGames(w.kv, sources, "alpha", T0 + 31_000, BOTH)); // prettier-ignore
+    expect(facts.surges).toEqual(upTo(first));
+    // The newer minute's mark stays: the next build reads again rather than keep the minute before.
+    expect(facts.changesAt).toBe(T0 + 61_000);
+  });
+
   it("asks for a rebuild while a surge is drawn, none with nothing on", async () => {
     const w = world();
     expect((await w.read(T0)).changesAt).toBe(T0 + 120_000);
