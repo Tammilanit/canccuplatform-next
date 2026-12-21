@@ -71,6 +71,8 @@ describe.skipIf(!DATABASE_URL)("the on-air read", () => {
   });
 });
 
-function r(res: { json: <T>() => T }): { emergency: unknown; takeovers: unknown[] } {
-  return res.json();
+type OnAir = { emergency: unknown; takeovers: unknown[] };
+
+function r(res: { json: () => unknown }): OnAir {
+  return res.json() as OnAir;
 }
