@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { turnFoodViews } from "../player/src/food-views.js";
-import { MOMENTS_FRAMES_MS, withMoments } from "./stack/living-moments.mjs";
+import { frameLate, MOMENTS_FRAMES_MS, withMoments } from "./stack/living-moments.mjs";
 
 interface Claim {
   starts_at: string;
@@ -46,5 +46,21 @@ describe("the food strip's frames", () => {
     const claim = s.regions[0]?.claim as Claim;
     const frames = MOMENTS_FRAMES_MS["living-food"] ?? [];
     expect(frames.map((ms) => joinAt(claim, ms))).toEqual([false, true, false, false, false]);
+  });
+});
+
+// #1413: f2 comes 2 s after f1; a busy runner whose f1 shot and checks took over 3.5 s shot the
+// next step's info view as f2, quietly. A frame that can no longer land in its view fails.
+describe("a food strip frame that comes late", () => {
+  const T = Date.parse("2026-06-01T20:00:00Z");
+
+  it("is shot while its view still shows", () => {
+    expect(frameLate("f2", 4500, T, T + 4500)).toBeNull();
+    expect(frameLate("f2", 4500, T, T + 5700)).toBeNull();
+  });
+
+  it("fails once its view turns before the shot can land", () => {
+    expect(frameLate("f2", 4500, T, T + 5900)).toMatch(/f2 .*1400 ms late/);
+    expect(frameLate("f1", 2500, T, T + 2900)).toMatch(/f1 .*400 ms late/);
   });
 });

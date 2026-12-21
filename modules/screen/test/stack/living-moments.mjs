@@ -146,6 +146,22 @@ export const MOMENTS_FRAMES_MS = {
   "living-stepdown": [2500, STEP_S * 1000 + 2500],
 };
 
+/** A food step's views turn at each half (food-views.ts); every frame sits within one half. */
+const HALF_MS = (STEP_S * 1000) / 2;
+/** How long a shot takes to land once asked for. */
+const CAPTURE_MS = 200;
+
+/**
+ * Why the frame `name`, due `ms` into the strip that started at `start`, cannot be shot at `now`:
+ * its view turns before the shot lands (a busy runner's earlier frame took too long, and `waitUntil`
+ * returns at once when late), or null. Without it a late f2 quietly shot the next view (#1413).
+ */
+export function frameLate(name, ms, start, now) {
+  const turns = start + Math.ceil((ms + 1) / HALF_MS) * HALF_MS;
+  if (now + CAPTURE_MS <= turns) return null;
+  return `${name} is ${String(now - start - ms)} ms late: its view turns before the shot lands`;
+}
+
 /**
  * The strip's frames. `living-food`: order open, its join QR, last call, on the way, Pizza is
  * here. `living-stepdown`: the result in the hero, then in the rail with the hero's rotation back.
@@ -156,6 +172,8 @@ export async function momentsStrip(page, view, shoot) {
   );
   for (const [n, ms] of MOMENTS_FRAMES_MS[view].entries()) {
     await waitUntil(page, startsAt + ms);
+    const late = frameLate(`f${String(n + 1)}`, ms, startsAt, Date.now());
+    if (late !== null) throw new Error(`${view}: ${late}`);
     await shoot(`f${String(n + 1)}`);
   }
   if (view === "living-food") {
