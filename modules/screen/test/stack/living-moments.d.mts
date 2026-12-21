@@ -3,3 +3,6 @@
 
 /** The state the strip hands the page: the moment's claims (`living-food`, `living-result`). */
 export function withMoments(view: string): <S>(s: S) => S;
+
+/** Each strip frame's time, in ms from the strip's first stage. */
+export const MOMENTS_FRAMES_MS: Record<string, number[]>;

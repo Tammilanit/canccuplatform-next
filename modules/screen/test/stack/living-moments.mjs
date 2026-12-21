@@ -138,17 +138,24 @@ async function waitUntil(page, ms) {
 }
 
 /**
- * The strip's frames, 2.5 s into each stage. `living-food`: order open, last call, on the way,
- * Pizza is here. `living-stepdown`: the result in the hero, then in the rail with the hero's
- * rotation back.
+ * Each frame's time into the strip: 2.5 s into each stage, the info view of a food step. Food's
+ * f2 is the open order's second half, "Join the order" with its QR (food-views.ts, #1331).
+ */
+export const MOMENTS_FRAMES_MS = {
+  "living-food": [2500, 4500, STEP_S * 1000 + 2500, 2 * STEP_S * 1000 + 2500, 3 * STEP_S * 1000 + 2500], // prettier-ignore
+  "living-stepdown": [2500, STEP_S * 1000 + 2500],
+};
+
+/**
+ * The strip's frames. `living-food`: order open, its join QR, last call, on the way, Pizza is
+ * here. `living-stepdown`: the result in the hero, then in the rail with the hero's rotation back.
  */
 export async function momentsStrip(page, view, shoot) {
   await page.waitForSelector(
     '.lanstage-region[data-role="hero"] > .lanstage-widget.lanstage-is-claim',
   );
-  const frames = view === "living-food" ? 4 : 2;
-  for (let n = 0; n < frames; n += 1) {
-    await waitUntil(page, startsAt + n * STEP_S * 1000 + 2500);
+  for (const [n, ms] of MOMENTS_FRAMES_MS[view].entries()) {
+    await waitUntil(page, startsAt + ms);
     await shoot(`f${String(n + 1)}`);
   }
   if (view === "living-food") {
