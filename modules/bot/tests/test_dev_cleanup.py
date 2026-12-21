@@ -8,6 +8,7 @@ import asyncio
 from typing import Any
 
 import httpx
+import pytest
 from lanstage_kit import Health, ServiceIdentity, TenantResolver
 from match_world import RUN, TENANT, World, match_world
 from test_match_voice import open_lobby
@@ -170,5 +171,32 @@ async def test_the_cleanup_waits_for_the_events_room_lock(env: Any) -> None:
         cleanup = asyncio.create_task(w.voice.release_runs(TENANT, [RUN]))
         await asyncio.sleep(0.5)  # time for real database round trips
         assert room in w.guild.channels and not cleanup.done()
+    assert await cleanup == 1
+    assert room not in w.guild.channels
+
+
+async def test_the_cleanup_waits_for_a_request_that_has_not_stored_its_room_yet(
+    env: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#1417: a request holding the lock before it stores its first room counted no room, so the
+    cleanup returned at once and the room was made after it. Counting under the lock waits."""
+    w = await match_world(env)
+    rest = w.client.rest
+    real, posting, go = rest.request, asyncio.Event(), asyncio.Event()
+
+    async def slow(method: str, path: str, **kw: Any) -> Any:
+        if method == "POST" and path.endswith("/channels"):
+            posting.set()
+            await go.wait()
+        return await real(method, path, **kw)
+
+    monkeypatch.setattr(rest, "request", slow)
+    lobby = asyncio.create_task(open_lobby(w))
+    await asyncio.wait_for(posting.wait(), 5)
+    cleanup = asyncio.create_task(w.voice.release_runs(TENANT, [RUN]))
+    await asyncio.sleep(0.5)  # time for real database round trips
+    assert not cleanup.done()
+    go.set()
+    room = await lobby
     assert await cleanup == 1
     assert room not in w.guild.channels
