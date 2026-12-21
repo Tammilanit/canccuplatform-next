@@ -351,6 +351,9 @@ An event admin adds a topic of the event's own by narrowing a registered one, wi
 - **For the screen:** a door or Pulse screen is a device with no session, so the screen module's server fetches the code for it: `GET /internal/notify/check-in/code?tenant_id=&purpose=` answers as above, for the tenant the screen module serves ([screen.md](screen.md#widgets), `checkin_qr`). Internal network only ([README.md](README.md#conventions)).
 - **The count, for the screen:** `GET /internal/notify/check-ins/count?tenant_id=&purpose=` → `{"purpose", "count"}`: how many members have checked in for that purpose at the event (each member once, as `POST /api/notify/check-ins` records them). Screen's Right now box shows it for `arrival` ([screen.md](screen.md#widgets), `stats`' `checked_in`) and reads it again on `notify.checkin.recorded`. A count names nobody, so it is not presence data. Internal network only.
 
+## Status, for admin's control center
+`GET /internal/notify/status?tenant_id=` (additive, #744) → `{"push_subscriptions", "last_push_at", "checked_in"}`: how many phones have push on at the event (Web Push subscriptions), when a push last reached a phone (the latest sent push delivery, RFC 3339, or null), and how many members checked in on arrival (as the count for the screen counts them). Admin's control center shows the first two on its Notifications tile and `checked_in` on its People tile ([admin.md](admin.md#the-control-center-and-the-crew-desk)). Counts only, naming nobody. Only admin may call it; any other caller gets 403 `service_forbidden`. An unknown `tenant_id` is 404 `not_found`. Internal network only.
+
 ## The hub
 The hub is a static PWA served by Notify under `/notify/`, reached from the Pulse screen's QR handoff. It holds no data of its own; it reads each module's API with the attendee's session (or none, for a guest).
 

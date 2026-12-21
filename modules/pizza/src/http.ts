@@ -8,6 +8,7 @@ import type {
   RightsChecker,
   EventFiles,
   SecretBox,
+  ServiceIdentity,
   Session,
   SqlClient,
   TenantContext,
@@ -55,6 +56,8 @@ export interface AppDeps {
   secrets: SecretBox | null;
   /** The AI reader for a provider key (the fake one in CI). */
   readerFor: ReaderFor;
+  /** This module's service identity, which checks the modules that call `/internal/pizza/`. */
+  service: ServiceIdentity;
 }
 
 export const tenantOf = (request: FastifyRequest): TenantContext => {
