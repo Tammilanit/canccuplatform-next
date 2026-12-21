@@ -19,7 +19,12 @@ from .fix_store import FixRow
 from .pages import BASE, part_name
 
 FIXES = f"{BASE}/fixes"
-SHOWS = (("all", "All"), ("auto", "Automatic"), ("people", "By people"), ("gave_up", "Gave up"))
+SHOWS = (
+    ("all", "Last 24 h"),
+    ("auto", "Automatic"),
+    ("people", "By people"),
+    ("gave_up", "Gave up"),
+)
 RESULT_WORDS = {
     "running": ("info", "Running"),
     "done": ("ok", "Done"),
@@ -136,30 +141,44 @@ def log_lines(part: str, lines: list[dict[str, Any]]) -> str:
     )
 
 
-def _rule_card(key: str, on: bool, parts_on: Mapping[str, bool]) -> str:
+def _switch_look(on: bool) -> str:
+    return (
+        f'<span class="lanstage-switch-look{" lanstage-switch-look--on" if on else ""}" '
+        'aria-hidden="true"></span>'
+    )
+
+
+def _rule_row(key: str, on: bool, parts_on: Mapping[str, bool]) -> str:
+    """Frame 07 A: the switch, the rule's name and scope, its default, the trigger, the limits."""
     rule = RULES[key]
-    where = "per part" if rule.scope == "platform" else "every event"
     if key == "restart_down_part":
-        listed = ", ".join(part_name(p) for p, v in sorted(parts_on.items()) if v) or "none yet"
-        state = f"On for: {listed}"
-        control = (
-            '<p class="lanstage-muted lanstage-small">Turned on per part, from its card in '
-            f'<a href="{STACK}">Stack health</a>. Never for a muted subject (E7).</p>'
+        # Switched per part from its card in Stack health; this one says whether any part has it
+        # on and leads there.
+        listed = ", ".join(part_name(p) for p, v in sorted(parts_on.items()) if v)
+        on = bool(listed)
+        said = f"{rule.title}: on for {listed}" if on else f"{rule.title}: on for no part yet"
+        switch = (
+            f'<a class="lanstage-rule-row__switch" href="{STACK}" '
+            f'aria-label="{esc(said)}. Set per part in Stack health">{_switch_look(on)}</a>'
         )
     else:
-        state = "On" if on else "Off"
-        control = post(
-            f"{FIXES}/rules/{key}",
-            "Turn off" if on else "Turn on",
-            fields=f'<input type="hidden" name="on" value="{"0" if on else "1"}">',
+        switch = (
+            f'<form method="post" action="{FIXES}/rules/{key}" class="lanstage-inline-form">'
+            f'<input type="hidden" name="on" value="{"0" if on else "1"}">'
+            '<button class="lanstage-rule-row__switch" type="submit" role="switch" '
+            f'aria-checked="{"true" if on else "false"}" aria-label="{esc(rule.title)}">'
+            f"{_switch_look(on)}</button></form>"
         )
+    where = "per part" if rule.scope == "platform" else "every event"
+    default = "On by default" if rule.default_on else "Off by default"
     return (
-        '<article class="lanstage-card">'
-        f'<p class="lanstage-incident__head"><b>{esc(rule.title)}</b>'
-        f'<span class="lanstage-muted lanstage-small">{where}</span></p>'
-        f'<p class="lanstage-small"><b>{esc(state)}</b></p>'
-        f'<p class="lanstage-card__desc">{esc(rule.when)}</p>'
-        f'<p class="lanstage-muted lanstage-small">{esc(rule.then)}</p>{control}</article>'
+        '<li class="lanstage-card lanstage-rule-row">'
+        f'{switch}<div class="lanstage-rule-row__body">'
+        f'<p class="lanstage-rule-row__head"><b>{esc(rule.title)}</b>'
+        f'<span class="lanstage-muted lanstage-small">{where}</span>'
+        f'<span class="lanstage-muted lanstage-small lanstage-rule-row__default">{default}</span>'
+        f'</p><p class="lanstage-card__desc">{esc(rule.when)}</p>'
+        f'<p class="lanstage-muted lanstage-small">{esc(rule.then)}</p></div></li>'
     )
 
 
@@ -181,7 +200,7 @@ def fixes_view(
     names: Mapping[str, str],
 ) -> str:
     """Sheet 07 A: the rules, then every fix of the last 24 h (`rows`: where, the fix)."""
-    rules = "".join(_rule_card(k, switches.get(k, False), parts_on) for k in RULES)
+    rules = "".join(_rule_row(k, switches.get(k, False), parts_on) for k in RULES)
     chips = "".join(
         f'<a class="lanstage-chip" href="{FIXES}?show={k}"'
         + (' aria-current="true"' if k == show else "")
@@ -192,19 +211,22 @@ def fixes_view(
     body = "".join(_log_row(where, r, names) for where, r in shown)
     table = (
         '<div class="lanstage-card lanstage-card--flush"><table class="lanstage-table">'
-        "<thead><tr><th>Time</th><th>Subject</th><th>Action</th><th>By</th><th>Result</th>"
+        '<thead><tr><th>Time</th><th>Subject</th><th class="lanstage-hide-phone">Action</th>'
+        '<th class="lanstage-hide-phone">By</th><th>Result</th>'
         f"</tr></thead><tbody>{body}</tbody></table></div>"
         if body
         else '<p class="lanstage-muted">No fix in the last 24 hours.</p>'
     )
     return (
         '<section><h2 class="lanstage-section-title">Auto-fix rules</h2>'
-        f'<div class="lanstage-grid">{rules}</div></section>'
-        '<section><h2 class="lanstage-section-title">Log <span class="lanstage-muted '
-        'lanstage-small">last 24 h</span></h2>'
-        f'<nav class="lanstage-chips" aria-label="Show">{chips}</nav>{table}'
+        f'<ul class="lanstage-rule-rows">{rules}</ul>'
+        '<p class="lanstage-muted lanstage-small">Restart a part: turned on per part, from its '
+        f'card in <a href="{STACK}">Stack health</a>. Never for a muted subject (E7).</p>'
+        '</section><section><div class="lanstage-log-head">'
+        '<h2 class="lanstage-section-title">Log</h2>'
+        f'<nav class="lanstage-chips" aria-label="Show">{chips}</nav></div>{table}'
         '<p class="lanstage-muted lanstage-small">Each fix by a person is also in the audit log '
-        "with their name (O4).</p></section>"
+        "with their name (O4). Reading a part's lines is audited, not a fix.</p></section>"
     )
 
 
@@ -212,12 +234,28 @@ def _log_row(where: str, r: FixRow, names: Mapping[str, str]) -> str:
     tone, word = RESULT_WORDS.get(r.result, ("info", r.result))
     by = "automatic" if r.automatic else names.get(r.actor_user_id or "", "someone")
     subject = f"{where} · {r.name}" if where else r.name
-    said = f"{word}: {r.detail}" if r.detail else word
+    said = _said(r.result, word, r.detail)
+    action = ACTION_WORDS.get(r.action, r.action)
     return (
-        f'<tr><td class="lanstage-num">{time_label(r.at, "UTC")}</td><td>{esc(subject)}</td>'
-        f"<td>{esc(ACTION_WORDS.get(r.action, r.action))}</td><td>{esc(by)}</td>"
+        f'<tr><td class="lanstage-num">{time_label(r.at, "UTC")}</td><td>{esc(subject)}'
+        '<span class="lanstage-show-phone">'
+        f'<span class="lanstage-table__sub">{esc(action)} · {esc(by)}</span></span></td>'
+        f'<td class="lanstage-hide-phone">{esc(action)}</td>'
+        f'<td class="lanstage-hide-phone">{esc(by)}</td>'
         f"<td>{status_chip(tone, said, word)}</td></tr>"
     )
+
+
+def _said(result: str, word: str, detail: str) -> str:
+    """What happened, as frame 07 A words it: the detail itself where it says it ("Back in 14 s",
+    "Token refused"), after the word where it only qualifies it ("Gave up after 3 …")."""
+    if not detail:
+        return word
+    if result == "gave_up":
+        return f"{word} {detail}"
+    if result == "blocked":
+        return f"{word}: {detail}"
+    return detail[:1].upper() + detail[1:]
 
 
 def incident_fixes(inc: Incident, href: str, can: set[str]) -> str:

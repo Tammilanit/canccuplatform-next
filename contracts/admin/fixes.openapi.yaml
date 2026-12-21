@@ -78,7 +78,7 @@
     tags: [fixes]
     operationId: getPartLogs
     summary: A part's last 200 log lines, redacted
-    description: Audited (`admin.fix.logs`). Redacted by the kit's patterns in the sidecar before they leave it.
+    description: Audited (`admin.fix.logs`), and no row of the fix log, as a read fixes nothing. Redacted by the kit's patterns in the sidecar before they leave it.
     responses:
       "200":
         description: The lines, newest last.
@@ -319,7 +319,7 @@ components:
           type: string
         action:
           type: string
-          enum: [restart, logs, reload, identify, reconnect]
+          enum: [restart, reload, identify, reconnect]
         result:
           type: string
           enum: [running, done, failed, blocked, gave_up]

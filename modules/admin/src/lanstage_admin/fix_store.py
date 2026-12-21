@@ -21,7 +21,7 @@ class FixRow:
     at: datetime
     subject: str
     name: str  # the subject's name, as people read it
-    action: str  # restart, logs, reload, identify, reconnect
+    action: str  # restart, reload, identify, reconnect
     result: str  # running, done, failed, gave_up, blocked
     rule: str | None = None
     actor_user_id: str | None = None

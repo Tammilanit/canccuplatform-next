@@ -28,7 +28,6 @@ from .health import RENDER_PART
 log = logging.getLogger("lanstage.admin")
 ACTION_WORDS = {
     "restart": "Restart",
-    "logs": "Logs",
     "reload": "Reload",
     "identify": "Identify",
     "reconnect": "Reconnect",
@@ -123,7 +122,7 @@ class FixEngine:
                 await self._try(scope, rule, subject, name, now, out.track)
             elif out.do in ("gave_up", "blocked"):
                 detail = (
-                    f"after {rule.max_tries} tries in 30 min"
+                    f"after {rule.max_tries} tries"
                     if out.do == "gave_up"
                     else said(await self.live())
                 )

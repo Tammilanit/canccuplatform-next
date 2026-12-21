@@ -121,6 +121,8 @@ async def test_a_part_s_lines_are_audited_and_can_be_downloaded(
         page = await browser.get("/stack/parts/bot/logs")
         assert page.status_code == 200 and "listening on :8080" in page.text
         assert "admin.fix.logs" in last_audit(world)
+        # A read fixes nothing: it is in the audit log, not the fix log (frame 07 A).
+        assert (await browser.get("/api/admin/platform/fixes")).json()["fixes"] == []
         r = await browser.get("/stack/parts/bot/logs?download=1")
         assert r.headers["content-type"].startswith("text/plain")
         assert "attachment" in r.headers["content-disposition"]

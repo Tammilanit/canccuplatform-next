@@ -78,12 +78,8 @@ class FixActions:
     async def logs(self, user: str, part: str) -> list[dict[str, Any]]:
         self._part(part)
         await self.alerts.audited_change(None, user, "admin.fix.logs", part, {"part": part})
-        lines = await self.clients.logs(part)
-        row = FixRow(new_id(), self.alerts.clock(), f"part:{part}", part_name(part), "logs", "done")
-        await self.engine.store.add(
-            None, replace(row, actor_user_id=user, detail=f"{len(lines)} lines")
-        )
-        return lines
+        # A read changes nothing, so it is the audit's alone: the fix log lists fixes (frame 07 A).
+        return await self.clients.logs(part)
 
     async def screen(self, tenant: str, user: str, device: str, command: str, name: str) -> FixRow:
         if command not in ("reload", "identify"):

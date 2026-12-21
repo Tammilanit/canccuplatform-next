@@ -60,9 +60,16 @@ def heading(inc: Incident, now: datetime, zone: str, names: Mapping[str, str]) -
         else ""
     )
     back = status_chip("ok", "Back", "It holds again") if inc.closed_at else ""
+    # An auto-fix gives up until the subject is back, which closes the incident (frame 07 C).
+    gave_up = (
+        status_chip("down", "Fix gave up", "No more automatic tries until it is back")
+        if inc.closed_at is None and any(t.get("what") == "fix_gave_up" for t in inc.timeline)
+        else ""
+    )
     since = f"since {time_label(inc.opened_at, zone)} · {age(inc, now)} · {inc.kind}"
     return (
-        f'<span class="lanstage-cluster">{badge(inc)}{acked}{back}<span>{esc(since)}</span></span>'
+        f'<span class="lanstage-cluster">{badge(inc)}{gave_up}{acked}{back}'
+        f"<span>{esc(since)}</span></span>"
     )
 
 
