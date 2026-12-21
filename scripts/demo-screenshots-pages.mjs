@@ -11,8 +11,10 @@ export const CHECK_IN = "@check-in";
 // Each surface people use, at the width they use it at, full page. A new page joins here. The
 // organiser shell's pages are shot at both widths: on a phone the menu becomes the bottom bar.
 const SHELL = [
-  // The admin home with the event's screens, and the Event page with every base setting (#782).
+  // The admin home: the organiser's control center (#744); the crew desk as an organiser opens
+  // it; and the Event page with every base setting (#782).
   ["admin-home", "/admin/"],
+  ["admin-desk", "/admin/desk"],
   ["admin-event", "/admin/event"],
   // "How do I get a bucket?" under the Storage section's bucket choice (#949).
   ["admin-event-storage-help", "/admin/event/storage/help"],
@@ -190,6 +192,8 @@ export const AGENDA_DOWN = [
 // The front door, signed out, and one page of the error family (an item that does not exist),
 // each at both widths. The error page must answer its own status, not 200.
 const SIGN_IN = "/admin/sign-in";
+const CREW = "lanstage_session=demo-crew";
+const TOURNAMENT_CREW = "lanstage_session=demo-tournament-crew";
 async function typeNight(page) {
   await page.fill('input[name="at"]', "00:30");
   await page.waitForTimeout(200);
@@ -259,6 +263,15 @@ export const OTHERS = [
       ),
     },
   ],
+  // /admin by role (#744): an event's crew get the whole crew desk, a part's crew the desk cut to
+  // their part's items, with a link to its page (deploy/compose.ci.yml's stub sessions).
+  ...[
+    ["admin-crew", CREW],
+    ["admin-tournament-crew", TOURNAMENT_CREW],
+  ].flatMap(([name, cookie]) => [
+    [name, "/admin/", DESK, { cookie }],
+    [`${name}-phone`, "/admin/", PHONE, { cookie }],
+  ]),
   ["sign-in", SIGN_IN, DESK, { cookie: null }],
   ["sign-in-phone", SIGN_IN, PHONE, { cookie: null }],
   ["error-not-found", MISSING, DESK, { status: 404 }],
@@ -298,7 +311,9 @@ export function pagesListed(at) {
     const how =
       o.cookie === null
         ? ", signed out"
-        : o.status
+        : o.cookie
+          ? `, as ${o.cookie.split("=")[1]}`
+          : o.status
           ? `, answering ${o.status}`
           : "";
     lines.push(`  ${name}.png  ${at(path)}  (${width}×${height}${how})`);
@@ -359,6 +374,7 @@ export async function pageShots({ demo, at, shot, fail, admin }) {
     await shot(name, SETTINGS_FORM, viewport, SESSION, o);
   }
   for (const [name, path, viewport, o] of OTHERS) {
-    await shot(name, path, viewport, o.cookie === null ? null : SESSION, o);
+    // A shot's own session (the crew desk's crew, #744), else the organiser's; null signed out.
+    await shot(name, path, viewport, o.cookie === undefined ? SESSION : o.cookie, o);
   }
 }

@@ -260,3 +260,73 @@ class FakeClients(FixClients):
         if "on_air" in self.refuse:
             raise self.refuse["on_air"]
         return self.running.get(tenant, [])
+
+
+def _at(hhmm: str) -> str:
+    return f"2026-11-07T{hhmm}:00Z"  # the tests' day (conftest.START is 12:00 UTC)
+
+
+def _item(key: str, start: str, end: str | None = None, **more: object) -> dict[str, object]:
+    return {
+        "id": key,
+        "title": key.capitalize(),
+        "kind": "other",
+        "starts_at": _at(start),
+        "ends_at": _at(end) if end else None,
+        "planned_starts_at": _at(start),
+        "planned_ends_at": _at(end) if end else None,
+        "delay_minutes": 0,
+        "location": None,
+        "zone": None,
+        "visibility": "public",
+        "status": "scheduled",
+        "links": {},
+        "revision": 1,
+        **more,
+    }
+
+
+@dataclass
+class FakeParts:
+    """What the control center and the crew desk read as admin's service (#744): the agenda's
+    items and each part's status; a part in `down` never answers."""
+
+    items: list[dict[str, object]] = field(
+        default_factory=lambda: [
+            _item("doors", "09:00"),
+            _item(
+                "group",
+                "11:00",
+                "13:00",
+                location="Main hall",
+                links={"tournament_session_id": "s1"},
+                managed_by="tournament",
+            ),
+            _item("dinner", "14:30", "15:30", location="Food table"),
+            _item("raffle", "16:00", links={"moment_id": "m1"}),
+            _item("briefing", "17:00", visibility="crew"),
+        ]
+    )
+    status: dict[str, dict[str, object]] = field(
+        default_factory=lambda: {
+            "screen": {"devices": 8, "online": 7},
+            "pizza": {"open_orders": 2, "next_close_at": _at("12:30")},
+            "tournament": {"sessions_running": 1, "next_session_at": None},
+            "moments": {"on_air": 1, "next_announcement_at": None},
+            "notify": {"push_subscriptions": 212, "last_push_at": _at("11:55"), "checked_in": 84},
+        }
+    )
+    down: set[str] = field(default_factory=set)
+    seen: list[httpx.Request] = field(default_factory=list)
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.seen.append(request)
+        module = request.url.host
+        if module in self.down:
+            raise httpx.ConnectTimeout(f"{module} is down", request=request)
+        path = request.url.path
+        if path == "/internal/agenda/items":
+            return httpx.Response(200, json={"agenda_version": 7, "items": self.items})
+        if path == f"/internal/{module}/status" and module in self.status:
+            return httpx.Response(200, json=self.status[module])
+        return httpx.Response(404, json={"error": {"code": "not_found", "message": path}})

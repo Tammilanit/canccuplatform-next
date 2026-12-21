@@ -2,7 +2,8 @@
 // pass of scripts/demo-screenshots (group `admin`) after scripts/demo-screenshots-health.sql gave
 // the demo event the incidents sheet 02 draws: one Down not acked, one Stuck acked, one muted
 // subject and three that fixed themselves today, which no API of the CI stack makes. Each shot is
-// named for its frame, `pvb-<frame>-<width>`, so a reviewer holds it against the frame. The
+// named for its frame, `pvb-health-<frame>-<width>`, so a reviewer holds it against the frame;
+// `health` keeps them apart from the control room's `pvb-02` and `pvb-03` (#744). The
 // platform down state (sheet 13) and Stack health (plan-stack-health) are the trouble pass's
 // (demo-screenshots-pages.mjs), which holds notify stopped. `--gave-up` takes frame 07 C (#1304),
 // an auto-fix that gave up on the demo event's bot, after scripts/demo-screenshots-fixes.sql
@@ -38,14 +39,14 @@ const says = (...texts) => async (page) => {
 };
 const NOW = says("Main hall screen 2 is dark", "Lobby screen 3 shows nothing", "PC moved");
 const LISTED = [
-  ["pvb-02-1280", "/admin/health-view", DESK, NOW],
-  ["pvb-02-390", "/admin/health-view", PHONE, NOW],
-  ["pvb-03a-1280", INCIDENT, DESK, says("What happened", "What to check")],
-  ["pvb-03b-390", INCIDENT, PHONE, says("What to check")],
-  ["pvb-03c-1280", `${INCIDENT}/mute`, DESK, says("Mute Main hall screen 2", "never for ever")],
-  ["pvb-03c-390", `${INCIDENT}/mute`, PHONE, says("Until the event ends")],
-  ["pvb-03d-1280", "/admin/health-view/history", DESK, says("incidents today", "Kept for")],
-  ["pvb-03d-390", "/admin/health-view/history", PHONE, says("incidents today")],
+  ["pvb-health-02-1280", "/admin/health-view", DESK, NOW],
+  ["pvb-health-02-390", "/admin/health-view", PHONE, NOW],
+  ["pvb-health-03a-1280", INCIDENT, DESK, says("What happened", "What to check")],
+  ["pvb-health-03b-390", INCIDENT, PHONE, says("What to check")],
+  ["pvb-health-03c-1280", `${INCIDENT}/mute`, DESK, says("Mute Main hall screen 2", "never for ever")],
+  ["pvb-health-03c-390", `${INCIDENT}/mute`, PHONE, says("Until the event ends")],
+  ["pvb-health-03d-1280", "/admin/health-view/history", DESK, says("incidents today", "Kept for")],
+  ["pvb-health-03d-390", "/admin/health-view/history", PHONE, says("incidents today")],
   ["pvb-plan-alert-settings-1280", "/admin/health-view/alerts", DESK, says("A screen is dark")],
   ["pvb-plan-alert-settings-390", "/admin/health-view/alerts", PHONE, says("Reminders")],
 ];

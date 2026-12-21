@@ -32,7 +32,7 @@ from .alert_store import MemoryAlertStore
 from .auth import Auth
 from .auth_routes import Authorize, OnEvent, OriginCheck, Viewer, auth_routes
 from .dev_sign_in import DevSignIn, dev_routes
-from .event_owners import ScreenApi, TenantsApi
+from .event_owners import TenantsApi
 from .event_pages import event_routes
 from .event_zone import KEY as ZONE_KEY
 from .event_zone import MODULE as ZONE_MODULE
@@ -41,14 +41,16 @@ from .fix_actions import FixActions
 from .fix_api import fix_routes
 from .fix_pages import fix_pages
 from .health import HealthWatch
-from .home_page import home_route
+from .home_routes import home_routes
 from .internal_people import internal_routes
 from .pages import (
+    BASE,
     not_signed_in,
     page_error_handler,
     static_script,
     static_ui_css,
 )
+from .parts_api import PartsApi
 from .people_pages import people_routes
 from .platform_sign_in import PlatformHost
 from .presets import PRESETS
@@ -73,10 +75,10 @@ def create_app(
     identity: ServiceIdentity,
     viewer: Viewer | None = None,
     tenants_api: TenantsApi | None = None,
-    screen_api: ScreenApi | None = None,
     dev: DevSignIn | None = None,
     alerts: AlertEngine | None = None,
     fixes: FixActions | None = None,
+    parts_api: PartsApi | None = None,
 ) -> Starlette:
     """`viewer` reads a cookie's session as the kit does, for pages that need no right; without
     it, admin's own sessions. `tenants_api` reads and saves Event access as the person."""
@@ -266,8 +268,6 @@ def create_app(
 
     # --- pages
 
-    index = home_route(read_session, tenants_api, screen_api)
-
     async def names_of(ids: Iterable[str]) -> dict[str, str]:
         found = {i: await auth.user(i) for i in ids}
         return {i: u.name for i, u in found.items() if u is not None}
@@ -294,7 +294,7 @@ def create_app(
             Route("/api/admin/profile", put_profile, methods=["PUT"]),
             Route("/api/admin/health/note", health_note, methods=["GET"]),
             Route("/api/admin/rights/presets", rights_presets, methods=["GET"]),
-            Route("/", index),
+            *home_routes(read_session, tenants_api, parts_api, alerts),
             *alert_routes(alerts, service, need, platform_session, event_time_zone),
             *settings_routes(service, auth, need, zone),
             *alert_pages(
@@ -324,6 +324,8 @@ def create_app(
     app.state.tenants = resolver  # the event the shell's header names (pages.event_of)
     app.state.health_watch = watch  # the menu's note on Health (pages.page)
     platform_origin = auth.platform.origin if auth.platform else None
+    # A superadmin's Platform entry in an event's header (#744): Stack health on its hostname.
+    app.state.platform_href = f"{platform_origin}{BASE}/stack" if platform_origin else None
     app.add_middleware(OriginCheck, origin=auth.public_origin, platform_origin=platform_origin)
     # Outside the origin check: off the tailnet, the superadmin hostname says nothing else.
     app.add_middleware(PlatformHost, platform=auth.platform)

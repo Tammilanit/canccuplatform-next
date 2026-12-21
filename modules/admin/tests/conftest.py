@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-from fakes import FakeClients, FakeOthers, FakeScreen, FakeTenants
+from fakes import FakeClients, FakeOthers, FakeParts, FakeScreen, FakeTenants
 from lanstage_kit import (
     AdminClient,
     Bus,
@@ -41,11 +41,12 @@ from lanstage_admin.declarations import load_declarations
 from lanstage_admin.dev_sign_in import DevSignIn
 from lanstage_admin.dev_sign_in_db import MemoryDevStore
 from lanstage_admin.discord import Discord
-from lanstage_admin.event_owners import ScreenApi, TenantsApi
+from lanstage_admin.event_owners import TenantsApi
 from lanstage_admin.fix_actions import FixActions
 from lanstage_admin.fix_engine import FixEngine
 from lanstage_admin.fix_store import MemoryFixStore
 from lanstage_admin.health import HealthWatch
+from lanstage_admin.parts_api import PARTS, PartsApi
 from lanstage_admin.platform_sign_in import Flags, Platform
 from lanstage_admin.profile import make_validator
 from lanstage_admin.service import Service
@@ -204,6 +205,7 @@ class World:
     alerts: AlertEngine | None = None
     audits: list[tuple[object, ...]] = field(default_factory=list)
     fixes: FixActions | None = None
+    parts: FakeParts = field(default_factory=FakeParts)
 
     def browser(self, session: str | None = None) -> httpx.AsyncClient:
         """Another browser, optionally holding a session cookie."""
@@ -290,6 +292,7 @@ def world(tmp_path: Path) -> World:
     watch = HealthWatch(Health("admin", "dev", {}), {}, clock=lambda: clock[0])
     tenants = FakeTenants()
     screen = FakeScreen()
+    parts = FakeParts()
     identity = ServiceIdentity("admin", SERVICE_KEY)
     audits: list[tuple[object, ...]] = []
 
@@ -320,14 +323,14 @@ def world(tmp_path: Path) -> World:
         tenants_api=TenantsApi(
             "http://tenants", httpx.AsyncClient(transport=httpx.MockTransport(tenants.handler))
         ),
-        screen_api=ScreenApi(
-            "http://screen",
-            httpx.AsyncClient(transport=httpx.MockTransport(screen.handler)),
-            identity,
-        ),
         dev=dev,
         alerts=alerts,
         fixes=fixes,
+        parts_api=PartsApi(
+            {m: f"http://{m}" for m in PARTS},
+            httpx.AsyncClient(transport=httpx.MockTransport(parts.handler)),
+            identity,
+        ),
     )
     internal = httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://admin:8080"
@@ -359,6 +362,7 @@ def world(tmp_path: Path) -> World:
         alerts,
         audits,
         fixes,
+        parts,
     )
 
 

@@ -60,3 +60,38 @@ def test_the_console_wears_the_platform_s_colours_not_an_event_s() -> None:
     # The superadmin hostname has no event, so no theme's tokens: ui.css's platform colours.
     assert "/theming/current/" not in doc
     assert '<link rel="stylesheet" href="/admin/static/ui.css">' in doc
+
+
+class EventAdmin:
+    """An event's session that says it is the superadmin's (#744): the room for #52's support
+    window, where a superadmin acts in an event."""
+
+    user_name = "Demo Superadmin"
+    superadmin = True
+
+    def has(self, right: str) -> bool:
+        return right == "admin.settings.read"
+
+
+def event_page(session: object, href: str | None) -> str:
+    return shell_page(
+        "Control center",
+        "<p>tiles</p>",
+        description_html="d",
+        session=session,  # type: ignore[arg-type]
+        current="home",
+        now=NOW,
+        platform_href=href,
+    )
+
+
+def test_an_events_header_has_the_superadmins_place_for_a_superadmin_only() -> None:
+    stack = "https://superadmin.example.test/admin/stack"
+    doc = event_page(EventAdmin(), stack)
+    header = doc.split('<header class="lanstage-header">')[1].split("</header>")[0]
+    assert f'<a class="lanstage-header__pill" href="{stack}">' in header and "Platform" in header
+    assert "data-lanstage-event-switch" in header  # where the event switcher goes (#150)
+    plain = EventAdmin()
+    plain.superadmin = False
+    assert "lanstage-header__pill" not in event_page(plain, stack)
+    assert "lanstage-header__pill" not in event_page(EventAdmin(), None)

@@ -1346,6 +1346,356 @@
     min-width: min(100%, 22rem);
     max-width: 48rem;
   }
+  /* The control center and the crew desk (admin: control_center.py, crew_desk.py; the admin
+     control room brief, sheets 02 and 03). Quick actions are one row of buttons; a phone shows
+     their short labels (Announce · Add · Delay next · Fire), so the row fits 390 px. */
+  .lanstage-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .lanstage-quick__short {
+    display: none;
+  }
+  /* The homes' title row: the title and, at its end, the control center's state or the crew
+     desk's day chips; no description under it (the PO's look round on sheets 02 and 03). */
+  .lanstage-home-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+  .lanstage-home-head > p {
+    margin: 0;
+  }
+  .lanstage-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* A section's title with its count, and its way on ("Health →") at the far end. */
+  .lanstage-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  :where(.lanstage-page) a.lanstage-head-link {
+    color: var(--lanstage-ink-primary);
+    font-size: var(--lanstage-text-sm);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  /* A status dot in its state's colour: running, waiting on someone, down, news, nothing on. */
+  .lanstage-dot {
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--lanstage-ink-muted);
+  }
+  .lanstage-dot--ok {
+    background: var(--lanstage-ink-ok);
+  }
+  .lanstage-dot--late {
+    background: var(--lanstage-ink-degraded);
+  }
+  .lanstage-dot--down {
+    background: var(--lanstage-ink-down);
+  }
+  .lanstage-dot--info {
+    background: var(--lanstage-ink-primary);
+  }
+  /* Now and next: one band, now with its progress, what runs beside it, and next on the right
+     past a rule; on a phone the three stack. */
+  .lanstage-nownext {
+    display: grid;
+    /* lanstage-grid: fixed row — now, beside and next in one band */
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.3fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .lanstage-nownext:not(:has(.lanstage-nownext__beside)) {
+    /* lanstage-grid: fixed row — now and next without a parallel item */
+    grid-template-columns: minmax(0, 3.2fr) minmax(0, 1.3fr);
+  }
+  .lanstage-nownext__beside {
+    display: grid;
+    gap: 0.75rem;
+    padding-top: 1.5rem;
+  }
+  .lanstage-nownext__next {
+    padding-inline-start: 1.25rem;
+    border-inline-start: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  }
+  .lanstage-nownext__title {
+    margin: 0.25rem 0 0.125rem;
+    font-size: var(--lanstage-text-lg);
+  }
+  .lanstage-nownext__also {
+    margin: 0;
+  }
+  .lanstage-nownext__bar {
+    display: block;
+    width: 100%;
+    height: 0.25rem;
+    margin-top: 0.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--lanstage-color-border);
+    appearance: none;
+  }
+  .lanstage-nownext__bar::-webkit-progress-bar {
+    border-radius: 999px;
+    background: var(--lanstage-color-border);
+  }
+  .lanstage-nownext__bar::-webkit-progress-value {
+    border-radius: 999px;
+    background: var(--lanstage-ink-ok);
+  }
+  .lanstage-nownext__bar::-moz-progress-bar {
+    border-radius: 999px;
+    background: var(--lanstage-ink-ok);
+  }
+  .lanstage-nownext__list {
+    display: grid;
+    gap: 0.375rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lanstage-nownext__list time {
+    font-variant-numeric: tabular-nums;
+  }
+  /* A count beside a section's title ("Needs you 3"). */
+  .lanstage-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    margin-inline-start: 0.25rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--lanstage-ink-down) 22%, transparent);
+    color: var(--lanstage-ink-down);
+    font-size: var(--lanstage-text-sm);
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+  }
+  /* Needs you: a ranked row with its dot and its one-tap way on at the end. */
+  .lanstage-needs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lanstage-needs__row {
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .lanstage-needs > li:not(.lanstage-list__row) {
+    padding: 0.75rem 1.25rem;
+  }
+  /* The parts as tiles in `.lanstage-grid--small` (two by two on a phone): the name with its
+     dot, one large number, one line. */
+  :where(.lanstage-page) a.lanstage-tile {
+    display: grid;
+    gap: 0.25rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  a.lanstage-tile:hover {
+    background: var(--lanstage-tint);
+  }
+  .lanstage-tile__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
+  }
+  .lanstage-tile__value {
+    font-size: var(--lanstage-text-2xl);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+  }
+  .lanstage-tile__line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
+  }
+  /* Modules and Event basics, side by side under the tiles. */
+  .lanstage-home-cards {
+    display: grid;
+    /* lanstage-grid: fixed row — Modules and Event basics side by side */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--lanstage-gap);
+  }
+  .lanstage-home-cards p {
+    margin: 0.25rem 0 0.5rem;
+  }
+  /* The crew desk: the event's days as chips at the top right, then the day down the page, the
+     time in a column of its own and each item a box with its controls under its title. */
+  .lanstage-desk__days {
+    justify-content: flex-end;
+  }
+  .lanstage-chip[aria-current] {
+    border-color: var(--lanstage-color-primary);
+    background: color-mix(in srgb, var(--lanstage-color-primary) 22%, transparent);
+    color: var(--lanstage-color-text);
+  }
+  .lanstage-desk {
+    display: grid;
+    gap: 0.625rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lanstage-desk__item {
+    display: grid;
+    /* lanstage-grid: fixed row — the time column beside the item's box */
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: start;
+  }
+  .lanstage-desk__box {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-surface);
+  }
+  .lanstage-desk__box p {
+    margin: 0;
+  }
+  .lanstage-desk__item--now .lanstage-desk__box {
+    border-inline-start: 3px solid var(--lanstage-ink-ok);
+  }
+  .lanstage-desk__item--done {
+    color: var(--lanstage-ink-muted);
+  }
+  .lanstage-desk__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .lanstage-desk__time {
+    display: grid;
+    padding-top: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .lanstage-desk__time small {
+    color: var(--lanstage-ink-muted);
+  }
+  .lanstage-desk__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+  /* The now line: a rule in the down colour with the time on it, between what ran and what
+     comes (sheet 03). */
+  .lanstage-desk__now {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--lanstage-ink-down);
+    font-size: var(--lanstage-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .lanstage-desk__now span {
+    display: none;
+  }
+  .lanstage-desk__now::after {
+    content: "";
+    flex: 1;
+    border-top: 2px solid var(--lanstage-ink-down);
+  }
+  .lanstage-desk__sheet .lanstage-chips {
+    margin: 1rem 0;
+  }
+  .lanstage-desk__sheet .lanstage-button--block {
+    margin-top: 0.75rem;
+  }
+  .lanstage-sheet__then {
+    margin: 0 0 0.25rem;
+    font-size: var(--lanstage-text-lg);
+  }
+  @media (max-width: 40rem) {
+    .lanstage-quick__long {
+      display: none;
+    }
+    .lanstage-quick__short {
+      display: inline;
+    }
+    .lanstage-quick .lanstage-i {
+      display: none;
+    }
+    .lanstage-nownext,
+    .lanstage-nownext:not(:has(.lanstage-nownext__beside)) {
+      /* lanstage-grid: fixed row — now, beside and next stacked on a phone */
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+    .lanstage-nownext__beside {
+      padding-top: 0;
+    }
+    .lanstage-nownext__next {
+      padding: 0.75rem 0 0;
+      border-inline-start: 0;
+      border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    }
+    .lanstage-quick > .lanstage-quick__wide {
+      display: none;
+    }
+    /* On a phone a row's way on goes under its words, at the end (sheet 02, B). */
+    .lanstage-needs__row {
+      flex-wrap: wrap;
+      align-items: start;
+    }
+    .lanstage-needs__row > .lanstage-list__main {
+      flex: 1 1 calc(100% - 1.5rem);
+    }
+    .lanstage-needs__row > .lanstage-button {
+      margin-inline-start: auto;
+    }
+    .lanstage-home-cards {
+      /* lanstage-grid: fixed row — the two cards stacked on a phone */
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .lanstage-desk__days {
+      justify-content: flex-start;
+    }
+    .lanstage-desk__controls {
+      gap: 0.375rem;
+    }
+    .lanstage-desk__controls > .lanstage-button {
+      padding-inline: 0.625rem;
+    }
+    .lanstage-desk__item {
+      /* lanstage-grid: fixed row — a narrower time column on a phone */
+      grid-template-columns: 3.25rem minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+    /* A phone's sheet rises from the foot (sheet 03, C). */
+    .lanstage-desk__sheet {
+      place-items: end stretch;
+      padding: 0;
+    }
+    .lanstage-desk__sheet .lanstage-sheet {
+      width: 100%;
+      border-radius: calc(var(--lanstage-radius) + 8px) calc(var(--lanstage-radius) + 8px) 0 0;
+    }
+  }
   /* Health's incidents (admin, alert_views.py): a badge and its age over the title, and a foot
      of small forms (Ack, Unmute) that sit in a row like plain buttons. */
   .lanstage-incident__head {
