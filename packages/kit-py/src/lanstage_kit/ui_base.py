@@ -16,16 +16,30 @@ from .access import parse_time
 # packages/ui/src/menu.json, which tests/test_ui.py holds this copy to.
 MENU: dict[str, Any] = {
     "groups": [
+        # Unlabelled, at the top (sheets 02 and 03): the organisers' control center, and the crew
+        # desk, which anyone with a role opens (#744).
         {
-            "label": "Run the event",
+            "label": "",
             "items": [
                 {
                     "id": "home",
-                    "label": "Home",
+                    "label": "Control center",
                     "href": "/admin/",
                     "icon": "home",
+                    "rights": ["admin.settings.read"],
+                },
+                {
+                    "id": "desk",
+                    "label": "Crew desk",
+                    "href": "/admin/desk",
+                    "icon": "check-circle",
                     "rights": ["*"],
                 },
+            ],
+        },
+        {
+            "label": "Run the event",
+            "items": [
                 {
                     "id": "agenda",
                     "label": "Run of show",
@@ -208,7 +222,7 @@ def esc(value: Any) -> str:
 
 
 def _may(item: Mapping[str, Any], viewer: Viewer) -> bool:
-    if item["rights"] == ["*"]:  # Home (#782): whoever may open any other page
+    if item["rights"] == ["*"]:  # the crew desk (#744): whoever may open any other page
         others = (i for g in MENU["groups"] for i in g["items"] if i is not item)
         return any(_may(i, viewer) for i in others)
     return any(viewer.has(r) for r in item["rights"])

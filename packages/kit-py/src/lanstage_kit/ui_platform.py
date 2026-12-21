@@ -37,6 +37,16 @@ def platform_header(now: datetime | None) -> str:
     )
 
 
+def platform_entry(href: str) -> str:
+    """A superadmin's place in an event's header (#744): the slot the event switcher takes once
+    the platform lists its events (#52, #150), and the Platform pill to the console's Stack
+    health on the superadmin hostname."""
+    return (
+        '<span class="lanstage-header__switch" data-lanstage-event-switch hidden></span>'
+        f'<a class="lanstage-header__pill" href="{esc(href)}">Platform</a>'
+    )
+
+
 def platform_menu(current: str | None, foot: str) -> str:
     """The side menu, on a phone the More sheet; `foot` is the shell's user and Sign out."""
     groups = "".join(

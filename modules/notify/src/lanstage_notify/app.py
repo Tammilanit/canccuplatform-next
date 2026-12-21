@@ -32,6 +32,7 @@ from . import (
     play_page,
     push,
     registry,
+    status,
     subscriptions,
     topic_advanced,
     topic_pages,
@@ -51,7 +52,11 @@ def create_app(
     """`dev_tools`: a dev server's (`LANSTAGE_VERSION=dev`), with the test-run cleanup's paths."""
     dev = dev_cleanup.ROUTES if dev_tools else []
     private = Starlette(
-        routes=registry.ROUTES + checkin.INTERNAL_ROUTES + follows.INTERNAL_ROUTES + dev
+        routes=registry.ROUTES
+        + checkin.INTERNAL_ROUTES
+        + follows.INTERNAL_ROUTES
+        + status.INTERNAL_ROUTES
+        + dev
     )
     private.state.deps = d
     install(private)

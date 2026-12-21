@@ -31,7 +31,7 @@ from .ui_base import (
     tabs_nav,
     time_label,
 )
-from .ui_platform import platform_bar, platform_header, platform_menu
+from .ui_platform import platform_bar, platform_entry, platform_header, platform_menu
 from .ui_tips import icon_button, info_tip, status_chip, tooltip
 from .ui_views import empty_state, error_view, front_page, notice
 
@@ -96,7 +96,11 @@ def _menu(
 
     groups = "".join(
         f'<div class="{cls("lanstage-menu__group", all(i["id"] in in_bar for i in g["items"]))}">'
-        f'<p class="lanstage-overline lanstage-menu__label">{esc(g["label"])}</p>'
+        + (
+            f'<p class="lanstage-overline lanstage-menu__label">{esc(g["label"])}</p>'
+            if g["label"]
+            else ""
+        )
         + "".join(
             f'<a class="{cls("lanstage-menu__item", i["id"] in in_bar)}" href="{esc(i["href"])}"'
             f"{_current(i['id'], current)}>{icon(i['icon'])}{esc(i['label'])}"
@@ -162,7 +166,7 @@ def _tabbar(viewer: Viewer, current: str | None, event: EventInfo | None) -> str
     return f'<nav class="lanstage-tabbar" aria-label="Shortcuts">{"".join(links)}{more}</nav>'
 
 
-def _header(event: EventInfo | None, now: datetime | None) -> str:
+def _header(event: EventInfo | None, now: datetime | None, entry: str = "") -> str:
     name = esc(event.name if event else None) or "Event"
     if event and event.short_name:  # the short name where a phone has no room for the name
         name = (
@@ -180,7 +184,7 @@ def _header(event: EventInfo | None, now: datetime | None) -> str:
     badge = state_badge(event, now) if event else ""
     end = f'<span class="lanstage-header__end">{event_clock(event, now) if event else ""}</span>'
     mark = logo(event, "lanstage-header__logo")
-    return f'<header class="lanstage-header">{mark}{title}{meta}{badge}{end}</header>'
+    return f'<header class="lanstage-header">{mark}{title}{meta}{badge}{entry}{end}</header>'
 
 
 def shell_page(
@@ -197,16 +201,20 @@ def shell_page(
     tabs: Sequence[tuple[str, str, bool]] = (),
     narrow: bool = False,
     plain: bool = False,
+    own_head: str = "",
     now: datetime | None = None,
     menu_notes: Mapping[str, tuple[str, str]] | None = None,
     platform: bool = False,
+    platform_href: str | None = None,
 ) -> str:
     """An organiser page in the shell. `body`, `actions` and `description_html` are HTML; `tabs`
     are (href, label, current); `plain` leaves out the title row, for an error view that is its
-    own title; `menu_notes` badge a menu item by id with (status, text) when its page needs a
-    look; `platform` draws the superadmin console's shell (ui_platform.py) instead of an
-    event's."""
-    if not plain and not description_html.strip():
+    own title; `own_head` is a title row the page draws itself instead of the shell's, with no
+    description under it (admin's homes, whose frames put their state there); `menu_notes`
+    badge a menu item by id with (status, text) when its page needs a look; `platform` draws
+    the superadmin console's shell (ui_platform.py) instead of an event's; `platform_href`, the
+    console's address, gives a superadmin's session its place in an event's header."""
+    if not plain and not own_head and not description_html.strip():
         # Every organiser and crew page says what it is for (#782, docs/design/README.md).
         raise ValueError(f"page description required: {title}")
     banner = ""
@@ -215,8 +223,8 @@ def shell_page(
             f'<div class="lanstage-banner" role="status">{icon("archive")}<span><b>Archived.</b> '
             f"{esc(event.name or 'The event')} has ended. Read only.</span></div>"
         )
-    head = ""
-    if not plain:
+    head = own_head
+    if not plain and not own_head:
         back = (
             f'<a class="lanstage-crumb" href="{esc(crumb[0])}">{icon("left")}{esc(crumb[1])}</a>'
             if crumb
@@ -236,7 +244,9 @@ def shell_page(
         f'<div class="lanstage-content"><main class="lanstage-main{width}">'
         f"{head}{tab_nav}{body}</main></div>"
     )
-    top = (platform_header(now) if platform else _header(event, now)) + banner
+    superadmin = bool(getattr(session, "superadmin", False))
+    entry = platform_entry(platform_href) if superadmin and platform_href else ""
+    top = (platform_header(now) if platform else _header(event, now, entry)) + banner
     # An error page is nowhere in the menu, so nothing in it is marked (sheet 8).
     here = None if plain else current
     if session is None:
