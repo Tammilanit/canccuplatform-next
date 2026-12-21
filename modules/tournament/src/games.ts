@@ -59,7 +59,9 @@ function getJson(url: string, headers: Record<string, string>): Promise<unknown>
       res.on("data", (c: Buffer) => chunks.push(c));
       // A connection closed after the headers brings no 'end' and no request 'error', and the
       // request's timeout is gone with its socket: without these the page would wait for Caddy.
-      res.on("error", () => resolve(null));
+      res.on("error", () => {
+        resolve(null);
+      });
       res.on("close", () => {
         if (!ended) resolve(null);
       });
