@@ -109,8 +109,8 @@ const landscape = (id: string, name: string, regions: LayoutRegion[]): Layout =>
 });
 
 // The six of contracts/screen.md, Built-in layouts, in the order Studio offers them. Dashboard's
-// boxes are six different ones (sheet 10); its statistics show `empty` until the bot's data
-// reaches Screen (#389), and wait meanwhile (waiting.ts).
+// boxes are six different ones (sheet 10); its statistics show `empty` until the bot has counted
+// something (a bound server, its feeds on), and wait meanwhile (waiting.ts).
 export const BUILT_IN_LAYOUTS: readonly Layout[] = [
   landscape("pulse", "Pulse", [
     HEADER(),

@@ -72,7 +72,7 @@ export interface FeatureFacts {
 
 /**
  * "Today in numbers" at wind-down (sheet 13): the last 24 hours, as the peaks count them, so a
- * night past midnight keeps its evening. Hours played wait for the bot's history (#389).
+ * night past midnight keeps its evening.
  */
 export function todayFields(
   facts: FeatureFacts,
