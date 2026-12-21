@@ -96,7 +96,11 @@ def _menu(
 
     groups = "".join(
         f'<div class="{cls("lanstage-menu__group", all(i["id"] in in_bar for i in g["items"]))}">'
-        f'<p class="lanstage-overline lanstage-menu__label">{esc(g["label"])}</p>'
+        + (
+            f'<p class="lanstage-overline lanstage-menu__label">{esc(g["label"])}</p>'
+            if g["label"]
+            else ""
+        )
         + "".join(
             f'<a class="{cls("lanstage-menu__item", i["id"] in in_bar)}" href="{esc(i["href"])}"'
             f"{_current(i['id'], current)}>{icon(i['icon'])}{esc(i['label'])}"
@@ -197,6 +201,7 @@ def shell_page(
     tabs: Sequence[tuple[str, str, bool]] = (),
     narrow: bool = False,
     plain: bool = False,
+    own_head: str = "",
     now: datetime | None = None,
     menu_notes: Mapping[str, tuple[str, str]] | None = None,
     platform: bool = False,
@@ -204,11 +209,12 @@ def shell_page(
 ) -> str:
     """An organiser page in the shell. `body`, `actions` and `description_html` are HTML; `tabs`
     are (href, label, current); `plain` leaves out the title row, for an error view that is its
-    own title; `menu_notes` badge a menu item by id with (status, text) when its page needs a
-    look; `platform` draws the superadmin console's shell (ui_platform.py) instead of an
-    event's; `platform_href`, the console's address, gives a superadmin's session its place in
-    an event's header."""
-    if not plain and not description_html.strip():
+    own title; `own_head` is a title row the page draws itself instead of the shell's, with no
+    description under it (admin's homes, whose frames put their state there); `menu_notes`
+    badge a menu item by id with (status, text) when its page needs a look; `platform` draws
+    the superadmin console's shell (ui_platform.py) instead of an event's; `platform_href`, the
+    console's address, gives a superadmin's session its place in an event's header."""
+    if not plain and not own_head and not description_html.strip():
         # Every organiser and crew page says what it is for (#782, docs/design/README.md).
         raise ValueError(f"page description required: {title}")
     banner = ""
@@ -217,8 +223,8 @@ def shell_page(
             f'<div class="lanstage-banner" role="status">{icon("archive")}<span><b>Archived.</b> '
             f"{esc(event.name or 'The event')} has ended. Read only.</span></div>"
         )
-    head = ""
-    if not plain:
+    head = own_head
+    if not plain and not own_head:
         back = (
             f'<a class="lanstage-crumb" href="{esc(crumb[0])}">{icon("left")}{esc(crumb[1])}</a>'
             if crumb
