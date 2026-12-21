@@ -7,6 +7,7 @@
 // Taken at 1920 × 1080 and 2560 × 1440 (screen-views.mjs, WIDE_VIEWS).
 import { CODE, withBoxes } from "./box-fill-shots.mjs";
 import { runOfShow } from "./redesign-frames.mjs";
+import { held } from "./redesign-shots.mjs";
 
 const MIN = 60_000;
 const svg = (body) => `data:image/svg+xml;base64,${Buffer.from(body).toString("base64")}`;
@@ -70,15 +71,28 @@ const hand = (view, large) =>
 
 const VIEWS = { "pvb-r6-01-hot-game-large": true, "pvb-r6-02-hot-game-small-icon": false };
 
+/**
+ * r6-02 with its run of show on the Hours page (#1419): the page's narrowest box, 640 × 360, where
+ * the stair's second row lay on the hours. The pages turn on the clock, so the shot waits for it.
+ */
+const HOURS = "pvb-r6-02-run-of-show-hours";
+const HOURS_PAGE = ".lanstage-region--venue_rail > .lanstage-widget--agenda_timeline.lanstage-is-active"; // prettier-ignore
+
 /** Each frame's view: its layout and its hand. */
-export const PVB_HOT = Object.fromEntries(
-  Object.entries(VIEWS).map(([view, large]) => [view, ["pulse", hand(view, large)]]),
-);
+export const PVB_HOT = {
+  ...Object.fromEntries(
+    Object.entries(VIEWS).map(([view, large]) => [view, ["pulse", hand(view, large)]]),
+  ),
+  [HOURS]: ["pulse", hand(HOURS, false)],
+};
 
 /** What each draws before its shot: the hero's bars and the rail's banners. */
 export const PVB_HOT_DRAWN = Object.fromEntries(
-  Object.keys(VIEWS).map((view) => [view, ".lanstage-region--hero .lanstage-widget--hot_game .lanstage-widget__hot-bar ~ .lanstage-widget__hot-bar--hot"]), // prettier-ignore
+  [...Object.keys(VIEWS), HOURS].map((view) => [view, ".lanstage-region--hero .lanstage-widget--hot_game .lanstage-widget__hot-bar ~ .lanstage-widget__hot-bar--hot"]), // prettier-ignore
 );
+
+/** What a view checks before its shot: the Hours page held. */
+export const PVB_HOT_CHECKS = { [HOURS]: (page) => held(page, HOURS_PAGE) };
 
 /** The views at 2560 × 1440 too (screen-views.mjs, WIDE_VIEWS), the frames' own size. */
 export const PVB_HOT_WIDE = Object.keys(VIEWS).map((view) => [view, [2560, 1440], "pulse"]);
