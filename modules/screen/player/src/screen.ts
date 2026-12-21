@@ -248,7 +248,6 @@ export class Screen {
     turnFoodViews(this.root, now);
     const life = lifeOf(state);
     const style = motionStyleOf(state.display?.motion_style);
-    // The hype gates the effects only where it moves the zone's level (#1396).
     const hype = gatingHype(state.display);
     // The level and pack first: a pack's shapes may change a box's size, which the fits measure.
     this.motion.mark(level, style);
