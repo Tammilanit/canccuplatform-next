@@ -6,6 +6,7 @@
  * that row, a box reaching into it ends above it, and what lies wholly in it (the ticker, Hero's
  * run of show) waits under the bar. The composed state keeps its areas; this is the drawing.
  */
+import { measureEpoch } from "./fit.js";
 import type { Area, Region } from "./state.js";
 
 type Placed = Pick<Region, "id" | "role" | "area">;
@@ -97,8 +98,9 @@ export function fitBand(root: HTMLElement): void {
     delete root.dataset.bandFit;
     return;
   }
-  // Measured once per text and screen size: the fits run every tick.
-  const key = `${String(root.clientWidth)}x${String(root.clientHeight)}:${bar.textContent}`;
+  // Measured once per text, screen size and fonts: the fits run every tick. A band grown while a
+  // fallback font was wider shrinks once the web font is in (#1331).
+  const key = `${String(root.clientWidth)}x${String(root.clientHeight)}:${measureEpoch()}:${bar.textContent}`; // prettier-ignore
   if (root.dataset.bandFit !== key) {
     root.style.removeProperty("--lanstage-overlay-grow");
     root.dataset.bandFit = key;
