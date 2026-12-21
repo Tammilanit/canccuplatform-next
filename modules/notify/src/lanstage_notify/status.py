@@ -8,6 +8,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+from . import checkin
 from .deps import deps
 from .engine import iso_time
 
@@ -26,14 +27,14 @@ async def get_status(request: Request) -> Response:
             row = await conn.fetchrow(
                 "SELECT (SELECT count(*) FROM notify_subscriptions) AS subscriptions,"
                 " (SELECT max(done_at) FROM notify_deliveries"
-                "   WHERE channel = 'push' AND status = 'sent') AS last_push,"
-                " (SELECT count(*) FROM notify_check_ins WHERE purpose = 'arrival') AS arrivals"
+                "   WHERE channel = 'push' AND status = 'sent') AS last_push"
             )
+            arrivals = await checkin.count(conn, "arrival")
     return JSONResponse(
         {
             "push_subscriptions": row["subscriptions"],
             "last_push_at": iso_time(row["last_push"]) if row["last_push"] else None,
-            "checked_in": row["arrivals"],
+            "checked_in": arrivals,
         }
     )
 
