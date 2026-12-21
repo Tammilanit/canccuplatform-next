@@ -99,7 +99,14 @@ export function sendFile(
   if (ext === "mp4" || ext === "webm") void reply.header("content-disposition", "inline");
   const range = byteRange(reply.request.headers.range, bytes.length);
   if (range === "none") {
-    return reply.status(416).header("content-range", `bytes */${bytes.length}`).send();
+    // An empty body: the file's type and disposition would misname it, and a shared cache could
+    // keep it for the file's address under the immutable header.
+    void reply.removeHeader("content-type").removeHeader("content-disposition");
+    return reply
+      .status(416)
+      .header("cache-control", "no-store")
+      .header("content-range", `bytes */${bytes.length}`)
+      .send();
   }
   if (range === undefined) return reply.send(bytes);
   const [start, end] = range;

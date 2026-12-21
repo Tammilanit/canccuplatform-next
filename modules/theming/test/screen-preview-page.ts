@@ -3,7 +3,8 @@
  * The screen preview's stand-ins for the Studio's browser tests (studio-preview.browser.test.ts,
  * studio-publish.browser.test.ts): screen's API and its virtual screen as the screen module
  * answers them; the stand-in player keeps what the Studio posts it, and acknowledges it only when
- * told to. `screen` is what it draws, for the layout guard (#1007).
+ * told to. `screen` is what it draws, for the layout guard (#1007); `sample`, what the sample
+ * screen draws when the zone's state does not answer.
  */
 import type { Page, Route } from "playwright-core";
 import { expect } from "vitest";
@@ -83,9 +84,18 @@ export type Posted = {
 export async function openStudio(
   s: Suite,
   states: Record<string, unknown>,
-  o: { ack?: boolean; names?: Record<string, string>; screen?: string } = {},
+  o: { ack?: boolean; names?: Record<string, string>; screen?: string; sample?: string } = {},
 ): Promise<{ page: Page; posted: (zone: string) => Promise<Posted | undefined> }> {
   const page = await (await s.context()).newPage();
+  // The sample screen the preview falls back to, drawn as `sample` (a surface page's body).
+  const sample = o.sample;
+  if (sample !== undefined)
+    await page.route("**/theming/studio/preview/screen*", (r) =>
+      r.fulfill({
+        contentType: "text/html",
+        body: `<body class="lanstage-surface lanstage-surface--screen">${sample}</body>`,
+      }),
+    );
   const keys = Object.keys(states);
   await page.route("**/api/screen/zones", (r) =>
     r.fulfill({ json: { zones: keys.map((key) => ({ key, name: o.names?.[key] ?? key })) } }),

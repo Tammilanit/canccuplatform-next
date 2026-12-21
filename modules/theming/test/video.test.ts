@@ -3,8 +3,10 @@
  * issue-784 D19): MP4 and WebM by content, at most 20 MB and one a theme, served like images, and
  * a video backdrop only over its picture, which is its poster.
  */
+import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { defaultManifest } from "../src/drafts.js";
+import { sendFile } from "../src/routes.js";
 import { schemaErrors } from "../src/schema.js";
 import { checkUpload } from "../src/uploads.js";
 import { draftFiles, png } from "./drafting.js";
@@ -15,6 +17,22 @@ import { DATABASE_URL, get, send } from "./helpers.js";
 const MB = 1024 * 1024;
 const codeOf = (c: Awaited<ReturnType<typeof checkUpload>>): string | undefined =>
   c.ok ? undefined : c.problem.code;
+
+describe("a range past a file's end", () => {
+  it("is an empty 416 that no cache keeps and that names no type, even for a revision's file", async () => {
+    const app = Fastify();
+    app.get("/f", (_request, reply) =>
+      sendFile(reply, "a.mp4", mp4(), "public, max-age=31536000, immutable"),
+    );
+    const res = await app.inject({ url: "/f", headers: { range: "bytes=999999-" } });
+    expect(res.statusCode).toBe(416);
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.headers["content-type"]).toBeUndefined();
+    expect(res.headers["content-disposition"]).toBeUndefined();
+    expect(res.headers["content-range"]).toBe(`bytes */${mp4().length}`);
+    await app.close();
+  });
+});
 
 describe("a video upload", () => {
   it("takes an MP4 or a WebM by its content", async () => {
@@ -251,6 +269,11 @@ describe.skipIf(!DATABASE_URL)("a video in the draft", () => {
     const beyond = await get(t.h, url, { session: "admin" }, { range: `bytes=${bytes.length}-` });
     expect(beyond.statusCode).toBe(416);
     expect(beyond.headers["content-range"]).toBe(`bytes */${bytes.length}`);
+    // An empty answer no cache keeps for the file's address, and none that calls itself the video.
+    expect(beyond.headers["cache-control"]).toBe("no-store");
+    expect(beyond.headers["content-type"]).toBeUndefined();
+    expect(beyond.headers["content-disposition"]).toBeUndefined();
+    expect(beyond.rawPayload.length).toBe(0);
     // Several ranges at once are answered whole, which a client must accept.
     const many = await get(t.h, url, { session: "admin" }, { range: "bytes=0-1,4-5" });
     expect(many.statusCode).toBe(200);

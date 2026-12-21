@@ -38,6 +38,20 @@ describe.skipIf(browser === undefined)(
       await expect.poll(() => publish.isDisabled()).toBe(false);
     });
 
+    it("looks at the sample screen the preview shows when no zone answers", async () => {
+      await heldDraft(s);
+      const { page } = await openStudio(
+        s,
+        {},
+        { sample: screen("Demo Quest: The Long Winter Campaign", "30px") },
+      );
+      const notice = page.locator("[data-layout-guard]");
+      await expect.poll(() => notice.isVisible(), { timeout: 15_000 }).toBe(true);
+      expect(await page.locator("[data-layout-guard-list] li").allTextContents()).toEqual([
+        "Text is cut in Top games",
+      ]);
+    });
+
     it("looks only at a still screen: not while a box's widgets cross", async () => {
       await heldDraft(s);
       // Mid-turn for five seconds: the outgoing widget still on the page (player/src/slots.ts).
