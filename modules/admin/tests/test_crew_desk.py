@@ -51,7 +51,7 @@ def test_the_delay_sheet_picks_from_chips_and_hands_over_to_the_agendas_confirm(
     chips = [c.split(" min<")[0] for c in sheet.split('class="lanstage-chip"')[1:]]
     assert [c.rsplit("+", 1)[1] for c in chips] == ["5", "10", "15", "30"]
     assert 'minutes=15#desk-delay" aria-current="true"' in sheet
-    assert "New time: 16:15" in sheet
+    assert "New start: 16:15" in sheet and "New end" not in sheet
     assert 'href="/agenda/items/raffle/delay?minutes=15">Delay 15 min</a>' in sheet
     assert 'href="/admin/desk?day=2026-11-07">Cancel</a>' in sheet
     unpicked = desk_view(CREW, ITEMS, None, NOW, "UTC", delay="raffle")
@@ -61,6 +61,17 @@ def test_the_delay_sheet_picks_from_chips_and_hands_over_to_the_agendas_confirm(
     assert "desk-delay-title" not in desk_view(reader, ITEMS, None, NOW, "UTC", delay="raffle")
     general = Session("u8", "Oona", frozenset({"agenda.items.write"}), LATER)
     assert "desk-delay-title" not in desk_view(general, ITEMS, None, NOW, "UTC", delay="briefing")
+
+
+def test_the_delay_sheet_of_a_running_item_shows_its_new_end_never_a_past_start() -> None:
+    """contracts/agenda.md, Delay: an item already running keeps its start and only its end
+    moves. Group runs 11:00-13:00 and it is 12:00, so +15 ends it at 13:15."""
+    sheet = desk_view(CREW, ITEMS, None, NOW, "UTC", delay="group", minutes=15)
+    sheet = sheet.split('id="desk-delay"')[1]
+    assert "New end: 13:15" in sheet and "11:15" not in sheet and "New start" not in sheet
+    assert "Pick how much later it ends" in desk_view(CREW, ITEMS, None, NOW, "UTC", delay="group")
+    # A started item without an end, or a done one, cannot be delayed: no sheet for it.
+    assert "desk-delay-title" not in desk_view(CREW, ITEMS, None, NOW, "UTC", delay="doors")
 
 
 def test_day_chips_show_another_day_of_the_event_without_a_now_line() -> None:

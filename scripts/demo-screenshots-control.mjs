@@ -126,7 +126,7 @@ const LISTED = [
     PHONE,
     FOOD_CREW,
     {
-      ready: says("Delay Raffle", "New time", "+15 min"),
+      ready: says("Delay Raffle", "New start", "+15 min"),
       touch: true,
       fullPage: false,
     },

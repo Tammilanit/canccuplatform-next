@@ -267,8 +267,9 @@ def desk_view(
     sheet = ""
     if delay and items is not None and session.has("agenda.items.write"):
         found = next((i for i in readable(session, items) if str(i.get("id")) == delay), None)
-        if found is not None:
-            sheet = delay_sheet(found, minutes, shown, zone)
+        # The same items as the row's delay chips (_controls): never a done one.
+        if found is not None and _state(found, now) != "done":
+            sheet = delay_sheet(found, minutes, shown, zone, now)
     return (
         needs_section(needs, health=health)
         + (_part_links(session, parts) if parts else "")
