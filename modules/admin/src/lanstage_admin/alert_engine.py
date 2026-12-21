@@ -26,10 +26,13 @@ from lanstage_kit import Bus, KitError, new_id
 from lanstage_kit.envelope import parse_envelope
 
 from .alert_clients import LiveEvent
+from .alert_delivery import Delivery, DeliveryStore, MemoryDeliveryStore
 from .alert_facts import PartWatch, fold_zones, storage_fact
 from .alert_rules import Context, Fact, Incident, Mute, Outcome, Timing, ack, mute, step
 from .alert_settings import storage_mark, timing_of
 from .alert_store import AlertStore, Scope
+from .alert_webhook import Fallback
+from .alert_webhook_store import MemoryWebhookStore, Webhooks
 from .alert_window import event_window, platform_window
 from .health import Check
 
@@ -136,6 +139,10 @@ class AlertEngine:
         self.audit = audit
         self.clock = clock
         self.parts = PartWatch()
+        self.deliveries: DeliveryStore = MemoryDeliveryStore()
+        self.fallback: Fallback | None = None
+        """The webhook fallback (#1303): None until main.py gives it a webhook to post to."""
+        self.webhooks = Webhooks(MemoryWebhookStore(), None)
 
     async def in_window(self, scope: Scope) -> bool:
         live = await self.others.live()
@@ -217,12 +224,19 @@ class AlertEngine:
     async def _flush(self, scope: Scope) -> None:
         for inc in await self.store.pending(scope):
             await self._send(scope, inc)
+        if self.fallback is not None:
+            await self.fallback.round(scope)
 
     async def _send(self, scope: Scope, inc: Incident) -> None:
         """Send the incident's queued events in order; never raises, as its change is committed:
         what is left goes on the next round's `_flush`."""
         sent: list[str] = []
         try:
+            # Kept before the bus has them, so the bot finds each one it claims (#1303).
+            now = self.clock()
+            deliver = [Delivery.of(q, now) for q in inc.outbox if q["data"].get("deliver")]
+            if deliver:
+                await self.deliveries.add(scope, deliver)
             for queued in inc.outbox:
                 await self.bus.send(parse_envelope(json.dumps(queued)))
                 sent.append(queued["id"])

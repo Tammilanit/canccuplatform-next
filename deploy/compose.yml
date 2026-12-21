@@ -380,6 +380,11 @@ services:
       # admin and bot containers hold it. The placeholder runs only while the version is dev.
       LANSTAGE_BOT_ADMIN_KEY: ${LANSTAGE_BOT_ADMIN_KEY:-lanstage-local-only-bot-admin-key-change-me}
       LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
+      # Seals each event's alert webhook (#1303); the platform's comes from setup/install, and
+      # empty means no platform fallback.
+      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:bGFuc3RhZ2UtbG9jYWwtb25seS1zZWNyZXRrZXktMzI=}
+      LANSTAGE_SECRETS_KEYS_RETIRED: ${LANSTAGE_SECRETS_KEYS_RETIRED:-}
+      LANSTAGE_PLATFORM_ALERT_WEBHOOK: ${LANSTAGE_PLATFORM_ALERT_WEBHOOK:-}
       # Settings and the profile are per tenant, resolved from the request's hostname.
       LANSTAGE_TENANTS_URL: http://tenants:8080
       # The home lists the event's zones from Screen (#782); it renders without them.

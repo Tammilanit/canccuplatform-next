@@ -22,6 +22,7 @@ admin admin_alert_tenants the events with alert facts or incidents, a plain tena
 admin admin_platform_incidents the platform's incidents (parts of the stack), which belong to no event (contracts/admin.md, Alerts and incidents; D7)
 admin admin_platform_mutes mutes of the platform's subjects (parts of the stack); no event data
 admin admin_platform_alerts the superadmin's one "Alerts on until" day for the platform's alerts; no event data
+admin admin_platform_alert_deliveries who carries each platform alert to Discord (#1303): the bot, the webhook or not yet; no event data
 screen devices          device identity: name, token hash, venue id, current tenant (0013 item 34)
 screen screen_migrations which migration files ran (created by runMigrations before the files); no event data
 screen screen_pin_tenants the events whose pin holds anything, a plain tenant reference, so the tick and the bundle retention find them without a tenant set
