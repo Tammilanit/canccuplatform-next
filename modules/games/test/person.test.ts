@@ -88,4 +88,22 @@ describe("the person's reads", () => {
     expect(await down.players(asker, "g_1")).toBeNull();
     expect(await down.follow(asker, "g_1", true)).toBe(false);
   });
+
+  it("a module that closes the connection after its headers is null, never a hang", async () => {
+    // Headers and half a body, then the socket goes: no 'end' ever comes.
+    const cut = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.write('{"follows": [');
+      setTimeout(() => res.socket?.destroy(), 20);
+    });
+    await new Promise<void>((r) => cut.listen(0, "127.0.0.1", r));
+    const url = `http://127.0.0.1:${String((cut.address() as AddressInfo).port)}`;
+    const p = httpPerson({ botUrl: url, notifyUrl: url, log: createLogger("games") });
+    try {
+      expect(await p.follows(asker)).toBeNull();
+      expect(await p.hearing(asker)).toBeNull();
+    } finally {
+      cut.close();
+    }
+  }, 2000);
 });

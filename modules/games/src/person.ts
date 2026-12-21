@@ -70,10 +70,18 @@ function call(url: string, a: Asker, method: string, body?: unknown): Promise<An
   return new Promise((resolve) => {
     const req = request(url, { method, headers, timeout: TIMEOUT_MS }, (res) => {
       const chunks: Buffer[] = [];
+      let ended = false;
       res.on("data", (c: Buffer) => chunks.push(c));
       res.on("end", () => {
+        ended = true;
         const ok = (res.statusCode ?? 500) < 300;
         resolve({ ok, body: parsed(chunks) });
+      });
+      // A connection closed after the headers brings no 'end' and no request 'error', and the
+      // request's timeout is gone with its socket: without these the page would wait for Caddy.
+      res.on("error", () => resolve(null));
+      res.on("close", () => {
+        if (!ended) resolve(null);
       });
     });
     req.on("timeout", () => req.destroy(new Error("timeout")));
