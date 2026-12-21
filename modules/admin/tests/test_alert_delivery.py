@@ -14,7 +14,7 @@ from typing import Any
 import httpx
 import pytest
 from conftest import SERVICE_KEY, START, World
-from lanstage_kit import ServiceIdentity
+from lanstage_kit import ServiceIdentity, TenantsUnavailable
 
 from lanstage_admin.alert_delivery import RETRY, WAIT, Delivery, MemoryDeliveryStore
 from lanstage_admin.alert_engine import AlertEngine
@@ -163,6 +163,53 @@ async def test_no_route_is_not_delivered_and_tried_again_every_5_minutes(world: 
     assert len(hook.calls) == 2
     newest = await world.alerts.deliveries.newest("demo", ["inc1"])  # type: ignore[union-attr]
     assert newest["inc1"].state == "webhook"
+
+
+async def test_an_error_after_the_take_is_not_delivered_and_tried_again(world: World) -> None:
+    hook = Hook()
+    carrier = fallback(world, hook)
+    real = carrier._link_of
+    failures = [TenantsUnavailable("tenants is down")]
+
+    async def flaky(scope: object, incident_id: str) -> str | None:
+        if failures:
+            raise failures.pop()
+        return await real(scope, incident_id)  # type: ignore[arg-type]
+
+    carrier._link_of = flaky
+    await queue(world, dark())
+    world.clock[0] = START + WAIT
+    await world.alerts._flush("demo")  # type: ignore[union-attr]
+    newest = await world.alerts.deliveries.newest("demo", ["inc1"])  # type: ignore[union-attr]
+    assert newest["inc1"].state == "failed" and newest["inc1"].sent_at is None
+    assert newest["inc1"].next_at == START + WAIT + RETRY
+    assert hook.calls == []
+    world.clock[0] = START + WAIT + RETRY
+    await world.alerts._flush("demo")  # type: ignore[union-attr]
+    assert len(hook.calls) == 1
+    newest = await world.alerts.deliveries.newest("demo", ["inc1"])  # type: ignore[union-attr]
+    assert newest["inc1"].state == "webhook" and newest["inc1"].sent_at is not None
+
+
+async def test_the_platform_s_trouble_never_holds_the_events_alerts(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hook = Hook()
+    fallback(world, hook)
+    await queue(world, dark())
+    engine = world.alerts
+    assert engine is not None
+    real = engine.store.pending
+
+    async def pending(scope: str | None) -> list[Incident]:
+        if scope is None:
+            raise RuntimeError("the platform's alerts are unreadable")
+        return await real(scope)
+
+    monkeypatch.setattr(engine.store, "pending", pending)
+    world.clock[0] = START + WAIT
+    await engine.tick(None)
+    assert len(hook.calls) == 1  # the event's delivery still went out
 
 
 async def test_the_recovery_edits_the_webhook_s_message_and_a_released_one_goes_at_once(

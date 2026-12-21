@@ -88,6 +88,11 @@ class Fallback:
             except (httpx.HTTPError, Refused, ValueError) as exc:
                 log.warning("the alert webhook failed (%s); next try in 5 min", type(exc).__name__)
                 done = None
+            except Exception:
+                # The take is committed: anything else left unsaved would keep the row
+                # `webhook` with no `sent_at`, never retried and shown as delivered.
+                log.exception("carrying an alert by webhook failed; next try in 5 min")
+                done = None
             if done is None:
                 done = replace(row, state="failed", next_at=now + RETRY, how=None)
             await self.store.save(scope, done)
