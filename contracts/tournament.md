@@ -120,6 +120,9 @@ A **Session** is the catalogue's ([events.md](events.md#tournament)) with these 
 - Additive (#1184), `phase.since` also for the finalist intro (the final's start less `finalist_intro_minutes`, or when the lead confirmed the finalists if that is later, #1253) and the champion (Score ready); `phase.until`: when the phase's own hold ends, for the bar that drains inside its full-screen view: the champion's (`champion_minutes` after Score ready), the reveal's (5 minutes after it; none for a bracket match's run of frames), the finalist intro's (the final's start) and the last call's (sign-up's close); null for the other phases, which the timeline ends.
 - `changes_at`: when the answer next changes by the clock alone (a hold ending, a window opening), or null; Screen builds the zone again then.
 
+## Status, for admin
+`GET /internal/tournament/status?tenant_id=` (additive, #744) → `{"sessions_running", "next_session_at"}`: how many of the event's sessions are `running`, and the earliest `starts_at` after now of those still `scheduled`, `registration_open` or `registration_closed` (null when none is coming), for the Tournament tile of admin's control center ([admin.md](admin.md#the-control-center-and-the-crew-desk)). Counts only. A module call by the service name with the kit's service identity: only admin may call it (any other module: 403 `service_forbidden`); an unknown event is 404 `not_found`. Internal network only.
+
 ## Footage
 Clips and photos of the evening (#951; D22, D30 C, D32 A of the step 7 plan; [mockup 25](../docs/briefs/step-7-tournament/25-clips-and-photos.svg)). One crew queue for the hub's Share a moment, the bot's pickup in `#tournaments` and the pictures a crew reaction puts on the photo wall from `#photos` ([bot.md](bot.md#footage)). The machine-readable part is [tournament/footage.openapi.yaml](tournament/footage.openapi.yaml).
 

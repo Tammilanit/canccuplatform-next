@@ -105,6 +105,9 @@ The module's own clock (O2; the plan's [Forgotten orders](../docs/briefs/step-5-
 ### Live
 The Food pages stay live without polling (D13, E16): `GET /api/pizza/stream` is a server-sent event stream for whoever may read the orders (guests as the info-page mode lets them in). It sends `ready` when it starts and `change` for each `pizza.order.*` and `pizza.item.*` of the event, as `{"type", "order_id", "state", "revision"}` (`state` on an order's events only): never who, what or how much, so it needs no filtering per caller. `?order=` keeps one order's changes. A page reads the order again through the API on a change, and again after every reconnect (EventSource's own, `retry` 3 s), so a phone that was offline catches up from the order's read and nothing is replayed. A comment line every 25 s keeps proxies from dropping a quiet stream. Every container reads the event's stream off the bus, so a change made on another replica reaches its pages too.
 
+### Status, for admin
+`GET /internal/pizza/status?tenant_id=` (additive, #744) → `{"open_orders", "next_close_at"}`: how many of the event's orders are `open`, and the earliest `closes_at` among them (null when none is open), for the Food tile of admin's control center ([admin.md](admin.md#the-control-center-and-the-crew-desk)). Counts only. A module call by the service name with the kit's service identity: only admin may call it (any other module: 403 `service_forbidden`); an unknown event is 404 `not_found`. Internal network only.
+
 ## Pizzas
 A pizza (`Item`) is one of: `menu` (`menu_item_id`, an item of the order's pizzeria's live menu), `custom` (the own pizza: the pizzeria's base and 1 to 6 of its toppings by name, `toppings`), or `text` ("Other", 1 to 80 characters). Each has an optional `note` for the pizzeria (120) and `comment` for the holder (120; "one is for a friend", U16).
 

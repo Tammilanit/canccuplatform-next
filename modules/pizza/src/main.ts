@@ -148,6 +148,7 @@ async function main(): Promise<void> {
     filesRoot: FILES_ROOT,
     files: eventFiles(tenantsUrl, service, { root: FILES_ROOT, log }),
     secrets: secretsFromEnv(config.version),
+    service,
     // CI's stack reads with the fake reader: no run ever calls the provider (the plan).
     readerFor:
       process.env.LANSTAGE_PIZZA_READER === "fake" && config.version === "dev"
