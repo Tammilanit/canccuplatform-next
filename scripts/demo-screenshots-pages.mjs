@@ -147,7 +147,7 @@ const notifyIncident = async (page) => {
   );
 };
 // The Fixes page must show the seeded log, each result kind, not an empty one.
-const LOGGED = ["Back in 14 s", "Gave up after 3 tries", "Token refused", "Waited: takeover on"];
+const LOGGED = ["Back in 14 s", "Gave up after 3 tries", "Refused token", "Waited: takeover on"];
 const seededLog = async (page) => {
   const shown = await page.evaluate(() => document.body.innerText);
   for (const t of LOGGED) if (!shown.includes(t)) throw new Error(`the log does not say "${t}"`);

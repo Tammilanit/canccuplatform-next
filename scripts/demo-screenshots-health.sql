@@ -98,7 +98,7 @@ VALUES
   ('demo', 'fix_demo_gave_up', now() - interval '6 h 5 min', 'reconnect_bot', 'bot', 'reconnect',
    NULL, 'gave_up', '{"name": "Discord bot", "detail": "after 3 tries"}'),
   ('demo', 'fix_demo_refused', now() - interval '6 h 25 min', 'reconnect_bot', 'bot',
-   'reconnect', NULL, 'failed', '{"name": "Discord bot", "detail": "token refused"}'),
+   'reconnect', NULL, 'failed', '{"name": "Discord bot", "detail": "refused token"}'),
   ('demo', 'fix_demo_reload', now() - interval '12 h 3 min', 'reload_stuck_screen',
    'screen:demo-lobby-3', 'reload', NULL, 'done', '{"name": "Lobby screen 3", "detail": "back in 9 s"}'),
   ('demo', 'fix_demo_identify', now() - interval '13 h 10 min', NULL, 'screen:demo-main-1',
