@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { BuildInput } from "../src/compose/build.js";
 import { overrideOf } from "../src/compose/claims.js";
 import type { Override } from "../src/compose/claims.js";
+import { drawsFood } from "../src/compose/food.js";
 import type { FoodOrder } from "../src/compose/food.js";
 import type { ZoneFacts } from "../src/compose/widgets.js";
 import { placeZone } from "../src/compose/zone-claims.js";
@@ -165,5 +166,16 @@ describe("the pool while Pizza is here holds the hero", () => {
   it("leaves Food status in the pool when no pizza claim is up", () => {
     const view = placeZone(input([ORDER]), [], true);
     expect(played(view)).toContain("food_status");
+  });
+});
+
+// The aside runs late and drops an old order by the clock like any Food box (#1412).
+describe("a zone that draws food", () => {
+  it("counts a pizza-sourced announcement, which may draw the food box beside it", () => {
+    expect(drawsFood(new Set(["clock"]), [card("important", ["full"])])).toBe(true);
+  });
+
+  it("counts no announcement from another source", () => {
+    expect(drawsFood(new Set(["clock"]), [card("important", ["full"], "moments")])).toBe(false);
   });
 });
