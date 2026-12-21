@@ -3,13 +3,13 @@
  * The screen preview's stand-ins for the Studio's browser tests (studio-preview.browser.test.ts,
  * studio-publish.browser.test.ts): screen's API and its virtual screen as the screen module
  * answers them; the stand-in player keeps what the Studio posts it, and acknowledges it only when
- * told to. `screen` is what it draws, for the layout guard (#1007); `sample`, what the sample
- * screen draws when the zone's state does not answer.
+ * told to. `screen` is what it draws, for the layout guard (#1007).
  */
 import type { Page, Route } from "playwright-core";
 import { expect } from "vitest";
-import { demoZip } from "./packaging.js";
+import { demoFiles } from "./packaging.js";
 import type { studioSuite } from "./studio-page.js";
+import { packageZip } from "./zips.js";
 
 type Suite = ReturnType<typeof studioSuite>;
 
@@ -84,18 +84,9 @@ export type Posted = {
 export async function openStudio(
   s: Suite,
   states: Record<string, unknown>,
-  o: { ack?: boolean; names?: Record<string, string>; screen?: string; sample?: string } = {},
+  o: { ack?: boolean; names?: Record<string, string>; screen?: string } = {},
 ): Promise<{ page: Page; posted: (zone: string) => Promise<Posted | undefined> }> {
   const page = await (await s.context()).newPage();
-  // The sample screen the preview falls back to, drawn as `sample` (a surface page's body).
-  const sample = o.sample;
-  if (sample !== undefined)
-    await page.route("**/theming/studio/preview/screen*", (r) =>
-      r.fulfill({
-        contentType: "text/html",
-        body: `<body class="lanstage-surface lanstage-surface--screen">${sample}</body>`,
-      }),
-    );
   const keys = Object.keys(states);
   await page.route("**/api/screen/zones", (r) =>
     r.fulfill({ json: { zones: keys.map((key) => ({ key, name: o.names?.[key] ?? key })) } }),
@@ -127,8 +118,16 @@ export async function openStudio(
   return { page, posted };
 }
 
-/** A draft whose CSS differs from what is published, so Publish waits for its previews. */
-export async function heldDraft(s: Suite): Promise<void> {
+/**
+ * A draft whose CSS differs from what is published, so Publish waits for its previews; `css` is
+ * added to its theme.css.
+ */
+export async function heldDraft(s: Suite, css = ""): Promise<void> {
+  const files = await demoFiles("terminal");
+  files["css/theme.css"] = Buffer.concat([
+    files["css/theme.css"] ?? Buffer.alloc(0),
+    Buffer.from(`\n${css}\n`),
+  ]);
   const res = await fetch(`${s.origin}/api/theming/draft/package`, {
     method: "PUT",
     headers: {
@@ -136,7 +135,7 @@ export async function heldDraft(s: Suite): Promise<void> {
       origin: s.origin,
       "content-type": "application/zip",
     },
-    body: new Uint8Array(await demoZip("terminal")),
+    body: new Uint8Array(packageZip(files)),
   });
   expect(res.status).toBe(200);
 }
