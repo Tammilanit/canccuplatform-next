@@ -146,6 +146,12 @@ const notifyIncident = async (page) => {
     { timeout: 90000 },
   );
 };
+// The Fixes page must show the seeded log, each result kind, not an empty one.
+const LOGGED = ["Back in 14 s", "Gave up after 3 tries", "Token refused", "Waited: takeover on"];
+const seededLog = async (page) => {
+  const shown = await page.evaluate(() => document.body.innerText);
+  for (const t of LOGGED) if (!shown.includes(t)) throw new Error(`the log does not say "${t}"`);
+};
 // Health while the platform is down (sheet 13): the red band and tile over the seeded incidents
 // (scripts/demo-screenshots-health.sql), named for their frames as the health pass's are.
 export const TROUBLE = [
@@ -161,11 +167,12 @@ export const TROUBLE = [
   ["pvb-plan-stack-health-b-1280", "/admin/stack/alerts", DESK, AS_SUPERADMIN],
   ["pvb-plan-stack-health-b-390", "/admin/stack/alerts", PHONE, { ...AS_SUPERADMIN, touch: true }],
   // Fixes (#1304, sheets 06 and 07): the restart dialog over Stack health, a part's last lines
-  // (read through the ops sidecar from the CI stack's own containers) and the Fixes page.
+  // (read through the ops sidecar from the CI stack's own containers, frame 07 B) and the Fixes
+  // page over the log demo-screenshots-health.sql seeds (frame 07 A); 07 C is the health pass's.
   ["fixes-restart-1280", "/admin/stack/parts/agenda/restart", DESK, AS_SUPERADMIN],
-  ["fixes-logs-1280", "/admin/stack/parts/agenda/logs", DESK, AS_SUPERADMIN],
-  ["fixes-1280", "/admin/fixes", DESK, AS_SUPERADMIN],
-  ["fixes-390", "/admin/fixes", PHONE, { ...AS_SUPERADMIN, touch: true }],
+  ["pvb-07b-1280", "/admin/stack/parts/agenda/logs", DESK, AS_SUPERADMIN],
+  ["pvb-07a-1280", "/admin/fixes", DESK, { ...AS_SUPERADMIN, ready: seededLog }],
+  ["pvb-07a-390", "/admin/fixes", PHONE, { ...AS_SUPERADMIN, touch: true, ready: seededLog }],
   ["agenda-trouble", "/agenda/", DESK, { ready: noted }],
   ["screen-devices-trouble", "/admin/screen/devices", DESK, { ready: noted }],
   [

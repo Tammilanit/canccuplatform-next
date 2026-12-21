@@ -277,6 +277,16 @@ if takes demo-screenshots.mjs ', --trouble)'; then
     exit 1
   fi
 fi
+# Frame 07 C (#1304): an auto-fix that gave up on the demo event's bot. Health's other shots must
+# not show that incident, so demo-screenshots-fixes.sql opens it after them, and it is shot at once.
+if takes demo-screenshots-health.mjs ', --gave-up)'; then
+  if "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -v ON_ERROR_STOP=1 -q \
+    < scripts/demo-screenshots-fixes.sql; then
+    shoot demo-screenshots-health.mjs --gave-up || status=1
+  else
+    echo "error: could not seed the bot's gave-up incident" >&2; status=1
+  fi
+fi
 # Notify's own page with the menu's Health note (#478) needs another part down: the run of show,
 # stopped last, since the screens and the run of show's own pages need it. The shot waits for the
 # note, so nothing waits for admin's check here.
