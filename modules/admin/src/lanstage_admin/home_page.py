@@ -37,13 +37,23 @@ def _card(key: str, title: str, line: str, href: str, link: str) -> str:
     )
 
 
+def switched_off(flags: Mapping[str, Any] | None) -> list[str]:
+    """The modules switched off for the event: a part is on unless its `<module>.enabled` flag
+    says otherwise (event_views.modules), and on too while the switches do not answer."""
+    switches = dict(flags.get("flags", {})) if flags is not None else {}
+    return [
+        k.removesuffix(".enabled")
+        for k, v in switches.items()
+        if k.endswith(".enabled") and v is False
+    ]
+
+
 def modules_card(flags: Mapping[str, Any] | None) -> str:
-    """A part is on unless its `<module>.enabled` flag says otherwise (event_views.modules)."""
     if flags is None:
         line = "The module switches didn't answer."
     else:
-        switches = dict(flags.get("flags", {}))
-        off = [name for module, name in OTHERS if switches.get(f"{module}.enabled") is False]
+        gone = switched_off(flags)
+        off = [name for module, name in OTHERS if module in gone]
         on = len(ALWAYS_ON) + len(OTHERS) - len(off)
         line = f"{on} on · {len(off)} off" + (f" ({', '.join(off)})" if off else "")
     return _card("modules", "Modules", line, f"{EVENT_PAGE}#modules", "Manage modules")

@@ -6,7 +6,7 @@ Reading)."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -160,12 +160,16 @@ STATUS_TILES: tuple[tuple[str, str, str, Worder], ...] = (
 )
 
 
-def tiles_for(session: Session, reads: Reads, now: datetime, zone: str) -> list[Tile]:
+def tiles_for(
+    session: Session, reads: Reads, now: datetime, zone: str, off: Collection[str] = ()
+) -> list[Tile]:
+    """A tile per part the person's menu holds, except the parts `off` names (modules switched
+    off for the event: sheet 02, "parts switched off have no tile")."""
     pages = {i["id"]: i for g in menu_for(session) for i in g["items"]}
 
-    def tile(page: str, title: str, said: Words | None) -> Tile | None:
+    def tile(page: str, title: str, said: Words | None, part: str = "") -> Tile | None:
         item = pages.get(page)
-        if item is None:
+        if item is None or part in off:
             return None
         if said is None:
             return Tile(page, title, item["href"], NO_ANSWER, f"Open {title} to check", "down")
@@ -175,7 +179,7 @@ def tiles_for(session: Session, reads: Reads, now: datetime, zone: str) -> list[
         found = reads.status.get(part)
         return None if found is None else worder(found, now, zone)
 
-    tiles = [tile(page, title, status(part, w)) for page, title, part, w in STATUS_TILES]
+    tiles = [tile(page, title, status(p, w), p) for page, title, p, w in STATUS_TILES]
     agenda = None if reads.items is None else _run_of_show(reads.items, now, zone)
     tiles.append(tile("agenda", "Run of show", agenda))
     found = reads.status.get("notify")
@@ -187,7 +191,8 @@ def tiles_for(session: Session, reads: Reads, now: datetime, zone: str) -> list[
             None
             if not isinstance(here, int)
             else (f"{here} here", "checked in at the door", "ok" if here else ""),
+            "notify",  # check-in's count comes with Notify's status read
         )
     )
-    tiles.append(tile("notify", "Notifications", status("notify", _notify)))
+    tiles.append(tile("notify", "Notifications", status("notify", _notify), "notify"))
     return [t for t in tiles if t is not None]

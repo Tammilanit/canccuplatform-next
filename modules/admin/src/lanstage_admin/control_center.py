@@ -16,7 +16,7 @@ from lanstage_kit.ui import esc, icon, local_time
 
 from .crew_desk import readable
 from .home_needs import Need, needs_section
-from .home_page import EVENT_RIGHTS, basics_card, modules_card, page_head
+from .home_page import EVENT_RIGHTS, basics_card, modules_card, page_head, switched_off
 from .tiles import Reads, Tile, _at, now_and_next, runs, tiles_for, when
 
 # The rights that make someone an organiser here: the event's settings are theirs alone; crew
@@ -186,14 +186,15 @@ def control_center_head(session: Session, home: Home, now: datetime, zone: str) 
     reads = home.reads
     if reads.items is not None:
         reads = replace(reads, items=readable(session, reads.items))
-    return page_head("Control center", _state(tiles_for(session, reads, now, zone), home.needs))
+    tiles = tiles_for(session, reads, now, zone, switched_off(home.flags))
+    return page_head("Control center", _state(tiles, home.needs))
 
 
 def control_center_view(session: Session, home: Home, now: datetime, zone: str) -> str:
     reads = home.reads
     if reads.items is not None:
         reads = replace(reads, items=readable(session, reads.items))
-    tiles = tiles_for(session, reads, now, zone)
+    tiles = tiles_for(session, reads, now, zone, switched_off(home.flags))
     _, upcoming = now_and_next(reads.items or [], now)
     cards = [modules_card(home.flags)]
     if home.event and any(session.has(r) for r in EVENT_RIGHTS):

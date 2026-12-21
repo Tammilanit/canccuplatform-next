@@ -14,6 +14,7 @@ from test_dev_sign_in import mint
 
 from lanstage_admin.alert_rules import Incident
 from lanstage_admin.control_center import Home, control_center_view
+from lanstage_admin.roles import EVENT_ADMIN_RIGHTS
 from lanstage_admin.tiles import Reads
 
 
@@ -177,3 +178,27 @@ def test_crew_items_stay_off_the_control_center_without_the_crew_read() -> None:
     crew = Session("u9", "Kai", rights | {"agenda.crew.read"}, datetime(2030, 1, 1, tzinfo=UTC))
     html = control_center_view(crew, home, after_raffle, "UTC")
     assert "Briefing" in html and 'href="/agenda/items/briefing/delay"' in html
+
+
+def test_a_part_switched_off_gets_no_tile() -> None:
+    """Sheet 02: parts switched off have no tile; the Modules card names them as off."""
+    owner = Session("u1", "Owner", EVENT_ADMIN_RIGHTS, datetime(2030, 1, 1, tzinfo=UTC))
+    parts = FakeParts()
+    reads = Reads(parts.items, dict(parts.status))
+    off = {
+        "flags": {
+            "pizza.enabled": False,
+            "notify.enabled": False,
+            "tournament.enabled": False,
+            "screen.enabled": True,
+        }
+    }
+    html = control_center_view(owner, Home(None, off, reads, None, False), START, "UTC")
+    tiles = html.split('id="home-parts"')[1].split("</section>")[0]
+    assert ">Screens<" in tiles and ">Run of show<" in tiles and ">Moments<" in tiles
+    # Off: Food, the tournament, and Notify's two (People's count is Notify's read).
+    for title in (">Food<", ">Tournament<", ">Notifications<", ">People<"):
+        assert title not in tiles
+    assert "(Notifications, Food)" in html.split('id="home-modules"')[1]
+    on = control_center_view(owner, Home(None, None, reads, None, False), START, "UTC")
+    assert ">Food<" in on.split('id="home-parts"')[1].split("</section>")[0]
