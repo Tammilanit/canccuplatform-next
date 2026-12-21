@@ -167,7 +167,8 @@ function aggregate(env) {
     if (line.trim() && !line.startsWith("          ")) break;
     body.push(line.slice(10));
   }
-  return spawnSync("bash", ["-e", "-c", body.join("\n")], {
+  // demo-stack.yml's `defaults: run: shell: bash` runs steps with pipefail (#1358).
+  return spawnSync("bash", ["-eo", "pipefail", "-c", body.join("\n")], {
     encoding: "utf8",
     env: { PATH: process.env.PATH, PLAN: "success", SOAK_NEEDED: "false", SHARDS: "[]", CHECK: "true", ...env },
   });
