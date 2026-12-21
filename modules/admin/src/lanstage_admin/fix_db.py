@@ -156,3 +156,8 @@ class PgFixStore:
         async with self._conn(tenant) as conn:
             for table in ("admin_fixes", "admin_fix_tracks"):
                 await conn.execute(f"DELETE FROM {table}")
+
+    async def sweep_platform(self, before: datetime) -> int:
+        async with self._conn(None) as conn:
+            done: str = await conn.execute("DELETE FROM admin_platform_fixes WHERE at < $1", before)
+        return int(done.split()[-1])

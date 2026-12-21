@@ -22,6 +22,8 @@ tags:
     description: Per-module settings stored by admin.
   - name: alerts
     description: Incidents, ack and mute, the alert settings and the platform's "Alerts on until …" (contracts/admin.md, Alerts and incidents).
+  - name: fixes
+    description: A part's restart and logs, an incident's typed actions and the auto-fix rules (contracts/admin.md, Fixes).
   - name: session
     description: The signed-in user and their rights.
   - name: rights
@@ -100,6 +102,20 @@ paths:
     $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1alerts~1settings"
   /api/admin/platform/alerts:
     $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1platform~1alerts"
+  /api/admin/platform/parts/{part}/guard:
+    $ref: "admin/fixes.openapi.yaml#/~1api~1admin~1platform~1parts~1{part}~1guard"
+  /api/admin/platform/parts/{part}/restart:
+    $ref: "admin/fixes.openapi.yaml#/~1api~1admin~1platform~1parts~1{part}~1restart"
+  /api/admin/platform/parts/{part}/logs:
+    $ref: "admin/fixes.openapi.yaml#/~1api~1admin~1platform~1parts~1{part}~1logs"
+  /api/admin/platform/fixes:
+    $ref: "admin/fixes.openapi.yaml#/~1api~1admin~1platform~1fixes"
+  /api/admin/platform/fixes/rules/{rule}:
+    $ref: "admin/fixes.openapi.yaml#/~1api~1admin~1platform~1fixes~1rules~1{rule}"
+  /api/admin/fixes/screens/{device_id}/{command}:
+    $ref: "admin/fixes.openapi.yaml#/~1api~1admin~1fixes~1screens~1{device_id}~1{command}"
+  /api/admin/fixes/bot/reconnect:
+    $ref: "admin/fixes.openapi.yaml#/~1api~1admin~1fixes~1bot~1reconnect"
   /api/admin/settings/{module}:
     parameters:
       - $ref: "#/components/parameters/Module"

@@ -110,3 +110,12 @@ async def test_postgres_keeps_events_apart(store: FixStore) -> None:
     await store.save_track("leak-a", "reconnect_bot", "bot", Track(T0))
     assert await store.log("leak-b", T0) == []
     assert await store.tracks("leak-b") == {}
+
+
+async def test_the_platform_s_fixes_are_swept_after_their_retention(store: FixStore) -> None:
+    await store.add(None, row(1, 0))
+    await store.add(None, row(2, 60))
+    await store.add("demo", row(3, 0))
+    assert await store.sweep_platform(T0 + timedelta(minutes=30)) == 1
+    assert [r.id for r in await store.log(None, T0)] == ["fx2"]
+    assert [r.id for r in await store.log("demo", T0)] == ["fx3"]  # an event's go with the event

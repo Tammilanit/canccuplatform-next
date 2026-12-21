@@ -94,6 +94,10 @@ class FixStore(Protocol):
 
     async def forget_tenant(self, tenant: str) -> None: ...
 
+    async def sweep_platform(self, before: datetime) -> int:
+        """The platform's fix rows older than its retention; an event's go with the event."""
+        ...
+
 
 TRIES = ("running", "done", "failed")
 
@@ -143,3 +147,9 @@ class MemoryFixStore:
     async def forget_tenant(self, tenant: str) -> None:
         self.rows.pop(tenant, None)
         self.track_rows.pop(tenant, None)
+
+    async def sweep_platform(self, before: datetime) -> int:
+        kept = [r for r in self.rows.get(None, []) if r.at >= before]
+        gone = len(self.rows.get(None, [])) - len(kept)
+        self.rows[None] = kept
+        return gone

@@ -211,6 +211,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  /internal/screen/devices/{device_id}/commands:
+    $ref: "screen/devices.openapi.yaml#/~1internal~1screen~1devices~1{device_id}~1commands"
   /internal/screen/images:
     $ref: "screen/moments.openapi.yaml#/~1internal~1screen~1images"
   /internal/screen/food-hold:

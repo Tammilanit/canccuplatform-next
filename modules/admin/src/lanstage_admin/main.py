@@ -37,7 +37,7 @@ from .acting import Acting
 from .acting_db import PgActingStore
 from .alert_clients import OtherParts, TenantsAudit
 from .alert_db import PgAlertStore
-from .alert_engine import AlertEngine
+from .alert_engine import RETENTION, AlertEngine
 from .alert_facts import on_event, on_tenants_event
 from .app import create_app
 from .auth import Auth, normalize_public_url
@@ -202,6 +202,12 @@ def fix_engine(store: PgStore, alerts: AlertEngine, identity: ServiceIdentity) -
     return fixes
 
 
+async def sweep(alerts: AlertEngine, fixes: FixEngine) -> int:
+    """The platform's history past its retention (D8): incidents, and the fixes beside them."""
+    before = alerts.clock() - RETENTION
+    return await alerts.sweep() + await fixes.store.sweep_platform(before)
+
+
 async def lease_round(alerts: AlertEngine, fixes: FixEngine, watch: HealthWatch) -> None:
     """One round of the one engine: the alerts, then the fixes on the facts it just kept. The
     fixes' trouble never holds the alerts' storage read or sweep."""
@@ -311,7 +317,7 @@ async def serve() -> None:
             alert_lease.ValkeyLease.from_url(config.valkey_url),
             lambda: lease_round(alerts, fixes, watch),
             alerts.reconcile_storage,
-            alerts.sweep,
+            lambda: sweep(alerts, fixes),
         )
     )
     try:

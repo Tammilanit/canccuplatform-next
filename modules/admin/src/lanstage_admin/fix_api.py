@@ -95,13 +95,14 @@ def fix_routes(actions: FixActions | None, need: Need, platform: PlatformSession
     async def fixes(request: Request) -> Response:
         await platform(request)
         since = actions.alerts.clock() - LOG_DAY
-        rows = await actions.engine.store.log(None, since)
+        rows: list[tuple[str | None, FixRow]] = [
+            (None, r) for r in await actions.engine.store.log(None, since)
+        ]
         for tenant in await actions.alerts.store.alert_tenants():
-            rows += await actions.engine.store.log(tenant, since)
-        rows.sort(key=lambda r: r.at, reverse=True)
-        return JSONResponse(
-            {"rules": await rules_json(actions), "fixes": [fix_json(r) for r in rows]}
-        )
+            rows += [(tenant, r) for r in await actions.engine.store.log(tenant, since)]
+        rows.sort(key=lambda x: x[1].at, reverse=True)
+        log = [fix_json(r) | {"tenant_id": t} for t, r in rows]
+        return JSONResponse({"rules": await rules_json(actions), "fixes": log})
 
     async def put_rule(request: Request) -> Response:
         session = await platform(request)

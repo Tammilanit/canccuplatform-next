@@ -89,6 +89,7 @@ async def test_a_restart_while_an_event_is_live_needs_the_part_s_name(
         ]
         log = (await browser.get("/api/admin/platform/fixes")).json()["fixes"]
         assert log[0]["action"] == "restart" and log[0]["automatic"] is False
+        assert log[0]["tenant_id"] is None
 
 
 async def test_the_restart_dialog_sits_over_stack_health(

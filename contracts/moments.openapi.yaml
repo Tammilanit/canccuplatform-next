@@ -160,6 +160,74 @@ paths:
                 $ref: "common.openapi.yaml#/components/schemas/Error"
         "409":
           $ref: "#/components/responses/Conflict"
+  /internal/moments/on-air:
+    get:
+      tags: [internal]
+      operationId: getOnAirInternal
+      summary: The emergency and the full-screen takeovers running now, for admin's restart guard
+      description: |
+        Admin's service identity only (contracts/moments.md, For admin): the running moments that claim the full
+        screen, the emergency apart. Internal network only.
+      security:
+        - {}
+      parameters:
+        - name: tenant_id
+          in: query
+          required: true
+          description: The event, set by admin's kit, never from a client's input.
+          schema:
+            type: string
+            pattern: "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"
+      responses:
+        "200":
+          description: What is on air.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [emergency, takeovers]
+                properties:
+                  emergency:
+                    oneOf:
+                      - type: "null"
+                      - type: object
+                        additionalProperties: false
+                        required: [title]
+                        properties:
+                          title:
+                            type: string
+                  takeovers:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [id, class, title]
+                      properties:
+                        id:
+                          type: string
+                        class:
+                          type: string
+                        title:
+                          type: string
+        "401":
+          description: "`service_unauthenticated`: no valid service identity."
+          content:
+            application/json:
+              schema:
+                $ref: "common.openapi.yaml#/components/schemas/Error"
+        "403":
+          description: "`service_forbidden`: only admin may call it."
+          content:
+            application/json:
+              schema:
+                $ref: "common.openapi.yaml#/components/schemas/Error"
+        "404":
+          description: "`not_found`: no such event."
+          content:
+            application/json:
+              schema:
+                $ref: "common.openapi.yaml#/components/schemas/Error"
 components:
   securitySchemes:
     session:
