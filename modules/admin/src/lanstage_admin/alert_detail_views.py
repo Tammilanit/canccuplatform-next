@@ -12,6 +12,7 @@ from lanstage_kit.ui import esc, icon, status_chip, time_label
 from .alert_kinds import words
 from .alert_rules import Incident
 from .alert_views import HEALTH, age, badge, link_button, post, span, told_line
+from .fix_views import incident_fixes
 from .health_view import DEVICES, DISCORD
 
 MUTES = (("15m", "15 min"), ("1h", "1 hour"), ("until_0600", "Until 06:00"))
@@ -33,6 +34,7 @@ SEEN = {
     "recovered": ("Back", "It holds again; the message says so."),
     # A fix's entries (#1304): each try, a block and a give-up, with what happened in words.
     "fix_ran": ("Auto-fix tried", ""),
+    "fix_asked": ("Fix run", ""),
     "fix_blocked": ("Auto-fix waited", ""),
     "fix_gave_up": ("Auto-fix gave up", "No more tries until it is back."),
 }
@@ -103,6 +105,7 @@ def incident_detail(
             acts.append(link_button(f"{href}/mute", "Mute"))
     if inc.closed_at is None and inc.acked_at is None and "ack" in can:
         acts.append(post(f"{href}/ack", "Ack", "primary"))
+    acts.append(incident_fixes(inc, href, can))
     if way:
         acts.append(link_button(way, WAY_WORDS[way]))
     told, tone = told_line(inc, zone, names)

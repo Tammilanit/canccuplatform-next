@@ -49,6 +49,10 @@ from .dev_sign_in import DevSignIn
 from .dev_sign_in_db import PgDevStore
 from .discord import Discord
 from .event_owners import ScreenApi, TenantsApi
+from .fix_actions import FixActions
+from .fix_clients import FixClients
+from .fix_db import PgFixStore
+from .fix_engine import FixEngine
 from .health import HealthWatch
 from .platform_sign_in import Platform, TenantsSuperadmins
 from .profile import make_validator
@@ -180,6 +184,34 @@ def alert_engine(
     return engine, [bus.subscribe_tenants(["screen", "bot"], facts)]
 
 
+def fix_engine(store: PgStore, alerts: AlertEngine, identity: ServiceIdentity) -> FixEngine:
+    """The fixes (#1304): the auto-fix rules under the alert engine's lease, and the typed
+    actions, through the ops sidecar (LANSTAGE_OPS_URL; without it no part is restarted or read)
+    and the modules admin acts on."""
+    env = os.environ.get
+    urls = {
+        "ops": env("LANSTAGE_OPS_URL", "").strip(),
+        "screen": env("LANSTAGE_SCREEN_URL", "").strip(),
+        "bot": env("LANSTAGE_BOT_URL", "http://bot:8080"),
+        "moments": env("LANSTAGE_MOMENTS_URL", "http://moments:8080"),
+        "tournament": env("LANSTAGE_TOURNAMENT_URL", "http://tournament:8080"),
+    }
+    clients = FixClients(urls, identity, httpx.AsyncClient(timeout=5.0))
+    fixes = FixEngine(PgFixStore(store.pool), alerts, clients, lambda: datetime.now(UTC))
+    alerts.extra = fixes.facts
+    return fixes
+
+
+async def lease_round(alerts: AlertEngine, fixes: FixEngine, watch: HealthWatch) -> None:
+    """One round of the one engine: the alerts, then the fixes on the facts it just kept. The
+    fixes' trouble never holds the alerts' storage read or sweep."""
+    await alerts.tick(watch.latest)
+    try:
+        await fixes.tick()
+    except Exception:
+        log.exception("fixes round failed")
+
+
 async def serve() -> None:
     config = load_config()
     create_logger(config.module)
@@ -238,6 +270,7 @@ async def serve() -> None:
     # drop the cache at once.
     watch = HealthWatch(health, parse_targets(os.environ.get("LANSTAGE_HEALTH_TARGETS", "")))
     alerts, alert_subscriptions = alert_engine(store, bus, identity, screen_api(identity))
+    fixes = fix_engine(store, alerts, identity)
     app = create_app(
         service,
         watch,
@@ -253,6 +286,7 @@ async def serve() -> None:
         if dev_store is None
         else DevSignIn(auth, dev_store, config.version, tailscale_cidrs()),
         alerts=alerts,
+        fixes=FixActions(fixes),
     )
 
     async def drop_cached_tenants(event: Event) -> None:
@@ -262,6 +296,7 @@ async def serve() -> None:
     async def on_platform_tenants(event: Event) -> None:
         resolver.handle_event(event)
         await on_tenants_event(event, alerts.store)
+        await on_tenants_event(event, fixes.store)
 
     subscriptions = [
         bus.subscribe(["tenants"], on_platform_tenants),
@@ -274,7 +309,7 @@ async def serve() -> None:
     engine_round = asyncio.create_task(
         alert_lease.run(
             alert_lease.ValkeyLease.from_url(config.valkey_url),
-            lambda: alerts.tick(watch.latest),
+            lambda: lease_round(alerts, fixes, watch),
             alerts.reconcile_storage,
             alerts.sweep,
         )

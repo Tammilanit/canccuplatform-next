@@ -1662,8 +1662,55 @@
     color: var(--lanstage-color-text);
     text-decoration: none;
   }
+  /* A switch that saves at once, as a form's button (Fixes, #1304). */
+  :where(.lanstage-page) button.lanstage-switch-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--lanstage-color-text);
+    font: inherit;
+    font-size: var(--lanstage-text-sm);
+    text-align: start;
+    cursor: pointer;
+  }
   .lanstage-switch-row > :last-child {
     margin-inline-start: auto;
+  }
+  .lanstage-part__acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+  }
+  .lanstage-log-lines {
+    max-height: 32rem;
+    margin: 0.75rem 0;
+    padding: 0.75rem;
+    overflow: auto;
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-background);
+    font-family: var(--lanstage-font-mono);
+    font-size: var(--lanstage-text-sm);
+    list-style: none;
+  }
+  .lanstage-log-lines > li {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr;
+    gap: 0.75rem;
+  }
+  .lanstage-log-lines code {
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .lanstage-restart-live {
+    margin: 0.5rem 0;
+    padding-inline-start: 1.25rem;
   }
   .lanstage-switch-look {
     position: relative;

@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from typing import Any
 
 import httpx
+from lanstage_kit import KitError, ServiceIdentity
 
 from lanstage_admin.alert_clients import LiveEvent
+from lanstage_admin.fix_clients import FixClients
 
 
 @dataclass
@@ -217,3 +220,43 @@ class FakeOthers:
 
     async def storage(self, tenant: str) -> tuple[int, int] | None:
         return self.used.get(tenant)
+
+
+@dataclass
+class FakeClients(FixClients):
+    calls: list[tuple[Any, ...]] = field(default_factory=list)
+    running: dict[str, list[str]] = field(default_factory=dict)
+    refuse: dict[str, KitError] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        super().__init__(
+            {m: f"http://{m}" for m in ("ops", "screen", "bot", "moments", "tournament")},
+            ServiceIdentity("admin", b"k" * 32),
+            httpx.AsyncClient(),
+        )
+
+    def _done(self, *call: Any) -> None:
+        self.calls.append(call)
+        if call[0] in self.refuse:
+            raise self.refuse[call[0]]
+
+    async def restart(self, part: str) -> dict[str, Any]:
+        self._done("restart", part)
+        return {"state": "running"}
+
+    async def screen_command(
+        self, tenant: str, device: str, command: str, actor: str | None
+    ) -> None:
+        self._done("screen", tenant, device, command, actor)
+
+    async def reconnect(self, tenant: str) -> None:
+        self._done("reconnect", tenant)
+
+    async def logs(self, part: str, lines: int = 200) -> list[dict[str, Any]]:
+        self._done("logs", part)
+        return [{"at": "2026-12-21T18:00:01Z", "text": "listening on :8080"}]
+
+    async def on_air(self, tenant: str) -> list[str]:
+        if "on_air" in self.refuse:
+            raise self.refuse["on_air"]
+        return self.running.get(tenant, [])

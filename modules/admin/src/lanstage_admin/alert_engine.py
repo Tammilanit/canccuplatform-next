@@ -178,7 +178,9 @@ class AlertEngine:
     async def _extra(self, scope: Scope) -> Mapping[str, Fact]:
         return {} if self.extra is None else await self.extra(scope)
 
-    async def note(self, scope: Scope, subject: str, what: str, fix: str) -> None:
+    async def note(
+        self, scope: Scope, subject: str, what: str, fix: str, by: str | None = None
+    ) -> None:
         """A fix's entry on the subject's open incident's timeline (#1304): "waited", "gave up"
         and each try are entries, never a change of the incident's state (legacy P4). None when
         no incident of that subject is open; another save meanwhile is tried again."""
@@ -186,7 +188,9 @@ class AlertEngine:
             inc = (await self.store.open_incidents(scope)).get(subject)
             if inc is None:
                 return
-            if await self.store.save(scope, [inc.noted(self.clock(), what, fix=fix)]):
+            if await self.store.save(
+                scope, [inc.noted(self.clock(), what, fix=fix, actor_user_id=by)]
+            ):
                 return
 
     async def _step(

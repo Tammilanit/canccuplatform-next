@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-from fakes import FakeOthers, FakeScreen, FakeTenants
+from fakes import FakeClients, FakeOthers, FakeScreen, FakeTenants
 from lanstage_kit import (
     AdminClient,
     Bus,
@@ -42,6 +42,9 @@ from lanstage_admin.dev_sign_in import DevSignIn
 from lanstage_admin.dev_sign_in_db import MemoryDevStore
 from lanstage_admin.discord import Discord
 from lanstage_admin.event_owners import ScreenApi, TenantsApi
+from lanstage_admin.fix_actions import FixActions
+from lanstage_admin.fix_engine import FixEngine
+from lanstage_admin.fix_store import MemoryFixStore
 from lanstage_admin.health import HealthWatch
 from lanstage_admin.platform_sign_in import Flags, Platform
 from lanstage_admin.profile import make_validator
@@ -200,6 +203,7 @@ class World:
     superadmins: FakeSuperadmins = field(default_factory=FakeSuperadmins)
     alerts: AlertEngine | None = None
     audits: list[tuple[object, ...]] = field(default_factory=list)
+    fixes: FixActions | None = None
 
     def browser(self, session: str | None = None) -> httpx.AsyncClient:
         """Another browser, optionally holding a session cookie."""
@@ -299,6 +303,9 @@ def world(tmp_path: Path) -> World:
     alerts = AlertEngine(
         MemoryAlertStore(), bus, FakeOthers(), alert_settings, audit, lambda: clock[0]
     )
+    fix_engine = FixEngine(MemoryFixStore(), alerts, FakeClients(), lambda: clock[0])
+    alerts.extra = fix_engine.facts
+    fixes = FixActions(fix_engine)
     app = create_app(
         service,
         watch,
@@ -320,6 +327,7 @@ def world(tmp_path: Path) -> World:
         ),
         dev=dev,
         alerts=alerts,
+        fixes=fixes,
     )
     internal = httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://admin:8080"
@@ -350,6 +358,7 @@ def world(tmp_path: Path) -> World:
         superadmins,
         alerts,
         audits,
+        fixes,
     )
 
 

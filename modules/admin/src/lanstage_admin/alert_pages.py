@@ -43,6 +43,7 @@ from .alert_views import (
     platform_band,
     platform_word,
 )
+from .fix_actions import FixActions
 from .forms import from_form
 from .health import EVERY_SECONDS, HealthWatch
 from .pages import BASE, event_of, page
@@ -97,6 +98,10 @@ def midnight(now: datetime, zone: str) -> datetime:
 Where = Callable[[Request, str], Awaitable[tuple[Scope, str, Session, str]]]
 
 
+# Who may run an incident's typed actions; a part's restart is the superadmin's (Stack health).
+FIX_RIGHTS = {"screen": "screen.devices.write", "bot": "admin.rights.write"}
+
+
 def where_of(need: Need, platform_session: PlatformSession) -> Where:
     async def where(request: Request, right: str) -> tuple[Scope, str, Session, str]:
         """(scope, the pages' base, the session, the time zone): the event's on its hostname,
@@ -119,6 +124,7 @@ def alert_pages(
     event_zone: Callable[[str], Awaitable[str]],
     event_flags: Callable[[str], Awaitable[dict[str, bool]]],
     names_of: Names,
+    fixes: FixActions | None = None,
 ) -> list[Route]:
     where = where_of(need, platform_session)
 
@@ -229,6 +235,10 @@ def alert_pages(
                 if session.has(right)
             }
         )
+        if fixes is not None and scope is None:
+            can.add("part")
+        elif fixes is not None:
+            can |= {w for w, r in FIX_RIGHTS.items() if session.superadmin or session.has(r)}
         now = engine.clock()
         names = await names_of(people([inc]))
         body = incident_detail(inc, base, now, zone, names, can)
@@ -251,8 +261,24 @@ def alert_pages(
     async def mute_page(request: Request) -> Response:
         return await incident_body(request, sheet=True)
 
+    async def fix(request: Request, action: str) -> Response:
+        """An incident's typed action (D11): Reload or Identify its screen, Reconnect the bot."""
+        word = "bot" if action == "reconnect" else "screen"
+        scope, base, session, _ = await where(request, FIX_RIGHTS[word])
+        inc = await engine.store.incident(scope, request.path_params["id"])
+        if fixes is None or scope is None or inc is None or not inc.subject.startswith(word):
+            raise KitError("Not found.", status=404, code="not_found")
+        if word == "bot":
+            await fixes.reconnect(scope, session.user_id)
+        else:
+            device = inc.subject.removeprefix("screen:")
+            await fixes.screen(scope, session.user_id, device, action, inc.name or device)
+        return RedirectResponse(f"{base}/incidents/{inc.id}?saved=1", status_code=303)
+
     async def act(request: Request) -> Response:
         action = request.path_params["action"]
+        if action in ("reload", "identify", "reconnect"):
+            return await fix(request, action)
         right = {
             "ack": "admin.alerts.ack",
             "mute": "admin.alerts.mute",

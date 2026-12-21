@@ -39,9 +39,10 @@ OPEN_PATHS = frozenset(
         "/api/admin/session",
         "/api/admin/session/sign-out",
         "/stack",  # Stack health (#1302)
+        "/fixes",  # Fixes (#1304)
     }
 )
-OPEN_PREFIXES = ("/static/", "/api/admin/platform/", "/stack/")
+OPEN_PREFIXES = ("/static/", "/api/admin/platform/", "/stack/", "/fixes/")
 
 
 class NotSuperadmin(KitError):

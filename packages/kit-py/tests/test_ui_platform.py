@@ -47,6 +47,7 @@ def test_the_console_s_menu_and_bar_lead_to_stack_health() -> None:
     assert 'href="/admin/stack" aria-current="page">' in doc
     assert doc.count('href="/admin/stack" aria-current="page">') == 2  # the menu and the bar
     assert '<span class="lanstage-i lanstage-i--pulse" aria-hidden="true"></span>Stack<' in doc
+    assert doc.count('href="/admin/fixes"') == 2  # Fixes (#1304), beside it in both
     assert 'popovertarget="lanstage-menu"' in doc and "Demo Superadmin" in doc
     assert '<form method="post" action="/admin/sign-out">' in doc
     # No event menu: a platform session holds no event rights, and no Quick add.
