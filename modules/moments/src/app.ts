@@ -4,6 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { install, installServiceIdentity, installTenancy } from "@lanstage/kit/fastify";
 import type { AppDeps } from "./http.js";
 import { devRoutes } from "./dev-cleanup.js";
+import { adminStatusRoutes } from "./admin-status.js";
 import { internalRoutes, venueRoutes } from "./module-routes.js";
 import { announceRoutes } from "./announce/routes.js";
 import { cueRoutes, packRoutes } from "./cues/routes.js";
@@ -35,6 +36,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   void app.register((internal, _opts, done) => {
     installServiceIdentity(internal, deps.service);
     internalRoutes(internal, deps);
+    adminStatusRoutes(internal, deps);
     devRoutes(internal, deps);
     done();
   });

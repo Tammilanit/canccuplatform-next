@@ -291,15 +291,20 @@ async def get_code_internal(request: Request) -> Response:
         return JSONResponse(await code_now(d, ctx, purpose))
 
 
+async def count(conn: Any, purpose: str) -> int:
+    """A purpose's check-ins this event: names nobody, so it is no presence data. The Screen's
+    Right now box and admin's People tile (status.py) read it."""
+    return int(
+        await conn.fetchval("SELECT count(*) FROM notify_check_ins WHERE purpose = $1", purpose)
+    )
+
+
 async def get_count_internal(request: Request) -> Response:
-    """For the screen's Right now box: a count names nobody, so it is no presence data."""
     d, ctx, purpose = await _screen_read(request, "read check-in counts")
     with tenant_scope(ctx["tenant_id"]):
         async with d.db.tenant() as conn:
-            count = await conn.fetchval(
-                "SELECT count(*) FROM notify_check_ins WHERE purpose = $1", purpose
-            )
-    return JSONResponse({"purpose": purpose, "count": count})
+            n = await count(conn, purpose)
+    return JSONResponse({"purpose": purpose, "count": n})
 
 
 async def post_check_in(request: Request) -> Response:

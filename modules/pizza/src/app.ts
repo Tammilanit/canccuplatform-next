@@ -1,4 +1,5 @@
-/** The pizza module's Fastify app: health and the API, every route on an event's hostname. */
+/** The pizza module's Fastify app: health and the API, every route on an event's hostname but
+ * admin's status read, which modules call by the service name (status-route.ts). */
 import Fastify from "fastify";
 import type { FastifyInstance } from "fastify";
 import { install, installTenancy } from "@lanstage/kit/fastify";
@@ -18,6 +19,7 @@ import { readerKeyRoutes } from "./reader-key.js";
 import { readerRoutes } from "./reader-routes.js";
 import { receiptRoutes } from "./receipts.js";
 import { recordRoutes } from "./record-routes.js";
+import { statusRoutes } from "./status-route.js";
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   // One trusted hop, Caddy: request.ip is the address Caddy appended, never one a client sent.
@@ -49,6 +51,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     },
   );
   photoBodies(app);
+  statusRoutes(app, deps);
   void app.register((event, _opts, done) => {
     installTenancy(event, deps.tenants);
     const noted = new Set<string>();
