@@ -602,9 +602,9 @@ paths:
       summary: Who plays which game now
       description: |
         A signed-in member of the event, or right `bot.presence.read`. The guild members' "playing" activities,
-        grouped by the event's games (matched as in contracts/games.md). Activities of a hidden game are left out
-        entirely; unmatched activities form one entry with `game_id: null` and `name: null`. Only platform users
-        are named; other guild members are only counted. `available: false` with empty lists when no guild is bound,
+        grouped by the event's games (matched as in contracts/games.md). Activities of a hidden game, and those
+        that match no game, are left out entirely (#1262: the entry with `game_id: null` and `name: null` that held
+        them is no longer sent). Only platform users are named; other guild members are only counted. `available: false` with empty lists when no guild is bound,
         the client is not ready or the feed's feature flag is off.
       parameters:
         - name: game_id
@@ -654,8 +654,8 @@ paths:
       summary: Players per game now, counts only, for the screens
       description: |
         The live state of `getPlaying` as counts: per game of the event's catalogue its `player_count`, never who
-        (contracts/bot.md, For the screens). Activities of a hidden game are left out entirely; unmatched activities
-        form one entry with `game_id: null` and `name: null`. While the event has no catalogue, each game Discord
+        (contracts/bot.md, For the screens). Activities of a hidden game, and those that match no game, are left
+        out entirely. While the event has no catalogue, each game Discord
         detected (an activity with an application id) is its own entry, with `game_id: null`, its `application_id`
         and its Discord name (additive, #916). With `listed` (additive, #1386), also `others_players`: the people
         playing any game past the first `listed`, each once. Bots are counted nowhere; every person
@@ -1079,10 +1079,10 @@ components:
             properties:
               game_id:
                 type: [string, "null"]
-                description: The game in the event's catalogue; `null` for the one entry grouping every unmatched activity.
+                description: The game in the event's catalogue. `null` was the entry grouping every unmatched activity, no longer sent (#1262).
               name:
                 type: [string, "null"]
-                description: The game's name; `null` for the unmatched entry (activity names are never shown).
+                description: The game's name. `null` was the unmatched entry's, no longer sent (#1262; activity names are never shown).
               player_count:
                 type: integer
                 minimum: 0
@@ -1136,7 +1136,7 @@ components:
           description: When the bot last wrote the live state; `null` when not available.
         games:
           type: array
-          description: Most players first; among equals the unmatched entry last, then by name.
+          description: Most players first; among equals by name. Activities that match no game are in no entry (#1262).
           items:
             type: object
             required: [game_id, name, player_count]
@@ -1144,15 +1144,15 @@ components:
             properties:
               game_id:
                 type: [string, "null"]
-                description: The game in the event's catalogue; `null` for a Discord-detected game and for the one entry grouping every unmatched activity.
+                description: The game in the event's catalogue; `null` for a Discord-detected game.
               application_id:
                 type: string
                 description: |
                   Only on a game Discord detected while the event has no catalogue (additive, #916): its Discord application id,
-                  the entry's key. Absent on catalogue games and on the unmatched entry.
+                  the entry's key. Absent on catalogue games.
               name:
                 type: [string, "null"]
-                description: The game's name (the catalogue's, or for a Discord-detected game the name most of its players carry); `null` for the unmatched entry (free text is never shown).
+                description: The game's name (the catalogue's, or for a Discord-detected game the name most of its players carry); free text is never shown.
               player_count:
                 type: integer
                 minimum: 1
