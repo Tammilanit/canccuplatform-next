@@ -2,11 +2,12 @@
 // then the page says what the server is doing as it does it ("Reading the receipt…", "Checking
 // the prices…"), read from the server's own steps, and goes where the server says. A read past
 // the page's time limit, counted from the end of the upload, says so and offers the form again;
+// an upload that sends nothing for that long says so too;
 // a busy reader's Try again counts down and sends itself. A menu read (#789 items 2 and 15) says
 // how many pages it reads, waits longer for more pages, and ends with its table's fields to post
 // (the table is kept nowhere else); a button marked `data-plain` (the table's own actions) sends
 // the form as it is. Without a script each form posts and redirects as before.
-/* global XMLHttpRequest, URL */
+/* global XMLHttpRequest, URL, CSSStyleSheet */
 (function () {
   "use strict";
 
@@ -74,8 +75,22 @@
   // page (the XHR followed it) is opened, any other page replaces this one.
   function answered(form, xhr) {
     var action = new URL(form.action, window.location.href).href;
-    if (xhr.responseURL && xhr.responseURL !== action) window.location.assign(xhr.responseURL);
-    else document.documentElement.innerHTML = xhr.responseText;
+    if (xhr.responseURL && xhr.responseURL !== action) {
+      window.location.assign(xhr.responseURL);
+      return;
+    }
+    document.documentElement.innerHTML = xhr.responseText;
+    // The page keeps this page's CSP, whose nonce is not the one the new page's own <style> (the
+    // event's theme) carries, so it is refused: its styles come in as constructed sheets, which
+    // the CSP does not judge. Only the styles the server marked with its nonce, as the CSP would.
+    var own = new DOMParser().parseFromString(xhr.responseText, "text/html");
+    var sheets = [];
+    own.querySelectorAll("style[nonce]").forEach(function (style) {
+      var sheet = new CSSStyleSheet();
+      sheet.replaceSync(style.textContent || "");
+      sheets.push(sheet);
+    });
+    document.adoptedStyleSheets = sheets;
   }
 
   function send(form, submitter) {
@@ -86,7 +101,15 @@
     xhr.open("POST", form.action);
     xhr.setRequestHeader("Accept", "application/x-ndjson");
     var limit = timeoutOf(form, data);
+    // An upload may take as long as it needs while it sends, but one that sends nothing for the
+    // limit has stalled: neither its end nor an error would ever come.
+    var idle = 0;
+    var sending = function () {
+      clearTimeout(idle);
+      idle = setTimeout(lost, limit);
+    };
     xhr.upload.onprogress = function (e) {
+      sending();
       if (e.lengthComputable)
         say(form, form.getAttribute("data-sending"), Math.round((100 * e.loaded) / e.total));
     };
@@ -137,6 +160,7 @@
     // The limit is the server's read: it starts once the photos are sent, so a slow upload on
     // phone Wi-Fi (the bar shows it) is not taken for a slow read and read again.
     xhr.upload.onload = function () {
+      clearTimeout(idle);
       setTimeout(lost, limit);
     };
     xhr.onerror = lost;
@@ -151,6 +175,7 @@
     };
     busy(form, true);
     say(form, form.getAttribute("data-sending"), 0);
+    sending();
     xhr.send(data);
   }
 

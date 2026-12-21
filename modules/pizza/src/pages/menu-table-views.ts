@@ -15,7 +15,7 @@ import { PREFIX, formKey } from "./kit.js";
 import type { PageCtx } from "./kit.js";
 import type { MessageKey } from "./messages.js";
 import { menuProgressAttrs } from "./menu-read-views.js";
-import { tableFields } from "./menu-table.js";
+import { MAX_ROWS, tableFields } from "./menu-table.js";
 import type { Table } from "./menu-table.js";
 import { readErrorView } from "./read-errors.js";
 import type { ReadFailure } from "./read-errors.js";
@@ -84,6 +84,7 @@ export function tableView(
   o: { pizzeriaId: string; pizzeria: string; table: Table; failure?: ReadFailure | null },
 ): Html {
   const { rows, notes, conflicts } = o.table;
+  const full = rows.length >= MAX_ROWS;
   const action = `${PREFIX}crew/pizzerias/${encodeURIComponent(o.pizzeriaId)}/read/table`;
   const items = rows.flatMap((r, i) => (r.kind === "item" ? [i] : []));
   const bases = rows.flatMap((r, i) => (r.kind === "base" ? [i] : []));
@@ -204,6 +205,7 @@ export function tableView(
       class: "pizza-form pizza-menu-read",
       "data-shrink": "",
       "data-menu-table": "",
+      "data-max-rows": String(MAX_ROWS),
       ...menuProgressAttrs(c),
     })}>
       ${formKey()}
@@ -252,9 +254,19 @@ export function tableView(
               ${ownTable(gathered, false)}`
       }
       <div class="lanstage-cluster">
-        <button class="lanstage-button lanstage-button--secondary" type="submit" name="do" value="add" data-plain>
+        <button${attrs({
+          class: "lanstage-button lanstage-button--secondary",
+          type: "submit",
+          name: "do",
+          value: "add",
+          "data-plain": "",
+          disabled: full,
+        })}>
           ${c.t("menuread.add")}
         </button>
+        <p${attrs({ class: "lanstage-muted lanstage-small", "data-rows-full": "", hidden: !full })}>
+          ${c.t("menuread.rows_full", { n: MAX_ROWS })}
+        </p>
       </div>
       <fieldset class="pizza-menu-more">
         <legend>${c.t("menuread.more")}</legend>

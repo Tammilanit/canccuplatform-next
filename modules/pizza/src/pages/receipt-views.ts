@@ -201,7 +201,13 @@ export function checkView(
     const rest = l.amount_cents - covered.reduce((s, p) => s + (p.suggested_cents ?? 0), 0);
     return covered.length === 0 || rest === 0
       ? []
-      : [{ name: c.t("check.group_extra", { line: l.text }), amount_cents: rest }];
+      : [
+          {
+            name: c.t("check.group_extra", { line: l.text }),
+            amount_cents: rest,
+            unsure: l.unsure,
+          },
+        ];
   });
   const first =
     toCheck.length + unmatched.length === 0
@@ -251,7 +257,7 @@ export function checkView(
                   <ul class="pizza-people pizza-list">
                     ${[...extras, ...beyond].map((l) => {
                       // A fee or a discount goes into the total too: marked as a pizza's line is.
-                      const unsureLine = "unsure" in l && l.unsure === true;
+                      const unsureLine = l.unsure === true;
                       return html`<li class="pizza-person${unsureLine ? " pizza-unsure" : ""}">
                         <span class="pizza-person__text"
                           ><span class="pizza-person__name">${l.name}</span>${

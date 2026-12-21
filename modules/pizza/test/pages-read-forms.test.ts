@@ -145,6 +145,18 @@ describe.skipIf(!DATABASE_URL)("the menu table's form", () => {
     expect(rowCount(r.body)).toBe(299);
   });
 
+  it("adds no row past the 300 its form carries, and says so on Add a row", async () => {
+    const one = read()[0] as MenuRow;
+    const rows = Array.from({ length: 300 }, (_, i) => ({ ...one, number: String(i + 1) }));
+    const fields = tableFields({ rows, notes: [], conflicts: [] });
+    const r = await upload(w, "organiser", table(), [], { ...fields, do: "add" });
+    expect(r.statusCode).toBe(200);
+    expect(rowCount(r.body)).toBe(300);
+    expect(r.body).toMatch(/<button[^>]*value="add"[^>]*disabled/);
+    expect(text(r.body)).toContain("A table holds at most 300 rows");
+    expect(r.body).toContain('data-max-rows="300"');
+  });
+
   it("deletes the row it was drawn for when an earlier row was cleared", async () => {
     const fields = tableFields({ rows: read().slice(0, 3), notes: [], conflicts: [] });
     for (const k of ["name", "number", "price"]) fields[`row[0][${k}]`] = "";

@@ -171,7 +171,9 @@ export function act(t: Table, action: string): Table {
   const i = Number(a);
   const j = Number(b);
   const valid = (n: number) => Number.isInteger(n) && n >= 0 && n < t.rows.length;
+  // The form carries 300 rows (MAX_TABLE_FIELDS): one more would refuse the whole table.
   if (verb === "add") {
+    if (t.rows.length >= MAX_ROWS) return t;
     const page = Math.max(1, ...t.rows.map((r) => r.page));
     return { ...t, rows: [...t.rows, blank(page)] };
   }
