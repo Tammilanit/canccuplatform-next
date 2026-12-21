@@ -153,7 +153,7 @@ test("a pack built by a script lists PNG sheets beside SVGs, and --check compare
   assert.deepEqual(checkPage(html, head, repo).diffs.map((d) => d.src), ["docs/design/png-pack/01-a-1280.png"]);
 });
 
-test("a row that links a reference PNG before its SVG takes the SVG as the sheet, and a remote link is none", (t) => {
+test("a row that links a reference PNG before its SVG takes the SVG as the sheet, and a remote link, protocol-relative too, is none", (t) => {
   t.after(() => {
     rmSync(join(repo, "docs/design/ref-pack"), { recursive: true, force: true });
     rmSync(join(repo, "docs/design/ref-pack.md"), { force: true });
@@ -163,7 +163,8 @@ test("a row that links a reference PNG before its SVG takes the SVG as the sheet
     join(repo, "docs/design/ref-pack.md"),
     "# Ref pack\n\n## Every mockup\n\n| Reference | Sheet | Shows |\n|---|---|---|\n" +
       "| [old.png](ref-pack/old.png) | [01-a.svg](ref-pack/01-a.svg) | The first |\n" +
-      "| [far](https://example.invalid/far.png) | The second, elsewhere |\n",
+      "| [far](https://example.invalid/far.png) | The second, elsewhere |\n" +
+      "| [cdn](//cdn.example.invalid/x.svg) | The third, protocol-relative |\n",
   );
   writeFileSync(join(repo, "docs/design/ref-pack/old.png"), png(7));
   writeFileSync(join(repo, "docs/design/ref-pack/01-a.svg"), "<svg xmlns='http://www.w3.org/2000/svg'/>");
