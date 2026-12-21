@@ -109,6 +109,24 @@ describe("the level follows the hype", () => {
     });
   });
 
+  // #1396, PR #833: the player lets the hype gate the effects only where it moves the level.
+  it("tells the player whether the hype moves the zone's level", () => {
+    const moves = (o: { pin?: MotionLevel | null; follow?: boolean }) =>
+      displayOf({
+        tokens: {},
+        items: [],
+        pin: o.pin ?? null,
+        settings: settings({ follow_the_day: o.follow ?? true }),
+        at: AT,
+        hype: sent(0.1, "quiet"),
+      }).display.hype_moves_level;
+    expect(moves({})).toBe(true);
+    expect(moves({ pin: "party" })).toBe(false);
+    expect(moves({ follow: false })).toBe(false);
+    const none = displayOf({ tokens: {}, items: [], pin: null, settings: settings({}), at: AT });
+    expect(none.display).not.toHaveProperty("hype_moves_level");
+  });
+
   it("reads only a well-formed hype from the event", () => {
     expect(hypeOf({ level: 2, phase: "live", item: null })).toEqual({
       level: 1,
