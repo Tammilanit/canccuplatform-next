@@ -200,7 +200,7 @@ if (opts["dry-run"]) {
         ]
       : []),
     ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []), // prettier-ignore
-    ...(want("guard") ? guardListed(guardThemes(part)) : []), ...(want("fit") ? guardListed(undefined, true) : []), // prettier-ignore
+    ...(want("guard") ? guardListed(guardThemes(part, list(opts.themes))) : []), ...(want("fit") ? guardListed(undefined, true) : []), // prettier-ignore
   ];
   for (const name of want("screens") ? screenNames : []) {
     lines.push(`  ${name}.png  ${at("/screen/")}  (a paired screen)`);
@@ -328,7 +328,7 @@ try {
     }
   }
   // Each theme's layout (its `--part` share, #1093), then the fit sweep (#1007, #1088).
-  if (want("guard")) await guardRun({ browser, demo, at, cookieOn, fail, ok, themes: guardThemes(part) }).catch((err) => fail(`guard: ${firstLine(err)}`)); // prettier-ignore
+  if (want("guard")) await guardRun({ browser, demo, at, cookieOn, fail, ok, themes: guardThemes(part, list(opts.themes)) }).catch((err) => fail(`guard: ${firstLine(err)}`)); // prettier-ignore
   if (want("fit")) await guardRun({ browser, demo, at, cookieOn, fail, ok, sweep: true }).catch((err) => fail(`fit: ${firstLine(err)}`)); // prettier-ignore
   await brandKitShots(run);
   if (want("theming")) {

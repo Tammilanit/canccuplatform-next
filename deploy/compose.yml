@@ -628,8 +628,9 @@ volumes:
   # Shared files (uploads, profile assets); mounted at /files in every module that needs it, as
   # /files/<tenant>/<module>/ and /files/_platform/<module>/, owned by 65534 (files-init).
   files:
-  # The host's auto-deploy (setup/deploy, root) writes status.json here; only hello reads it. The
-  # name is fixed because setup/deploy finds the volume by it.
+  # The host's auto-deploy (setup/deploy, root) writes status.json here; hello (its health check)
+  # and screen (the deployed commit, #1026) read it. The name is fixed because setup/deploy finds
+  # the volume by it.
   deploy-status:
     name: lanstage_deploy-status
   # Holds only the render job's Unix socket; mounted in screen-render and, read-only, in screen.

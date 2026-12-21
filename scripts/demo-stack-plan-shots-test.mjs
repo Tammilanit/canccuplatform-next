@@ -294,6 +294,17 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     assert.ok(one.length > 0 && two.length > 0);
     assert.deepEqual([...one, ...two].sort(), [...all].sort());
     assert.deepEqual([...themes(one)].filter((t) => themes(two).has(t)), []);
+    // `--themes` narrows the guard as it does the screens, so a local run that adds the studios
+    // does not publish (and leave behind) every other theme first.
+    assert.deepEqual([...themes(guard("--themes", "daylight"))], ["daylight"]);
+    assert.deepEqual([...themes(guard("--themes", "default,daylight", "--part", "2/2"))].sort(), [...themes(guard("--themes", "default,daylight"))].filter((t) => themes(two).has(t)).sort());
+    // Only on a local run: a player PR's guard shards, which the plan gives the screens' one
+    // theme, still check every theme between them, each check once.
+    const shards = plan({ event: "pull_request", paths: ["modules/screen/player/src/announce.css"] }).shards.filter((s) => s.shard.startsWith("guard"));
+    assert.deepEqual(shards.map((s) => s.shard), ["guard-1", "guard-2"]);
+    const ci = shards.map((s) => guard(...s.select.split(" ").filter(Boolean)));
+    assert.ok(ci.every((lines) => lines.length > 0), "a guard shard checks nothing");
+    assert.deepEqual(ci.flat().sort(), [...all].sort());
   }); // prettier-ignore
   // In a repo of its own: the file at the revision, not the working tree's (an edit a PR adding
   // a page makes, before its commit, AGENTS.md step 4).

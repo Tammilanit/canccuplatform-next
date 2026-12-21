@@ -5,7 +5,9 @@
 // scripts/demo-screenshots, with playwright-core installed:
 //   node scripts/discord-frame.mjs --dumps <dir> --out <dir> [--scenes <module>]
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 const esc = (s) =>
@@ -126,9 +128,11 @@ export class Dump {
     const token = callback?.path.split("/")[3];
     const edits = this.json.edits.filter((e) => e.token === token);
     const first = answers[0].body.data ?? {};
-    const body = edits.length
-      ? edits.at(at).body
-      : (answers.at(-1).body.data ?? {});
+    const edit = edits.length ? edits.at(at) : undefined;
+    if (edits.length && !edit)
+      throw new Error(`interaction ${n} has no edit ${at}`);
+    // A data-less answer (type 6, "edit later") with no edit after it has nothing to draw.
+    const body = edit ? edit.body : answers.at(-1).body.data;
     if (!body) throw new Error(`interaction ${n} has no answer to show`);
     return { body, private: ((first.flags ?? body.flags ?? 0) & 64) !== 0 };
   }
@@ -138,19 +142,43 @@ export class Dump {
     if (!forms[n]) throw new Error(`no form ${n}`);
     return forms[n].body.data;
   }
-  /** Every version of the messages posted or edited in a channel, in order. */
+  /**
+   * Every version of the messages posted or edited in a channel, in order; `edit` is false for a
+   * new message. A PATCH carries only what it changes (the fake merges it into the message), so
+   * each version is its message's merged state, kept per message id.
+   */
   versions(channel) {
     const ids = Object.entries(this.json.channels)
       .filter(([, c]) => c.name === channel || (channel === "dm" && c.dm_to))
       .map(([id]) => id);
-    return this.json.requests
-      .filter((r) => ["POST", "PATCH"].includes(r.method) && r.status < 300)
-      .filter((r) =>
-        ids.some((id) =>
+    const out = [];
+    for (const id of ids) {
+      const calls = this.json.requests.filter(
+        (r) =>
+          ["POST", "PATCH"].includes(r.method) &&
+          r.status < 300 &&
           new RegExp(`^/channels/${id}/messages(/\\d+)?$`).test(r.path),
-        ),
-      )
-      .map((r) => r.body);
+      );
+      // The record keeps no POST's answer, so a post's message id is the channel's message in the
+      // same place (the fake keeps them in post order). A deleted one would shift them: refuse.
+      const kept = this.json.channels[id].messages.map((m) => m.id);
+      const posts = calls.filter((r) => r.method === "POST");
+      if (posts.length !== kept.length)
+        throw new Error(
+          `${channel}: ${posts.length} messages posted, ${kept.length} kept; cannot tell them apart`,
+        );
+      const state = new Map();
+      for (const r of calls) {
+        const edit = r.method === "PATCH";
+        const msg = edit ? r.path.split("/").at(-1) : kept[posts.indexOf(r)];
+        const body = { ...state.get(msg), ...r.body };
+        state.set(msg, body);
+        out.push({ at: this.json.requests.indexOf(r), body, edit });
+      }
+    }
+    return out
+      .sort((a, b) => a.at - b.at)
+      .map(({ body, edit }) => ({ body, edit }));
   }
 }
 
@@ -213,4 +241,10 @@ async function main() {
   await browser.close();
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main();
+// Node runs a script from its real path, so compare with that as a URL: a checkout path with a
+// space, or a link, would otherwise never match, and the script would exit 0 drawing nothing.
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+)
+  await main();

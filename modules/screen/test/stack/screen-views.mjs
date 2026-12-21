@@ -294,13 +294,17 @@ export function chosen({
 /**
  * The layout guard's themes for `part` [i, n] (its CI shards, #1093): the i-th of n runs of the
  * themes in order, each about as long, since every theme checks the same views. All without one.
+ * `themes` (`--themes`) narrows that share on a local run; the cut stays the same. CI's guard
+ * shards never get `--themes` (demo-stack-plan.mjs `shardsFor`): they check every theme.
  */
-export function guardThemes(part = null) {
-  if (!part) return THEMES;
+export function guardThemes(part = null, themes = THEMES) {
+  if (!part) return THEMES.filter((t) => themes.includes(t));
   const [i, n] = part;
   if (!(Number.isInteger(i) && Number.isInteger(n) && i >= 1 && i <= n))
     throw new Error(`bad part ${i}/${n}`);
-  return THEMES.filter((_, k) => Math.floor((k * n) / THEMES.length) === i - 1);
+  return THEMES.filter(
+    (t, k) => Math.floor((k * n) / THEMES.length) === i - 1 && themes.includes(t),
+  );
 }
 
 /**
