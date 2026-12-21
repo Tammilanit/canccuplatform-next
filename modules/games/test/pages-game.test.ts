@@ -116,6 +116,21 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
       expect((await game(RACING)).store_links_own).toBe(false);
     });
 
+    it("an edited store link keeps the crew's other own links", async () => {
+      const gog = { store: "gog", url: "https://www.gog.com/game/racing" };
+      await w.call("admin", "PATCH", `/api/games/catalogue/${RACING}`, {
+        revision: 1,
+        store_links: [{ store: "other", url: "https://shop.example.org/racing" }, gog],
+      });
+      await post(w, "admin", `/crew/games/${RACING}`, {
+        store_url: "https://store.steampowered.com/app/4242",
+      });
+      expect((await game(RACING)).store_links).toEqual([
+        { store: "steam", url: "https://store.steampowered.com/app/4242" },
+        gog,
+      ]);
+    });
+
     it("sets the crew's own wiki address and changes nothing it was not given", async () => {
       await setWiki();
       const before = w.audit.length;
