@@ -96,7 +96,7 @@ export function shownAt(
 
 /**
  * A box the zone, as set, leaves waiting while its statistics are empty, as they all are until
- * their source comes (#389): Studio's gallery note follows this, not the layout alone.
+ * the bot has counted something: Studio's gallery note follows this, not the layout alone.
  */
 export function waitsWhileEmpty(
   source: LayoutRegion,

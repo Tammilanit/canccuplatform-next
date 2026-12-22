@@ -116,11 +116,11 @@ export function hoursHere(minutes: number): string {
 export const NOT_PLAYED = "Not played here yet";
 
 /**
- * Main games' line: "9 playing now · 41 h here"; a phone's row, beside Move up and Move down,
- * drops "playing" (`static/games-crew.css`, `.gms-wide`) to keep it on one line.
+ * Main games' line: "9 now · 41 h here", the short form on every width: beside Move up, Move
+ * down and the Main game badge a computer's row cut "9 playing now · 41 h here" too.
  */
 export function mainLine(r: Row): Html {
-  const now = r.now > 0 ? html`${r.now}<span class="gms-wide"> playing</span> now` : "";
+  const now = r.now > 0 ? html`${r.now} now` : "";
   const hours = hoursHere(r.minutes);
   if (now === "" && hours === "") return html`${NOT_PLAYED}`;
   return html`${now}${now !== "" && hours !== "" ? " · " : ""}${hours}`;

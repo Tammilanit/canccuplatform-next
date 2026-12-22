@@ -7,7 +7,7 @@ import type { TenantContext } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
 import { gamesMoved, gamesReads, readGames } from "../src/compose/games-read.js";
 import type { GameRead, LiveSurge } from "../src/compose/hot-game.js";
-import { contentFacts } from "../src/compose/content.js";
+import { contentFacts, sourceTypes } from "../src/compose/content.js";
 import type { ContentDeps } from "../src/compose/content.js";
 import { noSources } from "../src/compose/sources.js";
 import type { BotPlaying } from "../src/compose/sources.js";
@@ -70,6 +70,58 @@ describe("the games reads", () => {
     await w.read(T0 + 90_000);
     expect(w.reads.surges).toBe(2);
     expect(await gamesMoved(w.kv, "alpha", "agenda.item.changed")).toBe(false);
+  });
+
+  // The bot counts the minute (bot.presence.counted) just before games stores it from
+  // bot.activities.counted: a read in between answers the minute before (#1412).
+  it("keeps a counted minute's mark until the surges read hold that minute", async () => {
+    const w = world();
+    const upTo = (at: number) => [{ ...surge, minutes: [{ at: new Date(at).toISOString(), players: 5 }] }]; // prettier-ignore
+    w.answers.surges = upTo(T0 - 60_000);
+    await w.read(T0);
+    const counted = T0 + 30_000;
+    await gamesMoved(w.kv, "alpha", "bot.presence.counted", { counted_at: new Date(counted).toISOString() }); // prettier-ignore
+    const early = await w.read(T0 + 31_000);
+    expect(w.reads.surges).toBe(2);
+    // Not stored yet: read again at the first chance, 30 s on.
+    expect(early.changesAt).toBe(T0 + 61_000);
+    w.answers.surges = upTo(counted);
+    expect((await w.read(T0 + 61_000)).surges).toEqual(upTo(counted));
+    expect(w.reads.surges).toBe(3);
+    // Caught up: the mark is gone, and the kept answer holds.
+    await w.read(T0 + 92_000);
+    expect(w.reads.surges).toBe(3);
+  });
+
+  it("keeps a newer minute's mark counted while a read clears the one before", async () => {
+    const w = world();
+    const upTo = (at: number) => [{ ...surge, minutes: [{ at: new Date(at).toISOString(), players: 5 }] }]; // prettier-ignore
+    const first = T0 + 30_000;
+    const next = T0 + 90_000;
+    const counted = (at: number) => gamesMoved(w.kv, "alpha", "bot.presence.counted", { counted_at: new Date(at).toISOString() }); // prettier-ignore
+    w.answers.surges = upTo(first);
+    await counted(first);
+    // The next minute is counted between the read's look at the mark and its clearing of it.
+    const get = w.kv.get.bind(w.kv);
+    let racing = false;
+    w.kv.get = async (key) => {
+      const value = await get(key);
+      if (racing && key.endsWith("surges-stale")) {
+        racing = false;
+        await counted(next);
+      }
+      return value;
+    };
+    const sources = {
+      gamesSurges: () => {
+        racing = true;
+        return Promise.resolve(w.answers.surges);
+      },
+    };
+    const facts = await withTenant("alpha", () => readGames(w.kv, sources, "alpha", T0 + 31_000, BOTH)); // prettier-ignore
+    expect(facts.surges).toEqual(upTo(first));
+    // The newer minute's mark stays: the next build reads again rather than keep the minute before.
+    expect(facts.changesAt).toBe(T0 + 61_000);
   });
 
   it("asks for a rebuild while a surge is drawn, none with nothing on", async () => {
@@ -159,5 +211,21 @@ describe("an ignored game", () => {
     const d = deps([surge]);
     const { facts: f } = await withTenant("alpha", () => contentFacts(d, ctx, "main", new Set(["hot_game"]), [], T0, true)); // prettier-ignore
     expect((f.playing as { games: { game_id: string }[] }).games.map((g) => g.game_id)).toEqual(["g_1"]); // prettier-ignore
+  });
+});
+
+// A Moments hot game draws Screen's own fields wherever it lands (zone-claims.ts, hotClaim), and
+// the hub's view carries the hot game as it may (NOW_TYPES), so its surges are read then (#1412).
+describe("the hot game's surges are read", () => {
+  const claim = [{ template: "hot_game" }];
+
+  it("for a Moments hot game in a zone whose boxes draw no hot game nor Playing now", () => {
+    expect(sourceTypes(new Set(["clock"]), claim, true).has("hot_game")).toBe(true);
+    expect(sourceTypes(new Set(["clock"]), [], true).has("hot_game")).toBe(false);
+  });
+
+  it("for the hub's view of a zone with a hot game and no Playing now", () => {
+    const hub = sourceTypes(new Set(["hot_game", "photo", "stats"]), [], false);
+    expect([...hub].sort()).toEqual(["hot_game", "stats"]);
   });
 });

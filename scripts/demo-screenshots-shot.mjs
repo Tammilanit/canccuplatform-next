@@ -68,7 +68,8 @@ export function pageHeadSeen(doc = document) {
   const desc = doc.querySelector("main .lanstage-pagehead__desc");
   return {
     head: doc.querySelector("main .lanstage-pagehead") !== null,
-    text: desc ? textOf(desc).replace(/\s+/g, " ").trim() : "",
+    // Trimmed only, whitespace inside kept: the twins count it, so all three read one length.
+    text: desc ? textOf(desc).trim() : "",
   };
 }
 

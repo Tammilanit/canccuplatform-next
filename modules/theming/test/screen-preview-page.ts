@@ -7,8 +7,9 @@
  */
 import type { Page, Route } from "playwright-core";
 import { expect } from "vitest";
-import { demoZip } from "./packaging.js";
+import { demoFiles } from "./packaging.js";
 import type { studioSuite } from "./studio-page.js";
+import { packageZip } from "./zips.js";
 
 type Suite = ReturnType<typeof studioSuite>;
 
@@ -117,8 +118,16 @@ export async function openStudio(
   return { page, posted };
 }
 
-/** A draft whose CSS differs from what is published, so Publish waits for its previews. */
-export async function heldDraft(s: Suite): Promise<void> {
+/**
+ * A draft whose CSS differs from what is published, so Publish waits for its previews; `css` is
+ * added to its theme.css.
+ */
+export async function heldDraft(s: Suite, css = ""): Promise<void> {
+  const files = await demoFiles("terminal");
+  files["css/theme.css"] = Buffer.concat([
+    files["css/theme.css"] ?? Buffer.alloc(0),
+    Buffer.from(`\n${css}\n`),
+  ]);
   const res = await fetch(`${s.origin}/api/theming/draft/package`, {
     method: "PUT",
     headers: {
@@ -126,7 +135,7 @@ export async function heldDraft(s: Suite): Promise<void> {
       origin: s.origin,
       "content-type": "application/zip",
     },
-    body: new Uint8Array(await demoZip("terminal")),
+    body: new Uint8Array(packageZip(files)),
   });
   expect(res.status).toBe(200);
 }

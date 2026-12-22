@@ -40,6 +40,16 @@ test("the shot reads a description without a status chip's hidden tooltip, as th
   assert.equal(descriptionProblem("/pizza/", seen), null);
 });
 
+// The page_check twins (packages/ui/src/page-check.ts, lanstage_kit/page_check.py) strip tags and
+// trim only: the shot counts the markup's indentation as they do, so no description passes the
+// shot and fails them.
+test("the shot keeps the description's inner whitespace, as the page checks count it", () => {
+  const desc = el("lanstage-pagehead__desc", txt(`\n      ${"a".repeat(232)}\n      b.\n    `));
+  const seen = pageHeadSeen(doc(el("lanstage-pagehead"), desc));
+  assert.equal(seen.text, `${"a".repeat(232)}\n      b.`);
+  assert.match(descriptionProblem("/x", seen), /longer than two sentences/);
+});
+
 test("the shot sees no head and no description on a page without them", () => {
   assert.deepEqual(pageHeadSeen(doc(null, null)), { head: false, text: "" });
 });

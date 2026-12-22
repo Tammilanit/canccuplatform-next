@@ -109,6 +109,25 @@ export async function loadFood(c: SqlClient): Promise<FoodOrder[]> {
 export const isFood = (o: { source_module: string | null; template: string }): boolean =>
   o.source_module === "pizza" || o.template === "pizza_placed";
 
+/**
+ * Whether a zone draws the food box, which runs late and drops an old order by the clock: a Food
+ * box, a pizza claim drawn as one, or a pizza-sourced announcement, whose aside is the box
+ * (announce.ts, #1412).
+ */
+export function drawsFood(
+  used: ReadonlySet<string>,
+  claims: readonly { source_module: string | null; template: string }[],
+): boolean {
+  return (
+    used.has("food_status") ||
+    claims.some(
+      (o) =>
+        o.template === "pizza_placed" ||
+        (o.template === "announcement" && o.source_module === "pizza"),
+    )
+  );
+}
+
 /** An order on the way whose estimate has passed: it says it is late, never "about" a past time. */
 const late = (x: FoodOrder, nowMs: number): boolean =>
   x.state === "placed" && x.estimate_at !== null && at(x.estimate_at) <= nowMs;

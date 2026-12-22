@@ -93,7 +93,7 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages at their edges", () => {
     const { page } = await get("member", `/?followed=${DELVERS}`);
     expect(page).toContain("You follow Dungeon Delvers");
     expect(page).not.toContain(`action="/games/${DELVERS}/hearing"`);
-    expect(page).toContain("How you hear it can't be read right now");
+    expect(page).toContain("How you hear it can't be shown right now");
   });
 
   it("an unknown static file is not found, while Games is on", async () => {

@@ -1,6 +1,16 @@
 /** Files that may live in the event's bucket (contracts/tenants.md, Event storage; plan #949 Task 6). */
 import { createServer, type Server } from "node:http";
-import { mkdir, mkdtemp, readFile, rm, stat, unlink, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -191,6 +201,33 @@ describe("eventFiles", () => {
     await unlink(copy);
     const here = await local("decks/b.pdf");
     expect(await withTenant("alpha", () => f.localCopy("decks/b.pdf"))).toBe(here);
+  });
+
+  it("leaves no partial copy when the bucket's answer breaks off", async () => {
+    const port = await bucket((_req, res) => {
+      res.writeHead(200, { "content-length": "100" });
+      res.write("dec", () => res.destroy());
+    });
+    const { files: f } = files(() => readUrl(port));
+    await expect(withTenant("alpha", () => f.localCopy("decks/a.pdf"))).rejects.toMatchObject({
+      code: "storage_unavailable",
+    });
+    expect(await readdir(join(root, "alpha", "screen", "tmp"))).toEqual([]);
+  });
+
+  it("passes a failed local write on as it is, not as an outage", async () => {
+    const port = await bucket((_req, res) => res.writeHead(200).end("deck"));
+    const { files: f } = files(() => readUrl(port));
+    const tmp = join(root, "alpha", "screen", "tmp");
+    await mkdir(tmp, { recursive: true });
+    await chmod(tmp, 0o500);
+    try {
+      await expect(withTenant("alpha", () => f.localCopy("decks/a.pdf"))).rejects.toMatchObject({
+        code: "EACCES",
+      });
+    } finally {
+      await chmod(tmp, 0o700);
+    }
   });
 
   it("offers every file again except tmp/", async () => {
