@@ -13,6 +13,7 @@ import { placeZone } from "../src/compose/zone-claims.js";
 import { foodClaim } from "../src/compose/food-view.js";
 import { tourneyChangeAt, tourneyClaim, withTourney } from "../src/compose/tourney.js";
 import type { TourneyFeed } from "../src/compose/tourney.js";
+import { DEFAULT_TIMES } from "../src/compose/times.js";
 
 const NOW = new Date("2026-12-11T20:57:00Z");
 const ago = (s: number) => new Date(NOW.getTime() - s * 1000).toISOString();
@@ -259,6 +260,15 @@ describe("the tournament's window owns the hero (#1089)", () => {
   it("builds the zone again when the hot phase's first minute ends", () => {
     expect(tourneyChangeAt(facts(feed("teams", 20)))).toBe(NOW.getTime() + 40_000);
     expect(tourneyChangeAt(facts(feed("teams", 90)))).toBeNull();
+  });
+
+  it("holds the whole zone for the event's tourney_hot_seconds when set (#1486); 0: never", () => {
+    const times = (tourney_hot_seconds: number) => ({ times: { ...DEFAULT_TIMES, tourney_hot_seconds } }); // prettier-ignore
+    const longer = place("dashboard", feed("lobby", 90), [info()], times(120));
+    expect(longer.roleOf(longer.story)).toBe("full");
+    expect(tourneyChangeAt({ ...facts(feed("teams", 20)), ...times(120) })).toBe(NOW.getTime() + 100_000); // prettier-ignore
+    const off = place("dashboard", feed("lobby", 0), [info()], times(0));
+    expect(off.roleOf(off.story)).toBe("hero");
   });
 
   it("still yields the whole screen to the emergency", () => {

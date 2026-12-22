@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lowerThirdAt } from "../src/lower-third.js";
 import { Screen } from "../src/screen.js";
+import { setTimes } from "../src/times.js";
 import type { Region, ScreenState, WidgetState } from "../src/state.js";
 import { screenState } from "./fake.js";
 
@@ -123,9 +124,14 @@ describe("the lower third over the slideshow", () => {
 
   it("comes at most twice a run: at the first slide and at the first after its middle", () => {
     const run = (start: number, now: number) => at([hero(start), venue(openOrder)], now);
-    expect(run(T0 + 130_000, T0 + 131_000)).toBeNull();
+    // The first band holds its 15 s over the second 10 s slide, then the run is clean until the
+    // first slide after its middle (150 s), whose band holds until 165 s.
+    expect(run(T0 + 130_000, T0 + 134_000)).not.toBeNull();
+    expect(run(T0 + 130_000, T0 + 135_000)).toBeNull();
+    expect(run(T0 + 140_000, T0 + 141_000)).toBeNull();
     expect(run(T0 + 150_000, T0 + 151_000)).not.toBeNull();
-    expect(run(T0 + 160_000, T0 + 161_000)).toBeNull();
+    expect(run(T0 + 160_000, T0 + 165_000)).toBeNull();
+    expect(run(T0 + 170_000, T0 + 171_000)).toBeNull();
   });
 
   it("says food on the way with its estimate", () => {
@@ -149,6 +155,41 @@ describe("the lower third over the slideshow", () => {
       qr_image_url: null,
     });
     expect(at([hero(T0 + 120_000), venue(null), rail(T0 + 30 * 60_000)], T0 + 121_000)).toBeNull();
+  });
+
+  it("shows for the event's lower_third_seconds, and names what starts within its lead (#1486)", () => {
+    try {
+      setTimes({ lower_third_seconds: 30 });
+      expect(at([hero(T0 + 120_000), venue(openOrder)], T0 + 135_000)).not.toBeNull();
+      expect(at([hero(T0 + 120_000), venue(openOrder)], T0 + 150_000)).toBeNull();
+      const soon = [hero(T0 + 120_000), venue(null), rail(T0 + 12 * 60_000)];
+      expect(at(soon, T0 + 121_000)).toMatchObject({ kind: "next" });
+      setTimes({ lower_third_lead_minutes: 5 });
+      expect(at(soon, T0 + 121_000)).toBeNull();
+    } finally {
+      setTimes(undefined);
+    }
+  });
+
+  // Review finding on #1489: the band went at the next slide, so a value above a slide's length
+  // changed nothing. It is measured from the change that earned it, over the slides after it.
+  it("holds its lower_third_seconds over the slides that follow (#1486)", () => {
+    const following = (now: number) =>
+      at([region("hero", { rotation: "director", order: [0, 1], widgets: [widget("playlist", { item: slide(now < T0 + 130_000 ? T0 + 120_000 : T0 + 130_000), next_item: slide(T0 + 130_000) }), widget("ticker", { text: "h" })] }), venue(openOrder)], now); // prettier-ignore
+    try {
+      setTimes({ lower_third_seconds: 30 });
+      for (const now of [T0 + 121_000, T0 + 135_000, T0 + 149_000])
+        expect(following(now)).toMatchObject({ kind: "food_open" });
+      expect(following(T0 + 150_000)).toBeNull();
+      // Offline: the state still names the first slide, the screen plays the next by itself.
+      const stale = [hero(T0 + 120_000), venue(openOrder)];
+      const regionOf = stale[0] as Region;
+      const view = regionOf.widgets[0]?.view;
+      if (view !== undefined) view.next_item = slide(T0 + 130_000);
+      expect(at(stale, T0 + 145_000)).toMatchObject({ kind: "food_open" });
+    } finally {
+      setTimes(undefined);
+    }
   });
 
   it("names a delayed next item as it names a next one", () => {

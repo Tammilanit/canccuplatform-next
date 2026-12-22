@@ -9,8 +9,10 @@ import { priority } from "./pool-place.js";
 import { shownAt } from "./rotation.js";
 import type { Region } from "./state.js";
 import type { Choice } from "./turns.js";
+import { times } from "./times.js";
 
-const NEWS_MS = 90_000;
+/** How long a mark is news: the event's `news_seconds` (times.ts), as the server marks it. */
+const newsMs = (): number => times().news_seconds * 1000;
 
 const turnOf = (c: Choice | undefined): number | null => {
   if (typeof c !== "object" || c === null) return null;
@@ -30,7 +32,7 @@ export function newsTurns(
   for (const r of regions) {
     for (const w of r.widgets) {
       const at = typeof w.news_at === "string" ? Date.parse(w.news_at) : NaN;
-      if (Number.isFinite(at) && now - at < NEWS_MS * 2) news.set(w.widget, at);
+      if (Number.isFinite(at) && now - at < newsMs() * 2) news.set(w.widget, at);
     }
   }
   const used = new Set<number>();
@@ -50,7 +52,7 @@ export function newsTurns(
       const from = shownAt(r, zone, at).until;
       if (Number.isFinite(from) && (best === null || from < best.from)) best = { box, index, from };
     }
-    if (best === null || best.from >= at + NEWS_MS) continue;
+    if (best === null || best.from >= at + newsMs()) continue;
     used.add(best.box);
     const r = regions[best.box] as Region;
     const until = shownAt(r, zone, best.from).until;

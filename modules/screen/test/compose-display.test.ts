@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MOTION_STYLE, motionStyleOf } from "@lanstage/ui";
 import { displayOf, phaseSource } from "../src/compose/display.js";
+import { DEFAULT_TIMES } from "../src/compose/times.js";
 import type { AgendaItem } from "../src/compose/widgets.js";
 
 const quiet = (over: Partial<AgendaItem> = {}): AgendaItem => ({
@@ -31,7 +32,13 @@ describe("how a zone's screens move (display)", () => {
       motion_style: DEFAULT_MOTION_STYLE,
       motion: "moderate",
       drift: false,
+      times: DEFAULT_TIMES,
     });
+  });
+
+  it("carries the event's times to the player (#1486), the default for a bad value", () => {
+    const times = show({ settings: settings({ page_seconds: 12, news_seconds: 5 }) }).times;
+    expect(times).toEqual({ ...DEFAULT_TIMES, page_seconds: 12 });
   });
 
   it("takes the event's level, and the zone's pin over it", () => {

@@ -1460,6 +1460,14 @@ components:
                 Additive (#922): the zone's `smoothness`, which scales every screen transition's duration and sets its
                 easing; the 400 ms fade of `none` and reduced motion is never stretched (contracts/screen.md, Motion and
                 burn-in drift).
+            times:
+              type: object
+              description: |
+                Additive (#1486): the event's times the player plays (contracts/screen.md, Settings), keyed by
+                setting, each a whole number in its setting's unit. A player reads a missing or out-of-range value as
+                the setting's default, and a server that predates it sends none.
+              additionalProperties:
+                type: integer
             stage:
               $ref: "#/components/schemas/Stage"
             hype:

@@ -5,9 +5,11 @@
  * every screen of a zone turns together, also offline.
  */
 import type { Layout, Region } from "./state.js";
+import { pageMs } from "./times.js";
 
 type Row = Record<string, unknown>;
 
+/** Today's holds, at the event's page pace (times.ts). */
 const NEXT_MS = 12_000;
 const HOURS_MS = 10_000;
 
@@ -29,8 +31,9 @@ export function hoursPage(
 ): Record<string, unknown> | null {
   const hours = view.hours;
   if (typeof hours !== "object" || hours === null || !roomy(r, layout)) return null;
-  const at = ((nowMs % (NEXT_MS + HOURS_MS)) + NEXT_MS + HOURS_MS) % (NEXT_MS + HOURS_MS);
-  return at < NEXT_MS ? null : (hours as Record<string, unknown>);
+  const [next, cycle] = [pageMs(NEXT_MS), pageMs(NEXT_MS + HOURS_MS)];
+  const at = ((nowMs % cycle) + cycle) % cycle;
+  return at < next ? null : (hours as Record<string, unknown>);
 }
 
 /** The parts of the view that only a box with both pages draws. */

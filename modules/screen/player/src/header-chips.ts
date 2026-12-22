@@ -10,8 +10,9 @@
  */
 import { pageAt } from "./fit-cascade.js";
 import { measureEpoch } from "./fit.js";
+import { pageMs } from "./times.js";
 
-/** A chip's turn, as a list's page (the PO's rq2). */
+/** A chip's turn, as a list's page (the PO's rq2), at the event's pace (times.ts). */
 export const CHIP_MS = 8000;
 /** Chips side by side at most. */
 const AT_ONCE = 2;
@@ -64,7 +65,7 @@ export function syncHeaderChips(root: ParentNode, now: number): void {
     const chips = [...clock.querySelectorAll<HTMLElement>(":scope > .lanstage-widget__chip")];
     // With the last chip gone the clock was redrawn, its chips' marks with it (slots.ts, refillSlot).
     if (chips.length === 0 || clock.clientWidth === 0) continue;
-    const turn = Math.floor(now / CHIP_MS);
+    const turn = Math.floor(now / pageMs(CHIP_MS));
     const key = `${String(clock.clientWidth)}:${String(chips.length)}:${String(turn)}:${measureEpoch()}`;
     if (clock.dataset.chipsKey === key) continue;
     clock.dataset.chipsKey = key;
@@ -79,6 +80,6 @@ export function syncHeaderChips(root: ParentNode, now: number): void {
     if (fit === undefined) for (const mark of [LEAN, SMALL]) clock.removeAttribute(mark);
     const per = fit?.[0] ?? 1;
     clock.toggleAttribute("data-chips-none", fit === undefined);
-    show(chips, per, pageAt(now, CHIP_MS, Math.ceil(chips.length / per)));
+    show(chips, per, pageAt(now, pageMs(CHIP_MS), Math.ceil(chips.length / per)));
   }
 }

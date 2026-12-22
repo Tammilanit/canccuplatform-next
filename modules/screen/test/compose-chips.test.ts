@@ -262,3 +262,15 @@ describe.skipIf(!DATABASE_URL)("a zone with a chip coming", () => {
     expect(gone?.version).toBe((still?.version ?? 0) + 1);
   });
 });
+
+// How early a chip shows is the event's `chip_lead_minutes` (#1486); 30 min when not set.
+describe("the chips' lead", () => {
+  it("a longer lead shows a chip sooner, and the zone is rebuilt at the new lead", () => {
+    const hour = 60 * 60_000;
+    const later = [order(2, { closes_at: at(45) })];
+    expect(headerChips({ orders: later, items: [], nowMs: NOW, zoneKey: "main", time })).toEqual([]); // prettier-ignore
+    expect(headerChips({ orders: later, items: [], nowMs: NOW, zoneKey: "main", time, leadMs: hour })).toHaveLength(1); // prettier-ignore
+    expect(headerChips({ orders: [], items: [quiet(20, 60)], nowMs: NOW, zoneKey: "main", time, leadMs: 10 * 60_000 })).toEqual([]); // prettier-ignore
+    expect(chipsChangeAt([order(2, { closes_at: at(90) })], [], NOW, "main", hour)).toBe(NOW + 30 * 60_000); // prettier-ignore
+  });
+});

@@ -11,6 +11,7 @@ import type { Part } from "./parts.js";
 import type { PoolPlan } from "./pool-box.js";
 import { poolOrder } from "./pool-order.js";
 import { shuffled } from "./seeded.js";
+import { DEFAULT_TIMES } from "./times.js";
 import { countdownFields, viewOf } from "./widgets.js";
 import type { View } from "./widgets.js";
 
@@ -50,7 +51,8 @@ export interface RegionView {
   claim: Claim | null;
 }
 
-export const DEFAULT_DWELL_S = 15;
+/** A box's turn where nothing names one: the event's `box_turn_seconds` (times.ts) by default. */
+export const DEFAULT_DWELL_S = DEFAULT_TIMES.box_turn_seconds;
 /** The types drawn inside a box over its turns rather than taking one (#919, widgets.md). */
 export const CHIPS: ReadonlySet<string> = new Set(["next_chip"]);
 /**
@@ -118,6 +120,7 @@ export function region(
         (role === "hero" ? runDwell(entry.widget, input.facts) : undefined) ??
         zoneDwell ??
         clampDwell(source.rotate_seconds) ??
+        input.facts.times?.box_turn_seconds ??
         DEFAULT_DWELL_S,
       stale_after_seconds: null,
       view: viewOf(entry.widget, props, input.facts, entry.embed ?? null, wide),

@@ -14,6 +14,8 @@ import {
 } from "./motion.js";
 import type { LegacyMotion, MotionLevel, MotionPhase, ZoneMotion } from "./motion.js";
 import type { ZoneHype, ZoneScene } from "./scenes.js";
+import { timesOf } from "./times.js";
+import type { Times } from "./times.js";
 import type { Stage } from "./stage.js";
 import type { Smoothness } from "../zone-input.js";
 import type { AgendaItem, AgendaNow } from "./widgets.js";
@@ -25,6 +27,11 @@ export interface Display {
   motion_style: MotionStyle;
   motion: Motion;
   drift: boolean;
+  /**
+   * The event's times the player keeps (times.ts, #1486); absent in a state stored before them:
+   * the player's defaults, which are the same table's.
+   */
+  times?: Times;
   /** Set once the zone's views are built (compose/stage.ts). */
   stage?: Stage;
   /** The zone's scene as the player draws it; absent while none is known (D5). */
@@ -106,7 +113,10 @@ export function hypeApplies(
 export const moodOf = (scene: ZoneScene | null | undefined, phase: MotionPhase): MotionPhase =>
   scene?.stage_mood ?? phase;
 
-export function displayOf(input: DisplayInput): { display: Display; motion: ZoneMotion } {
+export function displayOf(input: DisplayInput): {
+  display: Display & { times: Times };
+  motion: ZoneMotion;
+} {
   const levels = {
     ...eventMotion(input.settings),
     pin: input.pin,
@@ -127,6 +137,7 @@ export function displayOf(input: DisplayInput): { display: Display; motion: Zone
       motion_style: motionStyleOf(input.tokens?.motion_style),
       motion: legacyMotion(motion.level),
       drift: input.settings.get("burn_in_drift", false) === true,
+      times: timesOf((key, fallback) => input.settings.get(key, fallback)),
       ...(hype === null ? {} : { hype, hype_moves_level: hypeApplies(hype, levels) }),
       ...(scene === null
         ? {}

@@ -8,6 +8,7 @@
 import { MOTION_LEVELS } from "@lanstage/ui";
 import type { MotionLevel, MotionStyle } from "@lanstage/ui";
 import { ChangeGlow } from "./change-glow.js";
+import { times } from "./times.js";
 
 // The level names and the style's choices are the shared vocabulary's (packages/ui, motion.ts).
 export type Level = MotionLevel;
@@ -15,8 +16,11 @@ export type Level = MotionLevel;
 /** Each effect's length at `normal` speed (the contract's table); motion.css keeps the same. */
 export const FX_MS = { roll: 700, flap: 600, sweep: 1100, pop: 450, tilt: 450, burst: 900 };
 const SPEED = { slower: 1.4, normal: 1, faster: 0.75 } as const;
-/** The countdown's spotlight holds from five minutes before its start until the start. */
-export const SPOTLIGHT_LEAD_MS = 5 * 60_000;
+/**
+ * The countdown's spotlight holds from the event's `spotlight_lead_minutes` (times.ts, five by
+ * default) before its start until the start.
+ */
+const spotlightLeadMs = (): number => times().spotlight_lead_minutes * 60_000;
 /** A screen starts at most one spotlight every 10 seconds; another waits its turn. */
 export const SPOTLIGHT_GAP_MS = 10_000;
 
@@ -119,7 +123,7 @@ function countdownIn(box: Element, now: number): number | null {
   for (const el of box.querySelectorAll("time[data-lanstage-countdown][datetime]")) {
     const start = Date.parse(el.getAttribute("datetime") ?? "");
     const left = start - now;
-    if (left > 0 && left <= SPOTLIGHT_LEAD_MS) return start;
+    if (left > 0 && left <= spotlightLeadMs()) return start;
   }
   return null;
 }

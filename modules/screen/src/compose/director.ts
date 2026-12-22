@@ -6,6 +6,7 @@
  * rotation: they hold a box only while they have something to cheer. Every input is in the composed state, so the player repeats
  * the rule (player/src/director.ts) and all screens of a zone agree, also offline.
  */
+import { DEFAULT_TIMES } from "./times.js";
 
 /**
  * The type order for a layout's own list: the idle rotation's (#787 D1), then sheet 13's other
@@ -36,7 +37,7 @@ const FEATURES = [
 ];
 
 /** How long a surge holds the hero: the minute its stage tint washes in its art (The stage). */
-export const SURGE_JUMP_MS = 60_000;
+export const SURGE_JUMP_MS = DEFAULT_TIMES.hot_game_seconds * 1000;
 
 const rankOf = (widget: string): number => {
   const rank = FEATURES.indexOf(widget);

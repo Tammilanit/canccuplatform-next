@@ -20,7 +20,7 @@ import { boxWidgets, placedBoxes } from "./boxes.js";
 import { playlistNow } from "./playing.js";
 import type { AssetFile, PlayingInput } from "./playing.js";
 import { POP_MS, photoPop, photoWall, wallKey, wallSettings } from "./photos.js";
-import { milestoneView, recordMilestones } from "./milestones.js";
+import { MILESTONE_HOLD_MS, milestoneView, recordMilestones } from "./milestones.js";
 import type { PhotoRow } from "./photos.js";
 import type { Layout, Props, WidgetEntry } from "./layouts.js";
 import { GRAPH_MIN_HOURS } from "./activity.js";
@@ -174,7 +174,8 @@ export interface ContentDeps {
  * turns, the code rotates, a count is due again), so the push channel rebuilds the zone then and
  * its screens get the change as a `widget` message. `writes`: false for a preview, which writes
  * nothing (README, Composed state; #960). `popMs`: how long a photo pops, the event's
- * `photo_pop_seconds` (arc.ts, `holdsOf`).
+ * `photo_pop_seconds` (arc.ts, `holdsOf`); `milestoneMs`: how long a reached mark's card holds
+ * (times.ts, `milestoneHoldMs`).
  */
 export async function contentFacts(
   deps: ContentDeps,
@@ -185,6 +186,7 @@ export async function contentFacts(
   nowMs: number,
   writes: boolean,
   popMs = POP_MS,
+  milestoneMs = MILESTONE_HOLD_MS,
 ): Promise<{ facts: Partial<ZoneFacts>; changesAt: number | null }> {
   const facts: Partial<ZoneFacts> = {};
   const changes: number[] = [];
@@ -281,8 +283,8 @@ export async function contentFacts(
     const live = statsView(await readCounts(deps.kv, nowMs), null, ctx.time_zone, nowMs)?.online;
     const online = typeof live === "number" ? live : null;
     const counts = { online, hours: played };
-    const reached = await deps.db.tenant((c) => recordMilestones(c, counts, nowMs, writes));
-    const card = milestoneView(reached, nowMs);
+    const reached = await deps.db.tenant((c) => recordMilestones(c, counts, nowMs, writes, milestoneMs)); // prettier-ignore
+    const card = milestoneView(reached, nowMs, milestoneMs);
     // The doors and the top game, for the full screen's line and facts (#1184, r5-03).
     facts.milestone = card.view === null ? null : { ...card.view, ...doors };
     if (card.changesAt !== null) changes.push(card.changesAt);
