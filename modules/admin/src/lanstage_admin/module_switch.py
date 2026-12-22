@@ -49,7 +49,7 @@ SWITCHED = (
         "Hall screens and their content",
         (
             f"Screens leaves the menu; {_PAGES}.",
-            "The hall screens show only that the screens are off, until they are on again.",
+            "The hall screens stay paired but show nothing but an emergency until Screens is on again.",
             "Schedules, content and pairings stay as they are.",
         ),
     ),

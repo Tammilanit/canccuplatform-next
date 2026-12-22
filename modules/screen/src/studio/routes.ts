@@ -7,7 +7,7 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { KitError, MissingRight, NotSignedIn } from "@lanstage/kit";
 import type { Logger, PublicEvent, RightsChecker } from "@lanstage/kit";
-import { errorTitle, errorView, html } from "@lanstage/ui";
+import { emptyState, errorTitle, errorView, html } from "@lanstage/ui";
 import type { Sources } from "../compose/sources.js";
 import type { Db } from "../db.js";
 import { listDevices } from "../devices.js";
@@ -21,6 +21,7 @@ import type { ZoneStore } from "../push/store.js";
 import { tickerHeld } from "../ticker/held.js";
 import { tickerNow } from "../ticker/store.js";
 import { readZones } from "../zones.js";
+import { screenOn } from "../switches.js";
 import type { Bus } from "@lanstage/kit";
 import { shownZone } from "./help.js";
 import type { SeenDevice } from "./help.js";
@@ -125,6 +126,20 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
           back: { href: STUDIO, label: t("studio.back") },
         }),
         status: pageErr.status,
+        plain: true,
+        description: "",
+      });
+    });
+
+    // Screen switched off for the event (src/switches.ts): every page says so, for guests too, before
+    // the sign-in step; its look still loads.
+    studio.addHook("onRequest", async (request, reply) => {
+      if (screenOn(tenantOf(request)) || request.url.startsWith(`${STUDIO}static/`)) return;
+      const t = await translate(deps);
+      return studioPage(request, reply, deps, t, {
+        title: t("off.title"),
+        body: emptyState({ icon: "monitor", title: t("off.title"), text: t("off.text") }),
+        status: 404,
         plain: true,
         description: "",
       });
