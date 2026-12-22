@@ -80,6 +80,8 @@ def test_screen_declaration_matches_the_contract() -> None:
         "spotlight_lead_minutes": (0, 30, 5),
         "milestone_minutes": (1, 30, 5),
         "tourney_hot_seconds": (0, 300, 60),
+        # The living layout's calm (#1496): a shape changes at most once per this.
+        "shape_min_minutes": (1, 60, 10),
     }
     for key, (low, high, default) in bounded.items():
         assert (screen[key].type, screen[key].min, screen[key].max) == ("integer", low, high)

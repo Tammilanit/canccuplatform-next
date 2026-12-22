@@ -4,6 +4,7 @@
  */
 import type { SqlClient } from "@lanstage/kit";
 import type { ZoneRow } from "./state.js";
+import type { ZoneSetup } from "./build.js";
 import { loadAgendaItems } from "../content/agenda.js";
 import { resolveWinner } from "../schedule/winner.js";
 import { loadWindows } from "../tick/content.js";
@@ -74,3 +75,15 @@ export async function windowLayoutId(
     resolveWinner({ windows, timeZone: tz, agendaItems, playlistPriorities }, at)?.layoutId ?? null
   );
 }
+
+/** The zone's own settings as the build reads them (build.ts, ZoneSetup). */
+export const setupOf = (zone: ZoneRow): ZoneSetup => ({
+  key: zone.key,
+  layoutId: zone.layout_id,
+  regions: zone.regions,
+  regionsByLayout: zone.regions_by_layout ?? {},
+  poolExclude: zone.pool?.exclude ?? [],
+  header: zone.header,
+  hubQr: zone.hub_qr,
+  heroRegion: zone.hero_region,
+});

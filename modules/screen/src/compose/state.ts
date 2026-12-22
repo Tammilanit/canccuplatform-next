@@ -19,7 +19,7 @@ import type { CountSource, Orientation, ZoneStore } from "../push/store.js";
 import { countsOf } from "./stats.js";
 import { foodChangeAt, isFood, loadFood } from "./food.js";
 import { tickerNow } from "../ticker/store.js";
-import { showsName, windowLayoutId, zoneRow } from "./zone-reads.js";
+import { setupOf, showsName, windowLayoutId, zoneRow } from "./zone-reads.js";
 import { stageOf } from "./stage.js";
 import type { ArtCache } from "../stage/art.js";
 import { themeColors } from "../stage/scrim.js";
@@ -47,6 +47,8 @@ import { themeFor } from "../pins/look.js";
 import type { Sources, ThemeNow } from "./sources.js";
 import { foodArcTurn, foodClaim } from "./food-view.js";
 import { todayRead } from "./spotlight-claim.js";
+import { LIVING, countedTypes, drawnNow, heldWhy, playsBy, shapeDisplay, shapeFor, shapeInput, withHolds } from "./shape.js"; // prettier-ignore
+import { readShape } from "./shape-store.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
 import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
@@ -187,6 +189,7 @@ export async function composeZone(
       prefetch: await zonePrefetch(c, zone.key),
       told: await loadScene(c, zone.key),
       food: await loadFood(c),
+      shape: await readShape(c, zone.key, zone.epoch),
     };
   });
   if (read === null) return null;
@@ -243,30 +246,30 @@ export async function composeZone(
     times: display.times,
   };
   const fed = read.claims.filter((o) => foodOn || !isFood(o));
+  const living = playsBy(read.windowLayout, read.told.scene?.layout ?? null, read.zone.layout_id) === LIVING; // prettier-ignore
+  let shaping = drawnNow(read.shape, real.getTime());
   const claims = withTourney(fed.map((o) => foodClaim(o, facts)), facts); // prettier-ignore
   const build = (portrait: boolean): ZoneView =>
-    placeZone(
-      {
-        zone: {
-          key: read.zone.key,
-          layoutId: read.zone.layout_id,
-          regions: read.zone.regions,
-          regionsByLayout: read.zone.regions_by_layout ?? {},
-          poolExclude: read.zone.pool?.exclude ?? [],
-          header: read.zone.header,
-          hubQr: read.zone.hub_qr,
-          heroRegion: read.zone.hero_region,
+    withHolds(
+      shaping,
+      portrait,
+      real.getTime(),
+      placeZone(
+        {
+          zone: setupOf(read.zone),
+          windowLayoutId: read.windowLayout,
+          sceneLayoutId: read.told.scene?.layout ?? null,
+          heroOff: read.told.scene?.hero_off ?? [],
+          hypePhase: read.told.hype?.phase ?? tourney?.phase?.hype ?? null,
+          themeLayouts: themeLayouts(theme?.layouts),
+          portrait,
+          facts,
+          shapeId: shaping.draw[portrait ? "portrait" : "landscape"],
         },
-        windowLayoutId: read.windowLayout,
-        sceneLayoutId: read.told.scene?.layout ?? null,
-        heroOff: read.told.scene?.hero_off ?? [],
-        hypePhase: read.told.hype?.phase ?? tourney?.phase?.hype ?? null,
-        themeLayouts: themeLayouts(theme?.layouts),
-        portrait,
-        facts,
-      },
-      withMilestone(claims, facts),
-      read.zone.grow_for_showcase,
+        withMilestone(claims, facts),
+        // A living zone's big moment draws One big (shape.ts), never a grown hero.
+        read.zone.grow_for_showcase && !living,
+      ),
     );
   let views = { landscape: build(false), portrait: build(true) };
   // The content widgets' sources are read only for a zone that draws them, so their changes
@@ -279,6 +282,8 @@ export async function composeZone(
   const foodDrawn = drawn.has("food_status");
   const used = sourceTypes(drawn, withContent);
   if (!todayRead(facts.phase, Object.values(views))) used.delete("today_numbers");
+  if (living && withContent)
+    for (const t of countedTypes(read.zone.pool?.exclude ?? [])) used.add(t);
   // The run of show draws the line as its Hours page (#1088), so its window moves the version too.
   const lineUsed = used.has("agenda_timeline") || used.has("agenda_now");
   if (lineUsed) facts.timelineFrom = windowFrom(at.getTime(), ctx.time_zone);
@@ -288,6 +293,10 @@ export async function composeZone(
     Object.assign(facts, content.facts);
     views = { landscape: build(false), portrait: build(true) };
   }
+  const shaped = living && withContent ? await shapeFor(shapeInput(deps, read, { facts, items, views, theme, writes: !previewLook, previewAt: preview.at != null, nowMs: at.getTime() })) : null; // prettier-ignore
+  if (shaped !== null) shaping = shaped;
+  if (shaped !== null) views = { landscape: build(false), portrait: build(true) }; // prettier-ignore
+  if (withContent) display.shape = shapeDisplay(shaped, heldWhy(read, views.landscape.layout.id));
   // Both orientations from one mark, so a zone's screens agree (#923 D10).
   await markNews(
     deps.kv,
@@ -331,6 +340,7 @@ export async function composeZone(
     tourneyChangeAt(facts),
     foodArcTurn(fed, facts), // Moments' content: the food view drops the last call's `stage`.
     milestoneTurn(facts),
+    shaped?.changeAt,
     // The header's chips fall due by the clock alone (#1088): an order's close or estimate, quiet hours.
     drawsClock ? chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey, display.times.chip_lead_minutes * 60_000) : null, // prettier-ignore
     foodDrawn ? foodChangeAt(facts.food?.orders ?? [], at.getTime()) : null,

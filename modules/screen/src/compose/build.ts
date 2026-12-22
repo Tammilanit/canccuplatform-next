@@ -54,6 +54,8 @@ export interface BuildInput {
   showcase?: "grow" | "keep";
   /** The zone's scene's layout (D5): under a schedule window's, over the zone's own. */
   sceneLayoutId?: string | null;
+  /** A living zone's shape (shape.ts): the layout a `living` id draws. */
+  shapeId?: string;
   /** The hero's features the zone's scene switched off: the hero skips them. */
   heroOff?: readonly string[];
   /** The zone's hype phase (`display.hype.phase`), which weighs in on the pool (#923 D7). */
@@ -368,6 +370,7 @@ export function buildRegions(given: BuildInput): { layout: Layout; regions: Regi
     themeLayouts: given.themeLayouts,
     portrait: given.portrait,
     heroSeconds: given.facts.times?.hero_turn_seconds,
+    shapeId: given.shapeId,
   });
   // From here on `zone.regions` are the drawn layout's own settings (#923 D2).
   const input = { ...given, zone: { ...given.zone, regions: boxSettingsFor(given.zone, layout) } };
