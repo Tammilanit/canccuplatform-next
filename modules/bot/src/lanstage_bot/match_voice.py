@@ -132,7 +132,7 @@ class MatchVoice:
         async with self._lock(tenant):
             standing = 0
             for run_id in run_ids:
-                standing += len(await match_rooms.rooms_of(self._d, tenant, run_id))
+                standing += await match_rooms.standing(self._d, tenant, run_id)
             if standing == 0:
                 return 0
             held = await self._client(tenant)

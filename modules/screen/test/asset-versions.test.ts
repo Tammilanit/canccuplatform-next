@@ -5,7 +5,9 @@
  */
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { withTenant } from "@lanstage/kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { recount } from "../src/assets/upkeep.js";
 import { DATABASE_URL, call, code, fixture, harness, png, upload } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
@@ -130,11 +132,16 @@ describe.skipIf(!DATABASE_URL)("asset versions", () => {
     expect(used()).toBe(0);
   });
 
-  it("gives back reserved bytes and the file when the audit fails", async () => {
+  it("removes the file when the audit fails, and leaves its reserved bytes to the recount", async () => {
     h.failAudit.next = true;
     const res = await upload(h, "/api/screen/assets", await png(60), "x.png", admin);
     expect(res.statusCode).toBe(503);
     expect(stored()).toEqual([]);
+    // Never given back inline (#1431): the upkeep's recount settles the count.
+    expect(used()).toBeGreaterThan(0);
+    await withTenant("alpha", () =>
+      recount({ db: h.db, storage: h.quota, files: h.files, filesRoot: h.filesRoot }),
+    );
     expect(used()).toBe(0);
   });
 

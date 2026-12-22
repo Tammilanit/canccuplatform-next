@@ -166,7 +166,7 @@ describe.skipIf(!DATABASE_URL)("storage upkeep", () => {
     );
   });
 
-  it("gives a rolled-back upload's bytes back before a recount can count without them", async () => {
+  it("counts a rolled-back upload's bytes the same in a recount right after it and in the next", async () => {
     const first = await upload(h, "/api/screen/assets", await png(21), "a.png", {
       session: "admin",
     });
@@ -206,6 +206,43 @@ describe.skipIf(!DATABASE_URL)("storage upkeep", () => {
     const raced = h.storage.used.alpha;
     await inAlpha(() => recount(deps()));
     expect(raced).toBe(h.storage.used.alpha);
+  });
+
+  it("leaves a failed placing's reserved bytes to the recount, which settles them once", async () => {
+    await inAlpha(() => recount(deps()));
+    const before = h.storage.used.alpha ?? 0;
+    const release = h.quota.release.bind(h.quota);
+    let given = 0;
+    h.quota.release = (bytes) => {
+      given += bytes;
+      return release(bytes);
+    };
+    // The file's row is refused after its bytes were reserved at tenants (#1431).
+    await h.pool.query(
+      `CREATE FUNCTION screen_test_refuse() RETURNS trigger LANGUAGE plpgsql AS $$
+       BEGIN RAISE EXCEPTION 'refused'; END $$`,
+    );
+    await h.pool.query(
+      `CREATE TRIGGER screen_test_refuse BEFORE INSERT ON screen_files
+       FOR EACH ROW EXECUTE FUNCTION screen_test_refuse()`,
+    );
+    try {
+      const res = await upload(h, "/api/screen/assets", await png(31), "c.png", {
+        session: "admin",
+      });
+      expect(res.statusCode).toBeGreaterThanOrEqual(500);
+    } finally {
+      await h.pool.query("DROP TRIGGER screen_test_refuse ON screen_files");
+      await h.pool.query("DROP FUNCTION screen_test_refuse()");
+      h.quota.release = release;
+    }
+    // Nothing given back inline: tenants still counts the bytes no row holds.
+    expect(given).toBe(0);
+    expect(h.storage.used.alpha).toBeGreaterThan(before);
+    await inAlpha(() => recount(deps()));
+    expect(h.storage.used.alpha).toBe(before);
+    await inAlpha(() => recount(deps()));
+    expect(h.storage.used.alpha).toBe(before);
   });
 
   it("sweeps orphaned files and stale render scratch, and keeps what is in use", async () => {

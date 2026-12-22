@@ -5,15 +5,11 @@ names its request in `ref`."""
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
 from conftest import SHARED_ID, Env
 from match_world import RUN, TENANT, World, match_world
-
-from lanstage_bot.match_rooms import rooms_of
 
 REF = {"module": "matches"}
 
@@ -288,50 +284,6 @@ async def test_a_request_that_fails_halfway_is_retried_with_its_rooms_watched(
     await w.send("moves_requested", "rq_m", urgent=True, moves=move)
     await w.gateway()
     assert await w.watch.members(TENANT, made["Team a"]) != []
-
-
-async def test_a_room_whose_row_is_not_stored_is_deleted_and_made_once_on_the_retry(
-    world: World, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    w = world
-    db = w.env.deps.db
-    real, inserts = db.tenant, [0]
-
-    class Hiccup:
-        """A connection whose first `bot_match_rooms` insert fails, after Discord made the room."""
-
-        def __init__(self, conn: Any) -> None:
-            self.conn = conn
-
-        def __getattr__(self, name: str) -> Any:
-            return getattr(self.conn, name)
-
-        async def execute(self, sql: str, *args: Any) -> Any:
-            if sql.startswith("INSERT INTO bot_match_rooms"):
-                inserts[0] += 1
-                if inserts[0] == 1:
-                    raise RuntimeError("connection reset")
-            return await self.conn.execute(sql, *args)
-
-    @asynccontextmanager
-    async def tenant(tenant_id: str | None = None) -> AsyncIterator[Any]:
-        async with real(tenant_id) as conn:
-            yield Hiccup(conn)
-
-    monkeypatch.setattr(db, "tenant", tenant)
-    rooms = [{"room_key": "lobby", "name": "Demo Game lobby", "team_id": None}]
-    event = await w.send_failing("rooms_requested", "rq_hiccup", rooms=rooms)
-    assert w.rooms() == {}  # the room Discord made is gone again, not left untracked
-    await w.again(event)  # the bus retries the same envelope
-    assert list(w.rooms()) == ["Demo Game lobby"]
-    assert await rooms_of(w.env.deps, TENANT, RUN) == {
-        "lobby": {
-            "room_key": "lobby",
-            "channel_id": w.rooms()["Demo Game lobby"],
-            "name": "Demo Game lobby",
-            "team_id": None,
-        }
-    }
 
 
 async def test_a_handover_away_and_back_reloads_the_rooms_it_missed(world: World) -> None:

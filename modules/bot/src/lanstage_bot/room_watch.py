@@ -37,7 +37,9 @@ class RoomWatch:
             if tenant in self._rooms:
                 return
             async with self._d.db.tenant(tenant) as conn:
-                rows = await conn.fetch("SELECT channel_id FROM bot_match_rooms")
+                rows = await conn.fetch(
+                    "SELECT channel_id FROM bot_match_rooms WHERE channel_id IS NOT NULL"
+                )
             kept = await self._d.keys.hash_read(live_key(tenant, MATCH_VOICE))
             self._in[tenant] = {
                 uid: (channel, since)

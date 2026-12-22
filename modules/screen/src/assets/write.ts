@@ -74,7 +74,10 @@ async function dropAndRelease<T>(
  * Runs `fn` in one tenant transaction. `fn` calls `placeFile` once it holds its other locks (an
  * asset row comes before any file, the order every writer keeps) and returns the files it
  * stopped using. After the commit those go if nothing else uses them; on a rollback a file this
- * placed goes with its reserved bytes.
+ * placed goes, but its reserved bytes are never given back inline (#1431, the #1274 rule): tenants
+ * keeps counting them, the safe direction, until the upkeep's recount (upkeep.ts) sets screen's
+ * count to what its rows hold. A release here could reach tenants for a commit that then
+ * succeeded, or fail while tenants is down, as the reserve's undo usually would.
  */
 export async function writeWithFile<T>(
   deps: AssetDeps,
@@ -82,56 +85,25 @@ export async function writeWithFile<T>(
   fn: (c: SqlClient, placeFile: () => Promise<string>) => Promise<Written<T>>,
 ): Promise<T> {
   let placed: Placed | null = null;
-  let given = false as boolean;
   let dropped: Dropped[] = [];
   try {
     const result = await deps.db.tenant(async (c) => {
       // The count lock first, the order the render side keeps (it takes the job rows after), so
       // a waiting recount never stands between this write's job rows and its release.
       await holdCount(c, deps.storage);
-      try {
-        const out = await fn(c, async () => {
-          placed = await place(
-            c,
-            deps.filesRoot,
-            deps.storage,
-            deps.files,
-            prepared.temp,
-            prepared,
-          );
-          return placed.name;
-        });
-        dropped = await dropAndRelease(c, deps, out);
-        return out.result;
-      } catch (err) {
-        // Before the rollback, still under the count lock: a recount never sees the placed row
-        // gone while tenants still counts its bytes.
-        const orphan = placed;
-        if (orphan !== null && orphan.reserved > 0) {
-          await releaseHeld(deps.storage, orphan.reserved, deps.log);
-          given = true;
-        }
-        throw err;
-      }
+      const out = await fn(c, async () => {
+        placed = await place(c, deps.filesRoot, deps.storage, deps.files, prepared.temp, prepared);
+        return placed.name;
+      });
+      dropped = await dropAndRelease(c, deps, out);
+      return out.result;
     });
     await collect(deps.db, deps.files, dropped, deps.log);
     return result;
   } catch (err) {
     const orphan = placed as Placed | null;
-    if (orphan !== null && orphan.reserved > 0) {
-      // Only a failed commit gets here with the bytes still out.
-      if (!given) {
-        await deps.db
-          .tenant(async (c) => {
-            await holdCount(c, deps.storage);
-            await releaseHeld(deps.storage, orphan.reserved, deps.log);
-          })
-          .catch((failed: unknown) =>
-            deps.log?.warn({ err: failed }, "giving back an upload failed"),
-          );
-      }
+    if (orphan !== null && orphan.reserved > 0)
       await collect(deps.db, deps.files, [orphan], deps.log);
-    }
     throw err;
   } finally {
     await rm(prepared.temp.path, { force: true });

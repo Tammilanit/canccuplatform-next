@@ -4,7 +4,12 @@ voice): the lobby and the team rooms, in the event's `match_voice` category, kep
 
 The bot only ever touches its own rooms: a move goes to the room it made for the request's room
 key, a roster reads only those, and a release deletes only those, whatever channel ids a request
-names, so no request can move people into, read or delete any other channel of the guild."""
+names, so no request can move people into, read or delete any other channel of the guild.
+
+A room is recorded before Discord is asked to make it (#1431, the #1274 pattern): its row is
+pending, `channel_id` null, until the room is stored. A room Discord made whose row was then not
+stored is never deleted inline: the retry finds it (`_unstored`) and stores it, so no second room
+is made for the run and key, and a retry that never comes leaves it to the backstop."""
 
 from __future__ import annotations
 
@@ -55,13 +60,56 @@ class Job:
 
 
 async def rooms_of(d: Deps, tenant: str, run_id: str) -> dict[str, dict[str, Any]]:
-    """The run's rooms by room key."""
+    """The run's rooms by room key; a pending one is no room yet."""
     async with d.db.tenant(tenant) as conn:
         rows = await conn.fetch(
-            "SELECT room_key, channel_id, name, team_id FROM bot_match_rooms WHERE run_id = $1",
+            "SELECT room_key, channel_id, name, team_id FROM bot_match_rooms"
+            " WHERE run_id = $1 AND channel_id IS NOT NULL",
             run_id,
         )
     return {r["room_key"]: dict(r) for r in rows}
+
+
+async def standing(d: Deps, tenant: str, run_id: str) -> int:
+    """How many rooms the run still has, pending ones too: each is a room a release may find."""
+    async with d.db.tenant(tenant) as conn:
+        found = await conn.fetchval(
+            "SELECT count(*) FROM bot_match_rooms WHERE run_id = $1", run_id
+        )
+    return int(found)
+
+
+async def _pending(d: Deps, tenant: str, run_id: str) -> dict[str, str]:
+    """The run's pending rooms: room key → the name Discord was asked for."""
+    async with d.db.tenant(tenant) as conn:
+        rows = await conn.fetch(
+            "SELECT room_key, name FROM bot_match_rooms WHERE run_id = $1 AND channel_id IS NULL",
+            run_id,
+        )
+    return {r["room_key"]: r["name"] for r in rows}
+
+
+async def _unstored(
+    d: Deps, tenant: str, rest: Any, guild_id: str, category: str, name: str
+) -> str | None:
+    """The room an earlier try made for a pending row: the oldest voice room of that name in the
+    category that no row holds. Rooms get there from the bot; one the crew made by hand under
+    the same name would be taken as the bot's, and removed with the run's rooms."""
+    channels = await rest.request("GET", f"/guilds/{guild_id}/channels", tenant=tenant)
+    async with d.db.tenant(tenant) as conn:
+        rows = await conn.fetch(
+            "SELECT channel_id FROM bot_match_rooms WHERE channel_id IS NOT NULL"
+        )
+    held = {r["channel_id"] for r in rows}
+    found = [
+        str(c["id"])
+        for c in channels
+        if c.get("type") == VOICE
+        and str(c.get("parent_id")) == category
+        and c.get("name") == name
+        and str(c["id"]) not in held
+    ]
+    return min(found, key=int) if found else None
 
 
 async def _purpose(d: Deps, tenant: str, purpose: str) -> str | None:
@@ -86,6 +134,7 @@ async def make(
         log.warning("rooms for %s not made: no match_voice category is picked", job.tenant)
         return None
     have = await rooms_of(job.d, job.tenant, job.run_id)
+    pending = await _pending(job.d, job.tenant, job.run_id)
     hosts = [h for h in [job.ctx["primary_hostname"]] if h]
     channels: list[dict[str, Any]] = []
     made: list[str] = []
@@ -96,18 +145,21 @@ async def make(
         row = have.get(key)
         if row is None:
             # A name is the crew's words: no link off the event's hosts, at Discord's length.
-            name = strip_foreign_links(str(room.get("name") or key), hosts)[:100] or key
-            body = {"name": name, "type": VOICE, "parent_id": category}
-            path = f"/guilds/{job.guild_id}/channels"
-            created = await job.rest.request("POST", path, tenant=job.tenant, json=body)
-            row = {"channel_id": str(created["id"]), "name": name, "team_id": team}
-            try:
-                await _store(job, key, row)
-            except Exception:
-                # Unstored, the room is invisible to the retry, the release and the backstop:
-                # the retry would make a second one and this one would stay in the guild.
-                await _unmake(job, row["channel_id"])
-                raise
+            name = pending.get(key) or strip_foreign_links(str(room.get("name") or key), hosts)
+            name = name[:100] or key
+            found = None
+            if key in pending:
+                found = await _unstored(job.d, job.tenant, job.rest, job.guild_id, category, name)
+            else:
+                await _pend(job, key, name, team)
+            if found is None:
+                body = {"name": name, "type": VOICE, "parent_id": category}
+                path = f"/guilds/{job.guild_id}/channels"
+                created = await job.rest.request("POST", path, tenant=job.tenant, json=body)
+                found = str(created["id"])
+            row = {"channel_id": found, "name": name, "team_id": team}
+            # A failure here leaves the row pending, and the room for the retry to find.
+            await _store(job, key, row)
             have[key] = row
             made.append(row["channel_id"])
             if on_made is not None:
@@ -118,26 +170,33 @@ async def make(
     return channels, made
 
 
-async def _store(job: Job, key: str, row: dict[str, Any]) -> None:
-    team = row["team_id"]
+async def _pend(job: Job, key: str, name: str, team: Any) -> None:
+    """The room's row before Discord is asked: committed alone, so the room Discord makes is
+    never one no row knows. `made_at` starts the backstop's clock from here."""
     async with job.d.db.tenant(job.tenant) as conn:
         await conn.execute(
             "INSERT INTO bot_match_rooms (run_id, room_key, channel_id, name, team_id,"
-            " made_at) VALUES ($1, $2, $3, $4, $5, $6)",
+            " made_at) VALUES ($1, $2, NULL, $3, $4, $5)",
             job.run_id,
             key,
-            row["channel_id"],
-            row["name"],
+            name,
             None if team is None else str(team),
             job.d.now(),
         )
 
 
-async def _unmake(job: Job, channel: str) -> None:
-    try:
-        await job.rest.request("DELETE", f"/channels/{channel}", tenant=job.tenant)
-    except RestError:
-        log.warning("unstored room %s of %s not removed", channel, job.tenant, exc_info=True)
+async def _store(job: Job, key: str, row: dict[str, Any]) -> None:
+    async with job.d.db.tenant(job.tenant) as conn:
+        stored = await conn.execute(
+            "UPDATE bot_match_rooms SET channel_id = $3"
+            " WHERE run_id = $1 AND room_key = $2 AND channel_id IS NULL",
+            job.run_id,
+            key,
+            row["channel_id"],
+        )
+    if stored != "UPDATE 1":
+        # The pending row went meanwhile (an unbind): the room is the retry's to find again.
+        raise RuntimeError(f"the pending room {key} of {job.run_id} is gone")
 
 
 async def ping_lobby(job: Job, channel_id: str, name: str) -> None:
@@ -199,15 +258,7 @@ async def remove(
     rooms = await rooms_of(d, tenant, run_id)
     have = [r["channel_id"] for r in rooms.values()]
     ours = have if channel_ids is None else [c for c in channel_ids if c in have]
-    gone: list[str] = []
-    for channel in ours:
-        try:
-            await rest.request("DELETE", f"/channels/{channel}", tenant=tenant)
-        except RestError as exc:
-            if exc.discord_code != UNKNOWN_CHANNEL:
-                log.warning("room %s of %s not removed: %s", channel, tenant, exc)
-                continue
-        gone.append(channel)
+    gone = [c for c in ours if await _delete(tenant, rest, c)]
     async with d.db.tenant(tenant) as conn:
         await conn.execute(
             "DELETE FROM bot_match_rooms WHERE run_id = $1 AND channel_id = ANY($2)", run_id, gone
@@ -215,6 +266,54 @@ async def remove(
     lobby = rooms.get(LOBBY)
     if lobby is not None and lobby["channel_id"] in gone:
         await _close_line(d, tenant, rest, run_id)
+    # After the stored rooms are settled: their rows are gone, so a raise here would lose their
+    # answer and their line for good, the next tick no longer knowing them.
+    if channel_ids is None:
+        gone += await _remove_pending(d, tenant, rest, run_id)
+    return gone
+
+
+async def _delete(tenant: str, rest: Any, channel: str) -> bool:
+    """Whether the room is gone: deleted now, or by someone before."""
+    try:
+        await rest.request("DELETE", f"/channels/{channel}", tenant=tenant)
+    except RestError as exc:
+        if exc.discord_code != UNKNOWN_CHANNEL:
+            log.warning("room %s of %s not removed: %s", channel, tenant, exc)
+            return False
+    return True
+
+
+async def _remove_pending(d: Deps, tenant: str, rest: Any, run_id: str) -> list[str]:
+    """The run's pending rooms, whose retry never came: the room an earlier try made goes, if
+    Discord has it, and the row with it; one Discord keeps stays for the next release."""
+    names = await _pending(d, tenant, run_id)
+    if not names:
+        return []
+    async with d.db.tenant(tenant) as conn:
+        guild = await conn.fetchval("SELECT guild_id FROM bot_bindings")
+    category = await _purpose(d, tenant, "match_voice")
+    gone: list[str] = []
+    for key, name in names.items():
+        found = None
+        try:
+            if guild is not None and category is not None:
+                found = await _unstored(d, tenant, rest, str(guild), category, name)
+            if found is not None and not await _delete(tenant, rest, found):
+                continue
+        except Exception:
+            # The row stays pending: the next tick looks again.
+            log.warning("pending room %s of %s not settled", key, tenant, exc_info=True)
+            continue
+        if found is not None:
+            gone.append(found)
+        async with d.db.tenant(tenant) as conn:
+            await conn.execute(
+                "DELETE FROM bot_match_rooms WHERE run_id = $1 AND room_key = $2"
+                " AND channel_id IS NULL",
+                run_id,
+                key,
+            )
     return gone
 
 
