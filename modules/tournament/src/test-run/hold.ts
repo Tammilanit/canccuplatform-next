@@ -18,12 +18,21 @@ export async function keepTimes(x: StepCtx): Promise<boolean> {
   const held = Array.isArray(memo.held) ? (memo.held as string[]) : null;
   if (x.run.state === "paused") {
     if (held !== null) return false;
+    // An earlier pause no tick saw is put back first, as a running tick would have: the PO's
+    // sessions made during it then move by this pause alone (#1416).
+    await putBack(x, null);
     const ids = await notUnderWay(x);
     memo.held = ids;
     await move(x, ids, HOLD_MINUTES);
     x.log(`paused: ${String(ids.length)} sessions held a week ahead`);
     return true;
   }
+  return putBack(x, held);
+}
+
+/** Puts back what the last pause held (`held`), or, with none held, moves those made before it. */
+async function putBack(x: StepCtx, held: string[] | null): Promise<boolean> {
+  const memo = x.run.memo;
   const resumed = typeof memo.resumed_ms === "number" ? memo.resumed_ms : 0;
   if (held === null && resumed === 0) return false;
   const pause = Math.ceil(resumed / 60_000);

@@ -39,10 +39,12 @@ describe.skipIf(!DATABASE_URL)("the C-collated test database", () => {
     expect(await collation(name)).toBe("C");
   });
 
-  test("one with another collation is refused, not used as if it were C", async () => {
+  // Postgres 17's builtin provider is on every server, where a locale such as en_US may not be
+  // (#1416); its C is not libc's, so `lower()` is not what the #1021 tests mean by C.
+  test("one made by another locale provider is refused, not used as if it were C", async () => {
     const name = named("other");
     await admin.query(
-      `CREATE DATABASE "${name}" TEMPLATE template0 ENCODING 'UTF8' LOCALE 'en_US.utf8'`,
+      `CREATE DATABASE "${name}" TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C' LOCALE 'C'`,
     );
     await expect(cDatabase(admin, name)).rejects.toThrow(/not C/);
   });
