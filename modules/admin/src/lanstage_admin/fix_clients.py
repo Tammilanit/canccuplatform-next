@@ -96,24 +96,30 @@ class FixClients:
     async def reconnect(self, tenant: str) -> None:
         await self._call("bot", "POST", "/internal/bot/client/reconnect", tenant=tenant, body={})
 
-    async def on_air(self, tenant: str, skip: str | None = None) -> list[str]:
-        """What a restart could drop on the event's screens now, in words; `skip` leaves out the
-        read of that part (the one an automatic restart brings back, fix_guard.live_work)."""
+    async def on_air(self, tenant: str, down: str | None = None) -> list[str]:
+        """What a restart could drop on the event's screens now, in words. `down`: the part an
+        automatic restart brings back (fix_guard.live_work); it is still read, since "down" is
+        only a missed health probe, and only its failure to answer counts as nothing."""
         running: list[str] = []
-        if skip != "moments":
-            path = "/internal/moments/on-air"
-            moments = await self._call("moments", "GET", path, tenant=tenant)
-            if moments.get("emergency"):
-                running.append(f"an emergency: {moments['emergency'].get('title') or 'on air'}")
-            for t in moments.get("takeovers") or []:
-                running.append(f"a takeover: {t.get('title') or t.get('class')}")
-        if skip == "tournament":
-            return running
-        screen = await self._call("tournament", "GET", "/internal/tournament/screen", tenant=tenant)
-        phase = (screen or {}).get("phase")
+        moments = await self._read("moments", "/internal/moments/on-air", tenant, down)
+        if moments.get("emergency"):
+            running.append(f"an emergency: {moments['emergency'].get('title') or 'on air'}")
+        for t in moments.get("takeovers") or []:
+            running.append(f"a takeover: {t.get('title') or t.get('class')}")
+        screen = await self._read("tournament", "/internal/tournament/screen", tenant, down)
+        phase = screen.get("phase")
         if phase:
             session = phase.get("session") or {}
             cup = (session.get("tournament") or {}).get("name")
             what = " · ".join(str(x) for x in (cup, session.get("name")) if x) or "a session"
             running.append(f"a tournament session on the screens: {what} ({phase.get('kind')})")
         return running
+
+    async def _read(self, module: str, path: str, tenant: str, down: str | None) -> dict[str, Any]:
+        try:
+            found: dict[str, Any] = await self._call(module, "GET", path, tenant=tenant) or {}
+        except KitError:
+            if module != down:
+                raise
+            return {}
+        return found

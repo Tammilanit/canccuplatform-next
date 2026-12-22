@@ -205,11 +205,17 @@ def _advance(inc: Incident, fact: Fact | None, ctx: Context, timing: Timing) -> 
     ok = fact is None or fact.ok
     if inc.muted_until is not None and inc.subject not in ctx.mutes:
         inc = replace(inc, muted_until=None).noted(now, "mute_ended")
-        if not ok and _deliverable(inc, ctx) and inc.told_at is not None:
+        if not ok and _remindable(inc, ctx, timing) and inc.told_at is not None:
             inc = replace(_told(inc, now), reminders=inc.reminders + 1).noted(now, "reminded")
             data = event_data(inc, True, True, since=inc.opened_at.isoformat())
             extra = {"number": inc.reminders, "first": False, "mute_ended": True}
             return [Outcome(inc, "admin.alert.reminded", data | extra)]
+        # A kind switched off will never say it, so the ended mute is saved now, or the incident
+        # would keep showing it. Any other incident that cannot be told yet (deploy grace,
+        # outside the window) keeps it unsaved: the next tick finds the ended mute again and
+        # says it (E14) once the incident can be told.
+        if inc.kind in timing.kinds_off:
+            out.append(Outcome(inc))
     flapping = fact is not None and _flapping(fact, ctx, timing, _held_at(inc))
     if flapping and not inc.keeps_changing:
         inc = replace(inc, keeps_changing=True).noted(now, "keeps_changing")
@@ -246,7 +252,7 @@ def _advance(inc: Incident, fact: Fact | None, ctx: Context, timing: Timing) -> 
         out.append(Outcome(inc))
     # A kind the event's settings switched off opens nothing, and its open incident reminds no
     # more; its recovery is still said, as its start was.
-    if not _deliverable(inc, ctx) or inc.kind in timing.kinds_off:
+    if not _remindable(inc, ctx, timing):
         return out
     if inc.told_at is None:
         inc = replace(_told(inc, now), reminders=inc.reminders + 1).noted(now, "told")
@@ -258,6 +264,10 @@ def _advance(inc: Incident, fact: Fact | None, ctx: Context, timing: Timing) -> 
             data = event_data(inc, True, True, since=inc.opened_at.isoformat())
             out.append(Outcome(inc, "admin.alert.reminded", data | _reminder(inc, first=False)))
     return out
+
+
+def _remindable(inc: Incident, ctx: Context, timing: Timing) -> bool:
+    return _deliverable(inc, ctx) and inc.kind not in timing.kinds_off
 
 
 def _reminder(inc: Incident, *, first: bool) -> dict[str, Any]:

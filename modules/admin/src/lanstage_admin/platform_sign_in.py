@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
+from urllib.parse import unquote
 
 import httpx
 from lanstage_kit import KitError, ServiceIdentity, error_body
@@ -56,6 +57,10 @@ def serves_return_path(back: str) -> bool:
     """Whether `back`, a browser's path such as `/admin/stack?part=bot`, is one the superadmin
     hostname serves; anywhere else its sign-in would land on a JSON 404."""
     path = back.partition("#")[0].partition("?")[0]
+    # A dot segment, plain or as `%2e`, is resolved by the browser to some other page: the prefix
+    # checked here is not where it lands.
+    if any(unquote(segment) in {".", ".."} for segment in path.split("/")):
+        return False
     if path.startswith("/api/"):
         return serves(path)  # Caddy strips `/admin` only from pages
     return path.startswith(f"{BASE}/") and serves(path.removeprefix(BASE))

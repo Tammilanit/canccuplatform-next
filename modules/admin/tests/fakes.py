@@ -257,10 +257,10 @@ class FakeClients(FixClients):
         self._done("logs", part)
         return [{"at": "2026-12-21T18:00:01Z", "text": "listening on :8080"}]
 
-    async def on_air(self, tenant: str, skip: str | None = None) -> list[str]:
+    async def on_air(self, tenant: str, down: str | None = None) -> list[str]:
         if "on_air" in self.refuse:
             raise self.refuse["on_air"]
-        if self.unread - {skip}:
+        if self.unread - {down}:
             raise KitError("no answer", status=503, code=f"{min(self.unread)}_unavailable")
         return self.running.get(tenant, [])
 

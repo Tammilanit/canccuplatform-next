@@ -1,5 +1,5 @@
 // Runs shell.js against a stand-in page (test_shell_scripts.py): a touch that ends without its
-// click (a scroll, or a long press whose click is swallowed) leaves no tap behind, so a later
+// click (a scroll, a long press whose click is swallowed or never comes) leaves no tap behind, so a later
 // Enter on an info button on a touch laptop never pins its tooltip open over the form (#1343).
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
@@ -65,6 +65,16 @@ fire("pointerup", button);
 fire("click", button);
 enter();
 assert.ok(!infoTip.classes.has(OPEN), "Enter after a swallowed click pins nothing");
+
+// A long press that ends with no click at all, as many phone browsers do: the swallow wears off.
+timers.length = 0;
+pressTip.classes.clear();
+fire("pointerdown", button, { pointerType: "touch" });
+timers.shift()();
+fire("pointerup", button);
+timers.shift()();
+enter();
+assert.ok(!infoTip.classes.has(OPEN), "Enter after a long press with no click pins nothing");
 
 // A tap still opens and closes the tooltip.
 fire("pointerdown", info, { pointerType: "touch" });
