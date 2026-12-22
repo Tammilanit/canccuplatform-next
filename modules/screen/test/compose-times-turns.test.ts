@@ -25,18 +25,19 @@ const facts = (times?: Partial<Times>): ZoneFacts => ({
   ...(times === undefined ? {} : { times: { ...DEFAULT_TIMES, ...times } }),
 });
 
+const main = { id: "main", area: { column: 1, row: 1, columns: 2, rows: 1 }, widgets: [{ widget: "clock" }], pool: false }; // prettier-ignore
 const stage: Layout = {
   id: "stage",
   name: "Stage",
   aspect: "16:9",
   grid: { columns: 2, rows: 1 },
-  regions: [{ id: "main", area: { column: 1, row: 1, columns: 2, rows: 1 }, widgets: [{ widget: "clock" }], pool: false }], // prettier-ignore
+  regions: [main],
 };
 
 const input = (f: ZoneFacts, layoutId: string | null = null): BuildInput => ({
   zone: { key: "main", regions: {}, layoutId, hubQr: "always" },
   windowLayoutId: null,
-  themeLayouts: [stage, { ...stage, id: "own", regions: [{ ...stage.regions[0]!, rotate_seconds: 25 }] }], // prettier-ignore
+  themeLayouts: [stage, { ...stage, id: "own", regions: [{ ...main, rotate_seconds: 25 }] }], // prettier-ignore
   portrait: false,
   facts: f,
 });
