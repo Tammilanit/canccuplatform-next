@@ -120,4 +120,30 @@ describe("a kept copy of the old shared dev version", () => {
     // A dev server without the player build still runs `dev` itself, from its own files.
     expect(await new BundleStore({ dir: kept, current: "dev", playerDir: root }).available()).toEqual(["dev"]); // prettier-ignore
   });
+
+  it("is never served while the store runs another", async () => {
+    const root = await mkdtemp(join(tmpdir(), "lanstage-bundles-"));
+    const kept = join(root, "bundles");
+    await mkdir(join(kept, "dev"), { recursive: true });
+    await writeFile(join(kept, "dev", "player.js"), "/* stale */\n");
+    const s = new BundleStore({ dir: kept, current: "dev-0123456789ab", playerDir: root });
+    await expect(s.read("dev", "player.js")).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("a pruned version", () => {
+  it("is served no more from what an earlier read kept", async () => {
+    const root = await mkdtemp(join(tmpdir(), "lanstage-bundles-"));
+    const kept = join(root, "bundles");
+    for (const [i, v] of ["0.1.0", "0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0"].entries()) {
+      await mkdir(join(kept, v), { recursive: true });
+      await writeFile(join(kept, v, "player.js"), `/* ${v} */\n`);
+      const at = new Date(Date.now() - (20 - i) * 86_400_000);
+      await utimes(join(kept, v), at, at);
+    }
+    const s = new BundleStore({ dir: kept, current: "1.0.0", playerDir: root });
+    expect(String(await s.read("0.1.0", "player.js"))).toContain("0.1.0");
+    await s.prune(new Set());
+    await expect(s.read("0.1.0", "player.js")).rejects.toMatchObject({ status: 404 });
+  });
 });

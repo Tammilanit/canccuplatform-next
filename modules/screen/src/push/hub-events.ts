@@ -65,7 +65,7 @@ export async function keepCount(kv: Kv, tenant: string, event: Event): Promise<C
     // Players per game come with the presence feed: the bot's minute moved them too, and the
     // hot game's players and bars with them (games-read.ts).
     await playingMoved(kv, tenant);
-    await gamesMoved(kv, tenant, event.type);
+    await gamesMoved(kv, tenant, event.type, event.data);
     return ["presence", "playing"];
   }
   if (event.type === "bot.voice.counted") {

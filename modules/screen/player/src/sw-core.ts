@@ -104,12 +104,14 @@ export class ScreenCache {
     }
   }
 
-  /** Older bundles go; the files cache is the page's to name (`name`). */
+  /**
+   * Older bundles go; the files cache is the page's to name (`name`). The screen's caches under
+   * any prefix, so a screen paired before the prefix's rename (0036) sheds the old ones too.
+   */
   async activate(): Promise<void> {
     const keep = new Set([SHELL_CACHE, FILES_CACHE, STATE_CACHE]);
     for (const name of await this.env.caches.keys()) {
-      if (name.startsWith("lanstage-screen-") && !keep.has(name))
-        await this.env.caches.delete(name);
+      if (/^[a-z]+-screen-/.test(name) && !keep.has(name)) await this.env.caches.delete(name);
     }
     const shell = await this.env.caches.open(SHELL_CACHE);
     const current = new Set(await this.keptBundle(shell));

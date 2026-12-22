@@ -128,7 +128,9 @@ export class BundleStore {
   }
 
   async read(version: string, file: string): Promise<Buffer> {
-    if (!BUNDLE_FILES.has(file) || !isBundleVersion(version)) throw notFound();
+    if (!BUNDLE_FILES.has(file) || !isBundleVersion(version) || this.staleDev(version)) {
+      throw notFound();
+    }
     const path =
       version === this.current ? join(this.o.playerDir, file) : join(this.o.dir, version, file);
     let pending = this.bytes.get(path);
@@ -150,11 +152,17 @@ export class BundleStore {
   async prune(held: ReadonlySet<string>): Promise<void> {
     const listed = await this.listed();
     const stale = listed.filter((b) => this.staleDev(b.version));
-    for (const b of stale) await rm(join(this.o.dir, b.version), { recursive: true, force: true });
+    for (const b of stale) await this.drop(b.version);
     for (const [i, b] of listed.filter((x) => !stale.includes(x)).entries()) {
       if (i < KEEP_NEWEST || b.version === this.current || held.has(b.version)) continue;
-      await rm(join(this.o.dir, b.version), { recursive: true, force: true });
+      await this.drop(b.version);
     }
+  }
+
+  /** A version's folder and what reads kept of it, so a pruned version is served no more. */
+  private async drop(version: string): Promise<void> {
+    await rm(join(this.o.dir, version), { recursive: true, force: true });
+    for (const file of BUNDLE_FILES.keys()) this.bytes.delete(join(this.o.dir, version, file));
   }
 
   /** The kept versions, newest copy first; the directory's time is when it was copied in. */

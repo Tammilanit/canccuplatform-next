@@ -26,6 +26,9 @@ const MAX_DEPTH = 8;
 // Browsers read `/\host` as `//host`, so a backslash after the slash is refused too.
 const IMAGE_SRC = /^(\/(?![/\\])|data:image\/(png|jpeg|webp|gif|svg\+xml)[;,])/;
 
+/** Whether the page may load `url` as an image: its own host or a `data:` image. */
+export const isImageSrc = (url: string): boolean => IMAGE_SRC.test(url);
+
 type Scope = readonly unknown[];
 
 const isObject = (v: unknown): v is Record<string, unknown> =>

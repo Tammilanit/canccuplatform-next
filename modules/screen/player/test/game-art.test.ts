@@ -3,7 +3,7 @@
 // wears a nebula in its own hue, seeded from its name, on every screen and in the shots alike; a
 // cover Screen read still wins.
 import { describe, expect, it } from "vitest";
-import { gameArt } from "../src/game-art.js";
+import { gameArt, withGameArt } from "../src/game-art.js";
 import { drawWidget } from "../src/widget.js";
 
 const svgOf = (url: string): string => atob(url.replace(/^data:image\/svg\+xml;base64,/, ""));
@@ -32,6 +32,16 @@ describe("a game's generated art", () => {
     }, undefined); // prettier-ignore
     const covers = [...el.querySelectorAll("img.lanstage-widget__cover")].map((i) => i.getAttribute("src")); // prettier-ignore
     expect(covers).toEqual([gameArt("Demo Quest"), COVER]);
+  });
+
+  // A cover of no known width is never judged too wide (art-fit.ts): it keeps its picture, as card
+  // art does (#1412).
+  it("gives a Playing now cover the generated art beside it only when its width is known", () => {
+    const games = (view: Record<string, unknown>) => view.games as Record<string, unknown>[];
+    const unknown = withGameArt("now_playing", { games: [{ name: "Demo Racer", art_url: COVER }] });
+    expect(games(unknown)[0]).not.toHaveProperty("art_fallback");
+    const known = withGameArt("now_playing", { games: [{ name: "Demo Racer", art_url: COVER, art_width: 600 }] }); // prettier-ignore
+    expect(games(known)[0]?.art_fallback).toBe(gameArt("Demo Racer"));
   });
 
   it.each([
