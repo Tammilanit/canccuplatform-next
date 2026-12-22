@@ -75,7 +75,7 @@ async def needs_of(
     return found if any(session.has(r) for r in FOOD_RIGHTS) else None
 
 
-async def _nothing() -> None:
+async def _nothing() -> dict[str, Any] | None:
     return None
 
 
@@ -87,9 +87,10 @@ async def desk_reads(
     if parts is None or tenant is None:
         return None, None
     food = any(session.has(r) for r in FOOD_RIGHTS)
-    return await asyncio.gather(
+    items, status = await asyncio.gather(
         parts.items(tenant), parts.status("pizza", tenant) if food else _nothing()
     )
+    return items, status
 
 
 def home_routes(

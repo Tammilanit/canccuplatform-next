@@ -8,7 +8,7 @@ Any refusal or failure shows no names, and the page points at the Discord page i
 from __future__ import annotations
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 
 import httpx
@@ -24,18 +24,16 @@ class Targets:
     """The `alert_role` role's name; None: Down alerts mention nobody."""
 
 
-Purposes = Callable[[str, str | None, str | None], Awaitable[Targets | None]]
-"""(the event's hostname, the person's cookie, their X-Forwarded-For) -> what the bot says, or
-None."""
+Purposes = Callable[[str, Mapping[str, str]], Awaitable[Targets | None]]
+"""(the event's hostname, the person's request headers) -> what the bot says, or None."""
+FORWARDED = ("cookie", "x-forwarded-for")
 
 
 def bot_purposes(base_url: str, http: httpx.AsyncClient) -> Purposes:
     url = base_url.rstrip("/") + "/api/bot/guild/purposes"
 
-    async def read(host: str, cookie: str | None, forwarded: str | None) -> Targets | None:
-        headers = {"host": host} | ({"cookie": cookie} if cookie else {})
-        if forwarded:
-            headers["x-forwarded-for"] = forwarded
+    async def read(host: str, asked: Mapping[str, str]) -> Targets | None:
+        headers = {"host": host} | {k: asked[k] for k in FORWARDED if asked.get(k)}
         try:
             response = await http.get(url, headers=headers)
         except httpx.HTTPError as exc:

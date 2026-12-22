@@ -4,6 +4,7 @@ could not be delivered says so."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
 
 import httpx
@@ -75,10 +76,8 @@ class Purposes:
         self.targets = targets
         self.asked: list[tuple[str, str | None, str | None]] = []
 
-    async def __call__(
-        self, host: str, cookie: str | None, forwarded: str | None
-    ) -> Targets | None:
-        self.asked.append((host, cookie, forwarded))
+    async def __call__(self, host: str, headers: Mapping[str, str]) -> Targets | None:
+        self.asked.append((host, headers.get("cookie"), headers.get("x-forwarded-for")))
         return self.targets
 
 
@@ -128,12 +127,14 @@ async def test_the_bot_s_purposes_are_read_as_the_person_and_only_bound_ones_nam
 
     http = httpx.AsyncClient(transport=httpx.MockTransport(answer))
     read = bot_purposes("http://bot:8080/", http)
-    said = await read("demo.example.test", "lanstage_session=s1", "10.0.0.7")
+    asked = {"cookie": "lanstage_session=s1", "x-forwarded-for": "10.0.0.7", "x-other": "no"}
+    said = await read("demo.example.test", asked)
     assert said == Targets("crew-alerts", None)
     assert seen[0].url == "http://bot:8080/api/bot/guild/purposes"
     assert seen[0].headers["host"] == "demo.example.test"
     assert seen[0].headers["x-forwarded-for"] == "10.0.0.7"
-    assert await read("demo.example.test", None, None) is None
+    assert "x-other" not in seen[0].headers  # the cookie and the address, nothing else
+    assert await read("demo.example.test", {}) is None
     assert "x-forwarded-for" not in seen[1].headers
 
 
