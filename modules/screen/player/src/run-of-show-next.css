@@ -202,4 +202,38 @@
       font-size: var(--lanstage-type-title) !important;
     }
   }
+
+  /* A box with room to spare (rows-fit.ts, growAgenda; the Hero layout's hero, #1439): the type
+     scale's agenda sizes (type-scale-roles.css), the card's time at the number step, and the rows
+     share the box's height as sparse lists' do (sparse-lists.css), so no band of it stays empty. */
+  .lanstage-layout:not(.lanstage-layout--ambient)
+    > .lanstage-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
+    > .lanstage-widget.lanstage-widget--agenda_now[data-rows-grown]:has(> .lanstage-widget__pages)
+    > .lanstage-widget__body {
+    flex: 1 1 auto;
+    justify-content: space-evenly;
+
+    > .lanstage-widget__row {
+      :is(.lanstage-widget__name, .lanstage-widget__starts, .lanstage-widget__until) {
+        font-size: var(--lanstage-type-title) !important;
+      }
+
+      :is(
+        .lanstage-widget__in,
+        .lanstage-widget__delay,
+        .lanstage-widget__where,
+        .lanstage-widget__day
+      ) {
+        font-size: var(--lanstage-type-row) !important;
+      }
+
+      &:is(
+          :first-child:not(.lanstage-widget__row--now),
+          .lanstage-widget__row--now + .lanstage-widget__row
+        )
+        .lanstage-widget__starts {
+        font-size: var(--lanstage-type-number) !important;
+      }
+    }
+  }
 }

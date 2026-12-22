@@ -168,6 +168,30 @@
     display: none;
   }
 
+  /*
+   * The band's idle logo while the hero shows the run of show (hero-rail.ts gives the band's rows
+   * away): drawn as the ticker's one-row band draws it (logo.css, #771), the mark beside the name
+   * at the band step. A card's mark over a name at the title step ran past the band (#1439). The
+   * selector outweighs the type scale's roles (type-scale-roles.css), which set the card's title.
+   */
+  .lanstage-layout.lanstage-layout--hero:not(.lanstage-layout--ambient)
+    > .lanstage-region.lanstage-region--rail[data-role="rail"]
+    > .lanstage-widget.lanstage-widget--logo:not(.lanstage-is-claim) {
+    flex-direction: row;
+    gap: calc(1.8 * var(--lanstage-u));
+    padding-block: 0;
+    white-space: nowrap;
+
+    > .lanstage-widget__image {
+      height: calc(4.6 * var(--lanstage-u));
+      padding: calc(4.6 * var(--lanstage-u) * var(--lanstage-logo-plate-padding, 0));
+    }
+
+    > .lanstage-widget__name {
+      font-size: var(--lanstage-type-band) !important;
+    }
+  }
+
   /* Only a name too long for the band is cut; labels, times and the badge stay whole. */
   .lanstage-layout--hero .lanstage-region[data-role="rail"] .lanstage-widget__row > * {
     flex: none;

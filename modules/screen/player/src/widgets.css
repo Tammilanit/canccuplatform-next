@@ -140,18 +140,21 @@
   }
 
   /*
-   * A time axis in a turning box (#1102): a chart's hours, the coming hours' ticks. The foot, its
-   * bar and dots 2.4u over the box's edge and 1.2u high, takes a row of its own under the axis, a
-   * spacer as the Dashboard hero's (dashboard.css), not padding: the type scale's 2u foot padding
+   * A time axis in a turning box (#1102): a chart's hours, the coming hours' ticks, and the run of
+   * show's page footer under its Next page (#1439: the Hero layout's hero ran it under the bar).
+   * The foot, its bar and dots 2.4u over the box's edge and 1.2u high, takes a row of its own under
+   * the axis, a spacer as the Dashboard hero's (dashboard.css), not padding: the type scale's 2u foot padding
    * (type-scale.css) and a theme's own card padding (Terminal's, Level up's) replace the 7u above
    * and put the hours under the bar. The spacer is the foot's whole height over the edge, so the
    * card's padding, whatever the theme makes it, is the gap above the bar.
    */
   .lanstage-layout:not(.lanstage-layout--dashboard)
     > .lanstage-region:has(> .lanstage-rotation:not(.lanstage-rotation--ring))
-    > .lanstage-widget:is(.lanstage-widget--activity_graph, .lanstage-widget--agenda_timeline):not(
-      .lanstage-is-claim
-    )::after {
+    > .lanstage-widget:is(
+      .lanstage-widget--activity_graph,
+      .lanstage-widget--agenda_timeline,
+      .lanstage-widget--agenda_now:has(> .lanstage-widget__pages)
+    ):not(.lanstage-is-claim)::after {
     content: "";
     flex: none;
     order: 99;

@@ -254,10 +254,35 @@ function onDay(kept: HTMLElement[], hidden: number): string {
   return folded.size === 1 && only ? ` on ${only}` : "";
 }
 
+/** The widest empty band a box may leave down it (#980; test/stack/clear.mjs, `fillLimit`). */
+const ROOM = 0.25;
+
+/**
+ * A run of show with both pages and over a quarter of its box free under its rows (the Hero
+ * layout's 12 × 10 hero, which the pool deals it, #1439) draws at the type scale's agenda sizes,
+ * its rows sharing the box (run-of-show-next.css), as sparse lists grow (rows-grow.ts, #980). Kept
+ * only while every row still fits and no title that was whole is cut; a rail keeps frame 10b's
+ * small lines, its room is less.
+ */
+function growAgenda(box: HTMLElement, list: HTMLElement | null): void {
+  const pages = box.querySelector(":scope > .lanstage-widget__pages");
+  if (list === null || pages === null) return;
+  const free = pages.getBoundingClientRect().top - list.getBoundingClientRect().bottom;
+  if (free <= ROOM * box.getBoundingClientRect().height) return;
+  const cut = () =>
+    [...box.querySelectorAll<HTMLElement>(".lanstage-widget__name")].filter(
+      (name) => name.scrollWidth > name.clientWidth + 1,
+    );
+  const before = new Set(cut());
+  box.dataset.rowsGrown = "";
+  if (overflows(box) || cut().some((name) => !before.has(name))) delete box.dataset.rowsGrown;
+}
+
 /**
  * The run of show keeps its first rows (#923 D8) and counts the rest in one "+N more" line, the
  * fit cascade's last step (#1088): nothing leaves unsaid. Fitted again when a row grows past the
- * box's foot after the fit (a late web font), which its size alone would not show.
+ * box's foot after the fit (a late web font), which its size alone would not show. A box with room
+ * to spare grows into it (growAgenda).
  */
 export function fitAgendaRows(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(".lanstage-widget--agenda_now")) {
@@ -268,6 +293,8 @@ export function fitAgendaRows(root: ParentNode): void {
     const fitted = !overflows(box) || box.dataset.rowsOver === key;
     if (box.dataset.rowsFit === key && fitted) continue;
     const list = box.querySelector<HTMLElement>(":scope > .lanstage-widget__body");
+    // Measured at the frames' sizes first: a grown box that a late font overflows folds nothing.
+    delete box.dataset.rowsGrown;
     for (const line of box.querySelectorAll(`.${MORE}`)) line.remove();
     const rows = [...box.querySelectorAll<HTMLElement>(`.${ROW}`)];
     for (const row of rows) row.classList.remove(OFF);
@@ -295,6 +322,7 @@ export function fitAgendaRows(root: ParentNode): void {
         pages.querySelector(":scope > .lanstage-widget__dots")?.before(moved);
       }
     }
+    if (more === null) growAgenda(box, list);
     box.dataset.rowsFit = key;
     if (overflows(box)) box.dataset.rowsOver = key;
     else delete box.dataset.rowsOver;
