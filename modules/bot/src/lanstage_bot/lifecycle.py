@@ -44,7 +44,7 @@ async def first(d: Deps, event: Event) -> AsyncIterator[bool]:
 
 
 async def tenant_deleted(d: Deps, tenant: str, *, discord: bool = True) -> None:
-    """The event's connection, binding, routes, secrets, counts and live state go,
+    """The event's connection, binding, routes, secrets, counts, alert posts and live state go,
     and nothing is emitted: the event's streams go with it. Its own client closes on the pool's
     next tick, its route gone; the shared bot leaves the guild (`discord`: in this container)."""
     async with d.db.tenant(tenant) as conn:
@@ -64,6 +64,7 @@ async def tenant_deleted(d: Deps, tenant: str, *, discord: bool = True) -> None:
             "bot_counts_minute",
             "bot_counts_hour",
             "bot_activity_hour",
+            "bot_alert_posts",
         ):
             await conn.execute(f"DELETE FROM {table}")
         for table in ("bot_guild_routes", "bot_application_routes", "bot_outbox_tenants"):
@@ -102,6 +103,13 @@ async def on_platform(d: Deps, event: Event) -> None:
             await tenant_deleted(d, value, discord=claimed)
     elif event.type == "tenants.user.deleted":
         await user_deleted(d, value)
+
+
+async def on_bot(directory: Directory, event: Event) -> None:
+    """The bot's own events, as every container reads them: a purpose picked, moved or cleared
+    reaches the kept #photos channel at once, whichever container made the change."""
+    if event.tenant is not None and event.type == "bot.purposes.changed":
+        directory.forget(event.tenant)
 
 
 async def on_tenant(d: Deps, directory: Directory, event: Event) -> None:

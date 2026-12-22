@@ -54,6 +54,11 @@ async def test_a_deleted_event_leaves_no_row_route_or_secret(env: Env) -> None:
     await env.keys.put("bot:ended:ev-a", '{"reason": "bot_removed"}', 60_000)
     # So do its top games' last places (#1108).
     await env.keys.hash_write("bot:places:ev-a", {"*": "1", "900": "1:2"}, [], 60_000)
+    # So do its alerts' living messages (contracts/bot.md, Alerts in Discord: Kept).
+    await env.sql(
+        "ev-a",
+        "INSERT INTO bot_alert_posts (incident_id, view, updated_at) VALUES ('i1', '{}', now())",
+    )
     await on_platform(env.deps, platform_event("tenants.tenant.deleted", tenant_id="ev-a"))
     await on_platform(env.deps, platform_event("tenants.tenant.deleted", tenant_id="ev-b"))
     assert await env.keys.get("bot:ended:ev-a") is None
@@ -62,6 +67,7 @@ async def test_a_deleted_event_leaves_no_row_route_or_secret(env: Env) -> None:
         assert await env.fetch(tenant, "SELECT 1 FROM bot_bindings") == []
         assert await env.fetch(tenant, "SELECT 1 FROM bot_connections") == []
         assert await env.fetch(tenant, "SELECT 1 FROM bot_purposes") == []
+        assert await env.fetch(tenant, "SELECT 1 FROM bot_alert_posts") == []
         assert env.events(tenant) == []
     assert await env.fetch(None, "SELECT 1 FROM bot_guild_routes") == []
     assert await env.fetch(None, "SELECT 1 FROM bot_application_routes") == []

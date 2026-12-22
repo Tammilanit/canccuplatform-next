@@ -6,16 +6,14 @@ bot-admin key."""
 
 from __future__ import annotations
 
-import logging
 from typing import Any
 
 import httpx
 from lanstage_kit import ServiceIdentity
 
 from .acting import BOT_ADMIN_HEADER, _code, unreachable
-from .framework import NeedsSignIn, Refused, Unreachable
+from .framework import NeedsSignIn, Refused
 
-log = logging.getLogger("lanstage_bot.alert_admin")
 DELIVERIES = "/internal/admin/alerts/deliveries"
 
 
@@ -59,12 +57,13 @@ class AlertAdmin:
         return bool(response.json().get("claimed"))
 
     async def release(self, scope: str | None, event_id: str) -> None:
-        """Discord refused it for good: the webhook may carry it. Best effort."""
+        """Discord refused it for good: the webhook may carry it. Raises Unreachable unless admin
+        took it back: a release it missed would leave the delivery the bot's for good, never
+        due for the webhook, so the sender keeps it queued and gives it back again."""
         path = f"{DELIVERIES}/{event_id}/release"
-        try:
-            await self._call("POST", path, params=self._params(scope))
-        except Unreachable:
-            log.warning("giving an alert back to admin failed; its webhook waits for it")
+        response = await self._call("POST", path, params=self._params(scope))
+        if response.status_code >= 300:
+            raise unreachable("admin", path, f"HTTP {response.status_code}")
 
     async def platform(self, method: str, path: str, discord_user_id: str) -> Any:
         """A platform path for a superadmin: raises NeedsSignIn, Refused or Unreachable."""
