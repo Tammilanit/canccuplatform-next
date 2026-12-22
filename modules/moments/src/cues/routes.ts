@@ -116,10 +116,10 @@ export function cueRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.put("/api/moments/sound/settings", write, (request) =>
     writing(request, async (c, tenant, actor) => {
       const b = bodyOf(request.body);
-      const next = settingsOf(b);
-      if (typeof next === "string") throw invalid(next);
       await c.query(`SELECT 1 FROM moments_sound_settings FOR UPDATE`, []);
       const before = await loadSettings(c);
+      const next = settingsOf(b, before);
+      if (typeof next === "string") throw invalid(next);
       const saved = { ...next, muted_until: before.muted_until };
       if (b.revision !== before.revision || !(await saveSettings(c, saved, before.revision)))
         throw conflict();

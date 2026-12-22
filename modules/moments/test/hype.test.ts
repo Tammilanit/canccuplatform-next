@@ -50,6 +50,26 @@ describe("the hype", () => {
     });
   });
 
+  it("builds and falls over the organiser's minutes (#1485)", () => {
+    // ai_cup starts 18:00 and ends 20:00 on main.
+    const curve = { build_ms: 120 * MIN, fall_ms: 0 };
+    expect(hypeOf(fixture.items, "main", at("2026-03-13T17:30:00Z"), curve)).toMatchObject({
+      level: 0.75,
+      phase: "building",
+    });
+    // A day-long build: 30 minutes before is still quiet with the default hour.
+    expect(hypeOf(fixture.items, "main", at("2026-03-13T16:30:00Z"), curve).phase).toBe("building");
+    expect(hypeOf(fixture.items, "main", at("2026-03-13T16:30:00Z")).phase).toBe("quiet");
+    // No fall: right after the end it is quiet; with the default 20 minutes it still falls.
+    expect(hypeOf(fixture.items, "main", at("2026-03-13T20:05:00Z"), curve).phase).toBe("quiet");
+    expect(hypeOf(fixture.items, "main", at("2026-03-13T20:05:00Z")).phase).toBe("after");
+    const long = { build_ms: 60 * MIN, fall_ms: 40 * MIN };
+    expect(hypeOf(fixture.items, "main", at("2026-03-13T20:30:00Z"), long)).toMatchObject({
+      level: 0.25,
+      phase: "after",
+    });
+  });
+
   it("counts only public, scheduled tournaments and ceremonies of the zone or of no zone", () => {
     const h = hypeOf(fixture.items, "lobby", at("2026-03-13T12:30:00Z"));
     expect(h).toEqual({ level: 0, phase: "quiet", item: null });
@@ -165,5 +185,19 @@ describe.skipIf(!DATABASE_URL)("the hype in the scene pass", () => {
     await evaluate();
     expect(scenes()).toHaveLength(before + 1);
     expect(last("main")?.data.hype).toMatchObject({ level: 0.55, phase: "building" });
+  });
+
+  it("builds over the event's own minutes once the organiser sets them (#1485)", async () => {
+    const start = new Date(w.now.getTime() + 30 * 60_000).toISOString();
+    const agenda = { agenda_version: 2, items: [item("ai_cup", "tournament", start, null)] };
+    await w.tx("demo", (c) => storeAgenda(c, agenda));
+    await w.tx("demo", (c) =>
+      c.query(
+        `INSERT INTO moments_priorities (event_order, zone_orders, revision, times)
+         VALUES ('{}', '{}', 1, '{"hype_build_minutes": 120}')`,
+      ),
+    );
+    await evaluate();
+    expect(last("main")?.data.hype).toMatchObject({ level: 0.75, phase: "building" });
   });
 });

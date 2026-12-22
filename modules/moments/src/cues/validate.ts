@@ -4,6 +4,7 @@
  */
 import { CATEGORIES, EFFECTS, HOLD_MAX, HOLD_MIN } from "./catalog.js";
 import type { Category, Cue, SoundSettings } from "./catalog.js";
+import { AMBIENT_GAP, inRange, refusal } from "../times.js";
 
 type Body = Record<string, unknown>;
 const bodyOf = (b: unknown): Body => (typeof b === "object" && b !== null ? (b as Body) : {});
@@ -11,13 +12,18 @@ const bodyOf = (b: unknown): Body => (typeof b === "object" && b !== null ? (b a
 export const int = (v: unknown, lo: number, hi: number): boolean =>
   Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
 
-/** The settings as stored, or why not. */
-export function settingsOf(b: Body): SoundSettings | string {
+/**
+ * The settings as stored, or why not. `ambient_gap_seconds` (#1485) may be left out: `before`'s
+ * stays, so a client that does not know it keeps the event's gap.
+ */
+export function settingsOf(b: Body, before: SoundSettings): SoundSettings | string {
   if (typeof b.enabled !== "boolean") return "`enabled` is true or false.";
   if (!int(b.volume, 0, 100)) return "`volume` is 0 to 100.";
   if (!int(b.hourly_budget, 0, 1000)) return "`hourly_budget` is 0 to 1000.";
   if (!int(b.per_minute, 1, 60)) return "`per_minute` is 1 to 60.";
   if (!int(b.per_source_seconds, 0, 3600)) return "`per_source_seconds` is 0 to 3600.";
+  if (b.ambient_gap_seconds !== undefined && !inRange(b.ambient_gap_seconds, AMBIENT_GAP))
+    return refusal(AMBIENT_GAP);
   const cats = bodyOf(b.categories);
   const keys = Object.keys(cats);
   if (keys.length !== CATEGORIES.length || !CATEGORIES.every((c) => keys.includes(c)))
@@ -36,6 +42,7 @@ export function settingsOf(b: Body): SoundSettings | string {
     hourly_budget: b.hourly_budget as number,
     per_minute: b.per_minute as number,
     per_source_seconds: b.per_source_seconds as number,
+    ambient_gap_seconds: b.ambient_gap_seconds ?? before.ambient_gap_seconds,
     categories,
   };
 }

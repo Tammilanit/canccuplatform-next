@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
 import { DEFAULT_AIR } from "../src/air-settings.js";
+import { DEFAULT_TIMES } from "../src/times.js";
 import { DEFAULT_ORDER } from "../src/arbiter.js";
 import type { RuleView } from "../src/rules.js";
 import { prioritiesView } from "../src/settings-views.js";
@@ -52,6 +53,7 @@ async function open(width: number, height = 900): Promise<Page> {
     own: [],
     revision: 0,
     air: DEFAULT_AIR,
+    times: DEFAULT_TIMES,
     preview: null,
     rules: [RULE],
     cues: ["tournament.start"],

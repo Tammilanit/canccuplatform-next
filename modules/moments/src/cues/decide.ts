@@ -13,7 +13,6 @@ import type { Category, Cue, SoundSettings } from "./catalog.js";
 export const LEAD_MS = 400;
 export const QUEUE_STALE_MS = 4000;
 export const COALESCE_MS = 2000;
-export const AMBIENT_GAP_MS = 30_000;
 /** Appearances are remembered this long: events reach every container, so they come twice. */
 const SEEN_MS = 3_600_000;
 
@@ -229,7 +228,7 @@ export function decide(i: DecideInput): Decision {
   }
   const playing = i.zone.playing !== null && now < i.zone.playing.until_ms ? i.zone.playing : null;
   if (cue.category === "ambient") {
-    if (now - i.zone.last_ambient_ms < AMBIENT_GAP_MS) return no("ambient_gap");
+    if (now - i.zone.last_ambient_ms < s.ambient_gap_seconds * 1000) return no("ambient_gap");
     if (playing !== null || i.zone.queue.length > 0) return no("busy", playing?.cue);
   }
   const sound = pickNotLast(sounds, i.zone.last_sound[cue.name] ?? null, i.random) as string;

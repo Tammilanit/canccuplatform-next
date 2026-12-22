@@ -3,6 +3,8 @@ import type { Html } from "@lanstage/ui";
 import { emptyState, html, notice } from "@lanstage/ui";
 
 import type { AirSettings } from "./air-settings.js";
+import type { Times } from "./times.js";
+import { timesView } from "./times-view.js";
 import type { Class } from "./arbiter.js";
 import { ACTIONS } from "./history.js";
 import type { HistoryFilter, HistoryRow } from "./history.js";
@@ -22,6 +24,8 @@ export function prioritiesView(o: {
   revision: number;
   /** The arbiter's airtime (D13): event-wide, whichever order the page shows. */
   air: AirSettings;
+  /** The event's times on the screens (#1485), event-wide too. */
+  times: Times;
   /** `auto`: the script draws it at once (a moved order's Preview reloads with the draft). */
   preview: { zone: string; ranks: Record<string, number>; auto: boolean } | null;
   rules: RuleView[];
@@ -175,6 +179,7 @@ export function prioritiesView(o: {
       </section>
       ${airtime(o.air, o.canWrite, o.revision)} ${preview}
     </div>
+    ${timesView(o.times, o.canWrite, o.revision)}
     ${rulesView(o.rules, {
       zones: o.zones,
       zoneName: o.zoneName,
