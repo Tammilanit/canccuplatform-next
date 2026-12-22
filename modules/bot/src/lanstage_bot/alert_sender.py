@@ -46,6 +46,7 @@ TICK_S = 3.0
 CAP = 10
 CAP_WINDOW = timedelta(minutes=10)
 FIRSTS = ("admin.alert.opened",)
+"""An incident's first event; a reminder with `first` is the first of one told late."""
 
 
 class _NotNow(Exception):
@@ -265,7 +266,12 @@ class AlertSender:
         if not self._room(scope):
             await self._digest(scope, channel)
             return None
-        ping = role if role and is_open(view) and view.get("state") == "down" else None
+        # The incident's first post only (contracts/bot.md): a message posted again after a 404
+        # or a channel change, or a later event posted new because the webhook carried the
+        # first, pings nobody, acked or not.
+        first = item["type"] in FIRSTS or (reminded and bool(data.get("first")))
+        down = is_open(view) and view.get("state") == "down"
+        ping = role if role and first and down else None
         if ping is not None:
             body["content"] = f"<@&{ping}>"
         posted = await self._send(
