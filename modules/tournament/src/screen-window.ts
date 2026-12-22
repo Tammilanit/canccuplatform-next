@@ -6,7 +6,7 @@
  * in at the last call; each player's cup standing and voice; the race's moves; what is next.
  * Pure, from the loaded sessions; screen-feed.ts puts them in place.
  */
-import { DEFAULT_TIMINGS } from "./store.js";
+import { timingOf } from "./timings.js";
 import type { SqlClient } from "@lanstage/kit";
 import type { StandingRow } from "./points.js";
 import type { Loaded } from "./store.js";
@@ -104,7 +104,7 @@ export function phaseSince(
       // The intro's window opens its tournament's minutes before the final (#1184, the arc's start),
       // or later when the lead confirms the finalists inside it: the intro starts then, with its
       // full-screen opening (#1253).
-      const lead = l.t.settings.finalist_intro_minutes ?? DEFAULT_TIMINGS.finalist_intro_minutes;
+      const lead = timingOf(l.t.settings, "finalist_intro_minutes");
       const opens = new Date(l.s.starts_at).getTime() - lead * 60_000;
       const confirmed = finalistsAt == null ? NaN : new Date(finalistsAt).getTime();
       return new Date(confirmed > opens ? confirmed : opens).toISOString();

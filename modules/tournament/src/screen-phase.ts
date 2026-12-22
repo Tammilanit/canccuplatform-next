@@ -2,11 +2,13 @@
  * The venue screen's hero during tournament time (#948; step 7 plan, The screens live around the
  * tournament; L3, L4, O15): which phase of which session owns it now, pure, so every rule is a
  * table of cases. The timeline drives it (the game master's buttons, the schedule's lobby and last
- * call); the holds and the lobby's limit below are the only clocks. Each phase names its hype (#787: building, live,
+ * call); the holds, the lobby's limit and the race's window, each tournament's settings
+ * (timings.ts, #1222), are the only clocks. Each phase names its hype (#787: building, live,
  * after); `quiet` has no phase, and the screen's own rotation plays then.
  */
-import { DEFAULT_TIMINGS } from "./store.js";
 import type { Loaded } from "./store.js";
+import { timingOf } from "./timings.js";
+import type { Timing } from "./timings.js";
 import type { RunMatch } from "./types.js";
 import { isBracket } from "./views.js";
 import { roundOver } from "./screen-extras.js";
@@ -52,25 +54,19 @@ export const HYPE: Record<Kind, "building" | "live" | "after"> = {
 };
 
 const MINUTE = 60_000;
+const timeMs = (l: Loaded, k: Timing) => timingOf(l.t.settings, k) * MINUTE;
 /** The results, the awards and the standings' moves stay up this long after Score ready. */
-export const REVEAL_HOLD_MS = 5 * MINUTE;
-/**
- * The champion's moment after the final's Score ready and the finalist intro's lead before the
- * final: each tournament's own settings (#1184), these defaults (#1183) for one saved before them.
- */
-export const CHAMPION_HOLD_MS = DEFAULT_TIMINGS.champion_minutes * MINUTE;
-export const FINALISTS_AHEAD_MS = DEFAULT_TIMINGS.finalist_intro_minutes * MINUTE;
-const championMs = (l: Loaded) =>
-  (l.t.settings.champion_minutes ?? DEFAULT_TIMINGS.champion_minutes) * MINUTE;
-const introMs = (l: Loaded) =>
-  (l.t.settings.finalist_intro_minutes ?? DEFAULT_TIMINGS.finalist_intro_minutes) * MINUTE;
-/** The race to the final plays between sessions: this close to one's start or end. */
-export const RACE_WINDOW_MS = 90 * MINUTE;
+const revealMs = (l: Loaded) => timeMs(l, "reveal_minutes");
+/** The champion's moment after the final's Score ready and the finalist intro's lead (#1184). */
+const championMs = (l: Loaded) => timeMs(l, "champion_minutes");
+const introMs = (l: Loaded) => timeMs(l, "finalist_intro_minutes");
+/** The race to the final plays between sessions: this close to one's start or end (0: never). */
+const raceMs = (l: Loaded) => timeMs(l, "race_minutes");
 /**
  * The lobby holds the hero until this long after the start while teams are not made (#1068):
  * a session nobody runs, or a forgotten one, would otherwise keep "Lobby open" up all evening.
  */
-export const LOBBY_HOLD_MS = 10 * MINUTE;
+const lobbyHoldMs = (l: Loaded) => timeMs(l, "lobby_hold_minutes");
 
 export interface Candidate {
   kind: Kind;
@@ -96,7 +92,7 @@ export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): C
     // A final's champion takes the reveal's place and ends its phases: no reveal after a champion
     // hold shorter than the reveal's, which would run the flow backwards.
     if (s.is_final) return now - ended < championMs(l) ? { kind: "champion", l } : null;
-    return now - ended < REVEAL_HOLD_MS ? { kind: "reveal", l } : null;
+    return now - ended < revealMs(l) ? { kind: "reveal", l } : null;
   }
   if (run?.state === "locked") {
     // A bracket match's reveal shows between its rounds, over the bracket.
@@ -121,18 +117,22 @@ export function sessionPhase(l: Loaded, now: number, finalistsReady: boolean): C
   // Past its limit, or with nobody signed up, an open lobby has no phase at all: the screen's own
   // rotation plays, not the finalists' or the last call's (#1068).
   if (lobbyOpen(l))
-    return signedUp(l) && now < ms(s.starts_at) + LOBBY_HOLD_MS ? { kind: "lobby", l } : null;
+    return signedUp(l) && now < ms(s.starts_at) + lobbyHoldMs(l) ? { kind: "lobby", l } : null;
   if (s.status === "registration_open" && s.last_call_at !== null) return { kind: "last_call", l };
   return null;
 }
 
-/** Whether the race to the final plays: a session of the tournament is near, before or after. */
+/**
+ * Whether the race to the final plays: a session is near, before or after, by its own
+ * tournament's window.
+ */
 export function raceTime(sessions: Loaded[], now: number): boolean {
   return sessions.some((l) => {
-    if (l.s.is_final || l.s.status === "cancelled") return false;
+    const window = raceMs(l);
+    if (l.s.is_final || l.s.status === "cancelled" || window === 0) return false;
     const start = ms(l.s.starts_at);
     const end = l.s.status === "finished" ? ms((l.s.reveal as { at?: string } | null)?.at) : NaN;
-    return Math.abs(start - now) <= RACE_WINDOW_MS || now - end <= RACE_WINDOW_MS;
+    return Math.abs(start - now) <= window || now - end <= window;
   });
 }
 
@@ -156,16 +156,16 @@ export function changesAt(sessions: Loaded[], now: number): number | null {
     const s = l.s;
     const revealed = ms((s.reveal as { at?: string } | null)?.at);
     if (Number.isFinite(revealed))
-      times.push(revealed + REVEAL_HOLD_MS, revealed + championMs(l), revealed + RACE_WINDOW_MS);
+      times.push(revealed + revealMs(l), revealed + championMs(l), revealed + raceMs(l));
     if (Number.isFinite(revealed) && isBracket(s)) times.push(revealed + sequenceMs(l));
     const start = ms(s.starts_at);
     // The start: the finalist intro hands over to the final's open lobby then.
     times.push(
       start - introMs(l),
       start,
-      start - RACE_WINDOW_MS,
-      start + LOBBY_HOLD_MS,
-      start + RACE_WINDOW_MS,
+      start - raceMs(l),
+      start + lobbyHoldMs(l),
+      start + raceMs(l),
     );
   }
   const ahead = times.filter((t) => t > now);
@@ -181,7 +181,7 @@ export function phaseUntil(c: Candidate): number | null {
   const { s } = c.l;
   const revealed = ms((s.reveal as { at?: string } | null)?.at);
   if (c.kind === "champion") return revealed + championMs(c.l);
-  if (c.kind === "reveal" && !isBracket(s)) return revealed + REVEAL_HOLD_MS;
+  if (c.kind === "reveal" && !isBracket(s)) return revealed + revealMs(c.l);
   if (c.kind === "finalists") return ms(s.starts_at);
   if (c.kind === "last_call") return ms(s.registration_reopened_until ?? s.registration_closes_at);
   return null;

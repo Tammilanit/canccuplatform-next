@@ -51,13 +51,51 @@ describe.skipIf(!DATABASE_URL)("the tournament's Settings tab", () => {
     const body = await settings();
     const rows = [...body.matchAll(/<div class="trn-boxes">([\s\S]*?)<\/div>\s*(?=<p|<div class="lanstage-strip|<details)/g)].map((m) => m[1] ?? ""); // prettier-ignore
     const names = (row: string) => [...row.matchAll(/name="(\w+)"/g)].map((m) => m[1]);
-    expect(rows.map(names)).toContainEqual(["lobby_minutes", "last_call_minutes", "final_size"]);
+    // A session's times in the order the hall sees them (#1222), then the race to the final.
+    expect(rows.map(names)).toContainEqual(["last_call_minutes", "lobby_minutes", "lobby_hold_minutes", "reveal_minutes"]); // prettier-ignore
+    expect(rows.map(names)).toContainEqual(["final_size", "race_minutes"]);
     expect(rows.map(names)).toContainEqual(["champion_minutes", "finalist_intro_minutes", "finalist_card_seconds"]); // prettier-ignore
     expect(body).toMatch(/<span class="trn-box__field"\s*><input[^>]*name="champion_minutes"[^>]*\/><small class="trn-unit">min<\/small><\/span/); // prettier-ignore
     expect(body).toContain('href="/tournament/static/settings.css"');
     const css = await w.app.inject({ method: "GET", url: "/static/settings.css", headers: { host: "demo.test" } }); // prettier-ignore
     expect(css.statusCode).toBe(200);
     expect(css.body).toMatch(/\.trn-box__field \{\s*display: flex;/);
+  });
+
+  test("a session's times and the race: each box with its range and unit, a strip, saved (#1222)", async () => {
+    const body = await settings();
+    for (const [name, lo, hi, unit] of [
+      ["last_call_minutes", 0, 240, "min before sign-up closes"],
+      ["lobby_minutes", 0, 120, "min before the start"],
+      ["lobby_hold_minutes", 0, 60, "min after the start"],
+      ["reveal_minutes", 1, 30, "min"],
+      ["race_minutes", 0, 360, "min around each session"],
+    ] as const)
+      expect(body).toMatch(new RegExp(`min="${String(lo)}"\\s+max="${String(hi)}"\\s+name="${name}"[^>]*/><small class="trn-unit">${unit}</small>`)); // prettier-ignore
+    for (const label of [
+      "A session on the screens",
+      "Lobby holds",
+      "Results hold",
+      "The race to the final",
+      "Race to the final",
+    ])
+      // prettier-ignore
+      expect(body).toContain(label);
+    // The session's strip (r5-08b's look): the times follow each other, the results lit.
+    const strips = [...body.matchAll(/<div class="lanstage-strip"[^>]*>([\s\S]*?)<\/div>/g)].map((m) => m[1] ?? ""); // prettier-ignore
+    const parts = (strip: string) => strip.replace(/<[^>]+>/g, "|").replace(/\s+/g, " ").split("|").map((x) => x.trim()).filter(Boolean); // prettier-ignore
+    expect(strips.map(parts)).toContainEqual(["last call · 30 min before sign-up closes", "lobby · 15 min before to 10 min after the start", "the session", "results · 5 min"]); // prettier-ignore
+    const t = (await w.call(null, "GET", "/api/tournament/tournaments")).json<{ tournaments: { id: string }[] }>().tournaments[0]?.id ?? ""; // prettier-ignore
+    const saved = await w.app.inject({
+      method: "POST",
+      url: "/crew/settings",
+      headers: { host: "demo.test", cookie: "lanstage_session=lead", "content-type": "application/x-www-form-urlencoded" }, // prettier-ignore
+      payload: new URLSearchParams({ idempotency_key: "k-issue-1222", tournament_id: t, name: "Tournament", rank_1: "3", rank_2: "2", rest: "1", no_show: "0", final_size: "4", lobby_minutes: "20", last_call_minutes: "45", lobby_hold_minutes: "3", reveal_minutes: "8", race_minutes: "0" }).toString(), // prettier-ignore
+    });
+    expect(decodeURIComponent(String(saved.headers.location))).not.toContain("error");
+    const got = (await w.call(null, "GET", "/api/tournament/tournaments")).json<{ tournaments: { settings: Record<string, unknown> }[] }>().tournaments[0]?.settings; // prettier-ignore
+    expect(got).toMatchObject({ lobby_minutes: 20, last_call_minutes: 45, lobby_hold_minutes: 3, reveal_minutes: 8, race_minutes: 0 }); // prettier-ignore
+    expect(await settings()).toContain("lobby · 20 min before to 3 min after the start");
   });
 
   test("the read-only rules are their own block, after the form and its Save", async () => {

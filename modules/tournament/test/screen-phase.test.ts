@@ -1,15 +1,9 @@
 // The lobby phase's limits (#1068): a lobby nobody runs, or nobody signed up for, must not hold
 // the venue screen's hero all evening.
 import { describe, expect, test } from "vitest";
-import {
-  CHAMPION_HOLD_MS,
-  FINALISTS_AHEAD_MS,
-  LOBBY_HOLD_MS,
-  REVEAL_HOLD_MS,
-  changesAt,
-  sessionPhase,
-} from "../src/screen-phase.js";
+import { changesAt, sessionPhase } from "../src/screen-phase.js";
 import type { Loaded } from "../src/store.js";
+import { DEFAULT_TIMINGS } from "../src/timings.js";
 import type { RegistrationRow } from "../src/types.js";
 
 const START = new Date("2026-10-29T17:00:00Z");
@@ -40,7 +34,7 @@ function session(opts: { regs?: RegistrationRow[]; done?: string[] } = {}): Load
 
 describe("the lobby phase (#1068)", () => {
   test("holds the hero from the lobby's opening until start + 10 min", () => {
-    expect(LOBBY_HOLD_MS).toBe(10 * 60_000);
+    expect(DEFAULT_TIMINGS.lobby_hold_minutes).toBe(10);
     expect(sessionPhase(session(), min(-15), false)?.kind).toBe("lobby");
     expect(sessionPhase(session(), min(9), false)?.kind).toBe("lobby");
   });
@@ -75,7 +69,7 @@ describe("the final's phases (#1183)", () => {
   };
 
   test("the champion stays 10 minutes after the final's Score ready", () => {
-    expect(CHAMPION_HOLD_MS).toBe(10 * 60_000);
+    expect(DEFAULT_TIMINGS.champion_minutes).toBe(10);
     const done = final({ status: "finished", reveal: { at: new Date(min(0)).toISOString() } });
     expect(sessionPhase(done, min(9), true)?.kind).toBe("champion");
     expect(sessionPhase(done, min(10), true)?.kind).not.toBe("champion");
@@ -83,7 +77,7 @@ describe("the final's phases (#1183)", () => {
   });
 
   test("the finalist intro starts 10 minutes before the final", () => {
-    expect(FINALISTS_AHEAD_MS).toBe(10 * 60_000);
+    expect(DEFAULT_TIMINGS.finalist_intro_minutes).toBe(10);
     const ahead = final({ status: "registration_closed", run: null });
     expect(sessionPhase(ahead, min(-11), true)).toBeNull();
     expect(sessionPhase(ahead, min(-10), true)?.kind).toBe("finalists");
@@ -373,7 +367,8 @@ describe("the phases run forwards for every timing setting (#1237)", () => {
     const beforeFix: typeof sessionPhase = (l, now, ready) => {
       const c = sessionPhase(l, now, ready);
       const ended = new Date((l.s.reveal as { at?: string } | null)?.at ?? NaN).getTime();
-      const held = l.s.status === "finished" && now - ended < REVEAL_HOLD_MS;
+      const held =
+        l.s.status === "finished" && now - ended < DEFAULT_TIMINGS.reveal_minutes * 60_000;
       return c === null && held ? { kind: "reveal", l } : c;
     };
     const short = { ...DEFAULTS, champion_minutes: 3 };

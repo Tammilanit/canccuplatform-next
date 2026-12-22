@@ -125,7 +125,7 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read: results and the final",
         })
       ).statusCode,
     ).toBe(200);
-    // Inside FINALISTS_AHEAD_MS (10 min) of the final at 45.
+    // Inside the finalist intro's default 10 min before the final at 45.
     w.now = at(38);
     let f = await feed();
     expect(f.phase).toMatchObject({

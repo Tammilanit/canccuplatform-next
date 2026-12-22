@@ -220,7 +220,7 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read", () => {
     await w.call("lead", "PUT", `/api/tournament/tournaments/${final.tournament_id}/finalists`, {
       user_ids: ["u_p1", "u_p2"],
     });
-    // Inside FINALISTS_AHEAD_MS (10 min) of the final at 45.
+    // Inside the finalist intro's default 10 min before the final at 45.
     w.now = at(38);
     // The intro's bar drains to the final's start, its cards turn at the tournament's dwell (#1184).
     expect((await feed()).phase).toMatchObject({ kind: "finalists", until: at(45).toISOString(), card_seconds: 10 }); // prettier-ignore

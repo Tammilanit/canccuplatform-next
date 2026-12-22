@@ -14,23 +14,15 @@ import type {
   TournamentRow,
   TournamentSettings,
 } from "./types.js";
+import { DEFAULT_TIMINGS } from "./timings.js";
 import { sessionView } from "./views.js";
 
 export const newId = (prefix: string): string => `${prefix}_${randomUUID()}`;
-
-/** The product owner's timings of the final on the screens (#1183, #1184). */
-export const DEFAULT_TIMINGS = {
-  champion_minutes: 10,
-  finalist_intro_minutes: 10,
-  finalist_card_seconds: 10,
-} as const;
 
 export const DEFAULT_SETTINGS: TournamentSettings = {
   points: { ranks: [3, 2], rest: 1, no_show: 0 },
   final_size: 4,
   award_types: [],
-  lobby_minutes: 15,
-  last_call_minutes: 30,
   ...DEFAULT_TIMINGS,
 };
 
