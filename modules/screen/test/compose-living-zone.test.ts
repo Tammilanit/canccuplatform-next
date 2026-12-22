@@ -34,17 +34,29 @@ describe.skipIf(!DATABASE_URL)("a living zone", () => {
   beforeEach(async () => {
     items = [];
     minutes = 10;
+    bot = false;
     await withTenant("alpha", () => h.db.tenant(async (c) => {
       await c.query(`UPDATE screen_zones SET layout_id = 'living' WHERE key = 'main'`);
       await c.query(`DELETE FROM screen_zone_shapes`);
     })); // prettier-ignore
   });
 
+  let bot = false;
+  const counts = () => {
+    const as_of = new Date(h.clock.now).toISOString();
+    return {
+      botVoice: () => Promise.resolve({ available: true, as_of, channels: [{ channel_id: "300000000000000010", name: "Lobby", member_count: 14 }] }), // prettier-ignore
+      botPlaying: () => Promise.resolve({ available: true, as_of, games: [{ game_id: null, application_id: "900", name: "Rocket Game", player_count: 11 }] }), // prettier-ignore
+      venueInfo: () => Promise.resolve({ wifi: [{ ssid: "Guests", password: "welcome", note: null, visibility: "public" }], floor_plan: null }), // prettier-ignore
+      checkinCount: () => Promise.resolve(42),
+      botGameHours: () => Promise.resolve({ since: null, window_hours: 96, games: [{ game_id: null, application_id: "900", name: "Rocket Game", player_hours: 12.5, previous_rank: null }], others_hours: 1 }), // prettier-ignore
+    };
+  };
   const deps = () =>
     ({
       db: h.db,
       kv: h.kv,
-      sources: { ...noSources, agendaDay: () => Promise.resolve(items) },
+      sources: { ...noSources, ...(bot ? counts() : {}), agendaDay: () => Promise.resolve(items) },
       settings: { ensure: () => Promise.resolve(), get: (k: string, f: unknown) => (k === "shape_min_minutes" ? minutes : f) }, // prettier-ignore
       bundles: { current: "test", available: () => Promise.resolve(["test"]) },
       now: () => h.clock.now,
@@ -68,6 +80,14 @@ describe.skipIf(!DATABASE_URL)("a living zone", () => {
       next: null,
     });
     expect(await stored()).toEqual([{ shape: "quiet", pending: null }]);
+  });
+
+  it("draws Busy once five types are live, with the bot's counts, on both orientations", async () => {
+    bot = true;
+    items = [item("social", "Board games", "2026-03-14T18:00:00Z", "2026-03-14T19:30:00Z"), item("food", "Dinner", "2026-03-14T13:00:00Z", "2026-03-14T15:00:00Z")]; // prettier-ignore
+    const z = await compose(T0);
+    expect([z.landscape, z.portrait]).toEqual(["busy", "busy_portrait"]);
+    expect(z.shape).toMatchObject({ layout_id: "busy", living: true, why: "one_leads" });
   });
 
   it("draws Quiet at quiet hours and One big while a long tournament leads with little live", async () => {
