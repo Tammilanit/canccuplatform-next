@@ -377,6 +377,26 @@ describe("the motion level at a long hero turn", () => {
     expect(screen.root.dataset.motion).toBe("moderate");
     screen.stop();
   });
+
+  it("waits no longer for a widget outside the rotation, however long its dwell", async () => {
+    // Not in `order`: switched off, empty or a chip, so it never gets a turn to wait for.
+    const hero = region("hero", {
+      order: [0],
+      widgets: [widget("ticker", { text: "one" }, 45), widget("ticker", { text: "off" }, 600)],
+    });
+    const at = (motion_level: string) =>
+      state([hero], { display: { motion: "moderate", drift: false, motion_level } });
+    const screen = new Screen(host);
+    screen.draw(at("calm"));
+    screen.start();
+    await advance(1000);
+    screen.draw(at("lively"));
+    await advance(58_000);
+    expect(screen.root.dataset.motion).toBe("calm");
+    await advance(4_000);
+    expect(screen.root.dataset.motion).toBe("moderate");
+    screen.stop();
+  });
 });
 
 describe("burn-in drift", () => {

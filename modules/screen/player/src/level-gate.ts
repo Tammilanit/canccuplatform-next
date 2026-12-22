@@ -42,6 +42,10 @@ export class LevelGate {
   }
 }
 
-/** The longest turn of a region's widgets, for the gate's wait (#1491). */
+/**
+ * The longest turn the region plays, for the gate's wait (#1491). Only `order` gets turns: a
+ * widget kept in `widgets` but switched off, empty or a chip has a dwell yet never plays, and
+ * graphs share their place's dwell (rotation.ts).
+ */
 export const longestTurnMs = (r: Region): number =>
-  Math.max(0, ...r.widgets.map((w) => w.dwell_seconds * 1000));
+  Math.max(0, ...r.order.map((i) => (r.widgets[i]?.dwell_seconds ?? 0) * 1000));
