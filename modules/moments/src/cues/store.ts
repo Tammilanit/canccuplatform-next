@@ -4,13 +4,20 @@ import { BUILTIN_CUES, DEFAULT_SOUND_SETTINGS, PACK } from "./catalog.js";
 import type { Cue, SoundSettings } from "./catalog.js";
 import { EMPTY_ZONE } from "./decide.js";
 import type { ZoneSound } from "./decide.js";
+import { AMBIENT_GAP, valueOf } from "../times.js";
 
 export const PACK_PATH = "/api/moments/sounds/pack/";
 
 export async function loadSettings(c: SqlClient): Promise<SoundSettings & { revision: number }> {
   const { rows } = await c.query(`SELECT settings, revision FROM moments_sound_settings`, []);
   const row = rows[0] as { settings: Partial<SoundSettings>; revision: number } | undefined;
-  return { ...DEFAULT_SOUND_SETTINGS, ...(row?.settings ?? {}), revision: row?.revision ?? 0 };
+  const s = { ...DEFAULT_SOUND_SETTINGS, ...(row?.settings ?? {}) };
+  // A gap saved before #1485 or out of its range reads as the default (src/times.ts).
+  return {
+    ...s,
+    ambient_gap_seconds: valueOf(s.ambient_gap_seconds, AMBIENT_GAP),
+    revision: row?.revision ?? 0,
+  };
 }
 
 /** Saves when `revision` is the stored one; false on a stale one. */

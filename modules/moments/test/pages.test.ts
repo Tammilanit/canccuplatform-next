@@ -5,7 +5,7 @@ import { DEFAULT_ORDER } from "../src/arbiter.js";
 import { applyClaims } from "../src/placements.js";
 import { addZone } from "../src/store.js";
 import { DATABASE_URL, claims, freshDatabase } from "./helpers.js";
-import { appWorld, idOf } from "./app.js";
+import { appWorld, idOf, json } from "./app.js";
 import type { AppWorld } from "./app.js";
 
 const run = DATABASE_URL ? describe : describe.skip;
@@ -252,6 +252,62 @@ run("the Moments pages", () => {
     const reader = await w.call("reader", "GET", "/priorities");
     expect(reader.body).not.toContain('id="moments-airtime"');
     expect(reader.body).toContain("Stale after 30 min");
+  });
+
+  it("sets the event's times on Priorities, in groups with their units (#1485)", async () => {
+    const page = (await w.call("admin", "GET", "/priorities")).body;
+    expect(page).toContain('id="moments-times"');
+    for (const [name, value] of [
+      ["updated_seconds", 60],
+      ["all_clear_seconds", 60],
+      ["hype_build_minutes", 60],
+      ["hype_fall_minutes", 20],
+    ])
+      expect(page).toMatch(new RegExp(`name="${String(name)}"[^>]*value="${String(value)}"`));
+    expect(page).toContain("Announcements");
+    expect(page).toContain("The hype around a big item");
+    // The hype's times follow each other: the shared strip says them in order.
+    expect(page).toMatch(/lanstage-strip__part"\s*>\s*builds 60 min/);
+    const save = await w.call(
+      "admin",
+      "POST",
+      "/priorities",
+      {
+        do: "times",
+        revision: "0",
+        updated_seconds: "90",
+        all_clear_seconds: "120",
+        hype_build_minutes: "45",
+        hype_fall_minutes: "0",
+      },
+      form,
+    );
+    expect(save.headers.location).toContain("done=Times%20saved");
+    const api = json(await w.call("reader", "GET", "/api/moments/priorities"));
+    expect(api.times).toEqual({
+      updated_seconds: 90,
+      all_clear_seconds: 120,
+      hype_build_minutes: 45,
+      hype_fall_minutes: 0,
+    });
+    // Nothing else changed with them.
+    expect(api).toMatchObject({ order: [...DEFAULT_ORDER], revision: 1 });
+    expect((await w.call("admin", "GET", "/priorities")).body).toMatch(
+      /lanstage-strip__part"\s*>\s*builds 45 min/,
+    );
+    const bad = await w.call(
+      "admin",
+      "POST",
+      "/priorities",
+      { do: "times", revision: "1", updated_seconds: "5" },
+      form,
+    );
+    expect(decodeURIComponent(bad.headers.location as string)).toContain(
+      "How long an edited announcement shows Updated is 10 to 600 s.",
+    );
+    const reader = (await w.call("reader", "GET", "/priorities")).body;
+    expect(reader).not.toContain('id="moments-times"');
+    expect(reader).toMatch(/name="all_clear_seconds"[^>]*value="120"[^>]*disabled/);
   });
 
   it("lists the history with its filters and the CSV export", async () => {

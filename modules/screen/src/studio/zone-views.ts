@@ -162,6 +162,8 @@ export function zoneEditorView(
   layoutId: string | null = zone.layout_id,
   edit: string | null = null,
   live: EditorLive = NO_LIVE,
+  /** The event's `box_turn_seconds`: a box's turn where nothing names one. */
+  boxSeconds = DEFAULT_DWELL_S,
 ): Html {
   const { t } = c;
   if (!c.rights.has(ZONES_WRITE)) {
@@ -202,7 +204,7 @@ export function zoneEditorView(
               ),
             }
           : zone;
-  const regions = regionsOf(c, draft, layout);
+  const regions = regionsOf(c, draft, layout, boxSeconds);
   // The hero first, as the mockup opens it: what most of the screen shows.
   const first =
     regions.find((r) => r.id === "hero" && r.area !== undefined && !r.hidden) ??
@@ -251,7 +253,7 @@ export function zoneEditorView(
   </section>`;
   const remove = html`<div class="lanstage-studio-remove"><button${attrs({ class: "lanstage-button lanstage-button--danger-ghost", type: "button", "data-call": "DELETE", "data-url": `/api/screen/zones/${encodeURIComponent(zone.key)}`, "data-confirm": t("zone.delete_confirm", { zone: zone.name }), "data-next": `${STUDIO}zones` })}>${t("zone.delete")}</button></div>`;
   const row = html`<template data-widget-row
-    >${widgetRow(c, { widget: "" }, DEFAULT_DWELL_S)}</template
+    >${widgetRow(c, { widget: "" }, boxSeconds)}</template
   >`;
   const names = Object.fromEntries(layouts.map((l) => [l.id, l.name]));
   const form = {

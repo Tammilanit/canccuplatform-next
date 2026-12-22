@@ -4,6 +4,7 @@ import { zoneQueues } from "./queue-data.js";
 import { requireRight } from "@lanstage/kit/fastify";
 import type { SqlClient } from "@lanstage/kit";
 import { allClearRequest, emergencyRequest, invalid, spotlightRequest } from "./content.js";
+import { loadTimes } from "./times.js";
 import { covers } from "./engine.js";
 import type { Engine } from "./engine.js";
 import {
@@ -55,7 +56,7 @@ export async function startEmergency(
   return answerOf(c, r);
 }
 
-/** Ends it everywhere with one tap; "All clear" takes the rail for 60 s when asked. */
+/** Ends it everywhere with one tap; "All clear" takes the rail when asked, for the event's seconds. */
 export async function endEmergency(
   c: SqlClient,
   deps: { engine: Engine; audit: Audit },
@@ -68,7 +69,10 @@ export async function endEmergency(
   const [m] = await runningMoments(c, "class = 'emergency'", [], "wait");
   if (m === undefined) return failure(404, "not_found", "No emergency runs.");
   await deps.engine.end(c, m, "cleared", actor, now);
-  if (allClear) await deps.engine.request(c, allClearRequest(actor, why, m.zones, now), now);
+  if (allClear) {
+    const { all_clear_seconds } = await loadTimes(c);
+    await deps.engine.request(c, allClearRequest(actor, why, m.zones, now, all_clear_seconds), now);
+  }
   await deps.audit({
     tenant_id: tenant,
     actor_user_id: actor.user_id,

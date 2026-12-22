@@ -10,8 +10,10 @@
 }
 .moments-limits {
   display: grid;
+  /* 22rem: a stepper's label sits beside it, so four fields share a row only where each keeps
+     its label on two lines (#1485). */
   /* lanstage-grid: fixed form — a few fields that share the row */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   align-items: end;
   gap: 1rem 1.5rem;
   margin-bottom: 1rem;

@@ -14,6 +14,7 @@ import type { Binding } from "./store.js";
 import { loadStories } from "./story/store.js";
 import { rulesOff } from "./story/presets.js";
 import { orderContent, pizzaMoments } from "./rules-pizza.js";
+import { PIZZA_LATE, inRange, refusal, valueOf } from "./times.js";
 
 export interface RuleSettings {
   enabled: boolean;
@@ -24,6 +25,8 @@ export interface RuleSettings {
   zones: string[];
   /** The cue its moment's start plays (contracts/moments.md, Cues and sound), or null. */
   cue: string | null;
+  /** The pizza rule's only (#1485): how long On the way stays past its estimate, minutes. */
+  late_minutes?: number;
 }
 
 type Data = Record<string, unknown>;
@@ -141,6 +144,7 @@ export const RULES: readonly RuleDef[] = [
       regions: ["hero", "venue_rail", "ticker"],
       ttl_seconds: 300,
       cue: "pizza.placed",
+      late_minutes: PIZZA_LATE.default,
     },
     ref: (d) => str(obj(d.order).id) ?? "",
     content: (d) => orderContent(obj(d.order)),
@@ -184,12 +188,17 @@ export async function loadRules(c: SqlClient): Promise<RuleView[]> {
   const saved = new Map(rows.map((r) => [r.rule_id as string, r]));
   return RULES.map((r) => {
     const row = saved.get(r.id);
+    const stored = (row?.settings as Partial<RuleSettings> | undefined) ?? {};
     return {
       rule_id: r.id,
       on: r.on,
       templates: r.templates,
       ...r.defaults,
-      ...((row?.settings as Partial<RuleSettings> | undefined) ?? {}),
+      ...stored,
+      // Saved before #1485, or out of its range: the default.
+      ...(r.defaults.late_minutes === undefined
+        ? {}
+        : { late_minutes: valueOf(stored.late_minutes, PIZZA_LATE) }),
       revision: (row?.revision as number | undefined) ?? 0,
     };
   });
@@ -226,6 +235,10 @@ export function checkRule(id: string, s: Data): string | null {
   }
   if (!(s.cue === null || (typeof s.cue === "string" && s.cue.length <= 64)))
     return "`cue` is a cue name or null.";
+  if (s.late_minutes !== undefined) {
+    if (def.defaults.late_minutes === undefined) return "Only the pizza rule has `late_minutes`.";
+    if (!inRange(s.late_minutes, PIZZA_LATE)) return refusal(PIZZA_LATE);
+  }
   return null;
 }
 

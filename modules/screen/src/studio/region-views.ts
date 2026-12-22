@@ -179,7 +179,12 @@ const shows = (
 
 const FRAME = new Set(["header", "ticker", "backdrop"]);
 
-export function regionsOf(c: ViewContext, zone: Zone, layout: Layout): RegionInfo[] {
+export function regionsOf(
+  c: ViewContext,
+  zone: Zone,
+  layout: Layout,
+  boxSeconds = DEFAULT_DWELL_S,
+): RegionInfo[] {
   // The layout's regions first, in its order, then any the zone keeps for another layout.
   const ids = [
     ...layout.regions.map((r) => r.id),
@@ -202,7 +207,7 @@ export function regionsOf(c: ViewContext, zone: Zone, layout: Layout): RegionInf
       entries,
       own,
       settings,
-      layoutDwell: source?.rotate_seconds ?? DEFAULT_DWELL_S,
+      layoutDwell: source?.rotate_seconds ?? boxSeconds,
       area: area ?? source?.area,
       layoutArea: source?.area,
       layer: source?.layer ?? 0,

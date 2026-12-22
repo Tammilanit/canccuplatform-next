@@ -151,12 +151,13 @@ export function emergencyRequest(body: Data, actor: Actor, why: string, now: Dat
   };
 }
 
-/** "All clear" after an emergency: the rail for 60 s (mockup 07, step 4). */
+/** "All clear" after an emergency: the rail for the event's seconds (mockup 07, step 4; #1485). */
 export function allClearRequest(
   actor: Actor,
   why: string,
   zones: string[],
   now: Date,
+  seconds: number,
 ): MomentRequest {
   return {
     class: "announcement",
@@ -170,7 +171,7 @@ export function allClearRequest(
     origin: "emergency",
     why,
     zones,
-    ttl_seconds: 60,
+    ttl_seconds: seconds,
     actor,
     cue: CREW_CUES.all_clear,
   };

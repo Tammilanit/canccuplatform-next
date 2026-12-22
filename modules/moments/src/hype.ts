@@ -6,6 +6,8 @@
  * Pure: the clock and the items come in. contracts/moments/hype.json is shared with Screen.
  */
 import type { AgendaItem } from "./scene-eval.js";
+import { DEFAULT_TIMES } from "./times.js";
+import type { Times } from "./times.js";
 
 export type HypePhase = "quiet" | "building" | "live" | "after";
 
@@ -24,8 +26,22 @@ export interface Hype {
 }
 
 const MIN = 60_000;
-const BUILD_MS = 60 * MIN;
-const FALL_MS = 20 * MIN;
+
+/** How long the hype builds before a big item and falls after one: the event's times (#1485). */
+export interface Curve {
+  build_ms: number;
+  fall_ms: number;
+}
+
+export const DEFAULT_CURVE: Curve = {
+  build_ms: DEFAULT_TIMES.hype_build_minutes * MIN,
+  fall_ms: DEFAULT_TIMES.hype_fall_minutes * MIN,
+};
+
+export const curveOf = (t: Times): Curve => ({
+  build_ms: t.hype_build_minutes * MIN,
+  fall_ms: t.hype_fall_minutes * MIN,
+});
 /** The band rule's least time between two bands, so a screen never flickers between levels. */
 export const BAND_MS = 5 * MIN;
 /** Where Screen's level steps up: calm below the first, lively below the second, party above. */
@@ -47,7 +63,12 @@ const itemOf = (i: AgendaItem): HypeItem => ({
   ends_at: i.ends_at,
 });
 
-export function hypeOf(items: readonly AgendaItem[], zone: string, now: number): Hype {
+export function hypeOf(
+  items: readonly AgendaItem[],
+  zone: string,
+  now: number,
+  curve: Curve = DEFAULT_CURVE,
+): Hype {
   const big = items
     .filter(
       (i) =>
@@ -61,11 +82,12 @@ export function hypeOf(items: readonly AgendaItem[], zone: string, now: number):
   if (live !== undefined) return { level: 1, phase: "live", item: itemOf(live) };
   const next = big.find((i) => Date.parse(i.starts_at) > now);
   const lead = next === undefined ? Infinity : Date.parse(next.starts_at) - now;
-  const building = lead <= BUILD_MS ? 1 - lead / BUILD_MS : null;
+  const { build_ms, fall_ms } = curve;
+  const building = lead <= build_ms ? 1 - lead / build_ms : null;
   const ended = big
-    .filter((i) => endOf(i) <= now && now - endOf(i) < FALL_MS)
+    .filter((i) => endOf(i) <= now && now - endOf(i) < fall_ms)
     .sort((a, b) => endOf(b) - endOf(a))[0];
-  const falling = ended === undefined ? null : 1 - (now - endOf(ended)) / FALL_MS;
+  const falling = ended === undefined ? null : 1 - (now - endOf(ended)) / fall_ms;
   // Building towards the next while still falling from the last: the louder of the two.
   if (ended !== undefined && falling !== null && (building === null || falling > building))
     return { level: stepped(falling), phase: "after", item: itemOf(ended) };
