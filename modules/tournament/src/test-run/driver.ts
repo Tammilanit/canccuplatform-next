@@ -50,6 +50,10 @@ export async function tickTestRun(d: DriverDeps, tenant: string): Promise<void> 
       };
       // Holding or putting back the sessions is the tick's work: it wrote in the transaction. Under a
       // savepoint, as a step: a query failing there would abort the tick, and nothing would be saved.
+      // The rollback undoes the moves but not what the run's memo says of them: that goes back too,
+      // or the next tick skips the hold or loses the put-back (#1416).
+      const memo = structuredClone(run.memo);
+      const seen = run.seen;
       await x.c.query(`SAVEPOINT tick`);
       try {
         if (!(await keepTimes(x)) && run.state === "running") {
@@ -59,6 +63,8 @@ export async function tickTestRun(d: DriverDeps, tenant: string): Promise<void> 
         } else await x.c.query(`RELEASE SAVEPOINT tick`);
       } catch (err) {
         await x.c.query(`ROLLBACK TO SAVEPOINT tick`);
+        run.memo = memo;
+        run.seen = seen;
         failed(x, "holding the sessions or reading the screen", err);
       }
       await saveRun(c, run.id, {
