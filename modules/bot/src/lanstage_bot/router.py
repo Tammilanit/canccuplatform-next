@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
 from collections.abc import Awaitable, Callable, Coroutine
 from typing import Any
 
@@ -20,6 +19,7 @@ from lanstage_kit import tenant_scope
 from lanstage_kit.access import TenantContext
 
 from .deps import Deps
+from .directory import Directory as Directory  # its users import it from here too
 from .guard import guarded
 from .guild import unbind
 from .presence_tracker import named_bots
@@ -88,96 +88,11 @@ GUILD_EVENTS = frozenset(
 data, so under no flag; the `guild` handler gets them with the snapshot's channels."""
 
 LEAVE_AFTER_S = 15 * 60
-FRESH_S = 10.0
-"""How long a route or an event's flags are read from memory; the pool's tick is as long."""
 
 EPHEMERAL = 64
 
 Handler = Callable[[str, dict[str, Any]], Awaitable[None]]
 """(gateway event, its data), run inside the event's tenant."""
-
-
-async def photos_channel(d: Deps, tenant: str) -> str | None:
-    async with d.db.tenant(tenant) as conn:
-        found = await conn.fetchval("SELECT target_id FROM bot_purposes WHERE purpose = 'photos'")
-    return None if found is None else str(found)
-
-
-class Directory:
-    """Guild routes and events' contexts as every router of the container reads them, kept for
-    `FRESH_S`, so a presence storm does not ask Postgres or the tenants module per message."""
-
-    def __init__(self, d: Deps, clock: Callable[[], float] = time.monotonic) -> None:
-        self._d = d
-        self._clock = clock
-        self._routes: dict[str, tuple[str, str]] = {}
-        self._routes_at = -FRESH_S
-        self._contexts: dict[str, tuple[float, TenantContext | None]] = {}
-        self._photos: dict[str, tuple[float, str | None]] = {}
-
-    async def route(self, guild_id: str, *, fresh: bool = False) -> tuple[str, str] | None:
-        """(tenant, application) of a bound guild."""
-        if fresh:
-            async with self._d.db.platform() as conn:
-                row = await conn.fetchrow(
-                    "SELECT tenant_id, application_id FROM bot_guild_routes WHERE guild_id = $1",
-                    guild_id,
-                )
-            return None if row is None else (row["tenant_id"], row["application_id"])
-        if self._clock() - self._routes_at >= FRESH_S:
-            async with self._d.db.platform() as conn:
-                rows = await conn.fetch(
-                    "SELECT guild_id, tenant_id, application_id FROM bot_guild_routes"
-                )
-            self._routes = {r["guild_id"]: (r["tenant_id"], r["application_id"]) for r in rows}
-            self._routes_at = self._clock()
-        return self._routes.get(guild_id)
-
-    async def own_event(self, application_id: str) -> str | None:
-        async with self._d.db.platform() as conn:
-            found = await conn.fetchval(
-                "SELECT tenant_id FROM bot_application_routes WHERE application_id = $1",
-                application_id,
-            )
-        return None if found is None else str(found)
-
-    async def guilds_of(self, application_id: str) -> dict[str, str]:
-        """Event → its guild, for every guild bound for the application, read now."""
-        async with self._d.db.platform() as conn:
-            rows = await conn.fetch(
-                "SELECT tenant_id, guild_id FROM bot_guild_routes WHERE application_id = $1",
-                application_id,
-            )
-        return {r["tenant_id"]: r["guild_id"] for r in rows}
-
-    async def context(self, tenant: str, *, fresh: bool = False) -> TenantContext | None:
-        hit = self._contexts.get(tenant)
-        if not fresh and hit is not None and self._clock() - hit[0] < FRESH_S:
-            return hit[1]
-        ctx: TenantContext | None = await self._d.tenants.by_id(tenant)
-        self._contexts[tenant] = (self._clock(), ctx)
-        return ctx
-
-    async def photos_channel(self, tenant: str) -> str | None:
-        """The `photos` purpose's channel (photo_reactions.py): every reaction in every channel
-        of a bound guild asks, so a busy chat would otherwise cost a tenant query per reaction."""
-        hit = self._photos.get(tenant)
-        if hit is not None and self._clock() - hit[0] < FRESH_S:
-            return hit[1]
-        found = await photos_channel(self._d, tenant)
-        self._photos[tenant] = (self._clock(), found)
-        return found
-
-    def forget(self, tenant: str | None = None) -> None:
-        """A tenants event changed an event's status or flags, its purposes changed, or a
-        binding changed here."""
-        if tenant is None:
-            self._contexts.clear()
-            self._photos.clear()
-        else:
-            self._contexts.pop(tenant, None)
-            self._photos.pop(tenant, None)
-        self._routes_at = -FRESH_S
 
 
 class Router:
@@ -240,8 +155,12 @@ class Router:
         ctx = await self._directory.context(tenant)
         return None if ctx is None or ctx["status"] == "archived" else ctx
 
+    async def _platform(self, guild_id: str) -> bool:
+        """The platform binding's guild (#1303): the shared bot's, for no event."""
+        return self.shared and await self._directory.platform_guild() == guild_id
+
     async def _guild_seen(self, guild_id: str) -> None:
-        if await self._ours(guild_id, fresh=True) is not None:
+        if await self._ours(guild_id, fresh=True) is not None or await self._platform(guild_id):
             self._stay(guild_id)
         elif self.shared and guild_id not in self._leaving:
             task = asyncio.create_task(self._leave_later(guild_id))
@@ -257,7 +176,7 @@ class Router:
         the shared bot keeps no data of a guild no event chose for it."""
         await self._sleep(LEAVE_AFTER_S)
         self._leaving.pop(guild_id, None)
-        if await self._ours(guild_id, fresh=True) is not None:
+        if await self._ours(guild_id, fresh=True) is not None or await self._platform(guild_id):
             return
         try:
             await self.rest.request("DELETE", f"/users/@me/guilds/{guild_id}")
@@ -333,6 +252,9 @@ class Router:
                 return
         else:
             tenant = await self._ours(str(guild_id))
+            if tenant is None and await self._platform(str(guild_id)):
+                await self._handlers["platform"]("INTERACTION_CREATE", data)
+                return
             if tenant is None:
                 await self._answer(data, "not_connected")
                 return

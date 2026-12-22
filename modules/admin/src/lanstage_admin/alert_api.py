@@ -14,6 +14,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+from .alert_delivery import Delivery, shown
 from .alert_engine import AlertEngine, mute_until
 from .alert_kinds import KINDS, words
 from .alert_rules import Incident
@@ -36,7 +37,8 @@ def _iso(value: datetime | None) -> str | None:
     return value.isoformat() if value else None
 
 
-def incident_json(inc: Incident) -> dict[str, Any]:
+def incident_json(inc: Incident, delivery: Delivery | None = None) -> dict[str, Any]:
+    """`delivery`: the newest of its deliveries, which says whether Discord has it (#1303)."""
     said = words(inc.kind, inc.name, subject=inc.subject, parts=inc.parts, detail=inc.detail)
     return {
         "id": inc.id,
@@ -52,6 +54,7 @@ def incident_json(inc: Incident) -> dict[str, Any]:
         "opened_at": inc.opened_at.isoformat(),
         "closed_at": _iso(inc.closed_at),
         "sent": inc.told_at is not None,
+        "delivery": shown(delivery),
         "acked_at": _iso(inc.acked_at),
         "acked_by": inc.acked_by,
         "ack_note": inc.ack_note,
@@ -103,9 +106,10 @@ def alert_routes(
         except ValueError as exc:
             raise bad("before: a time") from exc
         found = await engine.store.incidents(scope, closed=closed, before=before, limit=PAGE)
+        newest = await engine.deliveries.newest(scope, [i.id for i in found])
         return JSONResponse(
             {
-                "incidents": [incident_json(i) for i in found],
+                "incidents": [incident_json(i, newest.get(i.id)) for i in found],
                 "in_window": await engine.in_window(scope),
             }
         )
@@ -115,7 +119,8 @@ def alert_routes(
         found = await engine.store.incident(scope, request.path_params["id"])
         if found is None:
             raise KitError("no such incident", status=404, code="not_found")
-        return JSONResponse(incident_json(found))
+        newest = await engine.deliveries.newest(scope, [found.id])
+        return JSONResponse(incident_json(found, newest.get(found.id)))
 
     async def ack_incident(request: Request) -> Response:
         scope, session = await scope_of(request, "admin.alerts.ack")

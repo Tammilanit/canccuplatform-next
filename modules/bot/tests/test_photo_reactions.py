@@ -23,11 +23,11 @@ from test_photos import form
 from lanstage_bot.acting import ActingClient
 from lanstage_bot.commands import COMMANDS
 from lanstage_bot.components import ComponentKeys
+from lanstage_bot.directory import photos_channel
 from lanstage_bot.notes import Notes
 from lanstage_bot.photo_reactions import NO_PHOTO, PhotoReactions
 from lanstage_bot.photos import CREW as PHOTO_CREW
 from lanstage_bot.rest import RestClient
-from lanstage_bot.router import photos_channel
 
 PHOTOS = "/api/screen/photos"
 RIGHT = "screen.photos.write"

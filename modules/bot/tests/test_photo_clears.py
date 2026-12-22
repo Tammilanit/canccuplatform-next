@@ -15,7 +15,7 @@ from lanstage_kit import tenant_scope
 from lanstage_kit.testing import tenant_event
 from test_photo_reactions import PHOTOS, RIGHT, SECOND, Room, photos_room
 
-from lanstage_bot import router
+from lanstage_bot import directory as kept
 from lanstage_bot.lifecycle import on_bot
 from lanstage_bot.photo_reactions import PhotoReactions
 from lanstage_bot.router import Directory
@@ -117,13 +117,13 @@ async def test_the_photos_channel_is_read_once_per_while_not_per_reaction(
     """Every reaction in every channel of a bound guild asks which channel is #photos: kept as
     the routes and flags are, a busy chat costs no tenant query per reaction."""
     reads: list[str] = []
-    real = router.photos_channel
+    real = kept.photos_channel
 
     async def counted(d: Any, tenant: str) -> str | None:
         reads.append(tenant)
         return await real(d, tenant)
 
-    monkeypatch.setattr(router, "photos_channel", counted)
+    monkeypatch.setattr(kept, "photos_channel", counted)
     now = [0.0]
 
     async def context(tenant: str) -> Any:

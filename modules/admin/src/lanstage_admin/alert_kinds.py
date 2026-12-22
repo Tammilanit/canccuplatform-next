@@ -131,3 +131,21 @@ def words(
         "Something live runs where it would act, so it did not.",
         ("Fix it by hand when the hall allows.",),
     )
+
+
+def back_title(kind: str, name: str, *, subject: str = "", parts: tuple[str, ...] = ()) -> str:
+    """A recovery's title (frame 04, "… is back"): the Discord message it edits says the problem
+    is over, never still "is down" above "Back after N min"."""
+    if subject.startswith("cause:"):
+        return f"{name} answers again"
+    if kind in ("part_down", "part_slow"):
+        return f"{part_name(subject.removeprefix('part:'))} is back"
+    if kind == "screen_dark" and len(parts) >= 2:
+        return f"The screens in {name} are back"
+    if kind == "screen_stuck":
+        return f"{name} shows again"
+    if kind == "bot_offline":
+        return "The Discord bot is back"
+    if kind == "storage_nearly_full":
+        return "Storage has room again"
+    return f"{name} is back"

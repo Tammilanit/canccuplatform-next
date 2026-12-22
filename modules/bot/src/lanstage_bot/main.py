@@ -34,9 +34,11 @@ from lanstage_kit import (
     valkey_check,
 )
 
-from . import commands, food, footage_pickup, lifecycle, posts, run_of_show, store
+from . import alert_posts, commands, food, footage_pickup, lifecycle, posts, run_of_show, store
 from .access import SeriesReader, TenantsAudit, UsersReader
 from .acting import ActingClient, module_url
+from .alert_admin import AlertAdmin
+from .alert_sender import AlertSender
 from .app import create_app
 from .board import AgendaNow
 from .catalogue import GamesReader
@@ -56,6 +58,7 @@ from .living import Editor
 from .look import EventLook
 from .match_voice import MatchVoice
 from .photo_reactions import PhotoReactions
+from .platform_guild import PlatformGuild
 from .pool import Pool
 from .room_watch import RoomWatch
 from .router import FEEDS, INTENTS, Directory, Router
@@ -147,8 +150,16 @@ async def serve() -> None:
     )
     directory = Directory(d)
 
+    # Alerts in Discord (#1303): admin's claims and the platform guild's paths.
+    alert_admin = AlertAdmin(config.admin_url, identity, bot_admin_key, outside)
+
     async def on_admin(event: Event) -> None:
         await rights.handle_event(event)
+        await alert_posts.record(d, event)  # the platform's incidents
+
+    async def on_event_admin(event: Event) -> None:
+        await d.settings.handle_event(event)
+        await alert_posts.record(d, event)  # the event's incidents
 
     async def on_platform(event: Event) -> None:
         resolver.handle_event(event)
@@ -168,7 +179,7 @@ async def serve() -> None:
     bus.subscribe(["tenants"], on_platform)
     bus.subscribe_tenants(["tenants"], on_tenant)
     bus.subscribe_tenants(["bot"], on_bot)
-    bus.subscribe_tenants(["admin"], d.settings.handle_event)
+    bus.subscribe_tenants(["admin"], on_event_admin)
     bus.subscribe_tenants(["moments"], on_moments)
     dms = Dms(d)
 
@@ -214,6 +225,7 @@ async def serve() -> None:
         # The feeds and the guild's channels, routed and gated by their flags (router.py).
         feeds = Feeds(d, application_id, directory)
         editor = Editor(d, application_id, directory)
+        alerts = AlertSender(d, application_id, directory, alert_admin)
         handlers: dict[str, Any] = {key: feeds.on for key in (*set(FEEDS.values()), "guild")}
         handlers["interaction"] = interactions
         handlers["photos"] = PhotoReactions(
@@ -221,6 +233,7 @@ async def serve() -> None:
         )
         handlers["match_voice"] = watch.on
         footage = handlers["footage"] = FootagePosts(d, directory.context, lambda: holder[0].rest)
+        handlers["platform"] = PlatformGuild(d, alert_admin, lambda: holder[0].rest)
         router = Router(d, application_id, directory, handlers=handlers)
 
         backstop: list[asyncio.Task[None]] = []
@@ -232,7 +245,11 @@ async def serve() -> None:
             watch.forget()
             for task in backstop:
                 task.cancel()
-            for task in (asyncio.create_task(feeds.close()), asyncio.create_task(editor.close())):
+            for task in (
+                asyncio.create_task(feeds.close()),
+                asyncio.create_task(editor.close()),
+                asyncio.create_task(alerts.close()),
+            ):
                 closing.add(task)
                 task.add_done_callback(closing.discard)
 
@@ -263,6 +280,9 @@ async def serve() -> None:
         editor.rest = client.rest
         editor.ready = lambda: client.status["status"] == "ready"
         editor.start()
+        alerts.rest = client.rest
+        alerts.ready = editor.ready
+        alerts.start()
         backstop.append(asyncio.create_task(match_voice.run(application_id)))
         return client
 

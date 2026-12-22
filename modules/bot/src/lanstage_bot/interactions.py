@@ -162,7 +162,12 @@ class Interactions:
         locale = data.get("locale")
         found = None
         if self._d.components is not None:
-            found = self._d.components.read(custom_id, ctx["tenant_id"], self._d.now())
+            keys, now = self._d.components, self._d.now()
+            found = keys.read(custom_id, ctx["tenant_id"], now, max_age=None)
+            owner = None if found is None else self._by_key.get(found.command)
+            lasting = owner is not None and owner.lasting
+            if not lasting and keys.read(custom_id, ctx["tenant_id"], now) is None:
+                found = None
         known = None if found is None else self._by_key.get(found.command)
         if found is None or known is None or known.on_component is None:
             await self._say(ctx, data, text("old_component", locale))
@@ -180,9 +185,9 @@ class Interactions:
             form = await _opened(opener(context, found))
             await self._callback(ctx, data, self._form(ctx, command, form))
             return
-        if data.get("type") == MODAL_SUBMIT and "message" not in data:
-            # A form opened by a slash command has no message to update: Discord takes only a
-            # new (deferred) message as its answer.
+        if command.lasting or (data.get("type") == MODAL_SUBMIT and "message" not in data):
+            # A lasting message is everyone's: the answer is the person's own, never an edit
+            # of it. A form opened by a slash command has no message to update either.
             await self._callback(
                 ctx, data, {"type": DEFERRED_MESSAGE, "data": {"flags": EPHEMERAL}}
             )

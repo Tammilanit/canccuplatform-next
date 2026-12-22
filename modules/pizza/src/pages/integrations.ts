@@ -16,6 +16,8 @@ import { MAX_PAGES, PROVIDER, timeoutFor } from "../reader.js";
 import { PREFIX, back, formKey, formText, must, organiserPage, pageCtx, viaApi } from "./kit.js";
 import type { PageCtx } from "./kit.js";
 import { flash } from "./order-view.js";
+import { alertWebhook, alertWebhookView } from "./alert-webhook.js";
+import type { AlertWebhook } from "./alert-webhook.js";
 import type { MessageKey } from "./messages.js";
 
 interface KeyStatus {
@@ -152,7 +154,14 @@ function howTo(c: PageCtx, set: boolean): Html {
   </details>`;
 }
 
-function view(c: PageCtx, k: KeyStatus, log: ReadLog, now: Date, error?: string): Html {
+function view(
+  c: PageCtx,
+  k: KeyStatus,
+  log: ReadLog,
+  hook: AlertWebhook | null,
+  now: Date,
+  error?: string,
+): Html {
   return html`${flash(error)}
     <section class="pizza-part pizza-stack pizza-key">
       <h2 class="pizza-part__title">${c.t("integrations.reader")}</h2>
@@ -222,7 +231,7 @@ function view(c: PageCtx, k: KeyStatus, log: ReadLog, now: Date, error?: string)
         <a href="${PREFIX}crew/settings">${c.t("integrations.off")}</a>
       </p>
     </section>
-    ${logView(c, log, now)}`;
+    ${logView(c, log, now)} ${alertWebhookView(c, hook)}`;
 }
 
 export function integrationsPages(app: FastifyInstance, deps: AppDeps): void {
@@ -249,7 +258,7 @@ export function integrationsPages(app: FastifyInstance, deps: AppDeps): void {
       description: c.t("about.integrations"),
       current: "integrations",
       narrow: true,
-      body: view(c, k, log, deps.now(), request.query.error),
+      body: view(c, k, log, await alertWebhook(deps, request), deps.now(), request.query.error),
     });
   });
 
