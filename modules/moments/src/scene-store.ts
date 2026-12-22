@@ -7,7 +7,8 @@
 import type { Event, Outbox, SqlClient } from "@lanstage/kit";
 import { CREW_WHY, pickScene, heartbeatOf } from "./scene-eval.js";
 import type { AgendaItem, SceneFacts } from "./scene-eval.js";
-import { heldHype, hypeOf } from "./hype.js";
+import { curveOf, heldHype, hypeOf } from "./hype.js";
+import { loadTimes } from "./times.js";
 import type { SentHype } from "./hype.js";
 import { PRESETS, crewMinutes, sceneEvent } from "./scenes.js";
 import type { Scene } from "./scenes.js";
@@ -213,6 +214,7 @@ export async function evaluateScenes(
   await lockSettings(c, "scene-zones");
   const { scenes } = await ensureScenes(c);
   const facts = await factsOf(c, o.timeZone, o.now);
+  const curve = curveOf(await loadTimes(c));
   const { rows } = await c.query(
     `SELECT zone_key, scene_key, since, why, sent FROM moments_scene_zones`,
     [],
@@ -235,7 +237,11 @@ export async function evaluateScenes(
     const key = picked?.scene.key ?? null;
     const scene = sceneEvent(picked?.scene ?? null, zone);
     // The hype goes with the scene (#787 D12), so a screen gets both in one event.
-    const hype = heldHype(sentHype(st?.sent), hypeOf(facts.items, zone, facts.now), facts.now);
+    const hype = heldHype(
+      sentHype(st?.sent),
+      hypeOf(facts.items, zone, facts.now, curve),
+      facts.now,
+    );
     const sent = {
       scene,
       heartbeat_bpm: heartbeatOf(picked?.scene.then.stage_mood ?? null, facts),

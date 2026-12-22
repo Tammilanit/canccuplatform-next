@@ -139,6 +139,34 @@ live("the cues and sound API", () => {
     expect(errorOf(budget).code).toBe("invalid_request");
   });
 
+  it("saves the gap between ambient sounds, checked and kept when a save leaves it out (#1485)", async () => {
+    const desk = json(await w.call("reader", "GET", "/api/moments/sound"));
+    const settings = desk.settings as Row;
+    expect(settings.ambient_gap_seconds).toBe(30);
+    const ok = await w.call("admin", "PUT", "/api/moments/sound/settings", {
+      ...settings,
+      ambient_gap_seconds: 90,
+    });
+    expect(json(ok)).toMatchObject({ ambient_gap_seconds: 90 });
+    const rest: Row = { ...json(ok) };
+    delete rest.ambient_gap_seconds;
+    const kept = await w.call("admin", "PUT", "/api/moments/sound/settings", rest);
+    expect(json(kept)).toMatchObject({ ambient_gap_seconds: 90, revision: 2 });
+    const far = await w.call("admin", "PUT", "/api/moments/sound/settings", {
+      ...json(kept),
+      ambient_gap_seconds: 601,
+    });
+    expect(errorOf(far).message).toBe("`ambient_gap_seconds` is 0 to 600.");
+    // A bad stored value reads as the default.
+    await w.tx("demo", (c) =>
+      c.query(
+        `UPDATE moments_sound_settings SET settings = settings || '{"ambient_gap_seconds": -4}'`,
+      ),
+    );
+    const read = json(await w.call("reader", "GET", "/api/moments/sound")).settings as Row;
+    expect(read.ambient_gap_seconds).toBe(30);
+  });
+
   it("a timed mute silences every zone until it ends, and the log says muted", async () => {
     const r = await w.call("crew", "POST", "/api/moments/sound/mute", { minutes: 15 });
     expect(r.statusCode).toBe(200);
