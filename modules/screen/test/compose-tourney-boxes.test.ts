@@ -11,6 +11,7 @@ import type { TenantContext } from "@lanstage/kit";
 import type { AgendaItem, ZoneFacts } from "../src/compose/widgets.js";
 import { viewOf } from "../src/compose/widgets.js";
 import { readTourney, tourneyChangeAt } from "../src/compose/tourney.js";
+import { struckOfZone } from "../src/compose/tourney-boxes.js";
 import type { TourneyFeed } from "../src/compose/tourney.js";
 import { MemoryKv } from "../src/kv.js";
 
@@ -196,6 +197,23 @@ describe("a session cancelled or postponed", () => {
       ["Space Duel Heat 3", "cancelled"],
       ["Item a4", "next"],
     ]);
+  });
+
+  it("strikes no row for a session cancelled after the zone's next one", () => {
+    const far = { ...struck(ago(20)), id: "ts_9", name: "Space Duel Final", was_starts_at: ahead(3 * 24 * 60) }; // prettier-ignore
+    const view = viewOf("agenda_now", {}, facts(feed({ struck: [far] }), next));
+    expect((view.items as any[]).map((r) => r.name)).toEqual(["Item a4"]);
+  });
+
+  it("keeps only the struck sessions this zone's run of show could have shown", () => {
+    const at = ago(20);
+    const of = (id: string) => ({ ...struck(at), id });
+    const cancelled = (session: string, zone: string | null, visibility = "public"): AgendaItem => ({ ...item(session, 10, session), status: "cancelled", zone, visibility }); // prettier-ignore
+    const all = [cancelled("ts_main", "main"), cancelled("ts_none", null), cancelled("ts_side", "side"), cancelled("ts_crew", "main", "crew")]; // prettier-ignore
+    const read = feed({ struck: ["ts_main", "ts_none", "ts_side", "ts_crew", "ts_off"].map(of) });
+    expect(struckOfZone(read, all, "main")?.struck?.map((x) => x.id)).toEqual(["ts_main", "ts_none", "ts_off"]); // prettier-ignore
+    expect(struckOfZone(read, null, "main")).toBe(read);
+    expect(struckOfZone(null, all, "main")).toBeNull();
   });
 
   it("builds the zone again when the minute ends", () => {

@@ -47,6 +47,7 @@ import { themeFor } from "../pins/look.js";
 import type { Sources, ThemeNow } from "./sources.js";
 import { foodArcTurn, foodClaim } from "./food-view.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
+import { struckOfZone } from "./tourney-boxes.js";
 import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
 import { chipsChangeAt } from "./chips.js";
@@ -202,11 +203,8 @@ export async function composeZone(
   const { theme, draft } = await lookFor(deps.sources, ctx.tenant_id, live, preview.themeKey);
   const eventName = event?.name ?? ctx.primary_hostname ?? "";
   // The phase and the highlight come before the build: the hero's features read them.
-  const items = phaseSource(
-    (await deps.sources.agendaDay?.(ctx.tenant_id)) ?? null,
-    agenda,
-    zoneKey,
-  );
+  const all = (await deps.sources.agendaDay?.(ctx.tenant_id)) ?? null;
+  const items = phaseSource(all, agenda, zoneKey);
   const { display, motion } = displayOf({
     tokens: theme?.tokens,
     items,
@@ -237,7 +235,7 @@ export async function composeZone(
       orders: foodOn ? read.food : [],
       names: deps.settings.get("food_holder_names", true) !== false,
     },
-    tourney,
+    tourney: struckOfZone(tourney, all, zoneKey),
     holds,
     times: display.times,
   };

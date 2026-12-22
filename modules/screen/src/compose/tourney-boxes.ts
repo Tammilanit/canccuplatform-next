@@ -7,6 +7,7 @@
  */
 import type { ZoneFacts } from "./facts.js";
 import type { Props } from "./layouts.js";
+import type { TourneyFeed } from "./tourney.js";
 import type { AgendaItem } from "./widgets.js";
 
 type Data = Record<string, unknown>;
@@ -93,10 +94,33 @@ export function struckFor(facts: ZoneFacts, item: AgendaItem): { struck?: Data }
   return { struck: { label: x.name, state: x.state, state_text: text } };
 }
 
-/** Now and next's rows of the sessions cancelled in the last minute, struck through (rail.css). */
+/**
+ * The read with only the struck sessions this zone's run of show could have shown (E8). The whole
+ * agenda's read keeps a cancelled item, so a session whose item is crew-only or of another zone
+ * goes; one the agenda read does not name stays, bounded by time alone (struckFor, struckRows).
+ */
+export function struckOfZone(
+  feed: TourneyFeed | null,
+  all: readonly AgendaItem[] | null,
+  zoneKey: string,
+): TourneyFeed | null {
+  if (feed === null || all === null || feed.struck === undefined) return feed;
+  const items = new Map(all.map((i) => [i.links?.tournament_session_id ?? "", i]));
+  const shown = (x: Data): boolean => {
+    const i = items.get(str(x.id) ?? "");
+    return i === undefined || (i.visibility === "public" && (i.zone == null || i.zone === zoneKey));
+  };
+  return { ...feed, struck: feed.struck.filter(shown) };
+}
+
+/**
+ * Now and next's rows of the sessions cancelled in the last minute, struck through (rail.css):
+ * only one that would have been listed beside the zone's next rows, never one further ahead.
+ */
 export function struckRows(facts: ZoneFacts): Data[] {
+  const by = Math.max(...(facts.agenda?.next ?? []).map((i) => Date.parse(i.starts_at)));
   return struckNow(facts)
-    .filter((x) => x.state === "cancelled")
+    .filter((x) => x.state === "cancelled" && (by === -Infinity || msOf(x.was_starts_at) <= by))
     .map((x) => {
       const at = str(x.was_starts_at);
       return {
