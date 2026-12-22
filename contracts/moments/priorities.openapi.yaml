@@ -23,7 +23,8 @@
     summary: Replace the priority orders
     description: |
       Right `moments.settings.write`. Each order names every class once, `emergency` first. Every running
-      moment is ranked again at once; none ends. Without `airtime` the stored airtime settings stay (#777).
+      moment is ranked again at once; none ends. Without `airtime` the stored airtime settings stay (#777),
+      without `times` the stored times (#1485).
       Audited.
     requestBody:
       required: true
@@ -42,6 +43,8 @@
                   $ref: "../moments.openapi.yaml#/components/schemas/ZoneOrder"
               airtime:
                 $ref: "../moments.openapi.yaml#/components/schemas/AirtimeSettings"
+              times:
+                $ref: "../moments.openapi.yaml#/components/schemas/TimesSettings"
               revision:
                 type: integer
                 minimum: 0

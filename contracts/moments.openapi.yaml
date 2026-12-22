@@ -499,6 +499,15 @@ components:
             type: integer
             minimum: 1
             maximum: 240
+    TimesSettings:
+      type: object
+      additionalProperties: false
+      description: The event's times on the screens (#1485). Each field is optional on `PUT`; a missing one keeps its stored value, and a stored one that is bad reads as its default.
+      properties:
+        updated_seconds: {type: integer, minimum: 10, maximum: 600, description: How long an edited live announcement carries `updated`. Default 60.}
+        all_clear_seconds: {type: integer, minimum: 10, maximum: 600, description: The "All clear" after an emergency's on-air time. Default 60.}
+        hype_build_minutes: {type: integer, minimum: 5, maximum: 240, description: How long the hype builds before a big item. Default 60.}
+        hype_fall_minutes: {type: integer, minimum: 0, maximum: 120, description: How long the hype falls after one (0 none). Default 20.}
     ZoneQueue:
       type: object
       required: [zone_key, holder, free_until, waiting, stale]
@@ -561,6 +570,8 @@ components:
             type: integer
         airtime:
           $ref: "#/components/schemas/AirtimeSettings"
+        times:
+          $ref: "#/components/schemas/TimesSettings"
         revision:
           type: integer
     Qr:
@@ -798,6 +809,7 @@ components:
         cue:
           type: [string, "null"]
           maxLength: 64
+        late_minutes: {type: integer, minimum: 0, maximum: 120, description: "The `pizza` rule's only (#1485): how long On the way stays past its estimate. Default 15; optional on `PUT`, where a missing one keeps its stored value."}
     Rule:
       allOf:
         - $ref: "#/components/schemas/RuleSettings"
@@ -1140,6 +1152,7 @@ components:
           minimum: 0
           maximum: 3600
           description: The flood guard per cue and source (10 by default).
+        ambient_gap_seconds: {type: integer, minimum: 0, maximum: 600, description: "The least time between two ambient sounds on a zone (30 by default, #1485); optional on `PUT`, where a missing one keeps its stored value."}
         categories:
           type: object
           description: Exactly the six categories.
