@@ -192,9 +192,6 @@ settings:
     short: List page
     help: "Every page on the screens turns in step: the header's chips and the food box's two views as long, the run of show, the hot game and the tournament's pages a little longer each."
     default: 8
-    strip:
-      - { text: "a list's page · {value}" }
-      - { text: "the other pages in step" }
   - key: news_seconds
     type: integer
     min: 30
