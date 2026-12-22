@@ -48,11 +48,12 @@
     );
     background-repeat: no-repeat;
     background-size: 100% 100%;
-    animation: lanstage-page-fill 12s linear both;
+    /* The pages' holds (run-of-show.ts) at the event's page pace (times.ts, setTimes). */
+    animation: lanstage-page-fill calc(12s * var(--lanstage-page-pace, 1)) linear both;
   }
 
   .lanstage-widget--agenda_timeline > .lanstage-widget__pages::before {
-    animation-duration: 10s;
+    animation-duration: calc(10s * var(--lanstage-page-pace, 1));
   }
 
   .lanstage-layout[data-motion="none"] .lanstage-widget__pages::before {
