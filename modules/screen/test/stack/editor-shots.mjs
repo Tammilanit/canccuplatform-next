@@ -53,11 +53,16 @@ const steps = (ready) => ({
   },
   living: async (page) => {
     await ready(page);
-    await page.locator('[data-layout-pick="living"][aria-current="true"]').waitFor({ timeout: 5000 });
+    await page
+      .locator('[data-layout-pick="living"][aria-current="true"]')
+      .waitFor({ timeout: 5000 });
   },
   hold: async (page) => {
     await ready(page);
-    await page.locator("details.lanstage-studio-hold").first().evaluate((d) => (d.open = true));
+    await page
+      .locator("details.lanstage-studio-hold")
+      .first()
+      .evaluate((d) => (d.open = true));
   },
   // Preview draws the Pulse the warning names; a refusal above it would contradict it (#540).
   gone: async (page) => {
