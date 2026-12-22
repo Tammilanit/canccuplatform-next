@@ -28,7 +28,7 @@ import { mustSession } from "./store.js";
 import type { Loaded } from "./store.js";
 import { points as pointsOf } from "@lanstage/tourney-core";
 import type { RunMatch, RunView } from "./types.js";
-import { isBracket, sessionName, singleMatchId } from "./views.js";
+import { isBracket, runMatches, sessionName, singleMatchId } from "./views.js";
 
 export interface MatchCtx {
   l: Loaded;
@@ -96,11 +96,7 @@ export async function matchCtx(
 ): Promise<MatchCtx> {
   const l = await mustSession(c, sessionId, lock);
   const run = await freshRun(deps, tenant, l, fresh);
-  const m = !isBracket(l.s)
-    ? matchId === singleMatchId(l.s.id)
-      ? run?.matches[0]
-      : undefined
-    : run?.matches.find((x) => x.id === matchId);
+  const m = run === null ? undefined : runMatches(l.s, run).find(([id]) => id === matchId)?.[1];
   if (run === null || m === undefined) {
     if (run !== null && run.state === "setup" && matchId === singleMatchId(l.s.id))
       throw new KitError("The session has not started: scoring opens at Lock.", {

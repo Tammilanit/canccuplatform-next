@@ -11,7 +11,6 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { SqlClient } from "@lanstage/kit";
 import { conflict, notFound } from "./errors.js";
 import { keepFile, stageFile } from "./file-drops.js";
-import { keyOf, restate } from "./idempotency.js";
 import {
   CREW,
   checkWritable,
@@ -132,11 +131,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
       }
       const screen = (answer.body as { screen?: { id: string } } | null)?.screen;
       if (answer.status !== 201 || screen === undefined) return send(reply, answer);
-      // A refusal is the answer to the upload's retry too: its screen is gone.
-      const key = keyOf(request.headers["idempotency-key"]);
-      const refusal = await registerScreen(deps, who, screen.id, (c, err) =>
-        restate(c, caller, key, { status: err.status, body: err.toBody() }),
-      );
+      const refusal = await registerScreen(deps, who, screen.id);
       if (refusal !== null) throw refusal;
       // The screen as it stands now: `registering` ("sending…") until matches has it.
       const now = await deps.db.tenant((c) => screenOf(c, screen.id));

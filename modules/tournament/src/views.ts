@@ -4,15 +4,28 @@
  */
 import { screenFieldsIn } from "./screen-window.js";
 import type { Loaded } from "./store.js";
-import type { MatchRow, Person, RunSide, RunView, SessionRow, TournamentRow } from "./types.js";
+import type { MatchRow, Person, RunMatch, RunSide, RunView, SessionRow, TournamentRow } from "./types.js"; // prettier-ignore
 
 const iso = (d: Date | null): string | null => (d === null ? null : new Date(d).toISOString());
 
-export const isBracket = (s: SessionRow): boolean =>
+export const isBracket = (s: Pick<SessionRow, "settings">): boolean =>
   s.settings.template === "single_elimination" || s.settings.template === "double_elimination";
 
 /** The one match of a session that is not a bracket (contracts/tournament.md, The Match). */
 export const singleMatchId = (sessionId: string): string => `${sessionId}-m1`;
+
+/**
+ * The run's matches by the module's match ids: a bracket's are matches' own, any other session's
+ * one match is `singleMatchId`. The scoring page and the privacy delete find a match by it.
+ */
+export const runMatches = (
+  s: Pick<SessionRow, "id" | "settings">,
+  run: RunView,
+): [string, RunMatch][] =>
+  // prettier-ignore
+  isBracket(s)
+    ? run.matches.map((m) => [m.id, m])
+    : run.matches.slice(0, 1).map((m) => [singleMatchId(s.id), m]);
 
 export const sessionName = (s: SessionRow): string =>
   s.label === "" ? s.game_name : `${s.game_name} ${s.label}`;

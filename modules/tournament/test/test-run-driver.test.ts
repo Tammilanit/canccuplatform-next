@@ -173,6 +173,27 @@ describe.skipIf(!DATABASE_URL)("the driver", () => {
     }
   });
 
+  // "5 failures in a row" are 5 failed ticks in a row: a tick that fails nothing ends the row even
+  // when no step reaches done, so separate failures with good ticks between never pause the run (#1444).
+  test("a good tick between failures ends the row, and the run keeps going", async () => {
+    const d = driverOf(w, fakeDevSignIn());
+    await startRun(w, newRun());
+    let run = await tickAt(w, d, 0); // the set-up; nothing else is due before minute 2
+    for (let i = 0; i < MAX_FAILS; i++) {
+      await pool.query(`REVOKE SELECT ON tournament_sessions FROM lanstage_tournament_app`);
+      try {
+        run = await tickAt(w, d, 1);
+        expect(run.step_fails).toBe(1);
+      } finally {
+        await pool.query(`GRANT SELECT ON tournament_sessions TO lanstage_tournament_app`);
+      }
+      run = await tickAt(w, d, 1);
+      expect(run.step_fails).toBe(0);
+      expect(run.error).toBeNull();
+    }
+    expect(run.state).toBe("running");
+  });
+
   test("a match: the players' shots go up, the crew starts scoring, settles and scores", () =>
     playS4Lobby({}));
 

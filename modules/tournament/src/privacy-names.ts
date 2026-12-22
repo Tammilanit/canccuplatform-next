@@ -5,7 +5,9 @@
  */
 import type { SqlClient } from "@lanstage/kit";
 import { gameKeyOf } from "./scoring.js";
-import type { SessionRow } from "./types.js";
+import { displayNameOwner, matchPeople } from "./scoring-sheet.js";
+import type { Person, RunView, SessionRow } from "./types.js";
+import { runMatches } from "./views.js";
 
 export const REMOVED = "Removed player";
 export const lower = (s: string) => s.trim().toLowerCase();
@@ -17,28 +19,32 @@ export interface GameNames {
   all: Set<string>;
 }
 
+type SessionNames = Pick<SessionRow, "id" | "game_id" | "game_name" | "settings"> & {
+  run: RunView | null;
+};
+
 /**
  * `tournament_game_names` keeps one name per person and game, the last linked. A sheet's link ties
  * an earlier one to them: in its own match for sure, and in the rest of its game too unless the
  * game now gives that name to someone else. A sheet also matches a screenshot name to the person
- * by their display name (scoring-sheet.ts, `whoIs`), stored nowhere: in each session they signed
- * up to, their sign-up name is theirs unless another sign-up there has it too, or a link or the
- * game gives it to someone else. Read before the delete drops the links, names and sign-ups.
+ * by their display name, stored nowhere: in each match, by the sheet's own rule
+ * (scoring-sheet.ts, `displayNameOwner`), it is theirs when no one else of the match's people has
+ * it, unless a link or the game gives it to someone else (#1444). The match's people are its
+ * entrants in the stored run and the walk-ins its published sheet scored; a walk-in the sheet only
+ * saw in matches' live roster is unknown here, so the name goes in that match all the same. Read
+ * before the delete drops the links, names and sign-ups and rewrites the runs.
  */
 export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames> {
-  const { rows: sessions } = await c.query(
-    `SELECT id, game_id, game_name FROM tournament_sessions`,
+  const { rows } = await c.query(
+    `SELECT id, game_id, game_name, settings, run FROM tournament_sessions`,
     [],
   );
-  const gameOf = new Map(
-    (sessions as ({ id: string } & Pick<SessionRow, "game_id" | "game_name">)[]).map((s) => [
-      s.id,
-      gameKeyOf(s),
-    ]),
-  );
+  const sessions = rows as SessionNames[];
+  const gameOf = new Map(sessions.map((s) => [s.id, gameKeyOf(s)]));
   const byMatch = new Map<string, Set<string>>();
   const byGame = new Map<string, Set<string>>();
-  const bySession = new Map<string, Set<string>>();
+  const shownIn = new Map<string, Set<string>>();
+  const sessionOf = new Map<string, string>();
   // Names a link or the game gives to someone else.
   const linkedElse = new Map<string, Set<string>>();
   const heldElse = new Map<string, Set<string>>();
@@ -55,22 +61,31 @@ export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames
         add(byMatch, r.match_id, name);
         add(byGame, gameOf.get(r.session_id) ?? "", name);
       } else add(linkedElse, r.match_id, name);
-  const { rows: signed } = await c.query(
-    `SELECT session_id, user_id, name FROM tournament_registrations
-     WHERE session_id IN (SELECT session_id FROM tournament_registrations WHERE user_id = $1)`,
-    [user],
+  const { rows: published } = await c.query(
+    `SELECT match_id, published->'rows' AS rows FROM tournament_sheets
+     WHERE jsonb_typeof(published->'rows') = 'array'`,
+    [],
   );
-  const regs = signed as { session_id: string; user_id: string; name: string }[];
-  for (const r of regs)
-    if (
-      r.user_id === user &&
-      !regs.some(
-        (o) =>
-          o.session_id === r.session_id && o.user_id !== user && lower(o.name) === lower(r.name),
-      )
-    )
-      add(bySession, r.session_id, r.name);
-  const games = [...byGame.keys(), ...[...bySession.keys()].map((s) => gameOf.get(s) ?? "")];
+  const walkIns = new Map(
+    (published as { match_id: string; rows: { key: string; person: Person | null }[] }[]).map(
+      (r) => [
+        r.match_id,
+        r.rows.flatMap((x) => (x.key.startsWith("p:") && x.person !== null ? [x.person] : [])),
+      ],
+    ),
+  );
+  for (const s of sessions) {
+    if (s.run === null) continue;
+    for (const [match, m] of runMatches(s, s.run)) {
+      const people = matchPeople(m.sides, s.run.entrants, walkIns.get(match) ?? []);
+      for (const p of people)
+        if (p.user_id === user && displayNameOwner(p.name, people) === user) {
+          add(shownIn, match, p.name);
+          sessionOf.set(match, s.id);
+        }
+    }
+  }
+  const games = [...byGame.keys(), ...[...sessionOf.values()].map((s) => gameOf.get(s) ?? "")];
   const { rows: held } = await c.query(
     `SELECT user_id, game_key, name_key FROM tournament_game_names WHERE user_id = $1 OR game_key = ANY($2::text[])`,
     [user, games],
@@ -85,8 +100,8 @@ export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames
       byGame.get(r.game_key)?.delete(r.name_key);
       heldElse.set(r.game_key, (heldElse.get(r.game_key) ?? new Set<string>()).add(r.name_key));
     }
-  const shown = (match: string, session: string, game: string) =>
-    [...(bySession.get(session) ?? [])].filter(
+  const shown = (match: string, game: string) =>
+    [...(shownIn.get(match) ?? [])].filter(
       (n) => !linkedElse.get(match)?.has(n) && !heldElse.get(game)?.has(n),
     );
   return {
@@ -95,11 +110,11 @@ export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames
       return new Set([
         ...(byGame.get(game) ?? []),
         ...(byMatch.get(match) ?? []),
-        ...shown(match, session, game),
+        ...shown(match, game),
       ]);
     },
     all: new Set(
-      [...byGame.values(), ...byMatch.values(), ...bySession.values()].flatMap((s) => [...s]),
+      [...byGame.values(), ...byMatch.values(), ...shownIn.values()].flatMap((s) => [...s]),
     ),
   };
 }

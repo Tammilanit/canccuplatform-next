@@ -15,9 +15,9 @@
  */
 import { createHash } from "node:crypto";
 import { KitError, requireTenant } from "@lanstage/kit";
-import type { SqlClient } from "@lanstage/kit";
 import type { AppDeps } from "./http.js";
 import { dropLater } from "./file-drops.js";
+import { restateUpload } from "./idempotency.js";
 import { crewOk } from "./matches-client.js";
 import type { AsPerson } from "./matches-client.js";
 import { matchCtx } from "./scoring.js";
@@ -51,9 +51,11 @@ async function heldAs(deps: AppDeps, who: AsPerson, base: string, shot: string) 
 }
 
 /**
- * Takes the step for a `registering` screen. A refusal of the screenshot by a rule of the match
- * drops the screen (its file with the sweep) and is returned for the uploader to see; `onRefused`
- * runs in the same transaction (the upload keeps the refusal as its answer). A refusal of the
+ * Takes the step for a `registering` screen, the same for each caller (the upload, its retry, the
+ * uploader's page load). A refusal of the screenshot by a rule of the match drops the screen (its
+ * file with the sweep) and becomes the upload's kept answer in the same transaction, so a retry
+ * with its key answers the refusal whichever caller met it; it is returned for the uploader to
+ * see. A refusal of the
  * decide settles the screen in the state matches holds its screenshot in, so it leaves the
  * retries. Anything else (matches unreachable, an answer lost) is logged and the screen stays
  * `registering` with its file: matches may have the screenshot and hold it saved.
@@ -62,7 +64,6 @@ export async function registerScreen(
   deps: AppDeps,
   who: AsPerson,
   id: string,
-  onRefused?: (c: SqlClient, err: KitError) => Promise<void>,
 ): Promise<KitError | null> {
   const found = await deps.db.tenant(async (c) => {
     const { rows } = await c.query(`SELECT * FROM tournament_screens WHERE id = $1`, [id]);
@@ -119,7 +120,11 @@ export async function registerScreen(
         );
         const gone = rows[0] as { file: string; bytes: number } | undefined;
         if (gone !== undefined) await dropLater(c, "screens", gone.file, gone.bytes, deps.now());
-        await onRefused?.(c, err);
+        // A sender the privacy delete removed has no kept answers left to restate.
+        if (s.uploaded_by_user_id !== null) {
+          const answer = { status: err.status, body: err.toBody() };
+          await restateUpload(c, `user:${s.uploaded_by_user_id}`, s.id, answer);
+        }
       });
       return err;
     }
