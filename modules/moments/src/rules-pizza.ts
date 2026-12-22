@@ -8,6 +8,7 @@ import type { Event, SqlClient } from "@lanstage/kit";
 import type { Engine } from "./engine.js";
 import type { RuleSettings } from "./rules.js";
 import { lockRunningByKey } from "./store.js";
+import { PIZZA_LATE } from "./times.js";
 
 type Data = Record<string, unknown>;
 const obj = (v: unknown): Data => (typeof v === "object" && v !== null ? (v as Data) : {});
@@ -20,8 +21,6 @@ const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const PIZZA_HERE_MINUTES = 5;
 /** The order's names as chips on the full screen (decision 8: names are public), then "+N more". */
 const NAMES_SHOWN = 12;
-/** How long on the way stays after its estimate, should the arrival come late. */
-const PAST_ESTIMATE_SECONDS = 15 * 60;
 const MAX_TTL_SECONDS = 7200;
 
 /** The order's own words, as the food box tells it (Screen draws the box's view in their place). */
@@ -86,6 +85,8 @@ export async function pizzaMoments(
   }
   await pizzaIsHere(c, engine, e, now, s, foodFullMinutes);
   if (!s.enabled) return;
+  // How long on the way stays after its estimate, should the arrival come late (#1485).
+  const late = (s.late_minutes ?? PIZZA_LATE.default) * 60;
   const show = (stage: Stage, ttl: number, cue: string | null) =>
     engine.request(
       c,
@@ -123,7 +124,7 @@ export async function pizzaMoments(
   )
     await show(
       "on_the_way",
-      ttlUntil(o.estimate_at, now, s.ttl_seconds, PAST_ESTIMATE_SECONDS),
+      ttlUntil(o.estimate_at, now, s.ttl_seconds, late),
       e.type === "pizza.order.placed" ? s.cue : null,
     );
   else if (e.type === "pizza.order.changed") {
@@ -142,7 +143,7 @@ export async function pizzaMoments(
         ? ttlUntil(o.closes_at, now, 60)
         : stage === "open"
           ? ttlUntil(o.closes_at, now, s.ttl_seconds)
-          : ttlUntil(o.estimate_at, now, s.ttl_seconds, PAST_ESTIMATE_SECONDS);
+          : ttlUntil(o.estimate_at, now, s.ttl_seconds, late);
     await show(stage, ttl, null);
   }
 }

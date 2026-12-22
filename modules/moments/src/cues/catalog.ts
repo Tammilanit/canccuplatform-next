@@ -4,6 +4,7 @@
  * src/lib/sound/cues.ts, names kept) and the storyboards' `story.*`, the screen effects (design
  * sheet 14) and the CC0 default pack (static/sounds/CREDITS.md). An event changes these per event and adds cues, never categories.
  */
+import { AMBIENT_GAP } from "../times.js";
 
 export const CATEGORIES = [
   "urgent",
@@ -71,6 +72,8 @@ export interface SoundSettings {
   hourly_budget: number;
   per_minute: number;
   per_source_seconds: number;
+  /** The least time between two ambient sounds on a zone (#1485). */
+  ambient_gap_seconds: number;
   categories: Record<Category, CategorySettings>;
 }
 
@@ -81,6 +84,7 @@ export const DEFAULT_SOUND_SETTINGS: SoundSettings = {
   hourly_budget: 20,
   per_minute: 3,
   per_source_seconds: 10,
+  ambient_gap_seconds: AMBIENT_GAP.default,
   categories: {
     urgent: { enabled: true, level: 100 },
     result: { enabled: true, level: 80 },

@@ -6,10 +6,17 @@
  * that row, a box reaching into it ends above it, and what lies wholly in it (the ticker, Hero's
  * run of show) waits under the bar. The composed state keeps its areas; this is the drawing.
  */
+import { claimOf, claimShown } from "./claims.js";
 import { measureEpoch } from "./fit.js";
-import type { Area, Region } from "./state.js";
+import type { Area, Region, ScreenState } from "./state.js";
 
 type Placed = Pick<Region, "id" | "role" | "area">;
+
+/** An overlay claim on the screen now: one waiting under a takeover it ranks below is not. */
+export function barShown(state: ScreenState, now: number, takeover: boolean): boolean {
+  const bar = claimOf(state.regions.find((r) => r.role === "overlay")?.claim);
+  return bar !== null && (!bar.hidden || !takeover) && claimShown(bar, now) !== null;
+}
 
 export interface OverlayRoom {
   /** Each region's area while the bar shows. */

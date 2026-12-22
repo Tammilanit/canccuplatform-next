@@ -11,6 +11,7 @@ import { html, statusChip } from "@lanstage/ui";
 import { PREFIX } from "../page-kit.js";
 import { CALM, CATEGORIES } from "./catalog.js";
 import type { Category, SoundSettings } from "./catalog.js";
+import { AMBIENT_GAP } from "../times.js";
 import { meter, slider, stepper, toggle } from "./controls.js";
 import { categoryName, listed } from "./names.js";
 import type { DeskZone } from "./views.js";
@@ -94,6 +95,12 @@ export function limitsView(o: {
           >Seconds between sounds of one source</label
         >
         ${stepper({ id: "per-source", name: "per_source_seconds", label: "Seconds between sounds of one source", value: s.per_source_seconds, min: 0, max: 3600, by: 5, unit: "s", less: "Five seconds less", more: "Five seconds more", enabled: w })}
+      </div>
+      <div class="moments-slider">
+        <label class="moments-slider__label" for="ambient-gap"
+          >Seconds between ambient sounds</label
+        >
+        ${stepper({ id: "ambient-gap", name: "ambient_gap_seconds", label: "Seconds between ambient sounds", value: s.ambient_gap_seconds, min: AMBIENT_GAP.min, max: AMBIENT_GAP.max, by: 5, unit: "s", less: "Five seconds less", more: "Five seconds more", enabled: w })}
       </div>
     </div>
     <div class="moments-zonehead" aria-hidden="true">

@@ -163,6 +163,9 @@ export function cuePages(pages: FastifyInstance, deps: AppDeps): void {
         hourly_budget: int(f.hourly_budget),
         per_minute: int(f.per_minute),
         per_source_seconds: int(f.per_source_seconds),
+        // A form without it (a page drawn before #1485) keeps the stored gap.
+        ambient_gap_seconds:
+          f.ambient_gap_seconds === undefined ? undefined : int(f.ambient_gap_seconds),
         categories,
         revision: int(f.revision),
       }),

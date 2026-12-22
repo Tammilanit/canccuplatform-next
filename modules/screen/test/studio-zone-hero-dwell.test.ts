@@ -6,7 +6,7 @@
  */
 import type { HTMLButtonElement, HTMLElement } from "happy-dom";
 import { afterEach, describe, expect, it } from "vitest";
-import { BUILT_IN_LAYOUTS } from "../src/compose/layouts.js";
+import { BUILT_IN_LAYOUTS, builtInLayouts } from "../src/compose/layouts.js";
 import { document, open, win, zone } from "./studio-zone-page.js";
 
 afterEach(() => {
@@ -31,6 +31,22 @@ describe("the hero's turn when it is no chip", () => {
     await submit();
     const saved = (calls.at(-1)?.body.regions as Record<string, Record<string, unknown>>).hero;
     expect(saved?.dwell_seconds).toBeUndefined();
+  });
+
+  // #1491: the event's `hero_turn_seconds` and `box_turn_seconds` are the layout's own, not the
+  // code's 45 s and 15 s: with a 90 s hero, the 45 s chip is a choice of its own, saved.
+  it("names the event's own turns as the layout's, and saves another chip picked", async () => {
+    const { region, form, submit, calls } = await open(zone(), null, builtInLayouts(90), 20);
+    expect(pressed(region("hero"))).toEqual(["90 s"]);
+    expect(region("hero").textContent).toContain("90 s");
+    expect(region("ticker").dataset.layoutDwell).toBe("20");
+    const row = form.querySelector("template[data-widget-row]")?.innerHTML ?? "";
+    expect(row).toContain("20 s");
+    chip(region("hero"), "45").click();
+    expect(pressed(region("hero"))).toEqual(["45 s"]);
+    await submit();
+    const saved = (calls.at(-1)?.body.regions as Record<string, Record<string, unknown>>).hero;
+    expect(saved?.dwell_seconds).toBe(45);
   });
 
   it("offers a layout's own turn that is no chip, so it can be picked again", async () => {
