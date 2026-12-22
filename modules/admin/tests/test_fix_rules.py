@@ -133,3 +133,16 @@ def test_an_unguarded_rule_ignores_the_guard() -> None:
     w = World()
     w.tick(0, guard=False)
     assert w.tick(61, guard=False) == "run"
+
+
+def test_a_second_block_in_the_same_trouble_is_said_and_dated_anew() -> None:
+    """After the guard cleared once, a new block is a new "blocked" entry, dated now: the incident
+    it opens never carries the first block's time."""
+    w = World(rule=PART)
+    w.tick(0, guard=False)
+    assert w.tick(121, guard=False) == "blocked"
+    assert w.tick(30) == "run"
+    assert w.track.blocked_at is None
+    assert w.tick(400, guard=False) == "blocked"
+    assert w.said == ["blocked", "blocked"]
+    assert w.track.waiting and w.track.blocked_at == w.now

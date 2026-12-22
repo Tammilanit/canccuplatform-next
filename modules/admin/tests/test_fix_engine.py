@@ -170,3 +170,18 @@ async def test_an_unread_guard_blocks_an_automatic_restart() -> None:
     await platform_rounds(w, 20, 0.2)
     assert w.clients.calls == []
     assert "could not be read" in w.fix_store.rows[None][0].detail
+
+
+async def test_a_down_moments_is_restarted_although_its_own_read_fails() -> None:
+    """Restarting the part the guard reads cannot drop more than its outage already did: its
+    own read is left out, the other part's still holds the restart."""
+    w = World()
+    w.live()
+    w.clients.unread = {"moments"}
+    await w.fix_store.set_switch("restart_down_part:moments", True, "u_super", w.now)
+    await platform_rounds(w, 25, 0.2, part="moments")
+    assert w.clients.calls == [("restart", "moments")]
+    w.clients.unread = {"tournament"}
+    await w.fix_store.set_switch("restart_down_part:screen", True, "u_super", w.now)
+    await platform_rounds(w, 12, 0.2)
+    assert ("restart", "screen") not in w.clients.calls

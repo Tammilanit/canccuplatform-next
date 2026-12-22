@@ -227,6 +227,7 @@ class FakeClients(FixClients):
     calls: list[tuple[Any, ...]] = field(default_factory=list)
     running: dict[str, list[str]] = field(default_factory=dict)
     refuse: dict[str, KitError] = field(default_factory=dict)
+    unread: set[str] = field(default_factory=set)  # the guard's reads that do not answer
 
     def __post_init__(self) -> None:
         super().__init__(
@@ -256,9 +257,11 @@ class FakeClients(FixClients):
         self._done("logs", part)
         return [{"at": "2026-12-21T18:00:01Z", "text": "listening on :8080"}]
 
-    async def on_air(self, tenant: str) -> list[str]:
+    async def on_air(self, tenant: str, skip: str | None = None) -> list[str]:
         if "on_air" in self.refuse:
             raise self.refuse["on_air"]
+        if self.unread - {skip}:
+            raise KitError("no answer", status=503, code=f"{min(self.unread)}_unavailable")
         return self.running.get(tenant, [])
 
 

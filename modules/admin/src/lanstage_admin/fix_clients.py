@@ -96,14 +96,19 @@ class FixClients:
     async def reconnect(self, tenant: str) -> None:
         await self._call("bot", "POST", "/internal/bot/client/reconnect", tenant=tenant, body={})
 
-    async def on_air(self, tenant: str) -> list[str]:
-        """What a restart could drop on the event's screens now, in words."""
+    async def on_air(self, tenant: str, skip: str | None = None) -> list[str]:
+        """What a restart could drop on the event's screens now, in words; `skip` leaves out the
+        read of that part (the one an automatic restart brings back, fix_guard.live_work)."""
         running: list[str] = []
-        moments = await self._call("moments", "GET", "/internal/moments/on-air", tenant=tenant)
-        if moments.get("emergency"):
-            running.append(f"an emergency: {moments['emergency'].get('title') or 'on air'}")
-        for t in moments.get("takeovers") or []:
-            running.append(f"a takeover: {t.get('title') or t.get('class')}")
+        if skip != "moments":
+            path = "/internal/moments/on-air"
+            moments = await self._call("moments", "GET", path, tenant=tenant)
+            if moments.get("emergency"):
+                running.append(f"an emergency: {moments['emergency'].get('title') or 'on air'}")
+            for t in moments.get("takeovers") or []:
+                running.append(f"a takeover: {t.get('title') or t.get('class')}")
+        if skip == "tournament":
+            return running
         screen = await self._call("tournament", "GET", "/internal/tournament/screen", tenant=tenant)
         phase = (screen or {}).get("phase")
         if phase:

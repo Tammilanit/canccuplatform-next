@@ -2,7 +2,10 @@
 restart could drop: an emergency, a takeover, a tournament session on the screens (a cast too,
 once the Cast track runs one; nothing reads it before). A person restarting sees each live event
 and its work and types the part's name; an automatic restart waits while any runs, and also while
-a read did not answer (fail-closed, legacy P2: a fact that never arrived never allowed it)."""
+a read did not answer (fail-closed, legacy P2: a fact that never arrived never allowed it). The
+one carve-out: an automatic restart of Moments or the tournament leaves out that part's own read.
+The part is down, so what it ran is gone already and its restart drops nothing more, while its
+failed read would hold its restart for as long as any event is live."""
 
 from __future__ import annotations
 
@@ -25,11 +28,13 @@ class LiveWork:
     unread: bool = False  # Moments or the tournament did not answer: unknown, not clear
 
 
-async def live_work(others: Others, clients: FixClients) -> list[LiveWork]:
+async def live_work(others: Others, clients: FixClients, skip: str | None = None) -> list[LiveWork]:
+    """`skip`: the down part an automatic restart brings back, whose own read is left out."""
     out = []
     for tenant, event in sorted((await others.live()).items()):
         try:
-            out.append(LiveWork(tenant, event.name or tenant, tuple(await clients.on_air(tenant))))
+            running = await clients.on_air(tenant, skip)
+            out.append(LiveWork(tenant, event.name or tenant, tuple(running)))
         except KitError as exc:
             log.warning("live work unread (%s)", exc.code, extra={"tenant": tenant})
             out.append(LiveWork(tenant, event.name or tenant, (), unread=True))

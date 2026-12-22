@@ -302,7 +302,7 @@ async def serve() -> None:
         if dev_store is None
         else DevSignIn(auth, dev_store, config.version, tailscale_cidrs()),
         alerts=alerts,
-        fixes=FixActions(fixes),
+        fixes=FixActions(fixes, lambda: watch.latest),
     )
 
     async def drop_cached_tenants(event: Event) -> None:

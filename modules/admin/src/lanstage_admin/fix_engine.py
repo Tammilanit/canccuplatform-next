@@ -51,7 +51,7 @@ class FixEngine:
         self.alerts = alerts
         self.clients = clients
         self.clock = clock
-        self._work: list[LiveWork] | None = None
+        self._work: dict[str | None, list[LiveWork]] = {}
 
     async def facts(self, scope: Scope) -> Mapping[str, Fact]:
         """The alert engine's extra facts: a subject whose fix gave up or waits."""
@@ -66,7 +66,7 @@ class FixEngine:
 
     async def tick(self) -> None:
         now = self.clock()
-        self._work = None  # what runs live, read once a round and only when a guard asks
+        self._work = {}  # what runs live, read once a round and only when a guard asks
         switches = await self.store.switches()
         if self.alerts.parts.checked and self.clients.has("ops"):
             rule = RULES["restart_down_part"]
@@ -104,8 +104,11 @@ class FixEngine:
             if not triggered and track == Track():
                 continue
             guard_clear = True
+            # Restarting a down part drops nothing its outage has not (fix_guard): its own read
+            # is left out of its guard.
+            skip = subject.removeprefix("part:") if rule.action == "restart" else None
             if rule.guarded and triggered:
-                guard_clear = clear(await self.live())
+                guard_clear = clear(await self.live(skip))
             runs = await self.store.runs(scope, rule.key, subject, now - WINDOW)
             out = step(
                 rule,
@@ -124,16 +127,16 @@ class FixEngine:
                 detail = (
                     f"after {rule.max_tries} tries"
                     if out.do == "gave_up"
-                    else said(await self.live())
+                    else said(await self.live(skip))
                 )
                 row = FixRow(new_id(), now, subject, name, rule.action, out.do, rule.key)
                 await self.store.add(scope, replace(row, detail=detail))
                 await self.alerts.note(scope, subject, f"fix_{out.do}", detail)
 
-    async def live(self) -> list[LiveWork]:
-        if self._work is None:
-            self._work = await live_work(self.alerts.others, self.clients)
-        return self._work
+    async def live(self, skip: str | None = None) -> list[LiveWork]:
+        if skip not in self._work:
+            self._work[skip] = await live_work(self.alerts.others, self.clients, skip)
+        return self._work[skip]
 
     async def _try(
         self, scope: Scope, rule: Rule, subject: str, name: str, now: datetime, track: Track
