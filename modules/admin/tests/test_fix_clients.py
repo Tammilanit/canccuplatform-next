@@ -54,7 +54,10 @@ async def test_only_the_down_part_s_unread_counts_as_nothing() -> None:
 
 @pytest.mark.parametrize(
     "garbled",
-    [httpx.Response(200, text="<html>proxy</html>"), httpx.Response(200, json=["not", "an object"])],
+    [
+        httpx.Response(200, text="<html>proxy</html>"),
+        httpx.Response(200, json=["not", "an object"]),
+    ],
 )
 async def test_a_200_that_is_no_json_object_is_no_answer(garbled: httpx.Response) -> None:
     # A KitError, so live_work counts the event unread and holds the restart (#1480), where a
