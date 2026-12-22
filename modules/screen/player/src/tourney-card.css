@@ -178,7 +178,7 @@
     color: var(--lanstage-color-text);
   }
 
-  /* A line the box has no room for (fit-text.ts, the never-cut rule): the bar stays. */
+  /* A line the box has no room for (progress-fit.ts, the never-cut rule): the bar stays. */
   .lanstage-widget--tournament_progress [data-fit-gone] {
     display: none;
   }
