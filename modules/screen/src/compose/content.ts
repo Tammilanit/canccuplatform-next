@@ -88,17 +88,11 @@ export async function readPhotos(c: SqlClient): Promise<PhotoRow[]> {
 const HUB_SOURCES = new Set(["stats", "now_playing", "hot_game"]);
 
 /**
- * The widget types whose sources a build reads, from the types its boxes draw: also the hot game
- * for a Moments `hot_game` claim, which draws Screen's own fields wherever it lands (hotClaim,
- * zone-claims.ts; #1412). Without content (the hub's view) only the hub's own.
+ * The widget types whose sources a build reads: those the zone draws (drawn.ts, drawnTypes), a
+ * Moments hot game claim among them (#1412). Without content (the hub's view) only the hub's own.
  */
-export function sourceTypes(
-  drawn: ReadonlySet<string>,
-  claims: readonly { template: string }[],
-  withContent: boolean,
-): Set<string> {
+export function sourceTypes(drawn: ReadonlySet<string>, withContent: boolean): Set<string> {
   const used = new Set(drawn);
-  if (claims.some((o) => o.template === "hot_game")) used.add("hot_game");
   if (!withContent) for (const type of used) if (!HUB_SOURCES.has(type)) used.delete(type);
   return used;
 }

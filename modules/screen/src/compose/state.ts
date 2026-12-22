@@ -16,7 +16,7 @@ import type { Kv } from "../kv.js";
 import { markNews } from "./news.js";
 import type { CountSource, Orientation, ZoneStore } from "../push/store.js";
 import { countsOf } from "./stats.js";
-import { drawsFood, foodChangeAt, isFood, loadFood } from "./food.js";
+import { foodChangeAt, isFood, loadFood } from "./food.js";
 import { tickerNow } from "../ticker/store.js";
 import { showsName, windowLayoutId, zoneRow } from "./zone-reads.js";
 import { stageOf } from "./stage.js";
@@ -25,6 +25,7 @@ import { themeColors } from "../stage/scrim.js";
 import { claimEndAt } from "./claims.js";
 import { placeZone, type ZoneView } from "./zone-claims.js";
 import { contentFacts, entriesOf, photoProps, sourceTypes } from "./content.js";
+import { drawnTypes } from "./drawn.js";
 import { displayOf, moodOf, phaseSource } from "./display.js";
 import { loadScene } from "./scenes.js";
 import type { ZoneScene } from "./scenes.js";
@@ -142,15 +143,6 @@ export interface ZoneComposed {
   phase: MotionPhase;
   /** The zone's scene, whose quiet mode and sound switch the sound gates read in its place. */
   scene: ZoneScene | null;
-}
-
-/** The widget types a zone's regions show, in either orientation. */
-function typesOf(views: ZoneComposed["views"]): Set<string> {
-  const types = new Set<string>();
-  for (const view of Object.values(views)) {
-    for (const r of view.regions) for (const w of r.widgets) types.add(w.widget);
-  }
-  return types;
 }
 
 /**
@@ -274,15 +266,15 @@ export async function composeZone(
       read.zone.grow_for_showcase,
     );
   let views = { landscape: build(false), portrait: build(true) };
-  // The content widgets' sources are read only for a zone that shows them, so their changes
-  // (every frame, photo and code) never move another zone's version.
+  // The content widgets' sources are read only for a zone that draws them, so their changes
+  // (every frame, photo and code) never move another zone's version. One count (drawn.ts) for
+  // the reads, the clock's rebuilds below and the version.
   const entries = entriesOf(Object.values(views), read.zone);
-  const drawn = typesOf(views);
-  for (const e of entries) drawn.add(e.widget);
+  const drawn = drawnTypes(Object.values(views), read.zone, withMilestone(claims, facts));
   // Only a clock draws the header's chips (#1122): a zone without one is not rebuilt for them.
   const drawsClock = drawn.has("clock");
-  const foodDrawn = drawsFood(drawn, claims);
-  const used = sourceTypes(drawn, claims, withContent);
+  const foodDrawn = drawn.has("food_status");
+  const used = sourceTypes(drawn, withContent);
   // "Today in numbers" is empty outside wind-down: its counts would move every Pulse zone's
   // version at each count for nothing.
   if (facts.phase !== "wind_down") used.delete("today_numbers");
