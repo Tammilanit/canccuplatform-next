@@ -83,15 +83,93 @@ async def test_drop_removes_every_key_of_the_event() -> None:
     assert all(k.startswith("bot:live:ev-a:") for k in live_keys("ev-a"))
 
 
-async def test_nothing_of_a_person_but_their_discord_id_is_kept() -> None:
-    """No name, nick or avatar: only ids and what the counts need."""
+async def test_nothing_of_a_person_who_plays_nothing_but_their_discord_id_is_kept() -> None:
+    """No name, nick or avatar of someone not playing: only ids and what the counts need."""
     keys = MemoryKeys()
     live = GuildLive("ev-a")
     data = snapshot()
-    data["members"][0] = {"user": {"id": "1", "username": "secret-name"}, "nick": "secret-nick"}
+    data["members"][2] = {"user": {"id": "3", "username": "secret-name"}, "nick": "secret-nick"}
     live.apply("GUILD_CREATE", data)
     await live.flush(keys)
     assert "secret" not in repr(keys.values)
+
+
+def nicks(live: GuildLive) -> dict[str, str]:
+    return dict(live.activities.nicks.values)
+
+
+async def test_a_player_is_kept_by_their_nick_only_while_they_play() -> None:
+    """#1494: the nick on the event's Discord, else the display name, else the username; written
+    to Valkey for who plays only, and gone when they stop."""
+    keys = MemoryKeys()
+    live = GuildLive("ev-a")
+    data = snapshot()
+    data["members"] = [
+        {
+            "user": {"id": "1", "username": "user1", "global_name": "Global One"},
+            "nick": " Nick  1 ",
+        },
+        {"user": {"id": "2", "username": "user2", "global_name": "Global Two"}, "nick": None},
+        {"user": {"id": "3", "username": "user3"}},
+    ]
+    playing = [{"name": "Demo Quest", "type": 0}]
+    data["presences"] = [
+        {"user": {"id": u}, "status": "online", "activities": playing} for u in ("1", "2", "3")
+    ]
+    live.apply("GUILD_CREATE", data)
+    assert nicks(live) == {"1": "Nick 1", "2": "Global Two", "3": "user3"}
+    await live.flush(keys)
+    again = GuildLive("ev-a")
+    await again.load(keys)
+    assert nicks(again) == nicks(live)
+    live.apply("PRESENCE_UPDATE", {"user": {"id": "2"}, "status": "online", "activities": []})
+    await live.flush(keys)
+    assert "Global Two" not in repr(keys.values) and nicks(live) == {"1": "Nick 1", "3": "user3"}
+    # Playing again names them again: the nick stays known while they are a member.
+    live.apply("PRESENCE_UPDATE", {"user": {"id": "2"}, "status": "online", "activities": playing})
+    assert nicks(live)["2"] == "Global Two"
+
+
+async def test_a_changed_nick_follows_and_a_member_who_leaves_goes() -> None:
+    live = GuildLive("ev-a")
+    live.apply("GUILD_CREATE", snapshot())
+    assert nicks(live) == {}  # the snapshot's members carry no name: counted, never named
+    live.apply("GUILD_MEMBER_UPDATE", {"user": {"id": "1", "username": "u1"}, "nick": "Juno"})
+    assert nicks(live) == {"1": "Juno"}
+    live.apply("GUILD_MEMBER_UPDATE", {"user": {"id": "1", "username": "u1"}, "nick": None})
+    assert nicks(live) == {"1": "u1"}
+    live.apply("GUILD_MEMBER_REMOVE", {"user": {"id": "1"}})
+    assert nicks(live) == {}
+
+
+async def test_a_restarted_holder_keeps_a_players_nick_it_has_not_heard_again() -> None:
+    keys = MemoryKeys()
+    live = GuildLive("ev-a")
+    live.apply("GUILD_CREATE", snapshot())
+    live.apply("GUILD_MEMBER_UPDATE", {"user": {"id": "1", "username": "u1"}, "nick": "Juno"})
+    await live.flush(keys)
+    again = GuildLive("ev-a")
+    await again.load(keys)
+    again.apply(
+        "PRESENCE_UPDATE",
+        {"user": {"id": "1"}, "status": "online", "activities": [{"name": "Kart", "type": 0}]},
+    )
+    assert nicks(again) == {"1": "Juno"}
+
+
+async def test_the_nicks_go_with_the_members_or_the_presence_feed() -> None:
+    for flag in ("bot.members", "bot.presence"):
+        live = GuildLive("ev-a")
+        live.apply("GUILD_CREATE", snapshot())
+        live.apply("GUILD_MEMBER_UPDATE", {"user": {"id": "1", "username": "u1"}, "nick": "Juno"})
+        live.clear(flag)
+        assert nicks(live) == {}
+        # A nick heard before the members feed went off is not kept for later either.
+        live.apply(
+            "PRESENCE_UPDATE",
+            {"user": {"id": "1"}, "status": "online", "activities": [{"name": "Kart", "type": 0}]},
+        )
+        assert nicks(live) == ({} if flag == "bot.members" else {"1": "Juno"})
 
 
 async def test_a_failed_write_keeps_what_it_did_not_write() -> None:
