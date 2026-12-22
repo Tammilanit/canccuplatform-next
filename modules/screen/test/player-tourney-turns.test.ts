@@ -4,7 +4,8 @@
  * while footage rotates the footage page keeps its turn, so the round never changes length, and a
  * slot's item shows once, in full, on the first turn wholly inside its slot.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setTimes } from "../player/src/times.js";
 import { drawWidget } from "../player/src/widget.js";
 import { turnPages } from "../player/src/tourney-motion.js";
 import { tourneyClaim } from "../src/compose/tourney.js";
@@ -48,14 +49,20 @@ function drawn(phase: Record<string, unknown>): HTMLElement {
   return drawWidget("tournament", null, { qr: null, stale: false, empty: false, ...claim.content }, []); // prettier-ignore
 }
 
+afterEach(() => {
+  setTimes(undefined);
+});
+
+const now_playing = { started_at: "2026-11-21T17:20:00Z", ends_at: null, heat_minutes: null, players: [{ name: "Nova", standing: null }] }; // prettier-ignore
+const next_up = [{ at: "2026-11-21T19:00:00Z", approx: false, title: "The cup final", line: null, where: "Demo Game Cup", note: null }]; // prettier-ignore
+const iso = (ms: number) => new Date(ms).toISOString();
+const footageAt = (since: number) => ({ kind: "photo", url: "/api/tournament/footage/ft_1/file", muted: true, volume: 0, name: "Nova", tagged: [], since: iso(since), until: iso(since + 90_000) }); // prettier-ignore
+
 describe("the live cycle's turns", () => {
   it("keeps the live cycle's clock across footage slots: a slot's item shows once, in full", () => {
-    const now_playing = { started_at: "2026-11-21T17:20:00Z", ends_at: null, heat_minutes: null, players: [{ name: "Nova", standing: null }] }; // prettier-ignore
-    const next_up = [{ at: "2026-11-21T19:00:00Z", approx: false, title: "The cup final", line: null, where: "Demo Game Cup", note: null }]; // prettier-ignore
     // Now (20 s), the footage's turn (10 s), next up (8 s): 38 s a round, with an item or without.
     const [round, since] = [38_000, 405_000];
-    const iso = (ms: number) => new Date(ms).toISOString();
-    const footage = { kind: "photo", url: "/api/tournament/footage/ft_1/file", muted: true, volume: 0, name: "Nova", tagged: [], since: iso(since), until: iso(since + 90_000) }; // prettier-ignore
+    const footage = footageAt(since);
     const base = { mode: "match", now_playing, next_up, called: [], footage_rotates: true };
     const without = drawn({ ...base, footage: null });
     const withItem = drawn({ ...base, footage });
@@ -79,5 +86,22 @@ describe("the live cycle's turns", () => {
     // Once only: the next turn in the same slot goes to next up again.
     expect(on(withItem, 12 * round + 21_000)[0]).toBe("next");
     expect(on(without, 11 * round + 25_000)[0]).toBe("next");
+  });
+
+  // Review finding on #1489: at a slow page pace the round outgrew the 90 s slot
+  // (contracts/tournament.md, footage), and slots whose turn did not fit never showed their item.
+  it("shows every slot's item, in full, at the slowest page pace (#1486)", () => {
+    setTimes({ page_seconds: 30 });
+    for (let since = 400_000; since < 500_000; since += 1_000) {
+      const el = drawn({ mode: "match", now_playing, next_up, called: [], footage_rotates: true, footage: footageAt(since) }); // prettier-ignore
+      const page = el.querySelector<HTMLElement>(".lanstage-widget__tw-page--footage");
+      let last = -1;
+      for (let at = since; at < since + 90_000; at += 250) {
+        turnPages(el, at);
+        if (page?.classList.contains("lanstage-is-on") === true)
+          last = Math.max(last, Number(page.style.getPropertyValue("--lanstage-tw-progress")));
+      }
+      expect(last, `slot from ${String(since)}`).toBeGreaterThan(0.98);
+    }
   });
 });

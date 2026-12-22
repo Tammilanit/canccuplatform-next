@@ -9,9 +9,10 @@ import type { ThemeColors } from "../stage/scrim.js";
 import type { RegionView } from "./build.js";
 import type { MotionPhase } from "./motion.js";
 import type { AgendaNow, View } from "./widgets.js";
+import { DEFAULT_TIMES } from "./times.js";
 
 /** A box's tint holds this long from its surge's `since`, where its view names no `hold_until`. */
-export const TINT_MS = 60_000;
+export const TINT_MS = DEFAULT_TIMES.hot_game_seconds * 1000;
 /**
  * A surge stamped this far ahead of Screen's clock counts as now: the modules' clocks may differ a
  * little, and nothing recomposes the zone at a `since` still ahead, so the tint would be lost.

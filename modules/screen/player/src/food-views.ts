@@ -5,6 +5,9 @@
  * screen.ts); a box that is no step turns them every VIEW_MS by the server's clock, so every
  * screen of a zone shows the same one. The look is food.css's.
  */
+import { pageMs } from "./times.js";
+
+/** As a list's page, at the event's pace (times.ts). */
 const VIEW_MS = 8000;
 const JOIN = "lanstage-food--join";
 
@@ -24,7 +27,7 @@ export function turnFoodViews(root: ParentNode, nowMs: number): void {
     const join =
       Number.isFinite(from) && Number.isFinite(until) && until > from && nowMs < until
         ? nowMs >= from + (until - from) / 2
-        : Math.floor(nowMs / VIEW_MS) % 2 === 1;
+        : Math.floor(nowMs / pageMs(VIEW_MS)) % 2 === 1;
     box.classList.toggle(JOIN, join);
   }
 }

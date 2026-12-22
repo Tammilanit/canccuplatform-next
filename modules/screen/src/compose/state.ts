@@ -4,6 +4,7 @@
  * is put together from the stored zone part in src/push/device-state.ts.
  */
 import { holdsOf } from "./arc.js";
+import { milestoneHoldMs } from "./times.js";
 import { milestoneTurn, withMilestone } from "./milestone-full.js";
 import { tickerLook } from "../ticker/look.js";
 import type { TickerLook, TickerSpeed } from "../ticker/look.js";
@@ -240,6 +241,7 @@ export async function composeZone(
     },
     tourney,
     holds,
+    times: display.times,
   };
   const fed = read.claims.filter((o) => foodOn || !isFood(o));
   const claims = withTourney(fed.map((o) => foodClaim(o, facts)), facts); // prettier-ignore
@@ -285,7 +287,7 @@ export async function composeZone(
   const lineUsed = used.has("agenda_timeline") || used.has("agenda_now");
   if (lineUsed) facts.timelineFrom = windowFrom(at.getTime(), ctx.time_zone);
   // A preview writes nothing (README, Composed state; #960): its views must not move the live ones.
-  const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime(), !previewLook, holds.popMs); // prettier-ignore
+  const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime(), !previewLook, holds.popMs, milestoneHoldMs(display.times)); // prettier-ignore
   if (Object.keys(content.facts).length > 0) {
     Object.assign(facts, content.facts);
     views = { landscape: build(false), portrait: build(true) };
@@ -298,6 +300,7 @@ export async function composeZone(
     at,
     !previewLook,
     deps.log,
+    display.times.news_seconds * 1000,
   );
   const look = tickerLook(deps.settings, read.zone.ticker_speed ?? null);
   const { stage, covers } = withContent
@@ -333,7 +336,7 @@ export async function composeZone(
     foodArcTurn(fed, facts), // Moments' content: the food view drops the last call's `stage`.
     milestoneTurn(facts),
     // The header's chips fall due by the clock alone (#1088): an order's close or estimate, quiet hours.
-    drawsClock ? chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey) : null,
+    drawsClock ? chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey, display.times.chip_lead_minutes * 60_000) : null, // prettier-ignore
     foodDrawn ? foodChangeAt(facts.food?.orders ?? [], at.getTime()) : null,
   ].filter((t) => t != null);
   return {

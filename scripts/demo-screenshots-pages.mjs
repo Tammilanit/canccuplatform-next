@@ -83,6 +83,8 @@ const unanswered = async (page) => {
 };
 export const SETTINGS_STATES = [
   ["settings-screen", DESK, {}],
+  // The screens' times (#1486) at the width the issue asks for; settings-screen-phone is PAGES'.
+  ["settings-screen-1440", { width: 1440, height: 900 }, {}],
   ["settings-screen-change", DESK, { ready: typed("30"), fullPage: false }],
   [
     "settings-screen-change-phone",

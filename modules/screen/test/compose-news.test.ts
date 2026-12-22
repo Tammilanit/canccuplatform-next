@@ -53,6 +53,18 @@ describe("news", () => {
     expect(late.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
   });
 
+  it("stays news for the event's news_seconds when set (#1486)", async () => {
+    const kv = memoryKv();
+    await markNews(kv, "t1", [zone(board([[1, "Team Aurora", 42]]))], at(0));
+    await markNews(kv, "t1", [zone(board([[1, "Team Aurora", 45]]))], at(5));
+    const late = zone(board([[1, "Team Aurora", 45]]));
+    await markNews(kv, "t1", [late], new Date(at(5).getTime() + 90_000), true, undefined, 120_000);
+    expect(late.regions[0]?.widgets[0]).toHaveProperty("news_at", at(5).toISOString());
+    const short = zone(board([[1, "Team Aurora", 45]]));
+    await markNews(kv, "t1", [short], new Date(at(5).getTime() + 30_000), true, undefined, 30_000);
+    expect(short.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+  });
+
   it("cheers milestones online only going up", () => {
     expect(milestoneOf(49)).toBe(0);
     expect(milestoneOf(100)).toBe(100);

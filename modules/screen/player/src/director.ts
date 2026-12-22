@@ -4,10 +4,12 @@
  * every screen of a zone at once, also offline. test/compose-director.test.ts holds the two to
  * one answer. The order of the features comes from the server, in `order`.
  */
+import { DEFAULT_TIMES, milestoneHoldMs } from "../../src/compose/times.js";
+import { times } from "./times.js";
 
-const SURGE_JUMP_MS = 60_000;
-/** A new photo's pop slot when its view names no start (src/compose/photos.ts, POP_MS). */
-const POP_MS = 45_000;
+const SURGE_JUMP_MS = DEFAULT_TIMES.hot_game_seconds * 1000;
+/** A new photo's pop slot when its view names no start: the event's `photo_pop_seconds`. */
+const popMs = (): number => times().photo_pop_seconds * 1000;
 
 const timeOf = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : NaN);
 
@@ -18,10 +20,11 @@ export interface Jump {
   until: number;
 }
 
-/** A milestone's card (src/compose/milestones.ts, MILESTONE_HOLD_MS). */
-const HOLD_MS = 5 * 60_000;
-/** The types whose jump holds a box of any rotation, and how long it holds (#919). */
-const ANY_ROTATION: Record<string, number> = { photo_pop: POP_MS, milestone: HOLD_MS };
+/** The types whose jump holds a box of any rotation, and how long it holds (#919; times.ts). */
+const ANY_ROTATION: Record<string, () => number> = {
+  photo_pop: popMs,
+  milestone: () => milestoneHoldMs(times()),
+};
 
 function jumpOf(
   widget: string,
@@ -66,7 +69,7 @@ export function jumpAt(
     if (w?.widget === undefined || w.view === undefined) continue;
     const until = jumpOf(w.widget, w.view, nowMs, director);
     const surge = w.widget === "hot_game";
-    const span = surge ? SURGE_JUMP_MS : (ANY_ROTATION[w.widget] ?? POP_MS);
+    const span = surge ? times().hot_game_seconds * 1000 : (ANY_ROTATION[w.widget] ?? popMs)();
     // A pop names its slot's start (the event's `photo_pop_seconds`, #1184), a surge its own: the
     // indicator fills over it.
     const since = timeOf(w.widget === "photo" ? w.view.featured_since : w.widget === "photo_pop" || surge ? w.view.since : null); // prettier-ignore

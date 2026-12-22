@@ -4,7 +4,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": [],
     "noEmit": true,
-    "rootDir": "."
+    "rootDir": ".."
   },
   "include": ["src", "test"]
 }
