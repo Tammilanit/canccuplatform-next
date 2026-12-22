@@ -145,7 +145,10 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     el("p", "kicker", [t("Tournament")]),
     el("p", "title", [f("title")]),
     el("p", "big", [f("text")]),
+    // Heats (#1495, D10): "Heat 1 done · heat 2 live", the bar, then "Final at 22:30".
+    sec("line", el("p", "progress-line", [f("line")])),
     el("div", null, [], cls("tourney-bar", "level")),
+    sec("final_text", el("p", "progress-line", [f("final_text")])),
   ],
   finalist_cards: [
     el("p", "title", [f("title")]),

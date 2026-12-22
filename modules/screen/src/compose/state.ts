@@ -197,7 +197,7 @@ export async function composeZone(
       : agendaAt(deps.sources, ctx.tenant_id, zoneKey, at.getTime()),
     deps.sources.venueInfo(ctx.tenant_id),
     heldBundle(deps.bundles, read.pin.bundle_version),
-    readTourney(deps.sources, ctx),
+    readTourney(deps.sources, ctx, deps.kv, real.getTime()),
   ]);
   const { theme, draft } = await lookFor(deps.sources, ctx.tenant_id, live, preview.themeKey);
   const eventName = event?.name ?? ctx.primary_hostname ?? "";

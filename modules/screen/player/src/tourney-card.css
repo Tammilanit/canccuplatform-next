@@ -145,6 +145,36 @@
     font-size: calc(5 * var(--lanstage-u));
   }
 
+  .lanstage-widget__progress-line {
+    margin: 0;
+    font-size: calc(3.2 * var(--lanstage-u));
+    color: var(--lanstage-color-text-muted);
+  }
+
+  /* A correction's quiet mark (#1495, drawing 11 panel 6): small, muted, no glow. */
+  .lanstage-widget__corrected {
+    margin: 0;
+    font-size: calc(3 * var(--lanstage-u));
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--lanstage-color-text-muted);
+  }
+
+  /* A session cancelled or postponed, struck through for a minute (#1495, drawing 11 panel 7). */
+  .lanstage-widget__struck {
+    margin: 0;
+    font-size: calc(3.6 * var(--lanstage-u));
+    color: var(--lanstage-color-text-muted);
+  }
+
+  .lanstage-widget__struck-name {
+    text-decoration: line-through;
+  }
+
+  .lanstage-widget__struck-state {
+    color: var(--lanstage-color-status-down);
+  }
+
   .lanstage-widget--finalist_cards .lanstage-widget__tourney-cards {
     flex: 1;
   }

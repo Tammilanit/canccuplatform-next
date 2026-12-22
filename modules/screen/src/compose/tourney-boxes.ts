@@ -1,0 +1,124 @@
+/**
+ * The tournament's boxes beyond its phase (#1495; contracts/screen.md, Widgets): a box tied to one
+ * tournament (`props.tournament_id`, D9), the standings' quiet "corrected" (E7), heats' progress
+ * with the final's time (D10), the countdown's session game and teams (L9), and a session
+ * cancelled or postponed struck through for a minute (E8). The tournament's read gives the facts
+ * with their times; Screen decides how long the hall sees each.
+ */
+import type { ZoneFacts } from "./facts.js";
+import type { Props } from "./layouts.js";
+import type { AgendaItem } from "./widgets.js";
+
+type Data = Record<string, unknown>;
+
+/** The standings' "corrected" mark (drawing 11, panel 6). */
+export const CORRECTED_MS = 60_000;
+/** A cancelled or postponed session, struck through (drawing 11, panel 7). */
+export const STRUCK_MS = 60_000;
+
+/** The boxes a tournament pin ties (D9); the evening's stories follow the read's own tournament. */
+type Part = "bracket" | "leaderboard" | "progress" | "finalists";
+
+const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
+const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+const msOf = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : NaN);
+
+const clock = (iso: string, facts: ZoneFacts): string =>
+  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: facts.timeZone }).format(new Date(iso)); // prettier-ignore
+
+/**
+ * A box's part of the read: a box tied to a tournament its own entry's (null once the tournament
+ * is gone, never another one's), else the read's, which follows the most important tournament.
+ */
+export function partOf(facts: ZoneFacts, props: Props, part: Part): Data | null {
+  const feed = facts.tourney ?? null;
+  const pin = str(props.tournament_id);
+  if (pin === null) return (feed?.[part] as Data | null | undefined) ?? null;
+  const own = list(feed?.tournaments).find((t) => t.id === pin);
+  return (own?.[part] as Data | null | undefined) ?? null;
+}
+
+const correctedUntil = (lb: Data | null): number => msOf(lb?.corrected_at) + CORRECTED_MS;
+
+/** The standings, "corrected" for a minute after a correction, quietly (no story, no sound). */
+export function standingsView(lb: Data | null, facts: ZoneFacts): Data | null {
+  if (lb === null) return null;
+  const rest = { ...lb };
+  delete rest.corrected_at;
+  return facts.now.getTime() < correctedUntil(lb) ? { ...rest, corrected: true } : rest;
+}
+
+/** Round or heat progress with its stepped bar and, for heats, the final's time. */
+export function progressView(p: Data | null, facts: ZoneFacts): Data | null {
+  if (p === null) return null;
+  const done = typeof p.matches_done === "number" ? p.matches_done : 0;
+  const total = typeof p.matches_total === "number" && p.matches_total > 0 ? p.matches_total : 1;
+  const level = Math.max(0, Math.min(10, Math.round((10 * done) / total)));
+  const final = str(p.final_at);
+  return { ...p, level, ...(p.mode === "heats" ? { final_text: final === null ? null : `Final at ${clock(final, facts)}` } : {}) }; // prettier-ignore
+}
+
+/**
+ * The countdown's session (contracts/screen.md, The Pulse hero): its game with the cover (the
+ * tournament's art or the catalogue's, readTourney), and its teams left, or for a solo session
+ * its players. No session: no game.
+ */
+export function sessionFields(facts: ZoneFacts, item: AgendaItem): Data {
+  const id = item.links?.tournament_session_id;
+  const s = id === undefined ? undefined : list(facts.tourney?.sessions).find((x) => x.id === id);
+  if (s === undefined) return { game: null };
+  const g = (s.game ?? {}) as Data;
+  const game = { id: g.id ?? null, name: g.name ?? "", cover_url: str(g.art_url) };
+  return s.team_size === 1 ? { game, players: s.players } : { game, teams_left: s.teams_left };
+}
+
+/** The sessions struck now, oldest change first. */
+function struckNow(facts: ZoneFacts): Data[] {
+  const now = facts.now.getTime();
+  return list(facts.tourney?.struck).filter((x) => now < msOf(x.at) + STRUCK_MS);
+}
+
+/**
+ * A countdown's struck line: the newest session cancelled or postponed in the last minute that
+ * would have come by its item's start. A postponed one says when it starts now.
+ */
+export function struckFor(facts: ZoneFacts, item: AgendaItem): { struck?: Data } {
+  const by = Date.parse(item.starts_at);
+  const x = struckNow(facts)
+    .filter((s) => msOf(s.was_starts_at) <= by)
+    .at(-1);
+  if (x === undefined) return {};
+  const starts = str(x.starts_at);
+  const text = x.state === "postponed" && starts !== null ? `postponed to ${clock(starts, facts)}` : "cancelled"; // prettier-ignore
+  return { struck: { label: x.name, state: x.state, state_text: text } };
+}
+
+/** Now and next's rows of the sessions cancelled in the last minute, struck through (rail.css). */
+export function struckRows(facts: ZoneFacts): Data[] {
+  return struckNow(facts)
+    .filter((x) => x.state === "cancelled")
+    .map((x) => {
+      const at = str(x.was_starts_at);
+      return {
+        id: x.id,
+        name: x.name,
+        state: "cancelled",
+        starts_text: at === null ? null : clock(at, facts),
+        ends_text: null,
+        starts_at: at,
+        ends_at: null,
+        delay_minutes: 0,
+        location: null,
+        kind: "tournament",
+      };
+    });
+}
+
+/** When a mark or a strike ends: the zone is built again then. */
+export function boxesChangeAt(facts: ZoneFacts): number | null {
+  const feed = facts.tourney;
+  const boards = [feed?.leaderboard ?? null, ...list(feed?.tournaments).map((t) => (t.leaderboard as Data | null | undefined) ?? null)]; // prettier-ignore
+  const ends = [...boards.map(correctedUntil), ...struckNow(facts).map((x) => msOf(x.at) + STRUCK_MS)]; // prettier-ignore
+  const ahead = ends.filter((t) => Number.isFinite(t) && t > facts.now.getTime());
+  return ahead.length === 0 ? null : Math.min(...ahead);
+}
