@@ -187,3 +187,36 @@ async def test_a_closed_incident_is_pruned_after_a_week(env: Env) -> None:
     await a.hear("admin.alert.opened", {**OPENED, "id": "inc3"})
     rows = await env.fetch("ev-a", "SELECT incident_id FROM bot_alert_posts ORDER BY 1")
     assert [r["incident_id"] for r in rows] == ["inc2", "inc3"]  # inc2 is still open
+
+
+async def test_an_event_queued_without_its_time_is_given_back_not_posted(env: Env) -> None:
+    """Queued before the queue kept each event's time: of no known age, so no news to post."""
+    a = await alerting(env)
+    await a.hear("admin.alert.opened", OPENED)
+    await env.sql(
+        "ev-a", "UPDATE bot_alert_posts SET pending = jsonb_build_array((pending->0) - 'queued_at')"
+    )
+    await a.tick()
+    assert a.messages == [] and a.admin.claims == []
+    assert a.admin.released == [("ev-a", "e1")]
+
+
+async def test_a_down_incident_whose_opened_went_into_the_digest_pings_on_its_first_post(
+    env: Env,
+) -> None:
+    a = await alerting(env)
+    for i in range(10):
+        await a.hear("admin.alert.opened", {**OPENED, "id": f"slow{i}", "state": "slow"})
+    await a.hear("admin.alert.opened", OPENED)
+    await a.tick()
+    assert len(a.messages) == 11 and not any(m.get("content") for m in a.messages)
+    a.clock.now += timedelta(minutes=11)
+    await a.hear("admin.alert.acked", ACKED)
+    await a.tick()
+    first = a.messages[-1]
+    assert first["content"] == f"<@&{ROLE}>"
+    a.env.discord.messages[a.channel].clear()  # deleted by someone: posted again, no ping
+    await a.hear("admin.alert.muted", {"id": "inc1", "until": NOW.isoformat(), "deliver": True})
+    await a.tick()
+    [again] = a.messages
+    assert not again.get("content")

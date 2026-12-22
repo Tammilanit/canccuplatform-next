@@ -79,14 +79,16 @@ async def standing(d: Deps, tenant: str, run_id: str) -> int:
     return int(found)
 
 
-async def _pending(d: Deps, tenant: str, run_id: str) -> dict[str, str]:
-    """The run's pending rooms: room key → the name Discord was asked for."""
+async def _pending(d: Deps, tenant: str, run_id: str) -> dict[str, tuple[str, str | None]]:
+    """The run's pending rooms: room key → (the name Discord was asked for, the category it was
+    asked to make the room in; None on a row pending before that was kept)."""
     async with d.db.tenant(tenant) as conn:
         rows = await conn.fetch(
-            "SELECT room_key, name FROM bot_match_rooms WHERE run_id = $1 AND channel_id IS NULL",
+            "SELECT room_key, name, parent_id FROM bot_match_rooms"
+            " WHERE run_id = $1 AND channel_id IS NULL",
             run_id,
         )
-    return {r["room_key"]: r["name"] for r in rows}
+    return {r["room_key"]: (r["name"], r["parent_id"]) for r in rows}
 
 
 async def _unstored(
@@ -144,14 +146,19 @@ async def make(
         key, team = str(room["room_key"]), room.get("team_id")
         row = have.get(key)
         if row is None:
-            # A name is the crew's words: no link off the event's hosts, at Discord's length.
-            name = pending.get(key) or strip_foreign_links(str(room.get("name") or key), hosts)
-            name = name[:100] or key
+            # A name is the crew's words: no link off the event's hosts, at Discord's length,
+            # trimmed as Discord trims it, so the retry's search finds the room by it.
+            asked = pending.get(key)
+            name = asked[0] if asked else strip_foreign_links(str(room.get("name") or key), hosts)
+            name = name[:100].strip() or key
             found = None
-            if key in pending:
-                found = await _unstored(job.d, job.tenant, job.rest, job.guild_id, category, name)
+            if asked is not None:
+                where = asked[1] or category
+                found = await _unstored(job.d, job.tenant, job.rest, job.guild_id, where, name)
+                if found is None and where != category:
+                    await _repend(job, key, category)
             else:
-                await _pend(job, key, name, team)
+                await _pend(job, key, name, team, category)
             if found is None:
                 body = {"name": name, "type": VOICE, "parent_id": category}
                 path = f"/guilds/{job.guild_id}/channels"
@@ -170,18 +177,31 @@ async def make(
     return channels, made
 
 
-async def _pend(job: Job, key: str, name: str, team: Any) -> None:
+async def _pend(job: Job, key: str, name: str, team: Any, category: str) -> None:
     """The room's row before Discord is asked: committed alone, so the room Discord makes is
     never one no row knows. `made_at` starts the backstop's clock from here."""
     async with job.d.db.tenant(job.tenant) as conn:
         await conn.execute(
             "INSERT INTO bot_match_rooms (run_id, room_key, channel_id, name, team_id,"
-            " made_at) VALUES ($1, $2, NULL, $3, $4, $5)",
+            " made_at, parent_id) VALUES ($1, $2, NULL, $3, $4, $5, $6)",
             job.run_id,
             key,
             name,
             None if team is None else str(team),
             job.d.now(),
+            category,
+        )
+
+
+async def _repend(job: Job, key: str, category: str) -> None:
+    """No room in the category asked for before: the retry asks for it in the one picked now."""
+    async with job.d.db.tenant(job.tenant) as conn:
+        await conn.execute(
+            "UPDATE bot_match_rooms SET parent_id = $3"
+            " WHERE run_id = $1 AND room_key = $2 AND channel_id IS NULL",
+            job.run_id,
+            key,
+            category,
         )
 
 
@@ -294,11 +314,11 @@ async def _remove_pending(d: Deps, tenant: str, rest: Any, run_id: str) -> list[
         guild = await conn.fetchval("SELECT guild_id FROM bot_bindings")
     category = await _purpose(d, tenant, "match_voice")
     gone: list[str] = []
-    for key, name in names.items():
-        found = None
+    for key, (name, parent) in names.items():
+        found, where = None, parent or category
         try:
-            if guild is not None and category is not None:
-                found = await _unstored(d, tenant, rest, str(guild), category, name)
+            if guild is not None and where is not None:
+                found = await _unstored(d, tenant, rest, str(guild), where, name)
             if found is not None and not await _delete(tenant, rest, found):
                 continue
         except Exception:
