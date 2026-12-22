@@ -117,8 +117,6 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
           ? (await mustTournament(c, b.tournament_id)).id
           : await defaultTournament(c, deps.now());
       const n = readNewSession(game, b, tournament, idFor(request, "ts", "session"));
-      // Before the new final's rows: seatFinalists locks the other finals (lockSessionsOf).
-      if (n.is_final) await lockSessionsOf(c, tournament);
       await insertSession(deps, c, tenant, n, keyFor(request, "run"), files);
       await remember(c, {
         tournament_id: tournament,
@@ -128,8 +126,12 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
         at: deps.now(),
       });
       // A final made after the lead confirmed the finalists starts with them as its players.
-      if (n.is_final)
+      // seatFinalists locks the finals, the new one with them (lockSessionsOf); taken only now, so
+      // matches' create holds none. The rows written before are all new, which the delete cannot see.
+      if (n.is_final) {
+        await lockSessionsOf(c, tournament);
         await seatFinalists(deps, c, tenant, tournament, actor, keyFor(request, "final"));
+      }
       const done = await onSession(deps, c, n.id, actor, (w) => {
         w.emit("tournament.session.added", () => ({ actor_user_id: actor.user_id }));
         if (w.l.s.status === "registration_open")

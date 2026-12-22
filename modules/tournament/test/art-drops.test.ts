@@ -9,6 +9,7 @@ import { KitError, withTenant } from "@lanstage/kit";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { PENDING_GRACE_MS, sweepFiles } from "../src/file-drops.js";
+import { NO_ART, keepArt, stageArts } from "../src/game-art.js";
 import {
   DATABASE_URL,
   TRUNCATE,
@@ -118,5 +119,19 @@ describe.skipIf(!DATABASE_URL)("game art copies dropped after the commit", () =>
     later(PENDING_GRACE_MS + 1);
     expect(await sweep()).toBe(0);
     expect(onDisk(fileOf(artOf(s)))).toBe(true);
+  });
+
+  test("a copy the sweep dropped before its write kept it leaves the link as the art (#1471)", async () => {
+    w.artBytes = await artImage(300, 100);
+    // A clone stages every session's copy before its write: a long one outlasts an early copy's grace.
+    const files = await withTenant("demo", () =>
+      stageArts(w.deps, [{ url: STEAM, before: NO_ART }]),
+    );
+    later(PENDING_GRACE_MS + 1);
+    expect(await sweep()).toBe(1);
+    const art = await withTenant("demo", () =>
+      w.deps.db.tenant((c) => keepArt(w.deps, c, files, STEAM, NO_ART)),
+    );
+    expect(art).toEqual({ ...NO_ART, url: STEAM, source: STEAM });
   });
 });

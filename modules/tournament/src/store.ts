@@ -96,7 +96,7 @@ export async function mustSession(c: SqlClient, id: string, lock = false): Promi
  * rows it scrubs (privacy-walkers.ts, lockSessions): a write holding such a row while it waits for
  * a session would wait on the delete in a circle (#1453). All of them, not only those the write
  * will change: a session turns finished or final under its own lock, and a new final takes these
- * locks before it is added (routes-sessions.ts), so the set read afterwards is the set held.
+ * locks once its own row is in (routes-sessions.ts), so the set read afterwards is the set held.
  */
 export async function lockSessionsOf(c: SqlClient, tournament: string): Promise<void> {
   await c.query(

@@ -4,6 +4,7 @@
  * first paused tick, and back once it runs again, later by the pause, as the scenario's clock is.
  */
 import { delaySession } from "../knobs.js";
+import { lockSessionsOf } from "../store.js";
 import type { StepCtx } from "./ctx.js";
 
 const HOLD_MINUTES = 7 * 24 * 60;
@@ -18,6 +19,10 @@ export async function keepTimes(x: StepCtx): Promise<boolean> {
   const held = Array.isArray(memo.held) ? (memo.held as string[]) : null;
   if (x.run.state === "paused") {
     if (held !== null) return false;
+    // All of the cup's sessions at once, in id order, as the privacy delete locks them: the
+    // put-back and the hold each lock their own set, and the second may want an id below one the
+    // first holds (#1471).
+    await lockSessionsOf(x.c, x.run.tournament_id);
     // An earlier pause no tick saw is put back first, as a running tick would have: the PO's
     // sessions made during it then move by this pause alone (#1416).
     await putBack(x, null);
