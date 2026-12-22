@@ -12,6 +12,7 @@ import { FRAME_THEMES, FRAME_VIEWS } from "./redesign-frames.mjs";
 import { PVB_THEME, PVB_VIEWS } from "./pvb-shots.mjs";
 import { PVB_HOT_WIDE } from "./pvb-hot-game.mjs";
 import { TOURNEY_HERO_VIEWS } from "./handed-tourney-hero.mjs";
+import { VIEW as RUN_OF_SHOW_VIEW } from "./hero-run-of-show.mjs";
 
 export const THEMES = [
   "terminal",
@@ -67,8 +68,11 @@ export const FOOD_VIEWS = [
   "claim-food-long",
 ];
 export const FOOD_SIZES = [...HD, UHD[0]];
-/** The views whose shot waits for no rail: none drawn, a claim in it, or a takeover over it. */
-export const RAIL_FREE = ["archived", "claim-rail", "claim-takeover", "dashboard-claim-full"];
+/**
+ * The views whose shot waits for no rail: none drawn, a claim in it, or a takeover over it; the
+ * Hero layout's band shows its idle logo while the hero shows the run of show (#1439).
+ */
+export const RAIL_FREE = ["archived", "claim-rail", "claim-takeover", "dashboard-claim-full", RUN_OF_SHOW_VIEW]; // prettier-ignore
 /** The built-ins besides the Pulse and Portrait: 16:9 each, so drawn landscape only. */
 export const LAYOUTS = ["dashboard", "hero", "split", "ambient"];
 /** The default theme's other views of those layouts at 1080p: each view and its layout. */
@@ -89,6 +93,8 @@ export const DEFAULT_LAYOUT_VIEWS = [
   ...FILL_VIEWS,
   // The tournament's window phases at the hero's size, on the Pulse and the Dashboard (#1089).
   ...TOURNEY_HERO_VIEWS,
+  // The Hero layout's hero held on its run of show, the turn the pool deals it (#1439).
+  [RUN_OF_SHOW_VIEW, "hero"],
   ["ambient-takeover", "ambient"],
   ["ambient-online", "ambient"],
   ["ambient-showcase", "ambient"],

@@ -8,6 +8,7 @@ import { TOURNEY_HERO_CHECKS, TOURNEY_HERO_DRAWN } from "./handed-tourney-hero.m
 import { FRAME_CHECKS } from "./redesign-frames.mjs";
 import { PVB_CHECKS, PVB_DRAWN, PVB_RAIL_HELD } from "./pvb-shots.mjs";
 import { REDESIGN_CHECKS } from "./redesign-shots.mjs";
+import { VIEW as RUN_OF_SHOW_VIEW, runOfShowFilled } from "./hero-run-of-show.mjs";
 
 /** Views whose rail is held or hidden: no wait for it to fill (a takeover hides it, #983). */
 export const RAIL_HELD = [...POPS_HELD, ...TOURNEY_VIEWS, ...SHOW_VIEWS, ...PVB_RAIL_HELD];
@@ -25,6 +26,7 @@ export const EXTRA_CHECKS = {
   ...REDESIGN_CHECKS,
   ...FRAME_CHECKS,
   ...PVB_CHECKS,
+  [RUN_OF_SHOW_VIEW]: runOfShowFilled,
 };
 
 export const withExtra = (view) =>
