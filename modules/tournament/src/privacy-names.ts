@@ -4,6 +4,7 @@
  * the score screens' reads, the sheets' rows keyed by a name (`s:<name>`) and saved answers.
  */
 import type { SqlClient } from "@lanstage/kit";
+import type { AppDeps } from "./http.js";
 import { gameKeyOf } from "./scoring.js";
 import { displayNameOwner, matchPeople } from "./scoring-sheet.js";
 import type { Person, RunView, SessionRow } from "./types.js";
@@ -30,11 +31,16 @@ type SessionNames = Pick<SessionRow, "id" | "game_id" | "game_name" | "settings"
  * by their display name, stored nowhere: in each match, by the sheet's own rule
  * (scoring-sheet.ts, `displayNameOwner`), it is theirs when no one else of the match's people has
  * it, unless a link or the game gives it to someone else (#1444). The match's people are its
- * entrants in the stored run and the walk-ins its published sheet scored; a walk-in the sheet only
- * saw in matches' live roster is unknown here, so the name goes in that match all the same. Read
- * before the delete drops the links, names and sign-ups and rewrites the runs.
+ * entrants in the run (`fresh`, else as stored) and the walk-ins its published sheet scored; a
+ * walk-in the sheet only saw in matches' live roster is unknown here, so the name goes in that
+ * match all the same. Read before the delete drops the links, names and sign-ups and rewrites the
+ * runs.
  */
-export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames> {
+export async function gameNamesOf(
+  c: SqlClient,
+  user: string,
+  fresh: ReadonlyMap<string, RunView> = new Map(),
+): Promise<GameNames> {
   const { rows } = await c.query(
     `SELECT id, game_id, game_name, settings, run FROM tournament_sessions`,
     [],
@@ -75,9 +81,10 @@ export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames
     ),
   );
   for (const s of sessions) {
-    if (s.run === null) continue;
-    for (const [match, m] of runMatches(s, s.run)) {
-      const people = matchPeople(m.sides, s.run.entrants, walkIns.get(match) ?? []);
+    const run = fresh.get(s.id) ?? s.run;
+    if (run === null) continue;
+    for (const [match, m] of runMatches(s, run)) {
+      const people = matchPeople(m.sides, run.entrants, walkIns.get(match) ?? []);
       for (const p of people)
         if (p.user_id === user && displayNameOwner(p.name, people) === user) {
           add(shownIn, match, p.name);
@@ -117,6 +124,33 @@ export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames
       [...byGame.values(), ...byMatch.values(), ...shownIn.values()].flatMap((s) => [...s]),
     ),
   };
+}
+
+/**
+ * The runs of the sessions whose reads or sheets the delete walks, as matches has them now: the
+ * sheet ties a display name by the live run (scoring.ts, `freshRun`), and the stored one may not
+ * have a match's sides yet (#1471). Read before the delete's transaction, so a slow link holds no
+ * lock; a run matches does not answer for is left out, and the stored one counts.
+ */
+export async function freshRuns(deps: AppDeps, tenant: string): Promise<Map<string, RunView>> {
+  const sessions = await deps.db.tenant(async (c) => {
+    const { rows } = await c.query(
+      `SELECT s.id, s.run_id FROM tournament_sessions s WHERE s.run IS NOT NULL
+         AND (EXISTS (SELECT 1 FROM tournament_screens r WHERE r.session_id = s.id AND r.read IS NOT NULL)
+           OR EXISTS (SELECT 1 FROM tournament_sheets h WHERE h.session_id = s.id))`,
+      [],
+    );
+    return rows as { id: string; run_id: string }[];
+  });
+  const runs = await Promise.all(
+    sessions.map((s) => deps.matches.run(tenant, s.run_id).catch(() => null)),
+  );
+  return new Map(
+    sessions.flatMap((s, i) => {
+      const run = runs[i];
+      return run === null || run === undefined ? [] : [[s.id, run] as const];
+    }),
+  );
 }
 
 /**

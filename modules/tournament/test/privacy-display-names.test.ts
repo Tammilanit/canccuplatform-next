@@ -134,6 +134,19 @@ describe.skipIf(!DATABASE_URL)("the delete's display names, per match", () => {
     expect(await readNames(m1)).toEqual(["Player 1", "Player 2"]);
   });
 
+  test("the person's match is cleaned while its side event has not reached the module (#1471)", async () => {
+    const { s, m1, base } = await bracket();
+    await readIn(base(m1), ["Player 1", "Player 2"]);
+    // The stored run is behind matches: match 1's sides are not in it yet, as the sheet's live run has them.
+    const stored = structuredClone(runOf(w, s));
+    for (const m of stored.matches) if (m.id === m1) m.sides = [];
+    await pool.query(`UPDATE tournament_sessions SET run = $2 WHERE id = $1`, [s.id, JSON.stringify(stored)]); // prettier-ignore
+    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const own = await readNames(m1);
+    expect(own[0]).toMatch(/^Removed player \d+$/);
+    expect(own[1]).toBe("Player 2");
+  });
+
   test("a scored walk-in's name goes in a match they were no entrant of", async () => {
     const { s, m2, base } = await bracket();
     walkIn(s.run_id, "Player 9");

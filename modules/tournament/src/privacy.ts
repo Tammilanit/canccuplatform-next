@@ -12,11 +12,12 @@ import type { SqlClient } from "@lanstage/kit";
 import { signedIn, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { mine } from "./privacy-export.js";
-import { REMOVED, gameNamesOf, placeholdersOf } from "./privacy-names.js";
+import { REMOVED, freshRuns, gameNamesOf, placeholdersOf } from "./privacy-names.js";
 import { PLACES } from "./privacy-places.js";
 import type { Place } from "./privacy-places.js";
 import { WALKERS, answerNamesOf, lockSessions } from "./privacy-walkers.js";
 import type { Forget } from "./privacy-walkers.js";
+import type { RunView } from "./types.js";
 
 /** The statement that scrubs `p`, with the others of its table that share it; null for a walker's. */
 function statementOf(p: Place): { id: string; sql: string; prefix: string } | null {
@@ -63,10 +64,16 @@ const valueOf = (column: string, to: "null" | "removed", when?: string) => {
   return when === undefined ? value : `CASE WHEN ${when} THEN ${value} ELSE ${column} END`;
 };
 
-async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string): Promise<void> {
+async function forget(
+  deps: AppDeps,
+  c: SqlClient,
+  tenant: string,
+  user: string,
+  fresh: ReadonlyMap<string, RunView>,
+): Promise<void> {
   await lockSessions(c);
   // Read before any place is scrubbed: the sheets' links and the game's names tie them to the person.
-  const names = await gameNamesOf(c, user);
+  const names = await gameNamesOf(c, user, fresh);
   const removed = await placeholdersOf(c, names, await answerNamesOf(c, user));
   const f: Forget = { deps, c, tenant, names, whom: { user, entrants: [], names: names.all, removed } }; // prettier-ignore
   const done = new Set<string>();
@@ -92,7 +99,8 @@ export function privacyRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.delete("/api/tournament/me", async (request, reply) => {
     const session = await signedIn(deps, request);
     const tenant = tenantOf(request).tenant_id;
-    await deps.db.tenant((c) => forget(deps, c, tenant, session.userId));
+    const fresh = await freshRuns(deps, tenant);
+    await deps.db.tenant((c) => forget(deps, c, tenant, session.userId, fresh));
     await deps.outbox.flush();
     return reply.status(204).send();
   });
