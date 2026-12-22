@@ -21,6 +21,7 @@ import type { EditorLive } from "../src/studio/zone-live.js";
 const win = globalThis as unknown as Window;
 const { document } = win;
 const t = translator("en");
+const SCRIPT = "../static/studio-zone.js";
 const STUDIO_JS = readFileSync(join(import.meta.dirname, "../static/studio.js"), "utf8");
 const c: ViewContext = {
   t,
@@ -102,7 +103,7 @@ async function open(z: Zone, s: ShapeView | null) {
     reloadWith: vi.fn(),
   });
   vi.resetModules();
-  await import(/* @vite-ignore */ "../static/studio-zone.js");
+  await import(/* @vite-ignore */ SCRIPT);
   const form = document.querySelector("form[data-zone]") as HTMLElement;
   return {
     form,
