@@ -12,7 +12,7 @@ import type { Motion } from "./display.js";
 import { legacyMotion, motionStyleOf } from "@lanstage/ui";
 import { MotionLayer, gatingHype, levelOf } from "./motion.js";
 import { SceneLayer } from "./scene.js";
-import { LevelGate } from "./level-gate.js";
+import { LevelGate, longestTurnMs } from "./level-gate.js";
 import { StageLayer, lifeOf } from "./stage.js";
 import type { BackdropView } from "./stage.js";
 import { idleOf, type Shown } from "./idle.js";
@@ -28,7 +28,7 @@ import { syncHeaderChips } from "./header-chips.js";
 import { fitHeaderLine } from "./header-line.js";
 import { fitAboveMarks } from "./marks-room.js";
 import { placedShown } from "./placement.js";
-import { placeRegions } from "./overlay-room.js";
+import { barShown, placeRegions } from "./overlay-room.js";
 import { syncChip } from "./box-chip.js";
 import type { Region, ScreenState } from "./state.js";
 import { glideFrame } from "./glide.js";
@@ -71,12 +71,6 @@ interface Drawn {
 
 const grid = (n: number): string => `repeat(${String(n)}, minmax(0, 1fr))`;
 
-/** An overlay claim on the screen now: one waiting under a takeover it ranks below is not. */
-function barShown(state: ScreenState, now: number, takeover: boolean): boolean {
-  const bar = claimOf(state.regions.find((r) => r.role === "overlay")?.claim);
-  return bar !== null && (!bar.hidden || !takeover) && claimShown(bar, now) !== null;
-}
-
 export class Screen {
   root: HTMLElement = document.createElement("main");
   private layoutKey = "";
@@ -93,14 +87,13 @@ export class Screen {
   /** A new level waits for the hero's next turn (#787 D13); the turn the hero showed last tick. */
   private readonly gate = new LevelGate();
   private readonly merge = new ColumnMerge();
-  private heroTurn: string | null = null;
+  private hero: { turn: string | null; ms: number } = { turn: null, ms: 0 };
 
   constructor(private readonly host: ScreenHost) {}
 
   /** Draw a state; the same layout keeps its elements, another starts over. */
   draw(state: ScreenState): HTMLElement {
     this.state = state;
-    setTimes(state.display?.times);
     const layout = state.layout ?? { id: "pulse", aspect: "16:9", grid: { columns: 12, rows: 12 } };
     if (layoutKey(layout) !== this.layoutKey) {
       this.layoutKey = layoutKey(layout);
@@ -113,6 +106,7 @@ export class Screen {
       this.root.style.setProperty("grid-template-columns", grid(layout.grid.columns));
       this.root.style.setProperty("grid-template-rows", grid(layout.grid.rows));
     }
+    setTimes(state.display?.times, this.root);
     const appearance = (state.ticker as { appearance?: unknown } | null)?.appearance;
     if (typeof appearance === "string") this.root.dataset.ticker = appearance;
     else delete this.root.dataset.ticker;
@@ -189,8 +183,9 @@ export class Screen {
     const now = this.host.serverNow();
     const level = this.gate.level(
       levelOf(state.display, this.host.reducedMotion()),
-      this.heroTurn,
+      this.hero.turn,
       now,
+      this.hero.ms,
     );
     const motion = legacyMotion(level);
     this.root.dataset.motion = motion;
@@ -236,7 +231,7 @@ export class Screen {
       drawn.marks = syncMarks(drawn.marks, drawn.el, drawn.state, turn, zone, now);
       syncChip(drawn.el, drawn.state, state.theme.templates, now);
       if (drawn.state.role === "hero") {
-        this.heroTurn = turn === null ? null : String(turn);
+        this.hero = { turn: turn === null ? null : String(turn), ms: longestTurnMs(drawn.state) };
         syncLowerThird(drawn.el, takeover ? null : lowerThirdAt(drawn.state, state, now, turn));
       }
     }

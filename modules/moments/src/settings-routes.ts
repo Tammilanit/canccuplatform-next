@@ -9,6 +9,8 @@ import { forgetUser } from "./consumer.js";
 import { airOf, airView, checkAir, mergeAir } from "./air-settings.js";
 import type { AirSettings } from "./air-settings.js";
 import { invalid } from "./content.js";
+import { checkTimes, mergeTimes } from "./times.js";
+import type { Times } from "./times.js";
 import { filterOf, historyCsv, historyRows } from "./history.js";
 import { READ, SETTINGS, actorOf, archivedError, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
@@ -24,12 +26,15 @@ const conflict = () =>
     code: "version_conflict",
   });
 
-export function prioritiesView(o: Orders & { revision: number; air: AirSettings }): Body {
+export function prioritiesView(
+  o: Orders & { revision: number; air: AirSettings; times: Times },
+): Body {
   return {
     order: o.order,
     zones: Object.entries(o.zones).map(([zone_key, order]) => ({ zone_key, order })),
     ranks: Object.fromEntries(CLASSES.map((c) => [c, rankOf(o.order, c)])),
     airtime: airView(o.air),
+    times: o.times,
     revision: o.revision,
   };
 }
@@ -61,19 +66,24 @@ export async function savePriorities(
     const why = checkAir(body.airtime);
     if (why !== null) throw invalid(why);
   }
+  if (body.times !== undefined) {
+    const why = checkTimes(body.times);
+    if (why !== null) throw invalid(why);
+  }
   await lockSettings(c, "priorities");
   const before = await loadOrders(c);
   if (body.revision !== before.revision) throw conflict();
   const revision = before.revision + 1;
   const stored = mergeAir(before.air, (body.airtime ?? {}) as Body);
   const air = airOf(stored);
+  const times = mergeTimes(before.times, (body.times ?? {}) as Body);
   await c.query(
-    `INSERT INTO moments_priorities (event_order, zone_orders, revision, airtime)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO moments_priorities (event_order, zone_orders, revision, airtime, times)
+     VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (tenant_id) DO UPDATE SET event_order = EXCLUDED.event_order,
        zone_orders = EXCLUDED.zone_orders, revision = EXCLUDED.revision,
-       airtime = EXCLUDED.airtime`,
-    [order, own, revision, stored],
+       airtime = EXCLUDED.airtime, times = EXCLUDED.times`,
+    [order, own, revision, stored, times],
   );
   await reRank(c, deps.engine, deps.now());
   await deps.audit({
@@ -85,9 +95,10 @@ export async function savePriorities(
       order: { old: before.order, new: order },
       zones: { old: before.zones, new: own },
       airtime: { old: airView(before.air), new: airView(air) },
+      times: { old: before.times, new: times },
     },
   });
-  return prioritiesView({ order: order as Class[], zones: own, revision, air });
+  return prioritiesView({ order: order as Class[], zones: own, revision, air, times });
 }
 
 /** Saves one rule's settings; audited with the old and new values. */
@@ -109,12 +120,16 @@ export async function saveRule(
     ttl_seconds: body.ttl_seconds,
     zones: body.zones,
     cue: body.cue ?? null,
+    ...(body.late_minutes === undefined ? {} : { late_minutes: body.late_minutes }),
   };
   const why = checkRule(id, settings);
   if (why !== null) throw invalid(why);
   await c.query(`SELECT 1 FROM moments_rules WHERE rule_id = $1 FOR UPDATE`, [id]);
   const before = (await loadRules(c)).find((r) => r.rule_id === id);
   if (before === undefined || body.revision !== before.revision) throw conflict();
+  // The pizza rule's own time (#1485): a save that leaves it out keeps it.
+  if (before.late_minutes !== undefined && settings.late_minutes === undefined)
+    settings.late_minutes = before.late_minutes;
   await c.query(
     `INSERT INTO moments_rules (rule_id, settings, revision) VALUES ($1, $2, $3)
      ON CONFLICT (tenant_id, rule_id) DO UPDATE SET settings = EXCLUDED.settings,

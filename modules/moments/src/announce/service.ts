@@ -15,9 +15,7 @@ import { actorOfRow, insertAnnouncement, runOfShow, saveAnnouncement } from "./s
 import type { AnnouncementRow, Channels, EndReason, Icon, Level, Placement } from "./store.js";
 import type { RunItem, When } from "./store.js";
 import { chainOf } from "./chain.js";
-
-/** How long the "Updated" chip shows after an edit (L13). */
-export const UPDATED_SECONDS = 60;
+import { loadTimes } from "../times.js";
 
 const CUE: Record<Level, string> = {
   info: "announce.attention",
@@ -307,7 +305,9 @@ export async function editAnnouncement(
   ];
   a.title = text.title;
   a.body = text.body;
-  a.updated_until = new Date(now.getTime() + UPDATED_SECONDS * 1000);
+  // The "Updated" chip (L13) shows the event's own seconds (#1485).
+  const { updated_seconds } = await loadTimes(c);
+  a.updated_until = new Date(now.getTime() + updated_seconds * 1000);
   await patchMoments(c, engine, a, text, true, now);
   await saveAnnouncement(c, a);
   await emit(c, engine, "moments.announcement.changed", {
