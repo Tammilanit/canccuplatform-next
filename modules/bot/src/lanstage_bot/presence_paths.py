@@ -1,11 +1,12 @@
 """`/internal/bot/presence/playing` and `/voice` (contracts/bot.md, Who plays what: For the
-screens): the live state as counts, for the screen module's `now_playing` and `voice_rooms`. Any
-container answers: the live state is read back from Valkey, where the client's holder writes it
-behind every few seconds (live.py).
+screens), for the screen module's `now_playing` and `voice_rooms`, and the members' read of who
+plays, `GET /api/bot/presence/playing`. Any container answers: the live state is read back from
+Valkey, where the client's holder writes it behind every few seconds (live.py).
 
-Counts only, never who (D9 of docs/plans/issue-122.md: no names until #122's link 2b): no user
-id, name or person's Discord id leaves here (a detected game's application id names a game).
-Every person is counted, bots aside (contracts/bot.md, Who is left out)."""
+Players are named by their nick on the event's Discord, signed in to the platform or not (#1494;
+0034: nicks are public); voice rooms stay counts. No user id or person's Discord id leaves here
+(a detected game's application id names a game). Every person is counted, bots aside
+(contracts/bot.md, Who is left out)."""
 
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from . import store
-from .access import deps
+from .access import deps, is_member, tenant_of
 from .catalogue import Catalogue
 from .counts import iso
 from .deps import Deps
@@ -75,15 +76,21 @@ Detected = tuple[str, str]
 
 
 def _players(
-    live: GuildLive, cat: Catalogue, names: dict[str, str], people: list[set[Any]]
+    live: GuildLive,
+    cat: Catalogue,
+    names: dict[str, str],
+    people: list[set[Any]],
+    who: dict[Any, list[str]],
 ) -> tuple[Counter[Any], dict[str, Counter[str]]]:
     """Players per game id and per `Detected` game: each person once per game, however many of
     their activities match it; an ignored game's activities and those that are no game nowhere
     (contracts/bot.md, For the screens). Also each detected game's spellings, each person once
-    per spelling. `names` gets each game's name; `people` each player's games, naming nobody."""
+    per spelling. `names` gets each game's name; `people` each player's games, naming nobody;
+    `who` each game's players by nick, those with one (live.py keeps a player's nick)."""
     out: Counter[Any] = Counter()
     spellings: dict[str, Counter[str]] = defaultdict(Counter)
     bots = live.presence.bots()
+    nicks = live.activities.nicks
     for uid, raw in live.activities.playing.values.items():
         if uid in bots:
             continue
@@ -107,6 +114,10 @@ def _players(
         out.update(played)
         if played:
             people.append(played)
+        nick = nicks.get(uid)
+        if nick is not None:
+            for key in played:
+                who.setdefault(key, []).append(nick)
         for app, shown in spelt:
             spellings[app][shown] += 1
     return out, spellings
@@ -119,6 +130,28 @@ def _entry(key: Any, count: int, names: dict[str, str], spellings: dict[str, Cou
         name = max(sorted(spellings[app]), key=spellings[app].__getitem__)
         return {"game_id": None, "application_id": app, "name": name, "player_count": count}
     return {"game_id": key, "name": names[key], "player_count": count}
+
+
+def _named(nicks: list[str]) -> list[str]:
+    """A game's players by nick: without case, then as written, so every read lists them alike."""
+    return sorted(nicks, key=lambda n: (n.casefold(), n))
+
+
+async def _games(d: Deps, tenant: str, live: GuildLive) -> tuple[list[Any], Any]:
+    """Every game played now, most players first, each with its players' nicks where it has
+    any; and the `others_players` count for a cut at n games."""
+    names: dict[str, str] = {}
+    people: list[set[Any]] = []
+    who: dict[Any, list[str]] = {}
+    counted, spellings = _players(live, await d.catalogue(tenant), names, people, who)
+    listed = []
+    for key, n in counted.items():
+        entry = _entry(key, n, names, spellings)
+        listed.append({**entry, "names": _named(who[key])} if key in who else entry)
+    # Most players first; among equals by name. A detected game with no name to show is counted,
+    # never named (#916's rule).
+    listed.sort(key=lambda g: (-g["player_count"], g["name"] is None, g["name"] or ""))
+    return listed, lambda n: _past(counted, people, n)
 
 
 def _listed(request: Request) -> int | None:
@@ -154,16 +187,44 @@ async def playing(request: Request) -> Response:
     if found is None:
         return JSONResponse({"available": False, "as_of": None, "games": []})
     live, as_of = found
-    tenant = ctx["tenant_id"]
-    names: dict[str, str] = {}
-    people: list[set[Any]] = []
-    counted, spellings = _players(live, await d.catalogue(tenant), names, people)
-    listed = [_entry(key, n, names, spellings) for key, n in counted.items()]
-    # Most players first; among equals by name. A detected game with no name to show is counted,
-    # never named (#916's rule).
-    listed.sort(key=lambda g: (-g["player_count"], g["name"] is None, g["name"] or ""))
-    others = {} if listed_n is None else {"others_players": _past(counted, people, listed_n)}
+    listed, past = await _games(d, ctx["tenant_id"], live)
+    others = {} if listed_n is None else {"others_players": past(listed_n)}
     return JSONResponse({"available": True, "as_of": as_of, "games": listed, **others})
+
+
+async def members_playing(request: Request) -> Response:
+    """`GET /api/bot/presence/playing?game_id=`: who plays what, for a signed-in member of the
+    event (the hub's game pages) or the crew's `bot.presence.read`; a guest gets 401."""
+    d = deps(request)
+    ctx = tenant_of(request)
+    session = await d.rights.session(request.headers.get("cookie"))
+    if not (is_member(session) or session.has("bot.presence.read")):
+        raise KitError("not a member of this event", status=403, code="not_a_member")
+    found = await _live(d, dict(ctx), "bot.presence")
+    if found is None:
+        return JSONResponse({"available": False, "as_of": None, "games": []})
+    live, as_of = found
+    listed, _ = await _games(d, ctx["tenant_id"], live)
+    games = []
+    for g in listed:
+        # A game Discord detected before the bot holds the list has the id the games module
+        # gives it, `g_<application id>` (contracts/games.md, The catalogue).
+        gid = g["game_id"] if g["game_id"] is not None else f"g_{g['application_id']}"
+        games.append(
+            {
+                "game_id": gid,
+                "name": g["name"],
+                "player_count": g["player_count"],
+                # Platform accounts are not told from Discord ids yet (#853): everyone is in
+                # `names`, by nick.
+                "players": [],
+                "names": g.get("names", []),
+            }
+        )
+    wanted = request.query_params.get("game_id")
+    if wanted is not None:
+        games = [g for g in games if g["game_id"] == wanted]
+    return JSONResponse({"available": True, "as_of": as_of, "games": games})
 
 
 async def voice(request: Request) -> Response:
@@ -176,6 +237,8 @@ async def voice(request: Request) -> Response:
     _, rooms = live.voice.count(live.presence.bots(), live.channels.voice_rooms())
     return JSONResponse({"available": True, "as_of": as_of, "channels": rooms})
 
+
+PUBLIC = [Route("/api/bot/presence/playing", members_playing, methods=["GET"])]
 
 ROUTES = [
     Route("/internal/bot/presence/playing", playing, methods=["GET"]),

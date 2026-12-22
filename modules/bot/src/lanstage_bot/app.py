@@ -66,6 +66,7 @@ def create_app(
         *platform_guild.ROUTES,
         *setup_check.ROUTES,
         *stats.ROUTES,
+        *presence_paths.PUBLIC,
         *dev_dms.ROUTES,
         *pages.ROUTES,
         *page_web.ROUTES,
