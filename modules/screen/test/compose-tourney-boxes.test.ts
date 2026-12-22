@@ -200,6 +200,13 @@ describe("a session cancelled or postponed", () => {
     expect(viewOf("countdown", {}, facts(feed({ struck: [struck(ago(61))] }), next)).struck).toBeUndefined(); // prettier-ignore
   });
 
+  it("names its own item's session when a delay struck several at once", () => {
+    const own = { ...struck(ago(30), "postponed"), id: "ts_4", name: "Tower Siege Heat 4", was_starts_at: ahead(30), starts_at: ahead(60) }; // prettier-ignore
+    const later = { ...struck(ago(29), "postponed"), id: "ts_5", name: "Tower Siege Heat 5", was_starts_at: ahead(35), starts_at: ahead(65) }; // prettier-ignore
+    const view = viewOf("countdown", {}, facts(feed({ struck: [own, later] }), [item("a4", 60, "ts_4")])); // prettier-ignore
+    expect(view.struck).toMatchObject({ label: "Tower Siege Heat 4", state: "postponed" });
+  });
+
   it("says when a postponed session starts now", () => {
     const view = viewOf("countdown", {}, facts(feed({ struck: [struck(ago(5), "postponed")] }), next)); // prettier-ignore
     expect(view.struck).toMatchObject({ state: "postponed", state_text: "postponed to 20:30" });
@@ -260,6 +267,11 @@ describe("a catalogue game's cover", () => {
     const read = await withTenant("alpha", () => readTourney(sources, ctx, kv, NOW.getTime()));
     expect((read?.phase?.session.game as any).art_url).toBe(cover.url);
     expect((read?.sessions as any[]).map((s) => s.game.art_url)).toEqual([cover.url, own.art_url]); // prettier-ignore
+    // The picture's own width, so a large hero never stretches a small cover (L3, card_art).
+    expect((read?.sessions as any[]).map((s) => s.game.cover_width)).toEqual([920, undefined]);
+    expect(read?.phase?.session.game).toMatchObject({ cover_width: 920 });
+    const countdown = viewOf("countdown", {}, facts(read, [item("a1", 30, "ts_1")]));
+    expect(countdown.game).toMatchObject({ cover_url: cover.url, cover_width: 920 });
   });
 
   it("leaves the read as it is without the games module", async () => {

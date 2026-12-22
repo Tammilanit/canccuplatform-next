@@ -87,7 +87,8 @@ export function sessionFields(facts: ZoneFacts, item: AgendaItem): Data {
   const s = id === undefined ? undefined : list(facts.tourney?.sessions).find((x) => x.id === id);
   if (s === undefined) return { game: null };
   const g = (s.game ?? {}) as Data;
-  const game = { id: g.id ?? null, name: g.name ?? "", cover_url: str(g.art_url) };
+  const width = typeof g.cover_width === "number" ? { cover_width: g.cover_width } : {};
+  const game = { id: g.id ?? null, name: g.name ?? "", cover_url: str(g.art_url), ...width };
   return s.team_size === 1 ? { game, players: s.players } : { game, teams_left: s.teams_left };
 }
 
@@ -98,14 +99,15 @@ function struckNow(facts: ZoneFacts): Data[] {
 }
 
 /**
- * A countdown's struck line: the newest session cancelled or postponed in the last minute that
- * would have come by its item's start. A postponed one says when it starts now.
+ * A countdown's struck line: its own item's session when that was struck in the last minute (a
+ * delay of `following` strikes several at once), else the newest one that would have come by its
+ * item's start. A postponed one says when it starts now.
  */
 export function struckFor(facts: ZoneFacts, item: AgendaItem): { struck?: Data } {
   const by = Date.parse(item.starts_at);
-  const x = struckNow(facts)
-    .filter((s) => msOf(s.was_starts_at) <= by)
-    .at(-1);
+  const now = struckNow(facts);
+  const own = item.links?.tournament_session_id;
+  const x = now.find((s) => own !== undefined && s.id === own) ?? now.filter((s) => msOf(s.was_starts_at) <= by).at(-1); // prettier-ignore
   if (x === undefined) return {};
   const starts = str(x.starts_at);
   const text = x.state === "postponed" && starts !== null ? `postponed to ${clock(starts, facts)}` : "cancelled"; // prettier-ignore

@@ -22,7 +22,12 @@ const gameOf = (holder: unknown): Data | null => {
 const wants = (g: Data | null): g is Data & { id: string } =>
   g !== null && typeof g.id === "string" && (g.art_url ?? null) === null;
 
-const coverOf = (g: GameRead): string | null => g.art?.cover?.url ?? g.cover_url;
+/** The catalogue's cover, with its own width where it has one (card_art's L3 own-size rule). */
+function coverOf(g: GameRead): { art_url: string; cover_width?: number } | null {
+  const large = g.art?.cover ?? null;
+  if (large !== null) return { art_url: large.url, ...(typeof large.width === "number" ? { cover_width: large.width } : {}) }; // prettier-ignore
+  return g.cover_url === null ? null : { art_url: g.cover_url };
+}
 
 export async function withCatalogueArt(
   feed: TourneyFeed,
@@ -39,8 +44,8 @@ export async function withCatalogueArt(
   const fill = (holder: Data): Data => {
     const g = gameOf(holder);
     const found = wants(g) ? entries.get(g.id) : undefined;
-    const url = found === undefined ? null : coverOf(found);
-    return url === null ? holder : { ...holder, game: { ...g, art_url: url } };
+    const cover = found === undefined ? null : coverOf(found);
+    return cover === null ? holder : { ...holder, game: { ...g, ...cover } };
   };
   const phase = feed.phase === null ? null : { ...feed.phase, session: fill(feed.phase.session) };
   return { ...feed, phase, ...(Array.isArray(feed.sessions) ? { sessions: sessions.map(fill) } : {}) }; // prettier-ignore
