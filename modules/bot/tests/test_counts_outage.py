@@ -20,6 +20,7 @@ from test_counts import GUILD, T0, at, feed, message, new_feeds, of, snapshot
 from lanstage_bot.client import DiscordClient
 from lanstage_bot.feeds import Feeds
 from lanstage_bot.gateway import Connector, Transport
+from lanstage_bot.rest import RestError
 from lanstage_bot.router import FEEDS, INTENTS, Directory, Handler, Router
 
 FLAGS = sorted(set(FEEDS.values()))
@@ -100,6 +101,42 @@ async def test_a_minute_with_a_short_drop_is_no_good_minute(env: Env, counting: 
     assert await minutes(env) == [(T0 + timedelta(minutes=2), 2)]
 
 
+async def test_a_paused_client_with_its_gateway_ready_still_counts(
+    env: Env, counting: Feeds
+) -> None:
+    """#1507: refused REST calls pause the client for 10 minutes, but the gateway, and so the
+    live state, still follows Discord: its minutes are counted as before."""
+    feeds = counting
+    app = env.discord.applications[SHARED_ID]
+    client = DiscordClient(
+        SHARED_ID,
+        app.token,
+        http=env.discord.http_client(),
+        api_url=API,
+        connector=connector(env.discord),
+        intents=INTENTS,
+        on_status=lambda c: None,
+        on_dispatch=lambda event, data: asyncio.sleep(0),
+        rest_options={"breaker_threshold": 1},
+    )
+    feeds.ready = lambda: client.gateway_ready
+    await client.start()
+    try:
+        await until(lambda: client.status["status"] == "ready", "ready")
+        await at(env, feeds, T0)
+        await feed(feeds, "GUILD_CREATE", snapshot())
+        env.discord.fail_next(403)
+        with pytest.raises(RestError):
+            await client.rest.request("GET", "/users/@me", tenant="ev-a")
+        assert client.status["status"] == "paused"
+        for m in (1, 2, 3):
+            await at(env, feeds, T0 + timedelta(minutes=m, seconds=1))
+        assert await minutes(env) == [(T0 + timedelta(minutes=m), 2) for m in (0, 1, 2)]
+        assert len(of(env, "bot.presence.counted")) == 3
+    finally:
+        await client.stop()
+
+
 def failing(fake: fake_discord.FakeDiscord, down: Callable[[], bool]) -> Connector:
     """The fake's gateway, unreachable while `down` says so: Discord's outage."""
     inner = connector(fake)
@@ -153,7 +190,7 @@ async def test_an_outage_on_the_fake_discord_counts_no_zero_and_no_rush(env: Env
     )
 
     def ready() -> bool:
-        return bool(client.status["status"] == "ready")
+        return client.gateway_ready
 
     feeds.ready = ready
     await client.start()
