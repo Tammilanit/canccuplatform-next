@@ -55,7 +55,7 @@ export function poolShares(
     // The run of show in a box the line fits draws the coming hours as its Hours page (#1088;
     // player/src/run-of-show.ts), so no box is dealt them as a turn of their own, and such a box
     // that meets them first takes the run of show in their place (the Hero layout's hero, #1447),
-    // unless its own list names them (contracts/screen.md: a zone that lists them draws them).
+    // unless its layout picks them for it.
     // Only where the run of show passes the player's floor for that page, a third of the grid
     // each way (waiting.ts, takesColumn); a smaller one strips it, so the hours stay in the pool.
     const roomy =
