@@ -7,7 +7,7 @@ import { LIVING_STRIPS, LIVING_THEMES } from "./living.mjs";
 import { EXTRA_VIEWS } from "./handed-extra.mjs";
 import { GRAPH_THEMES, GRAPH_VIEWS } from "./graph-shots.mjs";
 import { POOL_HANDS } from "./pool-shots.mjs";
-import { FILL_VIEWS } from "./box-fill-shots.mjs";
+import { FILL_VIEWS, LATE_VIEW } from "./box-fill-shots.mjs";
 import { FRAME_THEMES, FRAME_VIEWS } from "./redesign-frames.mjs";
 import { PVB_THEME, PVB_VIEWS } from "./pvb-shots.mjs";
 import { PVB_HOT_WIDE } from "./pvb-hot-game.mjs";
@@ -90,7 +90,7 @@ export const DEFAULT_LAYOUT_VIEWS = [
   ["dashboard-claim-full", "dashboard"],
   // Each widget filling its box in the Pulse's hero and rail and in Dashboard boxes, with full
   // and sparse data (#980).
-  ...FILL_VIEWS,
+  ...FILL_VIEWS.filter(([view]) => view !== LATE_VIEW),
   // The tournament's window phases at the hero's size, on the Pulse and the Dashboard (#1089).
   ...TOURNEY_HERO_VIEWS,
   // The Hero layout's hero held on its run of show, the turn the pool deals it (#1439).
@@ -110,6 +110,8 @@ export const themedLayoutViews = (theme) => [
   // The redesign's frames for Playing now and the run of show (#1088), in the two themes the lead
   // holds them against.
   ...(FRAME_THEMES.includes(theme) ? FRAME_VIEWS : []),
+  // The bot's late numbers, dimmed with "as of" (#1493, mockup 11 panel 1).
+  ...(FRAME_THEMES.includes(theme) ? [[LATE_VIEW, "dashboard"]] : []),
   // The lead's plan-vs-build shots, one per frame (#1088, pvb-shots.mjs).
   ...(theme === PVB_THEME ? PVB_VIEWS : []),
 ];

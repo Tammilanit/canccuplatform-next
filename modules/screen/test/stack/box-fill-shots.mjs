@@ -142,6 +142,8 @@ const BOXES = {
 };
 
 export const FILL_VIEWS = Object.keys(BOXES).map((view) => [view, view.split("-")[0]]);
+/** Shot in the themes the frames are held in (screen-views.mjs), Synthwave among them: #1493's. */
+export const LATE_VIEW = "dashboard-late";
 
 /** The redesign's Pulse frames (frame-shots.mjs): Playing now in the hero, the run of show in the rail. */
 const FRAME_BOXES = Object.fromEntries(

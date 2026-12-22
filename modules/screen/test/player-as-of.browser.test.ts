@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
 /**
- * A late box's "as of 19:40" (#1493, E1; mockup 11, panel 1) in Chromium: on the heading's line,
- * readable across a hall (at least 2.5 % of the screen's short side, the readability rule) and
- * inside its box, with the box dimmed.
+ * A late box's "as of 19:40" (#1493, E1; mockup 11, panel 1) in Chromium: on the heading's line at
+ * the box's right, clear of the heading, in place of the box's subtitle, readable across a hall
+ * (at least 2.5 % of the screen's short side, the readability rule) and inside its box, dimmed.
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
@@ -24,6 +24,7 @@ const late = { qr: null, stale: true, empty: false, as_of: "2026-03-14T17:40:00Z
 const VIEWS: Record<string, Record<string, unknown>> = {
   stats: { online: 231, in_voice: 64, online_peak: { count: 248, at: "x", time_text: "18:40" } },
   voice_rooms: { rooms: [{ name: "Lobby", member_count: 14 }, { name: "Chill corner", member_count: 6 }] }, // prettier-ignore
+  top_games: { window_hours: 96, games: [{ game_id: "g_1", name: "Demo Racer", rank: 1, hours: 41, level: 10 }] }, // prettier-ignore
 };
 
 describe.skipIf(browser === undefined)("a late box in Chromium", () => {
@@ -46,12 +47,20 @@ describe.skipIf(browser === undefined)("a late box in Chromium", () => {
           const b = box.getBoundingClientRect();
           const a = mark.getBoundingClientRect();
           const t = title.getBoundingClientRect();
+          // The heading's own text, not its block, which spans the box.
+          const range = document.createRange();
+          range.selectNodeContents(title);
+          const words = range.getBoundingClientRect();
           return {
             text: mark.textContent,
             size: parseFloat(getComputedStyle(mark).fontSize),
             inside:
               a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom,
-            sameLine: Math.abs((a.top + a.bottom) / 2 - (t.top + t.bottom) / 2) < t.height / 2,
+            sameLine: a.top < t.bottom && a.bottom > t.top,
+            clear: a.left >= words.right,
+            subtitle: [...box.querySelectorAll(".lanstage-widget__subtitle")].every(
+              (s) => getComputedStyle(s).visibility === "hidden",
+            ),
             dimmed:
               box.closest(".lanstage-is-stale") !== null ||
               box.classList.contains("lanstage-is-stale"),

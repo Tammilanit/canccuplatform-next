@@ -14,10 +14,11 @@ const VIEWS: Record<string, Record<string, unknown>> = {
 };
 
 describe("a late box's as of", () => {
-  it("stands in each bot box's heading, dimmed with the box", () => {
+  it("stands in each bot box, a graph's in its head, dimmed with the box", () => {
     for (const [type, view] of Object.entries(VIEWS)) {
       const el = drawWidget(type, null, { ...view, ...late }, undefined);
-      const mark = el.querySelector(".lanstage-widget__title > .lanstage-widget__as-of");
+      const at = type === "activity_graph" ? ":scope > .lanstage-widget__head > " : ":scope > ";
+      const mark = el.querySelector(`${at}.lanstage-widget__as-of`);
       expect(mark?.textContent, type).toBe("as of 19:40");
       expect(el.classList.contains("lanstage-is-stale"), type).toBe(true);
     }
@@ -30,9 +31,9 @@ describe("a late box's as of", () => {
     expect(offline.querySelector(".lanstage-widget__as-of")).toBeNull();
   });
 
-  it("stands at the box's head when a theme's template draws no heading", () => {
+  it("stands in the box whatever its theme's template draws", () => {
     const templates = [{ name: "bare", widget: "stats", tree: [{ type: "text", value: "Bare" }] }];
     const el = drawWidget("stats", "bare", { ...VIEWS.stats, ...late }, templates);
-    expect(el.firstElementChild?.classList.contains("lanstage-widget__as-of")).toBe(true);
+    expect(el.querySelector(":scope > .lanstage-widget__as-of")?.textContent).toBe("as of 19:40");
   });
 });

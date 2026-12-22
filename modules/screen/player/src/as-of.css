@@ -1,14 +1,35 @@
 /*
- * A late box's "as of 19:40" (#1493; as-of.ts; mockup 11, panel 1): beside its heading at the type
- * scale's meta step (type-scale-roles.css), in the body face and weight, so the heading stays the
- * box's heading; the whole box is dimmed already (screen.css, `lanstage-is-stale`). In
- * `lanstage-base`, so a theme restyles it.
+ * A late box's "as of 19:40" (#1493; as-of.ts; mockup 11, panel 1): at the type scale's meta step
+ * (type-scale-roles.css) in the body face, never the heading's capitals, muted as a box's subtitle
+ * is; the whole box is dimmed already (screen.css, `lanstage-is-stale`). On the heading's line at
+ * the box's right, where Top games' window and Playing now's count stand (games.css,
+ * games-banner.css), which it stands in for while the numbers are late. In a graph's head it is
+ * the line's last item. In `lanstage-base`, so a theme restyles it.
  */
 @layer lanstage-base {
   .lanstage-widget__as-of {
-    margin-inline-start: 0.6em;
     font-family: var(--lanstage-font-body);
     font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
     white-space: nowrap;
+    color: var(--lanstage-color-text-muted);
+  }
+
+  .lanstage-widget > .lanstage-widget__as-of {
+    position: absolute;
+    inset-block-start: calc(2 * var(--lanstage-u));
+    inset-inline-end: calc(2.8 * var(--lanstage-u));
+    margin: 0;
+    line-height: calc(4.8 * var(--lanstage-u));
+  }
+
+  .lanstage-widget:has(> .lanstage-widget__as-of) > .lanstage-widget__subtitle {
+    visibility: hidden;
+  }
+
+  .lanstage-widget__head > .lanstage-widget__as-of {
+    margin-inline-start: auto;
+    padding-inline-start: 0.6em;
   }
 }
