@@ -11,6 +11,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 from typing import Any
 
+from .access import modules_off
 from .ui_base import (
     DASH,
     MENU,
@@ -26,7 +27,6 @@ from .ui_base import (
     local_time,
     logo,
     menu_for,
-    modules_off,
     sign_out_form,
     state_badge,
     tabs_nav,
