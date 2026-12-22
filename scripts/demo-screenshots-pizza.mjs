@@ -364,6 +364,11 @@ export async function pizzaShots({ shot, fail }) {
                 await (table
                   ? page.getByText("check them first").waitFor()
                   : page.locator(".pizza-progress").waitFor());
+                if (!name.startsWith("pizza-menu-read-table-full")) return;
+                // 300 rows are too many to read here: the form carries one more than it has.
+                await page.locator("form[data-menu-table]").evaluate((f) => f.setAttribute("data-max-rows", String(f.querySelectorAll("tr[data-row]").length + 1))); // prettier-ignore
+                await page.getByRole("button", { name: "Add a row" }).click();
+                await page.locator("[data-rows-full]").waitFor();
               },
             }
           : {}),

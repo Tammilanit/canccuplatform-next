@@ -85,6 +85,8 @@ const LISTED = [
   ["pizza-menu-read-pages-phone", `/pizza/crew/pizzerias/${PIZZERIA}/read`, PHONE, "done"],
   ["pizza-menu-read-progress-phone", `/pizza/crew/pizzerias/${PIZZERIA}/read`, PHONE, "done"],
   ["pizza-menu-read-table-phone", `/pizza/crew/pizzerias/${PIZZERIA}/read`, PHONE, "done"],
+  // The table at the rows its form carries (#1409): Add a row off, and why.
+  ["pizza-menu-read-table-full-phone", `/pizza/crew/pizzerias/${PIZZERIA}/read`, PHONE, "done"],
   ["pizza-menu-read-unreadable-phone", `/pizza/crew/pizzerias/${PIZZERIA}/read?failed=unreadable&why=${encodeURIComponent("This is not a menu: it shows a receipt.")}`, PHONE, "done"],
   ["pizza-menu-read-too-many-phone", `/pizza/crew/pizzerias/${PIZZERIA}/read?failed=too_many_pages`, PHONE, "done"],
   ["pizza-settings-phone", "/pizza/crew/settings", PHONE, "done"],

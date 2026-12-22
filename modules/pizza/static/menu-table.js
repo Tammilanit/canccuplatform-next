@@ -1,8 +1,8 @@
 // A menu read's table, edited in place (#789 item 3): "Add a row", a row's delete and its merge
-// into the row above change the table on the page, without sending it. The rows keep their
-// field names (row[i][…]); the server reads them in the order of i, so a row removed here
-// leaves only a gap. Without a script each of these buttons posts the table and the server
-// draws it again.
+// into the row above change the table on the page, without sending it; Add a row stops at the
+// rows the form carries. The rows keep their field names (row[i][…]); the server reads them in
+// the order of i, so a row removed here leaves only a gap. Without a script each of these
+// buttons posts the table and the server draws it again.
 (function () {
   "use strict";
 
@@ -10,6 +10,16 @@
   if (!form) return;
   var template = form.querySelector("template[data-row-template]");
   var items = form.querySelector("tbody[data-items]");
+  // The form carries this many rows; one more and the server would refuse the whole table.
+  function full() {
+    var max = Number(form.getAttribute("data-max-rows")) || Infinity;
+    var at = form.querySelectorAll("tr[data-row]").length >= max;
+    var add = form.querySelector('button[name=do][value="add"]');
+    var note = form.querySelector("[data-rows-full]");
+    if (add) add.disabled = at;
+    if (note) note.hidden = !at;
+    return at;
+  }
 
   function field(row, name) {
     var i = row.getAttribute("data-row");
@@ -41,6 +51,7 @@
   }
 
   function addRow() {
+    if (full()) return;
     var i = String(next());
     var markup = template.innerHTML.split("__i__").join(i);
     var holder = document.createElement("tbody");
@@ -48,6 +59,7 @@
     var row = holder.querySelector("tr");
     items.appendChild(row);
     relink();
+    full();
     var number = field(row, "number");
     if (number) number.focus();
   }
@@ -83,11 +95,13 @@
       event.preventDefault();
       row.remove();
       relink();
+      full();
     } else if (parts[0] === "merge" && row) {
       event.preventDefault();
       var into = form.querySelector('tr[data-row="' + parts[1] + '"]');
       if (into && into !== row) merge(into, row);
       relink();
+      full();
     }
   });
 })();

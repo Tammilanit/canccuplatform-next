@@ -237,7 +237,7 @@ async function main() {
     options: {
       dumps: { type: "string" },
       out: { type: "string" },
-      scenes: { type: "string", default: "./discord-frame-step6.mjs" },
+      scenes: { type: "string" },
     },
   });
   if (!values.dumps || !values.out) {
@@ -246,7 +246,12 @@ async function main() {
     );
     process.exit(2);
   }
-  const { SCENES } = await import(new URL(values.scenes, import.meta.url));
+  // A given path is the caller's, so it resolves from the working directory as --dumps and --out
+  // do; only the default sits beside this script.
+  const scenes = values.scenes
+    ? pathToFileURL(resolve(values.scenes))
+    : new URL("./discord-frame-step6.mjs", import.meta.url);
+  const { SCENES } = await import(scenes);
   const cache = new Map();
   const dumps = (test) => {
     if (!cache.has(test))

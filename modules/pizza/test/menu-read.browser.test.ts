@@ -117,6 +117,61 @@ describe.skipIf(browser === undefined)("reading a menu in Chromium", { timeout: 
     await page.context().close();
   });
 
+  it("says an upload that stops sending took too long, with Try again", async () => {
+    const page = await open(1280);
+    // A connection that stalls mid-upload: one progress event, then neither an end nor an error.
+    await page.evaluate(() => {
+      class Stalled {
+        upload: { onprogress?: (e: object) => void } = {};
+        open(): void {}
+        setRequestHeader(): void {}
+        abort(): void {}
+        getResponseHeader(): null {
+          return null;
+        }
+        send(): void {
+          setTimeout(
+            () => this.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 9 }),
+            50,
+          );
+        }
+      }
+      (window as unknown as { XMLHttpRequest: unknown }).XMLHttpRequest = Stalled;
+    });
+    await page.locator(".pizza-drop__input").setInputFiles(await pages([410]));
+    await page.locator("form[data-pages]").evaluate((f) => {
+      f.setAttribute("data-timeouts", "1500,1500,1500,1500,1500,1500");
+    });
+    await page.getByRole("button", { name: "Read the photos" }).click();
+    await page.getByText("The read is taking too long. Try again, or type the menu.").waitFor();
+    expect(await page.getByRole("button", { name: "Try again" }).isEnabled()).toBe(true);
+    await page.context().close();
+  });
+
+  it("shows a page the server answered instead of its steps with that page's theme", async () => {
+    const page = await open(1280);
+    // The swapped-in page keeps this page's CSP, which refuses the new page's nonce.
+    const action = await page
+      .locator("form[data-pages]")
+      .evaluate((f) => (f as HTMLFormElement).action);
+    await page.route(action, (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({
+            status: 400,
+            contentType: "text/html; charset=utf-8",
+            body: `<!doctype html><html><head><style nonce="AAAAAAAAAAAAAAAAAAAAAA==">body { background-color: rgb(1, 2, 3); }</style></head><body><p>Refused page</p></body></html>`,
+          })
+        : route.continue(),
+    );
+    await page.locator(".pizza-drop__input").setInputFiles(await pages([410]));
+    await page.getByRole("button", { name: "Read the photos" }).click();
+    await page.getByText("Refused page").waitFor();
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+      "rgb(1, 2, 3)",
+    );
+    await page.context().close();
+  });
+
   it("counts the page's time limit from the end of the upload, so slow Wi-Fi is not a slow read", async () => {
     const page = await open(1280);
     // Noise does not compress: seconds to send at 100 kB/s, well past the 1.5 s limit.
@@ -155,6 +210,30 @@ describe.skipIf(browser === undefined)("reading a menu in Chromium", { timeout: 
     await page.getByRole("button", { name: "Read the photos" }).click();
     await page.waitForURL(/\/admin\/sign-in\?next=/);
     expect(w.reader.menuCalls).toEqual([]);
+    await page.context().close();
+  });
+
+  it("stops Add a row at the rows its form carries, and lets it add again after a delete", async () => {
+    const page = await open(1280);
+    await page.locator(".pizza-drop__input").setInputFiles(await pages([410]));
+    await page.getByRole("button", { name: "Read the photos" }).click();
+    await page.getByText("Read 9 items · check them first").waitFor();
+    // The form carries 300 rows; one more than the read's own here keeps the test short.
+    await page.locator("form[data-menu-table]").evaluate((f) => {
+      f.setAttribute("data-max-rows", String(f.querySelectorAll("tr[data-row]").length + 1));
+    });
+    const add = page.getByRole("button", { name: "Add a row" });
+    await add.click();
+    expect(await rows(page)).toBe(10);
+    expect(await add.isDisabled()).toBe(true);
+    await page.getByText("A table holds at most 300 rows").waitFor();
+    await page
+      .locator("tbody[data-items] tr")
+      .first()
+      .getByRole("button", { name: "Delete" })
+      .click();
+    expect(await add.isEnabled()).toBe(true);
+    expect(await page.getByText("A table holds at most 300 rows").isHidden()).toBe(true);
     await page.context().close();
   });
 

@@ -14,6 +14,7 @@ from .core import Files
 from .db import Db
 from .deps import load_flags
 from .main import env
+from .users import DISCORD_ID
 
 
 async def dev_hostnames(db: Db, hosts: list[str]) -> str:
@@ -76,6 +77,12 @@ async def run(args: argparse.Namespace) -> str:
         await db.close()
 
 
+def _discord_id(value: str) -> str:
+    if DISCORD_ID.fullmatch(value) is None:
+        raise argparse.ArgumentTypeError(f"a Discord id (digits only), not {value!r}")
+    return value
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m lanstage_tenants")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -88,7 +95,7 @@ def main() -> None:
     dev.add_argument("hosts", nargs="+", metavar="HOST")
     superadmin = sub.add_parser("superadmin", help="superadmins")
     superadmin.add_argument("action", choices=["add"])
-    superadmin.add_argument("--discord-id", required=True)
+    superadmin.add_argument("--discord-id", required=True, type=_discord_id)
     superadmin.add_argument("--name", required=True)
     print(asyncio.run(run(parser.parse_args())))
 

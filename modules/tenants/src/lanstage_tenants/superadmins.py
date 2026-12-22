@@ -64,19 +64,21 @@ async def record_sign_in(request: Request) -> Response:
     if not isinstance(mfa, bool):
         raise bad_request("mfa_enabled: true or false")
     async with deps(request).db.platform() as conn:
+        # Insert first, then lock: a lock finds no row another sign-in of the same account has
+        # not committed yet, while the insert waits for it and then does nothing on either
+        # unique key, so two first sign-ins at once both answer.
+        await conn.execute(
+            "INSERT INTO users (id, discord_id, name, audit_ref) VALUES ($1, $2, $3, $4)"
+            " ON CONFLICT DO NOTHING",
+            user_id,
+            discord_id,
+            name,
+            "aud_" + secrets.token_hex(12),
+        )
         found = await conn.fetchval(
             "SELECT id FROM users WHERE discord_id = $1 FOR UPDATE", discord_id
         )
-        if found is None:
-            await conn.execute(
-                "INSERT INTO users (id, discord_id, name, audit_ref) VALUES ($1, $2, $3, $4)"
-                " ON CONFLICT (id) DO NOTHING",
-                user_id,
-                discord_id,
-                name,
-                "aud_" + secrets.token_hex(12),
-            )
-        elif found != user_id:
+        if found is not None and found != user_id:
             try:
                 async with conn.transaction():  # a savepoint: a refusal keeps the shell's row
                     await conn.execute(
@@ -157,11 +159,12 @@ async def remove_superadmin(request: Request) -> Response:
     user_id = _user_id(request)
     async with d.db.platform() as conn:
         # Every superadmin row locked: two removals at once cannot both pass the last-one check.
-        locked = await conn.fetch("SELECT id FROM users WHERE superadmin FOR UPDATE")
-        ids = {r["id"] for r in locked}
-        if user_id not in ids:
+        locked = await conn.fetch("SELECT id, mfa_enabled FROM users WHERE superadmin FOR UPDATE")
+        if user_id not in {r["id"] for r in locked}:
             raise not_found()
-        if len(ids) == 1:
+        # Only one who can sign in counts: a row without two-factor (the shell's, before its
+        # person signs in here) opens no superadmin path.
+        if not any(r["mfa_enabled"] for r in locked if r["id"] != user_id):
             raise conflict("last_superadmin", "the platform keeps at least one superadmin")
         actor = await audit.user_actor(conn, session.user_id)
         await conn.execute("UPDATE users SET superadmin = false WHERE id = $1", user_id)

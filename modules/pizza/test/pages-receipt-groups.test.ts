@@ -119,6 +119,16 @@ describe.skipIf(!DATABASE_URL)("a receipt's group line on the check page (#789 i
     expect(extra?.[0]).toContain("Unsure: check it on the photo");
   });
 
+  it("marks what an unsure group line costs beyond its pizzas, as it goes into the total", async () => {
+    const { page } = await read([group({ unsure: true })], 4000);
+    const beyond =
+      /<li class="pizza-person[^"]*">(?:(?!<\/li>)[\s\S])*beyond the menu prices[\s\S]*?<\/li>/.exec(
+        page,
+      );
+    expect(beyond?.[0]).toContain("pizza-unsure");
+    expect(beyond?.[0]).toContain("Unsure: check it on the photo");
+  });
+
   it("checks first a count unlike the order's pizzas", async () => {
     const { page } = await read(
       [group({ text: "5 x pizza 50.00", quantity: 5, amount_cents: 5000 })],

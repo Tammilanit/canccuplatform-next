@@ -107,8 +107,10 @@ export async function lockRunningByKey(c: SqlClient, key: string): Promise<Momen
  * binding). "wait" takes every zone first, in `ZONE_ORDER`, as `lockMoment` does: the passes
  * those changes run take a zone and then its moments, so moments locked first deadlocked with
  * the tick (#1339). Both take rows in `starts_at, id` order, which `applyClaims` follows too.
- * What still crosses (the tick's sound pump against a crew action) Postgres ends as a deadlock,
- * and the victim's transaction runs again (db.ts).
+ * What still crosses Postgres ends as a deadlock, and the victim's transaction runs again (db.ts):
+ * the tick's sound pump against a crew action, and an event that renews a moment by key
+ * (`lockRunningByKey`: that moment's zones only, say `stage`) and then refreshes a bound source
+ * here (every zone, `main` first) against a crew action that holds `main` and waits for `stage`.
  */
 export async function runningMoments(
   c: SqlClient,

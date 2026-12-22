@@ -4,7 +4,7 @@
 // Serious and critical findings fail; the rest are listed. scripts/a11y-check runs it in the
 // Playwright image, in Caddy's network namespace, as scripts/demo-screenshots does.
 // Usage: node scripts/a11y-check.mjs --base URL --out DIR [--dry-run] | --imports
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -45,12 +45,13 @@ export function localImports(root, entry) {
     // Comments first, so an import named in one is not followed. Strings are matched in the same
     // pass and kept, so a `/*` or `//` inside one (`accept: "*/*"`) starts no comment. Then
     // `from "./x"` (imports and re-exports), `import "./x"` and `import("./x")`; bare and node:
-    // specifiers come from the image's npm install or node itself. A regex literal goes in the
-    // same pass, or its `//` or backtick would start a comment or a string: a `/` is one where an
-    // expression starts (after an operator, a bracket, `return` or at a line's start), never
-    // after a name, a number or `)`, where it divides.
+    // specifiers come from the image's npm install or node itself. An escape in a string may be a
+    // backslash at a line's end (a continued line), so it takes any character, newlines too. A
+    // regex literal goes in the same pass, or its `//` or backtick would start a comment or a
+    // string: a `/` is one where an expression starts (after an operator, a bracket, `return` or
+    // at a line's start), never after a name, a number or `)`, where it divides.
     const code = readFileSync(file, "utf8").replace(
-      /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*$|(?<=(?:^|[(,=:[!&|?{};]|\breturn|\btypeof)\s*)\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*/gm,
+      /("(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*$|(?<=(?:^|[(,=:[!&|?{};]|\breturn|\btypeof)\s*)\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*/gm,
       (_, string) => string ?? "",
     );
     const specs = code.matchAll(/\b(?:from|import)\s*\(?\s*["'](\.\.?\/[^"']+)["']/g);
@@ -140,4 +141,8 @@ async function main() {
   return bad.length ? 1 : 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(await main());
+// argv[1] is missing when the module is imported (`node -e`), and a link is resolved so a run
+// through one still runs, as scripts/discord-frame.mjs does.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  process.exit(await main());
+}

@@ -12,6 +12,7 @@ from lanstage_kit import DEMO_TENANT
 
 from . import audit, core
 from .db import Db
+from .users import DISCORD_ID
 
 DEMO_VENUE = "demo-venue"
 # The demo profile's `admin.timezone` too (events/demo/profile.yaml): one zone for the demo.
@@ -81,6 +82,9 @@ async def add_superadmin(db: Db, discord_id: str, name: str) -> str:
     """The shell's way to the first superadmin (contracts/tenants.md, Superadmin). Users live in
     admin until #150, so the row gets an id of its own; their first sign-in on the superadmin
     hostname adopts the platform user id and records Discord two-factor (superadmins.py)."""
+    # The sign-in matches the exact id, so a row of anything else would never match anyone.
+    if DISCORD_ID.fullmatch(discord_id) is None:
+        raise ValueError(f"--discord-id: a Discord id (digits only), not {discord_id!r}")
     async with db.platform() as conn:
         user_id = await conn.fetchval(
             "INSERT INTO users (id, discord_id, name, superadmin, audit_ref)"

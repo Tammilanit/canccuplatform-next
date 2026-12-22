@@ -45,11 +45,11 @@ const shardsFor = (wanted, select) =>
   SHARDS.flatMap(({ shard, groups }) => {
     const own = groups.filter((g) => wanted.has(g)).join(",");
     if (!own) return [];
+    // The guard and the fit sweep check every theme whatever the screens shoot (#1007): `--themes`
+    // narrows them only on a local run, so their shards never take the screens' themes.
+    const base = shard === "guard" || shard === "fit" ? select.replace(/--themes \S+/, "").replace(/\s+/g, " ").trim() : select; // prettier-ignore
     const cut = shard === "guard" || (shard === "screens" && !/--shots /.test(select));
-    if (!cut) return [{ shard, groups: own, select }];
-    // The guard checks every theme whatever the screens shoot (#1007): `--themes` narrows it
-    // only on a local run, so its shards never take the screens' themes.
-    const base = shard === "guard" ? select.replace(/--themes \S+/, "").replace(/\s+/g, " ").trim() : select; // prettier-ignore
+    if (!cut) return [{ shard, groups: own, select: base }];
     return Array.from({ length: PARTS }, (_, i) => ({
       shard: `${shard}-${i + 1}`,
       groups: own,

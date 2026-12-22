@@ -4,9 +4,11 @@ superadmins paths with their guard."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 from typing import Any
 
+import pytest
 from conftest import SUPERADMIN_HOST, Env, make_tenant, make_user, sign_in_superadmin
 
 from lanstage_tenants import seed
@@ -187,6 +189,22 @@ async def test_the_last_superadmin_cannot_be_removed(env: Env) -> None:
     assert await platform_audit(env) == []
 
 
+async def test_a_superadmin_the_shell_added_who_never_signed_in_is_not_the_one_left(
+    env: Env,
+) -> None:
+    # The shell's row has no two-factor until its person signs in here: it cannot sign in yet.
+    sa = await sign_in_superadmin(env)
+    await seed.add_superadmin(env.db, "1001", "From the shell")
+    async with env.client(SUPERADMIN_HOST) as client:
+        last = await client.delete("/api/tenants/superadmins/u_super", headers=sa)
+        assert (last.status_code, last.json()["error"]["code"]) == (409, "last_superadmin")
+    async with env.db.platform() as conn:
+        await make_user(conn, "u_two", superadmin=True)
+    async with env.client(SUPERADMIN_HOST) as client:
+        removed = await client.delete("/api/tenants/superadmins/u_super", headers=sa)
+        assert removed.status_code == 204
+
+
 async def test_a_shell_id_an_event_names_as_admin_stays_and_the_sign_in_is_no_superadmins(
     env: Env,
 ) -> None:
@@ -201,3 +219,44 @@ async def test_a_shell_id_an_event_names_as_admin_stays_and_the_sign_in_is_no_su
     assert answer.json() == {"superadmin": False, "mfa_enabled": False}
     async with env.db.platform() as conn:
         assert await conn.fetchval("SELECT id FROM users WHERE discord_id = '1001'") == made
+
+
+async def test_a_first_sign_in_that_meets_another_at_once_still_answers(env: Env) -> None:
+    # Another sign-in of the same Discord account is inserting its row and has not committed:
+    # this one finds no row to lock, and its insert waits on that row's unique Discord id.
+    path = "/internal/tenants/superadmins/sign-in"
+    async with env.module("admin") as admin:
+        async with env.db.platform() as conn:
+            await conn.execute(
+                "INSERT INTO users (id, discord_id, name, audit_ref)"
+                " VALUES ('u_other', '1001', 'Other', 'aud_other')"
+            )
+            answer = asyncio.create_task(admin.post(path, json=record("u_a1", "1001")))
+            await asyncio.sleep(0.5)
+            assert not answer.done()
+        done = await answer
+    assert (done.status_code, done.json()) == (200, {"superadmin": False, "mfa_enabled": True})
+    async with env.db.platform() as conn:
+        assert await conn.fetchval("SELECT id FROM users WHERE discord_id = '1001'") == "u_a1"
+
+
+@pytest.mark.parametrize("discord_id", [" 1001", "1001\n", "someone", ""])
+async def test_the_shell_refuses_what_is_no_discord_id(env: Env, discord_id: str) -> None:
+    # A sign-in matches the exact Discord id, so such a row would never match anyone.
+    with pytest.raises(ValueError, match="a Discord id"):
+        await seed.add_superadmin(env.db, discord_id, "From the shell")
+    async with env.db.platform() as conn:
+        assert await conn.fetchval("SELECT count(*) FROM users") == 0
+
+
+def test_the_shell_command_refuses_it_before_it_connects(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from lanstage_tenants import __main__ as shell
+
+    argv = ["lanstage_tenants", "superadmin", "add", "--discord-id", "some one", "--name", "X"]
+    monkeypatch.setattr("sys.argv", argv)
+    with pytest.raises(SystemExit) as exit_:
+        shell.main()
+    assert exit_.value.code == 2
+    assert "a Discord id" in capsys.readouterr().err
