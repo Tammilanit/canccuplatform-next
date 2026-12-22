@@ -17,6 +17,7 @@ from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Route
 
 from .alert_api import PAGE, mute_for, save_settings
+from .alert_delivery import shown
 from .alert_detail_views import (
     FILTER_KINDS,
     Row,
@@ -43,6 +44,8 @@ from .alert_views import (
     platform_band,
     platform_word,
 )
+from .alert_webhook_page import webhook_section
+from .alert_webhook_store import status as webhook_status
 from .forms import from_form
 from .health import EVERY_SECONDS, HealthWatch
 from .pages import BASE, event_of, page
@@ -62,6 +65,14 @@ def people(incidents: Iterable[Incident], more: Iterable[str] = ()) -> set[str]:
         if inc.acked_by:
             ids.add(inc.acked_by)
     return ids
+
+
+async def delivery_of(
+    engine: AlertEngine, scope: Scope, incidents: Iterable[Incident]
+) -> dict[str, str | None]:
+    """Each incident's `delivery` (admin.md, Alert delivery), for its "Not delivered" line."""
+    rows = await engine.deliveries.newest(scope, [i.id for i in incidents])
+    return {incident: shown(row) for incident, row in rows.items()}
 
 
 def check_now(base: str) -> str:
@@ -143,7 +154,7 @@ def alert_pages(
         storage = await engine.others.storage(scope)
         rest = (
             counts(Counts(len(needing), len(muted), len(fixed), word))
-            + needs_you(needing, base, now, zone, names)
+            + needs_you(needing, base, now, zone, names, await delivery_of(engine, scope, needing))
             + event_parts(await engine.store.facts(scope), word, flags, check, storage)
             + muted_and_fixed(muted, fixed, base, zone, names, mutes)
         )
@@ -231,7 +242,8 @@ def alert_pages(
         )
         now = engine.clock()
         names = await names_of(people([inc]))
-        body = incident_detail(inc, base, now, zone, names, can)
+        delivery = (await delivery_of(engine, scope, [inc])).get(inc.id)
+        body = incident_detail(inc, base, now, zone, names, can, delivery)
         if sheet and "mute" in can and inc.closed_at is None:
             ends = time_label(mute_until("1h", now, zone, None), zone)
             body += mute_sheet(inc, f"{base}/incidents/{inc.id}", ends, base == HEALTH)
@@ -306,7 +318,20 @@ def alert_pages(
             failed=failed,
             body=fields,
         )
-        body = health_tabs("alerts") + f'<div class="lanstage-form-page">{form}</div>'
+        kept = webhook_status(await engine.webhooks.store.get(tenant))
+        read = engine.bot_purposes
+        host = request.headers.get("host", "").split(":")[0]
+        targets = None if read is None else await read(host, request.headers.get("cookie"))
+        set_by = (await names_of([kept["set_by"]])).get(kept["set_by"]) if kept["set"] else None
+        where_to = webhook_section(
+            kept,
+            session.has("admin.integrations.write"),
+            request.query_params.get("webhook", ""),
+            targets,
+            set_by,
+        )
+        # The plan's order: where alerts go, then what alerts.
+        body = health_tabs("alerts") + f'<div class="lanstage-form-page">{where_to}{form}</div>'
         return await page(
             request,
             "Health",

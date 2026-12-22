@@ -198,6 +198,9 @@ class Command:
     """A command that opens a form at once: Discord takes no form after a deferral."""
     groups: dict[str, Texts] = field(default_factory=dict)
     """The descriptions of its subcommand groups."""
+    lasting: bool = False
+    """Its buttons sit on a lasting message every member sees (an alert, #1303): they never get
+    old, and their answer is a new private message, never an edit of that message."""
 
     @property
     def component_key(self) -> str:

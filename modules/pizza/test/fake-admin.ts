@@ -8,6 +8,8 @@ export interface AdminSettings {
   writes: { host: string; values: Record<string, unknown> }[];
   /** Admin's status for a read instead of the settings, e.g. 404 or 503. */
   readStatus?: number;
+  /** The event's alert webhook, as admin's `GET /api/admin/alerts/webhook` answers it (#1303). */
+  alertWebhook?: { set: boolean; last4: string | null };
 }
 
 export function fakeAdminSettings(
@@ -19,6 +21,10 @@ export function fakeAdminSettings(
       const id = (o.headers?.cookie ?? "").replace("lanstage_session=", "");
       const rights = rightsOf(id);
       const status = (code: number, body: unknown) => Promise.resolve({ status: code, body });
+      if (path === "/api/admin/alerts/webhook" && method === "GET")
+        return store.alertWebhook === undefined
+          ? status(503, { error: { code: "unavailable", message: "down" } })
+          : status(200, store.alertWebhook);
       if (path !== "/api/admin/settings/pizza") return status(404, {});
       if (!rights.includes(method === "GET" ? "admin.settings.read" : "admin.settings.write"))
         return status(403, { error: { code: "missing_right", message: "needs a right" } });

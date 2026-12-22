@@ -197,6 +197,13 @@ export const MONEY_EN = {
     "A Claude subscription cannot be used: the reader needs API billing in the Console.",
   "howto.link": "Open the Console's API keys page",
   "integrations.reader": "AI reader",
+  "integrations.alerts": "Alert webhook",
+  "integrations.alerts_text":
+    "When the bot cannot post an alert in Discord, this Discord webhook carries it. It is set in admin, on Health → Alert settings.",
+  "integrations.alerts_set": "Set: ends in {last_four}",
+  "integrations.alerts_not_set": "Not set: alerts the bot cannot post wait until it can.",
+  "integrations.alerts_unknown": "Admin did not answer: open it there to see.",
+  "integrations.alerts_open": "Open in admin",
   "integrations.reader_text":
     "Reads receipts and menus from photos for the Food pages; a person confirms every read.",
   "integrations.not_set": "No key is set: the AI reader is not shown anywhere.",

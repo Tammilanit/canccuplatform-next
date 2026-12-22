@@ -34,6 +34,14 @@ if [ "$docker_ok" = 1 ]; then
   has "install fills an empty service key" "would generate LANSTAGE_SERVICE_KEY"
   exits "install --dry-run, .env with the generated secrets" 0 env LANSTAGE_ENV_FILE="$(envfile 'POSTGRES_PASSWORD=x\nLANSTAGE_SECRETS_KEY=1:k\nLANSTAGE_NOTIFY_VAPID_PRIVATE_KEY=k\nLANSTAGE_BOT_ADMIN_KEY=k\nLANSTAGE_SERVICE_KEY=k\n')" setup/install --dry-run
   hasnt "install never replaces a set secret" "would generate"
+  has "install asks for the platform's alert webhook" "would ask for LANSTAGE_PLATFORM_ALERT_WEBHOOK"
+  exits "install --dry-run, .env with the webhook answered" 0 env LANSTAGE_ENV_FILE="$(envfile 'POSTGRES_PASSWORD=x\nLANSTAGE_PLATFORM_ALERT_WEBHOOK=\n')" setup/install --dry-run
+  hasnt "install asks for the webhook only once" "would ask for LANSTAGE_PLATFORM_ALERT_WEBHOOK"
+  hook=$(envfile 'POSTGRES_PASSWORD=x\n')
+  # shellcheck disable=SC2016  # $1 is the inner shell's
+  exits "the webhook question off a terminal writes nothing" 0 bash -c '. setup/lib.sh; dry=0; die() { exit 2; }; askwebhook "$1" </dev/null' _ "$hook"
+  has "off a terminal it says how to set it" "no LANSTAGE_PLATFORM_ALERT_WEBHOOK in"
+  if grep -q PLATFORM_ALERT "$hook"; then bad "the webhook question off a terminal writes nothing (written)" "$(cat "$hook")"; else pass "the webhook file is untouched"; fi
   if docker volume inspect lanstage_postgres-data >/dev/null 2>&1; then
     exits "install --boot refuses the example password on an initialised database" 2 env LANSTAGE_ENV_FILE="$(envfile 'POSTGRES_PASSWORD=change-me\nLANSTAGE_WEB_ALLOW=192.0.2.1\n')" setup/install --dry-run --boot
     has "install names the example password" "example POSTGRES_PASSWORD"

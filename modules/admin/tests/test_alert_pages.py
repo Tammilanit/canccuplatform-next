@@ -173,7 +173,7 @@ async def test_alert_settings_save_with_the_window_line(
     ):
         assert name in page.text
     assert ">Reminders</h2>" in page.text and "lanstage-form-page" in page.text
-    assert "Where alerts go" not in page.text  # the Discord delivery ticket's
+    assert "Where alerts go" in page.text and "Not set" in page.text  # #1303
     # Live by its record, but not yet in the engine's live list: no "draft" against "Live".
     assert "Now: the event just went live" in page.text
     current = (await browser.get("/api/admin/alerts/settings")).json()
