@@ -52,7 +52,7 @@ describe.skipIf(!DATABASE_URL)("clone", () => {
     await w.call("mika", "POST", `/api/tournament/sessions/${cancelled.id}/cancel`, {});
     await w.call("lead", "POST", "/api/tournament/tournaments", {
       name: "Demo Kids Cup",
-      settings: { final_size: 2 },
+      settings: { final_size: 2, reveal_minutes: 7, lobby_hold_minutes: 4, race_minutes: 45 },
     });
     w.series = { demo: true };
     const r = await clone();
@@ -62,7 +62,8 @@ describe.skipIf(!DATABASE_URL)("clone", () => {
     const list = json(await w.call(null, "GET", "/api/tournament/tournaments", undefined, two));
     expect(list.tournaments).toMatchObject([
       { name: "Tournament", is_default: true },
-      { name: "Demo Kids Cup", is_default: false, settings: { final_size: 2 } },
+      // The hall's times travel with their tournament (#1222).
+      { name: "Demo Kids Cup", is_default: false, settings: { final_size: 2, reveal_minutes: 7, lobby_hold_minutes: 4, race_minutes: 45 } }, // prettier-ignore
     ]);
     const sessions = json(await w.call(null, "GET", "/api/tournament/sessions", undefined, two))
       .sessions as Record<string, unknown>[];
