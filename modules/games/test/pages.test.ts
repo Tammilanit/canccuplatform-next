@@ -322,7 +322,7 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
       expect(refused.page).toContain("Couldn't do that");
       const unread = (await get("member", followed)).page;
       expect(unread).toContain("You follow Dungeon Delvers");
-      expect(unread).toContain("How you hear it can't be read right now");
+      expect(unread).toContain("How you hear it can't be shown right now");
     });
 
     it("Games off at the event: not here", async () => {
