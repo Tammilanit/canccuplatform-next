@@ -367,6 +367,9 @@ export function buildRegions(given: BuildInput): { layout: Layout; regions: Regi
     zoneLayoutId: given.zone.layoutId,
     themeLayouts: given.themeLayouts,
     portrait: given.portrait,
+    ...(given.facts.times === undefined
+      ? {}
+      : { heroSeconds: given.facts.times.hero_turn_seconds }),
   });
   // From here on `zone.regions` are the drawn layout's own settings (#923 D2).
   const input = { ...given, zone: { ...given.zone, regions: boxSettingsFor(given.zone, layout) } };

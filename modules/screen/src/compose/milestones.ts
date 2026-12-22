@@ -7,11 +7,15 @@
  * Counts only, never who.
  */
 import type { SqlClient } from "@lanstage/kit";
+import { DEFAULT_TIMES, milestoneHoldMs } from "./times.js";
 
 export type MilestoneKind = "online" | "hours";
 
-/** How long a reached mark holds its card (widgets.md: "stays 5 minutes"). */
-export const MILESTONE_HOLD_MS = 5 * 60_000;
+/**
+ * How long a reached mark holds its card (widgets.md: "stays 5 minutes") unless the event sets
+ * its `milestone_minutes` (times.ts, `milestoneHoldMs`).
+ */
+export const MILESTONE_HOLD_MS = milestoneHoldMs(DEFAULT_TIMES);
 
 // Round numbers are what people cheer (step 9 brief, U8); a LAN of fifty is already a crowd.
 export const ONLINE_MARKS = [50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000];
@@ -67,6 +71,7 @@ export async function recordMilestones(
   counts: MilestoneCounts,
   nowMs: number,
   write = true,
+  holdMs = MILESTONE_HOLD_MS,
 ): Promise<Reached[]> {
   const marks = crossedMarks(counts);
   if (write && marks.length > 0) {
@@ -80,7 +85,7 @@ export async function recordMilestones(
   const { rows } = await c.query(
     `SELECT kind, value, reached_at FROM screen_milestones WHERE reached_at > $1
      ORDER BY reached_at, kind, value`,
-    [new Date(nowMs - MILESTONE_HOLD_MS)],
+    [new Date(nowMs - holdMs)],
   );
   return rows.map(ROW);
 }
@@ -95,8 +100,9 @@ const thousands = (n: number): string => n.toLocaleString("en-US");
 export function milestoneView(
   reached: readonly Reached[],
   nowMs: number,
+  holdMs = MILESTONE_HOLD_MS,
 ): { view: Record<string, unknown> | null; changesAt: number | null } {
-  const held = reached.filter((r) => r.reached_at <= nowMs && nowMs < r.reached_at + MILESTONE_HOLD_MS); // prettier-ignore
+  const held = reached.filter((r) => r.reached_at <= nowMs && nowMs < r.reached_at + holdMs);
   const top = held.reduce<Reached | null>(
     (best, r) =>
       best === null ||
@@ -107,7 +113,7 @@ export function milestoneView(
     null,
   );
   if (top === null) return { view: null, changesAt: null };
-  const until = top.reached_at + MILESTONE_HOLD_MS;
+  const until = top.reached_at + holdMs;
   const valueText = thousands(top.value);
   return {
     view: {

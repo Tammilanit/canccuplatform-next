@@ -6,6 +6,8 @@
  * full screen for the final stretch; a window no longer than both stays full screen (decision 2).
  * Pure, so every screen of a zone and every container agree.
  */
+import { DEFAULT_TIMES, timeOf, timesOf } from "./times.js";
+import type { Times } from "./times.js";
 
 export interface Holds {
   milestoneMs: number;
@@ -16,39 +18,31 @@ export interface Holds {
   hotMs: number;
 }
 
-/** The product owner's defaults (r5-08a; decisions 5 and 7). */
-export const DEFAULT_HOLDS: Holds = {
-  milestoneMs: 60_000,
-  popMs: 45_000,
-  openingMs: 90_000,
-  finalMs: 300_000,
-  hotMs: 60_000,
-};
-
 type Get = (key: string, fallback: number) => unknown;
 
-/** A whole number in its range, else the default: a bad stored value never breaks a screen. */
-function whole(get: Get, key: string, min: number, max: number, fallback: number): number {
-  const v = get(key, fallback);
-  return typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : fallback;
+/** The event's holds from its Screens settings (contracts/screen.md, Settings; times.ts). */
+export function holdsOf(get: Get): Holds {
+  return holdsFrom(timesOf(get));
 }
 
-/** The event's holds from its Screens settings (contracts/screen.md, Settings). */
-export function holdsOf(get: Get): Holds {
+export function holdsFrom(t: Times): Holds {
   return {
-    milestoneMs: whole(get, "milestone_full_seconds", 0, 300, 60) * 1000,
-    popMs: whole(get, "photo_pop_seconds", 30, 120, 45) * 1000,
-    openingMs: whole(get, "takeover_opening_seconds", 0, 300, 90) * 1000,
-    finalMs: whole(get, "takeover_final_minutes", 0, 15, 5) * 60_000,
-    hotMs: whole(get, "hot_game_seconds", 15, 300, 60) * 1000,
+    milestoneMs: t.milestone_full_seconds * 1000,
+    popMs: t.photo_pop_seconds * 1000,
+    openingMs: t.takeover_opening_seconds * 1000,
+    finalMs: t.takeover_final_minutes * 60_000,
+    hotMs: t.hot_game_seconds * 1000,
   };
 }
+
+/** The product owner's defaults (r5-08a; decisions 5 and 7). */
+export const DEFAULT_HOLDS: Holds = holdsFrom(DEFAULT_TIMES);
 
 /**
  * How long "Pizza is here" holds the full screen, minutes (0: none). Moments places it, but the
  * setting is Screen's, so Moments reads it here (internal-routes.ts, `/internal/screen/food-hold`).
  */
-export const foodFullMinutesOf = (get: Get): number => whole(get, "food_full_minutes", 0, 30, 5);
+export const foodFullMinutesOf = (get: Get): number => timeOf(get, "food_full_minutes");
 
 export interface ArcStage {
   stage: "opening" | "box" | "final";

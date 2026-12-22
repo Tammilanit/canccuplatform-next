@@ -2,12 +2,14 @@
  * The header's schedule chips (#1088; r2-style.md, Header: schedule chips; docs/design/widgets.md,
  * `clock`): timed items that matter now, beside the date and time on every screen, so a time is
  * always in the same place. For now food orders and the built-in `quiet_hours` kind (the lead's
- * answer 2; a per-kind agenda flag is a follow-up). A chip appears 30 minutes before its time and
+ * answer 2; a per-kind agenda flag is a follow-up). A chip appears the event's `chip_lead_minutes`
+ * (30 by default, times.ts) before its time and
  * leaves when its item is done; the clock's view carries every chip due, nearest first, and the
  * screen shows two at a time (player/src/header-chips.ts).
  */
 import { HERE_FOR_MS, PLACED_FOR_MS, shown } from "./food.js";
 import type { FoodOrder } from "./food.js";
+import { DEFAULT_TIMES } from "./times.js";
 import type { AgendaItem } from "./widgets.js";
 
 export interface Chip {
@@ -23,8 +25,8 @@ export interface Chip {
   at: string;
 }
 
-/** A chip shows from this long before its time (r2-style.md). */
-export const CHIP_LEAD_MS = 30 * 60_000;
+/** A chip shows from this long before its time (r2-style.md) unless the event sets its own. */
+export const CHIP_LEAD_MS = DEFAULT_TIMES.chip_lead_minutes * 60_000;
 
 interface Input {
   orders: readonly FoodOrder[];
@@ -33,6 +35,8 @@ interface Input {
   zoneKey: string;
   /** An instant as the screen's clock says it ("23:30"); null for none. */
   time: (iso: string | null) => string | null;
+  /** The event's lead; absent: CHIP_LEAD_MS. */
+  leadMs?: number;
 }
 
 const ms = (iso: string): number => Date.parse(iso);
@@ -47,7 +51,8 @@ function foodChip(o: FoodOrder, i: Input): Chip | null {
     detail,
     at,
   });
-  const soon = (at: string | null): at is string => at !== null && ms(at) - i.nowMs <= CHIP_LEAD_MS;
+  const soon = (at: string | null): at is string =>
+    at !== null && ms(at) - i.nowMs <= (i.leadMs ?? CHIP_LEAD_MS);
   const now = new Date(i.nowMs).toISOString();
   switch (o.state) {
     case "open":
@@ -78,7 +83,7 @@ function quietChip(x: AgendaItem, i: Input): Chip | null {
   if (!quietFor(x, i.zoneKey)) return null;
   const start = ms(x.starts_at);
   const end = x.ends_at === null ? start : ms(x.ends_at);
-  if (start - i.nowMs > CHIP_LEAD_MS || end <= i.nowMs) return null;
+  if (start - i.nowMs > (i.leadMs ?? CHIP_LEAD_MS) || end <= i.nowMs) return null;
   const time =
     start > i.nowMs ? `from ${String(i.time(x.starts_at))}` : `until ${String(i.time(x.ends_at))}`;
   return {
@@ -110,9 +115,10 @@ export function chipsChangeAt(
   items: readonly AgendaItem[],
   nowMs: number,
   zoneKey: string,
+  leadMs = CHIP_LEAD_MS,
 ): number | null {
   const at = (iso: string | null): number | null => (iso === null ? null : ms(iso));
-  const lead = (iso: string | null): number | null => (iso === null ? null : ms(iso) - CHIP_LEAD_MS); // prettier-ignore
+  const lead = (iso: string | null): number | null => (iso === null ? null : ms(iso) - leadMs); // prettier-ignore
   const plus = (iso: string | null, by: number): number | null => (iso === null ? null : ms(iso) + by); // prettier-ignore
   const times = [
     ...orders.flatMap((o) => {

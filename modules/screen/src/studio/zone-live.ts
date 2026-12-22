@@ -48,6 +48,8 @@ export function poolNow(
   zoneKey: string,
   nowMs: number,
   label: (id: string) => string,
+  /** The event's `news_seconds` as the zone's state carries it. */
+  newsMs = NEWS_MS,
 ): Record<string, PoolNow> {
   const now: Record<string, PoolNow> = {};
   const rank = { showing: 3, news: 2, empty: 1 } as const;
@@ -60,7 +62,7 @@ export function poolNow(
     for (const w of r.widgets) {
       const type = w.widget;
       const newsAt = w.news_at === undefined ? NaN : Date.parse(w.news_at);
-      if (nowMs - newsAt < NEWS_MS)
+      if (nowMs - newsAt < newsMs)
         put(type, { kind: "news", minutes: Math.floor((nowMs - newsAt) / 60_000) });
       else if (w.view.empty) put(type, { kind: "empty" });
     }
@@ -70,6 +72,9 @@ export function poolNow(
   }
   return now;
 }
+
+const newsMsOf = (c: { display?: { times?: { news_seconds: number } } } | null): number =>
+  (c?.display?.times?.news_seconds ?? NEWS_MS / 1000) * 1000;
 
 export async function readEditorLive(
   deps: ComposeDeps,
@@ -95,6 +100,8 @@ export async function readEditorLive(
   const view = composed?.views.landscape;
   return {
     switches,
-    now: view ? poolNow(view.regions, view.layout.name, zone.key, nowMs, label) : {},
+    now: view
+      ? poolNow(view.regions, view.layout.name, zone.key, nowMs, label, newsMsOf(composed))
+      : {},
   };
 }

@@ -3,6 +3,7 @@
  * regions). Layouts are theming data in the theme.schema.json `layout` shape; the built-ins are
  * used while the theme has none of that id.
  */
+import { DEFAULT_TIMES } from "./times.js";
 
 export interface Area {
   column: number;
@@ -81,11 +82,6 @@ const HERO: WidgetEntry[] = w(
   "photo",
   "playlist",
 );
-/**
- * 30–60 s a turn (#787 D4): long enough to read a hero item across the hall. The venue rail turns
- * with it, so with `hub_qr: rotate` its three items give the hub QR a turn every 2:15 (D14).
- */
-const HERO_SECONDS = 45;
 // A milestone's card holds the rail for its 5 minutes when one is reached (#919), else is skipped.
 const RAIL = w("agenda_now", "countdown", "milestone");
 
@@ -111,17 +107,20 @@ const landscape = (id: string, name: string, regions: LayoutRegion[]): Layout =>
 // The six of contracts/screen.md, Built-in layouts, in the order Studio offers them. Dashboard's
 // boxes are six different ones (sheet 10); its statistics show `empty` until the bot has counted
 // something (a bound server, its feeds on), and wait meanwhile (waiting.ts).
-export const BUILT_IN_LAYOUTS: readonly Layout[] = [
+// `hero`: the hero's turn, the event's `hero_turn_seconds` (times.ts; 45 s, #787 D4: 30–60 s, long
+// enough to read a hero item across the hall). The venue rail turns with it, so with
+// `hub_qr: rotate` its three items give the hub QR a turn every three hero turns (D14).
+const builtIns = (hero: number): Layout[] => [
   landscape("pulse", "Pulse", [
     HEADER(),
-    { id: "hero", area: at(1, 2, 8, 10), rotate_seconds: HERO_SECONDS, widgets: HERO },
+    { id: "hero", area: at(1, 2, 8, 10), rotate_seconds: hero, widgets: HERO },
     { id: "rail", area: at(9, 2, 4, 6), rotate_seconds: 40, widgets: RAIL },
-    { id: "venue_rail", area: at(9, 8, 4, 4), rotate_seconds: HERO_SECONDS, widgets: VENUE_RAIL },
+    { id: "venue_rail", area: at(9, 8, 4, 4), rotate_seconds: hero, widgets: VENUE_RAIL },
     TICKER(),
   ]),
   landscape("dashboard", "Dashboard", [
     HEADER(),
-    { id: "hero", area: at(1, 2, 4, 5), rotate_seconds: HERO_SECONDS, widgets: HERO },
+    { id: "hero", area: at(1, 2, 4, 5), rotate_seconds: hero, widgets: HERO },
     { id: "online", area: at(5, 2, 4, 5), rotate_seconds: 40, widgets: w("activity_graph") },
     { id: "voice", area: at(9, 2, 4, 5), rotate_seconds: 50, widgets: w("voice_rooms") },
     { id: "top_games", area: at(1, 7, 4, 5), rotate_seconds: 35, widgets: w("top_games") },
@@ -131,14 +130,14 @@ export const BUILT_IN_LAYOUTS: readonly Layout[] = [
   ]),
   landscape("hero", "Hero", [
     HEADER(),
-    { id: "hero", area: at(1, 2, 12, 10), rotate_seconds: HERO_SECONDS, widgets: HERO },
+    { id: "hero", area: at(1, 2, 12, 10), rotate_seconds: hero, widgets: HERO },
     { id: "rail", area: at(1, 12, 12, 1), widgets: w("agenda_now") },
   ]),
   landscape("split", "Split", [
     HEADER(),
-    { id: "hero", area: at(1, 2, 7, 10), rotate_seconds: HERO_SECONDS, widgets: HERO },
+    { id: "hero", area: at(1, 2, 7, 10), rotate_seconds: hero, widgets: HERO },
     { id: "rail", area: at(8, 2, 5, 5), rotate_seconds: 40, widgets: RAIL },
-    { id: "venue_rail", area: at(8, 7, 5, 5), rotate_seconds: HERO_SECONDS, widgets: VENUE_RAIL },
+    { id: "venue_rail", area: at(8, 7, 5, 5), rotate_seconds: hero, widgets: VENUE_RAIL },
     TICKER(),
   ]),
   // The quiet layout of large type for the night: its boxes keep their lists (#923 D5).
@@ -157,19 +156,21 @@ export const BUILT_IN_LAYOUTS: readonly Layout[] = [
     // The Pulse's boxes stacked (sheet 10), with the Right now box between the rail and the venue rail.
     regions: [
       { id: "header", area: at(1, 1, 6, 2), widgets: w("logo", "clock") },
-      { id: "hero", area: at(1, 3, 6, 6), rotate_seconds: HERO_SECONDS, widgets: HERO },
+      { id: "hero", area: at(1, 3, 6, 6), rotate_seconds: hero, widgets: HERO },
       { id: "rail", area: at(1, 9, 6, 3), rotate_seconds: 40, widgets: RAIL },
       { id: "right_now", area: at(1, 12, 6, 2), rotate_seconds: 50, widgets: w("stats") },
       {
         id: "venue_rail",
         area: at(1, 14, 6, 2),
-        rotate_seconds: HERO_SECONDS,
+        rotate_seconds: hero,
         widgets: VENUE_RAIL,
       },
       { id: "ticker", area: at(1, 16, 6, 1), widgets: w("ticker") },
     ],
   },
 ];
+
+export const BUILT_IN_LAYOUTS: readonly Layout[] = builtIns(DEFAULT_TIMES.hero_turn_seconds);
 
 /**
  * One rule (plan L6): the schedule window's layout, then the zone's, each looked up in the theme
@@ -184,11 +185,17 @@ export function chooseLayout(opts: {
   zoneLayoutId: string | null;
   themeLayouts: readonly Layout[];
   portrait: boolean;
+  /** The event's `hero_turn_seconds`; absent: the default. */
+  heroSeconds?: number;
 }): Layout {
+  const own =
+    opts.heroSeconds === undefined || opts.heroSeconds === DEFAULT_TIMES.hero_turn_seconds
+      ? BUILT_IN_LAYOUTS
+      : builtIns(opts.heroSeconds);
   const find = (id: string | null): Layout | undefined =>
     id === null
       ? undefined
-      : (opts.themeLayouts.find((l) => l.id === id) ?? BUILT_IN_LAYOUTS.find((l) => l.id === id));
+      : (opts.themeLayouts.find((l) => l.id === id) ?? own.find((l) => l.id === id));
   const fallback = opts.portrait ? "pulse_portrait" : "pulse";
   return (
     find(opts.windowLayoutId) ??

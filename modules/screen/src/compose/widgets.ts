@@ -213,6 +213,7 @@ function fields(
           nowMs: facts.now.getTime(),
           zoneKey: facts.zoneKey ?? "",
           time: (iso) => textOf(iso, facts),
+          ...(facts.times === undefined ? {} : { leadMs: facts.times.chip_lead_minutes * 60_000 }),
         }),
       };
     case "agenda_timeline":
