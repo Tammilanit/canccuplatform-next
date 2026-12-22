@@ -7,7 +7,7 @@ import { invalid } from "./errors.js";
 import { CREW, SETTINGS, actorOf, checkWritable, crew, idempotent } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { recalculate } from "./points.js";
-import { DEFAULT_SETTINGS, mustTournament, newId, remember } from "./store.js";
+import { DEFAULT_SETTINGS, lockSessionsOf, mustTournament, newId, remember } from "./store.js";
 import { tournamentSettings } from "./settings.js";
 import type { PointsTable, TournamentRow } from "./types.js";
 
@@ -64,6 +64,8 @@ export function tournamentRoutes(app: FastifyInstance, deps: AppDeps): void {
     const actor = actorOf(session);
     const b = body(request);
     return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
+      // Before the tournament: a new points table rewrites every finished session (lockSessionsOf).
+      if (b.settings !== undefined) await lockSessionsOf(c, request.params.tournament);
       const t = await mustTournament(c, request.params.tournament, true);
       const name = b.name === undefined ? t.name : (str(b, "name", { max: 80 }) as string);
       const settings = tournamentSettings(b.settings, { ...DEFAULT_SETTINGS, ...t.settings });

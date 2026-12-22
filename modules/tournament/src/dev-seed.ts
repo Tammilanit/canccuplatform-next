@@ -216,8 +216,9 @@ interface OldRun {
  * copies are recorded to drop with it (`dropArt`).
  */
 async function removeSessions(deps: Deps, c: SqlClient, cup: string[]): Promise<OldRun[]> {
+  // In id order, as the privacy delete locks them (privacy-walkers.ts, lockSessions): #1453.
   const { rows } = await c.query(
-    `SELECT * FROM tournament_sessions WHERE tournament_id = ANY($1::text[]) FOR UPDATE`,
+    `SELECT * FROM tournament_sessions WHERE tournament_id = ANY($1::text[]) ORDER BY id FOR UPDATE`,
     [cup],
   );
   const runs: OldRun[] = [];
