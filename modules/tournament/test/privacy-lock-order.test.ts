@@ -4,6 +4,7 @@
 // new points table lock their sessions before their other rows, as the delete does (#1453).
 import { fileURLToPath } from "node:url";
 import { withTenant } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
@@ -18,7 +19,9 @@ import {
 } from "./helpers.js";
 import type { World } from "./helpers.js";
 import { demoCup, seedDemoCup } from "../src/dev-seed.js";
-import { pauseRun } from "../src/test-run/store.js";
+import type { FastifyRequest } from "fastify";
+import { idFor } from "../src/http.js";
+import { pauseRun, resumeRun } from "../src/test-run/store.js";
 import { lockedHeat, player, png, readerOn, upload } from "./scoring-world.js";
 import { driverOf, fakeDevSignIn, newRun, startRun, tickAt } from "./test-run-world.js";
 
@@ -80,6 +83,11 @@ const byId = async (ids?: string[]) =>
       [ids ?? null],
     )
   ).rows.map((r) => r.id);
+
+/** The tournament of the test run's cup: its sessions are the only ones yet. */
+const cupOf = async () =>
+  (await pool.query<{ t: string }>(`SELECT tournament_id AS t FROM tournament_sessions LIMIT 1`))
+    .rows[0]?.t ?? "";
 
 /**
  * Runs `write` until a row it writes fires the trigger `AFTER <on> FOR EACH ROW <when>`, which
@@ -332,5 +340,43 @@ describe.skipIf(!DATABASE_URL)("the privacy delete beside crew writes", () => {
     expect(after.rows.map((r: { starts_at: Date }) => r.starts_at.getTime())).toEqual(
       before.rows.map((r: { starts_at: Date }) => r.starts_at.getTime() + week),
     );
+  });
+
+  test("a paused tick putting back an earlier pause, then holding, while a player deletes their data does not deadlock (#1471)", async () => {
+    const d = driverOf(w, fakeDevSignIn());
+    await startRun(w, newRun());
+    for (const m of [0, 2, 5, 6]) await tickAt(w, d, m);
+    const run = (step: (c: SqlClient) => Promise<unknown>) =>
+      withTenant("demo", () => w.deps.db.tenant(step));
+    // A pause no tick saw: the next paused tick puts it back first, then holds.
+    await run((c) => pauseRun(c, at(6)));
+    w.now = at(7);
+    await run((c) => resumeRun(c, at(7)));
+    // The PO adds a session meanwhile, its id below the cup's: the put-back leaves it, the hold
+    // moves it. Its id comes from its idempotency key (idFor).
+    const [low, cup] = [(await byId())[0] ?? "", await cupOf()];
+    const idOf = (k: string) =>
+      idFor({ headers: { "idempotency-key": k } } as unknown as FastifyRequest, "ts", "session");
+    let n = 0;
+    while (!(await pool.query<{ ok: boolean }>(`SELECT $1::text < $2::text AS ok`, [idOf(`po-${String(n).padStart(8, "0")}`), low])).rows[0]?.ok) n += 1; // prettier-ignore
+    const po = idOf(`po-${String(n).padStart(8, "0")}`);
+    const added = await w.call("lead", "POST", "/api/tournament/sessions", {
+      game: { id: "g_demo", name: "Demo Game" },
+      tournament_id: cup,
+      starts_at: at(90).toISOString(),
+      registration_closes_at: at(60).toISOString(),
+      mode: "one_match",
+    }, { key: `po-${String(n).padStart(8, "0")}` }); // prettier-ignore
+    expect(added.statusCode, added.body).toBe(201);
+    expect((await byId())[0]).toBe(po);
+    await run((c) => pauseRun(c, at(8)));
+    // Held at the put-back's first move, the cup's own sessions locked: the delete then starts.
+    const [ticked, deleted] = await interleaved(
+      "INSERT ON tournament_history",
+      () => tickAt(w, d, 9),
+      `WHEN (NEW.action = 'session.delayed' AND NEW.session_id <> '${po}')`,
+    );
+    expect(deleted.statusCode, deleted.body).toBe(204);
+    expect(ticked.memo.held).toHaveLength(3);
   });
 });
