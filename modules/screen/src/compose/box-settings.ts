@@ -17,7 +17,16 @@ export interface PerLayout {
 /** `null` counts as `pulse`, as the zone's own layout always has. */
 export const ownLayoutId = (layoutId: string | null): string => layoutId ?? "pulse";
 
-export function boxSettingsFor(zone: PerLayout, layout: Layout): Settings {
+export function boxSettingsFor(zone: PerLayout, layout: Pick<Layout, "id">): Settings {
   if (layout.id === ownLayoutId(zone.layoutId)) return zone.regions;
   return zone.regionsByLayout?.[layout.id] ?? {};
 }
+
+/** What sets a box by hand: such a box is a hold (U3 A, #1496), never a living zone's setting. */
+const HAND_SET = ["widgets", "pin", "area", "hidden"] as const;
+
+/** The ids of the boxes `regions` set by hand. */
+export const handSetBoxes = (regions: Settings | null | undefined): string[] =>
+  Object.entries(regions ?? {})
+    .filter(([, s]) => HAND_SET.some((k) => s[k] !== undefined && s[k] !== null))
+    .map(([id]) => id);

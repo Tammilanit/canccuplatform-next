@@ -3,6 +3,7 @@
  * Six boxes (`dashboard`) and Quiet, each with a 9:16 variant; `living` names the rule, not a grid.
  */
 import { describe, expect, it } from "vitest";
+import { buildRegions } from "../src/compose/build.js";
 import { BUILT_IN_LAYOUTS, chooseLayout, themeLayouts } from "../src/compose/layouts.js";
 import type { Layout } from "../src/compose/layouts.js";
 import { LIVING, SHAPES } from "../src/compose/layouts-living.js";
@@ -91,5 +92,27 @@ describe("a held shape on a portrait screen", () => {
     expect(pick("split")).toBe("split");
     const theme = themeLayouts([{ id: "busy", name: "b", aspect: "16:9", grid: { columns: 12, rows: 12 }, regions: [{ id: "hero", area: { column: 1, row: 1, columns: 12, rows: 12 }, widgets: [] }] }]); // prettier-ignore
     expect(pick("busy", theme)).toBe("busy");
+  });
+});
+
+describe("a held layout with hand-set boxes on a portrait screen (U3 A)", () => {
+  const facts = { now: new Date("2026-03-14T18:10:00Z"), timeZone: "UTC", origin: "https://demo.example", eventName: "Demo Event", logoUrl: null, agenda: { current: [], next: [] }, venue: null, ticker: { text: null, until: null, source: null } } as never; // prettier-ignore
+  const build = (layoutId: string, regions: Record<string, Record<string, unknown>>, portrait = true) =>
+    buildRegions({ zone: { key: "main", layoutId, regions }, windowLayoutId: null, themeLayouts: [], portrait, facts }); // prettier-ignore
+
+  it("keeps the layout's own grid and its boxes until the crew lets go, as a landscape screen does", () => {
+    const hand = { hero: { area: { column: 1, row: 2, columns: 6, rows: 5 } }, rail: { widgets: [{ widget: "clock" }] } }; // prettier-ignore
+    const held = build("dashboard", hand);
+    expect(held.layout.id).toBe("dashboard");
+    expect(held.regions).toEqual(build("dashboard", hand, false).regions);
+    expect(held.regions.find((r) => r.id === "rail")?.widgets.map((w) => w.widget)).toEqual(["clock"]); // prettier-ignore
+    expect(build("pulse", { rail: { pin: { widget: "clock" } } }).layout.id).toBe("pulse");
+  });
+
+  it("draws the 9:16 variant when no box is set by hand", () => {
+    expect(build("dashboard", { hero: { dwell_seconds: 30 } }).layout.id).toBe(
+      "dashboard_portrait",
+    );
+    expect(build("pulse", {}).layout.id).toBe("pulse_portrait");
   });
 });

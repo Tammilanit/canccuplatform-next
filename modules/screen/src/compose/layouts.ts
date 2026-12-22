@@ -147,17 +147,20 @@ export function chooseLayout(opts: {
   heroSeconds?: number | undefined;
   /** The shape a `living` id draws (living.ts); absent: One big, as `null` drew. */
   shapeId?: string | undefined;
+  /** Whether the zone's settings for a layout id set a box by hand (box-settings.ts). */
+  handSet?: (id: string) => boolean;
 }): Layout {
   const own = builtInLayouts(opts.heroSeconds);
   const orientation = opts.portrait ? "portrait" : "landscape";
   // `living` names the rule, not a grid: it draws its shape's layout, a theme's grid first.
   const shaped = (id: string | null): string | null =>
     id !== LIVING ? id : isShape(opts.shapeId) ? SHAPES[opts.shapeId][orientation] : null;
-  // A held built-in shape draws its own 9:16 variant on a portrait screen, as a living one does.
+  // A held built-in shape draws its own 9:16 variant on a portrait screen, as a living one does,
+  // unless a box of it is set by hand: those boxes stay until the crew lets go (U3 A).
   const sideways = (id: string | null): string | null => {
     const shape = Object.values(SHAPES).find((s) => s.landscape === id);
-    const themed = opts.themeLayouts.some((l) => l.id === id);
-    return opts.portrait && shape !== undefined && !themed ? shape.portrait : id;
+    const kept = id === null || opts.themeLayouts.some((l) => l.id === id) || opts.handSet?.(id) === true; // prettier-ignore
+    return opts.portrait && shape !== undefined && !kept ? shape.portrait : id;
   };
   const find = (given: string | null): Layout | undefined => {
     const id = sideways(shaped(given));

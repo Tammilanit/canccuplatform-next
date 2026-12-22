@@ -4,20 +4,13 @@
  * never hand-set boxes), and the hold (`PUT /api/screen/zones/{zone_key}/hold`).
  */
 import type { FastifyInstance } from "fastify";
+import { handSetBoxes } from "./compose/box-settings.js";
 import { LIVING } from "./compose/layouts-living.js";
 import { forgetShape } from "./compose/shape-store.js";
 import { actorOf, assertWritable, body, invalidRequest, needs, notFound, tenantOf, versionConflict } from "./http.js"; // prettier-ignore
 import type { ZoneDeps } from "./zones.js";
 
 type Regions = Record<string, Record<string, unknown>>;
-
-/** What sets a box by hand: such a box is a hold (U3 A), never a living zone's setting. */
-const HAND_SET = ["widgets", "pin", "area", "hidden"] as const;
-
-const handSet = (regions: Regions | null | undefined): string[] =>
-  Object.entries(regions ?? {})
-    .filter(([, s]) => HAND_SET.some((k) => s[k] !== undefined && s[k] !== null))
-    .map(([id]) => id);
 
 /**
  * A zone saved before the living layout (`living_known` false) as it reads now: on `null`,
@@ -30,13 +23,13 @@ export function changeOver<
   // prettier-ignore
   if (row.living_known !== false) return row;
   const old = row.layout_id;
-  const living = (old === null || old === "pulse" || old === "dashboard") && handSet(row.regions).length === 0; // prettier-ignore
+  const living = (old === null || old === "pulse" || old === "dashboard") && handSetBoxes(row.regions).length === 0; // prettier-ignore
   return { ...row, layout_id: living ? LIVING : (old ?? "pulse") };
 }
 
 /** 400 for a living zone's `regions` that set a box by hand: that is a hold. */
 export function livingRegionsError(regions: Regions): string | null {
-  const [box] = handSet(regions);
+  const [box] = handSetBoxes(regions);
   if (box === undefined) return null;
   return `\`regions.${box}\` sets the box by hand, which holds the screen: hold a shape first (PUT …/hold), or leave out widgets, pin, area and hidden.`; // prettier-ignore
 }
