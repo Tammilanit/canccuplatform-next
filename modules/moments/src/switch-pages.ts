@@ -10,6 +10,7 @@ import type { AppDeps } from "./http.js";
 import { PREFIX, page, pageNeeds } from "./page-kit.js";
 import { runningMoments, titleOf } from "./store.js";
 import { momentsOn } from "./switch.js";
+import { loadTimes } from "./times.js";
 import { emergencyBox } from "./views.js";
 
 /** The paths that stay open while Moments is off: the emergency's page and its two actions. */
@@ -48,7 +49,13 @@ export function switchPages(pages: FastifyInstance, deps: AppDeps): void {
     "/emergency",
     { preHandler: pageNeeds(deps, EMERGENCY) },
     async (request, reply) => {
-      const [running] = await deps.db.tenant((c) => runningMoments(c, "class = 'emergency'"));
+      const [running, allClearSeconds] = await deps.db.tenant(
+        async (c) =>
+          [
+            (await runningMoments(c, "class = 'emergency'"))[0],
+            (await loadTimes(c)).all_clear_seconds,
+          ] as const,
+      );
       const { done, error } = request.query;
       return page(request, reply, deps, {
         title: "Emergency",
@@ -59,7 +66,10 @@ export function switchPages(pages: FastifyInstance, deps: AppDeps): void {
             : done
               ? notice({ kind: "ok", title: done })
               : ""
-        }${emergencyBox(running === undefined ? undefined : { title: titleOf(running) })}`,
+        }${emergencyBox(
+          running === undefined ? undefined : { title: titleOf(running) },
+          allClearSeconds,
+        )}`,
       });
     },
   );

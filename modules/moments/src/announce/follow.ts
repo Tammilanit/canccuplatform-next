@@ -1,9 +1,9 @@
 /**
  * The tick's turn for announcements (contracts/moments.md, Sending, scheduling, editing,
  * withdrawing): scheduled ones follow their run-of-show item and go out when due; live ones lose
- * their item (E15), count down to it as it moves, drop the "Updated" chip after 60 s, and end with
- * their card. From the rows
- * alone, so a restart loses nothing.
+ * their item (E15), count down to it as it moves, drop the "Updated" chip after the event's
+ * `updated_seconds` (#1485), and end with their card. From the rows alone, so a restart loses
+ * nothing.
  */
 import type { SqlClient } from "@lanstage/kit";
 import type { Engine } from "../engine.js";
