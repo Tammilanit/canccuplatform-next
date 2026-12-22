@@ -92,6 +92,20 @@ async def test_a_refused_zone_saves_nothing_and_keeps_the_form(
     assert await stored(world) == {}
 
 
+async def test_a_session_that_ended_before_the_zone_save_goes_to_sign_in(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    browser = await owner(world, caplog)
+    world.tenants.refuse = (401, "not_signed_in")
+    r = await browser.post(
+        "/admin/settings/admin",
+        data={"settings_version": "0", "timezone": "Europe/Stockholm", "language": "fi"},
+        headers=ORIGIN,
+    )
+    assert (r.status_code, r.headers.get("location")) == (303, "/admin/sign-in")
+    assert await stored(world) == {}
+
+
 async def test_the_settings_list_shows_the_event_records_zone(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:

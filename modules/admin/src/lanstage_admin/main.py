@@ -7,6 +7,7 @@ import logging
 import os
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 import uvicorn
@@ -78,14 +79,17 @@ def public_url() -> str | None:
         normal = normalize_public_url(raw)
     except ValueError as exc:
         raise SystemExit(f"LANSTAGE_PUBLIC_URL {raw!r}: {exc}") from exc
-    if raw != normal:
-        # Caddy reads the raw value and compares it exactly with "https://" + the request's host
-        # (deploy/Caddyfile, `@to-https`); any other spelling silently turns that redirect off.
+    parts = urlsplit(normal)
+    # Caddy reads the raw value and compares it exactly with "https://" + the request's host,
+    # which has no port (deploy/Caddyfile, `@to-https`): any other spelling, a port or a path
+    # silently turns that redirect off. A plain http URL has no redirect to lose.
+    edge = f"https://{parts.netloc.rsplit(':', 1)[0] if parts.port else parts.netloc}"
+    if parts.scheme == "https" and raw != edge:
         logging.getLogger("lanstage.admin").warning(
             "LANSTAGE_PUBLIC_URL %r is not written as %r: Caddy's redirect from plain http to"
             " https needs that exact form",
             raw,
-            normal,
+            edge,
         )
     return normal
 

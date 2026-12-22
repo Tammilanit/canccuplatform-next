@@ -159,6 +159,7 @@ document.addEventListener(
   (e) => {
     if (swallowClick) {
       swallowClick = false;
+      tapped = false;
       e.preventDefault();
       e.stopPropagation();
       return;
@@ -199,6 +200,8 @@ document.addEventListener("pointermove", (e) => {
 });
 for (const name of ["pointerup", "pointercancel"]) {
   document.addEventListener(name, () => {
+    // A cancelled touch (a scroll) ends with no click to take its tap: a later Enter must not.
+    if (name === "pointercancel") tapped = false;
     clearTimeout(pressTimer);
     pressFrom = undefined;
     if (swallowClick) setTimeout(() => (swallowClick = false), SWALLOW_MS);

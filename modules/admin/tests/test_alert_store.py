@@ -90,6 +90,20 @@ async def test_history_is_newest_first_and_pages_by_opening(store: AlertStore) -
     assert [i.id for i in rest] == ["inc2", "inc1"]
 
 
+async def test_history_pages_past_incidents_opened_at_one_time(store: AlertStore) -> None:
+    """One engine round opens several incidents at one time: a page boundary among them skips
+    none, as the next page starts after the last one shown by (opened_at, id)."""
+    same = [incident(n, f"screen:{n}", opened_at=T0) for n in range(1, 6)]
+    await store.save("demo", same)
+    page = await store.incidents("demo", closed=None, before=None, limit=2)
+    last = page[-1]
+    rest = await store.incidents(
+        "demo", closed=None, before=last.opened_at, before_id=last.id, limit=10
+    )
+    assert sorted(i.id for i in (*page, *rest)) == [f"inc{n}" for n in range(1, 6)]
+    assert len(page) + len(rest) == 5
+
+
 async def test_history_takes_open_and_closed_and_filters_by_kind(store: AlertStore) -> None:
     back = incident(1, "screen:a", closed_at=T0 + timedelta(hours=2))
     still = replace(incident(2, "bot"), kind="bot_offline")

@@ -327,6 +327,12 @@ class AlertEngine:
         for _ in range(TRIES):
             inc = await self._open_incident(scope, incident_id)
             was = inc.muted_until
+            if (
+                until is None
+                and was is None
+                and inc.subject not in await self.store.mutes(scope, self.clock())
+            ):
+                return inc  # no mute to end: nothing to audit or say
             inc, data = mute(inc, until, user, note, self.clock(), await self.in_window(scope))
             if not audited:
                 action = "admin.alert.muted" if until else "admin.alert.unmuted"
@@ -360,15 +366,22 @@ class AlertEngine:
         """D9: the storage read every 5 minutes, for every event with alerts or live."""
         now = self.clock()
         for tenant in sorted({*await self.store.alert_tenants(), *await self.others.live()}):
-            read = await self.others.storage(tenant)
-            if read is None:
-                continue
-            mark = storage_mark(await self.settings(tenant))
-            was = (await self.store.facts(tenant)).get("storage")
-            fact = storage_fact(was, read[0], read[1], mark, now)
-            if was is None and fact.ok:
-                continue  # nothing to say about a roomy event it never warned
-            await self.store.put_fact(tenant, fact)
+            try:
+                await self._read_storage(tenant, now)
+            except Exception:
+                # One event's trouble never holds the others' read, as in `tick`.
+                log.exception("storage read of an event failed", extra={"tenant": tenant})
+
+    async def _read_storage(self, tenant: str, now: datetime) -> None:
+        read = await self.others.storage(tenant)
+        if read is None:
+            return
+        mark = storage_mark(await self.settings(tenant))
+        was = (await self.store.facts(tenant)).get("storage")
+        fact = storage_fact(was, read[0], read[1], mark, now)
+        if was is None and fact.ok:
+            return  # nothing to say about a roomy event it never warned
+        await self.store.put_fact(tenant, fact)
 
     async def sweep(self) -> int:
         return await self.store.sweep_platform(self.clock() - RETENTION)

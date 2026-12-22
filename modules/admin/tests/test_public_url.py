@@ -78,3 +78,35 @@ def test_start_is_quiet_about_a_public_url_written_as_browsers_spell_it(
         with caplog.at_level("WARNING", logger="lanstage.admin"):
             public_url()
     assert caplog.records == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "edge"),
+    [
+        ("https://admin.example.test:8443", "https://admin.example.test"),
+        ("https://admin.example.test/x", "https://admin.example.test"),
+        ("https://[2001:db8::1]:8443", "https://[2001:db8::1]"),
+    ],
+)
+def test_start_warns_about_an_https_url_with_a_port_or_a_path(
+    raw: str, edge: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Normalising keeps a port and a path, but Caddy's comparison never matches them.
+    monkeypatch.setenv("LANSTAGE_PUBLIC_URL", raw)
+    with caplog.at_level("WARNING", logger="lanstage.admin"):
+        public_url()
+    assert [r.getMessage() for r in caplog.records] == [
+        f"LANSTAGE_PUBLIC_URL {raw!r} is not written as {edge!r}: Caddy's redirect from plain"
+        " http to https needs that exact form"
+    ]
+
+
+def test_start_is_quiet_about_any_http_url(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    # There is no redirect to turn off for a plain http public URL.
+    for raw in ("http://192.0.2.10/", "HTTP://Admin.Example.TEST:8080/sub/"):
+        monkeypatch.setenv("LANSTAGE_PUBLIC_URL", raw)
+        with caplog.at_level("WARNING", logger="lanstage.admin"):
+            public_url()
+    assert caplog.records == []

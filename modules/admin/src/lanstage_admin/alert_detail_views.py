@@ -260,4 +260,5 @@ def history_list(
 def older_link(shown: str, last: Incident | None) -> str:
     if last is None:
         return ""
-    return f"{HEALTH}/history?show={shown}&before={quote(last.opened_at.isoformat())}"
+    before = quote(last.opened_at.isoformat())
+    return f"{HEALTH}/history?show={shown}&before={before}&before_id={quote(last.id)}"

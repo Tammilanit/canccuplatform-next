@@ -105,7 +105,13 @@ def alert_routes(
             before = datetime.fromisoformat(raw) if raw else None
         except ValueError as exc:
             raise bad("before: a time") from exc
-        found = await engine.store.incidents(scope, closed=closed, before=before, limit=PAGE)
+        found = await engine.store.incidents(
+            scope,
+            closed=closed,
+            before=before,
+            limit=PAGE,
+            before_id=request.query_params.get("before_id") or None,
+        )
         newest = await engine.deliveries.newest(scope, [i.id for i in found])
         return JSONResponse(
             {

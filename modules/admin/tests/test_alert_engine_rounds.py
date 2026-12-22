@@ -289,3 +289,33 @@ def test_a_recovery_is_said_in_the_kind_s_words(
     kind: str, name: str, subject: str, parts: tuple[str, ...], back: str
 ) -> None:
     assert back_title(kind, name, subject=subject, parts=parts) == back
+
+
+async def test_one_event_s_failing_storage_read_holds_no_other_s() -> None:
+    desk = Desk()
+    for tenant in ("aaa", "demo"):
+        desk.live(tenant)
+        desk.others.used[tenant] = (95, 100)
+    settings = desk.engine.settings
+
+    async def failing(tenant: str) -> object:
+        if tenant == "aaa":
+            raise ConnectionError("tenants went away")
+        return await settings(tenant)
+
+    desk.engine.settings = failing  # type: ignore[assignment]
+    await desk.engine.reconcile_storage()
+    assert "storage" in await desk.store.facts("demo")
+    assert await desk.store.facts("aaa") == {}
+
+
+async def test_an_unmute_with_no_mute_running_changes_nothing() -> None:
+    desk = Desk()
+    desk.live()
+    await desk.event("screen.device.offline", device_id="dev1", zone_key="main")
+    await desk.tick(2)
+    [inc] = (await desk.store.open_incidents("demo")).values()
+    said = desk.said(DEMO)
+    unmuted = await desk.engine.mute("demo", inc.id, None, "u_crew", None)
+    assert unmuted.muted_until is None and unmuted.timeline == inc.timeline
+    assert desk.audits == [] and desk.said(DEMO) == said

@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from lanstage_kit import KitError, require_tenant
 from lanstage_kit.rights import Session
-from lanstage_kit.ui import icon, time_label
+from lanstage_kit.ui import time_label
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Route
@@ -36,9 +36,11 @@ from .alert_views import (
     HEALTH,
     STACK,
     Counts,
+    check_now,
     counts,
     event_parts,
     health_tabs,
+    may_act,
     muted_and_fixed,
     needs_you,
     platform_band,
@@ -74,13 +76,6 @@ async def delivery_of(
     """Each incident's `delivery` (admin.md, Alert delivery), for its "Not delivered" line."""
     rows = await engine.deliveries.newest(scope, [i.id for i in incidents])
     return {incident: shown(row) for incident, row in rows.items()}
-
-
-def check_now(base: str) -> str:
-    return (
-        f'<a class="lanstage-button lanstage-button--secondary" href="{base}?check=now">'
-        f"{icon('refresh')}Check now</a>"
-    )
 
 
 def last_check(last: datetime | None, zone: str) -> str:
@@ -141,9 +136,10 @@ def alert_pages(
 
     async def now_parts(request: Request) -> tuple[str, str, str]:
         """(the platform band, the rest, "Last check"): what health.js swaps every 10 s."""
-        scope, base, _, zone = await where(request, "admin.health.read")
+        scope, base, session, zone = await where(request, "admin.health.read")
         assert scope is not None
         now = engine.clock()
+        can = may_act(session)
         opened = sorted(
             (await engine.store.open_incidents(scope)).values(), key=lambda i: i.opened_at
         )
@@ -160,9 +156,11 @@ def alert_pages(
         storage = await engine.others.storage(scope)
         rest = (
             counts(Counts(len(needing), len(muted), len(fixed), word))
-            + needs_you(needing, base, now, zone, names, await delivery_of(engine, scope, needing))
+            + needs_you(
+                needing, base, now, zone, names, await delivery_of(engine, scope, needing), can
+            )
             + event_parts(await engine.store.facts(scope), word, flags, check, storage)
-            + muted_and_fixed(muted, fixed, base, zone, names, mutes)
+            + muted_and_fixed(muted, fixed, base, zone, names, mutes, can)
         )
         return platform_band(word), rest, last_check(check.at if check else None, zone)
 
@@ -217,6 +215,7 @@ def alert_pages(
                 before=before,
                 limit=PAGE,
                 kinds=FILTER_KINDS[shown],
+                before_id=request.query_params.get("before_id") or None,
             )
             rows = [Row(i, platform) for i in found]
             if len(found) == PAGE:
@@ -237,15 +236,7 @@ def alert_pages(
         inc = await engine.store.incident(scope, request.path_params["id"])
         if inc is None:
             raise KitError("No such incident.", status=404, code="not_found")
-        can = (
-            {"ack", "mute"}
-            if session.superadmin
-            else {
-                word
-                for word, right in (("ack", "admin.alerts.ack"), ("mute", "admin.alerts.mute"))
-                if session.has(right)
-            }
-        )
+        can = may_act(session)
         if fixes is not None and scope is None:
             # Only a part the sidecar may touch: screen's render pool, admin, or a part health
             # no longer reports would answer Logs and Restart with 404 `not_a_part`.
@@ -262,7 +253,10 @@ def alert_pages(
         body = incident_detail(inc, base, now, zone, names, can, delivery)
         if sheet and "mute" in can and inc.closed_at is None:
             ends = time_label(mute_until("1h", now, zone, None), zone)
-            body += mute_sheet(inc, f"{base}/incidents/{inc.id}", ends, base == HEALTH)
+            # "Until the event ends" only when it can (mute_until): a live event's end ahead.
+            live = (await engine.others.live()).get(scope) if scope else None
+            ahead = live is not None and live.ends_at is not None and live.ends_at > now
+            body += mute_sheet(inc, f"{base}/incidents/{inc.id}", ends, ahead)
         return await page(
             request,
             inc.title(),

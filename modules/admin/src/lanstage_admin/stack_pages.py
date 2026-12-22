@@ -12,10 +12,10 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from .alert_api import platform_alerts, set_alerts_until
+from .alert_api import bad, platform_alerts, set_alerts_until
 from .alert_engine import AlertEngine
-from .alert_pages import SCRIPT, Names, PlatformSession, check_now, delivery_of, people
-from .alert_views import STACK
+from .alert_pages import SCRIPT, Names, PlatformSession, delivery_of, people
+from .alert_views import STACK, check_now
 from .fix_actions import ConfirmRequired, FixActions
 from .fix_store import switch_on
 from .fix_views import card_actions, restart_dialog, restarts_today
@@ -118,6 +118,9 @@ def stack_pages(
             str(form.get("alerts_until_shown") or ""),
             bool(form.get("off")),
         )
+        if not day and not form.get("off"):
+            # Only Turn off turns it off: Turn on with the day emptied changes nothing.
+            raise bad("alerts_until: pick a day to turn alerts on until")
         await set_alerts_until(engine, session.user_id, day)
         return RedirectResponse(f"{STACK}?saved=1", status_code=303)
 
