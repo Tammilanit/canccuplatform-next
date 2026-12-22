@@ -114,11 +114,11 @@ class FixEngine:
             if not triggered and track == Track():
                 continue
             guard_clear = True
-            # Restarting a down part drops nothing its outage has not (fix_guard): its own read
-            # is left out of its guard.
-            skip = subject.removeprefix("part:") if rule.action == "restart" else None
+            # Restarting a down part drops nothing its outage has not (fix_guard): its own unread
+            # counts as clear.
+            down = subject.removeprefix("part:") if rule.action == "restart" else None
             if rule.guarded and triggered:
-                guard_clear = clear(await self.live(skip))
+                guard_clear = clear(await self.live(down))
             runs = await self.store.runs(scope, rule.key, subject, now - WINDOW)
             out = step(
                 rule,
@@ -137,16 +137,16 @@ class FixEngine:
                 detail = (
                     f"after {rule.max_tries} tries"
                     if out.do == "gave_up"
-                    else said(await self.live(skip))
+                    else said(await self.live(down))
                 )
                 row = FixRow(new_id(), now, subject, name, rule.action, out.do, rule.key)
                 await self.store.add(scope, replace(row, detail=detail))
                 await self.alerts.note(scope, subject, f"fix_{out.do}", detail)
 
-    async def live(self, skip: str | None = None) -> list[LiveWork]:
-        if skip not in self._work:
-            self._work[skip] = await live_work(self.alerts.others, self.clients, skip)
-        return self._work[skip]
+    async def live(self, down: str | None = None) -> list[LiveWork]:
+        if down not in self._work:
+            self._work[down] = await live_work(self.alerts.others, self.clients, down)
+        return self._work[down]
 
     async def _try(
         self, scope: Scope, rule: Rule, subject: str, name: str, now: datetime, track: Track
