@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { Dump } from "./discord-frame.mjs";
+import { Dump, md } from "./discord-frame.mjs";
 
 const post = (channel, body) => ({ method: "POST", path: `/channels/${channel}/messages`, body, status: 200 });
 const patch = (channel, id, body) => ({
@@ -91,4 +91,18 @@ test("run through a path with a space and a link, the script still runs (and ask
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("Discord's times read in the scene's clock: a time of day, and how long ago", () => {
+  const at = Date.UTC(2026, 10, 27, 9, 58) / 1000;
+  const now = "2026-11-27T10:00:00Z";
+  assert.equal(md(`since <t:${at}:t> (<t:${at}:R>)`, { now }), "since 09:58 (2 minutes ago)");
+  assert.equal(md(`<t:${at + 3600}:R>`, { now }), "in 58 minutes");
+});
+
+test("a role's or a person's mention takes the scene's name for it", () => {
+  assert.equal(md("<@&777>", { roles: { 777: "Crew on duty" } }), '<span class="mention">@Crew on duty</span>');
+  assert.equal(md("<@&778>"), '<span class="mention">@role</span>');
+  assert.equal(md("<@901>", { users: { 901: "Player Two" } }), '<span class="mention">@Player Two</span>');
+  assert.equal(md("<@902>"), '<span class="mention">@someone</span>');
 });

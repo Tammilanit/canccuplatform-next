@@ -211,7 +211,13 @@ class PgAlertStore:
 
     async def forget_tenant(self, tenant: str) -> None:
         async with self._conn(tenant) as conn:
-            for table in ("admin_incidents", "admin_alert_facts", "admin_alert_mutes"):
+            for table in (
+                "admin_incidents",
+                "admin_alert_facts",
+                "admin_alert_mutes",
+                "admin_alert_deliveries",
+                "admin_alert_webhooks",
+            ):
                 await conn.execute(f"DELETE FROM {table}")
         async with self._conn(None) as conn:
             await conn.execute("DELETE FROM admin_alert_tenants WHERE tenant_id = $1", tenant)
@@ -222,5 +228,8 @@ class PgAlertStore:
                 "DELETE FROM admin_platform_incidents"
                 " WHERE closed_at IS NOT NULL AND closed_at < $1",
                 before,
+            )
+            await conn.execute(
+                "DELETE FROM admin_platform_alert_deliveries WHERE created_at < $1", before
             )
         return int(done.split()[-1])

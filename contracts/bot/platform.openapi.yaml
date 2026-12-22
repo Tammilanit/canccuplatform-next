@@ -1,0 +1,105 @@
+# Part of bot.openapi.yaml: path items only, referenced from its `paths`
+# and linted through it (contracts/README.md, Shared components).
+# The platform guild for the platform's alerts (bot.md, Alerts in Discord; additive, #1303).
+/api/bot/platform/binding:
+  get:
+    tags: [superadmin]
+    operationId: getPlatformBinding
+    summary: The platform guild, or null
+    description: A superadmin's session on the superadmin hostname only; elsewhere 404.
+    responses:
+      "200":
+        $ref: "#/components/responses/Binding"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+  put:
+    tags: [superadmin]
+    operationId: putPlatformBinding
+    summary: Set the platform guild, its alert channel and role, and register `/platform` there
+    description: |
+      A superadmin's session on the superadmin hostname only. The shared bot must be in the guild (400
+      `bot_not_in_guild`), no event may hold it (409 `guild_bound`), and the channel and role must be the
+      guild's (400 `invalid_request`; the role is not @everyone). Audited as `bot.platform_binding.set`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [guild_id, alerts_channel_id]
+            properties:
+              guild_id:
+                type: string
+              alerts_channel_id:
+                type: string
+              alert_role_id:
+                type: [string, "null"]
+    responses:
+      "200":
+        description: The binding, and whether `/platform` is registered in the guild.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [binding, commands_registered]
+              properties:
+                binding:
+                  $ref: "#/components/schemas/PlatformBinding"
+                commands_registered:
+                  type: boolean
+      "400":
+        $ref: "../common.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+      "409":
+        description: "`guild_bound`: an event has bound that guild."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
+  delete:
+    tags: [superadmin]
+    operationId: deletePlatformBinding
+    summary: Clear the platform guild and remove `/platform` there
+    description: Audited as `bot.platform_binding.cleared`.
+    responses:
+      "204":
+        description: Cleared, or there was none.
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+components:
+  responses:
+    Binding:
+      description: The platform guild, or null.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [binding]
+            properties:
+              binding:
+                oneOf:
+                  - $ref: "#/components/schemas/PlatformBinding"
+                  - type: "null"
+  schemas:
+    PlatformBinding:
+      type: object
+      required: [guild_id, alerts_channel_id, alert_role_id, bound_by, bound_at]
+      properties:
+        guild_id:
+          type: string
+        alerts_channel_id:
+          type: string
+        alert_role_id:
+          type: [string, "null"]
+        bound_by:
+          type: string
+        bound_at:
+          type: string
+          format: date-time

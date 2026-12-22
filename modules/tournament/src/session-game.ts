@@ -29,7 +29,7 @@ export function gameOf(b: Body): GameIn {
 /** The game a change sends, resolved before the write from the session as it then stood. */
 export interface SentGame {
   game: GameOut;
-  host: string;
+  tenant: string;
   /** The session's game the change was resolved over. */
   over: GameOut;
 }
@@ -43,13 +43,13 @@ const gameIn = (s: SessionRow): GameOut => ({
 /** The game a change of `s` sends, resolved before the write; null when it sends no game. */
 export async function changedGame(
   deps: AppDeps,
-  host: string,
+  tenant: string,
   b: Body,
   s: SessionRow,
 ): Promise<SentGame | null> {
   if (b.game === undefined) return null;
   const over = gameIn(s);
-  return { game: await resolveGame(deps, host, gameOf(b), over), host, over };
+  return { game: await resolveGame(deps, tenant, gameOf(b), over), tenant, over };
 }
 
 /**
@@ -69,5 +69,5 @@ export async function gameAtWrite(
   const { over } = sent;
   if (over.id === now.id && over.name === now.name && over.art_url === now.art_url)
     return sent.game;
-  return resolveGame(deps, sent.host, gameOf(b), now);
+  return resolveGame(deps, sent.tenant, gameOf(b), now);
 }

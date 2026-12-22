@@ -119,6 +119,16 @@ class TestIncidents:
         assert desk.tick(60) == []
         assert desk.closed[0].closed_at is not None
 
+    def test_the_recovery_s_title_says_it_is_back(self) -> None:
+        desk = Desk()
+        desk.see("screen:a", "screen_dark")
+        desk.tick(2.1)
+        desk.see("screen:a", None)
+        desk.tick(0.6)
+        (_, opened), (_, back) = desk.events
+        assert opened["title"].endswith(" is dark")
+        assert back["title"] == opened["title"].removesuffix(" is dark") + " is back"
+
     def test_a_blip_back_inside_the_hold_keeps_the_same_incident(self) -> None:
         desk = Desk()
         desk.see("bot", "bot_offline")

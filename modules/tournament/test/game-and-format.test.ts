@@ -39,6 +39,8 @@ describe.skipIf(!DATABASE_URL)("a session's game and its format", () => {
   test("a catalogue game takes its name from the catalogue; an unknown id is refused", async () => {
     const s = await createSession(w, { game: { id: "g_arena" }, label: "" });
     expect(s.game).toEqual({ id: "g_arena", name: "Demo Arena", art_url: null });
+    // By the event's id, never its hostname: a module's read answers in every info-page mode.
+    expect(w.catalogueAsked).toEqual(["demo"]);
     expect(w.artAsked).toEqual([]);
     const bad = await w.call("lead", "POST", "/api/tournament/sessions", {
       game: { id: "g_nope", name: "Nope" },
@@ -94,6 +96,7 @@ describe.skipIf(!DATABASE_URL)("a session's game and its format", () => {
     });
     expect(r.body).toContain('value="g_arena"');
     expect(r.body).toContain("Steam store link");
+    expect(w.catalogueAsked).toEqual(["demo"]);
   });
 
   test("changing the format between a bracket and none adds or drops the single match", async () => {

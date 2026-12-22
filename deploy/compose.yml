@@ -342,7 +342,8 @@ services:
       LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
       LANSTAGE_TENANTS_URL: http://tenants:8080
       LANSTAGE_MATCHES_URL: http://matches:8080
-      # The session's game picker lists the games catalogue, in its order (D9 A).
+      # The session's game picker lists the games catalogue, in its order (D9 A), read as a module
+      # (contracts/games.md, For Tournament) so a draft, sign_in or venue_only event lists it too.
       LANSTAGE_GAMES_URL: http://games:8080
       LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
       LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
@@ -380,6 +381,11 @@ services:
       # admin and bot containers hold it. The placeholder runs only while the version is dev.
       LANSTAGE_BOT_ADMIN_KEY: ${LANSTAGE_BOT_ADMIN_KEY:-lanstage-local-only-bot-admin-key-change-me}
       LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
+      # Seals each event's alert webhook (#1303); the platform's comes from setup/install, and
+      # empty means no platform fallback.
+      LANSTAGE_SECRETS_KEY: ${LANSTAGE_SECRETS_KEY:-1:bGFuc3RhZ2UtbG9jYWwtb25seS1zZWNyZXRrZXktMzI=}
+      LANSTAGE_SECRETS_KEYS_RETIRED: ${LANSTAGE_SECRETS_KEYS_RETIRED:-}
+      LANSTAGE_PLATFORM_ALERT_WEBHOOK: ${LANSTAGE_PLATFORM_ALERT_WEBHOOK:-}
       # Settings and the profile are per tenant, resolved from the request's hostname.
       LANSTAGE_TENANTS_URL: http://tenants:8080
       # The home lists the event's zones from Screen (#782); it renders without them.
@@ -391,6 +397,8 @@ services:
       LANSTAGE_TOURNAMENT_URL: http://tournament:8080
       LANSTAGE_MOMENTS_URL: http://moments:8080
       LANSTAGE_NOTIFY_URL: http://notify:8080
+      # Alert settings name the alert channel and role as the bot says (#1303).
+      LANSTAGE_BOT_URL: http://bot:8080
       LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
       LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
       # The same switch as the tenants module's: admin serves the demo tenant on an IP literal
