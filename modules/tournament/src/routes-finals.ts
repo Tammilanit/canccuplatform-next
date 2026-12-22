@@ -23,7 +23,14 @@ import type { AppDeps } from "./http.js";
 import { cleanPhoto, photoBodies, readPhoto } from "./photos.js";
 import { leaderboardChanged, standingsOf } from "./points.js";
 import { syncEntrants } from "./sessions.js";
-import { mustSession, mustTournament, newId, onSession, remember } from "./store.js";
+import {
+  lockSessionsOf,
+  mustSession,
+  mustTournament,
+  newId,
+  onSession,
+  remember,
+} from "./store.js";
 import type { Actor } from "./types.js";
 import { body, idList } from "./validate.js";
 import { sessionView } from "./views.js";
@@ -135,6 +142,8 @@ export function finalsRoutes(app: FastifyInstance, deps: AppDeps): void {
     const tenant = tenantOf(request).tenant_id;
     const actor = actorOf(session);
     return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
+      // Before the tournament and the finalists: seatFinalists locks the final (lockSessionsOf).
+      await lockSessionsOf(c, request.params.tournament);
       const t = await mustTournament(c, request.params.tournament, true);
       const known = new Map((await standingsOf(c, t.id)).map((s) => [s.person.user_id, s.person]));
       const missing = ids.find((id) => !known.has(id));

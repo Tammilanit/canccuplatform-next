@@ -65,6 +65,12 @@ async function notUnderWay(x: StepCtx, before: Date | null = null): Promise<stri
 
 async function move(x: StepCtx, ids: string[], minutes: number): Promise<void> {
   if (minutes === 0) return;
+  // All of them in id order before the first move, as the privacy delete locks them
+  // (privacy-walkers.ts, lockSessions); the moves go by start (#1453).
+  await x.c.query(
+    `SELECT id FROM tournament_sessions WHERE id = ANY($1::text[]) ORDER BY id FOR UPDATE`,
+    [ids],
+  );
   for (const id of ids) {
     const s = await x.c.query(`SELECT status FROM tournament_sessions WHERE id = $1`, [id]);
     const status = (s.rows[0] as { status: string } | undefined)?.status;

@@ -30,7 +30,7 @@ import {
 } from "./sessions.js";
 import { changedGame, gameOf } from "./session-game.js";
 import { seatFinalists } from "./routes-finals.js";
-import { mustSession, mustTournament, onSession, remember } from "./store.js";
+import { lockSessionsOf, mustSession, mustTournament, onSession, remember } from "./store.js";
 import type { Loaded, Work } from "./store.js";
 import type { Actor } from "./types.js";
 import { body } from "./validate.js";
@@ -117,6 +117,8 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
           ? (await mustTournament(c, b.tournament_id)).id
           : await defaultTournament(c, deps.now());
       const n = readNewSession(game, b, tournament, idFor(request, "ts", "session"));
+      // Before the new final's rows: seatFinalists locks the other finals (lockSessionsOf).
+      if (n.is_final) await lockSessionsOf(c, tournament);
       await insertSession(deps, c, tenant, n, keyFor(request, "run"), files);
       await remember(c, {
         tournament_id: tournament,

@@ -7,7 +7,7 @@ import type { SqlClient } from "@lanstage/kit";
 import { conflict } from "./errors.js";
 import type { AppDeps } from "./http.js";
 import { keepRun } from "./sessions.js";
-import { onSession, remember } from "./store.js";
+import { lockSessionsOf, onSession, remember } from "./store.js";
 import type { Loaded, Work } from "./store.js";
 import type { Actor, RunView } from "./types.js";
 
@@ -50,6 +50,14 @@ export async function delaySession(
   minutes: number,
   scope: "session" | "following",
 ): Promise<Loaded> {
+  if (scope === "following") {
+    // The following sessions come by start, not by id: all of them before any (lockSessionsOf).
+    const { rows } = await c.query(`SELECT tournament_id FROM tournament_sessions WHERE id = $1`, [
+      id,
+    ]);
+    const s = rows[0] as { tournament_id: string } | undefined;
+    if (s !== undefined) await lockSessionsOf(c, s.tournament_id);
+  }
   const done = await onSession(deps, c, id, actor, async (w) => {
     if (w.l.s.status === "finished" || w.l.s.status === "cancelled")
       throw conflict("session_started", "The session is over.");
