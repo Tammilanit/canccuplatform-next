@@ -190,30 +190,35 @@ function check(name: string, c: Case, order: () => readonly LayoutRegion[]): voi
 }
 
 describe("the hand-over's rules on every built-in layout", () => {
-  it("holds for every set of waiting boxes, every hero trade, the run of show on and off", () => {
-    const rnd = random(1154);
-    let cases = 0;
-    for (const layout of BUILT_IN_LAYOUTS) {
-      const ids = layout.regions.map((r) => r.id);
-      for (const heroRegion of [null, ...ids]) {
-        const regions = traded(layout.regions, {}, heroRegion);
-        for (const waiting of subsets(ids)) {
-          for (const runOfShow of [false, true]) {
-            const c = {
-              regions,
-              waiting: new Set(waiting),
-              stacked: isUpright(layout),
-              runOfShow,
-              grid: layout.grid,
-            };
-            check(`${layout.id}, hero in ${String(heroRegion)}`, c, () => shuffle(rnd, regions));
-            cases++;
+  // Every built-in, the living layout's shapes too (#1496): twice the walk of the six.
+  it(
+    "holds for every set of waiting boxes, every hero trade, the run of show on and off",
+    { timeout: 60_000 },
+    () => {
+      const rnd = random(1154);
+      let cases = 0;
+      for (const layout of BUILT_IN_LAYOUTS) {
+        const ids = layout.regions.map((r) => r.id);
+        for (const heroRegion of [null, ...ids]) {
+          const regions = traded(layout.regions, {}, heroRegion);
+          for (const waiting of subsets(ids)) {
+            for (const runOfShow of [false, true]) {
+              const c = {
+                regions,
+                waiting: new Set(waiting),
+                stacked: isUpright(layout),
+                runOfShow,
+                grid: layout.grid,
+              };
+              check(`${layout.id}, hero in ${String(heroRegion)}`, c, () => shuffle(rnd, regions));
+              cases++;
+            }
           }
         }
       }
-    }
-    expect(cases).toBeGreaterThan(1000);
-  });
+      expect(cases).toBeGreaterThan(1000);
+    },
+  );
 });
 
 describe("the hand-over's rules on zones tiled at random", () => {
@@ -319,32 +324,36 @@ describe("the composed boxes' rules on every built-in layout", () => {
     };
   }
 
-  it("never overlaps, keeps each box over its own area, and grows nothing with none waiting", () => {
-    const rnd = random(4511);
-    for (const layout of BUILT_IN_LAYOUTS) {
-      const ids = layout.regions.map((r) => r.id);
-      for (let i = 0; i < 300; i++) {
-        const waiting = i === 0 ? [] : subset(rnd, ids);
-        const heroRegion = rnd() < 0.5 ? null : pick(rnd, ids);
-        const runOfShow = rnd() < 0.5;
-        const showcase = rnd() < 0.5 ? "keep" : undefined;
-        const portrait = rnd() < 0.5;
-        const given = input(layout, waiting, runOfShow, heroRegion, portrait, showcase);
-        const text = `${layout.id}: ${JSON.stringify({ waiting, heroRegion, runOfShow, showcase, portrait })}`; // prettier-ignore
-        const out = buildRegions(given).regions.filter((r) => !r.id.startsWith("_"));
-        expect(overlapping(out), `boxes overlap; ${text}`).toEqual([]);
-        const own = areaMap(traded(layout.regions, given.zone.regions, heroRegion));
-        const hero = out.find((r) => r.role === "hero");
-        // The hero fills first (contracts/screen.md): grown as for a showcase, the boxes it keeps
-        // stack beside it by the growth's rule, so only the hero then keeps its own area.
-        const filled = hero !== undefined && !covers(own[hero.id] as Area, hero.area);
-        for (const r of filled ? [hero] : out) {
-          expect(covers(r.area, own[r.id] as Area), `${r.id} left its own area; ${text}`).toBe(
-            true,
-          );
+  it(
+    "never overlaps, keeps each box over its own area, and grows nothing with none waiting",
+    { timeout: 60_000 },
+    () => {
+      const rnd = random(4511);
+      for (const layout of BUILT_IN_LAYOUTS) {
+        const ids = layout.regions.map((r) => r.id);
+        for (let i = 0; i < 300; i++) {
+          const waiting = i === 0 ? [] : subset(rnd, ids);
+          const heroRegion = rnd() < 0.5 ? null : pick(rnd, ids);
+          const runOfShow = rnd() < 0.5;
+          const showcase = rnd() < 0.5 ? "keep" : undefined;
+          const portrait = rnd() < 0.5;
+          const given = input(layout, waiting, runOfShow, heroRegion, portrait, showcase);
+          const text = `${layout.id}: ${JSON.stringify({ waiting, heroRegion, runOfShow, showcase, portrait })}`; // prettier-ignore
+          const out = buildRegions(given).regions.filter((r) => !r.id.startsWith("_"));
+          expect(overlapping(out), `boxes overlap; ${text}`).toEqual([]);
+          const own = areaMap(traded(layout.regions, given.zone.regions, heroRegion));
+          const hero = out.find((r) => r.role === "hero");
+          // The hero fills first (contracts/screen.md): grown as for a showcase, the boxes it keeps
+          // stack beside it by the growth's rule, so only the hero then keeps its own area.
+          const filled = hero !== undefined && !covers(own[hero.id] as Area, hero.area);
+          for (const r of filled ? [hero] : out) {
+            expect(covers(r.area, own[r.id] as Area), `${r.id} left its own area; ${text}`).toBe(
+              true,
+            );
+          }
+          if (waiting.length === 0) expect(areaMap(out), `a box grew; ${text}`).toEqual(own);
         }
-        if (waiting.length === 0) expect(areaMap(out), `a box grew; ${text}`).toEqual(own);
       }
-    }
-  });
+    },
+  );
 });

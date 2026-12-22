@@ -3,6 +3,8 @@
  * regions). Layouts are theming data in the theme.schema.json `layout` shape; the built-ins are
  * used while the theme has none of that id.
  */
+import { HEADER, HERO, RAIL, TICKER, VENUE_RAIL, at, landscape, w } from "./layout-parts.js";
+import { LIVING, SHAPES, isShape, livingBuiltIns } from "./layouts-living.js";
 import { DEFAULT_TIMES } from "./times.js";
 
 export interface Area {
@@ -52,57 +54,6 @@ export interface Layout {
   header?: "separate" | "shared";
   regions: LayoutRegion[];
 }
-
-const at = (column: number, row: number, columns: number, rows: number): Area => ({
-  column,
-  row,
-  columns,
-  rows,
-});
-const w = (...types: string[]): WidgetEntry[] => types.map((widget) => ({ widget }));
-
-// The hub QR is a widget of its own, so it stays on the venue rail when the venue has nothing to
-// show or its read fails (one hub QR per screen, plan U4); `checkin_qr` is left to the zones that
-// want it, because check-in is never mandatory (0027) and a built-in would put it on every screen.
-const VENUE_RAIL: WidgetEntry[] = [
-  { widget: "qr", props: { url: "/notify/", label: "The event hub" } },
-  { widget: "venue_info" },
-  { widget: "food_status" },
-];
-// The idle rotation (#787 D1): the PO's items in the PO's order. One whose source has nothing is
-// skipped (`skip_empty`), so a screen plays only what the event has. Tonight's highlight, the
-// surge, the bracket and "Today in numbers" stay for the zones that list them. The coming hours
-// are the run of show's Hours page (#1088), so the hero no longer shows them a second time; Right
-// now (`stats`) is never a hero turn (region.ts, NOT_HERO, #1105).
-const HERO: WidgetEntry[] = w(
-  "countdown",
-  "food_status",
-  "leaderboard",
-  "now_playing",
-  "photo",
-  "playlist",
-);
-// A milestone's card holds the rail for its 5 minutes when one is reached (#919), else is skipped.
-const RAIL = w("agenda_now", "countdown", "milestone");
-
-const HEADER = (): LayoutRegion => ({
-  id: "header",
-  area: at(1, 1, 12, 1),
-  widgets: w("logo", "clock"),
-});
-const TICKER = (): LayoutRegion => ({
-  id: "ticker",
-  area: at(1, 12, 12, 1),
-  layer: 1,
-  widgets: w("ticker"),
-});
-const landscape = (id: string, name: string, regions: LayoutRegion[]): Layout => ({
-  id,
-  name,
-  aspect: "16:9",
-  grid: { columns: 12, rows: 12 },
-  regions,
-});
 
 // The six of contracts/screen.md, Built-in layouts, in the order Studio offers them. Dashboard's
 // boxes are six different ones (sheet 10); its statistics show `empty` until the bot has counted
@@ -168,6 +119,7 @@ const builtIns = (hero: number): Layout[] => [
       { id: "ticker", area: at(1, 16, 6, 1), widgets: w("ticker") },
     ],
   },
+  ...livingBuiltIns(hero),
 ];
 
 export const BUILT_IN_LAYOUTS: readonly Layout[] = builtIns(DEFAULT_TIMES.hero_turn_seconds);
@@ -187,15 +139,23 @@ export function chooseLayout(opts: {
   portrait: boolean;
   /** The event's `hero_turn_seconds`; absent: the default. */
   heroSeconds?: number | undefined;
+  /** The shape a `living` id draws (living.ts); absent: One big, as `null` drew. */
+  shapeId?: string | undefined;
 }): Layout {
   const own =
     opts.heroSeconds === undefined || opts.heroSeconds === DEFAULT_TIMES.hero_turn_seconds
       ? BUILT_IN_LAYOUTS
       : builtIns(opts.heroSeconds);
-  const find = (id: string | null): Layout | undefined =>
-    id === null
+  const orientation = opts.portrait ? "portrait" : "landscape";
+  // `living` names the rule, not a grid: it draws its shape's layout, a theme's grid first.
+  const shaped = (id: string | null): string | null =>
+    id !== LIVING ? id : isShape(opts.shapeId) ? SHAPES[opts.shapeId][orientation] : null;
+  const find = (given: string | null): Layout | undefined => {
+    const id = shaped(given);
+    return id === null
       ? undefined
       : (opts.themeLayouts.find((l) => l.id === id) ?? own.find((l) => l.id === id));
+  };
   const fallback = opts.portrait ? "pulse_portrait" : "pulse";
   return (
     find(opts.windowLayoutId) ??
@@ -254,7 +214,8 @@ export function themeLayouts(value: unknown): Layout[] {
       (r): r is LayoutRegion =>
         isObject(r) && typeof r.id === "string" && isObject(r.area) && Array.isArray(r.widgets),
     );
-    if (regions.length === 0) return [];
+    // A theme can replace a shape's grid, never hide the rule that picks the shape (#1496).
+    if (regions.length === 0 || l.id === LIVING) return [];
     const { header, ...rest } = l as unknown as Layout;
     // An unknown `header` would split or merge by accident; without it the screen's default holds.
     const known = header === "separate" || header === "shared";
