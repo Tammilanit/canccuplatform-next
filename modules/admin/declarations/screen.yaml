@@ -126,11 +126,11 @@ settings:
     max: 300
     label: "A milestone: full screen for (seconds)"
     short: Milestone full screen
-    help: "Then its box for the rest of its 5 minutes. 0: straight to its box."
+    help: "Then its box for the rest of its time on screen. 0: straight to its box."
     default: 60
     strip:
       - { text: "{value}", full: true }
-      - { text: "then its box (the rail) for the rest of its 5 min" }
+      - { text: "then its box (the rail) for the rest of its time" }
   - key: photo_pop_seconds
     type: integer
     min: 30
@@ -166,6 +166,97 @@ settings:
       - { text: "opening", full: true }
       - { text: "the hero or its box" }
       - { text: "the last {value}", full: true }
+  # Every time the hall sees (#1486): the defaults, ranges and their reads are the screen
+  # module's (modules/screen/src/compose/times.ts); a value out of range plays the default.
+  - key: box_turn_seconds
+    type: integer
+    min: 5
+    max: 300
+    label: "A box: each turn for (seconds)"
+    short: Box turn
+    help: "How long a box shows each of its items before the next, where neither the layout nor the zone sets its own."
+    default: 15
+  - key: hero_turn_seconds
+    type: integer
+    min: 15
+    max: 300
+    label: "The hero: each turn for (seconds)"
+    short: Hero turn
+    help: "The big box of the built-in layouts, long enough to read across the hall. The venue box beside it turns with it."
+    default: 45
+  - key: page_seconds
+    type: integer
+    min: 4
+    max: 30
+    label: "A long list: each page for (seconds)"
+    short: List page
+    help: "Every page on the screens turns in step: the header's chips and the food box's two views as long, the run of show, the hot game and the tournament's pages a little longer each."
+    default: 8
+    strip:
+      - { text: "a list's page · {value}" }
+      - { text: "the other pages in step" }
+  - key: news_seconds
+    type: integer
+    min: 30
+    max: 600
+    label: "Something new: news for (seconds)"
+    short: News
+    help: "A new leader, photo or count takes the next turn of the box that turns first, if that turn comes within this time."
+    default: 90
+  - key: chip_lead_minutes
+    type: integer
+    min: 5
+    max: 180
+    label: "Header chips: show this long before their time (minutes)"
+    short: Header chips
+    help: "A food order's close or arrival and quiet hours appear beside the clock this long before their time."
+    default: 30
+  - key: lower_third_lead_minutes
+    type: integer
+    min: 0
+    max: 60
+    label: "The band over the slideshow: names what starts within (minutes)"
+    short: Band names the next item
+    help: "The band at the foot of the hero's slideshow says what is next when it starts within this time. 0: never."
+    default: 15
+  - key: lower_third_seconds
+    type: integer
+    min: 5
+    max: 60
+    label: "The band over the slideshow: shows for (seconds)"
+    short: Band shows for
+    help: "From a slide change, at most twice in every other run of the slideshow."
+    default: 15
+  - key: spotlight_lead_minutes
+    type: integer
+    min: 0
+    max: 30
+    label: "A countdown: spotlight this long before its start (minutes)"
+    short: Countdown spotlight
+    help: "A running countdown glows in its box this long before its start. 0: never."
+    default: 5
+  - key: milestone_minutes
+    type: integer
+    min: 1
+    max: 30
+    label: "A milestone: on screen for (minutes)"
+    short: Milestone in all
+    help: "Its full screen included; never shorter than the full screen."
+    default: 5
+    strip:
+      - { text: "full screen", full: true }
+      - { text: "then its box, {value} in all" }
+  - key: tourney_hot_seconds
+    type: integer
+    min: 0
+    max: 300
+    label: "A tournament's lobby, teams and called matches: full screen for (seconds)"
+    short: Tournament call full screen
+    help: "When each opens, before it shares the screen. 0: straight to the hero. The champion's and the finalists' timings are each tournament's own."
+    default: 60
+    strip:
+      - { text: "{value}", full: true }
+      - { text: "then the hero" }
 groups:
   - id: playing
     label: Playing
@@ -178,6 +269,18 @@ groups:
       - progress_bars
       - burn_in_drift
       - hot_game_seconds
+  - id: turns
+    label: Turns and pages
+    description: How long each thing stays before the next takes its turn.
+    keys: [box_turn_seconds, hero_turn_seconds, page_seconds, news_seconds]
+  - id: coming_up
+    label: Coming up
+    description: How early the screens point at what starts next.
+    keys:
+      - chip_lead_minutes
+      - lower_third_lead_minutes
+      - lower_third_seconds
+      - spotlight_lead_minutes
   - id: motion
     label: Motion
     description: How lively the screens move, unless a zone pins its own level.
@@ -197,7 +300,12 @@ groups:
   - id: big_moments
     label: Big moments, full screen first
     description: "A bar inside each full-screen view shows how long it stays. Confetti, fireworks, streamers and sparkles follow each zone's motion level and stand still at \"none\" and with reduced motion. The champion's and the finalists' timings are each tournament's own."
-    keys: [food_full_minutes, milestone_full_seconds, photo_pop_seconds]
+    keys:
+      - food_full_minutes
+      - milestone_full_seconds
+      - milestone_minutes
+      - photo_pop_seconds
+      - tourney_hot_seconds
     previews:
       - { caption: "“Pizza is here”, first minute", look: poster }
       - { caption: "then, after its full screen", look: dashboard }
