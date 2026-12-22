@@ -11,17 +11,28 @@ from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
 
+import pytest
 from conftest import API, SHARED_ID, Env
 from fakes import connector
 from lanstage_kit.testing import discord as fake_discord
-from test_counts import T0, at, feed, feeds, message, of, snapshot
+from test_counts import GUILD, T0, at, feed, message, new_feeds, of, snapshot
 
 from lanstage_bot.client import DiscordClient
 from lanstage_bot.feeds import Feeds
-from lanstage_bot.gateway import Connector
+from lanstage_bot.gateway import Connector, Transport
 from lanstage_bot.router import FEEDS, INTENTS, Directory, Handler, Router
 
 FLAGS = sorted(set(FEEDS.values()))
+
+
+@pytest.fixture
+async def counting(env: Env) -> Feeds:
+    """test_counts' event on its guild, at T0."""
+    env.contexts["ev-a"]["flags"] = dict.fromkeys(FLAGS, True)
+    await env.platform_sql("INSERT INTO bot_guild_routes VALUES ($1, 'ev-a', $2)", GUILD, SHARED_ID)
+    env.deps.now = lambda: T0
+    env.keys.now_ms = int(T0.timestamp() * 1000)
+    return new_feeds(env)
 
 
 async def minutes(env: Env) -> list[tuple[object, object]]:
@@ -29,7 +40,8 @@ async def minutes(env: Env) -> list[tuple[object, object]]:
     return [(r["minute"], r["online"]) for r in rows]
 
 
-async def test_nothing_is_counted_while_the_client_is_not_ready(env: Env, feeds: Feeds) -> None:
+async def test_nothing_is_counted_while_the_client_is_not_ready(env: Env, counting: Feeds) -> None:
+    feeds = counting
     ready = True
     feeds.ready = lambda: ready
     await at(env, feeds, T0)
@@ -47,7 +59,8 @@ async def test_nothing_is_counted_while_the_client_is_not_ready(env: Env, feeds:
     assert len(of(env, "bot.activities.counted")) == 1
 
 
-async def test_counts_come_back_after_two_good_minutes(env: Env, feeds: Feeds) -> None:
+async def test_counts_come_back_after_two_good_minutes(env: Env, counting: Feeds) -> None:
+    feeds = counting
     ready = False
     feeds.ready = lambda: ready
     await at(env, feeds, T0)
@@ -69,7 +82,8 @@ async def test_counts_come_back_after_two_good_minutes(env: Env, feeds: Feeds) -
     assert presence["online"] == 2
 
 
-async def test_a_minute_with_a_short_drop_is_no_good_minute(env: Env, feeds: Feeds) -> None:
+async def test_a_minute_with_a_short_drop_is_no_good_minute(env: Env, counting: Feeds) -> None:
+    feeds = counting
     states = iter([True, False, True])
     ready = True
     feeds.ready = lambda: ready
@@ -90,7 +104,7 @@ def failing(fake: fake_discord.FakeDiscord, down: Callable[[], bool]) -> Connect
     """The fake's gateway, unreachable while `down` says so: Discord's outage."""
     inner = connector(fake)
 
-    async def connect(url: str):  # type: ignore[no-untyped-def]
+    async def connect(url: str) -> Transport:
         if down():
             raise OSError("Discord is unreachable")
         return await inner(url)
@@ -137,8 +151,11 @@ async def test_an_outage_on_the_fake_discord_counts_no_zero_and_no_rush(env: Env
         on_status=lambda c: None,
         on_dispatch=router.dispatch,
     )
-    feeds.ready = lambda: client.status["status"] == "ready"
-    ready = lambda: client.status["status"] == "ready"  # noqa: E731
+
+    def ready() -> bool:
+        return bool(client.status["status"] == "ready")
+
+    feeds.ready = ready
     await client.start()
     try:
         await until(ready, "ready")
