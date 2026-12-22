@@ -85,7 +85,9 @@ async def settle_now(d: Deps, guild: str) -> bool:
     try:
         return await settle(d, guild)
     except Exception:
-        log.warning("writing /platform in guild %s broke; the sweep tries again", guild, exc_info=True)
+        log.warning(
+            "writing /platform in guild %s broke; the sweep tries again", guild, exc_info=True
+        )
         return False
 
 

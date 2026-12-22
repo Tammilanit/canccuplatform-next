@@ -8,7 +8,6 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
-
 from conftest import SHARED_ID, Env
 from lanstage_kit.testing.discord import FakeGuild
 from test_alerts_discord import alerting
