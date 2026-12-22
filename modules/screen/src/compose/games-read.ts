@@ -1,7 +1,7 @@
 /**
  * The games module's reads for the hot game and Playing now's art (contracts/games.md, For the
  * screens; #1265): the event's entries, each with its art and status, and the surges on now. Each
- * answer is kept per event in Valkey as the bot's are (bot-live.ts, keptRead), so every container
+ * answer is kept per event in Valkey as the bot's are (kept-read.ts, keptRead), so every container
  * draws the same and a games module that is down leaves the boxes as they were for 5 minutes.
  * An event of the games stream drops the kept answer it moves (`gamesMoved`), so a new surge
  * reaches the screens at once; each counted minute marks the surges to be read again (their
@@ -9,7 +9,7 @@
  */
 import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
-import { BOT_REREAD_MS, keptChangesAt, keptRead } from "./bot-live.js";
+import { BOT_REREAD_MS, keptChangesAt, keptRead } from "./kept-read.js";
 import type { GameRead, LiveSurge } from "./hot-game.js";
 
 /** Both reads answer null when the games module is down or refuses, so a screen never goes blank. */
@@ -105,16 +105,16 @@ export async function readGames(
   let entries: GamesFacts["entries"] = null;
   if (wants.entries && sources.gamesEntries !== undefined) {
     const read = sources.gamesEntries;
-    const { answer, kept } = await keptRead(kv, entriesKey(), () => read(tenant), (k) => nowMs - k.read_at >= REREAD_MS, nowMs); // prettier-ignore
+    const { answer, kept, retryAt } = await keptRead(kv, entriesKey(), () => read(tenant), (k) => nowMs - k.read_at >= REREAD_MS, nowMs); // prettier-ignore
     entries = answer === null ? null : new Map(answer.map((g) => [g.id, g]));
-    const at = keptChangesAt(kept, answer !== null, nowMs, REREAD_MS);
+    const at = keptChangesAt(kept, answer !== null, nowMs, REREAD_MS, retryAt);
     if (at !== null) changes.push(at);
   }
   let surges: LiveSurge[] | null = null;
   if (wants.surges && sources.gamesSurges !== undefined) {
     const read = sources.gamesSurges;
     const stale = (await kv.get(staleKey())) !== null;
-    const { answer, kept } = await keptRead(
+    const { answer, kept, retryAt } = await keptRead(
       kv,
       surgesKey(),
       async () => {
@@ -130,7 +130,7 @@ export async function readGames(
       nowMs,
     );
     surges = answer;
-    const at = keptChangesAt(kept, answer !== null && answer.length > 0, nowMs, REREAD_MS);
+    const at = keptChangesAt(kept, answer !== null && answer.length > 0, nowMs, REREAD_MS, retryAt);
     if (at !== null) changes.push(at);
     // Still behind the counted minute: read again at the first chance.
     if (kept !== null && (await kv.get(staleKey())) !== null) changes.push(Math.max(kept.read_at + BOT_REREAD_MS, nowMs + 1)); // prettier-ignore

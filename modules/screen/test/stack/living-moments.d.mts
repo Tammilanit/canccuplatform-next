@@ -6,3 +6,6 @@ export function withMoments(view: string): <S>(s: S) => S;
 
 /** Each strip frame's time, in ms from the strip's first stage. */
 export const MOMENTS_FRAMES_MS: Record<string, number[]>;
+
+/** Why frame `n` of `view` can no longer be shot at `now`, or null. */
+export function frameLate(view: string, n: number, start: number, now: number): string | null;

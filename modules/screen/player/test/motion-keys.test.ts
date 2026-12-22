@@ -12,7 +12,7 @@ import { fitGameRows } from "../src/rows-fit.js";
 import { DEFAULT_TEMPLATES } from "../src/templates.js";
 import { renderTree } from "../src/tree.js";
 import type { TreeNode } from "../src/tree.js";
-import { el, f, sec } from "../src/tree-build.js";
+import { el, f, sec, t } from "../src/tree-build.js";
 
 const STYLE = motionStyleOf(undefined);
 const T0 = Date.parse("2026-06-01T20:00:00Z");
@@ -161,6 +161,19 @@ describe("the motion layer keys each value by its row's id and field (#1396, #13
     redraw(["19:00", "20:00"], T0, 1);
     redraw(["20:00"], T0 + 1000, 2);
     expect(played(box)).toEqual(["Pizza order closes", "20:00"]);
+  });
+
+  // #1413 (tree.ts:163): the key joined the fields drawn, so an optional inline section that came
+  // or went with the update changed the key, and the number beside it did not roll.
+  it("rolls a number whose theme's optional suffix shows at the same update", () => {
+    const counts: TreeNode[] = [sec("rows", el("span", "count", [f("count"), sec("suffix", t(" "), f("suffix"))]))]; // prettier-ignore
+    const redraw = (count: number, suffix: string | null, at: number, v: number) => {
+      box.replaceChildren(...renderTree(counts, { rows: [{ id: "a", count, suffix }] }));
+      layer.apply(root, "calm", STYLE, at, undefined, v);
+    };
+    redraw(12, null, T0, 1);
+    redraw(13, "h", T0 + 1000, 2);
+    expect(played(box)).toEqual(["13 h roll"]);
   });
 
   // PR #1398 review: the Other games row the fit adds holds hours in Top games, as the server's own
