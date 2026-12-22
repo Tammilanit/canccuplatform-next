@@ -13,7 +13,7 @@ import type { AgendaItem, ZoneFacts } from "../src/compose/widgets.js";
 import { noSources } from "../src/compose/sources.js";
 import { refreshZone } from "../src/push/device-state.js";
 import { MemoryFanout, MemoryZoneStore } from "../src/push/store.js";
-import { DATABASE_URL, call, context, harness } from "./helpers.js";
+import { DATABASE_URL, call, context, harness, holdMain } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
 const NOW = Date.parse("2026-03-14T20:00:00Z");
@@ -173,6 +173,7 @@ describe.skipIf(!DATABASE_URL)("a zone with a chip coming", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await harness();
+    await holdMain(h);
     await call(h, "GET", "/api/screen/zones", { session: "admin" });
   });
   afterAll(async () => {

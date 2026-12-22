@@ -4,7 +4,16 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { menuFor } from "@lanstage/ui";
-import { DATABASE_URL, SESSIONS, TENANTS, call, context, harness, pairDevice } from "./helpers.js";
+import {
+  DATABASE_URL,
+  SESSIONS,
+  TENANTS,
+  call,
+  context,
+  harness,
+  pairDevice,
+  holdMain,
+} from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
 describe.skipIf(!DATABASE_URL)("studio pages", () => {
@@ -13,6 +22,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     SESSIONS.zoner = ["screen.zones.write"];
     SESSIONS.viewer = ["screen.devices.read"];
     h = await harness();
+    await holdMain(h);
   });
   afterAll(async () => {
     Reflect.deleteProperty(SESSIONS, "zoner");
@@ -252,7 +262,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     const regions = { venue_rail: { hidden: true }, rail: { area } };
     const put = await call(h, "PUT", "/api/screen/zones/main", {
       session: "admin",
-      body: { key: "main", name: "Main", regions, revision: zone.revision },
+      body: { key: "main", name: "Main", layout_id: "pulse", regions, revision: zone.revision },
     });
     expect(put.statusCode, put.body).toBe(200);
     const body = (await page("/admin/screen/zones/main", "zoner")).body;
@@ -299,9 +309,10 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     expect(dash).toContain("data-statistics-note");
     expect(body).not.toContain("data-statistics-note");
     expect(dash).not.toMatch(/data-pick="[a-z_]+"[^>]*\shidden[\s>=]/);
+    // The main zone is held on Pulse here (holdMain): its own layout, asked or unknown.
     for (const asked of ["pulse", "nope"]) {
       expect((await page(`/admin/screen/zones/main?layout=${asked}`, "zoner")).body).toContain(
-        'data-layout=""',
+        'data-layout="pulse"',
       );
     }
     await call(h, "PUT", "/api/screen/zones/main", {

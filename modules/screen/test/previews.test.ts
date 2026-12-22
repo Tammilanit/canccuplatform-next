@@ -10,7 +10,7 @@ import { applyOverrideEvent } from "../src/compose/overrides.js";
 import type { DraftTheme } from "../src/compose/sources.js";
 import type { Kv } from "../src/kv.js";
 import { announcePreview, endExpired, runningPreview, startPreview } from "../src/preview/store.js";
-import { DATABASE_URL, call, code, pairDevice } from "./helpers.js";
+import { DATABASE_URL, call, code, pairDevice, holdMain } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 import { harness } from "./helpers.js";
 import { pushClient } from "./sse.js";
@@ -30,6 +30,7 @@ describe.skipIf(!DATABASE_URL)("a preview on a screen", () => {
   let client: ReturnType<typeof pushClient>;
   beforeAll(async () => {
     h = await harness();
+    await holdMain(h);
     await h.app.listen({ host: "127.0.0.1", port: 0 });
     client = pushClient(h, (h.app.server.address() as AddressInfo).port);
     h.sources.theme = {
@@ -233,13 +234,13 @@ describe.skipIf(!DATABASE_URL)("a preview on a screen", () => {
     expect(JSON.stringify(shown.regions)).toContain("Semi-finals");
     const zone = await call(h, "POST", `/api/screen/zones/main/preview?at=${ahead(180)}`, {
       session: "admin",
-      body: { key: "main", name: "Main" },
+      body: { key: "main", name: "Main", layout_id: "pulse" },
     });
     expect(zone.statusCode).toBe(200);
     expect(JSON.stringify(zone.json())).toContain("Semi-finals");
     const late = await call(h, "POST", `/api/screen/zones/main/preview?at=${ahead(-120)}`, {
       session: "admin",
-      body: { key: "main", name: "Main" },
+      body: { key: "main", name: "Main", layout_id: "pulse" },
     });
     expect(late.statusCode).toBe(400);
     h.sources.agendaItems = null;
@@ -278,7 +279,7 @@ describe.skipIf(!DATABASE_URL)("a preview on a screen", () => {
     const preview = async (query: string) => {
       const r = await call(h, "POST", `/api/screen/zones/main/preview${query}`, {
         session: "admin",
-        body: { key: "main", name: "Main" },
+        body: { key: "main", name: "Main", layout_id: "pulse" },
       });
       expect(r.statusCode).toBe(200);
       const state = r.json<{
@@ -297,7 +298,7 @@ describe.skipIf(!DATABASE_URL)("a preview on a screen", () => {
     expect(await preview("")).toMatchObject({ hero: "ov_rank_a" });
     const bad = await call(h, "POST", "/api/screen/zones/main/preview?ranks=ov_rank_b:high", {
       session: "admin",
-      body: { key: "main", name: "Main" },
+      body: { key: "main", name: "Main", layout_id: "pulse" },
     });
     expect(bad.statusCode).toBe(400);
     for (const id of ["ov_rank_a", "ov_rank_b"]) {

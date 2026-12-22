@@ -4,6 +4,8 @@
  * (contracts/theme.schema.json, `widget`), so the composed state never meets a shape it cannot draw.
  * Unknown fields are refused rather than stored: a typo in Studio would otherwise save silently.
  */
+import { LIVING } from "./compose/layouts-living.js";
+import { livingRegionsError } from "./zones-living.js";
 import { boxProblem } from "./compose/boxes.js";
 import { BUILT_IN_LAYOUTS, themeLayouts } from "./compose/layouts.js";
 import { MOTION_LEVELS } from "./compose/motion.js";
@@ -277,12 +279,15 @@ export function zoneInput(value: unknown): ZoneInput {
   if (typeof name !== "string" || name.trim().length < 1 || name.length > 80) {
     throw invalidRequest("`name` must be 1 to 80 characters.");
   }
-  const layout = value.layout_id ?? null;
-  if (layout !== null && (typeof layout !== "string" || !NAME_RE.test(layout))) {
-    throw invalidRequest("`layout_id` must be a layout id such as `pulse`, or null.");
+  // `null` is the living layout (#1496, U3 A), stored by its id.
+  const layout = value.layout_id ?? LIVING;
+  if (typeof layout !== "string" || !NAME_RE.test(layout)) {
+    throw invalidRequest("`layout_id` must be a layout id such as `living` or `busy`, or null.");
   }
   const regions = regionsOf(value.regions ?? {}, "regions");
-  const byLayout = regionsByLayout(value.regions_by_layout ?? {}, layout ?? "pulse");
+  const handSet = layout === LIVING ? livingRegionsError(regions) : null;
+  if (handSet !== null) throw invalidRequest(handSet);
+  const byLayout = regionsByLayout(value.regions_by_layout ?? {}, layout);
   const pool = poolInput(value.pool ?? {});
   const header = value.header ?? null;
   if (header !== null) oneOf(header, HEADERS, "`header`");

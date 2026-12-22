@@ -1,0 +1,92 @@
+/**
+ * The living layout's zone rules (#1496, plan D5 and D7): zones saved before it change over when
+ * read (Pulse and Dashboard without hand-set boxes play living, the rest stay held), reading
+ * writes nothing, a living zone's `regions` never set a box by hand, and the hold swaps settings.
+ */
+import { withTenant } from "@lanstage/kit";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { changeOver } from "../src/zones-living.js";
+import { DATABASE_URL, call, code, events, harness } from "./helpers.js";
+import type { Harness } from "./helpers.js";
+
+describe("the change-over of a zone saved before", () => {
+  const old = (layout_id: string | null, regions = {}) => ({
+    layout_id,
+    regions,
+    living_known: false,
+  });
+  it("reads Pulse, Dashboard and null without hand-set boxes as living", () => {
+    for (const id of [null, "pulse", "dashboard"])
+      expect(changeOver(old(id)).layout_id).toBe("living");
+    expect(changeOver(old("pulse", { hero: { dwell_seconds: 30, idle: "next" } })).layout_id).toBe("living"); // prettier-ignore
+  });
+
+  it("keeps a zone with a box set by hand held, its boxes as they are", () => {
+    const pinned = old(null, { rail: { pin: { widget: "leaderboard" } } });
+    expect(changeOver(pinned)).toEqual({ ...pinned, layout_id: "pulse" });
+    expect(changeOver(old("dashboard", { hero: { area: { column: 1, row: 2, columns: 6, rows: 5 } } })).layout_id).toBe("dashboard"); // prettier-ignore
+    expect(changeOver(old("split")).layout_id).toBe("split");
+  });
+
+  it("leaves a zone saved since as it is", () => {
+    expect(changeOver({ layout_id: "pulse", regions: {}, living_known: true }).layout_id).toBe("pulse"); // prettier-ignore
+  });
+});
+
+describe.skipIf(!DATABASE_URL)("living zones through the routes", () => {
+  let h: Harness;
+  beforeAll(async () => {
+    h = await harness();
+  });
+  afterAll(async () => {
+    await h.close();
+  });
+  const zone = async () => (await call(h, "GET", "/api/screen/zones/main", { session: "admin" })).json<Record<string, unknown>>(); // prettier-ignore
+  const raw = () => withTenant("alpha", () => h.db.tenant(async (c) => (await c.query(`SELECT layout_id, living_known, revision FROM screen_zones WHERE key = 'main'`)).rows[0])); // prettier-ignore
+  beforeEach(async () => {
+    await zone();
+    await withTenant("alpha", () => h.db.tenant((c) => c.query(`UPDATE screen_zones SET layout_id = NULL, regions = '{}', regions_by_layout = '{}', living_known = false WHERE key = 'main'`))); // prettier-ignore
+  });
+
+  it("reads an old zone as living and writes nothing on the read", async () => {
+    expect((await zone()).layout_id).toBe("living");
+    expect(await raw()).toMatchObject({ layout_id: null, living_known: false });
+  });
+
+  it("refuses a living zone's box set by hand, naming the box", async () => {
+    const z = await zone();
+    const res = await call(h, "PUT", "/api/screen/zones/main", { session: "admin", body: { ...z, regions: { rail: { widgets: [{ widget: "clock" }] } } } }); // prettier-ignore
+    expect(res.statusCode).toBe(400);
+    expect(res.json<{ error: { message: string } }>().error.message).toContain("regions.rail");
+  });
+
+  it("holds a shape, keeping the living settings for the let-go, and lets go", async () => {
+    const z = await zone();
+    const living = { hero: { dwell_seconds: 30 } };
+    const put = await call(h, "PUT", "/api/screen/zones/main", { session: "admin", body: { ...z, regions: living } }); // prettier-ignore
+    expect(put.statusCode).toBe(200);
+    expect(await raw()).toMatchObject({ layout_id: "living", living_known: true });
+    const before = events(h, "screen.zone.saved").length;
+    const held = await call(h, "PUT", "/api/screen/zones/main/hold", { session: "admin", body: { layout_id: "busy", revision: put.json<{ revision: number }>().revision } }); // prettier-ignore
+    expect(held.json()).toMatchObject({
+      layout_id: "busy",
+      regions: {},
+      regions_by_layout: { living },
+    });
+    expect(events(h, "screen.zone.saved").length).toBe(before + 1);
+    expect(h.audits.at(-1)).toMatchObject({ action: "screen.zone.changed", changes: { layout_id: { from: "living", to: "busy" } } }); // prettier-ignore
+    const stale = await call(h, "PUT", "/api/screen/zones/main/hold", { session: "admin", body: { layout_id: null, revision: 1 } }); // prettier-ignore
+    expect(code(stale)).toBe("version_conflict");
+    const back = await call(h, "PUT", "/api/screen/zones/main/hold", { session: "admin", body: { layout_id: null, revision: held.json<{ revision: number }>().revision } }); // prettier-ignore
+    expect(back.json()).toMatchObject({
+      layout_id: "living",
+      regions: living,
+      regions_by_layout: {},
+    });
+  });
+
+  it("makes a new zone living", async () => {
+    const res = await call(h, "POST", "/api/screen/zones", { session: "admin", body: { key: "hall", name: "Hall" } }); // prettier-ignore
+    expect(res.json()).toMatchObject({ layout_id: "living" });
+  });
+});

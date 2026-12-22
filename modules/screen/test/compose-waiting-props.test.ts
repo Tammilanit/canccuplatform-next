@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { buildRegions } from "../src/compose/build.js";
 import type { BuildInput } from "../src/compose/build.js";
-import { BUILT_IN_LAYOUTS } from "../src/compose/layouts.js";
+import { BUILT_IN_LAYOUTS, chooseLayout } from "../src/compose/layouts.js";
 import type { Area, Layout, LayoutRegion } from "../src/compose/layouts.js";
 import { traded } from "../src/compose/showcase.js";
 // Every rule the properties name (a line, a run of show, a run, touching) is compose's own
@@ -329,14 +329,16 @@ describe("the composed boxes' rules on every built-in layout", () => {
     { timeout: 60_000 },
     () => {
       const rnd = random(4511);
-      for (const layout of BUILT_IN_LAYOUTS) {
-        const ids = layout.regions.map((r) => r.id);
+      for (const held of BUILT_IN_LAYOUTS) {
         for (let i = 0; i < 300; i++) {
+          const portrait = rnd() < 0.5;
+          // A held shape draws its 9:16 variant on a portrait screen (#1496): the boxes are its.
+          const layout = chooseLayout({ windowLayoutId: null, zoneLayoutId: held.id, themeLayouts: [], portrait }); // prettier-ignore
+          const ids = layout.regions.map((r) => r.id);
           const waiting = i === 0 ? [] : subset(rnd, ids);
           const heroRegion = rnd() < 0.5 ? null : pick(rnd, ids);
           const runOfShow = rnd() < 0.5;
           const showcase = rnd() < 0.5 ? "keep" : undefined;
-          const portrait = rnd() < 0.5;
           const given = input(layout, waiting, runOfShow, heroRegion, portrait, showcase);
           const text = `${layout.id}: ${JSON.stringify({ waiting, heroRegion, runOfShow, showcase, portrait })}`; // prettier-ignore
           const out = buildRegions(given).regions.filter((r) => !r.id.startsWith("_"));

@@ -1,6 +1,6 @@
 /** The header's zone name (contracts/screen.md, Header and hub QR, `screen_name`; sheet 16). */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DATABASE_URL, call, code, harness, pairDevice } from "./helpers.js";
+import { DATABASE_URL, call, code, harness, pairDevice, holdMain } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
 interface Zone {
@@ -12,6 +12,7 @@ describe.skipIf(!DATABASE_URL)("screen_name", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await harness();
+    await holdMain(h);
     for (const key of ["hall", "bar"]) {
       await call(h, "POST", "/api/screen/zones", { session: "admin", body: { key, name: key } });
     }

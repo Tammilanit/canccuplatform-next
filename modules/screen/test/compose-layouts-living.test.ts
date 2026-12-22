@@ -81,3 +81,15 @@ describe("choosing a living zone's layout", () => {
     expect(chooseLayout({ windowLayoutId: null, zoneLayoutId: LIVING, themeLayouts: theme, portrait: false, shapeId: "busy" }).regions).toHaveLength(1); // prettier-ignore
   });
 });
+
+describe("a held shape on a portrait screen", () => {
+  it("draws the shape's own 9:16 variant, unless a theme replaces the shape", () => {
+    const pick = (zoneLayoutId: string, themeLayouts: Layout[] = []) => chooseLayout({ windowLayoutId: null, zoneLayoutId, themeLayouts, portrait: true }).id; // prettier-ignore
+    expect(pick("pulse")).toBe("pulse_portrait");
+    expect(pick("busy")).toBe("busy_portrait");
+    expect(pick("dashboard")).toBe("dashboard_portrait");
+    expect(pick("split")).toBe("split");
+    const theme = themeLayouts([{ id: "busy", name: "b", aspect: "16:9", grid: { columns: 12, rows: 12 }, regions: [{ id: "hero", area: { column: 1, row: 1, columns: 12, rows: 12 }, widgets: [] }] }]); // prettier-ignore
+    expect(pick("busy", theme)).toBe("busy");
+  });
+});

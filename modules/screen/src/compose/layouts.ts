@@ -150,8 +150,14 @@ export function chooseLayout(opts: {
   // `living` names the rule, not a grid: it draws its shape's layout, a theme's grid first.
   const shaped = (id: string | null): string | null =>
     id !== LIVING ? id : isShape(opts.shapeId) ? SHAPES[opts.shapeId][orientation] : null;
+  // A held built-in shape draws its own 9:16 variant on a portrait screen, as a living one does.
+  const sideways = (id: string | null): string | null => {
+    const shape = Object.values(SHAPES).find((s) => s.landscape === id);
+    const themed = opts.themeLayouts.some((l) => l.id === id);
+    return opts.portrait && shape !== undefined && !themed ? shape.portrait : id;
+  };
   const find = (given: string | null): Layout | undefined => {
-    const id = shaped(given);
+    const id = sideways(shaped(given));
     return id === null
       ? undefined
       : (opts.themeLayouts.find((l) => l.id === id) ?? own.find((l) => l.id === id));
