@@ -163,8 +163,8 @@ async function main(): Promise<void> {
     // CI's stack finds and reads game art with the fake: no run asks Steam.
     games:
       process.env.LANSTAGE_TOURNAMENT_ART === "fake" && config.version === "dev"
-        ? fakeArt(httpGames(process.env.LANSTAGE_GAMES_URL ?? ""))
-        : httpGames(process.env.LANSTAGE_GAMES_URL ?? ""),
+        ? fakeArt(httpGames(process.env.LANSTAGE_GAMES_URL ?? "", service))
+        : httpGames(process.env.LANSTAGE_GAMES_URL ?? "", service),
     people: tenantsPeople(tenantsUrl, service),
     members: everySessionIsMember,
     filesDir: FILES_DIR,

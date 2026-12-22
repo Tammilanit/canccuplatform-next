@@ -342,7 +342,8 @@ services:
       LANSTAGE_MIGRATE_DATABASE_URL: postgres://lanstage_migrator:${LANSTAGE_DB_MIGRATOR_PASSWORD:-lanstage-local-only-migrator}@postgres:5432/lanstage
       LANSTAGE_TENANTS_URL: http://tenants:8080
       LANSTAGE_MATCHES_URL: http://matches:8080
-      # The session's game picker lists the games catalogue, in its order (D9 A).
+      # The session's game picker lists the games catalogue, in its order (D9 A), read as a module
+      # (contracts/games.md, For Tournament) so a draft, sign_in or venue_only event lists it too.
       LANSTAGE_GAMES_URL: http://games:8080
       LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
       LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}
