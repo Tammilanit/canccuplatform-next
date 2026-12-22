@@ -11,7 +11,7 @@ import pytest
 from fakes import MemoryKeys
 
 from lanstage_bot.lease import lease_key, lease_value, runs_on
-from lanstage_bot.pool import Pool
+from lanstage_bot.pool import Pool, ask_reconnect
 from lanstage_bot.status import StatusBoard
 
 SHARED = "100000000000000002"
@@ -267,3 +267,19 @@ async def test_a_tick_in_flight_at_shutdown_opens_no_further_client(world: World
     await ticking
     assert opened == [SHARED]
     assert await world.keys.get(lease_key(OWN)) is None
+
+
+async def test_a_reconnect_asked_for_closes_and_opens_the_client_once(world: World) -> None:
+    """Admin's Reconnect (#1304): whichever container holds the client sees the ask on its next
+    tick, opens it again on the same token, and the ask is used up."""
+    holder, other = world.pool("c1"), world.pool("c2")
+    world.wanted[OWN] = "own-token"
+    await holder.tick()
+    await other.tick()
+    await ask_reconnect(world.keys, OWN)
+    await other.tick()  # not its client: the ask waits for the holder
+    await holder.tick()
+    first, again = [c for c in world.opened if c.application_id == OWN]
+    assert first.stopped and again.started and again.token == "own-token"
+    await holder.tick()
+    assert len([c for c in world.opened if c.application_id == OWN]) == 2

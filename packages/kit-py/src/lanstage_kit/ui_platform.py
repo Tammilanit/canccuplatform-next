@@ -11,7 +11,15 @@ from datetime import UTC, datetime
 from .ui_base import esc, icon
 
 # (id, label, label in the phone's bar, href, icon) by group; only pages that exist.
-PLATFORM_MENU = (("Platform", (("stack", "Stack health", "Stack", "/admin/stack", "pulse"),)),)
+PLATFORM_MENU = (
+    (
+        "Platform",
+        (
+            ("stack", "Stack health", "Stack", "/admin/stack", "pulse"),
+            ("fixes", "Fixes", "Fixes", "/admin/fixes", "refresh"),
+        ),
+    ),
+)
 
 
 def _here(item_id: str, current: str | None) -> str:

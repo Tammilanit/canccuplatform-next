@@ -6,9 +6,11 @@
 // named for its frame, `pvb-health-<frame>-<width>`, so a reviewer holds it against the frame;
 // `health` keeps them apart from the control room's `pvb-02` and `pvb-03` (#744). The
 // platform down state (sheet 13) and Stack health (plan-stack-health) are the trouble pass's
-// (demo-screenshots-pages.mjs), which holds notify stopped.
+// (demo-screenshots-pages.mjs), which holds notify stopped. `--gave-up` takes frame 07 C (#1304),
+// an auto-fix that gave up on the demo event's bot, after scripts/demo-screenshots-fixes.sql
+// opened that incident once the trouble pass was done, so no other Health shot shows it.
 // Usage: node demo-screenshots-health.mjs [--dry-run] [--base BASE_URL] [--out DIR] [--groups LIST]
-//          [--check]   (the groups and the check as in demo-screenshots.mjs)
+//          [--check] [--gave-up]   (the groups and the check as in demo-screenshots.mjs)
 import { mkdirSync } from "node:fs";
 import { parseArgs } from "node:util";
 import {
@@ -26,6 +28,7 @@ const { values: opts } = parseArgs({
     out: { type: "string", default: "screenshots" },
     groups: { type: "string", default: GROUPS.join(",") },
     check: { type: "boolean", default: false },
+    "gave-up": { type: "boolean", default: false },
   },
 });
 const base = new URL(opts.base);
@@ -92,7 +95,16 @@ const LISTED = [
   ["pvb-plan-alert-settings-where-1280", "/admin/health-view/alerts", DESK, whereAlertsGo],
   ["pvb-plan-alert-settings-where-390", "/admin/health-view/alerts", PHONE, WHERE],
 ];
-const SHOTS = pickGroups(opts.groups).has("admin") ? LISTED : [];
+const GAVE_UP = [
+  [
+    "pvb-07c-390",
+    "/admin/health-view/incidents/inc_demo_gave_up",
+    PHONE,
+    says("Fix gave up", "Auto-fix gave up", "token refused"),
+  ],
+];
+const admin = pickGroups(opts.groups).has("admin");
+const SHOTS = !admin ? [] : opts["gave-up"] ? GAVE_UP : LISTED;
 
 if (opts["dry-run"]) {
   if (SHOTS.length === 0) process.exit(0);
@@ -103,6 +115,15 @@ if (opts["dry-run"]) {
     console.log(
       `  ${name}.png  ${at(path)}  (${width}×${height}, the seeded incidents)`,
     );
+  if (admin && !opts["gave-up"]) {
+    console.log(
+      "then, after scripts/demo-screenshots-fixes.sql opens the bot's gave-up incident:",
+    );
+    for (const [name, path, { width, height }] of GAVE_UP)
+      console.log(
+        `  ${name}.png  ${at(path)}  (${width}×${height}, --gave-up)`,
+      );
+  }
   process.exit(0);
 }
 if (SHOTS.length === 0) process.exit(0);

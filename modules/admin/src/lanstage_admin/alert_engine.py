@@ -69,6 +69,8 @@ Settings = Callable[[str], Awaitable[Mapping[str, Any]]]
 """The event's admin settings (the alert group among them)."""
 Audit = Callable[[Scope, str, str, str, dict[str, Any]], Awaitable[None]]
 """(tenant or None, actor user id, action, target id, changes): tenants' audit log."""
+Extra = Callable[[Scope], Awaitable[Mapping[str, Fact]]]
+"""More facts of a scope from another source: the fixes' "gave up" and "blocked" (#1304)."""
 
 
 class MuteRefused(KitError):
@@ -140,6 +142,7 @@ class AlertEngine:
         self.audit = audit
         self.clock = clock
         self.parts = PartWatch()
+        self.extra: Extra | None = None
         self.deliveries: DeliveryStore = MemoryDeliveryStore()
         self.fallback: Fallback | None = None
         """The webhook fallback (#1303): None until main.py gives it a webhook to post to."""
@@ -164,7 +167,12 @@ class AlertEngine:
         if self.parts.checked:
             # Before a new engine's first check every part would look gone, and an open platform
             # incident would close as "back" only to open again on the next check.
-            await self._step(None, self.parts.folded, Timing(), self.parts.grace, now)
+            more = await self._extra(None)
+
+            def platform(open_subjects: set[str]) -> Mapping[str, Fact]:
+                return {**self.parts.folded(open_subjects), **more}
+
+            await self._step(None, platform, Timing(), self.parts.grace, now)
         try:
             await self._flush(None)
         except Exception:
@@ -174,12 +182,30 @@ class AlertEngine:
         for tenant in sorted(tenants):
             try:
                 timing = timing_of(await self.settings(tenant))
-                facts = await self.store.facts(tenant)
+                facts = {**await self.store.facts(tenant), **await self._extra(tenant)}
                 await self._step(tenant, partial(fold_zones, facts), timing, {}, now)
                 await self._flush(tenant)
             except Exception:
                 # One event's trouble never holds the others' alerts.
                 log.exception("alerts of an event failed", extra={"tenant": tenant})
+
+    async def _extra(self, scope: Scope) -> Mapping[str, Fact]:
+        return {} if self.extra is None else await self.extra(scope)
+
+    async def note(
+        self, scope: Scope, subject: str, what: str, fix: str, by: str | None = None
+    ) -> None:
+        """A fix's entry on the subject's open incident's timeline (#1304): "waited", "gave up"
+        and each try are entries, never a change of the incident's state (legacy P4). None when
+        no incident of that subject is open; another save meanwhile is tried again."""
+        for _ in range(TRIES):
+            inc = (await self.store.open_incidents(scope)).get(subject)
+            if inc is None:
+                return
+            if await self.store.save(
+                scope, [inc.noted(self.clock(), what, fix=fix, actor_user_id=by)]
+            ):
+                return
 
     async def _step(
         self,

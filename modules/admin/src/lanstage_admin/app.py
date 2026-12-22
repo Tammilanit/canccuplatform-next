@@ -40,6 +40,9 @@ from .event_pages import event_routes
 from .event_zone import KEY as ZONE_KEY
 from .event_zone import MODULE as ZONE_MODULE
 from .event_zone import EventZone
+from .fix_actions import FixActions
+from .fix_api import fix_routes
+from .fix_pages import fix_pages
 from .health import HealthWatch
 from .home_routes import home_routes
 from .internal_people import internal_routes
@@ -77,6 +80,7 @@ def create_app(
     tenants_api: TenantsApi | None = None,
     dev: DevSignIn | None = None,
     alerts: AlertEngine | None = None,
+    fixes: FixActions | None = None,
     parts_api: PartsApi | None = None,
 ) -> Starlette:
     """`viewer` reads a cookie's session as the kit does, for pages that need no right; without
@@ -308,9 +312,12 @@ def create_app(
                 event_time_zone,
                 event_flags,
                 names_of,
+                fixes,
             ),
             *webhook_page_routes(alerts, need),
-            *stack_pages(alerts, platform_session, watch, names_of),
+            *stack_pages(alerts, platform_session, watch, names_of, fixes),
+            *fix_routes(fixes, need, platform_session),
+            *fix_pages(fixes, platform_session, names_of),
             Route("/static/ui.css", static_ui_css, methods=["GET"]),
             Route("/static/{name}.js", static_script, methods=["GET"]),
             *profile_routes(service, auth, need, zone, guard),
