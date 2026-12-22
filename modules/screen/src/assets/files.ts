@@ -116,7 +116,10 @@ export async function lockFiles(c: SqlClient, names: Iterable<string>): Promise<
 
 export interface Placed {
   name: string;
-  /** Bytes reserved for a file new to the event; the caller releases them if it rolls back. */
+  /**
+   * Bytes reserved for a file new to the event. A rollback never gives them back inline (#1431):
+   * tenants then counts bytes no row holds, and the upkeep's recount (upkeep.ts) settles that.
+   */
   reserved: number;
 }
 
@@ -140,25 +143,20 @@ export async function place(
     return { name, reserved: 0 };
   }
   // The caller holds the count lock until this transaction ends (write.ts), so a recount sees
-  // these bytes in the row or not at all.
+  // these bytes in the row or not at all: a rollback from here on leaves them to the recount.
   await storage.reserve(temp.bytes);
-  try {
-    // The row first: if the rename then fails, the caller's rollback takes the row, and no file
-    // is left on disk without one.
-    await c.query("INSERT INTO screen_files (name, mime_type, size_bytes) VALUES ($1, $2, $3)", [
-      name,
-      file.mime,
-      temp.bytes,
-    ]);
-    const target = filePath(root, name);
-    await onVolume(async () => {
-      await mkdir(dirname(target), { recursive: true });
-      await rename(temp.path, target);
-    });
-  } catch (err) {
-    await storage.release(temp.bytes);
-    throw err;
-  }
+  // The row first: if the rename then fails, the caller's rollback takes the row, and no file
+  // is left on disk without one.
+  await c.query("INSERT INTO screen_files (name, mime_type, size_bytes) VALUES ($1, $2, $3)", [
+    name,
+    file.mime,
+    temp.bytes,
+  ]);
+  const target = filePath(root, name);
+  await onVolume(async () => {
+    await mkdir(dirname(target), { recursive: true });
+    await rename(temp.path, target);
+  });
   // A rollback after this collects the file as an orphan, whose forget cancels the offer.
   await files.offer(`files/${name}`, temp.bytes);
   return { name, reserved: temp.bytes };
@@ -190,9 +188,9 @@ export async function dropUnreferenced(c: SqlClient, names: string[]): Promise<D
 /**
  * After the commit that deleted their rows (or the rollback that never kept them): unlinks each
  * file unless an upload has brought its row back meanwhile. The caller gave their bytes back
- * already: before that commit (write.ts, under the count lock), or for a rolled-back upload just
- * before calling this. A failure leaves an orphan file, never a missing one; the storage upkeep
- * removes it.
+ * already, before that commit (write.ts, under the count lock); a rolled-back upload's bytes are
+ * the recount's (upkeep.ts). A failure leaves an orphan file, never a missing one; the storage
+ * upkeep removes it.
  */
 export async function collect(
   db: Db,

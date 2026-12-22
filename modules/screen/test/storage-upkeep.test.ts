@@ -166,7 +166,7 @@ describe.skipIf(!DATABASE_URL)("storage upkeep", () => {
     );
   });
 
-  it("gives a rolled-back upload's bytes back before a recount can count without them", async () => {
+  it("counts a rolled-back upload's bytes the same in a recount right after it and in the next", async () => {
     const first = await upload(h, "/api/screen/assets", await png(21), "a.png", {
       session: "admin",
     });
