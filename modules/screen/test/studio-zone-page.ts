@@ -10,6 +10,7 @@ import { vi } from "vitest";
 import { BUILT_IN_LAYOUTS } from "../src/compose/layouts.js";
 import { CLIENT_KEYS, translator } from "../src/studio/messages.js";
 import type { ViewContext } from "../src/studio/views.js";
+import { NO_LIVE } from "../src/studio/zone-live.js";
 import { zoneEditorView, type Zone } from "../src/studio/zone-views.js";
 
 // The environment's globals, typed by happy-dom: this module's compiler has no DOM library.
@@ -54,11 +55,16 @@ export interface Call {
 }
 
 /** The zone page with its scripts run, as a browser loads it. */
-export async function open(z: Zone, edit: string | null = null, layouts = BUILT_IN_LAYOUTS) {
+export async function open(
+  z: Zone,
+  edit: string | null = null,
+  layouts = BUILT_IN_LAYOUTS,
+  boxSeconds?: number,
+) {
   const text = JSON.stringify(Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(k)])));
   document.body.innerHTML = `<script type="application/json" id="lanstage-studio-text">${text}</script>
     <p class="lanstage-studio-notice" role="status" hidden></p>
-    ${String(zoneEditorView(c, z, layouts, [], [z], z.layout_id, edit)).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
+    ${String(zoneEditorView(c, z, layouts, [], [z], z.layout_id, edit, NO_LIVE, boxSeconds)).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
   win.eval(STUDIO_JS);
   const calls: Call[] = [];
   // studio-zone.js takes the helpers as it starts, so they are replaced before it runs.

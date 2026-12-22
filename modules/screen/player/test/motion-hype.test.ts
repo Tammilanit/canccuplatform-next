@@ -240,6 +240,15 @@ describe("the level gate", () => {
     expect(gate.level("party", null, T0 + 3000 + 60_000)).toBe("party");
   });
 
+  // #1491: the event's `hero_turn_seconds` (or a zone's own) may pass a minute.
+  it("waits through a hero turn longer than a minute, to its end", () => {
+    const gate = new LevelGate();
+    gate.level("calm", "3", T0, 90_000);
+    expect(gate.level("lively", "3", T0 + 1000, 90_000)).toBe("calm");
+    expect(gate.level("lively", "3", T0 + 61_000, 90_000)).toBe("calm");
+    expect(gate.level("lively", "4", T0 + 90_000, 90_000)).toBe("lively");
+  });
+
   it("goes to none at once, and back from it at once", () => {
     const gate = new LevelGate();
     gate.level("party", "1", T0);

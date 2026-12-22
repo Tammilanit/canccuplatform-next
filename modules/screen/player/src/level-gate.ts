@@ -5,16 +5,23 @@
  * the device's reduced motion, applies at once, and so does leaving it.
  */
 import type { Level } from "./motion.js";
+import type { Region } from "./state.js";
 
-/** The longest hero turn (60 s): a hero with no turn to wait for (a claim holds it) waits this long. */
+/**
+ * The longest wait (60 s) for a hero with no turn to wait for (a claim holds it), or a longer turn
+ * of the hero's (#1491: the event's `hero_turn_seconds` or the zone's own may pass a minute).
+ */
 export const LEVEL_WAIT_MS = 60_000;
 
 export class LevelGate {
   private shown: Level | null = null;
   private waiting: { level: Level; turn: string | null; since: number } | null = null;
 
-  /** The level to draw now; `turn` names the hero's turn as last drawn, null while it has none. */
-  level(target: Level, turn: string | null, now: number): Level {
+  /**
+   * The level to draw now; `turn` names the hero's turn as last drawn, null while it has none,
+   * and `turnMs` is its longest turn, so a change never lands in the middle of one.
+   */
+  level(target: Level, turn: string | null, now: number, turnMs = 0): Level {
     if (
       this.shown === null ||
       this.shown === target ||
@@ -27,10 +34,18 @@ export class LevelGate {
     }
     if (this.waiting?.level !== target) this.waiting = { level: target, turn, since: now };
     const w = this.waiting;
-    if ((turn !== null && turn !== w.turn) || now - w.since >= LEVEL_WAIT_MS) {
+    if ((turn !== null && turn !== w.turn) || now - w.since >= Math.max(LEVEL_WAIT_MS, turnMs)) {
       this.shown = target;
       this.waiting = null;
     }
     return this.shown;
   }
 }
+
+/**
+ * The longest turn the region plays, for the gate's wait (#1491). Only `order` gets turns: a
+ * widget kept in `widgets` but switched off, empty or a chip has a dwell yet never plays, and
+ * graphs share their place's dwell (rotation.ts).
+ */
+export const longestTurnMs = (r: Region): number =>
+  Math.max(0, ...r.order.map((i) => (r.widgets[i]?.dwell_seconds ?? 0) * 1000));

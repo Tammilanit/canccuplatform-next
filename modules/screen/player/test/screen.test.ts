@@ -348,6 +348,57 @@ describe("what a region shows", () => {
   });
 });
 
+// #1491: a new level waits for the hero's turn (level-gate.ts), also one longer than a minute.
+describe("the motion level at a long hero turn", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: T0 });
+    shift = 0;
+    reduced = false;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("changes at the hero's next turn of 90 s, not a minute after the change came", async () => {
+    const hero = region("hero", {
+      order: [0, 1],
+      widgets: [widget("ticker", { text: "one" }, 90), widget("ticker", { text: "two" }, 90)],
+    });
+    const at = (motion_level: string) =>
+      state([hero], { display: { motion: "moderate", drift: false, motion_level } });
+    const screen = new Screen(host);
+    screen.draw(at("calm"));
+    screen.start();
+    await advance(1000);
+    screen.draw(at("lively"));
+    await advance(61_000);
+    expect(screen.root.dataset.motion).toBe("calm");
+    await advance(29_000);
+    expect(screen.root.dataset.motion).toBe("moderate");
+    screen.stop();
+  });
+
+  it("waits no longer for a widget outside the rotation, however long its dwell", async () => {
+    // Not in `order`: switched off, empty or a chip, so it never gets a turn to wait for.
+    const hero = region("hero", {
+      order: [0],
+      widgets: [widget("ticker", { text: "one" }, 45), widget("ticker", { text: "off" }, 600)],
+    });
+    const at = (motion_level: string) =>
+      state([hero], { display: { motion: "moderate", drift: false, motion_level } });
+    const screen = new Screen(host);
+    screen.draw(at("calm"));
+    screen.start();
+    await advance(1000);
+    screen.draw(at("lively"));
+    await advance(58_000);
+    expect(screen.root.dataset.motion).toBe("calm");
+    await advance(4_000);
+    expect(screen.root.dataset.motion).toBe("moderate");
+    screen.stop();
+  });
+});
+
 describe("burn-in drift", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: T0 });

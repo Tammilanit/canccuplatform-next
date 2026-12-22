@@ -9,10 +9,13 @@ import type { Times } from "../../src/compose/times.js";
 
 let current: Readonly<Times> = DEFAULT_TIMES;
 
-export function setTimes(given: unknown): void {
+/** Also sets the page pace on the screen's `root`, for a bar that fills over a page's hold. */
+export function setTimes(given: unknown, root?: HTMLElement): void {
   const held =
     typeof given === "object" && given !== null ? (given as Record<string, unknown>) : {};
   current = timesOf((key, fallback) => (key in held ? held[key] : fallback));
+  // run-of-show.css: the bar's 12 s and 10 s are today's holds, which pageMs scales by this.
+  root?.style.setProperty("--lanstage-page-pace", String(pageMs(1)));
 }
 
 export const times = (): Readonly<Times> => current;
