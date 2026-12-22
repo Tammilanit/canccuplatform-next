@@ -1,9 +1,19 @@
 // The privacy delete against crew writes that run beside it (#1435): a match's first sheet, saved
 // while the delete walks, must not keep the person's name, and a decide that holds its session
-// while the delete holds the screens must not deadlock with it.
+// while the delete holds the screens must not deadlock with it. Confirming the finalists and a
+// new points table lock their sessions before their other rows, as the delete does (#1453).
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { DATABASE_URL, TRUNCATE, freshDatabase, json, world } from "./helpers.js";
+import {
+  DATABASE_URL,
+  TRUNCATE,
+  at,
+  createSession,
+  freshDatabase,
+  json,
+  signUp,
+  world,
+} from "./helpers.js";
 import type { World } from "./helpers.js";
 import { lockedHeat, player, png, readerOn, upload } from "./scoring-world.js";
 
@@ -48,6 +58,41 @@ async function until(ok: () => boolean | Promise<boolean>): Promise<void> {
   }
 }
 
+/** A finished session of p1 and p2, p1 first: their points are in the standings. */
+async function played() {
+  const s = await createSession(w);
+  await signUp(w, s.id, "p1", "p2");
+  await w.matches.lock(s.run_id);
+  await w.matches.settle(s.run_id);
+  return s;
+}
+
+/**
+ * Runs `write` until a row it writes fires the trigger `after` on `table` sets, which waits on a
+ * lock the test holds; then p1's delete starts, and both go on once the delete waits too. On main
+ * the write held its other rows there and wanted a session the delete had locked: a deadlock.
+ */
+async function interleaved(table: string, after: string, write: () => ReturnType<World["call"]>) {
+  await pool.query(`CREATE OR REPLACE FUNCTION tournament_test_hold() RETURNS trigger AS $$
+    BEGIN PERFORM pg_advisory_xact_lock(1453); RETURN NEW; END $$ LANGUAGE plpgsql`);
+  await pool.query(`CREATE TRIGGER tournament_test_hold AFTER ${after} ON ${table}
+    FOR EACH ROW EXECUTE FUNCTION tournament_test_hold()`);
+  const holder = new pg.Client({ connectionString: DATABASE_URL });
+  await holder.connect();
+  try {
+    await holder.query(`BEGIN`);
+    await holder.query(`SELECT pg_advisory_xact_lock(1453)`);
+    const writing = write();
+    await until(async () => (await lockWaits()) >= 1);
+    const deleting = w.call("p1", "DELETE", "/api/tournament/me");
+    await until(async () => (await lockWaits()) >= 2);
+    await holder.query(`COMMIT`);
+    return await Promise.all([writing, deleting]);
+  } finally {
+    await holder.end();
+  }
+}
+
 describe.skipIf(!DATABASE_URL)("the privacy delete beside crew writes", () => {
   beforeAll(async () => {
     pool = await freshDatabase();
@@ -56,7 +101,8 @@ describe.skipIf(!DATABASE_URL)("the privacy delete beside crew writes", () => {
     await pool.end();
   });
   beforeEach(async () => {
-    await pool.query(`DROP TRIGGER IF EXISTS tournament_test_hold ON tournament_sheets`);
+    for (const table of ["tournament_sheets", "tournament_finalists", "tournament_points"])
+      await pool.query(`DROP TRIGGER IF EXISTS tournament_test_hold ON ${table}`);
     await pool.query(TRUNCATE);
     w = await world(pool);
   });
@@ -127,5 +173,48 @@ describe.skipIf(!DATABASE_URL)("the privacy delete beside crew writes", () => {
     ).rows[0] as { state: string; read: unknown };
     expect(read.state).toBe("saved");
     expect(JSON.stringify(read.read).toLowerCase()).not.toContain("zed");
+  });
+
+  test("confirming the finalists while a finalist deletes their data does not deadlock", async () => {
+    const s = await played();
+    const base = `/api/tournament/tournaments/${s.tournament_id}`;
+    const final = await createSession(w, {
+      is_final: true,
+      starts_at: at(300).toISOString(),
+      registration_closes_at: at(290).toISOString(),
+    });
+    const confirm = () => w.call("lead", "PUT", `${base}/finalists`, { user_ids: ["u_p1", "u_p2"] }); // prettier-ignore
+    expect((await confirm()).statusCode).toBe(200);
+    // Held after its first finalist row, the finalists of before deleted: the delete then starts.
+    const [confirmed, deleted] = await interleaved("tournament_finalists", "INSERT", confirm);
+    expect(confirmed.statusCode, confirmed.body).toBe(200);
+    expect(deleted.statusCode, deleted.body).toBe(204);
+    const left = await pool.query(
+      `SELECT (SELECT count(*)::int FROM tournament_finalists WHERE user_id = 'u_p1') AS finalists,
+              (SELECT count(*)::int FROM tournament_registrations WHERE session_id = $1 AND user_id = 'u_p1') AS seated`,
+      [final.id],
+    );
+    expect(left.rows[0]).toEqual({ finalists: 0, seated: 0 });
+  });
+
+  test("a new points table while a player deletes their data does not deadlock", async () => {
+    const s = await played();
+    // Held after the first points row it recalculates, p1's: the delete then starts.
+    const [changed, deleted] = await interleaved("tournament_points", "UPDATE OF points", () =>
+      w.call("lead", "PATCH", `/api/tournament/tournaments/${s.tournament_id}`, {
+        settings: { points: { ranks: [10, 6], rest: 2 } },
+        reason: "Bigger stakes.",
+      }),
+    );
+    expect(changed.statusCode, changed.body).toBe(200);
+    expect(deleted.statusCode, deleted.body).toBe(204);
+    const rows = await pool.query(
+      `SELECT user_id, points FROM tournament_points WHERE session_id = $1 ORDER BY position`,
+      [s.id],
+    );
+    expect(rows.rows).toEqual([
+      { user_id: null, points: 10 },
+      { user_id: "u_p2", points: 6 },
+    ]);
   });
 });
