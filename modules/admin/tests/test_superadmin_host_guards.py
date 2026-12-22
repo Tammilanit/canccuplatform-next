@@ -33,6 +33,15 @@ from lanstage_admin.platform_sign_in import serves_return_path
         ("/admin/stackx", False),
         ("/stack", False),  # not admin's page: Caddy strips /admin only from admin's paths
         ("/screen/studio", False),
+        # A dot segment the browser resolves elsewhere (#1470), however it is written.
+        ("/admin/stack/../people", False),
+        ("/admin/fixes/%2e%2e/settings/admin", False),
+        ("/admin/fixes/.%2E/people", False),
+        ("/admin/stack/./live", False),
+        ("/admin/stack/%2e", False),
+        ("/admin/stack/..", False),
+        ("/admin/fixes/f_1?back=../people", True),  # the query is no path
+        ("/admin/fixes/f.1", True),
     ],
 )
 def test_the_return_paths_the_superadmin_hostname_serves(back: str, served: bool) -> None:
