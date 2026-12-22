@@ -239,6 +239,15 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
       );
     });
 
+    it("a name a path writes as nothing (`.`, `..`) is looked for only where it stands", () => {
+      for (const name of [".", ".."]) {
+        expect(derivePattern(`https://wiki.example.org/wiki/${name}`, name)).toBeNull();
+        expect(derivePattern(`https://wiki.example.org/index.php?title=${name}`, name)).toBe(
+          "https://wiki.example.org/index.php?title={Game_Name}",
+        );
+      }
+    });
+
     const setWiki = async (body: Record<string, unknown>, who = "admin") => {
       const cur = (await w.call("admin", "GET", "/api/games/wiki")).json<{ revision: number }>();
       return w.call(who, "PUT", "/api/games/wiki", { revision: cur.revision, ...body });

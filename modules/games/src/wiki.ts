@@ -39,6 +39,8 @@ export function derivePattern(example: string, name: string): string | null {
     new URL(`https://x/${written}`).pathname.slice(1),
     new URL(`https://x/?${written}`).search.slice(1),
   ]);
+  // A path writes `.` and `..` as nothing, and searching for "" never ends.
+  forms.delete("");
   const rest = url.href.slice(url.origin.length);
   const places: { at: number; form: string }[] = [];
   for (const form of forms) {

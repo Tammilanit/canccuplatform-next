@@ -68,6 +68,35 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages at their edges", () => {
     expect([...(w.follows.get("u_member") ?? [])]).toEqual([RACING]);
   });
 
+  const mergeInto = async (id: string, into: string) => {
+    const { revision } = (await w.call("admin", "GET", `/api/games/catalogue/${id}`)).json<{
+      revision: number;
+    }>();
+    const r = await w.call("admin", "POST", `/api/games/catalogue/${id}/merge`, { into, revision });
+    expect(r.statusCode).toBe(200);
+  };
+
+  it("a star for a game merged twice since the page opened follows the last game", async () => {
+    await mergeInto(PILOTS, RACING);
+    await mergeInto(RACING, DELVERS);
+    w.follows.set("u_member", new Set());
+    const r = await post("member", `/${PILOTS}/follow`);
+    expect(r.headers.location).toBe(`/games/?followed=${DELVERS}`);
+    expect([...(w.follows.get("u_member") ?? [])]).toEqual([DELVERS]);
+  });
+
+  it("a star for a game merged into one ignored since says it is not listed, and stores nothing", async () => {
+    await mergeInto(PILOTS, RACING);
+    expect((await w.call("admin", "PUT", `/api/games/catalogue/${RACING}/ignored`)).statusCode).toBe(
+      200,
+    );
+    w.follows.set("u_member", new Set());
+    const r = await post("member", `/${PILOTS}/follow`);
+    expect(r.statusCode).toBe(404);
+    expect(r.body).toContain("Not listed here");
+    expect(w.follows.get("u_member")?.size).toBe(0);
+  });
+
   it("a refusal that is not about signing in says so, never sends a signed-in person to sign in", async () => {
     w.follows.set("u_member", new Set());
     const r = await post("member", `/${RACING}/follow`, { origin: "https://elsewhere.example" });
