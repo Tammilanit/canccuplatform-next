@@ -287,11 +287,19 @@ function withStatsOf(s, ids) {
     const box = { ...rail, id, role: null, area, order: [0], idle: "logo", idle_view: null };
     return { ...box, claim: null, widgets: widgets.map((w) => inBox(w, area)) };
   });
-  // The hero's rotation also lists `stats`, and while it shows them the box shows its idle choice
-  // (one place at a time, #787 D7), so this page would hold the numbers only part of the time.
-  const regions = s.regions.map((r) =>
-    r.id === "hero" ? { ...r, area: placed.get(r.id).area, order: r.order.filter((i) => r.widgets[i]?.widget !== "stats") } : r.id === "rail" ? { ...r, area: placed.get(r.id).area } : r,
-  ); // prettier-ignore
+  // A box the server drew while the counts waited (a pool pick, #923) gives way to the counted
+  // one, and the hero, the rail and a box grown over a waiting one's cells have their layout areas
+  // back, as the server composes them once counted. The hero's rotation also lists `stats`, and
+  // while it shows them the box shows its idle choice (one place at a time, #787 D7), so this
+  // page would hold the numbers only part of the time.
+  const over = (a, b) => a.column < b.column + b.columns && b.column < a.column + a.columns && a.row < b.row + b.rows && b.row < a.row + a.rows; // prettier-ignore
+  const back = (r) => r.id === "hero" || r.id === "rail" || boxes.some((b) => over(b.area, r.area));
+  const regions = s.regions
+    .filter((r) => !ids.includes(r.id))
+    .map((r) => {
+      const area = back(r) ? (placed.get(r.id)?.area ?? r.area) : r.area;
+      return r.id === "hero" ? { ...r, area, order: r.order.filter((i) => r.widgets[i]?.widget !== "stats") } : { ...r, area }; // prettier-ignore
+    });
   const at = regions.findIndex((r) => r.id === "rail");
   return { ...s, regions: [...regions.slice(0, at), ...boxes, ...regions.slice(at)] };
 }
