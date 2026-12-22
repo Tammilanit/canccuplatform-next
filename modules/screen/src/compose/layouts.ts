@@ -62,14 +62,14 @@ export interface Layout {
 // enough to read a hero item across the hall). The venue rail turns with it, so with
 // `hub_qr: rotate` its three items give the hub QR a turn every three hero turns (D14).
 const builtIns = (hero: number): Layout[] => [
-  landscape("pulse", "Pulse", [
+  landscape("pulse", "One big", [
     HEADER(),
     { id: "hero", area: at(1, 2, 8, 10), rotate_seconds: hero, widgets: HERO },
     { id: "rail", area: at(9, 2, 4, 6), rotate_seconds: 40, widgets: RAIL },
     { id: "venue_rail", area: at(9, 8, 4, 4), rotate_seconds: hero, widgets: VENUE_RAIL },
     TICKER(),
   ]),
-  landscape("dashboard", "Dashboard", [
+  landscape("dashboard", "Six boxes", [
     HEADER(),
     { id: "hero", area: at(1, 2, 4, 5), rotate_seconds: hero, widgets: HERO },
     { id: "online", area: at(5, 2, 4, 5), rotate_seconds: 40, widgets: w("activity_graph") },
@@ -101,7 +101,7 @@ const builtIns = (hero: number): Layout[] => [
   ]),
   {
     id: "pulse_portrait",
-    name: "Portrait",
+    name: "One big, on its side",
     aspect: "9:16",
     grid: { columns: 6, rows: 16 },
     // The Pulse's boxes stacked (sheet 10), with the Right now box between the rail and the venue rail.

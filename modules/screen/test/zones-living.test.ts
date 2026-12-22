@@ -85,6 +85,17 @@ describe.skipIf(!DATABASE_URL)("living zones through the routes", () => {
     });
   });
 
+  it("draws a living zone's editor on Living, and offers the hold on Live", async () => {
+    const editor = await call(h, "GET", "/admin/screen/zones/main", { session: "admin", host: "alpha.test" }); // prettier-ignore
+    expect(editor.statusCode).toBe(200);
+    expect(editor.body).toMatch(/data-layout-pick="living"[^>]*aria-current="true"/);
+    expect(editor.body).not.toContain("This zone");
+    const live = await call(h, "GET", "/admin/screen/live", { session: "admin", host: "alpha.test" }); // prettier-ignore
+    expect(live.body).toContain('data-url="/api/screen/zones/main/hold"');
+    expect(live.body).toContain("Hold on Six boxes");
+    expect(live.body).not.toContain("Let go");
+  });
+
   it("makes a new zone living", async () => {
     const res = await call(h, "POST", "/api/screen/zones", { session: "admin", body: { key: "hall", name: "Hall" } }); // prettier-ignore
     expect(res.json()).toMatchObject({ layout_id: "living" });

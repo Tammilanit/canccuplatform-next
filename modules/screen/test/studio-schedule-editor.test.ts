@@ -114,7 +114,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
     expect(editor).toMatch(
       /<option value="" selected>The zone(&#39;|&#x27;|')s own layout<\/option>/,
     );
-    expect(editor).toContain('<option value="pulse">Pulse</option>');
+    expect(editor).toContain('<option value="pulse">One big</option>');
     // Run-of-show items: the public one by title; a crew item not at all without agenda.crew.read.
     expect(editor).toMatch(/<option value="it_dinner">Dinner · Thu 1 Jan 18:00<\/option>/);
     expect(editor).not.toContain("Crew briefing");
