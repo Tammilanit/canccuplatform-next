@@ -85,6 +85,24 @@ describe.skipIf(!DATABASE_URL)("living zones through the routes", () => {
     });
   });
 
+  it("forgets the zone's stored shape when it holds and when it lets go", async () => {
+    const z = await zone();
+    const shapes = () => withTenant("alpha", () => h.db.tenant(async (c) => (await c.query(`SELECT shape FROM screen_zone_shapes`)).rows)); // prettier-ignore
+    const store = () => withTenant("alpha", () => h.db.tenant((c) => c.query(
+      `INSERT INTO screen_zone_shapes (zone_key, epoch, shape, since, wanted, wanted_since)
+       SELECT key, epoch, 'quiet', 0, 'quiet', 0 FROM screen_zones WHERE key = 'main'
+       ON CONFLICT (tenant_id, zone_key) DO UPDATE SET shape = 'quiet'`))); // prettier-ignore
+    const put = await call(h, "PUT", "/api/screen/zones/main", { session: "admin", body: { ...z, regions: {} } }); // prettier-ignore
+    await store();
+    const held = await call(h, "PUT", "/api/screen/zones/main/hold", { session: "admin", body: { layout_id: "pulse", revision: put.json<{ revision: number }>().revision } }); // prettier-ignore
+    expect(held.statusCode).toBe(200);
+    expect(await shapes()).toEqual([]);
+    await store();
+    const back = await call(h, "PUT", "/api/screen/zones/main/hold", { session: "admin", body: { layout_id: null, revision: held.json<{ revision: number }>().revision } }); // prettier-ignore
+    expect(back.statusCode).toBe(200);
+    expect(await shapes()).toEqual([]);
+  });
+
   it("draws a living zone's editor on Living, and offers the hold on Live", async () => {
     const editor = await call(h, "GET", "/admin/screen/zones/main", { session: "admin", host: "alpha.test" }); // prettier-ignore
     expect(editor.statusCode).toBe(200);

@@ -48,7 +48,7 @@ import type { Sources, ThemeNow } from "./sources.js";
 import { foodArcTurn, foodClaim } from "./food-view.js";
 import { todayRead } from "./spotlight-claim.js";
 import { LIVING, countedTypes, drawnNow, heldWhy, playsBy, shapeDisplay, shapeFor, shapeInput, withHolds } from "./shape.js"; // prettier-ignore
-import { readShape } from "./shape-store.js";
+import { forgetShape, readShape } from "./shape-store.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
 import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
@@ -247,7 +247,8 @@ export async function composeZone(
   };
   const fed = read.claims.filter((o) => foodOn || !isFood(o));
   const living = playsBy(read.windowLayout, read.told.scene?.layout ?? null, read.zone.layout_id) === LIVING; // prettier-ignore
-  let shaping = drawnNow(read.shape, real.getTime());
+  if (!living && read.shape !== null && !previewLook) await deps.db.tenant((c) => forgetShape(c, read.zone.key, read.shape ?? undefined)); // prettier-ignore
+  let shaping = drawnNow(living ? read.shape : null, real.getTime());
   const claims = withTourney(fed.map((o) => foodClaim(o, facts)), facts); // prettier-ignore
   const build = (portrait: boolean): ZoneView =>
     withHolds(

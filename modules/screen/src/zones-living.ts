@@ -5,6 +5,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import { LIVING } from "./compose/layouts-living.js";
+import { forgetShape } from "./compose/shape-store.js";
 import { actorOf, assertWritable, body, invalidRequest, needs, notFound, tenantOf, versionConflict } from "./http.js"; // prettier-ignore
 import type { ZoneDeps } from "./zones.js";
 
@@ -58,8 +59,8 @@ export function holdRoute(
       assertWritable(ctx);
       const b = body(request);
       const to = b.layout_id ?? LIVING;
-      if (typeof to !== "string" || !/^[a-z0-9_]{1,40}$/.test(to)) throw invalidRequest("`layout_id` must be a layout id such as `busy`, or null to let go.") // prettier-ignore
-      if (typeof b.revision !== "number") throw invalidRequest("`revision` is required: send the revision you read.") // prettier-ignore
+      if (typeof to !== "string" || !/^[a-z0-9_]{1,40}$/.test(to)) throw invalidRequest("`layout_id` must be a layout id such as `busy`, or null to let go."); // prettier-ignore
+      if (typeof b.revision !== "number") throw invalidRequest("`revision` is required: send the revision you read."); // prettier-ignore
       const actor = actorOf(request);
       const saved = await deps.db.tenant(async (c) => {
         const { rows } = await c.query(`SELECT ${columns} FROM screen_zones WHERE key = $1 FOR UPDATE`, [request.params.zone_key]); // prettier-ignore
@@ -77,6 +78,8 @@ export function holdRoute(
            revision = revision + 1, updated_at = now() WHERE key = $1 RETURNING ${columns}`,
           [request.params.zone_key, to, JSON.stringify(regions), JSON.stringify(kept)],
         );
+        // The way back to living starts from the rule's shape at once (shape-store.ts).
+        await forgetShape(c, request.params.zone_key);
         await deps.audit({
           tenant_id: ctx.tenant_id,
           actor_user_id: actor,

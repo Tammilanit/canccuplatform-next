@@ -126,6 +126,21 @@ describe.skipIf(!DATABASE_URL)("a living zone", () => {
     expect(await stored()).toEqual([]);
   });
 
+  it("draws the rule's shape at once when a held zone is let go, not the shape it stored before", async () => {
+    items = [NIGHT];
+    expect((await compose(T0)).landscape).toBe("quiet");
+    const layout = (id: string) => withTenant("alpha", () => h.db.tenant((c) => c.query(`UPDATE screen_zones SET layout_id = $1, living_known = true WHERE key = 'main'`, [id]))); // prettier-ignore
+    // A hold, a window or a scene that holds a layout: the live compose forgets the zone's shape.
+    await layout("pulse");
+    expect((await compose(T0 + 5 * MIN)).landscape).toBe("pulse");
+    expect(await stored()).toEqual([]);
+    await layout("living");
+    items = [CUP];
+    const back = await compose(T0 + 6 * MIN);
+    expect([back.landscape, back.portrait]).toEqual(["pulse", "pulse_portrait"]);
+    expect(back.shape).toMatchObject({ why: "stands_out", next: null });
+  });
+
   it("draws Busy once five types are live, with the bot's counts, on both orientations", async () => {
     bot = true;
     items = [item("social", "Board games", "2026-03-14T18:00:00Z", "2026-03-14T19:30:00Z"), item("food", "Dinner", "2026-03-14T13:00:00Z", "2026-03-14T15:00:00Z")]; // prettier-ignore

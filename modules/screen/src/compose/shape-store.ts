@@ -71,3 +71,19 @@ export async function writeShape(
   );
   return rows.length === 1;
 }
+
+/**
+ * Forgets the zone's row, so a zone that lives again starts from the rule's shape at once, as a
+ * new zone does, never from the shape it stored before a hold (window, scene or the crew's).
+ * With `read`: only that row, so a stale held compose never drops the row a living one just wrote.
+ */
+export async function forgetShape(c: SqlClient, zoneKey: string, read?: ShapeRow): Promise<void> {
+  if (read === undefined) {
+    await c.query(`DELETE FROM screen_zone_shapes WHERE zone_key = $1`, [zoneKey]);
+    return;
+  }
+  await c.query(
+    `DELETE FROM screen_zone_shapes WHERE zone_key = $1 AND since = $2 AND wanted_since = $3`,
+    [zoneKey, read.since, read.wanted_since],
+  );
+}
