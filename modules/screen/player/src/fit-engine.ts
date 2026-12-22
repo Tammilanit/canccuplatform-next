@@ -20,8 +20,9 @@ import { fitTimelineAxis, fitTimelineForm } from "./timeline-fit.js";
 import { fitWho } from "./who-fit.js";
 import { fitArt } from "./art-fit.js";
 import { turnHot } from "./hot-fit.js";
+import { pageMs } from "./times.js";
 
-/** A page is held 8 s (the PO's rq2). */
+/** A page is held 8 s (the PO's rq2), at the event's pace (times.ts). */
 export const PAGE_MS = 8000;
 const ROW = "lanstage-widget__row";
 const MORE = `${ROW}--more`;
@@ -183,7 +184,7 @@ function apply(box: HTMLElement, list: HTMLElement, rows: HTMLElement[], plan: C
 /** Shows the page on screen at `now`, and marks the names still too wide at the floor. */
 function turn(box: HTMLElement, list: HTMLElement, now: number): void {
   const pages = Number(box.dataset.fitPages ?? 1);
-  const page = String(pageAt(now, PAGE_MS, pages));
+  const page = String(pageAt(now, pageMs(PAGE_MS), pages));
   if (box.dataset.fitPage === page) return;
   box.dataset.fitPage = page;
   for (const row of list.querySelectorAll<HTMLElement>(`:scope > .${ROW}[data-fit-page]`))

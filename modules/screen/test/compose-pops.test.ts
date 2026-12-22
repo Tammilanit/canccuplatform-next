@@ -203,6 +203,14 @@ describe("milestone", () => {
     expect(hours?.text).toBe("1,000 hours played");
   });
 
+  it("holds the card for the event's milestone_minutes when set (#1486)", () => {
+    const reached = [{ kind: "online" as const, value: 200, reached_at: NOW - 6 * MIN }];
+    expect(milestoneView(reached, NOW).view).toBeNull();
+    const longer = milestoneView(reached, NOW, 10 * MIN);
+    expect(longer.view?.until).toBe(new Date(NOW + 4 * MIN).toISOString());
+    expect(longer.changesAt).toBe(NOW + 4 * MIN);
+  });
+
   it("is the widget's view while it holds, empty otherwise", () => {
     const view = milestoneView([{ kind: "online", value: 100, reached_at: NOW }], NOW).view;
     expect(viewOf("milestone", {}, facts({ milestone: view })).empty).toBe(false);

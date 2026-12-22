@@ -69,6 +69,17 @@ def test_screen_declaration_matches_the_contract() -> None:
         "takeover_opening_seconds": (0, 300, 90),
         "takeover_final_minutes": (0, 15, 5),
         "hot_game_seconds": (15, 300, 60),
+        # Every time the hall sees (#1486; modules/screen/src/compose/times.ts).
+        "box_turn_seconds": (5, 300, 15),
+        "hero_turn_seconds": (15, 300, 45),
+        "page_seconds": (4, 30, 8),
+        "lower_third_seconds": (5, 60, 15),
+        "news_seconds": (30, 600, 90),
+        "chip_lead_minutes": (5, 180, 30),
+        "lower_third_lead_minutes": (0, 60, 15),
+        "spotlight_lead_minutes": (0, 30, 5),
+        "milestone_minutes": (1, 30, 5),
+        "tourney_hot_seconds": (0, 300, 60),
     }
     for key, (low, high, default) in bounded.items():
         assert (screen[key].type, screen[key].min, screen[key].max) == ("integer", low, high)

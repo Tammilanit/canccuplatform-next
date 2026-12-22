@@ -6,12 +6,13 @@
  */
 import type { Props } from "./layouts.js";
 import { shuffled } from "./seeded.js";
+import { DEFAULT_TIMES } from "./times.js";
 
 /**
  * A new photo's pop slot, the same for the whole event: its Screens setting `photo_pop_seconds`
  * (#1184, decision 7: at least 30–60 s, 45 by default; it was 10 s), read in as `popMs`.
  */
-export const POP_MS = 45_000;
+export const POP_MS = DEFAULT_TIMES.photo_pop_seconds * 1000;
 /** A photo is new, and pops, only this long after it arrived (sheet 13: "in the last 2 minutes"). */
 const NEW_MS = 120_000;
 const TILES = 5;

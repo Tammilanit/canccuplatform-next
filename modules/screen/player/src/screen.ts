@@ -5,9 +5,8 @@
  * what it changed and a fade in progress is never cut short by an unrelated update.
  */
 import { animateAnnouncements } from "./announce-motion.js";
-import { claimEnd, claimOf, claimShown } from "./claims.js";
+import { claimEnd, claimOf, claimShown, type ClaimState } from "./claims.js";
 import { applyCue } from "./cues.js";
-import type { ClaimState } from "./claims.js";
 import { driftAt, screenScale } from "./display.js";
 import type { Motion } from "./display.js";
 import { legacyMotion, motionStyleOf } from "@lanstage/ui";
@@ -16,8 +15,7 @@ import { SceneLayer } from "./scene.js";
 import { LevelGate } from "./level-gate.js";
 import { StageLayer, lifeOf } from "./stage.js";
 import type { BackdropView } from "./stage.js";
-import { idleOf } from "./idle.js";
-import type { Shown } from "./idle.js";
+import { idleOf, type Shown } from "./idle.js";
 import { Choreographer } from "./pacing.js";
 import { lowerThirdAt, syncLowerThird } from "./lower-third.js";
 import { syncMarks } from "./rotation-marks.js";
@@ -43,6 +41,7 @@ import { drawWidget, fillCountdowns, liveView } from "./widget.js";
 import { countUps, dealFinalists, slideRows, turnFrames, turnPages } from "./tourney-motion.js";
 import { slideMoved } from "./row-slide.js";
 import { turnFoodViews } from "./food-views.js";
+import { setTimes } from "./times.js";
 import { fxFrame, syncEffects } from "./fx.js";
 import { layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
 
@@ -101,6 +100,7 @@ export class Screen {
   /** Draw a state; the same layout keeps its elements, another starts over. */
   draw(state: ScreenState): HTMLElement {
     this.state = state;
+    setTimes(state.display?.times);
     const layout = state.layout ?? { id: "pulse", aspect: "16:9", grid: { columns: 12, rows: 12 } };
     if (layoutKey(layout) !== this.layoutKey) {
       this.layoutKey = layoutKey(layout);

@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { KINDS, placedOnce } from "../player/src/pool-place.js";
 import { newsTurns } from "../player/src/news.js";
+import { setTimes } from "../player/src/times.js";
 import { turnShown } from "../player/src/turns.js";
 import type { Choice } from "../player/src/turns.js";
 import type { Region, ScreenState } from "../player/src/state.js";
@@ -146,6 +147,27 @@ describe("news", () => {
     expect(choose(at(41))[1]).toBe("leaderboard");
     expect(choose(at(41))[0]).toBe("countdown");
     expect(choose(Date.parse("2026-03-14T18:02:01Z"))[1]).toBe("agenda_now");
+  });
+
+  it("is news for the event's news_seconds (#1486): 30 s ends before the rail's turn", () => {
+    const t = Date.parse("2026-03-14T18:00:41Z");
+    const choose = () =>
+      types(
+        newsTurns(
+          [hero, rail],
+          [turnShown(hero, 0, state, t) ?? null, turnShown(rail, 0, state, t) ?? null],
+          "main",
+          t,
+          (r, i) => turnShown(r, i, state, t) ?? null,
+        ),
+      )[1];
+    try {
+      setTimes({ news_seconds: 30 });
+      expect(choose()).not.toBe("leaderboard");
+    } finally {
+      setTimes(undefined);
+    }
+    expect(choose()).toBe("leaderboard");
   });
 
   it("does nothing once 90 s have passed, or for a widget already on the screen", () => {

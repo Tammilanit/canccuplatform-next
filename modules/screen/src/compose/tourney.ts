@@ -19,6 +19,7 @@ import { cardOf, phaseView, rounds } from "./tourney-phase.js";
 import { WINDOW } from "./tourney-window.js";
 import { bleedUntil } from "./tourney-reveal.js";
 import { arcStage, DEFAULT_HOLDS, drainView } from "./arc.js";
+import { DEFAULT_TIMES } from "./times.js";
 import type { ArcStage } from "./arc.js";
 
 type Data = Record<string, unknown>;
@@ -57,9 +58,12 @@ export const TOURNEY_RANK = 50;
  * 80 and below), below a stream and the emergency.
  */
 export const TOURNEY_WINDOW_RANK = 85;
-/** The phases that open on the whole zone, and for how long (frame r2-01-rules-a, note 6). */
+/**
+ * The phases that open on the whole zone, and for how long (frame r2-01-rules-a, note 6): the
+ * event's `tourney_hot_seconds` (times.ts), 60 s by default; 0: never.
+ */
 const HOT = new Set(["lobby", "teams", "called"]);
-export const HOT_MS = 60_000;
+const HOT_MS = DEFAULT_TIMES.tourney_hot_seconds * 1000;
 const PURPOSE = "tournament_session";
 
 /** The widget types a phase already shows, left out of the zone's other boxes meanwhile (D7). */
@@ -91,7 +95,7 @@ const sinceOf = (facts: ZoneFacts): number => {
 /** The hottest phases' first minute, while it runs: the story keeps the whole zone. */
 function hotUntil(facts: ZoneFacts): number | null {
   const kind = facts.tourney?.phase?.kind ?? "";
-  const end = sinceOf(facts) + HOT_MS;
+  const end = sinceOf(facts) + (facts.times?.tourney_hot_seconds ?? HOT_MS / 1000) * 1000;
   return HOT.has(kind) && Number.isFinite(end) && facts.now.getTime() < end ? end : null;
 }
 

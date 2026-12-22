@@ -8,9 +8,13 @@
  */
 import { platformKey } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
+import { DEFAULT_TIMES } from "./times.js";
 
-/** How long a mark is news: the player looks at it for 90 s (player/src/news.ts). */
-export const NEWS_MS = 90_000;
+/**
+ * How long a mark is news unless the event sets its `news_seconds` (times.ts): the player looks
+ * at it as long (player/src/news.ts, from the state's `display.times`).
+ */
+export const NEWS_MS = DEFAULT_TIMES.news_seconds * 1000;
 const KEEP_MS = 6 * 3600_000;
 
 /** Round figures online worth a cheer: 50 to 300 by fifty, 400, 500, then every 250. */
@@ -109,6 +113,7 @@ export async function markNews(
   /** False for a preview (another time, a draft): it reads the marks, never moves them. */
   write = true,
   log?: NewsLog,
+  newsMs = NEWS_MS,
 ): Promise<void> {
   const widgets = views.flatMap((v) => v.regions.flatMap((r) => r.widgets));
   const seen = new Map<string, string>();
@@ -135,7 +140,7 @@ export async function markNews(
   if (changed && write) await kv.set(store, JSON.stringify(marks), KEEP_MS);
   for (const w of widgets) {
     const at = marks[w.widget]?.at;
-    if (typeof at === "number" && now.getTime() - at < NEWS_MS) {
+    if (typeof at === "number" && now.getTime() - at < newsMs) {
       w.news_at = new Date(at).toISOString();
     }
   }

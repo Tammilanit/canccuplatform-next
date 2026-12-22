@@ -54,5 +54,7 @@ describe("poolNow", () => {
     ];
     const now = poolNow(regions, "Pulse", "main", NOW, (id) => id);
     expect(now.leaderboard).toEqual({ kind: "news", minutes: 1 });
+    // The event's news_seconds (#1486): 30 s of news is over 40 s after the mark.
+    expect(poolNow(regions, "Pulse", "main", NOW, (id) => id, 30_000).leaderboard).toBeUndefined();
   });
 });
