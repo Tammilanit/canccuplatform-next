@@ -189,6 +189,11 @@ async def _proven(
     return {"id": guild_id, "name": str(guild.get("name") or "")[:100]}
 
 
+def guild_lock(guild: dict[str, Any] | str) -> str:
+    """The advisory lock an event's bind and the platform binding take on a guild."""
+    return f"bot:guild:{guild if isinstance(guild, str) else guild['id']}"
+
+
 async def _bind(d: Deps, tenant: str, started: dict[str, Any], guild: dict[str, Any]) -> str:
     """The platform's checks again and the bind, in one transaction."""
     app_id = started["application_id"]
@@ -201,6 +206,14 @@ async def _bind(d: Deps, tenant: str, started: dict[str, Any], guild: dict[str, 
                 if row["revision"] != started["revision"] or now_app != app_id:
                     return "connection_changed"
                 if await store.binding(conn) is not None:
+                    return "guild_bound"
+                # The platform guild is no event's (contracts/bot.md, The platform guild). Its
+                # PUT takes the same lock before it checks the routes, so neither wins over the
+                # other unseen.
+                await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", guild_lock(guild))
+                if await conn.fetchval(
+                    "SELECT 1 FROM bot_platform_binding WHERE guild_id = $1", guild["id"]
+                ):
                     return "guild_bound"
                 await conn.execute(
                     "INSERT INTO bot_bindings (guild_id, guild_name, application_id, bound_by,"

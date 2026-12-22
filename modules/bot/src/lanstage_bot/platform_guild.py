@@ -23,6 +23,7 @@ from starlette.routing import Route
 from .access import deps
 from .alert_admin import AlertAdmin
 from .alert_sender import PLATFORM_KEY
+from .bind import guild_lock
 from .deps import Deps
 from .discord_api import DiscordRefused
 from .framework import NeedsSignIn, Refused, Unreachable
@@ -141,6 +142,11 @@ async def put_binding(request: Request) -> Response:
     await _check(d, guild, channel, role)
     was = await _read(d)
     async with d.db.platform() as conn:
+        # Again under the guild's lock an event's bind takes (bind.py): one finishing meanwhile
+        # is seen here, or it sees this binding.
+        await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", guild_lock(guild))
+        if await conn.fetchval("SELECT 1 FROM bot_guild_routes WHERE guild_id = $1", guild):
+            raise KitError("an event has bound that guild", status=409, code="guild_bound")
         await conn.execute(
             "INSERT INTO bot_platform_binding"
             " (guild_id, alerts_channel_id, alert_role_id, bound_by, bound_at)"

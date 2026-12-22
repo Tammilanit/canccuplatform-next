@@ -76,7 +76,7 @@ An event has at most one guild, and a guild belongs to at most one event at a ti
    - the event still exists; otherwise `state_invalid`;
    - the event is not archived; otherwise `event_archived`;
    - the event still has no guild (another bind may have finished first); otherwise `guild_bound`;
-   - the guild is not bound to another event; otherwise `guild_bound`;
+   - the guild is not bound to another event, nor the platform guild (Alerts in Discord, #1417); otherwise `guild_bound`;
    - the event's connection did not change since the start; otherwise `connection_changed`.
 
    A failed code exchange (a revoked secret, an expired code) is `code_exchange_failed`; the person cancelling on Discord is `access_denied`. The checks and the bind run in one transaction, and both rules are unique keys: one binding per event in the per-tenant bindings table, one route per guild in the global guild routes. So of two binds racing for one event, or for one guild, only one can win; the other gets `guild_bound`.
