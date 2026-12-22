@@ -202,6 +202,8 @@ export const MONEY_EN = {
     "When the bot cannot post an alert in Discord, this Discord webhook carries it. It is set in admin, on Health → Alert settings.",
   "integrations.alerts_set": "Set: ends in {last_four}",
   "integrations.alerts_not_set": "Not set: alerts the bot cannot post wait until it can.",
+  "integrations.alerts_forbidden":
+    "Your role cannot read it: that needs the right to read Health in admin.",
   "integrations.alerts_unknown": "Admin did not answer: open it there to see.",
   "integrations.alerts_open": "Open in admin",
   "integrations.reader_text":

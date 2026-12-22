@@ -116,6 +116,7 @@ const RIGHTS: Record<string, string[]> = {
     INTEGRATIONS_WRITE,
   ],
   integrator: [INTEGRATIONS_WRITE],
+  watcher: [INTEGRATIONS_WRITE, "admin.health.read"],
   reader: ["admin.settings.read"],
 };
 
