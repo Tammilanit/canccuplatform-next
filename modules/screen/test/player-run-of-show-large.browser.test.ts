@@ -4,8 +4,9 @@
  * pool for one turn of its Director cycle, and its Next page drew a rail's small lines at the top
  * over an empty foot, 41 % of the box (test/stack/clear.mjs, `panelFilled`). With that much room
  * it draws at the type scale's agenda sizes and its rows share the box, as sparse lists do (#980);
- * a rail-sized box keeps frame 10b's small lines. In a turning box its footer stays clear of the
- * rotation's bar and dots, as the coming hours' axis does (#1102).
+ * a rail its rows fill keeps frame 10b's small lines, and one with a single row grows. In a
+ * turning box its footer stays clear of the rotation's bar and dots, as the coming hours' axis
+ * does (#1102).
  */
 import { afterAll, describe, expect, it } from "vitest";
 import { POOL_NOW } from "./pool-facts.js";
@@ -66,11 +67,15 @@ function heroLayout(state: State): void {
 }
 
 /** The Next page of `box`'s run of show, measured, with its footer and the rotation's marks. */
-async function nextPage(box: "Pulse hero" | "Pulse rail", edit?: (s: State) => void) {
+async function nextPage(
+  box: "Pulse hero" | "Pulse rail",
+  edit?: (s: State) => void,
+  day: typeof DAY = DAY,
+) {
   const id = box === "Pulse hero" ? "hero" : "rail";
   return inBox(
     box,
-    { entry: entry("agenda_now", DAY) },
+    { entry: entry("agenda_now", day) },
     async (page) => {
       await tick(page, TO_NEXT + 500);
       await page.waitForTimeout(400);
@@ -134,6 +139,16 @@ describe.skipIf(browser === undefined)(
       expect(Math.max(...names), "the largest name, in units: under the title step").toBeLessThan(
         5.5,
       );
+    });
+
+    // A rail's small lines are for a rail its rows fill: one row alone would leave most of it
+    // empty, so it grows as any box with room to spare does (#980).
+    it("grows a rail with one row into its room", async () => {
+      const f = await nextPage("Pulse rail", undefined, { ...DAY, items: DAY.items.slice(0, 1), later: [] }); // prettier-ignore
+      expect(f.emptyDown, "the widest empty band down (#980: a quarter)").toBeLessThanOrEqual(0.25);
+      const names = partsOf(f, "name").map((p) => p.size / f.unit);
+      expect(Math.min(...names), "the name, in units: the title step").toBeGreaterThanOrEqual(5.5);
+      expect(f.whole, "every part inside the box").toBe(true);
     });
   },
 );
