@@ -183,13 +183,31 @@
     display: none;
   }
 
-  /* A correction's quiet mark (#1495, drawing 11 panel 6): small, muted, no glow. */
-  .lanstage-widget__corrected {
+  /* A correction's quiet mark (#1495, drawing 11 panel 6): the kit's small chip on the heading's
+     line (corrected-chip.ts places it), no glow; where the heading leaves no room, a muted line. */
+  .lanstage-widget--leaderboard > .lanstage-widget__corrected.lanstage-chip {
+    position: absolute;
+    min-height: 0;
     margin: 0;
-    font-size: calc(3 * var(--lanstage-u));
+    padding: calc(0.3 * var(--lanstage-u)) calc(1.6 * var(--lanstage-u));
+    border: max(2px, calc(0.3 * var(--lanstage-u))) solid var(--lanstage-color-accent);
+    background: var(--lanstage-color-background);
+    color: var(--lanstage-color-accent);
+    font-size: var(--lanstage-type-meta, calc(3.4 * var(--lanstage-u)));
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .lanstage-widget--leaderboard[data-corrected-line] > .lanstage-widget__corrected.lanstage-chip {
+    position: static;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--lanstage-color-text-muted);
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--lanstage-color-text-muted);
   }
 
   /* A session cancelled or postponed, struck through for a minute (#1495, drawing 11 panel 7). */

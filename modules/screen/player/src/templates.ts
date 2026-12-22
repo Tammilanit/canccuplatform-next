@@ -209,8 +209,9 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   leaderboard: [
     FROM_CREW,
     title("title"),
-    // A correction, quietly (#1495, E7): a small mark for a minute, no story and no sound.
-    sec("corrected", el("p", "corrected", [t("corrected")])),
+    // A correction, quietly (#1495, E7): the kit's small chip for a minute beside the heading, or
+    // a muted line under it (corrected-chip.ts); no story and no sound.
+    sec("corrected", el("p", null, [t("corrected")], { class: [t("lanstage-widget__corrected lanstage-chip")] })), // prettier-ignore
     el("ol", "body", [
       sec(
         "rows",
