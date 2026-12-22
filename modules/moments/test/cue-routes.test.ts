@@ -159,7 +159,9 @@ live("the cues and sound API", () => {
     expect(errorOf(far).message).toBe("`ambient_gap_seconds` is 0 to 600.");
     // A bad stored value reads as the default.
     await w.tx("demo", (c) =>
-      c.query(`UPDATE moments_sound_settings SET settings = settings || '{"ambient_gap_seconds": -4}'`),
+      c.query(
+        `UPDATE moments_sound_settings SET settings = settings || '{"ambient_gap_seconds": -4}'`,
+      ),
     );
     const read = json(await w.call("reader", "GET", "/api/moments/sound")).settings as Row;
     expect(read.ambient_gap_seconds).toBe(30);

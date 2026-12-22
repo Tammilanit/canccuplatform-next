@@ -180,13 +180,21 @@ run(
 );
 
 run("keeps On the way the pizza rule's minutes past its estimate (#1485)", async () => {
-  const ttl = () =>
+  const running = (sql: string) =>
     w.tx("demo", async (c) => {
-      const { rows } = await c.query(
-        `SELECT ttl_seconds FROM moments WHERE dedupe_key = 'pizza:po_7' AND ended_at IS NULL`,
-      );
-      return rows[0]?.ttl_seconds as number | undefined;
+      const { rows } = await c.query(sql);
+      return Number(rows[0]?.n);
     });
+  const ttl = () =>
+    running(
+      `SELECT ttl_seconds AS n FROM moments WHERE dedupe_key = 'pizza:po_7' AND ended_at IS NULL`,
+    );
+  // A renewal stretches the on-air budget of the zone's slot, never the stored TTL.
+  const budget = () =>
+    running(
+      `SELECT s.budget_ms / 1000 AS n FROM moment_slots s JOIN moments m ON m.id = s.moment_id
+       WHERE m.dedupe_key = 'pizza:po_7' AND m.ended_at IS NULL`,
+    );
   // 18:18 to the estimate 18:52 is 34 minutes; the default 15 past it make 49.
   await deliver(placed());
   expect(await ttl()).toBe(49 * 60);
@@ -197,8 +205,9 @@ run("keeps On the way the pizza rule's minutes past its estimate (#1485)", async
   );
   await deliver(changed());
   // The new estimate 19:05 is 47 minutes away, and 40 more.
-  expect(await ttl()).toBe(87 * 60);
-  // A bad stored value reads as the default.
+  expect(await budget()).toBe(87 * 60);
+  await deliver(cancelled());
+  // A bad stored value reads as the default: 19:18 is an hour away, and 15 more.
   await w.tx("demo", (c) => c.query(`UPDATE moments_rules SET settings = '{"late_minutes": -1}'`));
   await deliver(placed("2026-01-01T19:18:00Z"));
   expect(await ttl()).toBe(75 * 60);

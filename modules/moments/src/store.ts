@@ -6,6 +6,8 @@ import type { Picture } from "./cues/service.js";
 import { ZONE_ORDER, lockZone } from "./air-store.js";
 import { DEFAULT_AIR, airOf } from "./air-settings.js";
 import type { AirSettings } from "./air-settings.js";
+import { DEFAULT_TIMES, timesOf } from "./times.js";
+import type { Times } from "./times.js";
 
 export type Origin = "rule" | "crew" | "emergency" | "module";
 export type Kind = "takeover" | "block" | "overlay";
@@ -259,19 +261,21 @@ export async function lockSettings(c: SqlClient, name: string): Promise<void> {
 
 export async function loadOrders(
   c: SqlClient,
-): Promise<Orders & { revision: number; air: AirSettings }> {
+): Promise<Orders & { revision: number; air: AirSettings; times: Times }> {
   const { rows } = await c.query(
-    `SELECT event_order, zone_orders, revision, airtime FROM moments_priorities`,
+    `SELECT event_order, zone_orders, revision, airtime, times FROM moments_priorities`,
     [],
   );
   const row = rows[0];
-  if (row === undefined) return { ...DEFAULT_ORDERS, revision: 0, air: DEFAULT_AIR };
+  if (row === undefined)
+    return { ...DEFAULT_ORDERS, revision: 0, air: DEFAULT_AIR, times: DEFAULT_TIMES };
   const order = (row.event_order as unknown[]).filter(isClass);
   return {
     order,
     zones: row.zone_orders as Record<string, Class[]>,
     revision: row.revision as number,
     air: airOf(row.airtime),
+    times: timesOf(row.times),
   };
 }
 
