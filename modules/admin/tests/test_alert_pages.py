@@ -74,6 +74,9 @@ async def test_ack_and_mute_from_the_incident_page_are_audited(
         page.status_code == 200 and "What to check" in page.text and "What still works" in page.text
     )
     assert "since 00:00" in page.text or "since " in page.text
+    # "Until the event ends" only for a live event with an end ahead.
+    ends = START + timedelta(hours=10)
+    engine(world).others.live_events["demo"] = LiveEvent("demo", "Demo", ends)  # type: ignore[attr-defined]
     sheet = await browser.get("/health-view/incidents/inc1/mute")
     assert sheet.status_code == 200 and 'name="for"' in sheet.text
     assert 'value="event_end"' in sheet.text and "never for ever" in sheet.text

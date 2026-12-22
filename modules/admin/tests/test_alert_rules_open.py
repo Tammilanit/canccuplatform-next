@@ -1,0 +1,33 @@
+"""An open incident follows what changes after it opened (#1410): its fact's latest detail, and
+the event's alert settings switching its kind off."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+from test_alert_rules import Desk
+
+
+def test_a_kind_switched_off_stops_its_open_incident_s_reminders() -> None:
+    desk = Desk()
+    desk.see("screen:a", "screen_dark")
+    desk.tick()
+    assert desk.tick(2.1) == ["admin.alert.opened"]
+    desk.timing = replace(desk.timing, kinds_off=frozenset({"screen_dark"}))
+    assert desk.tick(31) == []
+    assert desk.tick(31) == []
+    # Back: the crew was told it is down, so they are told it is back.
+    desk.see("screen:a", None)
+    desk.tick(0.1)
+    assert desk.tick(1) == ["admin.alert.recovered"]
+
+
+def test_an_open_incident_says_its_fact_s_latest_detail() -> None:
+    desk = Desk()
+    desk.see("storage", "storage_nearly_full", detail="91")
+    desk.tick()
+    desk.tick(10)
+    assert desk.open["storage"].title() == "Storage is 91% full"
+    desk.see("storage", "storage_nearly_full", detail="98")
+    assert desk.tick(1) == []  # a new number is no message of its own
+    assert desk.open["storage"].title() == "Storage is 98% full"
