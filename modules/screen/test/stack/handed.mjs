@@ -207,6 +207,9 @@ const CHAT_GRAPH = {
   peak: { count: 126, at: "2026-03-14T13:00:00Z", time_text: "13:00" },
 };
 const STATISTICS = ["online", "voice", "top_games", "right_now"];
+const overlaps = (a, b) =>
+  a.column < b.column + b.columns && b.column < a.column + a.columns &&
+  a.row < b.row + b.rows && b.row < a.row + a.rows; // prettier-ignore
 
 /**
  * The zone's `stats` regions given the sample counts: Portrait's Right now, Ambient's line. The
@@ -227,9 +230,6 @@ export function withCounts(s) {
   const own = new Set(s.layout.regions.filter((r) => r.widgets.length > 0 && r.widgets.every((w) => w.widget === "stats")).map((r) => r.id)); // prettier-ignore
   // A box that took a waiting box's cells (Portrait's rail over Right now's rows, #984) has its
   // layout area back once the counts come, as the server composes it then.
-  const overlaps = (a, b) =>
-    a.column < b.column + b.columns && b.column < a.column + a.columns &&
-    a.row < b.row + b.rows && b.row < a.row + a.rows; // prettier-ignore
   const ownArea = (r) => {
     const laid = s.layout.regions.find((l) => l.id === r.id);
     return laid !== undefined && back.some((b) => overlaps(b.area, r.area)) ? laid.area : r.area;
@@ -287,13 +287,10 @@ function withStatsOf(s, ids) {
     const box = { ...rail, id, role: null, area, order: [0], idle: "logo", idle_view: null };
     return { ...box, claim: null, widgets: widgets.map((w) => inBox(w, area)) };
   });
-  // A box the server drew while the counts waited (a pool pick, #923) gives way to the counted
-  // one, and the hero, the rail and a box grown over a waiting one's cells have their layout areas
-  // back, as the server composes them once counted. The hero's rotation also lists `stats`, and
-  // while it shows them the box shows its idle choice (one place at a time, #787 D7), so this
-  // page would hold the numbers only part of the time.
-  const over = (a, b) => a.column < b.column + b.columns && b.column < a.column + a.columns && a.row < b.row + b.rows && b.row < a.row + a.rows; // prettier-ignore
-  const back = (r) => r.id === "hero" || r.id === "rail" || boxes.some((b) => over(b.area, r.area));
+  // The counted boxes replace the server's waiting ones; the hero, the rail and a box grown over
+  // their cells get their layout areas back. The hero's rotation leaves out `stats`: shown there,
+  // the box would show its idle choice (one place at a time, #787 D7) part of the time.
+  const back = (r) => r.id === "hero" || r.id === "rail" || boxes.some((b) => overlaps(b.area, r.area)); // prettier-ignore
   const regions = s.regions
     .filter((r) => !ids.includes(r.id))
     .map((r) => {
