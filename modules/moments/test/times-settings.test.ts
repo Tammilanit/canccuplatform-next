@@ -101,6 +101,20 @@ describe.skipIf(!DATABASE_URL)("the organiser's times", () => {
     expect(await allClear()).toBe(300);
   });
 
+  it("offers All clear for the event's own seconds on End emergency (#1490)", async () => {
+    await w.call("admin", "POST", "/api/moments/emergency", {});
+    const offer = async () =>
+      /Show "All clear" for (\d+) s/.exec(flat((await w.call("admin", "GET", "/on-air")).body))?.[1];
+    expect(await offer()).toBe("60");
+    await w.call("admin", "PUT", "/api/moments/priorities", {
+      order: [...DEFAULT_ORDER],
+      zones: [],
+      times: { all_clear_seconds: 300 },
+      revision: 0,
+    });
+    expect(await offer()).toBe("300");
+  });
+
   it("keeps the pizza rule's minutes past the estimate, checked, its own only (#1485)", async () => {
     const { rules } = json(await w.call("reader", "GET", "/api/moments/rules")) as unknown as {
       rules: Record<string, unknown>[];

@@ -200,4 +200,20 @@ describe.skipIf(!DATABASE_URL)("the hype in the scene pass", () => {
     await evaluate();
     expect(last("main")?.data.hype).toMatchObject({ level: 0.75, phase: "building" });
   });
+
+  it("falls over the event's own minutes once the organiser sets them (#1490)", async () => {
+    // Ended 10 minutes ago: past the default 20 min fall's half, a quarter into a 40 min fall.
+    const starts = new Date(w.now.getTime() - 70 * 60_000).toISOString();
+    const ends = new Date(w.now.getTime() - 10 * 60_000).toISOString();
+    const agenda = { agenda_version: 2, items: [item("ai_cup", "tournament", starts, ends)] };
+    await w.tx("demo", (c) => storeAgenda(c, agenda));
+    await w.tx("demo", (c) =>
+      c.query(
+        `INSERT INTO moments_priorities (event_order, zone_orders, revision, times)
+         VALUES ('{}', '{}', 1, '{"hype_fall_minutes": 40}')`,
+      ),
+    );
+    await evaluate();
+    expect(last("main")?.data.hype).toMatchObject({ level: 0.75, phase: "after" });
+  });
 });
