@@ -5,7 +5,7 @@ import { DEFAULT_ORDER } from "../src/arbiter.js";
 import { applyClaims } from "../src/placements.js";
 import { addZone } from "../src/store.js";
 import { DATABASE_URL, claims, freshDatabase } from "./helpers.js";
-import { appWorld, idOf } from "./app.js";
+import { appWorld, idOf, json } from "./app.js";
 import type { AppWorld } from "./app.js";
 
 const run = DATABASE_URL ? describe : describe.skip;
@@ -283,7 +283,7 @@ run("the Moments pages", () => {
       form,
     );
     expect(save.headers.location).toContain("done=Times%20saved");
-    const api = JSON.parse((await w.call("reader", "GET", "/api/moments/priorities")).body);
+    const api = json(await w.call("reader", "GET", "/api/moments/priorities"));
     expect(api.times).toEqual({
       updated_seconds: 90,
       all_clear_seconds: 120,
