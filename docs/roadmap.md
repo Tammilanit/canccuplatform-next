@@ -45,6 +45,7 @@ The roadmap changes as we learn ([0019](decisions/0019-work-packages.md)).
 - **Change log:** every change to this file adds a dated line below, newest first: `- YYYY-MM-DD: <what changed> (<issue or PR>)`.
 
 ### Change log
+- 2026-12-22: step 12 becomes Living screens and live data, as the product owner answered its questions: no separate LAN display page, one living layout in place of Pulse and Dashboard, and six packages; its goal, "In it" and exit follow the plan in its brief; the old heading's link still works (#1499).
 - 2026-12-19: Not scheduled yet names the Info screens edition, LANstage's general modules as an info screen system for any venue or organisation, as a later possible stage: what it reuses, what it would need, its name, and how it starts and keeps the door open until then (#1319).
 - 2026-12-19: the product is LANstage: step 15's switch renames this repo `lanstage`, not `canccuplatform` ([0035](decisions/0035-the-product-is-lanstage.md), amending 0017's repo name; #1316).
 - 2026-12-19: where steps 7–15 stand after Games, and the product owner's order of 2026-12-19: steps 7 and 8 close together (step 8 is built, #1261–#1267); step 10 runs before step 9, which waits for Go public's sign-in (#52); step 10 lists its issues, its next event and venues are built in Go public (#1305, #1306); step 12 keeps what the screen work of steps 3–8 left; step 14 drops the theme and keeps only Renovate or Dependabot of its auditing, since the audit jobs run weekly; step 7's casual rosters wait under Not scheduled yet; the tracker names the milestones as they are; Go public says what blocks it and what it unblocks (#1307).
@@ -203,11 +204,18 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
 - **Exit criteria:** set when the step is planned.
 - **Issues:** epic #160; the step is planned separately.
 
-### 12. Feeds and LAN display
-- **Goal:** live data on the screen.
-- **In it:** what the screen work of steps 3–8 left: most feeds are already on the screens (food, Playing now, the hot game, the tournament's windows, the milestones), so the step holds the feed gaps that remain and the LAN display page, which comes last. Its pack's "Where step 12 starts" is refreshed against main in #1308 and names the gaps.
-- **Exit criteria:** live data on the Main screen.
-- **Issues:** epic #63.
+<a id="12-feeds-and-lan-display"></a>
+### 12. Living screens and live data
+- **Goal:** the screens are alive: every live box follows its news within about a second, honestly, and one living layout changes its shape with what is going on.
+- **In it:** what the screen work of steps 3–8 left, as the step's plan sets it ([brief](briefs/step-12-feeds-lan-display.md#plan), the product owner's answers of 2026-12-22). There is no separate LAN display page: "LAN display is whatever is displayed on the screen". Six packages:
+  1. numbers you can trust: "as of" on late numbers, a Discord outage never counted as zero, a rush or a record, each feed's lag in `/health`, a demo feed of bot and tournament events (#1493);
+  2. names on Playing now, on by default, from the bot's reads, and on the hub's game pages (#1494);
+  3. the tournament's last gaps: heats' progress, the next game's art and teams left, quiet corrections, struck-through sessions, a box tied to one tournament (#1495);
+  4. one living layout in place of Pulse and Dashboard, whose shape follows the evening (one big thing, busy, six boxes, quiet, and the same on a TV on its side), changing at most once in 10 minutes; the crew can hold any shape (#1496, plan first);
+  5. busy marks and milestones: BUSY on a full voice room, "+12 in 10 min" on Right now, milestones for people in voice and for one game's players (#1497);
+  6. why is this box empty?: a short Live data list in Screen studio and a preview with sample data (#1498, after its drawing).
+- **Exit criteria:** on the demo stack each live box follows its news within about a second; the living layout reaches every shape, landscape and portrait, and back; the real counts are right on the test server.
+- **Issues:** epic #63; the plan is #1499.
 
 ### 13. Cast
 - **Goal:** anyone at the venue casts their screen to the projector.

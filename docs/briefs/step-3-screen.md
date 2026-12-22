@@ -202,7 +202,7 @@ Verdicts follow [0020](../decisions/0020-best-of-old-freely-new.md) and the [can
 | Polling every second; reads that write | Push and a server-side tick replace them |
 | Loopback trust by Host header | Device token plus venue address |
 | The screen-embed message protocol, the pages message, the Ready message | Dropped by 0010; frames are sandboxed and silent |
-| Baseline web page with auto-registration on read | The LAN display page is step 12; nothing registers itself |
+| Baseline web page with auto-registration on read | The LAN display page was planned for step 12; its plan (#1499) replaced it with one living layout of widgets, with no page of its own; nothing registers itself |
 | The stream directive kind | Never built; Cast is its own track |
 | Admin password, sessions, login links, control and carousel bearer tokens | Central sign-in and rights |
 | Supervisor, systemd, Windows kiosk scripts, backfill CLIs, in-code migrations | Containers, the hosted VM, kit migrations; no legacy data (0004) |
