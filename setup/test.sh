@@ -236,7 +236,7 @@ if command -v shellcheck >/dev/null; then
   # is installed, so the log names the version that ran.
   v=$(shellcheck --version | sed -n 's/^version: //p')
   echo "     shellcheck ${v:-unknown}"
-  exits "shellcheck" 0 shellcheck -x setup/install setup/firewall setup/check-boot setup/deploy setup/lib.sh setup/test.sh setup/test-install.sh setup/test-deploy.sh \
+  exits "shellcheck" 0 shellcheck -x setup/install setup/firewall setup/check-boot setup/deploy setup/lib.sh setup/test.sh setup/test-install.sh setup/test-deploy.sh setup/test-deploy-secrets.sh \
     setup/rename-env-to-lanstage setup/test-rename-env.sh
 else
   skip "shellcheck" "not installed"
