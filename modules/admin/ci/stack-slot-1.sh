@@ -13,6 +13,12 @@
 # as #1303 built them (#1406's open point for the gate's text).
 set -euo pipefail
 read -ra compose <<< "${LANSTAGE_DEMO_COMPOSE:-docker compose -f deploy/compose.yml -f deploy/compose.ci.yml}"
+# The demo event's hostname, as scripts/demo-stack-test takes it; its tenant is read from it.
+demo_host=${LANSTAGE_DEMO_HOST:-demo.localhost}
+if ! [[ $demo_host =~ ^[A-Za-z0-9.-]+$ ]]; then
+  echo "LANSTAGE_DEMO_HOST is no hostname: $demo_host" >&2
+  exit 2
+fi
 # No other part's health asks matches, so stopping it opens exactly one incident. Each run flips
 # it twice: a run within 10 minutes of the last finds it "keeps changing" (four flips), which holds
 # the recovery 5 minutes and fails the last step, so wait that long between runs on one stack.
@@ -36,7 +42,7 @@ sql() {
 in_admin() {
   "${compose[@]}" exec -T -e SA_COOKIE="$sa_cookie" -e MEMBER_COOKIE="$member_cookie" \
     -e GUILD="$guild" -e CHANNEL="$channel" -e PART="$part" -e NAME="$name" \
-    -e APP="$app" -e SA_DISCORD="$sa_discord" -e MESSAGE="$message" \
+    -e APP="$app" -e SA_DISCORD="$sa_discord" -e MESSAGE="$message" -e DEMO_HOST="$demo_host" \
     admin python - < <(printf '%s\n' "$PRELUDE"; cat)
 }
 PRELUDE=$(cat <<'PY'
@@ -116,12 +122,21 @@ def wait(what, probe, seconds):
 PY
 )
 
+# A platform binding already there (made by hand on a kept local stack) is put back afterwards:
+# the slot binds its own guild over it.
+kept=$(sql -c "SELECT row_to_json(b) FROM bot_platform_binding b")
 cleanup() {
   # The part comes back whatever failed, so the tests after this one find the whole stack.
   "${compose[@]}" start "$part" > /dev/null 2>&1 || true
-  sql -c "BEGIN; DELETE FROM bot_platform_binding;
-DELETE FROM admin_sessions WHERE user_id IN ('u_slot1_sa', 'u_slot1_member'); COMMIT;" \
-    > /dev/null 2>&1 || true
+  sql -v kept="$kept" > /dev/null 2>&1 <<'SQL' || true
+BEGIN;
+DELETE FROM bot_platform_binding;
+INSERT INTO bot_platform_binding
+  SELECT * FROM json_populate_record(NULL::bot_platform_binding, NULLIF(:'kept', '')::json)
+  WHERE :'kept' <> '';
+DELETE FROM admin_sessions WHERE user_id IN ('u_slot1_sa', 'u_slot1_member');
+COMMIT;
+SQL
 }
 trap cleanup EXIT
 
@@ -176,7 +191,7 @@ assert status == 303 and headers["location"] == "/admin/sign-in", (status, dict(
 status, _, body = platform("GET", "/api/admin/platform/incidents", os.environ["MEMBER_COOKIE"])
 assert status == 401, (status, body)
 # A member indeed: on the event's own hostname the same session holds the event's rights.
-member = {"host": "demo.localhost", "x-forwarded-for": "100.101.102.103",
+member = {"host": os.environ["DEMO_HOST"], "x-forwarded-for": "100.101.102.103",
           "cookie": "lanstage_session=" + os.environ["MEMBER_COOKIE"]}
 status, _, body = http("GET", ADMIN + "/api/admin/session", None, member)
 assert status == 200 and "admin.alerts.ack" in body["rights"], (status, body)
@@ -184,7 +199,8 @@ print("Stack health: 200 for the superadmin, 403 off the tailnet, sign-in for th
 PY
 
 echo "-- the demo event is live, so platform alerts are sent; nothing is open for the part yet"
-[ "$(sql -c "SELECT status FROM tenants WHERE id = 'demo'")" = live ]
+tenant=$(sql -c "SELECT tenant_id FROM hostnames WHERE hostname = '$demo_host'")
+[ -n "$tenant" ] && [ "$(sql -c "SELECT status FROM tenants WHERE id = '$tenant'")" = live ]
 in_admin <<'PY'
 body, mine = open_incident()
 assert body["in_window"] is True and mine is None, body
