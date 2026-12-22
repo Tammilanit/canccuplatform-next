@@ -32,6 +32,7 @@ from . import alert_posts
 from .alert_admin import AlertAdmin
 from .alert_posts import Post, Scope
 from .deps import Deps
+from .framework import Unreachable
 from .guard import guarded
 from .rest import RestError
 from .router import Directory
@@ -144,7 +145,12 @@ class AlertSender:
                     message_id = await self._show(scope, ctx, post, item, channel, role)
                 except RestError as exc:
                     log.warning("Discord refused an alert (%s); admin's webhook may", exc.status)
-                    await self._admin.release(scope, event_id)
+                    try:
+                        await self._admin.release(scope, event_id)
+                    except Unreachable as missed:
+                        # Kept queued and claimed: the next tick's claim finds it the bot's and
+                        # gives it back again.
+                        raise _NotNow("release") from missed
                     message_id = post.message_id if post.channel_id == channel else None
                 await alert_posts.shown(self._d, scope, post, event_id, channel, message_id)
 

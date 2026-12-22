@@ -8,11 +8,16 @@ from contextlib import asynccontextmanager
 from dataclasses import replace
 from typing import Any
 
+import httpx
+import pytest
 from conftest import NOW, Env
-from lanstage_kit import Event
+from lanstage_kit import Event, ServiceIdentity
 from test_alerts_discord import ACKED, OPENED, ROLE, alerting
+from test_framework import BOT_ADMIN, KEY
 
 from lanstage_bot import alert_posts
+from lanstage_bot.alert_admin import AlertAdmin
+from lanstage_bot.framework import Unreachable
 
 
 async def test_a_later_event_posted_new_pings_nobody(env: Env) -> None:
@@ -84,7 +89,49 @@ async def test_two_first_events_of_a_new_incident_recorded_at_once_are_both_kept
     a = await alerting(env)
     await a.hear("admin.alert.opened", OPENED)
     acked = Event("e2", "admin.alert.acked", 1, NOW.isoformat(), "admin", ACKED, tenant="ev-a")
-    await alert_posts.record(replace(a.d, db=Racing(a.d.db)), acked)
+    await alert_posts.record(replace(a.d, db=Racing(a.d.db)), acked)  # type: ignore[arg-type]
     [post] = await alert_posts.waiting(a.d, "ev-a")
     assert [i["event_id"] for i in post.pending] == ["e1", "e2"]
     assert post.view.get("acked")
+
+
+async def test_a_refusal_stays_queued_until_admin_takes_it_back(env: Env) -> None:
+    """A release admin missed would leave the delivery the bot's for good: the webhook never
+    carries it and Health counts it delivered. It is given back again on the next tick."""
+    a = await alerting(env)
+    del env.discord.guilds[next(iter(env.discord.guilds))].channels[a.channel]
+    given_back = a.admin.release
+
+    async def missed(scope: str | None, event_id: str) -> None:
+        raise Unreachable()
+
+    a.admin.release = missed  # type: ignore[method-assign]
+    await a.hear("admin.alert.opened", OPENED)
+    await a.tick()
+    [row] = await env.fetch("ev-a", "SELECT pending FROM bot_alert_posts")
+    assert row["pending"] != "[]"
+    a.admin.release = given_back  # type: ignore[method-assign]
+    await a.tick()
+    assert a.admin.released == [("ev-a", "e1")]
+    [row] = await env.fetch("ev-a", "SELECT pending FROM bot_alert_posts")
+    assert row["pending"] == "[]"
+
+
+def admin_answering(answer: httpx.Response | None) -> AlertAdmin:
+    def reply(request: httpx.Request) -> httpx.Response:
+        if answer is None:
+            raise httpx.ConnectError("refused", request=request)
+        return answer
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(reply))
+    return AlertAdmin("http://admin", ServiceIdentity("bot", KEY), BOT_ADMIN, http)
+
+
+@pytest.mark.parametrize("answer", [None, httpx.Response(503), httpx.Response(403)])
+async def test_a_release_admin_did_not_take_raises(answer: httpx.Response | None) -> None:
+    with pytest.raises(Unreachable):
+        await admin_answering(answer).release("ev-a", "e1")
+
+
+async def test_a_release_admin_took_returns() -> None:
+    await admin_answering(httpx.Response(204)).release("ev-a", "e1")
