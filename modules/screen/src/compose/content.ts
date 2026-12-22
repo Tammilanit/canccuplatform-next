@@ -30,7 +30,7 @@ import { hotOf, playingWithGames } from "./hot-game.js";
 import type { GameRead } from "./hot-game.js";
 import { readMessages } from "./messages.js";
 import { presenceChangesAt, presenceFacts, readCounts, readStats, statsView } from "./stats.js";
-import { countedSince, countsFromMs, readGameHours, topGamesView } from "./top-games.js";
+import { countedSince, countsFromMs, hoursPlayedOf, readGameHours, topGamesView, withLeaderCover } from "./top-games.js"; // prettier-ignore
 import type { BotGameHours, Sources } from "./sources.js";
 import type { ZoneFacts } from "./widgets.js";
 
@@ -242,8 +242,15 @@ export async function contentFacts(
       : null;
   const fromMs = hours?.fromMs ?? -Infinity;
   if (used.has("top_games") && hours !== null) {
-    facts.topGames = hours.answer === null ? null : topGamesView(hours.answer);
+    const view = hours.answer === null ? null : topGamesView(hours.answer);
+    // The leader's cover is the catalogue's (L8 A), the read Playing now's art comes from.
+    const games = view === null ? null : await readGames(deps.kv, deps.sources, ctx.tenant_id, nowMs, { entries: true, surges: false }); // prettier-ignore
+    facts.topGames = withLeaderCover(view, games?.entries ?? null);
+    if (games?.changesAt != null) changes.push(games.changesAt);
     if (hours.changesAt !== null) changes.push(hours.changesAt);
+  }
+  if (used.has("today_numbers") && hours !== null) {
+    facts.hoursPlayed = hours.answer === null ? null : hoursPlayedOf(hours.answer);
   }
   // A preview (it writes nothing) is Studio's: a graph still collecting says so there (#987).
   if (used.has("activity_graph") && !writes) facts.collecting = true;

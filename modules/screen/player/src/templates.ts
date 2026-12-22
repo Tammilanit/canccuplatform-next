@@ -261,6 +261,8 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     title("title"),
     el("p", "meta", [f("day_text"), t(", so far")]),
     el("ul", "figures", [
+      // The bot gives no 24-hour total, so the hours are the event's window, as they say (#1496).
+      sec("hours_played", figure("hours_played", [t("hours played this event")])),
       sec("online_peak", figure("count", [t("most online, at "), f("time_text")])),
       sec("photos", figure("photos", [t("photos shared")])),
     ]),
