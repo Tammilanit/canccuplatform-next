@@ -111,12 +111,17 @@
       text-transform: uppercase;
     }
 
-    /* The next item's card: the first row after what runs now, or the first row. */
-    .lanstage-widget__row:first-child:not(.lanstage-widget__row--now),
-    .lanstage-widget__row--now + .lanstage-widget__row {
-      grid-template-areas: "starts in delay" "name name name";
-      /* lanstage-grid: fixed screen — the card: its time, how long until it, the delay, then the title */
-      grid-template-columns: auto auto 1fr;
+    /*
+     * The next item's card: the first row after what runs now, or the first row. Its time, how
+     * long until it and the delay badge share a line that wraps, then the title. As three grid
+     * columns they could not wrap: a wide face's time beside "in 1 h 14 min" and "+15 min" ran
+     * the badge out of the card (Synthwave's Audiowide in the Dashboard's rail, #1436). A card
+     * the fit folds away (`--off`) stays hidden.
+     */
+    .lanstage-widget__row:first-child:not(.lanstage-widget__row--now, .lanstage-widget__row--off),
+    .lanstage-widget__row--now + .lanstage-widget__row:not(.lanstage-widget__row--off) {
+      display: flex;
+      flex-wrap: wrap;
       column-gap: calc(1.6 * var(--lanstage-u));
       row-gap: calc(0.6 * var(--lanstage-u));
       margin-top: calc(0.4 * var(--lanstage-u));
@@ -132,12 +137,13 @@
 
     .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__starts,
     .lanstage-widget__row--now + .lanstage-widget__row .lanstage-widget__starts {
+      order: 1;
       color: var(--lanstage-color-accent);
     }
 
     .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__in,
     .lanstage-widget__row--now + .lanstage-widget__row .lanstage-widget__in {
-      grid-area: in;
+      order: 2;
       display: block;
       white-space: nowrap;
       font-weight: 700;
@@ -146,23 +152,26 @@
 
     .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__delay,
     .lanstage-widget__row--now + .lanstage-widget__row .lanstage-widget__delay {
-      grid-area: delay;
-      justify-self: start;
+      order: 3;
     }
 
     .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__name,
     .lanstage-widget__row--now + .lanstage-widget__row .lanstage-widget__name {
+      order: 4;
+      flex-basis: 100%;
+      min-width: 0;
       white-space: normal;
       font-weight: 700;
     }
 
-    /* A card past midnight keeps its weekday above its time: without a day area the weekday drew
-       in a column of its own past the title (hero-rail.ts makes the day's first row the card). */
+    /* A card past midnight keeps its weekday on a line of its own above its time: in a column of
+       its own the weekday drew past the title (hero-rail.ts makes the day's first row the card). */
     :is(
-      .lanstage-widget__row:first-child:not(.lanstage-widget__row--now),
-      .lanstage-widget__row--now + .lanstage-widget__row
-    ):has(> .lanstage-widget__day) {
-      grid-template-areas: "day day day" "starts in delay" "name name name";
+        .lanstage-widget__row:first-child:not(.lanstage-widget__row--now),
+        .lanstage-widget__row--now + .lanstage-widget__row
+      )
+      > .lanstage-widget__day {
+      flex-basis: 100%;
     }
   }
 

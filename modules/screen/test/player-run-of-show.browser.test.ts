@@ -4,9 +4,10 @@
  * the rows that do not fit are counted in one "+N more" line, never dropped unsaid, and a box
  * whose rows grow after the fit (a late web font) is fitted again rather than cut.
  */
+import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
 import { POOL_NOW } from "./pool-facts.js";
-import { entry, inBox, start, stop } from "./box-fill-kit.js";
+import { WIDE_FONT, entry, inBox, start, stop } from "./box-fill-kit.js";
 import { tick } from "./player-browser.js";
 
 const browser = await start();
@@ -201,5 +202,57 @@ describe.skipIf(browser === undefined)(
       expect(d.timeBig, "the card's time is bigger than a schedule line's").toBe(true);
       expect(d.footGap, "the footer stands at the box's bottom edge").toBeLessThan(2);
     });
+
+    // #1436: the stack's semis, delayed, an hour and more ahead. Synthwave's Audiowide time, "in
+    // 1 h 14 min" and the "+15 min" badge were wider than the card, and the badge ran out of it.
+    const late = {
+      ...paged,
+      items: [
+        upcoming(0, "Dinner", 0, "now"),
+        { ...upcoming(1, "Demo Game Cup, semis", 74, "delayed"), starts_text: "06:00", delay_minutes: 15 }, // prettier-ignore
+      ],
+      later: [upcoming(2, "Pub quiz", 90)],
+    };
+    const AUDIOWIDE = new URL("../../theming/fonts/audiowide-titillium/audiowide-400.woff2", import.meta.url); // prettier-ignore
+    const DISPLAY = {
+      Audiowide: readFile(AUDIOWIDE).then(
+        (bytes) =>
+          `@font-face{font-family:"t-aw";src:url(data:font/woff2;base64,${bytes.toString("base64")})}` +
+          ':root{--lanstage-font-display:"t-aw"}',
+      ),
+      "Press Start 2P": WIDE_FONT,
+    };
+
+    for (const [face, css] of Object.entries(DISPLAY))
+      it(`keeps the card's time, count and delay badge inside it in ${face}`, async () => {
+        const d = await inBox(
+          "Pulse rail",
+          { entry: entry("agenda_now", late) },
+          async (page) => {
+            await tick(page, TO_NEXT + 500);
+            return page.evaluate(() => {
+              const card = document.querySelector(
+                ".lanstage-region--rail .lanstage-widget__row--now + .lanstage-widget__row",
+              );
+              if (card === null) return { parts: [], out: ["no card"] };
+              const c = card.getBoundingClientRect();
+              const s = getComputedStyle(card);
+              const [left, right] = [c.left + parseFloat(s.paddingLeft), c.right - parseFloat(s.paddingRight)]; // prettier-ignore
+              const parts = [...card.children].filter((k) => k.getClientRects().length > 0);
+              const r = (k: Element) => k.getBoundingClientRect();
+              return {
+                parts: parts.map((k) => k.textContent),
+                out: parts
+                  .filter((k) => r(k).left < left - 0.5 || r(k).right > right + 0.5)
+                  .map((k) => `${k.textContent}: ${r(k).right.toFixed(0)} past ${right.toFixed(0)}`), // prettier-ignore
+              };
+            });
+          },
+          await css,
+        );
+        expect(d.out).toEqual([]);
+        expect(d.parts).toContain("+15 min");
+        expect(d.parts.filter((p) => p.startsWith("in 1 h 1"))).toHaveLength(1);
+      });
   },
 );
