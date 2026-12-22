@@ -276,9 +276,10 @@ async def serve() -> None:
         feeds.rest = client.rest
         feeds.request_members = client.request_members
         feeds.in_guild = router.guilds.__contains__
+        feeds.ready = lambda: client.status["status"] == "ready"
         feeds.start()
         editor.rest = client.rest
-        editor.ready = lambda: client.status["status"] == "ready"
+        editor.ready = feeds.ready
         editor.start()
         alerts.rest = client.rest
         alerts.ready = editor.ready
