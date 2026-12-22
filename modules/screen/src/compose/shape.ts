@@ -14,6 +14,7 @@ import { isLate, liveCount, wantedShape } from "./living.js";
 import type { Wanted } from "./living.js";
 import { POOL_TYPES } from "./pool.js";
 import type { RegionView } from "./region.js";
+import { showcases } from "./showcase.js";
 import { applyHolds, changePlan } from "./shape-hold.js";
 import { nextShape, photoTakeover } from "./shape-step.js";
 import type { Orientation, Pending, ShapeRow } from "./shape-step.js";
@@ -32,14 +33,20 @@ export const playsBy = (window: string | null, scene: string | null, zone: strin
 export const countedTypes = (exclude: readonly string[]): string[] =>
   POOL_TYPES.filter((t) => !exclude.includes(t));
 
-/** What the hero shows that takes a living zone over (decision 4); null: nothing. */
+/**
+ * What the hero shows that takes a living zone over (decision 4): a showcase (showcase.ts); null:
+ * nothing. A photo's pop and the built-in hero's featured photo are keyed by their slot's start and
+ * URL, so one pop takes over once per the minimum time (photoTakeover).
+ */
 export function takeoverOf(regions: readonly RegionView[]): { photo: string | null } | null {
   const hero = regions.find((r) => r.role === "hero");
   if (hero === undefined) return null;
-  const live = hero.widgets.filter((w) => !w.view.empty && w.enabled !== false);
-  if (hero.claim !== null || live.some((w) => w.widget === "hot_game")) return { photo: null };
-  const pop = live.find((w) => w.widget === "photo_pop");
-  return pop === undefined ? null : { photo: `${String(pop.view.since)} ${String(pop.view.url)}` };
+  const shown = hero.widgets.filter(showcases);
+  if (hero.claim !== null || shown.some((w) => w.widget === "hot_game")) return { photo: null };
+  const pop = shown[0];
+  if (pop === undefined) return null;
+  const since = pop.widget === "photo" ? pop.view.featured_since : pop.view.since;
+  return { photo: `${String(since)} ${String(pop.view.url)}` };
 }
 
 export interface ShapeInput {

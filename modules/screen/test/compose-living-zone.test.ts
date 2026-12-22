@@ -177,4 +177,15 @@ describe.skipIf(!DATABASE_URL)("a living zone's big moments (decision 4)", () =>
     expect((await shape(pop("b"), T0 + 6 * MIN)).takeover).toBe(false);
     expect((await shape(pop("c"), T0 + 14 * MIN)).takeover).toBe(true);
   });
+
+  it("counts a featured photo in the built-in hero as a new photo's pop", async () => {
+    const photo = (since: string | null) => input(region("hero", "hero", [{ widget: "photo", view: { empty: false, featured: since !== null, featured_since: since, url: "/files/p.jpg" } }])); // prettier-ignore
+    // After the pops above: the zone's row is shared by this block's tests.
+    const t = T0 + 30 * MIN;
+    expect((await shape(photo(null), t)).takeover).toBe(false);
+    expect((await shape(photo("a"), t + MIN))).toMatchObject({ takeover: true, draw: { landscape: "big", portrait: "big" } }); // prettier-ignore
+    expect((await shape(photo("a"), t + MIN + 30_000)).takeover).toBe(true);
+    expect((await shape(photo("b"), t + 4 * MIN)).takeover).toBe(false);
+    expect((await shape(photo("c"), t + 12 * MIN)).takeover).toBe(true);
+  });
 });
