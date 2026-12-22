@@ -117,9 +117,13 @@ export async function markNews(
 ): Promise<void> {
   const widgets = views.flatMap((v) => v.regions.flatMap((r) => r.widgets));
   const seen = new Map<string, string>();
+  // A correction's standings are kept quietly, no news (#1495, E7; the view's `corrected`).
+  const quiet = new Set<string>();
   for (const w of widgets) {
     const key = notableKey(w.widget, w.view);
-    if (key !== null && !seen.has(w.widget)) seen.set(w.widget, key);
+    if (key === null || seen.has(w.widget)) continue;
+    seen.set(w.widget, key);
+    if (w.view.corrected === true) quiet.add(w.widget);
   }
   if (seen.size === 0) return;
   const store = platformKey("screen", "news", tenantId);
@@ -131,7 +135,9 @@ export async function markNews(
     // A milestone's key only goes up, so a dip and a return is not news again.
     const kept = widget === "stats" && prev ? String(Math.max(Number(prev.key), Number(key))) : key;
     const at =
-      prev !== undefined && isNews(widget, prev.key, key) ? now.getTime() : (prev?.at ?? null);
+      prev !== undefined && !quiet.has(widget) && isNews(widget, prev.key, key)
+        ? now.getTime()
+        : (prev?.at ?? null);
     // A dip in a milestone's count leaves the mark as it was: nothing to write.
     if (prev && prev.key === kept && prev.at === at) continue;
     marks[widget] = { key: kept, at };

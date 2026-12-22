@@ -41,6 +41,22 @@ describe("news", () => {
     expect(again.regions[0]?.widgets[0]).toHaveProperty("news_at", at(10).toISOString());
   });
 
+  it("takes a correction's standings quietly: no news, and the next real change is (#1495, E7)", async () => {
+    const kv = memoryKv();
+    await markNews(kv, "t1", [zone(board([[1, "Team Aurora", 42]]))], at(0));
+    const fixed = board([[1, "Team Aurora", 40]]);
+    fixed.view.corrected = true;
+    const corrected = zone(fixed);
+    await markNews(kv, "t1", [corrected], at(10));
+    expect(corrected.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+    const after = zone(board([[1, "Team Aurora", 40]]));
+    await markNews(kv, "t1", [after], at(80));
+    expect(after.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+    const moved = zone(board([[1, "Team Borealis", 44]]));
+    await markNews(kv, "t1", [moved], at(90));
+    expect(moved.regions[0]?.widgets[0]).toHaveProperty("news_at", at(90).toISOString());
+  });
+
   it("gives two zones of one event one mark, and stops being news after 90 s", async () => {
     const kv = memoryKv();
     await markNews(kv, "t1", [zone(board([[1, "Team Aurora", 42]]))], at(0));
