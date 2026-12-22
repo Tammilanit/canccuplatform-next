@@ -5,7 +5,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { SqlClient } from "@lanstage/kit";
 import { conflict, invalid } from "./errors.js";
-import { NO_ART, readArts, storedArt, withArtFiles } from "./game-art.js";
+import { NO_ART, dropArt, stageArts, storedArt } from "./game-art.js";
 import { resolveGame } from "./games.js";
 import { SESSION_REMOVED, cancelRun } from "./knobs.js";
 import {
@@ -110,37 +110,32 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
     const tenant = tenantOf(request).tenant_id;
     // The game and its art are read before the write: a slow link holds no lock (#1145).
     const game = await resolveGame(deps, tenant, gameOf(b));
-    const images = await readArts(deps, [{ url: game.art_url, before: NO_ART }]);
-    return withArtFiles(
-      deps,
-      (files) =>
-        idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
-          const tournament =
-            typeof b.tournament_id === "string"
-              ? (await mustTournament(c, b.tournament_id)).id
-              : await defaultTournament(c, deps.now());
-          const n = readNewSession(game, b, tournament, idFor(request, "ts", "session"));
-          await insertSession(deps, c, tenant, n, keyFor(request, "run"), files);
-          await remember(c, {
-            tournament_id: tournament,
-            session_id: n.id,
-            action: "session.added",
-            actor,
-            at: deps.now(),
-          });
-          // A final made after the lead confirmed the finalists starts with them as its players.
-          if (n.is_final)
-            await seatFinalists(deps, c, tenant, tournament, actor, keyFor(request, "final"));
-          const done = await onSession(deps, c, n.id, actor, (w) => {
-            w.emit("tournament.session.added", () => ({ actor_user_id: actor.user_id }));
-            if (w.l.s.status === "registration_open")
-              w.emit("tournament.registration.opened", () => ({ actor_user_id: actor.user_id }));
-            return Promise.resolve();
-          });
-          return { status: 201, body: sessionAnswer(done.after) };
-        }),
-      images,
-    );
+    const files = await stageArts(deps, [{ url: game.art_url, before: NO_ART }]);
+    return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
+      const tournament =
+        typeof b.tournament_id === "string"
+          ? (await mustTournament(c, b.tournament_id)).id
+          : await defaultTournament(c, deps.now());
+      const n = readNewSession(game, b, tournament, idFor(request, "ts", "session"));
+      await insertSession(deps, c, tenant, n, keyFor(request, "run"), files);
+      await remember(c, {
+        tournament_id: tournament,
+        session_id: n.id,
+        action: "session.added",
+        actor,
+        at: deps.now(),
+      });
+      // A final made after the lead confirmed the finalists starts with them as its players.
+      if (n.is_final)
+        await seatFinalists(deps, c, tenant, tournament, actor, keyFor(request, "final"));
+      const done = await onSession(deps, c, n.id, actor, (w) => {
+        w.emit("tournament.session.added", () => ({ actor_user_id: actor.user_id }));
+        if (w.l.s.status === "registration_open")
+          w.emit("tournament.registration.opened", () => ({ actor_user_id: actor.user_id }));
+        return Promise.resolve();
+      });
+      return { status: 201, body: sessionAnswer(done.after) };
+    });
   });
 
   app.patch<P>("/api/tournament/sessions/:session", async (request, reply) => {
@@ -154,15 +149,10 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
     const { s } = await deps.db.tenant((c) => mustSession(c, request.params.session));
     const game = await changedGame(deps, tenant, b, s);
     const url = game === null ? s.game_art_url : game.game.art_url;
-    const images = await readArts(deps, [{ url, before: storedArt(s) }]);
-    return withArtFiles(
-      deps,
-      (files) =>
-        writeAs(deps, request, reply, session, async (w) => {
-          await changeSession(deps, w, tenant, game, b, keyFor(request, "run"), files);
-        }),
-      images,
-    );
+    const files = await stageArts(deps, [{ url, before: storedArt(s) }]);
+    return writeAs(deps, request, reply, session, async (w) => {
+      await changeSession(deps, w, tenant, game, b, keyFor(request, "run"), files);
+    });
   });
 
   app.delete<P>("/api/tournament/sessions/:session", async (request, reply) => {
@@ -170,33 +160,31 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
     const session = await crew(deps, request, [SETTINGS]);
     const actor = actorOf(session);
     const tenant = tenantOf(request).tenant_id;
-    return withArtFiles(deps, (files) =>
-      idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
-        const l = await mustSession(c, request.params.session, true);
-        const s = l.s;
-        files.drop(storedArt(s));
-        if (s.status !== "cancelled" && lockedNow(s))
-          throw conflict("session_started", "A session that started stays: cancel it instead.");
-        if (s.run?.state !== "cancelled") {
-          await cancelRun(deps, tenant, s.run_id, SESSION_REMOVED, keyFor(request, "run"));
-        }
-        await c.query(`DELETE FROM tournament_sessions WHERE id = $1`, [s.id]);
-        await remember(c, {
-          tournament_id: s.tournament_id,
-          session_id: s.id,
-          action: "session.removed",
-          actor,
-          at: deps.now(),
-        });
-        await deps.outbox.add(
-          c,
-          "tournament.session.removed",
-          { session_id: s.id, actor_user_id: actor.user_id },
-          { version: 1 },
-        );
-        return { status: 204, body: null };
-      }),
-    );
+    return idempotent(deps, request, reply, `user:${session.userId}`, async (c) => {
+      const l = await mustSession(c, request.params.session, true);
+      const s = l.s;
+      await dropArt(deps, c, storedArt(s));
+      if (s.status !== "cancelled" && lockedNow(s))
+        throw conflict("session_started", "A session that started stays: cancel it instead.");
+      if (s.run?.state !== "cancelled") {
+        await cancelRun(deps, tenant, s.run_id, SESSION_REMOVED, keyFor(request, "run"));
+      }
+      await c.query(`DELETE FROM tournament_sessions WHERE id = $1`, [s.id]);
+      await remember(c, {
+        tournament_id: s.tournament_id,
+        session_id: s.id,
+        action: "session.removed",
+        actor,
+        at: deps.now(),
+      });
+      await deps.outbox.add(
+        c,
+        "tournament.session.removed",
+        { session_id: s.id, actor_user_id: actor.user_id },
+        { version: 1 },
+      );
+      return { status: 204, body: null };
+    });
   });
 
   app.get<P>("/api/tournament/sessions/:session/preview", async (request) => {

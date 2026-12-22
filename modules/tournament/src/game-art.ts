@@ -6,17 +6,19 @@
  * `<tenant>/tournament/art/` (moved to the event's own bucket like the photos, #949) and served at
  * `/api/tournament/art/<file>`. A copy belongs to one session: it goes when the session goes or
  * its art changes. A link that cannot be copied stays the session's art as a link, as before the
- * copy, and the next save of the session tries again. A link is read before the write's
- * transaction (`readArts`, #1145): a slow one never holds the session rows or the quota's lock.
+ * copy, and the next save of the session tries again. A link is read, and its copy staged, before
+ * the write's transaction (`stageArts`, #1145): a slow one never holds the session rows or the
+ * quota's lock. No copy is ever undone inline (#1431, the #1274 rule): each goes through the
+ * tournament's file drops (file-drops.ts) with the upkeep's sweep.
  */
 import type { FastifyInstance } from "fastify";
 import sharp from "sharp";
 import { pictures } from "@lanstage/kit/art";
-import { holdCount, releaseHeld } from "@lanstage/kit";
 import type { SqlClient } from "@lanstage/kit";
 import { notFound } from "./errors.js";
+import { dropLater, keepFile, stageFile } from "./file-drops.js";
 import type { AppDeps } from "./http.js";
-import { discardPhoto, readPhoto, writePhoto } from "./photos.js";
+import { readPhoto } from "./photos.js";
 import { newId } from "./store.js";
 import type { SessionRow } from "./types.js";
 
@@ -50,45 +52,27 @@ interface Copy {
 }
 
 /**
- * The copies one write makes and those it replaces. The files are written inside the write's
- * transaction, so what it made goes if it fails, and what it replaced goes only once it commits.
+ * The copies staged for one write, by the link each copies (`stageArts`). Each is recorded "to
+ * drop" and written before the write's transaction; the write that keeps one takes its record
+ * back in its own transaction, so one it leaves (it failed, or no longer needed the copy) goes
+ * with the upkeep's sweep once its grace is over.
  */
 export class ArtFiles {
-  readonly made: Copy[] = [];
-  readonly replaced: Copy[] = [];
+  constructor(private readonly staged: ReadonlyMap<string, Copy[]> = new Map()) {}
 
-  /** The pictures read before the write (`readArts`): a link not among them is not copied. */
-  constructor(readonly images: ReadonlyMap<string, Buffer | null> = new Map()) {}
-
-  /** The session's copy goes once the write commits (the session is removed or its art changes). */
-  drop(art: StoredArt): void {
-    if (art.file !== null) this.replaced.push({ file: art.file, bytes: art.bytes });
+  /** A staged copy of `link`, each to one session only. */
+  take(link: string): Copy | undefined {
+    return this.staged.get(link)?.shift();
   }
 }
 
-async function removeAll(deps: AppDeps, copies: Copy[]): Promise<void> {
-  for (const x of copies) {
-    await discardPhoto(deps, x.file, "art");
-    await releaseHeld(deps.storage, x.bytes, deps.log);
-  }
-}
-
-/** Runs one write with its art copies settled after it. */
-export async function withArtFiles<T>(
-  deps: AppDeps,
-  write: (files: ArtFiles) => Promise<T>,
-  images?: ReadonlyMap<string, Buffer | null>,
-): Promise<T> {
-  const files = new ArtFiles(images);
-  let out: T;
-  try {
-    out = await write(files);
-  } catch (err) {
-    await removeAll(deps, files.made);
-    throw err;
-  }
-  await removeAll(deps, files.replaced);
-  return out;
+/** The session's copy goes once the write commits (the session is removed or its art changes). */
+export async function dropArt(
+  deps: Pick<AppDeps, "now">,
+  c: SqlClient,
+  art: StoredArt,
+): Promise<void> {
+  if (art.file !== null) await dropLater(c, "art", art.file, art.bytes, deps.now());
 }
 
 const isLink = (url: string | null): url is string => url?.startsWith("https://") === true;
@@ -101,56 +85,55 @@ const sameArt = (url: string | null, before: StoredArt) =>
 const needsCopy = (url: string | null, before: StoredArt): url is string =>
   isLink(url) && !(sameArt(url, before) && before.file !== null);
 
-/**
- * The pictures of the links these saves will copy, read and cleaned before the write's
- * transaction; null for a link that cannot be read or is no picture. Each link is read once.
- */
-export async function readArts(
-  deps: AppDeps,
-  saves: { url: string | null; before: StoredArt }[],
-): Promise<Map<string, Buffer | null>> {
-  const out = new Map<string, Buffer | null>();
-  for (const { url, before } of saves) {
-    if (!needsCopy(url, before) || out.has(url)) continue;
-    const read = await deps.games.fetchArt(url);
-    out.set(url, read === null ? null : await cleanArt(read));
-  }
-  return out;
-}
-
-/** A copy of `link` on the event's files; null when it was not read, is no picture or passes the quota. */
-async function copyOf(
-  deps: AppDeps,
-  c: SqlClient,
-  files: ArtFiles,
-  link: string,
-): Promise<StoredArt | null> {
-  const image = files.images.get(link) ?? null;
-  if (image === null) return null;
-  await holdCount(c, deps.storage);
-  try {
-    await deps.storage.reserve(image.length);
-  } catch (err) {
-    deps.log.warn({ err }, "the game art was not copied: the quota refused it");
-    return null;
-  }
+/** One copy staged; null when the quota refused it or it was not written. */
+async function stageCopy(deps: AppDeps, image: Buffer): Promise<Copy | null> {
   const file = `${newId("ga")}.webp`;
   try {
-    await writePhoto(deps, file, image, "art");
+    await stageFile(deps, "art", file, image);
   } catch (err) {
-    deps.log.warn({ err }, "the game art was not copied: writing it failed");
-    await discardPhoto(deps, file, "art");
-    await releaseHeld(deps.storage, image.length, deps.log);
+    // The art stays a link. A copy recorded before its write failed goes with the sweep.
+    deps.log.warn({ err }, "the game art was not copied");
     return null;
   }
-  files.made.push({ file, bytes: image.length });
-  return { url: `${ART_PATH}${file}`, file, bytes: image.length, source: link };
+  return { file, bytes: image.length };
+}
+
+/**
+ * The copies these saves will keep, staged before the write's transaction: one per save of a
+ * link that needs a copy, its picture read and cleaned once per link. A link that cannot be read
+ * or is no picture, or whose copy the quota refuses, has none, and stays the session's art.
+ */
+export async function stageArts(
+  deps: AppDeps,
+  saves: { url: string | null; before: StoredArt }[],
+): Promise<ArtFiles> {
+  const images = new Map<string, Buffer | null>();
+  const staged = new Map<string, Copy[]>();
+  for (const { url, before } of saves) {
+    if (!needsCopy(url, before)) continue;
+    if (!images.has(url)) {
+      const read = await deps.games.fetchArt(url);
+      images.set(url, read === null ? null : await cleanArt(read));
+    }
+    const image = images.get(url) ?? null;
+    const copy = image === null ? null : await stageCopy(deps, image);
+    if (copy !== null) staged.set(url, [...(staged.get(url) ?? []), copy]);
+  }
+  return new ArtFiles(staged);
+}
+
+/** The staged copy of `link` the write keeps; null when none was staged. */
+async function copyOf(c: SqlClient, files: ArtFiles, link: string): Promise<StoredArt | null> {
+  const copy = files.take(link);
+  if (copy === undefined) return null;
+  await keepFile(c, "art", copy.file);
+  return { url: `${ART_PATH}${copy.file}`, file: copy.file, bytes: copy.bytes, source: link };
 }
 
 /**
  * The art the session keeps for `url` (the art its game resolved to), given what it kept before.
- * The same art keeps its copy; a link is copied from its picture read before the write
- * (`readArts`); the copy it replaces goes once the write commits.
+ * The same art keeps its copy; a link keeps the copy staged before the write (`stageArts`); the
+ * copy it replaces is recorded to drop in the write's transaction.
  */
 export async function keepArt(
   deps: AppDeps,
@@ -161,9 +144,9 @@ export async function keepArt(
 ): Promise<StoredArt> {
   const same = sameArt(url, before);
   if (same && !needsCopy(url, before)) return before;
-  if (!same) files.drop(before);
+  if (!same) await dropArt(deps, c, before);
   if (!needsCopy(url, before)) return { ...NO_ART, url };
-  return (await copyOf(deps, c, files, url)) ?? { ...NO_ART, url, source: url };
+  return (await copyOf(c, files, url)) ?? { ...NO_ART, url, source: url };
 }
 
 /** The copy as a guest's browser and the screens (through the edge) read it. */

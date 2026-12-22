@@ -3,7 +3,9 @@
 // copied once, re-encoded, and served from the platform host; it goes with the session.
 import type pg from "pg";
 import sharp from "sharp";
-import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { withTenant } from "@lanstage/kit";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { PENDING_GRACE_MS, sweepFiles } from "../src/file-drops.js";
 import {
   DATABASE_URL,
   TRUNCATE,
@@ -27,17 +29,13 @@ const artOf = (s: object) => (s as { game: { art_url: string | null } }).game.ar
 /** The art as a guest's browser (and the screen, through the edge) reads it. */
 const guestRead = (url: string) => w.call(null, "GET", url);
 /**
- * The quota once the replaced copy's bytes are given back. The reply goes out when the write
- * commits, and the copy is removed and its bytes released only after that (withArtFiles runs
- * past idempotent's send), so the count settles a moment after the reply (#1125).
+ * The quota once the replaced copy's bytes are given back: never inline, by the upkeep's sweep
+ * of the files the commit recorded to drop (file-drops.ts, #1431).
  */
-const reservedSettlesAt = (bytes: number) =>
-  vi.waitFor(
-    () => {
-      expect(w.reserved).toBe(bytes);
-    },
-    { timeout: 5000 },
-  );
+const reservedAfterSweep = async (bytes: number) => {
+  await withTenant("demo", () => sweepFiles(w.deps));
+  expect(w.reserved).toBe(bytes);
+};
 
 describe.skipIf(!DATABASE_URL)("a session's game art on the event's files", () => {
   beforeAll(async () => {
@@ -95,7 +93,7 @@ describe.skipIf(!DATABASE_URL)("a session's game art on the event's files", () =
     expect((await guestRead(old)).statusCode).toBe(404);
     const fresh = await guestRead(now);
     expect(fresh.statusCode).toBe(200);
-    await reservedSettlesAt(fresh.rawPayload.length);
+    await reservedAfterSweep(fresh.rawPayload.length);
   });
 
   test("a catalogue game drops the copy: its art is the catalogue's", async () => {
@@ -103,7 +101,7 @@ describe.skipIf(!DATABASE_URL)("a session's game art on the event's files", () =
     const r = await patch(s.id, { game: { id: "g_arena" } });
     expect(artOf(sessionOf(r))).toBeNull();
     expect((await guestRead(artOf(s) as string)).statusCode).toBe(404);
-    await reservedSettlesAt(0);
+    await reservedAfterSweep(0);
   });
 
   test("removing the session removes its copy", async () => {
@@ -111,7 +109,7 @@ describe.skipIf(!DATABASE_URL)("a session's game art on the event's files", () =
     const r = await w.call("lead", "DELETE", `/api/tournament/sessions/${s.id}`);
     expect(r.statusCode).toBe(204);
     expect((await guestRead(artOf(s) as string)).statusCode).toBe(404);
-    await reservedSettlesAt(0);
+    await reservedAfterSweep(0);
   });
 
   test("two sessions of one game each keep their own copy", async () => {
@@ -144,12 +142,13 @@ describe.skipIf(!DATABASE_URL)("a session's game art on the event's files", () =
     expect(artOf(sessionOf(r))).toBe(artOf(s));
   });
 
-  test("a write that fails after the copy leaves no file and no bytes", async () => {
+  test("a write that fails after the copy keeps the old art; the copy goes with the sweep", async () => {
     const s = await createSession(w, { game: QUAKE });
     const before = w.reserved;
     const r = await patch(s.id, { game: { ...QUAKE, art: STEAM }, label: "x".repeat(61) });
     expect(r.statusCode).toBe(400);
-    expect(w.reserved).toBe(before);
+    w.now = new Date(w.now.getTime() + PENDING_GRACE_MS + 1);
+    await reservedAfterSweep(before);
     expect(w.files.offers).toHaveLength(2);
     const kept = json(await w.call(null, "GET", `/api/tournament/sessions/${s.id}`));
     expect(artOf(kept.session as { game: unknown })).toBe(artOf(s));

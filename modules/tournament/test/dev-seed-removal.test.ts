@@ -5,8 +5,9 @@
 import { fileURLToPath } from "node:url";
 import { withTenant } from "@lanstage/kit";
 import type pg from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { type Cup, demoCup, seedDemoCup } from "../src/dev-seed.js";
+import { sweepFiles } from "../src/file-drops.js";
 import { DATABASE_URL, TRUNCATE, at, freshDatabase, json, world, type World } from "./helpers.js";
 
 let pool: pg.Pool;
@@ -62,7 +63,7 @@ describe.skipIf(!DATABASE_URL)("the demo cup's removals", () => {
     expect(await seed()).toEqual(["moved Demo Game Cup's 3 sessions to today and tomorrow"]);
   });
 
-  test("a restored session's art copy goes with it, its bytes given back", async () => {
+  test("a restored session's art copy goes with it, its bytes given back by the sweep", async () => {
     await seed();
     const [first] = await sessions();
     const changed = await w.call("lead", "PATCH", `/api/tournament/sessions/${String(first?.id)}`, {
@@ -74,9 +75,10 @@ describe.skipIf(!DATABASE_URL)("the demo cup's removals", () => {
     expect(w.reserved).toBeGreaterThan(0);
     await seed(true);
     expect((await w.call(null, "GET", art)).statusCode).toBe(404);
-    await vi.waitFor(() => {
-      expect(w.reserved).toBe(0);
-    });
+    // Recorded to drop with the seed's commit, never removed inline (#1431).
+    expect(w.reserved).toBeGreaterThan(0);
+    expect(await withTenant("demo", () => sweepFiles(w.deps))).toBe(1);
+    expect(w.reserved).toBe(0);
   });
 
   test("the seed notes the event, so the schedule reaches the cup before any page is opened", async () => {

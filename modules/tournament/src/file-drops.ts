@@ -8,6 +8,8 @@
  *   that never commits leaves its file due; the old picture stays as it was.
  * - A replaced or deleted picture is recorded due at once in the transaction that lets it go
  *   (`dropLater`), so the answer depends on the commit alone.
+ * - A session's game art copy goes both ways (game-art.ts, #1431): staged before the write that
+ *   keeps it, recorded due when its session goes or its art changes.
  * - A score screen matches has no screenshot of goes after `REGISTER_DEADLINE_MS`; one it has
  *   stays, its file with it, for its uploader's next page to finish (screen-register.ts).
  *
@@ -21,7 +23,7 @@ import type { SqlClient } from "@lanstage/kit";
 import type { AppDeps } from "./http.js";
 import { removePhoto, writePhoto } from "./photos.js";
 
-export type DropKind = "photos" | "screens";
+export type DropKind = "photos" | "screens" | "art";
 
 /** A picture's write not committed by then has failed: its file is an orphan. */
 export const PENDING_GRACE_MS = 10 * 60_000;

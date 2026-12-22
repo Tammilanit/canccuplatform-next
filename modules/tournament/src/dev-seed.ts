@@ -19,7 +19,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SqlClient } from "@lanstage/kit";
 import { parse } from "yaml";
-import { ArtFiles, storedArt, withArtFiles } from "./game-art.js";
+import { ArtFiles, dropArt, storedArt } from "./game-art.js";
 import { resolveGame } from "./games.js";
 import type { Games } from "./games.js";
 import { noteTenant } from "./db.js";
@@ -213,21 +213,16 @@ interface OldRun {
 /**
  * Removes the cup's sessions as `DELETE /api/tournament/sessions/{id}` does, as the demo seed, and
  * answers their runs for `cancelRuns`: nothing goes to matches inside the transaction. Their art
- * copies go once it commits (`files`).
+ * copies are recorded to drop with it (`dropArt`).
  */
-async function removeSessions(
-  deps: Deps,
-  c: SqlClient,
-  cup: string[],
-  files: ArtFiles,
-): Promise<OldRun[]> {
+async function removeSessions(deps: Deps, c: SqlClient, cup: string[]): Promise<OldRun[]> {
   const { rows } = await c.query(
     `SELECT * FROM tournament_sessions WHERE tournament_id = ANY($1::text[]) FOR UPDATE`,
     [cup],
   );
   const runs: OldRun[] = [];
   for (const s of rows as unknown as SessionRow[]) {
-    files.drop(storedArt(s));
+    await dropArt(deps, c, storedArt(s));
     await c.query(`DELETE FROM tournament_sessions WHERE id = $1`, [s.id]);
     await remember(c, {
       tournament_id: s.tournament_id,
@@ -310,39 +305,37 @@ export async function seedDemoCup(
   // sign-ups must open on time before anyone has opened a page.
   await noteTenant(deps.db, tenant);
   const today = dayOf(deps.now(), zone);
-  const write = (files: ArtFiles) =>
-    deps.db.tenant(async (c) => {
-      const found = await cupTournaments(c, cup);
-      const ids = [...found.values()];
-      const fresh = ids.length === 0;
-      const none = (line: string) => ({ said: [line], runs: [] });
-      if (!fresh && !force) {
-        if (await changedByHand(c, ids)) return none(HAND_MADE);
-        const first = await c.query(
-          `SELECT min(starts_at) AS at FROM tournament_sessions WHERE tournament_id = ANY($1::text[])`,
-          [ids],
-        );
-        const at = (first.rows[0] as { at: Date | null } | undefined)?.at ?? null;
-        if (at !== null && dayOf(at, zone) === today) return none(UP_TO_DATE);
-      }
-      const runs = fresh ? [] : await removeSessions(deps, c, ids, files);
-      if (!fresh && force) await restore(deps, c, found, deps.now());
-      const out: string[] = [];
-      for (const t of cup.tournaments) {
-        const id = found.get(t.name) ?? (await makeTournament(c, t.name, deps.now()));
-        await addSessions(deps, c, tenant, id, t.sessions, today, zone);
-        const n = String(t.sessions.length);
-        out.push(
-          fresh
-            ? `made ${t.name} with ${n} sessions`
-            : force
-              ? `restored ${t.name} with ${n} sessions`
-              : `moved ${t.name}'s ${n} sessions to today and tomorrow`,
-        );
-      }
-      return { said: out, runs };
-    });
-  const { said, runs } = await withArtFiles(deps as AppDeps, write);
+  const { said, runs } = await deps.db.tenant(async (c) => {
+    const found = await cupTournaments(c, cup);
+    const ids = [...found.values()];
+    const fresh = ids.length === 0;
+    const none = (line: string) => ({ said: [line], runs: [] });
+    if (!fresh && !force) {
+      if (await changedByHand(c, ids)) return none(HAND_MADE);
+      const first = await c.query(
+        `SELECT min(starts_at) AS at FROM tournament_sessions WHERE tournament_id = ANY($1::text[])`,
+        [ids],
+      );
+      const at = (first.rows[0] as { at: Date | null } | undefined)?.at ?? null;
+      if (at !== null && dayOf(at, zone) === today) return none(UP_TO_DATE);
+    }
+    const runs = fresh ? [] : await removeSessions(deps, c, ids);
+    if (!fresh && force) await restore(deps, c, found, deps.now());
+    const out: string[] = [];
+    for (const t of cup.tournaments) {
+      const id = found.get(t.name) ?? (await makeTournament(c, t.name, deps.now()));
+      await addSessions(deps, c, tenant, id, t.sessions, today, zone);
+      const n = String(t.sessions.length);
+      out.push(
+        fresh
+          ? `made ${t.name} with ${n} sessions`
+          : force
+            ? `restored ${t.name} with ${n} sessions`
+            : `moved ${t.name}'s ${n} sessions to today and tomorrow`,
+      );
+    }
+    return { said: out, runs };
+  });
   await deps.outbox.flush();
   await cancelRuns(deps, tenant, runs);
   return said;
