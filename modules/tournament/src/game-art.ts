@@ -16,7 +16,7 @@ import sharp from "sharp";
 import { pictures } from "@lanstage/kit/art";
 import type { SqlClient } from "@lanstage/kit";
 import { notFound } from "./errors.js";
-import { dropLater, keepFile, stageFile } from "./file-drops.js";
+import { dropLater, stageFile, takeBack } from "./file-drops.js";
 import type { AppDeps } from "./http.js";
 import { readPhoto } from "./photos.js";
 import { newId } from "./store.js";
@@ -122,11 +122,15 @@ export async function stageArts(
   return new ArtFiles(staged);
 }
 
-/** The staged copy of `link` the write keeps; null when none was staged. */
+/**
+ * The staged copy of `link` the write keeps; null when none was staged, or the sweep dropped it
+ * already: a clone stages every session's copy before its one write, which may outlast an early
+ * copy's grace (#1471). The art then stays a link, as when the copy fails.
+ */
 async function copyOf(c: SqlClient, files: ArtFiles, link: string): Promise<StoredArt | null> {
   const copy = files.take(link);
   if (copy === undefined) return null;
-  await keepFile(c, "art", copy.file);
+  if (!(await takeBack(c, "art", copy.file))) return null;
   return { url: `${ART_PATH}${copy.file}`, file: copy.file, bytes: copy.bytes, source: link };
 }
 

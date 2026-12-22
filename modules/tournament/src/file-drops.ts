@@ -72,14 +72,20 @@ export async function stageFile(
   await writePhoto(deps, file, image, kind);
 }
 
-/** The write that keeps its staged picture takes the record back, in its own transaction. */
-export async function keepFile(c: SqlClient, kind: DropKind, file: string): Promise<void> {
+/** Takes a staged file's record back; false when the sweep had it after its grace (it is gone). */
+export async function takeBack(c: SqlClient, kind: DropKind, file: string): Promise<boolean> {
   const { rows } = await c.query(
     `DELETE FROM tournament_file_drops WHERE kind = $1 AND file = $2 RETURNING file`,
     [kind, file],
   );
+  return rows.length > 0;
+}
+
+/** The write that keeps its staged picture takes the record back, in its own transaction. */
+export async function keepFile(c: SqlClient, kind: DropKind, file: string): Promise<void> {
   // Only after the grace, which no live write lasts: the sweep has the file, so this write fails.
-  if (rows.length === 0) throw new Error(`the staged file ${kind}/${file} was already dropped`);
+  if (!(await takeBack(c, kind, file)))
+    throw new Error(`the staged file ${kind}/${file} was already dropped`);
 }
 
 /**
