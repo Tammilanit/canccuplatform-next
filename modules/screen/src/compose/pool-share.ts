@@ -51,18 +51,22 @@ export function poolShares(
     .map(({ box }) => ({ box, fits: new Set(box.live.map((l) => l.type)), taken: [] }));
   const left = new Map<string, string>();
   for (const b of boxes) for (const l of b.live) left.set(l.type, l.kind);
-  const take = (d: Drafting, type: string) => {
-    d.taken.push({ type, kind: left.get(type) ?? "" });
-    left.delete(type);
+  const take = (d: Drafting, picked: string) => {
     // The run of show in a box the line fits draws the coming hours as its Hours page (#1088;
-    // player/src/run-of-show.ts), so no box is dealt them as a turn of their own.
+    // player/src/run-of-show.ts), so no box is dealt them as a turn of their own, and such a box
+    // that meets them first takes the run of show in their place (the Hero layout's hero, #1447),
+    // unless its own list names them (contracts/screen.md: a zone that lists them draws them).
     // Only where the run of show passes the player's floor for that page, a third of the grid
     // each way (waiting.ts, takesColumn); a smaller one strips it, so the hours stay in the pool.
     const roomy =
       grid === undefined ||
       (d.box.area.columns * 3 >= grid.columns && d.box.area.rows * 3 >= grid.rows);
-    if (type === "agenda_now" && roomy && d.fits.has("agenda_timeline"))
-      left.delete("agenda_timeline");
+    const hours = roomy && d.fits.has("agenda_now") && d.fits.has("agenda_timeline");
+    const swap = hours && left.has("agenda_now") && !d.box.home.includes("agenda_timeline");
+    const type = picked === "agenda_timeline" && swap ? "agenda_now" : picked;
+    d.taken.push({ type, kind: left.get(type) ?? "" });
+    left.delete(type);
+    if (type === "agenda_now" && hours) left.delete("agenda_timeline");
   };
   const open = (d: Drafting) => [...left.keys()].filter((t) => d.fits.has(t));
   const homeElsewhere = (d: Drafting, type: string) =>

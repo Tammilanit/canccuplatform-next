@@ -219,4 +219,24 @@ describe("the run of show in the draft (#1088)", () => {
     expect([...(shares.get("rail") ?? [])]).toEqual(["agenda_now"]);
     expect([...(shares.get("online") ?? [])]).toEqual(["countdown"]);
   });
+
+  // The Hero layout's hero fits both and may reach the coming hours first (#1447): it takes the
+  // run of show in their place, or one cycle draws the Hours line two and three times.
+  it("deals a box the line fits the run of show, not the coming hours too, whichever it meets first", () => {
+    for (const live of [["agenda_timeline", "agenda_now", "countdown"], ALL_LIVE] as const) {
+      const hero = dashboard(live, "hero").find((r) => r.id === "hero") as RegionView;
+      expect(played(hero), live.join()).toContain("agenda_now");
+      expect(played(hero), live.join()).not.toContain("agenda_timeline");
+    }
+    const kinds = (...types: string[]) => types.map((type) => ({ type, kind: "schedule" }));
+    const shares = poolShares([
+      { id: "hero", hero: true, area: { column: 1, row: 2, columns: 12, rows: 10 }, home: [], live: kinds("agenda_timeline", "agenda_now") },
+    ]); // prettier-ignore
+    expect([...(shares.get("hero") ?? [])]).toEqual(["agenda_now"]);
+    // A box whose own list names the coming hours still draws them.
+    const listed = poolShares([
+      { id: "hero", hero: true, area: { column: 1, row: 2, columns: 12, rows: 10 }, home: ["agenda_timeline"], live: kinds("agenda_timeline", "agenda_now") },
+    ]); // prettier-ignore
+    expect(listed.get("hero")?.has("agenda_timeline")).toBe(true);
+  });
 });
