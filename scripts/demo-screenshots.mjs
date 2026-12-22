@@ -34,12 +34,7 @@ import {
   event,
   expect,
 } from "../modules/screen/test/stack/client.mjs";
-import {
-  guestReads,
-  publishTheme,
-  saveZone,
-  seedScreens,
-} from "../modules/screen/test/stack/fixture.mjs";
+import { guestReads, publishTheme, saveZone, seedScreens } from "../modules/screen/test/stack/fixture.mjs";
 import {
   THEMES,
   screenShots,
@@ -277,8 +272,7 @@ if (opts.trouble || opts["agenda-down"]) {
 }
 
 try {
-  // The groups draw the main zone as the Pulse they were made against (#1496): a new event's main
-  // zone is living, whose shape the stack's data would pick; the screens' shots hold each shape.
+  // The groups draw the main zone on the Pulse they were made against, not living (#1496).
   await saveZone(demo, "main", { layout_id: "pulse" }).catch((err) => fail(`the main zone on the Pulse: ${firstLine(err)}`)); // prettier-ignore
   await pageShots({ ...run, admin: want("admin") });
   if (want("agenda")) await itemShots(run);
