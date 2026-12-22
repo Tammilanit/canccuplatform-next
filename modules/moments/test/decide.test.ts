@@ -252,6 +252,20 @@ describe("one at a time", () => {
     expect(gap.out[1]?.reason).toBe("ambient_gap");
   });
 
+  it("keeps the event's own gap between ambient sounds (#1485)", () => {
+    const hot = cue("chrome.hot");
+    const pair = (ambient_gap_seconds: number, after: number) =>
+      run(
+        [
+          { cue: hot, key: "a", source: "g1" },
+          { cue: cue("chrome.voice"), key: "b", source: "g2", now: T + after },
+        ].map((r) => ({ ...r, settings: { ...DEFAULT_SOUND_SETTINGS, ambient_gap_seconds } })),
+      ).out[1];
+    expect(DEFAULT_SOUND_SETTINGS.ambient_gap_seconds).toBe(30);
+    expect(pair(10, 20_000)?.outcome).toBe("played");
+    expect(pair(120, 90_000)?.reason).toBe("ambient_gap");
+  });
+
   it("the queue plays the highest category first when the zone is free", () => {
     let { zone } = run([
       { cue: cue("tournament.post", { sounds: ["c"] }), key: "a" },
