@@ -6,11 +6,12 @@ stack_views.py."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
-from lanstage_kit.ui import esc, status_chip, time_label
+from lanstage_kit.rights import Session
+from lanstage_kit.ui import esc, icon, status_chip, time_label
 
 from .alert_kinds import KINDS, words
 from .alert_rules import Fact, Incident, Mute
@@ -23,6 +24,7 @@ STACK = f"{BASE}/stack"
 STATE_CHIP = {"down": "down", "slow": "degraded", "keeps_changing": "degraded"}
 WORD_CHIP = {"ok": "ok", "slow": "degraded", "down": "down"}
 CHIP_WORD = {"ok": "OK", "degraded": "Slow", "down": "Down"}
+BOTH = frozenset({"ack", "mute"})
 # The parts an event may switch off, by their `<module>.enabled` flag: the event's own rows on Now
 # (sheet 02), each with what it means while it runs and the page that fixes it.
 MODULE_ROWS = (
@@ -128,6 +130,22 @@ def link_button(href: str, label: str) -> str:
     )
 
 
+def check_now(base: str) -> str:
+    return (
+        f'<a class="lanstage-button lanstage-button--secondary" href="{base}?check=now">'
+        f"{icon('refresh')}Check now</a>"
+    )
+
+
+def may_act(session: Session) -> set[str]:
+    """Which of Ack and Mute (and Unmute) the session may press: a button without its right only
+    answers 403."""
+    if session.superadmin:
+        return set(BOTH)
+    rights = (("ack", "admin.alerts.ack"), ("mute", "admin.alerts.mute"))
+    return {word for word, right in rights if session.has(right)}
+
+
 def incident_card(
     inc: Incident,
     base: str,
@@ -135,14 +153,15 @@ def incident_card(
     zone: str,
     names: Mapping[str, str],
     delivery: Mapping[str, str | None] | None = None,
+    can: Collection[str] = BOTH,
 ) -> str:
     """One problem (sheet 02 callout 3): state and age, title, what it means, what still works,
-    who was told or acked it, then Ack · Mute · Open."""
+    who was told or acked it, then Ack · Mute (each for its right, `can`) · Open."""
     said = words(inc.kind, inc.name, subject=inc.subject, parts=inc.parts, detail=inc.detail)
     href = f"{base}/incidents/{inc.id}"
     told, tone = told_line(inc, zone, names, (delivery or {}).get(inc.id))
-    actions = [] if inc.acked_at else [post(f"{href}/ack", "Ack", "primary")]
-    if inc.muted_until is None:
+    actions = [] if inc.acked_at or "ack" not in can else [post(f"{href}/ack", "Ack", "primary")]
+    if inc.muted_until is None and "mute" in can:
         actions.append(link_button(f"{href}/mute", "Mute"))
     actions.append(link_button(href, "Open"))
     return (
@@ -195,6 +214,7 @@ def needs_you(
     zone: str,
     names: Mapping[str, str],
     delivery: Mapping[str, str | None] | None = None,
+    can: Collection[str] = BOTH,
 ) -> str:
     head = (
         '<h2 class="lanstage-section-title">Needs you <span class="lanstage-muted lanstage-small'
@@ -205,7 +225,7 @@ def needs_you(
             f'<div data-lanstage-live="needs">{head}<p class="lanstage-muted">Nothing needs you: '
             "every problem this event had is back.</p></div>"
         )
-    cards = "".join(incident_card(i, base, now, zone, names, delivery) for i in incidents)
+    cards = "".join(incident_card(i, base, now, zone, names, delivery, can) for i in incidents)
     return f'<div data-lanstage-live="needs">{head}<div class="lanstage-grid">{cards}</div></div>'
 
 
@@ -331,6 +351,7 @@ def muted_and_fixed(
     zone: str,
     names: Mapping[str, str],
     mutes: Mapping[str, Mute],
+    can: Collection[str] = BOTH,
 ) -> str:
     """Sheet 02 callout 6: the band under the parts, Muted beside "Fixed by themselves today"."""
     muted_rows = []
@@ -343,7 +364,7 @@ def muted_and_fixed(
         muted_rows.append(
             f'<li class="lanstage-panel-row"><b>{esc(i.name or i.title())}</b>'
             f'<span class="lanstage-muted">{esc(meta)}</span>'
-            + post(f"{base}/incidents/{i.id}/unmute", "Unmute", "ghost")
+            + (post(f"{base}/incidents/{i.id}/unmute", "Unmute", "ghost") if "mute" in can else "")
             + "</li>"
         )
     fixed_rows = [

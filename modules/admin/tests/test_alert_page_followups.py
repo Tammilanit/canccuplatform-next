@@ -79,3 +79,17 @@ async def test_history_pages_past_incidents_opened_in_one_round(
             break
         url = older.group(1).replace("&amp;", "&").removeprefix("/admin")
     assert sorted(set(seen)) == sorted(i.id for i in same)
+
+
+async def test_the_incidents_api_pages_by_the_last_one_s_time_and_id(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    owner, _ = await owner_and_member(world, caplog)
+    same = [dark(n, f"screen:d{n}") for n in range(1, 31)]
+    await engine(world).store.save("demo", same)
+    browser = world.browser(owner)
+    first = (await browser.get("/api/admin/incidents")).json()["incidents"]
+    last = first[-1]
+    params = {"before": last["opened_at"], "before_id": last["id"]}
+    rest = (await browser.get("/api/admin/incidents", params=params)).json()["incidents"]
+    assert sorted(i["id"] for i in (*first, *rest)) == sorted(i.id for i in same)

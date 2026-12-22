@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from lanstage_kit import KitError
+from lanstage_kit import KitError, NotSignedIn
 from lanstage_kit.rights import Session
 from lanstage_kit.ui import esc
 from starlette.requests import Request
@@ -168,6 +168,8 @@ def settings_routes(service: Service, auth: Auth, need: Need, zone: EventZone) -
             if module == ZONE_MODULE and isinstance(wanted, str) and (was is None or was != wanted):
                 await zone.save(request, wanted)
             await service.put_settings(module, version, values, session.user_id)
+        except NotSignedIn:
+            raise  # the session ended before tenants answered: to sign-in (pages.not_signed_in)
         except KitError as exc:
             # The form again with what was typed, so nothing is lost (sheet 4, "Couldn't
             # save"). It compares with, and saves over, what is saved now: after a conflict, and

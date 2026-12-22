@@ -7,11 +7,13 @@
     operationId: listIncidents
     summary: The event's incidents, newest first
     description: |
-      Right `admin.health.read`. 25 at a time; `before` is the `opened_at` of the last one shown. `in_window`
+      Right `admin.health.read`. 25 at a time; `before` is the `opened_at` of the last one shown and `before_id`
+      its `id` (one round opens several at one time: without it, those past the page's end are skipped). `in_window`
       says whether the event's alerts may be delivered now (the event is live, outside its quiet hours).
     parameters:
       - $ref: "#/components/parameters/State"
       - $ref: "#/components/parameters/Before"
+      - $ref: "#/components/parameters/BeforeId"
     responses:
       "200":
         $ref: "#/components/responses/Incidents"
@@ -251,6 +253,11 @@ components:
       schema:
         type: string
         format: date-time
+    BeforeId:
+      name: before_id
+      in: query
+      schema:
+        type: string
   responses:
     Closed:
       description: >-

@@ -85,9 +85,11 @@ class AlertStore(Protocol):
         before: datetime | None,
         limit: int,
         kinds: tuple[str, ...] = (),
+        before_id: str | None = None,
     ) -> list[Incident]:
-        """Open, closed or (None) both, opened before `before`, newest first; only `kinds` when
-        given (History's filters)."""
+        """Open, closed or (None) both, newest first, after the last one shown: opened before
+        `before`, or at it with an id below `before_id` (one round opens several at one time);
+        only `kinds` when given (History's filters)."""
         ...
 
     async def mutes(self, scope: Scope, now: datetime) -> dict[str, Mute]:
@@ -160,15 +162,20 @@ class MemoryAlertStore:
         before: datetime | None,
         limit: int,
         kinds: tuple[str, ...] = (),
+        before_id: str | None = None,
     ) -> list[Incident]:
         found = [
             i
             for i in self._incidents.get(scope, {}).values()
             if (closed is None or (i.closed_at is not None) == closed)
-            and (before is None or i.opened_at < before)
+            and (
+                before is None
+                or i.opened_at < before
+                or (before_id is not None and i.opened_at == before and i.id < before_id)
+            )
             and (not kinds or i.kind in kinds)
         ]
-        return sorted(found, key=lambda i: i.opened_at, reverse=True)[:limit]
+        return sorted(found, key=lambda i: (i.opened_at, i.id), reverse=True)[:limit]
 
     async def mutes(self, scope: Scope, now: datetime) -> dict[str, Mute]:
         return {s: m for s, m in self._mutes.get(scope, {}).items() if m.until > now}

@@ -240,7 +240,13 @@ def _advance(inc: Incident, fact: Fact | None, ctx: Context, timing: Timing) -> 
         # change is no message of its own, so screens flickering in a dark zone say nothing.
         inc = replace(inc, parts=fact.parts)
         out.append(Outcome(inc))
-    if not _deliverable(inc, ctx):
+    if fact.detail != inc.detail:
+        # The latest number or error code ("98% full"), never a message of its own.
+        inc = replace(inc, detail=fact.detail)
+        out.append(Outcome(inc))
+    # A kind the event's settings switched off opens nothing, and its open incident reminds no
+    # more; its recovery is still said, as its start was.
+    if not _deliverable(inc, ctx) or inc.kind in timing.kinds_off:
         return out
     if inc.told_at is None:
         inc = replace(_told(inc, now), reminders=inc.reminders + 1).noted(now, "told")

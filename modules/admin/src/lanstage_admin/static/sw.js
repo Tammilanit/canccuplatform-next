@@ -32,8 +32,10 @@ async function refresh() {
   if (look?.ok) await cache.put(LOOK, look);
 }
 
+// Only this worker's own cache: `caches.match` searches every cache in creation order, so an
+// older worker's copy (another cache name) would answer first.
 async function cached(path) {
-  return (await caches.match(path)) || Response.error();
+  return (await (await caches.open(CACHE)).match(path)) || Response.error();
 }
 
 self.addEventListener("install", (event) => {
@@ -42,7 +44,14 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  // Only an older name of this cache: Cache Storage is the origin's, and the screen player's
+  // worker keeps its own caches there (modules/screen sw-core.ts).
+  const dropOld = async () => {
+    for (const name of await caches.keys()) {
+      if (/^[a-z]+-offline$/.test(name) && name !== CACHE) await caches.delete(name);
+    }
+  };
+  event.waitUntil(Promise.all([dropOld(), self.clients.claim()]));
 });
 
 self.addEventListener("fetch", (event) => {

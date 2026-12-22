@@ -56,7 +56,9 @@ async function fire(name, extra = {}) {
 }
 
 // The older worker's copy, made before this one was installed.
-await store("canccu-offline").put("/admin/offline", new Response("old offline page"));
+await store("older-offline").put("/admin/offline", new Response("old offline page"));
+// Another worker's cache on the same origin, which this one never touches.
+await store("lanstage-screen-shell").put("/screen/b/x", new Response("a screen's loader"));
 await import(pathToFileURL(swJs).href);
 await fire("install");
 
@@ -67,5 +69,9 @@ const answer = await fire("fetch", { request });
 assert.equal(await answer.text(), "now /admin/offline", "this worker's own offline page");
 
 await fire("activate");
-assert.deepEqual(await caches.keys(), ["lanstage-offline"], "the older cache is gone");
+assert.deepEqual(
+  await caches.keys(),
+  ["lanstage-screen-shell", "lanstage-offline"],
+  "the older offline cache is gone, the screen's stays",
+);
 console.log("ok");
