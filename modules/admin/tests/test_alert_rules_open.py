@@ -4,7 +4,9 @@ the event's alert settings switching its kind off."""
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import timedelta
 
+from lanstage_admin.alert_rules import Mute
 from test_alert_rules import Desk
 
 
@@ -20,6 +22,21 @@ def test_a_kind_switched_off_stops_its_open_incident_s_reminders() -> None:
     desk.see("screen:a", None)
     desk.tick(0.1)
     assert desk.tick(1) == ["admin.alert.recovered"]
+
+
+def test_a_kind_switched_off_says_nothing_when_its_mute_ends() -> None:
+    desk = Desk()
+    desk.see("screen:a", "screen_dark")
+    desk.tick()
+    assert desk.tick(2.1) == ["admin.alert.opened"]
+    until = desk.now + timedelta(minutes=15)
+    desk.open["screen:a"] = replace(desk.open["screen:a"], muted_until=until)
+    desk.mutes["screen:a"] = Mute(until, "u_1", None)
+    desk.timing = replace(desk.timing, kinds_off=frozenset({"screen_dark"}))
+    assert desk.tick(14) == []
+    del desk.mutes["screen:a"]
+    assert desk.tick(1) == []
+    assert desk.open["screen:a"].muted_until is None
 
 
 def test_an_open_incident_says_its_fact_s_latest_detail() -> None:
