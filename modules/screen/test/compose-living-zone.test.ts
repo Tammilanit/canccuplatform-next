@@ -82,14 +82,6 @@ describe.skipIf(!DATABASE_URL)("a living zone", () => {
     expect(await stored()).toEqual([{ shape: "quiet", pending: null }]);
   });
 
-  it("draws Busy once five types are live, with the bot's counts, on both orientations", async () => {
-    bot = true;
-    items = [item("social", "Board games", "2026-03-14T18:00:00Z", "2026-03-14T19:30:00Z"), item("food", "Dinner", "2026-03-14T13:00:00Z", "2026-03-14T15:00:00Z")]; // prettier-ignore
-    const z = await compose(T0);
-    expect([z.landscape, z.portrait]).toEqual(["busy", "busy_portrait"]);
-    expect(z.shape).toMatchObject({ layout_id: "busy", living: true, why: "one_leads" });
-  });
-
   it("draws Quiet at quiet hours and One big while a long tournament leads with little live", async () => {
     items = [NIGHT];
     expect((await compose(T0)).shape).toMatchObject({ why: "quiet_hours" });
@@ -132,6 +124,15 @@ describe.skipIf(!DATABASE_URL)("a living zone", () => {
     expect(z.landscape).toBe("busy");
     expect(z.shape).toMatchObject({ living: false, why: "held", layout_id: "busy" });
     expect(await stored()).toEqual([]);
+  });
+
+  it("draws Busy once five types are live, with the bot's counts, on both orientations", async () => {
+    bot = true;
+    items = [item("social", "Board games", "2026-03-14T18:00:00Z", "2026-03-14T19:30:00Z"), item("food", "Dinner", "2026-03-14T13:00:00Z", "2026-03-14T15:00:00Z")]; // prettier-ignore
+    // An hour on, and last: the bot's reads are kept in Valkey a while, for the composes after.
+    const z = await compose(T0 + 60 * MIN);
+    expect([z.landscape, z.portrait]).toEqual(["busy", "busy_portrait"]);
+    expect(z.shape).toMatchObject({ layout_id: "busy", living: true, why: "one_leads" });
   });
 });
 
