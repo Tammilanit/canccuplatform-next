@@ -238,16 +238,6 @@ def _may(item: Mapping[str, Any], viewer: Viewer) -> bool:
     return any(viewer.has(r) for r in item["rights"])
 
 
-def modules_off(flags: Mapping[str, Any]) -> tuple[str, ...]:
-    """The modules an event's flags switch off: a part is on unless its `<module>.enabled` flag is
-    false (contracts/tenants.md, Feature flags; #745)."""
-    return tuple(k.removesuffix(".enabled") for k, v in flags.items() if _off(k, v))
-
-
-def _off(key: str, value: Any) -> bool:
-    return key.endswith(".enabled") and value is False
-
-
 def menu_for(viewer: Viewer, off: Collection[str] = ()) -> list[dict[str, Any]]:
     """The menu's groups with only the pages this person may open, less the pages of the modules
     `off` names; empty groups are left out."""
