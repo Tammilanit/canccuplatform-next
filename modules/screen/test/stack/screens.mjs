@@ -60,6 +60,7 @@ import {
   UNTHEMED,
   CLAIMS,
   LAYOUTS,
+  PORTRAIT_SHAPES,
   DEFAULT_LAYOUT_VIEWS,
   FOOD_VIEWS,
   FOOD_SIZES,
@@ -143,6 +144,8 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
           for (const view of LAYOUTS)
             if (!leanSkips(theme, view))
               await attempt(nameOf(theme, view, size), () => layoutShot(theme, view, size));
+        for (const view of PORTRAIT_SHAPES)
+          await attempt(nameOf(theme, view, HD[1]), () => layoutShot(theme, view, HD[1]));
         for (const [view, id] of themedLayoutViews(theme))
           await attempt(nameOf(theme, view, HD[0]), () => layoutShot(theme, id, HD[0], view));
         if (theme === "default")
@@ -156,7 +159,8 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
               await handed(theme, v.view, size, v.make(Date.now()));
             });
       } finally {
-        await saveZone(demo, "main", { layout_id: null });
+        // The Pulse, as the run holds the main zone (demo-screenshots.mjs, #1496).
+        await saveZone(demo, "main", { layout_id: "pulse" });
       }
       // #787's strips and the 2K views (screen-views.mjs), in this theme while published; a view
       // named with its layout is drawn on that layout, with its own hands.
@@ -167,7 +171,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
           try {
             await layoutShot(theme, id, size, view);
           } finally {
-            await saveZone(demo, "main", { layout_id: null });
+            await saveZone(demo, "main", { layout_id: "pulse" });
           }
         });
     }
@@ -288,7 +292,8 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       if (view === "ambient-showcase") return handed(theme, view, size, withHeroShowcase);
       const { page, close } = await open(size, main.cookie);
       await page.goto(at("/screen/"));
-      await page.waitForSelector(`.lanstage-layout--${id}`, { timeout: 30_000 });
+      // A held shape on a portrait screen draws its `_portrait` variant (#1496).
+      await page.waitForSelector(`.lanstage-layout--${id}, .lanstage-layout--${id}_portrait`, { timeout: 30_000 }); // prettier-ignore
       await railSettled(page);
       if (view === "dashboard-waiting") await boxesGivenAway(page);
       if (view === "hero") await panelFilled(page);

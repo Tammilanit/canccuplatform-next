@@ -96,6 +96,11 @@ describe.skipIf(!DATABASE_URL)("living zones through the routes", () => {
     expect(live.body).not.toContain("Let go");
   });
 
+  it("holds Pulse for a zone sent without a layout whose box is set by hand, as the change-over reads one", async () => {
+    const res = await call(h, "POST", "/api/screen/zones", { session: "admin", body: { key: "door", name: "Door", regions: { hero: { widgets: [{ widget: "checkin_qr" }] } } } }); // prettier-ignore
+    expect(res.json()).toMatchObject({ layout_id: "pulse", regions: { hero: { widgets: [{ widget: "checkin_qr" }] } } }); // prettier-ignore
+  });
+
   it("makes a new zone living", async () => {
     const res = await call(h, "POST", "/api/screen/zones", { session: "admin", body: { key: "hall", name: "Hall" } }); // prettier-ignore
     expect(res.json()).toMatchObject({ layout_id: "living" });

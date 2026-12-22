@@ -250,7 +250,7 @@ export async function guardRun({
     for (const e of sweep ? [] : unneeded(themes, seen, unjudged))
       fail(`guard: expected to fail until ${e.issue}, but passed: drop the entry ${e.theme} ${e.check}`); // prettier-ignore
   } finally {
-    await saveZone(demo, "main", { layout_id: null }).catch(() => undefined);
+    await saveZone(demo, "main", { layout_id: "pulse" }).catch(() => undefined);
     if (device) await demo.revoke(device.id).catch(() => undefined);
     for (const step of back.reverse()) await step();
   }

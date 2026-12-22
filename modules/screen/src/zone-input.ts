@@ -279,12 +279,13 @@ export function zoneInput(value: unknown): ZoneInput {
   if (typeof name !== "string" || name.trim().length < 1 || name.length > 80) {
     throw invalidRequest("`name` must be 1 to 80 characters.");
   }
-  // `null` is the living layout (#1496, U3 A), stored by its id.
-  const layout = value.layout_id ?? LIVING;
+  const regions = regionsOf(value.regions ?? {}, "regions");
+  // `null` is the living layout (#1496, U3 A), stored by its id; with a box set by hand it is
+  // Pulse held, as the change-over reads such a zone saved before (zones-living.ts).
+  const layout = value.layout_id ?? (livingRegionsError(regions) === null ? LIVING : "pulse");
   if (typeof layout !== "string" || !NAME_RE.test(layout)) {
     throw invalidRequest("`layout_id` must be a layout id such as `living` or `busy`, or null.");
   }
-  const regions = regionsOf(value.regions ?? {}, "regions");
   const handSet = layout === LIVING ? livingRegionsError(regions) : null;
   if (handSet !== null) throw invalidRequest(handSet);
   const byLayout = regionsByLayout(value.regions_by_layout ?? {}, layout);
