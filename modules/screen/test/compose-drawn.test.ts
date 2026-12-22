@@ -100,8 +100,12 @@ function ov(template: string, regions: string[], extra: Record<string, unknown> 
   return o;
 }
 
-/** The templates of Moments' set (modules/moments), one claim each in every kind of place. */
-const TEMPLATES = ["announcement", "title_card", "hot_game", "leaderboard", "winner_card", "video", "sting", "pizza_placed", "match_called", "ticker", "countdown", "stream", "photo", "message"]; // prettier-ignore
+/**
+ * Every claim template Moments can make: the templates of its overrides plus its
+ * `STEP_TEMPLATES` (modules/moments/src/story/form.ts; a round's claim takes its first
+ * step's template), one claim each in every kind of place.
+ */
+const TEMPLATES = ["announcement", "title_card", "hot_game", "leaderboard", "winner_card", "video", "sting", "pizza_placed", "match_called", "ticker", "countdown", "stream", "photo", "message", "qr", "bracket", "agenda_now"]; // prettier-ignore
 const CHAINS = [["full"], ["hero", "rail", "ticker"], ["overlay"]];
 
 /** As MARKS_ZONE (timed-turns.ts): its one box draws a clock alone, no pool. */
