@@ -1,0 +1,170 @@
+/**
+ * Late numbers (#1493, E1; contracts/screen.md, Widgets, Late numbers): the bot's boxes keep their
+ * values, dimmed with "as of 19:40", 2 minutes after its last count, and leave 15 minutes after it,
+ * so their region closes up; the hall never reads an error.
+ */
+import { tenantKey, withTenant } from "@lanstage/kit";
+import type { Event } from "@lanstage/kit";
+import { describe, expect, it } from "vitest";
+import {
+  BOT_GONE_MS,
+  BOT_LATE_MS,
+  botLateOf,
+  freshChangesAt,
+  freshnessOf,
+  keepBotCount,
+  readBotCounted,
+} from "../src/compose/fresh.js";
+import { readNowPlaying } from "../src/compose/bot-live.js";
+import type { BotPlaying, Sources } from "../src/compose/sources.js";
+import { noSources } from "../src/compose/sources.js";
+import { viewOf } from "../src/compose/widgets.js";
+import type { ZoneFacts } from "../src/compose/widgets.js";
+import { MemoryKv } from "../src/kv.js";
+import { PushHub } from "../src/push/hub.js";
+import type { HubDeps } from "../src/push/hub.js";
+import { MemoryFanout } from "../src/push/store.js";
+
+// 19:40 in Helsinki.
+const T0 = Date.parse("2026-03-14T17:40:00Z");
+const MIN = 60_000;
+
+const facts = (nowMs: number, botAsOf?: number): ZoneFacts =>
+  ({
+    now: new Date(nowMs),
+    timeZone: "Europe/Helsinki",
+    origin: "https://demo.test",
+    eventName: "Demo",
+    logoUrl: null,
+    agenda: null,
+    venue: null,
+    ticker: { text: null, until: null, source: null },
+    phase: "evening",
+    stats: { online: 231, online_trend: "up", in_voice: 64, online_peak: { count: 248, at: "x", time_text: "18:40" } }, // prettier-ignore
+    voice: { rooms: [{ name: "Lobby", member_count: 14, move: "up", moved: 2 }] },
+    playing: { available: true, games: [{ game_id: "g_1", name: "Demo Racer", players: 18, trend: "up", move: "new" }] }, // prettier-ignore
+    topGames: { window_hours: 96, games: [{ game_id: "g_1", name: "Demo Racer", rank: 1, hours: 41, level: 10, move: "up", moved: 3, tag: "rising" }] }, // prettier-ignore
+    ...(botAsOf === undefined ? {} : { botLate: botLateOf(botAsOf, nowMs) }),
+  }) as unknown as ZoneFacts;
+
+describe("how late the bot's numbers are", () => {
+  it("is live for 2 minutes, late until 15, then gone", () => {
+    expect(freshnessOf(T0, T0 + BOT_LATE_MS)).toBe("live");
+    expect(freshnessOf(T0, T0 + BOT_LATE_MS + 1)).toBe("late");
+    expect(freshnessOf(T0, T0 + BOT_GONE_MS)).toBe("late");
+    expect(freshnessOf(T0, T0 + BOT_GONE_MS + 1)).toBe("gone");
+    expect(BOT_LATE_MS).toBe(2 * MIN);
+    expect(BOT_GONE_MS).toBe(15 * MIN);
+  });
+
+  it("is a fact of the zone only once late, the same until the boxes leave", () => {
+    expect(botLateOf(T0, T0 + MIN)).toBeUndefined();
+    expect(botLateOf(null, T0)).toBeUndefined();
+    expect(botLateOf(T0, T0 + 3 * MIN)).toEqual({ as_of: T0, state: "late" });
+    expect(botLateOf(T0, T0 + 14 * MIN)).toEqual(botLateOf(T0, T0 + 3 * MIN));
+    expect(botLateOf(T0, T0 + 16 * MIN)).toEqual({ as_of: T0, state: "gone" });
+  });
+
+  it("builds the zone again when the boxes dim and when they leave", () => {
+    expect(freshChangesAt(T0, T0 + MIN)).toBe(T0 + BOT_LATE_MS + 1);
+    expect(freshChangesAt(T0, T0 + 3 * MIN)).toBe(T0 + BOT_GONE_MS + 1);
+    expect(freshChangesAt(T0, T0 + 16 * MIN)).toBeNull();
+  });
+});
+
+describe("the bot's boxes when its counts are late", () => {
+  const types = ["stats", "voice_rooms", "now_playing", "top_games"];
+
+  it("draws them live with no mark while the counts come", () => {
+    for (const type of types) {
+      const view = viewOf(type, {}, facts(T0 + MIN, T0));
+      expect(view.stale).toBe(false);
+      expect(view).not.toHaveProperty("as_of_text");
+    }
+    expect(viewOf("stats", {}, facts(T0 + MIN, T0))).toMatchObject({ online_trend: "up" });
+  });
+
+  it("keeps the values dimmed with the time of the last count, and no arrow", () => {
+    const late = facts(T0 + 3 * MIN, T0);
+    for (const type of types) {
+      const view = viewOf(type, {}, late);
+      expect(view.stale).toBe(true);
+      expect(view.empty).toBe(false);
+      expect(view).toMatchObject({ as_of: new Date(T0).toISOString(), as_of_text: "as of 19:40" });
+    }
+    const stats = viewOf("stats", {}, late);
+    expect(stats).toMatchObject({ online: 231, in_voice: 64 });
+    expect(stats).not.toHaveProperty("online_trend");
+    const rooms = viewOf("voice_rooms", {}, late).rooms as Record<string, unknown>[];
+    expect(rooms[0]).toEqual({ name: "Lobby", member_count: 14 });
+    const games = viewOf("now_playing", {}, late).games as Record<string, unknown>[];
+    expect(games[0]).toEqual({ game_id: "g_1", name: "Demo Racer", players: 18 });
+    const top = viewOf("top_games", {}, late).games as Record<string, unknown>[];
+    expect(top[0]).toEqual({ game_id: "g_1", name: "Demo Racer", rank: 1, hours: 41, level: 10 });
+  });
+
+  it("leaves them empty 15 minutes after the last count, so their box gives its space away", () => {
+    for (const type of types) expect(viewOf(type, {}, facts(T0 + 16 * MIN, T0)).empty).toBe(true);
+  });
+
+  it("leaves every other widget alone", () => {
+    const view = viewOf("clock", {}, facts(T0 + 16 * MIN, T0));
+    expect(view.stale).toBe(false);
+    expect(view).not.toHaveProperty("as_of_text");
+  });
+
+  it("draws the bot's boxes as before for an event whose bot never counted", () => {
+    const view = viewOf("stats", {}, facts(T0 + 16 * MIN));
+    expect(view).toMatchObject({ stale: false, empty: false, online: 231 });
+  });
+});
+
+describe("the bot's last count", () => {
+  const event = (type: string, data: Record<string, unknown>): Event =>
+    ({ id: "e1", source: "bot", type, tenant: "alpha", data, version: 1 }) as unknown as Event;
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it("is the newest presence or voice count heard, never moved back by an older one", async () => {
+    const kv = new MemoryKv(() => T0);
+    const hub = new PushHub({ kv, fanout: new MemoryFanout(), tenantChanged: () => undefined, now: () => T0 } as unknown as HubDeps); // prettier-ignore
+    const at = (ms: number) => new Date(ms).toISOString();
+    const presence = { interval_seconds: 60, members: 9, online: 3, idle: 0, dnd: 0, in_voice: 1 };
+    hub.handleEvent(event("bot.presence.counted", { ...presence, counted_at: at(T0 - MIN) }));
+    await settle();
+    expect(await withTenant("alpha", () => readBotCounted(kv))).toBe(T0 - MIN);
+    hub.handleEvent(event("bot.voice.counted", { counted_at: at(T0), interval_seconds: 60, rooms: [] })); // prettier-ignore
+    await settle();
+    expect(await withTenant("alpha", () => readBotCounted(kv))).toBe(T0);
+    await withTenant("alpha", () => keepBotCount(kv, "alpha", T0 - 5 * MIN));
+    expect(await withTenant("alpha", () => readBotCounted(kv))).toBe(T0);
+    const key = await withTenant("alpha", () => Promise.resolve(tenantKey("screen", "bot", "counted"))); // prettier-ignore
+    expect(key).toContain("alpha");
+  });
+});
+
+describe("Playing now while the bot's client is not ready", () => {
+  const answers: (BotPlaying | null)[] = [];
+  const sources: Sources = { ...noSources, botPlaying: () => Promise.resolve(answers.shift() ?? null) }; // prettier-ignore
+  const racing: BotPlaying = { available: true, as_of: "", games: [{ game_id: "g_1", name: "Demo Racer", player_count: 18 }] }; // prettier-ignore
+  const out: BotPlaying = { available: false, as_of: null, games: [] };
+  const read = (kv: MemoryKv, nowMs: number, asOf: number | null) =>
+    withTenant("alpha", () => readNowPlaying(kv, sources, "alpha", nowMs, asOf));
+
+  it("keeps the last answer once the counts are late, for 15 minutes from it", async () => {
+    const kv = new MemoryKv(() => T0);
+    answers.push(racing, out);
+    expect((await read(kv, T0, T0)).view).toMatchObject({ games: [{ players: 18 }] });
+    const late = await read(kv, T0 + 3 * MIN, T0);
+    expect(late.view).toMatchObject({ games: [{ name: "Demo Racer", players: 18 }] });
+    // Read again 2 minutes after this read, as ever.
+    expect(late.changesAt).toBe(T0 + 5 * MIN);
+    expect((await read(kv, T0 + 16 * MIN, T0)).view).toBeNull();
+  });
+
+  it("is empty at once while the counts are live: no server or the feed off", async () => {
+    const kv = new MemoryKv(() => T0);
+    answers.push(racing, out);
+    await read(kv, T0, T0);
+    expect((await read(kv, T0 + 2 * MIN, T0 + 2 * MIN)).view).toBeNull();
+  });
+});

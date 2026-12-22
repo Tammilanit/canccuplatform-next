@@ -4,6 +4,7 @@
  */
 import type { Event } from "@lanstage/kit";
 import { keepVoice, playingMoved, voiceOf } from "../compose/bot-live.js";
+import { keepBotCount } from "../compose/fresh.js";
 import { gamesMoved } from "../compose/games-read.js";
 import { keepMessages, messagesOf } from "../compose/messages.js";
 import { checkinsMoved, keepPresence, presenceOf } from "../compose/stats.js";
@@ -62,6 +63,7 @@ export async function keepCount(kv: Kv, tenant: string, event: Event): Promise<C
     const count = presenceOf(event.data);
     if (count === null) return [];
     await keepPresence(kv, tenant, count);
+    await keepBotCount(kv, tenant, count.at);
     // Players per game come with the presence feed: the bot's minute moved them too, and the
     // hot game's players and bars with them (games-read.ts).
     await playingMoved(kv, tenant);
@@ -72,6 +74,7 @@ export async function keepCount(kv: Kv, tenant: string, event: Event): Promise<C
     const count = voiceOf(event.data);
     if (count === null) return [];
     await keepVoice(kv, tenant, count);
+    await keepBotCount(kv, tenant, count.at);
     return ["voice"];
   }
   if (event.type === "bot.messages.counted") {
