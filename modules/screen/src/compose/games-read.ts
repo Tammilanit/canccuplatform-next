@@ -10,6 +10,7 @@
 import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
 import { BOT_REREAD_MS, keptChangesAt, keptRead } from "./kept-read.js";
+import { feedLag, lateSince } from "./feed-lag.js";
 import type { GameRead, LiveSurge } from "./hot-game.js";
 
 /** Both reads answer null when the games module is down or refuses, so a screen never goes blank. */
@@ -113,11 +114,13 @@ export async function readGames(
   wants: { entries: boolean; surges: boolean },
 ): Promise<GamesFacts> {
   const changes: number[] = [];
+  const late: (number | null)[] = [];
   let entries: GamesFacts["entries"] = null;
   if (wants.entries && sources.gamesEntries !== undefined) {
     const read = sources.gamesEntries;
     const { answer, kept, retryAt } = await keptRead(kv, entriesKey(), () => read(tenant), (k) => nowMs - k.read_at >= REREAD_MS, nowMs); // prettier-ignore
     entries = answer === null ? null : new Map(answer.map((g) => [g.id, g]));
+    late.push(lateSince(kept));
     const at = keptChangesAt(kept, answer !== null, nowMs, REREAD_MS, retryAt);
     if (at !== null) changes.push(at);
   }
@@ -142,10 +145,15 @@ export async function readGames(
       nowMs,
     );
     surges = answer;
+    late.push(lateSince(kept));
     const at = keptChangesAt(kept, answer !== null && answer.length > 0, nowMs, REREAD_MS, retryAt);
     if (at !== null) changes.push(at);
     // Still behind the counted minute: read again at the first chance.
     if (kept !== null && (await kv.get(staleKey())) !== null) changes.push(Math.max(kept.read_at + BOT_REREAD_MS, nowMs + 1)); // prettier-ignore
   }
+  // Health's word on the games feed (feed-lag.ts): late since its oldest unanswered read's last answer.
+  const since = late.filter((t) => t !== null);
+  if (late.length > 0)
+    feedLag.note("games", tenant, since.length === 0 ? null : Math.min(...since));
   return { entries, surges, changesAt: changes.length === 0 ? null : Math.min(...changes) };
 }

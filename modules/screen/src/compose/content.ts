@@ -26,6 +26,7 @@ import type { Layout, Props, WidgetEntry } from "./layouts.js";
 import { GRAPH_MIN_HOURS } from "./activity.js";
 import { readNowPlaying, readVoice } from "./bot-live.js";
 import { BOT_GONE_MS, BOT_TYPES, botLateOf, freshChangesAt, readBotCounted } from "./fresh.js";
+import { feedLag } from "./feed-lag.js";
 import { readGames } from "./games-read.js";
 import { hotOf, playingWithGames } from "./hot-game.js";
 import type { GameRead } from "./hot-game.js";
@@ -242,6 +243,7 @@ export async function contentFacts(
   const botAsOf = [...BOT_TYPES].some((t) => used.has(t)) || marks ? await readBotCounted(deps.kv) : null; // prettier-ignore
   const botLate = botLateOf(botAsOf, nowMs);
   if (botLate !== undefined) facts.botLate = botLate;
+  if (botAsOf !== null && writes) feedLag.note("bot", ctx.tenant_id, botLate === undefined ? null : botAsOf); // prettier-ignore
   const turn = botAsOf === null ? null : freshChangesAt(botAsOf, nowMs);
   if (turn !== null) changes.push(turn);
   const keepMs = botAsOf === null ? undefined : BOT_GONE_MS;

@@ -1,0 +1,14 @@
+/*
+ * A late box's "as of 19:40" (#1493; as-of.ts; mockup 11, panel 1): beside its heading at the type
+ * scale's meta step (type-scale-roles.css), in the body face and weight, so the heading stays the
+ * box's heading; the whole box is dimmed already (screen.css, `lanstage-is-stale`). In
+ * `lanstage-base`, so a theme restyles it.
+ */
+@layer lanstage-base {
+  .lanstage-widget__as-of {
+    margin-inline-start: 0.6em;
+    font-family: var(--lanstage-font-body);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+}
