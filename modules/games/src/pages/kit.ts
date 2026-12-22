@@ -149,8 +149,29 @@ export async function pageError(
   deps: AppDeps,
 ): Promise<FastifyReply> {
   const signedIn = request.headers.cookie?.includes("lanstage_session=") === true;
-  if (err instanceof KitError && (err.status === 401 || err.status === 403))
+  // Only where signing in lets the person in: a guest (401), or a guest the info-page mode keeps
+  // out. Any other 403 (a cross-site post's `origin_refused`) would loop through sign-in.
+  if (err instanceof KitError && (err.status === 401 || err.code === "info_pages_closed"))
     return reply.redirect(signInTo(`${PREFIX}${request.url.replace(/^\//, "")}`), 303);
+  if (err instanceof KitError && err.status === 403) {
+    deps.log.info({ code: err.code, msg: err.message }, "a Games page was refused");
+    return hubPage(request, reply, deps, {
+      title: "Games",
+      heading: false,
+      signedIn,
+      status: 403,
+      body: state({
+        mark: "!",
+        kind: "down",
+        title: "Couldn't do that",
+        text: "Nothing changed. Open Games and try again from there.",
+        action: html`<a class="lanstage-button lanstage-button--primary" href="${PREFIX}"
+          >All games</a
+        >`,
+        h1: true,
+      }),
+    });
+  }
   if (err instanceof KitError && err.status === 404)
     return hubPage(request, reply, deps, {
       title: "Games",
@@ -190,7 +211,9 @@ const files = new Map<string, Promise<Buffer>>();
 /** ui.css is packages/ui's own, so these pages look like every other platform page. */
 export async function staticFile(name: string, reply: FastifyReply): Promise<FastifyReply> {
   const type = TYPES[name];
-  if (type === undefined) throw new KitError(undefined, { status: 404, code: "not_found" });
+  // Plain, not the pages' 404, which says Games is off at the event.
+  if (type === undefined)
+    return reply.code(404).type("text/plain; charset=utf-8").send("Not found");
   let bytes = files.get(name);
   if (bytes === undefined) {
     const path =

@@ -194,7 +194,7 @@ export function gamePage(o: {
             >
           </p>
         </div>`
-    : signInCard();
+    : signInCard(`${PREFIX}${r.game.id}`);
   return html`${
       o.moved
         ? html`<p class="lanstage-notice lanstage-notice--info games-moved" role="status">

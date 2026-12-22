@@ -98,8 +98,12 @@ function linkSteps(request: FastifyRequest, c: PageCtx, g: Game, note: string) {
     const shown = g.store_links[0]?.url ?? "";
     if (url === "" && g.store_links_own)
       steps.push({ method: "PATCH", url: api(g.id), json: { revision, store_links: null } }); // prettier-ignore
-    else if (url !== "" && url !== shown)
-      steps.push({ method: "PATCH", url: api(g.id), json: { revision, store_links: [{ store: storeOf(url), url }] } }); // prettier-ignore
+    else if (url !== "" && url !== shown) {
+      // The dialog shows only the first link: the crew's other own links (set through the API)
+      // stay. The list's own links are replaced whole, as an own link always does.
+      const rest = g.store_links_own ? g.store_links.slice(1) : [];
+      steps.push({ method: "PATCH", url: api(g.id), json: { revision, store_links: [{ store: storeOf(url), url }, ...rest] } }); // prettier-ignore
+    }
   }
   if (c.can.notes && "wiki" in body) {
     const choice = formText(request, "wiki");

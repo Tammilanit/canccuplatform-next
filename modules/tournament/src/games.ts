@@ -60,8 +60,18 @@ function getJson(url: string, headers: Record<string, string>): Promise<unknown>
   return new Promise((resolve) => {
     const req = httpRequest(url, { headers, timeout: 3000 }, (res) => {
       const chunks: Buffer[] = [];
+      let ended = false;
       res.on("data", (c: Buffer) => chunks.push(c));
+      // A connection closed after the headers brings no 'end' and no request 'error', and the
+      // request's timeout is gone with its socket: without these the page would wait for Caddy.
+      res.on("error", () => {
+        resolve(null);
+      });
+      res.on("close", () => {
+        if (!ended) resolve(null);
+      });
       res.on("end", () => {
+        ended = true;
         try {
           resolve(
             res.statusCode === 200 ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null,

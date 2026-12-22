@@ -98,11 +98,11 @@ export function hotCard(r: Row, followed: boolean | null): Html {
   </section>`;
 }
 
-/** A guest's card: a follow needs a person (U2). */
-export const signInCard = (): Html =>
+/** A guest's card: a follow needs a person (U2); signing in comes back to `back`. */
+export const signInCard = (back = PREFIX): Html =>
   html`<div class="games-signin">
     <p><b>Follow games you like</b><br />Sign in to hear when they get hot here.</p>
-    <a class="lanstage-button lanstage-button--primary" href="${signInTo()}">Sign in</a>
+    <a class="lanstage-button lanstage-button--primary" href="${signInTo(back)}">Sign in</a>
   </div>`;
 
 /** How the person hears a followed game: the `game` topic's personal part (notify.md). */

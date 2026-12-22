@@ -67,7 +67,8 @@ export interface AppDeps {
   };
   /**
    * The CI stack's knob (`LANSTAGE_GAMES_SHOT_STATES`): `/games/?state=down` draws Games down for its
-   * screenshot, which no shot can cause on a running stack. Never set in production.
+   * screenshot, `refused` the refusal page and `unread` (with `followed=`) a follow whose hearing
+   * Notify can't say, which no shot can cause on a running stack. Never set in production.
    */
   shotStates?: boolean;
   /** The Games pages' reads as the person who opened them: follows, who plays. */

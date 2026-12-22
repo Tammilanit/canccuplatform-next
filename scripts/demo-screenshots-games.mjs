@@ -2,15 +2,15 @@
 // 04 and 10), each at phone and desktop width (amendment 5), a pass of its own that
 // scripts/demo-screenshots runs after demo-screenshots-games.sql gave the bot the hours played
 // here (no API of the CI stack makes them), so no other shot sees them. The states before anyone
-// plays (nothing yet, Games down, Main games only, as with no Discord server, E7); then the
-// event's last hours, counted (Players today), and the demo's recorded feed
+// plays (nothing yet, Games down, a refusal, Main games only, as with no Discord server, E7); then
+// the event's last hours, counted (Players today), and the demo's recorded feed
 // (events/demo/games-feed.json) make Space Pilots hot with several games played now and the art
 // of the demo's list on most games (Tactical Arena has only a small icon, Rhythm Rush none): the
 // list with the hot card for a member and a guest, the search over Discord's list, a follow of a
-// game nobody plays here with "How you hear it", one game's page with its store button, wiki link
-// and the crew's notes (and a guest's, without them), the small-icon game's page, an ignored game's
-// "Not listed here", and Tournament's My sessions and session page with the same links and notes
-// (Q5). A shard of its own: the surge reaches the screens.
+// game nobody plays here with "How you hear it" (and while Notify can't say), one game's page with
+// its store button, wiki link and the crew's notes (and a guest's, without them), the small-icon
+// game's page, an ignored game's "Not listed here", and Tournament's My sessions and session page
+// with the same links and notes (Q5). A shard of its own: the surge reaches the screens.
 //
 // Usage: node demo-screenshots-games.mjs [--dry-run] [--check] [--groups LIST] [--base BASE_URL] [--out DIR]
 import { mkdirSync } from "node:fs";
@@ -38,6 +38,7 @@ const SESSION_ID = "<session>";
 const BEFORE = [
   ["games-empty-phone", "/games/", PHONE, SESSION],
   ["games-down-phone", "/games/?state=down", PHONE, SESSION, { status: 503 }],
+  ["games-refused-phone", "/games/?state=refused", PHONE, SESSION, { status: 403 }],
 ];
 const MAIN_ONLY = [["games-main-only-phone", "/games/", PHONE, SESSION]];
 const AFTER = [
@@ -45,6 +46,7 @@ const AFTER = [
   ["games-list-guest-phone", "/games/", PHONE, GUEST],
   ["games-search-phone", "/games/?q=er", PHONE, SESSION],
   ["games-followed-phone", `/games/?followed=${DELVERS}`, PHONE, SESSION],
+  ["games-followed-unread-phone", `/games/?followed=${DELVERS}&state=unread`, PHONE, SESSION],
   ["games-game-phone", `/games/${PILOTS}`, PHONE, SESSION],
   ["games-game-guest-phone", `/games/${PILOTS}`, PHONE, GUEST],
   ["games-game-small-art-phone", `/games/${ARENA}`, PHONE, SESSION],

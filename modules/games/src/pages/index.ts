@@ -5,6 +5,7 @@
  * sent on to Notify as the person. Readable as the event's info-page mode lets in, like the API.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { KitError } from "@lanstage/kit";
 import { html, icon } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import { oneGame, search } from "../catalogue.js";
@@ -80,8 +81,10 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
 
   app.get<Q>("/", async (request, reply) => {
     const ctx = checkOn(request);
-    if (deps.shotStates === true && request.query.state === "down")
-      throw new Error("Games down, drawn for the CI stack's shot");
+    const shot = deps.shotStates === true ? request.query.state : undefined;
+    if (shot === "down") throw new Error("Games down, drawn for the CI stack's shot");
+    if (shot === "refused")
+      throw new KitError("Refused, drawn for the CI stack's shot", { status: 403, code: "origin_refused" }); // prettier-ignore
     const session = await caller(deps, request);
     guestRead(request, session);
     const signedIn = session !== null;
@@ -113,12 +116,11 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
     let doneNote: Html | "" = "";
     if (doneGame !== null && failed !== null) doneNote = notSavedNote(doneGame.name, failed);
     else if (doneGame !== null && follows?.has(doneGame.id) === true) {
-      const hearing = await deps.person.hearing(askerOf(request.headers));
       doneNote = followedNote(
         doneGame,
         c.games.has(doneGame.id),
         event?.name ?? "the event",
-        hearing,
+        shot === "unread" ? null : await deps.person.hearing(askerOf(request.headers)),
       );
     }
     const body = html`${searchForm(q)}${found}${doneNote}
@@ -227,13 +229,18 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
 
   const star = (on: boolean) => async (request: FastifyRequest<P>, reply: FastifyReply) => {
     checkOn(request);
-    const id = request.params.game;
+    const asked = request.params.game;
     const q = request.query.q;
     const fromGame = request.query.back === "game";
-    const here = fromGame ? `${PREFIX}${id}` : `${PREFIX}${q ? `?q=${encodeURIComponent(q)}` : ""}`;
+    const back = (id: string) =>
+      fromGame ? `${PREFIX}${id}` : `${PREFIX}${q ? `?q=${encodeURIComponent(q)}` : ""}`;
     const session = await caller(deps, request);
-    if (session === null) return reply.redirect(signInTo(here), 303);
-    if ((await listed(deps, id)) === null) return notListed(request, reply, true);
+    if (session === null) return reply.redirect(signInTo(back(asked)), 303);
+    const g = await listed(deps, asked);
+    if (g === null) return notListed(request, reply, true);
+    // A page opened before a crew merge: the follow goes where Notify moved the old ones.
+    const id = g.status === "merged" && g.merged_into !== undefined ? g.merged_into : g.id;
+    const here = back(id);
     const saved = await deps.person.follow(askerOf(request.headers), id, on);
     const sep = here.includes("?") ? "&" : "?";
     // Notify's follow limit (409) or Notify not answering: say so, never "You follow".

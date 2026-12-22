@@ -311,6 +311,20 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages", () => {
       expect(page).toContain("Games can't be shown");
     });
 
+    it("the knob also draws a refusal and a follow whose hearing can't be read, for their shots", async () => {
+      w.follows.set("u_member", new Set([DELVERS]));
+      const followed = `/?followed=${DELVERS}&state=unread`;
+      expect((await get("member", "/?state=refused")).status).toBe(200);
+      expect((await get("member", followed)).page).toContain(`action="/games/${DELVERS}/hearing"`);
+      w.deps.shotStates = true;
+      const refused = await get("member", "/?state=refused");
+      expect(refused.status).toBe(403);
+      expect(refused.page).toContain("Couldn't do that");
+      const unread = (await get("member", followed)).page;
+      expect(unread).toContain("You follow Dungeon Delvers");
+      expect(unread).toContain("How you hear it can't be shown right now");
+    });
+
     it("Games off at the event: not here", async () => {
       const { status, page } = await get("member", "/", "off.test");
       expect(status).toBe(404);
