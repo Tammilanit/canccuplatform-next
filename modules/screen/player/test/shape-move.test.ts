@@ -126,7 +126,10 @@ describe("a shape change on the same grid", () => {
   });
 
   it("moves nothing at level none or under reduced motion: the box fades in at its new place", () => {
-    for (const [level, reduced] of [["none", false], ["lively", true]] as const) {
+    for (const [level, reduced] of [
+      ["none", false],
+      ["lively", true],
+    ] as const) {
       const screen = new Screen(host(reduced));
       const root = screen.draw(state("pulse", ONE_BIG, level));
       calls = [];
