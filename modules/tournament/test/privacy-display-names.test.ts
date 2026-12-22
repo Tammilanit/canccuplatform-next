@@ -48,7 +48,8 @@ describe.skipIf(!DATABASE_URL)("the delete's display names, per match", () => {
     w = await world(pool);
   });
   afterEach(() => {
-    for (const k of Object.keys(NAMES)) delete NAMES[k];
+    delete NAMES.p3;
+    delete NAMES.p9;
   });
 
   test("a same-named walk-in in a match the person did not play keeps their name", async () => {

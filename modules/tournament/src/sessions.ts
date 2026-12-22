@@ -197,7 +197,7 @@ export async function insertSession(
     ],
   );
   await saveScreenFields(c, n.id, n.screen);
-  if (!isBracket({ settings: n.settings } as SessionRow)) {
+  if (!isBracket({ settings: n.settings })) {
     await c.query(`INSERT INTO tournament_matches (session_id, id, label) VALUES ($1, $2, $3)`, [
       n.id,
       singleMatchId(n.id),
@@ -309,7 +309,7 @@ export async function changeSession(
   );
   // A session without a bracket is one match, made with it: the format's change adds or drops it.
   const wasBracket = isBracket(s);
-  const nowBracket = isBracket({ settings: next.settings } as SessionRow);
+  const nowBracket = isBracket({ settings: next.settings });
   if (wasBracket && !nowBracket)
     await w.c.query(
       `INSERT INTO tournament_matches (session_id, id, label) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
