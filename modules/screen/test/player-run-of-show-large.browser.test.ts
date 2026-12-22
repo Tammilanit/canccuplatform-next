@@ -46,18 +46,23 @@ const DAY = {
 const TO_NEXT = (22_000 - (NOW % 22_000)) % 22_000;
 
 /**
- * The Hero layout's hero: the Pulse's hero over all twelve columns, the boxes it covers gone. Its
- * turn and a countdown after it, so the rotation's bar and dots show.
+ * The Hero layout (compose/layouts.ts): the Pulse's hero over all twelve columns, and under it the
+ * one-row band of the rail, which shows its idle logo while the hero shows the run of show
+ * (hero-rail.ts). The hero's turn and a countdown after it, so the rotation's bar and dots show.
  */
 function heroLayout(state: State): void {
-  state.regions = state.regions.filter((r) => !["rail", "venue_rail", "venue_rail-2"].includes(r.id)); // prettier-ignore
+  const logo = state.regions.find((r) => r.id === "header")?.widgets[0];
+  state.layout = { ...(state.layout as Record<string, unknown>), id: "hero", name: "Hero" };
+  state.regions = state.regions.filter((r) => !["rail", "venue_rail", "venue_rail-2", "ticker"].includes(r.id)); // prettier-ignore
   const hero = state.regions.find((r) => r.id === "hero");
-  if (hero === undefined) throw new Error("the Pulse state has no hero");
+  if (hero === undefined || logo === undefined) throw new Error("the Pulse state has no hero or logo"); // prettier-ignore
   hero.area = { column: 1, row: 2, columns: 12, rows: 10 };
   const countdown = entry("countdown", { label: "Doors open", target_at: ahead(60), ends_text: null, kind: "other", description: null, game: null, chip: null }); // prettier-ignore
   hero.widgets = [...hero.widgets, countdown];
   hero.order = [0, 1];
   hero.cycle_started_at = POOL_NOW.toISOString();
+  const band = { column: 1, row: 12, columns: 12, rows: 1 };
+  state.regions.push({ ...hero, id: "rail", role: "rail", area: band, widgets: [logo], order: [0], rotation: "sequence" }); // prettier-ignore
 }
 
 /** The Next page of `box`'s run of show, measured, with its footer and the rotation's marks. */
@@ -76,6 +81,16 @@ async function nextPage(box: "Pulse hero" | "Pulse rail", edit?: (s: State) => v
           foot:
             top("> .lanstage-widget.lanstage-is-active > .lanstage-widget__pages")?.bottom ?? null,
           rotation: top("> .lanstage-rotation")?.top ?? null,
+          logo: ((band, name) =>
+            band !== null &&
+            name !== null &&
+            name.top >= band.top - 1 &&
+            name.bottom <= band.bottom + 1)(
+            document.querySelector(".lanstage-region--rail")?.getBoundingClientRect() ?? null,
+            document
+              .querySelector(".lanstage-region--rail .lanstage-widget--logo .lanstage-widget__name")
+              ?.getBoundingClientRect() ?? null,
+          ),
         };
       }, id);
       const problems = judgePage(await page.evaluate(collectSamples));
@@ -105,6 +120,12 @@ describe.skipIf(browser === undefined)(
       const f = await nextPage("Pulse hero", heroLayout);
       expect(f.rotation, "the hero's rotation marks").not.toBeNull();
       expect(f.foot ?? Infinity).toBeLessThanOrEqual(f.rotation ?? -Infinity);
+    });
+
+    it("draws the band's idle logo whole under it", async () => {
+      const f = await nextPage("Pulse hero", heroLayout);
+      expect(f.problems.filter((p) => p.includes("lanstage-region--rail"))).toEqual([]);
+      expect(f.logo, "the band's logo name inside the band").toBe(true);
     });
 
     it("keeps a rail's small lines (frame 10b)", async () => {
