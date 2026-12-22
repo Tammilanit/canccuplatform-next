@@ -71,7 +71,15 @@ export function poolShares(
     const type = picked === "agenda_timeline" && swap ? "agenda_now" : picked;
     d.taken.push({ type, kind: left.get(type) ?? "" });
     left.delete(type);
-    if (type === "agenda_now" && hours) left.delete("agenda_timeline");
+    if (type === "agenda_now" && hours) {
+      left.delete("agenda_timeline");
+      // A box that took the hours earlier in the round (the hero prefers a type no other box
+      // calls its own) gives them back, unless its own picks name them (#1472, #1480).
+      for (const o of drafting) {
+        if (o === d || o.box.home.includes("agenda_timeline")) continue;
+        o.taken = o.taken.filter((t) => t.type !== "agenda_timeline");
+      }
+    }
   };
   const open = (d: Drafting) => [...left.keys()].filter((t) => d.fits.has(t));
   const homeElsewhere = (d: Drafting, type: string) =>

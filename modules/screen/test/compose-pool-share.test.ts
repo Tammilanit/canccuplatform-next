@@ -241,7 +241,8 @@ describe("the run of show in the draft (#1088)", () => {
   });
 
   // A theme layout may list the run of show after another own pick of a box (#1480): the hero
-  // that meets the coming hours first must not take it in their place, or that box loses it.
+  // that meets the coming hours first must not take it in their place, or that box loses it,
+  // nor keep the hours, which that box then draws as its Hours page.
   it("leaves the run of show to the box whose layout picks it, and the hours to that box", () => {
     const kinds = (...types: string[]) => types.map((type) => ({ type, kind: "schedule" }));
     const shares = poolShares(
@@ -252,6 +253,8 @@ describe("the run of show in the draft (#1088)", () => {
       { columns: 12, rows: 12 },
     ); // prettier-ignore
     expect([...(shares.get("b") ?? [])].sort()).toEqual(["agenda_now", "countdown"]);
-    expect([...(shares.get("hero") ?? [])].sort()).toEqual(["agenda_timeline", "slideshow"]);
+    // The hero met the hours before b took the run of show: it gives them back, or the Hours
+    // line shows in two boxes.
+    expect([...(shares.get("hero") ?? [])].sort()).toEqual(["slideshow"]);
   });
 });
