@@ -127,5 +127,5 @@ if want admin bot; then
     tail -c 600 "$TMP/slot" > "$TMP/body"
     return "$ok"
   }
-  check "${TESTS[50]}" gate_slot_1
+  check "${TESTS[49]}" gate_slot_1
 fi

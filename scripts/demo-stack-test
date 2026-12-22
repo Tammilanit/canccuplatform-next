@@ -85,7 +85,7 @@ TESTS=(
   "the demo's recorded feed makes a surge: Moments' hot game is on the main zone and a follower's phone gets the push"
   "the Games pages answer under /games/, the bare /games redirects and games' own paths stay hidden"
   "a main game leads the hub's Games list and Tournament's game picker"
-  "gate slot 1: a part down is one fake-Discord message, acked from its button by the superadmin, edited to back; Stack health on the tailnet only"
+  "a part down is one fake-Discord message, acked from its button by the superadmin and edited to back, and Stack health opens on the tailnet only (gate slot 1)"
 )
 # Whose test each is, in TESTS' order: `platform` always runs; a test of several modules runs
 # for any of them.
