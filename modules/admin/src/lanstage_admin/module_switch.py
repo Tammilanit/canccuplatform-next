@@ -1,14 +1,12 @@
 """The Modules card on the Event page (#745; the admin control room brief, sheet 04, U4 A, D2 A,
-E1 A): every part with what it is, how it is doing now, its switch or "Always on", and its
-settings. Switching a part off asks first: the card turns into the confirm, which says what
-happens while the part is off and names its live work, read from the part's own status (the same
-read as its control center tile). Nothing is refused for live work: it waits, hidden, until the
-part is on again. The switch is the part's `<module>.enabled` flag (contracts/flags.yaml)."""
+E1 A): every part with what it is, how it is doing now behind its dot (the tone of its control
+center tile, from the same read), its switch or "Always on", and its settings. An off part's row
+stays, dimmed. Switching a part off asks first (module_confirm.py). The switch is the part's
+`<module>.enabled` flag (contracts/flags.yaml)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
@@ -18,118 +16,12 @@ from lanstage_kit.ui import esc, notice
 from .event_widgets import EventData, Retry, card
 from .event_widgets import status as _status
 from .event_widgets import typed as _typed
-from .tiles import Reads, left_today, now_and_next, when
+from .module_confirm import confirm_card
+from .module_parts import ALWAYS_ON, PARTS, SWITCHED, Part, count, flag_of, is_on, number
+from .tiles import Reads, left_today, now_and_next, tone_of, when
 
 OFF_WORDS = "Off · not used at this event"
 NO_ANSWER = "No answer"
-
-
-@dataclass(frozen=True)
-class Part:
-    module: str
-    name: str
-    about: str
-    # What happens while it is off (sheet 04 C), after "While <name> is off:".
-    off: tuple[str, ...] = ()
-
-
-# Always on (U4 A): the event cannot run without them, so they have no switch.
-ALWAYS_ON = (
-    Part("agenda", "Run of show", "The event's one schedule"),
-    Part("admin", "Admin", "Settings, people and health"),
-    Part("tenants", "Sign-in", "Who gets in, and their roles"),
-    Part("theming", "Look", "The event's look on every page"),
-)
-_PAGES = "its pages say it is not at this event"
-# The rest in sheet 04's order. Each line is what that part does while off (#745, contracts).
-SWITCHED = (
-    Part(
-        "screen",
-        "Screens",
-        "Hall screens and their content",
-        (
-            f"Screens leaves the menu; {_PAGES}.",
-            "The hall screens stay paired but show nothing but an emergency until Screens is on "
-            "again.",
-            "Schedules, content and pairings stay as they are.",
-        ),
-    ),
-    Part(
-        "pizza",
-        "Food",
-        "Group pizza orders and pickup",
-        (
-            f"Food leaves the menu and the hub; {_PAGES}.",
-            "Pizza orders stay in the run of show, but nothing opens, closes or reminds.",
-            "The food box leaves the screens and Food's Discord commands go away.",
-        ),
-    ),
-    Part(
-        "tournament",
-        "Tournament",
-        "Sessions, matches and standings",
-        (
-            f"Tournament leaves the menu and the hub; {_PAGES}.",
-            "Its boxes leave the screens and its Discord commands go away.",
-        ),
-    ),
-    Part(
-        "moments",
-        "Moments",
-        "Announcements, spotlights and stories",
-        (
-            f"Moments leaves the menu; {_PAGES}.",
-            "Its rules, scheduled announcements and stories stop, and its moments leave the "
-            "screens until it is on again.",
-            "An emergency still reaches the screens: the emergency page stays open.",
-        ),
-    ),
-    Part(
-        "notify",
-        "Notifications",
-        "Push to phones and browsers",
-        (
-            f"Notifications leaves the menu and the hub; {_PAGES}.",
-            "No push goes out, neither scheduled nor sent by hand. Subscriptions stay.",
-        ),
-    ),
-    Part(
-        "games",
-        "Games",
-        "What people play right now",
-        (
-            f"Games leaves the menu and the hub; {_PAGES}.",
-            "Its boxes leave the screens and its Discord commands go away.",
-        ),
-    ),
-    Part(
-        "bot",
-        "Discord bot",
-        "Commands and posts in Discord",
-        (
-            "The bot's commands go from the event's server and it posts nothing there.",
-            "Its channels and settings stay.",
-        ),
-    ),
-)
-PARTS = {p.module: p for p in (*ALWAYS_ON, *SWITCHED)}
-
-
-def flag_of(module: str) -> str:
-    return f"{module}.enabled"
-
-
-def is_on(flags: Mapping[str, Any] | None, module: str) -> bool:
-    """On unless its flag says false: a flag never saved is on (contracts/flags.yaml)."""
-    return flags is None or dict(flags.get("flags", {})).get(flag_of(module)) is not False
-
-
-def _n(count: int, one: str, many: str) -> str:
-    return f"{count} {one if count == 1 else many}"
-
-
-def _int(found: Mapping[str, Any], field: str) -> int:
-    return int(found.get(field) or 0)
 
 
 # How each part with a status read is doing (sheet 04's Now column), from the same read as its
@@ -138,34 +30,59 @@ Said = Callable[[Mapping[str, Any], datetime, str], str]
 
 
 def _screen(s: Mapping[str, Any], now: datetime, zone: str) -> str:
-    devices = _int(s, "devices")
-    return f"{_int(s, 'online')} of {devices} screens online" if devices else "No screen paired yet"
+    devices = number(s, "devices")
+    return (
+        f"{number(s, 'online')} of {devices} screens online" if devices else "No screen paired yet"
+    )
 
 
 def _food(s: Mapping[str, Any], now: datetime, zone: str) -> str:
-    count, closes = _int(s, "open_orders"), s.get("next_close_at")
-    if not count:
+    n, closes = number(s, "open_orders"), s.get("next_close_at")
+    if not n:
         return "No order open"
-    return _n(count, "order open", "orders open") + (
+    return count(n, "order open", "orders open") + (
         f" · closes {when(str(closes), now, zone)}" if closes else ""
     )
 
 
 def _tournament(s: Mapping[str, Any], now: datetime, zone: str) -> str:
-    count, after = _int(s, "sessions_running"), s.get("next_session_at")
-    if count:
-        return _n(count, "session running", "sessions running")
+    n, after = number(s, "sessions_running"), s.get("next_session_at")
+    if n:
+        return count(n, "session running", "sessions running")
     return f"Next session {when(str(after), now, zone)}" if after else "No session planned"
 
 
 def _moments(s: Mapping[str, Any], now: datetime, zone: str) -> str:
-    count, after = _int(s, "on_air"), s.get("next_announcement_at")
-    head = f"{count} on the screens" if count else "Nothing on the screens"
+    n, after = number(s, "on_air"), s.get("next_announcement_at")
+    head = f"{n} on the screens" if n else "Nothing on the screens"
     return head + (f" · announcement {when(str(after), now, zone)}" if after else "")
 
 
 def _notify(s: Mapping[str, Any], now: datetime, zone: str) -> str:
-    return _n(_int(s, "push_subscriptions"), "person subscribed", "people subscribed")
+    return count(number(s, "push_subscriptions"), "person subscribed", "people subscribed")
+
+
+def _games(s: Mapping[str, Any], now: datetime, zone: str) -> str:
+    n = number(s, "playing")
+    return count(n, "game being played", "games being played") if n else "No game being played"
+
+
+# The client's status as `GET /api/bot/connection` names it (contracts/bot.md), with its dot.
+BOT_CLIENT = {
+    "ready": ("Connected to the event's server", "ok"),
+    "rate_limited": ("Connected to the event's server · slowed by Discord", "late"),
+    "connecting": ("Connecting to Discord", "late"),
+    "paused": ("Not connected · paused", "down"),
+    "failed": ("Not connected · check its connection", "down"),
+}
+
+
+def _bot(s: Mapping[str, Any]) -> tuple[str, str]:
+    if s.get("client") is None:
+        return "No Discord bot on this platform", ""
+    if not s.get("guild_bound"):
+        return "Not on a server yet", ""
+    return BOT_CLIENT.get(str(s["client"]), (NO_ANSWER, "down"))
 
 
 NOW_WORDS: dict[str, Said] = {
@@ -174,6 +91,13 @@ NOW_WORDS: dict[str, Said] = {
     "tournament": _tournament,
     "moments": _moments,
     "notify": _notify,
+    "games": _games,
+    "bot": lambda s, now, zone: _bot(s)[0],
+}
+# The dot of a part with no control center tile; the others take their tile's (tiles.tone_of).
+OWN_TONES: dict[str, Callable[[Mapping[str, Any]], str]] = {
+    "games": lambda s: "ok" if number(s, "playing") else "",
+    "bot": lambda s: _bot(s)[1],
 }
 
 
@@ -181,7 +105,7 @@ def _run_of_show(items: list[dict[str, Any]], now: datetime, zone: str) -> str:
     current, _ = now_and_next(items, now)
     left = left_today(items, now, zone)
     late = max((int(i.get("delay_minutes") or 0) for i in [*current, *left]), default=0)
-    head = _n(len(left), "item left today", "items left today") if left else "Nothing more today"
+    head = count(len(left), "item left today", "items left today") if left else "Nothing more today"
     return f"{head} · {f'{late} min late' if late else 'on time'}"
 
 
@@ -200,85 +124,33 @@ def now_words(module: str, reads: Reads | None, now: datetime, zone: str) -> str
         return NO_ANSWER
 
 
-# The live work each part may have (E1 A): what stays as it is, hidden, while the part is off.
-LIVE: dict[str, Callable[[Mapping[str, Any]], str | None]] = {
-    "pizza": lambda s: (
-        f"{_n(n, 'order is', 'orders are')} open. They stay as they are, hidden."
-        if (n := _int(s, "open_orders"))
-        else None
-    ),
-    "tournament": lambda s: (
-        f"{_n(n, 'session is', 'sessions are')} running. They stay as they are, hidden."
-        if (n := _int(s, "sessions_running"))
-        else None
-    ),
-    "moments": lambda s: (
-        f"{_n(n, 'moment is', 'moments are')} on the screens. They wait, off the screens."
-        if (n := _int(s, "on_air"))
-        else None
-    ),
-    "screen": lambda s: (
-        f"{_n(n, 'screen is', 'screens are')} online. They stay paired."
-        if (n := _int(s, "online"))
-        else None
-    ),
-}
+def now_line(module: str, reads: Reads | None, now: datetime, zone: str) -> tuple[str, str]:
+    """The Now column: the words and the tone of the dot before them; a part that did not answer
+    is "down", as its tile; one with no read and no tile is plain."""
+    said = now_words(module, reads, now, zone)
+    if said == NO_ANSWER:
+        return said, "down"
+    if reads is None:
+        return said, ""
+    own, found = OWN_TONES.get(module), reads.status.get(module)
+    if own is not None and found is not None:
+        return said, own(found)
+    return said, tone_of(module, reads, now, zone) or ""
 
 
-def live_words(module: str, reads: Reads | None) -> str | None:
-    """What runs in the part now, in words; None when nothing does or the part has none."""
-    said = LIVE.get(module)
-    if said is None:
-        return None
-    found = reads.status.get(module) if reads is not None else None
-    name = PARTS[module].name
-    if found is None:
-        return f"What runs in {name} could not be read."
-    try:
-        return said(found)
-    except (ValueError, TypeError):
-        return f"What runs in {name} could not be read."
-
-
-def confirm_card(off: list[str], typed: Mapping[str, str], reads: Reads | None, action: str) -> str:
-    """Sheet 04 C: what happens while the parts are off, their live work, and the two ways on."""
-    names = " and ".join(PARTS[m].name for m in off)
-    back = action.removesuffix("/modules")
-    blocks = []
-    for module in off:
-        part = PARTS[module]
-        lines = "".join(f"<li>{esc(line)}</li>" for line in part.off)
-        live = live_words(module, reads)
-        blocks.append(
-            f"<p><strong>While {esc(part.name)} is off:</strong></p>"
-            f'<ul class="lanstage-plain-list">{lines}</ul>'
-            + (f"<p><strong>{esc(live)}</strong></p>" if live else "")
-        )
-    hidden = "".join(
-        f'<input type=hidden name="{esc(k)}" value="{esc(v)}">'
-        for k, v in typed.items()
-        if k != "confirm"
+def _row(part: Part, line: tuple[str, str], control: str, settings: str, off: bool = False) -> str:
+    said, tone = line
+    # The words carry the meaning; the dot is for the eye alone.
+    now = (
+        f'<span class="lanstage-dot lanstage-dot--{tone or "plain"}" aria-hidden="true"></span>'
+        + esc(said)
     )
+    dimmed = ' class="lanstage-modules__off"' if off else ""
     return (
-        '<section class="lanstage-card lanstage-confirm" id="modules" aria-labelledby='
-        f'"modules-title"><h2 class="lanstage-card__title" id="modules-title">Switch {esc(names)}'
-        f" off?</h2>{''.join(blocks)}<p>Nothing is deleted. Switch {esc(names)} on again and "
-        "everything is where you left it.</p>"
-        f'<form method=post action="{esc(action)}" class="lanstage-cluster">{hidden}'
-        '<input type=hidden name="confirm" value="1">'
-        '<button class="lanstage-button lanstage-button--danger" type="submit">'
-        f"Switch {esc(names)} off</button>"
-        f'<a class="lanstage-button lanstage-button--secondary" href="{esc(back)}#modules">'
-        "Keep it on</a></form></section>"
-    )
-
-
-def _row(part: Part, now: str, control: str, settings: str) -> str:
-    return (
-        f"<tr><td><strong>{esc(part.name)}</strong>"
+        f"<tr{dimmed}><td><strong>{esc(part.name)}</strong>"
         f'<span class="lanstage-table__sub lanstage-hide-phone">{esc(part.about)}</span>'
-        f'<span class="lanstage-table__sub lanstage-only-phone">{esc(now)}</span></td>'
-        f'<td class="lanstage-hide-phone">{esc(now)}</td><td>{control}</td>'
+        f'<span class="lanstage-table__sub lanstage-only-phone">{now}</span></td>'
+        f'<td class="lanstage-hide-phone">{now}</td><td>{control}</td>'
         f'<td class="lanstage-hide-phone">{settings}</td></tr>'
     )
 
@@ -297,13 +169,14 @@ def modules_section(session: Session, data: EventData, retry: Retry | None, acti
         href = data.settings_links.get(module)
         return f'<a href="{esc(href)}">Settings →</a>' if href else ""
 
+    always = '<span class="lanstage-modules__always">Always on</span>'
     rows = [
-        _row(p, now_words(p.module, data.parts, clock, zone), "Always on", settings(p.module))
+        _row(p, now_line(p.module, data.parts, clock, zone), always, settings(p.module))
         for p in ALWAYS_ON
     ]
     for part in SWITCHED:
         on = is_on(flags, part.module)
-        said = now_words(part.module, data.parts, clock, zone) if on else OFF_WORDS
+        line = now_line(part.module, data.parts, clock, zone) if on else (OFF_WORDS, "")
         if can:
             # After a refusal the switches stay as the person left them (an unticked box is absent).
             ticked = flag_of(part.module) in entered if entered else on
@@ -315,7 +188,7 @@ def modules_section(session: Session, data: EventData, retry: Retry | None, acti
             )
         else:
             control = "On" if on else "Off"
-        rows.append(_row(part, said, control, settings(part.module)))
+        rows.append(_row(part, line, control, settings(part.module), off=not on))
     off = sum(not is_on(flags, p.module) for p in SWITCHED)
     head = _status(data, "modules", retry) + (
         '<p class="lanstage-card__desc">Switch on the parts this event uses. Off hides a part and '

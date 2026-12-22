@@ -17,7 +17,7 @@ from lanstage_kit.ui import local_time, menu_for
 
 from .parts_api import Reads
 
-__all__ = ["Reads", "Tile", "now_and_next", "tiles_for", "when"]
+__all__ = ["Reads", "Tile", "now_and_next", "tiles_for", "tone_of", "when"]
 
 NO_ANSWER = "No answer"
 # Items nobody runs: quiet hours are a rule for pushes, not a part of the show.
@@ -161,6 +161,20 @@ STATUS_TILES: tuple[tuple[str, str, str, Worder], ...] = (
     ("tournament", "Tournament", "tournament", _tournament),
     ("announce", "Moments", "moments", _moments),
 )
+
+TONES: dict[str, Worder] = {part: w for _, _, part, w in STATUS_TILES} | {"notify": _notify}
+
+
+def tone_of(part: str, reads: Reads, now: datetime, zone: str) -> str | None:
+    """The dot of a part's tile from the same read, for the Modules card (#745); None for a part
+    with no tile, or a read that did not answer or made no sense."""
+    try:
+        if part == "agenda":
+            return None if reads.items is None else _run_of_show(reads.items, now, zone)[2]
+        worder, found = TONES.get(part), reads.status.get(part)
+        return None if worder is None or found is None else worder(found, now, zone)[2]
+    except (ValueError, TypeError, AttributeError):
+        return None
 
 
 def tiles_for(

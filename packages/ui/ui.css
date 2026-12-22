@@ -1296,6 +1296,22 @@
     color: var(--lanstage-ink-muted);
     font-size: var(--lanstage-text-sm);
   }
+  /* The Modules card (#745, sheet 04): each Now line starts with its part's dot; an off part's
+     row is dimmed in the muted ink, which keeps AA contrast; "Always on" stays one muted line,
+     also at 390 px. */
+  .lanstage-modules .lanstage-dot {
+    display: inline-block;
+    margin-inline-end: 0.5rem;
+    vertical-align: 0.0625rem;
+  }
+  .lanstage-modules__off {
+    color: var(--lanstage-ink-muted);
+  }
+  .lanstage-modules__always {
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
+    white-space: nowrap;
+  }
   /* Collections (amendment 3, docs/design/README.md): one auto-fill grid, three sizes. auto-fill,
      never auto-fit, so one or two items keep their width; min(100%, …) lets an item shrink in a
      box narrower than its minimum. A module never sets --lanstage-grid-min (the guard,

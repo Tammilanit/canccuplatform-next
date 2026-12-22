@@ -411,7 +411,10 @@ services:
       LANSTAGE_TOURNAMENT_URL: http://tournament:8080
       LANSTAGE_MOMENTS_URL: http://moments:8080
       LANSTAGE_NOTIFY_URL: http://notify:8080
-      # Alert settings name the alert channel and role as the bot says (#1303).
+      # Games' status for the Modules card (#745).
+      LANSTAGE_GAMES_URL: http://games:8080
+      # Alert settings name the alert channel and role as the bot says (#1303); its status for
+      # the Modules card (#745).
       LANSTAGE_BOT_URL: http://bot:8080
       LANSTAGE_SIGNIN_HOSTNAME: ${LANSTAGE_SIGNIN_HOSTNAME:-}
       LANSTAGE_SUPERADMIN_HOSTNAME: ${LANSTAGE_SUPERADMIN_HOSTNAME:-}

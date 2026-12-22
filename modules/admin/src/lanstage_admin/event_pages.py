@@ -29,7 +29,7 @@ from .event_storage import TARGET, storage_routes
 from .event_venue import PLAN, wifi_rows
 from .event_views import EVENT, event_view
 from .event_widgets import EventData, Retry
-from .module_switch import SWITCHED, flag_of, is_on
+from .module_parts import OWN_SETTINGS, SWITCHED, flag_of, is_on
 from .pages import BASE, SETTINGS_TABS, page
 from .parts_api import PartsApi
 from .zones import zone_names
@@ -94,7 +94,7 @@ def event_routes(
             raise KitError("no tenants API", status=503, code="tenants_unavailable")
         return api
 
-    links = {m: f"/admin/settings/{m}" for m in declared} | dict(SETTINGS_TABS)
+    links = OWN_SETTINGS | {m: f"/admin/settings/{m}" for m in declared} | dict(SETTINGS_TABS)
 
     async def read_all(request: Request) -> EventData:
         owner = tenants()

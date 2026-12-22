@@ -10,7 +10,7 @@ from typing import Any
 
 from lanstage_kit.ui import EventInfo, date_range, esc
 
-from .module_switch import PARTS, SWITCHED
+from .module_parts import PARTS, SWITCHED
 from .pages import BASE
 from .zones import zone_label
 
