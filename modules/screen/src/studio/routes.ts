@@ -54,6 +54,7 @@ import {
   SIGN_IN,
   TABS,
   tabHref,
+  tabsOf,
   TICKER,
   ZONES,
   archived,
@@ -165,7 +166,9 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
     // Home (U5): Live while the event runs, Zones before it, or the first tab this person has.
     studio.get(STUDIO, { preHandler: pageNeeds(deps.rights, ANY_TAB) }, async (request, reply) => {
       const rights = request.session?.rights ?? new Set<string>();
-      const order = tenantOf(request).status === "live" ? TABS : [TABS[2], ...TABS];
+      const ctx = tenantOf(request);
+      const tabs = tabsOf(ctx);
+      const order = ctx.status === "live" ? tabs : [TABS[2], ...tabs];
       const first = order.find((tab) => tab !== undefined && holds(rights, tab[2]));
       return reply.redirect(tabHref(first?.[0] ?? "live"), 303);
     });

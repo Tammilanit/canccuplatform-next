@@ -144,6 +144,28 @@ describe.skipIf(!DATABASE_URL)("Screen switched off for the event", () => {
     expect(await menu()).toContain('href="/pizza/crew"');
   });
 
+  it("leaves Moments' tabs out of the Studio, and its home, while Moments is off", async () => {
+    // Beside the Moments crew (`moments`), one whose only Studio tab would be Moments'.
+    SESSIONS.momentsOnly = ["moments.read"];
+    onTestFinished(() => {
+      delete SESSIONS.momentsOnly;
+    });
+    const tabs = async () => (await page("/admin/screen/live", "moments")).body;
+    const home = async (session: string) =>
+      String((await page("/admin/screen/", session)).headers.location);
+    expect(await tabs()).toContain('href="/moments/scenes"');
+    expect(await home("momentsOnly")).toBe("/moments/");
+    TENANTS["alpha.test"] = context("alpha", { flags: { "moments.enabled": false } });
+    h.tenants.handleEvent({ source: "tenants", tenant: "alpha" } as Event);
+    const off = await tabs();
+    expect(off).not.toContain('href="/moments/"');
+    expect(off).not.toContain('href="/moments/scenes"');
+    expect(off).toContain('href="/admin/screen/devices"');
+    expect(await home("momentsOnly")).not.toMatch(/^\/moments\//);
+    flags(undefined);
+    expect(await tabs()).toContain('href="/moments/scenes"');
+  });
+
   it("keeps a paired screen paired, drawing nothing but the emergency, as before once on", async () => {
     const before = await state();
     expect(before.regions.length).toBeGreaterThan(0);
