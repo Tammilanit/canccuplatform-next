@@ -3,7 +3,7 @@
  * page drawn in the organiser shell with the event, the frozen banner and the client's strings.
  */
 import type { FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from "fastify";
-import { MissingRight, checkAdminAccess, eventPageCsp, newNonce } from "@lanstage/kit";
+import { MissingRight, checkAdminAccess, eventPageCsp, modulesOff, newNonce } from "@lanstage/kit";
 import type { RightsChecker } from "@lanstage/kit";
 import { html, notice, raw, shellPage } from "@lanstage/ui";
 import type { EventInfo, Slot } from "@lanstage/ui";
@@ -115,6 +115,9 @@ export async function eventOf(request: FastifyRequest, deps: StudioDeps): Promis
     startsAt: e?.starts_at,
     endsAt: e?.ends_at,
     venue: ctx.venue?.name,
+    // From the context, not the public event: a failed read of that must not bring back a part
+    // that is switched off into the menu (#745).
+    off: modulesOff(ctx.flags),
   };
 }
 

@@ -4,13 +4,13 @@
  * emergency, the tick leaves the event's playback alone, and its data stays, so switching it on
  * again finds everything as it was.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { newId, withTenant } from "@lanstage/kit";
 import type { Event } from "@lanstage/kit";
 import { readAssets } from "../src/assets/reader.js";
 import { applyOverrideEvent } from "../src/compose/overrides.js";
 import { tickRunner } from "../src/tick/run.js";
-import { DATABASE_URL, TENANTS, call, context, harness, pairDevice } from "./helpers.js";
+import { DATABASE_URL, SESSIONS, TENANTS, call, context, harness, pairDevice } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 import { seedAssets } from "./seed.js";
 
@@ -124,6 +124,23 @@ describe.skipIf(!DATABASE_URL)("Screen switched off for the event", () => {
     expect(on.body).not.toContain(OFF_TITLE);
     flags(undefined);
     expect((await page("/admin/screen/zones", "admin")).statusCode).toBe(200);
+  });
+
+  it("leaves a switched-off part out of the Studio's menu, and lists it again once on", async () => {
+    // A crew member of both Screens and Food, so the menu has a Food page to leave out.
+    SESSIONS.food = ["screen.devices.read", "pizza.order.manage"];
+    onTestFinished(() => {
+      delete SESSIONS.food;
+    });
+    const menu = async () => (await page("/admin/screen/zones", "food")).body;
+    expect(await menu()).toContain('href="/pizza/crew"');
+    TENANTS["alpha.test"] = context("alpha", { flags: { "pizza.enabled": false } });
+    h.tenants.handleEvent({ source: "tenants", tenant: "alpha" } as Event);
+    const off = await menu();
+    expect(off).not.toContain('href="/pizza/crew"');
+    expect(off).toContain('href="/admin/screen/"');
+    flags(undefined);
+    expect(await menu()).toContain('href="/pizza/crew"');
   });
 
   it("keeps a paired screen paired, drawing nothing but the emergency, as before once on", async () => {
