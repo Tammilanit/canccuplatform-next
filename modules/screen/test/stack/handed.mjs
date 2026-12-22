@@ -255,10 +255,26 @@ export function withOneScreen(s) {
  */
 export function withStats(s) {
   const placed = new Map(s.layout.regions.map((r) => [r.id, r]));
+  if (!STATISTICS.every((id) => placed.has(id))) throw new Error("the demo zone is not on the Dashboard"); // prettier-ignore
+  return withStatsOf(s, STATISTICS);
+}
+
+/**
+ * A living layout's shape held (#1496) with the statistics boxes it has back, as withStats does
+ * for the Dashboard: Busy's three, Quiet's Right now, and their 9:16 variants'.
+ */
+export function withShapeStats(s) {
+  const placed = new Set(s.layout.regions.map((r) => r.id));
+  const ids = STATISTICS.filter((id) => placed.has(id));
+  if (ids.length === 0) throw new Error(`the layout ${s.layout.id} has no statistics box`);
+  return withStatsOf(s, ids);
+}
+
+function withStatsOf(s, ids) {
+  const placed = new Map(s.layout.regions.map((r) => [r.id, r]));
   const rail = s.regions.find((r) => r.id === "rail");
-  if (rail === undefined || !STATISTICS.every((id) => placed.has(id)))
-    throw new Error("the demo zone is not on the Dashboard");
-  const boxes = STATISTICS.map((id) => {
+  if (rail === undefined) throw new Error("the demo zone's layout has no rail");
+  const boxes = ids.map((id) => {
     const area = placed.get(id).area;
     const widgets = placed.get(id).widgets.map((w) => ({
       widget: w.widget,
