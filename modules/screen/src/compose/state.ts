@@ -46,6 +46,7 @@ import { readPin } from "../pins/store.js";
 import { themeFor } from "../pins/look.js";
 import type { Sources, ThemeNow } from "./sources.js";
 import { foodArcTurn, foodClaim } from "./food-view.js";
+import { todayRead } from "./spotlight-claim.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
 import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
@@ -277,9 +278,7 @@ export async function composeZone(
   const drawsClock = drawn.has("clock");
   const foodDrawn = drawn.has("food_status");
   const used = sourceTypes(drawn, withContent);
-  // "Today in numbers" is empty outside wind-down: its counts would move every Pulse zone's
-  // version at each count for nothing.
-  if (facts.phase !== "wind_down") used.delete("today_numbers");
+  if (!todayRead(facts.phase, Object.values(views))) used.delete("today_numbers");
   // The run of show draws the line as its Hours page (#1088), so its window moves the version too.
   const lineUsed = used.has("agenda_timeline") || used.has("agenda_now");
   if (lineUsed) facts.timelineFrom = windowFrom(at.getTime(), ctx.time_zone);

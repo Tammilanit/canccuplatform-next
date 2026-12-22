@@ -345,7 +345,7 @@ export function spotlightView(o: {
       <div class="lanstage-field">
         <label class="lanstage-field__label" for="show">What it shows</label>
         <select class="lanstage-input" id="show" name="show">
-          ${option("message", "A message")}${option("standings", "The standings")}${option("bracket", "A bracket")}${option("photo", "A photo")}
+          ${option("message", "A message")}${option("standings", "The standings")}${option("bracket", "A bracket")}${option("photo", "A photo")}${option("top_games", "Top games")}${option("today_numbers", "Today in numbers")}
         </select>
       </div>
       <div class="lanstage-field">

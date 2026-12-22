@@ -110,8 +110,13 @@ export async function spotlightRequest(
       level: "info",
       starts_at: now.toISOString(),
     };
+  } else if (show === "top_games" || show === "today_numbers") {
+    // Screen fills these from its own reads at each compose, so they stay live with no binding
+    // of Moments' own (#1496, U9 A; contracts/screen.md, The crew spotlight's Screen choices).
+    template = show;
+    content = {};
   } else {
-    throw invalid("`show` is standings, bracket, photo or message.");
+    throw invalid("`show` is standings, bracket, photo, message, top games or today in numbers.");
   }
   return {
     class: "spotlight",
