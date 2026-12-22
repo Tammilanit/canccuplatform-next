@@ -134,7 +134,9 @@ async def test_without_a_public_url_the_event_hostname_takes_its_own_origin() ->
 
 async def test_a_post_without_origin_and_the_api_are_left_to_the_kit() -> None:
     async with _origin_app(None) as client:
-        assert (await client.post("/sign-out", headers={"host": SUPERADMIN_HOST})).status_code == 200
+        assert (
+            await client.post("/sign-out", headers={"host": SUPERADMIN_HOST})
+        ).status_code == 200
         api = await client.post(
             "/api/admin/session/sign-out", headers={"host": SUPERADMIN_HOST, "origin": PUBLIC}
         )
