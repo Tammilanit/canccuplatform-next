@@ -160,6 +160,9 @@ declare -A new old
 modules=(); current=; target=; key=; caddy=0
 pending=$state/pending
 
+# nets CID: the networks a container is on, space-separated (`none` for network mode none)
+nets() { docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$1"; }
+
 # switch: bring up the stack as the checkout and the lanstage-<module>:latest tags are now,
 # and check its health; 0 = healthy. Services the checkout no longer lists are removed. Caddy reads
 # deploy/Caddyfile through a bind mount, which compose up does not reload, so it is recreated when
@@ -176,15 +179,20 @@ switch() {
   fi
   # Check only the modules the checkout has now and that run: after a rollback, a module only the
   # failed commit added has no Dockerfile, no container and no route any more.
-  local m cid ids checked=() routeless=()
+  local m cid ids n routed checked=() routeless=() caddy_nets
+  caddy_nets=$(nets "$(dc ps -q caddy 2>/dev/null)") || { say "caddy does not run"; return 1; }
   for m in "${modules[@]}"; do
     g cat-file -e "HEAD:modules/$m/Dockerfile" 2>/dev/null || continue
     cid=$(dc ps -q "$m" 2>/dev/null)
     [ -z "$cid" ] && continue
     ids=$(docker inspect -f '{{.Image}}' "$cid") || return 1
     [ "$ids" = "$(docker image inspect -f '{{.Id}}' "lanstage-$m:latest")" ] || { say "$m does not run the image it should"; return 1; }
-    # A module with no network (screen-render) has no route to curl: its Compose healthcheck counts.
-    if [ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$cid")" = none ]; then routeless+=("$m:$cid"); else checked+=("$m"); fi
+    # Caddy can reach a module only on a network they share: one with no network (screen-render) or
+    # only networks of its own (the ops sidecar, #1451) has no route by design, so its Compose
+    # healthcheck counts. One on Caddy's network is asked through Caddy and fails without a route.
+    routed=0
+    for n in $(nets "$cid") ; do case " $caddy_nets " in *" $n "*) routed=1 ;; esac; done
+    if [ "$routed" = 1 ]; then checked+=("$m"); else routeless+=("$m:$cid"); fi
   done
   local i u ok
   for i in $(seq 1 "$wait_s"); do

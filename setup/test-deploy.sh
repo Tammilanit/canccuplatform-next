@@ -34,7 +34,8 @@ case "$1" in
       *" exec -T "*" dev-"*) [ ! -e "$S/seed_fail" ] || { echo "refused: seed stub" >&2; exit 1; } ;;
       *" logs "*) cat "$S/logs_$last" 2>/dev/null ;; *" up "*) if [ -e "$S/up_kill" ]; then rm "$S/up_kill"; kill -TERM "$PPID"; fi; exit "$(cat "$S/up_rc")" ;; *" ps "*) echo "c_$last" ;; esac ;;
   inspect) case "$3" in
-      *NetworkMode*) if [ -e "$S/sockonly_${4#c_}" ]; then echo none; else echo lanstage_default; fi ;;
+      # caddy is on the default network; a module on sockonly_ has none, on net_ the networks in it
+      *Networks*) if [ -e "$S/sockonly_${4#c_}" ]; then echo none; else cat "$S/net_${4#c_}" 2>/dev/null || echo lanstage_default; fi ;;
       *Health*) cat "$S/health_${4#c_}" 2>/dev/null || echo healthy ;;
       *) cat "$S/live_${4#c_}" ;;
     esac ;;
@@ -171,6 +172,19 @@ notlogged "a module without a route is never checked through Caddy" "curl .*/api
 logged "a module without a route is checked by its Compose health" "docker inspect .*Health.* c_sock"
 fresh; touch "$st/sock" "$st/sockonly_sock"; echo unhealthy > "$st/health_sock"; echo sha256:newsock > "$st/remote_sock"; dep "deploy with an unhealthy module that has no route" 1
 has "the unhealthy module without a route is named" "health check failed: sock"
+# module sock sits on a network of its own that Caddy is not on (like the ops sidecar, #1451):
+# Caddy has no route to it, so only its Compose health counts
+fresh; touch "$st/sock" "$st/down_sock"; echo lanstage_ops > "$st/net_sock"; echo sha256:newsock > "$st/remote_sock"; dep "deploy with a module on a network Caddy is not on" 0
+has "a module on a network of its own deploys on its Compose health" "health ok"
+notlogged "a module on a network of its own is never checked through Caddy" "curl .*/api/sock/health"
+logged "a module on a network of its own is checked by its Compose health" "docker inspect .*Health.* c_sock"
+logged "the networks caddy is on decide the check" "docker inspect .*Networks.* c_caddy"
+fresh; touch "$st/sock" "$st/down_sock"; echo lanstage_ops > "$st/net_sock"; echo unhealthy > "$st/health_sock"; echo sha256:newsock > "$st/remote_sock"; dep "deploy with an unhealthy module on a network of its own" 1
+has "the unhealthy module on a network of its own is named" "health check failed: sock"
+# module sock shares Caddy's network among others but has no route: it still fails, as before
+fresh; touch "$st/sock" "$st/down_sock"; printf 'lanstage_ops lanstage_default \n' > "$st/net_sock"; echo sha256:newsock > "$st/remote_sock"; dep "deploy with a module on Caddy's network that has no route" 1
+has "a module on Caddy's network without a route fails the deploy, named by its URL" "health check failed: http://127.0.0.1/api/sock/health"
+notlogged "a module on Caddy's network is not counted by its Compose health" "docker inspect .*Health.* c_sock"
 
 # the failed commit adds module extra, whose route never answers; the previous commit has no extra
 fresh; touch "$st/extra" "$st/down_extra"; echo sha256:newextra > "$st/remote_extra"; dep "a failed deploy of a commit that adds a module" 1
@@ -295,106 +309,5 @@ notlogged "a failed deploy seeds nothing" "dev-hostnames|dev-seed"
 fresh 'LANSTAGE_VERSION=v0.1.0\nLANSTAGE_DEV_HOSTNAMES=devbox.lan\n'; dep "deploy outside dev mode" 0
 notlogged "nothing is seeded outside dev mode" "dev-hostnames|dev-seed"
 
-# Secrets added to the stack after a host's install (#1146): deploy fills the empty or missing ones
-# as install does, never a set one, and recreates every service at once after a new service key.
-dry() { exits "$1" 0 env STUB="$st" PATH="$stubs/bin:$PATH" LANSTAGE_ENV_FILE="$denv" setup/deploy --dry-run; }
-fresh; denv=$(envfile 'LANSTAGE_VERSION=dev\nLANSTAGE_SERVICE_KEY=\n'); cp "$denv" "$st/env.before"; chmod 644 "$denv"
-dry "deploy --dry-run on an env file without secrets"
-for n in LANSTAGE_SECRETS_KEY LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY LANSTAGE_BOT_ADMIN_KEY LANSTAGE_SERVICE_KEY; do
-  has "deploy --dry-run names $n, which it would fill" "would generate $n in $denv"
-done
-if cmp -s "$denv" "$st/env.before"; then pass "deploy --dry-run changes nothing"; else bad "deploy --dry-run changes nothing" "$(cat "$denv")"; fi
-dep "deploy on an env file without secrets" 0
-if [ "$(grep -c '^LANSTAGE_SERVICE_KEY=' "$denv")" = 1 ] && grep -qE '^LANSTAGE_SERVICE_KEY=[0-9a-f]{64}$' "$denv"
-then pass "deploy writes one 64-hex LANSTAGE_SERVICE_KEY"; else bad "deploy writes one 64-hex LANSTAGE_SERVICE_KEY" "$(cat "$denv")"; fi
-for n in LANSTAGE_SECRETS_KEY LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY LANSTAGE_BOT_ADMIN_KEY; do
-  if [ "$(grep -cE "^$n=.+" "$denv")" = 1 ]; then pass "deploy fills a missing $n"; else bad "deploy fills a missing $n" "$(cat "$denv")"; fi
-done
-if [ "$(stat -c %a "$denv")" = 600 ]; then pass "deploy leaves the env file readable by its owner only"; else bad "deploy leaves the env file readable by its owner only" "$(stat -c %a "$denv")"; fi
-skey=$(sed -n 's/^LANSTAGE_SERVICE_KEY=//p' "$denv")
-hasnt "deploy never prints a generated secret" "${skey:-no key}"
-logged "a new service key recreates the whole stack at once" "compose --env-file $denv -f deploy/compose.yml up -d --wait --no-build --remove-orphans --force-recreate$"
-: > "$st/log"; dep "deploy again after it filled the secrets" 0
-if [ "$(sed -n 's/^LANSTAGE_SERVICE_KEY=//p' "$denv")" = "$skey" ]; then pass "a second deploy keeps the generated service key"
-else bad "a second deploy keeps the generated service key" "$(cat "$denv")"; fi
-has "the second deploy is up to date" "up to date"
-notlogged "the second deploy recreates nothing" "compose .* up "
-dry "deploy --dry-run on an env file with every secret"
-hasnt "deploy --dry-run fills no set secret" "would generate"
-hasnt "deploy --dry-run brings nothing up for a fill when no secret is missing" "would bring the stack up after the fill"
-
-fresh; denv=$(envfile "LANSTAGE_VERSION=dev\n${keys/LANSTAGE_SERVICE_KEY=k/LANSTAGE_SERVICE_KEY=an-operator-set-service-key-of-32-chars}"); cp "$denv" "$st/env.before"
-dep "deploy with a service key set by the operator" 0
-if cmp -s "$denv" "$st/env.before"
-then pass "deploy never replaces a set service key"; else bad "deploy never replaces a set service key" "$(cat "$denv")"; fi
-notlogged "a kept service key recreates nothing but caddy" "remove-orphans --force-recreate"
-
-# some editors save the last line without a newline; the appended key must not join it
-fresh; denv=$(envfile "${keys/LANSTAGE_SERVICE_KEY=k\\n/}LANSTAGE_VERSION=dev")
-dep "deploy on an env file whose last line has no final newline" 0
-if grep -qx 'LANSTAGE_VERSION=dev' "$denv" && grep -qE '^LANSTAGE_SERVICE_KEY=[0-9a-f]{64}$' "$denv"
-then pass "deploy keeps the last line and writes the key on its own line"; else bad "deploy keeps the last line and writes the key on its own line" "$(cat "$denv")"; fi
-
-fresh; echo "$new" > "$st/head"; echo "sha256:newhello" > "$st/live_hello"; echo "sha256:newadmin" > "$st/live_admin"
-denv=$(envfile 'LANSTAGE_VERSION=dev\nLANSTAGE_SECRETS_KEY=1:k\nLANSTAGE_NOTIFY_VAPID_PRIVATE_KEY=k\nLANSTAGE_BOT_ADMIN_KEY=k\n')
-dep "an up-to-date deploy that fills the service key" 0
-logged "a new service key recreates the stack even with nothing new to deploy" "remove-orphans --force-recreate$"
-has "that deploy is healthy" "health ok"
-
-fresh; echo 3333333333333333333333333333333333333333 > "$st/rev"; denv=$(envfile 'LANSTAGE_VERSION=dev\n')
-dep "deploy that fills the service key and then waits for images" 0
-notlogged "waiting for images starts nothing" "compose .* up "
-echo "$new" > "$st/rev"; : > "$st/log"; dep "the next run, once the images are there" 0
-logged "the stack is recreated on a later run when the run that filled the key stopped before it" "remove-orphans --force-recreate$"
-: > "$st/log"; dep "the run after that" 0
-notlogged "the stack is recreated once only" "compose .* up "
-
-# Any other filled secret brings an up-to-date stack up too, so compose recreates the services whose
-# environment changed, but not every service (#1203).
-uptodate() { echo "$new" > "$st/head"; echo "sha256:newhello" > "$st/live_hello"; echo "sha256:newadmin" > "$st/live_admin"; sed -i "/^$1=/d" "$denv"; }
-for n in LANSTAGE_SECRETS_KEY LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY LANSTAGE_BOT_ADMIN_KEY; do
-  fresh; uptodate "$n"; dry "deploy --dry-run on an up-to-date host without $n"
-  has "deploy --dry-run says it would bring the stack up after filling $n" "would bring the stack up after the fill"
-  dep "an up-to-date deploy that fills $n" 0
-  logged "a filled $n brings the stack up on the env file it was filled into" "compose --env-file $denv -f deploy/compose.yml up -d --wait --no-build --remove-orphans$"
-  notlogged "a filled $n does not recreate every service" "remove-orphans --force-recreate"
-  : > "$st/log"; dep "the run after filling $n" 0
-  has "the run after filling $n is up to date" "up to date"
-  notlogged "the run after filling $n starts nothing" "compose .* up "
-done
-# Without a secrets key the stack sealed with compose's placeholder (version 1): the filled key takes another and retires it.
-fresh; uptodate LANSTAGE_SECRETS_KEY; dry "deploy --dry-run without a secrets key"; ph=1:bGFuc3RhZ2UtbG9jYWwtb25seS1zZWNyZXRrZXktMzI=
-has "deploy --dry-run says it would retire compose's placeholder secrets key" "would retire compose's placeholder secrets key in LANSTAGE_SECRETS_KEYS_RETIRED"
-dep "a deploy that fills the secrets key" 0
-if grep -qE '^LANSTAGE_SECRETS_KEY=2:[A-Za-z0-9+/]{43}=$' "$denv" && grep -qx "LANSTAGE_SECRETS_KEYS_RETIRED=$ph" "$denv"
-then pass "a filled secrets key is version 2, with the placeholder retired"; else bad "a filled secrets key is version 2, with the placeholder retired" "$(grep SECRETS "$denv")"; fi
-fresh; uptodate LANSTAGE_BOT_ADMIN_KEY; echo 3333333333333333333333333333333333333333 > "$st/rev"
-dep "an up-to-date deploy that fills a secret and then waits for images" 0
-notlogged "waiting for images after a fill starts nothing" "compose .* up "
-echo "$new" > "$st/rev"; : > "$st/log"; dep "the next run, with nothing new to deploy" 0
-logged "the stack is brought up on a later run when the run that filled a secret stopped before it" "remove-orphans$"
-: > "$st/log"; dep "the run after that one" 0
-notlogged "the stack is brought up once only after a fill" "compose .* up "
-
-fresh; echo 1 > "$st/up_rc"; denv=$(envfile 'LANSTAGE_VERSION=dev\n'); dep "a deploy whose recreate on the new service key fails" 1
-if [ "$(grep -c 'remove-orphans --force-recreate$' "$st/log")" = 2 ]; then pass "the rollback recreates every service on the new key too"; else bad "the rollback recreates every service on the new key too" "$(cat "$st/log")"; fi
-
-fresh; denv=$(envfile 'LANSTAGE_VERSION=v0.1.0\n'); cp "$denv" "$st/env.before"; dep "deploy outside dev mode, without secrets" 0
-if cmp -s "$denv" "$st/env.before"; then pass "deploy fills no secret outside dev mode"; else bad "deploy fills no secret outside dev mode" "$(cat "$denv")"; fi
-fresh; denv=$st/missing.env; dep "deploy without an env file" 2
-has "deploy says the env file is missing" "no $st/missing.env"
-if [ ! -e "$denv" ]; then pass "deploy writes no env file of its own"; else bad "deploy writes no env file of its own" "$(cat "$denv")"; fi
-exits "deploy --dry-run without an env file stops as the run would" 2 env STUB="$st" PATH="$stubs/bin:$PATH" LANSTAGE_ENV_FILE="$denv" setup/deploy --dry-run
-has "deploy --dry-run says it would stop on the missing env file" "would stop: no $st/missing.env"
-hasnt "deploy --dry-run without an env file claims no secret it would fill" "would generate"
-
-# A plain user cannot make a file of group root, so a stat stub says the env file is one: a plain-user
-# install must not try to give the rewritten file back to root's group (only root may chown).
-sstub=$scratch/sstub; mkdir -p "$sstub"
-# shellcheck disable=SC2016  # $1, $2 and $@ belong to the stub script
-printf '#!/bin/sh\nif [ "$1 $2" = "-c %%u:%%g" ]; then echo "$(id -u):0"; else exec %s "$@"; fi\n' "$(command -v stat)" > "$sstub/stat"
-chmod +x "$sstub/stat"
-ifresh 'LANSTAGE_VERSION=dev\nLANSTAGE_SERVICE_KEY=\n'; for m in $imods; do echo "$ihead|" > "$ist/local_$m"; done
-exits "a plain-user install on a user:root env file with an empty secret" 0 env STUB="$ist" PATH="$sstub:$istubs/bin:$PATH" LANSTAGE_ENV_FILE="$ienv" setup/install
-hasnt "a plain-user install never tries to chown the env file" "cannot chown"
-if grep -qE '^LANSTAGE_SERVICE_KEY=[0-9a-f]{64}$' "$ienv"; then pass "a plain-user install fills the empty secret"; else bad "a plain-user install fills the empty secret" "$(cat "$ienv")"; fi
+# shellcheck source=setup/test-deploy-secrets.sh
+. setup/test-deploy-secrets.sh
