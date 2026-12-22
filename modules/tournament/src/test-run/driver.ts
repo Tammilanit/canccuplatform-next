@@ -17,7 +17,11 @@ import { stepsOf } from "./scenarios.js";
 import type { Step } from "./steps.js";
 import { type TestRun, lockDrivenRun, logLine, saveRun } from "./store.js";
 
-/** A step that fails this often in a row pauses the run, with its error in `status`. */
+/**
+ * This many failed ticks in a row pause the run, with the last error in `status`. A tick fails when
+ * a step or the tick's own work before the steps throws; a running tick that fails nothing ends the
+ * row, whether or not a step reached done (#1444).
+ */
 export const MAX_FAILS = 5;
 
 export interface DriverDeps {
@@ -54,18 +58,25 @@ export async function tickTestRun(d: DriverDeps, tenant: string): Promise<void> 
       // or the next tick skips the hold or loses the put-back (#1416).
       const memo = structuredClone(run.memo);
       const seen = run.seen;
+      let fails = false;
       await x.c.query(`SAVEPOINT tick`);
       try {
         if (!(await keepTimes(x)) && run.state === "running") {
           await noteScreen(x);
           await x.c.query(`RELEASE SAVEPOINT tick`);
-          await runDue(x);
+          fails = await runDue(x);
         } else await x.c.query(`RELEASE SAVEPOINT tick`);
       } catch (err) {
         await x.c.query(`ROLLBACK TO SAVEPOINT tick`);
         run.memo = memo;
         run.seen = seen;
         failed(x, "holding the sessions or reading the screen", err);
+        fails = true;
+      }
+      // A paused run keeps its error for `status`; only a running tick ends the row.
+      if (!fails && run.state === "running") {
+        run.step_fails = 0;
+        run.error = null;
       }
       await saveRun(c, run.id, {
         tournament_id: run.tournament_id,
@@ -113,11 +124,12 @@ function failed(x: StepCtx, does: string, err: unknown): void {
   }
 }
 
-export async function runDue(x: StepCtx, steps: Step[] = stepsOf(x.run)): Promise<void> {
+/** Runs the due steps; true when one failed, so the tick is not a good one. */
+export async function runDue(x: StepCtx, steps: Step[] = stepsOf(x.run)): Promise<boolean> {
   const run: TestRun = x.run;
   while (run.step < steps.length) {
     const step = steps[run.step];
-    if (step === undefined || x.now < atMinute(x, step.at)) return;
+    if (step === undefined || x.now < atMinute(x, step.at)) return false;
     let outcome: "done" | "wait";
     // A step that fails in the tick's transaction would abort it, and its failure would never be
     // saved: the step would be retried forever and never pause the run. Only its own writes go.
@@ -134,19 +146,20 @@ export async function runDue(x: StepCtx, steps: Step[] = stepsOf(x.run)): Promis
     } catch (err) {
       await x.c.query(`ROLLBACK TO SAVEPOINT step`);
       failed(x, step.does, err);
-      return;
+      return true;
     }
     await x.c.query(`RELEASE SAVEPOINT step`);
-    if (outcome === "wait") return;
+    if (outcome === "wait") return false;
     x.log(`done: ${step.does}`);
     run.step += 1;
     run.step_fails = 0;
     run.error = null;
     run.next_requested = false;
-    if (x.wrote === true) return;
+    if (x.wrote === true) return false;
   }
   if (run.state === "running") {
     run.state = "done";
     x.log("the scenario is over: cleanup when you are done looking");
   }
+  return false;
 }
