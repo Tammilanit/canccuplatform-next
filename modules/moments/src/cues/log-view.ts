@@ -31,7 +31,7 @@ export const REASONS: Record<string, string> = {
   flood_source: "flood guard: per source",
   flood_minute: "flood guard: per minute",
   budget: "hourly budget",
-  ambient_gap: "ambient waits 30 s between",
+  ambient_gap: "ambient waits between sounds",
   busy: "ambient never waits",
   stale: "stale: 4 s in the queue",
   device_offline: "the sound screen is offline",
