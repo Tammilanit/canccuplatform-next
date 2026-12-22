@@ -194,12 +194,34 @@ export function mergeReads(screens: Screen[], lead: string | null): Merged {
   return { players, teams, used: counted.map((s) => s.id), leader: counted[0]?.id ?? null };
 }
 
+/** A match's people, as a screenshot name may stand for one: its sides' entrants, then walk-ins. */
+export function matchPeople(
+  sides: readonly SheetSide[],
+  entrants: readonly RunEntrant[],
+  walkIns: readonly Person[],
+): Person[] {
+  const byId = new Map(entrants.map((e) => [e.id, e]));
+  return [...sides.flatMap((s) => s.entrant_ids.flatMap((id) => byId.get(id) ?? [])), ...walkIns];
+}
+
+/**
+ * Whose a display name is in one match: the one person among its people with that name, or null
+ * when none or several have it. The sheet (`whoIs`) and the privacy delete (privacy-names.ts) both
+ * decide by it, per match, so the delete renames a name exactly where the sheet ties it to the
+ * person (#1444).
+ */
+export function displayNameOwner(name: string, people: readonly Person[]): string | null {
+  const ids = new Set(
+    people.flatMap((p) => (p.user_id !== null && lower(p.name) === lower(name) ? [p.user_id] : [])),
+  );
+  return ids.size === 1 ? ([...ids][0] ?? null) : null;
+}
+
 /** The one person a screenshot name stands for, or null when it is not clear who. */
 function whoIs(name: string, input: SheetInput, people: Person[]): string | null {
   const known = input.decisions.links[lower(name)] ?? input.names.get(lower(name));
   if (known !== undefined) return people.some((p) => p.user_id === known) ? known : null;
-  const same = people.filter((p) => p.user_id !== null && lower(p.name) === lower(name));
-  return same.length === 1 ? (same[0]?.user_id ?? null) : null;
+  return displayNameOwner(name, people);
 }
 
 function entrantState(
@@ -249,10 +271,11 @@ export function buildSheet(input: SheetInput): Sheet {
   const hasRoster = input.roster !== null;
   const entrants = new Map(input.entrants.map((e) => [e.id, e]));
   const possibles = (input.roster ?? []).filter((r) => r.status === "possible");
-  const people: Person[] = [
-    ...input.sides.flatMap((s) => s.entrant_ids.flatMap((id) => entrants.get(id) ?? [])),
-    ...possibles.map((r) => r.person),
-  ];
+  const people = matchPeople(
+    input.sides,
+    input.entrants,
+    possibles.map((r) => r.person),
+  );
   // Each person takes the first screenshot name that is theirs; a second name stays unlinked.
   const shotOf = new Map<string, MergedPlayer>();
   const unmatched: MergedPlayer[] = [];

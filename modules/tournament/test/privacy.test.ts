@@ -265,9 +265,9 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
     const out = await pool.query(`SELECT read FROM tournament_screens ORDER BY id`);
     expect(
       out.rows.map((r: { read: { players: { name: string }[] } }) => r.read.players[0]?.name),
-      // Each name of theirs has a number of its own, the event's next, in the names' order; their
-      // sign-up name "Player 1" is one too (a sheet matches a screenshot name by it, #1416).
-    ).toEqual(["Removed player 3", "Removed player 1"]);
+      // Each name of theirs has a number of its own, the event's next, in the names' order. Their
+      // sign-up name stands in no match (the session is not locked), so it takes none (#1444).
+    ).toEqual(["Removed player 2", "Removed player 1"]);
   });
 
   test("delete: a saved answer showing an in-game name with non-ASCII capitals loses it, whatever the collation (#1021)", async () => {
@@ -292,9 +292,9 @@ describe.skipIf(!DATABASE_URL)("export and delete", () => {
     );
     expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
     const kept = await pool.query(`SELECT body FROM tournament_idempotency WHERE key = 'k-1'`);
-    // Number 1 is their sign-up name's, "player 1", first in the names' order (#1416).
+    // Their only name: the sign-up name stands in no match, so it takes no number (#1444).
     expect((kept.rows[0] as { body: typeof answer }).body.players[0]?.name).toBe(
-      "Removed player 2",
+      "Removed player 1",
     );
   });
 });
