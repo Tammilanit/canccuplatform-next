@@ -210,9 +210,12 @@ def _advance(inc: Incident, fact: Fact | None, ctx: Context, timing: Timing) -> 
             data = event_data(inc, True, True, since=inc.opened_at.isoformat())
             extra = {"number": inc.reminders, "first": False, "mute_ended": True}
             return [Outcome(inc, "admin.alert.reminded", data | extra)]
-        # Saved even when nothing is said (a kind switched off, outside the window), or the
-        # incident would keep showing a mute that has ended.
-        out.append(Outcome(inc))
+        # A kind switched off will never say it, so the ended mute is saved now, or the incident
+        # would keep showing it. Any other incident that cannot be told yet (deploy grace,
+        # outside the window) keeps it unsaved: the next tick finds the ended mute again and
+        # says it (E14) once the incident can be told.
+        if inc.kind in timing.kinds_off:
+            out.append(Outcome(inc))
     flapping = fact is not None and _flapping(fact, ctx, timing, _held_at(inc))
     if flapping and not inc.keeps_changing:
         inc = replace(inc, keeps_changing=True).noted(now, "keeps_changing")
