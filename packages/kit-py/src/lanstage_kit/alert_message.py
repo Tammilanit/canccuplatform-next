@@ -31,6 +31,9 @@ def merge(view: dict[str, Any] | None, type_: str, data: dict[str, Any]) -> dict
         out["ack_note"] = data.get("note")
     elif what == "muted":
         out["muted_until"] = data.get("until")
+    elif what == "reminded" and data.get("mute_ended"):
+        # A mute that ran out on its own sends no `muted` event, only this reminder.
+        out["muted_until"] = None
     elif what == "recovered":
         out["closed"] = "recovered"
         out["down_seconds"] = data.get("down_seconds")

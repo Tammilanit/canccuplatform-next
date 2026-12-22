@@ -212,17 +212,27 @@ describe.skipIf(!DATABASE_URL)("Admin → Integrations", () => {
   });
 
   it("lists the alert webhook admin keeps, by its last four, with Open in admin (#1303)", async () => {
-    let page = await view(w, "integrator", "/integrations");
+    let page = await view(w, "watcher", "/integrations");
     expect(page.body).toContain("Alert webhook");
     expect(page.body).toContain("Admin did not answer");
     expect(page.body).toContain('href="/admin/health-view/alerts#webhook"');
     w.adminSettings.alertWebhook = { set: false, last4: null };
-    page = await view(w, "integrator", "/integrations");
+    page = await view(w, "watcher", "/integrations");
     expect(page.body).toContain("Not set: alerts the bot cannot post wait");
     w.adminSettings.alertWebhook = { set: true, last4: "WXYZ" };
-    page = await view(w, "integrator", "/integrations");
+    page = await view(w, "watcher", "/integrations");
     expect(page.body).toContain("Set: ends in WXYZ");
     expect(page.body).toContain("Open in admin");
+  });
+
+  it("says when admin refuses the person the webhook, apart from admin not answering (#1480)", async () => {
+    w.adminSettings.alertWebhook = { set: true, last4: "WXYZ" };
+    const page = await view(w, "integrator", "/integrations");
+    expect(page.body).toContain("Alert webhook");
+    expect(page.body).toContain("Your role cannot read it");
+    expect(page.body).not.toContain("Admin did not answer");
+    expect(page.body).not.toContain("WXYZ");
+    expect(page.body).not.toContain('href="/admin/health-view/alerts#webhook"');
   });
 
   it("is for admin.integrations.write only", async () => {

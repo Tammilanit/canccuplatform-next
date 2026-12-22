@@ -167,7 +167,7 @@ paths:
       summary: The emergency and the full-screen takeovers running now, for admin's restart guard
       description: |
         Admin's service identity only (contracts/moments.md, For admin): the running moments that claim the full
-        screen, the emergency apart. Internal network only.
+        screen and are sent to a zone (not those still queued), the emergency apart. Internal network only.
       security:
         - {}
       parameters:

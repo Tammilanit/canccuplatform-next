@@ -70,7 +70,11 @@ class FixClients:
             raise FixFailed(f"{module} did not answer", code=f"{module}_unavailable") from exc
         if response.status_code >= 400:
             raise _refused(module, response)
-        return response.json() if response.content else None
+        try:
+            return response.json() if response.content else None
+        except ValueError as exc:
+            # A 200 from something in the way (a proxy's page) is no answer either.
+            raise FixFailed(f"{module} did not answer", code=f"{module}_unavailable") from exc
 
     async def part(self, part: str) -> dict[str, Any]:
         found: dict[str, Any] = await self._call("ops", "GET", f"/internal/ops/parts/{part}")
@@ -117,7 +121,9 @@ class FixClients:
 
     async def _read(self, module: str, path: str, tenant: str, down: str | None) -> dict[str, Any]:
         try:
-            found: dict[str, Any] = await self._call(module, "GET", path, tenant=tenant) or {}
+            found = await self._call(module, "GET", path, tenant=tenant) or {}
+            if not isinstance(found, dict):
+                raise FixFailed(f"{module} did not answer", code=f"{module}_unavailable")
         except KitError:
             if module != down:
                 raise

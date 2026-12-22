@@ -158,7 +158,7 @@ function view(
   c: PageCtx,
   k: KeyStatus,
   log: ReadLog,
-  hook: AlertWebhook | null,
+  hook: AlertWebhook | "forbidden" | null,
   now: Date,
   error?: string,
 ): Html {

@@ -201,6 +201,8 @@ export const MONEY_FI: Record<keyof typeof MONEY_EN, string> = {
     "Kun botti ei voi lähettää hälytystä Discordiin, tämä Discordin webhook vie sen. Se asetetaan adminissa: Terveys → Hälytysasetukset.",
   "integrations.alerts_set": "Asetettu: päättyy {last_four}",
   "integrations.alerts_not_set": "Ei asetettu: hälytykset, joita botti ei voi lähettää, odottavat.",
+  "integrations.alerts_forbidden":
+    "Roolisi ei voi lukea sitä: se vaatii adminissa oikeuden lukea Terveyttä.",
   "integrations.alerts_unknown": "Admin ei vastannut: avaa se siellä.",
   "integrations.alerts_open": "Avaa adminissa",
   "integrations.reader_text":

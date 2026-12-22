@@ -55,18 +55,31 @@ export function poolShares(
     // The run of show in a box the line fits draws the coming hours as its Hours page (#1088;
     // player/src/run-of-show.ts), so no box is dealt them as a turn of their own, and such a box
     // that meets them first takes the run of show in their place (the Hero layout's hero, #1447),
-    // unless its layout picks them for it.
+    // unless its layout picks them for it, or another box's layout picks the run of show: that
+    // box keeps it, and the hours with it (#1480).
     // Only where the run of show passes the player's floor for that page, a third of the grid
     // each way (waiting.ts, takesColumn); a smaller one strips it, so the hours stay in the pool.
     const roomy =
       grid === undefined ||
       (d.box.area.columns * 3 >= grid.columns && d.box.area.rows * 3 >= grid.rows);
     const hours = roomy && d.fits.has("agenda_now") && d.fits.has("agenda_timeline");
-    const swap = hours && left.has("agenda_now") && !d.box.home.includes("agenda_timeline");
+    const swap =
+      hours &&
+      left.has("agenda_now") &&
+      !d.box.home.includes("agenda_timeline") &&
+      !homeElsewhere(d, "agenda_now");
     const type = picked === "agenda_timeline" && swap ? "agenda_now" : picked;
     d.taken.push({ type, kind: left.get(type) ?? "" });
     left.delete(type);
-    if (type === "agenda_now" && hours) left.delete("agenda_timeline");
+    if (type === "agenda_now" && hours) {
+      left.delete("agenda_timeline");
+      // A box that took the hours earlier in the round (the hero prefers a type no other box
+      // calls its own) gives them back, unless its own picks name them (#1472, #1480).
+      for (const o of drafting) {
+        if (o === d || o.box.home.includes("agenda_timeline")) continue;
+        o.taken = o.taken.filter((t) => t.type !== "agenda_timeline");
+      }
+    }
   };
   const open = (d: Drafting) => [...left.keys()].filter((t) => d.fits.has(t));
   const homeElsewhere = (d: Drafting, type: string) =>

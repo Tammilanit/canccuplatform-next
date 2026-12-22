@@ -22,9 +22,11 @@ export function fakeAdminSettings(
       const rights = rightsOf(id);
       const status = (code: number, body: unknown) => Promise.resolve({ status: code, body });
       if (path === "/api/admin/alerts/webhook" && method === "GET")
-        return store.alertWebhook === undefined
-          ? status(503, { error: { code: "unavailable", message: "down" } })
-          : status(200, store.alertWebhook);
+        return !rights.includes("admin.health.read")
+          ? status(403, { error: { code: "missing_right", message: "needs a right" } })
+          : store.alertWebhook === undefined
+            ? status(503, { error: { code: "unavailable", message: "down" } })
+            : status(200, store.alertWebhook);
       if (path !== "/api/admin/settings/pizza") return status(404, {});
       if (!rights.includes(method === "GET" ? "admin.settings.read" : "admin.settings.write"))
         return status(403, { error: { code: "missing_right", message: "needs a right" } });

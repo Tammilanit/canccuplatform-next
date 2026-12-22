@@ -40,6 +40,13 @@ def test_the_ack_its_note_and_a_mute_show_in_place() -> None:
     assert embed(view)["fields"][1]["value"] == "Down, acked"
 
 
+def test_a_mute_that_ends_on_its_own_no_longer_shows() -> None:
+    view = merge(None, "admin.alert.opened", OPENED)
+    view = merge(view, "admin.alert.muted", {"id": "inc1", "until": "2026-12-21T22:29:00+00:00"})
+    view = merge(view, "admin.alert.reminded", OPENED | {"number": 1, "mute_ended": True})
+    assert "Muted until" not in embed(view)["description"]
+
+
 def test_the_ack_names_who_acked_while_open_and_once_back() -> None:
     acked = {"id": "inc1", "actor_user_id": "u_two", "note": "Going to the PC"}
     view = merge(merge(None, "admin.alert.opened", OPENED), "admin.alert.acked", acked)
