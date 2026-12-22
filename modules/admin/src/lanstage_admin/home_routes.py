@@ -9,7 +9,7 @@ event comes from the request's hostname here, and a hostname that is no event's 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Collection, Mapping
 from datetime import date
 from typing import Any
 
@@ -21,6 +21,7 @@ from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
 
 from .alert_engine import AlertEngine
+from .alert_facts import showing
 from .control_center import Home, control_center_head, control_center_view, is_organiser
 from .crew_desk import desk_head, desk_view
 from .desk_sheet import event_days
@@ -64,14 +65,16 @@ async def needs_of(
     tenant: str | None,
     food: Mapping[str, Any] | None,
     zone: str,
+    off: Collection[str] = (),
 ) -> list[Need] | None:
-    """Health's open incidents for whoever may open Health, and Food's orders waiting to be
-    called in for its crew; None hides the band from someone who may see neither, and from
-    Food's crew without Health while Food does not answer."""
+    """Health's open incidents for whoever may open Health, but those of a part switched off
+    (`off`, #745), and Food's orders waiting to be called in for its crew; None hides the band
+    from someone who may see neither, and from Food's crew without Health while Food does not
+    answer."""
     now = alerts.clock()
     found = food_needs(session, food, now, zone)
     if tenant is not None and session.has("admin.health.read"):
-        incidents = (await alerts.store.open_incidents(tenant)).values()
+        incidents = showing(await alerts.store.open_incidents(tenant), off).values()
         return incident_needs(incidents, now, zone) + found
     # Without Food's answer admin does not know whether an order waits: no band, not "nothing".
     food_crew = any(session.has(r) for r in FOOD_RIGHTS)
@@ -115,6 +118,7 @@ def home_routes(
         context = await event_context(request)
         tenant = context["tenant_id"] if context else None
         zone = str(context.get("time_zone") or "UTC") if context else "UTC"
+        off = modules_off(context["flags"]) if context else ()
         event: Mapping[str, Any] | None = None
         flags: Mapping[str, Any] | None = None
         if any(session.has(r) for r in EVENT_RIGHTS):
@@ -128,7 +132,7 @@ def home_routes(
             event,
             flags,
             got,
-            await needs_of(alerts, session, tenant, got.status.get("pizza"), zone),
+            await needs_of(alerts, session, tenant, got.status.get("pizza"), zone, off),
             session.has("admin.health.read"),
         )
         now = alerts.clock()
@@ -145,6 +149,7 @@ def home_routes(
         context = await event_context(request)
         tenant = context["tenant_id"] if context else None
         zone = str(context.get("time_zone") or "UTC") if context else "UTC"
+        off = modules_off(context["flags"]) if context else ()
         items, food = await desk_reads(session, tenant, parts)
         known = await event_of(request)
         days = event_days(known.starts_at, known.ends_at, zone) if known else []
@@ -154,7 +159,7 @@ def home_routes(
         body = desk_view(
             session,
             items,
-            await needs_of(alerts, session, tenant, food, zone),
+            await needs_of(alerts, session, tenant, food, zone, off),
             alerts.clock(),
             zone,
             health=session.has("admin.health.read"),
@@ -162,7 +167,7 @@ def home_routes(
             days=days,
             delay=q.get("delay"),
             minutes=_minutes(q.get("minutes")),
-            off=modules_off(context["flags"]) if context else (),
+            off=off,
         )
         return await page(
             request,
