@@ -22,7 +22,7 @@ import type { Preview } from "./setup-format.js";
 
 /** The event's catalogue games, in the catalogue's own order; none when the games module is silent. */
 const catalogueOf = async (deps: AppDeps, request: FastifyRequest): Promise<CatalogueGame[]> =>
-  (await deps.games.catalogue(request.headers.host ?? "")) ?? [];
+  (await deps.games.catalogue(tenantOf(request).tenant_id)) ?? [];
 
 type P = { Params: { session: string }; Querystring: { t?: string; sizes?: string } };
 

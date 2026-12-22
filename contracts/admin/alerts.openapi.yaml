@@ -427,6 +427,12 @@ components:
                 type: string
               into:
                 type: string
+        delivery:
+          description: >-
+            How the incident's newest delivered event fared (additive, #1303; admin.md, Alert delivery): null when
+            there was nothing to deliver.
+          type: [string, "null"]
+          enum: [waiting, delivered, not_delivered, null]
     AlertValues:
       type: object
       additionalProperties: false

@@ -59,8 +59,11 @@ class ComponentKeys:
             raise ValueError("a component's custom id is longer than Discord takes")
         return custom_id
 
-    def read(self, custom_id: str, tenant: str, now: datetime) -> Component | None:
-        """The component, or None for one that is forged, of another event or too old."""
+    def read(
+        self, custom_id: str, tenant: str, now: datetime, max_age: timedelta | None = MAX_AGE
+    ) -> Component | None:
+        """The component, or None for one that is forged, of another event or too old; with
+        `max_age` None, of any age (a lasting message's, #1303)."""
         parts = custom_id.split(".")
         if len(parts) != 6 or parts[0] != VERSION:
             return None
@@ -73,6 +76,6 @@ class ComponentKeys:
         except (ValueError, OverflowError):
             return None
         # Another container's clock may run a little behind the one that made it.
-        if not -CLOCK_SKEW <= now - at <= MAX_AGE:
+        if now - at < -CLOCK_SKEW or (max_age is not None and now - at > max_age):
             return None
         return Component(command, step, args)

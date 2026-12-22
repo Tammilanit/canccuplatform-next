@@ -40,8 +40,13 @@ def summary(check: Check | None, live: int, until: str | None) -> str:
     return f'<span data-lanstage-live="last-check">{esc(" · ".join(bits))}</span>'
 
 
-def platform_incidents(incidents: list[Incident], now: datetime, names: Mapping[str, str]) -> str:
-    cards = "".join(incident_card(i, STACK, now, "UTC", names) for i in incidents)
+def platform_incidents(
+    incidents: list[Incident],
+    now: datetime,
+    names: Mapping[str, str],
+    delivery: Mapping[str, str | None] | None = None,
+) -> str:
+    cards = "".join(incident_card(i, STACK, now, "UTC", names, delivery) for i in incidents)
     body = (
         f'<div class="lanstage-grid">{cards}</div>'
         if cards

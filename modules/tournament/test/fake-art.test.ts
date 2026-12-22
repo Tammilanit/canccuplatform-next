@@ -20,7 +20,7 @@ describe("the CI stack's game art", () => {
     expect(await games.art("Demo Arena", "https://store.steampowered.com/app/2310/")).toBe(
       "https://cdn.cloudflare.steamstatic.com/steam/apps/2310/header.jpg",
     );
-    expect(await games.catalogue("demo.test")).toHaveLength(1);
+    expect(await games.catalogue("demo")).toHaveLength(1);
   });
 
   test("reads a picture the copy takes, the size of a Steam header", async () => {

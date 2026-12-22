@@ -14,7 +14,7 @@ from starlette.routing import Route
 
 from .alert_api import platform_alerts, set_alerts_until
 from .alert_engine import AlertEngine
-from .alert_pages import SCRIPT, Names, PlatformSession, check_now, people
+from .alert_pages import SCRIPT, Names, PlatformSession, check_now, delivery_of, people
 from .alert_views import STACK
 from .fix_actions import ConfirmRequired, FixActions
 from .fix_store import switch_on
@@ -69,7 +69,9 @@ def stack_pages(
         live = len(await engine.others.live())
         until = (await platform_alerts(engine))["alerts_until"]
         rest = (
-            platform_incidents(opened, now, await names_of(people(opened)))
+            platform_incidents(
+                opened, now, await names_of(people(opened)), await delivery_of(engine, None, opened)
+            )
             + parts(check, acts=await acts())
             + alerts_row(until, live)
         )

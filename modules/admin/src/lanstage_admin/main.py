@@ -37,6 +37,7 @@ from .acting import Acting
 from .acting_db import PgActingStore
 from .alert_clients import OtherParts, TenantsAudit
 from .alert_db import PgAlertStore
+from .alert_delivery_setup import give_delivery
 from .alert_engine import RETENTION, AlertEngine
 from .alert_facts import on_event, on_tenants_event
 from .app import create_app
@@ -284,6 +285,7 @@ async def serve() -> None:
     # drop the cache at once.
     watch = HealthWatch(health, parse_targets(os.environ.get("LANSTAGE_HEALTH_TARGETS", "")))
     alerts, alert_subscriptions = alert_engine(store, bus, identity, screen_api(identity))
+    give_delivery(alerts, store.pool, resolver, public)
     fixes = fix_engine(store, alerts, identity)
     app = create_app(
         service,

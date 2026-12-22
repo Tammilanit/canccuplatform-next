@@ -725,6 +725,8 @@ paths:
     $ref: "bot/stats.openapi.yaml#/~1api~1bot~1stats~1since"
   /internal/bot/stats/games:
     $ref: "bot/stats.openapi.yaml#/~1internal~1bot~1stats~1games"
+  /api/bot/platform/binding:
+    $ref: "bot/platform.openapi.yaml#/~1api~1bot~1platform~1binding"
   /api/bot/dms/dev-allowlist:
     $ref: "bot/dms.openapi.yaml#/~1api~1bot~1dms~1dev-allowlist"
   /api/bot/clone:
