@@ -73,10 +73,12 @@ class Purposes:
 
     def __init__(self, targets: Targets | None) -> None:
         self.targets = targets
-        self.asked: list[tuple[str, str | None]] = []
+        self.asked: list[tuple[str, str | None, str | None]] = []
 
-    async def __call__(self, host: str, cookie: str | None) -> Targets | None:
-        self.asked.append((host, cookie))
+    async def __call__(
+        self, host: str, cookie: str | None, forwarded: str | None
+    ) -> Targets | None:
+        self.asked.append((host, cookie, forwarded))
         return self.targets
 
 
@@ -88,8 +90,10 @@ async def test_where_alerts_go_names_the_channel_the_role_and_who_set_the_webhoo
     purposes = Purposes(Targets("crew-alerts", "Crew on duty"))
     engine(world).bot_purposes = purposes
     await browser.post("/health-view/alerts/webhook", data={"url": HOOK})
-    page = (await browser.get("/health-view/alerts")).text
+    page = (await browser.get("/health-view/alerts", headers={"x-forwarded-for": "10.0.0.7"})).text
     assert purposes.asked and purposes.asked[-1][0] == "admin.example.test"
+    # The person's address, as Caddy gave it: an event with restricted admin access checks it.
+    assert purposes.asked[-1][2] == "10.0.0.7"
     assert purposes.asked[-1][1] is not None and owner in purposes.asked[-1][1]
     # The frame's order: where alerts go, then what alerts.
     assert page.index("Where alerts go") < page.index("A screen is dark")
@@ -124,10 +128,13 @@ async def test_the_bot_s_purposes_are_read_as_the_person_and_only_bound_ones_nam
 
     http = httpx.AsyncClient(transport=httpx.MockTransport(answer))
     read = bot_purposes("http://bot:8080/", http)
-    assert await read("demo.example.test", "lanstage_session=s1") == Targets("crew-alerts", None)
+    said = await read("demo.example.test", "lanstage_session=s1", "10.0.0.7")
+    assert said == Targets("crew-alerts", None)
     assert seen[0].url == "http://bot:8080/api/bot/guild/purposes"
     assert seen[0].headers["host"] == "demo.example.test"
-    assert await read("demo.example.test", None) is None
+    assert seen[0].headers["x-forwarded-for"] == "10.0.0.7"
+    assert await read("demo.example.test", None, None) is None
+    assert "x-forwarded-for" not in seen[1].headers
 
 
 def test_a_webhook_whose_setter_has_no_name_says_the_day() -> None:

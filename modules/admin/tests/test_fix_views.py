@@ -8,7 +8,7 @@ import re
 from dataclasses import replace
 from datetime import UTC, datetime
 
-from lanstage_admin.alert_detail_views import heading
+from lanstage_admin.alert_detail_views import _timeline, heading
 from lanstage_admin.alert_rules import Incident
 from lanstage_admin.fix_store import FixRow
 from lanstage_admin.fix_views import fixes_view
@@ -88,3 +88,15 @@ def test_an_open_incident_whose_auto_fix_gave_up_says_so_beside_its_state() -> N
     gave_up = replace(inc, timeline=tuple(timeline))
     assert "Fix gave up" in heading(gave_up, AT, "UTC", {})
     assert "Fix gave up" not in heading(replace(gave_up, closed_at=AT), AT, "UTC", {})
+
+
+def test_a_fix_s_detail_and_its_note_read_as_two_sentences() -> None:
+    """Frame 07 C: "after 3 tries. No more tries until it is back.", never run together."""
+    entry = {"at": AT.isoformat(), "what": "fix_gave_up", "fix": "after 3 tries"}
+    inc = Incident(
+        "inc1", "bot", "bot_offline", "down", "Discord bot", "event", AT, timeline=(entry,)
+    )
+    assert "after 3 tries. No more tries until it is back." in _timeline(inc, "UTC", {})
+    ended = {**entry, "fix": "Restart: failed."}
+    shown = _timeline(replace(inc, timeline=(ended,)), "UTC", {})
+    assert "Restart: failed. No more tries" in shown

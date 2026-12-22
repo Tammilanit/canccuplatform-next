@@ -353,7 +353,8 @@ def alert_pages(
         kept = webhook_status(await engine.webhooks.store.get(tenant))
         read = engine.bot_purposes
         host = request.headers.get("host", "").split(":")[0]
-        targets = None if read is None else await read(host, request.headers.get("cookie"))
+        cookie, forwarded = request.headers.get("cookie"), request.headers.get("x-forwarded-for")
+        targets = None if read is None else await read(host, cookie, forwarded)
         set_by = (await names_of([kept["set_by"]])).get(kept["set_by"]) if kept["set"] else None
         where_to = webhook_section(
             kept,
