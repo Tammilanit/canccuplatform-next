@@ -104,7 +104,9 @@ describe.skipIf(!DATABASE_URL)("the organiser's times", () => {
   it("offers All clear for the event's own seconds on End emergency (#1490)", async () => {
     await w.call("admin", "POST", "/api/moments/emergency", {});
     const offer = async () =>
-      /Show "All clear" for (\d+) s/.exec(flat((await w.call("admin", "GET", "/on-air")).body))?.[1];
+      /Show "All clear" for (\d+) s/.exec(
+        flat((await w.call("admin", "GET", "/on-air")).body),
+      )?.[1];
     expect(await offer()).toBe("60");
     await w.call("admin", "PUT", "/api/moments/priorities", {
       order: [...DEFAULT_ORDER],
