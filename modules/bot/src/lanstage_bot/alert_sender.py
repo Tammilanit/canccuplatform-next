@@ -137,6 +137,12 @@ class AlertSender:
         for post in posts:
             for item in list(post.pending):
                 event_id = item["event_id"]
+                if alert_posts.stale(item, self._d.now()):
+                    # Given back, as an earlier tick may have claimed it, then dropped.
+                    await self._release(scope, event_id)
+                    keep = post.channel_id or channel
+                    await alert_posts.shown(self._d, scope, post, event_id, keep, post.message_id)
+                    continue
                 if not await self._admin.claim(scope, event_id):
                     keep = post.channel_id or channel
                     await alert_posts.shown(self._d, scope, post, event_id, keep, post.message_id)
@@ -145,14 +151,18 @@ class AlertSender:
                     message_id = await self._show(scope, ctx, post, item, channel, role)
                 except RestError as exc:
                     log.warning("Discord refused an alert (%s); admin's webhook may", exc.status)
-                    try:
-                        await self._admin.release(scope, event_id)
-                    except Unreachable as missed:
-                        # Kept queued and claimed: the next tick's claim finds it the bot's and
-                        # gives it back again.
-                        raise _NotNow("release") from missed
+                    await self._release(scope, event_id)
                     message_id = post.message_id if post.channel_id == channel else None
                 await alert_posts.shown(self._d, scope, post, event_id, channel, message_id)
+
+    async def _release(self, scope: Scope, event_id: str) -> None:
+        assert self._admin is not None
+        try:
+            await self._admin.release(scope, event_id)
+        except Unreachable as missed:
+            # Kept queued and claimed: the next tick's claim finds it the bot's and gives it
+            # back again.
+            raise _NotNow("release") from missed
 
     async def _send(self, scope: Scope, method: str, path: str, body: Any = None) -> Any:
         try:

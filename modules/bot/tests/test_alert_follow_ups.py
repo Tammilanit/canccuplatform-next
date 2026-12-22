@@ -6,13 +6,14 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
+from datetime import timedelta
 from typing import Any
 
 import httpx
 import pytest
 from conftest import NOW, Env
 from lanstage_kit import Event, ServiceIdentity
-from test_alerts_discord import ACKED, OPENED, ROLE, alerting
+from test_alerts_discord import ACKED, OPENED, ROLE, alerting, labels
 from test_framework import BOT_ADMIN, KEY
 
 from lanstage_bot import alert_posts
@@ -135,3 +136,54 @@ async def test_a_release_admin_did_not_take_raises(answer: httpx.Response | None
 
 async def test_a_release_admin_took_returns() -> None:
     await admin_answering(httpx.Response(204)).release("ev-a", "e1")
+
+
+async def test_what_had_no_alert_channel_is_not_posted_once_one_is_picked(env: Env) -> None:
+    a = await alerting(env, purposes=False)
+    await a.hear("admin.alert.opened", OPENED)
+    assert await alert_posts.waiting(a.d, "ev-a") == []  # admin's webhook carries it
+    for purpose, target in (("alerts", a.channel), ("alert_role", ROLE)):
+        await env.sql(
+            "ev-a",
+            "INSERT INTO bot_purposes (purpose, target_id, updated_at) VALUES ($1, $2, now())",
+            purpose,
+            target,
+        )
+    await a.tick()
+    assert a.messages == [] and a.admin.claims == []
+    await a.hear("admin.alert.acked", ACKED)
+    await a.tick()
+    [shown] = a.messages  # the incident as it is now, its title from the event before
+    assert shown["embeds"][0]["title"] == "Tournament is down"
+    assert labels(shown) == ["Mute 1 h", "Open in admin"]
+
+
+async def test_platform_alerts_without_a_platform_guild_are_not_queued(env: Env) -> None:
+    a = await alerting(env)
+    await a.hear("admin.alert.opened", {**OPENED, "audience": "platform"}, tenant=None)
+    assert await alert_posts.waiting(a.d, None) == []
+
+
+async def test_an_event_queued_too_long_ago_is_given_back_not_posted(env: Env) -> None:
+    """The client away for hours: what admin's webhook has long carried, or marked not
+    delivered, is no news to post now."""
+    a = await alerting(env)
+    await a.hear("admin.alert.opened", OPENED)
+    a.clock.now += alert_posts.STALE + timedelta(seconds=1)
+    await a.tick()
+    assert a.messages == [] and a.admin.claims == []
+    assert a.admin.released == [("ev-a", "e1")]  # in case an earlier tick had claimed it
+    assert await alert_posts.waiting(a.d, "ev-a") == []
+
+
+async def test_a_closed_incident_is_pruned_after_a_week(env: Env) -> None:
+    a = await alerting(env)
+    await a.hear("admin.alert.opened", OPENED)
+    await a.tick()
+    await a.hear("admin.alert.recovered", {"id": "inc1", "down_seconds": 60, "deliver": True})
+    await a.hear("admin.alert.opened", {**OPENED, "id": "inc2"})
+    await a.tick()
+    a.clock.now += alert_posts.KEPT + timedelta(seconds=1)
+    await a.hear("admin.alert.opened", {**OPENED, "id": "inc3"})
+    rows = await env.fetch("ev-a", "SELECT incident_id FROM bot_alert_posts ORDER BY 1")
+    assert [r["incident_id"] for r in rows] == ["inc2", "inc3"]  # inc2 is still open
