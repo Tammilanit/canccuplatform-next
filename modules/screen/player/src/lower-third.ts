@@ -23,16 +23,23 @@ type View = Record<string, unknown>;
 const isObject = (v: unknown): v is View => typeof v === "object" && v !== null;
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 
-/** The run's two windows: from its first slide change at or after each anchor, as long as the band shows. */
+/**
+ * The run's two windows: from its first slide change at or after each anchor, as long as the band
+ * shows, over the slides after that change too. With slides of one length, as a slideshow's are,
+ * that change lies a whole number of slides before the live one's start.
+ */
 function inWindow(item: View, runStart: number, runEnd: number, nowMs: number): boolean {
   const start = Date.parse(str(item.started_at) ?? "");
   const lengthMs = (typeof item.duration_seconds === "number" ? item.duration_seconds : 0) * 1000;
-  if (Number.isNaN(start) || nowMs < start || nowMs >= start + times().lower_third_seconds * 1000)
-    return false;
-  // A slide that started at or after the anchor, and no whole slide before it did: the first
-  // change after it, with slides of one length, as a slideshow's are.
+  if (Number.isNaN(start) || nowMs < start) return false;
+  const showMs = times().lower_third_seconds * 1000;
   const anchors = [runStart, runStart + (runEnd - runStart) / 2];
-  return anchors.some((a) => start >= a && start - a < Math.max(lengthMs, 1));
+  return anchors.some((a) => {
+    if (start < a) return false;
+    // A slide of no known length is the change only when it starts at the anchor itself.
+    if (lengthMs <= 0) return start - a < 1 && nowMs < start + showMs;
+    return nowMs < start - Math.floor((start - a) / lengthMs) * lengthMs + showMs;
+  });
 }
 
 /** A box's view of `type` on the screen, in whichever region lists it. */
