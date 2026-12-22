@@ -123,7 +123,8 @@ PY
 )
 
 # A platform binding already there (made by hand on a kept local stack) is put back afterwards:
-# the slot binds its own guild over it.
+# the slot binds its own guild over it. The slot's PUT owed and settled a removal of `/platform`
+# from that guild, so its registration is owed again with it, and the bot's sweep writes it back.
 kept=$(sql -c "SELECT row_to_json(b) FROM bot_platform_binding b")
 cleanup() {
   # The part comes back whatever failed, so the tests after this one find the whole stack.
@@ -134,6 +135,9 @@ DELETE FROM bot_platform_binding;
 INSERT INTO bot_platform_binding
   SELECT * FROM json_populate_record(NULL::bot_platform_binding, NULLIF(:'kept', '')::json)
   WHERE :'kept' <> '';
+INSERT INTO bot_platform_commands (guild_id, wanted, since)
+  SELECT NULLIF(:'kept', '')::json ->> 'guild_id', true, now() WHERE :'kept' <> ''
+  ON CONFLICT (guild_id) DO UPDATE SET wanted = true, since = EXCLUDED.since;
 DELETE FROM admin_sessions WHERE user_id IN ('u_slot1_sa', 'u_slot1_member');
 COMMIT;
 SQL
@@ -200,7 +204,9 @@ PY
 
 echo "-- the demo event is live, so platform alerts are sent; nothing is open for the part yet"
 tenant=$(sql -c "SELECT tenant_id FROM hostnames WHERE hostname = '$demo_host'")
-[ -n "$tenant" ] && [ "$(sql -c "SELECT status FROM tenants WHERE id = '$tenant'")" = live ]
+# Two commands, not one and-list: under set -e a failed test before the last `&&` stops nothing.
+[ -n "$tenant" ] || { echo "no tenant for $demo_host" >&2; exit 1; }
+[ "$(sql -c "SELECT status FROM tenants WHERE id = '$tenant'")" = live ]
 in_admin <<'PY'
 body, mine = open_incident()
 assert body["in_window"] is True and mine is None, body
