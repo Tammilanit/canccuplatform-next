@@ -76,9 +76,9 @@ describe.skipIf(!DATABASE_URL)("the upkeep's file sweep", () => {
             sql.includes("SET due_at")
               ? Promise.reject(new Error("deferral refused"))
               : c.query(sql, params),
-        } as typeof c),
+        }),
       );
-    const deps = { ...w.deps, db: { ...db, tenant } as typeof db };
+    const deps = { ...w.deps, db: { ...db, tenant } };
     await expect(withTenant("demo", () => sweepFiles(deps))).rejects.toThrow("tenants down");
     expect(await recorded()).toEqual([]);
   });
