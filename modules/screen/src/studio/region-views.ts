@@ -15,6 +15,8 @@ import { nameOf } from "./messages.js";
 import { fitsPart, fittingTypes, modeOf, modesPart, offersPool } from "./pool-views.js";
 import type { BoxMode } from "./pool-views.js";
 import { graphPart } from "./graph-settings.js";
+import { tourneyPart } from "./tourney-settings.js";
+import type { TourneyChoice } from "./tourney-settings.js";
 import type { ViewContext } from "./views.js";
 import {
   labelled,
@@ -227,6 +229,7 @@ export function regionPart(
   layout: Layout,
   shown: boolean,
   screenName: string | null,
+  tournaments: readonly TourneyChoice[] = [],
 ): Html {
   const { t } = c;
   const f = `lanstage-studio-r-${r.id}`;
@@ -280,7 +283,7 @@ export function regionPart(
       />
       <label class="lanstage-field__label" for="${f}-skip">${t("zone.skip_empty")}</label>
     </div>
-    ${photoWallPart(c, r.id, r.entries)}${graphPart(c, r.id, r.entries)}`;
+    ${photoWallPart(c, r.id, r.entries)}${graphPart(c, r.id, r.entries)}${tourneyPart(c, r.id, r.entries, tournaments)}`;
   // A box that keeps its list follows the layout's widgets until the crew makes them its own.
   const follows = html`<div class="lanstage-field lanstage-field--check">
     <input

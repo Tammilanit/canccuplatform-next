@@ -8,6 +8,7 @@ import { boxEditor } from "./studio-layout.js";
 import { hasOwnList, makeOwn, modeOf, perLayout, pinOf } from "./studio-pool.js";
 import { showWay, tileText, wayChanges, wireModes } from "./studio-pool.js";
 import { showGraph, withGraph } from "./studio-graph.js";
+import { showTourney, withTourney } from "./studio-tourney.js";
 import { showWall, withWall } from "./studio-wall.js";
 import { previewAt, screenPreview } from "./studio-screen-preview.js";
 
@@ -49,7 +50,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
         ? say("zone.widget_chip")
         : say("zone.widget_dwell", { seconds: dwellOf(r) });
     }
-    for (const show of [showWall, showGraph]) show(r, entriesOf(r));
+    for (const show of [showWall, showGraph, showTourney]) show(r, entriesOf(r));
     const tile = form.querySelector(`[data-pick="${CSS.escape(r.dataset.region)}"] [data-shows]`);
     if (tile) tileText(tile, r, say);
   }
@@ -190,8 +191,8 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
       const id = r.dataset.region;
       const s = { ...(box.regions[id] || {}) };
       const listed = entriesOf(r);
-      const entries = withGraph(r, withWall(r, listed));
-      // A wall or graph setting on the layout's widgets makes them the box's own, so it is kept.
+      const entries = withTourney(r, withGraph(r, withWall(r, listed)));
+      // A wall, graph or tournament setting on the layout's widgets makes them the box's own, so it is kept.
       const changedWall = canonical(entries) !== canonical(listed);
       // Automatic or pinned, a pool box has no list: the settings are out of sight then.
       if (!hasOwnList(r) && (modeOf(r) !== null || !changedWall)) delete s.widgets;

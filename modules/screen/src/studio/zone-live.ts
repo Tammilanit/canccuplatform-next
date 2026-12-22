@@ -12,6 +12,8 @@ import { loadScene } from "../compose/scenes.js";
 import { composeZone } from "../compose/state.js";
 import type { ComposeDeps } from "../compose/state.js";
 import { loadWindows } from "../tick/content.js";
+import { readTourney } from "../compose/tourney.js";
+import type { TourneyChoice } from "./tourney-settings.js";
 
 /** A schedule window or the zone's scene that draws another layout than the zone's own. */
 export interface LayoutSwitch {
@@ -30,6 +32,8 @@ export interface EditorLive {
   switches: LayoutSwitch[];
   /** By widget type (`countdown`'s highlight counts as `countdown`). */
   now: Record<string, PoolNow>;
+  /** The event's tournaments, for a tournament box's tie to one (tourney-settings.ts, #1495). */
+  tournaments?: TourneyChoice[];
 }
 
 export const NO_LIVE: EditorLive = { switches: [], now: {} };
@@ -98,7 +102,10 @@ export async function readEditorLive(
   // What plays now comes from the zone's composition, as a screen of the zone would draw it.
   const composed = await composeZone(deps, ctx, host, zone.key).catch(() => null);
   const view = composed?.views.landscape;
+  const feed = await readTourney(deps.sources, ctx).catch(() => null);
+  const tournaments = (feed?.tournaments ?? []).map((x) => ({ id: String(x.id), name: String(x.name) })); // prettier-ignore
   return {
+    tournaments,
     switches,
     now: view
       ? poolNow(view.regions, view.layout.name, zone.key, nowMs, label, newsMsOf(composed))
