@@ -64,7 +64,8 @@ async function heatsProgress(c: SqlClient, l: Loaded) {
   const shown = heats[at] as HeatRow;
   const heat = at + 1;
   const live = heats.filter((r) => r.status === "running").length;
-  const final = all.find((r) => r.is_final && r.status !== "finished");
+  // The final's time while it is still ahead: once it is played, none.
+  const final = all.find((r) => r.is_final && !["running", "finished"].includes(r.status));
   const name = shown.label === "" ? shown.game_name : `${shown.game_name} ${shown.label}`;
   return {
     mode: "heats",

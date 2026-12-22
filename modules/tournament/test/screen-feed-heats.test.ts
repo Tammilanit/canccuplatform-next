@@ -110,6 +110,26 @@ describe.skipIf(!DATABASE_URL)("the screens' read: heats, countdowns, correction
     expect((await feed()).progress).toMatchObject({ mode: "bracket", round: 1 });
   });
 
+  test("a running bracket's progress comes before another tournament's heat locked earlier", async () => {
+    const cup = await heat("Cup", 120, { mode: "team_best_of_n", team_size: 1, template: "single_elimination" }); // prettier-ignore
+    const made = await w.call("lead", "POST", "/api/tournament/tournaments", { name: "Kids Cup" });
+    const kids = String((json(made).tournament as Data).id);
+    const kidsHeat = await heat("Kids 1", 90, { tournament_id: kids });
+    await signUp(w, kidsHeat.id, "p1", "p2");
+    await w.matches.lock(kidsHeat.run_id);
+    await signUp(w, cup.id, "p1", "p2", "p3", "p4");
+    await w.matches.lock(cup.run_id, true);
+    expect((await feed()).progress).toMatchObject({ mode: "bracket", session: { id: cup.id } });
+  });
+
+  test("the heats name no final ahead once the final is played", async () => {
+    await played("Heat 1", 90);
+    const final = await heat("Final", 150, { is_final: true });
+    // The final's players are the finalists: its run's start is the status the read goes by.
+    await pool.query(`UPDATE tournament_sessions SET status = 'running' WHERE id = $1`, [final.id]);
+    expect((await feed()).progress).toMatchObject({ mode: "heats", final_at: null });
+  });
+
   test("the sessions a countdown names: the game, the teams left and the players", async () => {
     const solo = await heat("Heat 1", 90);
     await signUp(w, solo.id, "p1", "p2", "p3");
@@ -204,5 +224,17 @@ describe.skipIf(!DATABASE_URL)("the screens' read: heats, countdowns, correction
       finalists: null,
     });
     expect(Object.keys(mine).sort()).toEqual(["bracket", "finalists", "id", "leaderboard", "name", "progress"]); // prettier-ignore
+  });
+
+  test("a tournament with no session in the window shows the standings of its final ahead", async () => {
+    await heat("Heat 1", 90);
+    const made = await w.call("lead", "POST", "/api/tournament/tournaments", { name: "Kids Cup" });
+    const kids = String((json(made).tournament as Data).id);
+    w.now = at(-3 * 24 * 60 - 60);
+    await played("Kids 1", -3 * 24 * 60, { tournament_id: kids });
+    w.now = at(0);
+    await heat("Kids final", 3 * 24 * 60, { tournament_id: kids, is_final: true });
+    const mine = ((await feed()).tournaments as Data[]).find((t) => t.id === kids);
+    expect(mine?.leaderboard).toMatchObject({ title: "Kids Cup standings", tournament_id: kids });
   });
 });

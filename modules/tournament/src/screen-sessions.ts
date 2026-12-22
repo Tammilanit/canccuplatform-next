@@ -9,7 +9,7 @@ import type { SqlClient } from "@lanstage/kit";
 import type { standingsOf } from "./points.js";
 import type { Loaded } from "./store.js";
 import type { SessionRow } from "./types.js";
-import { sessionName, sessionView } from "./views.js";
+import { isBracket, sessionName, sessionView } from "./views.js";
 
 type Standings = Awaited<ReturnType<typeof standingsOf>>;
 
@@ -86,9 +86,13 @@ export async function correctedAt(c: SqlClient, tournamentId: string): Promise<s
   return at === null ? null : new Date(at).toISOString();
 }
 
-/** The session a tournament's boxes are about: its running one, else its latest heat played. */
+/**
+ * The session a tournament's boxes are about: its running one (a bracket first, whose rounds the
+ * progress follows while one is played), else its latest heat played.
+ */
 export function aboutOf(sessions: readonly Loaded[]) {
-  const running = sessions.find((l) => l.s.run?.state === "locked");
+  const locked = sessions.filter((l) => l.s.run?.state === "locked");
+  const running = locked.find((l) => isBracket(l.s)) ?? locked[0];
   const latest = [...sessions].reverse().find((l) => l.s.status === "finished" && !l.s.is_final);
   return { running, latest };
 }

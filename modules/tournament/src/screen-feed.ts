@@ -246,6 +246,16 @@ const finalistsOf = (final: Loaded | undefined, season: Season | undefined) =>
     ? null
     : { title: "The finalists", final: sessionRef(final), cards: season.finalists };
 
+/** A tournament's final not yet played, the first by start; none without one. */
+async function finalAhead(c: SqlClient, tournamentId: string): Promise<Loaded | undefined> {
+  const { rows } = await c.query(
+    `SELECT id FROM tournament_sessions WHERE tournament_id = $1 AND is_final AND status NOT IN ('finished', 'cancelled') ORDER BY starts_at, id LIMIT 1`,
+    [tournamentId],
+  );
+  const id = (rows as { id: string }[])[0]?.id;
+  return id === undefined ? undefined : ((await loadSession(c, id)) ?? undefined);
+}
+
 /**
  * Each of the event's tournaments on its own, for a box tied to one (#1495, D9): what the
  * defaults show of the most important one, from its own sessions of the window.
@@ -262,8 +272,11 @@ async function tournamentsOf(
   for (const { id, name } of rows as { id: string; name: string }[]) {
     const own = sessions.filter((l) => l.s.tournament_id === id);
     const { running, latest } = aboutOf(own);
-    const shown = running ?? latest ?? own[0];
     const ownFinal = final?.s.tournament_id === id ? final : undefined;
+    // No session in the window: its standings as of its final ahead, as the race shows them.
+    const away = own.length === 0 ? (ownFinal ?? (await finalAhead(c, id))) : undefined;
+    if (away !== undefined && !seasons.has(id)) seasons.set(id, await seasonOf(c, away));
+    const shown = running ?? latest ?? own[0] ?? away;
     out.push({
       id,
       name,
