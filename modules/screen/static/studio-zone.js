@@ -192,7 +192,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
       const s = { ...(box.regions[id] || {}) };
       const listed = entriesOf(r);
       const entries = withTourney(r, withGraph(r, withWall(r, listed)));
-      // A wall, graph or tournament setting on the layout's widgets makes them the box's own, so it is kept.
+      // A wall, graph or tournament setting on the layout's widgets makes them the box's own: kept.
       const changedWall = canonical(entries) !== canonical(listed);
       // Automatic or pinned, a pool box has no list: the settings are out of sight then.
       if (!hasOwnList(r) && (modeOf(r) !== null || !changedWall)) delete s.widgets;
