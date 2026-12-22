@@ -17,12 +17,31 @@ export function withRunOfShow(s) {
       const live = (type) => r.widgets.findIndex((w) => w.widget === type && w.view.empty !== true);
       const [agenda, countdown] = [live("agenda_now"), live("countdown")];
       if (agenda < 0 || countdown < 0) throw new Error("the hero's pool has no run of show or countdown"); // prettier-ignore
-      // An hour's turn from now: the run of show stays while the shot waits for its Next page.
-      const widgets = r.widgets.map((w, i) => (i === agenda ? { ...w, dwell_seconds: 3600 } : w));
-      const started = new Date().toISOString();
-      return { ...r, widgets, order: [agenda, countdown], rotation: "sequence", cycle_started_at: started }; // prettier-ignore
+      const dwell = agendaDwell(r.widgets[countdown].dwell_seconds);
+      const widgets = r.widgets.map((w, i) => (i === agenda ? { ...w, dwell_seconds: dwell } : w));
+      return { ...r, widgets, order: [agenda, countdown], rotation: "sequence" };
     }),
   };
+}
+
+// When the page's first state was asked for: the run of show's turn starts just before it.
+let pageFrom = 0;
+withRunOfShow.serve = async () => {
+  pageFrom = Date.now();
+};
+
+/**
+ * The run of show's dwell (s, not whole) that starts its turn a second before the page asked for
+ * its first state and holds it about an hour. The player counts a sequence's cycles from the epoch
+ * (`shownAt`, player/src/rotation.ts) on the server's clock, which is this host's, so the cycle is
+ * cut to divide that instant; it is the same for every state handed to one page, or a later one
+ * would move the turn under the shot.
+ */
+function agendaDwell(countdownSeconds) {
+  if (pageFrom === 0) pageFrom = Date.now();
+  const start = pageFrom - 1000;
+  const cycles = Math.round(start / ((3600 + countdownSeconds) * 1000));
+  return start / cycles / 1000 - countdownSeconds;
 }
 
 /**
