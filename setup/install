@@ -57,6 +57,7 @@ else
 fi
 
 fillsecrets "$env"
+askwebhook "$env"
 
 if [ "$boot" = 1 ]; then
   # The units bake in this path and read deploy/.env only, so validate exactly that, first:

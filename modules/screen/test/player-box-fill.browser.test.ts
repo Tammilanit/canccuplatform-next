@@ -110,8 +110,9 @@ describe.skipIf(browser === undefined)("a widget in its box", { timeout: 120_000
       .map((p) => `${p.classes} ${(p.size / f.unit).toFixed(2)}u`);
 
   // Out of the hero the hot game keeps the type scale (#1030), a whole step down where it is short
-  // of room; in the hero it draws its frames' sizes (#1265, the layout guard lets it).
-  it.each<Box>(["Pulse rail", "Dashboard box"])("draws the hot game in the %s on the type scale", async (box) => {
+  // of room; a hero with the frames' room draws their sizes (#1265, the layout guard lets it), a
+  // smaller one, the Dashboard's, keeps the scale (hot-game.css), which the guard no longer checks.
+  it.each<Box>(["Pulse rail", "Dashboard box", "Dashboard hero"])("draws the hot game in the %s on the type scale", async (box) => {
     const f = await filled(box, { entry: VIEWS.hot_game() });
     expect(offScale(f)).toEqual([]);
   }); // prettier-ignore

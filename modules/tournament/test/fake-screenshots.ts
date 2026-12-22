@@ -28,8 +28,19 @@ export class FakeScreenshots {
   readonly list: Shot[] = [];
   /** The next decide is taken, its answer lost on the way back (502). */
   decideLost = false;
+  /** Decides are refused by a rule of the match (409 `match_scored`); the draft stays a draft. */
+  decideRefused = false;
   private readonly keys = new Map<string, CrewAnswer>();
   private n = 0;
+
+  /** `GET <run>/matches/<match>/screenshots`: the match's, as matches lists them. */
+  listed(path: string): CrewAnswer {
+    const [runId = "", , matchId = ""] = path.split("/");
+    const screenshots = this.list
+      .filter((x) => x.run === runId && x.match === matchId)
+      .map((x) => ({ id: x.id, file: x.file, source: x.source, state: x.state }));
+    return { status: 200, body: { screenshots } };
+  }
 
   /** `POST <run>/matches/<match>/screenshots[?as=…]` or `…/screenshots/<id>/decide`. */
   answer(
@@ -51,6 +62,7 @@ export class FakeScreenshots {
     const m = run?.matches.find((x) => x.id === matchId);
     if (run === undefined || m === undefined) return refusal(404, "not_found", "No such match.");
     if (shotId !== undefined) {
+      if (this.decideRefused) return refusal(409, "match_scored", "The match is scored.");
       const shot = this.list.find((x) => x.id === shotId && x.state === "draft");
       if (shot === undefined) return refusal(404, "not_found", "No such screenshot draft.");
       shot.state = String(body?.decision);

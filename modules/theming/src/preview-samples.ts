@@ -19,8 +19,9 @@ export interface Look {
   embedColor: string;
 }
 
+// Each one its box's shown widget, as the player marks it: the layout guard reads only those (#1408).
 const widget = (type: string, title: string, body: Html | string, footer = ""): Html =>
-  html`<article class="lanstage-widget lanstage-widget--${type}">
+  html`<article class="lanstage-widget lanstage-widget--${type} lanstage-is-active">
     <h2 class="lanstage-widget__title">${title}</h2>
     <div class="lanstage-widget__body">${body}</div>
     ${footer === "" ? "" : html`<footer class="lanstage-widget__footer">${footer}</footer>`}

@@ -12,7 +12,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, open, readdir, stat, unlink } from "node:fs/promises";
+import { mkdir, open, readdir, rm, stat, unlink } from "node:fs/promises";
 import * as http from "node:http";
 import * as https from "node:https";
 import { isIPv6, type LookupFunction } from "node:net";
@@ -61,6 +61,9 @@ const BUCKET_TIMEOUT_MS = 30_000;
 
 const unavailable = (code: "tenants_unavailable" | "storage_unavailable", detail: string) =>
   new KitError(`the event's storage is unreachable: ${detail}`, { status: 503, code });
+
+/** The calls a local write stream makes: an error from one of them is the disk's, not the bucket's. */
+const WRITE_CALLS = new Set(["open", "write", "writev", "close"]);
 
 const isMissing = (err: unknown): boolean =>
   (err as { code?: unknown }).code === "ENOENT" || (err as { code?: unknown }).code === "ENOTDIR";
@@ -197,7 +200,15 @@ export function eventFiles(
       if (remote === null) throw new KitError("no such file", { status: 404, code: "not_found" });
       const copy = tenantFile(module, `tmp/remote-${randomBytes(8).toString("hex")}`, root);
       await mkdir(dirname(copy), { recursive: true });
-      await pipeline(remote.stream, createWriteStream(copy));
+      try {
+        await pipeline(remote.stream, createWriteStream(copy));
+      } catch (err) {
+        await rm(copy, { force: true });
+        // A failed write here (a full disk) will not clear; a break in the bucket's answer is an
+        // outage that does, and the caller tells them apart by the code (screen's render queue).
+        if (WRITE_CALLS.has(String((err as { syscall?: unknown }).syscall))) throw err;
+        throw unavailable("storage_unavailable", String(err));
+      }
       return copy;
     },
 

@@ -61,13 +61,15 @@ export interface CleanupReport {
 
 /**
  * `clean`, or one line per count left and per module that failed. A module that failed is not
- * asked again, so its counts are the last it gave, kept as a clue and marked as such.
+ * asked again, so its counts are the last it gave, kept as a clue and marked as such. The
+ * tournament's own failure is the standings' re-send, after its own residue was counted: those
+ * counts are current.
  */
 export function formatReport(r: CleanupReport): string {
   if (r.clean) return "clean";
   const lines = Object.entries(r.failed).map(([m, why]) => `${m}: failed: ${why}`);
   for (const [m, left] of Object.entries(r.left)) {
-    const stale = m in r.failed ? " (last seen before it failed)" : "";
+    const stale = m in r.failed && m !== "tournament" ? " (last seen before it failed)" : "";
     for (const [name, n] of Object.entries(left)) lines.push(`${m}.${name}: ${n}${stale}`);
   }
   return lines.join("\n");

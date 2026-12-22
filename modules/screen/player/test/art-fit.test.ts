@@ -46,6 +46,20 @@ describe("the player's choice of art", () => {
     el.remove();
   });
 
+  // The page's CSP refuses other hosts; the template's own `src` is checked the same way (tree.ts).
+  it("never writes a picture from another host into a banner, and draws the generated art", () => {
+    const foreign = "https://elsewhere.example/c1.webp";
+    const el = drawWidget("now_playing", null, {
+      games: [{ name: "Demo Quest", players: 5, art_url: foreign, art_width: 2560 }],
+    }, undefined); // prettier-ignore
+    document.body.append(el);
+    const cover = el.querySelector<HTMLImageElement>("img.lanstage-widget__cover");
+    if (cover !== null) laidOut(cover, 1000);
+    fitArt(el);
+    expect(cover?.getAttribute("src")).toBe(gameArt("Demo Quest"));
+    el.remove();
+  });
+
   it("grounds the hot game on its large picture where it is big enough, else its generated art and the icon", () => {
     const view = {
       game: { id: "g_1", name: "Starfall Rally", cover_url: COVER, cover_width: 1200, icon_url: ICON, icon_width: 128 },

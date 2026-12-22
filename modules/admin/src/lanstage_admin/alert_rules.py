@@ -21,7 +21,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
-from .alert_kinds import KINDS, words
+from .alert_kinds import KINDS, back_title, words
 
 
 @dataclass(frozen=True)
@@ -103,6 +103,9 @@ class Incident:
         return words(
             self.kind, self.name, subject=self.subject, parts=self.parts, detail=self.detail
         ).title
+
+    def back_title(self) -> str:
+        return back_title(self.kind, self.name, subject=self.subject, parts=self.parts)
 
     def noted(self, at: datetime, what: str, **extra: Any) -> Incident:
         entry = {"at": at.isoformat(), "what": what} | {k: v for k, v in extra.items() if v}
@@ -224,6 +227,7 @@ def _advance(inc: Incident, fact: Fact | None, ctx: Context, timing: Timing) -> 
             deliver = inc.told_at is not None and _deliverable(inc, ctx)
             inc = _close(inc, ctx, "recovered")
             data = event_data(inc, ctx.in_window, deliver, down_seconds=seconds)
+            data["title"] = inc.back_title()
             out.append(Outcome(inc, "admin.alert.recovered", data))
         return out
     assert fact is not None and fact.kind is not None

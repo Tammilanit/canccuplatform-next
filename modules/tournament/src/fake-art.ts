@@ -20,7 +20,7 @@ const PLACEHOLDER = `<svg xmlns="http://www.w3.org/2000/svg" width="460" height=
 export function fakeArt(games: Games): Games {
   let picture: Promise<Buffer> | null = null;
   return {
-    catalogue: (host, q) => games.catalogue(host, q),
+    catalogue: (tenant) => games.catalogue(tenant),
     links: (host, cookie, id) => games.links(host, cookie, id),
     art: (_name, link) =>
       Promise.resolve(link !== null && link !== "" ? artFromLink(link) : steamHeader("10")),

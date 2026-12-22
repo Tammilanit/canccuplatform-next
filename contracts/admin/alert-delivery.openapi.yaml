@@ -1,0 +1,240 @@
+# Admin's alert delivery (contracts/admin.md, Alert delivery; additive, #1303), referenced from
+# admin.openapi.yaml's paths: the event's webhook fallback, the bot's claims and the platform's
+# view and buttons for the platform guild in Discord.
+/api/admin/alerts/webhook:
+  get:
+    tags: [alerts]
+    operationId: getAlertWebhook
+    summary: Whether the event's alert webhook is set, never its address
+    description: Right `admin.health.read`.
+    responses:
+      "200":
+        $ref: "#/components/responses/Webhook"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+  put:
+    tags: [alerts]
+    operationId: putAlertWebhook
+    summary: Set or replace the event's alert webhook
+    description: |
+      Right `admin.integrations.write`. A Discord webhook address (`https://discord.com/api/webhooks/<id>/<token>`,
+      also `discordapp.com`, `canary.` and `ptb.`). Sealed with the platform's secrets key; audited as
+      `admin.alert_webhook.set` with the last four characters old and new.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [url]
+            properties:
+              url:
+                type: string
+                writeOnly: true
+    responses:
+      "200":
+        $ref: "#/components/responses/Webhook"
+      "400":
+        $ref: "../common.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+      "503":
+        description: "`secrets_unavailable`: the stack has no secrets key; or `tenants_unavailable`: the audit log did not answer."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
+  delete:
+    tags: [alerts]
+    operationId: deleteAlertWebhook
+    summary: Revoke the event's alert webhook
+    description: Right `admin.integrations.write`. Audited as `admin.alert_webhook.revoked`.
+    responses:
+      "204":
+        description: Revoked, or there was none.
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+/internal/admin/alerts/deliveries/{event_id}/claim:
+  parameters:
+    - $ref: "#/components/parameters/EventId"
+    - $ref: "#/components/parameters/TenantId"
+  post:
+    tags: [internal]
+    operationId: claimAlertDelivery
+    summary: The bot takes an alert event to show it in Discord
+    description: |
+      The bot's service identity only (403 `service_forbidden`). `claimed` is false only for one the webhook
+      fallback already took: the bot then does not show it. Internal network only.
+    security:
+      - {}
+    responses:
+      "200":
+        description: Whether the bot shows it.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [claimed]
+              properties:
+                claimed:
+                  type: boolean
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+/internal/admin/alerts/deliveries/{event_id}/release:
+  parameters:
+    - $ref: "#/components/parameters/EventId"
+    - $ref: "#/components/parameters/TenantId"
+  post:
+    tags: [internal]
+    operationId: releaseAlertDelivery
+    summary: The bot gives back an event Discord refused for good; the webhook may carry it at once
+    security:
+      - {}
+    responses:
+      "204":
+        description: Given back.
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+/internal/admin/platform/status:
+  get:
+    tags: [internal]
+    operationId: platformStatusForDiscord
+    summary: The stack's view for `/platform status` in the platform guild
+    description: |
+      The bot only, with its service identity and the bot-admin key (`x-lanstage-bot-admin-key`), else 403
+      `service_forbidden`. The Discord account must be a superadmin's (404 `no_account`, 403
+      `superadmin_required`) with two-factor on (403 `mfa_required`).
+    security:
+      - {}
+    parameters:
+      - $ref: "#/components/parameters/DiscordUserId"
+      - $ref: "#/components/parameters/BotAdminKey"
+    responses:
+      "200":
+        description: Each part's state and version, the live events, whether alerts are sent now, the open incidents.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [parts, versions, live_events, in_window, incidents]
+              properties:
+                parts:
+                  type: array
+                  items:
+                    type: object
+                    required: [name, status]
+                    properties:
+                      name:
+                        type: string
+                      status:
+                        type: string
+                versions:
+                  type: object
+                  additionalProperties:
+                    type: string
+                live_events:
+                  type: integer
+                  minimum: 0
+                in_window:
+                  type: boolean
+                incidents:
+                  type: array
+                  items:
+                    $ref: "alerts.openapi.yaml#/components/schemas/Incident"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "#/components/responses/NoAccount"
+/internal/admin/platform/incidents/{incident_id}/{action}:
+  parameters:
+    - $ref: "alerts.openapi.yaml#/components/parameters/IncidentId"
+    - name: action
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [ack, mute]
+  post:
+    tags: [internal]
+    operationId: actOnPlatformIncidentFromDiscord
+    summary: Acknowledge, or mute for 1 h, a platform incident as a superadmin's Discord account
+    description: As `/internal/admin/platform/status` for who may; audited as that superadmin.
+    security:
+      - {}
+    parameters:
+      - $ref: "#/components/parameters/BotAdminKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [discord_user_id]
+            properties:
+              discord_user_id:
+                type: string
+    responses:
+      "200":
+        $ref: "alerts.openapi.yaml#/components/responses/Incident"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "#/components/responses/NoAccount"
+      "409":
+        $ref: "alerts.openapi.yaml#/components/responses/Closed"
+components:
+  parameters:
+    EventId:
+      name: event_id
+      in: path
+      required: true
+      schema:
+        type: string
+    TenantId:
+      name: tenant_id
+      in: query
+      description: The event's id; none for a platform alert.
+      schema:
+        type: string
+    DiscordUserId:
+      name: discord_user_id
+      in: query
+      required: true
+      schema:
+        type: string
+    BotAdminKey:
+      name: x-lanstage-bot-admin-key
+      in: header
+      required: true
+      schema:
+        type: string
+  responses:
+    Webhook:
+      description: The webhook's state; the address is never shown.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [set, last4, set_by, set_at]
+            properties:
+              set:
+                type: boolean
+              last4:
+                type: [string, "null"]
+              set_by:
+                type: [string, "null"]
+              set_at:
+                type: [string, "null"]
+                format: date-time
+    NoAccount:
+      description: "`no_account`: no account has that Discord id; or `not_found`: no such incident."
+      content:
+        application/json:
+          schema:
+            $ref: "../common.openapi.yaml#/components/schemas/Error"

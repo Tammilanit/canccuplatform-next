@@ -20,7 +20,10 @@ export interface GameNames {
 /**
  * `tournament_game_names` keeps one name per person and game, the last linked. A sheet's link ties
  * an earlier one to them: in its own match for sure, and in the rest of its game too unless the
- * game now gives that name to someone else. Read before the delete drops the links and names.
+ * game now gives that name to someone else. A sheet also matches a screenshot name to the person
+ * by their display name (scoring-sheet.ts, `whoIs`), stored nowhere: in each session they signed
+ * up to, their sign-up name is theirs unless another sign-up there has it too, or a link or the
+ * game gives it to someone else. Read before the delete drops the links, names and sign-ups.
  */
 export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames> {
   const { rows: sessions } = await c.query(
@@ -35,6 +38,10 @@ export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames
   );
   const byMatch = new Map<string, Set<string>>();
   const byGame = new Map<string, Set<string>>();
+  const bySession = new Map<string, Set<string>>();
+  // Names a link or the game gives to someone else.
+  const linkedElse = new Map<string, Set<string>>();
+  const heldElse = new Map<string, Set<string>>();
   const add = (m: Map<string, Set<string>>, k: string, name: string) =>
     m.set(k, (m.get(k) ?? new Set<string>()).add(lower(name)));
   const { rows: sheets } = await c.query(
@@ -47,19 +54,53 @@ export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames
       if (to === user) {
         add(byMatch, r.match_id, name);
         add(byGame, gameOf.get(r.session_id) ?? "", name);
-      }
+      } else add(linkedElse, r.match_id, name);
+  const { rows: signed } = await c.query(
+    `SELECT session_id, user_id, name FROM tournament_registrations
+     WHERE session_id IN (SELECT session_id FROM tournament_registrations WHERE user_id = $1)`,
+    [user],
+  );
+  const regs = signed as { session_id: string; user_id: string; name: string }[];
+  for (const r of regs)
+    if (
+      r.user_id === user &&
+      !regs.some(
+        (o) =>
+          o.session_id === r.session_id && o.user_id !== user && lower(o.name) === lower(r.name),
+      )
+    )
+      add(bySession, r.session_id, r.name);
+  const games = [...byGame.keys(), ...[...bySession.keys()].map((s) => gameOf.get(s) ?? "")];
   const { rows: held } = await c.query(
     `SELECT user_id, game_key, name_key FROM tournament_game_names WHERE user_id = $1 OR game_key = ANY($2::text[])`,
-    [user, [...byGame.keys()]],
+    [user, games],
   );
-  // Matched by the key the code wrote (migration 012), never by SQL's lower().
+  // Matched by the key the code wrote (migration 012), never by SQL's lower(), and exactly: a
+  // legacy key with capitals (012 kept the name as it stood) is no reader's, so it gives the name
+  // to nobody.
   const names = held as { user_id: string; game_key: string; name_key: string }[];
   for (const r of names) if (r.user_id === user) add(byGame, r.game_key, r.name_key);
-  for (const r of names) if (r.user_id !== user) byGame.get(r.game_key)?.delete(lower(r.name_key));
+  for (const r of names)
+    if (r.user_id !== user) {
+      byGame.get(r.game_key)?.delete(r.name_key);
+      heldElse.set(r.game_key, (heldElse.get(r.game_key) ?? new Set<string>()).add(r.name_key));
+    }
+  const shown = (match: string, session: string, game: string) =>
+    [...(bySession.get(session) ?? [])].filter(
+      (n) => !linkedElse.get(match)?.has(n) && !heldElse.get(game)?.has(n),
+    );
   return {
-    of: (match, session) =>
-      new Set([...(byGame.get(gameOf.get(session) ?? "") ?? []), ...(byMatch.get(match) ?? [])]),
-    all: new Set([...byGame.values(), ...byMatch.values()].flatMap((s) => [...s])),
+    of: (match, session) => {
+      const game = gameOf.get(session) ?? "";
+      return new Set([
+        ...(byGame.get(game) ?? []),
+        ...(byMatch.get(match) ?? []),
+        ...shown(match, session, game),
+      ]);
+    },
+    all: new Set(
+      [...byGame.values(), ...byMatch.values(), ...bySession.values()].flatMap((s) => [...s]),
+    ),
   };
 }
 
@@ -68,7 +109,8 @@ export async function gameNamesOf(c: SqlClient, user: string): Promise<GameNames
  * sheet key `p:removed_<n>`) and what each in-game name of theirs becomes ("Removed player <n>").
  * The numbers are the event's next ones (migration 013), one per name and one at least, so no two
  * removed people, and no two names of one person, ever share a placeholder or merge a sheet's rows
- * (a map by key), and a name becomes the same in every read, sheet and kept answer.
+ * (a map by key), and a name becomes the same in every read, sheet and kept answer. `answered`
+ * are the names only a kept answer may still tie to them (the answers walker's).
  */
 export interface Removed {
   id: string;
@@ -76,8 +118,12 @@ export interface Removed {
   nameOf(name: string): string;
 }
 
-export async function placeholdersOf(c: SqlClient, names: GameNames): Promise<Removed> {
-  const own = [...names.all].sort();
+export async function placeholdersOf(
+  c: SqlClient,
+  names: GameNames,
+  answered: ReadonlySet<string> = new Set(),
+): Promise<Removed> {
+  const own = [...new Set([...names.all, ...answered])].sort();
   const count = Math.max(1, own.length);
   const { rows } = await c.query(
     `INSERT INTO tournament_removed (last) VALUES ($1)

@@ -1,7 +1,7 @@
 /**
  * Boxes waiting for their source (contracts/screen.md, Box sizes and hidden boxes): a box of
  * statistics only, all of them empty, with the default idle, leaves the composed state, so a
- * Dashboard waiting for the bot's data (#389) does not repeat the header's logo in four boxes.
+ * Dashboard waiting for the bot's counts does not repeat the header's logo in four boxes.
  * Its cells go to the hero when it can fill them (build.ts), else by runs to a box beside, above
  * or below it (handedOver), so the result depends on neither the regions' order nor a mirror.
  */

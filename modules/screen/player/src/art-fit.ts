@@ -6,6 +6,8 @@
  * (hot-game.css, `data-art`). Chosen after each layout, so a box that grows or shrinks chooses again.
  */
 
+import { isImageSrc } from "./tree.js";
+
 /** The art order's limit (kit-ts `@lanstage/kit/art`, MAX_UPSCALE): the same rule as the server's. */
 export const MAX_UPSCALE = 1.5;
 
@@ -46,7 +48,9 @@ export function fitArt(root: ParentNode): void {
     const own = el.dataset.artWidth === undefined ? null : Number(el.dataset.artWidth);
     // The width at rest: the hot game's drift scales its ground up to 1.06 ×, and a rect that
     // counted it would flip a picture that just fits to the generated art and back at each redraw.
-    const fits = fitsWidth(own, el.offsetWidth * dpr);
+    // A picture the page may not load (another host) is never written in, as tree.ts leaves out
+    // such a template `src`: the generated art stands instead.
+    const fits = fitsWidth(own, el.offsetWidth * dpr) && isImageSrc(el.dataset.artOwn ?? "");
     const url = fits ? el.dataset.artOwn : el.dataset.artFallback;
     if (url !== undefined) show(el, url, !fits);
   }

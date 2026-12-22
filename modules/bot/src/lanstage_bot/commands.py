@@ -22,6 +22,7 @@ from .discord_api import DiscordRefused
 from .doors import FOOD, HUB, NOW, PRIVACY
 from .framework import Command
 from .photos import REMOVE, SEND
+from .platform_command import PLATFORM
 from .ticker import TICKER_COMMAND
 from .tournament_command import TOURNAMENT
 
@@ -40,6 +41,7 @@ COMMANDS: tuple[Command, ...] = (
     SEND,
     REMOVE,
     TOURNAMENT,
+    PLATFORM,
 )
 """The platform's commands, each under its feature flag or always on (contracts/bot.md,
 Commands); the Finals track adds `/finals`."""

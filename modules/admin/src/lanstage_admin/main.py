@@ -37,6 +37,7 @@ from .acting import Acting
 from .acting_db import PgActingStore
 from .alert_clients import OtherParts, TenantsAudit
 from .alert_db import PgAlertStore
+from .alert_delivery_setup import give_delivery
 from .alert_engine import AlertEngine
 from .alert_facts import on_event, on_tenants_event
 from .app import create_app
@@ -50,6 +51,7 @@ from .dev_sign_in_db import PgDevStore
 from .discord import Discord
 from .event_owners import ScreenApi, TenantsApi
 from .health import HealthWatch
+from .parts_api import PARTS, WAIT_S, PartsApi
 from .platform_sign_in import Platform, TenantsSuperadmins
 from .profile import make_validator
 from .service import Service
@@ -126,6 +128,13 @@ def screen_api(identity: ServiceIdentity) -> ScreenApi | None:
     screens did not answer."""
     url = os.environ.get("LANSTAGE_SCREEN_URL", "").strip()
     return ScreenApi(url, httpx.AsyncClient(timeout=5.0), identity) if url else None
+
+
+def parts_api(identity: ServiceIdentity) -> PartsApi:
+    """The parts the control center and the crew desk read (#744), each at
+    `LANSTAGE_<PART>_URL`; a part without one reads as not answering, and its tile says so."""
+    urls = {p: os.environ.get(f"LANSTAGE_{p.upper()}_URL", "").strip() for p in PARTS}
+    return PartsApi(urls, httpx.AsyncClient(timeout=WAIT_S), identity)
 
 
 def tenant_resolver(version: str, identity: ServiceIdentity) -> TenantResolver:
@@ -238,6 +247,7 @@ async def serve() -> None:
     # drop the cache at once.
     watch = HealthWatch(health, parse_targets(os.environ.get("LANSTAGE_HEALTH_TARGETS", "")))
     alerts, alert_subscriptions = alert_engine(store, bus, identity, screen_api(identity))
+    give_delivery(alerts, store.pool, resolver, public)
     app = create_app(
         service,
         watch,
@@ -248,7 +258,7 @@ async def serve() -> None:
         identity=identity,
         viewer=rights.session,
         tenants_api=TenantsApi(tenants_url(), httpx.AsyncClient(timeout=5.0)),
-        screen_api=screen_api(identity),
+        parts_api=parts_api(identity),
         dev=None
         if dev_store is None
         else DevSignIn(auth, dev_store, config.version, tailscale_cidrs()),

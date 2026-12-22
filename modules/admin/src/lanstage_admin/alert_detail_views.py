@@ -84,7 +84,13 @@ def _timeline(inc: Incident, zone: str, names: Mapping[str, str]) -> str:
 
 
 def incident_detail(
-    inc: Incident, base: str, now: datetime, zone: str, names: Mapping[str, str], can: set[str]
+    inc: Incident,
+    base: str,
+    now: datetime,
+    zone: str,
+    names: Mapping[str, str],
+    can: set[str],
+    delivery: str | None = None,
 ) -> str:
     """One incident (sheet 03 A, B): the crew's actions as one band, then what happened beside
     what to check and what still works, with the raw check as the grey last line."""
@@ -101,7 +107,7 @@ def incident_detail(
         acts.append(post(f"{href}/ack", "Ack", "primary"))
     if way:
         acts.append(link_button(way, WAY_WORDS[way]))
-    told, tone = told_line(inc, zone, names)
+    told, tone = told_line(inc, zone, names, delivery)
     checks = "".join(f"<li>{esc(c)}</li>" for c in said.to_check)
     raw = " · ".join(x for x in (inc.subject, inc.kind, inc.detail) if x)
     open_way = (

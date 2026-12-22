@@ -204,6 +204,8 @@ export class FakeMatches implements MatchesClient {
     if (answer !== null) return Promise.resolve(answer);
     if (method === "POST" && /\/screenshots(\/[^/]+\/decide)?(\?|$)/.test(path))
       return Promise.resolve(this.shots.answer(this.runs, who, path, body, key));
+    if (method === "GET" && /\/screenshots$/.test(path))
+      return Promise.resolve(this.shots.listed(path));
     const id = path.split("/")[0] ?? "";
     if (method === "GET" && path.endsWith("/rosters"))
       return Promise.resolve({ status: 200, body: { rosters: this.rosters.get(id) ?? [] } });

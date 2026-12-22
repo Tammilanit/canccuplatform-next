@@ -10,7 +10,7 @@ import pytest
 from lanstage_kit import KitError
 from test_alert_engine import DEMO, PLATFORM, Desk
 
-from lanstage_admin.alert_kinds import words
+from lanstage_admin.alert_kinds import back_title, words
 from lanstage_admin.alert_rules import Incident
 from lanstage_admin.health import Check, Part
 
@@ -269,3 +269,23 @@ async def test_a_closed_incident_takes_no_ack_mute_or_unmute() -> None:
         assert (refused.value.status, refused.value.code) == (409, "incident_closed")
     assert len(desk.audits) == audits and await desk.store.mutes(None, desk.now) == {}
     assert desk.said(PLATFORM) == ["admin.alert.opened", "admin.alert.recovered"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "name", "subject", "parts", "back"),
+    [
+        ("part_down", "tournament", "part:tournament", (), "Tournament is back"),
+        ("part_slow", "agenda", "part:agenda", (), "Run of show is back"),
+        ("screen_dark", "Main hall screen 2", "screen:a", (), "Main hall screen 2 is back"),
+        ("screen_dark", "Main hall", "zone:a", ("a", "b"), "The screens in Main hall are back"),
+        ("screen_stuck", "Lobby screen 3", "screen:b", (), "Lobby screen 3 shows again"),
+        ("bot_offline", "Discord bot", "bot", (), "The Discord bot is back"),
+        ("storage_nearly_full", "Storage", "storage", (), "Storage has room again"),
+        ("part_down", "Postgres", "cause:postgres", ("Run of show",), "Postgres answers again"),
+        ("fix_gave_up", "Lobby screen 3", "screen:b", (), "Lobby screen 3 is back"),
+    ],
+)
+def test_a_recovery_is_said_in_the_kind_s_words(
+    kind: str, name: str, subject: str, parts: tuple[str, ...], back: str
+) -> None:
+    assert back_title(kind, name, subject=subject, parts=parts) == back

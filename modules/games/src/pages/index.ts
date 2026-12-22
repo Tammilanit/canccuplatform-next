@@ -17,7 +17,6 @@ import { gamePage } from "./game-view.js";
 import type { Note } from "./game-view.js";
 import { crewRoutes } from "./crew-routes.js";
 import { PREFIX, hubPage, pageError, signInTo, state, staticFile } from "./kit.js";
-import { HEARING_DEFAULTS } from "../person.js";
 import {
   followedNote,
   hearingNotSaved,
@@ -119,7 +118,7 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
         doneGame,
         c.games.has(doneGame.id),
         event?.name ?? "the event",
-        hearing ?? HEARING_DEFAULTS,
+        hearing,
       );
     }
     const body = html`${searchForm(q)}${found}${doneNote}

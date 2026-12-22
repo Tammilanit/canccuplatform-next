@@ -93,3 +93,24 @@ setenvval() {
   if [ -n "$own" ] && [ "$(id -u)" = 0 ]; then chown "$own" "$1" || die "cannot chown $1"; fi
   if [ -n "${SUDO_USER:-}" ]; then chown "$SUDO_USER" "$1" || die "cannot chown $1"; fi
 }
+# askwebhook FILE: ask once for the platform's alert webhook, the fallback that carries the
+# platform's alerts when the bot cannot (contracts/admin.md, Alert delivery). Optional: an empty
+# answer is kept as an empty line, so the next run does not ask again. Asked only on a terminal
+# and only while FILE has no such line. Uses the caller's die and $dry.
+PLATFORM_WEBHOOK_RE='^https://((ptb|canary)\.)?discord(app)?\.com/api(/v[0-9]+)?/webhooks/[0-9]{17,20}/[A-Za-z0-9_-]{20,100}$'
+askwebhook() {
+  local v=""
+  [ -e "$1" ] && grep -qE '^LANSTAGE_PLATFORM_ALERT_WEBHOOK=' "$1" && return 0
+  if [ "$dry" = 1 ]; then echo "would ask for LANSTAGE_PLATFORM_ALERT_WEBHOOK (optional) and keep it in $1"; return 0; fi
+  if [ ! -t 0 ]; then
+    echo "no LANSTAGE_PLATFORM_ALERT_WEBHOOK in $1: the platform's alerts have no webhook fallback (set it there, or run setup/install on a terminal)"
+    return 0
+  fi
+  while :; do
+    read -r -p "Discord webhook for the platform's alerts (optional; Enter skips): " v || v=""
+    v=${v//[[:space:]]/}
+    if [ -z "$v" ] || [[ $v =~ $PLATFORM_WEBHOOK_RE ]]; then break; fi
+    echo "not a Discord webhook address (https://discord.com/api/webhooks/<id>/<token>)" >&2
+  done
+  setenvval "$1" LANSTAGE_PLATFORM_ALERT_WEBHOOK "$v"
+}

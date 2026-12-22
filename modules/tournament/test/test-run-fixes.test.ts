@@ -114,6 +114,80 @@ describe.skipIf(!DATABASE_URL)("the driver's follow-ups", () => {
     for (const s of before) expect(close(s.label, after)).toBe(s.registration_closes_at.getTime() + 34 * 60_000); // prettier-ignore
   });
 
+  test("a pause no tick saw, then one a tick holds: the PO's session made in the first moves by the second only", async () => {
+    const d = driverOf(w, fakeDevSignIn());
+    await startRun(w, newRun());
+    let run = await tickAt(w, d, 0);
+    for (const m of [2, 5, 6]) run = await tickAt(w, d, m);
+    const before = await cupSessions(run.tournament_id);
+    await inDemo(() => w.deps.db.tenant((c) => pauseRun(c, at(6))));
+    w.now = at(20);
+    const mine = await createSession(w, { tournament_id: run.tournament_id, label: "Mine" });
+    await inDemo(() => w.deps.db.tenant((c) => resumeRun(c, at(40))));
+    // Paused again before any tick: this pause's tick holds the sessions (#1416).
+    await inDemo(() => w.deps.db.tenant((c) => pauseRun(c, at(41))));
+    await tickAt(w, d, 42);
+    await inDemo(() => w.deps.db.tenant((c) => resumeRun(c, at(50))));
+    run = await tickAt(w, d, 50);
+    const after = await cupSessions(run.tournament_id);
+    const close = (label: string) =>
+      after.find((s) => s.label === label)?.registration_closes_at.getTime();
+    expect(close("Mine")).toBe(new Date(mine.registration_closes_at).getTime() + 9 * 60_000);
+    for (const s of before) expect(close(s.label)).toBe(s.registration_closes_at.getTime() + 43 * 60_000); // prettier-ignore
+  });
+
+  // A tick whose hold or put-back fails rolls the moves back: the run's memo must not say they
+  // were made, or the next hold is skipped (or the put-back lost) and resume moves them a week
+  // early (#1416).
+  const failingOnce = async (tick: () => Promise<unknown>) => {
+    await pool.query(`REVOKE UPDATE ON tournament_sessions FROM lanstage_tournament_app`);
+    try {
+      await tick();
+    } finally {
+      await pool.query(`GRANT UPDATE ON tournament_sessions TO lanstage_tournament_app`);
+    }
+  };
+
+  test("a hold that fails once is made by the next paused tick, and resume moves by the pause", async () => {
+    const d = driverOf(w, fakeDevSignIn());
+    await startRun(w, newRun());
+    let run = await tickAt(w, d, 0);
+    for (const m of [2, 5, 6]) run = await tickAt(w, d, m);
+    const before = await cupSessions(run.tournament_id);
+    await inDemo(() => w.deps.db.tenant((c) => pauseRun(c, at(6))));
+    await failingOnce(async () => {
+      run = await tickAt(w, d, 7);
+      expect(run.error).toContain("permission denied");
+    });
+    await tickAt(w, d, 8);
+    await inDemo(() => w.deps.db.tenant((c) => resumeRun(c, at(40))));
+    run = await tickAt(w, d, 40);
+    const after = await cupSessions(run.tournament_id);
+    expect(after.map((s) => s.registration_closes_at.getTime() - 34 * 60_000)).toEqual(
+      before.map((s) => s.registration_closes_at.getTime()),
+    );
+  });
+
+  test("a put-back that fails once is made by the next tick", async () => {
+    const d = driverOf(w, fakeDevSignIn());
+    await startRun(w, newRun());
+    let run = await tickAt(w, d, 0);
+    for (const m of [2, 5, 6]) run = await tickAt(w, d, m);
+    const before = await cupSessions(run.tournament_id);
+    await inDemo(() => w.deps.db.tenant((c) => pauseRun(c, at(6))));
+    await tickAt(w, d, 7);
+    await inDemo(() => w.deps.db.tenant((c) => resumeRun(c, at(40))));
+    await failingOnce(async () => {
+      run = await tickAt(w, d, 40);
+      expect(run.error).toContain("permission denied");
+    });
+    run = await tickAt(w, d, 41);
+    const after = await cupSessions(run.tournament_id);
+    expect(after.map((s) => s.registration_closes_at.getTime() - 34 * 60_000)).toEqual(
+      before.map((s) => s.registration_closes_at.getTime()),
+    );
+  });
+
   test("a Test Cup made by a tick whose end was lost is taken, not made again", async () => {
     const made = await w.call("lead", "POST", "/api/tournament/tournaments", {
       name: "Tournament",

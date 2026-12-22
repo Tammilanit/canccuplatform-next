@@ -4,6 +4,7 @@
  * link, then a Steam store search by name), which the crew may replace by pasting another link.
  */
 import { request as httpRequest } from "node:http";
+import type { ServiceIdentity } from "@lanstage/kit";
 import { invalid } from "./errors.js";
 import { readArtLink } from "./game-art.js";
 import type { AppDeps } from "./http.js";
@@ -26,7 +27,11 @@ export interface GameLinks {
 
 /** The event's active catalogue games; null when the games module does not answer. */
 export interface Games {
-  catalogue(host: string, q?: string): Promise<CatalogueGame[] | null>;
+  /**
+   * In the catalogue's order (D9 A), read as a module with the event's id (contracts/games.md,
+   * For Tournament): a guest's read is 403 in a draft, `sign_in` or `venue_only` event (#1418).
+   */
+  catalogue(tenant: string): Promise<CatalogueGame[] | null>;
   /** One game's links and note, read with the person's cookie; null when games does not answer. */
   links(host: string, cookie: string, gameId: string): Promise<GameLinks | null>;
   /** Cover art for a game the catalogue lacks: from a pasted link, else found by `name`; null: none found. */
@@ -50,7 +55,7 @@ export function artFromLink(link: string): string | null {
   }
 }
 
-/** A games read on the event's hostname (the Host header, which fetch cannot set); null unless 200. */
+/** A person's games read on the event's hostname (the Host header, which fetch cannot set); null unless 200. */
 function getJson(url: string, headers: Record<string, string>): Promise<unknown> {
   return new Promise((resolve) => {
     const req = httpRequest(url, { headers, timeout: 3000 }, (res) => {
@@ -74,13 +79,31 @@ function getJson(url: string, headers: Record<string, string>): Promise<unknown>
   });
 }
 
-export function httpGames(gamesUrl: string, fetchFn: typeof fetch = fetch): Games {
+/** A module's read: null unless 200 (the games module is down, or games are off at the event). */
+async function serviceJson(
+  url: string,
+  headers: Record<string, string>,
+  fetchFn: typeof fetch,
+): Promise<unknown> {
+  try {
+    const res = await fetchFn(url, { headers, signal: AbortSignal.timeout(3000) });
+    return res.status === 200 ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function httpGames(
+  gamesUrl: string,
+  service: ServiceIdentity,
+  fetchFn: typeof fetch = fetch,
+): Games {
   const base = gamesUrl.replace(/\/+$/, "");
   return {
-    catalogue: async (host, q) => {
+    catalogue: async (tenant) => {
       if (base === "") return null;
-      const url = `${base}/api/games/catalogue${q === undefined || q === "" ? "" : `?q=${encodeURIComponent(q)}`}`;
-      const body = (await getJson(url, { host })) as {
+      const url = `${base}/internal/games/catalogue/active?tenant_id=${encodeURIComponent(tenant)}`;
+      const body = (await serviceJson(url, service.headers("games"), fetchFn)) as {
         games?: { id?: unknown; name?: unknown; cover_url?: unknown }[];
       } | null;
       if (body === null) return null;
@@ -152,12 +175,12 @@ export interface GameOut {
  */
 export async function resolveGame(
   deps: AppDeps,
-  host: string,
+  tenant: string,
   g: GameIn,
   before?: { id?: string | null; name: string; art_url: string | null },
 ): Promise<GameOut> {
   if (g.id !== null) {
-    const list = await deps.games.catalogue(host);
+    const list = await deps.games.catalogue(tenant);
     // An unanswering games module cannot say no: the id stays as sent.
     const hit = list?.find((x) => x.id === g.id);
     if (list !== null && hit === undefined)

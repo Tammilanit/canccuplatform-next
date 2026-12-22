@@ -100,6 +100,16 @@ paths:
     $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1alerts~1settings"
   /api/admin/platform/alerts:
     $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1platform~1alerts"
+  /api/admin/alerts/webhook:
+    $ref: "admin/alert-delivery.openapi.yaml#/~1api~1admin~1alerts~1webhook"
+  /internal/admin/alerts/deliveries/{event_id}/claim:
+    $ref: "admin/alert-delivery.openapi.yaml#/~1internal~1admin~1alerts~1deliveries~1{event_id}~1claim"
+  /internal/admin/alerts/deliveries/{event_id}/release:
+    $ref: "admin/alert-delivery.openapi.yaml#/~1internal~1admin~1alerts~1deliveries~1{event_id}~1release"
+  /internal/admin/platform/status:
+    $ref: "admin/alert-delivery.openapi.yaml#/~1internal~1admin~1platform~1status"
+  /internal/admin/platform/incidents/{incident_id}/{action}:
+    $ref: "admin/alert-delivery.openapi.yaml#/~1internal~1admin~1platform~1incidents~1{incident_id}~1{action}"
   /api/admin/settings/{module}:
     parameters:
       - $ref: "#/components/parameters/Module"

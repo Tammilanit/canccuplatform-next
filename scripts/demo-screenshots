@@ -96,7 +96,8 @@ if [ "$dry" = 1 ]; then
   [ -z "$listed" ] || printf '%s\n' "$listed"
   echo "then, after scripts/demo-screenshots-front.sql seeds people, three more events and a Discord server:"
   node scripts/demo-screenshots-front.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT" || exit 1
-  exec node scripts/demo-screenshots-health.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT"
+  node scripts/demo-screenshots-health.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT" || exit 1
+  exec node scripts/demo-screenshots-control.mjs --dry-run "${picks[@]}" --base "$BASE" --out "$OUT"
 fi
 
 command -v docker >/dev/null || { echo "error: docker not found" >&2; exit 2; }
@@ -213,25 +214,63 @@ body = {"name": "Demo Community", "application_id": "100000000000000002",
 ask = u.Request("http://127.0.0.1:8080/_fake/guilds", json.dumps(body).encode(),
                 {"content-type": "application/json"})
 print(json.load(u.urlopen(ask))["guild_id"])'
-if ! bot_guild=$("${COMPOSE[@]}" exec -T fake-discord python -I -c "$make_guild"); then
-  echo "error: the fake Discord made no guild for the Discord page's screenshots" >&2
-  exit 1
-fi
+bind_guild() {
+  local guild
+  if ! guild=$("${COMPOSE[@]}" exec -T fake-discord python -I -c "$make_guild"); then
+    echo "error: the fake Discord made no guild for $1" >&2; return 1
+  fi
+  "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -v ON_ERROR_STOP=1 -q \
+    -v bot_guild="$guild" < scripts/demo-screenshots-bind.sql \
+    || { echo "error: could not bind the demo event's guild for $1" >&2; return 1; }
+}
 if ! "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -v ON_ERROR_STOP=1 -q \
-  -v bot_guild="$bot_guild" < scripts/demo-screenshots-front.sql; then
+  < scripts/demo-screenshots-front.sql; then
   echo "error: could not seed the front-door screenshots" >&2
   exit 1
 fi
+bind_guild "the Discord page's screenshots" || exit 1
 shoot demo-screenshots-front.mjs || status=1
 # Health beside its frames (#1302): the demo event's incidents and the superadmin's session, which
 # the trouble pass's Stack health shots need too, after the front pass, whose pages they'd change.
 if takes demo-screenshots-health.mjs '\.png ' || takes demo-screenshots.mjs ', --trouble)'; then
   if "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -v ON_ERROR_STOP=1 -q \
     < scripts/demo-screenshots-health.sql; then
-    if takes demo-screenshots-health.mjs '\.png '; then shoot demo-screenshots-health.mjs || status=1; fi
+    # Where alerts go (#1303) makes the alerts channel on the event's guild: the front pass's last
+    # Discord shot unbound the event and the bot left that guild, so it gets a new one.
+    if takes demo-screenshots-health.mjs '\.png '; then
+      if bind_guild "Health's Where alerts go"; then
+        shoot demo-screenshots-health.mjs || status=1
+      else
+        status=1
+      fi
+    fi
   else
     echo "error: could not seed Health's incidents" >&2; status=1
   fi
+fi
+# The control center and the crew desk beside their frames (#744), after Health's pass, whose open
+# incidents are the frames' screen rows: demo-screenshots-control.sql seeds the screens, orders,
+# arrivals and phones, seven of the eight screens are online by a heartbeat's record in Valkey
+# (screen's health.ts, `seen`, which runs out by itself), and the pass makes the run of show.
+# Undone after it, so the trouble pass's shots see none of it.
+if takes demo-screenshots-control.mjs '\.png '; then
+  psql_control() {
+    "${COMPOSE[@]}" exec -T postgres psql -U lanstage -d lanstage -v ON_ERROR_STOP=1 -q "$@" \
+      < scripts/demo-screenshots-control.sql
+  }
+  online() {
+    local now; now=$(date +%s%3N)
+    for n in 2 3 4 5 6 7 8; do
+      "${COMPOSE[@]}" exec -T valkey valkey-cli SET "t:demo:screen:health:demo-cc-$n:seen" \
+        "{\"seen_ms\": $now, \"online_until_ms\": $((now + 1800000))}" PX 1800000 >/dev/null || return 1
+    done
+  }
+  if psql_control && online; then
+    shoot demo-screenshots-control.mjs || status=1
+  else
+    echo "error: could not seed the control center's screenshots" >&2; status=1
+  fi
+  psql_control -v undo=1 || status=1
 fi
 # Whatever ends the run from here (a failed pass, Ctrl-C, a cancelled CI job), the parts the
 # passes stop start again: a stack left with a part down fails every later check against it. One

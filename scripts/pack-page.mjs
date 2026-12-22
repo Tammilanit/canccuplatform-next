@@ -58,8 +58,9 @@ function sheetsOf(md, src) {
       const cells = lines[i].trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim());
       // A PNG only when listed: a script-built pack's renders (#784). The folder's unlisted files
       // stay SVG only, so a book's screenshots beside it never turn into sheets. A row's SVG wins
-      // over a reference PNG beside it, and a remote link is never a sheet: there is no file.
-      const link = (ext) => new RegExp(`\\[([^\\]]*)\\]\\(((?![a-z]+:)[^)\\s]+\\.${ext})\\)`, "i");
+      // over a reference PNG beside it, and a remote link (`scheme:` or protocol-relative `//`)
+      // is never a sheet: there is no file.
+      const link = (ext) => new RegExp(`\\[([^\\]]*)\\]\\(((?![a-z]+:|//)[^)\\s]+\\.${ext})\\)`, "i");
       const ext = cells.some((c) => link("svg").test(c)) ? "svg" : "png";
       const k = cells.findIndex((c) => link(ext).test(c));
       if (k < 0) continue;

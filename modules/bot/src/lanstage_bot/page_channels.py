@@ -22,11 +22,13 @@ ABOUT = {
     "now_and_next": "The living board, pinned",
     "food": "Orders, edited in place",
     "photos": "A crew member's reaction on a picture here puts it on the screen",
-    "crew": "Crew-only posts and alerts",
+    "crew": "Crew-only posts",
+    "alerts": "Alerts for the crew, one message per incident",
     "tournaments": "Match posts, and players' clips and photos for the crew's queue",
     "match_voice": "A category for match channels",
     "crew_role": "The crew, who see the crew channel",
     "attendee_role": "Everyone at the event",
+    "alert_role": "Mentioned when something is down",
 }
 TITLES = {
     "announcements": "Announcements",
@@ -36,8 +38,10 @@ TITLES = {
     "crew": "Crew",
     "tournaments": "Tournaments",
     "match_voice": "Match voice",
+    "alerts": "Alerts",
     "crew_role": "Crew",
     "attendee_role": "Attendees",
+    "alert_role": "Crew on duty",
 }
 # What a purpose that is off was for, in the folded row's few words.
 OFF_WORDS = {

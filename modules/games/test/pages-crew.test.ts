@@ -113,16 +113,17 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
       expect(r.body).toMatch(/class="gms-grip"[^>]*>⠿</);
     });
 
-    it("marks the words a phone's narrow row drops: playing now is now, Ignored by is by", async () => {
+    it("says a main game's players as the phone's short line on every width, and marks Ignored by's dropped word", async () => {
       await setFeatured([BLOCKS]);
       await w.counted("demo", [
         { application_id: "100000000000000003", name: "Block Builders", players: 4 },
       ]);
       await post(w, "crew", `/crew/games/${PAINTER}/ignore`);
       const r = await open(w, "admin", "/crew");
-      expect(r.body).toContain('4<span class="gms-wide"> playing</span> now');
+      // A computer's row has Move up, Move down and the badge too: "4 playing now · 33 h here" was cut.
+      expect(r.body).not.toContain(" playing</span>");
       expect(r.body).toContain('<span class="gms-wide">Ignored </span>by crew');
-      expect(text(r)).toContain("Block Builders 4 playing now");
+      expect(text(r)).toContain("Block Builders 4 now");
     });
 
     it("ranks Most played here by player-time, a main game marked", async () => {
