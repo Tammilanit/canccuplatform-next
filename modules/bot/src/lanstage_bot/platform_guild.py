@@ -4,7 +4,8 @@ with the stack's view, for superadmins. No event owns it.
 
 The superadmin binds it on the superadmin hostname, once: a guild the shared bot is in and no
 event has bound, with a text channel of that guild for the alerts and, optionally, a role of it to
-mention on Down. The bind writes the guild's one command, `/platform`; it is audited as a platform
+mention on Down. The bind writes the guild's one command, `/platform` (platform_commands.py,
+tried again until Discord takes it); it is audited as a platform
 entry. Acknowledge and Mute 1 h on a platform alert, and `/platform status` there, ask admin for a
 superadmin with two-factor (alert_admin.py); every answer is private."""
 
@@ -20,9 +21,11 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+from . import platform_commands
 from .access import deps
 from .alert_admin import AlertAdmin
 from .alert_sender import PLATFORM_KEY
+from .bind import guild_lock
 from .deps import Deps
 from .discord_api import DiscordRefused
 from .framework import NeedsSignIn, Refused, Unreachable
@@ -31,12 +34,6 @@ from .platform_command import incident_line
 from .purposes import SNOWFLAKE, TYPES
 
 log = logging.getLogger("lanstage_bot.platform_guild")
-COMMAND = {
-    "name": "platform",
-    "type": 1,
-    "description": "The platform's stack (superadmins)",
-    "options": [{"type": 1, "name": "status", "description": "The stack now (only you see it)"}],
-}
 DEFERRED, EPHEMERAL = 5, 64
 SAID = {
     "superadmin_required": "Only a superadmin may do this here.",
@@ -59,16 +56,6 @@ async def _read(d: Deps) -> dict[str, Any] | None:
     if row is None:
         return None
     return {**dict(row), "bound_at": row["bound_at"].isoformat()}
-
-
-async def _commands(d: Deps, guild: str, body: list[dict[str, Any]]) -> bool:
-    assert d.shared is not None
-    path = f"/applications/{d.shared.application_id}/guilds/{guild}/commands"
-    try:
-        answer = await d.discord.as_bot(d.shared.token, "PUT", path, body)
-    except DiscordRefused:
-        return False
-    return answer.status_code < 300
 
 
 async def _check(d: Deps, guild: str, channel: str, role: str | None) -> None:
@@ -139,8 +126,13 @@ async def put_binding(request: Request) -> Response:
         body = None
     guild, channel, role = _ids(body)
     await _check(d, guild, channel, role)
-    was = await _read(d)
     async with d.db.platform() as conn:
+        # Again under the guild's lock an event's bind takes (bind.py): one finishing meanwhile
+        # is seen here, or it sees this binding.
+        await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", guild_lock(guild))
+        if await conn.fetchval("SELECT 1 FROM bot_guild_routes WHERE guild_id = $1", guild):
+            raise KitError("an event has bound that guild", status=409, code="guild_bound")
+        old = await conn.fetchval("SELECT guild_id FROM bot_platform_binding FOR UPDATE")
         await conn.execute(
             "INSERT INTO bot_platform_binding"
             " (guild_id, alerts_channel_id, alert_role_id, bound_by, bound_at)"
@@ -154,22 +146,26 @@ async def put_binding(request: Request) -> Response:
             user,
             d.now(),
         )
-    if was is not None and was["guild_id"] != guild:
-        await _commands(d, was["guild_id"], [])
-    registered = await _commands(d, guild, [COMMAND])
-    old = None if was is None else was["guild_id"]
+        # The command writes are owed with the binding, then tried (platform_commands.py).
+        if old is not None and old != guild:
+            await platform_commands.owe(conn, old, False, d.now())
+        await platform_commands.owe(conn, guild, True, d.now())
+    if old is not None and old != guild:
+        await platform_commands.settle(d, old)
+    registered = await platform_commands.settle(d, guild)
     await _audit(d, user, "bot.platform_binding.set", {"guild_id": {"old": old, "new": guild}})
     return JSONResponse({"binding": await _read(d), "commands_registered": registered})
 
 
 async def delete_binding(request: Request) -> Response:
     d, user = await _superadmin(request)
-    was = await _read(d)
-    if was is not None:
-        async with d.db.platform() as conn:
-            await conn.execute("DELETE FROM bot_platform_binding")
-        await _commands(d, was["guild_id"], [])
-        changes = {"guild_id": {"old": was["guild_id"], "new": None}}
+    async with d.db.platform() as conn:
+        old = await conn.fetchval("DELETE FROM bot_platform_binding RETURNING guild_id")
+        if old is not None:
+            await platform_commands.owe(conn, old, False, d.now())
+    if old is not None:
+        await platform_commands.settle(d, old)
+        changes = {"guild_id": {"old": old, "new": None}}
         await _audit(d, user, "bot.platform_binding.cleared", changes)
     return Response(status_code=204)
 

@@ -152,6 +152,7 @@ interface Wanted {
   has_icon: boolean;
   has_cover: boolean;
   art_tries: number;
+  revision: number;
 }
 
 /** One round for the current event: clean up, then find the art of entries that want it. */
@@ -161,11 +162,11 @@ export async function sweepArt(deps: Deps): Promise<void> {
   const { rows } = await deps.db.tenant((c) =>
     c.query(
       `SELECT e.id, e.list_id, coalesce(e.store_ids->>'steam', e.steam_sku) AS steam_sku,
-         l.icon_hash, l.cover_image_hash, e.art_tries,
+         l.icon_hash, l.cover_image_hash, e.art_tries, e.revision,
          EXISTS (SELECT 1 FROM games_art a WHERE a.game_id = e.id AND a.kind = 'icon'
                  AND a.state = 'ready') AS has_icon,
          EXISTS (SELECT 1 FROM games_art a WHERE a.game_id = e.id AND a.kind = 'cover'
-                 AND a.state = 'ready') AS has_cover
+                 AND a.state = 'ready' AND (a.own OR NOT e.art_cover_stale)) AS has_cover
        FROM games_entries e LEFT JOIN games_list l ON l.id = e.list_id
        WHERE e.art_wanted AND e.status <> 'merged' AND (e.art_after IS NULL OR e.art_after <= $1)
        ORDER BY e.created_at, e.id LIMIT ${PER_SWEEP}`,
@@ -178,6 +179,7 @@ export async function sweepArt(deps: Deps): Promise<void> {
     // (the quota, the write) is tried again once the cleanup has run, however often.
     let missing = false;
     let failed = false;
+    let coverDone = false;
     const want: [Kind, string[], number][] = [];
     if (!w.has_icon && order.icon !== null) want.push(["icon", [order.icon], ICON_EDGE]);
     if (!w.has_cover && order.large.length > 0) want.push(["cover", order.large, COVER_EDGE]);
@@ -185,13 +187,24 @@ export async function sweepArt(deps: Deps): Promise<void> {
       const pic = await firstPicture(deps, links, edge);
       if (pic === null) missing = true;
       else if (!(await copy(deps, w.id, kind, pic))) failed = true;
+      else if (kind === "cover") coverDone = true;
     }
     const tries = missing ? w.art_tries + 1 : w.art_tries;
     const after = failed ? STALE_MS : RETRY_MS * tries;
+    // Only the row this round read: a change meanwhile (a new Steam id re-arms the large
+    // picture, moderation.ts) bumps the revision, so the game stays wanted for the next round.
     await deps.db.tenant((c) =>
       c.query(
-        `UPDATE games_entries SET art_wanted = $2, art_tries = $3, art_after = $4 WHERE id = $1`,
-        [w.id, failed || (missing && tries < MAX_TRIES), tries, new Date(now.getTime() + after)],
+        `UPDATE games_entries SET art_wanted = $2, art_tries = $3, art_after = $4,
+           art_cover_stale = art_cover_stale AND NOT $5 WHERE id = $1 AND revision = $6`,
+        [
+          w.id,
+          failed || (missing && tries < MAX_TRIES),
+          tries,
+          new Date(now.getTime() + after),
+          coverDone,
+          w.revision,
+        ],
       ),
     );
   }

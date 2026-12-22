@@ -153,6 +153,21 @@ async def test_a_guild_bound_to_another_event_is_refused(env: Env) -> None:
     assert await env.fetch("ev-a", "SELECT 1 FROM bot_bindings") == []
 
 
+async def test_the_platform_guild_is_refused(env: Env) -> None:
+    """The platform binding's guild is no event's (Alerts in Discord): an event bound there would
+    take its interactions, and `/platform`'s buttons would answer "old"."""
+    user, guild = organiser(env)
+    await env.platform_sql(
+        "INSERT INTO bot_platform_binding (guild_id, alerts_channel_id, bound_by, bound_at)"
+        " VALUES ($1, '100000000000000555', 'u_super', now())",
+        guild.id,
+    )
+    r = await bind(env, user, guild)
+    assert "Already connected" in r.text
+    assert await env.fetch("ev-a", "SELECT 1 FROM bot_bindings") == []
+    assert await env.fetch(None, "SELECT 1 FROM bot_guild_routes") == []
+
+
 async def test_an_event_with_a_guild_cannot_start_again(env: Env) -> None:
     user, guild = organiser(env)
     await bind(env, user, guild)

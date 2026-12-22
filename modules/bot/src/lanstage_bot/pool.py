@@ -15,13 +15,20 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
-from .lease import KeyStore, lease_key, lease_value
+from .lease import KeyStore, lease_key, lease_value, reconnect_key
 from .status import StatusBoard
 
 log = logging.getLogger("lanstage_bot.pool")
 
 LEASE_TTL_MS = 30_000
 RENEW_S = 10.0
+RECONNECT_TTL_MS = 60_000  # an ask no holder took in a minute is stale: the client moved or went
+
+
+async def ask_reconnect(keys: KeyStore, application_id: str) -> None:
+    """Admin's Reconnect (#1304): asked in Valkey, as the container that holds the client may be
+    another one; the holder takes the ask once, on its next tick."""
+    await keys.put(reconnect_key(application_id), "1", RECONNECT_TTL_MS)
 
 
 class Client(Protocol):
@@ -89,6 +96,9 @@ class Pool:
         for app_id, (token, _) in list(self._clients.items()):
             if wanted.get(app_id) != token:  # gone, or a rotated token opens a new client
                 await self._close(app_id, release=True)
+            elif await self._keys.take(reconnect_key(app_id)) is not None:
+                log.info("reconnecting the client of application %s, as admin asked", app_id)
+                await self._close(app_id, release=True)  # and opened again just below
         for app_id, token in wanted.items():
             if self._stopped.is_set():
                 break  # shutting down: each client opened now would only stop again

@@ -163,18 +163,34 @@ function notices(request: FastifyRequest): Slot {
   return "";
 }
 
+/**
+ * The page's error: the module's own refusal as it is; Fastify's own 4xx (a form too large, of a
+ * type no route takes, or unreadable) as a refusal in words; anything else a failure.
+ */
+function pageErrorOf(err: FastifyError): { status: number; code: string; message: string } {
+  if (err instanceof KitError) return { status: err.status, code: err.code, message: err.message };
+  const status = err.statusCode ?? 500;
+  if (status >= 400 && status < 500)
+    return {
+      status,
+      code: "invalid_request",
+      message: status === 413 ? "That form was too large to send." : "That form could not be read.",
+    };
+  return { status: 500, code: "internal", message: "" };
+}
+
 /** Pages answer pages: sign in when signed out, and a refusal in words. */
 export function pageErrors(scope: FastifyInstance, deps: AppDeps): void {
   scope.setErrorHandler(async (err: FastifyError, request, reply) => {
     const here = `${PREFIX}${request.url.replace(/^\//, "")}`;
+    // A form's address has no page to come back to: the Games page has.
+    const back = request.method === "GET" ? here : `${PREFIX}crew`;
     if (err instanceof NotSignedIn)
-      return reply.redirect(`${SIGN_IN}?next=${encodeURIComponent(here)}`, 303);
-    const known = err instanceof KitError;
-    if (known) deps.log.info({ code: err.code, msg: err.message }, "a games page was refused");
+      return reply.redirect(`${SIGN_IN}?next=${encodeURIComponent(back)}`, 303);
+    const pageErr = pageErrorOf(err);
+    if (pageErr.status < 500)
+      deps.log.info({ code: pageErr.code, msg: err.message }, "a games page was refused");
     else deps.log.error({ err }, "a games page failed");
-    const pageErr = known
-      ? { status: err.status, code: err.code, message: err.message }
-      : { status: 500, code: "internal", message: "" };
     const session = await caller(deps, request).catch(() => null);
     const viewer =
       session === null ? undefined : { userName: session.userName, rights: session.rights };

@@ -10,6 +10,7 @@
 BEGIN;
 
 INSERT INTO admin_users (id, discord_id, name, handle, created_at, last_seen_at) VALUES
+  ('u_demo_one', 'demo-one-crew', 'Player One', 'player.one', now(), now()),
   ('u_demo_two', 'demo-two-crew', 'Player Two', 'player.two', now(), now()),
   ('u_demo_three', 'demo-three-crew', 'Player Three', 'player.three', now(), now()),
   ('u_demo_sa', 'demo-superadmin', 'Demo Superadmin', 'demo.superadmin', now(), now())
@@ -80,5 +81,29 @@ INSERT INTO admin_alert_mutes (tenant_id, subject, until, actor_user_id, note)
   VALUES ('demo', 'screen:demo-lobby', now() + interval '60 min', 'u_demo_three', 'PC moved')
   ON CONFLICT (tenant_id, subject) DO UPDATE SET until = EXCLUDED.until;
 INSERT INTO admin_alert_tenants (tenant_id) VALUES ('demo') ON CONFLICT DO NOTHING;
+
+-- The Fixes page's log as frame 07 A draws it (#1304): one fix of each result, by a person and by
+-- a rule, on the stack and in the demo event, as a night of trouble would leave them. Hours old,
+-- so no rule counts them as tries of its last 30 minutes. A row's body is what fix_db.py writes.
+DELETE FROM admin_platform_fixes WHERE id LIKE 'fix_demo_%';
+INSERT INTO admin_platform_fixes (id, at, rule, subject, action, actor_user_id, result, body)
+VALUES
+  ('fix_demo_restart', now() - interval '13 min', NULL, 'part:notify', 'restart', 'u_demo_one',
+   'done', '{"name": "Notifications", "detail": "back in 14 s"}'),
+  ('fix_demo_waited', now() - interval '12 h 35 min', 'restart_down_part', 'part:agenda',
+   'restart', NULL, 'blocked', '{"name": "Run of show", "detail": "takeover on"}');
+DELETE FROM admin_fixes WHERE tenant_id = 'demo' AND id LIKE 'fix_demo_%';
+INSERT INTO admin_fixes (tenant_id, id, at, rule, subject, action, actor_user_id, result, body)
+VALUES
+  ('demo', 'fix_demo_gave_up', now() - interval '6 h 5 min', 'reconnect_bot', 'bot', 'reconnect',
+   NULL, 'gave_up', '{"name": "Discord bot", "detail": "after 3 tries"}'),
+  ('demo', 'fix_demo_refused', now() - interval '6 h 25 min', 'reconnect_bot', 'bot',
+   'reconnect', NULL, 'failed', '{"name": "Discord bot", "detail": "refused token"}'),
+  ('demo', 'fix_demo_reload', now() - interval '12 h 3 min', 'reload_stuck_screen',
+   'screen:demo-lobby-3', 'reload', NULL, 'done', '{"name": "Lobby screen 3", "detail": "back in 9 s"}'),
+  ('demo', 'fix_demo_identify', now() - interval '13 h 10 min', NULL, 'screen:demo-main-1',
+   'identify', 'u_demo_two', 'done', '{"name": "Main hall screen 1", "detail": "shown 15 s"}'),
+  ('demo', 'fix_demo_reload_2', now() - interval '14 h 44 min', NULL, 'screen:demo-main-2',
+   'reload', 'u_demo_three', 'done', '{"name": "Main hall screen 2", "detail": "back in 7 s"}');
 
 COMMIT;

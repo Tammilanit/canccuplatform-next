@@ -11,6 +11,7 @@ import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 
 from lanstage_kit import Event
@@ -21,6 +22,12 @@ from .deps import Deps
 PREFIX = "admin.alert."
 SEEN = 50
 """Event ids kept per incident: the bus delivers at least once, and a repeat is dropped."""
+STALE = timedelta(hours=1)
+"""An event queued longer ago is no news (a client away for hours): admin's webhook has carried
+it after its minute, or keeps trying; the sender gives it back instead of posting it."""
+KEPT = timedelta(days=7)
+"""How long a closed incident's row stays, its message no longer edited; the bus's repeats of its
+events are long over by then."""
 
 Scope = str | None
 """An event's id, or None for the platform."""
@@ -49,30 +56,70 @@ async def connection(d: Deps, scope: Scope) -> AsyncIterator[Any]:
             yield conn
 
 
+async def _locked(conn: Any, table: str, incident: str) -> Any:
+    return await conn.fetchrow(
+        f"SELECT view, pending, seen FROM {table} WHERE incident_id = $1 FOR UPDATE", incident
+    )
+
+
+async def _shown_here(conn: Any, scope: Scope) -> bool:
+    """Whether the audience has an alert channel: without one admin's webhook carries the event,
+    and queueing it would post it, old news, the day a channel is picked."""
+    if scope is None:
+        return bool(await conn.fetchval("SELECT EXISTS (SELECT 1 FROM bot_platform_binding)"))
+    return bool(
+        await conn.fetchval(
+            "SELECT EXISTS (SELECT 1 FROM bot_bindings)"
+            " AND EXISTS (SELECT 1 FROM bot_purposes WHERE purpose = 'alerts')"
+        )
+    )
+
+
+def stale(item: dict[str, Any], now: datetime) -> bool:
+    queued = item.get("queued_at")
+    return isinstance(queued, str) and now - datetime.fromisoformat(queued) > STALE
+
+
 async def record(d: Deps, event: Event) -> None:
-    """Fold one `admin.alert.*` event into its incident; drop a repeated one."""
+    """Fold one `admin.alert.*` event into its incident, queued when the audience has an alert
+    channel; drop a repeated one. The view is kept either way, so a channel picked mid-incident
+    shows the whole incident with its next event."""
     if not event.type.startswith(PREFIX) or not event.data.get("deliver"):
         return
     incident = str(event.data.get("id") or "")
     if not incident:
         return
+    now = d.now()
     item = {"event_id": event.id, "type": event.type, "data": event.data}
+    item["queued_at"] = now.isoformat()
     table = _table(event.tenant)
     async with connection(d, event.tenant) as conn:
-        row = await conn.fetchrow(
-            f"SELECT view, pending, seen FROM {table} WHERE incident_id = $1 FOR UPDATE", incident
+        await conn.execute(
+            f"DELETE FROM {table} WHERE pending = '[]'::jsonb AND view->>'closed' IS NOT NULL"
+            " AND updated_at < $1",
+            now - KEPT,
         )
+        queued = [item] if await _shown_here(conn, event.tenant) else []
+        row = await _locked(conn, table, incident)
         if row is None:
-            await conn.execute(
+            made = await conn.fetchval(
                 f"INSERT INTO {table} (incident_id, view, pending, seen, updated_at)"
-                " VALUES ($1, $2::jsonb, $3::jsonb, $4::jsonb, $5) ON CONFLICT DO NOTHING",
+                " VALUES ($1, $2::jsonb, $3::jsonb, $4::jsonb, $5) ON CONFLICT DO NOTHING"
+                " RETURNING true",
                 incident,
                 json.dumps(merge(None, event.type, event.data)),
-                json.dumps([item]),
+                json.dumps(queued),
                 json.dumps([event.id]),
-                d.now(),
+                now,
             )
-            return
+            if made:
+                return
+            # `FOR UPDATE` locks nothing while there is no row: another container's first event
+            # of the incident was inserted meanwhile. The insert waited for it to commit, so a
+            # new read sees it, and this event is folded in instead of lost.
+            row = await _locked(conn, table, incident)
+            if row is None:
+                return
         seen = json.loads(row["seen"])
         if event.id in seen:
             return
@@ -81,9 +128,9 @@ async def record(d: Deps, event: Event) -> None:
             " updated_at = $5 WHERE incident_id = $1",
             incident,
             json.dumps(merge(json.loads(row["view"]), event.type, event.data)),
-            json.dumps([*json.loads(row["pending"]), item]),
+            json.dumps([*json.loads(row["pending"]), *queued]),
             json.dumps([*seen, event.id][-SEEN:]),
-            d.now(),
+            now,
         )
 
 

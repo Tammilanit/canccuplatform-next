@@ -74,6 +74,23 @@ describe.skipIf(!DATABASE_URL)("the Hot games tab", () => {
     expect(t).toContain("Not saved yet");
   });
 
+  it("falls back to the saved value, not the default, for a tried value out of range", async () => {
+    Object.assign(ADMIN_SETTINGS, {
+      version: 3,
+      values: { surge_threshold: 7, surge_rise: "4", surge_cooldown_minutes: 30 },
+    });
+    for (const q of [
+      "surge_threshold=abc&surge_rise=x&surge_cooldown_minutes=0",
+      "surge_threshold=900&surge_rise=4&surge_cooldown_minutes=30",
+    ]) {
+      const r = await open(w, "admin", `/crew/hot?${q}`);
+      expect(r.body).toMatch(
+        /name="surge_threshold"[^>]*value="7"|value="7"[^>]*name="surge_threshold"/,
+      );
+      expect(text(r)).not.toContain("Not saved yet");
+    }
+  });
+
   /** The switch's own input tag, to read whether it is drawn ticked. */
   const switchTag = (body: string) => /<input[^>]*id="gms-surges"[^>]*>/.exec(body)?.[0] ?? "";
 

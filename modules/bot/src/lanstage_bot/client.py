@@ -86,9 +86,10 @@ class DiscordClient:
                     # Paused: the status says so meanwhile, and the client opens once it ends.
                     await self._sleep(max(self.rest.paused_for(), 1.0))
                     continue
-                if exc.code == "rate_limited":
-                    # Discord said how long: the status says `rate_limited` meanwhile, and the
-                    # wait is Discord's own, not an outage's growing back-off.
+                if exc.code == "rate_limited" and self.rest.rate_limited:
+                    # Discord's global limit said how long: the status says `rate_limited`
+                    # meanwhile, and the wait is Discord's own, not an outage's growing back-off.
+                    # A route's 429 or a full queue has no such wait: it backs off below.
                     await self._sleep(max(self.rest.limited_for(), 1.0))
                     continue
             # An answer without its url is Discord's hiccup, asked again like an outage.

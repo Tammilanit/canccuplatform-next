@@ -19,6 +19,7 @@ import type { Edit } from "./moderation.js";
 import { listIdOf } from "./model.js";
 import type { Game } from "./model.js";
 import { previewRoutes } from "./preview.js";
+import { entry } from "./store.js";
 import { STORES } from "./stores.js";
 import type { StoreLink } from "./stores.js";
 import { KitError } from "@lanstage/kit";
@@ -212,10 +213,12 @@ export function routes(app: FastifyInstance, deps: AppDeps): void {
       throw invalid("status", "must be active or hidden");
     const e = readEdit(b);
     return change(deps, ctx.tenant_id, session, async (w) => {
-      let game = await edit(w, id, e);
+      // A status alone is the ignore or un-ignore, which a listed game not entered yet may take.
+      const skipEdit = statusOnly && (await entry(w.c, id)) === null;
+      let game = skipEdit ? null : await edit(w, id, e);
       if (status === "hidden") game = await ignore(w, id);
       if (status === "active") game = await unignore(w, id);
-      return game;
+      return game as Game;
     });
   });
 

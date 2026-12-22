@@ -169,6 +169,24 @@ async def test_a_global_rate_limit_on_the_gateway_url_is_waited_out_not_an_outag
     await client.stop()
 
 
+async def test_a_route_rate_limit_on_the_gateway_url_backs_off_as_an_outage() -> None:
+    """#1417: only Discord's global limit has a wait of Discord's own. A per-route 429 that used
+    up the tries (or a full queue) took the same branch with no wait to wait out: asked again
+    every second, the status never saying anything but connecting."""
+    fake = FakeDiscord()
+    app = app_of(fake)
+    clock = Clock()
+    client = paced(fake, app, clock, max_tries=1)
+    seen: list[tuple[str, str | None]] = []
+    client._on_status = lambda c: seen.append((c.status["status"], c.status["error_code"]))
+    fake.fail_next(429, path="/gateway/bot", retry_after=0.1, times=3)
+    await client.start()
+    await until(lambda: client.status["status"] == "ready", "ready after the refusals")
+    assert ("connecting", "discord_unavailable") in seen
+    assert clock.now >= 1000.0 + 1 + 2 + 4
+    await client.stop()
+
+
 async def test_a_gateway_answer_without_its_url_is_asked_again() -> None:
     fake = FakeDiscord()
     app = app_of(fake)

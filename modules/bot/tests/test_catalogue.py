@@ -4,6 +4,7 @@ out, a merged one counts where it was merged, and nothing unlisted is a game."""
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import httpx
@@ -149,3 +150,39 @@ async def test_before_the_first_copy_the_interim_rule_holds() -> None:
     games, now = Games(), [0.0]
     games.up = False
     assert (await reader(games, now)("ev-a")).interim
+
+
+async def test_a_failed_entries_read_backs_off_as_a_good_one_does() -> None:
+    """#1417: a failed read recorded no time, so every count and read asked games again."""
+    games, now = Games(), [0.0]
+    games.up = False
+    read = reader(games, now)
+    await read("ev-a")
+    now[0] += 10
+    await read("ev-a")
+    assert sum("catalogue" in a for a in games.asked) == 1
+    now[0] += 30
+    await read("ev-a")
+    assert sum("catalogue" in a for a in games.asked) == 2
+
+
+async def test_a_hanging_read_for_one_event_does_not_hold_another() -> None:
+    """#1417: one lock for every tenant across the HTTP calls queued all events behind a games
+    module that hangs."""
+    games, now, hang = Games(), [0.0], asyncio.Event()
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params.get("tenant_id") == "ev-a":
+            await hang.wait()
+        return games.handler(request)
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    identity = ServiceIdentity("bot", b"test-service-key-0123456789abcdef")
+    read = GamesReader("http://games:8080", identity, http, clock=lambda: now[0])
+    await read("ev-b")  # the list is kept
+    hanging = asyncio.create_task(read("ev-a"))
+    await asyncio.sleep(0)
+    now[0] += 400  # the list is due again too
+    assert not (await asyncio.wait_for(read("ev-b"), 1)).interim
+    hang.set()
+    await hanging

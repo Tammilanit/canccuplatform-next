@@ -58,6 +58,7 @@ from .errors import (
 from .health import Check, CheckResult, Health, HealthResult, postgres_check, valkey_check
 from .log import JsonFormatter, create_logger
 from .outbox import Outbox, OutboxDb
+from .redact import REDACTED, redact_line, redact_lines
 from .resolve import (
     DEMO_TENANT,
     RESOLVE_CACHE_SECONDS,
@@ -107,6 +108,7 @@ __all__ = [
     "DEMO_TENANT",
     "FILES_ROOT",
     "PLATFORM_FILES_DIR",
+    "REDACTED",
     "RESOLVE_CACHE_SECONDS",
     "SERVICE_HEADER",
     "STREAM_MAXLEN",
@@ -189,6 +191,8 @@ __all__ = [
     "platform_stream",
     "postgres_check",
     "quote_ident",
+    "redact_line",
+    "redact_lines",
     "require_tenant",
     "rls_sql",
     "run_migrations",

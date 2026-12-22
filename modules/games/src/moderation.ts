@@ -10,6 +10,7 @@ import { keyOf, listGame } from "./list.js";
 import { gameView, listIdOf } from "./model.js";
 import type { Entry, Game } from "./model.js";
 import type { StoreLink } from "./stores.js";
+import { oneGame } from "./catalogue.js";
 import { noteTenant } from "./db.js";
 import { bump, entry, entryOrEnter } from "./store.js";
 
@@ -136,7 +137,12 @@ export async function ignore(w: Change, id: string): Promise<Game> {
 
 export async function unignore(w: Change, id: string): Promise<Game> {
   const e = await entry(w.c, id, true);
-  if (e === null) throw notFound("game");
+  if (e === null) {
+    // A listed game that has not entered is active already: un-ignoring it changes nothing.
+    const listed = await oneGame(w.c, id);
+    if (listed === null) throw notFound("game");
+    return listed;
+  }
   if (e.status === "merged") throw conflict("game_merged", "A merged game cannot be changed.");
   if (e.status === "active") return gameView(e);
   await w.c.query(
@@ -196,6 +202,15 @@ export async function edit(w: Change, id: string, b: Edit): Promise<Game> {
   if (b.store_ids !== undefined) {
     changes.store_ids = { old: before.store_ids, new: b.store_ids };
     await w.c.query(`UPDATE games_entries SET store_ids = $2 WHERE id = $1`, [id, b.store_ids]);
+    // The large picture comes from Steam first: a new Steam id has the sweep look again, and its
+    // copy replaces the old one unless the organiser uploaded their own (art.ts).
+    if ((b.store_ids.steam ?? e.steam_sku) !== (before.store_ids.steam ?? null)) {
+      await w.c.query(
+        `UPDATE games_entries SET art_wanted = true, art_tries = 0, art_after = NULL,
+           art_cover_stale = true WHERE id = $1`,
+        [id],
+      );
+    }
   }
   if (b.store_links !== undefined) {
     changes.store_links = { old: e.store_links, new: b.store_links };

@@ -130,6 +130,33 @@ describe.skipIf(!DATABASE_URL)("moderating the catalogue", () => {
     expect(taken.json()).toMatchObject({ error: { code: "identifier_taken" } });
   });
 
+  it("hides and shows by status alone a listed game that has not entered the event", async () => {
+    const show = await w.call("crew", "PATCH", `/api/games/catalogue/${KART}`, {
+      revision: 1,
+      status: "active",
+    });
+    expect(show.statusCode).toBe(200);
+    expect(show.json()).toMatchObject({ id: KART, status: "active" });
+    const unignore = await w.call("crew", "DELETE", `/api/games/catalogue/${KART}/ignored`);
+    expect(unignore.statusCode).toBe(200);
+    expect(unignore.json()).toMatchObject({ id: KART, status: "active" });
+    expect(types(w.events())).toEqual([]);
+    const hide = await w.call("crew", "PATCH", `/api/games/catalogue/${KART}`, {
+      revision: 1,
+      status: "hidden",
+    });
+    expect(hide.statusCode).toBe(200);
+    expect(hide.json()).toMatchObject({ id: KART, status: "hidden" });
+    expect(
+      (
+        await w.call("crew", "PATCH", "/api/games/catalogue/g_199999999999999999", {
+          revision: 1,
+          status: "hidden",
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
+
   it("merges a game into another for good: its activities count there (E5 A)", async () => {
     await w.counted("demo", [
       { application_id: null, name: "Racing League" },

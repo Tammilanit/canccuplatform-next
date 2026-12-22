@@ -956,3 +956,69 @@
         $ref: "../screen.openapi.yaml#/components/responses/Forbidden"
       "409":
         $ref: "../screen.openapi.yaml#/components/responses/Conflict"
+/internal/screen/devices/{device_id}/commands:
+  post:
+    tags: [internal]
+    operationId: sendDeviceCommandInternal
+    summary: Admin's Reload or Identify for one of the event's screens
+    description: |
+      Admin's service identity only (contracts/screen.md, Commands from admin). Queued and audited as
+      `screen.device.command_sent`, with `actor_user_id` when a person asked. Internal network only.
+    security:
+      - {}
+    parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: tenant_id
+        in: query
+        required: true
+        description: The event, set by admin's kit, never from a client's input.
+        schema:
+          type: string
+          pattern: "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [command]
+            properties:
+              command:
+                type: string
+                enum: [reload, identify]
+              actor_user_id:
+                type: [string, "null"]
+    responses:
+      "202":
+        description: Queued.
+      "400":
+        $ref: "../common.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        description: "`service_unauthenticated`: no valid service identity."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
+      "403":
+        description: "`service_forbidden`: only admin may call it."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
+      "404":
+        description: "`not_found`: not one of the event's screens."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
+      "409":
+        description: "`event_archived`: the event is archived."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"

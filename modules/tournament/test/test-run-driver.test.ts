@@ -156,6 +156,23 @@ describe.skipIf(!DATABASE_URL)("the driver", () => {
     }
   });
 
+  // The screen's phase is noted (and a paused run's sessions held) in the tick's transaction before
+  // any step: a query failing there is counted and saved too, never the tick thrown every time with
+  // nothing on the run (#1416).
+  test("a query that fails while the tick notes the screen is recorded on the run", async () => {
+    const d = driverOf(w, fakeDevSignIn());
+    await startRun(w, newRun());
+    await pool.query(`REVOKE SELECT ON tournament_sessions FROM lanstage_tournament_app`);
+    try {
+      const run = await tickAt(w, d, 0);
+      expect(run.step_fails).toBe(1);
+      expect(run.error).toContain("permission denied");
+      expect(run.step).toBe(0);
+    } finally {
+      await pool.query(`GRANT SELECT ON tournament_sessions TO lanstage_tournament_app`);
+    }
+  });
+
   test("a match: the players' shots go up, the crew starts scoring, settles and scores", () =>
     playS4Lobby({}));
 

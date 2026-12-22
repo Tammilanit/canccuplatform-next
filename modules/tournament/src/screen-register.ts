@@ -15,6 +15,7 @@
  */
 import { createHash } from "node:crypto";
 import { KitError, requireTenant } from "@lanstage/kit";
+import type { SqlClient } from "@lanstage/kit";
 import type { AppDeps } from "./http.js";
 import { dropLater } from "./file-drops.js";
 import { crewOk } from "./matches-client.js";
@@ -35,15 +36,33 @@ const RETRY_WINDOW_MS = 24 * 60 * 60_000;
 const RETRY_LIMIT = 5;
 
 /**
+ * The state matches holds a screenshot in after it refused the decide (a draft the match no longer
+ * takes, or one decided already), or null when matches cannot say.
+ */
+async function heldAs(deps: AppDeps, who: AsPerson, base: string, shot: string) {
+  try {
+    const listed = crewOk(await deps.matches.asCrew(who, "GET", base, undefined, undefined));
+    const all = (listed.body.screenshots ?? []) as { id: string; state: string }[];
+    const state = all.find((x) => x.id === shot)?.state;
+    return state === "draft" || state === "saved" || state === "discarded" ? state : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Takes the step for a `registering` screen. A refusal of the screenshot by a rule of the match
- * drops the screen (its file with the sweep) and is returned for the uploader to see. A refusal
- * of the decide, or anything else (matches unreachable, an answer lost), is logged and the screen
- * stays `registering` with its file: matches has the screenshot and may hold it saved.
+ * drops the screen (its file with the sweep) and is returned for the uploader to see; `onRefused`
+ * runs in the same transaction (the upload keeps the refusal as its answer). A refusal of the
+ * decide settles the screen in the state matches holds its screenshot in, so it leaves the
+ * retries. Anything else (matches unreachable, an answer lost) is logged and the screen stays
+ * `registering` with its file: matches may have the screenshot and hold it saved.
  */
 export async function registerScreen(
   deps: AppDeps,
   who: AsPerson,
   id: string,
+  onRefused?: (c: SqlClient, err: KitError) => Promise<void>,
 ): Promise<KitError | null> {
   const found = await deps.db.tenant(async (c) => {
     const { rows } = await c.query(`SELECT * FROM tournament_screens WHERE id = $1`, [id]);
@@ -100,8 +119,19 @@ export async function registerScreen(
         );
         const gone = rows[0] as { file: string; bytes: number } | undefined;
         if (gone !== undefined) await dropLater(c, "screens", gone.file, gone.bytes, deps.now());
+        await onRefused?.(c, err);
       });
       return err;
+    }
+    const state = refused(err) && shot !== null ? await heldAs(deps, who, base, shot) : null;
+    if (state !== null) {
+      await deps.db.tenant((c) =>
+        c.query(
+          `UPDATE tournament_screens SET state = $2 WHERE id = $1 AND state = 'registering'`,
+          [s.id, state],
+        ),
+      );
+      return null;
     }
     deps.log.warn(
       { err, screen: s.id },

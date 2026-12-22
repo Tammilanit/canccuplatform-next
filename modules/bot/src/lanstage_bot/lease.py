@@ -41,6 +41,11 @@ def runs_on(value: str, token: str) -> bool:
     return value.rpartition("/")[2] == hashlib.sha256(token.encode()).hexdigest()
 
 
+def reconnect_key(application_id: str) -> str:
+    """Admin's Reconnect asked for (#1304): the holder's next tick opens its client again."""
+    return f"bot:reconnect:{application_id}"
+
+
 def status_key(application_id: str) -> str:
     return f"bot:status:{application_id}"
 

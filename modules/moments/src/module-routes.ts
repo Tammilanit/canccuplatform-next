@@ -3,7 +3,7 @@
  * and the superadmin's venue-wide emergency on the superadmin hostname (contracts/moments.md).
  */
 import type { FastifyInstance } from "fastify";
-import { KitError, isTenantId, withTenant } from "@lanstage/kit";
+import { KitError, ServiceForbidden, isTenantId, withTenant } from "@lanstage/kit";
 import type { SqlClient } from "@lanstage/kit";
 import { isClass } from "./arbiter.js";
 import { invalid, qrOf, qrView, zonesOf } from "./content.js";
@@ -12,6 +12,7 @@ import type { AppDeps } from "./http.js";
 import { keyOf, once } from "./idempotency.js";
 import type { Answer } from "./idempotency.js";
 import { endEmergency, startEmergency } from "./routes.js";
+import { runningMoments, titleOf } from "./store.js";
 import type { Binding, Source } from "./store.js";
 import { noteTenant } from "./tick.js";
 
@@ -40,6 +41,26 @@ function sourceOf(v: unknown, module: string): Source {
 }
 
 export function internalRoutes(app: FastifyInstance, deps: AppDeps): void {
+  // Admin's restart guard (#1304, E8 A; contracts/moments.md, For admin): what a restart of a part
+  // could drop in the hall now. A takeover is a running moment that claims the full screen.
+  app.get<{ Querystring: { tenant_id?: string } }>("/internal/moments/on-air", async (request) => {
+    if (request.service !== "admin")
+      throw new ServiceForbidden(`module ${request.service ?? "none"} may not read this`);
+    const tenant = request.query.tenant_id ?? "";
+    const ctx = isTenantId(tenant) ? await deps.tenants.byId(tenant) : null;
+    if (ctx === null) throw new KitError("No such event.", { status: 404, code: "not_found" });
+    const running = await withTenant(tenant, () =>
+      deps.db.tenant((c) => runningMoments(c, "regions @> ARRAY['full']::text[]")),
+    );
+    const emergency = running.find((m) => m.class === "emergency");
+    return {
+      emergency: emergency === undefined ? null : { title: titleOf(emergency) },
+      takeovers: running
+        .filter((m) => m.class !== "emergency")
+        .map((m) => ({ id: m.id, class: m.class, title: titleOf(m) })),
+    };
+  });
+
   app.post<{ Querystring: { tenant_id?: string } }>(
     "/internal/moments/moments",
     async (request, reply) => {

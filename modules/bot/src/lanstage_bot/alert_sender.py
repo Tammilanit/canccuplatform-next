@@ -28,10 +28,11 @@ from typing import Any
 from lanstage_kit.access import TenantContext
 from lanstage_kit.alert_message import digest, embed, is_open, reminder
 
-from . import alert_posts
+from . import alert_posts, platform_commands
 from .alert_admin import AlertAdmin
 from .alert_posts import Post, Scope
 from .deps import Deps
+from .framework import Unreachable
 from .guard import guarded
 from .rest import RestError
 from .router import Directory
@@ -46,6 +47,7 @@ TICK_S = 3.0
 CAP = 10
 CAP_WINDOW = timedelta(minutes=10)
 FIRSTS = ("admin.alert.opened",)
+"""An incident's first event; a reminder with `first` is the first of one told late."""
 
 
 class _NotNow(Exception):
@@ -75,6 +77,7 @@ class AlertSender:
         self._task: asyncio.Task[None] | None = None
         self._new: dict[str, deque[datetime]] = {}
         self._digests: dict[str, _Digest] = {}
+        self._swept: datetime | None = None
         self.rest: Any = None
         """The client's RestClient, set once the client exists."""
         self.ready: Callable[[], bool] = lambda: False
@@ -94,6 +97,7 @@ class AlertSender:
         scopes: list[Scope] = list(served)
         if self.shared:
             scopes.append(None)
+            await self._sweep()
         for scope in scopes:
             try:
                 # Per scope, as living.py does: tenants being away for one tick only holds
@@ -106,6 +110,18 @@ class AlertSender:
                 log.info("alerts of %s wait for Discord or admin", scope or "the platform")
             except Exception:
                 log.exception("showing the alerts of %s failed", scope or "the platform")
+
+    async def _sweep(self) -> None:
+        """The `/platform` writes still owed (platform_commands.py), once a minute, here: the
+        shared client's sender runs in one container only."""
+        now = self._d.now()
+        if self._swept is not None and now - self._swept < platform_commands.SWEEP:
+            return
+        self._swept = now
+        try:
+            await platform_commands.sweep(self._d)
+        except Exception:
+            log.exception("writing the owed /platform commands failed")
 
     async def _target(self, scope: Scope) -> tuple[str | None, str | None]:
         """(the alert channel, the role to mention on Down)."""
@@ -135,6 +151,12 @@ class AlertSender:
         for post in posts:
             for item in list(post.pending):
                 event_id = item["event_id"]
+                if alert_posts.stale(item, self._d.now()):
+                    # Given back, as an earlier tick may have claimed it, then dropped.
+                    await self._release(scope, event_id)
+                    keep = post.channel_id or channel
+                    await alert_posts.shown(self._d, scope, post, event_id, keep, post.message_id)
+                    continue
                 if not await self._admin.claim(scope, event_id):
                     keep = post.channel_id or channel
                     await alert_posts.shown(self._d, scope, post, event_id, keep, post.message_id)
@@ -143,9 +165,18 @@ class AlertSender:
                     message_id = await self._show(scope, ctx, post, item, channel, role)
                 except RestError as exc:
                     log.warning("Discord refused an alert (%s); admin's webhook may", exc.status)
-                    await self._admin.release(scope, event_id)
+                    await self._release(scope, event_id)
                     message_id = post.message_id if post.channel_id == channel else None
                 await alert_posts.shown(self._d, scope, post, event_id, channel, message_id)
+
+    async def _release(self, scope: Scope, event_id: str) -> None:
+        assert self._admin is not None
+        try:
+            await self._admin.release(scope, event_id)
+        except Unreachable as missed:
+            # Kept queued and claimed: the next tick's claim finds it the bot's and gives it
+            # back again.
+            raise _NotNow("release") from missed
 
     async def _send(self, scope: Scope, method: str, path: str, body: Any = None) -> Any:
         try:
@@ -265,7 +296,12 @@ class AlertSender:
         if not self._room(scope):
             await self._digest(scope, channel)
             return None
-        ping = role if role and is_open(view) and view.get("state") == "down" else None
+        # The incident's first post only (contracts/bot.md): a message posted again after a 404
+        # or a channel change, or a later event posted new because the webhook carried the
+        # first, pings nobody, acked or not.
+        first = item["type"] in FIRSTS or (reminded and bool(data.get("first")))
+        down = is_open(view) and view.get("state") == "down"
+        ping = role if role and first and down else None
         if ping is not None:
             body["content"] = f"<@&{ping}>"
         posted = await self._send(
