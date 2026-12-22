@@ -54,4 +54,32 @@ describe.skipIf(!DATABASE_URL)("the upkeep's file sweep", () => {
     await expect(sweep()).rejects.toThrow("tenants down");
     expect(await recorded()).toEqual([]);
   });
+
+  test("a file whose deferral fails too never keeps the next due file from going (#1471)", async () => {
+    await pool.query(
+      `INSERT INTO tournament_file_drops (tenant_id, kind, file, bytes, due_at)
+       VALUES ('demo', 'photos', 'stuck-1.jpg', 1, $1), ('demo', 'photos', 'next.jpg', 1, $2)`,
+      [new Date(w.now.getTime() - 120 * 60_000), new Date(w.now.getTime() - 60 * 60_000)],
+    );
+    const remove = w.files.remove.bind(w.files);
+    w.files.remove = (path: string) =>
+      path.includes("stuck-")
+        ? Promise.reject(new KitError("tenants down", { status: 503, code: "tenants_unavailable" }))
+        : remove(path);
+    // The database refuses the stuck file's deferral as well.
+    const db = w.deps.db;
+    const tenant: typeof db.tenant = (fn) =>
+      db.tenant((c) =>
+        fn({
+          ...c,
+          query: (sql: string, params?: unknown[]) =>
+            sql.includes("SET due_at")
+              ? Promise.reject(new Error("deferral refused"))
+              : c.query(sql, params),
+        } as typeof c),
+      );
+    const deps = { ...w.deps, db: { ...db, tenant } as typeof db };
+    await expect(withTenant("demo", () => sweepFiles(deps))).rejects.toThrow("tenants down");
+    expect(await recorded()).toEqual([]);
+  });
 });

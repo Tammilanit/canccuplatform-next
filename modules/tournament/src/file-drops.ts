@@ -138,13 +138,18 @@ export async function sweepFiles(deps: Deps): Promise<number> {
       if (await dropOne(deps, d.kind, d.file)) dropped += 1;
     } catch (err) {
       failed ??= err instanceof Error ? err : new Error(String(err));
-      await deps.db.tenant((c) =>
-        c.query(`UPDATE tournament_file_drops SET due_at = $3 WHERE kind = $1 AND file = $2`, [
-          d.kind,
-          d.file,
-          new Date(now.getTime() + RETRY_AFTER_MS),
-        ]),
-      );
+      // Not deferred, the file stays due where it was: tried again first at the next upkeep.
+      await deps.db
+        .tenant((c) =>
+          c.query(`UPDATE tournament_file_drops SET due_at = $3 WHERE kind = $1 AND file = $2`, [
+            d.kind,
+            d.file,
+            new Date(now.getTime() + RETRY_AFTER_MS),
+          ]),
+        )
+        .catch((e: unknown) => {
+          deps.log.warn({ err: e, kind: d.kind, file: d.file }, "a file's drop was not deferred");
+        });
     }
   }
   if (failed !== null) throw failed;
