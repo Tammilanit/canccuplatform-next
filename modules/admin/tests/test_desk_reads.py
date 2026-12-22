@@ -48,6 +48,8 @@ async def test_food_crew_keep_the_band_while_no_order_waits(world: World) -> Non
     assert world.alerts is not None
     assert await needs_of(world.alerts, FOOD, "demo", {"not_called_in": []}, "UTC") == []
     assert await needs_of(world.alerts, STAGE, "demo", {"not_called_in": []}, "UTC") is None
+    # Food did not answer: admin does not know whether an order waits, so no band.
+    assert await needs_of(world.alerts, FOOD, "demo", None, "UTC") is None
 
 
 def test_more_food_rows_lead_to_food_not_health() -> None:

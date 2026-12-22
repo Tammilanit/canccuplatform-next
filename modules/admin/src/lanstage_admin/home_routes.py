@@ -66,13 +66,16 @@ async def needs_of(
     zone: str,
 ) -> list[Need] | None:
     """Health's open incidents for whoever may open Health, and Food's orders waiting to be
-    called in for its crew; None hides the band from someone who may see neither."""
+    called in for its crew; None hides the band from someone who may see neither, and from
+    Food's crew without Health while Food does not answer."""
     now = alerts.clock()
     found = food_needs(session, food, now, zone)
     if tenant is not None and session.has("admin.health.read"):
         incidents = (await alerts.store.open_incidents(tenant)).values()
         return incident_needs(incidents, now, zone) + found
-    return found if any(session.has(r) for r in FOOD_RIGHTS) else None
+    # Without Food's answer admin does not know whether an order waits: no band, not "nothing".
+    food_crew = any(session.has(r) for r in FOOD_RIGHTS)
+    return found if food is not None and food_crew else None
 
 
 async def _nothing() -> dict[str, Any] | None:
