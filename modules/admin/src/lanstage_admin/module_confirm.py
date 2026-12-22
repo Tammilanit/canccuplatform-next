@@ -14,25 +14,34 @@ from lanstage_kit.ui import esc, notice
 from .module_parts import PARTS, count, number
 from .tiles import Reads
 
+
+def they(n: int, one: str, many: str) -> str:
+    """The words after a count: about one thing, or about several."""
+    return one if n == 1 else many
+
+
 # The live work each part may have (E1 A): what stays as it is, hidden, while the part is off.
 LIVE: dict[str, Callable[[Mapping[str, Any]], str | None]] = {
     "pizza": lambda s: (
-        f"{count(n, 'order is', 'orders are')} open. They stay as they are, hidden."
+        f"{count(n, 'order is', 'orders are')} open. "
+        f"{they(n, 'It stays as it is', 'They stay as they are')}, hidden."
         if (n := number(s, "open_orders"))
         else None
     ),
     "tournament": lambda s: (
-        f"{count(n, 'session is', 'sessions are')} running. They stay as they are, hidden."
+        f"{count(n, 'session is', 'sessions are')} running. "
+        f"{they(n, 'It stays as it is', 'They stay as they are')}, hidden."
         if (n := number(s, "sessions_running"))
         else None
     ),
     "moments": lambda s: (
-        f"{count(n, 'moment is', 'moments are')} on the screens. They wait, off the screens."
+        f"{count(n, 'moment is', 'moments are')} on the screens. "
+        f"{they(n, 'It waits', 'They wait')}, off the screens."
         if (n := number(s, "on_air"))
         else None
     ),
     "screen": lambda s: (
-        f"{count(n, 'screen is', 'screens are')} online. They stay paired."
+        f"{count(n, 'screen is', 'screens are')} online. {they(n, 'It stays', 'They stay')} paired."
         if (n := number(s, "online"))
         else None
     ),

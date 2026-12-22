@@ -2767,6 +2767,13 @@
     --lanstage-n: var(--lanstage-color-status-down);
     --lanstage-k: var(--lanstage-ink-down);
   }
+  /* A notice keeps the kit's gap from the card text beside it (#745): a description after it,
+     which otherwise tucks up under the title by its negative margin, and a list before it, which
+     has no margin of its own; the paragraph after it already keeps 1em, the same gap. */
+  .lanstage-notice + .lanstage-card__desc,
+  .lanstage-checks + .lanstage-notice {
+    margin-block-start: var(--lanstage-gap);
+  }
 
   /* Empty state: what is missing, why it matters, the one next step. */
   /* A question before a step that can't be undone (sheet 4): what goes, what stays, then the

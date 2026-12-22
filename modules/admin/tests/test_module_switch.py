@@ -240,3 +240,21 @@ async def test_tournament_and_moments_link_their_organiser_settings(
     card = modules((await (await owner(world, caplog)).get("/admin/event")).text)
     assert 'href="/tournament/crew/settings"' in row(card, "Tournament")
     assert 'href="/moments/priorities"' in row(card, "Moments")
+
+
+@pytest.mark.parametrize(
+    ("module", "field", "words"),
+    [
+        ("pizza", "open_orders", "1 order is open. It stays as it is, hidden."),
+        ("tournament", "sessions_running", "1 session is running. It stays as it is, hidden."),
+        ("moments", "on_air", "1 moment is on the screens. It waits, off the screens."),
+        ("screen", "online", "1 screen is online. It stays paired."),
+    ],
+)
+def test_one_live_thing_is_named_in_the_singular(module: str, field: str, words: str) -> None:
+    from lanstage_admin.module_confirm import live_words
+    from lanstage_admin.parts_api import Reads
+
+    assert live_words(module, Reads(items=None, status={module: {field: 1}})) == words
+    many = live_words(module, Reads(items=None, status={module: {field: 2}}))
+    assert many is not None and many.startswith("2 ") and " They " in many
