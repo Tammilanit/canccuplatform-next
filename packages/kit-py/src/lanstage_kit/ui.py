@@ -26,6 +26,7 @@ from .ui_base import (
     local_time,
     logo,
     menu_for,
+    modules_off,
     sign_out_form,
     state_badge,
     tabs_nav,
@@ -56,6 +57,7 @@ __all__ = [
     "initials",
     "local_time",
     "menu_for",
+    "modules_off",
     "notice",
     "shell_page",
     "sign_out_form",
@@ -89,7 +91,7 @@ def _menu(
     notes: Mapping[str, tuple[str, str]],
 ) -> str:
     # On a phone the menu is More's sheet: what the bar already shows is left out of it.
-    in_bar = {b["id"] for b in bar_for(viewer, _archived(event))}
+    in_bar = {b["id"] for b in bar_for(viewer, _archived(event), _off(event))}
 
     def cls(base: str, bar: bool) -> str:
         return f"{base} {base}--bar" if bar else base
@@ -108,7 +110,7 @@ def _menu(
             for i in g["items"]
         )
         + "</div>"
-        for g in menu_for(viewer)
+        for g in menu_for(viewer, _off(event))
     )
     about = " · ".join(x for x in (date_range(event) if event else "", event and event.venue) if x)
     sheet = (
@@ -157,8 +159,12 @@ def _archived(event: EventInfo | None) -> bool:
     return event is not None and event.status == "archived"
 
 
+def _off(event: EventInfo | None) -> tuple[str, ...]:
+    return event.off if event is not None else ()
+
+
 def _tabbar(viewer: Viewer, current: str | None, event: EventInfo | None) -> str:
-    links = [_tab(slot, current) for slot in bar_for(viewer, _archived(event))]
+    links = [_tab(slot, current) for slot in bar_for(viewer, _archived(event), _off(event))]
     more = (
         '<button class="lanstage-tabbar__item" type="button" popovertarget="lanstage-menu">'
         f"{icon('more')}More</button>"

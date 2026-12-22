@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from lanstage_kit.ui import (
     error_view,
     front_page,
     menu_for,
+    modules_off,
     notice,
     shell_page,
     time_label,
@@ -412,3 +414,25 @@ def test_the_short_name_heads_a_phone_and_the_poster_text_the_front_door() -> No
     front = front_page("Sign in", "", event=named)
     assert '<p class="lanstage-poster__about">A weekend of &lt;games&gt;.</p>' in front
     assert "poster__about" not in front_page("Sign in", "", event=EVENT)
+
+
+def test_a_part_switched_off_leaves_the_menu_and_the_bar() -> None:
+    """#745: a part whose `<module>.enabled` flag is off is gone from the menu and the bottom bar;
+    the item's `module` names the part (Food is `pizza`), and the event carries the parts off."""
+    every = Viewer("agenda.items.write", "notify.topics.write", "screen.devices.read")
+    off = ("notify", "screen")
+    assert [b["id"] for b in bar_for(every, off=off)] == ["agenda", "quick_add"]
+    food = Viewer("pizza.order.manage", "moments.announce")
+    ids = [i["id"] for g in menu_for(food, off=("pizza",)) for i in g["items"]]
+    assert ids == ["desk", "announce"]
+    doc = shell_page(
+        "x", "", description_html="d", session=every, event=replace(EVENT, off=off), now=NOW
+    )
+    assert "/notify/admin/topics" not in doc and "/admin/screen/" not in doc
+    assert 'href="/agenda/"' in doc
+
+
+def test_modules_off_reads_the_enabled_flags() -> None:
+    flags = {"pizza.enabled": False, "screen.enabled": True, "screen.photos": False}
+    assert modules_off(flags) == ("pizza",)
+    assert modules_off({}) == ()
