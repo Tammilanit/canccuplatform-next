@@ -273,3 +273,14 @@ async def test_a_switch_s_audit_names_its_old_value_and_a_no_change_is_not_audit
     assert len(world.audits) == audited
     await fixes(world).set_switch("u_super", "reload_stuck_screen", None, False)
     assert last_audit(world)[-1] == {"on": {"old": True, "new": False}}
+
+
+async def test_an_unexpected_error_fails_the_fix_and_finishes_its_row(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    clients(world).refuse["reconnect"] = ValueError("Expecting value")
+    with pytest.raises(KitError) as failed:
+        await fixes(world).reconnect("demo", "u1")
+    assert failed.value.code == "fix_failed"
+    [done] = fixes(world).engine.store.rows["demo"]  # type: ignore[attr-defined]
+    assert (done.result, done.detail) == ("failed", "an unexpected error")

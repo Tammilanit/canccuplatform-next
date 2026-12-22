@@ -4,6 +4,7 @@ give-up or a block is an incident of the alert engine, so the window holds its d
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 
 from fakes import FakeClients
@@ -11,7 +12,7 @@ from lanstage_kit import KitError
 from test_alert_engine import DEMO, PLATFORM, T0, Desk
 
 from lanstage_admin.fix_engine import FixEngine
-from lanstage_admin.fix_store import MemoryFixStore
+from lanstage_admin.fix_store import FixRow, MemoryFixStore
 from lanstage_admin.health import Check, Part
 
 
@@ -185,3 +186,31 @@ async def test_a_down_moments_is_restarted_although_its_own_read_fails() -> None
     await w.fix_store.set_switch("restart_down_part:screen", True, "u_super", w.now)
     await platform_rounds(w, 12, 0.2)
     assert ("restart", "screen") not in w.clients.calls
+
+
+async def test_a_try_left_running_by_a_dead_admin_is_closed_by_a_later_round() -> None:
+    w = World()
+    w.live()
+    left = FixRow("fx0", w.now, "screen:dev9", "dev9", "reload", "running", "reload_stuck_screen")
+    await w.fix_store.add("demo", left)
+    await w.fix_store.add(None, replace(left, id="fx1", subject="part:bot", action="restart"))
+    await w.round(6)
+    assert w.results() == [("reload", "failed")]
+    assert w.results(None) == [("restart", "failed")]
+
+
+async def test_an_unexpected_error_fails_its_try_and_never_holds_the_events_fixes() -> None:
+    """A module answering 200 without JSON is no KitError: the try is failed, not left running,
+    and the events' fixes still run in the same round."""
+    w = World()
+    w.live()
+    w.clients.refuse["restart"] = ValueError("Expecting value")
+    await w.fix_store.set_switch("restart_down_part:screen", True, "u_super", w.now)
+    await platform_rounds(w, 25, 0.2)
+    assert w.results(None) and set(w.results(None)) == {("restart", "failed")}
+    w.clients.refuse["restart"] = RuntimeError("the store went away")
+    w.fix_store.rows[None] = []
+    await w.stuck()
+    w.now += timedelta(minutes=6)
+    await platform_rounds(w, 8, 0.2)
+    assert ("screen", "demo", "dev9", "reload", None) in w.clients.calls

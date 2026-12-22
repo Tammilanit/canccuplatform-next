@@ -119,3 +119,18 @@ async def test_the_platform_s_fixes_are_swept_after_their_retention(store: FixSt
     assert await store.sweep_platform(T0 + timedelta(minutes=30)) == 1
     assert [r.id for r in await store.log(None, T0)] == ["fx2"]
     assert [r.id for r in await store.log("demo", T0)] == ["fx3"]  # an event's go with the event
+
+
+@pytest.mark.parametrize("scope", ["demo", None])
+async def test_a_try_left_running_is_closed_as_failed(store: FixStore, scope: str | None) -> None:
+    """Admin died between the row and its finish: the sweep ends it, and it still counts."""
+    await store.add(scope, row(1, 0, rule="reload_stuck_screen", result="running"))
+    await store.add(scope, row(2, 8, rule="reload_stuck_screen", result="running"))
+    await store.add(scope, row(3, 1))
+    assert await store.close_stale(scope, T0 + timedelta(minutes=5)) == 1
+    log = {r.id: (r.result, r.detail) for r in await store.log(scope, T0)}
+    assert log["fx1"] == ("failed", "admin stopped before it finished")
+    assert log["fx2"] == ("running", "") and log["fx3"] == ("done", "")
+    assert await store.close_stale(scope, T0 + timedelta(minutes=5)) == 0
+    runs = await store.runs(scope, "reload_stuck_screen", "screen:a", T0)
+    assert len(runs) == 2

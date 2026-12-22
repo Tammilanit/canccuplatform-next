@@ -15,7 +15,7 @@ from lanstage_kit import tenant_transaction
 from .alert_store import Scope
 from .db import APP_ROLE
 from .fix_rules import Track
-from .fix_store import TRIES, FixRow, track_json, track_of
+from .fix_store import STALE_DETAIL, TRIES, FixRow, track_json, track_of
 
 COLUMNS = "id, at, rule, subject, action, actor_user_id, result, body"
 
@@ -156,6 +156,18 @@ class PgFixStore:
         async with self._conn(tenant) as conn:
             for table in ("admin_fixes", "admin_fix_tracks"):
                 await conn.execute(f"DELETE FROM {table}")
+
+    async def close_stale(self, scope: Scope, before: datetime) -> int:
+        table, _ = _tables(scope)
+        async with self._conn(scope) as conn:
+            done: str = await conn.execute(
+                f"UPDATE {table} SET result = 'failed',"
+                " body = jsonb_set(body, '{detail}', to_jsonb($2::text))"
+                " WHERE result = 'running' AND at < $1",
+                before,
+                STALE_DETAIL,
+            )
+        return int(done.split()[-1])
 
     async def sweep_platform(self, before: datetime) -> int:
         async with self._conn(None) as conn:

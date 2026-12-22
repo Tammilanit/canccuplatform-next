@@ -8,6 +8,7 @@ the row and the audit entry is Screen's."""
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
@@ -15,12 +16,14 @@ from typing import Any
 from lanstage_kit import KitError, new_id
 
 from .alert_store import Scope
-from .fix_engine import ACTION_WORDS, NOT_OPS_PARTS, FixEngine
+from .fix_engine import ACTION_WORDS, NOT_OPS_PARTS, UNEXPECTED, FixEngine
 from .fix_guard import LiveWork, live_work
 from .fix_rules import RULES
 from .fix_store import FixRow
 from .health import Check
 from .pages import part_name
+
+log = logging.getLogger("lanstage.admin")
 
 
 class ConfirmRequired(KitError):
@@ -106,6 +109,10 @@ class FixActions:
             detail, result = await self._act(scope, subject, action, user), "done"
         except KitError as exc:
             detail, result = exc.message, "failed"
+        except Exception:
+            # The row is committed as `running`: anything else fails it too, never leaves it.
+            log.exception("a fix failed", extra={"action": action})
+            detail, result = UNEXPECTED, "failed"
         await self.engine.store.finish(scope, row.id, result, detail)
         said = f"{ACTION_WORDS[action]}: {detail}"
         await self.alerts.note(scope, subject, "fix_asked", said, by=user)

@@ -226,7 +226,7 @@ class FakeOthers:
 class FakeClients(FixClients):
     calls: list[tuple[Any, ...]] = field(default_factory=list)
     running: dict[str, list[str]] = field(default_factory=dict)
-    refuse: dict[str, KitError] = field(default_factory=dict)
+    refuse: dict[str, Exception] = field(default_factory=dict)
     unread: set[str] = field(default_factory=set)  # the guard's reads that do not answer
 
     def __post_init__(self) -> None:
