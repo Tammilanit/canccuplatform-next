@@ -261,8 +261,8 @@ const ROOM = 0.25;
  * A run of show with both pages and over a quarter of its box free under its rows (the Hero
  * layout's 12 × 10 hero, which the pool deals it, #1439) draws at the type scale's agenda sizes,
  * its rows sharing the box (run-of-show-next.css), as sparse lists grow (rows-grow.ts, #980). Kept
- * only while every row still fits and no title that was whole is cut; a rail keeps frame 10b's
- * small lines, its room is less.
+ * only while every row still fits and no title that was whole is cut. A rail its rows fill keeps
+ * frame 10b's small lines, its room is less; a rail with one row grows too.
  */
 function growAgenda(box: HTMLElement, list: HTMLElement | null): void {
   const pages = box.querySelector(":scope > .lanstage-widget__pages");

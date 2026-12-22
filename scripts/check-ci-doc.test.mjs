@@ -2,7 +2,7 @@
 // renamed, a `needs:` dropped, another job marked required) and on this repo.
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -45,6 +45,40 @@ test("jobs: name or id, needs in all three forms, inline matrix lists expanded",
     { id: "listed", names: ["lint (kit-ts)", "lint (kit-py)"], needs: ["plain", "named"] },
     { id: "computed", names: ["module (<module>)"], needs: ["listed", "named"] },
   ]);
+});
+
+test("jobs: a block list at the key's own indent, and comments after the needs", () => {
+  const text = [
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-latest",
+    "  b:",
+    "    needs: a # the build",
+    "  c:",
+    "    needs: [a, b] # both",
+    "  d:",
+    "    needs:",
+    "    - a",
+    "    - c # last",
+    "    steps:",
+    "      - run: true",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    jobs(text).map((j) => j.needs),
+    [[], ["a"], ["a", "b"], ["a", "c"]],
+  );
+});
+
+test("run through a symlinked checkout, the check still runs", () => {
+  const dir = mkdtempSync(join(tmpdir(), "check-ci-doc-link-"));
+  try {
+    symlinkSync(join(ROOT, "scripts"), join(dir, "link"));
+    const r = spawnSync(join(dir, "link", "check-ci-doc"), [join(dir, "nowhere")], { encoding: "utf8" });
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("checkRows: check, workflow, required and needs; another shape is reported", () => {

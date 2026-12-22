@@ -60,6 +60,20 @@ async function listed(deps: AppDeps, id: string): Promise<Game | null> {
   return g === null || g.status === "hidden" ? null : g;
 }
 
+/**
+ * The game a merged one ended in, through every merge since (A into B, then B into C); null when
+ * that game is not listed. The seen set only guards a broken row: merges go into active games.
+ */
+async function mergedEnd(deps: AppDeps, id: string): Promise<Game | null> {
+  const seen = new Set<string>();
+  let g = await listed(deps, id);
+  while (g !== null && g.status === "merged" && g.merged_into !== undefined && !seen.has(g.id)) {
+    seen.add(g.id);
+    g = await listed(deps, g.merged_into);
+  }
+  return g === null || g.status === "merged" ? null : g;
+}
+
 async function following(deps: AppDeps, c: Counts, follows: Set<string> | null): Promise<Html[]> {
   const out: Html[] = [];
   for (const id of follows ?? []) {
@@ -236,10 +250,10 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
       fromGame ? `${PREFIX}${id}` : `${PREFIX}${q ? `?q=${encodeURIComponent(q)}` : ""}`;
     const session = await caller(deps, request);
     if (session === null) return reply.redirect(signInTo(back(asked)), 303);
-    const g = await listed(deps, asked);
-    if (g === null) return notListed(request, reply, true);
     // A page opened before a crew merge: the follow goes where Notify moved the old ones.
-    const id = g.status === "merged" && g.merged_into !== undefined ? g.merged_into : g.id;
+    const g = await mergedEnd(deps, asked);
+    if (g === null) return notListed(request, reply, true);
+    const id = g.id;
     const here = back(id);
     const saved = await deps.person.follow(askerOf(request.headers), id, on);
     const sep = here.includes("?") ? "&" : "?";

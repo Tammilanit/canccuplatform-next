@@ -17,7 +17,9 @@ export async function layout(page, [width, height]) {
 /**
  * The rail is a pool box (#923 D4): it picks from the zone's pool, 40 s a turn (D13), so which
  * widget it shows at a moment depends on the clock. The shot waits for a filled rail, any pool
- * widget and not its idle logo.
+ * widget and not its idle logo. In the Hero layout the band shows that logo while the hero holds
+ * the run of show (hero-rail.ts), so the `hero` shot waits that turn out on purpose: the pinned
+ * view `hero-run-of-show` (hero-run-of-show.mjs) shoots and measures that page every run.
  */
 const RAIL_FILLED =
   ".lanstage-region--rail > .lanstage-widget.lanstage-is-active:not(.lanstage-widget--logo)";

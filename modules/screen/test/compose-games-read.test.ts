@@ -93,6 +93,26 @@ describe("the games reads", () => {
     expect(w.reads.surges).toBe(3);
   });
 
+  // Waiting for games to store the minute is pointless when it cannot answer, or stores no more
+  // minutes (switched off with a surge still open): each counted minute reads once, no more.
+  it("stops waiting for a counted minute games does not answer or no longer stores", async () => {
+    const upTo = (at: number) => [{ ...surge, minutes: [{ at: new Date(at).toISOString(), players: 5 }] }]; // prettier-ignore
+    const counted = T0 + 30_000;
+    const mark = (w: ReturnType<typeof world>) => gamesMoved(w.kv, "alpha", "bot.presence.counted", { counted_at: new Date(counted).toISOString() }); // prettier-ignore
+    for (const answer of [null, upTo(counted - 10 * 60_000)]) {
+      const w = world();
+      w.answers.surges = upTo(T0 - 60_000);
+      await w.read(T0);
+      await mark(w);
+      w.answers.surges = answer;
+      const behind = await w.read(T0 + 31_000);
+      expect(w.reads.surges).toBe(2);
+      expect(behind.changesAt).not.toBe(T0 + 61_000);
+      await w.read(T0 + 61_000);
+      expect(w.reads.surges).toBe(2);
+    }
+  });
+
   it("keeps a newer minute's mark counted while a read clears the one before", async () => {
     const w = world();
     const upTo = (at: number) => [{ ...surge, minutes: [{ at: new Date(at).toISOString(), players: 5 }] }]; // prettier-ignore

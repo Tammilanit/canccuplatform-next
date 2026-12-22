@@ -3,7 +3,7 @@
 // `review-gate` required, the two checks the main ruleset requires. The doc went stale with
 // almost every CI change; this makes the next drift fail. Text, not a YAML parser, as in
 // .github/scripts/ci-umbrella.mjs: it runs on a bare node with no install.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -33,18 +33,21 @@ export function jobs(text) {
   return out;
 }
 
-// `needs: a`, `needs: [a, b]` or a block list of `- a` lines.
+// `needs: a`, `needs: [a, b]` or a block list of `- a` lines, at the key's indent or deeper; a
+// ` # comment` after any of them is YAML's, not a need.
+const uncommented = (s) => s.replace(/(^|\s)#.*$/, "").trim();
 function needsOf(block) {
-  const line = block.match(/^    needs:[ \t]*(.*?)\s*$/m);
+  const line = block.match(/^    needs:(.*)$/m);
   if (!line) return [];
-  if (line[1].startsWith("[")) return line[1].slice(1, -1).split(",").map((v) => v.trim()).filter(Boolean);
-  if (line[1]) return [line[1]];
+  const value = uncommented(line[1]);
+  if (value.startsWith("[")) return value.slice(1, -1).split(",").map((v) => v.trim()).filter(Boolean);
+  if (value) return [value];
   const after = block.slice(line.index + line[0].length).split("\n").slice(1);
   const list = [];
   for (const l of after) {
-    const m = l.match(/^      - ([\w-]+)\s*$/);
+    const m = l.match(/^ {4,}- (.*)$/);
     if (!m) break;
-    list.push(m[1]);
+    list.push(uncommented(m[1]));
   }
   return list;
 }
@@ -153,4 +156,5 @@ export function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main(process.argv.slice(2)));
+// Through a symlinked checkout too: import.meta.url is the real path, argv[1] the link's.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) process.exit(main(process.argv.slice(2)));
