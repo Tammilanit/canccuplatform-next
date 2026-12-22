@@ -29,6 +29,8 @@ import { sessionExtras, sessionOrder } from "./screen-window.js";
 import type { Missing } from "./where-to-go.js";
 import { finalOf, podiumOf, roundAt, roundsOf, scoreOf, scoringMatches } from "./screen-extras.js";
 import { revealContent } from "./screen-reveal.js";
+import { progressOf } from "./screen-progress.js";
+import { aboutOf, countdownSessions, leaderboardOf, struckSessions } from "./screen-sessions.js";
 
 const DAY = 24 * 3_600_000;
 const named = (names: string[]) => names.map((name) => ({ name }));
@@ -229,26 +231,6 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season, around: 
   }
 }
 
-function progressOf(l: Loaded | undefined) {
-  const run = l?.s.run;
-  if (l === undefined || run == null || !isBracket(l.s) || run.state !== "locked") return null;
-  const round = Math.max(1, ...run.rounds.map((r) => r.number));
-  const rounds = run.format?.rounds.length ?? round;
-  const total =
-    run.format?.rounds.reduce((a, r) => a + (r.groups?.length ?? 1), 0) ?? run.matches.length;
-  const doneCount = run.matches.filter((m) => m.state === "scored").length;
-  return {
-    title: sessionName(l.s),
-    session: { id: l.s.id, name: sessionName(l.s) },
-    round,
-    rounds,
-    matches_done: doneCount,
-    matches_total: total,
-    teams_left: sessionView(l).teams_left,
-    text: `Round ${String(round)} of ${String(rounds)} · ${String(doneCount)} of ${String(total)} matches done`,
-  };
-}
-
 function bracketOf(l: Loaded | undefined) {
   const run = l?.s.run;
   if (l === undefined || run == null || run.matches.length === 0) return null;
@@ -257,6 +239,41 @@ function bracketOf(l: Loaded | undefined) {
     session: { id: l.s.id, game_name: l.s.game_name, status: l.s.status },
     matches: run.matches.map((m) => bracketMatch(run, m)),
   };
+}
+
+const finalistsOf = (final: Loaded | undefined, season: Season | undefined) =>
+  final === undefined || season === undefined || season.finalists.length === 0
+    ? null
+    : { title: "The finalists", final: sessionRef(final), cards: season.finalists };
+
+/**
+ * Each of the event's tournaments on its own, for a box tied to one (#1495, D9): what the
+ * defaults show of the most important one, from its own sessions of the window.
+ */
+async function tournamentsOf(
+  c: SqlClient,
+  sessions: Loaded[],
+  final: Loaded | undefined,
+  seasons: Map<string, Season>,
+) {
+  // prettier-ignore
+  const { rows } = await c.query(`SELECT id, name FROM tournament_tournaments ORDER BY name, id`); // prettier-ignore
+  const out = [];
+  for (const { id, name } of rows as { id: string; name: string }[]) {
+    const own = sessions.filter((l) => l.s.tournament_id === id);
+    const { running, latest } = aboutOf(own);
+    const shown = running ?? latest ?? own[0];
+    const ownFinal = final?.s.tournament_id === id ? final : undefined;
+    out.push({
+      id,
+      name,
+      leaderboard: await leaderboardOf(c, shown, seasons.get(id)?.standings),
+      bracket: bracketOf(running ?? latest),
+      progress: await progressOf(c, running ?? latest),
+      finalists: finalistsOf(ownFinal, seasons.get(id)),
+    });
+  }
+  return out;
 }
 
 const isoOrNull = (t: number | null) =>
@@ -318,11 +335,9 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
   const shots = await footageOn(c, phase === null ? "" : chosen?.kind === "scoring" || played ? chosen.l.s.id : null, nowDate, played ? LIVE_SLOT_MS : SLOT_MS); // prettier-ignore
   if (phase !== null && shots !== null) Object.assign(phase, { footage: shots.footage });
   if (phase !== null && played) Object.assign(phase, { footage_rotates: shots?.rotates === true });
-  const running = sessions.find((l) => l.s.run?.state === "locked");
-  const latest = [...sessions].reverse().find((l) => l.s.status === "finished" && !l.s.is_final);
+  const { running, latest } = aboutOf(sessions);
   const shown = chosen?.l ?? running ?? latest ?? sessions[0];
   const board = shown === undefined ? undefined : season(shown);
-  const finalSeason = final === undefined ? undefined : season(final);
   const next = [changesAt(sessions, now), shots?.next ?? null]
     .filter((t): t is number => t !== null)
     .reduce<number | null>((a, t) => (a === null || t < a ? t : a), null);
@@ -333,24 +348,13 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
   return {
     phase,
     bracket: bracketOf(running ?? latest),
-    leaderboard:
-      board === undefined || board.standings.length === 0 || shown === undefined
-        ? null
-        : {
-            title: `${shown.t.name} standings`,
-            tournament_id: shown.s.tournament_id,
-            rows: board.standings.slice(0, 10).map((r) => ({
-              rank: r.rank,
-              name: r.person.name,
-              points: r.points,
-              is_finalist: r.is_finalist,
-            })),
-          },
-    progress: progressOf(running),
-    finalists:
-      final === undefined || finalSeason === undefined || finalSeason.finalists.length === 0
-        ? null
-        : { title: "The finalists", final: sessionRef(final), cards: finalSeason.finalists },
+    leaderboard: await leaderboardOf(c, shown, board?.standings),
+    progress: await progressOf(c, running ?? latest),
+    finalists: finalistsOf(final, final === undefined ? undefined : season(final)),
+    // Additive (#1495): a countdown's session, what was struck, and each tournament for a pin.
+    sessions: countdownSessions(sessions),
+    struck: await struckSessions(c, nowDate),
+    tournaments: await tournamentsOf(c, sessions, final, seasons),
     // The evening's stories (#950): spotlights, stat highlights, rivalry, climber, recap, moments.
     ...show,
     footage_spotlight: phase === null ? (shots?.footage ?? null) : null,
