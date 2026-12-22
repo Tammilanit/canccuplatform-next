@@ -85,6 +85,7 @@ TESTS=(
   "the demo's recorded feed makes a surge: Moments' hot game is on the main zone and a follower's phone gets the push"
   "the Games pages answer under /games/, the bare /games redirects and games' own paths stay hidden"
   "a main game leads the hub's Games list and Tournament's game picker"
+  "gate slot 1: a part down is one fake-Discord message, acked from its button by the superadmin, edited to back; Stack health on the tailnet only"
 )
 # Whose test each is, in TESTS' order: `platform` always runs; a test of several modules runs
 # for any of them.
@@ -94,7 +95,7 @@ TAGS=(
   platform screen soak admin platform platform "agenda notify" "agenda notify"
   moments moments platform "pizza notify" "pizza screen notify" platform moments bot bot bot
   "moments bot" "pizza bot" "screen bot" "theming bot" "games notify" "games moments notify screen"
-  games "games tournament"
+  games "games tournament" "admin bot"
 )
 # TAGS pairs with TESTS by position: a test added without its tag would run every later one under
 # its neighbour's module.
