@@ -82,4 +82,10 @@
     font-size: var(--lanstage-type-meta);
     color: var(--lanstage-color-text-muted);
   }
+
+  /* A "next N h" the heading's words would run under (timeline-fit.ts, placeSpan). */
+  .lanstage-widget--agenda_timeline:has(.lanstage-widget__stair > li)
+    .lanstage-widget__span-text--off {
+    display: none;
+  }
 }
