@@ -288,3 +288,34 @@ async def test_the_webhook_says_who_acked_and_that_it_is_back(world: World) -> N
     [shown] = body["embeds"]
     assert shown["title"] == "Screen dev1 in Lobby is back"
     assert shown["description"].endswith("Acked by <@100000000000000902>.")
+
+
+async def test_a_deleted_digest_is_replaced_once_and_the_new_one_counts_on(world: World) -> None:
+    """The cap edits the newest digest: after the first is deleted in Discord, its 404 posts one
+    new digest, and the next alerts count on that one instead of posting a digest each."""
+    hook = Hook()
+    fallback(world, hook)
+    for n in range(1, 12):
+        await queue(world, dark(n))
+    world.clock[0] = START + WAIT
+    await world.alerts._flush("demo")  # type: ignore[union-attr]
+    gone = {"m11"}  # the first digest
+    base = hook.handler
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "PATCH" and request.url.path.rsplit("/", 1)[-1] in gone:
+            hook.calls.append((request.method, str(request.url), json.loads(request.content)))
+            return httpx.Response(404, json={"message": "Unknown Message"})
+        return base(request)
+
+    hook.handler = handler  # type: ignore[method-assign]
+    fallback(world, hook)
+    for n, minutes in ((12, 2), (13, 3), (14, 4)):
+        await queue(world, dark(n))
+        world.clock[0] = START + WAIT * minutes
+        await world.alerts._flush("demo")  # type: ignore[union-attr]
+    digests = [c for c in hook.calls if c[0] == "POST" and "more alert" in str(c[2])]
+    assert len(digests) == 2
+    method, url, body = hook.calls[-1]
+    assert method == "PATCH" and "/messages/m11" not in url
+    assert body["embeds"][0]["description"].startswith("3 more alerts")

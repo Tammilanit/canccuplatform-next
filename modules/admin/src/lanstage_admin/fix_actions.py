@@ -8,17 +8,22 @@ the row and the audit entry is Screen's."""
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
 from lanstage_kit import KitError, new_id
 
 from .alert_store import Scope
-from .fix_engine import ACTION_WORDS, NOT_OPS_PARTS, FixEngine
+from .fix_engine import ACTION_WORDS, NOT_OPS_PARTS, UNEXPECTED, FixEngine
 from .fix_guard import LiveWork, live_work
 from .fix_rules import RULES
 from .fix_store import FixRow
+from .health import Check
 from .pages import part_name
+
+log = logging.getLogger("lanstage.admin")
 
 
 class ConfirmRequired(KitError):
@@ -45,15 +50,21 @@ def confirmed(part: str, typed: str | None) -> bool:
 
 
 class FixActions:
-    def __init__(self, engine: FixEngine) -> None:
+    def __init__(self, engine: FixEngine, checked: Callable[[], Check | None]) -> None:
+        """`checked`: this container's latest health check (HealthWatch.latest). Every container
+        checks for itself; the alert engine's facts are only the lease holder's."""
         self.engine = engine
         self.alerts = engine.alerts
         self.clients = engine.clients
+        self._checked = checked
 
     def parts(self) -> set[str]:
-        """The parts admin checks that the sidecar may touch."""
-        found = {s.removeprefix("part:") for s in self.alerts.parts.facts}
-        return found - NOT_OPS_PARTS
+        """The parts admin checks that the sidecar may touch; none without the sidecar
+        (LANSTAGE_OPS_URL), whose every answer would be 503."""
+        check = self._checked()
+        if check is None or not self.clients.has("ops"):
+            return set()
+        return {p.key for p in check.parts} - NOT_OPS_PARTS
 
     def _part(self, part: str) -> str:
         if part not in self.parts():
@@ -98,6 +109,10 @@ class FixActions:
             detail, result = await self._act(scope, subject, action, user), "done"
         except KitError as exc:
             detail, result = exc.message, "failed"
+        except Exception:
+            # The row is committed as `running`: anything else fails it too, never leaves it.
+            log.exception("a fix failed", extra={"action": action})
+            detail, result = UNEXPECTED, "failed"
         await self.engine.store.finish(scope, row.id, result, detail)
         said = f"{ACTION_WORDS[action]}: {detail}"
         await self.alerts.note(scope, subject, "fix_asked", said, by=user)
@@ -124,6 +139,10 @@ class FixActions:
         if rule not in RULES or (part is not None) != (rule == "restart_down_part"):
             raise KitError("no such rule", status=404, code="not_found")
         key = rule if part is None else f"{rule}:{self._part(part)}"
-        changes = {"on": {"old": None, "new": on}}
+        # The key's own value, as its switch shows it: a part's is apart from the rule's.
+        was = (await self.engine.store.switches()).get(key, RULES[rule].default_on)
+        if was == on:
+            return  # nothing changes, so nothing to audit
+        changes = {"on": {"old": was, "new": on}}
         await self.alerts.audited_change(None, user, "admin.fix_rule.changed", key, changes)
         await self.engine.store.set_switch(key, on, user, self.alerts.clock())

@@ -94,12 +94,18 @@ class FixStore(Protocol):
 
     async def forget_tenant(self, tenant: str) -> None: ...
 
+    async def close_stale(self, scope: Scope, before: datetime) -> int:
+        """Fail the tries still `running` that started before then: an admin that died between
+        a try's row and its finish left them. They still count as tries. Returns how many."""
+        ...
+
     async def sweep_platform(self, before: datetime) -> int:
         """The platform's fix rows older than its retention; an event's go with the event."""
         ...
 
 
 TRIES = ("running", "done", "failed")
+STALE_DETAIL = "admin stopped before it finished"
 
 
 class MemoryFixStore:
@@ -147,6 +153,13 @@ class MemoryFixStore:
     async def forget_tenant(self, tenant: str) -> None:
         self.rows.pop(tenant, None)
         self.track_rows.pop(tenant, None)
+
+    async def close_stale(self, scope: Scope, before: datetime) -> int:
+        rows = self.rows.get(scope, [])
+        stale = [n for n, r in enumerate(rows) if r.result == "running" and r.at < before]
+        for n in stale:
+            rows[n] = replace(rows[n], result="failed", detail=STALE_DETAIL)
+        return len(stale)
 
     async def sweep_platform(self, before: datetime) -> int:
         kept = [r for r in self.rows.get(None, []) if r.at >= before]

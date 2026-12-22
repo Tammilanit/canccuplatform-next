@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Mapping
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from lanstage_kit import KitError, new_id
 
@@ -36,6 +36,10 @@ ACTION_WORDS = {
 # render pool, which screen's health reports but which carries no `lanstage.part` label.
 NOT_OPS_PARTS = frozenset({"admin", RENDER_PART})
 SHARED_DEPS = ("postgres:", "valkey:")  # a part down because of these waits for them
+# A try still `running` after this was left by an admin that died before its finish (a restart
+# takes 40 s at most, fix_clients.RESTART_TIMEOUT_S): the round closes it as failed.
+STALE_AFTER = timedelta(minutes=5)
+UNEXPECTED = "an unexpected error"
 Triggers = dict[str, tuple[str, bool]]  # subject: (its name, whether the rule's trigger holds)
 
 
@@ -51,7 +55,7 @@ class FixEngine:
         self.alerts = alerts
         self.clients = clients
         self.clock = clock
-        self._work: list[LiveWork] | None = None
+        self._work: dict[str | None, list[LiveWork]] = {}
 
     async def facts(self, scope: Scope) -> Mapping[str, Fact]:
         """The alert engine's extra facts: a subject whose fix gave up or waits."""
@@ -66,14 +70,20 @@ class FixEngine:
 
     async def tick(self) -> None:
         now = self.clock()
-        self._work = None  # what runs live, read once a round and only when a guard asks
+        self._work = {}  # what runs live, read once a round and only when a guard asks
         switches = await self.store.switches()
-        if self.alerts.parts.checked and self.clients.has("ops"):
-            rule = RULES["restart_down_part"]
-            await self._round(None, rule, self._parts(switches, rule), now)
+        try:
+            await self.store.close_stale(None, now - STALE_AFTER)
+            if self.alerts.parts.checked and self.clients.has("ops"):
+                rule = RULES["restart_down_part"]
+                await self._round(None, rule, self._parts(switches, rule), now)
+        except Exception:
+            # The platform's trouble never holds the events' fixes.
+            log.exception("fixes of the platform failed")
         live = await self.alerts.others.live()
         for tenant in sorted({*await self.alerts.store.alert_tenants(), *live}):
             try:
+                await self.store.close_stale(tenant, now - STALE_AFTER)
                 facts = await self.alerts.store.facts(tenant)
                 for rule in (RULES["reload_stuck_screen"], RULES["reconnect_bot"]):
                     on = switch_on(switches, rule.key)
@@ -104,8 +114,11 @@ class FixEngine:
             if not triggered and track == Track():
                 continue
             guard_clear = True
+            # Restarting a down part drops nothing its outage has not (fix_guard): its own read
+            # is left out of its guard.
+            skip = subject.removeprefix("part:") if rule.action == "restart" else None
             if rule.guarded and triggered:
-                guard_clear = clear(await self.live())
+                guard_clear = clear(await self.live(skip))
             runs = await self.store.runs(scope, rule.key, subject, now - WINDOW)
             out = step(
                 rule,
@@ -124,16 +137,16 @@ class FixEngine:
                 detail = (
                     f"after {rule.max_tries} tries"
                     if out.do == "gave_up"
-                    else said(await self.live())
+                    else said(await self.live(skip))
                 )
                 row = FixRow(new_id(), now, subject, name, rule.action, out.do, rule.key)
                 await self.store.add(scope, replace(row, detail=detail))
                 await self.alerts.note(scope, subject, f"fix_{out.do}", detail)
 
-    async def live(self) -> list[LiveWork]:
-        if self._work is None:
-            self._work = await live_work(self.alerts.others, self.clients)
-        return self._work
+    async def live(self, skip: str | None = None) -> list[LiveWork]:
+        if skip not in self._work:
+            self._work[skip] = await live_work(self.alerts.others, self.clients, skip)
+        return self._work[skip]
 
     async def _try(
         self, scope: Scope, rule: Rule, subject: str, name: str, now: datetime, track: Track
@@ -148,6 +161,11 @@ class FixEngine:
                 # Not this event's to reconnect (contracts/bot.md, Reconnect): no more tries,
                 # and no alert, until it is back.
                 await self.store.save_track(scope, rule.key, subject, replace(track, idle=True))
+        except Exception:
+            # Anything else (a module answering 200 without JSON) fails the try too: the row
+            # committed as `running` is finished here, never left running.
+            log.exception("an auto-fix failed", extra={"rule": rule.key})
+            detail, result = UNEXPECTED, "failed"
         await self.store.finish(scope, row.id, result, detail)
         await self.alerts.note(scope, subject, "fix_ran", f"{ACTION_WORDS[rule.action]}: {detail}")
 

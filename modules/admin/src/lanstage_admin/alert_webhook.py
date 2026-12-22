@@ -138,7 +138,12 @@ class Fallback:
     async def _capped(
         self, scope: Scope, row: Delivery, url: str, now: datetime, sent: list[Delivery]
     ) -> Delivery:
-        held = next((r for r in sent if r.how == "digest" and r.message_id), None)
+        # The newest digest: an older one may be deleted in Discord, and its 404 already led to
+        # the newer one (a stable sort keeps the later of two at the same time last).
+        digests = sorted(
+            (r for r in sent if r.how == "digest" and r.message_id), key=lambda r: r.sent_at or now
+        )
+        held = digests[-1] if digests else None
         if held is not None and held.message_id is not None:
             count = held.count + 1
             if await self._edit(url, held.message_id, {"embeds": [digest(count)]}):

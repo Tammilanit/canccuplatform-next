@@ -32,6 +32,7 @@ class Need:
     meta: str
     action: tuple[str, str]  # (label, href)
     rank: tuple[int, int, str]  # acked, how bad, since: lower comes first
+    more: str = HEALTH  # the page that lists every row of its kind, where "+n more" leads
 
 
 def ranked(incidents: Iterable[Incident], now: datetime) -> list[Incident]:
@@ -81,6 +82,7 @@ def food_needs(
                 " · ".join(p for p in (held, place, closed_at) if p),
                 ("Open order", f"/pizza/crew/orders/{order.get('id')}"),
                 (0, 1, at.isoformat()),
+                "/pizza/crew",  # Health never lists food orders: Food's crew page does
             )
         )
     return found
@@ -104,7 +106,9 @@ def needs_section(needs: Sequence[Need] | None, *, health: bool) -> str:
         rows = "".join(map(_row, found[:SHOWN]))
         more = len(found) - SHOWN
         if more > 0:
-            rows += f'<li class="lanstage-needs__row"><a href="{HEALTH}">+{more} more</a></li>'
+            # To the list of the first row left out: Health keeps the incidents, Food its orders.
+            href = esc(found[SHOWN].more)
+            rows += f'<li class="lanstage-needs__row"><a href="{href}">+{more} more</a></li>'
         body = f'<ul class="lanstage-list lanstage-needs">{rows}</ul>'
     return (
         f'<section aria-labelledby="home-needs-you">{head}'

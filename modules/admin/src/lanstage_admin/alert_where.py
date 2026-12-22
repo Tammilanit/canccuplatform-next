@@ -1,13 +1,14 @@
 """Where an event's alerts go in Discord, as Alert settings shows it (#1303; plan-alert-settings,
 D4 of the step 10 plan): the `alerts` channel and the `alert_role` role are the bot's purposes,
 kept by the bot, so admin reads their names from the bot's own `GET /api/bot/guild/purposes` as
-the person (their cookie, on the event's hostname): the bot checks the right and the event's admin
-access. Any refusal or failure shows no names, and the page points at the Discord page instead."""
+the person (their cookie and their address as Caddy forwarded it, on the event's hostname): the
+bot checks the right and the event's admin access, whose `restricted` mode reads that address.
+Any refusal or failure shows no names, and the page points at the Discord page instead."""
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 
 import httpx
@@ -23,15 +24,16 @@ class Targets:
     """The `alert_role` role's name; None: Down alerts mention nobody."""
 
 
-Purposes = Callable[[str, str | None], Awaitable[Targets | None]]
-"""(the event's hostname, the person's cookie) -> what the bot says, or None."""
+Purposes = Callable[[str, Mapping[str, str]], Awaitable[Targets | None]]
+"""(the event's hostname, the person's request headers) -> what the bot says, or None."""
+FORWARDED = ("cookie", "x-forwarded-for")
 
 
 def bot_purposes(base_url: str, http: httpx.AsyncClient) -> Purposes:
     url = base_url.rstrip("/") + "/api/bot/guild/purposes"
 
-    async def read(host: str, cookie: str | None) -> Targets | None:
-        headers = {"host": host} | ({"cookie": cookie} if cookie else {})
+    async def read(host: str, asked: Mapping[str, str]) -> Targets | None:
+        headers = {"host": host} | {k: asked[k] for k in FORWARDED if asked.get(k)}
         try:
             response = await http.get(url, headers=headers)
         except httpx.HTTPError as exc:

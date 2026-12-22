@@ -73,6 +73,13 @@ def heading(inc: Incident, now: datetime, zone: str, names: Mapping[str, str]) -
     )
 
 
+def _sentences(*bits: str) -> str:
+    """The bits as sentences: one that runs into the next ends with a full stop."""
+    found = [b for b in bits if b]
+    ended = [b if b.endswith((".", "!", "?", '"')) else f"{b}." for b in found[:-1]]
+    return " ".join([*ended, *found[-1:]])
+
+
 def _timeline(inc: Incident, zone: str, names: Mapping[str, str]) -> str:
     rows = []
     for t in inc.timeline:
@@ -84,7 +91,7 @@ def _timeline(inc: Incident, zone: str, names: Mapping[str, str]) -> str:
         if who:
             title = f"{title} by {who}"
         note = f'"{t["note"]}"' if t.get("note") else ""
-        sub = " ".join(x for x in (str(t.get("fix") or ""), sub, note) if x)
+        sub = _sentences(str(t.get("fix") or ""), sub, note)
         at = datetime.fromisoformat(str(t["at"]))
         rows.append(
             f'<li class="lanstage-timeline__row lanstage-timeline__row--{esc(what)}">'

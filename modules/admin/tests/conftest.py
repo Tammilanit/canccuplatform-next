@@ -308,7 +308,7 @@ def world(tmp_path: Path) -> World:
     )
     fix_engine = FixEngine(MemoryFixStore(), alerts, FakeClients(), lambda: clock[0])
     alerts.extra = fix_engine.facts
-    fixes = FixActions(fix_engine)
+    fixes = FixActions(fix_engine, lambda: watch.latest)
     app = create_app(
         service,
         watch,

@@ -221,14 +221,41 @@ async def sweep(alerts: AlertEngine, fixes: FixEngine) -> int:
     return await alerts.sweep() + await fixes.store.sweep_platform(before)
 
 
-async def lease_round(alerts: AlertEngine, fixes: FixEngine, watch: HealthWatch) -> None:
-    """One round of the one engine: the alerts, then the fixes on the facts it just kept. The
-    fixes' trouble never holds the alerts' storage read or sweep."""
+class FixRounds:
+    """The fixes' rounds, in a task of their own and one at a time. A restart takes up to 40 s
+    (fix_clients.RESTART_TIMEOUT_S) and parts restart one after another: inside the lease round
+    that would stall the alert ticks and let the 30 s lease run out (alert_lease). A round still
+    running when the lease moves on finishes; the next holder's tries count its `running` rows,
+    so the cooldown keeps them from trying the same subject again."""
+
+    def __init__(self) -> None:
+        self.task: asyncio.Task[None] | None = None
+
+    def start(self, fixes: FixEngine) -> None:
+        if self.task is None or self.task.done():
+            self.task = asyncio.create_task(self._round(fixes))
+
+    @staticmethod
+    async def _round(fixes: FixEngine) -> None:
+        try:
+            await fixes.tick()
+        except Exception:
+            log.exception("fixes round failed")
+
+    async def stop(self) -> None:
+        if self.task is not None:
+            self.task.cancel()
+            await asyncio.gather(self.task, return_exceptions=True)
+
+
+async def lease_round(
+    alerts: AlertEngine, fixes: FixEngine, watch: HealthWatch, rounds: FixRounds
+) -> None:
+    """One round of the one engine: the alerts, then a fixes round on the facts it just kept,
+    unless the last one still runs. The fixes' trouble never holds the alerts' storage read or
+    sweep."""
     await alerts.tick(watch.latest)
-    try:
-        await fixes.tick()
-    except Exception:
-        log.exception("fixes round failed")
+    rounds.start(fixes)
 
 
 async def serve() -> None:
@@ -306,7 +333,7 @@ async def serve() -> None:
         if dev_store is None
         else DevSignIn(auth, dev_store, config.version, tailscale_cidrs()),
         alerts=alerts,
-        fixes=FixActions(fixes),
+        fixes=FixActions(fixes, lambda: watch.latest),
     )
 
     async def drop_cached_tenants(event: Event) -> None:
@@ -326,10 +353,11 @@ async def serve() -> None:
     server = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=8080, log_config=None))
     watching = asyncio.create_task(watch.run())
     # One engine at a time (E15): every container tries for the lease each round.
+    fix_rounds = FixRounds()
     engine_round = asyncio.create_task(
         alert_lease.run(
             alert_lease.ValkeyLease.from_url(config.valkey_url),
-            lambda: lease_round(alerts, fixes, watch),
+            lambda: lease_round(alerts, fixes, watch, fix_rounds),
             alerts.reconcile_storage,
             lambda: sweep(alerts, fixes),
         )
@@ -338,6 +366,7 @@ async def serve() -> None:
         await server.serve()
     finally:
         engine_round.cancel()
+        await fix_rounds.stop()
         watching.cancel()
         await watch.aclose()
         for subscription in subscriptions:

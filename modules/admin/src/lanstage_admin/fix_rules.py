@@ -88,7 +88,7 @@ class Track:
 
     since: datetime | None = None  # the trigger has held since
     gave_up_at: datetime | None = None
-    blocked_at: datetime | None = None  # said "blocked" in this stretch of trouble
+    blocked_at: datetime | None = None  # said "blocked" since the guard last cleared
     waiting: bool = False  # blocked now: the guard holds it
     idle: bool = False  # the action is not this subject's (a shared bot): nothing until it is back
     name: str = ""  # the subject's name, for the alert a gave-up or a block opens
@@ -122,7 +122,8 @@ def step(
         if track.blocked_at is not None:
             return Step(replace(track, waiting=True), "none")
         return Step(replace(track, blocked_at=now, waiting=True), "blocked")
-    track = replace(track, waiting=False)
+    # Clear: a later block is a new one, said and dated anew (its incident's since).
+    track = replace(track, waiting=False, blocked_at=None)
     recent = [r for r in runs if now - r < WINDOW]
     if len(recent) >= rule.max_tries:
         return Step(replace(track, gave_up_at=now), "gave_up")

@@ -35,6 +35,7 @@ async def checked(world: World) -> None:
     """One health check, so admin knows the stack's parts, and Stack health shows it."""
     check = Check(world.clock[0], (Part("screen", "ok"), Part("bot", "ok")))
     await engine(world).tick(check)
+    world.watch.latest = check
 
     async def current() -> Check:
         return check
@@ -200,6 +201,7 @@ async def test_screen_s_render_pool_has_no_actions_and_no_switch(
     sidecar can neither restart it nor read it (contracts/ops.md, Parts)."""
     check = Check(world.clock[0], (Part("screen", "ok"), Part("screen-render", "down")))
     await engine(world).tick(check)
+    world.watch.latest = check
 
     async def current() -> Check:
         return check
@@ -230,3 +232,55 @@ async def test_screen_s_render_pool_has_no_actions_and_no_switch(
         assert "/admin/stack/parts/screen/logs" in page
         assert "/admin/stack/parts/screen/restart" in page
     assert clients(world).calls == []
+
+
+async def test_part_actions_follow_this_container_s_own_check(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Every container checks the stack for itself; the alert engine's facts are only the lease
+    holder's. A container that never held the lease still offers each part's actions."""
+    check = Check(world.clock[0], (Part("screen", "ok"), Part("bot", "ok")))
+    world.watch.latest = check
+    assert fixes(world).alerts.parts.facts == {}
+    assert fixes(world).parts() == {"screen", "bot"}
+    session = await superadmin_session(world)
+    async with on_super(world, session) as browser:
+        assert (await browser.get("/stack/parts/bot/logs")).status_code == 200
+
+
+async def test_without_the_sidecar_no_part_offers_restart_logs_or_a_switch(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    await checked(world)
+    del clients(world).urls["ops"]  # LANSTAGE_OPS_URL not set
+    assert fixes(world).parts() == set()
+    session = await superadmin_session(world)
+    async with on_super(world, session) as browser:
+        stack = (await browser.get("/stack")).text
+        assert "/admin/stack/parts/screen/" not in stack
+        rules = (await browser.get("/api/admin/platform/fixes")).json()["rules"]
+        assert {r["key"]: r.get("parts") for r in rules}["restart_down_part"] == {}
+
+
+async def test_a_switch_s_audit_names_its_old_value_and_a_no_change_is_not_audited(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    await checked(world)
+    await fixes(world).set_switch("u_super", "restart_down_part", "bot", True)
+    assert last_audit(world)[-1] == {"on": {"old": False, "new": True}}
+    audited = len(world.audits)
+    await fixes(world).set_switch("u_super", "restart_down_part", "bot", True)
+    assert len(world.audits) == audited
+    await fixes(world).set_switch("u_super", "reload_stuck_screen", None, False)
+    assert last_audit(world)[-1] == {"on": {"old": True, "new": False}}
+
+
+async def test_an_unexpected_error_fails_the_fix_and_finishes_its_row(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    clients(world).refuse["reconnect"] = ValueError("Expecting value")
+    with pytest.raises(KitError) as failed:
+        await fixes(world).reconnect("demo", "u1")
+    assert failed.value.code == "fix_failed"
+    [done] = fixes(world).engine.store.rows["demo"]  # type: ignore[attr-defined]
+    assert (done.result, done.detail) == ("failed", "an unexpected error")
