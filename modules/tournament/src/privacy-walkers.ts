@@ -115,8 +115,9 @@ async function sessions(f: Forget): Promise<void> {
 async function reads(f: Forget): Promise<void> {
   if (f.names.all.size === 0) return;
   const paths = pathsOf("reads", "tournament_screens", "read");
+  // Locked: a read's answer written between this SELECT and the UPDATE would be lost.
   const { rows } = await f.c.query(
-    `SELECT id, match_id, session_id, read FROM tournament_screens WHERE read IS NOT NULL`,
+    `SELECT id, match_id, session_id, read FROM tournament_screens WHERE read IS NOT NULL FOR UPDATE`,
     [],
   );
   for (const r of rows as { id: string; match_id: string; session_id: string; read: unknown }[]) {
@@ -132,6 +133,14 @@ async function reads(f: Forget): Promise<void> {
  * walked, so a key the person has only in one of them is never missed.
  */
 async function sheets(f: Forget): Promise<void> {
+  // A crew save locks its session, then reads and writes the sheet whole (routes-scoring.ts).
+  // Those locks first: the walk reads what the last save committed, and the next save waits and
+  // reads what the walk wrote, so neither overwrites the other or puts the person back.
+  await f.c.query(
+    `SELECT id FROM tournament_sessions WHERE id IN (SELECT session_id FROM tournament_sheets)
+     ORDER BY id FOR UPDATE`,
+    [],
+  );
   const { rows } = await f.c.query(
     `SELECT match_id, session_id, decisions, published FROM tournament_sheets`,
     [],
@@ -201,6 +210,20 @@ async function answers(f: Forget): Promise<void> {
       json(unname(scrubAt(r.body, paths, here), here)),
     ]);
   }
+}
+
+/**
+ * The names the kept answers tie to the person (`gameNamesIn`), which their sheet may no longer
+ * have: each needs a placeholder of its own, read before any answer is scrubbed.
+ */
+export async function answerNamesOf(c: SqlClient, user: string): Promise<Set<string>> {
+  const { rows } = await c.query(
+    `SELECT body FROM tournament_idempotency WHERE strpos(body::text, $1) > 0`,
+    [user],
+  );
+  const found = new Set<string>();
+  for (const r of rows as { body: unknown }[]) gameNamesIn(r.body, user, found);
+  return found;
 }
 
 export const WALKERS: Record<Walker, (f: Forget) => Promise<void>> = {

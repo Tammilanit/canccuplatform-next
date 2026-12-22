@@ -22,7 +22,15 @@ describe("the instructions link field", () => {
     const pattern = /pattern="([^"]+)"/.exec(input)?.[1] ?? "";
     const takes = new RegExp(`^(?:${pattern})$`, "v");
     expect(takes.test("https://example.org/rules")).toBe(true);
-    for (const bad of ["http://example.org/rules", "example.org", "ftp://example.org"])
+    // The scheme in any case, as the API's `new URL` takes it and stores it normalised (#1416).
+    for (const good of ["HTTPS://example.org/rules", "Https://example.org"])
+      expect(takes.test(good), good).toBe(true);
+    for (const bad of [
+      "http://example.org/rules",
+      "HTTP://example.org",
+      "example.org",
+      "ftp://example.org",
+    ])
       expect(takes.test(bad), bad).toBe(false);
   });
 });

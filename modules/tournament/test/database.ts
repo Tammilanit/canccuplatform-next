@@ -45,13 +45,16 @@ export const TRUNCATE = `TRUNCATE ${TABLES.filter((t) => t !== "tournament_migra
  * Makes the C-collated database `name`, or takes the one there. Two runs against one shared
  * Postgres may make it at once: the loser's "already exists" (42P04, or 23505 when both passed
  * the catalogue check) means it is there. One made by hand with another collation is refused,
- * or the #1021 tests would pass without testing C.
+ * or the #1021 tests would pass without testing C. The provider is named: on a cluster whose
+ * default is `builtin`, the database made would otherwise be refused, and made again the same.
  */
 export async function cDatabase(admin: pg.Client, name: string): Promise<void> {
   const made = await admin.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [name]);
   if (made.rowCount === 0)
     await admin
-      .query(`CREATE DATABASE "${name}" TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C'`)
+      .query(
+        `CREATE DATABASE "${name}" TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER libc LOCALE 'C'`,
+      )
       .catch((e: unknown) => {
         if (!["42P04", "23505"].includes((e as { code?: string }).code ?? "")) throw e;
       });

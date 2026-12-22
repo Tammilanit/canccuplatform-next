@@ -144,7 +144,8 @@
       a member signed in, the crew's own members included (a draft until the game master adds it, D26 B;
       anyone else 409 `not_a_player`). Re-encoded without metadata, kept within the event's quota, and
       registered with matches as the same screenshot. Additive (#1276) the screen's `state` is `registering`
-      until matches has it; a retry with the same key answers the same screen and tries again.
+      until matches has it; a retry with the same key answers the same screen and tries again, or the
+      refusal again once matches refused it (#1416).
     parameters:
     - $ref: ../tournament.openapi.yaml#/components/parameters/IdempotencyKey
     - name: as
@@ -232,7 +233,8 @@
     summary: Read a score screen with the AI reader
     description: 'Right `tournament.crew.manage`. A draft of placements, names and per-player stats, kept on
       the screen; nothing counts until Score ready. 409 `reader_off`; 409 `match_scored` once the result
-      is published or the match is scored, before any read is taken; 429 `reader_limit`, 502
+      is published or the match is scored, and 409 `screen_registering` (additive, #1416) while the screen
+      is not yet in matches, before any read is taken; 429 `reader_limit`, 502
       `reader_key_rejected` or `reader_failed` with its `reason`, as pizza''s reader (contracts/pizza.md,
       The AI reader). Not idempotent by key: a retry reads again.'
     responses:

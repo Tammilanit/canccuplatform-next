@@ -121,7 +121,7 @@ describe.skipIf(!DATABASE_URL)("a score screen's upload and its registration wit
     expect(await screensLeft()).toBe(1);
   });
 
-  test("a decide refused once matches has the screenshot keeps the screen and its file", async () => {
+  test("a decide refused once matches has the screenshot keeps the screen and its file, as matches holds it", async () => {
     const heat = await lockedHeat(w, ["p1", "p2"]);
     const url = `${heat.base}/score-screens?as=crew`;
     w.matches.shots.decideLost = true;
@@ -130,7 +130,8 @@ describe.skipIf(!DATABASE_URL)("a score screen's upload and its registration wit
     (w.matches.shots as unknown as { keys: Map<string, unknown> }).keys.clear();
     const again = await upload(w, "mika", url, await png(), "up-key-gone");
     expect(again.statusCode).toBe(201);
-    expect(screenOf(again)).toMatchObject({ id: screenOf(first).id, state: "registering" });
+    // Matches holds it saved: so does our row, which leaves the uploader's retries (#1416).
+    expect(screenOf(again)).toMatchObject({ id: screenOf(first).id, state: "saved" });
     expect(w.matches.screenshots.map((x) => x.state)).toEqual(["saved"]);
     expect(await screensLeft()).toBe(1);
   });

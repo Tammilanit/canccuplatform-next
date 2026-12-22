@@ -89,6 +89,8 @@ describe.skipIf(!DATABASE_URL)("replacing and deleting a champions photo", () =>
     await expect(sweep()).rejects.toThrow("tenants down");
     expect([...w.files.bucket.keys()]).toEqual([old]);
     tenantsBack();
+    // The next upkeep, an hour on: a file that failed waits until then (#1416).
+    w.now = new Date(w.now.getTime() + 60 * 60_000);
     await sweep();
     expect(w.files.forgotten).toEqual([old]);
     expect(w.files.bucket.size).toBe(0);

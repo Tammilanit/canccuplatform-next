@@ -197,6 +197,88 @@ describe.skipIf(!DATABASE_URL)("game art", () => {
     expect(files()).toHaveLength(5);
   });
 
+  const upload = async (id: string, width = 800, height = 450) =>
+    w.app.inject({
+      method: "PUT",
+      url: `/api/games/catalogue/${id}/cover`,
+      headers: {
+        host: "demo.test",
+        cookie: "lanstage_session=moderator",
+        "content-type": "image/jpeg",
+      },
+      payload: await picture(width, height),
+    });
+
+  it("an upload before the sweep leaves the icon to the sweep", async () => {
+    expect((await upload(BLOCKS)).statusCode).toBe(200);
+    await sweep();
+    const g = await game(BLOCKS);
+    expect(g.art.icon).toMatchObject({ width: 256 });
+    expect(g.art.cover).toMatchObject({ width: 800 });
+  });
+
+  it("a moderator's Steam id brings Steam's art, never over the organiser's own", async () => {
+    await sweep();
+    expect((await upload(RACING)).statusCode).toBe(200);
+    const steam = async (id: string, sku: string) => {
+      const { revision } = await game(id);
+      const r = await w.call("moderator", "PATCH", `/api/games/catalogue/${id}`, {
+        revision,
+        store_ids: { steam: sku },
+      });
+      expect(r.statusCode).toBe(200);
+    };
+    w.art.set(`${STEAM}/1000005/library_hero.jpg`, await picture(3840, 1240));
+    w.art.set(`${STEAM}/1000003/library_hero.jpg`, await picture(1920, 620));
+    w.art.set(`${STEAM}/1000009/library_hero.jpg`, await picture(3000, 1000));
+    await steam(KART, "1000005");
+    await steam(BLOCKS, "1000003");
+    await steam(RACING, "1000009");
+    await sweep();
+    expect((await game(KART)).art.cover).toMatchObject({ width: 2560 });
+    expect((await game(BLOCKS)).art.cover).toMatchObject({ width: 1920 });
+    expect((await game(RACING)).art.cover).toMatchObject({ width: 800 });
+    const ready = Number(await scalar(pool, "SELECT coalesce(sum(bytes), 0)::int FROM games_art"));
+    expect(w.quota.used).toBe(ready);
+  });
+
+  it("a Steam id set while the sweep fetches the old picture is looked for next round", async () => {
+    w.art.set(`${STEAM}/1000003/library_hero.jpg`, await picture(1920, 620));
+    const fetch = w.deps.art.fetch;
+    let rearmed = false;
+    w.deps.art.fetch = async (url) => {
+      if (url === BLOCKS_COVER && !rearmed) {
+        rearmed = true;
+        const { revision } = await game(BLOCKS);
+        const r = await w.call("moderator", "PATCH", `/api/games/catalogue/${BLOCKS}`, {
+          revision,
+          store_ids: { steam: "1000003" },
+        });
+        expect(r.statusCode).toBe(200);
+      }
+      return fetch(url);
+    };
+    try {
+      await sweep();
+    } finally {
+      w.deps.art.fetch = fetch;
+    }
+    expect(rearmed).toBe(true);
+    await sweep();
+    expect((await game(BLOCKS)).art.cover).toMatchObject({ width: 1920 });
+  });
+
+  it("an upload whose audit fails gives its reserved bytes back", async () => {
+    await sweep();
+    const used = w.quota.used;
+    w.deps.audit = () => Promise.reject(new Error("tenants is down"));
+    expect((await upload(RACING)).statusCode).toBe(500);
+    expect(w.quota.used).toBe(used);
+    expect(await scalar(pool, "SELECT count(*)::int FROM games_art WHERE state <> 'ready'")).toBe(
+      0,
+    );
+  });
+
   it("an upload needs the moderate right and a picture of at most 2 MB", async () => {
     const send = (who: string, body: Buffer, type = "image/jpeg") =>
       w.app.inject({

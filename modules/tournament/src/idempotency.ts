@@ -60,6 +60,23 @@ export async function once(
   return answer;
 }
 
+/**
+ * Replaces a finished answer: a write whose step after its commit was refused (a score screen
+ * matches refused, screen-register.ts) answers its retry with the refusal, not with what it
+ * first committed.
+ */
+export async function restate(
+  c: SqlClient,
+  caller: string,
+  key: string,
+  answer: Answer,
+): Promise<void> {
+  await c.query(
+    `UPDATE tournament_idempotency SET status = $3, body = $4 WHERE caller = $1 AND key = $2`,
+    [caller, key, answer.status, JSON.stringify(answer.body ?? null)],
+  );
+}
+
 /** Keys older than a day go (hourly upkeep). */
 export async function dropOldKeys(c: SqlClient, now: Date): Promise<void> {
   await c.query(`DELETE FROM tournament_idempotency WHERE at < $1`, [

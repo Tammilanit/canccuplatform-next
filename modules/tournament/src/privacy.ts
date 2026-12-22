@@ -15,7 +15,7 @@ import { mine } from "./privacy-export.js";
 import { REMOVED, gameNamesOf, placeholdersOf } from "./privacy-names.js";
 import { PLACES } from "./privacy-places.js";
 import type { Place } from "./privacy-places.js";
-import { WALKERS } from "./privacy-walkers.js";
+import { WALKERS, answerNamesOf } from "./privacy-walkers.js";
 import type { Forget } from "./privacy-walkers.js";
 
 /** The statement that scrubs `p`, with the others of its table that share it; null for a walker's. */
@@ -66,7 +66,7 @@ const valueOf = (column: string, to: "null" | "removed", when?: string) => {
 async function forget(deps: AppDeps, c: SqlClient, tenant: string, user: string): Promise<void> {
   // Read before any place is scrubbed: the sheets' links and the game's names tie them to the person.
   const names = await gameNamesOf(c, user);
-  const removed = await placeholdersOf(c, names);
+  const removed = await placeholdersOf(c, names, await answerNamesOf(c, user));
   const f: Forget = { deps, c, tenant, names, whom: { user, entrants: [], names: names.all, removed } }; // prettier-ignore
   const done = new Set<string>();
   for (const p of PLACES) {

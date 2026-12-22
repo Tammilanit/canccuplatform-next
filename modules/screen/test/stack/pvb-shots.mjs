@@ -17,7 +17,7 @@ import { PVB_TOURNEY, PVB_TOURNEY_CHECKS, PVB_TOURNEY_DRAWN } from "./pvb-tourne
 import { PVB_REVEAL, PVB_REVEAL_CHECKS, PVB_REVEAL_DRAWN } from "./pvb-reveal.mjs";
 import { FRAME_CHECKS, runOfShow } from "./redesign-frames.mjs";
 import { REDESIGN_CHECKS, withChips } from "./redesign-shots.mjs";
-import { PVB_HOT, PVB_HOT_DRAWN } from "./pvb-hot-game.mjs";
+import { PVB_HOT, PVB_HOT_CHECKS, PVB_HOT_DRAWN } from "./pvb-hot-game.mjs";
 
 /** The theme the frames are drawn in; the others follow once Synthwave matches. */
 export const PVB_THEME = "synthwave";
@@ -149,6 +149,7 @@ export const PVB_CHECKS = {
   ...Object.fromEntries(CASCADE.map((n) => [`pvb-r2-01-rules-b-fit-cascade-${String(n)}`, cascadeFits])), // prettier-ignore
   ...PVB_TOURNEY_CHECKS,
   ...PVB_REVEAL_CHECKS,
+  ...PVB_HOT_CHECKS,
   // The lobby's list fits by the cascade: one nick too wide at the floor may end in "…".
   "pvb-tourney-r2-03a-lobby-12": cascadeFits,
   "pvb-tourney-r2-03c-lobby-60": cascadeFits,

@@ -11,6 +11,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { SqlClient } from "@lanstage/kit";
 import { conflict, notFound } from "./errors.js";
 import { keepFile, stageFile } from "./file-drops.js";
+import { keyOf, restate } from "./idempotency.js";
 import {
   CREW,
   checkWritable,
@@ -88,7 +89,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
       const caller = `user:${session.userId}`;
       let answer = await storedAnswer(deps, request, caller);
       if (answer === null) {
-        // Before anything is reserved or written: a refused upload leaves nothing to drop.
+        // Before anything is reserved or written: a refused upload mostly leaves nothing to drop.
         await deps.db.tenant(async (c) => {
           const ctx = await matchCtx(deps, c, tenant, p.session, p.match);
           await refuseScored(c, ctx);
@@ -105,6 +106,9 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
         const file = `${id}.${clean.ext}`;
         await stageFile(deps, "screens", file, clean.image);
         answer = await idempotentAnswer(deps, request, caller, async (c) => {
+          // Again under the session's lock, which Score ready takes: the match may have been
+          // scored while the file was written. A refusal leaves the staged file to the sweep.
+          await refuseScored(c, await matchCtx(deps, c, tenant, p.session, p.match, true));
           await keepFile(c, "screens", file);
           const { rows } = await c.query(
             `INSERT INTO tournament_screens (id, session_id, match_id, file, bytes, content_type, source,
@@ -128,7 +132,11 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
       }
       const screen = (answer.body as { screen?: { id: string } } | null)?.screen;
       if (answer.status !== 201 || screen === undefined) return send(reply, answer);
-      const refusal = await registerScreen(deps, who, screen.id);
+      // A refusal is the answer to the upload's retry too: its screen is gone.
+      const key = keyOf(request.headers["idempotency-key"]);
+      const refusal = await registerScreen(deps, who, screen.id, (c, err) =>
+        restate(c, caller, key, { status: err.status, body: err.toBody() }),
+      );
       if (refusal !== null) throw refusal;
       // The screen as it stands now: `registering` ("sending…") until matches has it.
       const now = await deps.db.tenant((c) => screenOf(c, screen.id));
@@ -153,6 +161,12 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
     const s = await deps.db.tenant(async (c) => {
       const s = await screenOf(c, request.params.screen);
       if (s.state === "discarded") throw conflict("screen_discarded", "This screen was dismissed.");
+      // Not in matches yet, and dropped if it never gets there: no paid read on it.
+      if (s.state === "registering")
+        throw conflict(
+          "screen_registering",
+          "This screen is still being sent: read it once it is through.",
+        );
       await refuseScored(c, await matchCtx(deps, c, t.tenant_id, s.session_id, s.match_id));
       return s;
     });
@@ -166,9 +180,10 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
     const image = await readPhoto(deps.files, s.file, "screens");
     const taken = await deps.db.tenant((c) => takeReader(c, deps, t.tenant_id, t.time_zone, s.id));
     const started = Date.now();
+    let read: ScreenRow | undefined;
     try {
       const { reading, usage } = await taken.reader.scoreScreen(image, s.content_type, game);
-      return await deps.db.tenant(async (c) => {
+      read = await deps.db.tenant(async (c) => {
         await noteRead(
           c,
           taken,
@@ -179,7 +194,7 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
           `UPDATE tournament_screens SET read = $2, read_at = $3 WHERE id = $1 RETURNING *`,
           [s.id, JSON.stringify(reading), deps.now()],
         );
-        return { screen: screenView(rows[0] as unknown as ScreenRow) };
+        return rows[0] as unknown as ScreenRow | undefined;
       });
     } catch (err) {
       const outcome =
@@ -203,6 +218,9 @@ export function screenRoutes(app: FastifyInstance, deps: AppDeps): void {
       );
       throw err;
     }
+    // The screen went while it was read (the test run's cleanup, say): the read is counted.
+    if (read === undefined) throw notFound("score screen");
+    return { screen: screenView(read) };
   });
 
   // A player's draft: added to the merge (it counts from now on) or dismissed.

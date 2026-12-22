@@ -113,3 +113,19 @@ print(u.urlopen('http://127.0.0.1:8080/_fake/messages?channel_id=$1').read().dec
   }
   check "${TESTS[40]}" living_messages
 fi
+
+# The step 10 gate's slot 1 (#1406): admin's script, here because only this stack has the fake
+# Discord its alerts reach. Its step lines are the body a FAIL shows, the failing one last.
+if want admin bot; then
+  # shellcheck disable=SC2329
+  gate_slot_1() {
+    # shellcheck disable=SC2034  # $code is the caller's: no HTTP call here, so check names none
+    code=
+    local ok=0
+    LANSTAGE_DEMO_COMPOSE="${COMPOSE[*]}" modules/admin/ci/stack-slot-1.sh > "$TMP/slot" 2>&1 ||
+      ok=1
+    tail -c 600 "$TMP/slot" > "$TMP/body"
+    return "$ok"
+  }
+  check "${TESTS[49]}" gate_slot_1
+fi

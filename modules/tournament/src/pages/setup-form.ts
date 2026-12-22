@@ -88,11 +88,14 @@ function gameSection(i: FormInput): Html {
         </details>
       </div>
     </div>
-    ${field({ name: "instructions_url", label: "Instructions page (optional)", type: "url", pattern: "https://.+", value: s?.instructions_url ?? "", hint: "Rules, how to join the game. An https link." })}
+    ${field({ name: "instructions_url", label: "Instructions page (optional)", type: "url", pattern: HTTPS_LINK, value: s?.instructions_url ?? "", hint: "Rules, how to join the game. An https link." })}
     ${field({ name: "how_to_join", label: "How to join, one line (optional)", value: (s === null ? null : screenFieldsIn(s).how_to_join) ?? "", hint: "The hall screen's match called shows it, e.g. Open the game, then Custom game." })}
     ${field({ name: "heat_minutes", label: "Planned heat length in minutes (optional)", type: "number", value: (s === null ? null : screenFieldsIn(s).heat_minutes) ?? "", hint: "The hall screen shows when the heat ends." })}
   </fieldset>`;
 }
+
+/** The scheme in any case: the API's `new URL` takes "HTTPS://…" and stores it normalised. */
+const HTTPS_LINK = "[Hh][Tt][Tt][Pp][Ss]://.+";
 
 function whenSection(i: FormInput): Html {
   const s = i.s;
