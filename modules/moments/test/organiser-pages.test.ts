@@ -99,6 +99,32 @@ describe.skipIf(!DATABASE_URL)("the organiser pages", () => {
     });
   });
 
+  it("sets the pizza rule's minutes past the estimate on its own row only (#1485)", async () => {
+    const page = (await w.call("admin", "GET", "/priorities")).body;
+    const row = (id: string) => {
+      const from = page.slice(page.indexOf(`action="/moments/rules/${id}"`));
+      return from.slice(0, from.indexOf("</form>"));
+    };
+    expect(row("pizza")).toMatch(/name="late_minutes"[^>]*value="15"/);
+    expect(row("pizza")).toContain("after its estimate");
+    expect(row("standings")).not.toContain("late_minutes");
+    const saved = await post(w, "admin", "/rules/pizza", [
+      ["revision", "0"],
+      ["template", "pizza_placed"],
+      ["enabled", "true"],
+      ["class", "announcement"],
+      ["regions", "hero"],
+      ["ttl_seconds", "300"],
+      ["cue", "pizza.placed"],
+      ["late_minutes", "25"],
+    ]);
+    expect(saved.headers.location).toContain("done=Rule%20saved");
+    const rules = json(await w.call("admin", "GET", "/api/moments/rules")).rules as {
+      rule_id: string;
+    }[];
+    expect(rules.find((r) => r.rule_id === "pizza")).toMatchObject({ late_minutes: 25 });
+  });
+
   it("labels each History cell, so a phone shows a row as a card", async () => {
     await w.call("crew", "POST", "/api/moments/spotlight", { show: "message", title: "Hello" });
     const page = (await w.call("reader", "GET", "/history")).body;

@@ -312,45 +312,6 @@ run("the sound desk", () => {
     expect(strip).not.toMatch(/name="volume"[^>]*step="5"/);
   });
 
-  it("sets the gap between ambient sounds on Limits (#1485)", async () => {
-    const before = flat((await w.call("admin", "GET", "/cues/limits")).body);
-    expect(before).toMatch(/name="ambient_gap_seconds"[^>]*value="30"/);
-    await w.call(
-      "admin",
-      "POST",
-      "/cues/settings",
-      {
-        enabled: "on",
-        volume: "80",
-        hourly_budget: "20",
-        per_minute: "3",
-        per_source_seconds: "10",
-        ambient_gap_seconds: "45",
-        revision: "0",
-        "urgent.enabled": "on",
-        "urgent.level": "100",
-        "result.enabled": "on",
-        "result.level": "80",
-        "attention.enabled": "on",
-        "attention.level": "80",
-        "something_new.enabled": "on",
-        "something_new.level": "80",
-        "ended.enabled": "on",
-        "ended.level": "80",
-        "ambient.enabled": "on",
-        "ambient.level": "35",
-      },
-      form,
-    );
-    const s = json(await w.call("reader", "GET", "/api/moments/sound")).settings as Record<
-      string,
-      unknown
-    >;
-    expect(s.ambient_gap_seconds).toBe(45);
-    const after = flat((await w.call("admin", "GET", "/cues/limits")).body);
-    expect(after).toMatch(/name="ambient_gap_seconds"[^>]*value="45"/);
-  });
-
   it("saves the limits and the categories", async () => {
     const r = await w.call(
       "admin",

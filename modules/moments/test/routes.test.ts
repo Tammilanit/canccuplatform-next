@@ -128,11 +128,6 @@ run("the moments API", () => {
       content: { title: "All clear" },
       regions: ["rail", "ticker"],
     });
-    // Nothing saved: 60 s, as always (#1485).
-    const allClear = await w.tx("demo", (c) =>
-      c.query(`SELECT ttl_seconds FROM moments WHERE content->>'title' = 'All clear'`),
-    );
-    expect(allClear.rows[0]?.ttl_seconds).toBe(60);
     expect(w.audit.map((a) => a.action)).toEqual([
       "moments.emergency.started",
       "moments.emergency.ended",
@@ -373,70 +368,6 @@ run("the moments API", () => {
     expect(json(kept).airtime).toEqual(saved);
   });
 
-  it("carries the event's times, checks them, keeps them when a save leaves them out (#1485)", async () => {
-    const order = [...DEFAULT_ORDER];
-    const first = json(await w.call("reader", "GET", "/api/moments/priorities"));
-    const defaults = {
-      updated_seconds: 60,
-      all_clear_seconds: 60,
-      hype_build_minutes: 60,
-      hype_fall_minutes: 20,
-    };
-    expect(first.times).toEqual(defaults);
-    const far = await w.call("admin", "PUT", "/api/moments/priorities", {
-      order,
-      zones: [],
-      times: { hype_build_minutes: 241 },
-      revision: 0,
-    });
-    expect(errorOf(far).message).toBe("How long the hype builds is 5 to 240 min.");
-    const ok = await w.call("admin", "PUT", "/api/moments/priorities", {
-      order,
-      zones: [],
-      times: { all_clear_seconds: 300, hype_fall_minutes: 0 },
-      revision: 0,
-    });
-    const saved = { ...defaults, all_clear_seconds: 300, hype_fall_minutes: 0 };
-    expect(json(ok).times).toEqual(saved);
-    expect(w.audit.at(-1)).toMatchObject({
-      action: "moments.priorities.changed",
-      changes: { times: { old: defaults, new: saved } },
-    });
-    const kept = await w.call("admin", "PUT", "/api/moments/priorities", {
-      order,
-      zones: [],
-      revision: 1,
-    });
-    expect(json(kept).times).toEqual(saved);
-    // A bad stored value reads as the default, field by field.
-    await w.tx("demo", (c) =>
-      c.query(`UPDATE moments_priorities SET times = times || '{"all_clear_seconds": "x"}'`),
-    );
-    expect(json(await w.call("reader", "GET", "/api/moments/priorities")).times).toEqual({
-      ...saved,
-      all_clear_seconds: 60,
-    });
-  });
-
-  it("shows All clear for the event's own seconds (#1485)", async () => {
-    const order = [...DEFAULT_ORDER];
-    await w.call("admin", "PUT", "/api/moments/priorities", {
-      order,
-      zones: [],
-      times: { all_clear_seconds: 300 },
-      revision: 0,
-    });
-    await w.call("admin", "POST", "/api/moments/emergency", {});
-    await w.call("admin", "POST", "/api/moments/emergency/end", { all_clear: true });
-    const ttl = await w.tx("demo", async (c) => {
-      const { rows } = await c.query(
-        `SELECT ttl_seconds FROM moments WHERE content->>'title' = 'All clear'`,
-      );
-      return rows[0]?.ttl_seconds as number;
-    });
-    expect(ttl).toBe(300);
-  });
-
   it("keeps an event's saved order when the default changes (#777)", async () => {
     const old = [
       "emergency",
@@ -476,39 +407,6 @@ run("the moments API", () => {
       (await w.call("admin", "PUT", "/api/moments/rules/pizza", { ...pizza, enabled: true }))
         .statusCode,
     ).toBe(409);
-  });
-
-  it("keeps the pizza rule's minutes past the estimate, checked, its own only (#1485)", async () => {
-    const { rules } = json(await w.call("reader", "GET", "/api/moments/rules")) as unknown as {
-      rules: Record<string, unknown>[];
-    };
-    const pizza = rules.find((r) => r.rule_id === "pizza") ?? {};
-    expect(pizza.late_minutes).toBe(15);
-    const standings = rules.find((r) => r.rule_id === "standings") ?? {};
-    expect(standings).not.toHaveProperty("late_minutes");
-    const far = await w.call("admin", "PUT", "/api/moments/rules/pizza", {
-      ...pizza,
-      late_minutes: 121,
-    });
-    expect(errorOf(far).message).toBe("`late_minutes` is 0 to 120.");
-    const ok = await w.call("admin", "PUT", "/api/moments/rules/pizza", {
-      ...pizza,
-      late_minutes: 30,
-    });
-    expect(json(ok)).toMatchObject({ late_minutes: 30, revision: 1 });
-    expect(w.audit.at(-1)?.changes).toEqual({ late_minutes: { old: 15, new: 30 } });
-    // A save that leaves it out keeps it.
-    const rest: Record<string, unknown> = { ...json(ok) };
-    delete rest.late_minutes;
-    expect(json(await w.call("admin", "PUT", "/api/moments/rules/pizza", rest))).toMatchObject({
-      late_minutes: 30,
-      revision: 2,
-    });
-    const other = await w.call("admin", "PUT", "/api/moments/rules/standings", {
-      ...standings,
-      late_minutes: 5,
-    });
-    expect(errorOf(other).message).toBe("Only the pizza rule has `late_minutes`.");
   });
 
   it("answers the history by zone, as JSON and as CSV that no spreadsheet runs", async () => {

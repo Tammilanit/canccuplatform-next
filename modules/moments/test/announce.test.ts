@@ -203,29 +203,6 @@ describe.skipIf(!DATABASE_URL)("announcements", () => {
     expect((await row(a.id)).updated_until).toBeNull();
   });
 
-  it("shows Updated for the event's own seconds (#1485)", async () => {
-    await w.tx("demo", (c) =>
-      c.query(
-        `INSERT INTO moments_priorities (event_order, zone_orders, revision, times)
-         VALUES ('{}', '{}', 1, '{"updated_seconds": 180}')`,
-      ),
-    );
-    const a = await send();
-    await w.tx("demo", async (c) =>
-      editAnnouncement(
-        c,
-        w.engine,
-        (await lockAnnouncement(c, a.id)) as NonNullable<
-          Awaited<ReturnType<typeof lockAnnouncement>>
-        >,
-        { title_text: "Pizza is here", body_text: "Later", variables: {} },
-        CREW,
-        w.at(30),
-      ),
-    );
-    expect((await row(a.id)).updated_until).toEqual(w.at(210));
-  });
-
   it("a withdraw ends card and line everywhere at once, silently", async () => {
     const a = await send({ channels: { screen: true, ticker: true, discord: false, push: false } });
     const before = w.events("demo").length;

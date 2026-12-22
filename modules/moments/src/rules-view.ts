@@ -11,6 +11,7 @@ import { cueTitle } from "./cues/names.js";
 import { PREFIX } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 import type { RuleView } from "./rules.js";
+import { PIZZA_LATE } from "./times.js";
 import { CLASS_NAMES } from "./views.js";
 
 /** The region roles in chain order, biggest first: ticked chips save in this order. */
@@ -59,6 +60,25 @@ function chips(
     )}</span
   >`;
 }
+
+/** The pizza rule's own time (#1485): On the way stays this long past the order's estimate. */
+const late = (id: string, minutes: number, dis: string): Html =>
+  html`<label for="late-${id}">On the way stays after its estimate</label
+    ><span class="lanstage-inputgroup"
+      ><input
+        class="lanstage-input"
+        id="late-${id}"
+        type="number"
+        inputmode="numeric"
+        name="late_minutes"
+        min="${String(PIZZA_LATE.min)}"
+        max="${String(PIZZA_LATE.max)}"
+        step="1"
+        required
+        value="${String(minutes)}"
+        ${dis}
+      /><span class="lanstage-inputgroup__add">min</span></span
+    >`;
 
 type RulesOptions = { zones: string[]; zoneName: ZoneName; cues: string[]; canWrite: boolean };
 
@@ -118,6 +138,7 @@ function ruleRow(r: RuleView, o: RulesOptions): Html {
         data-seconds${dis}
       />
       <output for="ttl-${id}" data-seconds-out>${secondsText(r.ttl_seconds)}</output>
+      ${r.late_minutes === undefined ? "" : late(id, r.late_minutes, dis)}
     </div>
     <label class="moments-rule__cue lanstage-small"
       >Cue

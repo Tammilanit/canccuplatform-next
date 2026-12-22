@@ -181,10 +181,7 @@ run(
 
 run("keeps On the way the pizza rule's minutes past its estimate (#1485)", async () => {
   const running = (sql: string) =>
-    w.tx("demo", async (c) => {
-      const { rows } = await c.query(sql);
-      return Number(rows[0]?.n);
-    });
+    w.tx("demo", async (c) => Number((await c.query(sql)).rows[0]?.n));
   const ttl = () =>
     running(
       `SELECT ttl_seconds AS n FROM moments WHERE dedupe_key = 'pizza:po_7' AND ended_at IS NULL`,
