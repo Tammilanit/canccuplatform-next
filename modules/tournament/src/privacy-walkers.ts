@@ -111,6 +111,18 @@ async function sessions(f: Forget): Promise<void> {
   }
 }
 
+/**
+ * Every session of the event, locked before the delete reads or rewrites anything. A crew save,
+ * Score ready or a decide locks its session first and only then reads or writes its sheet and
+ * screens (routes-scoring.ts, score-ready.ts, routes-screens.ts): the delete waits for one under
+ * way and reads what it committed, a match's first sheet included, which no lock on existing
+ * sheets would cover; the next waits and reads what the delete wrote. Session before screen, as
+ * those writers take them, and in id order, so no two wait on each other in a circle.
+ */
+export async function lockSessions(c: SqlClient): Promise<void> {
+  await c.query(`SELECT id FROM tournament_sessions ORDER BY id FOR UPDATE`, []);
+}
+
 /** A score screen's read names its players in-game: the person's names become their placeholders. */
 async function reads(f: Forget): Promise<void> {
   if (f.names.all.size === 0) return;
@@ -133,14 +145,7 @@ async function reads(f: Forget): Promise<void> {
  * walked, so a key the person has only in one of them is never missed.
  */
 async function sheets(f: Forget): Promise<void> {
-  // A crew save locks its session, then reads and writes the sheet whole (routes-scoring.ts).
-  // Those locks first: the walk reads what the last save committed, and the next save waits and
-  // reads what the walk wrote, so neither overwrites the other or puts the person back.
-  await f.c.query(
-    `SELECT id FROM tournament_sessions WHERE id IN (SELECT session_id FROM tournament_sheets)
-     ORDER BY id FOR UPDATE`,
-    [],
-  );
+  // Every session is locked already (lockSessions): no save writes a sheet while this walks.
   const { rows } = await f.c.query(
     `SELECT match_id, session_id, decisions, published FROM tournament_sheets`,
     [],
