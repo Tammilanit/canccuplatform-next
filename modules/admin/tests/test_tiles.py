@@ -124,3 +124,29 @@ def test_now_and_next_from_the_run_of_show() -> None:
     # Quiet hours are no item people run, and a cancelled one never runs.
     hush = item("hush", "18:00", "23:00", kind="quiet_hours")
     assert [i["id"] for i in now_and_next([hush, ITEMS[4]], NOW)[0]] == []
+
+
+def test_a_status_answer_with_wrong_typed_fields_says_no_answer() -> None:
+    """parts_api: a part that answers nonsense reads as "No answer", never a 500 (E2)."""
+    nonsense: dict[str, dict[str, Any] | None] = {
+        **STATUS,
+        "screen": {"devices": "n/a", "online": 1},
+        "pizza": {"open_orders": 2, "next_close_at": "soon"},
+        "tournament": {"sessions_running": 1, "next_session_at": 1900},
+        "moments": {"on_air": "three", "next_announcement_at": None},
+    }
+    said = words(Reads(ITEMS, nonsense))
+    for title in ("Screens", "Food", "Tournament", "Moments"):
+        assert said[title] == ("No answer", f"Open {title} to check", "down")
+    assert said["Notifications"][0] == "212"
+    odd = [*ITEMS[:2], item("dinner", "19:30", "20:30", delay_minutes="late")]
+    assert words(Reads(odd, STATUS))["Run of show"][0] == "No answer"
+
+
+def test_the_last_item_still_running_is_not_a_day_done() -> None:
+    last = [item("group", "17:00", "19:00")]
+    assert words(Reads(last, STATUS))["Run of show"] == ("On time", "last item running", "ok")
+    after = datetime(2026, 11, 7, 19, 30, tzinfo=UTC)
+    tiles = tiles_for(OWNER, Reads(last, STATUS), after, "UTC")
+    shown = next(t for t in tiles if t.title == "Run of show")
+    assert (shown.value, shown.line) == ("On time", "the day is done")

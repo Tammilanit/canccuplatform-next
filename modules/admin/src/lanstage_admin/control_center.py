@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Any
 
 from lanstage_kit.rights import Session
-from lanstage_kit.ui import esc, icon, local_time
+from lanstage_kit.ui import esc, icon
 
 from .crew_desk import readable
 from .home_needs import Need, needs_section
@@ -129,7 +129,7 @@ def now_next_section(items: list[dict[str, Any]] | None, now: datetime, zone: st
     nexts = (
         "".join(
             f'<li><time datetime="{esc(i["starts_at"])}">'
-            f"{local_time(str(i['starts_at']), zone):%H:%M}</time> {esc(i.get('title'))}</li>"
+            f"{when(str(i['starts_at']), now, zone)}</time> {esc(i.get('title'))}</li>"
             for i in ahead
         )
         or '<li class="lanstage-muted">Nothing planned.</li>'

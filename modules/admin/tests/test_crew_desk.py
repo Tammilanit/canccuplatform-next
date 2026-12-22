@@ -145,3 +145,21 @@ def test_a_modules_crew_with_no_items_today_is_told_so() -> None:
     html = desk_view(food, ITEMS, None, NOW, "UTC")
     assert "None of today&#x27;s items are Food&#x27;s" in html
     assert 'href="/pizza/crew"' in html
+
+
+def test_an_item_ending_at_midnight_stays_on_its_own_day() -> None:
+    late = {
+        **ITEMS[0],
+        "id": "lan",
+        "title": "Late game",
+        "starts_at": "2026-11-07T22:00:00Z",
+        "ends_at": "2026-11-08T00:00:00Z",
+    }
+    days = [date(2026, 11, 7), date(2026, 11, 8)]
+    today = desk_view(CREW, [late], None, NOW, "UTC", days=days, day=date(2026, 11, 7))
+    assert "Late game" in today
+    next_day = desk_view(CREW, [late], None, NOW, "UTC", days=days, day=date(2026, 11, 8))
+    assert "Late game" not in next_day
+    # One that runs past midnight is on both days.
+    past = {**late, "ends_at": "2026-11-08T00:30:00Z"}
+    assert "Late game" in desk_view(CREW, [past], None, NOW, "UTC", days=days, day=days[1])

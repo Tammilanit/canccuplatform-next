@@ -15,7 +15,7 @@ parts only, with a link to each part's page; everyone else sees every item they 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from lanstage_kit.rights import Session
@@ -85,7 +85,9 @@ def _today(items: list[dict[str, Any]], day: date, zone: str) -> list[dict[str, 
         starts, ends = _at(item, "starts_at"), _at(item, "ends_at")
         if starts is None:
             return False
-        first, last = local_time(starts, zone).date(), local_time(ends or starts, zone).date()
+        # An end is exclusive: an item ending at midnight is over before the next day starts.
+        end = ends - timedelta(microseconds=1) if ends is not None and ends > starts else starts
+        first, last = local_time(starts, zone).date(), local_time(end, zone).date()
         return first <= day <= last
 
     found = [i for i in items if runs(i) and on_day(i)]

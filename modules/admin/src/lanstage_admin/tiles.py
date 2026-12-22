@@ -102,7 +102,10 @@ def _run_of_show(items: list[dict[str, Any]], now: datetime, zone: str) -> Words
             return "Nothing today", "add items to the run of show", ""
     late = max((int(i.get("delay_minutes") or 0) for i in [*current, *left]), default=0)
     plural = "" if len(left) == 1 else "s"
-    line = f"{len(left)} item{plural} left today" if left else "the day is done"
+    if left:
+        line = f"{len(left)} item{plural} left today"
+    else:
+        line = "last item running" if current else "the day is done"
     return (f"+{late} min", line, "late") if late > 0 else ("On time", line, "ok")
 
 
@@ -177,10 +180,18 @@ def tiles_for(
 
     def status(part: str, worder: Worder) -> Words | None:
         found = reads.status.get(part)
-        return None if found is None else worder(found, now, zone)
+        return None if found is None else _said(worder, found)
+
+    def _said(worder: Callable[[Any, datetime, str], Words], found: Any) -> Words | None:
+        # A part that breaks its own contract (a count that is no number, a time that is no
+        # ISO time) answered nonsense: its tile says "No answer", the page still draws.
+        try:
+            return worder(found, now, zone)
+        except (ValueError, TypeError, AttributeError):
+            return None
 
     tiles = [tile(page, title, status(p, w), p) for page, title, p, w in STATUS_TILES]
-    agenda = None if reads.items is None else _run_of_show(reads.items, now, zone)
+    agenda = None if reads.items is None else _said(_run_of_show, reads.items)
     tiles.append(tile("agenda", "Run of show", agenda))
     found = reads.status.get("notify")
     here = found.get("checked_in") if found else None

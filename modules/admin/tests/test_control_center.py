@@ -202,3 +202,17 @@ def test_a_part_switched_off_gets_no_tile() -> None:
     assert "(Notifications, Food)" in html.split('id="home-modules"')[1]
     on = control_center_view(owner, Home(None, None, reads, None, False), START, "UTC")
     assert ">Food<" in on.split('id="home-parts"')[1].split("</section>")[0]
+
+
+def test_next_items_on_another_day_name_the_day() -> None:
+    """At 23:00 the next morning's breakfast is no "09:00" of today: `when()` adds the day."""
+    owner = Session("u1", "Owner", EVENT_ADMIN_RIGHTS, datetime(2030, 1, 1, tzinfo=UTC))
+    parts = FakeParts()
+    breakfast = {**parts.items[0], "id": "breakfast", "title": "Breakfast"}
+    breakfast |= {"starts_at": "2026-11-08T09:00:00Z", "ends_at": None}
+    late = datetime(2026, 11, 7, 23, 0, tzinfo=UTC)
+    html = control_center_view(
+        owner, Home(None, None, Reads([breakfast]), None, False), late, "UTC"
+    )
+    nexts = html.split("lanstage-nownext__list")[1].split("</ul>")[0]
+    assert "Sun 09:00</time> Breakfast" in nexts
