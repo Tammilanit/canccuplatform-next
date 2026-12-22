@@ -187,12 +187,25 @@
     screenFrame.src = src;
   }
 
+  /* The layout guard looks at each version the screen has drawn (studio-guard.js, #1007). */
+  function markDrawn(version) {
+    screenFrame.dataset.drawn = version;
+    screenFrame.dispatchEvent(new Event("lanstage-screen-drawn"));
+  }
+
   function fallback() {
     const caption = document.querySelector(".lanstage-studio-zone");
     if (caption !== null) caption.textContent = "";
-    load(screenFrame.dataset.fallbackSrc, () => {
+    const src = screenFrame.dataset.fallbackSrc;
+    load(src, () => {
       screenShown = isSurface(screenFrame);
       check();
+      // The sample screen is drawn with the draft once loaded, so the guard looks at it too.
+      // After the frame's other load handlers: the guard's own forgets the page before.
+      if (screenShown)
+        setTimeout(() => {
+          if (screenFrame.getAttribute("src") === src) markDrawn(`sample ${src}`);
+        });
     });
   }
 
@@ -248,9 +261,7 @@
     if (event.data.id !== awaited) return;
     clearTimeout(unanswered);
     screenShown = true;
-    // The layout guard looks at each version the screen has drawn (studio-guard.js, #1007).
-    screenFrame.dataset.drawn = String(awaited);
-    screenFrame.dispatchEvent(new Event("lanstage-screen-drawn"));
+    markDrawn(String(awaited));
     check();
   });
 

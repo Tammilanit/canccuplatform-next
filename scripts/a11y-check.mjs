@@ -45,9 +45,12 @@ export function localImports(root, entry) {
     // Comments first, so an import named in one is not followed. Strings are matched in the same
     // pass and kept, so a `/*` or `//` inside one (`accept: "*/*"`) starts no comment. Then
     // `from "./x"` (imports and re-exports), `import "./x"` and `import("./x")`; bare and node:
-    // specifiers come from the image's npm install or node itself.
+    // specifiers come from the image's npm install or node itself. A regex literal goes in the
+    // same pass, or its `//` or backtick would start a comment or a string: a `/` is one where an
+    // expression starts (after an operator, a bracket, `return` or at a line's start), never
+    // after a name, a number or `)`, where it divides.
     const code = readFileSync(file, "utf8").replace(
-      /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*$/gm,
+      /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*$|(?<=(?:^|[(,=:[!&|?{};]|\breturn|\btypeof)\s*)\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*/gm,
       (_, string) => string ?? "",
     );
     const specs = code.matchAll(/\b(?:from|import)\s*\(?\s*["'](\.\.?\/[^"']+)["']/g);
