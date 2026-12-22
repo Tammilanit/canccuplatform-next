@@ -12,22 +12,36 @@ const BULLET = /^\s*[-*+]\s+(.*)$/;
 const NUMBER = /^\s*\d{1,9}[.)]\s+(.*)$/;
 const HEADING = /^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/;
 
-/** The inline marks on text already escaped; a code span keeps its text as it is. */
+const marks = (text: string): string =>
+  text
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+
+/**
+ * The inline marks on text already escaped; a code span keeps its text as it is. A link built
+ * waits behind a placeholder while bold and italics run, so a `*` in its address stays one.
+ */
 function inline(escaped: string): string {
   return escaped
     .split(/(`[^`]+`)/)
-    .map((part, i) =>
-      i % 2 === 1
-        ? `<code>${part.slice(1, -1)}</code>`
-        : part
-            .replace(
-              /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-              (_m, text: string, url: string) =>
-                `<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`,
-            )
-            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-            .replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>"),
-    )
+    .map((part, i) => {
+      if (i % 2 === 1) return `<code>${part.slice(1, -1)}</code>`;
+      const links: string[] = [];
+      // NUL never belongs in a note, so the placeholders cannot be faked.
+      const held = part
+        .replaceAll("\u0000", "")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, text: string, url: string) => {
+          links.push(
+            `<a href="${url}" target="_blank" rel="noopener noreferrer">${marks(text)}</a>`,
+          );
+          return `\u0000${String(links.length - 1)}\u0000`;
+        });
+      // Split on the NULs, a link's number sits at every odd place.
+      return marks(held)
+        .split("\u0000")
+        .map((s, j) => (j % 2 === 1 ? (links[Number(s)] ?? "") : s))
+        .join("");
+    })
     .join("");
 }
 

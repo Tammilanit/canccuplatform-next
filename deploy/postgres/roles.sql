@@ -12,8 +12,9 @@
 -- The roles of a cluster from before 0036 carry the working name: rename each to its lanstage_
 -- name, first, so the block below finds them instead of making empty ones. A rename keeps the
 -- role's OID, so its grants, memberships, owned tables and RLS policies, and so the data, follow
--- it. A name already taken is left alone, never merged. The old name stays here, and in
--- deploy/test-roles.sh, as a listed exception of scripts/check-naming.
+-- it. A name already taken is left alone, never merged. The old name stays here, a listed
+-- exception of scripts/check-naming; deploy/test-roles.sh, which is not, splits it so the check
+-- does not see it.
 DO $$
 DECLARE
   r record;

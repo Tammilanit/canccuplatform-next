@@ -16,7 +16,7 @@ import type { Kv } from "../kv.js";
 import { markNews } from "./news.js";
 import type { CountSource, Orientation, ZoneStore } from "../push/store.js";
 import { countsOf } from "./stats.js";
-import { foodChangeAt, isFood, loadFood } from "./food.js";
+import { drawsFood, foodChangeAt, isFood, loadFood } from "./food.js";
 import { tickerNow } from "../ticker/store.js";
 import { showsName, windowLayoutId, zoneRow } from "./zone-reads.js";
 import { stageOf } from "./stage.js";
@@ -24,7 +24,7 @@ import type { ArtCache } from "../stage/art.js";
 import { themeColors } from "../stage/scrim.js";
 import { claimEndAt } from "./claims.js";
 import { placeZone, type ZoneView } from "./zone-claims.js";
-import { contentFacts, entriesOf, photoProps } from "./content.js";
+import { contentFacts, entriesOf, photoProps, sourceTypes } from "./content.js";
 import { displayOf, moodOf, phaseSource } from "./display.js";
 import { loadScene } from "./scenes.js";
 import type { ZoneScene } from "./scenes.js";
@@ -165,7 +165,7 @@ export async function composeZone(
   proposed?: ZoneRow,
   /**
    * False where no screen draws the result (the hub's view, a preview's checks): no content
-   * widget but `stats` (NOW_TYPES), and no stage, so no cover is read for it.
+   * widget but the hub's own (content.ts, sourceTypes), and no stage, so no cover is read for it.
    */
   withContent = true,
   /** Given for every preview, also one of the saved zone at the real time: it writes nothing. */
@@ -275,17 +275,14 @@ export async function composeZone(
     );
   let views = { landscape: build(false), portrait: build(true) };
   // The content widgets' sources are read only for a zone that shows them, so their changes
-  // (every frame, photo and code) never move another zone's version. The hub's view keeps only
-  // `stats` and `now_playing` of them (NOW_TYPES).
+  // (every frame, photo and code) never move another zone's version.
   const entries = entriesOf(Object.values(views), read.zone);
-  const used = typesOf(views);
-  for (const e of entries) used.add(e.widget);
+  const drawn = typesOf(views);
+  for (const e of entries) drawn.add(e.widget);
   // Only a clock draws the header's chips (#1122): a zone without one is not rebuilt for them.
-  const drawsClock = used.has("clock");
-  // A Food box, or a pizza claim drawn as one, runs late and drops an old order by the clock too.
-  const drawsFood = used.has("food_status") || claims.some((o) => o.template === "pizza_placed");
-  if (!withContent)
-    for (const type of used) if (type !== "stats" && type !== "now_playing") used.delete(type);
+  const drawsClock = drawn.has("clock");
+  const foodDrawn = drawsFood(drawn, claims);
+  const used = sourceTypes(drawn, claims, withContent);
   // "Today in numbers" is empty outside wind-down: its counts would move every Pulse zone's
   // version at each count for nothing.
   if (facts.phase !== "wind_down") used.delete("today_numbers");
@@ -342,7 +339,7 @@ export async function composeZone(
     milestoneTurn(facts),
     // The header's chips fall due by the clock alone (#1088): an order's close or estimate, quiet hours.
     drawsClock ? chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey) : null,
-    drawsFood ? foodChangeAt(facts.food?.orders ?? [], at.getTime()) : null,
+    foodDrawn ? foodChangeAt(facts.food?.orders ?? [], at.getTime()) : null,
   ].filter((t) => t != null);
   return {
     fingerprint: zoneFingerprint({
@@ -362,7 +359,7 @@ export async function composeZone(
       prefetch: read.prefetch,
       // What the chips say moves with the clock, which the fingerprint leaves out.
       chips: drawsClock ? ((viewOf("clock", {}, facts) as { chips?: unknown[] }).chips ?? []) : [],
-      food: drawsFood ? viewOf("food_status", {}, facts) : null,
+      food: foodDrawn ? viewOf("food_status", {}, facts) : null,
       views,
     }),
     zone: read.zone,

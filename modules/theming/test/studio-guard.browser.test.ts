@@ -38,6 +38,28 @@ describe.skipIf(browser === undefined)(
       await expect.poll(() => publish.isDisabled()).toBe(false);
     });
 
+    it("looks at the sample screen the preview shows when no zone answers", async () => {
+      // The real sample page, with a draft whose type runs out of the sample's boxes.
+      await heldDraft(s, ".lanstage-surface--screen .lanstage-widget__body { font-size: 30rem; }");
+      const { page } = await openStudio(s, {});
+      const notice = page.locator("[data-layout-guard]");
+      await expect.poll(() => notice.isVisible(), { timeout: 15_000 }).toBe(true);
+      expect(await page.locator("[data-layout-guard-list] li").allTextContents()).toEqual([
+        "Content spills out of Now, Time and Info",
+      ]);
+    });
+
+    it("shows nothing for the sample screen in a look that fits it", async () => {
+      await heldDraft(s);
+      const { page } = await openStudio(s, {});
+      await expect
+        .poll(() => page.locator("[data-layout-guard]").getAttribute("data-checked"), {
+          timeout: 15_000,
+        })
+        .toBe("1");
+      expect(await page.locator("[data-layout-guard]").isVisible()).toBe(false);
+    });
+
     it("looks only at a still screen: not while a box's widgets cross", async () => {
       await heldDraft(s);
       // Mid-turn for five seconds: the outgoing widget still on the page (player/src/slots.ts).

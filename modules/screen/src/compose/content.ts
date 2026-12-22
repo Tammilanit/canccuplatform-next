@@ -84,6 +84,25 @@ export async function readPhotos(c: SqlClient): Promise<PhotoRow[]> {
   }));
 }
 
+/** The content widgets the hub's view draws (NOW_TYPES): the others' sources are never read for it. */
+const HUB_SOURCES = new Set(["stats", "now_playing", "hot_game"]);
+
+/**
+ * The widget types whose sources a build reads, from the types its boxes draw: also the hot game
+ * for a Moments `hot_game` claim, which draws Screen's own fields wherever it lands (hotClaim,
+ * zone-claims.ts; #1412). Without content (the hub's view) only the hub's own.
+ */
+export function sourceTypes(
+  drawn: ReadonlySet<string>,
+  claims: readonly { template: string }[],
+  withContent: boolean,
+): Set<string> {
+  const used = new Set(drawn);
+  if (claims.some((o) => o.template === "hot_game")) used.add("hot_game");
+  if (!withContent) for (const type of used) if (!HUB_SOURCES.has(type)) used.delete(type);
+  return used;
+}
+
 /**
  * Every widget entry of the boxes the zone draws in its layouts, as build.ts picks them, also
  * those of a box that waits for its source and so is not in the built regions: its source must
