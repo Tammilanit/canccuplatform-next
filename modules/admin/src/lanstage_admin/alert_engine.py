@@ -194,8 +194,7 @@ class AlertEngine:
                 log.exception("alerts of an event failed", extra={"tenant": tenant})
 
     async def _off(self, tenant: str) -> Collection[str]:
-        """While the switches cannot be read nothing is off, as with no flag saved: an alert is
-        never lost to a tenants module that does not answer."""
+        """Nothing is off while the switches cannot be read: no alert is lost to tenants down."""
         try:
             return () if self.off is None else await self.off(tenant)
         except Exception:
@@ -229,7 +228,6 @@ class AlertEngine:
         now: datetime,
         off: Collection[str] = (),
     ) -> None:
-        # An incident of a part switched off rests: no reminder, no "back" while it is off.
         open_incidents = showing(await self.store.open_incidents(scope), off)
         facts = fold(set(open_incidents))
         if not open_incidents and all(f.ok for f in facts.values()):

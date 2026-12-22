@@ -16,6 +16,7 @@ import {
   expect,
 } from "../modules/screen/test/stack/client.mjs";
 import { roomReady } from "../modules/screen/test/stack/food.mjs";
+import { modulesCard } from "./demo-screenshots-modules.mjs";
 import { clearAir } from "./demo-screenshots-moments.mjs";
 import { PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 import { BOX, EVEN, ORDER, PAID, PIZZERIA, PLAYERS, RECEIPT, SHOTS } from "./demo-screenshots-pizza-list.mjs";
@@ -313,6 +314,9 @@ export async function pizzaShots({ shot, fail }) {
         // The attendee's pages keep their live stream open, so the network never goes idle.
         ...(name.startsWith("pizza-food")
           ? { ready: (page) => page.locator(".pizza-hub__main").waitFor() }
+          : {}),
+        ...(name.startsWith("pizza-modules-confirm-live")
+          ? { fullPage: false, ready: modulesCard({ asked: "pizza", live: true }) }
           : {}),
         // The screen draws the box once its state has the order: judged as every screen is.
         ...(path === BOX

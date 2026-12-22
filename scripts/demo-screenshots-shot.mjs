@@ -77,6 +77,8 @@ export function pageHeadSeen(doc = document) {
  * `shot(name, path, viewport, cookie, options)`: one page in a fresh context, written to
  * `out/<name>.png` unless `check`. A failure is handed to `fail`, never thrown, so the run goes on.
  * `host` opens it on another hostname than the demo event's (the superadmin's, #1302).
+ * `after(page)` puts back what `ready` changed for the view (a module switched off, #745), once
+ * the shot is taken or failed, so the shots after it see the event as it was.
  * Without `book`, a window only the book takes fails.
  */
 export function shooter({ browser, at, out, check, book = false, fail, ok }) {
@@ -94,6 +96,7 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
       touch = false,
       inTier = false,
       host,
+      after,
     } = {},
   ) {
     if (!book && !inTier && bookOnly(viewport)) return fail(outsideBook(name, viewport));
@@ -103,9 +106,10 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
     // A touch screen has no hover, so a phone page's `(hover: none)` rules apply.
     const finger = touch ? { hasTouch: true, isMobile: true } : {};
     const context = await browser.newContext({ viewport, ...finger });
+    let page;
     try {
       if (cookie !== null) await context.addCookies([cookieOn(cookie, host)]);
-      const page = await context.newPage();
+      page = await context.newPage();
       // A page whose data read is refused still answers 200 and draws an error view. A 404 is how
       // some reads say "nothing yet", so it passes.
       const refused = [];
@@ -161,6 +165,8 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
     } catch (err) {
       fail(`${name}: ${url}: ${firstLine(err)}`);
     } finally {
+      if (after && page)
+        await after(page).catch((err) => fail(`${name}: putting it back: ${firstLine(err)}`));
       await context.close();
     }
   };
