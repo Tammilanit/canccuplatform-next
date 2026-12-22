@@ -46,6 +46,11 @@ describe("the event's times", () => {
     expect(checkTimes([])).toBe("`times` is an object.");
   });
 
+  it("refuse a name every object inherits, not crash on it", () => {
+    for (const k of ["toString", "constructor", "hasOwnProperty", "__proto__"])
+      expect(checkTimes(JSON.parse(`{"${k}": 5}`)), k).toBe(`\`times\` has no \`${k}\`.`);
+  });
+
   it("keep what a save leaves out", () => {
     const saved = mergeTimes({ ...DEFAULT_TIMES, hype_fall_minutes: 5 }, { updated_seconds: 30 });
     expect(timesOf(saved)).toEqual({ ...DEFAULT_TIMES, updated_seconds: 30, hype_fall_minutes: 5 });

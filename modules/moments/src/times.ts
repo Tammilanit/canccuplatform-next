@@ -97,7 +97,8 @@ export function checkTimes(body: unknown): string | null {
   if (typeof body !== "object" || body === null || Array.isArray(body))
     return "`times` is an object.";
   for (const [k, v] of Object.entries(body)) {
-    if (!(k in TIMES)) return `\`times\` has no \`${k}\`.`;
+    // Not `k in TIMES`: that also matches inherited names such as `toString`.
+    if (!Object.hasOwn(TIMES, k)) return `\`times\` has no \`${k}\`.`;
     const r: Range = TIMES[k as TimeKey];
     if (!inRange(v, r)) return refusal(r);
   }
