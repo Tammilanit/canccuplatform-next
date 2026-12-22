@@ -19,7 +19,8 @@ import { HYPE, changesAt, phaseUntil, pick, raceTime, sessionPhase } from "./scr
 import type { Candidate } from "./screen-phase.js";
 import { showFeed } from "./show-feed.js";
 import { showOf } from "./show.js";
-import { DEFAULT_TIMINGS, loadSession } from "./store.js";
+import { loadSession } from "./store.js";
+import { timingOf } from "./timings.js";
 import type { Loaded } from "./store.js";
 import type { RunMatch, RunView } from "./types.js";
 import { isBracket, sessionName, sessionView } from "./views.js";
@@ -216,7 +217,7 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season, around: 
       return raceRows(season);
     case "finalists":
       // Each card's dwell is the tournament's (#1184); one saved before it has the default.
-      return { cards: season.finalists, card_seconds: l.t.settings.finalist_card_seconds ?? DEFAULT_TIMINGS.finalist_card_seconds }; // prettier-ignore
+      return { cards: season.finalists, card_seconds: timingOf(l.t.settings, "finalist_card_seconds") }; // prettier-ignore
     case "champion":
       return {
         card: await finalCards(c, l, season),

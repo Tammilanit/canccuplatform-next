@@ -1,15 +1,16 @@
 /**
  * The settings page's forms (mockup 13, grouped as frame r5-08b, #1230): one wide card for the
- * tournament's own settings, each group's boxes on one row (points per placement; the lobby, the
- * last call and the final's size; the big moments), then the rules that are fixed or per session
+ * tournament's own settings, each group's boxes on one row (points per placement; a session's times
+ * on the screens, #1222; the race to the final; the big moments), then the rules that are fixed or per session
  * said in words as their own block after Save; another tournament and the clone, picked from the
  * series, together in one card.
  */
 import { button, field, html } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { TournamentRow, TournamentSettings } from "../types.js";
-import { DEFAULT_TIMINGS } from "../store.js";
 import { CLOSE_BEFORE_MINUTES } from "../sessions.js";
+import { TIMINGS, timingOf } from "../timings.js";
+import type { Timing } from "../timings.js";
 import { form } from "./kit.js";
 
 // The unit sits beside its box (r5-08b), so a group's boxes keep one row's height.
@@ -29,6 +30,15 @@ const box = (name: string, label: string, value: number, min = 0, max = 1000, un
     ></label
   >`;
 
+/** A time's box, with its range from timings.ts and the saved value or its default. */
+const timeBox = (s: TournamentSettings, k: Timing, label: string, unit: string) =>
+  box(k, label, timingOf(s, k), TIMINGS[k].min, TIMINGS[k].max, unit);
+
+const part = (text: string, full = false) =>
+  html`<span class="lanstage-strip__part${full ? " lanstage-strip__part--full" : ""}"
+    >${text}</span
+  >`;
+
 const NAMES = ["Winner", "Runner-up", "Third", "Fourth"];
 const row = (label: string, value: Html | string) =>
   html`<div class="trn-fact">
@@ -42,10 +52,6 @@ const row = (label: string, value: Html | string) =>
  */
 function strip(s: TournamentSettings, champion: number, intro: number, card: number): Html {
   const n = s.final_size;
-  const part = (text: string, full = false) =>
-    html`<span class="lanstage-strip__part${full ? " lanstage-strip__part--full" : ""}"
-      >${text}</span
-    >`;
   const deals = intro > 0 ? Math.floor((intro * 60) / (n * card)) : 0;
   return html`<div class="lanstage-strip" aria-hidden="true">
       ${intro > 0 ? part(`intro: the ${String(n)} finalists' cards in turn, ${String(card)} s each`) : ""}${part("the final")}${part("result")}${part(`Champion, full screen · ${String(champion)} min`, true)}
@@ -53,14 +59,46 @@ function strip(s: TournamentSettings, champion: number, intro: number, card: num
     ${deals > 0 ? html`<p class="trn-hint">With ${String(n)} finalists one round of cards takes ${String(n * card)} s, so the intro plays them ${String(deals)} times.</p>` : ""}`; // prettier-ignore
 }
 
+/**
+ * A session's times on the hall screens (#1222), in the order the hall sees them, with the strip
+ * of the same look as the final's: the last call, the lobby, the session, its results lit.
+ */
+function sessionTimes(s: TournamentSettings): Html {
+  const [call, lobby, hold, reveal] = (
+    ["last_call_minutes", "lobby_minutes", "lobby_hold_minutes", "reveal_minutes"] as const
+  ).map((k) => String(timingOf(s, k)));
+  return html`<p class="trn-sub">A session on the screens</p>
+    <div class="trn-boxes">
+      ${timeBox(s, "last_call_minutes", "Last call", "min before sign-up closes")}${timeBox(s, "lobby_minutes", "Lobby opens", "min before the start")}${timeBox(s, "lobby_hold_minutes", "Lobby holds", "min after the start")}${timeBox(s, "reveal_minutes", "Results hold", "min")}
+    </div>
+    <div class="lanstage-strip" aria-hidden="true">
+      ${part(`last call · ${call} min before sign-up closes`)}${part(`lobby · ${lobby} min before to ${hold} min after the start`)}${part("the session")}${part(`results · ${reveal} min`, true)}
+    </div>
+    <p class="trn-hint">
+      Last call 0 to 240 min · lobby 0 to 120 min before, held 0 to 60 min after the start while
+      the teams are not made · results 1 to 30 min.
+    </p>`; // prettier-ignore
+}
+
+/** The race to the final between sessions (#1222) beside the final's size. */
+const raceGroup = (s: TournamentSettings): Html =>
+  html`<p class="trn-sub">The race to the final</p>
+    <div class="trn-boxes">
+      ${box("final_size", "Finalists (top N)", s.final_size)}${timeBox(s, "race_minutes", "Race to the final", "min around each session")}
+    </div>
+    <p class="trn-hint">
+      The standings and the cut play this close before and after each session while the final is
+      ahead: 0 to 360 min (0: no race).
+    </p>`;
+
 /** The final's timings on the hall screens (#1184, frame r5-08b), with the defaults' story. */
 function bigMoments(s: TournamentSettings): Html {
-  const champion = s.champion_minutes ?? DEFAULT_TIMINGS.champion_minutes;
-  const intro = s.finalist_intro_minutes ?? DEFAULT_TIMINGS.finalist_intro_minutes;
-  const card = s.finalist_card_seconds ?? DEFAULT_TIMINGS.finalist_card_seconds;
+  const champion = timingOf(s, "champion_minutes");
+  const intro = timingOf(s, "finalist_intro_minutes");
+  const card = timingOf(s, "finalist_card_seconds");
   return html`<p class="trn-sub">Big moments on the screens</p>
     <div class="trn-boxes">
-      ${box("champion_minutes", "Champion holds", champion, 1, 60, "min")}${box("finalist_intro_minutes", "Finalist intro starts", intro, 0, 60, "min before the final")}${box("finalist_card_seconds", "Each finalist's card", card, 5, 60, "s")}
+      ${timeBox(s, "champion_minutes", "Champion holds", "min")}${timeBox(s, "finalist_intro_minutes", "Finalist intro starts", "min before the final")}${timeBox(s, "finalist_card_seconds", "Each finalist's card", "s")}
     </div>
     ${strip(s, champion, intro, card)}
     <p class="trn-hint">
@@ -98,11 +136,7 @@ export function settingsForm(t: TournamentRow): Html {
         <p class="trn-hint">
           ${awards === "" ? "No awards yet." : `Awards: ${awards}`} (edited with scoring).
         </p>
-        <p class="trn-sub">Times and the final</p>
-        <div class="trn-boxes">
-          ${box("lobby_minutes", "Lobby opens (min before)", s.lobby_minutes)}${box("last_call_minutes", "Last call (min before close)", s.last_call_minutes)}${box("final_size", "Finalists (top N)", s.final_size)}
-        </div>
-        ${bigMoments(s)}
+        ${sessionTimes(s)}${raceGroup(s)}${bigMoments(s)}
         <details class="trn-disclose">
           <summary>Why the points change</summary>
           ${field({ name: "reason", label: "Reason (needed for every change of points)" })}

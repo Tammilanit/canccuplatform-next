@@ -19,6 +19,7 @@ import { readerCard } from "./reader-views.js";
 import { moreTournaments, settingsForm } from "./settings-views.js";
 import { sessionBody, sessionForm } from "./setup-form.js";
 import type { Preview } from "./setup-format.js";
+import { TIMING_NAMES } from "../timings.js";
 
 /** The event's catalogue games, in the catalogue's own order; none when the games module is silent. */
 const catalogueOf = async (deps: AppDeps, request: FastifyRequest): Promise<CatalogueGame[]> =>
@@ -41,9 +42,8 @@ const lead = async (deps: AppDeps, request: FastifyRequest): Promise<PageCtx> =>
   return c;
 };
 
-const TIMINGS = ["champion_minutes", "finalist_intro_minutes", "finalist_card_seconds"];
 const timingsOf = (text: (k: string) => string | null): Record<string, number> =>
-  Object.fromEntries(TIMINGS.flatMap((k) => (text(k) === null ? [] : [[k, Number(text(k))]])));
+  Object.fromEntries(TIMING_NAMES.flatMap((k) => (text(k) === null ? [] : [[k, Number(text(k))]])));
 
 export function setupPages(app: FastifyInstance, deps: AppDeps): void {
   app.get<P>("/crew/new", async (request, reply) => {
@@ -187,9 +187,7 @@ export function setupPages(app: FastifyInstance, deps: AppDeps): void {
       settings: {
         points: { ranks, rest: n("rest"), no_show: n("no_show") },
         final_size: n("final_size"),
-        lobby_minutes: n("lobby_minutes"),
-        last_call_minutes: n("last_call_minutes"),
-        // A form drawn before #1184 has no timings: the saved ones stand.
+        // A form drawn before a time was on it does not send it: the saved one stands.
         ...timingsOf((k) => formText(request, k)),
       },
     });

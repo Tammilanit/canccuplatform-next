@@ -36,9 +36,13 @@ export interface TournamentSettings {
   lobby_minutes: number;
   last_call_minutes: number;
   /**
-   * The final's timings on the screens (#1184): the champion's hold, the intro's lead, a card's
-   * dwell. A tournament saved before them has none (store.ts, DEFAULT_TIMINGS stands in).
+   * The hall's times (#1184, #1222): the final's champion hold, intro lead and card dwell, a
+   * session's results hold and open lobby's hold, the race's window. A tournament saved before
+   * them has none (timings.ts: timingOf reads the default).
    */
+  reveal_minutes?: number;
+  lobby_hold_minutes?: number;
+  race_minutes?: number;
   champion_minutes?: number;
   finalist_intro_minutes?: number;
   finalist_card_seconds?: number;

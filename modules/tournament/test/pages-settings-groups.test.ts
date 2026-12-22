@@ -72,7 +72,14 @@ describe.skipIf(!DATABASE_URL)("the tournament's Settings tab", () => {
       ["race_minutes", 0, 360, "min around each session"],
     ] as const)
       expect(body).toMatch(new RegExp(`min="${String(lo)}"\\s+max="${String(hi)}"\\s+name="${name}"[^>]*/><small class="trn-unit">${unit}</small>`)); // prettier-ignore
-    for (const label of ["A session on the screens", "Lobby holds", "Results hold", "The race to the final", "Race to the final"]) // prettier-ignore
+    for (const label of [
+      "A session on the screens",
+      "Lobby holds",
+      "Results hold",
+      "The race to the final",
+      "Race to the final",
+    ])
+      // prettier-ignore
       expect(body).toContain(label);
     // The session's strip (r5-08b's look): the times follow each other, the results lit.
     const strips = [...body.matchAll(/<div class="lanstage-strip"[^>]*>([\s\S]*?)<\/div>/g)].map((m) => m[1] ?? ""); // prettier-ignore
@@ -83,9 +90,9 @@ describe.skipIf(!DATABASE_URL)("the tournament's Settings tab", () => {
       method: "POST",
       url: "/crew/settings",
       headers: { host: "demo.test", cookie: "lanstage_session=lead", "content-type": "application/x-www-form-urlencoded" }, // prettier-ignore
-      payload: new URLSearchParams({ idempotency_key: "k-1222", tournament_id: t, name: "Tournament", rank_1: "3", rank_2: "2", rest: "1", no_show: "0", final_size: "4", lobby_minutes: "20", last_call_minutes: "45", lobby_hold_minutes: "3", reveal_minutes: "8", race_minutes: "0" }).toString(), // prettier-ignore
+      payload: new URLSearchParams({ idempotency_key: "k-issue-1222", tournament_id: t, name: "Tournament", rank_1: "3", rank_2: "2", rest: "1", no_show: "0", final_size: "4", lobby_minutes: "20", last_call_minutes: "45", lobby_hold_minutes: "3", reveal_minutes: "8", race_minutes: "0" }).toString(), // prettier-ignore
     });
-    expect(String(saved.headers.location)).not.toContain("error");
+    expect(decodeURIComponent(String(saved.headers.location))).not.toContain("error");
     const got = (await w.call(null, "GET", "/api/tournament/tournaments")).json<{ tournaments: { settings: Record<string, unknown> }[] }>().tournaments[0]?.settings; // prettier-ignore
     expect(got).toMatchObject({ lobby_minutes: 20, last_call_minutes: 45, lobby_hold_minutes: 3, reveal_minutes: 8, race_minutes: 0 }); // prettier-ignore
     expect(await settings()).toContain("lobby · 20 min before to 3 min after the start");

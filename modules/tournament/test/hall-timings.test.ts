@@ -68,7 +68,13 @@ describe("the hall's times (#1222)", () => {
   test("a bad stored value reads its default, and a save over it keeps working", () => {
     const bad = { reveal_minutes: "5", lobby_hold_minutes: 999, race_minutes: null, champion_minutes: -3 }; // prettier-ignore
     const stored = { ...DEFAULT_SETTINGS, ...bad } as unknown as typeof DEFAULT_SETTINGS;
-    for (const k of ["reveal_minutes", "lobby_hold_minutes", "race_minutes", "champion_minutes"] as const) // prettier-ignore
+    for (const k of [
+      "reveal_minutes",
+      "lobby_hold_minutes",
+      "race_minutes",
+      "champion_minutes",
+    ] as const)
+      // prettier-ignore
       expect(timingOf(stored, k)).toBe(DEFAULT_TIMINGS[k]);
     expect(tournamentSettings({ final_size: 6 }, stored)).toMatchObject({
       final_size: 6,
@@ -83,8 +89,8 @@ describe("the hall's times (#1222)", () => {
   });
 
   test("a tournament saved before them plays as today", () => {
-    const old = { ...DEFAULT_SETTINGS } as Record<string, unknown>;
-    for (const k of ["reveal_minutes", "lobby_hold_minutes", "race_minutes"]) delete old[k];
+    const { reveal_minutes, lobby_hold_minutes, race_minutes, ...old } = DEFAULT_SETTINGS;
+    expect([reveal_minutes, lobby_hold_minutes, race_minutes]).toEqual([5, 10, 90]);
     const shown = session(revealed);
     (shown.t as unknown as { settings: unknown }).settings = old;
     expect(sessionPhase(shown, min(4), false)?.kind).toBe("reveal");

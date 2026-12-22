@@ -3,7 +3,8 @@
  * together (contracts/tournament.md, Tournaments and Sessions).
  */
 import { invalid } from "./errors.js";
-import { DEFAULT_SETTINGS, DEFAULT_TIMINGS } from "./store.js";
+import { DEFAULT_SETTINGS } from "./store.js";
+import { TIMINGS, TIMING_NAMES, timingOf } from "./timings.js";
 import { AWARD_ICONS } from "./types.js";
 import type {
   AwardIcon,
@@ -69,12 +70,11 @@ export function tournamentSettings(v: unknown, base = DEFAULT_SETTINGS): Tournam
     points: pointsOf(b.points, base.points),
     final_size: int(b, "final_size", 2, 64, base.final_size),
     award_types: awardsOf(b.award_types, base.award_types),
-    lobby_minutes: int(b, "lobby_minutes", 0, 120, base.lobby_minutes),
-    last_call_minutes: int(b, "last_call_minutes", 0, 240, base.last_call_minutes),
-    // A tournament saved before #1184 has none of the three: the defaults stand in.
-    champion_minutes: int(b, "champion_minutes", 1, 60, base.champion_minutes ?? DEFAULT_TIMINGS.champion_minutes), // prettier-ignore
-    finalist_intro_minutes: int(b, "finalist_intro_minutes", 0, 60, base.finalist_intro_minutes ?? DEFAULT_TIMINGS.finalist_intro_minutes), // prettier-ignore
-    finalist_card_seconds: int(b, "finalist_card_seconds", 5, 60, base.finalist_card_seconds ?? DEFAULT_TIMINGS.finalist_card_seconds), // prettier-ignore
+    // A time the body leaves out keeps the saved one, or its default when there is none or it
+    // is bad (saved before the time existed), so a save never fails on what it did not send.
+    ...(Object.fromEntries(
+      TIMING_NAMES.map((k) => [k, int(b, k, TIMINGS[k].min, TIMINGS[k].max, timingOf(base, k))]),
+    ) as Record<keyof typeof TIMINGS, number>),
   };
 }
 
