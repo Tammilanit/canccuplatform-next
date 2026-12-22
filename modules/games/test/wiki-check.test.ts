@@ -131,6 +131,17 @@ describe.skipIf(!DATABASE_URL)("the wiki check", () => {
     expect(w.asked).toHaveLength(6);
   });
 
+  it("a run over the page cap leaves the rest for the next day, oldest checked first", async () => {
+    const day = async () => {
+      await withTenant("demo", () => runWikiCheck(w.deps, "demo", 1));
+      w.now = new Date(w.now.getTime() + 25 * 3600_000);
+      return w.asked.splice(0).map((a) => a.url);
+    };
+    expect(await day()).toEqual([PAGE("Racing_League")]);
+    expect(await day()).toEqual([PAGE("Space_Pilots")]);
+    expect(await day()).toEqual([PAGE("Racing_League")]);
+  });
+
   it("an overridden game and a game with no wiki page are not asked", async () => {
     await w.call("crew", "PUT", `/api/games/catalogue/${RACING}/wiki`, { none: true });
     await w.call("crew", "PUT", `/api/games/catalogue/${PILOTS}/wiki`, {
