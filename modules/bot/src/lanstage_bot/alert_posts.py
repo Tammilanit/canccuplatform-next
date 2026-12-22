@@ -49,6 +49,12 @@ async def connection(d: Deps, scope: Scope) -> AsyncIterator[Any]:
             yield conn
 
 
+async def _locked(conn: Any, table: str, incident: str) -> Any:
+    return await conn.fetchrow(
+        f"SELECT view, pending, seen FROM {table} WHERE incident_id = $1 FOR UPDATE", incident
+    )
+
+
 async def record(d: Deps, event: Event) -> None:
     """Fold one `admin.alert.*` event into its incident; drop a repeated one."""
     if not event.type.startswith(PREFIX) or not event.data.get("deliver"):
@@ -59,20 +65,26 @@ async def record(d: Deps, event: Event) -> None:
     item = {"event_id": event.id, "type": event.type, "data": event.data}
     table = _table(event.tenant)
     async with connection(d, event.tenant) as conn:
-        row = await conn.fetchrow(
-            f"SELECT view, pending, seen FROM {table} WHERE incident_id = $1 FOR UPDATE", incident
-        )
+        row = await _locked(conn, table, incident)
         if row is None:
-            await conn.execute(
+            made = await conn.fetchval(
                 f"INSERT INTO {table} (incident_id, view, pending, seen, updated_at)"
-                " VALUES ($1, $2::jsonb, $3::jsonb, $4::jsonb, $5) ON CONFLICT DO NOTHING",
+                " VALUES ($1, $2::jsonb, $3::jsonb, $4::jsonb, $5) ON CONFLICT DO NOTHING"
+                " RETURNING true",
                 incident,
                 json.dumps(merge(None, event.type, event.data)),
                 json.dumps([item]),
                 json.dumps([event.id]),
                 d.now(),
             )
-            return
+            if made:
+                return
+            # `FOR UPDATE` locks nothing while there is no row: another container's first event
+            # of the incident was inserted meanwhile. The insert waited for it to commit, so a
+            # new read sees it, and this event is folded in instead of lost.
+            row = await _locked(conn, table, incident)
+            if row is None:
+                return
         seen = json.loads(row["seen"])
         if event.id in seen:
             return

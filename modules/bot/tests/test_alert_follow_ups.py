@@ -3,8 +3,16 @@ first post, no event of an incident lost to a race, a refusal given back to admi
 
 from __future__ import annotations
 
-from conftest import Env
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import replace
+from typing import Any
+
+from conftest import NOW, Env
+from lanstage_kit import Event
 from test_alerts_discord import ACKED, OPENED, ROLE, alerting
+
+from lanstage_bot import alert_posts
 
 
 async def test_a_later_event_posted_new_pings_nobody(env: Env) -> None:
@@ -40,3 +48,43 @@ async def test_the_first_reminder_of_an_incident_told_late_is_its_first_post(env
     await a.tick()
     [post] = a.messages
     assert post["content"] == f"<@&{ROLE}>"
+
+
+class Missed:
+    """A connection whose first read comes before another container's insert of the incident
+    commits: `FOR UPDATE` finds no row to lock, so both containers insert."""
+
+    def __init__(self, conn: Any) -> None:
+        self._conn = conn
+        self._missed = False
+
+    async def fetchrow(self, *args: Any) -> Any:
+        if not self._missed:
+            self._missed = True
+            return None
+        return await self._conn.fetchrow(*args)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._conn, name)
+
+
+class Racing:
+    def __init__(self, db: Any) -> None:
+        self._db = db
+
+    @asynccontextmanager
+    async def tenant(self, tenant: str) -> AsyncIterator[Any]:
+        async with self._db.tenant(tenant) as conn:
+            yield Missed(conn)
+
+
+async def test_two_first_events_of_a_new_incident_recorded_at_once_are_both_kept(
+    env: Env,
+) -> None:
+    a = await alerting(env)
+    await a.hear("admin.alert.opened", OPENED)
+    acked = Event("e2", "admin.alert.acked", 1, NOW.isoformat(), "admin", ACKED, tenant="ev-a")
+    await alert_posts.record(replace(a.d, db=Racing(a.d.db)), acked)
+    [post] = await alert_posts.waiting(a.d, "ev-a")
+    assert [i["event_id"] for i in post.pending] == ["e1", "e2"]
+    assert post.view.get("acked")
