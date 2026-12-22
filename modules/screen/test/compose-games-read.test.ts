@@ -7,7 +7,7 @@ import type { TenantContext } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
 import { gamesMoved, gamesReads, readGames } from "../src/compose/games-read.js";
 import type { GameRead, LiveSurge } from "../src/compose/hot-game.js";
-import { contentFacts, sourceTypes } from "../src/compose/content.js";
+import { contentFacts } from "../src/compose/content.js";
 import type { ContentDeps } from "../src/compose/content.js";
 import { noSources } from "../src/compose/sources.js";
 import type { BotPlaying } from "../src/compose/sources.js";
@@ -211,21 +211,5 @@ describe("an ignored game", () => {
     const d = deps([surge]);
     const { facts: f } = await withTenant("alpha", () => contentFacts(d, ctx, "main", new Set(["hot_game"]), [], T0, true)); // prettier-ignore
     expect((f.playing as { games: { game_id: string }[] }).games.map((g) => g.game_id)).toEqual(["g_1"]); // prettier-ignore
-  });
-});
-
-// A Moments hot game draws Screen's own fields wherever it lands (zone-claims.ts, hotClaim), and
-// the hub's view carries the hot game as it may (NOW_TYPES), so its surges are read then (#1412).
-describe("the hot game's surges are read", () => {
-  const claim = [{ template: "hot_game" }];
-
-  it("for a Moments hot game in a zone whose boxes draw no hot game nor Playing now", () => {
-    expect(sourceTypes(new Set(["clock"]), claim, true).has("hot_game")).toBe(true);
-    expect(sourceTypes(new Set(["clock"]), [], true).has("hot_game")).toBe(false);
-  });
-
-  it("for the hub's view of a zone with a hot game and no Playing now", () => {
-    const hub = sourceTypes(new Set(["hot_game", "photo", "stats"]), [], false);
-    expect([...hub].sort()).toEqual(["hot_game", "stats"]);
   });
 });

@@ -31,18 +31,26 @@ export function announceClaim(o: Override, facts: ZoneFacts): Override {
 const DECORATED = new Set(["info", "important"]);
 
 /**
- * A full-screen announcement's nearby content: the food box for a pizza-sourced one while it has
- * an order to tell, else now and next; null when neither has anything to show.
+ * The widgets an announcement may draw beside it at full screen, in order of choice: the food box
+ * for a pizza-sourced one, then now and next. What a zone draws (drawn.ts) counts them wherever
+ * the card lands now, so the zone is read and rebuilt for the aside before it shows.
  */
-export function asideOf(claim: Claim, o: Override, facts: ZoneFacts): Claim["aside"] | null {
-  if (claim.role !== "full" || claim.template !== "announcement") return null;
-  if (!DECORATED.has(claim.content.level as string)) return null;
+export function asideWidgets(
+  o: Pick<Override, "template" | "content" | "source_module">,
+): string[] {
+  if (o.template !== "announcement" || !DECORATED.has(o.content.level as string)) return [];
   // Pizza is here's poster draws its own QR and words (#1184, r5-01): nothing beside it.
-  if (Array.isArray(claim.content.names)) return null;
-  if (o.source_module === "pizza") {
-    const food = viewOf("food_status", {}, facts);
-    if (!food.empty) return { widget: "food_status", view: food };
+  if (Array.isArray(o.content.names)) return [];
+  return o.source_module === "pizza" ? ["food_status", "agenda_now"] : ["agenda_now"];
+}
+
+/** A full-screen announcement's nearby content: the first of its asides with something to show. */
+export function asideOf(claim: Claim, o: Override, facts: ZoneFacts): Claim["aside"] | null {
+  if (claim.role !== "full") return null;
+  const asides = asideWidgets({ template: claim.template, content: claim.content, source_module: o.source_module }); // prettier-ignore
+  for (const widget of asides) {
+    const view = viewOf(widget, {}, facts);
+    if (!view.empty) return { widget, view };
   }
-  const agenda = viewOf("agenda_now", {}, facts);
-  return agenda.empty ? null : { widget: "agenda_now", view: agenda };
+  return null;
 }
