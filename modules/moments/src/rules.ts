@@ -90,6 +90,8 @@ export const RULES: readonly RuleDef[] = [
       ttl_seconds: 120,
       cue: null,
     },
+    // A correction is no news (#1495, E7): a bound standings box takes it quietly, no replay.
+    applies: (d) => d.corrected !== true,
     ref: () => "",
     content: (d) => leaderboardView(d.top),
     binding: { source: "leaderboard" },

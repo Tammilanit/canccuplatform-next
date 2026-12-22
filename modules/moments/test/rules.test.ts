@@ -122,6 +122,15 @@ run("the built-in rules", () => {
     });
   });
 
+  it("shows new standings, but a correction only updates them quietly (#1495, E7)", async () => {
+    await deliver(FIXTURES.leaderboard(1, 38, true));
+    expect(overrides()).toHaveLength(0);
+    await deliver(FIXTURES.leaderboard(2));
+    expect(overrides()).toEqual([
+      expect.objectContaining({ type: "moments.override.started", template: "leaderboard" }),
+    ]);
+  });
+
   // #771: in the venue rail the call-in holds the food box in its own place, so the hall reads the
   // order's state in one box; a layout without a venue rail has it on the ticker.
   // #787 D8: on the way is a hero moment that covers the food box; the arrival ends it.
