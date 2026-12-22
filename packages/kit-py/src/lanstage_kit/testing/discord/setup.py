@@ -70,7 +70,7 @@ async def create_channel(
         overwrites = [dict(o) for o in parent["permission_overwrites"]]
     channel_id = fake.add_channel(
         guild.id,
-        str(body.get("name") or ""),
+        str(body.get("name") or "").strip(),  # as Discord trims a name
         type=int(body.get("type") or 0),
         overwrites=overwrites,
         parent_id=body.get("parent_id"),

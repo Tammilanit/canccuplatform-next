@@ -195,3 +195,54 @@ async def test_the_backstop_announces_its_stored_rooms_when_the_pending_search_f
     await w.voice.backstop(SHARED_ID)
     assert await rows(w) == 0
     assert len(w.answers("voice_channels.removed")) == 1
+
+
+async def test_a_name_discord_trims_is_found_again_on_the_retry(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A link stripped off the end leaves a trailing space, which Discord trims off the name."""
+    w = world
+    store_fails_once(w, monkeypatch)
+    calls = discord_calls(w, monkeypatch)
+    team = [{"room_key": "team_a", "name": "Team a https://x.example", "team_id": "t_a"}]
+    event = await w.send_failing("rooms_requested", "rq_trim", rooms=team)
+    await w.again(event)
+    assert made(calls) == 1
+    [room] = (await rooms_of(w.env.deps, TENANT, RUN)).values()
+    assert room["name"] == "Team a" and w.rooms() == {"Team a": room["channel_id"]}
+
+
+async def repick(w: World) -> str:
+    """The crew picks another match_voice category."""
+    moved = w.env.discord.add_channel(w.guild.id, "Match voice 2", type=4)
+    await w.env.sql(
+        TENANT, "UPDATE bot_purposes SET target_id = $1 WHERE purpose = 'match_voice'", moved
+    )
+    return moved
+
+
+async def test_a_pending_room_is_found_in_its_category_after_a_repick(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = world
+    store_fails_once(w, monkeypatch)
+    calls = discord_calls(w, monkeypatch)
+    event = await w.send_failing("rooms_requested", "rq_repick", rooms=LOBBY_ROOM)
+    room = w.rooms()["Demo Game lobby"]
+    await repick(w)
+    await w.again(event)
+    assert made(calls) == 1
+    assert (await rooms_of(w.env.deps, TENANT, RUN))["lobby"]["channel_id"] == room
+
+
+async def test_the_backstop_removes_a_pending_room_after_a_repick(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = world
+    store_fails_once(w, monkeypatch)
+    await w.send_failing("rooms_requested", "rq_repick_lost", rooms=LOBBY_ROOM)
+    room = w.rooms()["Demo Game lobby"]
+    await repick(w)
+    w.later(3 * 60 + 31)
+    await w.voice.backstop(SHARED_ID)
+    assert room not in w.guild.channels and await rows(w) == 0
