@@ -28,7 +28,7 @@ from typing import Any
 from lanstage_kit.access import TenantContext
 from lanstage_kit.alert_message import digest, embed, is_open, reminder
 
-from . import alert_posts
+from . import alert_posts, platform_commands
 from .alert_admin import AlertAdmin
 from .alert_posts import Post, Scope
 from .deps import Deps
@@ -77,6 +77,7 @@ class AlertSender:
         self._task: asyncio.Task[None] | None = None
         self._new: dict[str, deque[datetime]] = {}
         self._digests: dict[str, _Digest] = {}
+        self._swept: datetime | None = None
         self.rest: Any = None
         """The client's RestClient, set once the client exists."""
         self.ready: Callable[[], bool] = lambda: False
@@ -96,6 +97,7 @@ class AlertSender:
         scopes: list[Scope] = list(served)
         if self.shared:
             scopes.append(None)
+            await self._sweep()
         for scope in scopes:
             try:
                 # Per scope, as living.py does: tenants being away for one tick only holds
@@ -108,6 +110,18 @@ class AlertSender:
                 log.info("alerts of %s wait for Discord or admin", scope or "the platform")
             except Exception:
                 log.exception("showing the alerts of %s failed", scope or "the platform")
+
+    async def _sweep(self) -> None:
+        """The `/platform` writes still owed (platform_commands.py), once a minute, here: the
+        shared client's sender runs in one container only."""
+        now = self._d.now()
+        if self._swept is not None and now - self._swept < platform_commands.SWEEP:
+            return
+        self._swept = now
+        try:
+            await platform_commands.sweep(self._d)
+        except Exception:
+            log.exception("writing the owed /platform commands failed")
 
     async def _target(self, scope: Scope) -> tuple[str | None, str | None]:
         """(the alert channel, the role to mention on Down)."""
