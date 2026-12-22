@@ -28,7 +28,9 @@ from .dev_sign_in import NotOnTailnet, caller_ip
 from .discord import Discord
 from .pages import BASE
 
-# Admin's paths as it sees them, after Caddy strips `/admin` from the pages.
+# Admin's paths as it sees them, after Caddy strips `/admin` from the pages. The one list both
+# for what the hostname answers and where its sign-in may return (`next`), so a page added here
+# is also a place to come back to.
 OPEN_PATHS = frozenset(
     {
         "/sign-in",
@@ -43,6 +45,20 @@ OPEN_PATHS = frozenset(
     }
 )
 OPEN_PREFIXES = ("/static/", "/api/admin/platform/", "/stack/", "/fixes/")
+
+
+def serves(path: str) -> bool:
+    """Whether the superadmin hostname answers admin's `path` (as admin sees it)."""
+    return path in OPEN_PATHS or path.startswith(OPEN_PREFIXES)
+
+
+def serves_return_path(back: str) -> bool:
+    """Whether `back`, a browser's path such as `/admin/stack?part=bot`, is one the superadmin
+    hostname serves; anywhere else its sign-in would land on a JSON 404."""
+    path = back.partition("#")[0].partition("?")[0]
+    if path.startswith("/api/"):
+        return serves(path)  # Caddy strips `/admin` only from pages
+    return path.startswith(f"{BASE}/") and serves(path.removeprefix(BASE))
 
 
 class NotSuperadmin(KitError):
@@ -183,7 +199,7 @@ class PlatformHost:
             await _error(refused)(scope, receive, send)
         elif path == "/":
             await RedirectResponse(f"{BASE}/sign-in", status_code=303)(scope, receive, send)
-        elif path in OPEN_PATHS or path.startswith(OPEN_PREFIXES):
+        elif serves(path):
             await self.app(scope, receive, send)
         else:
             await _error(KitError("Not found.", status=404, code="not_found"))(scope, receive, send)

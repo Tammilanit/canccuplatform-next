@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import html
 from collections.abc import Awaitable, Callable
-from urllib.parse import parse_qsl, urlencode
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from lanstage_kit import Event, KitError, NotSignedIn, error_body
+from lanstage_kit import Event, KitError, NotSignedIn, OriginRefused, check_origin, error_body
+from lanstage_kit.resolve import normalize_host
 from lanstage_kit.rights import SESSION_COOKIE, Session, session_id_from_cookie
 from lanstage_kit.ui import notice
 from lanstage_kit.web_security import SAFE_METHODS
@@ -18,6 +19,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from . import sign_in_views as views
 from .auth import ABSOLUTE, FLOW_LIFETIME, Auth, safe_return_path
 from .pages import BASE, event_of, front, page
+from .platform_sign_in import serves_return_path
 
 Authorize = Callable[[str | None, str], Awaitable[Session]]
 # The request's session when it holds the right (app.create_app's `need`); refuses otherwise.
@@ -47,7 +49,9 @@ def unmark(back: str | None) -> tuple[str | None, bool]:
 
 
 class OriginCheck:
-    """Refuses a state-changing page request whose Origin is not the public URL's (CSRF).
+    """Refuses a state-changing page request whose Origin is not that of the hostname it came to
+    (CSRF): the superadmin hostname's own there, the public URL's elsewhere, and without a public
+    URL the request's own host, as the kit's check compares it (#1450).
 
     SameSite=Lax already keeps the session cookie off cross-site POSTs; this also covers
     same-site neighbours. A request without Origin passes. The API keeps to its contract's
@@ -60,17 +64,33 @@ class OriginCheck:
         self.app = app
         self.origin = origin
         # The superadmin hostname's own pages post from there (platform_sign_in.py, #1301).
-        self.origins = {o for o in (origin, platform_origin) if o}
+        self.platform_origin = platform_origin
+        self.platform_host = (
+            normalize_host(urlsplit(platform_origin).netloc) if platform_origin else None
+        )
+
+    def allowed(self, sent: str, host: str | None) -> bool:
+        if self.platform_host is not None and normalize_host(host) == self.platform_host:
+            return sent == self.platform_origin
+        if self.origin:
+            return sent == self.origin
+        try:
+            check_origin("POST", "/", sent, host)
+        except OriginRefused:
+            return False
+        return True
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if (
             scope["type"] == "http"
-            and self.origin
             and scope["method"] not in SAFE_METHODS
             and not scope["path"].startswith("/api/")
         ):
-            sent = dict(scope["headers"]).get(b"origin")
-            if sent is not None and sent.decode("latin-1") not in self.origins:
+            headers = dict(scope["headers"])
+            sent, host = headers.get(b"origin"), headers.get(b"host")
+            if sent is not None and not self.allowed(
+                sent.decode("latin-1"), host.decode("latin-1") if host else None
+            ):
                 body = error_body("bad_origin", "request from another site refused")
                 await JSONResponse(body, status_code=403)(scope, receive, send)
                 return
@@ -86,6 +106,14 @@ def auth_routes(
     def on_platform(request: Request) -> bool:
         """The superadmin hostname, whose sign-in binds sessions to the platform (#1301)."""
         return auth.platform is not None and auth.platform.on_host(request)
+
+    def return_path(request: Request, raw: object) -> str | None:
+        """Where the sign-in may send the browser on: a path on this site, and on the superadmin
+        hostname only one it serves, so `next=/admin/people` cannot land on a 404 there."""
+        back = safe_return_path(raw if isinstance(raw, str) else None)
+        if back and on_platform(request) and not serves_return_path(back):
+            return None
+        return back
 
     def binding(request: Request) -> bool | None:
         return auth.platform.binding(request) if auth.platform else None
@@ -106,7 +134,7 @@ def auth_routes(
         return await sign_in_card(request, warning, exc.status)
 
     async def sign_in_card(request: Request, warning: str = "", status: int = 200) -> Response:
-        back, cancelled = unmark(safe_return_path(request.query_params.get("next")))
+        back, cancelled = unmark(return_path(request, request.query_params.get("next")))
         if cancelled and not warning:
             warning = notice("warn", "Sign-in didn't finish", CANCELLED_TEXT)
         hidden = f'<input type=hidden name=next value="{html.escape(back)}">' if back else ""
@@ -157,7 +185,7 @@ def auth_routes(
     async def sign_in_page(request: Request) -> Response:
         """The card for the browser's state: signed in (on to the pages, or "No role yet"), a
         session that ended by itself ("You were signed out"), or none (Discord's button)."""
-        back = safe_return_path(request.query_params.get("next"))
+        back = return_path(request, request.query_params.get("next"))
         sid = session_id(request)
         if sid is None:
             return await sign_in_card(request)
@@ -176,9 +204,9 @@ def auth_routes(
         return await front(request, "No role yet", card)
 
     async def sign_in_start(request: Request) -> Response:
-        back = (await request.form()).get("next")
+        back = return_path(request, (await request.form()).get("next"))
         try:
-            return await to_discord(request, None, back if isinstance(back, str) else None)
+            return await to_discord(request, None, back)
         except KitError as exc:
             return await failed(request, exc)
 
@@ -192,7 +220,10 @@ def auth_routes(
     async def callback(request: Request) -> Response:
         query = request.query_params
         if "error" in query:
-            back = await auth.cancelled(query.get("state", ""), request.cookies.get(FLOW_COOKIE))
+            flow_back = await auth.cancelled(
+                query.get("state", ""), request.cookies.get(FLOW_COOKIE)
+            )
+            back = return_path(request, flow_back)
             if back:
                 path, _, fragment = back.partition("#")
                 marked = f"{path}{'&' if '?' in path else '?'}signin=cancelled"
@@ -212,7 +243,9 @@ def auth_routes(
             return clear_flow(request, await failed(request, exc))
         # The superadmin hostname has no start page of its own yet: its signed-in card.
         home = f"{BASE}/sign-in" if on_platform(request) else f"{BASE}/"
-        response = clear_flow(request, RedirectResponse(back or home, status_code=303))
+        # The flow kept what the start form posted; checked again here, where it is followed.
+        to = return_path(request, back) or home
+        response = clear_flow(request, RedirectResponse(to, status_code=303))
         response.set_cookie(
             SESSION_COOKIE,
             token,
