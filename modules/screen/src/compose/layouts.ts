@@ -186,7 +186,7 @@ export function chooseLayout(opts: {
   themeLayouts: readonly Layout[];
   portrait: boolean;
   /** The event's `hero_turn_seconds`; absent: the default. */
-  heroSeconds?: number;
+  heroSeconds?: number | undefined;
 }): Layout {
   const own =
     opts.heroSeconds === undefined || opts.heroSeconds === DEFAULT_TIMES.hero_turn_seconds
