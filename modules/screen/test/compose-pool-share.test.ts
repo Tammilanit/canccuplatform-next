@@ -239,4 +239,19 @@ describe("the run of show in the draft (#1088)", () => {
     ]); // prettier-ignore
     expect(listed.get("hero")?.has("agenda_timeline")).toBe(true);
   });
+
+  // A theme layout may list the run of show after another own pick of a box (#1480): the hero
+  // that meets the coming hours first must not take it in their place, or that box loses it.
+  it("leaves the run of show to the box whose layout picks it, and the hours to that box", () => {
+    const kinds = (...types: string[]) => types.map((type) => ({ type, kind: "schedule" }));
+    const shares = poolShares(
+      [
+        { id: "hero", hero: true, area: { column: 1, row: 1, columns: 8, rows: 10 }, home: ["slideshow"], live: kinds("slideshow", "agenda_timeline", "agenda_now", "countdown") },
+        { id: "b", hero: false, area: { column: 9, row: 1, columns: 4, rows: 6 }, home: ["countdown", "agenda_now"], live: kinds("countdown", "agenda_now", "agenda_timeline") },
+      ],
+      { columns: 12, rows: 12 },
+    ); // prettier-ignore
+    expect([...(shares.get("b") ?? [])].sort()).toEqual(["agenda_now", "countdown"]);
+    expect([...(shares.get("hero") ?? [])].sort()).toEqual(["agenda_timeline", "slideshow"]);
+  });
 });
