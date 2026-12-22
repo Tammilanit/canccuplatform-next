@@ -2,7 +2,9 @@
 guild), written to Discord after the binding commits: a change of the binding records the write
 it owes in `bot_platform_commands` in its own transaction, tries it at once, and the shared
 client's sender (alert_sender.py) sweeps what is left once a minute until Discord takes it. A
-write is idempotent (the guild's whole command list), so trying one twice does no harm."""
+write is idempotent (the guild's whole command list), so trying one twice does no harm. A
+removal is dropped unwritten once an event holds the guild on the shared bot: its commands are on
+the same path now, and an empty list would wipe them."""
 
 from __future__ import annotations
 
@@ -10,6 +12,7 @@ import logging
 from datetime import timedelta
 from typing import Any
 
+from .bind import guild_lock
 from .deps import Deps
 from .discord_api import DiscordRefused
 
@@ -46,16 +49,24 @@ async def _write(d: Deps, guild: str, wanted: bool) -> bool:
 
 async def settle(d: Deps, guild: str) -> bool:
     """Write what `guild` is owed, if anything; whether it is settled now."""
+    assert d.shared is not None
     async with d.db.platform() as conn:
+        # The lock an event's bind takes (bind.py), held over the write: a bind lands before the
+        # check below or after the write, never between them.
+        await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", guild_lock(guild))
         row = await conn.fetchrow(
             "SELECT wanted, since FROM bot_platform_commands WHERE guild_id = $1", guild
         )
-    if row is None:
-        return True
-    if not await _write(d, guild, row["wanted"]):
-        log.warning("writing /platform in guild %s failed; the sweep tries again", guild)
-        return False
-    async with d.db.platform() as conn:
+        if row is None:
+            return True
+        taken = not row["wanted"] and await conn.fetchval(
+            "SELECT 1 FROM bot_guild_routes WHERE guild_id = $1 AND application_id = $2",
+            guild,
+            d.shared.application_id,
+        )
+        if not taken and not await _write(d, guild, row["wanted"]):
+            log.warning("writing /platform in guild %s failed; the sweep tries again", guild)
+            return False
         # Only the write just made: a change of the binding meanwhile stays owed.
         await conn.execute(
             "DELETE FROM bot_platform_commands WHERE guild_id = $1 AND since = $2",

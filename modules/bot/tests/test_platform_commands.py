@@ -4,12 +4,16 @@ until it goes (AGENTS.md: a write that spans two places)."""
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from conftest import SHARED_ID, Env
 from lanstage_kit.testing.discord import FakeGuild
 from test_alerts_discord import alerting
+from test_bind import bind
 from test_platform_alerts import superadmin
+from trial import FLAG, TRIAL
 
-from lanstage_bot import platform_commands
+from lanstage_bot import commands, platform_commands
 
 
 def platform_guild(env: Env) -> tuple[FakeGuild, dict[str, str]]:
@@ -76,3 +80,27 @@ async def test_the_shared_clients_sender_sweeps_once_a_minute(env: Env) -> None:
     a.clock.now += platform_commands.SWEEP
     await a.tick()
     assert names(guild) == ["platform"]
+
+
+async def test_an_owed_removal_spares_an_event_that_binds_the_guild_meanwhile(env: Env) -> None:
+    """The event's commands share the path of the shared bot's `/platform`: the removal owed
+    to the guild the platform left must not overwrite them once an event holds it."""
+    user = env.discord.add_user("Organiser")
+    env.users.discord_ids["u_org"] = user.id
+    left = env.discord.add_guild("Demo Community", bots=[SHARED_ID], owner_id=user.id)
+    channel = env.discord.add_channel(left.id, "platform-alerts")
+    _, moved = platform_guild(env)
+    async with superadmin(env) as client:
+        await client.put(
+            "/api/bot/platform/binding", json={"guild_id": left.id, "alerts_channel_id": channel}
+        )
+        refuse_commands(env, left)
+        await client.put("/api/bot/platform/binding", json=moved)
+    assert await pending(env) == [(left.id, False)]
+    assert "Discord server connected" in (await bind(env, user, left)).text
+    env.contexts["ev-a"]["flags"] = {FLAG: True}
+    env.contexts["ev-a"]["flags_version"] = 2
+    await commands.register(replace(env.deps, commands=(TRIAL,)), env.contexts["ev-a"])
+    assert names(left) == ["trial"]
+    await platform_commands.sweep(env.deps)
+    assert names(left) == ["trial"] and await pending(env) == []
