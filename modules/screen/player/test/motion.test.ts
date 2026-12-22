@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { motionStyleOf } from "@lanstage/ui";
 import { MotionLayer, SPOTLIGHT_GAP_MS, spotlightParts } from "../src/motion.js";
 import type { Level } from "../src/motion.js";
+import { setTimes } from "../src/times.js";
 
 const STYLE = motionStyleOf(undefined);
 const T0 = Date.parse("2026-06-01T20:00:00Z");
@@ -146,6 +147,25 @@ describe("the motion layer", () => {
     ]);
     expect(level("party", 4 * 60_000)).toContain("lanstage-spotlight--burst");
     expect(document.querySelector(".lanstage-fx-layer--burst")).not.toBeNull();
+  });
+
+  it("spotlights from the event's spotlight_lead_minutes (#1486); 0: never", () => {
+    const lit = (startsIn: number) => {
+      document.body.replaceChildren();
+      layer = new MotionLayer(document.body);
+      const { root, box } = stage(countdown(startsIn), "countdown");
+      layer.apply(root, "lively", STYLE, T0);
+      return box.classList.contains("lanstage-spotlight");
+    };
+    try {
+      setTimes({ spotlight_lead_minutes: 10 });
+      expect(lit(8 * 60_000)).toBe(true);
+      setTimes({ spotlight_lead_minutes: 0 });
+      expect(lit(60_000)).toBe(false);
+    } finally {
+      setTimes(undefined);
+    }
+    expect(lit(8 * 60_000)).toBe(false);
   });
 
   it("plays the ring burst once per countdown, not again when its box comes back", () => {

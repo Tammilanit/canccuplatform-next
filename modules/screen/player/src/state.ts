@@ -81,6 +81,8 @@ export interface ScreenState {
     hype_moves_level?: boolean;
     /** The zone's smoothness (#922); absent from a server that predates it: `smooth`. */
     smoothness?: string;
+    /** The event's times (#1486), read by times.ts; absent from a server that predates them. */
+    times?: unknown;
   };
   /** A preview on a screen runs on the device (contracts/screen.md, Zones and assignments). */
   preview?: { until: string | null; at: string | null; theme: boolean } | null;

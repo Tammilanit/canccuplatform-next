@@ -4,6 +4,7 @@
  * deal starts with the deck, so every card holds its 10 s; the count-up is each screen's own, a
  * second long, and none at the `none` level.
  */
+import { pageMs } from "./times.js";
 /**
  * Each finalist card holds 10 s (#1183, the product owner; sheet 24, 5 had about 6 s), unless the
  * deck's class names the tournament's own dwell (#1184): `lanstage-widget__tourney-deck--15`.
@@ -151,7 +152,7 @@ export function slideRows(root: ParentNode, again = true): void {
 
 /**
  * The live cycle's holds (06a–d, decision q5 A): now playing, the bracket, the race, the evening's
- * footage (q7), next up.
+ * footage (q7), next up; at the event's page pace (times.ts).
  */
 const HOLDS: Record<string, number> = { now: 20_000, bracket: 15_000, race: 12_000, footage: 10_000, next: 8_000, recap: 20_000, standings: 15_000, "standings-wide": 20_000 }; // prettier-ignore
 /** Three or more called matches: their frames of two take turns this long each (decision q4 A). */
@@ -180,7 +181,7 @@ export function turnPages(root: ParentNode, nowMs: number): void {
     const pages = [...cycle.children] as HTMLElement[];
     const holds = pages.map((p) => {
       const kind = [...p.classList].find((c) => c.startsWith(PAGE))?.slice(PAGE.length) ?? "";
-      return HOLDS[kind] ?? FRAME_MS;
+      return pageMs(HOLDS[kind] ?? FRAME_MS);
     });
     const total = holds.reduce((a, b) => a + b, 0);
     const mark = cycle.previousElementSibling;
@@ -197,7 +198,7 @@ export function turnPages(root: ParentNode, nowMs: number): void {
     const sinceTurn = (((at - fs) % total) + total) % total;
     const given = f >= 0 && g !== f && !shows(pages[f], nowMs - sinceTurn, holds[f] ?? 0, total);
     pages.forEach((page, i) => {
-      const len = (holds[i] ?? FRAME_MS) + (given && i === g ? (holds[f] ?? 0) : 0);
+      const len = (holds[i] ?? pageMs(FRAME_MS)) + (given && i === g ? (holds[f] ?? 0) : 0);
       const gone = given && i === g ? sinceTurn : at - (starts[i] ?? 0);
       const on = !(given && i === f) && gone >= 0 && gone < len;
       page.classList.toggle("lanstage-is-on", on);
@@ -206,7 +207,7 @@ export function turnPages(root: ParentNode, nowMs: number): void {
   }
   for (const frames of root.querySelectorAll<HTMLElement>(".lanstage-widget__tw-frames")) {
     const all = [...frames.children];
-    const on = Math.floor(nowMs / FRAME_MS) % Math.max(1, all.length);
+    const on = Math.floor(nowMs / pageMs(FRAME_MS)) % Math.max(1, all.length);
     all.forEach((frame, i) => frame.classList.toggle("lanstage-is-on", i === on));
   }
 }

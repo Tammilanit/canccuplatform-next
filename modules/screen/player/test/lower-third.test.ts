@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lowerThirdAt } from "../src/lower-third.js";
 import { Screen } from "../src/screen.js";
+import { setTimes } from "../src/times.js";
 import type { Region, ScreenState, WidgetState } from "../src/state.js";
 import { screenState } from "./fake.js";
 
@@ -149,6 +150,20 @@ describe("the lower third over the slideshow", () => {
       qr_image_url: null,
     });
     expect(at([hero(T0 + 120_000), venue(null), rail(T0 + 30 * 60_000)], T0 + 121_000)).toBeNull();
+  });
+
+  it("shows for the event's lower_third_seconds, and names what starts within its lead (#1486)", () => {
+    try {
+      setTimes({ lower_third_seconds: 30 });
+      expect(at([hero(T0 + 120_000), venue(openOrder)], T0 + 135_000)).not.toBeNull();
+      expect(at([hero(T0 + 120_000), venue(openOrder)], T0 + 150_000)).toBeNull();
+      const soon = [hero(T0 + 120_000), venue(null), rail(T0 + 12 * 60_000)];
+      expect(at(soon, T0 + 121_000)).toMatchObject({ kind: "next" });
+      setTimes({ lower_third_lead_minutes: 5 });
+      expect(at(soon, T0 + 121_000)).toBeNull();
+    } finally {
+      setTimes(undefined);
+    }
   });
 
   it("names a delayed next item as it names a next one", () => {

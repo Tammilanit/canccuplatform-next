@@ -2,13 +2,14 @@
  * The slideshow in the hero (#787 D6a, sheet 01): information over the slides only when needed,
  * and some runs clean. Runs are numbered by the hero's rotation cycle, anchored on the epoch, so
  * every screen of a zone agrees, also offline: an even run is clean from its first slide to its
- * last. On an odd one a band at the hero's foot may show, 15 s from a slide change, at most twice:
+ * last. On an odd one a band at the hero's foot may show, 15 s (the event's `lower_third_seconds`, times.ts) from a slide change, at most twice:
  * at the run's first slide and at the first after its middle. Only an open order, food on the way
- * or the next item within 15 minutes earns it; with nothing to say the run plays clean too.
+ * or the next item within 15 minutes (`lower_third_lead_minutes`) earns it; with nothing to say the run plays clean too.
  */
 import { shownAt } from "./rotation.js";
 import type { Region, ScreenState } from "./state.js";
 import { liveView } from "./widget.js";
+import { times } from "./times.js";
 
 export interface LowerThird {
   kind: "food_open" | "food_placed" | "next";
@@ -18,18 +19,16 @@ export interface LowerThird {
   qr_image_url: string | null;
 }
 
-const SHOW_MS = 15_000;
-const NEXT_WITHIN_MS = 15 * 60_000;
-
 type View = Record<string, unknown>;
 const isObject = (v: unknown): v is View => typeof v === "object" && v !== null;
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 
-/** The run's two windows: from its first slide change at or after each anchor, 15 s long. */
+/** The run's two windows: from its first slide change at or after each anchor, as long as the band shows. */
 function inWindow(item: View, runStart: number, runEnd: number, nowMs: number): boolean {
   const start = Date.parse(str(item.started_at) ?? "");
   const lengthMs = (typeof item.duration_seconds === "number" ? item.duration_seconds : 0) * 1000;
-  if (Number.isNaN(start) || nowMs < start || nowMs >= start + SHOW_MS) return false;
+  if (Number.isNaN(start) || nowMs < start || nowMs >= start + times().lower_third_seconds * 1000)
+    return false;
   // A slide that started at or after the anchor, and no whole slide before it did: the first
   // change after it, with slides of one length, as a slideshow's are.
   const anchors = [runStart, runStart + (runEnd - runStart) / 2];
@@ -67,7 +66,12 @@ function next(state: ScreenState, nowMs: number): LowerThird | null {
       Date.parse(str(i.starts_at) ?? "") > nowMs,
   );
   const startsAt = Date.parse(str(row?.starts_at) ?? "");
-  if (row === undefined || Number.isNaN(startsAt) || startsAt - nowMs > NEXT_WITHIN_MS) return null;
+  if (
+    row === undefined ||
+    Number.isNaN(startsAt) ||
+    startsAt - nowMs > times().lower_third_lead_minutes * 60_000
+  )
+    return null;
   return {
     kind: "next",
     title: `Next: ${str(row.name) ?? ""}`,
