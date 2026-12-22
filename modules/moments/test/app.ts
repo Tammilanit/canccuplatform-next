@@ -9,7 +9,7 @@ import {
   createHealth,
   createLogger,
 } from "@lanstage/kit";
-import type { TenantContext } from "@lanstage/kit";
+import type { Event, TenantContext } from "@lanstage/kit";
 import { buildApp } from "../src/app.js";
 import type { AuditEntry } from "../src/audit.js";
 import type { AppDeps } from "../src/http.js";
@@ -38,6 +38,7 @@ const TENANTS: Record<string, TenantContext> = {
   "archived.test": ctx("archived", { status: "archived" }),
   "draft.test": ctx("draft", { status: "draft" }),
   "closed.test": ctx("demo", { info_page_mode: "sign_in" }),
+  "off.test": ctx("off", { flags: { "moments.enabled": false } }),
 };
 export const SUPERADMIN_HOST = "super.test";
 
@@ -117,6 +118,8 @@ export interface AppWorld extends World {
     body?: unknown,
     o?: { host?: string; key?: string; form?: boolean },
   ): Promise<LightMyRequestResponse>;
+  /** Saves an event's flags, as admin does, and tells the resolver (`tenants.flags.changed`). */
+  setFlags(host: string, flags: Record<string, boolean>): void;
 }
 
 type PublicEvent = Awaited<ReturnType<TenantResolver["event"]>>;
@@ -146,6 +149,7 @@ export async function appWorld(
 ): Promise<AppWorld> {
   const w = world(pool);
   const audit: AuditEntry[] = [];
+  const tenants = fakeResolver();
   const app = buildApp({
     db: w.db,
     engine: w.engine,
@@ -153,7 +157,7 @@ export async function appWorld(
     screen: w.screen,
     outbox: w.outbox,
     rights: new RightsChecker(new AdminClient("http://admin", { fetch: fakeAdmin })),
-    tenants: fakeResolver(),
+    tenants,
     audit: (e) => {
       audit.push(e);
       return Promise.resolve();
@@ -169,6 +173,12 @@ export async function appWorld(
   return Object.assign(w, {
     app,
     audit,
+    setFlags: (host: string, flags: Record<string, boolean>) => {
+      const t = TENANTS[host];
+      if (t === undefined) throw new Error(`no test event ${host}`);
+      t.flags = flags;
+      tenants.handleEvent({ source: "tenants", tenant: t.tenant_id } as Event);
+    },
     call: (
       who: string | null,
       method: InjectOptions["method"],

@@ -236,7 +236,7 @@ export function onAirView(o: {
     </div>`;
 }
 
-function emergencyBox(running: MomentView | undefined): Html {
+export function emergencyBox(running: Pick<MomentView, "title"> | undefined): Html {
   if (running !== undefined) {
     return html`<form
       class="moments-emergency moments-emergency--on"
@@ -287,7 +287,7 @@ function emergencyBox(running: MomentView | undefined): Html {
 }
 
 /** Without the page script there is no hold: the emergency asks once more instead. */
-export function confirmEmergency(key: string): Html {
+export function confirmEmergency(key: string, cancel = "on-air"): Html {
   return html`<form class="moments-emergency" method="post" action="${PREFIX}emergency">
     <input type="hidden" name="idempotency_key" value="${key}" /><input
       type="hidden"
@@ -300,7 +300,7 @@ export function confirmEmergency(key: string): Html {
     <div class="lanstage-cluster">
       <button class="lanstage-button lanstage-button--danger lanstage-button--lg" type="submit">
         Start the emergency</button
-      ><a class="lanstage-button lanstage-button--ghost" href="${PREFIX}on-air">Cancel</a>
+      ><a class="lanstage-button lanstage-button--ghost" href="${PREFIX}${cancel}">Cancel</a>
     </div>
   </form>`;
 }

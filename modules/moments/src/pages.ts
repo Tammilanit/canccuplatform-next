@@ -7,6 +7,7 @@ import { cuePages } from "./cues/pages.js";
 import { filterOf, historyRows } from "./history.js";
 import { ANNOUNCE, EMERGENCY, READ, SETTINGS, TAKE, tenantOf } from "./http.js";
 import { scenePages } from "./scene-pages.js";
+import { emergencyHome, switchPages } from "./switch-pages.js";
 import { storyCard, storyPages } from "./story/pages.js";
 import type { AppDeps } from "./http.js";
 import {
@@ -44,6 +45,7 @@ const HUB = { path: "/notify/", label: "Scan for the hub" };
 export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
   void app.register((pages, _opts, done) => {
     pageErrors(pages, deps);
+    switchPages(pages, deps);
     staticRoutes(pages);
     cuePages(pages, deps);
     scenePages(pages, deps);
@@ -130,13 +132,13 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
             title: "Start the emergency?",
             description:
               "The emergency takes over every screen until you end it. Check it before you confirm.",
-            body: confirmEmergency(request.body.idempotency_key ?? ""),
+            body: confirmEmergency(request.body.idempotency_key ?? "", emergencyHome(request)),
           });
         }
         const a = await viaApi(pages, request, "POST", "/api/moments/emergency", {});
         return a.status >= 400
-          ? back(reply, "on-air", "error", refusal(a))
-          : back(reply, "on-air", "done", "Emergency on every zone.");
+          ? back(reply, emergencyHome(request), "error", refusal(a))
+          : back(reply, emergencyHome(request), "done", "Emergency on every zone.");
       },
     );
     pages.post<Q>(
@@ -147,8 +149,8 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
           all_clear: request.body.all_clear === "true",
         });
         return a.status >= 400
-          ? back(reply, "on-air", "error", refusal(a))
-          : back(reply, "on-air", "done", "Emergency ended.");
+          ? back(reply, emergencyHome(request), "error", refusal(a))
+          : back(reply, emergencyHome(request), "done", "Emergency ended.");
       },
     );
 
