@@ -263,11 +263,13 @@ async def remove(
         await conn.execute(
             "DELETE FROM bot_match_rooms WHERE run_id = $1 AND channel_id = ANY($2)", run_id, gone
         )
-    if channel_ids is None:
-        gone += await _remove_pending(d, tenant, rest, run_id)
     lobby = rooms.get(LOBBY)
     if lobby is not None and lobby["channel_id"] in gone:
         await _close_line(d, tenant, rest, run_id)
+    # After the stored rooms are settled: their rows are gone, so a raise here would lose their
+    # answer and their line for good, the next tick no longer knowing them.
+    if channel_ids is None:
+        gone += await _remove_pending(d, tenant, rest, run_id)
     return gone
 
 
@@ -294,11 +296,16 @@ async def _remove_pending(d: Deps, tenant: str, rest: Any, run_id: str) -> list[
     gone: list[str] = []
     for key, name in names.items():
         found = None
-        if guild is not None and category is not None:
-            found = await _unstored(d, tenant, rest, str(guild), category, name)
-        if found is not None:
-            if not await _delete(tenant, rest, found):
+        try:
+            if guild is not None and category is not None:
+                found = await _unstored(d, tenant, rest, str(guild), category, name)
+            if found is not None and not await _delete(tenant, rest, found):
                 continue
+        except Exception:
+            # The row stays pending: the next tick looks again.
+            log.warning("pending room %s of %s not settled", key, tenant, exc_info=True)
+            continue
+        if found is not None:
             gone.append(found)
         async with d.db.tenant(tenant) as conn:
             await conn.execute(

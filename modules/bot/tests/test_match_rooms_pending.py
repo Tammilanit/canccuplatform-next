@@ -14,6 +14,7 @@ from conftest import SHARED_ID, Env
 from match_world import RUN, TENANT, World, match_world
 
 from lanstage_bot.match_rooms import rooms_of
+from lanstage_bot.rest import RestError
 
 LOBBY_ROOM = [{"room_key": "lobby", "name": "Demo Game lobby", "team_id": None}]
 
@@ -158,3 +159,39 @@ async def test_the_backstop_forgets_a_pending_room_discord_never_made(
     await w.voice.backstop(SHARED_ID)
     assert await rows(w) == 0
     assert w.answers("voice_channels.removed") == []
+
+
+async def test_the_backstop_announces_its_stored_rooms_when_the_pending_search_fails(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The stored rooms are deleted before the pending ones are looked for: a failed look must
+    not lose their answer or leave the lobby's line on a deleted room."""
+    w = world
+    await w.send("rooms_requested", "rq_lobby", rooms=LOBBY_ROOM)
+    room = w.rooms()["Demo Game lobby"]
+    rest = w.client.rest
+    real = rest.request
+    channel_list = [True]
+
+    async def flaky(method: str, path: str, **kw: Any) -> Any:
+        if method == "POST" and path.endswith("/channels"):
+            raise RuntimeError("Discord 502")
+        if method == "GET" and path.endswith("/channels") and channel_list[0]:
+            raise RestError(502, "bad_gateway")
+        return await real(method, path, **kw)
+
+    monkeypatch.setattr(rest, "request", flaky)
+    team = [{"room_key": "team_a", "name": "Team A", "team_id": "t_a"}]
+    await w.send_failing("rooms_requested", "rq_team", rooms=team)
+    w.later(3 * 60 + 31)
+    await w.voice.backstop(SHARED_ID)
+    assert room not in w.guild.channels
+    [removed] = w.answers("voice_channels.removed")
+    assert removed["channel_ids"] == [room]
+    [line] = w.env.discord.messages[w.tournaments]
+    assert line["content"] == "**Demo Game lobby**: lobby closed."
+    assert await rows(w) == 1  # the pending row waits for the next tick
+    channel_list[0] = False
+    await w.voice.backstop(SHARED_ID)
+    assert await rows(w) == 0
+    assert len(w.answers("voice_channels.removed")) == 1
