@@ -12,6 +12,7 @@ from lanstage_kit.ui import esc, icon, status_chip, time_label
 from .alert_kinds import words
 from .alert_rules import Incident
 from .alert_views import HEALTH, age, badge, link_button, post, span, told_line
+from .fix_views import incident_fixes
 from .health_view import DEVICES, DISCORD
 
 MUTES = (("15m", "15 min"), ("1h", "1 hour"), ("until_0600", "Until 06:00"))
@@ -31,6 +32,11 @@ SEEN = {
     "holds": ("Holds again", ""),
     "joined": ("Joined a larger incident", "One incident speaks for the cause or the zone."),
     "recovered": ("Back", "It holds again; the message says so."),
+    # A fix's entries (#1304): each try, a block and a give-up, with what happened in words.
+    "fix_ran": ("Auto-fix tried", ""),
+    "fix_asked": ("Fix run", ""),
+    "fix_blocked": ("Auto-fix waited", ""),
+    "fix_gave_up": ("Auto-fix gave up", "No more tries until it is back."),
 }
 # The page that fixes a subject, as the incident's action band and "What to check" lead there.
 WAYS = {"screen_dark": DEVICES, "screen_stuck": DEVICES, "bot_offline": DISCORD}
@@ -54,9 +60,16 @@ def heading(inc: Incident, now: datetime, zone: str, names: Mapping[str, str]) -
         else ""
     )
     back = status_chip("ok", "Back", "It holds again") if inc.closed_at else ""
+    # An auto-fix gives up until the subject is back, which closes the incident (frame 07 C).
+    gave_up = (
+        status_chip("down", "Fix gave up", "No more automatic tries until it is back")
+        if inc.closed_at is None and any(t.get("what") == "fix_gave_up" for t in inc.timeline)
+        else ""
+    )
     since = f"since {time_label(inc.opened_at, zone)} · {age(inc, now)} · {inc.kind}"
     return (
-        f'<span class="lanstage-cluster">{badge(inc)}{acked}{back}<span>{esc(since)}</span></span>'
+        f'<span class="lanstage-cluster">{badge(inc)}{gave_up}{acked}{back}'
+        f"<span>{esc(since)}</span></span>"
     )
 
 
@@ -71,7 +84,7 @@ def _timeline(inc: Incident, zone: str, names: Mapping[str, str]) -> str:
         if who:
             title = f"{title} by {who}"
         note = f'"{t["note"]}"' if t.get("note") else ""
-        sub = " ".join(x for x in (sub, note) if x)
+        sub = " ".join(x for x in (str(t.get("fix") or ""), sub, note) if x)
         at = datetime.fromisoformat(str(t["at"]))
         rows.append(
             f'<li class="lanstage-timeline__row lanstage-timeline__row--{esc(what)}">'
@@ -105,6 +118,7 @@ def incident_detail(
             acts.append(link_button(f"{href}/mute", "Mute"))
     if inc.closed_at is None and inc.acked_at is None and "ack" in can:
         acts.append(post(f"{href}/ack", "Ack", "primary"))
+    acts.append(incident_fixes(inc, href, can))
     if way:
         acts.append(link_button(way, WAY_WORDS[way]))
     told, tone = told_line(inc, zone, names, delivery)

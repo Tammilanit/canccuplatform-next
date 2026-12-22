@@ -1,0 +1,336 @@
+# Admin's fixes (contracts/admin.md, Fixes), referenced from admin.openapi.yaml's paths. The
+# /api/admin/platform/ paths are for a superadmin's session on the superadmin hostname only;
+# elsewhere they are 404.
+/api/admin/platform/parts/{part}/guard:
+  parameters:
+    - $ref: "#/components/parameters/Part"
+  get:
+    tags: [fixes]
+    operationId: getRestartGuard
+    summary: What a restart of the part would touch now
+    description: |
+      Each live event and what runs there (an emergency, a full-screen takeover, a tournament session on the
+      screens), read now. `confirm` is true while any event is live: a restart then needs the part's name.
+    responses:
+      "200":
+        description: The live events and whether a restart needs the part's name.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [live, confirm]
+              properties:
+                live:
+                  $ref: "#/components/schemas/LiveWork"
+                confirm:
+                  type: boolean
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "#/components/responses/NotAPart"
+/api/admin/platform/parts/{part}/restart:
+  parameters:
+    - $ref: "#/components/parameters/Part"
+  post:
+    tags: [fixes]
+    operationId: restartPart
+    summary: Restart a part of the stack through the ops sidecar
+    description: |
+      Audited (`admin.fix.restart`, with the live events and what ran there) before it runs. While any event is
+      live, `confirm` must be the part's name, otherwise 409 `confirm_required` with `live`.
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              confirm:
+                type: string
+                description: The part's name, typed.
+    responses:
+      "200":
+        $ref: "#/components/responses/Fix"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "#/components/responses/NotAPart"
+      "409":
+        description: "`confirm_required`: an event is live and the part's name was not typed."
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../common.openapi.yaml#/components/schemas/Error"
+                - type: object
+                  required: [live]
+                  properties:
+                    live:
+                      $ref: "#/components/schemas/LiveWork"
+      "502":
+        $ref: "#/components/responses/FixFailed"
+/api/admin/platform/parts/{part}/logs:
+  parameters:
+    - $ref: "#/components/parameters/Part"
+  get:
+    tags: [fixes]
+    operationId: getPartLogs
+    summary: A part's last 200 log lines, redacted
+    description: Audited (`admin.fix.logs`), and no row of the fix log, as a read fixes nothing. Redacted by the kit's patterns in the sidecar before they leave it.
+    responses:
+      "200":
+        description: The lines, newest last.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [part, lines]
+              properties:
+                part:
+                  type: string
+                lines:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [at, text]
+                    properties:
+                      at:
+                        type: [string, "null"]
+                        format: date-time
+                      text:
+                        type: string
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "#/components/responses/NotAPart"
+      "502":
+        $ref: "#/components/responses/FixFailed"
+/api/admin/platform/fixes:
+  get:
+    tags: [fixes]
+    operationId: listFixes
+    summary: The auto-fix rules and every fix of the last 24 hours
+    responses:
+      "200":
+        description: The rules with their switches, and the log, newest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [rules, fixes]
+              properties:
+                rules:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Rule"
+                fixes:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Fix"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "../common.openapi.yaml#/components/responses/NotFound"
+/api/admin/platform/fixes/rules/{rule}:
+  parameters:
+    - name: rule
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [reload_stuck_screen, reconnect_bot, restart_down_part]
+  put:
+    tags: [fixes]
+    operationId: setFixRule
+    summary: Switch an auto-fix rule on or off
+    description: Audited (`admin.fix_rule.changed`). `restart_down_part` is switched per part and needs `part`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [on]
+            properties:
+              "on":
+                type: boolean
+              part:
+                type: string
+    responses:
+      "200":
+        description: The rules as they are now.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [rules]
+              properties:
+                rules:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Rule"
+      "400":
+        $ref: "../common.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "404":
+        $ref: "../common.openapi.yaml#/components/responses/NotFound"
+/api/admin/fixes/screens/{device_id}/{command}:
+  parameters:
+    - name: device_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: command
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [reload, identify]
+  post:
+    tags: [fixes]
+    operationId: sendScreenFix
+    summary: Reload or Identify one of the event's screens
+    description: Right `screen.devices.write`. Screen queues the command and audits it as the person's.
+    responses:
+      "202":
+        $ref: "#/components/responses/Fix"
+      "400":
+        $ref: "../common.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+      "502":
+        $ref: "#/components/responses/FixFailed"
+/api/admin/fixes/bot/reconnect:
+  post:
+    tags: [fixes]
+    operationId: reconnectBot
+    summary: Reconnect the event's own Discord client
+    description: |
+      Right `admin.rights.write`. Audited (`admin.fix.reconnect`). An event on the platform's shared client
+      fails with 502 `fix_failed`: that connection is every event's.
+    responses:
+      "202":
+        $ref: "#/components/responses/Fix"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../common.openapi.yaml#/components/responses/Forbidden"
+      "502":
+        $ref: "#/components/responses/FixFailed"
+components:
+  parameters:
+    Part:
+      name: part
+      in: path
+      required: true
+      description: A part of the stack by its key (`screen`, `bot`, …); admin itself is not one.
+      schema:
+        type: string
+        pattern: "^[a-z][a-z0-9-]{0,39}$"
+  responses:
+    Fix:
+      description: The fix as it ran.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Fix"
+    FixFailed:
+      description: "`fix_failed`: the part it asked did not do it; the fix log has it as failed."
+      content:
+        application/json:
+          schema:
+            $ref: "../common.openapi.yaml#/components/schemas/Error"
+    NotAPart:
+      description: "`not_a_part`: no part of this stack by that name; or `not_found` off the superadmin hostname."
+      content:
+        application/json:
+          schema:
+            $ref: "../common.openapi.yaml#/components/schemas/Error"
+  schemas:
+    LiveWork:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [tenant_id, name, running, unread]
+        properties:
+          tenant_id:
+            type: string
+          name:
+            type: string
+          running:
+            type: array
+            items:
+              type: string
+          unread:
+            type: boolean
+            description: What runs there could not be read; an automatic restart waits.
+    Rule:
+      type: object
+      additionalProperties: false
+      required: [key, title, scope, action, "on", when, then]
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        scope:
+          type: string
+          enum: [event, platform]
+        action:
+          type: string
+          enum: [reload, reconnect, restart]
+        "on":
+          type: boolean
+        when:
+          type: string
+        then:
+          type: string
+        parts:
+          type: object
+          additionalProperties:
+            type: boolean
+          description: "`restart_down_part` only: each part's switch."
+    Fix:
+      type: object
+      additionalProperties: false
+      required: [id, at, subject, name, action, result, detail, rule, actor_user_id, automatic]
+      properties:
+        id:
+          type: string
+        at:
+          type: string
+          format: date-time
+        subject:
+          type: string
+        name:
+          type: string
+        action:
+          type: string
+          enum: [restart, reload, identify, reconnect]
+        result:
+          type: string
+          enum: [running, done, failed, blocked, gave_up]
+        detail:
+          type: string
+        rule:
+          type: [string, "null"]
+        actor_user_id:
+          type: [string, "null"]
+        automatic:
+          type: boolean
+        tenant_id:
+          type: [string, "null"]
+          description: In the platform's log only, the event it ran in; null for the stack's.

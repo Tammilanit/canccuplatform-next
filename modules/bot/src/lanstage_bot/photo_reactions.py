@@ -4,7 +4,7 @@ someone with `screen.photos.write` on a message with a picture sends it to the p
 the last crew reaction on it goes, it comes off, as the person whose reaction that was; also when
 a moderator clears the message's reactions, all or one emoji's (#928), as the crew member who
 reacted last among those cleared, else the one before. A clear of the ✅ alone that leaves a crew
-reaction puts the bot's ✅ back.
+reaction puts the bot's ✅ back, as does a clear whose picture none of them could take off.
 
 Only the `photos` purpose's channel, only a person (never a bot, so never the bot's own ✅).
 Anyone else's reaction does nothing and gets no answer: a refusal is logged with its reason,
@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import logging
 import secrets
-import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -35,7 +34,6 @@ from lanstage_kit.access import TenantContext
 
 from . import attachments, footage_pickup
 from .deps import Deps
-from .directory import FRESH_S
 from .framework import NeedsSignIn, NoRight, Refused, Unreachable
 from .notes import Notes
 from .photos import CREW, KEEP_S, MARK, PHOTOS, mark, picture_of, upload
@@ -50,35 +48,20 @@ CLEARED = frozenset({"MESSAGE_REACTION_REMOVE_ALL", "MESSAGE_REACTION_REMOVE_EMO
 NO_PHOTO = f"{PHOTOS}/00000000-0000-0000-0000-000000000000"
 
 
-async def photos_channel(d: Deps, tenant: str) -> str | None:
-    async with d.db.tenant(tenant) as conn:
-        found = await conn.fetchval("SELECT target_id FROM bot_purposes WHERE purpose = 'photos'")
-    return None if found is None else str(found)
-
-
 class PhotoReactions:
     def __init__(
         self,
         d: Deps,
         context: Callable[[str], Awaitable[TenantContext | None]],
         rest: Callable[[], Any],
-        clock: Callable[[], float] = time.monotonic,
+        channel: Callable[[str], Awaitable[str | None]],
     ) -> None:
+        """`channel` names the event's #photos: the directory's kept copy (router.py), which a
+        purpose change makes every container forget."""
         self._d = d
         self._context = context
         self._rest = rest
-        self._clock = clock
-        self._channels: dict[str, tuple[float, str | None]] = {}
-
-    async def _photos_channel(self, tenant: str) -> str | None:
-        """Kept for `FRESH_S`, as the routes and flags are: every reaction in every channel of a
-        bound guild asks, so a busy chat would otherwise cost a tenant query per reaction."""
-        hit = self._channels.get(tenant)
-        if hit is not None and self._clock() - hit[0] < FRESH_S:
-            return hit[1]
-        found = await photos_channel(self._d, tenant)
-        self._channels[tenant] = (self._clock(), found)
-        return found
+        self._photos_channel = channel
 
     async def __call__(self, event: str, data: dict[str, Any]) -> None:
         """A router handler: runs inside the event's tenant, as its own task."""
@@ -199,7 +182,11 @@ class PhotoReactions:
             return
         why = await self._take_off(ctx, held["photo"], [u for u, _ in reversed(gone)])
         if why is not None:
-            return await _kept(notes, message, held, why)
+            await _kept(notes, message, held, why)
+            if user is None and emoji in (None, MARK):
+                # The clear took the bot's ✅ too, but the picture is still on the wall.
+                await mark(self._rest(), ctx["tenant_id"], str(held["channel"]), message, on=True)
+            return
         await notes.drop("photo", message)
         await notes.drop(CREW, message)
         await mark(self._rest(), ctx["tenant_id"], str(held["channel"]), message)

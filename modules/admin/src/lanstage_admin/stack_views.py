@@ -58,7 +58,7 @@ def platform_incidents(
     )
 
 
-def _card(p: Part, zone: str) -> str:
+def _card(p: Part, zone: str, acts: str = "") -> str:
     # A part with no answer says so once, in its words with since when; the facts leave it out.
     answer = "" if p.answer_ms is None else f"answers in {p.answer_ms} ms"
     facts = " · ".join(x for x in (p.version, answer) if x)
@@ -74,11 +74,12 @@ def _card(p: Part, zone: str) -> str:
         + (f'<p class="lanstage-muted lanstage-small">{esc(facts)}</p>' if facts else "")
         + (f'<p class="lanstage-small">{said}</p>' if said else "")
         + (f'<div class="lanstage-part__way">{way}</div>' if way else "")
+        + acts
         + "</article>"
     )
 
 
-def parts(check: Check | None, zone: str = "UTC") -> str:
+def parts(check: Check | None, zone: str = "UTC", acts: Mapping[str, str] | None = None) -> str:
     """Every part by name: trouble shows on its card and never moves it (plan-stack-health)."""
     if check is None:
         return (
@@ -108,7 +109,7 @@ def parts(check: Check | None, zone: str = "UTC") -> str:
         '<span class="lanstage-muted lanstage-small lanstage-hide-phone">by name; trouble shows '
         "on the card, never moves it</span></h2>"
         f'<div class="lanstage-hide-phone"><div class="lanstage-grid">'
-        f"{''.join(_card(p, zone) for p in carded)}</div>{line}</div>"
+        f"{''.join(_card(p, zone, (acts or {}).get(p.key, '')) for p in carded)}</div>{line}</div>"
         f'<ul class="lanstage-list lanstage-only-phone">{rows}</ul></section>'
     )
 

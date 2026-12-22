@@ -128,20 +128,21 @@ class MatchVoice:
         goes, as a release does, under the event's lock and told on the bus (`reason`
         `cancelled`, `ref` naming the run, as the backstop's); how many. Only the holder of the
         event's client can do it."""
-        standing = 0
-        for run_id in run_ids:
-            standing += await match_rooms.standing(self._d, tenant, run_id)
-        if standing == 0:
-            return 0
-        held = await self._client(tenant)
-        if held is None:
-            raise KitError(
-                "This container does not hold the event's Discord client.",
-                status=503,
-                code="discord_unavailable",
-            )
-        gone_all = 0
+        # Counted under the lock: a request that holds it may not have stored its room yet.
         async with self._lock(tenant):
+            standing = 0
+            for run_id in run_ids:
+                standing += await match_rooms.standing(self._d, tenant, run_id)
+            if standing == 0:
+                return 0
+            held = await self._client(tenant)
+            if held is None:
+                raise KitError(
+                    "This container does not hold the event's Discord client.",
+                    status=503,
+                    code="discord_unavailable",
+                )
+            gone_all = 0
             for run_id in run_ids:
                 gone = await match_rooms.remove(self._d, tenant, held[2].rest, run_id, None)
                 gone_all += len(gone)

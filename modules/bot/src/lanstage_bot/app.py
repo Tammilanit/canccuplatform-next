@@ -28,6 +28,7 @@ from . import (
     presence_paths,
     providers,
     purposes,
+    reconnect,
     setup_check,
     stats,
     templates,
@@ -47,7 +48,7 @@ def create_app(
     """`dev_tools`: a dev server's (`LANSTAGE_VERSION=dev`), with the test-run cleanup's paths,
     which release rooms through `match_voice`."""
     dev = dev_cleanup.ROUTES if dev_tools and match_voice is not None else []
-    private = Starlette(routes=[*presence_paths.ROUTES, *stats.INTERNAL, *dev])
+    private = Starlette(routes=[*presence_paths.ROUTES, *stats.INTERNAL, *reconnect.ROUTES, *dev])
     private.state.match_voice = match_voice
     private.state.deps = d
     private.state.tenants = resolver

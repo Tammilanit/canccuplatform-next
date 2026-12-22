@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Collection, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
+from typing import Protocol
 
 from lanstage_kit import Event
 
@@ -211,8 +212,13 @@ class PartWatch:
         return out
 
 
-async def on_tenants_event(event: Event, store: AlertStore) -> None:
-    """A deleted event takes its incidents, facts and mutes with it (D8, contracts/tenants.md)."""
+class Forgets(Protocol):
+    async def forget_tenant(self, tenant: str) -> None: ...
+
+
+async def on_tenants_event(event: Event, store: Forgets) -> None:
+    """A deleted event takes its incidents, facts and mutes with it (D8, contracts/tenants.md),
+    and its fixes (the fix store, #1304)."""
     if event.type == "tenants.tenant.deleted":
         tenant = event.data.get("tenant_id") or event.tenant
         if isinstance(tenant, str) and tenant:

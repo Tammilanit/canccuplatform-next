@@ -18,6 +18,7 @@ TENANT_PATHS = (
     "/api/admin/profile",
     "/api/admin/incidents",
     "/api/admin/alerts",
+    "/api/admin/fixes",
     "/health-view",
     "/settings",
     "/profile",

@@ -47,6 +47,7 @@ bot bot_application_routes own application id to its event, a plain tenant refer
 bot bot_outbox_tenants the events with pending outbox rows, a plain tenant reference, so the sender finds them without a tenant set
 bot bot_platform_binding the one guild where the platform's alerts and /platform status live (#1303, O6); no event data
 bot bot_platform_alert_posts the platform alerts' messages in that guild (#1303); no event data
+bot bot_platform_commands the /platform command writes still owed to Discord in the platform guild or one it left (#1417); no event data
 matches matches_migrations which migration files ran (created by runMigrations before the files); no event data
 matches matches_outbox_tenants the events with pending outbox rows, a plain tenant reference, so the sender finds them without a tenant set
 matches matches_tenants every event matches served, a plain tenant reference, so the hourly upkeep finds each one's old idempotency keys without a tenant set
@@ -58,3 +59,6 @@ games games_list        Discord's list of detectable applications, one list for 
 games games_list_state  the list's version and its last refresh; no event data
 games games_outbox_tenants the events with pending outbox rows, a plain tenant reference, so the sender finds them without a tenant set
 games games_tenants     every event games served, a plain tenant reference, so the daily refresh renames each one's entries without a tenant set
+admin admin_platform_fixes the platform's fix log (a part's restart and logs, by the superadmin or its rule), which belongs to no event (contracts/admin.md, Fixes)
+admin admin_platform_fix_tracks the platform's auto-fix rule state per part; no event data
+admin admin_platform_fix_switches the superadmin's auto-fix rule switches; no event data

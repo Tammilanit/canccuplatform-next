@@ -793,6 +793,60 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /internal/bot/client/reconnect:
+    post:
+      tags: [internal]
+      operationId: reconnectClientInternal
+      summary: Ask the event's own Discord client to connect again now
+      description: |
+        Admin's service identity only (contracts/bot.md, Reconnect). The holder of the client closes and opens it
+        on its next pool tick; an ask no holder takes within a minute lapses. Internal network only.
+      security:
+        - {}
+      parameters:
+        - name: tenant_id
+          in: query
+          required: true
+          description: The event, set by admin's kit, never from a client's input.
+          schema:
+            type: string
+            pattern: "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"
+      responses:
+        "202":
+          description: Asked.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [application_id]
+                properties:
+                  application_id:
+                    type: string
+        "401":
+          description: "`service_unauthenticated`: no valid service identity."
+          content:
+            application/json:
+              schema:
+                $ref: "common.openapi.yaml#/components/schemas/Error"
+        "403":
+          description: "`service_forbidden`: only admin may call it."
+          content:
+            application/json:
+              schema:
+                $ref: "common.openapi.yaml#/components/schemas/Error"
+        "404":
+          description: "`not_found`: no such event."
+          content:
+            application/json:
+              schema:
+                $ref: "common.openapi.yaml#/components/schemas/Error"
+        "409":
+          description: "`shared_client`: the event is on the platform's shared client, which is every event's."
+          content:
+            application/json:
+              schema:
+                $ref: "common.openapi.yaml#/components/schemas/Error"
 components:
   responses:
     BadRequest:

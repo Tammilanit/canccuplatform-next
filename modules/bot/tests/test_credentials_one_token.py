@@ -139,6 +139,9 @@ ODD_GATEWAY = [
     httpx.Response(200, json={"url": ""}),
     httpx.Response(200, json={"url": 5}),
     httpx.Response(200, json={"url": "not a gateway"}),
+    # #1417: urlsplit raises ValueError on the first, the second has a port that is no number.
+    httpx.Response(200, json={"url": "wss://[gateway"}),
+    httpx.Response(200, json={"url": "wss://gateway.discord.gg:abc"}),
     httpx.Response(200, json=["wss://gateway.discord.gg"]),
 ]
 

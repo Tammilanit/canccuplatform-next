@@ -12,10 +12,13 @@ import pytest
 from conftest import Env
 from crew import CREW, PLAYER
 from lanstage_kit import tenant_scope
+from lanstage_kit.testing import tenant_event
 from test_photo_reactions import PHOTOS, RIGHT, SECOND, Room, photos_room
 
-from lanstage_bot import photo_reactions
+from lanstage_bot import directory as kept
+from lanstage_bot.lifecycle import on_bot
 from lanstage_bot.photo_reactions import PhotoReactions
+from lanstage_bot.router import Directory
 
 
 @pytest.fixture
@@ -91,6 +94,16 @@ async def test_a_clear_takes_the_picture_off_as_another_cleared_crew_member_when
     assert room.marks(mid) == []
 
 
+async def test_a_clear_that_cannot_take_the_picture_off_puts_the_mark_back(room: Room) -> None:
+    """#1417: when no cleared crew member can take the picture off (all lost the right), it stays
+    on the wall; Discord took the bot's ✅ with the clear, so the mark comes back with it."""
+    mid = room.post()
+    await room.react(mid)
+    room.outside.rights[CREW] = set()
+    await room.clear(mid)
+    assert room.marks(mid) == ["✅"]
+
+
 async def test_a_clear_on_a_message_nobody_holds_does_nothing(room: Room) -> None:
     mid = room.post()
     await room.clear(mid)
@@ -104,25 +117,38 @@ async def test_the_photos_channel_is_read_once_per_while_not_per_reaction(
     """Every reaction in every channel of a bound guild asks which channel is #photos: kept as
     the routes and flags are, a busy chat costs no tenant query per reaction."""
     reads: list[str] = []
-    real = photo_reactions.photos_channel
+    real = kept.photos_channel
 
     async def counted(d: Any, tenant: str) -> str | None:
         reads.append(tenant)
         return await real(d, tenant)
 
-    monkeypatch.setattr(photo_reactions, "photos_channel", counted)
+    monkeypatch.setattr(kept, "photos_channel", counted)
     now = [0.0]
 
     async def context(tenant: str) -> Any:
         return room.env.contexts.get(tenant)
 
-    handler = PhotoReactions(room.d, context, lambda: room.rest, clock=lambda: now[0])
+    directory = Directory(room.d, clock=lambda: now[0])
+    handler = PhotoReactions(room.d, context, lambda: room.rest, directory.photos_channel)
     elsewhere = {"channel_id": "100000000000000777", "message_id": "1", "guild_id": "g"}
     with tenant_scope("ev-a"):
         for user in (CREW, SECOND, PLAYER):
             await handler("MESSAGE_REACTION_ADD", {**elsewhere, "user_id": user})
         assert reads == ["ev-a"]
-        now[0] += 10.0  # a purpose picked since counts once the routes' while is over
+        now[0] += 10.0  # a purpose picked elsewhere counts once the routes' while is over
         await handler("MESSAGE_REACTION_ADD", {**elsewhere, "user_id": CREW})
     assert reads == ["ev-a", "ev-a"]
     assert room.outside.calls == []
+
+
+async def test_a_purpose_change_reaches_the_kept_photos_channel_at_once(room: Room) -> None:
+    """#1417: the kept channel outlived a pick for up to FRESH_S, so the crew's reactions in the
+    old channel still sent pictures and those in the new one were ignored. `bot.purposes.changed`
+    reaches every container's directory, as the tenants events do."""
+    directory = Directory(room.d, clock=lambda: 0.0)
+    assert await directory.photos_channel("ev-a") == room.channel
+    moved = "100000000000000778"
+    await room.env.sql("ev-a", "UPDATE bot_purposes SET target_id = $1", moved)
+    await on_bot(directory, tenant_event("ev-a", "bot.purposes.changed"))
+    assert await directory.photos_channel("ev-a") == moved

@@ -4,8 +4,8 @@
  * earlier event's admin can neither assign nor command a device that has moved on.
  */
 import type { FastifyInstance } from "fastify";
-import { tenantKey } from "@lanstage/kit";
-import type { Bus, RightsChecker, SqlClient } from "@lanstage/kit";
+import { KitError, ServiceForbidden, tenantKey, withTenant } from "@lanstage/kit";
+import type { Bus, RightsChecker, SqlClient, TenantResolver } from "@lanstage/kit";
 import type { Audit } from "./audit.js";
 import { announcePreview, endPreview } from "./preview/store.js";
 import type { Db } from "./db.js";
@@ -111,9 +111,16 @@ export interface AssignmentDeps {
   /** Wakes the device's open stream, whichever container holds it. */
   fanout: Fanout;
   now?: () => number;
+  /** For admin's typed actions on the internal path; without it (and the service identity) the
+   * path is not there. */
+  tenants?: TenantResolver;
 }
 
 type ById = { Params: { device_id: string } };
+type AdminCommand = ById & { Querystring: { tenant_id?: string } };
+
+/** What admin may send (#1304, D11): its typed actions Reload and Identify, nothing else. */
+const ADMIN_COMMANDS = ["reload", "identify"] as const;
 
 export function assignmentRoutes(app: FastifyInstance, deps: AssignmentDeps): void {
   const { db, bus } = deps;
@@ -205,6 +212,37 @@ export function assignmentRoutes(app: FastifyInstance, deps: AssignmentDeps): vo
       return reply.status(202).send();
     },
   );
+
+  const { tenants } = deps;
+  if (tenants === undefined) return;
+  // Admin's Reload and Identify (contracts/screen.md, For admin): for a person on an incident's
+  // page (`actor_user_id`, whose right admin checked) or for its "Reload a stuck screen" auto-fix
+  // (no actor: audited as admin's own). The same audit and queue as the crew's route above.
+  app.post<AdminCommand>("/internal/screen/devices/:device_id/commands", async (request, reply) => {
+    if (request.service !== "admin")
+      throw new ServiceForbidden(`module ${request.service ?? "none"} may not call this`);
+    const ctx = await tenants.byId(request.query.tenant_id ?? "");
+    if (ctx === null) throw new KitError("No such event.", { status: 404, code: "not_found" });
+    const b = body(request);
+    const command = b.command;
+    if (!ADMIN_COMMANDS.includes(command as (typeof ADMIN_COMMANDS)[number])) {
+      throw invalidRequest("`command` must be `reload` or `identify`.");
+    }
+    const actor = typeof b.actor_user_id === "string" ? b.actor_user_id : null;
+    await withTenant(ctx.tenant_id, async () => {
+      assertWritable(ctx);
+      const device = await db.tenant((c) => eventDevice(c, request.params.device_id));
+      await deps.audit({
+        tenant_id: ctx.tenant_id,
+        actor_user_id: actor,
+        action: "screen.device.command_sent",
+        target: { type: "device", id: device.id },
+        changes: { command: { from: null, to: command } },
+      });
+      await queueCommand(deps, device.id, command as PendingCommand["command"], now());
+    });
+    return reply.status(202).send();
+  });
 }
 
 /** A command not delivered within this is dropped (contracts/screen.md, Commands). */
