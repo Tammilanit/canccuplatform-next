@@ -172,17 +172,25 @@ export const keysOf = (g: Pick<ListGame, "name" | "aliases">): string[] => [
   ...new Set([g.name, ...g.aliases].map(keyOf).filter((k) => k !== "")),
 ];
 
+/**
+ * Whether the stored list holds exactly these entries, every column compared: art hashes and other
+ * stores' skus alone are a change too, since art and store links read them.
+ */
 async function sameAsStored(c: SqlClient, games: ListGame[]): Promise<boolean> {
   const { rows } = await c.query(
-    `SELECT md5(coalesce(string_agg(id || '|' || name || '|' || array_to_string(aliases, ',') || '|' ||
-       coalesce(steam_sku, ''), E'\\n' ORDER BY id), '')) AS h FROM games_list`,
-    [],
+    `WITH given AS (
+       SELECT g.id, g.name, ARRAY(SELECT jsonb_array_elements_text(g.aliases)) AS aliases,
+              g.steam_sku, g.icon_hash, g.cover_image_hash, g.third_party_skus
+       FROM jsonb_to_recordset($1::jsonb) AS g(id text, name text, aliases jsonb, steam_sku text,
+         icon_hash text, cover_image_hash text, third_party_skus jsonb)),
+     stored AS (
+       SELECT id, name, aliases, steam_sku, icon_hash, cover_image_hash, third_party_skus
+       FROM games_list)
+     SELECT NOT EXISTS (SELECT * FROM given EXCEPT ALL SELECT * FROM stored)
+        AND NOT EXISTS (SELECT * FROM stored EXCEPT ALL SELECT * FROM given) AS same`,
+    [JSON.stringify(games)],
   );
-  const sorted = [...games].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const { rows: mine } = await c.query(`SELECT md5($1) AS h`, [
-    sorted.map((g) => `${g.id}|${g.name}|${g.aliases.join(",")}|${g.steam_sku ?? ""}`).join("\n"),
-  ]);
-  return (rows[0] as { h: string }).h === (mine[0] as { h: string }).h;
+  return (rows[0] as { same: boolean }).same;
 }
 
 export async function listVersion(c: SqlClient): Promise<number> {

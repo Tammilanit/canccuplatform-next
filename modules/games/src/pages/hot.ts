@@ -33,23 +33,26 @@ const intIn = (raw: unknown, min: number, max: number): number | null => {
   return raw !== "" && raw !== undefined && Number.isInteger(n) && n >= min && n <= max ? n : null;
 };
 
-/** Settings as admin keeps them over the defaults; any value out of bounds keeps the default. */
+/**
+ * Settings tried over those admin keeps, over the defaults: a value out of bounds falls back to
+ * the next, so a bad query shows the event's saved value, not the contract's default.
+ */
 export function triedOf(values: Values, over: Q = {}): Tried {
   // A repeated field (the switch's hidden "off", then "on" when ticked) counts its last value.
   const last = (k: string) => {
     const v = over[k];
     return Array.isArray(v) ? v.at(-1) : v;
   };
-  const pick = (k: string) => last(k) ?? values[k];
-  const raw = pick("surge_rise");
-  const rise = typeof raw === "string" ? raw : DEFAULTS.rise;
+  const int = (k: string, min: number, max: number) =>
+    intIn(last(k), min, max) ?? intIn(values[k], min, max);
+  const riseOf = (v: unknown) => (typeof v === "string" && RISES.includes(v) ? v : null);
   const on = last("surges");
   const saved = typeof values.surges === "boolean" ? values.surges : DEFAULTS.surges;
   return {
     surges: on === "on" ? true : on === "off" ? false : saved,
-    threshold: intIn(pick("surge_threshold"), 2, 500) ?? DEFAULTS.threshold,
-    rise: RISES.includes(rise) ? rise : DEFAULTS.rise,
-    cooldown: intIn(pick("surge_cooldown_minutes"), 1, 1440) ?? DEFAULTS.cooldown,
+    threshold: int("surge_threshold", 2, 500) ?? DEFAULTS.threshold,
+    rise: riseOf(last("surge_rise")) ?? riseOf(values.surge_rise) ?? DEFAULTS.rise,
+    cooldown: int("surge_cooldown_minutes", 1, 1440) ?? DEFAULTS.cooldown,
   };
 }
 

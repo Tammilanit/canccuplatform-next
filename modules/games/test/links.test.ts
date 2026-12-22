@@ -206,12 +206,37 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
         "https://wiki.example.org/wiki/{Game_Name}",
       );
       expect(
+        derivePattern("https://wiki.example.org/index.php?title=Space_Pilots&x=1", "Space Pilots"),
+      ).toBe("https://wiki.example.org/index.php?title={Game_Name}&x=1");
+      expect(derivePattern("https://wiki.example.org/wiki/Main_Page", "Racing League")).toBeNull();
+    });
+
+    it("finds a pattern only when its link for the example game is the example page", () => {
+      // The links are always written `_` and capitalised: another form would never be found.
+      expect(
+        derivePattern("https://wiki.example.org/games/counter-strike-2", "Counter-Strike 2"),
+      ).toBeNull();
+      expect(
         derivePattern(
           "https://wiki.example.org/index.php?title=Space%20Pilots&x=1",
           "Space Pilots",
         ),
-      ).toBe("https://wiki.example.org/index.php?title={Game_Name}&x=1");
-      expect(derivePattern("https://wiki.example.org/wiki/Main_Page", "Racing League")).toBeNull();
+      ).toBeNull();
+      expect(derivePattern("https://wiki.example.org/wiki/racing_league", "Racing League")).toBe(
+        null,
+      );
+    });
+
+    it("puts the name where the example page has it, not inside an earlier part", () => {
+      expect(derivePattern("https://wiki.example.org/trusted/Rust", "Rust")).toBe(
+        "https://wiki.example.org/trusted/{Game_Name}",
+      );
+      expect(derivePattern("https://wiki.example.org/Rust_wiki/Rust", "Rust")).toBe(
+        "https://wiki.example.org/Rust_wiki/{Game_Name}",
+      );
+      expect(derivePattern("https://wiki.example.org/Rust/index.php?title=Rust", "Rust")).toBe(
+        "https://wiki.example.org/Rust/index.php?title={Game_Name}",
+      );
     });
 
     const setWiki = async (body: Record<string, unknown>, who = "admin") => {
