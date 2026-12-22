@@ -12,6 +12,7 @@ import { loadCrew, loadScenes, sceneZones } from "./scene-store.js";
 import { crewButtons, onAirScenes } from "./scene-views.js";
 import type { ZoneSceneView } from "./scene-views.js";
 import { knownZones, loadOrders, runningMoments, titleOf } from "./store.js";
+import { loadTimes } from "./times.js";
 import type { MomentRow } from "./store.js";
 import type { MomentView } from "./views.js";
 import { zoneQueues } from "./queue-data.js";
@@ -44,9 +45,12 @@ function cardZones(line: MomentRow, running: readonly MomentRow[], rows: Placeme
     .map((p) => p.zone_key);
 }
 
-export async function onAir(
-  deps: AppDeps,
-): Promise<{ moments: MomentView[]; zones: string[]; queues: ZoneQueue[] }> {
+export async function onAir(deps: AppDeps): Promise<{
+  moments: MomentView[];
+  zones: string[];
+  queues: ZoneQueue[];
+  allClearSeconds: number;
+}> {
   return deps.db.tenant(async (c) => {
     const running = await runningMoments(c);
     const orders = await loadOrders(c);
@@ -83,7 +87,12 @@ export async function onAir(
       .sort((a, b) => b.rank - a.rank);
     // Screen's order, by key as the Studio lists them (amendment 3): a zone never moves on the page.
     const zones = (await knownZones(c)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-    return { moments, zones, queues: await zoneQueues(c, deps.now()) };
+    return {
+      moments,
+      zones,
+      queues: await zoneQueues(c, deps.now()),
+      allClearSeconds: (await loadTimes(c)).all_clear_seconds,
+    };
   });
 }
 
