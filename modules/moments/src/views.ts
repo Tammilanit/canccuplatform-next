@@ -143,6 +143,8 @@ export function onAirView(o: {
   canTake: boolean;
   canAnnounce: boolean;
   canEmergency: boolean;
+  /** The event's `all_clear_seconds` (#1485), which End emergency offers. */
+  allClearSeconds: number;
   archived: boolean;
   /** Each zone's scene and the crew buttons (scene-views.ts), drawn by the caller. */
   scenes: Html;
@@ -218,7 +220,7 @@ export function onAirView(o: {
             ${o.canAnnounce ? html`<a class="lanstage-button lanstage-button--primary" href="${PREFIX}announce">Announce…</a>` : ""}
             ${o.canTake ? html`<a class="lanstage-button lanstage-button--secondary" href="${PREFIX}spotlight">Spotlight…</a>` : ""}
           </div>
-          ${o.canEmergency ? emergencyBox(emergency) : ""}
+          ${o.canEmergency ? emergencyBox(emergency, o.allClearSeconds) : ""}
         </section>`;
   return html`${flash}
     <div class="moments-onair">
@@ -236,7 +238,7 @@ export function onAirView(o: {
     </div>`;
 }
 
-function emergencyBox(running: MomentView | undefined): Html {
+function emergencyBox(running: MomentView | undefined, allClearSeconds: number): Html {
   if (running !== undefined) {
     return html`<form
       class="moments-emergency moments-emergency--on"
@@ -255,7 +257,9 @@ function emergencyBox(running: MomentView | undefined): Html {
           value="true"
           checked
         />
-        <label class="lanstage-field__label" for="all-clear">Show "All clear" for 60 s</label>
+        <label class="lanstage-field__label" for="all-clear"
+          >Show "All clear" for ${String(allClearSeconds)} s</label
+        >
       </div>
       <button
         class="lanstage-button lanstage-button--danger lanstage-button--block lanstage-button--lg"
