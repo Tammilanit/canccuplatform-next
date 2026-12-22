@@ -289,7 +289,7 @@ def modules_section(session: Session, data: EventData, retry: Retry | None, acti
     flags = data.flags
     can = session.has("tenants.flags.write") and flags is not None
     entered = _typed("modules", retry)
-    zone = str((data.ctx or {}).get("time_zone") or "UTC")
+    zone = str(data.ctx.get("time_zone") or "UTC") if data.ctx else "UTC"
     clock = data.now or datetime.now(UTC)
 
     def settings(module: str) -> str:
