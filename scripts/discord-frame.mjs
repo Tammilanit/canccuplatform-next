@@ -16,12 +16,42 @@ const esc = (s) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
   );
 
-/** Discord's markdown as far as the bot uses it: bold, mentions, links and line breaks. */
-const md = (text) =>
+/** The scene being drawn: its clock (`now`, ISO), its roles' and people's names (`roles`, `users`,
+ * by id), labels of the frame. */
+let shown = {};
+
+/** Discord's `<t:…>`: `t` the time of day, `R` how long ago or until, in the scene's clock (UTC). */
+function stamp(seconds, style, now) {
+  const at = new Date(Number(seconds) * 1000);
+  if (style !== "R" || !now) return at.toISOString().slice(11, 16);
+  const min = Math.round((at - new Date(now)) / 60000);
+  const n = Math.abs(min);
+  const words =
+    n >= 120
+      ? `${Math.round(n / 60)} hours`
+      : n === 1
+        ? "1 minute"
+        : `${n} minutes`;
+  return min < 0 ? `${words} ago` : `in ${words}`;
+}
+
+/** Discord's markdown as far as the bot uses it: bold, mentions, times, links and line breaks. */
+export const md = (text, scene = shown) =>
   esc(text)
     .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
-    .replace(/&lt;@&amp;\d+&gt;/g, '<span class="mention">@role</span>')
-    .replace(/&lt;@!?\d+&gt;/g, '<span class="mention">@someone</span>')
+    .replace(/&lt;t:(\d+)(?::([tR]))?&gt;/g, (_, s, style) =>
+      stamp(s, style, scene.now),
+    )
+    .replace(
+      /&lt;@&amp;(\d+)&gt;/g,
+      (_, id) =>
+        `<span class="mention">@${esc(scene.roles?.[id] ?? "role")}</span>`,
+    )
+    .replace(
+      /&lt;@!?(\d+)&gt;/g,
+      (_, id) =>
+        `<span class="mention">@${esc(scene.users?.[id] ?? "someone")}</span>`,
+    )
     .replace(/&lt;#\d+&gt;/g, '<span class="mention">#channel</span>')
     .replace(/(https?:\/\/[^\s<]+)/g, '<span class="link">$1</span>')
     .replace(/\n/g, "<br>");
@@ -78,7 +108,10 @@ function message(body, who = {}) {
     who.pinned ? '<span class="tag">pinned</span>' : "",
     esc(who.time ?? ""),
   ];
-  return `<div class="msg">${used}<div class="line">
+  const reply = who.reply
+    ? `<div class="used">↱ replying to <b>${esc(who.reply)}</b></div>`
+    : "";
+  return `<div class="msg">${used}${reply}<div class="line">
     <div class="avatar${bot ? " bot" : ""}">${esc(author.slice(0, 1))}</div><div class="body">
     <div class="head"><span class="name">${esc(author)}</span>${bot ? '<span class="app">APP</span>' : ""}<span class="time">${tags.join(" ")}</span></div>
     ${body.content ? `<div class="content">${md(body.content)}</div>` : ""}
@@ -189,6 +222,7 @@ const STYLE = await readFile(
 
 /** A scene's page: its channel's name over the steps the scene draws. */
 export function page(scene, dumps) {
+  shown = scene;
   const parts = scene
     .steps(dumps)
     .map((s) =>

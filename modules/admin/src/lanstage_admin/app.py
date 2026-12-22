@@ -28,7 +28,10 @@ from . import profile as prof
 from .alert_api import alert_routes, guard_settings
 from .alert_engine import AlertEngine, NoOthers
 from .alert_pages import alert_pages
+from .alert_platform_bot import platform_bot_routes
 from .alert_store import MemoryAlertStore
+from .alert_webhook_api import delivery_routes, webhook_routes
+from .alert_webhook_page import webhook_page_routes
 from .auth import Auth
 from .auth_routes import Authorize, OnEvent, OriginCheck, Viewer, auth_routes
 from .dev_sign_in import DevSignIn, dev_routes
@@ -292,6 +295,9 @@ def create_app(
             Route("/api/admin/rights/presets", rights_presets, methods=["GET"]),
             *home_routes(read_session, tenants_api, parts_api, alerts),
             *alert_routes(alerts, service, need, platform_session, event_time_zone),
+            *webhook_routes(alerts, need),
+            *delivery_routes(alerts),
+            *platform_bot_routes(alerts, auth, watch),
             *settings_routes(service, auth, need, zone),
             *alert_pages(
                 alerts,
@@ -303,6 +309,7 @@ def create_app(
                 event_flags,
                 names_of,
             ),
+            *webhook_page_routes(alerts, need),
             *stack_pages(alerts, platform_session, watch, names_of),
             Route("/static/ui.css", static_ui_css, methods=["GET"]),
             Route("/static/{name}.js", static_script, methods=["GET"]),

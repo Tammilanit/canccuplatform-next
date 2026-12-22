@@ -179,7 +179,15 @@ def registered(world: World) -> list[str]:
 
 
 async def test_the_commands_follow_the_events_flags(world: World) -> None:
-    assert registered(world) == ["food", "now", "hub", "privacy", "announce", "ticker"]
+    assert registered(world) == [
+        "food",
+        "now",
+        "hub",
+        "privacy",
+        "announce",
+        "ticker",
+        "platform",
+    ]
     world.env.contexts["ev-a"]["flags"] = {"screen.photos": True}
     assert registered(world) == [
         "now",
@@ -189,6 +197,7 @@ async def test_the_commands_follow_the_events_flags(world: World) -> None:
         "ticker",
         "Send to the screen",
         "Remove from the screen",
+        "platform",
     ]
 
 

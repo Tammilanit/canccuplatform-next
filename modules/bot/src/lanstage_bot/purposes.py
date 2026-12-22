@@ -80,6 +80,9 @@ CATALOGUE = (
     ),
     Purpose("crew_role", "role", None, "Crew"),
     Purpose("attendee_role", "role", None, "Attendee"),
+    # Alerts in Discord (#1303, D4): the crew's alert channel, and the role mentioned on Down.
+    Purpose("alerts", "channel", None, "crew-alerts", POST, VIEW_CHANNEL, crew_only=True),
+    Purpose("alert_role", "role", None, "Crew on duty"),
 )
 BY_NAME = {p.name: p for p in CATALOGUE}
 

@@ -78,8 +78,14 @@ def badge(inc: Incident) -> str:
     return status_chip(STATE_CHIP.get(state, "down"), label, f"{label}: {inc.kind}")
 
 
-def told_line(inc: Incident, zone: str, names: Mapping[str, str]) -> tuple[str, str]:
-    """(the line, its tone: `ok` acked, `warn` told and not acked, `muted` otherwise)."""
+NOT_DELIVERED = "Not delivered: retrying every 5 min"
+
+
+def told_line(
+    inc: Incident, zone: str, names: Mapping[str, str], delivery: str | None = None
+) -> tuple[str, str]:
+    """(the line, its tone: `ok` acked, `warn` told and not acked or not delivered, `muted`
+    otherwise). `delivery` is the incident's on the incidents API (admin.md, Alert delivery)."""
     if inc.muted_until is not None:
         return f"Muted until {time_label(inc.muted_until, zone)}", "muted"
     if inc.acked_at is not None:
@@ -87,6 +93,8 @@ def told_line(inc: Incident, zone: str, names: Mapping[str, str]) -> tuple[str, 
         return f"Acked by {who} at {time_label(inc.acked_at, zone)}", "ok"
     if inc.told_at is None:
         return "Not sent: outside the window", "warn"
+    if delivery == "not_delivered":
+        return NOT_DELIVERED, "warn"
     return f"Told the crew at {time_label(inc.told_at, zone)} · not acked", "warn"
 
 
@@ -121,13 +129,18 @@ def link_button(href: str, label: str) -> str:
 
 
 def incident_card(
-    inc: Incident, base: str, now: datetime, zone: str, names: Mapping[str, str]
+    inc: Incident,
+    base: str,
+    now: datetime,
+    zone: str,
+    names: Mapping[str, str],
+    delivery: Mapping[str, str | None] | None = None,
 ) -> str:
     """One problem (sheet 02 callout 3): state and age, title, what it means, what still works,
     who was told or acked it, then Ack · Mute · Open."""
     said = words(inc.kind, inc.name, subject=inc.subject, parts=inc.parts, detail=inc.detail)
     href = f"{base}/incidents/{inc.id}"
-    told, tone = told_line(inc, zone, names)
+    told, tone = told_line(inc, zone, names, (delivery or {}).get(inc.id))
     actions = [] if inc.acked_at else [post(f"{href}/ack", "Ack", "primary")]
     if inc.muted_until is None:
         actions.append(link_button(f"{href}/mute", "Mute"))
@@ -176,7 +189,12 @@ def counts(c: Counts) -> str:
 
 
 def needs_you(
-    incidents: list[Incident], base: str, now: datetime, zone: str, names: Mapping[str, str]
+    incidents: list[Incident],
+    base: str,
+    now: datetime,
+    zone: str,
+    names: Mapping[str, str],
+    delivery: Mapping[str, str | None] | None = None,
 ) -> str:
     head = (
         '<h2 class="lanstage-section-title">Needs you <span class="lanstage-muted lanstage-small'
@@ -187,7 +205,7 @@ def needs_you(
             f'<div data-lanstage-live="needs">{head}<p class="lanstage-muted">Nothing needs you: '
             "every problem this event had is back.</p></div>"
         )
-    cards = "".join(incident_card(i, base, now, zone, names) for i in incidents)
+    cards = "".join(incident_card(i, base, now, zone, names, delivery) for i in incidents)
     return f'<div data-lanstage-live="needs">{head}<div class="lanstage-grid">{cards}</div></div>'
 
 

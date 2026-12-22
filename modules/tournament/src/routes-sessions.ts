@@ -109,7 +109,7 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
     const b = body(request);
     const tenant = tenantOf(request).tenant_id;
     // The game and its art are read before the write: a slow link holds no lock (#1145).
-    const game = await resolveGame(deps, request.headers.host ?? "", gameOf(b));
+    const game = await resolveGame(deps, tenant, gameOf(b));
     const images = await readArts(deps, [{ url: game.art_url, before: NO_ART }]);
     return withArtFiles(
       deps,
@@ -152,7 +152,7 @@ export function sessionRoutes(app: FastifyInstance, deps: AppDeps): void {
     // The game the change sends and its art are read before the write, from the session as it
     // stands: the same link sent again reads nothing (#1145).
     const { s } = await deps.db.tenant((c) => mustSession(c, request.params.session));
-    const game = await changedGame(deps, request.headers.host ?? "", b, s);
+    const game = await changedGame(deps, tenant, b, s);
     const url = game === null ? s.game_art_url : game.game.art_url;
     const images = await readArts(deps, [{ url, before: storedArt(s) }]);
     return withArtFiles(

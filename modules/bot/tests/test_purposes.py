@@ -70,6 +70,8 @@ async def test_the_catalogue_shows_each_purpose_missing_or_not_on(env: Env) -> N
         "match_voice",
         "crew_role",
         "attendee_role",
+        "alerts",
+        "alert_role",
     ]
     assert {k: v["state"] for k, v in found.items()} == {
         "announcements": "missing",
@@ -81,6 +83,8 @@ async def test_the_catalogue_shows_each_purpose_missing_or_not_on(env: Env) -> N
         "match_voice": "not_on",
         "crew_role": "missing",
         "attendee_role": "missing",
+        "alerts": "missing",
+        "alert_role": "missing",
     }
     assert found["food"]["flag"] == "pizza.enabled"
     assert (found["match_voice"]["kind"], found["crew_role"]["kind"]) == ("category", "role")
@@ -203,7 +207,15 @@ async def test_create_missing_makes_the_roles_then_the_channels_from_their_templ
     r = await create(env)
     assert r.status_code == 200
     body = r.json()
-    assert body["created"] == ["now_and_next", "food", "crew", "crew_role", "attendee_role"]
+    assert body["created"] == [
+        "now_and_next",
+        "food",
+        "crew",
+        "crew_role",
+        "attendee_role",
+        "alerts",
+        "alert_role",
+    ]
     assert body["skipped"] == []
     states = {k: v["state"] for k, v in by_purpose(body).items()}
     assert [k for k, v in states.items() if v == "bound"] == [
@@ -213,9 +225,13 @@ async def test_create_missing_makes_the_roles_then_the_channels_from_their_templ
         "crew",
         "crew_role",
         "attendee_role",
+        "alerts",
+        "alert_role",
     ]
     made = {c["name"]: c for c in guild.channels.values()}
-    assert set(made) == {"news", "now-and-next", "food", "crew"}
+    assert set(made) == {"news", "now-and-next", "food", "crew", "crew-alerts"}
+    alerts_ow = {o["id"]: o for o in made["crew-alerts"]["permission_overwrites"]}
+    assert int(alerts_ow[guild.id]["deny"]) & VIEW_CHANNEL  # the crew's alerts only
     roles = {r["name"]: r["id"] for r in guild.roles.values()}
     crew_ow = {o["id"]: o for o in made["crew"]["permission_overwrites"]}
     assert int(crew_ow[guild.id]["deny"]) & VIEW_CHANNEL  # crew only
@@ -240,6 +256,8 @@ async def test_roles_wait_while_the_bots_role_is_below_a_bound_one(env: Env) -> 
     assert body["skipped"] == [
         {"purpose": "crew", "reason": "role_order"},
         {"purpose": "crew_role", "reason": "role_order"},
+        {"purpose": "alerts", "reason": "role_order"},
+        {"purpose": "alert_role", "reason": "role_order"},
     ]
     assert {r["name"] for r in guild.roles.values()} == {"@everyone", "Platform Bot", "Attendee"}
 
@@ -247,9 +265,10 @@ async def test_roles_wait_while_the_bots_role_is_below_a_bound_one(env: Env) -> 
 async def test_without_manage_channels_no_channel_is_made(env: Env) -> None:
     guild = await server(env, EVERYDAY | MANAGE_ROLES)
     body = (await create(env)).json()
-    assert body["created"] == ["crew_role", "attendee_role"]
+    assert body["created"] == ["crew_role", "attendee_role", "alert_role"]
     assert {s["reason"] for s in body["skipped"]} == {"missing_permission"}
-    assert [s["purpose"] for s in body["skipped"]] == ["announcements", "now_and_next", "crew"]
+    skipped = [s["purpose"] for s in body["skipped"]]
+    assert skipped == ["announcements", "now_and_next", "crew", "alerts"]
     assert guild.channels == {}
 
 
