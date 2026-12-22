@@ -87,9 +87,9 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages at their edges", () => {
 
   it("a star for a game merged into one ignored since says it is not listed, and stores nothing", async () => {
     await mergeInto(PILOTS, RACING);
-    expect((await w.call("admin", "PUT", `/api/games/catalogue/${RACING}/ignored`)).statusCode).toBe(
-      200,
-    );
+    expect(
+      (await w.call("admin", "PUT", `/api/games/catalogue/${RACING}/ignored`)).statusCode,
+    ).toBe(200);
     w.follows.set("u_member", new Set());
     const r = await post("member", `/${PILOTS}/follow`);
     expect(r.statusCode).toBe(404);
