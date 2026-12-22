@@ -17,7 +17,7 @@ from typing import Any
 
 from lanstage_kit import Event, KitError
 
-from . import lifecycle, match_rooms
+from . import enabled, lifecycle, match_rooms
 from .deps import Deps
 from .match_moves import Mover
 from .match_rooms import LOBBY, Job
@@ -66,7 +66,8 @@ class MatchVoice:
         ctx = await self._d.tenants.by_id(tenant)
         if ctx is None or ctx["status"] == "archived":
             return
-        if event.type != RELEASED and not ctx["flags"].get(FLAG, False):
+        # A release still goes, the bot switched off too (#745): it ends rooms the bot made.
+        if event.type != RELEASED and not (ctx["flags"].get(FLAG, False) and enabled.on(ctx)):
             return
         held = await self._client(tenant)
         if held is None:

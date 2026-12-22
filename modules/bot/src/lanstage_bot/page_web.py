@@ -30,6 +30,7 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
+from . import enabled
 from .access import client_ip, deps, is_event_admin, tenant_of
 from .connection import READ
 
@@ -91,6 +92,10 @@ ERRORS = {
     "unreachable": "The platform didn't answer. Nothing was changed.",
 }
 REFUSED = "The platform refused the change. Nothing was changed."
+OFF_TITLE = "The Discord bot is not at this event"
+OFF_TEXT = (
+    "The organisers have switched the bot off for this event. Its channels and settings stay."
+)
 
 
 @dataclass
@@ -128,6 +133,9 @@ async def view_of(request: Request) -> View:
     ctx = tenant_of(request)
     d = deps(request)
     cookie = request.headers.get("cookie")
+    if not enabled.on(ctx):  # switched off (#745): said to whoever asks, before any sign-in
+        request.state.bot_event = await d.tenants.event(request.headers.get("host"), cookie)
+        raise KitError(OFF_TITLE, status=404, code="module_off")
     session = await d.rights.session(cookie)
     request.state.bot_session = session
     request.state.bot_event = await d.tenants.event(request.headers.get("host"), cookie)
@@ -273,6 +281,9 @@ async def page_error(request: Request, exc: KitError) -> Response | None:
         return None
     if isinstance(exc, MissingRight):
         log.info("page %s refused: %s", request.url.path, exc.message)
+    if exc.code == "module_off":
+        body = ui.empty_state("chat", OFF_TITLE, OFF_TEXT)
+        return render(request, None, body, description="", status=404, plain=True)
     event = getattr(request.state, "bot_event", None)
     title, body = ui.error_view(
         exc,

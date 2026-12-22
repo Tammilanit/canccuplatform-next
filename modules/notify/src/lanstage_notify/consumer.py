@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from lanstage_kit import Event
 
-from . import delivery, dm, engine, follows, quiet
+from . import delivery, dm, engine, follows, module_off, quiet
 from .access import is_member
 from .config import configured, settings_ready, topic_info
 from .deps import Deps
@@ -67,6 +67,9 @@ async def handle(d: Deps, event: Event) -> None:
         )
     if not listening:
         return  # most events on the streams: no settings, registry or config read for them
+    # Off: what the event tells is dropped, not kept to send late; merges and ends still apply.
+    flags = await module_off.flags_for(d, event.tenant)
+    sending, dms_on = module_off.is_on(flags), module_off.is_on(flags, module_off.BOT)
     envelope: dict[str, Any] = json.loads(event.to_json())
     now = d.now()
     ready = await settings_ready(d.settings)
@@ -78,7 +81,7 @@ async def handle(d: Deps, event: Event) -> None:
         everything = await configured(conn, d.settings if ready else None)
         await follows.on_entity_event(conn, everything, envelope)
         await _expire_on(conn, everything, envelope, now)
-        for key, found in everything.items():
+        for key, found in (everything if sending else {}).items():
             reg, config = found["topic_type"], found["config"]
             if not config["enabled"]:
                 continue  # a disabled topic gets nothing; people's choices stay
@@ -97,8 +100,12 @@ async def handle(d: Deps, event: Event) -> None:
                         pushes = await delivery.plan(
                             conn, note, defaults.get("push", False), closed, now
                         )
-                        dms = await dm.plan(
-                            conn, note, defaults.get(dm.DM, False), fallback, pushes, now
+                        dms = (
+                            await dm.plan(
+                                conn, note, defaults.get(dm.DM, False), fallback, pushes, now
+                            )
+                            if dms_on
+                            else []
                         )
                         await delivery.queue(conn, dms)
                         planned += pushes + len(dms)

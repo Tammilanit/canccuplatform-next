@@ -18,7 +18,7 @@ from typing import Any
 from lanstage_kit import require_tenant
 from lanstage_kit.access import TenantContext
 
-from . import counts
+from . import counts, enabled
 from .deps import Deps
 from .live import GuildLive, live_keys
 from .message_tracker import counts as message_counts
@@ -87,12 +87,13 @@ class Feeds:
         self, tenant: str, routes: dict[str, str]
     ) -> tuple[str, TenantContext] | None:
         """(its guild, its context) while this client serves the event, read fresh: its guild
-        is routed to this application and the event is there and not archived."""
+        is routed to this application and the event is there, not archived and has the bot on
+        (#745): switched off, its live state goes, and on again the guild is read anew."""
         guild = routes.get(tenant)
         if guild is None:
             return None
         ctx = await self.directory.context(tenant, fresh=True)
-        return None if ctx is None or ctx["status"] == "archived" else (guild, ctx)
+        return (guild, ctx) if ctx is not None and enabled.serving(ctx) else None
 
     async def _forget(self, tenant: str) -> None:
         """Archived, deleted, unbound or moved to another application: its live state goes and
