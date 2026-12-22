@@ -293,13 +293,15 @@ class AlertSender:
                 if exc.status != 404:
                     raise
                 log.info("an alert's message is gone; posting it again")
-        if not self._room(scope):
-            await self._digest(scope, channel)
-            return None
         # The incident's first post only (contracts/bot.md): a message posted again after a 404
         # or a channel change, or a later event posted new because the webhook carried the
-        # first, pings nobody, acked or not.
-        first = item["type"] in FIRSTS or (reminded and bool(data.get("first")))
+        # first, pings nobody, acked or not. A first event the digest stood for hands that post
+        # on to the incident's first message of its own.
+        first = item["type"] in FIRSTS or (reminded and bool(data.get("first"))) or post.ping_owed
+        if not self._room(scope):
+            await self._digest(scope, channel)
+            post.ping_owed = first
+            return None
         down = is_open(view) and view.get("state") == "down"
         ping = role if role and first and down else None
         if ping is not None:
@@ -307,6 +309,7 @@ class AlertSender:
         posted = await self._send(
             scope, "POST", f"/channels/{channel}/messages", guarded(body, role=ping)
         )
+        post.ping_owed = False
         return str(posted["id"])
 
     async def run(self, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:

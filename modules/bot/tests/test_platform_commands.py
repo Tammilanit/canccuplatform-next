@@ -5,6 +5,9 @@ until it goes (AGENTS.md: a write that spans two places)."""
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Any
+
+import pytest
 
 from conftest import SHARED_ID, Env
 from lanstage_kit.testing.discord import FakeGuild
@@ -104,3 +107,54 @@ async def test_an_owed_removal_spares_an_event_that_binds_the_guild_meanwhile(en
     assert names(left) == ["trial"]
     await platform_commands.sweep(env.deps)
     assert names(left) == ["trial"] and await pending(env) == []
+
+
+async def test_a_removal_in_a_guild_the_bot_has_left_is_settled(env: Env) -> None:
+    """Discord answers 403 Missing Access or 404 Unknown Guild there: there is nothing left to
+    take the command off, so the removal is not tried every minute forever."""
+    old, body = platform_guild(env)
+    gone, moved = platform_guild(env)
+    async with superadmin(env) as client:
+        await client.put("/api/bot/platform/binding", json=body)
+        old.bots.discard(SHARED_ID)  # the 403 path
+        await client.put("/api/bot/platform/binding", json=moved)
+        assert await pending(env) == []
+        env.discord.fail_next(
+            404, path=f"/applications/{SHARED_ID}/guilds/{gone.id}/commands", method="PUT"
+        )
+        assert (await client.delete("/api/bot/platform/binding")).status_code == 204
+    assert await pending(env) == []
+
+
+async def test_a_registration_refused_with_403_stays_owed(env: Env) -> None:
+    guild, body = platform_guild(env)
+    path = f"/applications/{SHARED_ID}/guilds/{guild.id}/commands"
+    env.discord.fail_next(403, path=path, method="PUT")
+    async with superadmin(env) as client:
+        put = await client.put("/api/bot/platform/binding", json=body)
+    assert put.json()["commands_registered"] is False
+    assert await pending(env) == [(guild.id, True)]
+
+
+async def test_a_failed_settle_still_answers_and_audits_the_binding(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The binding has committed when the command write breaks (here a database call): the
+    request answers for it and audits it, and the sweep writes the command later."""
+    guild, body = platform_guild(env)
+    real = platform_commands._write
+
+    async def broken(*args: Any) -> bool:
+        raise ConnectionError("connection reset")
+
+    monkeypatch.setattr(platform_commands, "_write", broken)
+    async with superadmin(env) as client:
+        put = await client.put("/api/bot/platform/binding", json=body)
+        assert put.status_code == 200 and put.json()["commands_registered"] is False
+        assert (await client.delete("/api/bot/platform/binding")).status_code == 204
+    actions = [e["action"] for e in env.audit.entries]
+    assert actions == ["bot.platform_binding.set", "bot.platform_binding.cleared"]
+    assert await pending(env) == [(guild.id, False)]
+    monkeypatch.setattr(platform_commands, "_write", real)
+    await platform_commands.sweep(env.deps)
+    assert await pending(env) == []

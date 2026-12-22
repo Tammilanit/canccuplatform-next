@@ -40,6 +40,8 @@ class Post:
     channel_id: str | None
     message_id: str | None
     pending: list[dict[str, Any]]
+    ping_owed: bool = False
+    """The incident's first event went into the digest: its first message of its own pings."""
 
 
 def _table(scope: Scope) -> str:
@@ -76,8 +78,9 @@ async def _shown_here(conn: Any, scope: Scope) -> bool:
 
 
 def stale(item: dict[str, Any], now: datetime) -> bool:
+    """Queued over STALE ago, or of no known age: queued before items kept their time."""
     queued = item.get("queued_at")
-    return isinstance(queued, str) and now - datetime.fromisoformat(queued) > STALE
+    return not isinstance(queued, str) or now - datetime.fromisoformat(queued) > STALE
 
 
 async def record(d: Deps, event: Event) -> None:
@@ -138,7 +141,8 @@ async def waiting(d: Deps, scope: Scope) -> list[Post]:
     """The incidents with events still to show, oldest change first."""
     async with connection(d, scope) as conn:
         rows = await conn.fetch(
-            f"SELECT incident_id, view, channel_id, message_id, pending FROM {_table(scope)}"
+            f"SELECT incident_id, view, channel_id, message_id, pending, ping_owed"
+            f" FROM {_table(scope)}"
             " WHERE pending <> '[]'::jsonb ORDER BY updated_at"
         )
     return [
@@ -148,6 +152,7 @@ async def waiting(d: Deps, scope: Scope) -> list[Post]:
             r["channel_id"],
             r["message_id"],
             json.loads(r["pending"]),
+            r["ping_owed"],
         )
         for r in rows
     ]
@@ -166,12 +171,13 @@ async def shown(
             return
         left = [i for i in json.loads(row["pending"]) if i["event_id"] != event_id]
         await conn.execute(
-            f"UPDATE {_table(scope)} SET pending = $2::jsonb, channel_id = $3, message_id = $4"
-            " WHERE incident_id = $1",
+            f"UPDATE {_table(scope)} SET pending = $2::jsonb, channel_id = $3, message_id = $4,"
+            " ping_owed = $5 WHERE incident_id = $1",
             post.incident_id,
             json.dumps(left),
             channel_id,
             message_id,
+            post.ping_owed,
         )
     post.pending = [i for i in post.pending if i["event_id"] != event_id]
     post.channel_id, post.message_id = channel_id, message_id

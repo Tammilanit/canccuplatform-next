@@ -151,8 +151,8 @@ async def put_binding(request: Request) -> Response:
             await platform_commands.owe(conn, old, False, d.now())
         await platform_commands.owe(conn, guild, True, d.now())
     if old is not None and old != guild:
-        await platform_commands.settle(d, old)
-    registered = await platform_commands.settle(d, guild)
+        await platform_commands.settle_now(d, old)
+    registered = await platform_commands.settle_now(d, guild)
     await _audit(d, user, "bot.platform_binding.set", {"guild_id": {"old": old, "new": guild}})
     return JSONResponse({"binding": await _read(d), "commands_registered": registered})
 
@@ -164,7 +164,7 @@ async def delete_binding(request: Request) -> Response:
         if old is not None:
             await platform_commands.owe(conn, old, False, d.now())
     if old is not None:
-        await platform_commands.settle(d, old)
+        await platform_commands.settle_now(d, old)
         changes = {"guild_id": {"old": old, "new": None}}
         await _audit(d, user, "bot.platform_binding.cleared", changes)
     return Response(status_code=204)

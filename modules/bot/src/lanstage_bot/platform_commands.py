@@ -24,6 +24,9 @@ COMMAND = {
     "options": [{"type": 1, "name": "status", "description": "The stack now (only you see it)"}],
 }
 SWEEP = timedelta(minutes=1)
+GONE = (403, 404)
+"""Missing Access or Unknown Guild: the shared bot is out of the guild, which then has no command
+of the bot's left to take off."""
 
 
 async def owe(conn: Any, guild: str, wanted: bool, now: Any) -> None:
@@ -44,7 +47,7 @@ async def _write(d: Deps, guild: str, wanted: bool) -> bool:
         answer = await d.discord.as_bot(d.shared.token, "PUT", path, [COMMAND] if wanted else [])
     except DiscordRefused:
         return False
-    return answer.status_code < 300
+    return answer.status_code < 300 or (not wanted and answer.status_code in GONE)
 
 
 async def settle(d: Deps, guild: str) -> bool:
@@ -74,6 +77,16 @@ async def settle(d: Deps, guild: str) -> bool:
             row["since"],
         )
     return True
+
+
+async def settle_now(d: Deps, guild: str) -> bool:
+    """`settle` for a request whose binding has committed: a failure is logged, not raised, as
+    the row stays owed and the sweep writes it."""
+    try:
+        return await settle(d, guild)
+    except Exception:
+        log.warning("writing /platform in guild %s broke; the sweep tries again", guild, exc_info=True)
+        return False
 
 
 async def sweep(d: Deps) -> None:
