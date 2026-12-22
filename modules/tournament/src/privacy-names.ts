@@ -31,10 +31,10 @@ type SessionNames = Pick<SessionRow, "id" | "game_id" | "game_name" | "settings"
  * by their display name, stored nowhere: in each match, by the sheet's own rule
  * (scoring-sheet.ts, `displayNameOwner`), it is theirs when no one else of the match's people has
  * it, unless a link or the game gives it to someone else (#1444). The match's people are its
- * entrants in the run (`fresh`, else as stored) and the walk-ins its published sheet scored; a
- * walk-in the sheet only saw in matches' live roster is unknown here, so the name goes in that
- * match all the same. Read before the delete drops the links, names and sign-ups and rewrites the
- * runs.
+ * entrants in the newer of the run `fresh` and the stored one, and the walk-ins its published
+ * sheet scored; a walk-in the sheet only saw in matches' live roster is unknown here, so the name
+ * goes in that match all the same. Read before the delete drops the links, names and sign-ups and
+ * rewrites the runs.
  */
 export async function gameNamesOf(
   c: SqlClient,
@@ -81,7 +81,10 @@ export async function gameNamesOf(
     ),
   );
   for (const s of sessions) {
-    const run = fresh.get(s.id) ?? s.run;
+    // Read before the transaction, the fresh run may be older than one a run event stored while
+    // the delete waited for its lock: the newer revision counts, as in derive.ts and sessions.ts.
+    const f = fresh.get(s.id);
+    const run = f !== undefined && (s.run === null || f.revision >= s.run.revision) ? f : s.run;
     if (run === null) continue;
     for (const [match, m] of runMatches(s, run)) {
       const people = matchPeople(m.sides, run.entrants, walkIns.get(match) ?? []);

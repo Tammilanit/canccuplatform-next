@@ -147,6 +147,22 @@ describe.skipIf(!DATABASE_URL)("the delete's display names, per match", () => {
     expect(own[1]).toBe("Player 2");
   });
 
+  test("the stored run counts when matches answers an older revision of it (#1471)", async () => {
+    const { s, m1, base } = await bracket();
+    await readIn(base(m1), ["Player 1", "Player 2"]);
+    // A run event stored revision R, with match 1's sides; matches still answers R−1, without them.
+    const { rows } = await pool.query(`SELECT run FROM tournament_sessions WHERE id = $1`, [s.id]);
+    const stored = (rows[0] as { run: { revision: number } }).run;
+    const older = structuredClone(runOf(w, s));
+    older.revision = stored.revision - 1;
+    for (const m of older.matches) if (m.id === m1) m.sides = [];
+    w.matches.runs.set(s.run_id, older);
+    expect((await w.call("p1", "DELETE", "/api/tournament/me")).statusCode).toBe(204);
+    const own = await readNames(m1);
+    expect(own[0]).toMatch(/^Removed player \d+$/);
+    expect(own[1]).toBe("Player 2");
+  });
+
   test("a scored walk-in's name goes in a match they were no entrant of", async () => {
     const { s, m2, base } = await bracket();
     walkIn(s.run_id, "Player 9");
