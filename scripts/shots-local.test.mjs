@@ -1,7 +1,6 @@
 // Tests of scripts/shots-local.mjs and the dry run of scripts/shots-local.sh (#817): which modules a
 // branch changed, which screenshot groups and CI shards they need, and the steps the local run
-// takes. The runs on a stack, with a fake docker: shots-local-stack.test.mjs, imported here, as CI's
-// `ci-scripts (self-test)` runs this file by name.
+// takes. The runs on a stack, with a fake docker, are in shots-local-stack.test.mjs.
 import { strict as assert } from "node:assert";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,7 +9,6 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { autoModules, groupsOf, modulesOf, plan } from "./shots-local.mjs";
-import "./shots-local-stack.test.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const KNOWN = ["admin", "hello", "moments", "pizza", "screen", "screen-render", "tenants", "theming"];
