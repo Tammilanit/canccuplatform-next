@@ -323,7 +323,9 @@ def create_app(
             *profile_routes(service, auth, need, zone, guard),
             *auth_routes(auth, authorize, on_event, viewer),
             *people_routes(auth, need, on_event),
-            *event_routes(need, tenants_api, auth.users, service.declarations),
+            *event_routes(
+                need, tenants_api, auth.users, service.declarations, parts_api, alerts.clock
+            ),
         ]
     )
     # Added before install(): Starlette wraps each later middleware around the earlier ones,

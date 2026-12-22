@@ -14,7 +14,7 @@ parts only, with a link to each part's page; everyone else sees every item they 
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -104,18 +104,22 @@ def _state(item: Mapping[str, Any], now: datetime) -> str:
     return "done"
 
 
-def _controls(session: Session, item: Mapping[str, Any], state: str, day: date) -> str:
+def _controls(
+    session: Session, item: Mapping[str, Any], state: str, day: date, off: Collection[str]
+) -> str:
     """The item's own action first (sheet 03: Fire now, Open orders), then the delay chips, then
-    Skip; each only for those whose rights cover it."""
+    Skip; each only for those whose rights cover it. A part switched off for the event (#745)
+    has none: its item stays on the run of show, its part's pages answer "not at this event"."""
     links = []
     part = part_of(item)
-    own = OWN_ACTIONS.get(part or "")
+    own = None if part in off else OWN_ACTIONS.get(part or "")
     if own and session.has(own[2]) and state != "done":
         href, label, _ = own
         links.append(
             f'<a class="{PRIMARY if part == "moments" else BUTTON}" href="{href}">{label}</a>'
         )
-    if item.get("kind") == "meal" and session.has("pizza.order.manage") and state != "done":
+    food = "pizza" not in off and session.has("pizza.order.manage")
+    if item.get("kind") == "meal" and food and state != "done":
         links.append(f'<a class="{BUTTON}" href="/pizza/crew">Open orders</a>')
     # The agenda refuses a delay to a started item without an end (409 item_started), and a done
     # item has nothing left to move.
@@ -127,12 +131,19 @@ def _controls(session: Session, item: Mapping[str, Any], state: str, day: date) 
             for m in DELAY_CHIPS
         ]
     # A session's item is the tournament's to cancel (409 item_managed).
-    if may_edit and state == "next" and part == "moments":
+    if may_edit and state == "next" and part == "moments" and part not in off:
         links.append(f'<a class="{BUTTON}" href="{AGENDA}/items/{esc(item["id"])}/cancel">Skip</a>')
     return f'<span class="lanstage-desk__controls">{"".join(links)}</span>' if links else ""
 
 
-def _row(session: Session, item: Mapping[str, Any], now: datetime, zone: str, day: date) -> str:
+def _row(
+    session: Session,
+    item: Mapping[str, Any],
+    now: datetime,
+    zone: str,
+    day: date,
+    off: Collection[str],
+) -> str:
     state = _state(item, now)
     starts, ends = _at(item, "starts_at"), _at(item, "ends_at")
     assert starts is not None
@@ -154,7 +165,7 @@ def _row(session: Session, item: Mapping[str, Any], now: datetime, zone: str, da
         '<div class="lanstage-desk__box"><div class="lanstage-desk__head">'
         f'<p class="lanstage-list__title">{esc(item.get("title"))}</p>{" ".join(chips)}</div>'
         f'<p class="lanstage-list__meta">{meta}</p>'
-        f"{_controls(session, item, state, day)}</div></li>"
+        f"{_controls(session, item, state, day, off)}</div></li>"
     )
 
 
@@ -166,8 +177,8 @@ def _now_line(now: datetime, zone: str) -> str:
     )
 
 
-def _part_links(session: Session, parts: list[str]) -> str:
-    pages = {i["id"]: i for g in menu_for(session) for i in g["items"]}
+def _part_links(session: Session, parts: list[str], off: Collection[str]) -> str:
+    pages = {i["id"]: i for g in menu_for(session, off) for i in g["items"]}
     rows = [
         f'<a class="lanstage-list__row" href="{esc(pages[page]["href"])}">'
         f'<span class="lanstage-list__icon">{icon(pages[page]["icon"])}</span>'
@@ -192,6 +203,7 @@ def day_section(
     now: datetime,
     zone: str,
     day: date,
+    off: Collection[str] = (),
 ) -> str:
     today_is = day == local_time(now, zone).date()
     head = (
@@ -235,7 +247,7 @@ def day_section(
         if not drawn and starts is not None and starts > now:
             rows.append(_now_line(now, zone))
             drawn = True
-        rows.append(_row(session, item, now, zone, day))
+        rows.append(_row(session, item, now, zone, day, off))
     if not drawn:
         rows.append(_now_line(now, zone))
     return (
@@ -261,6 +273,7 @@ def desk_view(
     days: Sequence[date] = (),
     delay: str | None = None,
     minutes: int | None = None,
+    off: Collection[str] = (),
 ) -> str:
     """The day chips, then Needs you, so it leads on a phone too; then the person's parts, then
     the day, and over it the delay sheet when a delay chip was tapped."""
@@ -274,7 +287,7 @@ def desk_view(
             sheet = delay_sheet(found, minutes, shown, zone, now)
     return (
         needs_section(needs, health=health)
-        + (_part_links(session, parts) if parts else "")
-        + day_section(session, items, now, zone, shown)
+        + (_part_links(session, parts, off) if parts else "")
+        + day_section(session, items, now, zone, shown, off)
         + sheet
     )

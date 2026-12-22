@@ -15,7 +15,7 @@ from typing import Any
 
 from lanstage_kit import KitError, TenantResolver
 from lanstage_kit.rights import Session
-from lanstage_kit.ui import menu_for
+from lanstage_kit.ui import menu_for, modules_off
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
@@ -162,6 +162,7 @@ def home_routes(
             days=days,
             delay=q.get("delay"),
             minutes=_minutes(q.get("minutes")),
+            off=modules_off(context["flags"]) if context else (),
         )
         return await page(
             request,

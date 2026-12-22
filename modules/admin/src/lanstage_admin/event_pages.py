@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable, Mapping
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -29,7 +29,9 @@ from .event_storage import TARGET, storage_routes
 from .event_venue import PLAN, wifi_rows
 from .event_views import EVENT, event_view
 from .event_widgets import EventData, Retry
+from .module_switch import SWITCHED, flag_of, is_on
 from .pages import BASE, SETTINGS_TABS, page
+from .parts_api import PartsApi
 from .zones import zone_names
 
 DESCRIPTION = (
@@ -64,14 +66,24 @@ def _utc(local: str, zone: str) -> str | None:
     return moment.astimezone(ZoneInfo("UTC")).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+async def _none() -> None:
+    return None
+
+
 def _form_text(form: Any) -> dict[str, str]:
     return {k: v for k, v in form.items() if isinstance(v, str)}
 
 
 def event_routes(
-    need: Need, api: TenantsApi | None, users: Users, declared: Mapping[str, Any]
+    need: Need,
+    api: TenantsApi | None,
+    users: Users,
+    declared: Mapping[str, Any],
+    parts: PartsApi | None = None,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> list[Route]:
-    """`users` lists admin's people with their roles (auth.users)."""
+    """`users` lists admin's people with their roles (auth.users); `parts` reads how each part is
+    doing, for the Modules card (#745)."""
 
     async def people() -> list[tuple[str, str]]:
         """Who may be the event's contact person: everyone with a role (#782, Q4)."""
@@ -86,8 +98,11 @@ def event_routes(
 
     async def read_all(request: Request) -> EventData:
         owner = tenants()
-        tenant, *rest = await asyncio.gather(
-            owner.read(request), *(owner.read_status(request, path) for path in READS.values())
+        ctx = getattr(request.state, "tenant", None)
+        tenant, reads, *rest = await asyncio.gather(
+            owner.read(request),
+            parts.read(ctx["tenant_id"]) if parts and ctx else _none(),
+            *(owner.read_status(request, path) for path in READS.values()),
         )
         got = {key: answer for key, (answer, _) in zip(READS, rest, strict=True)}
         codes = {key: code for key, (_, code) in zip(READS, rest, strict=True)}
@@ -106,14 +121,21 @@ def event_routes(
             series=got["series"],
             people=await people(),
             settings_links=links,
-            ctx=getattr(request.state, "tenant", None),
+            ctx=ctx,
+            parts=reads,
+            now=clock(),
         )
 
     async def show(
-        request: Request, session: Session, retry: Retry | None = None, status: int = 200
+        request: Request,
+        session: Session,
+        retry: Retry | None = None,
+        status: int = 200,
+        confirm: tuple[list[str], Mapping[str, str]] | None = None,
     ) -> Response:
         data = await read_all(request)
         data.saved = request.query_params.get("saved")
+        data.confirm = confirm
         return await page(
             request,
             "Event",
@@ -220,10 +242,16 @@ def event_routes(
         session = await need(request, "admin.settings.read")
         typed = _form_text(await request.form())
         current = await tenants().call(request, "GET", path=READS["flags"])
-        switches = {k: v for k, v in current.get("flags", {}).items() if k.endswith(".enabled")}
-        changed = {k: k in typed for k, v in switches.items() if (k in typed) != v}
+        changed = {
+            flag_of(p.module): flag_of(p.module) in typed
+            for p in SWITCHED
+            if (flag_of(p.module) in typed) != is_on(current, p.module)
+        }
         if not changed:
             return saved("modules")
+        going = [p.module for p in SWITCHED if changed.get(flag_of(p.module)) is False]
+        if going and typed.get("confirm") != "1":  # off asks first (sheet 04 C)
+            return await show(request, session, confirm=(going, typed))
         body = {"flags_version": _int(typed, "flags_version"), "flags": changed}
         try:
             await tenants().call(request, "PUT", body, path=READS["flags"])
