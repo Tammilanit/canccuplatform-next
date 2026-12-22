@@ -23,8 +23,9 @@ interface State {
   ticker: { text: string | null };
 }
 
-const override = (id: string, level: string): Record<string, unknown> => ({
+const override = (id: string, level: string, origin?: string): Record<string, unknown> => ({
   id,
+  ...(origin === undefined ? {} : { origin }),
   kind: "takeover",
   zones: [],
   rank: level === "emergency" ? 100 : 80,
@@ -157,6 +158,10 @@ describe.skipIf(!DATABASE_URL)("Screen switched off for the event", () => {
     await start(override("ov_sos", "emergency"));
     const sos = await state();
     expect(sos.regions.map((r) => r.claim?.override_id)).toEqual(["ov_sos"]);
+    // Ended with "All clear", the emergency's own info card follows it (contracts/moments.md).
+    await withTenant("alpha", () => h.db.tenant((c) => c.query("DELETE FROM screen_claims")));
+    await start(override("ov_clear", "info", "emergency"));
+    expect((await state()).regions.map((r) => r.claim?.override_id)).toEqual(["ov_clear"]);
     flags(true);
     await withTenant("alpha", () => h.db.tenant((c) => c.query("DELETE FROM screen_claims")));
     const back = await state();

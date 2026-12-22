@@ -127,6 +127,28 @@ describe.skipIf(!DATABASE_URL)("Moments switched off for the event", () => {
     ).toBe(200);
   });
 
+  it("sends the all-clear the crew asks for when ending an emergency, as the emergency's own", async () => {
+    const go = { idempotency_key: "emergency-off-3", held: "yes" };
+    expect((await w.call("admin", "POST", "/emergency", go, form)).statusCode).toBe(303);
+    const end = await w.call(
+      "admin",
+      "POST",
+      "/emergency/end",
+      { idempotency_key: "emergency-off-4", all_clear: "true" },
+      form,
+    );
+    expect(end.statusCode).toBe(303);
+    // Screen keeps it while Moments is off by its origin (contracts/screen.md, Feature flags).
+    const clear = w
+      .events("off")
+      .map(
+        (e) => e.data.override as { origin?: string; content: Record<string, unknown> } | undefined,
+      )
+      .find((o) => o?.content.title === "All clear");
+    expect(clear?.origin).toBe("emergency");
+    expect(clear?.content.level).toBe("info");
+  });
+
   it("refuses a module's moment with 409 feature_off, and takes it again when on", async () => {
     const hot = { class: "hot_game", template: "hot_game", content: { title: "Demo Game" } };
     const off = await internal("POST", "/internal/moments/moments?tenant_id=off", "games", hot);

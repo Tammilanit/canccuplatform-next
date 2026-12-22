@@ -269,7 +269,7 @@ export async function composeZone(
       withMilestone(claims, facts),
       read.zone.grow_for_showcase,
     );
-  const build = (portrait: boolean): ZoneView => switchedView(place(portrait), ctx);
+  const build = (portrait: boolean): ZoneView => switchedView(place(portrait), ctx, read.claims);
   let views = { landscape: build(false), portrait: build(true) };
   // The content widgets' sources are read only for a zone that draws them, so their changes
   // (every frame, photo and code) never move another zone's version. One count (drawn.ts) for

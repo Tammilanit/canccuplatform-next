@@ -81,6 +81,18 @@ describe("what of Moments a zone draws with Moments or Screen off", () => {
     expect(switched(read("announce.attention"), ctx({ "moments.enabled": false })).play).toBeNull();
   });
 
+  it("keeps the emergency's all-clear and its sound with Moments or Screen off", () => {
+    // Ending the emergency with "All clear" (contracts/moments.md, Emergency): an info card whose
+    // origin is the emergency, its cue `announce.cleared`.
+    const clear = { ...claim("ov_clear", "info"), origin: "emergency" } as Override;
+    for (const flags of [{ "moments.enabled": false }, { "screen.enabled": false }]) {
+      const r = { ...read("announce.cleared"), claims: [claim("ov_info", "info"), clear] };
+      const off = switched(r, ctx(flags));
+      expect(off.claims.map((o) => o.id)).toEqual(["ov_clear"]);
+      expect(off.play?.cue).toBe("announce.cleared");
+    }
+  });
+
   it("keeps the emergency and drops the zone's own ticker with Screen off", () => {
     const off = switched(read("emergency.start"), ctx({ "screen.enabled": false }));
     expect(off.claims.map((o) => o.id)).toEqual(["ov_sos"]);
@@ -154,5 +166,13 @@ describe.skipIf(!DATABASE_URL)("Moments switched off for the event, on the scree
     await start(override("ov_sos", EMERGENCY));
     moments(false);
     expect(await claims()).toEqual(["_full:ov_sos"]);
+  });
+
+  it("still draws the emergency's all-clear on the screens with Moments off", async () => {
+    await start(override("ov_dinner"));
+    const clear = { title: "All clear", body: "Go back in", level: "info", starts_at: STARTS };
+    await start(override("ov_clear", { origin: "emergency", content: clear, rank: 90 }));
+    moments(false);
+    expect(await claims()).toEqual(["rail:ov_clear"]);
   });
 });

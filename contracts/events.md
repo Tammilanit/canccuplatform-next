@@ -363,6 +363,7 @@ The screen contract adds these optional fields ([screen.md](screen.md#moments-dr
 | `effect` | object or null | A cue's picture for the claim's box (additive, #113): `name`, `hold_seconds`, `fade_seconds` ([moments.md](moments.md#the-picture)) |
 | `hero_min_share` | number (0–1) or null | The grow rule (additive, #780): the hero role counts only where the hero holds at least this share of the screen, grown or not ([screen.md](screen.md#moments-drive-it-claims)) |
 | `keep_ticker` | boolean | The ticker keeps running under it at full screen (additive, #780; default `false`) |
+| `origin` | string or null | Moments' origin of the moment (additive, #745): `emergency` for the emergency and its "All clear", which Screen keeps while Moments or Screen is off ([screen.md](screen.md#feature-flags)) |
 
 | Type | Meaning | Audience | Consumers | `data` |
 |---|---|---|---|---|

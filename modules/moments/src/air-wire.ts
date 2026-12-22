@@ -45,6 +45,8 @@ export function wire(m: MomentRow, s: Sent): Record<string, unknown> {
     ...(m.rule_id === "pizza" ? { covers: ["food_status"] } : {}),
     expires_at: s.expires_at,
     source: m.source,
+    // Screen keeps the emergency's own, its all-clear too, while Moments is off (#745).
+    origin: m.origin,
     effect: m.effect,
     sound: null,
     steps: s.steps,
