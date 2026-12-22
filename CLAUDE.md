@@ -7,7 +7,7 @@ AGENTS.md, imported above, holds the rules for every change. canccu-dispatcher's
 Take issue n.
 1. Claim it: assign yourself, or comment if you cannot. Branch: `gh issue develop <n> --checkout --name <n>-<slug>`, from main (a package's branch: AGENTS.md, A package run, step 3).
 2. Read the issue with its comments, `gh issue view <n> --comments`, and show it. The issue is the agreed spec; its acceptance criteria are what the reviewer checks. Read the code it touches.
-3. Propose a tier with a one-line reason and wait:
+3. Name the tier with a one-line reason, then go on as it says:
    - **fix**: a small, local change with an obvious shape. Implement (`execute`), check, report (`finish`).
    - **feature**: new behaviour or a change across several files. A short plan in chat, wait for OK, then `execute`; the plan also goes into the PR body.
    - **plan**: the shape is not obvious, or the change is risky enough that the plan needs the product owner's OK first. Write `docs/plans/issue-<n>.md`, commit, open a draft PR with a `Tier: plan` line, and stop. Merging the plan must not close the issue: the body says `Plan for #<n>`, never `Closes #<n>`, and no closing word (close, fix, resolve) stands before the issue number anywhere in it; the branch `gh issue develop` made links the issue to the PR, so check `gh pr view --json closingIssuesReferences` and remove that link. A maintainer accepts the plan (AGENTS.md, Merge rules) and labels the issue `plan-ok`; the session is then resumed and continues with `execute`.
