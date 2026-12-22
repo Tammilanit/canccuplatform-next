@@ -120,8 +120,16 @@
     content: "· ";
   }
 
-  .lanstage-widget__row--cancelled {
+  /* A cancelled row (#1495, drawing 11 panel 7): its name and time struck through in the muted
+     tone, its state plain in the tone the countdown's struck line has (tourney-card.css). */
+  .lanstage-widget__row--cancelled
+    :is(.lanstage-widget__name, .lanstage-widget__starts, .lanstage-widget__until) {
     text-decoration: line-through;
+    color: var(--lanstage-color-text-muted);
+  }
+
+  .lanstage-widget--agenda_now .lanstage-widget__row--cancelled .lanstage-widget__state {
+    color: var(--lanstage-color-status-down);
   }
 
   /* The lists the fit cascade fills a box with (Playing now, Top games, the voice rooms; #1088,

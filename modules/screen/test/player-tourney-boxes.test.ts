@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { drawWidget } from "../player/src/widget.js";
+import { joinHeroAndRail } from "../player/src/hero-rail.js";
 
 const draw = (type: string, view: Record<string, unknown>) =>
   drawWidget(type, null, { qr: null, stale: false, empty: false, ...view }, []);
@@ -53,5 +54,36 @@ describe("the tournament's boxes", () => {
     expect(text(el, ".lanstage-widget__struck-name")).toBe("Space Duel Heat 3");
     expect(text(el, ".lanstage-widget__struck-state")).toBe("cancelled");
     expect(text(el, ".lanstage-widget__teams")).toBe("16 players");
+  });
+});
+
+describe("a cancelled session in now and next (drawing 11, panel 7)", () => {
+  const row = (name: string, state: string, at: string) => ({ id: name, name, state, starts_at: at, starts_text: at.slice(11, 16), location: null, delay_minutes: 0 }); // prettier-ignore
+  const view = {
+    title: "Now and next",
+    items: [row("Space Duel Heat 3", "cancelled", "2026-11-21T18:15:00Z"), row("Space Duel Heat 4", "next", "2026-11-21T19:10:00Z")], // prettier-ignore
+    later: [row("Tower Siege Heat 1", "next", "2026-11-21T20:00:00Z")],
+    qr: null,
+    stale: false,
+    empty: false,
+  };
+  const part = (key: string, role: string, type: string, v: Record<string, unknown>) => ({ key, role, type, template: null, view: v, dims: false, agenda: null }); // prettier-ignore
+
+  it("keeps the struck row and shows the next session the hero does not show under it", () => {
+    const hero = part("0:", "hero", "countdown", { label: "Space Duel Heat 4", target_at: "2026-11-21T19:10:00Z", qr: null, stale: false, empty: false }); // prettier-ignore
+    const [, rail] = joinHeroAndRail([hero, part("0:", "rail", "agenda_now", view)], "UTC");
+    expect(
+      (rail?.view.items as { name: string; state: string }[]).map((r) => [r.name, r.state]),
+    ).toEqual([
+      ["Space Duel Heat 3", "cancelled"],
+      ["Tower Siege Heat 1", "next"],
+    ]);
+  });
+
+  it("strikes only the name and time; its state reads plain, in the countdown's tone", () => {
+    const el = drawWidget("agenda_now", null, view, []);
+    const struck = el.querySelector(".lanstage-widget__row--cancelled");
+    expect(struck?.querySelector(".lanstage-widget__state")?.textContent).toBe("cancelled");
+    expect(struck?.querySelector(".lanstage-widget__name")?.textContent).toBe("Space Duel Heat 3");
   });
 });
