@@ -488,7 +488,7 @@ Targets use the roadmap's steps. "Drop" follows [0010](../decisions/0010-scope.m
 | X5 hot-game banner | port with changes | Bot emits game events; Moments decides the banner | bot, moments | 6, 9 |
 | X6 photo carousel, spotlight | port with changes | Upload through the bot into tenant files; Screen playlist | bot, screen | 6, 9 |
 | X7 finals cards | port with changes | Becomes games/tournament events ranked by Moments; the site detour goes | games, moments | Games track, 9 |
-| X8 LAN display page | rewrite | Screen widgets fed by events; polls dropped; comes last | screen | 9 |
+| X8 LAN display page | rewrite | Screen widgets fed by events; polls dropped; comes last. *Step 12's plan (#1499):* no page of its own; its views are boxes of the living layout | screen | 9 |
 | X9 `postMessage` protocol | drop | Screen-embed protocol dropped; Moments runs server-side | — | — |
 | X10 catch-up cues | rewrite | The rule (windows, once per event, never twice) becomes Moments policy; server-side state makes the kiosk hold and `localStorage` memory unnecessary | moments | 4 |
 | X11 pizza ordering | port with changes | Port the router and tests; `pizza.order.*` events instead of webhooks and polling; claims in a transaction; Discord identity from sign-in, not registration tokens | pizza | 5 |
