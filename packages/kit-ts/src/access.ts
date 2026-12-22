@@ -202,3 +202,17 @@ export function checkAdminAccess(
   if (fromVenue(ctx, clientIp) || ipInCidrs(clientIp, tailscale)) return;
   throw new AdminAccessRestricted("admin is reachable only from the venue or Tailscale");
 }
+
+/**
+ * The modules an event's flags switch off: a part is on unless its `<module>.enabled` flag is false
+ * (contracts/tenants.md, Feature flags; #745).
+ */
+export function modulesOff(flags: Record<string, boolean>): string[] {
+  return Object.entries(flags)
+    .filter(([k, v]) => k.endsWith(".enabled") && !v)
+    .map(([k]) => k.slice(0, -".enabled".length));
+}
+
+/** Whether `module` is on for the event: on unless its `<module>.enabled` flag is false (#745). */
+export const moduleOn = (ctx: TenantContext, module: string): boolean =>
+  ctx.flags[`${module}.enabled`] !== false;
