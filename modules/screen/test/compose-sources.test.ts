@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { tourneyMoved } from "../src/compose/sources-tourney.js";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { ServiceIdentity } from "@lanstage/kit";
@@ -241,11 +242,14 @@ describe("the sources' reads", () => {
       tourneyFail = false;
       expect((await s.tournamentScreen?.("demo"))?.phase).toEqual({ kind: "lobby" });
       tourneyFail = true;
+      // A tournament event each time, so the build reads again (only on catch-up, #1493).
       vi.setSystemTime(new Date("2026-03-14T19:00:25Z"));
+      tourneyMoved("demo");
       expect((await s.tournamentScreen?.("demo"))?.phase).toEqual({ kind: "lobby" });
       // Another event never gets it.
       expect(await s.tournamentScreen?.("other")).toBeNull();
       vi.setSystemTime(new Date("2026-03-14T19:00:31Z"));
+      tourneyMoved("demo");
       expect(await s.tournamentScreen?.("demo")).toBeNull();
     } finally {
       tourneyFail = false;

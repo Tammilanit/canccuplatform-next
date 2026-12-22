@@ -1,0 +1,83 @@
+/**
+ * The tournament's screen read, read only on catch-up (#1493, O2 and E12; contracts/screen.md,
+ * Sources): measured at about 190 ms a read at a large event, it was read at every build of every
+ * zone. Now a container reads it once per change: after a `tournament.*` event, once the answer's
+ * own `changes_at` has passed, or once a minute; zones built at once share one read.
+ */
+import { describe, expect, it } from "vitest";
+import { FeedLag } from "../src/compose/feed-lag.js";
+import { TOURNEY_KEEP_MS, tourneyMoved, tourneyRead } from "../src/compose/sources-tourney.js";
+
+const T0 = Date.parse("2026-03-14T18:00:00Z");
+
+function counted(answer: (n: number) => unknown = () => ({ phase: null, changes_at: null })) {
+  const clock = { now: T0 };
+  let reads = 0;
+  const get = () => {
+    reads += 1;
+    return Promise.resolve(answer(reads));
+  };
+  const read = tourneyRead(get, new FeedLag(() => clock.now), () => clock.now);
+  return { clock, read, reads: () => reads };
+}
+
+describe("the tournament's read", () => {
+  it("is read once for zones built together, and kept while nothing moved", async () => {
+    const t = counted();
+    await Promise.all([t.read("t-burst"), t.read("t-burst"), t.read("t-burst")]);
+    expect(t.reads()).toBe(1);
+    t.clock.now += 30_000;
+    await t.read("t-burst");
+    expect(t.reads()).toBe(1);
+  });
+
+  it("is read again after a tournament event, also one heard while a read ran", async () => {
+    const t = counted();
+    await t.read("t-event");
+    t.clock.now += 1000;
+    tourneyMoved("t-event", t.clock.now);
+    t.clock.now += 1000;
+    await t.read("t-event");
+    expect(t.reads()).toBe(2);
+    await t.read("t-event");
+    expect(t.reads()).toBe(2);
+    // Heard at the instant the last read began: it may be missing from that answer.
+    tourneyMoved("t-event", t.clock.now);
+    await t.read("t-event");
+    expect(t.reads()).toBe(3);
+  });
+
+  it("is read again once its own changes_at has passed, and once a minute", async () => {
+    const at = new Date(T0 + 20_000).toISOString();
+    const t = counted(() => ({ phase: null, changes_at: at }));
+    await t.read("t-time");
+    t.clock.now = T0 + 19_000;
+    await t.read("t-time");
+    expect(t.reads()).toBe(1);
+    t.clock.now = T0 + 20_000;
+    await t.read("t-time");
+    expect(t.reads()).toBe(2);
+    const idle = counted();
+    await idle.read("t-minute");
+    idle.clock.now += 60_000;
+    await idle.read("t-minute");
+    expect(idle.reads()).toBe(2);
+  });
+
+  it("keeps the last good answer for a short time when a read fails, as before", async () => {
+    const t = counted((n) => (n === 1 ? { phase: { kind: "lobby" }, changes_at: null } : null));
+    const first = await t.read("t-fail");
+    tourneyMoved("t-fail", t.clock.now);
+    expect(await t.read("t-fail")).toEqual(first);
+    t.clock.now += TOURNEY_KEEP_MS + 1;
+    expect(await t.read("t-fail")).toBeNull();
+    expect(t.reads()).toBe(3);
+  });
+
+  it("keeps each event's own answer", async () => {
+    const t = counted((n) => ({ phase: null, changes_at: null, n }));
+    const [a, b] = await Promise.all([t.read("t-a"), t.read("t-b")]);
+    expect(a).not.toEqual(b);
+    expect(t.reads()).toBe(2);
+  });
+});
