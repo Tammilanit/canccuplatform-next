@@ -6,6 +6,7 @@ import { pageProblems } from "@lanstage/ui";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import { DATABASE_URL, T0, freshDatabase } from "./helpers.js";
+import { writeLog } from "../src/cues/store.js";
 import { appWorld, json } from "./app.js";
 import type { AppWorld } from "./app.js";
 
@@ -186,6 +187,26 @@ run("the sound desk", () => {
     const found = logText((await w.call("admin", "GET", "/cues/log?q=audio_locked")).body);
     expect(found).toContain("audio_locked");
     expect(found).not.toMatch(/Played (Chime|Happy beep)/);
+  });
+
+  it("names the gap a held-back ambient sound kept, or no number (#1490)", async () => {
+    const row = (zone_key: string, detail: string | null) => ({
+      at: w.now,
+      zone_key,
+      cue: "chrome.voice",
+      sound: null,
+      outcome: "suppressed",
+      reason: "ambient_gap",
+      detail,
+      source: null,
+    });
+    await w.tx("demo", (c) => writeLog(c, row("gap-own", "45 s")));
+    await w.tx("demo", (c) => writeLog(c, row("gap-old", null)));
+    const own = logText((await w.call("admin", "GET", "/cues/log?zone=gap-own")).body);
+    expect(own).toContain("Ambient waits between sounds (45 s)");
+    const old = logText((await w.call("admin", "GET", "/cues/log?zone=gap-old")).body);
+    expect(old).toMatch(/Ambient waits between sounds(?! \()/);
+    expect(old).not.toContain("30 s");
   });
 
   it("shows a reader everything and lets them change nothing", async () => {

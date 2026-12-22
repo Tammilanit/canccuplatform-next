@@ -228,7 +228,9 @@ export function decide(i: DecideInput): Decision {
   }
   const playing = i.zone.playing !== null && now < i.zone.playing.until_ms ? i.zone.playing : null;
   if (cue.category === "ambient") {
-    if (now - i.zone.last_ambient_ms < s.ambient_gap_seconds * 1000) return no("ambient_gap");
+    // The detail names the gap kept then: the log outlives a later change of the setting.
+    if (now - i.zone.last_ambient_ms < s.ambient_gap_seconds * 1000)
+      return no("ambient_gap", `${String(s.ambient_gap_seconds)} s`);
     if (playing !== null || i.zone.queue.length > 0) return no("busy", playing?.cue);
   }
   const sound = pickNotLast(sounds, i.zone.last_sound[cue.name] ?? null, i.random) as string;

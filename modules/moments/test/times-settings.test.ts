@@ -8,10 +8,13 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import { DEFAULT_ORDER } from "../src/arbiter.js";
+import type { Event } from "@lanstage/kit";
+import { handleTenantEvent } from "../src/consumer.js";
 import { addZone } from "../src/store.js";
 import { DATABASE_URL, freshDatabase } from "./helpers.js";
 import { appWorld, errorOf, idOf, json } from "./app.js";
 import type { AppWorld } from "./app.js";
+import { event } from "./fixtures.js";
 
 const form = { form: true };
 const flat = (body: string) => body.replace(/\s+/g, " ");
@@ -99,6 +102,22 @@ describe.skipIf(!DATABASE_URL)("the organiser's times", () => {
     });
     w.now = new Date(w.now.getTime() + 120_000);
     expect(await allClear()).toBe(300);
+  });
+
+  it("offers All clear for the event's own seconds on End emergency (#1490)", async () => {
+    await w.call("admin", "POST", "/api/moments/emergency", {});
+    const offer = async () =>
+      /Show "All clear" for (\d+) s/.exec(
+        flat((await w.call("admin", "GET", "/on-air")).body),
+      )?.[1];
+    expect(await offer()).toBe("60");
+    await w.call("admin", "PUT", "/api/moments/priorities", {
+      order: [...DEFAULT_ORDER],
+      zones: [],
+      times: { all_clear_seconds: 300 },
+      revision: 0,
+    });
+    expect(await offer()).toBe("300");
   });
 
   it("keeps the pizza rule's minutes past the estimate, checked, its own only (#1485)", async () => {
@@ -196,5 +215,34 @@ describe.skipIf(!DATABASE_URL)("the organiser's times", () => {
     expect(s.ambient_gap_seconds).toBe(45);
     const after = flat((await w.call("admin", "GET", "/cues/limits")).body);
     expect(after).toMatch(/name="ambient_gap_seconds"[^>]*value="45"/);
+  });
+
+  it("copies the source's times and airtime with its priorities (#1490)", async () => {
+    const saved = json(
+      await w.call("admin", "PUT", "/api/moments/priorities", {
+        order: [...DEFAULT_ORDER],
+        zones: [],
+        times: { all_clear_seconds: 300, hype_fall_minutes: 5 },
+        airtime: { gap_seconds: 20 },
+        revision: 0,
+      }),
+    );
+    expect(saved.times).toMatchObject({ all_clear_seconds: 300, hype_fall_minutes: 5 });
+    expect(saved.airtime).toMatchObject({ gap_seconds: 20 });
+    const cloned = {
+      ...event("tenants.tenant.cloned", {
+        source_tenant_id: "demo",
+        shift_seconds: 86400,
+        actor_user_id: "u_admin",
+      }),
+      tenant: "two",
+    } as Event;
+    const deps = { db: w.db, engine: w.engine, flush: () => w.outbox.flush(), now: () => w.now };
+    await w.tx("two", () => handleTenantEvent(deps, cloned));
+    const two = json(
+      await w.call("reader", "GET", "/api/moments/priorities", undefined, { host: "two.test" }),
+    );
+    expect(two.times).toEqual(saved.times);
+    expect(two.airtime).toEqual(saved.airtime);
   });
 });
