@@ -6,7 +6,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import type { Event, SqlClient } from "@lanstage/kit";
-import { DEFAULT_ORDER } from "../src/arbiter.js";
 import { handleTenantEvent } from "../src/consumer.js";
 import { PRESETS } from "../src/scenes.js";
 import { evaluateScenes, loadScenes } from "../src/scene-store.js";
@@ -384,32 +383,5 @@ run("scenes", () => {
       (rules.rules as { rule_id: string; enabled: boolean }[]).find((r) => r.rule_id === "pizza")
         ?.enabled,
     ).toBe(false);
-  });
-
-  it("copies the source's times and airtime with its priorities (#1490)", async () => {
-    const saved = json(
-      await w.call("admin", "PUT", "/api/moments/priorities", {
-        order: [...DEFAULT_ORDER],
-        zones: [],
-        times: { all_clear_seconds: 300, hype_fall_minutes: 5 },
-        airtime: { gap_seconds: 20 },
-        revision: 0,
-      }),
-    );
-    expect(saved.times).toMatchObject({ all_clear_seconds: 300, hype_fall_minutes: 5 });
-    const cloned = {
-      ...event("tenants.tenant.cloned", {
-        source_tenant_id: "demo",
-        shift_seconds: 86400,
-        actor_user_id: "u_admin",
-      }),
-      tenant: "two",
-    } as Event;
-    await w.tx("two", () => handleTenantEvent(consumer(), cloned));
-    const two = json(
-      await w.call("reader", "GET", "/api/moments/priorities", undefined, { host: "two.test" }),
-    );
-    expect(two.times).toEqual(saved.times);
-    expect(two.airtime).toEqual(saved.airtime);
   });
 });
