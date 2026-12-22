@@ -124,6 +124,12 @@ const builtIns = (hero: number): Layout[] => [
 
 export const BUILT_IN_LAYOUTS: readonly Layout[] = builtIns(DEFAULT_TIMES.hero_turn_seconds);
 
+/** The built-ins with the event's `hero_turn_seconds`; absent or the default: BUILT_IN_LAYOUTS. */
+export const builtInLayouts = (heroSeconds?: number): readonly Layout[] =>
+  heroSeconds === undefined || heroSeconds === DEFAULT_TIMES.hero_turn_seconds
+    ? BUILT_IN_LAYOUTS
+    : builtIns(heroSeconds);
+
 /**
  * One rule (plan L6): the schedule window's layout, then the zone's, each looked up in the theme
  * first (a theme layout with a built-in id replaces it) and then the built-ins; an id neither has
@@ -142,10 +148,7 @@ export function chooseLayout(opts: {
   /** The shape a `living` id draws (living.ts); absent: One big, as `null` drew. */
   shapeId?: string | undefined;
 }): Layout {
-  const own =
-    opts.heroSeconds === undefined || opts.heroSeconds === DEFAULT_TIMES.hero_turn_seconds
-      ? BUILT_IN_LAYOUTS
-      : builtIns(opts.heroSeconds);
+  const own = builtInLayouts(opts.heroSeconds);
   const orientation = opts.portrait ? "portrait" : "landscape";
   // `living` names the rule, not a grid: it draws its shape's layout, a theme's grid first.
   const shaped = (id: string | null): string | null =>

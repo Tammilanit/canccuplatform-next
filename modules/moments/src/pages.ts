@@ -23,6 +23,7 @@ import { loadRules } from "./rules.js";
 import { loadCues } from "./cues/store.js";
 import { knownZones, loadOrders, runningMoments } from "./store.js";
 import { historyView, prioritiesView } from "./settings-views.js";
+import { TIME_KEYS } from "./times.js";
 import { onAir, sceneCard } from "./on-air-data.js";
 import { confirmEmergency, onAirView, spotlightView } from "./views.js";
 
@@ -269,6 +270,7 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
           own: Object.keys(state.orders.zones),
           revision: state.orders.revision,
           air: state.orders.air,
+          times: state.orders.times,
           preview: zone === undefined ? null : { zone, ranks, auto: request.query.preview === "1" },
           rules: state.rules,
           cues: state.cues,
@@ -307,6 +309,18 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
             ? back(reply, "priorities", "error", refusal(a))
             : back(reply, "priorities", "done", "Airtime saved: live at once.");
         }
+        if (f.do === "times") {
+          const all = request.body as unknown as Record<string, unknown>;
+          const a = await viaApi(pages, request, "PUT", "/api/moments/priorities", {
+            order: orders.order,
+            zones: Object.entries(orders.zones).map(([zone_key, o]) => ({ zone_key, order: o })),
+            times: Object.fromEntries(TIME_KEYS.filter((k) => all[k] !== undefined).map((k) => [k, Number(all[k])])), // prettier-ignore
+            revision: Number(f.revision),
+          });
+          return a.status >= 400
+            ? back(reply, "priorities", "error", refusal(a))
+            : back(reply, "priorities", "done", "Times saved: they count from the next time each shows."); // prettier-ignore
+        }
         const order = f.do === "reset" ? [...DEFAULT_ORDER] : list(f.order);
         const zones = Object.entries(orders.zones).filter(([z]) => z !== scope);
         if (scope !== "" && f.do !== "follow") zones.push([scope, order.filter(isClass)]);
@@ -341,6 +355,8 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
             ttl_seconds: Number(f.ttl_seconds),
             zones: ticked(all.zones),
             cue: f.cue === undefined || f.cue === "" ? null : f.cue,
+            // The pizza rule's own (#1485); left out, the stored one stays.
+            late_minutes: f.late_minutes === undefined ? undefined : Number(f.late_minutes),
             revision: Number(f.revision),
           },
         );

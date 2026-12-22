@@ -25,7 +25,7 @@ import type { Bus } from "@lanstage/kit";
 import { shownZone } from "./help.js";
 import type { SeenDevice } from "./help.js";
 import { devicesActions, devicesView } from "./devices-view.js";
-import { layoutsOf } from "./event-layouts.js";
+import { eventTimes, layoutsOf } from "./event-layouts.js";
 import { pinsView } from "./pins-view.js";
 import { param, readContent } from "./content-data.js";
 import { readPlaylists } from "./playlists-data.js";
@@ -245,7 +245,10 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
         const zones = await readZones(deps, ctx);
         const zone = zones.find((z) => z.key === request.params.zone_key);
         if (zone === undefined) throw notFound();
-        const [own, all] = [await layoutsOf(deps.sources, ctx.tenant_id), await devices()];
+        // The layout's own turns are the event's, as its screens play them (#1491).
+        const times = await eventTimes(deps.settings);
+        const own = await layoutsOf(deps.sources, ctx.tenant_id, times.hero_turn_seconds);
+        const all = await devices();
         // What the zone plays now and what switches its layout: the page draws without them.
         const { log, ...rest } = deps;
         const live = await readEditorLive(
@@ -278,6 +281,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
             layoutId,
             editedLayout(zone, layouts, request.query.edit),
             live,
+            times.box_turn_seconds,
           ),
           own: "studio-zone",
           module: true,

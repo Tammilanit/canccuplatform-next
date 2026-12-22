@@ -146,6 +146,35 @@ describe.skipIf(browser === undefined)(
       expect(line?.width ?? 0).toBeGreaterThan(0.5 * (line?.room ?? 0));
     });
 
+    // #1491: the pages hold for the event's `page_seconds` (times.ts, pageMs), and so does the bar.
+    it("fills the turn line over each page's hold, at the event's page pace", async () => {
+      const bars = (seconds: number | null) =>
+        inBox(
+          "Dashboard box",
+          { entry: entry("agenda_now", paged) },
+          async (page) => {
+            const cycle = (22_000 * (seconds ?? 8)) / 8;
+            const bar = () =>
+              page.evaluate(() => {
+                const foot = document.querySelector(
+                  ".lanstage-region--right_now > .lanstage-is-active > .lanstage-widget__pages",
+                );
+                return foot === null ? null : getComputedStyle(foot, "::before").animationDuration;
+              });
+            await tick(page, ((cycle - (POOL_NOW.getTime() % cycle)) % cycle) + 500);
+            const next = await bar();
+            await tick(page, (cycle * 12) / 22);
+            return [next, await bar()];
+          },
+          "",
+          (state) => {
+            if (seconds !== null) state.display = { ...(state.display as object), times: { page_seconds: seconds } }; // prettier-ignore
+          },
+        );
+      expect(await bars(null)).toEqual(["12s", "10s"]);
+      expect(await bars(16)).toEqual(["24s", "20s"]);
+    });
+
     it("fits again when its rows grow after the fit", async () => {
       const d = await inBox("Pulse rail", { entry: entry("agenda_now", view) }, async (page) => {
         const before = await page.evaluate(drawn, "rail");

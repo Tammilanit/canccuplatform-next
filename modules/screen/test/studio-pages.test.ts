@@ -232,6 +232,27 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     expect(list).toContain('href="/admin/screen/zones/main"');
   });
 
+  // #1491: the layout's own turns are the event's saved ones, as its screens play them; while
+  // admin's settings cannot be read, the defaults.
+  it("names the event's saved hero and box turns as the layout's own", async () => {
+    const region = (body: string, id: string) =>
+      new RegExp(`<section[^>]*data-region="${id}"[\\s\\S]*?</section>`).exec(body)?.[0] ?? "";
+    h.settings.alpha = { hero_turn_seconds: 90, box_turn_seconds: 20 };
+    try {
+      const body = (await page("/admin/screen/zones/main", "zoner")).body;
+      expect(region(body, "hero")).toContain('data-layout-dwell="90"');
+      expect(region(body, "hero")).toMatch(/data-dwell-chip="90"[^>]*aria-pressed="true"/);
+      expect(region(body, "ticker")).toContain('data-layout-dwell="20"');
+      h.settingsDown.value = true;
+      const down = await page("/admin/screen/zones/main", "zoner");
+      expect(down.statusCode).toBe(200);
+      expect(region(down.body, "hero")).toContain('data-layout-dwell="45"');
+    } finally {
+      h.settings.alpha = {};
+      h.settingsDown.value = false;
+    }
+  });
+
   it("offers a preview time and Preview on a screen… with the zone's own screens (#444)", async () => {
     const own = await pairDevice(h);
     await call(h, "PUT", `/api/screen/devices/${own.id}/assignment`, {
