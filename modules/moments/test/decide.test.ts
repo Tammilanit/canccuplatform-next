@@ -264,6 +264,8 @@ describe("one at a time", () => {
     expect(DEFAULT_SOUND_SETTINGS.ambient_gap_seconds).toBe(30);
     expect(pair(10, 20_000)?.outcome).toBe("played");
     expect(pair(120, 90_000)?.reason).toBe("ambient_gap");
+    // The log names the gap that held it back, not a fixed one (#1490).
+    expect(pair(120, 90_000)?.detail).toBe("120 s");
   });
 
   it("the queue plays the highest category first when the zone is free", () => {
