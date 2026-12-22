@@ -43,52 +43,56 @@ const OUTCOMES: [Outcome, Step, Expected][] = [
 const CALLERS: Caller[] = ["upload", "upload retry", "page load"];
 const ROWS = CALLERS.flatMap((caller) => OUTCOMES.map(([o, s, e]) => ({ caller, o, s, e })));
 
-describe.skipIf(!DATABASE_URL)("registerScreen: every outcome at every step from every caller", () => {
-  beforeAll(async () => {
-    pool = await freshDatabase();
-  });
-  afterAll(async () => {
-    await pool.end();
-  });
-  beforeEach(async () => {
-    await pool.query(TRUNCATE);
-    w = await world(pool);
-  });
+describe.skipIf(!DATABASE_URL)(
+  "registerScreen: every outcome at every step from every caller",
+  () => {
+    beforeAll(async () => {
+      pool = await freshDatabase();
+    });
+    afterAll(async () => {
+      await pool.end();
+    });
+    beforeEach(async () => {
+      await pool.query(TRUNCATE);
+      w = await world(pool);
+    });
 
-  test.each(ROWS)("$o at $s, from the $caller", async ({ caller, o, s, e }) => {
-    const heat = await lockedHeat(w, ["p1", "p2"]);
-    const url = `${heat.base}/score-screens?as=crew`;
-    const key = "up-outcomes-1444";
-    // The retry and the page load take a screen the upload left `registering`: matches was down.
-    if (caller !== "upload") {
-      w.matches.crewDown = true;
-      expect((await upload(w, "mika", url, await png(), key)).statusCode).toBe(201);
-      w.matches.crewDown = false;
-    }
-    if (o !== "taken") w.matches.shots.fault = { step: s, outcome: o };
-    const res =
-      caller === "page load"
-        ? await w.call("mika", "GET", `${heat.base}/scoring`)
-        : await upload(w, "mika", url, await png(), key);
-    expect(w.matches.shots.fault).toBeNull(); // the fault was met at its step
-    const refusedNow = caller !== "page load" && e.answer === 409;
-    expect(res.statusCode).toBe(caller === "page load" ? 200 : refusedNow ? 409 : 201);
+    test.each(ROWS)("$o at $s, from the $caller", async ({ caller, o, s, e }) => {
+      const heat = await lockedHeat(w, ["p1", "p2"]);
+      const url = `${heat.base}/score-screens?as=crew`;
+      const key = "up-outcomes-1444";
+      // The retry and the page load take a screen the upload left `registering`: matches was down.
+      if (caller !== "upload") {
+        w.matches.crewDown = true;
+        expect((await upload(w, "mika", url, await png(), key)).statusCode).toBe(201);
+        w.matches.crewDown = false;
+      }
+      if (o !== "taken") w.matches.shots.fault = { step: s, outcome: o };
+      const res =
+        caller === "page load"
+          ? await w.call("mika", "GET", `${heat.base}/scoring`)
+          : await upload(w, "mika", url, await png(), key);
+      expect(w.matches.shots.fault).toBeNull(); // the fault was met at its step
+      const refusedNow = caller !== "page load" && e.answer === 409;
+      expect(res.statusCode).toBe(caller === "page load" ? 200 : refusedNow ? 409 : 201);
 
-    const rows = (await pool.query(`SELECT id, file, state FROM tournament_screens`)).rows as {
-      id: string;
-      file: string;
-      state: string;
-    }[];
-    expect(rows.map((r) => r.state)).toEqual(e.row === null ? [] : [e.row]);
-    const drops = (await pool.query(`SELECT file FROM tournament_file_drops WHERE kind = 'screens'`))
-      .rows as { file: string }[];
-    expect(drops).toHaveLength(e.file === "dropped" ? 1 : 0);
-    expect(w.matches.screenshots).toHaveLength(e.inMatches ? 1 : 0);
+      const rows = (await pool.query(`SELECT id, file, state FROM tournament_screens`)).rows as {
+        id: string;
+        file: string;
+        state: string;
+      }[];
+      expect(rows.map((r) => r.state)).toEqual(e.row === null ? [] : [e.row]);
+      const drops = (
+        await pool.query(`SELECT file FROM tournament_file_drops WHERE kind = 'screens'`)
+      ).rows as { file: string }[];
+      expect(drops).toHaveLength(e.file === "dropped" ? 1 : 0);
+      expect(w.matches.screenshots).toHaveLength(e.inMatches ? 1 : 0);
 
-    const kept = (
-      await pool.query(`SELECT status, body FROM tournament_idempotency WHERE key = $1`, [key])
-    ).rows as { status: number; body: { error?: { code: string } } }[];
-    expect(kept.map((k) => k.status)).toEqual([e.answer]);
-    if (e.answer === 409) expect(kept[0]?.body.error?.code).toBe("match_scored");
-  });
-});
+      const kept = (
+        await pool.query(`SELECT status, body FROM tournament_idempotency WHERE key = $1`, [key])
+      ).rows as { status: number; body: { error?: { code: string } } }[];
+      expect(kept.map((k) => k.status)).toEqual([e.answer]);
+      if (e.answer === 409) expect(kept[0]?.body.error?.code).toBe("match_scored");
+    });
+  },
+);
