@@ -61,19 +61,21 @@ export async function once(
 }
 
 /**
- * Replaces a finished answer: a write whose step after its commit was refused (a score screen
- * matches refused, screen-register.ts) answers its retry with the refusal, not with what it
- * first committed.
+ * Replaces the finished answer of a score screen's upload (201 `{ screen }`): a screen matches
+ * refused after the upload committed (screen-register.ts) answers the upload's retry with the
+ * refusal, not with what it first committed. Found by the screen it answered, not by the request's
+ * key, so the uploader's page load, which carries no key, keeps the refusal too (#1444).
  */
-export async function restate(
+export async function restateUpload(
   c: SqlClient,
   caller: string,
-  key: string,
+  screen: string,
   answer: Answer,
 ): Promise<void> {
   await c.query(
-    `UPDATE tournament_idempotency SET status = $3, body = $4 WHERE caller = $1 AND key = $2`,
-    [caller, key, answer.status, JSON.stringify(answer.body ?? null)],
+    `UPDATE tournament_idempotency SET status = $3, body = $4
+     WHERE caller = $1 AND status = 201 AND body->'screen'->>'id' = $2`,
+    [caller, screen, answer.status, JSON.stringify(answer.body ?? null)],
   );
 }
 

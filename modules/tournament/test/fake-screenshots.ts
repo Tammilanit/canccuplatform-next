@@ -30,6 +30,11 @@ export class FakeScreenshots {
   decideLost = false;
   /** Decides are refused by a rule of the match (409 `match_scored`); the draft stays a draft. */
   decideRefused = false;
+  /**
+   * The next call of one step goes wrong once: refused by a rule of the match (409, nothing done),
+   * matches unreachable (503, nothing done), or taken with its answer lost on the way back (502).
+   */
+  fault: { step: "register" | "decide"; outcome: "refused" | "unreachable" | "lost" } | null = null;
   private readonly keys = new Map<string, CrewAnswer>();
   private n = 0;
 
@@ -44,6 +49,22 @@ export class FakeScreenshots {
 
   /** `POST <run>/matches/<match>/screenshots[?as=…]` or `…/screenshots/<id>/decide`. */
   answer(
+    runs: Map<string, RunView>,
+    who: AsPerson,
+    path: string,
+    body: Record<string, unknown> | undefined,
+    key: string | undefined,
+  ): CrewAnswer {
+    const step = path.split("?")[0]?.split("/")[4] === undefined ? "register" : "decide";
+    const fault = this.fault?.step === step ? this.fault.outcome : null;
+    if (fault !== null) this.fault = null;
+    if (fault === "unreachable") return refusal(503, "matches_unavailable", "Down.");
+    if (fault === "refused") return refusal(409, "match_scored", "The match is scored.");
+    const taken = this.take(runs, who, path, body, key);
+    return fault === "lost" ? refusal(502, "matches_unavailable", "Lost.") : taken;
+  }
+
+  private take(
     runs: Map<string, RunView>,
     who: AsPerson,
     path: string,
