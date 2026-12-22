@@ -76,13 +76,24 @@ export async function gamesMoved(
   });
 }
 
-/** Whether every surge read holds the marked minute; a mark with no time is met by any read. */
+/**
+ * A surge whose newest minute is this far behind the counted one is not being stored (games
+ * switched off with the surge open): waiting for it would read games every 30 s for nothing.
+ */
+const BEHIND_MS = 2 * 60_000;
+
+/**
+ * Whether no surge read is still to catch up with the marked minute: each holds it, or is too far
+ * behind to (`BEHIND_MS`). A mark with no time is met by any read.
+ */
 function caughtUp(surges: readonly LiveSurge[], mark: string): boolean {
   const counted = Date.parse(mark);
   if (Number.isNaN(counted)) return true;
   return surges.every((s) => {
     const newest = s.minutes.at(-1)?.at;
-    return newest === undefined || Date.parse(newest) >= counted;
+    if (newest === undefined) return true;
+    const at = Date.parse(newest);
+    return at >= counted || at < counted - BEHIND_MS;
   });
 }
 
@@ -122,8 +133,9 @@ export async function readGames(
         // The bot counts a minute just before games stores it (bot.activities.counted), so a read
         // right after the mark may answer the minute before: the mark stays until one holds it.
         // Read the mark after the read, and clear only that mark: a newer minute's mark set meanwhile stays.
+        // A read games did not answer clears it too: the next minute's mark reads again.
         const mark = await kv.get(staleKey());
-        if (mark !== null && surges !== null && caughtUp(surges, mark)) await kv.delIfEquals(staleKey(), mark); // prettier-ignore
+        if (mark !== null && (surges === null || caughtUp(surges, mark))) await kv.delIfEquals(staleKey(), mark); // prettier-ignore
         return surges;
       },
       (k) => stale || nowMs - k.read_at >= REREAD_MS,
