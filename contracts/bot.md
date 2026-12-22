@@ -44,6 +44,7 @@ The two route tables are added to the kit's allow-list of global tables ([tenant
 - **Invalid requests:** Discord blocks an IP address that sends too many failing requests (401, 403, 429), which would stop every client on the VM. So a client whose token stops working (`token_invalid`) stops at once and waits for new credentials, and a client that keeps getting such answers pauses itself; neither retries in a loop.
 - **Missing intents:** an own application without the privileged intents the event's features need connects without them and reports `intents_missing`; the features that need them stay off until the event admin enables the intents in their application and the client reconnects.
 - **Status** is per client and per event (0013 item 28): `GET /api/bot/connection` shows the event's client, and the module's `GET /health` shows the shared client (`checks.discord_shared`) and the number of failing own clients, without naming events. An own client's failure never makes the module `degraded`.
+- **Admin's status read** (additive, #745): `GET /internal/bot/status?tenant_id=` → `{"client", "guild_bound"}`: the event's client's `status` as `GET /api/bot/connection` shows it (`null` on a platform with no shared bot) and whether a guild is bound, for the Discord bot row of admin's Modules card ([admin.md](admin.md#the-control-center-and-the-crew-desk)). Admin's service identity only, else 403 `service_forbidden`; 404 `not_found` for an unknown event.
 
 ## The event's connection
 `GET /api/bot/connection` → `Connection` (right `bot.connection.read`):
