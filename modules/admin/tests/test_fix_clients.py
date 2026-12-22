@@ -18,10 +18,12 @@ SESSION = {"phase": {"kind": "match", "session": {"name": "Final"}}}
 
 
 def clients(answers: dict[str, Any]) -> FixClients:
-    """`answers` by module: the JSON it answers, or None for a 503."""
+    """`answers` by module: the JSON it answers, None for a 503, or a whole response."""
 
     def handle(request: httpx.Request) -> httpx.Response:
         found = answers[request.url.host]
+        if isinstance(found, httpx.Response):
+            return found
         return httpx.Response(503) if found is None else httpx.Response(200, json=found)
 
     http = httpx.AsyncClient(transport=httpx.MockTransport(handle))
@@ -48,3 +50,17 @@ async def test_only_the_down_part_s_unread_counts_as_nothing() -> None:
         await clients({"moments": None, "tournament": {}}).on_air("demo", down="tournament")
     with pytest.raises(KitError):
         await clients({"moments": None, "tournament": {}}).on_air("demo")
+
+
+@pytest.mark.parametrize(
+    "garbled",
+    [httpx.Response(200, text="<html>proxy</html>"), httpx.Response(200, json=["not", "an object"])],
+)
+async def test_a_200_that_is_no_json_object_is_no_answer(garbled: httpx.Response) -> None:
+    # A KitError, so live_work counts the event unread and holds the restart (#1480), where a
+    # JSONDecodeError or AttributeError would abort the whole fix round.
+    with pytest.raises(KitError):
+        await clients({"moments": garbled, "tournament": {}}).on_air("demo")
+    assert await clients({"moments": garbled, "tournament": SESSION}).on_air(
+        "demo", down="moments"
+    ) == ["a tournament session on the screens: Final (match)"]
