@@ -6,8 +6,9 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import timedelta
 
-from lanstage_admin.alert_rules import Mute
 from test_alert_rules import Desk
+
+from lanstage_admin.alert_rules import Mute
 
 
 def test_a_kind_switched_off_stops_its_open_incident_s_reminders() -> None:
