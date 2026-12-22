@@ -211,7 +211,7 @@ describe.skipIf(!DATABASE_URL)("storage upkeep", () => {
   it("leaves a failed placing's reserved bytes to the recount, which settles them once", async () => {
     await inAlpha(() => recount(deps()));
     const before = h.storage.used.alpha ?? 0;
-    const release = h.quota.release;
+    const release = h.quota.release.bind(h.quota);
     let given = 0;
     h.quota.release = (bytes) => {
       given += bytes;
