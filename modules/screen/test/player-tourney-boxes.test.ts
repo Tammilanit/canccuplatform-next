@@ -11,19 +11,30 @@ const draw = (type: string, view: Record<string, unknown>) =>
 const text = (el: Element, sel: string) => el.querySelector(sel)?.textContent ?? null;
 
 describe("the tournament's boxes", () => {
-  it("draws a session of heats: the heat, done and live, the bar and the final", () => {
+  it("draws a session of heats: the heat, a step per heat, done and live, and the final", () => {
     const el = draw("tournament_progress", {
       title: "Demo Cup",
       text: "Heat 2 of 4",
       line: "Heat 1 done · heat 2 live",
       level: 3,
+      stepped: true,
+      steps: [{ state: "done" }, { state: "live" }, { state: "next" }, { state: "next" }],
       final_text: "Final at 22:30",
     });
     expect(text(el, ".lanstage-widget__big")).toBe("Heat 2 of 4");
-    expect(
-      [...el.querySelectorAll(".lanstage-widget__progress-line")].map((p) => p.textContent),
-    ).toEqual(["Heat 1 done · heat 2 live", "Final at 22:30"]);
-    expect(el.querySelector(".lanstage-widget__tourney-bar--3")).not.toBeNull();
+    const steps = [...el.querySelectorAll(".lanstage-widget__heat-steps > span")];
+    expect(steps.map((s) => s.className.split("--")[1])).toEqual(["done", "live", "next", "next"]);
+    expect(el.querySelector(".lanstage-widget__tourney-bar")).toBeNull();
+    // Drawing 06's order: the heat, the bar, the sentence, the final.
+    const parts = [...el.children].map((c) => c.className.split(" ")[0]?.replace("lanstage-widget__", "")); // prettier-ignore
+    expect(parts.slice(-4)).toEqual(["big", "heat-steps", "progress-line", "progress-final"]);
+    expect(text(el, ".lanstage-widget__progress-final")).toBe("Final at 22:30");
+  });
+
+  it("draws the plain bar for more heats than fit, and for a bracket", () => {
+    const el = draw("tournament_progress", { title: "Demo Cup", text: "Heat 6 of 12", level: 4 });
+    expect(el.querySelector(".lanstage-widget__tourney-bar--4")).not.toBeNull();
+    expect(el.querySelector(".lanstage-widget__heat-steps")).toBeNull();
   });
 
   it("marks the standings corrected only while the view says so", () => {

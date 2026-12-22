@@ -51,14 +51,30 @@ export function standingsView(lb: Data | null, facts: ZoneFacts): Data | null {
   return facts.now.getTime() < correctedUntil(lb) ? { ...rest, corrected: true } : rest;
 }
 
-/** Round or heat progress with its stepped bar and, for heats, the final's time. */
+/** The most heats drawn one step each (drawing 06); more fall back to the plain bar. */
+export const HEAT_STEPS = 8;
+
+const count = (v: unknown): number => (typeof v === "number" && v > 0 ? Math.floor(v) : 0);
+
+/** One step per heat, in order: those played, then those live, then those to come. */
+function heatSteps(p: Data): Data | null {
+  const heats = count(p.heats);
+  if (heats === 0 || heats > HEAT_STEPS) return null;
+  const done = Math.min(heats, count(p.heats_done));
+  const live = Math.min(heats - done, count(p.heats_live));
+  const state = (i: number) => (i < done ? "done" : i < done + live ? "live" : "next");
+  return { stepped: true, steps: Array.from({ length: heats }, (_, i) => ({ state: state(i) })) };
+}
+
+/** Round or heat progress with its stepped bar and, for heats, a step per heat and the final. */
 export function progressView(p: Data | null, facts: ZoneFacts): Data | null {
   if (p === null) return null;
   const done = typeof p.matches_done === "number" ? p.matches_done : 0;
   const total = typeof p.matches_total === "number" && p.matches_total > 0 ? p.matches_total : 1;
   const level = Math.max(0, Math.min(10, Math.round((10 * done) / total)));
+  if (p.mode !== "heats") return { ...p, level };
   const final = str(p.final_at);
-  return { ...p, level, ...(p.mode === "heats" ? { final_text: final === null ? null : `Final at ${clock(final, facts)}` } : {}) }; // prettier-ignore
+  return { ...p, level, ...heatSteps(p), final_text: final === null ? null : `Final at ${clock(final, facts)}` }; // prettier-ignore
 }
 
 /**

@@ -145,10 +145,42 @@
     font-size: calc(5 * var(--lanstage-u));
   }
 
-  .lanstage-widget__progress-line {
+  /* Heats (#1495, drawing 06): a step per heat, done, live and to come in the theme's own tones. */
+  .lanstage-widget__heat-steps {
+    display: flex;
+    gap: calc(1.2 * var(--lanstage-u));
+  }
+
+  .lanstage-widget__heat-step {
+    flex: 1;
+    height: calc(2 * var(--lanstage-u));
+    border-radius: var(--lanstage-u);
+    background: color-mix(in srgb, var(--lanstage-color-text) 18%, transparent);
+  }
+
+  .lanstage-widget__heat-step--done {
+    background: var(--lanstage-color-primary);
+  }
+
+  .lanstage-widget__heat-step--live {
+    background: var(--lanstage-color-accent);
+  }
+
+  .lanstage-widget__progress-line,
+  .lanstage-widget__progress-final {
     margin: 0;
-    font-size: calc(3.2 * var(--lanstage-u));
+    font-size: var(--lanstage-type-meta, calc(3.4 * var(--lanstage-u)));
     color: var(--lanstage-color-text-muted);
+  }
+
+  .lanstage-widget__progress-final {
+    font-weight: 600;
+    color: var(--lanstage-color-text);
+  }
+
+  /* A line the box has no room for (fit-text.ts, the never-cut rule): the bar stays. */
+  .lanstage-widget--tournament_progress [data-fit-gone] {
+    display: none;
   }
 
   /* A correction's quiet mark (#1495, drawing 11 panel 6): small, muted, no glow. */

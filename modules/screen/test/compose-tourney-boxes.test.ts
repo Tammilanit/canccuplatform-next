@@ -83,6 +83,20 @@ describe("heats' progress", () => {
     });
   });
 
+  it("steps the bar by heat: done, live and to come (drawing 06)", () => {
+    const view = viewOf("tournament_progress", {}, facts(feed({ progress: HEATS })));
+    expect(view).toMatchObject({ stepped: true, steps: [{ state: "done" }, { state: "live" }, { state: "next" }, { state: "next" }] }); // prettier-ignore
+  });
+
+  it("falls back to the plain bar with more heats than fit, and for a bracket", () => {
+    const many = { ...HEATS, heats: 12, heats_done: 5, matches_done: 5, matches_total: 12 };
+    const view = viewOf("tournament_progress", {}, facts(feed({ progress: many })));
+    expect(view).toMatchObject({ level: 4 });
+    expect(view.steps).toBeUndefined();
+    const bracket = { mode: "bracket", title: "Cup", text: "Round 1 of 3", matches_done: 1, matches_total: 4 }; // prettier-ignore
+    expect(viewOf("tournament_progress", {}, facts(feed({ progress: bracket }))).steps).toBeUndefined(); // prettier-ignore
+  });
+
   it("names no final when none is planned", () => {
     const view = viewOf("tournament_progress", {}, facts(feed({ progress: { ...HEATS, final_at: null } }))); // prettier-ignore
     expect(view.final_text).toBeNull();

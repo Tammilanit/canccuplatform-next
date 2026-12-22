@@ -140,15 +140,17 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
       cls("tourney", "look"),
     ),
   ],
-  // "Round 3 of 5, matches done" with the stepped bar: ten steps, `level` of them lit.
+  // "Round 3 of 5, matches done" with the stepped bar: ten steps, `level` of them lit. Heats
+  // (#1495, D10, drawing 06): a step per heat (done, live, to come), "Heat 1 done · heat 2 live"
+  // and "Final at 22:30" under it; a small box drops those two lines before the bar (fit-text.ts).
   tournament_progress: [
     el("p", "kicker", [t("Tournament")]),
     el("p", "title", [f("title")]),
     el("p", "big", [f("text")]),
-    // Heats (#1495, D10): "Heat 1 done · heat 2 live", the bar, then "Final at 22:30".
+    sec("stepped", el("div", "heat-steps", [sec("steps", el("span", null, [], cls("heat-step", "state")))])), // prettier-ignore
+    not("stepped", el("div", null, [], cls("tourney-bar", "level"))),
     sec("line", el("p", "progress-line", [f("line")])),
-    el("div", null, [], cls("tourney-bar", "level")),
-    sec("final_text", el("p", "progress-line", [f("final_text")])),
+    sec("final_text", el("p", "progress-final", [f("final_text")])),
   ],
   finalist_cards: [
     el("p", "title", [f("title")]),
