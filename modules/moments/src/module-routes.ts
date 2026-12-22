@@ -42,7 +42,10 @@ function sourceOf(v: unknown, module: string): Source {
 
 export function internalRoutes(app: FastifyInstance, deps: AppDeps): void {
   // Admin's restart guard (#1304, E8 A; contracts/moments.md, For admin): what a restart of a part
-  // could drop in the hall now. A takeover is a running moment that claims the full screen.
+  // could drop in the hall now. A takeover is a running moment that claims the full screen and is
+  // on the screens: sent to a zone (its slot has an override there). One still waiting in a zone's
+  // queue is not on air, so naming it would hold automatic restarts for nothing. The emergency
+  // never takes a slot: it is sent everywhere at once.
   app.get<{ Querystring: { tenant_id?: string } }>("/internal/moments/on-air", async (request) => {
     if (request.service !== "admin")
       throw new ServiceForbidden(`module ${request.service ?? "none"} may not read this`);
@@ -50,7 +53,13 @@ export function internalRoutes(app: FastifyInstance, deps: AppDeps): void {
     const ctx = isTenantId(tenant) ? await deps.tenants.byId(tenant) : null;
     if (ctx === null) throw new KitError("No such event.", { status: 404, code: "not_found" });
     const running = await withTenant(tenant, () =>
-      deps.db.tenant((c) => runningMoments(c, "regions @> ARRAY['full']::text[]")),
+      deps.db.tenant((c) =>
+        runningMoments(
+          c,
+          `regions @> ARRAY['full']::text[] AND (class = 'emergency' OR EXISTS (
+             SELECT 1 FROM moment_slots s WHERE s.moment_id = moments.id AND s.override_id IS NOT NULL))`,
+        ),
+      ),
     );
     const emergency = running.find((m) => m.class === "emergency");
     return {
