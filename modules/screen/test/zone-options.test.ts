@@ -51,6 +51,24 @@ describe.skipIf(!DATABASE_URL)("a zone's options", () => {
     await call(h, "DELETE", "/api/screen/zones/foyer", admin());
   });
 
+  it("keeps `show_names`, on unless the body switches it off (#1494)", async () => {
+    const zone = { key: "lobby", name: "Lobby" };
+    const added = await call(h, "POST", "/api/screen/zones", { ...admin(), body: zone });
+    expect(added.json()).toMatchObject({ show_names: true });
+    const saved = await call(h, "PUT", "/api/screen/zones/lobby", {
+      ...admin(),
+      body: { ...zone, show_names: false, revision: 1 },
+    });
+    expect(saved.json()).toMatchObject({ show_names: false });
+    expect(events(h, "screen.zone.saved").at(-1)).toMatchObject({ changed: ["show_names"] });
+    for (const bad of [null, "no", 0]) {
+      const body = { ...zone, key: "ok", show_names: bad };
+      const res = await call(h, "POST", "/api/screen/zones", { ...admin(), body });
+      expect([res.statusCode, code(res)], JSON.stringify(body)).toEqual([400, "invalid_request"]);
+    }
+    await call(h, "DELETE", "/api/screen/zones/lobby", admin());
+  });
+
   it("refuses a pace or a smoothness the contract does not name", async () => {
     for (const bad of [
       { ticker_speed: "warp" },

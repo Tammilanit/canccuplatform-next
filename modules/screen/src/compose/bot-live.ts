@@ -1,8 +1,10 @@
 /**
  * The bot's live counts for `voice_rooms` and `now_playing` (contracts/screen.md, Widgets; the bot's
- * module paths, contracts/bot.md, For the screens): counts only, never who, so none of this is
- * presence data (contracts/tenants.md, Privacy and retention). Kept in Valkey per event, so every
- * container and a restart draw the same rooms and arrows.
+ * module paths, contracts/bot.md, For the screens): counts, and Playing now's players by nick
+ * (#1494), which live only in the kept read and the composed state; the kept counts behind the
+ * arrows name nobody, so none of this is presence data (contracts/tenants.md, Privacy and
+ * retention). Kept in Valkey per event, so every container and a restart draw the same rooms and
+ * arrows.
  */
 import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
@@ -21,6 +23,8 @@ export interface BotPlaying {
     application_id?: string;
     name: string | null;
     player_count: number;
+    /** Its players by their nick on the event's Discord, where the bot names any (#1494). */
+    names?: string[];
   }[];
   /** The people playing a game past Screen's twelve, each once (asked with `listed`, #1386). */
   others_players?: number;
@@ -48,6 +52,8 @@ const MAX_ROOMS = 6;
  * The bot is asked for the people of the games past these (sources.ts, `listed`).
  */
 export const MAX_GAMES = 12;
+/** The most nicks a game's row carries: the hot game draws five avatars, a banner four. */
+const MAX_NAMES = 5;
 export interface VoiceRoom {
   /** Rooms may share a name; the kept counts and the sort's tie-break go by this. */
   channel_id: string;
@@ -222,14 +228,27 @@ export function playingView(
     const move = before === undefined ? {} : placeMove(i + 1, before.get(key));
     const trend = trendOf(sorted, (c) => c.games[key] ?? 0, nowMs);
     const id = g.application_id === undefined ? {} : { application_id: g.application_id };
+    const nicks = Array.isArray(g.names) ? g.names.filter((n) => typeof n === "string" && n.trim() !== "").slice(0, MAX_NAMES) : []; // prettier-ignore
+    const names = nicks.length === 0 ? {} : { names: nicks };
     // An absent trend, never an undefined one: the fingerprint and the player read the same JSON.
-    return { game_id: g.game_id, ...id, name: g.name, players: g.player_count, ...(trend === undefined ? {} : { trend }), ...move }; // prettier-ignore
+    return { game_id: g.game_id, ...id, name: g.name, players: g.player_count, ...names, ...(trend === undefined ? {} : { trend }), ...move }; // prettier-ignore
   });
   // How many games `others` holds (#1088): the player's "+N more games" counts them with the rows
   // it folds, as it cannot see them.
   const unlisted = named.length - shown.length;
   const rest = { players: others, ...(unlisted > 0 ? { game_count: unlisted } : {}) };
   return { available: true, games: listed, ...(others > 0 ? { others: rest } : {}) };
+}
+
+/** The `now_playing` view-model with no game naming its players: a zone with names off (#1494). */
+export function withoutNames(view: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(view.games)) return view;
+  const games = (view.games as Record<string, unknown>[]).map((g) => {
+    const kept = { ...g };
+    delete kept.names;
+    return kept;
+  });
+  return { ...view, games };
 }
 
 /**

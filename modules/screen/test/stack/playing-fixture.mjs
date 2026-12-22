@@ -1,7 +1,7 @@
 // "Playing now" as the redesign's frames draw it (#1088; r3-10a, r2-10b, r2-10c, 10a): per game
 // the players' names, the trend of its count, and for a box with room the grow step's two
-// facts. Handed, as the demo stack has no bot (handed.mjs); the names come only where a zone
-// opts in with `props.show_names`, so this is what that zone's screen is given.
+// facts. Handed, as the demo stack has no bot (handed.mjs); the names come on every zone that
+// does not switch them off (`show_names`, #1494), so this is what such a zone's screen is given.
 
 /** [name, players, trend, names, facts] in the frames' order, busiest first. */
 const GAMES = [

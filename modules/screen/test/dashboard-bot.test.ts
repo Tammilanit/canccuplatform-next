@@ -115,4 +115,50 @@ describe.skipIf(!DATABASE_URL)("the Dashboard fed by the bot", () => {
     const playing = now.regions.flatMap((r) => r.widgets).find((w) => w.widget === "now_playing");
     expect(playing?.view).toMatchObject({ empty: false, others: { players: 11 } });
   });
+
+  // #1494: the bot names everyone playing by their nick; every screen shows them unless its zone
+  // switches them off, and the hub gives them to a signed-in member only.
+  describe("names on Playing now", () => {
+    const nowPlaying = async () =>
+      (await regions()).flatMap((r) => r.widgets).find((w) => w.widget === "now_playing")?.view;
+    const named = ["Ash", "Juno", "Pike", "Rax", "Vega", "Wren"];
+
+    it("names each game's players by default, at most five", async () => {
+      h.clock.now += 121_000;
+      h.sources.playing = {
+        available: true,
+        as_of: new Date(h.clock.now).toISOString(),
+        games: [
+          { game_id: "g_quest", name: "Demo Quest", player_count: 7, names: named },
+          { game_id: "g_kart", name: "Demo Kart", player_count: 2 },
+        ],
+      };
+      const view = (await nowPlaying()) as { games: Record<string, unknown>[] } | undefined;
+      expect(view?.games[0]).toMatchObject({ game_id: "g_quest", players: 7, names: named.slice(0, 5) }); // prettier-ignore
+      expect(view?.games[1]).not.toHaveProperty("names");
+    });
+
+    it("gives the names to a signed-in member of the hub, never to a guest", async () => {
+      const hub = async (session?: string) =>
+        (await call(h, "GET", "/api/screen/now?zone=hall", { host: "alpha.test", ...(session === undefined ? {} : { session }) })).json<{ regions: Region[] }>() // prettier-ignore
+          .regions.flatMap((r) => r.widgets).find((w) => w.widget === "now_playing")?.view as { games: Record<string, unknown>[] } | undefined; // prettier-ignore
+      expect((await hub("admin"))?.games[0]?.names).toEqual(named.slice(0, 5));
+      const guest = await hub();
+      expect(guest?.games[0]).toMatchObject({ game_id: "g_quest", players: 7 });
+      expect(JSON.stringify(guest)).not.toContain("Juno");
+    });
+
+    it("leaves them out on a zone that switches names off", async () => {
+      const zone = (await call(h, "GET", "/api/screen/zones/hall", { session: "admin" })).json<Record<string, unknown>>(); // prettier-ignore
+      expect(zone.show_names).toBe(true);
+      const saved = await call(h, "PUT", "/api/screen/zones/hall", {
+        session: "admin",
+        body: { key: "hall", name: "Hall", layout_id: "dashboard", show_names: false, revision: zone.revision }, // prettier-ignore
+      });
+      expect(saved.statusCode).toBe(200);
+      const view = await nowPlaying();
+      expect(view).toMatchObject({ games: [{ game_id: "g_quest", players: 7 }, { game_id: "g_kart" }] }); // prettier-ignore
+      expect(JSON.stringify(await regions())).not.toContain("Juno");
+    });
+  });
 });

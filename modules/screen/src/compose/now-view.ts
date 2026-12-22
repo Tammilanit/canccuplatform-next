@@ -3,6 +3,7 @@
  * composition with only the widgets a guest may see.
  */
 import type { TenantContext } from "@lanstage/kit";
+import { withoutNames } from "./bot-live.js";
 import { composeZone } from "./state.js";
 import type { ComposeDeps } from "./state.js";
 
@@ -26,12 +27,12 @@ export const NOW_TYPES = new Set([
 ]);
 
 /**
- * A widget as a guest sees it: Playing now's and the hot game's names go to signed-in members only
- * (the bot gives them to no guest).
+ * A widget as a guest sees it: Playing now's names, game by game, and the hot game's go to
+ * signed-in members only (the bot gives them to no guest).
  */
 export function guestView<W extends { widget: string; view: Record<string, unknown> }>(w: W): W {
-  const named = w.widget === "now_playing" || w.widget === "hot_game";
-  return named ? { ...w, view: { ...w.view, names: undefined } } : w;
+  if (w.widget === "now_playing") return { ...w, view: withoutNames(w.view) };
+  return w.widget === "hot_game" ? { ...w, view: { ...w.view, names: undefined } } : w;
 }
 
 export async function nowView(
