@@ -1,0 +1,61 @@
+/**
+ * One place at a time keeps a box tied to another tournament (#1495, D9): the standings are one
+ * source per tournament, so a rail leaderboard tied to B keeps its turn while the hero shows A's.
+ */
+import { describe, expect, it } from "vitest";
+import { joinedShown, turnShown } from "../player/src/turns.js";
+import type { Choice } from "../player/src/turns.js";
+import type { Region, ScreenState } from "../player/src/state.js";
+
+const board = (tournament: string) => ({
+  widget: "leaderboard",
+  dwell_seconds: 45,
+  view: {
+    title: `${tournament} standings`,
+    tournament_id: tournament,
+    rows: [{ rank: 1, name: "Ann", points: 3 }],
+    qr: null,
+    stale: false,
+    empty: false,
+  },
+});
+const wifi = {
+  widget: "wifi",
+  dwell_seconds: 45,
+  view: { wifi: [{ ssid: "A", password: "b" }], qr: null, stale: false, empty: false },
+};
+const region = (id: string, role: string, widgets: unknown[]): Region =>
+  ({
+    id,
+    role,
+    area: { x: 0, y: 0, w: 1, h: 1 },
+    layer: 0,
+    rotation: "sequence",
+    order: widgets.map((_, i) => i),
+    cycle_started_at: "2026-03-14T18:00:00Z",
+    idle: "none",
+    idle_view: null,
+    widgets,
+    claim: null,
+  }) as unknown as Region;
+const state = { tenant: { time_zone: "UTC", name: "Demo" }, theme: { logo_url: null } } as unknown as ScreenState; // prettier-ignore
+const now = Date.parse("2026-03-14T18:00:10Z");
+
+/** The type the rail shows at its first turn while the hero shows tournament A's standings. */
+function railShows(railBoard: ReturnType<typeof board>): string | undefined {
+  const hero = region("hero", "hero", [board("t_a")]);
+  const rail = region("rail", "rail", [railBoard, wifi]);
+  const choices: Choice[] = [turnShown(hero, 0, state, now) ?? null, turnShown(rail, 0, state, now) ?? null]; // prettier-ignore
+  const shown = joinedShown([hero, rail], choices, state, now)[1];
+  return typeof shown === "object" && shown !== null ? shown.type : undefined;
+}
+
+describe("the standings of two tournaments", () => {
+  it("keeps the rail's standings of another tournament beside the hero's", () => {
+    expect(railShows(board("t_b"))).toBe("leaderboard");
+  });
+
+  it("still skips the same tournament's standings to the next item", () => {
+    expect(railShows(board("t_a"))).toBe("wifi");
+  });
+});

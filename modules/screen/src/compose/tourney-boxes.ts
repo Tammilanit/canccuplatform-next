@@ -36,7 +36,9 @@ export function partOf(facts: ZoneFacts, props: Props, part: Part): Data | null 
   const pin = str(props.tournament_id);
   if (pin === null) return (feed?.[part] as Data | null | undefined) ?? null;
   const own = list(feed?.tournaments).find((t) => t.id === pin);
-  return (own?.[part] as Data | null | undefined) ?? null;
+  const p = (own?.[part] as Data | null | undefined) ?? null;
+  // The tie in the view: one place at a time keeps it beside another tournament's (claims.ts).
+  return p === null ? null : { ...p, tournament_id: pin };
 }
 
 const correctedUntil = (lb: Data | null): number => msOf(lb?.corrected_at) + CORRECTED_MS;

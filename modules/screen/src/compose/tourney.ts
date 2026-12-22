@@ -215,6 +215,7 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
   if (phase.purpose !== PURPOSE) return null;
   const session = phase.session;
   const id = typeof session.id === "string" ? session.id : "";
+  const tournament = session.tournament as Data | undefined;
   // Last call to the reveal's recap (#1090): the race and the final's phases keep the rotation's rank.
   const window = WINDOW.has(phase.kind) || phase.kind === "reveal";
   // The reveal's run is full bleed: over the header and the ticker, an announcement waiting.
@@ -258,6 +259,7 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
     source_module: "tournament",
     source_ref: id,
     covers: COVERS[phase.kind] ?? [],
+    ...(typeof tournament?.id === "string" ? { covers_tournament: tournament.id } : {}),
   };
 }
 

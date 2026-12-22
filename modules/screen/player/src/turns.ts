@@ -100,6 +100,15 @@ const ONE_SOURCE = new Set([
   "stats",
 ]);
 
+/**
+ * A source's key: the standings are one source per tournament (#1495, D9), so a box tied to
+ * another tournament than the hero's is no repeat of it.
+ */
+function sourceOf(type: string, view: View): string {
+  const id = identity(type, view);
+  return id === "" ? type : `${type}:${id}`;
+}
+
 /** A QR the box shows now: its own QR handoff, or an order's join code (the food item, a claim). */
 function showsQr(c: Choice | undefined): boolean {
   if (typeof c !== "object" || c === null) return false;
@@ -146,12 +155,13 @@ function onePlace(
       : null;
   const left = new Set<string>();
   for (const type of [hero.type, band?.kind.startsWith("food_") === true ? "food_status" : ""]) {
-    if (ONE_SOURCE.has(type)) left.add(type);
+    if (ONE_SOURCE.has(type)) left.add(type === hero.type ? sourceOf(type, hero.view) : type);
   }
   const heroClaim = hero.key.startsWith("claim:") ? hero.key : null;
   const heroId = identity(hero.type, hero.view);
   const same = (type: string, view: View): boolean =>
-    left.has(type) || (type === hero.type && heroId !== "" && identity(type, view) === heroId);
+    left.has(sourceOf(type, view)) ||
+    (type === hero.type && heroId !== "" && identity(type, view) === heroId);
   const zone = state.zone?.key ?? "";
   return choices.map((c, i) => {
     const r = regions[i];

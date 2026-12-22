@@ -64,6 +64,8 @@ export interface Override {
   source_ref: string | null;
   /** The widget types that would repeat it (#787 D7): left out of the other regions meanwhile. */
   covers: string[];
+  /** Screen's tournament claim's tournament: a box tied to another one repeats nothing (D9). */
+  covers_tournament?: string;
 }
 
 export interface Effect {
@@ -352,18 +354,23 @@ export function placeClaims(
     const at = regionOf.get(role) as number;
     out[at] = { ...(out[at] as RegionView), claim: claimOf(o, role, hidden) };
   }
-  // One place at a time (#787 D7): what a drawn claim covers, no other region repeats.
+  // One place at a time (#787 D7): what a drawn claim covers, no other region repeats. A box tied
+  // to another tournament than the claim's (its view's `tournament_id`, #1495) is no repeat.
   for (const { o, role, hidden } of placed) {
     if (hidden || o.covers.length === 0) continue;
     const own = regionOf.get(role);
+    const other = (v: Record<string, unknown>) =>
+      o.covers_tournament !== undefined && typeof v.tournament_id === "string" && v.tournament_id !== o.covers_tournament; // prettier-ignore
+    const covered = (w: { widget: string; view: Record<string, unknown> } | undefined) =>
+      w !== undefined && o.covers.includes(w.widget) && !other(w.view);
     out.forEach((r, i) => {
-      if (i === own || !r.widgets.some((w) => o.covers.includes(w.widget))) return;
+      if (i === own || !r.widgets.some(covered)) return;
       // Out of the turns too, as an empty one is (build.ts): every screen of the zone drops it alike.
       out[i] = {
         ...r,
-        order: r.order.filter((n) => !o.covers.includes(r.widgets[n]?.widget ?? "")),
+        order: r.order.filter((n) => !covered(r.widgets[n])),
         widgets: r.widgets.map((w) =>
-          o.covers.includes(w.widget) ? { ...w, view: { ...w.view, empty: true } } : w,
+          covered(w) ? { ...w, view: { ...w.view, empty: true } } : w,
         ),
       };
     });

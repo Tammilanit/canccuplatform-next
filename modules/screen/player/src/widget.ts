@@ -173,6 +173,8 @@ export function identity(type: string, view: View): string {
   if (type === "photo" || type === "photo_pop") return JSON.stringify(view.url);
   if (type === "milestone") return JSON.stringify([view.kind, view.value]);
   // Its label names its metric, window and colour (#987), its type the bars or the area (#1257).
+  // Standings are one source per tournament (#1495, D9): a box tied to another is other content.
+  if (type === "leaderboard" && typeof view.tournament_id === "string") return view.tournament_id;
   if (type === "activity_graph") return JSON.stringify([view.label, view.type]);
   if (type === "playlist") {
     const item = view.item as { url?: unknown; started_at?: unknown } | null | undefined;
