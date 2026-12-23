@@ -62,11 +62,13 @@ export async function open(
   layouts = BUILT_IN_LAYOUTS,
   live: EditorLive = NO_LIVE,
   boxSeconds?: number,
+  /** Opened from the Live data list's "Preview with sample data" (#1498). */
+  sample = false,
 ) {
   const text = JSON.stringify(Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(k)])));
   document.body.innerHTML = `<script type="application/json" id="lanstage-studio-text">${text}</script>
     <p class="lanstage-studio-notice" role="status" hidden></p>
-    ${String(zoneEditorView(c, z, layouts, [], [z], z.layout_id, edit, live, boxSeconds)).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
+    ${String(zoneEditorView(c, z, layouts, [], [z], z.layout_id, edit, live, boxSeconds, sample)).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
   win.eval(STUDIO_JS);
   const calls: Call[] = [];
   // studio-zone.js takes the helpers as it starts, so they are replaced before it runs.
@@ -77,7 +79,7 @@ export async function open(
         return Promise.resolve({ ok: true, status: 200, data: { previews: [] } });
       calls.push({ method, url, body });
       // The preview frame is cut from this page, so a preview's answer must not reach it.
-      if (url.endsWith("/preview"))
+      if (url.split("?")[0]?.endsWith("/preview"))
         return Promise.resolve({ ok: false, status: 400, data: { error: { code: "x" } } });
       return Promise.resolve({ ok: true, status: 200, data: { revision: z.revision + 1 } });
     },

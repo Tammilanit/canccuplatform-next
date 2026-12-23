@@ -10,7 +10,7 @@ import { heldOn, showWay, tileText, wayChanges, wireModes } from "./studio-pool.
 import { showGraph, withGraph } from "./studio-graph.js";
 import { showTourney, withTourney } from "./studio-tourney.js";
 import { showWall, withWall } from "./studio-wall.js";
-import { previewAt, screenPreview } from "./studio-screen-preview.js";
+import { screenPreview, zonePreview } from "./studio-screen-preview.js";
 
 (() => {
   const studio = window.lanstageStudio;
@@ -18,7 +18,6 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
   if (!studio || !form) return;
   const { api, counted, failure, reloadWith, say, show, notice } = studio;
   const UNDO_MS = 10 * 60_000;
-  const PREVIEW_MESSAGE = "lanstage-screen-preview";
   const original = JSON.parse(form.dataset.zone);
   const undoKey = `lanstage-studio-undo:${original.key}`;
   const url = `/api/screen/zones/${encodeURIComponent(original.key)}`;
@@ -349,16 +348,13 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     if (editing === null) return drawn ? { ...z, layout_id: drawn } : z;
     return { ...z, layout_id: drawn || editing, regions: z.regions_by_layout[editing] || {} };
   };
-  const frame = form.querySelector("iframe[data-preview]");
-  form.querySelector("[data-zone-preview]").addEventListener("click", async () => {
-    if (!sendable()) return;
-    const at = previewAt(document);
-    const query = at === null ? "" : `?at=${encodeURIComponent(at)}`;
-    const r = await api("POST", `${url}/preview${query}`, previewed());
-    if (!r.ok) return show(failure(r));
-    frame.contentWindow.postMessage({ type: PREVIEW_MESSAGE, state: r.data }, location.origin);
+  zonePreview(form, {
+    api,
+    url,
+    ready: sendable,
+    zone: previewed,
+    fail: (r) => show(failure(r)),
   });
-
   screenPreview(document, { api, failure, say, zone: previewed });
 
   async function put(body) {

@@ -245,6 +245,7 @@ export async function composeZone(
     tourney: struckOfZone(tourney, all, zoneKey),
     holds,
     times: display.times,
+    ...(preview.sample === true ? { sample: true } : {}),
   };
   const fed = read.claims.filter((o) => foodOn || !isFood(o));
   const by = playsBy(read.windowLayout, read.told.scene?.layout ?? null, read.zone.layout_id);

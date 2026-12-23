@@ -10,7 +10,8 @@ import type { BreakPlaylist } from "../playback/break-play.js";
 import type { BreakInput } from "../playback/breaks.js";
 import type { Assets, PlaybackPlaylist } from "../playback/timeline.js";
 import { changeOver } from "../zones-living.js";
-import type { AgendaTimes, ScheduleWindow } from "../schedule/winner.js";
+import { resolveWinner, type AgendaTimes, type ScheduleWindow } from "../schedule/winner.js";
+import type { ZoneInput } from "./zone.js";
 
 /** The playable facts of the assets named (kind, length, slides, health): `readAssets`. */
 export type AssetReader = (c: SqlClient, ids: readonly string[]) => Promise<Assets>;
@@ -142,4 +143,28 @@ export function breakInputFor(
 /** The newest active push that names the zone, or names none (every zone). */
 export function pushFor(content: EventContent, zoneKey: string): ActivePush | null {
   return content.pushes.find((p) => p.zones.length === 0 || p.zones.includes(zoneKey)) ?? null;
+}
+
+/**
+ * What the zone's tick steps on at `nowMs`: its winning window, its push, the playlists and its
+ * breaks. Shared with Studio's Live data list, which asks what the tick would play now even where
+ * no screen is paired yet and the tick has never run (#1498).
+ */
+export function zoneInputFor(
+  content: EventContent,
+  zoneKey: string,
+  timeZone: string,
+  minGapSeconds: number,
+  nowMs: number,
+): ZoneInput {
+  const windows = content.windows.filter((w) => w.zoneKey === zoneKey);
+  const winner = resolveWinner({ ...content, windows, timeZone }, new Date(nowMs));
+  const push = pushFor(content, zoneKey);
+  return {
+    winner: winner === null ? null : { id: winner.id, playlistId: winner.playlistId },
+    push:
+      push === null ? null : { id: push.id, playlistId: push.playlistId, assetId: push.assetId },
+    playlists: content.playlists,
+    breaks: breakInputFor(content, zoneKey, timeZone, minGapSeconds),
+  };
 }

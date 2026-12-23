@@ -29,6 +29,25 @@ export function previewTimeField(c: ViewContext): Html {
   </div>`;
 }
 
+/**
+ * "Preview with sample data" (#1498, O3): the zone preview alone takes it (contracts/screen.md,
+ * Preview), so the box sits with the preview time and the preview on a screen never reads it.
+ */
+export function previewSampleField(c: ViewContext, checked: boolean): Html {
+  const { t } = c;
+  return html`<div class="lanstage-field lanstage-field--check">
+    <input
+      class="lanstage-check"
+      type="checkbox"
+      id="zone-preview-sample"
+      data-preview-sample
+      ${attrs({ checked })}
+    />
+    <label class="lanstage-field__label" for="zone-preview-sample">${t("preview.sample")}</label>
+    <p class="lanstage-field__hint">${t("preview.sample_hint")}</p>
+  </div>`;
+}
+
 export const previewOnScreenButton = (c: ViewContext): Html =>
   html`<button
     class="lanstage-button lanstage-button--secondary"

@@ -5,10 +5,13 @@
  * sees at a glance that the numbers are old (the PO, #1493). On the heading's line at
  * the box's right, where Top games' window and Playing now's count stand (games.css,
  * games-banner.css), which it stands in for while the numbers are late. In a graph's head it is
- * the line's last item. In `lanstage-base`, so a theme restyles it.
+ * the line's last item. In `lanstage-base`, so a theme restyles it. A sample box's "Sample"
+ * (#1498, as-of.ts) stands in the same place, in the theme's primary colour: made-up numbers, not
+ * old ones.
  */
 @layer lanstage-base {
-  .lanstage-widget__as-of {
+  .lanstage-widget__as-of,
+  .lanstage-widget__sample {
     font-family: var(--lanstage-font-body);
     font-weight: 400;
     letter-spacing: normal;
@@ -17,7 +20,12 @@
     color: var(--lanstage-color-status-degraded);
   }
 
-  .lanstage-widget > .lanstage-widget__as-of {
+  .lanstage-widget__sample {
+    color: var(--lanstage-color-primary);
+  }
+
+  .lanstage-widget > .lanstage-widget__as-of,
+  .lanstage-widget > .lanstage-widget__sample {
     position: absolute;
     inset-block-start: calc(2 * var(--lanstage-u));
     inset-inline-end: calc(2.8 * var(--lanstage-u));
@@ -25,11 +33,13 @@
     line-height: calc(4.8 * var(--lanstage-u));
   }
 
-  .lanstage-widget:has(> .lanstage-widget__as-of) > .lanstage-widget__subtitle {
+  .lanstage-widget:has(> .lanstage-widget__as-of, > .lanstage-widget__sample)
+    > .lanstage-widget__subtitle {
     visibility: hidden;
   }
 
-  .lanstage-widget__head > .lanstage-widget__as-of {
+  .lanstage-widget__head > .lanstage-widget__as-of,
+  .lanstage-widget__head > .lanstage-widget__sample {
     margin-inline-start: auto;
     padding-inline-start: 0.6em;
   }

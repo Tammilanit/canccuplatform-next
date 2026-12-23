@@ -13,16 +13,9 @@ import type { Settings } from "../health.js";
 import type { Kv } from "../kv.js";
 import { expirePushes } from "../content/push.js";
 import { tickTicker } from "../ticker/routes.js";
-import { resolveWinner } from "../schedule/winner.js";
 import { canonical, publishAll } from "../zones.js";
 import { screenOn } from "../switches.js";
-import {
-  breakInputFor,
-  loadContent,
-  pushFor,
-  type AssetReader,
-  type EventContent,
-} from "./content.js";
+import { loadContent, zoneInputFor, type AssetReader, type EventContent } from "./content.js";
 import { advanceZone, EMPTY_ZONE, type ZoneState } from "./zone.js";
 import { announcePreview, endExpired } from "../preview/store.js";
 import type { Fanout } from "../push/store.js";
@@ -118,16 +111,7 @@ async function stepZone(
   gap: number,
 ): Promise<boolean> {
   const nowMs = deps.now();
-  const windows = content.windows.filter((w) => w.zoneKey === key);
-  const winner = resolveWinner({ ...content, windows, timeZone: ctx.time_zone }, new Date(nowMs));
-  const push = pushFor(content, key);
-  const input = {
-    winner: winner === null ? null : { id: winner.id, playlistId: winner.playlistId },
-    push:
-      push === null ? null : { id: push.id, playlistId: push.playlistId, assetId: push.assetId },
-    playlists: content.playlists,
-    breaks: breakInputFor(content, key, ctx.time_zone, gap),
-  };
+  const input = zoneInputFor(content, key, ctx.time_zone, gap, nowMs);
   return deps.db.tenant(async (c) => {
     const { rows } = await c.query(
       "SELECT state, updated_at FROM screen_zone_playback WHERE zone_key = $1 FOR UPDATE",

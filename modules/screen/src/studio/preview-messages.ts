@@ -6,6 +6,9 @@ export const PREVIEW_EN = {
   "preview.at": "Preview time",
   "preview.at_now": "Now",
   "preview.at_hint": "What the zone would show then: its schedule and the run of show.",
+  "preview.sample": "Sample data",
+  "preview.sample_hint":
+    'Fills the Discord boxes that are empty with made-up numbers, marked "Sample". Only in this preview, never on a screen.',
   "preview.on_screen": "Preview on a screen…",
   "preview.dialog_title": "Preview this zone on a screen",
   "preview.screen": "Screen",

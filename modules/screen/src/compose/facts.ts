@@ -63,4 +63,6 @@ export interface ZoneFacts extends FeatureFacts {
   botLate?: BotLates;
   /** The event's times (times.ts, #1486); absent: the defaults. */
   times?: Times;
+  /** A Studio preview with sample data (sample.ts, #1498): the bot's empty boxes are filled. */
+  sample?: boolean;
 }

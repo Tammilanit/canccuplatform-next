@@ -13,6 +13,17 @@ const T0 = Date.parse("2026-03-14T18:00:00Z");
 const MIN = 60_000;
 
 describe("a feed's lag", () => {
+  it("tells one event's lag, for Studio's Live data (#1498)", () => {
+    const lag = new FeedLag(() => T0);
+    expect(lag.since("tournament", "alpha")).toBeNull();
+    lag.note("tournament", "alpha", T0 - 2 * MIN);
+    expect(lag.since("tournament", "alpha")).toBe(T0 - 2 * MIN);
+    expect(lag.since("tournament", "beta")).toBeNull();
+    expect(lag.since("bot", "alpha")).toBeNull();
+    lag.note("tournament", "alpha", null);
+    expect(lag.since("tournament", "alpha")).toBeNull();
+  });
+
   it("is ok with no word while no build found it late", () => {
     const lag = new FeedLag(() => T0);
     expect(lag.check("bot")).toEqual({ status: "ok" });

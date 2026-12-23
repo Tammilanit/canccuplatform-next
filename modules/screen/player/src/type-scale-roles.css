@@ -50,6 +50,7 @@
         .lanstage-widget__day-name,
         .lanstage-widget__heat-hours,
         .lanstage-widget__as-of,
+        .lanstage-widget__sample,
         .lanstage-widget__live-mark
       ) {
       font-size: var(--lanstage-type-meta) !important;

@@ -30,6 +30,7 @@ import {
   previewDialog,
   previewNotice,
   previewOnScreenButton,
+  previewSampleField,
   previewTimeField,
 } from "./preview-view.js";
 
@@ -179,6 +180,8 @@ export function zoneEditorView(
   live: EditorLive = NO_LIVE,
   /** The event's `box_turn_seconds`: a box's turn where nothing names one. */
   boxSeconds = DEFAULT_DWELL_S,
+  /** Opened from the Live data list's "Preview with sample data" (#1498): previewed so at once. */
+  sample = false,
 ): Html {
   const { t } = c;
   if (!c.rights.has(ZONES_WRITE)) {
@@ -233,7 +236,7 @@ export function zoneEditorView(
     <section class="lanstage-card">
       <h2 class="lanstage-card__title">${t("zone.preview_title")}</h2>
       <div class="lanstage-studio-thumb lanstage-studio-thumb--preview"><iframe${attrs({ src: zoneFrame(zone.key), title: t("zone.preview_title"), "data-preview": true })}></iframe></div>
-      ${previewTimeField(c)}
+      ${previewTimeField(c)}${previewSampleField(c, sample)}
       <div class="lanstage-studio-preview-row">
         <button class="lanstage-button lanstage-button--secondary" type="button" data-zone-preview>${t("zone.preview")}</button>
         <p class="lanstage-small lanstage-muted">${t("zone.preview_hint")}</p>

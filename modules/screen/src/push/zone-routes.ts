@@ -26,7 +26,7 @@ export const MAX_PREVIEWS_PER_MINUTE = 30;
 
 type ZoneQuery = {
   Params: { zone_key: string };
-  Querystring: { orientation?: string; at?: string; ranks?: string };
+  Querystring: { orientation?: string; at?: string; ranks?: string; sample?: string };
 };
 
 /** `ranks` of the zone preview: `<override id>:<rank>`, comma-separated, at most 50. */
@@ -133,6 +133,8 @@ export function zoneViewRoutes(
       const orientation = orientationOf(request.query.orientation);
       const at = previewTime(request.query.at, now());
       const ranks = ranksOf(request.query.ranks);
+      // Studio's "Preview with sample data" (#1498): here alone, never a screen's state.
+      const sample = request.query.sample === "1" || request.query.sample === "true";
       const zone = zoneInput(body(request));
       if (zone.key !== request.params.zone_key) {
         throw invalidRequest("The body's `key` must be the zone key of the path.");
@@ -151,7 +153,7 @@ export function zoneViewRoutes(
         // A preview never sounds, so whose sound it is does not matter.
         { ...zoneFields(zone), epoch: "preview" },
         true,
-        { at, ...(ranks === undefined ? {} : { ranks }) },
+        { at, ...(ranks === undefined ? {} : { ranks }), ...(sample ? { sample } : {}) },
       );
       // composeZone answers null only when it reads the zone itself.
       if (composed === null) throw notFound();

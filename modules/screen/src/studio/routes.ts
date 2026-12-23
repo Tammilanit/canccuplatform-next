@@ -40,6 +40,9 @@ import { tickerView } from "./ticker-view.js";
 import { motionCard } from "./motion-view.js";
 import { heldSettings, readMotion } from "../motion-routes.js";
 import { quickActions, runningNow } from "./live-quick.js";
+import { liveData } from "./live-data.js";
+import { readLiveData, shownTo } from "./live-data-read.js";
+import { liveDataPart } from "./live-data-view.js";
 import { STUDIO, liveActions, liveView, startUrlOf } from "./views.js";
 import type { ViewContext } from "./views.js";
 import { editedLayout } from "./pool-views.js";
@@ -180,12 +183,18 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
       async (request, reply) => {
         const c = await context(request);
         const ctx = tenantOf(request);
-        // A run of show that cannot be read (null) leaves Delay pointing at the run of show itself.
+        // A run of show that cannot be read (null) leaves Delay pointing at the run of show itself,
+        // and the Live data list says it does not answer.
         const [zones, all, items] = await Promise.all([
           readZones(deps, ctx),
           devices(),
-          c.rights.has("agenda.items.write") ? deps.sources.agendaItems(ctx.tenant_id) : null,
+          deps.sources.agendaItems(ctx.tenant_id),
         ]);
+        const shown = shownTo(items, c.rights);
+        const data = liveData(c.t, await readLiveData(deps, ctx, zones, shown, c.nowMs));
+        // Before the doors the list is the setup checklist (the drawing's "Before the event").
+        const starts = Date.parse((await eventOf(request, deps)).startsAt ?? "");
+        const live = ctx.status === "archived" || (ctx.status === "live" && !(starts > c.nowMs));
         // Each zone's shape and why from its composed state, as its screens draw it.
         const shapes = new Map(
           await Promise.all(zones.map(async (z) => [z.key, shapeOf((await deps.zones.read(z.key).catch(() => null))?.display)] as const)), // prettier-ignore
@@ -194,9 +203,10 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
           title: "",
           tab: "live",
           wide: true,
+          own: "studio-live",
           description: c.t("live.desc"),
           actions: liveActions(c),
-          body: html`${liveView(c, zones, all, (z) => remoteHold(c, z, shapes.get(z.key) ?? null))}${quickActions(c, runningNow(items, c.nowMs))}`,
+          body: html`${liveDataPart(c, data, zones, live)}${liveView(c, zones, all, (z) => remoteHold(c, z, shapes.get(z.key) ?? null))}${quickActions(c, runningNow(items, c.nowMs))}`,
         });
       },
     );
@@ -254,7 +264,10 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
       },
     );
 
-    studio.get<{ Params: { zone_key: string }; Querystring: { layout?: string; edit?: string } }>(
+    studio.get<{
+      Params: { zone_key: string };
+      Querystring: { layout?: string; edit?: string; sample?: string };
+    }>(
       `${STUDIO}zones/:zone_key`,
       { preHandler: pageNeeds(deps.rights, [ZONES]) },
       async (request, reply) => {
@@ -300,6 +313,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
             editedLayout(zone, layouts, request.query.edit),
             live,
             times.box_turn_seconds,
+            request.query.sample === "1",
           ),
           own: "studio-zone",
           module: true,

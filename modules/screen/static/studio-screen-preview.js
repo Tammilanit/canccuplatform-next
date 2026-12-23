@@ -1,12 +1,47 @@
 /*
- * "Preview on a screen…" and the preview time in the zone editor (mockup 08; contracts/screen.md,
- * Preview time and Preview on a screen). The dialog's screens are the zone's own, drawn by the
+ * The zone editor's previews: its own, "Preview on a screen…" and the preview time (mockup 08;
+ * contracts/screen.md, Preview, Preview time and Preview on a screen). The dialog's screens are the zone's own, drawn by the
  * server; this starts the preview with the zone as the form holds it, and keeps the notice of the
  * zone's running previews with a countdown and End preview.
  */
 
 /** The preview time the page picked, or null for now. */
 export const previewAt = (root) => root.querySelector("[data-preview-at]")?.value || null;
+
+const PREVIEW_MESSAGE = "lanstage-screen-preview";
+
+/**
+ * The editor's own preview: the server composes the zone as `zone()` holds it, at the preview
+ * time, and the real player in the frame draws it. Sample data (#1498) is this preview's alone:
+ * the preview on a screen never sends it. Opened from the Live data list's "Preview with sample
+ * data", its box is ticked and the boxes are filled at once.
+ */
+export function zonePreview(form, { api, url, ready, zone, fail }) {
+  const frame = form.querySelector("iframe[data-preview]");
+  // The player in the frame takes the state once it has loaded; a preview asked sooner waits. A
+  // frame's first document is `about:blank`, already "complete" before the player's page loads: a
+  // state posted to it is lost.
+  const loaded = new Promise((resolve) => {
+    const doc = frame?.contentDocument;
+    if (frame === null || (doc?.readyState === "complete" && doc.URL !== "about:blank")) resolve();
+    else frame.addEventListener("load", () => resolve(), { once: true });
+  });
+  const sample = form.ownerDocument.querySelector("[data-preview-sample]");
+  const preview = async () => {
+    if (!ready()) return;
+    const at = previewAt(form.ownerDocument);
+    const params = new URLSearchParams();
+    if (at !== null) params.set("at", at);
+    if (sample?.checked) params.set("sample", "1");
+    const query = params.toString() === "" ? "" : `?${params}`;
+    const r = await api("POST", `${url}/preview${query}`, zone());
+    if (!r.ok) return fail(r);
+    await loaded;
+    frame.contentWindow.postMessage({ type: PREVIEW_MESSAGE, state: r.data }, location.origin);
+  };
+  form.querySelector("[data-zone-preview]").addEventListener("click", preview);
+  if (sample?.checked) void preview();
+}
 
 export function screenPreview(root, { api, failure, say, zone }) {
   const dialog = root.querySelector("[data-screen-preview-dialog]");
