@@ -340,8 +340,10 @@ export function viewOf(
   embed: string | null = null,
   unitsWide = SCREEN_UNITS_WIDE,
 ): View {
-  const real = freshFields(type, fields(type, props, facts, embed, unitsWide), facts);
+  const drawn = freshFields(type, fields(type, props, facts, embed, unitsWide), facts);
   // Studio's sample preview (#1498) fills only what would be empty: real numbers stay unmarked.
+  // A graph still collecting (a preview's "Collecting…", content.ts) has no numbers yet either.
+  const real = facts.sample === true && drawn?.collecting === true ? null : drawn;
   const found = real ?? (facts.sample === true ? sampleFields(type, props, facts, unitsWide) : null); // prettier-ignore
   return {
     ...(found ?? {}),

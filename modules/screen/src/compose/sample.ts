@@ -8,6 +8,7 @@
 import type { BotHour } from "./bot-hours.js";
 import { playingView, voiceView } from "./bot-live.js";
 import { graphFields } from "./features.js";
+import type { MessagesCount } from "./messages.js";
 import type { Props } from "./layouts.js";
 import { presenceFacts, statsView } from "./stats.js";
 import type { PresenceCount } from "./stats.js";
@@ -27,6 +28,12 @@ function counts(nowMs: number): PresenceCount[] {
     const n = online((i * COUNT_EVERY_MS) / HOUR_MS);
     return { at, interval_seconds: 600, members: 400, online: n, in_voice: Math.round(n / 4) };
   });
+}
+
+/** Each hour's chat, `at` its start, as the bot counts it. */
+function chat(nowMs: number): MessagesCount[] {
+  const last = Math.floor(nowMs / HOUR_MS) * HOUR_MS;
+  return Array.from({ length: 24 }, (_, i) => ({ at: last - i * HOUR_MS, messages: online(i) * 2 }));
 }
 
 function botHours(nowMs: number): BotHour[] {
@@ -60,8 +67,10 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
     }),
   activity_graph: (f, props, unitsWide) => {
     const nowMs = f.now.getTime();
-    const presence = presenceFacts(counts(nowMs), f.timeZone, nowMs);
-    return graphFields(props, { ...f, presence, activity: { hours: botHours(nowMs), window_hours: 24 } }, unitsWide); // prettier-ignore
+    const presence = presenceFacts(counts(nowMs), f.timeZone, nowMs, chat(nowMs));
+    // A sample has its hours: it never says "Collecting…", as a preview's own graph would.
+    const sample = { ...f, collecting: false, presence, activity: { hours: botHours(nowMs), window_hours: 24 } }; // prettier-ignore
+    return graphFields(props, sample, unitsWide);
   },
 };
 

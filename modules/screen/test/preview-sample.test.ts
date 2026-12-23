@@ -10,6 +10,12 @@ import type { Harness } from "./helpers.js";
 /** Every widget view of a state's regions that carries `sample`. */
 const samples = (state: unknown): unknown[] => JSON.stringify(state).match(/"sample":true/g) ?? [];
 
+/** The views of the preview's rail, the region the drafts below fill. */
+function railViews(state: unknown): Record<string, unknown>[] {
+  const regions = (state as { regions: { id: string; widgets: { view: Record<string, unknown> }[] }[] }).regions; // prettier-ignore
+  return regions.find((r) => r.id === "rail")?.widgets.map((w) => w.view) ?? [];
+}
+
 describe.skipIf(!DATABASE_URL)("a preview with sample data", () => {
   let h: Harness;
   const draft = {
@@ -34,6 +40,39 @@ describe.skipIf(!DATABASE_URL)("a preview with sample data", () => {
     expect(res.statusCode).toBe(200);
     expect(samples(res.json()).length).toBeGreaterThanOrEqual(2);
     expect(JSON.stringify(res.json())).toContain("Demo Quest");
+  });
+
+  it("fills an activity graph that is still collecting, of people online and of chat", async () => {
+    // A preview sets `collecting` (content.ts): with no counts, each graph would say "Collecting…".
+    const graphs = {
+      ...draft,
+      regions: {
+        rail: {
+          widgets: [
+            { widget: "activity_graph", props: { metric: "online" } },
+            { widget: "activity_graph", props: { metric: "messages" } },
+          ],
+        },
+      },
+    };
+    const res = await call(h, "POST", "/api/screen/zones/main/preview?sample=1", {
+      session: "admin",
+      body: graphs,
+    });
+    expect(res.statusCode).toBe(200);
+    const views = railViews(res.json());
+    expect(views.map((v) => v.metric).sort()).toEqual(["messages", "online"]);
+    for (const v of views) {
+      expect(v.collecting).toBeUndefined();
+      expect(v.sample).toBe(true);
+      expect((v.points as unknown[]).length).toBeGreaterThanOrEqual(3);
+    }
+    const plain = await call(h, "POST", "/api/screen/zones/main/preview", {
+      session: "admin",
+      body: graphs,
+    });
+    const collecting = railViews(plain.json());
+    expect(collecting.map((v) => v.collecting)).toEqual([true, true]);
   });
 
   it("fills nothing without it", async () => {
