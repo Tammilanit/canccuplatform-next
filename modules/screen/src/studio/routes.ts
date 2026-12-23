@@ -197,6 +197,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
           title: "",
           tab: "live",
           wide: true,
+          own: "studio-live",
           description: c.t("live.desc"),
           actions: liveActions(c),
           body: html`${liveDataPart(c, data, zones, live)}${liveView(c, zones, all)}${quickActions(c, runningNow(items, c.nowMs))}`,

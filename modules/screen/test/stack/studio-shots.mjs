@@ -34,6 +34,8 @@ export const STUDIO_PAGES = [
 STUDIO_PAGES.push(
   ["screen-pair-phone", "/admin/screen/devices#pair=K7Q49WXP", PHONE],
   ["screen-devices-wide", "/admin/screen/devices", WIDE],
+  // The Live data list's "Preview with sample data" (#1498): the editor previews at once, marked.
+  ["screen-zone-editor-sample", "/admin/screen/zones/main?sample=1", DESK],
 );
 
 /** Taken while the event is frozen for an hour, then unfrozen: the Pins page and the banner. */

@@ -9,7 +9,7 @@ import { hasOwnList, makeOwn, modeOf, perLayout, pinOf } from "./studio-pool.js"
 import { showWay, tileText, wayChanges, wireModes } from "./studio-pool.js";
 import { showGraph, withGraph } from "./studio-graph.js";
 import { showWall, withWall } from "./studio-wall.js";
-import { previewAt, screenPreview } from "./studio-screen-preview.js";
+import { screenPreview, zonePreview } from "./studio-screen-preview.js";
 
 (() => {
   const studio = window.lanstageStudio;
@@ -17,7 +17,6 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
   if (!studio || !form) return;
   const { api, counted, failure, reloadWith, say, show, notice } = studio;
   const UNDO_MS = 10 * 60_000;
-  const PREVIEW_MESSAGE = "lanstage-screen-preview";
   const original = JSON.parse(form.dataset.zone);
   const undoKey = `lanstage-studio-undo:${original.key}`;
   const url = `/api/screen/zones/${encodeURIComponent(original.key)}`;
@@ -345,30 +344,13 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     if (editing === null) return drawn ? { ...z, layout_id: drawn } : z;
     return { ...z, layout_id: drawn || editing, regions: z.regions_by_layout[editing] || {} };
   };
-  const frame = form.querySelector("iframe[data-preview]");
-  // The player in the frame takes the state once it has loaded; a preview asked sooner waits.
-  const loaded = new Promise((resolve) => {
-    if (frame === null || frame.contentDocument?.readyState === "complete") resolve();
-    else frame.addEventListener("load", () => resolve(), { once: true });
+  zonePreview(form, {
+    api,
+    url,
+    ready: sendable,
+    zone: previewed,
+    fail: (r) => show(failure(r)),
   });
-  // Sample data (#1498) is the zone preview's alone: the preview on a screen never sends it.
-  const sample = document.querySelector("[data-preview-sample]");
-  const preview = async () => {
-    if (!sendable()) return;
-    const at = previewAt(document);
-    const params = new URLSearchParams();
-    if (at !== null) params.set("at", at);
-    if (sample?.checked) params.set("sample", "1");
-    const query = params.toString() === "" ? "" : `?${params}`;
-    const r = await api("POST", `${url}/preview${query}`, previewed());
-    if (!r.ok) return show(failure(r));
-    await loaded;
-    frame.contentWindow.postMessage({ type: PREVIEW_MESSAGE, state: r.data }, location.origin);
-  };
-  form.querySelector("[data-zone-preview]").addEventListener("click", preview);
-  // Opened from the Live data list's "Preview with sample data": the boxes filled at once.
-  if (sample?.checked) void preview();
-
   screenPreview(document, { api, failure, say, zone: previewed });
 
   async function put(body) {

@@ -28,6 +28,7 @@ describe.skipIf(!DATABASE_URL)("the Live data card", () => {
     const res = await page("organiser");
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain('data-live="live-data"');
+    expect(res.body).toContain('href="/admin/screen/static/studio-live.css"');
     expect(res.body).toContain("Discord is not connected");
     expect(res.body).toContain('href="/bot/"');
     expect((await page("admin")).body).not.toContain("Connect Discord");
