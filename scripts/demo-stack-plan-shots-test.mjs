@@ -120,8 +120,8 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
 
   check("a widget's change runs only that widget's shots, at 1920×1080 in one theme", () => {
     const out = pr("modules/screen/player/src/claims.css");
-    // The layout guard checks the player in every theme beside it (#1007), and the fit sweep (#1088).
-    assert.deepEqual(out.shards.map((s) => s.shard), ["screens", "guard-1", "guard-2", "fit"]);
+    // The layout guard checks the player beside it (#1007), and the fit sweep (#1088).
+    assert.deepEqual(out.shards.map((s) => s.shard), ["screens", "guard", "fit"]);
     assert.match(out.select, /^--themes default --shots /);
     const names = listed(out);
     assert.ok(names.length > 0);
@@ -209,7 +209,7 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
   check("views drawn only in portrait leave the screens out of a package's run", () => {
     const out = pr("modules/screen/player/src/entrance.css");
     // The layout guard still checks the player, portrait too (#1007), and the fit sweep (#1088).
-    assert.deepEqual(out.shards.map((s) => s.shard), ["guard-1", "guard-2", "fit"]);
+    assert.deepEqual(out.shards.map((s) => s.shard), ["guard", "fit"]);
     assert.match(out.why.join("\n"), /portrait or at 4K/);
   });
   check("nightly: every theme at 1920×1080 with the strips, the screens in two even shards", () => {
@@ -300,13 +300,16 @@ export function shotChecks({ check, plan, summary, forGroups, groupsAt }) {
     // does not publish (and leave behind) every other theme first.
     assert.deepEqual([...themes(guard("--themes", "daylight"))], ["daylight"]);
     assert.deepEqual([...themes(guard("--themes", "default,daylight", "--part", "2/2"))].sort(), [...themes(guard("--themes", "default,daylight"))].filter((t) => themes(two).has(t)).sort());
-    // Only on a local run: a player PR's guard shards, which the plan gives the screens' one
-    // theme, still check every theme between them, each check once.
-    const shards = plan({ event: "pull_request", paths: ["modules/screen/player/src/announce.css"] }).shards.filter((s) => s.shard.startsWith("guard"));
+    // The nightly run's guard shards check every theme between them, each check once.
+    const shards = plan({ event: "schedule", paths: [] }).shards.filter((s) => s.shard.startsWith("guard"));
     assert.deepEqual(shards.map((s) => s.shard), ["guard-1", "guard-2"]);
     const ci = shards.map((s) => guard(...s.select.split(" ").filter(Boolean)));
     assert.ok(ci.every((lines) => lines.length > 0), "a guard shard checks nothing");
     assert.deepEqual(ci.flat().sort(), [...all].sort());
+    // A player PR's one guard shard checks its own themes, not the screens' one (#1531).
+    const [prShard] = plan({ event: "pull_request", paths: ["modules/screen/player/src/announce.css"] }).shards.filter((s) => s.shard.startsWith("guard")); // prettier-ignore
+    assert.equal(prShard.shard, "guard");
+    assert.deepEqual([...themes(guard(...prShard.select.split(" ").filter(Boolean)))], ["synthwave", "default"]);
   }); // prettier-ignore
   // In a repo of its own: the file at the revision, not the working tree's (an edit a PR adding
   // a page makes, before its commit, AGENTS.md step 4).

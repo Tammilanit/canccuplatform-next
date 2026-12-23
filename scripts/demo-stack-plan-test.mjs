@@ -19,6 +19,7 @@ import {
   groupOf,
   needsOf,
 } from "./demo-screenshots-groups.mjs";
+import { guardChecks } from "./demo-stack-plan-guard-test.mjs";
 import { shotChecks } from "./demo-stack-plan-shots-test.mjs";
 
 export function selftest({ plan, format, summary, changedPaths, forGroups, groupsAt }) {
@@ -43,20 +44,22 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
     shards: shards.map(({ shard, groups }) => ({ shard, groups })),
   });
   const pr = (...paths) => core(plan({ event: "pull_request", paths }));
-  // The layout guard runs in two shards by theme, and the screens in two when they take every
-  // view (#1093): neither runs past about 12 minutes.
-  const cut = (s) =>
-    s.shard === "screens" || s.shard === "guard"
+  // The layout guard runs in two shards by theme when it checks all eight, and the screens in two
+  // when they take every view (#1093): neither runs past about 12 minutes. A pull request's guard
+  // checks two or three themes (#1531, demo-stack-plan-guard-test.mjs), in one shard.
+  const cut = (all) => (s) =>
+    s.shard === "screens" || (all && s.shard === "guard")
       ? [1, 2].map((i) => ({ ...s, shard: `${s.shard}-${i}` }))
       : [s];
-  const FULL = {
+  const full = (all) => ({
     tier: "full",
     api: "all",
     soak: true,
     check: false,
-    shards: SHARDS.flatMap(({ shard, groups }) => cut({ shard, groups: groups.join(",") })),
-  };
-  const FULL_RUN = FULL;
+    shards: SHARDS.flatMap(({ shard, groups }) => cut(all)({ shard, groups: groups.join(",") })),
+  });
+  const FULL = full(false);
+  const FULL_RUN = full(true);
 
   check("docs, contracts, ADRs and any .md need no stack", () =>
     assert.deepEqual(
@@ -110,8 +113,7 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
     assert.deepEqual(pr("modules/screen/player/src/templates.ts").shards, [
       { shard: "screens-1", groups: "screens" },
       { shard: "screens-2", groups: "screens" },
-      { shard: "guard-1", groups: "guard" },
-      { shard: "guard-2", groups: "guard" },
+      { shard: "guard", groups: "guard" },
       { shard: "fit", groups: "fit" },
     ]),
   );
@@ -120,8 +122,7 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
       plan({ event: "pull_request", paths }).shards.map((s) => [s.shard, /--part (\S+)/.exec(s.select)?.[1]]);
     assert.deepEqual(parts(["modules/screen/player/src/claims.css"]), [
       ["screens", undefined],
-      ["guard-1", "1/2"],
-      ["guard-2", "2/2"],
+      ["guard", undefined],
       ["fit", undefined],
     ]);
     assert.deepEqual(parts(["modules/screen/src/zones.ts"]), [
@@ -134,14 +135,14 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
       ["--strips --part 1/2", "--strips --part 2/2"],
     );
   }); // prettier-ignore
-  check("the guard's and the fit sweep's shards check every theme, whatever the screens take", () => {
+  check("the guard's and the fit sweep's shards take their own themes, never the screens'", () => {
     const shards = plan({ event: "pull_request", paths: ["events/demo/themes/terminal/css/terminal.css"] }).shards;
-    assert.match(shards.find((s) => s.shard === "screens-1").select, /--themes terminal/);
-    for (const s of shards.filter((s) => /^(guard|fit)/.test(s.shard))) assert.doesNotMatch(s.select, /--themes/, s.shard);
+    assert.match(shards.find((s) => s.shard === "screens-1").select, /--themes terminal /);
+    for (const s of shards.filter((s) => /^(guard|fit)/.test(s.shard))) assert.match(s.select, /^--themes terminal,synthwave,default$/, s.shard);
   }); // prettier-ignore
   check("a theme change and the guard itself are the full run, guard and all", () => {
     for (const path of ["events/demo/themes/synthwave/css/synthwave.css", "packages/ui/src/layout-guard.ts"])
-      assert.ok(pr(path).shards.some((s) => s.shard.startsWith("guard-")), path);
+      assert.ok(pr(path).shards.some((s) => s.shard.startsWith("guard")), path);
     assert.ok(!pr("modules/screen/src/zones.ts").shards.some((s) => s.shard.startsWith("guard")));
   }); // prettier-ignore
   check(
@@ -196,7 +197,7 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
       check: false,
       shards: [{ shard: "pages", groups: "admin" }],
     });
-    assert.deepEqual(pr("contracts/theme.schema.json"), FULL);
+    assert.deepEqual(pr("contracts/theme.schema.json"), FULL_RUN);
     assert.equal(pr("contracts/admin.openapi.yaml").tier, "docs");
   });
   const stackTest = (script, ...args) =>
@@ -246,7 +247,6 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
     "packages/ui/ui.css",
     "packages/kit-ts/src/index.ts",
     "packages/kit-py/lanstage_kit/x.py",
-    "modules/theming/src/x.ts",
     "modules/screen/test/stack/screens.mjs",
     "deploy/compose.yml",
     "events/demo/profile.yaml",
@@ -259,6 +259,9 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
     check(`a shared change (${path}) is the full run`, () =>
       assert.deepEqual(pr(path, "modules/agenda/x.py"), FULL),
     );
+  check("a change to theming is the full run, its guard in every theme", () =>
+    assert.deepEqual(pr("modules/theming/src/x.ts", "modules/agenda/x.py"), FULL_RUN),
+  );
   check(
     "a path the map does not know is the full run, never a skipped one",
     () => assert.deepEqual(pr("setup/install.sh"), FULL),
@@ -384,6 +387,7 @@ export function selftest({ plan, format, summary, changedPaths, forGroups, group
     ),
   );
   shotChecks({ check, plan, summary, forGroups, groupsAt });
+  guardChecks({ check, plan, summary });
   if (failed) {
     console.log(`demo-stack-plan: ${failed} failed`);
     process.exit(1);
