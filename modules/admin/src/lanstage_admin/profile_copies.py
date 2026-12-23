@@ -19,12 +19,14 @@ import logging
 import os
 import re
 import secrets
+import tempfile
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from jsonschema import Draft202012Validator
 from lanstage_kit import KitError, tenant_file
 
 from . import profile as prof
@@ -61,6 +63,17 @@ class Copy:
     by: str | None  # the user id of whoever loaded; None once that person was deleted
     before: str  # the name of the profile whose load it was saved before
     of: str = OF_SETUP
+
+
+def _pack_folder(event: Path, validator: Draft202012Validator) -> bytes:
+    """The folder's save as a zip, without the logos and sounds whose files the folder lacks: its
+    load only warns about a missing file, but a copy that named one could never be loaded back
+    through an upload's checks, as with the setup's copy (`Service.profile_zip`; #1545)."""
+    document = prof.without_missing(prof.read_profile_dir(event, validator).document, event)
+    with tempfile.TemporaryDirectory() as tmp:
+        staging = Path(tmp)
+        prof.write_profile_dir(staging, document, event)
+        return prof.pack_zip(staging)
 
 
 def _fingerprints(root: Path) -> dict[str, str]:
@@ -138,7 +151,7 @@ class Copies:
         return bool(await what_it_replaces(self.service, event, document, zone, True))
 
     async def _folder_zip(self) -> bytes:
-        return await asyncio.to_thread(prof.pack_zip, self.service.event_dir)
+        return await asyncio.to_thread(_pack_folder, self.service.event_dir, self.service.validator)
 
     async def save(self, actor: str, before: str, zone: str) -> Copy | None:
         """Save today's setup before a load of `before`; None when nothing was ever loaded, as

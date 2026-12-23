@@ -61,8 +61,8 @@ class Forget:
         self.events = events
 
     async def on_tenants_event(self, event: Event) -> Event | None:
-        """The `admin.rights.changed` a deleted person's forgetting emitted, for this container's
-        own rights cache; None for anything else."""
+        """The `admin.rights.changed` a deleted person's forgetting emitted, which drops every
+        other module's cached answer; None for anything else."""
         if event.type == "tenants.tenant.deleted":
             tenant = event.data.get("tenant_id")
             # The id names a folder that is deleted: nothing else may reach that far.
@@ -74,10 +74,12 @@ class Forget:
         elif event.type == "tenants.user.deleted":
             person = event.data.get("user_id")
             if isinstance(person, str) and person:
-                # The account and sessions first, so a person still signed in can't write their id
-                # back into rows already cleared; with the platform's rows, before tenants is
-                # asked, so they go even when tenants does not answer (#1538).
+                # The account and sessions first, with this container's cached answers for them,
+                # so a person still signed in can't write their id back into rows already
+                # cleared; with the platform's rows, before tenants is asked, so they go even
+                # when tenants does not answer (#1538, #1545).
                 said = await self.auth.forget(person)
+                self.forget_sessions(person)
                 await self.rows.forget_person(person, [])
                 tenants = [t for t in await self.events() if is_tenant_id(t)]
                 await self.rows.forget_person(person, tenants, platform=False)

@@ -355,6 +355,7 @@ async def serve() -> None:
         alerts.store,
         fixes.store,
         auth,
+        rights.forget_user,
         service.files_root,
         every_event(tenants_url(), identity, httpx.AsyncClient(timeout=5.0)),
     )
@@ -362,9 +363,7 @@ async def serve() -> None:
     # A changed or removed hostname stops resolving at once, not after the 30 s cache.
     async def on_platform_tenants(event: Event) -> None:
         resolver.handle_event(event)
-        said = await forget.on_tenants_event(event)
-        if said is not None:
-            await rights.handle_event(said)
+        await forget.on_tenants_event(event)
 
     subscriptions = [
         bus.subscribe(["tenants"], on_platform_tenants),
