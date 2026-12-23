@@ -41,9 +41,9 @@ describe("sample data in a preview", () => {
     const f = facts({ sample: true });
     const playing = viewOf("now_playing", {}, f);
     expect((playing.games as unknown[]).length).toBeGreaterThan(0);
-    expect(viewOf("voice_rooms", {}, f).rooms).toEqual(
-      expect.arrayContaining([expect.objectContaining({ name: expect.any(String) })]),
-    );
+    const rooms = viewOf("voice_rooms", {}, f).rooms as { name: unknown }[];
+    expect(rooms.every((r) => typeof r.name === "string")).toBe(true);
+    expect(rooms.length).toBeGreaterThan(0);
     expect(viewOf("stats", {}, f).online).toEqual(expect.any(Number));
     expect((viewOf("top_games", {}, f).games as unknown[]).length).toBeGreaterThan(0);
     // The graph needs three hours of counts: the sample has a day of them.
