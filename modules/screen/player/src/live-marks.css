@@ -6,7 +6,7 @@
  * In `lanstage-base`, so a theme restyles it.
  */
 @layer lanstage-base {
-  .lanstage-widget__mark {
+  .lanstage-widget__live-mark {
     display: inline-block;
     align-self: center;
     padding: 0 0.4em;

@@ -53,7 +53,7 @@ async function measure(
     return await page.$eval(
       `.lanstage-region--${region} .lanstage-widget--${type}`,
       (el, holder) => {
-        const marks = [...el.querySelectorAll(".lanstage-widget__mark")];
+        const marks = [...el.querySelectorAll(".lanstage-widget__live-mark")];
         const mark = marks[0];
         if (mark === undefined) return { count: 0 };
         const b = el.getBoundingClientRect();

@@ -209,7 +209,7 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         "rooms",
         el("li", "row", [
           el("strong", "name", [f("name")]),
-          el("span", "meta", [sec("busy", el("span", "mark", [t("BUSY")])), f("member_count"), ...MOVE]), // prettier-ignore
+          el("span", "meta", [sec("busy", el("span", "live-mark", [t("BUSY")])), f("member_count"), ...MOVE]), // prettier-ignore
         ]),
       ),
     ]),
