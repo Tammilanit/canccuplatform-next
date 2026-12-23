@@ -101,11 +101,9 @@ async def test_a_minute_with_a_short_drop_is_no_good_minute(env: Env, counting: 
     assert await minutes(env) == [(T0 + timedelta(minutes=2), 2)]
 
 
-async def test_a_start_is_a_reconnect_its_minute_and_the_next_are_not_counted(
-    env: Env, counting: Feeds
-) -> None:
-    feeds = counting
-    clock = T0 + timedelta(seconds=30)  # a container starts, or takes the lease, at 10:00:30
+async def run_from(env: Env, feeds: Feeds, start: timedelta) -> None:
+    """`feeds.run` from T0 + start, its 5 s looks on a test clock, until 10:03:10."""
+    clock = T0 + start
 
     class Stop(Exception):
         pass
@@ -124,7 +122,23 @@ async def test_a_start_is_a_reconnect_its_minute_and_the_next_are_not_counted(
     await feed(feeds, "GUILD_CREATE", snapshot())
     with pytest.raises(Stop):
         await feeds.run(sleep)
+
+
+async def test_a_start_is_a_reconnect_its_minute_and_the_next_are_not_counted(
+    env: Env, counting: Feeds
+) -> None:
+    # A container starts, or takes the lease, at 10:00:30.
+    await run_from(env, counting, timedelta(seconds=30))
     # 09:59 it never watched, 10:00 only from its start, 10:01 the refill's: 10:02 is the first.
+    assert await minutes(env) == [(T0 + timedelta(minutes=2), 2)]
+
+
+async def test_a_start_in_a_minute_s_last_seconds_skips_only_that_minute_and_the_next(
+    env: Env, counting: Feeds
+) -> None:
+    """#1541: its first look is in the next minute already, so its first tick counts the start's
+    own minute; 10:01 is the refill's, and 10:02 is counted as after any other start."""
+    await run_from(env, counting, timedelta(seconds=57))
     assert await minutes(env) == [(T0 + timedelta(minutes=2), 2)]
 
 
