@@ -21,6 +21,11 @@ import { bleedUntil } from "./tourney-reveal.js";
 import { arcStage, DEFAULT_HOLDS, drainView } from "./arc.js";
 import { DEFAULT_TIMES } from "./times.js";
 import type { ArcStage } from "./arc.js";
+import type { GamesSource } from "./games-read.js";
+import type { Props } from "./layouts.js";
+import type { Kv } from "../kv.js";
+import { withCatalogueArt } from "./tourney-art.js";
+import { boxesChangeAt, partOf, progressView, standingsView } from "./tourney-boxes.js";
 
 type Data = Record<string, unknown>;
 
@@ -43,10 +48,14 @@ export interface TourneyFeed {
   best_moments?: Data | null;
   /** Between sessions, the evening's footage to spotlight (#1089, q7), in the scoring's shape. */
   footage_spotlight?: Data | null;
+  /** Additive (#1495, tourney-boxes.ts): countdowns' sessions, struck ones, each tournament. */
+  sessions?: Data[];
+  struck?: Data[];
+  tournaments?: Data[];
   changes_at: string | null;
 }
 
-export interface TourneySource {
+export interface TourneySource extends GamesSource {
   tournamentScreen?(tenantId: string): Promise<TourneyFeed | null>;
 }
 
@@ -75,14 +84,30 @@ const COVERS: Record<string, string[]> = {
   champion: ["finalist_cards"],
 };
 
-/** The read while the tournament is on for the event (`tournament.enabled`, on by default). */
+/**
+ * What the phase covers. A heat's live phase shows its match, not the heats' progress, so the
+ * progress box keeps "Heat 1 done · heat 2 live" (#1495, D10); a bracket's shows its rounds.
+ */
+function coversOf(phase: NonNullable<TourneyFeed["phase"]>): string[] {
+  const covers = COVERS[phase.kind] ?? [];
+  const heat = phase.kind === "live" && phase.mode !== "bracket";
+  return heat ? covers.filter((t) => t !== "tournament_progress") : covers;
+}
+
+/**
+ * The read while the tournament is on for the event (`tournament.enabled`, on by default), with a
+ * catalogue game's cover where the tournament sends no art (tourney-art.ts; #1495, E9).
+ */
 export async function readTourney(
   sources: TourneySource,
   ctx: TenantContext,
+  kv?: Kv,
+  nowMs = Date.now(),
 ): Promise<TourneyFeed | null> {
   if (ctx.flags["tournament.enabled"] === false || sources.tournamentScreen === undefined)
     return null;
-  return sources.tournamentScreen(ctx.tenant_id);
+  const feed = await sources.tournamentScreen(ctx.tenant_id);
+  return feed === null || kv === undefined ? feed : withCatalogueArt(feed, kv, sources, ctx.tenant_id, nowMs); // prettier-ignore
 }
 
 const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
@@ -200,6 +225,7 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
   if (phase.purpose !== PURPOSE) return null;
   const session = phase.session;
   const id = typeof session.id === "string" ? session.id : "";
+  const tournament = session.tournament as Data | undefined;
   // Last call to the reveal's recap (#1090): the race and the final's phases keep the rotation's rank.
   const window = WINDOW.has(phase.kind) || phase.kind === "reveal";
   // The reveal's run is full bleed: over the header and the ticker, an announcement waiting.
@@ -242,7 +268,8 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
     main_hero: (window || boxed) && !full,
     source_module: "tournament",
     source_ref: id,
-    covers: COVERS[phase.kind] ?? [],
+    covers: coversOf(phase),
+    ...(typeof tournament?.id === "string" ? { covers_tournament: tournament.id } : {}),
     origin: null,
   };
 }
@@ -267,30 +294,31 @@ export function withTourney(claims: Override[], facts: ZoneFacts): Override[] {
   return [...claims.map(card), claim];
 }
 
-/** A tournament widget's fields, null with nothing to show, undefined for any other type. */
-export function tourneyFields(type: string, facts: ZoneFacts): Data | null | undefined {
-  const feed = facts.tourney ?? null;
+/**
+ * A tournament widget's fields, null with nothing to show, undefined for any other type. A box
+ * tied to one tournament (`props.tournament_id`) shows that one's (tourney-boxes.ts, D9).
+ */
+export function tourneyFields(
+  type: string,
+  facts: ZoneFacts,
+  props: Props = {},
+): Data | null | undefined {
+  // prettier-ignore
   switch (type) {
-    case "bracket":
-      return feed?.bracket == null
-        ? null
-        : { ...feed.bracket, columns: rounds(list(feed.bracket.matches)) };
-    case "leaderboard":
-      return feed?.leaderboard ?? null;
-    case "tournament_progress": {
-      const p = feed?.progress;
-      if (p == null) return null;
-      const done = typeof p.matches_done === "number" ? p.matches_done : 0;
-      const total =
-        typeof p.matches_total === "number" && p.matches_total > 0 ? p.matches_total : 1;
-      return { ...p, level: Math.max(0, Math.min(10, Math.round((10 * done) / total))) };
+    case "bracket": {
+      const b = partOf(facts, props, "bracket");
+      return b === null ? null : { ...b, columns: rounds(list(b.matches)) };
     }
-    case "finalist_cards":
-      return feed?.finalists == null
-        ? null
-        : { ...feed.finalists, cards: list(feed.finalists.cards).map(cardOf) };
+    case "leaderboard":
+      return standingsView(partOf(facts, props, "leaderboard"), facts);
+    case "tournament_progress":
+      return progressView(partOf(facts, props, "progress"), facts);
+    case "finalist_cards": {
+      const f = partOf(facts, props, "finalists");
+      return f === null ? null : { ...f, cards: list(f.cards).map(cardOf) };
+    }
     default:
-      return showFields(type, feed);
+      return showFields(type, facts.tourney ?? null);
   }
 }
 
@@ -302,6 +330,6 @@ export function tourneyChangeAt(facts: ZoneFacts): number | null {
   // arc's stage (#1184: to the box, to the final stretch), the called lobby's start: the zone is
   // built again. A turn missing here fails compose-clock-sweep.test.ts.
   const turn = arcOf(facts)?.next ?? NaN;
-  const times = [ms, hotUntil(facts) ?? NaN, bleedEnd(facts) ?? NaN, turn, winnerEnd(facts) ?? NaN, lobbyNow(facts) ?? NaN].filter(Number.isFinite); // prettier-ignore
+  const times = [ms, boxesChangeAt(facts) ?? NaN, hotUntil(facts) ?? NaN, bleedEnd(facts) ?? NaN, turn, winnerEnd(facts) ?? NaN, lobbyNow(facts) ?? NaN].filter(Number.isFinite); // prettier-ignore
   return times.length === 0 ? null : Math.min(...times);
 }

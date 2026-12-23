@@ -189,7 +189,8 @@ function withCard<V extends Record<string, unknown>>(
   const info = typeof url === "string" ? art.get(url) : undefined;
   if (typeof url !== "string" || info === undefined) return view;
   // The large picture's own width, for the player's choice by the drawn width (#1265).
-  const width = objectOr(view.game)?.cover_width;
+  // The tournament's phase names it on its session's game (#1495, tourney-art.ts).
+  const width = objectOr(view.game)?.cover_width ?? objectOr(objectOr(view.session)?.game)?.cover_width; // prettier-ignore
   return { ...view, card_art: { url, veil: veilOf(colors, info.cover), ...(typeof width === "number" ? { width } : {}) } }; // prettier-ignore
 }
 
