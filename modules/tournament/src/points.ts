@@ -177,11 +177,15 @@ export async function standingsOf(
   }));
 }
 
-/** The standings moved: a new leaderboard version and its top ten for the screens. */
+/**
+ * The standings moved: a new leaderboard version and its top ten for the screens. `corrected`: a
+ * result corrected or a new points table, which the screens take quietly (#1495, E7).
+ */
 export async function leaderboardChanged(
   deps: Pick<AppDeps, "outbox">,
   c: SqlClient,
   tournamentId: string,
+  corrected = false,
 ): Promise<void> {
   const { rows } = await c.query(
     `UPDATE tournament_tournaments SET leaderboard_version = leaderboard_version + 1 WHERE id = $1 RETURNING leaderboard_version`,
@@ -197,7 +201,7 @@ export async function leaderboardChanged(
   await deps.outbox.add(
     c,
     "tournament.leaderboard.changed",
-    { tournament_id: tournamentId, leaderboard_version: version, top },
+    { tournament_id: tournamentId, leaderboard_version: version, top, corrected },
     { version: 1 },
   );
 }
@@ -250,5 +254,5 @@ export async function recalculate(
       { version: 1 },
     );
   }
-  await leaderboardChanged(deps, c, tournamentId);
+  await leaderboardChanged(deps, c, tournamentId, true);
 }

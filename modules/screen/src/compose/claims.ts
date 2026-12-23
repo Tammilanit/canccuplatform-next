@@ -5,6 +5,7 @@
  */
 import type { RegionView } from "./build.js";
 import type { Role } from "./layouts.js";
+import { leaveCovered } from "./claim-covers.js";
 
 export interface Sound {
   cue: string | null;
@@ -64,6 +65,8 @@ export interface Override {
   source_ref: string | null;
   /** The widget types that would repeat it (#787 D7): left out of the other regions meanwhile. */
   covers: string[];
+  /** Screen's tournament claim's tournament: a box tied to another one repeats nothing (D9). */
+  covers_tournament?: string;
   /** Moments' `origin` (#745): `emergency` for the emergency and the "All clear" that ends it. */
   origin: string | null;
 }
@@ -355,22 +358,7 @@ export function placeClaims(
     const at = regionOf.get(role) as number;
     out[at] = { ...(out[at] as RegionView), claim: claimOf(o, role, hidden) };
   }
-  // One place at a time (#787 D7): what a drawn claim covers, no other region repeats.
-  for (const { o, role, hidden } of placed) {
-    if (hidden || o.covers.length === 0) continue;
-    const own = regionOf.get(role);
-    out.forEach((r, i) => {
-      if (i === own || !r.widgets.some((w) => o.covers.includes(w.widget))) return;
-      // Out of the turns too, as an empty one is (build.ts): every screen of the zone drops it alike.
-      out[i] = {
-        ...r,
-        order: r.order.filter((n) => !o.covers.includes(r.widgets[n]?.widget ?? "")),
-        widgets: r.widgets.map((w) =>
-          o.covers.includes(w.widget) ? { ...w, view: { ...w.view, empty: true } } : w,
-        ),
-      };
-    });
-  }
+  leaveCovered(out, placed, regionOf);
   return {
     regions: out,
     placed: placed.map(({ o, role }) => ({ override_id: o.id, role })),
