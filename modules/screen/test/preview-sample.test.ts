@@ -8,8 +8,7 @@ import { DATABASE_URL, call, harness, pairDevice } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
 /** Every widget view of a state's regions that carries `sample`. */
-const samples = (state: unknown): unknown[] =>
-  JSON.stringify(state).match(/"sample":true/g) ?? [];
+const samples = (state: unknown): unknown[] => JSON.stringify(state).match(/"sample":true/g) ?? [];
 
 describe.skipIf(!DATABASE_URL)("a preview with sample data", () => {
   let h: Harness;
