@@ -6,6 +6,7 @@
 import { writeFileSync } from "node:fs";
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { MODULE_SHOTS } from "./demo-screenshots-modules.mjs";
+import { PROFILE_SHOTS } from "./demo-screenshots-profile.mjs";
 import { DESK, PHONE, WIDE, firstLine } from "./demo-screenshots-shot.mjs";
 
 export const CHECK_IN = "@check-in";
@@ -289,6 +290,8 @@ export const OTHERS = [
   // Quick add with a time after midnight typed: the next day picked, said why, and the button
   // repeating day and time (#434).
   ["agenda-quick-add-night-phone", "/agenda/add", PHONE, { ready: typeNight }],
+  // Last: the copies' shots load a profile (today's own, so the setup stays as it was) (#748).
+  ...PROFILE_SHOTS,
 ];
 
 /** The dry run's lines of the trouble and agenda-down passes. */
