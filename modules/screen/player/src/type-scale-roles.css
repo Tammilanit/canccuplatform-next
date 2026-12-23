@@ -48,7 +48,8 @@
         .lanstage-widget__legend,
         .lanstage-widget__initial,
         .lanstage-widget__day-name,
-        .lanstage-widget__heat-hours
+        .lanstage-widget__heat-hours,
+        .lanstage-widget__as-of
       ) {
       font-size: var(--lanstage-type-meta) !important;
     }

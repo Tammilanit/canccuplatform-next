@@ -25,6 +25,8 @@ import type { PhotoRow } from "./photos.js";
 import type { Layout, Props, WidgetEntry } from "./layouts.js";
 import { GRAPH_MIN_HOURS } from "./activity.js";
 import { readNowPlaying, readVoice } from "./bot-live.js";
+import { BOT_GONE_MS, botFeedsOf, readBotFresh } from "./fresh.js";
+import { feedLag } from "./feed-lag.js";
 import { readGames } from "./games-read.js";
 import { hotOf, playingWithGames } from "./hot-game.js";
 import type { GameRead } from "./hot-game.js";
@@ -236,9 +238,19 @@ export async function contentFacts(
   // The bot's top games carry its statistics reset and its oldest kept count, from which the
   // peaks and graphs count too.
   const marks = used.has("milestone");
+  // How late each bot feed's numbers are (fresh.ts, #1493): once it has counted, its answers are
+  // kept for as long as its boxes may draw them, and the zone is built again when they dim and
+  // leave.
+  const bot = await readBotFresh(deps.kv, botFeedsOf(used, marks), nowMs);
+  if (Object.keys(bot.late).length > 0) facts.botLate = bot.late;
+  if (bot.lagSince !== undefined && writes) feedLag.note("bot", ctx.tenant_id, bot.lagSince);
+  changes.push(...bot.changes);
+  // The 15-minute keep only while the counts are late: live, a read that fails is the read's own
+  // trouble, and its answer leaves after 5 minutes as before (kept-read.ts).
+  const keepMs = bot.late.presence === undefined ? undefined : BOT_GONE_MS;
   const hours =
     used.has("stats") || graphs || used.has("top_games") || marks
-      ? await readGameHours(deps.kv, deps.sources, ctx.tenant_id, nowMs)
+      ? await readGameHours(deps.kv, deps.sources, ctx.tenant_id, nowMs, keepMs)
       : null;
   const fromMs = hours?.fromMs ?? -Infinity;
   if (used.has("top_games") && hours !== null) {
@@ -279,8 +291,10 @@ export async function contentFacts(
   if (marks) {
     // From the reset on, not the window's sum: a window shorter than the event would miss marks.
     const { played, ...doors } = sinceTheDoors(hours?.answer ?? null, nowMs);
-    // The live `online` count, as the Right now box draws it; none once the bot's counts stopped.
-    const live = statsView(await readCounts(deps.kv, nowMs), null, ctx.time_zone, nowMs)?.online;
+    // The live `online` count, as the Right now box draws it; none once the bot's counts are late
+    // (#1493): a mark is reached by a count that is news.
+    const counted = bot.late.presence === undefined ? await readCounts(deps.kv, nowMs) : [];
+    const live = statsView(counted, null, ctx.time_zone, nowMs)?.online;
     const online = typeof live === "number" ? live : null;
     const counts = { online, hours: played };
     const reached = await deps.db.tenant((c) => recordMilestones(c, counts, nowMs, writes, milestoneMs)); // prettier-ignore
@@ -291,7 +305,8 @@ export async function contentFacts(
     if (hours?.changesAt != null) changes.push(hours.changesAt);
   }
   if (used.has("voice_rooms")) {
-    const voice = await readVoice(deps.kv, deps.sources, ctx.tenant_id, nowMs);
+    const voiceKeepMs = bot.asOf.voice === null ? undefined : BOT_GONE_MS;
+    const voice = await readVoice(deps.kv, deps.sources, ctx.tenant_id, nowMs, voiceKeepMs);
     facts.voice = voice.view;
     if (voice.changesAt !== null) changes.push(voice.changesAt);
   }

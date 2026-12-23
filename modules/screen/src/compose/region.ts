@@ -12,6 +12,7 @@ import type { PoolPlan } from "./pool-box.js";
 import { poolOrder } from "./pool-order.js";
 import { shuffled } from "./seeded.js";
 import { DEFAULT_TIMES } from "./times.js";
+import { BOT_LATE_MS, BOT_TYPES } from "./fresh.js";
 import { countdownFields, viewOf } from "./widgets.js";
 import type { View } from "./widgets.js";
 
@@ -122,7 +123,8 @@ export function region(
         clampDwell(source.rotate_seconds) ??
         input.facts.times?.box_turn_seconds ??
         DEFAULT_DWELL_S,
-      stale_after_seconds: null,
+      // The bot's boxes dim 2 minutes after its last count (fresh.ts, #1493).
+      stale_after_seconds: BOT_TYPES.has(entry.widget) ? BOT_LATE_MS / 1000 : null,
       view: viewOf(entry.widget, props, input.facts, entry.embed ?? null, wide),
       ...(entry.enabled === false ? { enabled: false as const } : {}),
     };
