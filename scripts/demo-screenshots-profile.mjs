@@ -94,13 +94,28 @@ const anotherEvent = (page) => {
 
 const COPIES = "#lanstage-copies + .lanstage-card .lanstage-list__row";
 
+/** Today's profile zip, fetched by the page itself: `page.request` resolves the event's host name
+ * through Node, which can't always resolve `demo.localhost`, while the browser maps it. */
+async function todaysProfile(page) {
+  const today = await page.evaluate(async () => {
+    const answer = await fetch("/api/admin/profile");
+    if (!answer.ok) return { status: answer.status };
+    const bytes = new Uint8Array(await answer.arrayBuffer());
+    let text = "";
+    for (let at = 0; at < bytes.length; at += 0x8000)
+      text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+    return { status: answer.status, base64: btoa(text) };
+  });
+  if (today.base64 === undefined) throw new Error(`the profile's download answered ${today.status}`);
+  return Buffer.from(today.base64, "base64");
+}
+
 /** Loads today's own profile until the page lists two copies saved before a load. */
 const twoCopies = async (page) => {
   for (let n = 0; n < 2 && (await page.locator(COPIES).count()) < 2; n += 1) {
-    const today = await page.request.get(new URL("/api/admin/profile", page.url()).href);
-    if (!today.ok()) throw new Error(`the profile's download answered ${today.status()}`);
+    const today = await todaysProfile(page);
     await page.goto(new URL("/admin/profile/upload", page.url()).href);
-    await asked(page, await today.body(), (p) => p.locator("#lanstage-ask"));
+    await asked(page, today, (p) => p.locator("#lanstage-ask"));
     await page.getByRole("button", { name: "Load and replace" }).click();
     await page.waitForURL(/\/admin\/profile\?message=/);
   }
