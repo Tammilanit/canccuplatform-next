@@ -70,6 +70,17 @@ def asset_paths(document: dict[str, Any]) -> list[str]:
     return paths
 
 
+def without_missing(document: dict[str, Any], directory: Path) -> dict[str, Any]:
+    """`document` without the logos and sounds whose files `directory` lacks: such a profile
+    shows the same as the one naming them, and every check that refuses a missing file passes."""
+    found = dict(document)
+    for section in ("logos", "sounds"):
+        value = document.get(section)
+        if isinstance(value, dict):
+            found[section] = {k: p for k, p in value.items() if (directory / str(p)).is_file()}
+    return found
+
+
 def validate(document: dict[str, Any], validator: Draft202012Validator) -> None:
     errors = sorted(validator.iter_errors(document), key=lambda e: list(e.absolute_path))
     if errors:

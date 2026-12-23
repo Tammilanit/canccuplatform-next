@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import asyncpg
+import httpx
 import pytest
 from conftest import START, World, owner_and_member
 from forget_seeds import GONE, KEPT, T0, seed_event, seed_person, seed_platform
@@ -28,7 +29,12 @@ from lanstage_admin.auth_db import PgAuthStore
 from lanstage_admin.db import MemoryStore, PgStore, ProfileEvent, SettingsChange
 from lanstage_admin.fix_db import PgFixStore
 from lanstage_admin.forget import Forget
-from lanstage_admin.forget_db import EVENT_DOCUMENTS, PLATFORM_DOCUMENTS
+from lanstage_admin.forget_db import (
+    EVENT_DOCUMENTS,
+    EVENT_TABLES,
+    EVENT_WHO,
+    PLATFORM_DOCUMENTS,
+)
 
 URL = os.environ.get("LANSTAGE_DATABASE_URL")
 PERSON_COLUMNS = ("user_id", "actor_user_id")
@@ -209,6 +215,30 @@ async def test_a_deleted_person_leaves_no_trace_in_any_admin_table(
     assert [(e.what, e.actor_user_id) for e in history] == [("saved", None)]
     assert [c.actor_user_id for c in changes] == [None]
     assert await auth.user(GONE) is None
+
+
+async def test_a_deleted_person_s_account_and_platform_rows_go_before_tenants_is_asked(
+    pool: asyncpg.Pool, tmp_path: Path
+) -> None:
+    # Signed out first, so they can't write their id back into rows already cleared; and gone
+    # even when tenants does not answer the list of events, whose rows the bus retries (#1538).
+    async with pool.acquire() as conn:
+        await seed_person(conn, GONE, None)
+        await seed_event(conn, "one", GONE)
+        await seed_platform(conn, GONE)
+    forget, auth = forgetter(pool, tmp_path, [])
+
+    async def tenants_down() -> list[str]:
+        assert await auth.user(GONE) is None
+        raise httpx.ConnectError("tenants did not answer")
+
+    forget.events = tenants_down
+    with pytest.raises(httpx.ConnectError):
+        await forget.on_tenants_event(deleted("user", user_id=GONE))
+    async with pool.acquire() as conn:
+        left = set(await naming(conn, GONE))
+    event_tables = {t for t, _ in (*EVENT_WHO, *EVENT_DOCUMENTS)} | set(EVENT_TABLES)
+    assert left and left <= event_tables, left - event_tables
 
 
 async def test_the_pages_open_once_who_is_forgotten(

@@ -1,5 +1,4 @@
 /** A fake of admin's settings API, as the Food settings page calls it as the person. */
-import { mayReadSettings, mayWriteSettings } from "@lanstage/kit";
 import type { AppDeps } from "../src/http.js";
 
 /** Admin's settings API for the Food settings page: one event's pizza settings, versioned. */
@@ -11,6 +10,17 @@ export interface AdminSettings {
   readStatus?: number;
   /** The event's alert webhook, as admin's `GET /api/admin/alerts/webhook` answers it (#1303). */
   alertWebhook?: { set: boolean; last4: string | null };
+}
+
+/** Admin's server rule (#746, contracts/admin.md, Settings), written out here and not taken from
+ * the kit: the Food tab draws its form by the kit's rule, so a kit that drifted from admin's check
+ * must fail these tests, not move with them (#1538). */
+function adminAllows(method: string, rights: string[]): boolean {
+  const write = rights.includes("admin.settings.write") || rights.includes("pizza.settings.write");
+  if (method !== "GET") return write;
+  return (
+    write || rights.includes("admin.settings.read") || rights.some((r) => r.startsWith("pizza."))
+  );
 }
 
 export function fakeAdminSettings(
@@ -29,9 +39,7 @@ export function fakeAdminSettings(
             ? status(503, { error: { code: "unavailable", message: "down" } })
             : status(200, store.alertWebhook);
       if (path !== "/api/admin/settings/pizza") return status(404, {});
-      // Admin's rule (#746): organisers and Food's lead write, the rest of Food's crew read.
-      const may = method === "GET" ? mayReadSettings : mayWriteSettings;
-      if (!may(new Set(rights), "pizza"))
+      if (!adminAllows(method, rights))
         return status(403, { error: { code: "missing_right", message: "needs a right" } });
       if (method === "GET" && store.readStatus !== undefined)
         return status(store.readStatus, { error: { code: "not_found", message: "no" } });

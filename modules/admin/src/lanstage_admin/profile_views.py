@@ -9,7 +9,7 @@ from lanstage_kit import KitError
 from lanstage_kit.ui import esc, icon, notice
 
 from .pages import BASE
-from .profile_changes import KEPT
+from .profile_changes import KEPT, KEPT_PUBLISHED
 
 DOWNLOAD = '<a class="lanstage-button lanstage-button--secondary" href="/api/admin/profile" '
 DOWNLOAD += f'download="profile.zip">{icon("download")}'
@@ -173,17 +173,20 @@ def ask(
     form: str,
     problem: str = "",
     folder: bool = False,
+    published: bool = False,
 ) -> str:
-    """The question before a load: what it replaces part by part, what it never touches, that
-    today's setup (`copied`) and the event folder's save (`folder`) are saved first; the danger
-    button last. `form` (hidden, so it takes no line) is what the button sends."""
+    """The question before a load: what it replaces part by part, what it never touches (with
+    `published`, the look published in Theming too), that today's setup (`copied`) and the event
+    folder's save (`folder`) are saved first; the danger button last. `form` (hidden, so it takes
+    no line) is what the button sends."""
     said = {(True, False): SAVED_FIRST, (True, True): SAVED_BOTH, (False, True): SAVED_FOLDER}
     saved = said.get((copied, folder))
     first = f'<p class="lanstage-muted lanstage-small">{esc(saved)}</p>' if saved else ""
+    kept = f"{KEPT} {KEPT_PUBLISHED}" if published else KEPT
     return (
         f'{problem}<section class="lanstage-card lanstage-dialog" aria-labelledby="lanstage-ask">'
         f'<h2 class="lanstage-card__title" id="lanstage-ask">{esc(title)}</h2>{_replaced(rows)}'
-        f"{notice('ok', 'Never touched:', KEPT)}{first}{form}"
+        f"{notice('ok', 'Never touched:', kept)}{first}{form}"
         '<div class="lanstage-dialog__actions">'
         f'<a class="lanstage-button lanstage-button--secondary" href="{BASE}/profile">Cancel</a>'
         '<button class="lanstage-button lanstage-button--danger" form="lanstage-replace">'

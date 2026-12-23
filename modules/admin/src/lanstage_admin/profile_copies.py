@@ -43,6 +43,11 @@ OF_FOLDER = "folder"
 
 log = logging.getLogger("lanstage.admin")
 
+# The copies of loads still running in this container. Another load of the same event that ends
+# first prunes, and must leave these: they are the running load's way back (#1538). Loads in two
+# containers at once are not covered; they already race on the event folder itself.
+_RUNNING: set[str] = set()
+
 
 class CopyFailed(KitError):
     status = 503
@@ -98,6 +103,7 @@ class Copies:
                     saved.append(await self._keep(actor, before, OF_FOLDER, self._folder_zip))
                 copy = await self.save(actor, before, zone)
                 saved += [copy] if copy else []
+            _RUNNING.update(c.id for c in saved)
             yield saved
         except BaseException:
             if not LOAD_CHANGED.get():
@@ -105,6 +111,7 @@ class Copies:
                     await asyncio.to_thread(self._drop, copy)
             raise
         finally:
+            _RUNNING.difference_update(c.id for c in saved)
             LOAD_CHANGED.reset(changed)
         await asyncio.to_thread(self._prune, {c.id for c in saved})
 
@@ -198,10 +205,11 @@ class Copies:
 
     def _prune(self, own: set[str]) -> None:
         """Keep the KEEP newest, always with this load's `own` among them, whatever the clocks
-        say of the rest; a failure here leaves one copy too many, never a load undone."""
+        say of the rest, and the copies of loads still running; a failure here leaves one copy
+        too many, never a load undone."""
         listed = self._list()
         others = [c.id for c in listed if c.id not in own]
-        kept = own | set(others[: max(KEEP - len(own), 0)])
+        kept = own | _RUNNING | set(others[: max(KEEP - len(own), 0)])
         dropped = {c.id for c in listed} - kept
         stray = time.time() - STRAY_S
         with contextlib.suppress(OSError):

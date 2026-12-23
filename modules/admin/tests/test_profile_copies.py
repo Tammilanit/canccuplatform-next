@@ -4,6 +4,7 @@ U8 A)."""
 
 from __future__ import annotations
 
+import asyncio
 import re
 import shutil
 import zipfile
@@ -16,7 +17,7 @@ from conftest import ROOT, World, owner_and_member
 from lanstage_kit import tenant_scope
 from test_profile_pages import demo_zip
 
-from lanstage_admin.profile_copies import KEEP
+from lanstage_admin.profile_copies import KEEP, Copies
 
 ORIGIN = {"origin": "https://admin.example.test"}
 FILE = {"profile": ("profile.zip", demo_zip(), "application/zip")}
@@ -239,3 +240,43 @@ async def test_a_load_that_fails_keeps_the_older_copies_and_drops_its_own(
         r = await browser.post("/admin/profile/upload", data={"staged": token[1]}, headers=ORIGIN)
     assert r.status_code == 403 and await rotation(world) == 50
     assert sorted(p.name for p in copies_root(world).iterdir()) == before
+
+
+async def test_a_copy_of_a_setup_with_a_missing_file_can_be_loaded(
+    world: World, event: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # A folder load only warns about a missing file, so the setup can name one; its copy must
+    # still pass the check a copy's load goes through (#1538).
+    owner, _ = await owner_and_member(world, caplog)
+    browser = world.browser(owner)
+    await load(browser)
+    (event / "assets/sounds/chime.wav").unlink()
+    await rotation(world, 30)
+    assert (await load(browser)).status_code == 303
+    page = (await browser.get("/admin/profile")).text
+    action = re.search(r'action="(/admin/profile/copies/[\w-]+)"', page)
+    assert action is not None
+    r = await browser.post(action[1], headers=ORIGIN)
+    assert r.status_code == 200 and ": 15 becomes 30" in r.text
+    # The sound is missing today as it was then: loading the copy changes no sounds.
+    assert ">Sounds<" not in r.text
+    token = re.search(r'name="staged" value="([\w-]+)"', r.text)
+    assert token is not None
+    r = await browser.post("/admin/profile/upload", data={"staged": token[1]}, headers=ORIGIN)
+    assert r.status_code == 303 and await rotation(world) == 30
+
+
+async def test_a_load_that_ends_first_leaves_a_running_load_s_copies(
+    world: World, event: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Two loads of one event overlap: the one that ends first prunes, and must not take the
+    # copies of the one still running, which are its only way back (#1538).
+    owner, _ = await owner_and_member(world, caplog)
+    await load(world.browser(owner))
+    store = Copies(world.service)
+    with tenant_scope("demo"):
+        async with store.around("u_test", "Demo Event", "Europe/Helsinki") as running:
+            others = [await store.save("u_test", "Demo Event", "UTC") for _ in range(KEEP)]
+            await asyncio.to_thread(store._prune, {c.id for c in others if c})
+            listed = {c.id for c in await store.list()}
+            assert {c.id for c in running} <= listed
