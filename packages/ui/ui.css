@@ -22,6 +22,9 @@
     --lanstage-border-width: 1px;
     --lanstage-gap: 1rem;
     --lanstage-safe-inset: 48px;
+    /* The browser's own controls (a date field's calendar icon and picker, scrollbars) in the
+       defaults' dark; an event's token CSS sets its theme's own scheme (contracts/theming.md). */
+    color-scheme: dark;
   }
   /* The superadmin console (lanstage_kit.ui_platform) has no event, so no theme: it wears the
      default theme's navy and cyan (events/demo/themes/default), as the crew's pages do by default
@@ -162,7 +165,8 @@
    * custom properties are unset and the logo draws as before.
    */
   .lanstage-header__logo,
-  .lanstage-poster__logo {
+  .lanstage-poster__logo,
+  .lanstage-look__logo {
     box-sizing: content-box;
     height: var(--lanstage-logo-height);
     padding: calc(var(--lanstage-logo-height) * var(--lanstage-logo-plate-padding, 0));
@@ -933,6 +937,78 @@
     .lanstage-split__side {
       display: block;
     }
+  }
+  /* The Event page (#1522, the admin control room pack's sheet 07): what an organiser looks at
+     first in two columns on a PC (A), the rest below, one column on a phone (B). Each column is
+     its own block, so the reading and the tab order run down the left column first. */
+  .lanstage-event__columns,
+  .lanstage-event__column,
+  .lanstage-event__rest {
+    display: grid;
+    gap: var(--lanstage-gap);
+    align-content: start;
+    min-width: 0;
+  }
+  @media (min-width: 1100px) {
+    .lanstage-event__columns {
+      /* lanstage-grid: fixed form — the Event page's two columns of sections, sheet 07 A */
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  /* The Event page's Look: the logo large on its plate, the theme's name and main colours. */
+  .lanstage-look {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+  .lanstage-look__plate {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 7rem;
+    height: 7rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: calc(var(--lanstage-radius) + 2px);
+    background: var(--lanstage-tint);
+  }
+  .lanstage-look__logo {
+    --lanstage-logo-height: 4rem;
+    display: block;
+    width: auto;
+    max-width: 5.5rem;
+    object-fit: contain;
+  }
+  .lanstage-look__about {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+  .lanstage-look__title {
+    margin: 0;
+    font-weight: 600;
+  }
+  .lanstage-look__name {
+    margin: 0.125rem 0 0;
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .lanstage-look__swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.75rem 0 1rem;
+    padding: 0;
+    list-style: none;
+  }
+  .lanstage-look__swatch {
+    display: block;
+    width: 1.75rem;
+    height: 1.75rem;
+    overflow: hidden;
+    border: var(--lanstage-border-width) solid var(--lanstage-line-field);
+    border-radius: calc(var(--lanstage-radius) - 2px);
   }
   .lanstage-history {
     display: grid;

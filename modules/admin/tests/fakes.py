@@ -1,4 +1,5 @@
-"""The owners admin's pages call, faked: tenants' event API and Screen's zone list (#782)."""
+"""The owners admin's pages call, faked: tenants' event API, Screen's zone list (#782) and
+theming's current theme (#1522)."""
 
 from __future__ import annotations
 
@@ -201,6 +202,39 @@ class FakeScreen:
         if self.down:
             raise httpx.ConnectTimeout("screen is down", request=request)
         return httpx.Response(200, json={"zones": self.zones})
+
+
+@dataclass
+class FakeTheming:
+    """Theming's `GET /api/theming/current`, as the Event page's Look reads it (#1522), in the
+    platform's default colours; `down` never answers."""
+
+    current: dict[str, Any] = field(
+        default_factory=lambda: {
+            "revision": 2,
+            "name": "Level up",
+            "tokens": {
+                "colors": {
+                    "background": "#0b0d1a",
+                    "surface": "#161a2e",
+                    "border": "#343c66",
+                    "text": "#f3f5ff",
+                    "primary": "#3ddcff",
+                    "accent": "#b98cff",
+                }
+            },
+        }
+    )
+    down: bool = False
+    seen: list[httpx.Request] = field(default_factory=list)
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.seen.append(request)
+        if self.down:
+            raise httpx.ConnectTimeout("theming is down", request=request)
+        if request.url.path != "/api/theming/current":
+            return httpx.Response(404, json={"error": {"code": "not_found", "message": "no"}})
+        return httpx.Response(200, json=self.current)
 
 
 @dataclass

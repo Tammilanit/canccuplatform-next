@@ -57,6 +57,8 @@ class EventData:
     """Parts being switched off and what was typed: the Modules card asks first (#745)."""
     language: Any = None
     """Admin's `language` setting (event_language.Language), None without admin's settings."""
+    theme: Mapping[str, Any] | None = None
+    """Theming's current theme (`GET /api/theming/current`) for the Look (#1522)."""
 
 
 def status(data: EventData, key: str, retry: Retry | None) -> str:

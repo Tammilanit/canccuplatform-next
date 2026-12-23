@@ -32,6 +32,7 @@ const base = new URL(opts.base);
 const port = base.port ? `:${base.port}` : "";
 const DESK = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
+const WIDE = { width: 1440, height: 900 };
 const NO_ROLE = "lanstage_session=demo-no-role"; // demo-screenshots-front.sql
 // Holds the tenants rights the Event page edits with (deploy/compose.ci.yml), so its sections
 // are forms; demo-ci reads them only.
@@ -216,9 +217,14 @@ const SHOTS = [
       ],
     ].map(([name, ...rest]) => [`${name}${phone}`, ...rest]);
   }),
-  // The Event page as an event admin sees it: Basics, Venue and Modules open for editing (#782).
-  ...[DESK, PHONE].map((viewport) => [
-    `admin-event-edit${viewport === PHONE ? "-phone" : ""}`,
+  // The Event page as an event admin sees it: Basics, Venue and Modules open for editing (#782),
+  // and at 1440 px beside sheet 07 A (#1522); admin-event-wide is one who may not edit them all.
+  ...[
+    ["", DESK],
+    ["-phone", PHONE],
+    ["-wide", WIDE],
+  ].map(([suffix, viewport]) => [
+    `admin-event-edit${suffix}`,
     "/admin/event",
     viewport,
     { cookie: EVENT_ADMIN, text: "Type to search" },

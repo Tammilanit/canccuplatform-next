@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { assertTenantIsolation } from "@lanstage/kit/testing";
-import { platformTokens } from "../src/tokens.js";
+import { adminTokens, fillTokens, platformTokens, tokensCss } from "../src/tokens.js";
 import { DATABASE_URL, OUTSIDE_IP, code, get, harness, seedRevision } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
@@ -129,6 +129,21 @@ describe.skipIf(!DATABASE_URL)("theming core", () => {
       expect(res.headers["x-content-type-options"]).toBe("nosniff");
       expect(res.headers["cross-origin-resource-policy"]).toBe("same-origin");
       expect(res.headers["content-security-policy"]).toBeUndefined();
+    });
+
+    it("adds the scheme to a revision's token CSS stored before #1522 (#1522)", async () => {
+      const light = { colors: { background: "#f6f7fb", text: "#14161f" } };
+      const old = await seedRevision(h, "beta", 2, light, { noScheme: true });
+      const tokens = await get(h, `/theming/a/${old.tokensCss}`, { host: "beta.test" });
+      expect(tokens.body.match(/color-scheme: \w+/g)).toEqual(["color-scheme: light"]);
+      const admin = await get(h, `/theming/a/${old.adminCss}`, { host: "beta.test" });
+      const scheme = /color-scheme: \w+/.exec(tokensCss(adminTokens(fillTokens(light))))?.[0];
+      expect(admin.body.match(/color-scheme: \w+/g)).toEqual([scheme]);
+      // A theme's own CSS is no token CSS: served as stored.
+      const own = await seedRevision(h, "beta", 3, {}, { css: Buffer.from(".t-b{}") });
+      expect((await get(h, `/theming/a/${own.css ?? ""}`, { host: "beta.test" })).body).toBe(
+        ".t-b{}",
+      );
     });
 
     it("never serves another event's file", async () => {

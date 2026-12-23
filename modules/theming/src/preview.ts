@@ -31,7 +31,7 @@ import { referenced, sendFile } from "./routes.js";
 import { SANDBOX } from "./sandbox.js";
 import { SERVED, THEMING_VERSION, colorInt, currentRevision } from "./theme.js";
 import type { ResolvedTheme } from "./theme.js";
-import { manifestCss, manifestTokens } from "./tokens.js";
+import { adminTokens, manifestCss, manifestTokens, withScheme } from "./tokens.js";
 import type { RightsChecker } from "@lanstage/kit";
 
 export interface PreviewDeps {
@@ -87,6 +87,7 @@ async function resolvedDraft(
   const draftKey = (rows[0] as { draft_key: string }).draft_key;
   return {
     revision: null,
+    ...(typeof m.name === "string" ? { name: m.name } : {}),
     theming_version: THEMING_VERSION,
     tokens,
     tokens_css_url: `${base}tokens.css${v}`,
@@ -197,14 +198,17 @@ export function keyRoutes(app: FastifyInstance, deps: PreviewDeps): void {
     const { theme, files } = await currentRevision(deps.db, deps.profile);
     const url = file === "tokens.css" ? theme.tokens_css_url : theme.admin_tokens_css_url;
     const name = url.slice(SERVED.length);
-    const etag = `"${name.slice(0, 64)}"`;
+    const bytes = files.get(name) ?? (await deps.files.read(name));
+    if (bytes === undefined) throw notFound();
+    const tokens = file === "tokens.css" ? theme.tokens : adminTokens(theme.tokens);
+    const css = withScheme(bytes.toString("utf8"), tokens);
+    // Of the bytes served, not the stored name: a scheme added to an old file changes it.
+    const etag = `"${sha256(css)}"`;
     void reply.header("etag", etag);
     if (request.headers["if-none-match"] === etag) {
       return reply.status(304).header("cache-control", "no-cache").send();
     }
-    const bytes = files.get(name) ?? (await deps.files.read(name));
-    if (bytes === undefined) throw notFound();
-    return cssReply(reply, bytes.toString("utf8"), "no-cache");
+    return cssReply(reply, css, "no-cache");
   });
 }
 

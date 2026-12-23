@@ -44,15 +44,57 @@ async def test_the_language_is_a_dropdown_of_the_declared_languages(
     assert 'action="/admin/event/language"' in language
 
 
-async def test_the_look_shows_the_logo_and_leads_to_the_theme_studio(
+async def test_the_look_shows_the_logo_large_the_theme_s_name_and_colours(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
     look = section(await event_page(world, caplog), "look")
     assert (
-        '<img class="lanstage-header__logo" src="/theming/logo" alt="The event&#x27;s logo">'
-        in look
+        '<img class="lanstage-look__logo" src="/theming/logo" alt="The event&#x27;s logo">' in look
     )
+    assert "Theme: Level up" in look
+    # The brand's two colours first, then the grounds, which a dark card nearly hides.
+    swatches = re.findall(r'lanstage-look__swatch".*?fill="(#\w+)"', look)
+    assert swatches == ["#3ddcff", "#b98cff", "#161a2e", "#0b0d1a"]
+    assert "Primary #3ddcff" in look and "Background #0b0d1a" in look
     assert 'href="/theming/studio/">Open Theme studio' in look
+
+
+async def test_the_look_reads_theming_as_the_person_on_the_event_s_hostname(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    await event_page(world, caplog)
+    read = world.theming.seen[-1]
+    assert str(read.url) == "http://theming/api/theming/current"
+    assert read.headers["host"] == "admin.example.test"
+    assert "lanstage_session=" in read.headers["cookie"]
+
+
+async def test_without_theming_s_answer_the_look_keeps_the_logo_and_the_way_to_the_studio(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    world.theming.down = True
+    look = section(await event_page(world, caplog), "look")
+    assert "The theme didn&#x27;t answer" in look
+    assert 'src="/theming/logo"' in look and "Open Theme studio" in look
+    assert "lanstage-look__swatch" not in look
+
+
+async def test_a_theme_without_a_name_is_called_the_event_s_own(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    del world.theming.current["name"]
+    look = section(await event_page(world, caplog), "look")
+    assert "Theme: the event&#x27;s own" in look
+    assert len(re.findall('class="lanstage-look__swatch"', look)) == 4
+
+
+def test_before_a_theme_is_published_the_look_names_the_platform_s_default() -> None:
+    colours = {"background": "#0f172a", "primary": "#3b82f6", "accent": "not a colour"}
+    data = EventData(theme={"revision": 0, "tokens": {"colors": colours}})
+    look = section(event_view(reader(), data), "look")
+    assert "Theme: the platform&#x27;s default" in look
+    # Only what is a colour is drawn: theming's answer goes into an attribute.
+    assert re.findall(r'fill="([^"]*)"', look) == ["#3b82f6", "#0f172a"]
 
 
 async def test_saving_the_language_stores_admin_s_setting_and_nothing_else(

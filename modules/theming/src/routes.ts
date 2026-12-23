@@ -14,6 +14,8 @@ import type { FileStore } from "./files.js";
 import { needs, notFound, tenantOf } from "./http.js";
 import type { ProfileSource } from "./profile.js";
 import { currentTheme, revisionZero } from "./theme.js";
+import { adminTokens, withScheme } from "./tokens.js";
+import type { Tokens } from "./tokens.js";
 
 export interface RouteDeps {
   db: Db;
@@ -131,6 +133,26 @@ export function referenced(db: Db, name: string, draft: boolean): Promise<boolea
   });
 }
 
+/**
+ * A revision's token CSS stored before #1522 gains its scheme (withScheme); any other file is sent
+ * as stored. Only a CSS file without the line costs the lookup. The added line depends on the
+ * stored revision alone, so the address still always serves the same bytes.
+ */
+async function servedTokensCss(db: Db, name: string, bytes: Buffer): Promise<Buffer> {
+  if (extOf(name) !== "css" || bytes.includes("color-scheme:")) return bytes;
+  const row = await db.tenant(async (c) => {
+    const { rows } = await c.query(
+      `SELECT tokens, tokens_css = $1 AS own FROM theming_revisions
+        WHERE tokens_css = $1 OR admin_tokens_css = $1 LIMIT 1`,
+      [name],
+    );
+    return rows[0] as { tokens: Tokens; own: boolean } | undefined;
+  });
+  if (row === undefined) return bytes;
+  const tokens = row.own ? row.tokens : adminTokens(row.tokens);
+  return Buffer.from(withScheme(bytes.toString("utf8"), tokens));
+}
+
 export function themeRoutes(app: FastifyInstance, deps: RouteDeps): void {
   app.get("/api/theming/current", async (request, reply) => {
     await checkReader(request, deps.rights);
@@ -150,7 +172,7 @@ export function themeRoutes(app: FastifyInstance, deps: RouteDeps): void {
       ? await deps.files.read(name)
       : undefined;
     if (bytes === undefined) throw notFound();
-    return sendFile(reply, name, bytes, IMMUTABLE);
+    return sendFile(reply, name, await servedTokensCss(deps.db, name, bytes), IMMUTABLE);
   });
 
   app.get<{ Params: { file: string } }>(

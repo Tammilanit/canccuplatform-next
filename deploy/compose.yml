@@ -404,6 +404,8 @@ services:
       LANSTAGE_TENANTS_URL: http://tenants:8080
       # The home lists the event's zones from Screen (#782); it renders without them.
       LANSTAGE_SCREEN_URL: http://screen:8080
+      # The Event page's Look names the theme and its colours (#1522); it renders without them.
+      LANSTAGE_THEMING_URL: http://theming:8080
       # The alert engine reads the event's quiet hours (#1302); the control center and the crew desk
       # read the run of show, and each part's status for its tile (#744).
       LANSTAGE_AGENDA_URL: http://agenda:8080

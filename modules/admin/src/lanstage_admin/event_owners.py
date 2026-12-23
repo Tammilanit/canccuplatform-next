@@ -105,6 +105,15 @@ class TenantsApi:
         return answer, 200
 
 
+class ThemingApi(TenantsApi):
+    """Theming's current theme for the Event page's Look (#1522), read as tenants' event is: on
+    the request's hostname with the person's cookie, since theming lets in whom the event's
+    info-page mode does (contracts/theming.md, Reading the current theme)."""
+
+    async def current(self, request: Request) -> dict[str, Any] | None:
+        return await self.read(request, "/api/theming/current")
+
+
 class ScreenApi:
     """Screen's internal zone list (contracts/screen.md, Internal), as admin's service."""
 

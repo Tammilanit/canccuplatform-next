@@ -2,20 +2,23 @@
 
 The language is admin's own `language` setting: its section draws the settings form's control
 (#732) and saves through admin's settings with their version, so a conflict keeps what was typed
-(E3). The look is theming's: the section shows the event's logo by theming's one address and
-leads to the Theme studio, where the logo and theme are chosen.
+(E3). The look is theming's: the section shows the event's logo by theming's one address, the
+current theme's name and main colours as theming answers them to the person (#1522), and leads to
+the Theme studio, where the logo and theme are chosen.
 
 The time zone, admin's other "Time and language" setting, stays in Basics: it is the event
 record's own value (#891), and the start and end typed beside it are read in it."""
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+import re
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
 from lanstage_kit import KitError
 from lanstage_kit.rights import Session
+from lanstage_kit.ui import esc, notice
 from lanstage_kit.ui_base import LOGO_URL
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
@@ -59,15 +62,56 @@ def language_section(session: Session, data: EventData, retry: Retry | None) -> 
     return card(KEY, "Language", head, form=form, version="settings_version")
 
 
-def look_section() -> str:
+# The look at a glance (sheet 07 A): the brand's two colours first, then the grounds, which on
+# the card (itself drawn in the theme's surface) show little more than their edge.
+MAIN_COLOURS = (
+    ("primary", "Primary"),
+    ("accent", "Accent"),
+    ("surface", "Surface"),
+    ("background", "Background"),
+)
+HEX = re.compile(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?")
+
+
+def _swatch(name: str, hex_: str) -> str:
+    # An SVG fill, not a style attribute: the pages' CSP refuses inline styles.
+    return (
+        f'<li><svg class="lanstage-look__swatch" viewBox="0 0 1 1" aria-hidden="true">'
+        f'<rect width="1" height="1" fill="{esc(hex_)}"/></svg>'
+        f'<span class="lanstage-sr-only">{esc(name)} {esc(hex_)}</span></li>'
+    )
+
+
+def _theme_words(theme: Mapping[str, Any] | None) -> str:
+    if theme is None:
+        return notice("warn", "The theme didn't answer.", "The logo and the studio still work.")
+    name = theme.get("name")
+    if not (isinstance(name, str) and name):
+        name = "the platform's default" if theme.get("revision") == 0 else "the event's own"
+    tokens = theme.get("tokens")
+    colours = tokens.get("colors", {}) if isinstance(tokens, Mapping) else {}
+    colours = colours if isinstance(colours, Mapping) else {}
+    swatches = "".join(
+        _swatch(label, str(colours[key]))
+        for key, label in MAIN_COLOURS
+        if HEX.fullmatch(str(colours.get(key, "")))
+    )
+    return (
+        f'<p class="lanstage-look__name">Theme: {esc(name)}</p>'
+        f'<ul class="lanstage-look__swatches" aria-label="Its main colours">{swatches}</ul>'
+    )
+
+
+def look_section(data: EventData) -> str:
     return card(
         "look",
         "Look",
-        f'<div class="lanstage-cluster"><img class="lanstage-header__logo" src="{LOGO_URL}" '
-        'alt="The event&#x27;s logo"><p>The logo, colours and type of every page and screen, '
-        "chosen in the Theme studio.</p></div>"
+        '<div class="lanstage-look"><div class="lanstage-look__plate">'
+        f'<img class="lanstage-look__logo" src="{LOGO_URL}" alt="The event&#x27;s logo"></div>'
+        '<div class="lanstage-look__about"><p class="lanstage-look__title">Logo and theme</p>'
+        f"{_theme_words(data.theme)}"
         f'<p><a class="lanstage-button lanstage-button--secondary" href="{STUDIO}">'
-        "Open Theme studio →</a></p>",
+        "Open Theme studio →</a></p></div></div>",
     )
 
 

@@ -1,5 +1,6 @@
 // The draft on a screen and the current tokens for pages (contracts/theming.md, Draft, preview,
 // publish: On a screen; Reading the current theme: The current tokens, for pages; #432, #444).
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { withTenant } from "@lanstage/kit";
 import {
@@ -13,6 +14,7 @@ import {
   send,
 } from "./helpers.js";
 import type { Harness } from "./helpers.js";
+import { adminTokens, fillTokens, tokensCss } from "../src/tokens.js";
 
 describe.skipIf(!DATABASE_URL)("a preview key to the draft", () => {
   let h: Harness;
@@ -77,6 +79,7 @@ describe.skipIf(!DATABASE_URL)("a preview key to the draft", () => {
     const theme = res.json<Record<string, unknown>>();
     expect(theme).toMatchObject({
       revision: null,
+      name: "Default",
       tokens: { colors: { primary: "#ff9a3c" } },
       tokens_css_url: `/theming/preview/${key}/tokens.css?v=${version}`,
       layouts: [],
@@ -162,6 +165,21 @@ describe.skipIf(!DATABASE_URL)("the current tokens for pages", () => {
     const zero = await get(h, "/theming/current/admin-tokens.css", { host: "venue.test" });
     expect(zero.body).toContain(":root");
     expect(h.profileReads).toEqual(["venue"]);
+  });
+
+  it("adds the scheme to token CSS stored before #1522, by the background's lightness", async () => {
+    // ui.css defaults to dark controls; a light theme published earlier must override that.
+    const daylight = { colors: { background: "#f6f7fb", text: "#14161f" } };
+    await seedRevision(h, "zeta", 2, daylight, { noScheme: true });
+    const tokens = await get(h, "/theming/current/tokens.css", { host: "zeta.test" });
+    expect(tokens.body).toContain("#f6f7fb");
+    expect(tokens.body.match(/color-scheme: \w+/g)).toEqual(["color-scheme: light"]);
+    const admin = await get(h, "/theming/current/admin-tokens.css", { host: "zeta.test" });
+    const scheme = /color-scheme: \w+/.exec(tokensCss(adminTokens(fillTokens(daylight))))?.[0];
+    expect(admin.body.match(/color-scheme: \w+/g)).toEqual([scheme]);
+    // The ETag follows the bytes served, so a page that cached the old file loads the new one.
+    const hash = createHash("sha256").update(tokens.body).digest("hex");
+    expect(tokens.headers.etag).toBe(`"${hash}"`);
   });
 
   it("answers 304 to the ETag it gave, and 404 for any other name", async () => {

@@ -1294,6 +1294,9 @@ components:
             profile's `theme`); `null` on a draft preview, which is no revision.
           type: [integer, "null"]
           minimum: 0
+        name:
+          description: The manifest's name, when it has one (theme.schema.json); absent at revision 0.
+          type: string
         published_at:
           type: string
           format: date-time
@@ -1304,7 +1307,9 @@ components:
         tokens:
           $ref: "#/components/schemas/Tokens"
         tokens_css_url:
-          description: A `:root` block of the tokens plus the `@font-face` rules; for every surface.
+          description: |
+            A `:root` block of the tokens, with `color-scheme` (`dark` or `light`, by the background's lightness),
+            plus the `@font-face` rules; for every surface.
           type: string
         admin_tokens_css_url:
           description: |
