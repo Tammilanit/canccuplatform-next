@@ -224,6 +224,21 @@ describe.skipIf(!DATABASE_URL)("the screens' read: heats, countdowns, correction
     expect((await feed()).struck).toEqual([expect.objectContaining({ id: later.id })]);
   });
 
+  test("a Test Cup's hold a week ahead and its put-back are no postponement", async () => {
+    const held = await heat("Heat 1", 150);
+    // As the Test Cup's driver moves it (test-run/hold.ts): the times, and the history's delay.
+    const shift = async (minutes: number) => {
+      await pool.query(`UPDATE tournament_sessions SET starts_at = starts_at + make_interval(mins => $2) WHERE id = $1`, [held.id, minutes]); // prettier-ignore
+      await pool.query(`INSERT INTO tournament_history (tenant_id, tournament_id, session_id, action, actor_name, at, data) VALUES ('demo', $1, $2, 'session.delayed', 'Test run', $3, $4)`, [held.tournament_id, held.id, w.now, { minutes }]); // prettier-ignore
+    };
+    w.now = at(10);
+    await shift(7 * 24 * 60);
+    expect((await feed()).struck).toEqual([]);
+    w.now = at(12);
+    await shift(2 - 7 * 24 * 60);
+    expect((await feed()).struck).toEqual([]);
+  });
+
   test("each tournament on its own, for a box tied to one", async () => {
     await played("Heat 1", 90);
     const made = await w.call("lead", "POST", "/api/tournament/tournaments", { name: "Kids Cup" });

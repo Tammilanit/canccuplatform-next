@@ -37,9 +37,11 @@ type StruckRow = SessionRow & { action: string; at: Date; data: { minutes?: numb
 
 /**
  * Each session cancelled or postponed in the last ten minutes while it was still ahead, its
- * latest change only: `was_starts_at` is its start before the change.
+ * latest change only: `was_starts_at` is its start before the change. A postponement moves it
+ * later and keeps it within the read's window (`windowMs` from `now`): a Test Cup's hold a week
+ * ahead and its put-back (test-run/hold.ts) are no postponement anyone should see struck.
  */
-export async function struckSessions(c: SqlClient, now: Date) {
+export async function struckSessions(c: SqlClient, now: Date, windowMs: number) {
   const { rows } = await c.query(
     `SELECT DISTINCT ON (h.session_id) s.*, h.action, h.at, h.data
      FROM tournament_history h JOIN tournament_sessions s ON s.id = h.session_id
@@ -51,12 +53,14 @@ export async function struckSessions(c: SqlClient, now: Date) {
     .map((r) => {
       const starts = new Date(r.starts_at).getTime();
       const cancelled = r.action === "session.cancelled";
-      const was = cancelled ? starts : starts - (r.data.minutes ?? 0) * 60_000;
-      return { r, was, cancelled };
+      const minutes = r.data.minutes ?? 0;
+      const was = cancelled ? starts : starts - minutes * 60_000;
+      const later = minutes > 0 && starts <= now.getTime() + windowMs;
+      return { r, was, cancelled, later };
     })
     .filter(
-      ({ r, was, cancelled }) =>
-        was > new Date(r.at).getTime() && (!cancelled || r.status === "cancelled"),
+      ({ r, was, cancelled, later }) =>
+        was > new Date(r.at).getTime() && (cancelled ? r.status === "cancelled" : later),
     ) // prettier-ignore
     .sort((a, b) => new Date(a.r.at).getTime() - new Date(b.r.at).getTime())
     .map(({ r, was, cancelled }) => ({

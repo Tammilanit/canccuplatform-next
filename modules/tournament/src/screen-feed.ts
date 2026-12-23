@@ -366,7 +366,7 @@ export async function screenFeed(c: SqlClient, nowDate: Date) {
     finalists: finalistsOf(final, final === undefined ? undefined : season(final)),
     // Additive (#1495): a countdown's session, what was struck, and each tournament for a pin.
     sessions: countdownSessions(sessions),
-    struck: await struckSessions(c, nowDate),
+    struck: await struckSessions(c, nowDate, DAY),
     tournaments: await tournamentsOf(c, sessions, final, seasons),
     // The evening's stories (#950): spotlights, stat highlights, rivalry, climber, recap, moments.
     ...show,
