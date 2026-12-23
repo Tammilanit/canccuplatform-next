@@ -270,7 +270,7 @@ class Service:
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(prof.unpack_zip, data, staging)
-            return await self._import_staged(staging, actor, set_zone, guard)
+            return await self.import_staged(staging, actor, set_zone, guard)
 
     async def import_dir(self, source: Path, parts: tuple[str, ...], actor: str) -> dict[str, Any]:
         """Apply the profile in `source` as an import does: only `parts` of it (the profile and
@@ -278,9 +278,9 @@ class Service:
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(_copy_parts, source, parts, staging)
-            return await self._import_staged(staging, actor, None)
+            return await self.import_staged(staging, actor, None)
 
-    async def _import_staged(
+    async def import_staged(
         self,
         staging: Path,
         actor: str,

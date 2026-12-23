@@ -1,0 +1,113 @@
+"""A profile looked at before it is loaded (#748; the admin control room brief, sheet 09 C, U8):
+what a load of the event folder's profile, or of an uploaded file, would replace.
+
+An uploaded file waits, checked and unpacked, in the tenant's files (`admin/staged/<token>`) for
+the person's confirm, so its question can name what it replaces and the confirm loads exactly
+the file that was named. The files volume is the only place it lives, so any container can take
+the confirm; one not confirmed is swept at a later check, after an hour."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import os
+import re
+import secrets
+import shutil
+import time
+from pathlib import Path
+from typing import Any
+
+from lanstage_kit import KitError, tenant_file
+
+from . import profile as prof
+from .declarations import check_values
+from .profile_changes import Setup, replaces
+from .service import Service, SettingsGuard, SetZone
+
+STAGED = "staged"
+MAX_AGE_S = 3600
+TOKEN = re.compile(r"^[A-Za-z0-9_-]{32,64}$")
+# A claimed upload is renamed aside first, so two confirms of one file never both load it.
+CLAIMED = ".loading"
+
+
+class StagedGone(KitError):
+    status = 409
+    code = "staged_gone"
+
+
+def digest(directory: Path) -> str:
+    """The folder profile's fingerprint, which the question carries to its confirm."""
+    return hashlib.sha256((directory / "profile.yaml").read_bytes()).hexdigest()
+
+
+async def what_it_replaces(
+    service: Service, directory: Path, document: dict[str, Any], zone: str, may_alerts: bool
+) -> list[tuple[str, str]]:
+    """(part, what of it changes) were the profile in `directory` loaded now."""
+    settings = {m: (await service.store.get_settings(m))[1] for m in document.get("settings", {})}
+    now = Setup(await service.store.get_profile(), settings, zone, await service.profile_logo())
+    path = (document.get("logos") or {}).get("main")
+    file = directory / path if isinstance(path, str) else None
+    new_logo = await asyncio.to_thread(file.read_bytes) if file and file.is_file() else None
+    return replaces(document, now, service.declarations, new_logo=new_logo, may_alerts=may_alerts)
+
+
+class Stage:
+    def __init__(self, service: Service) -> None:
+        self.service = service
+
+    @property
+    def root(self) -> Path:
+        return Path(tenant_file("admin", STAGED, root=str(self.service.files_root)))
+
+    def _sweep(self) -> None:
+        if not self.root.is_dir():
+            return
+        old = time.time() - MAX_AGE_S
+        for child in self.root.iterdir():
+            if child.stat().st_mtime < old:
+                shutil.rmtree(child, ignore_errors=True)
+
+    def _unpack(self, data: bytes, target: Path) -> prof.LoadedProfile:
+        prof.unpack_zip(data, target)
+        loaded = prof.read_profile_dir(target, self.service.validator)
+        # Everything the load itself would refuse is refused here, before the question.
+        if loaded.warnings:
+            raise prof.ProfileInvalid(loaded.warnings[0])
+        for module, values in loaded.document.get("settings", {}).items():
+            problem = check_values(self.service.declarations.get(module, []), values)
+            if problem:
+                raise prof.ProfileInvalid(f"settings/{module}: {problem}")
+        return loaded
+
+    async def put(self, data: bytes) -> tuple[str, Path, prof.LoadedProfile]:
+        """Check and keep an uploaded zip; (its token, its folder, the profile)."""
+        await asyncio.to_thread(self._sweep)
+        token = secrets.token_urlsafe(32)
+        target = self.root / token
+        try:
+            loaded = await asyncio.to_thread(self._unpack, data, target)
+        except BaseException:
+            await asyncio.to_thread(shutil.rmtree, target, True)
+            raise
+        return token, target, loaded
+
+    async def load(
+        self, token: str, actor: str, set_zone: SetZone, guard: SettingsGuard
+    ) -> dict[str, Any]:
+        """Load the file kept under `token`, once; StagedGone when no file waits under it."""
+        if not TOKEN.match(token):
+            raise StagedGone("that file is no longer waiting")
+        claimed = self.root / f"{token}{CLAIMED}"
+        try:
+            await asyncio.to_thread(os.rename, self.root / token, claimed)
+        except OSError as exc:
+            raise StagedGone("that file is no longer waiting") from exc
+        try:
+            # Fresh again, so a check's sweep never takes a file while it loads.
+            await asyncio.to_thread(os.utime, claimed)
+            return await self.service.import_staged(claimed, actor, set_zone, guard)
+        finally:
+            await asyncio.to_thread(shutil.rmtree, claimed, True)

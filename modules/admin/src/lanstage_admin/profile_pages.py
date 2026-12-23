@@ -1,17 +1,21 @@
 """The Event profile pages (docs/design/mockups.html, sheet 4): what is loaded and Download, and the
-two ways to replace it, Load from the event folder and Upload, each asking first."""
+two ways to replace it, Load from the event folder and Upload, each asking first. The question
+names, part by part, what the load replaces and what it never touches (#748; the admin control
+room brief, sheet 09 C, U8); an upload is checked and kept aside until it is confirmed."""
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
 from lanstage_kit import KitError
 from lanstage_kit.rights import Session
 from lanstage_kit.ui import empty_state, esc, icon, notice
-from starlette.datastructures import UploadFile
+from starlette.datastructures import FormData, UploadFile
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
@@ -22,12 +26,13 @@ from .auth import Auth
 from .auth_routes import Need
 from .event_zone import EventZone
 from .pages import BASE, event_of, page
+from .profile_changes import KEPT
+from .profile_stage import Stage, StagedGone, digest, what_it_replaces
 from .service import Service, SettingsGuard
 from .settings_view import when
 
 DOWNLOAD = '<a class="lanstage-button lanstage-button--secondary" href="/api/admin/profile" '
 DOWNLOAD += f'download="profile.zip">{icon("download")}'
-KEPT = "The run of show, people and their roles."
 UNLOADABLE = "The profile in the event folder can't be loaded"
 # What an upload form carries beside its file (boundaries, part headers): far under this.
 FORM_SLACK = 64 * 1024
@@ -96,20 +101,59 @@ def _is_loaded(record: dict[str, Any] | None, folder: str | None) -> bool:
     return record is not None and folder is not None and str(record.get("name")) == folder
 
 
-def _ask(title: str, replaced: str, loaded: bool, form: str, problem: str = "") -> str:
-    """The question before a replace: what goes, what stays, no undo; the danger button last."""
-    undo = "No. Download the current profile first if you may want it back." if loaded else "No."
+def _replaced(rows: list[tuple[str, str]]) -> str:
+    if not rows:
+        return "<p>Nothing: this setup already matches the profile.</p>"
+    items = "".join(f"<dt>{esc(part)}</dt><dd>{esc(what)}</dd>" for part, what in rows)
+    return f'<p>It replaces these parts of the setup:</p><dl class="lanstage-dl">{items}</dl>'
+
+
+def _ask(
+    title: str, rows: list[tuple[str, str]], loaded: bool, form: str, problem: str = ""
+) -> str:
+    """The question before a load: what it replaces part by part, what it never touches, no
+    undo; the danger button last."""
+    undo = "There is no undo. Download the current profile first if you may want it back."
     download = f"{DOWNLOAD}Download current profile</a>" if loaded else ""
     return (
         f'{problem}<section class="lanstage-card lanstage-dialog" aria-labelledby="lanstage-ask">'
-        f'<h2 class="lanstage-card__title" id="lanstage-ask">{esc(title)}</h2>'
-        f'<dl class="lanstage-dl"><dt>Replaced</dt><dd>{esc(replaced)}</dd>'
-        f"<dt>Kept</dt><dd>{KEPT}</dd><dt>Undo</dt><dd>{esc(undo)}</dd></dl>"
+        f'<h2 class="lanstage-card__title" id="lanstage-ask">{esc(title)}</h2>{_replaced(rows)}'
+        f"<p><strong>Never touched:</strong> {esc(KEPT)}</p>"
+        f'<p class="lanstage-muted lanstage-small">{undo if loaded else "There is no undo."}</p>'
         f'{form}<div class="lanstage-dialog__actions lanstage-dialog__actions--stack">{download}'
         f'<a class="lanstage-button lanstage-button--secondary" href="{BASE}/profile">Cancel</a>'
         '<button class="lanstage-button lanstage-button--danger" form="lanstage-replace">'
-        "Replace settings and look</button></div></section>"
+        "Load and replace</button></div></section>"
     )
+
+
+def _upload_card(problem: str = "") -> str:
+    """Choose a file; checking it changes nothing, and the next step names what it replaces."""
+    return (
+        f'{problem}<section class="lanstage-card" aria-labelledby="lanstage-upload">'
+        '<h2 class="lanstage-card__title" id="lanstage-upload">Upload a profile</h2>'
+        '<p class="lanstage-card__desc">Nothing changes yet: the next step names what the file '
+        "would replace, and loads it only when you say so.</p>"
+        f'<form method=post action="{BASE}/profile/upload/check" enctype="multipart/form-data" '
+        'class="lanstage-form"><div class="lanstage-field">'
+        '<label class="lanstage-field__label" for="lanstage-field-profile">Profile file</label>'
+        '<input class="lanstage-input" type=file name=profile id="lanstage-field-profile" '
+        'accept=".zip,application/zip" required><p class="lanstage-field__hint">A zip with '
+        "profile.yaml and its assets, as Download makes it.</p></div>"
+        '<div class="lanstage-cluster"><a class="lanstage-button lanstage-button--secondary" '
+        f'href="{BASE}/profile">Cancel</a><button class="lanstage-button '
+        'lanstage-button--primary">Check the file</button></div></form></section>'
+    )
+
+
+async def _file(form: FormData) -> bytes:
+    file = form.get("profile")
+    if not isinstance(file, UploadFile):
+        raise KitError("choose a profile file", status=400, code="profile_invalid")
+    # The body's cap leaves room for the form's own parts; the file has its own.
+    if file.size is not None and file.size > prof.MAX_ZIP_BYTES:
+        raise prof.ProfileInvalid("profile zip is too large")
+    return await file.read()
 
 
 def profile_routes(
@@ -175,69 +219,83 @@ def profile_routes(
             description_html="The event's name, modules, settings and look, as one file.",
         )
 
-    async def ask_load(request: Request) -> Response:
+    stage = Stage(service)
+
+    async def question(
+        request: Request, session: Session, title: str, directory: Path, form: str, problem: str
+    ) -> str:
+        loaded = await asyncio.to_thread(prof.read_profile_dir, directory, service.validator)
+        rows = await what_it_replaces(
+            service,
+            directory,
+            loaded.document,
+            await zone.read(request),
+            session.has("admin.alerts.write"),
+        )
+        current = await service.store.get_profile() is not None
+        return _ask(title, rows, current, form, problem)
+
+    async def ask_load(request: Request, problem: str = "", status: int = 200) -> Response:
         session = await need(request, "admin.profile.write")
-        folder, problem = await service.folder_profile()
-        record = await service.store.get_profile()
-        loaded = record is not None
-        if problem is not None:
-            raise problem
+        folder, broken = await service.folder_profile()
+        if broken is not None:
+            raise broken
         if folder is None:
             raise KitError("the event folder holds no profile", status=404, code="not_found")
-        form = f'<form method=post action="{BASE}/profile/load" id="lanstage-replace"></form>'
-        title = f"Load the {folder} profile{' again' if _is_loaded(record, folder) else ''}?"
-        body = _ask(title, "Every setting and the theme, with the profile's.", loaded, form)
-        return await ask_page(request, session, body)
-
-    def upload_form() -> str:
-        return (
-            f'<form method=post action="{BASE}/profile/upload" enctype="multipart/form-data" '
-            'id="lanstage-replace" class="lanstage-form"><div class="lanstage-field">'
-            '<label class="lanstage-field__label" for="lanstage-field-profile">Profile file</label>'
-            '<input class="lanstage-input" type=file name=profile id="lanstage-field-profile" '
-            'accept=".zip,application/zip" required><p class="lanstage-field__hint">A zip with '
-            "profile.yaml and its assets, as Download makes it.</p></div></form>"
+        again = _is_loaded(await service.store.get_profile(), folder)
+        # The question's fingerprint: the confirm loads only the profile it named.
+        mark = await asyncio.to_thread(digest, service.event_dir)
+        form = (
+            f'<form method=post action="{BASE}/profile/load" id="lanstage-replace">'
+            f'<input type=hidden name="digest" value="{mark}"></form>'
         )
+        title = f"Load the {folder} profile{' again' if again else ''}?"
+        body = await question(request, session, title, service.event_dir, form, problem)
+        return await ask_page(request, session, body, status)
 
     async def ask_upload(request: Request) -> Response:
         session = await need(request, "admin.profile.write")
-        loaded = await service.store.get_profile() is not None
-        body = _ask(
-            "Upload a profile?",
-            "Every setting and the theme, with the file's.",
-            loaded,
-            upload_form(),
-        )
-        return await ask_page(request, session, body)
+        return await ask_page(request, session, _upload_card())
 
-    async def upload(request: Request) -> Response:
+    async def refused_upload(
+        request: Request, session: Session, exc: KitError, status: int
+    ) -> Response:
+        problem = notice("down", "Couldn't load that file", exc.message)
+        return await ask_page(request, session, _upload_card(problem), status)
+
+    async def check_upload(request: Request) -> Response:
         session = await need(request, "admin.profile.write")
         try:
             raw = await capped_body(request, prof.MAX_ZIP_BYTES + FORM_SLACK)
             async with _replayed(request, raw).form() as form:
-                file = form.get("profile")
-                if not isinstance(file, UploadFile):
-                    raise KitError("choose a profile file", status=400, code="profile_invalid")
-                # The cap above leaves room for the form's own parts; the file has its own.
-                if file.size is not None and file.size > prof.MAX_ZIP_BYTES:
-                    raise prof.ProfileInvalid("profile zip is too large")
-                data = await file.read()
-            result = await service.import_zip(
-                data, session.user_id, lambda z: zone.save(request, z), guard(session)
-            )
+                data = await _file(form)
+            token, directory, loaded = await stage.put(data)
         except KitError as exc:
             if exc.status != 400:
                 raise
-            loaded = await service.store.get_profile() is not None
-            problem = notice("down", "Couldn't load that file", exc.message)
-            body = _ask(
-                "Upload a profile?",
-                "Every setting and the theme, with the file's.",
-                loaded,
-                upload_form(),
-                problem,
+            return await refused_upload(request, session, exc, 400)
+        form_ = (
+            f'<form method=post action="{BASE}/profile/upload" id="lanstage-replace">'
+            f'<input type=hidden name="staged" value="{token}"></form>'
+        )
+        title = f"Upload the {loaded.document['name']} profile?"
+        body = await question(request, session, title, directory, form_, "")
+        return await ask_page(request, session, body)
+
+    async def upload(request: Request) -> Response:
+        session = await need(request, "admin.profile.write")
+        token = str((await request.form()).get("staged", ""))
+        try:
+            result = await stage.load(
+                token, session.user_id, lambda z: zone.save(request, z), guard(session)
             )
-            return await ask_page(request, session, body, 400)
+        except StagedGone:
+            gone = KitError("That file is no longer waiting. Choose it again.")
+            return await refused_upload(request, session, gone, 409)
+        except KitError as exc:
+            if exc.status != 400:
+                raise
+            return await refused_upload(request, session, exc, 400)
         query = urlencode([("message", f"Loaded {result['name']}")])
         return RedirectResponse(f"{BASE}/profile?{query}", status_code=303)
 
@@ -249,6 +307,15 @@ def profile_routes(
 
     async def profile_load(request: Request) -> Response:
         session = await need(request, "admin.profile.write")
+        asked = str((await request.form()).get("digest", ""))
+        folder = service.event_dir / "profile.yaml"
+        if asked and folder.is_file() and asked != await asyncio.to_thread(digest, folder.parent):
+            changed = notice(
+                "warn",
+                "The profile in the event folder changed since you looked",
+                "Check what it replaces now.",
+            )
+            return await ask_load(request, changed, 409)
         result = await service.load_profile(
             session.user_id, lambda z: zone.save(request, z), guard(session)
         )
@@ -264,4 +331,5 @@ def profile_routes(
         Route("/profile/load", profile_load, methods=["POST"]),
         Route("/profile/upload", ask_upload, methods=["GET"]),
         Route("/profile/upload", upload, methods=["POST"]),
+        Route("/profile/upload/check", check_upload, methods=["POST"]),
     ]

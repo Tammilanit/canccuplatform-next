@@ -53,13 +53,14 @@ async def test_load_asks_first_and_offers_the_current_profile(
     await browser.post("/admin/profile/load", headers={"origin": "https://admin.example.test"})
     text = (await browser.get("/admin/profile/load")).text
     assert "Load the Demo Event profile again?" in text
-    assert "<dt>Replaced</dt><dd>Every setting and the theme, with the profile&#x27;s.</dd>" in text
-    assert "<dt>Kept</dt><dd>The run of show, people and their roles.</dd>" in text
+    # The same profile again: the question says it changes nothing (#748).
+    assert "Nothing: this setup already matches the profile." in text
+    assert "<strong>Never touched:</strong> People and their roles, the run of show" in text
     assert 'href="/api/admin/profile" download="profile.zip">' in text
     assert 'lanstage-i--download" aria-hidden="true"></span>Download current profile</a>' in text
     assert 'lanstage-button--secondary" href="/admin/profile">Cancel</a>' in text
     assert '<form method=post action="/admin/profile/load"' in text
-    assert ">Replace settings and look</button>" in text
+    assert ">Load and replace</button>" in text
     # Asking replaces nothing.
     with tenant_scope("demo"):
         assert (await world.service.store.get_settings("screen"))[0] == 1
@@ -86,11 +87,19 @@ async def test_upload_asks_first_then_loads_the_file(
     owner, _ = await owner_and_member(world, caplog)
     browser = world.browser(owner)
     text = (await browser.get("/admin/profile/upload")).text
-    assert "Upload a profile?" in text and "<dt>Kept</dt>" in text
+    assert "Upload a profile" in text and "Nothing changes yet" in text
     assert 'enctype="multipart/form-data"' in text and "type=file name=profile" in text
     r = await browser.post(
-        "/admin/profile/upload",
+        "/admin/profile/upload/check",
         files={"profile": ("profile.zip", demo_zip(), "application/zip")},
+        headers={"origin": "https://admin.example.test"},
+    )
+    assert "Upload the Demo Event profile?" in r.text and "Never touched:" in r.text
+    token = re.search(r'name="staged" value="([\w-]+)"', r.text)
+    assert token is not None
+    r = await browser.post(
+        "/admin/profile/upload",
+        data={"staged": token[1]},
         headers={"origin": "https://admin.example.test"},
     )
     assert r.status_code == 303 and "message=Loaded+Demo+Event" in r.headers["location"]
@@ -106,7 +115,7 @@ async def test_a_file_that_is_no_profile_is_refused_in_words(
 ) -> None:
     owner, _ = await owner_and_member(world, caplog)
     r = await world.browser(owner).post(
-        "/admin/profile/upload",
+        "/admin/profile/upload/check",
         files={"profile": ("notes.zip", b"not a zip", "application/zip")},
         headers={"origin": "https://admin.example.test"},
     )
@@ -210,7 +219,7 @@ async def test_an_upload_too_large_is_refused_before_it_is_read(
 
     monkeypatch.setattr(UploadFile, "read", read)
     r = await world.browser(owner).post(
-        "/admin/profile/upload",
+        "/admin/profile/upload/check",
         files={"profile": ("profile.zip", demo_zip(), "application/zip")},
         headers=ORIGIN,
     )

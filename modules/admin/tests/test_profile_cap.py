@@ -63,7 +63,7 @@ async def test_an_upload_too_large_is_refused_before_the_form_is_parsed(
     # Past the file's cap plus the 64 KiB the form's own parts may take.
     body = multipart(100 + 70_000)
     r = await world.browser(owner).post(
-        "/admin/profile/upload", content=chunked(body) if stream else body, headers=FORM
+        "/admin/profile/upload/check", content=chunked(body) if stream else body, headers=FORM
     )
     assert r.status_code == 400 and "too large" in r.text
     assert "Couldn&#x27;t load that file" in r.text
@@ -79,7 +79,7 @@ async def test_a_form_within_the_cap_is_still_parsed(
     parsed.clear()  # signing in posts forms of its own
     # The file is over its own cap, but the form is not: the upload's own check says so.
     r = await world.browser(owner).post(
-        "/admin/profile/upload", content=multipart(500), headers=FORM
+        "/admin/profile/upload/check", content=multipart(500), headers=FORM
     )
     assert r.status_code == 400 and "too large" in r.text
     assert parsed == ["form"]
