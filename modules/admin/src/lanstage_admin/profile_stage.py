@@ -20,6 +20,9 @@ from pathlib import Path
 from typing import Any
 
 from lanstage_kit import KitError, tenant_file
+from starlette.datastructures import FormData, UploadFile
+from starlette.requests import Request
+from starlette.types import Message
 
 from . import profile as prof
 from .declarations import check_values
@@ -32,9 +35,46 @@ MAX_AGE_S = 3600
 # from filling the volume the others share (contracts/tenants.md), so a check keeps only the
 # newest few.
 KEEP = 3
+# What an upload form carries beside its file (boundaries, part headers): far under this.
+FORM_SLACK = 64 * 1024
 TOKEN = re.compile(r"^[A-Za-z0-9_-]{32,64}$")
 # A claimed upload is renamed aside first, so two confirms of one file never both load it.
 CLAIMED = ".loading"
+
+
+async def capped_body(request: Request, limit: int) -> bytes:
+    """The request's body, refused once it passes `limit`: on Content-Length when the client
+    says it, else counted as it arrives, so an oversized profile is never parsed or held whole."""
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > limit:
+        raise prof.ProfileInvalid("profile zip is too large")
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            raise prof.ProfileInvalid("profile zip is too large")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def replayed(request: Request, body: bytes) -> Request:
+    """The request again, with its body already read, so its form can be parsed from it."""
+
+    async def receive() -> Message:
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    return Request(request.scope, receive)
+
+
+async def form_file(form: FormData) -> bytes:
+    file = form.get("profile")
+    if not isinstance(file, UploadFile):
+        raise KitError("choose a profile file", status=400, code="profile_invalid")
+    # The body's cap leaves room for the form's own parts; the file has its own.
+    if file.size is not None and file.size > prof.MAX_ZIP_BYTES:
+        raise prof.ProfileInvalid("profile zip is too large")
+    return await file.read()
 
 
 class StagedGone(KitError):
@@ -63,9 +103,15 @@ def assets(directory: Path, named: Any) -> dict[str, str | None]:
 
 
 async def what_it_replaces(
-    service: Service, directory: Path, document: dict[str, Any], zone: str, may_alerts: bool
+    service: Service,
+    directory: Path,
+    document: dict[str, Any],
+    zone: str,
+    may_alerts: bool,
+    published: bool = False,
 ) -> list[tuple[str, str]]:
-    """(part, what of it changes) were the profile in `directory` loaded now."""
+    """(part, what of it changes) were the profile in `directory` loaded now; `published`:
+    theming has a published revision, whose look wins over the profile's."""
     settings = {m: (await service.store.get_settings(m))[1] for m in document.get("settings", {})}
     record = await service.store.get_profile()
     old = record or {}
@@ -84,6 +130,7 @@ async def what_it_replaces(
         new_logos=await asyncio.to_thread(assets, directory, document.get("logos")),
         new_sounds=await asyncio.to_thread(assets, directory, document.get("sounds")),
         may_alerts=may_alerts,
+        published=published,
     )
 
 

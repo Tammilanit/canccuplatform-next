@@ -26,6 +26,11 @@ KEPT = (
     "People and their roles, the run of show, Food's menus and orders, notifications, who gets "
     "in, scores and photos, and the settings of parts the profile does not name."
 )
+# Said beside KEPT when theming has a published revision, which wins over the profile's theme
+# and main logo (contracts/theming.md).
+KEPT_PUBLISHED = (
+    "And the look published in Theming, which wins over a profile's colours, fonts and logo."
+)
 SHOWN = 3
 # A text value longer than this is named, not quoted: the row stays one line.
 LONG = 24
@@ -118,13 +123,21 @@ def _shown(files: Mapping[str, str | None]) -> dict[str, str]:
 
 
 def _look(
-    document: Mapping[str, Any], now: Setup, new_logos: Mapping[str, str | None]
+    document: Mapping[str, Any],
+    now: Setup,
+    new_logos: Mapping[str, str | None],
+    published: bool,
 ) -> list[str]:
     old = now.profile or {}
     parts = []
-    if (document.get("theme") or {}) != (old.get("theme") or {}):
+    if not published and (document.get("theme") or {}) != (old.get("theme") or {}):
         parts.append("Colours and fonts")
-    if _shown(new_logos) != _shown(now.logos):
+    # A published revision's logo wins over the profile's main one; other roles still change.
+    ignored = {"main"} if published else set()
+    new, today = _shown(new_logos), _shown(now.logos)
+    if {k: v for k, v in new.items() if k not in ignored} != {
+        k: v for k, v in today.items() if k not in ignored
+    }:
         parts.append("logo" if parts else "Logo")
     return parts
 
@@ -137,16 +150,17 @@ def replaces(
     new_logos: Mapping[str, str | None] | None = None,
     new_sounds: Mapping[str, str | None] | None = None,
     may_alerts: bool = True,
+    published: bool = False,
 ) -> list[tuple[str, str]]:
     """(part, what of it changes) for each part a load of `document` changes; [] when the load
     would leave this setup as it is. `new_logos` and `new_sounds` are the profile's files, as
-    `Setup` holds them."""
+    `Setup` holds them; `published`: theming has a published revision."""
     rows = []
     zone = (document.get("settings") or {}).get(ZONE_MODULE, {}).get(ZONE_KEY)
     if isinstance(zone, str) and zone != now.zone:
         rows.append(("Time zone", f"{zone_label(now.zone)} becomes {zone_label(zone)}"))
     rows += _settings_rows(document, now, declared, may_alerts)
-    look = _look(document, now, new_logos or {})
+    look = _look(document, now, new_logos or {}, published)
     if look:
         rows.append(("Look", ", ".join(look)))
     if _shown(new_sounds or {}) != _shown(now.sounds):

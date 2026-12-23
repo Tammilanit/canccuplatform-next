@@ -53,6 +53,7 @@ async def test_load_names_what_it_replaces_part_by_part_and_changes_nothing(
 ) -> None:
     owner, _ = await owner_and_member(world, caplog)
     world.tenants.event["time_zone"] = "UTC"
+    world.theming.current["revision"] = 0
     text = (await world.browser(owner).get("/admin/profile/load")).text
     rows = replaced(text)
     assert rows["Time zone"] == "UTC becomes Europe / Helsinki"
@@ -65,6 +66,22 @@ async def test_load_names_what_it_replaces_part_by_part_and_changes_nothing(
     assert f"Never touched:</p><p>{KEPT.replace(chr(39), '&#x27;')}</p>" in text
     assert ">Load and replace</button>" in text
     await unchanged(world)
+
+
+async def test_a_published_theme_keeps_the_look_the_profile_would_set(
+    world: World, event: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # The profile's theme and main logo apply only while theming has no published revision
+    # (contracts/theming.md), so with one the question does not say the look changes (#1538).
+    owner, _ = await owner_and_member(world, caplog)
+    world.theming.current["revision"] = 2
+    text = (await world.browser(owner).get("/admin/profile/load")).text
+    assert "Look" not in replaced(text) and "Sounds" in replaced(text)
+    assert "the look published in Theming" in text
+    # Theming not answering: the question can't know, so it says what the profile would set.
+    world.theming.down = True
+    text = (await world.browser(owner).get("/admin/profile/load")).text
+    assert replaced(text)["Look"] == "Colours and fonts, logo"
 
 
 async def test_loading_the_same_profile_again_says_nothing_changes(
@@ -95,6 +112,8 @@ async def test_a_file_with_other_bytes_at_the_same_path_is_named(
     world: World, event: Path, caplog: pytest.LogCaptureFixture, asset: str, part: str
 ) -> None:
     owner, _ = await owner_and_member(world, caplog)
+    # Nothing published, so the profile's main logo is the one the event shows.
+    world.theming.current["revision"] = 0
     browser = world.browser(owner)
     assert (await browser.post("/admin/profile/load", headers=ORIGIN)).status_code == 303
     same = {"profile": ("profile.zip", demo_zip(), "application/zip")}

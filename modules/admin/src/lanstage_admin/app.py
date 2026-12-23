@@ -58,7 +58,8 @@ from .parts_api import PartsApi
 from .people_pages import people_routes
 from .platform_sign_in import PlatformHost
 from .presets import PRESETS
-from .profile_pages import capped_body, profile_routes
+from .profile_pages import profile_routes
+from .profile_stage import capped_body
 from .roles import RIGHTS_WRITE
 from .service import BadSettings, Service, SettingsGuard
 from .settings_access import settings_session
@@ -334,7 +335,7 @@ def create_app(
             *fix_pages(fixes, platform_session, names_of),
             Route("/static/ui.css", static_ui_css, methods=["GET"]),
             Route("/static/{name}.js", static_script, methods=["GET"]),
-            *profile_routes(service, auth, need, zone, guard),
+            *profile_routes(service, auth, need, zone, guard, theming_api),
             *auth_routes(auth, authorize, on_event, viewer),
             *people_routes(auth, need, on_event),
             *event_routes(
