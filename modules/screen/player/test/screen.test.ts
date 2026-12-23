@@ -399,6 +399,44 @@ describe("the motion level at a long hero turn", () => {
   });
 });
 
+// #1541: a queue jump holds the hero on one turn, a surge up to `hot_game_seconds` (300 s).
+describe("the motion level while a surge holds the hero", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: T0 });
+    shift = 0;
+    reduced = false;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("changes when the surge's hold ends, not a minute after the change came", async () => {
+    const surge = {
+      game: { id: "g_demo", name: "Demo Racer", cover_url: null },
+      players: 9,
+      since: new Date(T0).toISOString(),
+      hold_until: new Date(T0 + 300_000).toISOString(),
+    };
+    const hero = region("hero", {
+      rotation: "director",
+      order: [0, 1],
+      widgets: [widget("ticker", { text: "one" }, 45), widget("hot_game", surge, 45)],
+    });
+    const at = (motion_level: string) =>
+      state([hero], { display: { motion: "moderate", drift: false, motion_level } });
+    const screen = new Screen(host);
+    screen.draw(at("calm"));
+    screen.start();
+    await advance(10_000);
+    screen.draw(at("lively"));
+    await advance(200_000);
+    expect(screen.root.dataset.motion).toBe("calm");
+    await advance(92_000);
+    expect(screen.root.dataset.motion).toBe("moderate");
+    screen.stop();
+  });
+});
+
 describe("burn-in drift", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: T0 });

@@ -249,6 +249,15 @@ describe("the level gate", () => {
     expect(gate.level("lively", "4", T0 + 90_000, 90_000)).toBe("lively");
   });
 
+  // #1541: a surge or a photo pop holds the hero on one turn for up to 300 s.
+  it("waits through a hold of the hero's turn longer than a minute, to the hold's end", () => {
+    const gate = new LevelGate();
+    gate.level("calm", "2", T0, 45_000, T0 + 300_000);
+    expect(gate.level("lively", "2", T0 + 10_000, 45_000, T0 + 300_000)).toBe("calm");
+    expect(gate.level("lively", "2", T0 + 299_000, 45_000, T0 + 300_000)).toBe("calm");
+    expect(gate.level("lively", "2", T0 + 300_000, 45_000, T0 + 300_000)).toBe("lively");
+  });
+
   it("goes to none at once, and back from it at once", () => {
     const gate = new LevelGate();
     gate.level("party", "1", T0);

@@ -15,13 +15,15 @@ export const LEVEL_WAIT_MS = 60_000;
 
 export class LevelGate {
   private shown: Level | null = null;
-  private waiting: { level: Level; turn: string | null; since: number } | null = null;
+  private waiting: { level: Level; turn: string | null; until: number } | null = null;
 
   /**
    * The level to draw now; `turn` names the hero's turn as last drawn, null while it has none,
-   * and `turnMs` is its longest turn, so a change never lands in the middle of one.
+   * `turnMs` is its longest turn, so a change never lands in the middle of one, and `turnEnd`
+   * when the turn on screen ends: a queue jump (a surge, a photo pop) holds one turn longer than
+   * any rotation's, up to 300 s (#1541), and a change waits for its end too.
    */
-  level(target: Level, turn: string | null, now: number, turnMs = 0): Level {
+  level(target: Level, turn: string | null, now: number, turnMs = 0, turnEnd = Number.NaN): Level {
     if (
       this.shown === null ||
       this.shown === target ||
@@ -32,9 +34,12 @@ export class LevelGate {
       this.waiting = null;
       return target;
     }
-    if (this.waiting?.level !== target) this.waiting = { level: target, turn, since: now };
+    if (this.waiting?.level !== target) {
+      const held = Number.isFinite(turnEnd) ? turnEnd : 0;
+      this.waiting = { level: target, turn, until: Math.max(now + Math.max(LEVEL_WAIT_MS, turnMs), held) }; // prettier-ignore
+    }
     const w = this.waiting;
-    if ((turn !== null && turn !== w.turn) || now - w.since >= Math.max(LEVEL_WAIT_MS, turnMs)) {
+    if ((turn !== null && turn !== w.turn) || now >= w.until) {
       this.shown = target;
       this.waiting = null;
     }
