@@ -12,6 +12,8 @@ import type { AssetRow } from "../assets/store.js";
 import type { Db } from "../db.js";
 import type { Kv } from "../kv.js";
 import { loadContent } from "../tick/content.js";
+import type { EventContent } from "../tick/content.js";
+import type { ZoneState } from "../tick/zone.js";
 import { loadZoneState } from "../tick/run.js";
 import { boxSettingsFor } from "./box-settings.js";
 import { roleOf } from "./layouts.js";
@@ -44,11 +46,13 @@ export const ROTATE_RETRY_MS = 1000;
 const HOUR_MS = 3600_000;
 const DAY_MS = 24 * HOUR_MS;
 
-export async function readPlaying(
-  c: SqlClient,
-  zoneKey: string,
-  nowMs: number,
-): Promise<PlayingInput> {
+/** The event's content as the tick reads it, with each asset's file for the widget's addresses. */
+export interface PlayContent {
+  content: EventContent;
+  files: ReadonlyMap<string, AssetFile>;
+}
+
+export async function readPlayContent(c: SqlClient, nowMs: number): Promise<PlayContent> {
   let rows: AssetRow[] = [];
   // The tick's own read of the content, so the widget plays from exactly what the tick advanced.
   const content = await loadContent(
@@ -62,14 +66,28 @@ export async function readPlaying(
   const files = new Map<string, AssetFile>(
     rows.map((r) => [r.id, { url: r.file === null ? r.url : fileUrl(r.file), version: r.version }]),
   );
+  return { content, files };
+}
+
+export function playingInputOf(read: PlayContent, zoneKey: string, state: ZoneState): PlayingInput {
+  const { content, files } = read;
   return {
     zoneKey,
-    state: await loadZoneState(c, zoneKey),
+    state,
     playlists: content.playlists,
     breakPlaylists: content.breakPlaylists,
     assets: content.assets,
     files,
   };
+}
+
+export async function readPlaying(
+  c: SqlClient,
+  zoneKey: string,
+  nowMs: number,
+): Promise<PlayingInput> {
+  const read = await readPlayContent(c, nowMs);
+  return playingInputOf(read, zoneKey, await loadZoneState(c, zoneKey));
 }
 
 export async function readPhotos(c: SqlClient): Promise<PhotoRow[]> {

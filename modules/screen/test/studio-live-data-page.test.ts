@@ -1,6 +1,7 @@
 /**
  * The Live data card on Screen studio's Live page (#1498): read from what Screen knows of each
- * feed (the bot's last counts, the run of show, the tournament's read, photos, playlists).
+ * feed (the bot's last counts, the run of show, the tournament's read, photos, playlists, and what
+ * each zone's tick would play now).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Event } from "@lanstage/kit";
@@ -8,6 +9,7 @@ import { keepBotCount } from "../src/compose/fresh.js";
 import { keepPresence } from "../src/compose/stats.js";
 import { DATABASE_URL, SESSIONS, TENANTS, call, context, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";
+import { seedAssets } from "./seed.js";
 
 describe.skipIf(!DATABASE_URL)("the Live data card", () => {
   let h: Harness;
@@ -88,6 +90,21 @@ describe.skipIf(!DATABASE_URL)("the Live data card", () => {
     expect(editor.body).toMatch(/data-preview-sample[^>]*checked/);
     const plain = await call(h, "GET", "/admin/screen/zones/main", { host: "eta.test", session: "admin" }); // prettier-ignore
     expect(plain.body).not.toMatch(/data-preview-sample[^>]*checked/);
+  });
+
+  it("counts a playlist scheduled before any screen is paired as playing", async () => {
+    // A draft event: no screen is paired, so no tick has ever played its zones.
+    const as = (body: unknown) => ({ host: "eta.test", session: "admin", body });
+    await seedAssets(h, { id: "as_eta", kind: "image", tenant: "eta" });
+    const made = await call(h, "POST", "/api/screen/playlists", as({ name: "Weekend", type: "regular", items: [{ asset_id: "as_eta", duration_seconds: 10 }] })); // prettier-ignore
+    const playlist_id = made.json<{ id: string }>().id;
+    const idle = (await page("admin", "eta.test")).body;
+    expect(idle).toContain("The slideshow has nothing to play");
+    const window = { zone_key: "main", playlist_id, priority: 1, days: [1, 2, 3, 4, 5, 6, 7], start_minute: 0, end_minute: 1440 }; // prettier-ignore
+    expect((await call(h, "POST", "/api/screen/schedules", as(window))).statusCode).toBe(201);
+    const res = (await page("admin", "eta.test")).body;
+    expect(res).not.toContain("The slideshow has nothing to play");
+    expect(res).not.toContain("No playlist is scheduled on Main");
   });
 
   it("is past the setup checklist for an archived event, with no preview with sample data", async () => {
