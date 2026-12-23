@@ -865,7 +865,8 @@ components:
     Conflict:
       description: |
         `version_conflict` (stale `revision` or `config_version`), `topic_exists`, `topic_owned` (the key
-        belongs to another module) or `follow_limit`.
+        belongs to another module), `follow_limit` or `module_off` (Notifications is switched off at this
+        event, `notify.enabled`; the crew test, #745).
       content:
         application/json:
           schema:

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from lanstage_bot import commands
+from lanstage_bot import commands, enabled
 from lanstage_bot.match_voice import FLAG as MATCH_VOICE
 from lanstage_bot.purposes import CATALOGUE
 from lanstage_bot.router import MATCH_VOICE_FLAG
@@ -25,9 +25,14 @@ def declared() -> dict[str, dict[str, bool]]:
 
 def test_every_flag_the_bot_names_is_declared() -> None:
     named = {p.flag for p in CATALOGUE} | {f.flag for f in FEATURES}
-    named |= {c.flag for c in commands.COMMANDS} | {MATCH_VOICE, MATCH_VOICE_FLAG}
+    named |= {c.flag for c in commands.COMMANDS} | {MATCH_VOICE, MATCH_VOICE_FLAG, enabled.FLAG}
     assert sorted(f for f in named if f is not None and f not in declared()) == []
 
 
 def test_the_tournament_is_on_by_default() -> None:
     assert declared()["tournament.enabled"] == {"default": True}
+
+
+def test_the_bot_is_on_by_default() -> None:
+    # Off only where an organiser switched it off (#745): never by a missing default.
+    assert declared()[enabled.FLAG] == {"default": True}

@@ -109,6 +109,7 @@ export function milestoneClaim(facts: ZoneFacts): Override | null {
     source_module: "screen",
     source_ref: reached,
     covers: ["milestone"],
+    origin: null,
   };
 }
 

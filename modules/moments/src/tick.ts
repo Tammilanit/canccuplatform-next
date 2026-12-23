@@ -25,6 +25,8 @@ export async function tickTenant(
   engine: Engine,
   now: Date,
   log?: Logger,
+  /** Moments on for the event (`moments.enabled`, #745): off, airtime still runs, nothing starts. */
+  on = true,
 ): Promise<void> {
   // Every zone's airtime pass (#777): what used its on-air time or went stale ends, the queue
   // moves on. Each in a savepoint, as each story: one zone that throws must not undo the rest. A
@@ -40,8 +42,8 @@ export async function tickTenant(
     () => endUnplaced(c, engine, now),
     (err) => log?.warn({ err }, "ending unplaced moments failed"),
   );
-  await tickAnnouncements(c, engine, now);
-  await tickStories({ c, engine, now, log });
+  await tickAnnouncements(c, engine, now, on);
+  await tickStories({ c, engine, now, log }, on);
   await engine.pumpSounds(c, now);
 }
 
@@ -142,6 +144,8 @@ interface TickDeps {
   statuses?: StatusTicker;
   agenda?: AgendaReader;
   timeZoneOf?: (tenant: string) => Promise<string>;
+  /** The event's flag `moments.enabled` (on without it, #745). */
+  momentsOn?: (tenant: string) => Promise<boolean>;
 }
 
 /** Time conditions and holds move by the clock alone: the zones' scenes are decided again. */
@@ -196,9 +200,10 @@ export async function tickAll(deps: TickDeps): Promise<void> {
         await withTenant(tenant, deps.flush);
         continue;
       }
+      const on = (await deps.momentsOn?.(tenant)) !== false;
       await withTenant(tenant, async () => {
-        await deps.db.tenant((c) => tickTenant(c, deps.engine, deps.now(), deps.log));
-        if (deps.scenes !== undefined) await sceneTick(deps, deps.scenes, tenant);
+        await deps.db.tenant((c) => tickTenant(c, deps.engine, deps.now(), deps.log, on));
+        if (deps.scenes !== undefined && on) await sceneTick(deps, deps.scenes, tenant);
         await deps.flush();
       });
     } catch (err) {

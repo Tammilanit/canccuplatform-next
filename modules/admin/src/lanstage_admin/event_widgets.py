@@ -5,10 +5,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
 from lanstage_kit import TenantContext
 from lanstage_kit.ui import esc, notice, status_chip
+
+from .parts_api import Reads
 
 SAVED = "Saved. The change applies now."
 # One wording for every value nobody has set (the lead, part B's accept).
@@ -47,6 +50,11 @@ class EventData:
     settings_links: Mapping[str, str] = field(default_factory=dict)
     ctx: TenantContext | None = None
     saved: str | None = None
+    parts: Reads | None = None
+    """Each part's status (parts_api), for the Modules card's Now column (#745)."""
+    now: datetime | None = None
+    confirm: tuple[list[str], Mapping[str, str]] | None = None
+    """Parts being switched off and what was typed: the Modules card asks first (#745)."""
 
 
 def status(data: EventData, key: str, retry: Retry | None) -> str:

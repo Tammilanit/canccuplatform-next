@@ -166,7 +166,20 @@ async def test_a_modules_conflict_keeps_the_switches_as_typed(
 ) -> None:
     browser = await owner(world, caplog)
     world.tenants.flags_version = 5  # someone saved meanwhile; Food is still on there
-    r = await browser.post("/admin/event/modules", data={"flags_version": "4"}, headers=ORIGIN)
+    r = await browser.post(
+        "/admin/event/modules",
+        data={
+            "screen.enabled": "1",
+            "tournament.enabled": "1",
+            "moments.enabled": "1",
+            "notify.enabled": "1",
+            "games.enabled": "1",
+            "bot.enabled": "1",
+            "flags_version": "4",
+            "confirm": "1",  # Food off, confirmed (#745)
+        },
+        headers=ORIGIN,
+    )
     assert r.status_code == 409
     modules = section(r.text, "modules")
     assert re.search(r'name="pizza\.enabled" value="1">', modules), "Food stays off as typed"

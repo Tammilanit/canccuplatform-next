@@ -2,7 +2,8 @@
  * The bot's reads (contracts/games.md, For the bot): Discord's list as ids, names and aliases,
  * by version, and the event's entries with their status, so the bot matches as games do. Screen
  * reads the entries too, for each game's art and status, and the surges on now (#1265).
- * Tournament reads the active games in the order for its game picker (#1418).
+ * Tournament reads the active games in the order for its game picker (#1418). Admin reads how
+ * many games are being played, for its Modules card (#745).
  */
 import type { FastifyInstance } from "fastify";
 import { KitError } from "@lanstage/kit";
@@ -13,6 +14,9 @@ import type { AppDeps } from "./http.js";
 import { listForBot, listVersion } from "./list.js";
 import { entries, version } from "./store.js";
 import { liveSurges } from "./surges-live.js";
+
+/** A newest minute older than this is a bot that stopped counting: nothing known is played. */
+const FRESH_MS = 5 * 60_000;
 
 export function internalRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.get("/internal/games/list", async (request) => {
@@ -59,4 +63,20 @@ export function internalRoutes(app: FastifyInstance, deps: AppDeps): void {
       );
     },
   );
+
+  app.get<{ Querystring: { tenant_id?: string } }>("/internal/games/status", async (request) => {
+    serviceOf(request, "admin");
+    return inTenant(deps, request, () =>
+      deps.db.tenant(async (c) => {
+        const { rows } = await c.query(
+          `SELECT counted_at, counts FROM games_minutes ORDER BY counted_at DESC LIMIT 1`,
+        );
+        const row = rows[0] as { counted_at: Date; counts: Record<string, number> } | undefined;
+        if (row === undefined) return { playing: 0, counted_at: null };
+        const fresh = deps.now().getTime() - row.counted_at.getTime() <= FRESH_MS;
+        const playing = fresh ? Object.values(row.counts).filter((n) => n > 0).length : 0;
+        return { playing, counted_at: row.counted_at.toISOString() };
+      }),
+    );
+  });
 }

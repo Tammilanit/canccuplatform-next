@@ -19,8 +19,8 @@ import httpx
 from lanstage_kit import ServiceIdentity
 
 # Every part read; `LANSTAGE_<PART>_URL` names each (main.py). The agenda's read is its items.
-PARTS = ("agenda", "screen", "pizza", "tournament", "moments", "notify")
-STATUS_PARTS = ("screen", "pizza", "tournament", "moments", "notify")
+PARTS = ("agenda", "screen", "pizza", "tournament", "moments", "notify", "games", "bot")
+STATUS_PARTS = ("screen", "pizza", "tournament", "moments", "notify", "games", "bot")
 WAIT_S = 2.0
 
 

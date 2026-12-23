@@ -192,9 +192,21 @@ async def test_a_module_switch_puts_the_flags_with_their_version(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
     browser = await owner(world, caplog)
+    # An unticked box sends nothing: Food off.
     r = await browser.post(
-        "/admin/event/modules", data={"flags_version": "4"}, headers=ORIGIN
-    )  # an unticked box sends nothing: Food off
+        "/admin/event/modules",
+        data={
+            "screen.enabled": "1",
+            "tournament.enabled": "1",
+            "moments.enabled": "1",
+            "notify.enabled": "1",
+            "games.enabled": "1",
+            "bot.enabled": "1",
+            "flags_version": "4",
+            "confirm": "1",  # Food off, confirmed (#745)
+        },
+        headers=ORIGIN,
+    )
     assert r.status_code == 303 and r.headers["location"] == "/admin/event?saved=modules#modules"
     assert sent(world, "PUT") == (
         "/api/tenants/current/flags",

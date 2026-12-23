@@ -20,6 +20,7 @@ from typing import Any
 from lanstage_kit import Event
 from lanstage_kit.access import TenantContext
 
+from . import enabled
 from .deps import Deps
 from .dev_dms import allowed
 from .guard import guarded, is_event_url, strip_foreign_links
@@ -65,7 +66,7 @@ class Dms:
             return
         user = str(event.data.get("discord_user_id") or "")
         ctx = await self._d.tenants.by_id(event.tenant)
-        if not SNOWFLAKE.match(user) or ctx is None or ctx["status"] == "archived":
+        if not SNOWFLAKE.match(user) or ctx is None or not enabled.serving(ctx):
             return
         tenant = event.tenant
         async with self._d.db.tenant(tenant) as conn:

@@ -28,7 +28,7 @@ from typing import Any
 from lanstage_kit.access import TenantContext
 from lanstage_kit.alert_message import digest, embed, is_open, reminder
 
-from . import alert_posts, platform_commands
+from . import alert_posts, enabled, platform_commands
 from .alert_admin import AlertAdmin
 from .alert_posts import Post, Scope
 from .deps import Deps
@@ -103,7 +103,8 @@ class AlertSender:
                 # Per scope, as living.py does: tenants being away for one tick only holds
                 # that event's alerts, never the platform's or the next event's.
                 ctx = None if scope is None else await self._directory.context(scope, fresh=True)
-                if scope is not None and (ctx is None or ctx["status"] == "archived"):
+                # The bot switched off (#745) claims none: admin's webhook carries them.
+                if scope is not None and not enabled.serving(ctx):
                     continue
                 await self.flush(scope, ctx)
             except _NotNow:
