@@ -16,6 +16,7 @@ describe.skipIf(!DATABASE_URL)("the Live data card", () => {
     h = await harness();
     // The Discord page's right is the bot's, not Screen's: an organiser who holds it gets the button.
     SESSIONS.organiser = [...(SESSIONS.admin ?? []), "bot.connection.read"];
+    SESSIONS.crewlead = [...(SESSIONS.admin ?? []), "agenda.crew.read"];
     await call(h, "GET", "/api/screen/zones", { session: "admin" });
     await call(h, "GET", "/api/screen/zones", { session: "admin", host: "eta.test" });
   });
@@ -47,6 +48,31 @@ describe.skipIf(!DATABASE_URL)("the Live data card", () => {
     expect(res.body).not.toContain("Discord is not connected");
     expect(res.body).toContain("214 online");
     expect(res.body).toContain("The activity graph is still collecting");
+  });
+
+  it("names a crew item of the run of show only to a holder of agenda.crew.read", async () => {
+    // The internal read hands Screen every item, crew ones too (contracts/agenda.md, Reading).
+    const at = (min: number) => new Date(h.clock.now + min * 60_000).toISOString();
+    const item = {
+      kind: "other",
+      delay_minutes: 0,
+      location: null,
+      status: "scheduled",
+      zone: null,
+    };
+    h.sources.agendaItems = [
+      { ...item, id: "brief", title: "Crew briefing", starts_at: at(-10), ends_at: at(20), visibility: "crew" }, // prettier-ignore
+      { ...item, id: "doors", title: "Doors open", starts_at: at(60), ends_at: at(90), visibility: "public" }, // prettier-ignore
+    ];
+    try {
+      const crew = (await page("crew")).body;
+      expect(crew).not.toContain("Crew briefing");
+      expect(crew).toContain("next: Doors open");
+      expect((await page("admin")).body).not.toContain("Crew briefing");
+      expect((await page("crewlead")).body).toContain("now: Crew briefing");
+    } finally {
+      h.sources.agendaItems = null;
+    }
   });
 
   it("offers the preview with sample data before the event, to who may preview a zone", async () => {

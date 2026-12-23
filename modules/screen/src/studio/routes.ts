@@ -41,7 +41,7 @@ import { motionCard } from "./motion-view.js";
 import { heldSettings, readMotion } from "../motion-routes.js";
 import { quickActions, runningNow } from "./live-quick.js";
 import { liveData } from "./live-data.js";
-import { readLiveData } from "./live-data-read.js";
+import { readLiveData, shownTo } from "./live-data-read.js";
 import { liveDataPart } from "./live-data-view.js";
 import { STUDIO, liveActions, liveView, startUrlOf } from "./views.js";
 import type { ViewContext } from "./views.js";
@@ -189,7 +189,8 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
           devices(),
           deps.sources.agendaItems(ctx.tenant_id),
         ]);
-        const data = liveData(c.t, await readLiveData(deps, ctx, zones, items, c.nowMs));
+        const shown = shownTo(items, c.rights);
+        const data = liveData(c.t, await readLiveData(deps, ctx, zones, shown, c.nowMs));
         // Before the doors the list is the setup checklist (the drawing's "Before the event").
         const starts = Date.parse((await eventOf(request, deps)).startsAt ?? "");
         const live = ctx.status === "live" && !(starts > c.nowMs);

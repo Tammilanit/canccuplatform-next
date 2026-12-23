@@ -88,7 +88,21 @@ async function readTournament(
   return { answered: answer !== null, lateSince: (deps.lag ?? feedLag).since("tournament", ctx.tenant_id) }; // prettier-ignore
 }
 
-/** `agenda`: the run of show as the page read it (null: it did not answer). */
+/**
+ * The items of the run of show this reader may see: the internal read hands Screen every item,
+ * crew ones too, and the caller shows each only to those its `visibility` allows (contracts/agenda.md,
+ * Reading). As the schedule calendar does, anything not `public` or `attendees` counts as crew.
+ */
+export function shownTo(
+  items: readonly AgendaItem[] | null,
+  rights: ReadonlySet<string>,
+): AgendaItem[] | null {
+  if (items === null) return null;
+  if (rights.has("agenda.crew.read")) return [...items];
+  return items.filter((i) => i.visibility === "public" || i.visibility === "attendees");
+}
+
+/** `agenda`: the run of show as the page read it, already cut to what the reader may see (null: it did not answer). */
 export async function readLiveData(
   deps: LiveDataDeps,
   ctx: TenantContext,
