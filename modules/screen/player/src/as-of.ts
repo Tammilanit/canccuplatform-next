@@ -4,13 +4,20 @@
  * (`stale`). The player draws it whatever template drew the box, so no theme has to: on the
  * heading's line at the box's right, where a box's subtitle stands, which it stands in for
  * (as-of.css); in a graph's head, which lays its line out itself (fit-text.ts, fitHeads).
+ * A box Studio's preview filled with sample data (#1498, `sample`) says "Sample" in that place,
+ * so nobody takes made-up numbers for the event's; no screen's state ever carries it.
  */
 import type { View } from "./widget.js";
 
 export function markAsOf(el: HTMLElement, view: View): void {
-  if (view.stale !== true || typeof view.as_of_text !== "string") return;
-  const mark = document.createElement("span");
-  mark.className = "lanstage-widget__as-of";
-  mark.textContent = view.as_of_text;
-  (el.querySelector(":scope > .lanstage-widget__head") ?? el).append(mark);
+  if (view.sample === true) mark(el, "lanstage-widget__sample", "Sample");
+  else if (view.stale === true && typeof view.as_of_text === "string")
+    mark(el, "lanstage-widget__as-of", view.as_of_text);
+}
+
+function mark(el: HTMLElement, className: string, text: string): void {
+  const span = document.createElement("span");
+  span.className = className;
+  span.textContent = text;
+  (el.querySelector(":scope > .lanstage-widget__head") ?? el).append(span);
 }
