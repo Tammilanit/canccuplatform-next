@@ -70,6 +70,16 @@ describe("the milestone's full screen", () => {
     expect(claim?.content.full).toMatchObject({ tiles: [{ value: "218", label: "online now" }, { value: "2,500 h", label: "the next mark" }] }); // prettier-ignore
   });
 
+  it("leaves out the online count while the bot's presence counts are late (#1514)", () => {
+    const late = { botLate: { presence: { as_of: at(-180).getTime(), state: "late" as const } } };
+    const claim = milestoneClaim(facts(5, { stats: { online: 218 }, ...late }));
+    expect(claim?.content.full).toMatchObject({ tiles: [{ value: "2,500 h", label: "the next mark" }] }); // prettier-ignore
+    // A late voice count is not the online count's.
+    const voice = { botLate: { voice: { as_of: at(-180).getTime(), state: "late" as const } } };
+    const kept = milestoneClaim(facts(5, { stats: { online: 218 }, ...voice }));
+    expect(kept?.content.full).toMatchObject({ tiles: [{ value: "218", label: "online now" }, {}] });
+  });
+
   it("draws the frame's three facts and the line since the doors opened (r5-03)", () => {
     // The bot's statistics reset (the doors) and its top game, as content.ts adds them.
     const m = { ...facts(0).milestone, since: "2026-12-11T14:00:00Z", top_game: { name: "Demo Game", hours: 412 } }; // prettier-ignore

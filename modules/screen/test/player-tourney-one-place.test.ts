@@ -72,3 +72,34 @@ describe("the standings of two tournaments", () => {
     expect(railShows(board("t_b"), claim)).toBe("wifi");
   });
 });
+
+// Moments' standings name no tournament (#1514): beside them, any tournament's standings repeat,
+// whichever box picks first, so the two never show on one screen at once.
+describe("Moments' standings in a box beside a tournament's", () => {
+  const moments = (): Choice => {
+    const view: Record<string, unknown> = { ...board("t_a").view };
+    delete view.tournament_id;
+    return { key: "claim:mo_1", type: "leaderboard", template: null, dims: false, view };
+  };
+  const sized = (r: Region, columns: number): Region =>
+    ({ ...r, area: { column: 1, row: 1, columns, rows: 1 } }) as unknown as Region;
+
+  function shows(claimBox: number, turnBox: number): (string | undefined)[] {
+    const hero = sized(region("hero", "hero", [wifi]), 8);
+    const a = sized(region("a", "rail", [wifi]), claimBox);
+    const b = sized(region("b", "rail", [board("t_b"), wifi]), turnBox);
+    const regions = [hero, a, b];
+    const choices: Choice[] = [turnShown(hero, 0, state, now) ?? null, moments(), turnShown(b, 0, state, now) ?? null]; // prettier-ignore
+    return joinedShown(regions, choices, state, now).map((c) =>
+      typeof c === "object" && c !== null ? c.type : undefined,
+    );
+  }
+
+  it("moves a smaller box's standings of a tournament on to its next item", () => {
+    expect(shows(4, 2)).toEqual(["wifi", "leaderboard", "wifi"]);
+  });
+
+  it("moves them on when that box is the larger, as the claim cannot move", () => {
+    expect(shows(2, 4)).toEqual(["wifi", "leaderboard", "wifi"]);
+  });
+});
