@@ -109,7 +109,7 @@ def last_changes(
     lines = [(change, key) for change in changes for key in sorted(change.changes)][:SHOWN_CHANGES]
     items = "".join(
         f'<li><span class="lanstage-muted lanstage-num">{esc(when(c.changed_at, now, time_zone))}'
-        f"</span><span><b>{esc(names.get(c.actor_user_id, 'Someone'))}</b> "
+        f"</span><span><b>{esc(names.get(c.actor_user_id or '', 'Someone'))}</b> "
         f"{_line(c, key, groups.get(c.module, c.module), declarations.get(c.module, []))}"
         "</span></li>"
         for c, key in lines

@@ -53,7 +53,7 @@ class CopyFailed(KitError):
 class Copy:
     id: str
     at: datetime
-    by: str  # the user id of whoever loaded
+    by: str | None  # the user id of whoever loaded; None once that person was deleted
     before: str  # the name of the profile whose load it was saved before
     of: str = OF_SETUP
 
@@ -182,8 +182,9 @@ class Copies:
             try:
                 data = json.loads(note.read_text())
                 at = datetime.fromisoformat(data["at"])
+                by = None if data.get("by") is None else str(data["by"])
                 of = str(data.get("of", OF_SETUP))
-                found.append(Copy(note.stem, at, str(data["by"]), str(data["before"]), of))
+                found.append(Copy(note.stem, at, by, str(data["before"]), of))
             except (OSError, ValueError, KeyError, TypeError):
                 continue
         return sorted(found, key=lambda c: c.id, reverse=True)
@@ -223,3 +224,21 @@ class Copies:
                 if copy.id == copy_id:
                     return copy, self.root / f"{copy.id}.zip"
         raise KitError("no such copy", status=404, code="not_found")
+
+
+def forget_person(folder: Path, person: str) -> None:
+    """A deleted person (#1529) leaves the copies' notes: each keeps when and before what."""
+    if not folder.is_dir():
+        return
+    for note in folder.glob("*.json"):
+        try:
+            data = json.loads(note.read_text())
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict) or data.get("by") != person:
+            continue
+        del data["by"]
+        # Written aside and moved over, as _write does: a note is never half there.
+        part = folder / f".{note.stem}.part"
+        part.write_text(json.dumps(data))
+        os.replace(part, note)

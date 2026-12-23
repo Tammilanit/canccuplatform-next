@@ -17,9 +17,10 @@ from starlette.routing import Route
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from . import sign_in_views as views
-from .auth import ABSOLUTE, FLOW_LIFETIME, Auth, safe_return_path
+from .auth import ABSOLUTE, FLOW_LIFETIME, Auth
 from .pages import BASE, event_of, front, page
 from .platform_sign_in import serves_return_path
+from .urls import safe_return_path
 
 Authorize = Callable[[str | None, str], Awaitable[Session]]
 # The request's session when it holds the right (app.create_app's `need`); refuses otherwise.

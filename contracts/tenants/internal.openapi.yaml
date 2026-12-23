@@ -30,11 +30,12 @@
   get:
     tags: [internal]
     operationId: listLiveTenants
-    summary: The live events
+    summary: The live events, or every event
     description: |
-      Every event whose status is `live`, by id, with its name and end, for admin's alert window and its
-      "until the event ends" mute (contracts/admin.md, Alerts and incidents). Only `status=live`: any other
-      value is 400. Internal network only.
+      `status=live`: every event whose status is `live`, by id, with its name and end, for admin's alert window
+      and its "until the event ends" mute (contracts/admin.md, Alerts and incidents). `status=any` (additive,
+      #1529): every event in every status, the same way, for admin's forgetting of a deleted user
+      (contracts/admin.md, Deleted events and people). Any other value is 400. Internal network only.
     security:
       - {}
     parameters:
@@ -43,10 +44,10 @@
         required: true
         schema:
           type: string
-          enum: [live]
+          enum: [live, any]
     responses:
       "200":
-        description: The live events, by id.
+        description: The events asked for, by id.
         content:
           application/json:
             schema:

@@ -5,8 +5,9 @@ from __future__ import annotations
 import pytest
 from conftest import World
 
-from lanstage_admin.auth import Auth, normalize_public_url
+from lanstage_admin.auth import Auth
 from lanstage_admin.main import public_url
+from lanstage_admin.urls import normalize_public_url
 
 
 @pytest.mark.parametrize(

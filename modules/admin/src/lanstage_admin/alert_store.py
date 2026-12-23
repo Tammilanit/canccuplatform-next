@@ -100,7 +100,7 @@ class AlertStore(Protocol):
 
     async def alert_tenants(self) -> list[str]: ...
 
-    async def alerts_until(self) -> tuple[date, str] | None: ...
+    async def alerts_until(self) -> tuple[date, str | None] | None: ...
 
     async def set_alerts_until(self, day: date | None, actor: str, now: datetime) -> None: ...
 
@@ -116,7 +116,7 @@ class MemoryAlertStore:
         self._facts: dict[Scope, dict[str, Fact]] = {}
         self._incidents: dict[Scope, dict[str, Incident]] = {}
         self._mutes: dict[Scope, dict[str, Mute]] = {}
-        self._until: tuple[date, str] | None = None
+        self._until: tuple[date, str | None] | None = None
 
     async def facts(self, scope: Scope) -> dict[str, Fact]:
         return dict(self._facts.get(scope, {}))
@@ -189,7 +189,7 @@ class MemoryAlertStore:
     async def alert_tenants(self) -> list[str]:
         return sorted({s for s in (*self._facts, *self._incidents) if s is not None}, key=str)
 
-    async def alerts_until(self) -> tuple[date, str] | None:
+    async def alerts_until(self) -> tuple[date, str | None] | None:
         return self._until
 
     async def set_alerts_until(self, day: date | None, actor: str, now: datetime) -> None:

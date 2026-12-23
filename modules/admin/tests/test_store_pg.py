@@ -115,7 +115,8 @@ async def test_the_profile_history_is_kept_per_tenant_newest_first(store: PgStor
     async with store.pool.acquire() as conn, conn.transaction():
         await conn.execute(f"SET LOCAL ROLE {APP_ROLE}")
         await conn.execute("SELECT set_config('lanstage.tenant', 'leak-a', true)")
-        # A record of what happened: the app adds and reads rows, never changes them.
+        # A record of what happened: the app adds and reads rows, and never changes what
+        # happened (it may only forget who, #1529).
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await conn.execute("UPDATE admin_tenant_profile_history SET what = 'saved'")
 

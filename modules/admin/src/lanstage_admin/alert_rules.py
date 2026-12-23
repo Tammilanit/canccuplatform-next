@@ -66,7 +66,7 @@ class Fact:
 @dataclass(frozen=True)
 class Mute:
     until: datetime
-    by: str
+    by: str | None  # None once that person was deleted (#1529)
     note: str | None = None
 
 
