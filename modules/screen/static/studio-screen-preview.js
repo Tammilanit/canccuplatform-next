@@ -18,9 +18,12 @@ const PREVIEW_MESSAGE = "lanstage-screen-preview";
  */
 export function zonePreview(form, { api, url, ready, zone, fail }) {
   const frame = form.querySelector("iframe[data-preview]");
-  // The player in the frame takes the state once it has loaded; a preview asked sooner waits.
+  // The player in the frame takes the state once it has loaded; a preview asked sooner waits. A
+  // frame's first document is `about:blank`, already "complete" before the player's page loads: a
+  // state posted to it is lost.
   const loaded = new Promise((resolve) => {
-    if (frame === null || frame.contentDocument?.readyState === "complete") resolve();
+    const doc = frame?.contentDocument;
+    if (frame === null || (doc?.readyState === "complete" && doc.URL !== "about:blank")) resolve();
     else frame.addEventListener("load", () => resolve(), { once: true });
   });
   const sample = form.ownerDocument.querySelector("[data-preview-sample]");
