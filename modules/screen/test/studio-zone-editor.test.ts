@@ -100,6 +100,25 @@ describe("the ticker's pace and the smoothness (#922)", () => {
     expect(calls.at(-1)?.body).toMatchObject({ ticker_speed: null });
   });
 });
+describe("who plays, named on the screens (#1494)", () => {
+  const box = (form: HTMLElement) =>
+    form.querySelector("[name=show_names]") as unknown as HTMLInputElement;
+
+  it("is on for a zone that never said, and off where the zone switched it off", async () => {
+    expect(box((await open(zone())).form).hasAttribute("checked")).toBe(true);
+    expect(box((await open(zone({ show_names: false }))).form).hasAttribute("checked")).toBe(false);
+  });
+
+  it("lists a switch in Changes and saves it", async () => {
+    const { form, calls, submit, changes } = await open(zone({ show_names: true }));
+    const field = box(form);
+    field.checked = false;
+    field.dispatchEvent(new win.Event("change", { bubbles: true }));
+    expect(changes().join(" ")).toContain(t("zone.show_names"));
+    await submit();
+    expect(calls.at(-1)?.body).toMatchObject({ show_names: false });
+  });
+});
 describe("the photo wall's seconds", () => {
   const seconds = (region: HTMLElement, value: string) => {
     const input = region.querySelector("[name=photo_seconds]") as HTMLInputElement;
