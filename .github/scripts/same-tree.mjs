@@ -4,9 +4,13 @@
 // merged main's tip, so its run diffed against that same base and planned the same scope), the
 // entry's tree is the head's tree, and the newest pull_request run of this workflow on that head
 // passed. Anything else, a failed API call among it, is the full run.
-// Usage (the plan step of ci.yml and demo-stack.yml, on merge_group only), with GH_TOKEN:
+// A push to main asks the same of the queue (#1531, ci.yml only): the queue's entry commit lands on
+// main as it is, so a passed merge_group run of the workflow on that very commit checked its tree,
+// in the scope its pull request planned; anything else is the full run.
+// Usage (the plan step of ci.yml and demo-stack.yml on merge_group, ci.yml's on push), with GH_TOKEN:
 //   REPO=o/r WORKFLOW=ci.yml HEAD_REF=… HEAD_SHA=… BASE_SHA=… node same-tree.mjs
-//   prints `same=true|false` for $GITHUB_OUTPUT and logs the case with both tree ids.
+//   REPO=o/r WORKFLOW=ci.yml EVENT=push SHA=… node same-tree.mjs
+//   prints `same=true|false` for $GITHUB_OUTPUT and logs the case (the trees, or the queue's run).
 import { pathToFileURL } from "node:url";
 import { get, list, realGh } from "./gh.mjs";
 
@@ -41,30 +45,54 @@ function check(gh, { repo, workflow, headRef, headSha, baseSha }) {
   return [true, `${trees}: ${workflow} run ${newest.id} on the head passed`];
 }
 
-/** `{ same, why }`: `why` starts `same-tree:` or `full run:`. */
-export function sameTree(gh, event) {
+function queueCheck(gh, { repo, workflow, sha }) {
+  const runs = list(
+    gh,
+    `repos/${repo}/actions/workflows/${workflow}/runs?head_sha=${sha}&event=merge_group&per_page=100`,
+    "workflow_runs",
+  ).filter((r) => r.head_sha === sha);
+  const newest = runs.sort((a, b) => b.id - a.id)[0];
+  if (!newest) return [false, `no merge_group run of ${workflow} on ${sha}: it did not come through the queue`];
+  if (newest.status !== "completed" || newest.conclusion !== "success")
+    return [false, `${workflow} merge_group run ${newest.id} on ${sha} is ${newest.conclusion ?? newest.status}`];
+  return [true, `${workflow} merge_group run ${newest.id} on ${sha} passed this tree`];
+}
+
+const answer = (fn, gh, event) => {
   let same, why;
   try {
-    [same, why] = check(gh, event);
+    [same, why] = fn(gh, event);
   } catch (err) {
     [same, why] = [false, `the check failed: ${String(err.message).split("\n")[0]}`];
   }
   return { same, why: `${same ? "same-tree" : "full run"}: ${why}` };
-}
+};
+
+/** `{ same, why }` for a queue entry: `why` starts `same-tree:` or `full run:`. */
+export const sameTree = (gh, event) => answer(check, gh, event);
+
+/** `{ same, why }` for a push to main, from the queue's run on the pushed commit. */
+export const queuePassed = (gh, push) => answer(queueCheck, gh, push);
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const { REPO, WORKFLOW, HEAD_REF, HEAD_SHA, BASE_SHA } = process.env;
-  if (!REPO || !WORKFLOW || !HEAD_REF || !HEAD_SHA || !BASE_SHA) {
-    console.error("usage: REPO= WORKFLOW= HEAD_REF= HEAD_SHA= BASE_SHA= node same-tree.mjs");
+  const { REPO, WORKFLOW, EVENT, SHA, HEAD_REF, HEAD_SHA, BASE_SHA } = process.env;
+  const push = EVENT === "push";
+  if (!REPO || !WORKFLOW || (push ? !SHA : !HEAD_REF || !HEAD_SHA || !BASE_SHA)) {
+    console.error(
+      "usage: REPO= WORKFLOW= HEAD_REF= HEAD_SHA= BASE_SHA= node same-tree.mjs\n" +
+        "       REPO= WORKFLOW= EVENT=push SHA= node same-tree.mjs",
+    );
     process.exit(2);
   }
-  const out = sameTree(realGh, {
-    repo: REPO,
-    workflow: WORKFLOW,
-    headRef: HEAD_REF,
-    headSha: HEAD_SHA,
-    baseSha: BASE_SHA,
-  });
+  const out = push
+    ? queuePassed(realGh, { repo: REPO, workflow: WORKFLOW, sha: SHA })
+    : sameTree(realGh, {
+        repo: REPO,
+        workflow: WORKFLOW,
+        headRef: HEAD_REF,
+        headSha: HEAD_SHA,
+        baseSha: BASE_SHA,
+      });
   console.error(out.why);
   console.log(`same=${out.same}`);
 }
