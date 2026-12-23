@@ -71,17 +71,18 @@ export function storedZip(files) {
   return Buffer.concat([...local, ...central, end]);
 }
 
-/** Upload's page, `zip` chosen and checked: the question, with nothing loaded yet. */
-async function asked(page, zip) {
+const REPLACES = (page) => page.getByText("It replaces these parts of the setup:");
+
+/** Upload's page, `zip` chosen and checked: the question, with nothing loaded yet. `shown` is
+ * what it waits for: today's own profile replaces nothing, so its question lacks the list. */
+async function asked(page, zip, shown = REPLACES) {
   await page.setInputFiles("#lanstage-field-profile", {
     name: "profile.zip",
     mimeType: "application/zip",
     buffer: zip,
   });
   await page.locator("button", { hasText: "Check the file" }).click();
-  await page
-    .getByText("It replaces these parts of the setup:")
-    .waitFor({ timeout: 15000 });
+  await shown(page).waitFor({ timeout: 15000 });
 }
 
 const anotherEvent = (page) => {
@@ -99,7 +100,7 @@ const twoCopies = async (page) => {
     const today = await page.request.get(new URL("/api/admin/profile", page.url()).href);
     if (!today.ok()) throw new Error(`the profile's download answered ${today.status()}`);
     await page.goto(new URL("/admin/profile/upload", page.url()).href);
-    await asked(page, await today.body());
+    await asked(page, await today.body(), (p) => p.locator("#lanstage-ask"));
     await page.getByRole("button", { name: "Load and replace" }).click();
     await page.waitForURL(/\/admin\/profile\?message=/);
   }
