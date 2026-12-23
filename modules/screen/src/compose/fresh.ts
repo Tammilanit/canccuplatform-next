@@ -10,6 +10,8 @@
  */
 import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
+import { graphSettings } from "./activity.js";
+import type { Props } from "./layouts.js";
 
 /** The bot counts each minute: one missed, and the boxes dim. */
 export const BOT_LATE_MS = 2 * 60_000;
@@ -24,7 +26,21 @@ const FEED_OF: ReadonlyMap<string, BotFeed> = new Map([
   ["top_games", "presence"],
   ["voice_rooms", "voice"],
 ]);
-export const BOT_TYPES: ReadonlySet<string> = new Set(FEED_OF.keys());
+
+/**
+ * The feed whose minute dates a box, if any. A chat graph's messages are counted by the hour
+ * (`bot.messages.counted`, contracts/bot.md, Counts), so no minute dates it and a late presence
+ * count leaves it alone (#1514); the other graphs' online, voice and player-hours ride on the
+ * presence minute.
+ */
+export function feedOf(type: string, props: Props = {}): BotFeed | undefined {
+  if (type === "activity_graph" && graphSettings(props).metric === "messages") return undefined;
+  return FEED_OF.get(type);
+}
+
+/** An entry's `stale_after_seconds`: the bot's boxes dim 2 minutes after the count dating them. */
+export const staleAfterOf = (type: string, props: Props = {}): number | null =>
+  feedOf(type, props) === undefined ? null : BOT_LATE_MS / 1000;
 /** As long as Screen keeps the bot's counts (stats.ts): past it there is nothing to be late. */
 const KEEP_MS = 24 * 3600_000;
 
@@ -84,23 +100,24 @@ export function botLateOf(asOfMs: number | null, nowMs: number): BotLate | undef
   return state === "live" ? undefined : { as_of: asOfMs, state };
 }
 
-const lateOf = (type: string, facts: { botLate?: BotLates }): BotLate | undefined => {
-  const feed = FEED_OF.get(type);
+const lateOf = (type: string, facts: { botLate?: BotLates }, props: Props): BotLate | undefined => {
+  const feed = feedOf(type, props);
   return feed === undefined ? undefined : facts.botLate?.[feed];
 };
 
 /** Whether `type`'s box draws late numbers (`stale`). */
-export const isLate = (type: string, facts: { botLate?: BotLates }): boolean =>
-  lateOf(type, facts)?.state === "late";
+export const isLate = (type: string, facts: { botLate?: BotLates }, props: Props = {}): boolean =>
+  lateOf(type, facts, props)?.state === "late";
 
 const hhmm = (at: Date, timeZone: string): string =>
   new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(at); // prettier-ignore
 
 /**
- * The arrows, places moved, tags (`new`, `rising`) and marks (BUSY and the rush, live-marks.ts),
- * which say what changes now: a late box says nothing of that.
+ * The arrows, places moved, tags (`new`, `rising`) and marks (BUSY and the rush, live-marks.ts;
+ * Playing now's hot game, its flame and its rise, hot-game.ts), which say what changes now: a
+ * late box says nothing of that.
  */
-const ARROWS = new Set(["trend", "move", "moved", "tag", "busy", "rush"]);
+const ARROWS = new Set(["trend", "move", "moved", "tag", "busy", "rush", "hot", "rise_by"]);
 
 function withoutArrows(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withoutArrows);
@@ -129,8 +146,9 @@ export function freshFields(
   type: string,
   found: Record<string, unknown> | null,
   facts: { timeZone: string; botLate?: BotLates },
+  props: Props = {},
 ): Record<string, unknown> | null {
-  const late = lateOf(type, facts);
+  const late = lateOf(type, facts, props);
   if (found === null || late === undefined) return found;
   const own = notifyOf(type, found);
   if (late.state === "gone") return typeof own.checked_in === "number" && own.checked_in > 0 ? own : null; // prettier-ignore
@@ -178,9 +196,12 @@ export async function readBotFresh(
   return fresh;
 }
 
-/** The feeds whose boxes `used` draws; presence too for a milestone, reached by its counts. */
+/**
+ * The feeds whose boxes `used` draws; presence too for a milestone, reached by its counts, and for
+ * a hot game, whose names are Playing now's, kept while presence is late (widgets.ts, #1514).
+ */
 export function botFeedsOf(used: ReadonlySet<string>, marks: boolean): Set<BotFeed> {
-  const feeds = new Set<BotFeed>(marks ? ["presence"] : []);
+  const feeds = new Set<BotFeed>(marks || used.has("hot_game") ? ["presence"] : []);
   for (const [type, feed] of FEED_OF) if (used.has(type)) feeds.add(feed);
   return feeds;
 }

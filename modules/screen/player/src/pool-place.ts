@@ -8,7 +8,8 @@
  * no box changes mid-turn because another box turned.
  */
 import { idleOf } from "./idle.js";
-import { orderAt, positionOf } from "./rotation.js";
+import type { Shown } from "./idle.js";
+import { orderAt, positionOf, shownAt } from "./rotation.js";
 import type { Region, ScreenState } from "./state.js";
 import type { Choice } from "./turns.js";
 import { identity, liveView } from "./widget.js";
@@ -72,13 +73,37 @@ export function placedOnce(
   // A pool widget by its content: two photos of the wall differ, two of one source do not.
   const shown = new Set<string>();
   const same = (type: string, view: Record<string, unknown>) => `${type}:${identity(type, view)}`;
+  // Standings are one source per tournament (#1495, D9), apart only when both name one: Moments'
+  // name none, so they repeat any tournament's, and any tournament's repeat them (#1514; turns.ts,
+  // sameSource).
+  const taken = (type: string, view: Record<string, unknown>): boolean => {
+    if (shown.has(same(type, view))) return true;
+    if (type !== "leaderboard") return false;
+    if (identity(type, view) !== "") return shown.has("leaderboard:");
+    return [...shown].some((k) => k.startsWith("leaderboard:"));
+  };
   const boxes = (r: Region) => r.role !== "full" && r.role !== "overlay";
-  for (const i of fixed) {
+  const hold = (i: number) => {
     const c = out[i];
     const r = regions[i];
     if (typeof c === "object" && c !== null && r !== undefined && boxes(r))
       shown.add(same(c.type, c.view));
-  }
+  };
+  for (const i of fixed) hold(i);
+  // A claim cannot go on to a next turn, so it holds its place before any turn picks, as a box
+  // still in its turn does; one that repeats such a box shows its rotation as the clock has it
+  // meanwhile, and its claim once that turn ends (#1514), as in the hero, nowhere else (turns.ts).
+  const claims = out.flatMap((c, i) => (typeof c === "object" && c?.key.startsWith("claim:") === true && !fixed.has(i) ? [i] : [])); // prettier-ignore
+  const kept = claims.filter((i) => {
+    const c = out[i] as Shown;
+    const r = regions[i];
+    if (r === undefined || !boxes(r) || !taken(c.type, c.view)) return true;
+    // Placed below like any turn, so it too moves on from what a box before it shows.
+    const at = shownAt(r, state.zone?.key ?? "", now).index;
+    out[i] = (at === null ? null : turn(r, at)) ?? idleOf(r, state);
+    return false;
+  });
+  for (const i of kept) hold(i);
   for (const i of priority(regions)) {
     const r = regions[i] as Region;
     const c = out[i];
@@ -86,11 +111,11 @@ export function placedOnce(
     const at = turnOf(c);
     if (KINDS[c.type] === undefined) continue;
     // An idle choice showing what a box before it shows (the next item's countdown) is the logo.
-    if (at === null && c.key.startsWith("idle:") && shown.has(same(c.type, c.view))) {
+    if (at === null && c.key.startsWith("idle:") && taken(c.type, c.view)) {
       out[i] = idleOf({ ...r, idle: "logo" }, state);
       continue;
     }
-    if (at === null || !shown.has(same(c.type, c.view))) {
+    if (at === null || !taken(c.type, c.view)) {
       shown.add(same(c.type, c.view));
       continue;
     }
@@ -104,7 +129,7 @@ export function placedOnce(
     const free = cycle.filter((j) => {
       const w = r.widgets[j];
       if (w === undefined) return false;
-      return !shown.has(same(w.widget, liveView(w.widget, w.view, now, state.tenant.time_zone)));
+      return !taken(w.widget, liveView(w.widget, w.view, now, state.tenant.time_zone));
     });
     const next =
       free.find((j) => KINDS[r.widgets[j]?.widget ?? ""] !== lastKind || lastKind === undefined) ??
@@ -112,8 +137,7 @@ export function placedOnce(
     const picked = next === undefined ? null : turn(r, next);
     const idle = idleOf(r, state);
     // Its idle countdown may be what a box before it shows, like an idle choice above.
-    const repeats =
-      typeof idle === "object" && idle !== null && shown.has(same(idle.type, idle.view));
+    const repeats = typeof idle === "object" && idle !== null && taken(idle.type, idle.view);
     out[i] = picked ?? (repeats ? idleOf({ ...r, idle: "logo" }, state) : idle);
     const placed = out[i];
     if (typeof placed === "object" && placed !== null) shown.add(same(placed.type, placed.view));

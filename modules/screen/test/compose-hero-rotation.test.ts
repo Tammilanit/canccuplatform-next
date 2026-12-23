@@ -271,4 +271,18 @@ describe("one place for the rotation's items (D7, addition of 2026-11-26)", () =
     expect(played(f, zone, "venue_rail")).toEqual(["food_status"]);
     expect(played(f, zone)).toContain("food_status");
   });
+
+  // Standings are one source per tournament (#1495, D9; #1514): another tournament's are no repeat.
+  it("keeps the hero's standings beside a box of another tournament's standings alone", () => {
+    const board = (id: string) => ({ title: `${id} standings`, tournament_id: id, rows: [{ rank: 1, name: "Demo Ada", points: 9, is_finalist: false }] }); // prettier-ignore
+    const part = (id: string) => ({ id, name: id, leaderboard: board(id), bracket: null, progress: null, finalists: null }); // prettier-ignore
+    const tourney = { phase: null, bracket: null, leaderboard: board("tn_demo"), progress: null, finalists: null, changes_at: null, tournaments: [part("tn_demo"), part("tn_kids")] }; // prettier-ignore
+    const f = facts({ tourney });
+    const only = (props: Record<string, unknown>) => ({ layoutId: "pulse", regions: { venue_rail: { widgets: [{ widget: "leaderboard", props }] } } }); // prettier-ignore
+    expect(played(f, only({ tournament_id: "tn_kids" }), "venue_rail")).toEqual(["leaderboard"]);
+    expect(played(f, only({ tournament_id: "tn_kids" }))).toContain("leaderboard");
+    // The same tournament's, or the read's own, still leaves the hero to skip them.
+    expect(played(f, only({ tournament_id: "tn_demo" }))).not.toContain("leaderboard");
+    expect(played(f, only({}))).not.toContain("leaderboard");
+  });
 });

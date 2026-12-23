@@ -311,7 +311,9 @@ function fields(
       const time = (iso: string) => textOf(iso, facts);
       const nowMs = facts.now.getTime();
       const hot = hotGameFields(facts.surges ?? [], { origin: facts.origin, holdMs, time, qr: qrImage, nowMs }); // prettier-ignore
-      return hot === null ? hot : { ...hot, ...namesOf(hot, facts.playing) };
+      // Playing now's row outlives a late presence count (content.ts): its names are as old.
+      const named = facts.botLate?.presence === undefined ? facts.playing : null;
+      return hot === null ? hot : { ...hot, ...namesOf(hot, named) };
     }
     case "photo_pop":
       return facts.photoPop ?? null;
@@ -354,7 +356,7 @@ export function viewOf(
   embed: string | null = null,
   unitsWide = SCREEN_UNITS_WIDE,
 ): View {
-  const drawn = freshFields(type, fields(type, props, facts, embed, unitsWide), facts);
+  const drawn = freshFields(type, fields(type, props, facts, embed, unitsWide), facts, props);
   // Studio's sample preview (#1498) fills only what would be empty: real numbers stay unmarked.
   // A graph still collecting (a preview's "Collecting…", content.ts) has no numbers yet either.
   const real = facts.sample === true && drawn?.collecting === true ? null : drawn;
@@ -362,7 +364,7 @@ export function viewOf(
   return {
     ...(found ?? {}),
     qr: found === null ? null : qrFor(type, props, facts),
-    stale: isStale(type, facts) || (real !== null && isLate(type, facts)),
+    stale: isStale(type, facts) || (real !== null && isLate(type, facts, props)),
     empty: found === null,
   };
 }

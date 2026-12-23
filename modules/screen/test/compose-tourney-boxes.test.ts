@@ -97,6 +97,11 @@ describe("heats' progress", () => {
     expect(viewOf("tournament_progress", {}, facts(feed({ progress: bracket }))).steps).toBeUndefined(); // prettier-ignore
   });
 
+  it("names the final's day when it is not today (#1514)", () => {
+    const later = { ...HEATS, final_at: "2026-11-22T20:30:00Z" };
+    expect(viewOf("tournament_progress", {}, facts(feed({ progress: later }))).final_text).toBe("Final at Sun 22:30"); // prettier-ignore
+  });
+
   it("names no final when none is planned", () => {
     const view = viewOf("tournament_progress", {}, facts(feed({ progress: { ...HEATS, final_at: null } }))); // prettier-ignore
     expect(view.final_text).toBeNull();

@@ -77,17 +77,22 @@ export async function struckSessions(c: SqlClient, now: Date, windowMs: number) 
 
 /**
  * When the tournament's standings were last corrected: a result's later version (a correction or
- * a new points table), the final's aside, as it moves no standings. Null: never.
+ * a new points table), the final's aside, as it moves no standings. Null: never, or a session's
+ * first result came after it (#1514): those standings are news, not the correction's.
  */
 export async function correctedAt(c: SqlClient, tournamentId: string): Promise<string | null> {
   const { rows } = await c.query(
-    `SELECT max(v.at) AS at FROM tournament_result_versions v
+    `SELECT max(v.at) FILTER (WHERE v.version > 1) AS at,
+            max(v.at) FILTER (WHERE v.version = 1) AS scored
+     FROM tournament_result_versions v
      JOIN tournament_sessions s ON s.id = v.session_id
-     WHERE s.tournament_id = $1 AND NOT s.is_final AND v.version > 1`,
+     WHERE s.tournament_id = $1 AND NOT s.is_final`,
     [tournamentId],
   );
-  const at = (rows[0] as { at: Date | null } | undefined)?.at ?? null;
-  return at === null ? null : new Date(at).toISOString();
+  const row = rows[0] as { at: Date | null; scored: Date | null } | undefined;
+  const at = row?.at ?? null;
+  if (at === null || (row?.scored != null && row.scored > at)) return null;
+  return new Date(at).toISOString();
 }
 
 /**

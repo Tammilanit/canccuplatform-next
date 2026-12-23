@@ -71,7 +71,8 @@ export function milestoneClaim(facts: ZoneFacts): Override | null {
   const kind = m.kind as MilestoneKind;
   const reached = String(m.reached_at);
   const next = nextMark(kind, Number(m.value));
-  const online = facts.stats?.online;
+  // A late presence count is an outage, not "now" (fresh.ts, #1514): the tile waits for a live one.
+  const online = facts.botLate?.presence === undefined ? facts.stats?.online : undefined;
   const top = m.top_game as { name?: unknown; hours?: unknown } | null | undefined;
   const doors = doorsOf(m);
   const tiles = [

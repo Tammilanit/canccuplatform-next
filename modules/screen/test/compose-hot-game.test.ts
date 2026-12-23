@@ -162,6 +162,18 @@ describe("the hot game's names", () => {
     expect(viewOf("hot_game", {}, facts(null))).not.toHaveProperty("names");
   });
 
+  // Playing now's row is kept up to 15 minutes while presence is late (#1514): old names.
+  it("names nobody while the bot's presence counts are late or gone", () => {
+    for (const state of ["late", "gone"] as const) {
+      const late = { ...facts(playing), botLate: { presence: { as_of: LAST - 3 * MIN, state } } };
+      const view = viewOf("hot_game", {}, late);
+      expect(view.players).toBe(9);
+      expect(view).not.toHaveProperty("names");
+    }
+    const voice = { ...facts(playing), botLate: { voice: { as_of: LAST - 3 * MIN, state: "late" } } }; // prettier-ignore
+    expect(viewOf("hot_game", {}, voice as unknown as ZoneFacts).names).toEqual(["Demo Ada", "Demo Cy"]); // prettier-ignore
+  });
+
   it("goes to a signed-in member only in the hub's view", () => {
     const w = { widget: "hot_game", view: viewOf("hot_game", {}, facts(playing)) };
     expect(guestView(w).view.names).toBeUndefined();

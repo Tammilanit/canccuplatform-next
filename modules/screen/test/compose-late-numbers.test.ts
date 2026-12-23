@@ -14,6 +14,7 @@ import {
   freshnessOf,
   keepBotCount,
   readBotCounted,
+  staleAfterOf,
 } from "../src/compose/fresh.js";
 import { readNowPlaying } from "../src/compose/bot-live.js";
 import { contentFacts } from "../src/compose/content.js";
@@ -117,6 +118,32 @@ describe("the bot's boxes when its counts are late", () => {
     expect(top[0]).toEqual({ game_id: "g_1", name: "Demo Racer", rank: 1, hours: 41, level: 10 });
     // A new game's tag says what changes now, as an arrow does (#1493, the PO).
     expect(top[1]).toEqual({ game_id: "g_2", name: "Demo Chess", rank: 2, hours: 12, level: 3 });
+  });
+
+  it("leaves the hot game's flame and rise off a late Playing now (#1514)", () => {
+    const hot = { game_id: "g_1", name: "Demo Racer", players: 18, trend: "up", hot: true, rise_by: 6 }; // prettier-ignore
+    const marked = (f: ZoneFacts) => ({ ...f, playing: { available: true, games: [hot] } }) as ZoneFacts; // prettier-ignore
+    const late = viewOf("now_playing", {}, marked(facts(T0 + 3 * MIN, T0))).games as Record<string, unknown>[]; // prettier-ignore
+    expect(late[0]).toEqual({ game_id: "g_1", name: "Demo Racer", players: 18 });
+    const live = viewOf("now_playing", {}, marked(facts(T0 + MIN, T0))).games as Record<string, unknown>[]; // prettier-ignore
+    expect(live[0]).toEqual(hot);
+  });
+
+  // The chat graph counts messages by the hour (bot.md, Counts), not the presence minute (#1514).
+  it("dates a graph by its own metric's feed: chat by none", () => {
+    const chat = { metric: "messages" };
+    const withChat = (f: ZoneFacts) => ({ ...f, presence: { ...f.presence, messages: HOURS } }) as ZoneFacts; // prettier-ignore
+    for (const at of [T0 + 3 * MIN, T0 + 16 * MIN]) {
+      const view = viewOf("activity_graph", chat, withChat(facts(at, T0)));
+      expect(view).toMatchObject({ metric: "messages", stale: false, empty: false });
+      expect(view).not.toHaveProperty("as_of_text");
+    }
+    for (const metric of ["online", "in_voice"])
+      expect(viewOf("activity_graph", { metric }, facts(T0 + 3 * MIN, T0))).toMatchObject({ stale: true, as_of_text: "as of 19:40" }); // prettier-ignore
+    expect(staleAfterOf("activity_graph", chat)).toBeNull();
+    expect(staleAfterOf("activity_graph", {})).toBe(120);
+    expect(staleAfterOf("stats", {})).toBe(120);
+    expect(staleAfterOf("clock", {})).toBeNull();
   });
 
   it("dates each box by its own feed, so a feed that stops alone is late alone", () => {

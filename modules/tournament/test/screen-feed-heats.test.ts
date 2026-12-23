@@ -182,6 +182,20 @@ describe.skipIf(!DATABASE_URL)("the screens' read: heats, countdowns, correction
     expect(w.typed("tournament.leaderboard.changed").at(-1)?.data).toMatchObject({ corrected: true }); // prettier-ignore
   });
 
+  test("a session's result after a correction leaves the standings uncorrected", async () => {
+    const s = await played("Heat 1", 90);
+    w.now = at(5);
+    const players = [
+      { user_id: "u_p1", rank: 2 },
+      { user_id: "u_p2", rank: 1 },
+    ];
+    const body = { reason: "Swapped places", players };
+    expect((await w.call("lead", "POST", `/api/tournament/sessions/${s.id}/corrections`, body)).statusCode).toBe(200); // prettier-ignore
+    w.now = at(6);
+    await played("Heat 2", 150);
+    expect((await feed()).leaderboard).toMatchObject({ corrected_at: null });
+  });
+
   test("a new points table corrects the standings too", async () => {
     const s = await played("Heat 1", 90);
     w.now = at(5);
