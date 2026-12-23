@@ -20,7 +20,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from . import store
+from . import enabled, store
 from .access import deps, is_member, tenant_of
 from .catalogue import Catalogue
 from .counts import iso
@@ -50,9 +50,12 @@ async def screen_event(request: Request, module: str = "screen") -> dict[str, An
 
 async def _live(d: Deps, ctx: dict[str, Any], flag: str) -> tuple[GuildLive, str] | None:
     """The event's live state and its `as_of`, or None while the answer is not available: no
-    guild bound, the client not serving, the feed's flag off or the event archived."""
+    guild bound, the client not serving, the feed's flag off, the bot switched off (#745) or the
+    event archived."""
     tenant = ctx["tenant_id"]
     if ctx["status"] == "archived" or not ctx["flags"].get(flag, False):
+        return None
+    if ctx["flags"].get(enabled.FLAG, True) is False:
         return None
     with tenant_scope(tenant):
         async with d.db.tenant(tenant) as conn:

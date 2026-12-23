@@ -52,6 +52,7 @@ import { viewOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
 import { chipsChangeAt } from "./chips.js";
 import { agendaAt, lookFor } from "../preview/look.js";
+import { switched, switchedView } from "../switches.js";
 import type { DraftUse, PreviewLook } from "../preview/look.js";
 
 export { placement, showsName } from "./zone-reads.js";
@@ -172,7 +173,7 @@ export async function composeZone(
   const foodOn = ctx.flags["pizza.enabled"] !== false;
   // Claims, pushes, the ticker and the live sources stay as they are now: nobody knows them ahead.
   const at = preview.at == null ? real : new Date(preview.at);
-  const read = await deps.db.tenant(async (c) => {
+  const stored = await deps.db.tenant(async (c) => {
     const zone = proposed ?? (await zoneRow(c, zoneKey));
     if (zone === null) return null;
     return {
@@ -191,7 +192,8 @@ export async function composeZone(
       food: await loadFood(c),
     };
   });
-  if (read === null) return null;
+  if (stored === null) return null;
+  const read = switched(stored, ctx);
   const [live, event, agenda, venue, bundle, tourney] = await Promise.all([
     themeFor(deps.sources, ctx.tenant_id, read.pin),
     deps.sources.event(host),
@@ -246,7 +248,7 @@ export async function composeZone(
   };
   const fed = read.claims.filter((o) => foodOn || !isFood(o));
   const claims = withTourney(fed.map((o) => foodClaim(o, facts)), facts); // prettier-ignore
-  const build = (portrait: boolean): ZoneView =>
+  const place = (portrait: boolean): ZoneView =>
     placeZone(
       {
         zone: {
@@ -270,6 +272,7 @@ export async function composeZone(
       withMilestone(claims, facts),
       read.zone.grow_for_showcase,
     );
+  const build = (portrait: boolean): ZoneView => switchedView(place(portrait), ctx, read.claims);
   let views = { landscape: build(false), portrait: build(true) };
   // The content widgets' sources are read only for a zone that draws them, so their changes
   // (every frame, photo and code) never move another zone's version. One count (drawn.ts) for

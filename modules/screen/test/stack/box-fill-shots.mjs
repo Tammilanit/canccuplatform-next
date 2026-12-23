@@ -74,6 +74,20 @@ const WIDGETS = {
     entry("announcement", { title: "Dinner is served", body: "Café, until 19:15", level: "info" }),
   voice_rooms: (_s, rows = 4) => entry("voice_rooms", { rooms: SAMPLE.voice_rooms.rooms.slice(0, rows) }), // prettier-ignore
 };
+// The bot's boxes with late numbers (#1493, E1; mockup 11, panel 1): dimmed, "as of", no arrow
+// and no tag.
+for (const type of ["stats", "now_playing", "top_games", "voice_rooms"])
+  WIDGETS[`${type}_late`] = (s, rows) => late(WIDGETS[type](s, rows));
+
+/** A handed entry as Screen sends it once the bot's last count is 2 minutes old (fresh.ts). */
+function late(e) {
+  const bare = (v) =>
+    Array.isArray(v) ? v.map(bare)
+      : v === null || typeof v !== "object" ? v
+      : Object.fromEntries(Object.entries(v).filter(([k]) => !["trend", "move", "moved", "tag"].includes(k) && !k.endsWith("_trend")).map(([k, x]) => [k, bare(x)])); // prettier-ignore
+  const as_of = new Date(Date.now() - 3 * 60_000).toISOString();
+  return { ...e, stale_after_seconds: 120, view: { ...bare(e.view), stale: true, as_of, as_of_text: "as of 19:40" } }; // prettier-ignore
+}
 
 /** `widget` with `rows` rows in a box, at `area` if it is not the layout's own. */
 const put = (widget, rows, area) => ({ widget, rows, area });
@@ -117,6 +131,11 @@ const BOXES = {
     hero: put("countdown"), online: put("now_playing", 1, GROWN), top_games: put("top_games", 2),
     right_now: put("voice_rooms", 2), rail: put("hot_game"),
   }, // prettier-ignore
+  // The bot gone quiet for 3 minutes (#1493): its four boxes keep their values, dimmed with "as of".
+  "dashboard-late": {
+    hero: put("countdown"), online: put("now_playing_late"), voice: put("voice_rooms_late"),
+    top_games: put("top_games_late"), right_now: put("stats_late"), rail: put("hot_game"),
+  }, // prettier-ignore
   "dashboard-sparse-rooms": {
     hero: put("food"), online: put("voice_rooms", 1, GROWN), top_games: put("now_playing", 2),
     right_now: put("top_games", 1), rail: put("countdown"),
@@ -124,6 +143,8 @@ const BOXES = {
 };
 
 export const FILL_VIEWS = Object.keys(BOXES).map((view) => [view, view.split("-")[0]]);
+/** Shot in the default theme and in Synthwave, with the plan-vs-build shots (screen-views.mjs). */
+export const LATE_VIEW = "dashboard-late";
 
 /** The redesign's Pulse frames (frame-shots.mjs): Playing now in the hero, the run of show in the rail. */
 const FRAME_BOXES = Object.fromEntries(
@@ -156,7 +177,7 @@ export const FILL_HANDS = Object.fromEntries(FILL_VIEWS.map(([view]) => [view, w
 export const FRAME_HANDS = Object.fromEntries(Object.entries(FRAME_BOXES).map(([view, boxes]) => [view, withBoxes(view, boxes)])); // prettier-ignore
 
 /** The widget's class where its name in WIDGETS is short. */
-const CLASS = { food: "food_status" };
+const CLASS = { food: "food_status", stats_late: "stats", now_playing_late: "now_playing", top_games_late: "top_games", voice_rooms_late: "voice_rooms" }; // prettier-ignore
 
 /** What each view draws before its shot: each of its boxes' widget. */
 export const FILL_DRAWN = Object.fromEntries(

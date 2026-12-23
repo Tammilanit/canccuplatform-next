@@ -199,9 +199,21 @@ def test_a_part_switched_off_gets_no_tile() -> None:
     # Off: Food, the tournament, and Notify's two (People's count is Notify's read).
     for title in (">Food<", ">Tournament<", ">Notifications<", ">People<"):
         assert title not in tiles
-    assert "(Notifications, Food)" in html.split('id="home-modules"')[1]
+    assert "(Food, Tournament, Notifications)" in html.split('id="home-modules"')[1]
     on = control_center_view(owner, Home(None, None, reads, None, False), START, "UTC")
     assert ">Food<" in on.split('id="home-parts"')[1].split("</section>")[0]
+
+
+def test_quick_actions_of_a_part_switched_off_go_too() -> None:
+    """#745: Announce and Fire are Moments', Open food orders Food's."""
+    owner = Session("u1", "Owner", EVENT_ADMIN_RIGHTS, datetime(2030, 1, 1, tzinfo=UTC))
+    reads = Reads(FakeParts().items, {})
+    off = {"flags": {"pizza.enabled": False, "moments.enabled": False}}
+    html = control_center_view(owner, Home(None, off, reads, None, False), START, "UTC")
+    quick = html.split('class="lanstage-quick"')[1].split("</nav>")[0]
+    assert "/agenda/add" in quick
+    for href in ("/moments/announce", "/moments/on-air", "/pizza/crew"):
+        assert href not in quick, href
 
 
 def test_next_items_on_another_day_name_the_day() -> None:

@@ -332,11 +332,11 @@ components:
                   type: string
     Conflict:
       description: |
-        `version_conflict`: a stale `revision`; `event_archived`: the event is read-only; `moment_refused`: every
-        region the moment may take is held by a higher rank on every zone it names (the body's `error` adds
-        `retry_after_seconds` and `held_by`); `emergency_active`: an emergency already runs; `not_running`: the
-        moment has ended, the announcement ended or was withdrawn, the story is off or its loop ended;
-        `not_fired`: a story's condition or run mode said no (the message says which).
+        `version_conflict`: a stale `revision`; `event_archived`: the event is read-only; `moment_refused`: every region
+        the moment may take is held by a higher rank on every zone it names (the body's `error` adds `retry_after_seconds`
+        and `held_by`); `emergency_active`: an emergency already runs; `not_running`: the moment has ended, the
+        announcement ended or was withdrawn, the story is off or its loop ended; `not_fired`: a story's condition or run
+        mode said no (the message says which); `feature_off`: Moments is off for the event (a module's request).
       content:
         application/json:
           schema:

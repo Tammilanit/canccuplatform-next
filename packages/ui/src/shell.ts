@@ -22,6 +22,8 @@ export interface MenuItem {
   href: string;
   icon: string;
   rights: readonly string[];
+  /** The module the page belongs to; off for the event, the page leaves the menu (#745). */
+  module?: string;
 }
 
 export interface Tab {
@@ -36,11 +38,19 @@ const mayOpen = (item: { rights: readonly string[] }, viewer: Viewer): boolean =
     ? menu.groups.some((g) => g.items.some((i) => i !== item && mayOpen(i, viewer)))
     : item.rights.some((r) => viewer.rights.has(r));
 
-/** The menu's groups with only the pages this person may open; empty groups are left out. */
-export function menuFor(rights: ReadonlySet<string>): { label: string; items: MenuItem[] }[] {
+/**
+ * The menu's groups with only the pages this person may open, less the pages of the modules `off`
+ * names (switched off for the event, #745); empty groups are left out.
+ */
+export function menuFor(
+  rights: ReadonlySet<string>,
+  off: readonly string[] = [],
+): { label: string; items: MenuItem[] }[] {
   const viewer = { userName: "", rights };
+  const shown = (i: MenuItem): boolean =>
+    mayOpen(i, viewer) && !(i.module !== undefined && off.includes(i.module));
   return menu.groups
-    .map((g) => ({ label: g.label, items: g.items.filter((i) => mayOpen(i, viewer)) }))
+    .map((g) => ({ label: g.label, items: g.items.filter(shown) }))
     .filter((g) => g.items.length > 0);
 }
 
@@ -74,9 +84,12 @@ export function signOutForm(label: string, cls: string): Html {
 export function barFor(
   rights: ReadonlySet<string>,
   archived = false,
+  off: readonly string[] = [],
 ): { id: string; label: string }[] {
   const viewer = { userName: "", rights };
-  const pages = new Map(menuFor(rights).flatMap((g) => g.items.map((i) => [i.id, i] as const)));
+  const pages = new Map(
+    menuFor(rights, off).flatMap((g) => g.items.map((i) => [i.id, i] as const)),
+  );
   return menu.bar.flatMap((slot) => {
     if (slot.id === "quick_add") {
       return mayOpen(menu.quick_add, viewer) && !archived
@@ -90,8 +103,9 @@ export function barFor(
 
 function menuNav(viewer: Viewer, current: string | undefined, event: EventInfo | undefined): Html {
   // On a phone the menu is More's sheet: what the bar already shows is left out of it.
-  const inBar = new Set(barFor(viewer.rights, event?.status === "archived").map((b) => b.id));
-  const groups = menuFor(viewer.rights).map(
+  const off = event?.off ?? [];
+  const inBar = new Set(barFor(viewer.rights, event?.status === "archived", off).map((b) => b.id));
+  const groups = menuFor(viewer.rights, off).map(
     (g) =>
       html`<div class="${g.items.every((i) => inBar.has(i.id)) ? "lanstage-menu__group lanstage-menu__group--bar" : "lanstage-menu__group"}">${g.label ? html`<p class="lanstage-overline lanstage-menu__label">${g.label}</p>` : ""}${g.items.map(
         (i) =>
@@ -103,10 +117,15 @@ function menuNav(viewer: Viewer, current: string | undefined, event: EventInfo |
   return html`<nav class="lanstage-menu" id="lanstage-menu" popover aria-label="Event">${sheet}${groups}<div class="lanstage-menu__foot"><div class="lanstage-user"><span class="lanstage-avatar" aria-hidden="true">${initials(viewer.userName)}</span>${viewer.userName}</div>${signOutForm("Sign out", "lanstage-button lanstage-button--ghost")}</div></nav>`;
 }
 
-function tabbar(viewer: Viewer, current: string | undefined, archived: boolean): Html {
+function tabbar(
+  viewer: Viewer,
+  current: string | undefined,
+  archived: boolean,
+  off: readonly string[],
+): Html {
   const pages = new Map(menu.groups.flatMap((g) => g.items.map((i) => [i.id, i] as const)));
   const narrow = new Map(menu.bar.map((b) => [b.id, "narrow" in b ? b.narrow : undefined]));
-  const slots = barFor(viewer.rights, archived).map((b) => {
+  const slots = barFor(viewer.rights, archived, off).map((b) => {
     const short = narrow.get(b.id);
     const label = short
       ? html`<span class="lanstage-tabbar__wide">${b.label}</span><span class="lanstage-tabbar__narrow">${short}</span>`
@@ -242,7 +261,7 @@ export function shellPage(o: ShellOptions): Html {
   // An error page is nowhere in the menu, so nothing in it is marked (sheet 8).
   const here = o.plain ? undefined : o.current;
   const shell = o.session
-    ? html`<div class="lanstage-shell">${header(o.event, o.logoUrl, now)}${archived}${menuNav(o.session, here, o.event)}${main}${tabbar(o.session, here, o.event?.status === "archived")}</div>${SHELL_SCRIPT}`
+    ? html`<div class="lanstage-shell">${header(o.event, o.logoUrl, now)}${archived}${menuNav(o.session, here, o.event)}${main}${tabbar(o.session, here, o.event?.status === "archived", o.event?.off ?? [])}</div>${SHELL_SCRIPT}`
     : html`<div class="lanstage-shell lanstage-shell--bare">${header(o.event, o.logoUrl, now)}${archived}${main}</div>`;
   return document(o.title, o, shell);
 }

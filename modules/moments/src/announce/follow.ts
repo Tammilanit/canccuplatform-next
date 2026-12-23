@@ -1,9 +1,9 @@
 /**
  * The tick's turn for announcements (contracts/moments.md, Sending, scheduling, editing,
  * withdrawing): scheduled ones follow their run-of-show item and go out when due; live ones lose
- * their item (E15), count down to it as it moves, drop the "Updated" chip after 60 s, and end with
- * their card. From the rows
- * alone, so a restart loses nothing.
+ * their item (E15), count down to it as it moves, drop the "Updated" chip after the event's
+ * `updated_seconds` (#1485), and end with their card. From the rows alone, so a restart loses
+ * nothing.
  */
 import type { SqlClient } from "@lanstage/kit";
 import type { Engine } from "../engine.js";
@@ -40,7 +40,13 @@ function itemGone(
   return { reason: "item_cancelled", why };
 }
 
-export async function tickAnnouncements(c: SqlClient, engine: Engine, now: Date): Promise<void> {
+export async function tickAnnouncements(
+  c: SqlClient,
+  engine: Engine,
+  now: Date,
+  /** Moments on (`moments.enabled`, #745): off, one that comes due ends unsent. */
+  on = true,
+): Promise<void> {
   const items = await runOfShow(c);
   for (const a of await openAnnouncements(c, "scheduled")) {
     const gone = itemGone(a, items);
@@ -49,7 +55,9 @@ export async function tickAnnouncements(c: SqlClient, engine: Engine, now: Date)
       continue;
     }
     const at = fireAt(a, items, now);
-    if (at !== null && at <= now) {
+    if (at !== null && at <= now && !on) {
+      await expireUnsent(c, a, now);
+    } else if (at !== null && at <= now) {
       await send(c, engine, a, itemOf(a, items), now);
     } else if (at?.getTime() !== a.fire_at?.getTime()) {
       a.fire_at = at;
@@ -125,4 +133,16 @@ async function endedWithItsMoments(
   a.updated_until = null;
   await saveAnnouncement(c, a);
   return true;
+}
+
+/**
+ * Due while Moments is off (#745): it ends unsent rather than wait, as one sent when Moments is on
+ * again would announce what is over. It went out nowhere, so no event says it ended.
+ */
+async function expireUnsent(c: SqlClient, a: AnnouncementRow, now: Date): Promise<void> {
+  a.status = "ended";
+  a.ended_at = now;
+  a.end_reason = "expired";
+  a.why = "Moments was off at its time, so it was not sent.";
+  await saveAnnouncement(c, a);
 }

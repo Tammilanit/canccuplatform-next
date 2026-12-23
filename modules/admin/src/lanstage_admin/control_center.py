@@ -6,7 +6,7 @@ its tile and the rest of the page draws."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
@@ -59,19 +59,23 @@ def _action(
     )
 
 
-def quick_actions(session: Session, upcoming: Sequence[Mapping[str, Any]]) -> str:
-    """What organisers do most, each where it already lives; only those the person may do."""
+def quick_actions(
+    session: Session, upcoming: Sequence[Mapping[str, Any]], off: Collection[str] = ()
+) -> str:
+    """What organisers do most, each where it already lives; only those the person may do, and
+    none of a part switched off for the event (#745)."""
     found = []
-    if session.has("moments.announce"):
+    moments = "moments" not in off
+    if moments and session.has("moments.announce"):
         found.append(_action("/moments/announce", "megaphone", "Announce", "Announce", True))
     if session.has("agenda.items.write"):
         found.append(_action("/agenda/add", "plus", "Add to run of show", "Add"))
         if upcoming:
             href = f"/agenda/items/{upcoming[0]['id']}/delay"
             found.append(_action(href, "clock", "Delay next item", "Delay next"))
-    if session.has("moments.take"):
+    if moments and session.has("moments.take"):
         found.append(_action("/moments/on-air", "monitor", "Fire a moment", "Fire"))
-    if session.has("pizza.order.manage"):
+    if "pizza" not in off and session.has("pizza.order.manage"):
         found.append(_action("/pizza/crew", "food", "Open food orders", "Food", wide=True))
     if not found:
         return ""
@@ -194,13 +198,14 @@ def control_center_view(session: Session, home: Home, now: datetime, zone: str) 
     reads = home.reads
     if reads.items is not None:
         reads = replace(reads, items=readable(session, reads.items))
-    tiles = tiles_for(session, reads, now, zone, switched_off(home.flags))
+    off = switched_off(home.flags)
+    tiles = tiles_for(session, reads, now, zone, off)
     _, upcoming = now_and_next(reads.items or [], now)
     cards = [modules_card(home.flags)]
     if home.event and any(session.has(r) for r in EVENT_RIGHTS):
         cards.append(basics_card(home.event))
     return (
-        quick_actions(session, upcoming)
+        quick_actions(session, upcoming, off)
         + now_next_section(reads.items, now, zone)
         + needs_section(home.needs, health=home.health)
         + tiles_section(tiles)

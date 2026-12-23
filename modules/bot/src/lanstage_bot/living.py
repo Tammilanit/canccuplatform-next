@@ -24,7 +24,7 @@ from typing import Any
 
 from lanstage_kit.access import TenantContext
 
-from . import board, food
+from . import board, enabled, food
 from .deps import Deps
 from .rest import RestError
 from .router import Directory
@@ -127,7 +127,8 @@ class Editor:
         for tenant in routes:
             try:
                 ctx = await self._directory.context(tenant, fresh=True)
-                if ctx is not None and ctx["status"] != "archived":
+                # Switched off (#745) the messages wait: on again, one edit brings them up to date.
+                if ctx is not None and enabled.serving(ctx):
                     await self.flush(ctx)
             except _NotNow:
                 log.info("living messages of %s wait for Discord", tenant)

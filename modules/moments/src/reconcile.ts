@@ -93,6 +93,7 @@ function wire(m: MomentRow, s: SentOverride): Record<string, unknown> {
     ...s,
     ...overrideHints(m),
     source: m.source,
+    origin: m.origin,
     effect: m.effect,
     sound: null,
     steps: m.steps,

@@ -15,7 +15,7 @@ from typing import Any
 
 from lanstage_kit.access import TenantContext
 
-from . import store
+from . import enabled, store
 from .announce import ANNOUNCE
 from .deps import Deps
 from .discord_api import DiscordRefused
@@ -48,7 +48,7 @@ Commands); the Finals track adds `/finals`."""
 
 
 def wanted(d: Deps, ctx: TenantContext) -> list[dict[str, Any]]:
-    if ctx["status"] == "archived":
+    if not enabled.serving(ctx):  # archived, or the bot switched off there (#745)
         return []
     return [c.payload() for c in d.commands if c.flag is None or ctx["flags"].get(c.flag, False)]
 
@@ -116,7 +116,7 @@ async def register(d: Deps, ctx: TenantContext, *, force: bool = False) -> None:
                     error = _error_code(response.status_code)
             except DiscordRefused as refused:
                 error = refused.code
-        status = "failed" if error else ("removed" if ctx["status"] == "archived" else "registered")
+        status = "failed" if error else ("registered" if enabled.serving(ctx) else "removed")
         if error:
             log.warning("registering the commands of guild %s failed: %s", bound["guild_id"], error)
         async with d.db.tenant(tenant) as conn:

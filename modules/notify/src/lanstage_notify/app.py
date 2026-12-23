@@ -12,6 +12,7 @@ from lanstage_kit.starlette import (
     sign_in_return,
 )
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -29,6 +30,7 @@ from . import (
     health_box,
     inbox,
     me,
+    module_off,
     play_page,
     push,
     registry,
@@ -91,6 +93,8 @@ def create_app(
     public.state.tenants = resolver  # the event the shell's header names (web.event_of)
     install(public, health, error_response=_page_error)
     install_tenancy(public, resolver, error_response=_page_error)
+    # Appended after tenancy, so inside it: it reads the event's flags (#745).
+    public.user_middleware.append(Middleware(module_off.ModuleOff))
     # After install(), so it replaces the kit's handler for NotSignedIn.
     public.add_exception_handler(NotSignedIn, _not_signed_in)
 

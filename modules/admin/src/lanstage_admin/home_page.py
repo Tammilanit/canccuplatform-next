@@ -10,7 +10,7 @@ from typing import Any
 
 from lanstage_kit.ui import EventInfo, date_range, esc
 
-from .event_views import ALWAYS_ON, OTHERS
+from .module_parts import PARTS, SWITCHED
 from .pages import BASE
 from .zones import zone_label
 
@@ -53,8 +53,8 @@ def modules_card(flags: Mapping[str, Any] | None) -> str:
         line = "The module switches didn't answer."
     else:
         gone = switched_off(flags)
-        off = [name for module, name in OTHERS if module in gone]
-        on = len(ALWAYS_ON) + len(OTHERS) - len(off)
+        off = [p.name for p in SWITCHED if p.module in gone]
+        on = len(PARTS) - len(off)
         line = f"{on} on · {len(off)} off" + (f" ({', '.join(off)})" if off else "")
     return _card("modules", "Modules", line, f"{EVENT_PAGE}#modules", "Manage modules")
 

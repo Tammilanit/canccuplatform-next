@@ -18,6 +18,7 @@ from typing import Any
 from lanstage_kit import tenant_scope
 from lanstage_kit.access import TenantContext
 
+from . import enabled
 from .deps import Deps
 from .directory import Directory as Directory  # its users import it from here too
 from .guard import guarded
@@ -152,8 +153,10 @@ class Router:
         return route[0] if route is not None and route[1] == self.application_id else None
 
     async def _live(self, tenant: str) -> TenantContext | None:
+        """The event's context while the bot works for it: not archived, and the bot not switched
+        off there (#745), whose guild's data is dropped as an archived event's is."""
         ctx = await self._directory.context(tenant)
-        return None if ctx is None or ctx["status"] == "archived" else ctx
+        return ctx if enabled.serving(ctx) else None
 
     async def _platform(self, guild_id: str) -> bool:
         """The platform binding's guild (#1303): the shared bot's, for no event."""
@@ -258,8 +261,12 @@ class Router:
             if tenant is None:
                 await self._answer(data, "not_connected")
                 return
-        if await self._live(tenant) is None:
+        ctx = await self._directory.context(tenant)
+        if ctx is None or ctx["status"] == "archived":
             await self._answer(data, "ended")
+            return
+        if not enabled.on(ctx):  # a command left from before the switch, until it goes
+            await self._answer(data, "bot_off")
             return
         await self._run("interaction", tenant, "INTERACTION_CREATE", data)
 

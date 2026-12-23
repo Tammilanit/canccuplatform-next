@@ -16,6 +16,7 @@ from lanstage_kit import (
     is_tenant_id,
     tenant_scope,
 )
+from lanstage_kit.access import modules_off
 from lanstage_kit.rights import Session, session_id_from_cookie
 from lanstage_kit.starlette import install, install_service_identity
 from starlette.applications import Starlette
@@ -126,6 +127,12 @@ def create_app(
     async def event_flags(tenant: str) -> dict[str, bool]:
         context = await resolver.by_id(tenant)
         return dict(context["flags"]) if context else {}
+
+    async def event_off(tenant: str) -> tuple[str, ...]:
+        return modules_off(await event_flags(tenant))
+
+    # The engine's alerts leave out the parts switched off for an event (#745).
+    engine.off = event_off
 
     async def event_time_zone(tenant: str) -> str:
         context = await resolver.by_id(tenant)
@@ -323,7 +330,9 @@ def create_app(
             *profile_routes(service, auth, need, zone, guard),
             *auth_routes(auth, authorize, on_event, viewer),
             *people_routes(auth, need, on_event),
-            *event_routes(need, tenants_api, auth.users, service.declarations),
+            *event_routes(
+                need, tenants_api, auth.users, service.declarations, parts_api, alerts.clock
+            ),
         ]
     )
     # Added before install(): Starlette wraps each later middleware around the earlier ones,

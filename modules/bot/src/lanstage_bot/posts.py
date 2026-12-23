@@ -19,7 +19,7 @@ import httpx
 from lanstage_kit import Event
 from lanstage_kit.access import TenantContext
 
-from . import colors, store
+from . import colors, enabled, store
 from .clock import hhmm
 from .deps import Deps
 from .discord_api import DiscordRefused
@@ -210,7 +210,7 @@ async def on_moments(d: Deps, event: Event) -> None:
     if event.tenant is None or not event.type.startswith("moments.announcement."):
         return
     ctx = await d.tenants.by_id(event.tenant)
-    if ctx is None or ctx["status"] == "archived":
+    if ctx is None or not enabled.serving(ctx):
         return
     if event.type == "moments.announcement.sent":
         await sent(d, ctx, event.data)

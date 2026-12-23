@@ -162,6 +162,10 @@ Internal, with Screen's service identity (additive, #1265; [screen.md](screen.md
 Internal, with Tournament's service identity (additive, #1418):
 - `GET /internal/games/catalogue/active?tenant_id=` → `{"catalogue_version", "featured", "games"}`: the event's active games in [the order](#the-order), as `GET /api/games/catalogue` (without `q`) answers a member, for the session's game picker ([tournament.md](tournament.md#sessions)). It answers in every info-page mode and in a draft event, where a guest's read of the catalogue is 403, so the picker never reads it as a guest and a guest may read no more than before. 404 `not_found` while games are off at the event (#745), as the event's own read.
 
+## For admin
+Internal, with admin's service identity (additive, #745):
+- `GET /internal/games/status?tenant_id=` → `{"playing", "counted_at"}`: how many games have players in the newest minute the bot counted ([Surges](#surges)), for the Games row of admin's Modules card ([admin.md](admin.md#the-control-center-and-the-crew-desk)); `counted_at` is that minute (`null` before the first). A newest minute over 5 minutes old counts none: the bot stopped counting. Any other module gets 403 `missing_right`.
+
 ## Consumes
 `bot.activities.counted` on the event's stream (a listed game an activity names enters, [The catalogue](#the-catalogue); its players count for [surges](#surges)); `admin.settings.changed` on the event's stream (the surge settings); `tenants.tenant.cloned` and `tenants.retention.reached` (additive, #1266: `personal` clears who ignored each game) on the event's stream; `tenants.tenant.deleted` and `tenants.user.deleted` (additive, #1266: the user is cleared as who ignored a game) on the platform stream.
 

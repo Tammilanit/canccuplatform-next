@@ -101,7 +101,8 @@ const DESK_SAYS = says(
   "Raffle",
   "Fire now",
 );
-// The delay sheet's path needs the Raffle's id, which the run of show gives once made.
+// The delay sheet's path needs the Raffle's id, which the run of show gives once made; the desk's
+// path its day (see deskPath).
 const LISTED = [
   ["pvb-02-1280", "/admin/", DESK, SESSION, { ready: CENTER }],
   ["pvb-02-390", "/admin/", PHONE, SESSION, { ready: CENTER, touch: true }],
@@ -112,10 +113,10 @@ const LISTED = [
     SESSION,
     { ready: scrolledTo("#home-parts", "212"), touch: true, fullPage: false },
   ],
-  ["pvb-03-1280", "/admin/", DESK, FOOD_CREW, { ready: DESK_SAYS }],
+  ["pvb-03-1280", "raffle-day", DESK, FOOD_CREW, { ready: DESK_SAYS }],
   [
     "pvb-03-390",
-    "/admin/",
+    "raffle-day",
     PHONE,
     FOOD_CREW,
     { ready: DESK_SAYS, touch: true },
@@ -143,7 +144,9 @@ if (opts["dry-run"]) {
     const shown =
       path === "raffle-delay"
         ? "/admin/desk?delay=<the Raffle>&minutes=15"
-        : path;
+        : path === "raffle-day"
+          ? "/admin/ (or /admin/desk?day=<the Raffle's day> late in the evening)"
+          : path;
     const who = cookie === SESSION ? "the organiser" : "Food crew";
     console.log(`  ${name}.png  ${at(shown)}  (${width}×${height}, ${who})`);
   }
@@ -196,6 +199,22 @@ async function makeDay() {
   return made;
 }
 
+/** The desk lists one local day. From about 21:10 in the event's zone the Raffle, 168 minutes on,
+ * starts after midnight, so the desk opens on the Raffle's day (the demo event runs today and
+ * tomorrow) instead of failing on a shot that cannot say "Raffle". */
+async function deskPath(raffle) {
+  const zone = expect(
+    await demo.call("GET", "/api/tenants/current"),
+    200,
+    "the event",
+  ).body.time_zone;
+  // en-CA writes a date as YYYY-MM-DD, the desk's `day`.
+  const dayOf = (at) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(at));
+  const day = dayOf(raffle.starts_at);
+  return day === dayOf(Date.now()) ? "/admin/" : `/admin/desk?day=${day}`;
+}
+
 async function removeDay(made) {
   for (const item of Object.values(made)) {
     const now = await demo.call("GET", `/api/agenda/items/${item.id}`);
@@ -231,11 +250,14 @@ let made = {};
 try {
   made = await makeDay();
   const raffle = made.Raffle.id;
+  const desk = await deskPath(made.Raffle);
   for (const [name, path, viewport, cookie, o] of SHOTS) {
     const shown =
       path === "raffle-delay"
         ? `/admin/desk?delay=${raffle}&minutes=15#desk-delay`
-        : path;
+        : path === "raffle-day"
+          ? desk
+          : path;
     await shot(name, shown, viewport, cookie, o);
   }
 } catch (err) {

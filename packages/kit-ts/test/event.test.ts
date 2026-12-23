@@ -2,12 +2,20 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TenantResolver } from "../src/resolve.js";
+import { tenantContext } from "./helpers.js";
 
 // A real server: fetch() drops a Host header, so the resolver must send it another way.
 const asked: { path: string | undefined; host: string | undefined; cookie?: string }[] = [];
 let status = 200;
 let draft = false;
+let flags: Record<string, boolean> = {};
 const server = createServer((req, res) => {
+  if (req.url?.startsWith("/internal/tenants/resolve")) {
+    // The context the modules switched off come from (#745).
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify(tenantContext({ tenant_id: "demo", flags })));
+    return;
+  }
   asked.push({
     path: req.url,
     host: req.headers.host,
@@ -96,7 +104,11 @@ describe("TenantResolver.event with an injected fetch", () => {
     const calls: { url: string; headers: Record<string, string> }[] = [];
     const fetch = (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
       const headers = (init?.headers ?? {}) as Record<string, string>;
-      calls.push({ url: input instanceof Request ? input.url : input.toString(), headers });
+      const at = input instanceof Request ? input.url : input.toString();
+      // The resolve the modules switched off come from (#745).
+      if (at.includes("/internal/tenants/resolve"))
+        return Promise.resolve(Response.json(tenantContext({ tenant_id: "demo" })));
+      calls.push({ url: at, headers });
       const member = headers.cookie === "lanstage_session=member";
       const name = draftEvent && !member ? {} : { name: "Fake Event" };
       return Promise.resolve(
@@ -144,5 +156,26 @@ describe("TenantResolver.event with an injected fetch", () => {
     });
     expect(await missing.event("demo.localhost")).toBeNull();
     expect(asked).toEqual([]);
+  });
+});
+
+describe("TenantResolver.event: the modules switched off (#745)", () => {
+  it("names them from the resolved context, whose cache follows tenants.flags.changed", async () => {
+    draft = false;
+    status = 200;
+    flags = { "pizza.enabled": false, "screen.enabled": true, "screen.photos": false };
+    const r = new TenantResolver({ tenantsUrl: url });
+    expect((await r.event("demo.localhost"))?.modules_off).toEqual(["pizza"]);
+    flags = {};
+    r.handleEvent({
+      id: "e2",
+      type: "tenants.flags.changed",
+      version: 1,
+      time: "2026-01-01T00:00:00Z",
+      source: "tenants",
+      tenant: "demo",
+      data: {},
+    });
+    expect((await r.event("demo.localhost"))?.modules_off).toEqual([]);
   });
 });

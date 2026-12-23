@@ -115,7 +115,7 @@ describe("voice rooms", () => {
     expect(voiceView([])).toBeNull();
   });
 
-  it("draws the kept count while it is live, then reads the bot as a module", async () => {
+  it("draws the kept count for 15 minutes (#1493), then reads the bot as a module", async () => {
     const kv = new MemoryKv(() => clock.now);
     const voice = { available: true, as_of: "", channels: [room("Lobby 2", 4)] };
     const { sources, reads } = reading({ voice });
@@ -133,14 +133,17 @@ describe("voice rooms", () => {
         { name: "Match 3 · Team A", member_count: 5 },
       ],
     });
-    // The zone is built again once the count is no longer live, so it falls back then.
-    expect(live.changesAt).toBe(T0 + 3 * MIN + 1);
+    // Late numbers stay (fresh.ts dims them): the zone is built again once the count is no
+    // longer drawn, so it falls back then.
+    expect(live.changesAt).toBe(T0 + 15 * MIN + 1);
+    const late = await inTenant(() => readVoice(kv, sources, "alpha", T0 + 15 * MIN));
+    expect(late.view).toEqual(live.view);
     expect(reads.voice).toBe(0);
-    const later = await inTenant(() => readVoice(kv, sources, "alpha", T0 + 4 * MIN));
+    const later = await inTenant(() => readVoice(kv, sources, "alpha", T0 + 16 * MIN));
     expect(later.view).toEqual({ rooms: [{ name: "Lobby 2", member_count: 4 }] });
-    await inTenant(() => readVoice(kv, sources, "alpha", T0 + 4 * MIN + 20_000));
+    await inTenant(() => readVoice(kv, sources, "alpha", T0 + 16 * MIN + 20_000));
     expect(reads.voice).toBe(1);
-    await inTenant(() => readVoice(kv, sources, "alpha", T0 + 4 * MIN + 31_000));
+    await inTenant(() => readVoice(kv, sources, "alpha", T0 + 16 * MIN + 31_000));
     expect(reads.voice).toBe(2);
   });
 

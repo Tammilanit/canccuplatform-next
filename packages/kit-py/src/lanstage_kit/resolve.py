@@ -11,7 +11,7 @@ import re
 import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal, cast
 
 import httpx
@@ -22,7 +22,7 @@ from .config import ConfigError
 from .errors import KitError
 from .service import ServiceIdentity
 from .tenant import is_tenant_id
-from .ui import EventInfo
+from .ui import EventInfo, modules_off
 
 DEMO_TENANT = "demo"
 """The tenant the IP-mode demo stack serves."""
@@ -185,10 +185,19 @@ class TenantResolver:
             self._events[host] = _CachedEvent(self._now(), event, tenant)
             while len(self._events) > self._max_entries:
                 self._events.popitem(last=False)
-        if event is None or event.status != "draft" or not cookie:
-            return event
-        own = await self._current(host, cookie)
-        return EventInfo.from_api(own) if own is not None else event
+        if event is not None and event.status == "draft" and cookie:
+            own = await self._current(host, cookie)
+            event = EventInfo.from_api(own) if own is not None else event
+        return replace(event, off=await self._off(host)) if event is not None else None
+
+    async def _off(self, host: str) -> tuple[str, ...]:
+        """The modules switched off on this host's event, from its resolved context (its cache
+        follows `tenants.flags.changed`); none while that does not answer, as with no flag saved."""
+        try:
+            found = await self.resolve(host)
+        except (UnknownHost, TenantsUnavailable):
+            return ()
+        return modules_off(found.context["flags"]) if found.context is not None else ()
 
     async def _current(self, host: str, cookie: str | None) -> dict[str, Any] | None:
         headers = {"host": host} if cookie is None else {"host": host, "cookie": cookie}
