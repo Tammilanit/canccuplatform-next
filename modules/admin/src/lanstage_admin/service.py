@@ -12,7 +12,7 @@ import hashlib
 import logging
 import shutil
 import tempfile
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -169,16 +169,25 @@ class Service:
         return await self._save(module, expected_version, {**old, **values}, actor)
 
     # profile
-    async def _document(self, zone: str | None) -> dict[str, Any]:
+    async def _document(self, zone: str | None, *, whole: bool = False) -> dict[str, Any]:
+        """The loaded record with the stored settings of its modules; `whole` (a copy that undoes
+        a load) names every module a profile can set instead, `{}` for one at its defaults: a load
+        writes only the modules its profile names, so only then does loading the copy back put
+        each part a later load set back where it was. A module outside the schema's list can't be
+        named in a profile, and no load ever changes it."""
         record = await self.store.get_profile()
         if record is None:
             raise NoProfile("no profile has been loaded yet")
         document = dict(record)
         settings: dict[str, Any] = {}
-        for module in record["modules"]:
+        modules = dict.fromkeys(record["modules"])
+        schema = self.validator.schema
+        if whole and isinstance(schema, Mapping):
+            modules |= dict.fromkeys(schema["$defs"]["module"]["enum"])
+        for module in modules:
             _, values = await self.store.get_settings(module)
             values = with_zone(module, values, zone)
-            if values:
+            if values or whole:
                 settings[module] = values
         if settings:
             document["settings"] = settings
@@ -240,13 +249,21 @@ class Service:
     async def export_zip(self, actor: str, zone: str | None = None) -> bytes:
         """The current profile as a zip, built aside: the event folder keeps the profile that
         "Load again" loads, so downloading first never changes what a load replaces it with."""
-        document = await self._document(zone)
+        document, data = await self._zip(zone)
+        await self._publish_profile("admin.profile.saved", document, actor)
+        return data
+
+    async def profile_zip(self, zone: str | None) -> bytes:
+        """The copy a load saves first (profile_copies.py): the export's zip, but whole (see
+        `_document`), and without its event, as it is no save of the person's."""
+        return (await self._zip(zone, whole=True))[1]
+
+    async def _zip(self, zone: str | None, *, whole: bool = False) -> tuple[dict[str, Any], bytes]:
+        document = await self._document(zone, whole=whole)
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(prof.write_profile_dir, staging, document, self.event_dir)
-            data = await asyncio.to_thread(prof.pack_zip, staging)
-        await self._publish_profile("admin.profile.saved", document, actor)
-        return data
+            return document, await asyncio.to_thread(prof.pack_zip, staging)
 
     async def folder_profile(self) -> tuple[str | None, KitError | None]:
         """The name of the profile in the event folder, which Load loads, or why it can't be
@@ -270,7 +287,7 @@ class Service:
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(prof.unpack_zip, data, staging)
-            return await self._import_staged(staging, actor, set_zone, guard)
+            return await self.import_staged(staging, actor, set_zone, guard)
 
     async def import_dir(self, source: Path, parts: tuple[str, ...], actor: str) -> dict[str, Any]:
         """Apply the profile in `source` as an import does: only `parts` of it (the profile and
@@ -278,9 +295,9 @@ class Service:
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(_copy_parts, source, parts, staging)
-            return await self._import_staged(staging, actor, None)
+            return await self.import_staged(staging, actor, None)
 
-    async def _import_staged(
+    async def import_staged(
         self,
         staging: Path,
         actor: str,

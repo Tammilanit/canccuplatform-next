@@ -24,6 +24,7 @@ from starlette.routing import Route
 
 from .access_pages import ACCESS_SETTINGS
 from .auth_routes import Need
+from .event_language import language_routes, read_language
 from .event_owners import TenantsApi
 from .event_storage import TARGET, storage_routes
 from .event_venue import PLAN, wifi_rows
@@ -32,11 +33,12 @@ from .event_widgets import EventData, Retry
 from .module_parts import OWN_SETTINGS, SWITCHED, flag_of, is_on
 from .pages import BASE, SETTINGS_TABS, page
 from .parts_api import PartsApi
+from .service import Service
 from .zones import zone_names
 
 DESCRIPTION = (
-    "Everything that makes this event its own: its name and dates, venue, web addresses, who gets "
-    "in, its modules and organisers."
+    "Everything that makes this event its own: its name and dates, language, venue, look, web "
+    "addresses, who gets in, its modules and organisers."
 )
 BASIC_FIELDS = ("name", "short_name", "starts_at", "ends_at", "time_zone", "description")
 NOT_SAVED = "Not saved"
@@ -81,9 +83,10 @@ def event_routes(
     declared: Mapping[str, Any],
     parts: PartsApi | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    service: Service | None = None,
 ) -> list[Route]:
     """`users` lists admin's people with their roles (auth.users); `parts` reads how each part is
-    doing, for the Modules card (#745)."""
+    doing, for the Modules card (#745); `service` holds admin's own settings, the language's."""
 
     async def people() -> list[tuple[str, str]]:
         """Who may be the event's contact person: everyone with a role (#782, Q4)."""
@@ -124,6 +127,7 @@ def event_routes(
             ctx=ctx,
             parts=reads,
             now=clock(),
+            language=await read_language(service),
         )
 
     async def show(
@@ -302,6 +306,7 @@ def event_routes(
         Route("/access", access_moved, methods=["GET"]),
         Route("/access", save_access, methods=["POST"]),
         *storage_routes(need, tenants, show),
+        *language_routes(need, service, show),
     ]
 
 
