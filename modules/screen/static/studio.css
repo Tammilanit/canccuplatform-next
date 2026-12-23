@@ -345,3 +345,12 @@
 .lanstage-studio-screen {
   align-items: flex-start;
 }
+
+/* The crew's remote (shape-words.ts, remoteHold): the open Hold menu keeps the kit's gap from
+   the Hold button above it. */
+.lanstage-studio-hold {
+  margin-top: var(--lanstage-gap);
+}
+.lanstage-studio-hold[hidden] {
+  display: none;
+}

@@ -100,6 +100,16 @@
     reloadWith(button.dataset.done, button.dataset.next);
   });
 
+  // The remote's Hold menu (shape-words.ts, remoteHold): a button, not a <details>, so Let go can
+  // sit beside it and the open menu take the card's whole width below both.
+  document.addEventListener("click", (event) => {
+    const toggle = event.target.closest("[data-hold-menu]");
+    if (toggle === null) return;
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", String(open));
+    document.getElementById(toggle.getAttribute("aria-controls")).hidden = !open;
+  });
+
   // Live views: loaded while on screen and let go off it, so a long fleet never holds more open
   // streams than the 20 a session may have (contracts/screen.md, A zone for a session).
   const frames = document.querySelectorAll("iframe[data-src]");

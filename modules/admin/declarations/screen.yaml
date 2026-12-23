@@ -184,6 +184,14 @@ settings:
     short: Hero turn
     help: "The big box of the built-in layouts, long enough to read across the hall. The venue box beside it turns with it."
     default: 45
+  - key: shape_min_minutes
+    type: integer
+    min: 1
+    max: 60
+    label: "The living screens: one shape for at least (minutes)"
+    short: Shape change
+    help: "A living screen changes its shape (One big, Busy, Six boxes, Quiet) at most this often, and only at the end of a turn. A big moment still takes the screen at once."
+    default: 10
   - key: page_seconds
     type: integer
     min: 4
@@ -325,7 +333,7 @@ groups:
   - id: turns
     label: Turns and pages
     description: How long each thing stays before the next takes its turn.
-    keys: [box_turn_seconds, hero_turn_seconds, page_seconds, news_seconds]
+    keys: [box_turn_seconds, hero_turn_seconds, shape_min_minutes, page_seconds, news_seconds]
   - id: coming_up
     label: Coming up
     description: How early the screens point at what starts next.

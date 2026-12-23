@@ -154,3 +154,17 @@ export function tileText(tile, region, say) {
   for (const way of ["auto", "pin", "own"])
     tile.classList.toggle(`lanstage-studio-map__shows--${way}`, mode === way);
 }
+
+const HAND_SET = ["widgets", "pin", "area", "hidden"];
+
+/**
+ * A living zone with a box set by hand, as the hold on the shape it plays (#1496, U3 A), else
+ * null: the living settings stay under `living` for the let-go, as a layout pick keeps a layout's.
+ */
+export function heldOn(z, original, shape) {
+  const set = Object.values(z.regions).some((s) => HAND_SET.some((k) => s[k] != null));
+  if (z.layout_id !== "living" || shape === null || !set) return null;
+  const byLayout = { ...z.regions_by_layout, living: original.regions };
+  Reflect.deleteProperty(byLayout, shape);
+  return { ...z, layout_id: shape, regions_by_layout: byLayout };
+}

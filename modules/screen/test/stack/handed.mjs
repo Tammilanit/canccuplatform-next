@@ -210,6 +210,9 @@ const CHAT_GRAPH = {
   peak: { count: 126, at: "2026-03-14T13:00:00Z", time_text: "13:00" },
 };
 const STATISTICS = ["online", "voice", "top_games", "right_now"];
+const overlaps = (a, b) =>
+  a.column < b.column + b.columns && b.column < a.column + a.columns &&
+  a.row < b.row + b.rows && b.row < a.row + a.rows; // prettier-ignore
 
 /**
  * The zone's `stats` regions given the sample counts: Portrait's Right now, Ambient's line. The
@@ -230,9 +233,6 @@ export function withCounts(s) {
   const own = new Set(s.layout.regions.filter((r) => r.widgets.length > 0 && r.widgets.every((w) => w.widget === "stats")).map((r) => r.id)); // prettier-ignore
   // A box that took a waiting box's cells (Portrait's rail over Right now's rows, #984) has its
   // layout area back once the counts come, as the server composes it then.
-  const overlaps = (a, b) =>
-    a.column < b.column + b.columns && b.column < a.column + a.columns &&
-    a.row < b.row + b.rows && b.row < a.row + a.rows; // prettier-ignore
   const ownArea = (r) => {
     const laid = s.layout.regions.find((l) => l.id === r.id);
     return laid !== undefined && back.some((b) => overlaps(b.area, r.area)) ? laid.area : r.area;
@@ -258,10 +258,26 @@ export function withOneScreen(s) {
  */
 export function withStats(s) {
   const placed = new Map(s.layout.regions.map((r) => [r.id, r]));
+  if (!STATISTICS.every((id) => placed.has(id))) throw new Error("the demo zone is not on the Dashboard"); // prettier-ignore
+  return withStatsOf(s, STATISTICS);
+}
+
+/**
+ * A living layout's shape held (#1496) with the statistics boxes it has back, as withStats does
+ * for the Dashboard: Busy's three, Quiet's Right now, and their 9:16 variants'.
+ */
+export function withShapeStats(s) {
+  const placed = new Set(s.layout.regions.map((r) => r.id));
+  const ids = STATISTICS.filter((id) => placed.has(id));
+  if (ids.length === 0) throw new Error(`the layout ${s.layout.id} has no statistics box`);
+  return withStatsOf(s, ids);
+}
+
+function withStatsOf(s, ids) {
+  const placed = new Map(s.layout.regions.map((r) => [r.id, r]));
   const rail = s.regions.find((r) => r.id === "rail");
-  if (rail === undefined || !STATISTICS.every((id) => placed.has(id)))
-    throw new Error("the demo zone is not on the Dashboard");
-  const boxes = STATISTICS.map((id) => {
+  if (rail === undefined) throw new Error("the demo zone's layout has no rail");
+  const boxes = ids.map((id) => {
     const area = placed.get(id).area;
     const widgets = placed.get(id).widgets.map((w) => ({
       widget: w.widget,
@@ -274,11 +290,16 @@ export function withStats(s) {
     const box = { ...rail, id, role: null, area, order: [0], idle: "logo", idle_view: null };
     return { ...box, claim: null, widgets: widgets.map((w) => inBox(w, area)) };
   });
-  // The hero's rotation also lists `stats`, and while it shows them the box shows its idle choice
-  // (one place at a time, #787 D7), so this page would hold the numbers only part of the time.
-  const regions = s.regions.map((r) =>
-    r.id === "hero" ? { ...r, area: placed.get(r.id).area, order: r.order.filter((i) => r.widgets[i]?.widget !== "stats") } : r.id === "rail" ? { ...r, area: placed.get(r.id).area } : r,
-  ); // prettier-ignore
+  // The counted boxes replace the server's waiting ones; the hero, the rail and a box grown over
+  // their cells get their layout areas back. The hero's rotation leaves out `stats`: shown there,
+  // the box would show its idle choice (one place at a time, #787 D7) part of the time.
+  const back = (r) => r.id === "hero" || r.id === "rail" || boxes.some((b) => overlaps(b.area, r.area)); // prettier-ignore
+  const regions = s.regions
+    .filter((r) => !ids.includes(r.id))
+    .map((r) => {
+      const area = back(r) ? (placed.get(r.id)?.area ?? r.area) : r.area;
+      return r.id === "hero" ? { ...r, area, order: r.order.filter((i) => r.widgets[i]?.widget !== "stats") } : { ...r, area }; // prettier-ignore
+    });
   const at = regions.findIndex((r) => r.id === "rail");
   return { ...s, regions: [...regions.slice(0, at), ...boxes, ...regions.slice(at)] };
 }

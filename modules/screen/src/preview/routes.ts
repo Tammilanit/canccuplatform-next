@@ -4,6 +4,7 @@
  * by composing it once, so a layout or a draft key that does not exist is refused here, not drawn
  * as a blank screen.
  */
+import { LIVING } from "../compose/layouts-living.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { KitError } from "@lanstage/kit";
 import type { RightsChecker } from "@lanstage/kit";
@@ -114,7 +115,8 @@ export function previewRoutes(app: FastifyInstance, deps: PreviewDeps): void {
       }
       const layout = given.zone?.layout_id ?? null;
       const known = [...BUILT_IN_LAYOUTS, ...themeLayouts(composed.theme.layouts)];
-      if (layout !== null && !known.some((l) => l.id === layout)) throw unknownLayout();
+      if (layout !== null && layout !== LIVING && !known.some((l) => l.id === layout))
+        throw unknownLayout();
       const until = given.minutes === null ? null : new Date(nowMs + given.minutes * 60_000);
       const actor = actorOf(request) ?? "";
       const row = await deps.db.tenant(async (c) => {

@@ -237,13 +237,14 @@ describe("a box's three ways (sheet 01)", () => {
     expect(chips).toContain(t("widget.leaderboard"));
     expect(chips).not.toContain(t("widget.playlist"));
     expect(fits.textContent).toContain(
-      t("fits.not", { widget: t("widget.playlist"), size: "1120 × 630" }),
+      t("fits.not", { widget: t("widget.playlist"), size: "1080 × 608" }),
     );
   });
 });
 
 describe("the layout tabs and the pool's rows", () => {
   const live: EditorLive = {
+    shape: null,
     switches: [{ layout: "dashboard", kind: "window", text: "20:00–22:00" }],
     now: {
       agenda_now: { kind: "showing", box: "Hero", layout: "Pulse" },
@@ -275,7 +276,7 @@ describe("the layout tabs and the pool's rows", () => {
     expect(now("agenda_now")).toBe(t("pool.now.showing", { box: "Hero", layout: "Pulse" }));
     expect(now("leaderboard")).toBe(t("pool.now.news", { minutes: 2 }));
     expect(now("food_status")).toBe(t("pool.now.empty", { reason: t("pool.empty.food_status") }));
-    expect(now("bracket")).toBe(t("pool.now.pinned", { layout: "Dashboard", box: "Hero" }));
+    expect(now("bracket")).toBe(t("pool.now.pinned", { layout: "Six boxes", box: "Hero" }));
     expect(now("playlist")).toBe(t("pool.now.off"));
     expect(now("photo")).toBe(t("pool.now.in"));
     expect(row("stats").querySelector(".lanstage-studio-pool__size")?.textContent).toBe(

@@ -26,7 +26,7 @@ describe("the zone input's settings per layout", () => {
   it("round-trips other layouts' settings, the pool and a pin", () => {
     const zone = zoneInput({
       ...base,
-      layout_id: null,
+      layout_id: "pulse",
       regions: { rail: { pin: { widget: "leaderboard" } } },
       regions_by_layout: { dashboard: { hero: { widgets: [{ widget: "bracket" }] } } },
       pool: { exclude: ["playlist"] },
@@ -45,8 +45,9 @@ describe("the zone input's settings per layout", () => {
     expect(zone.pool).toEqual({ exclude: [] });
   });
 
-  it("refuses an entry for the zone's own layout, null counting as pulse", () => {
-    expect(refused({ regions_by_layout: { pulse: {} } })).toMatch(/own layout/);
+  it("refuses an entry for the zone's own layout, null counting as living (#1496)", () => {
+    expect(refused({ regions_by_layout: { living: {} } })).toMatch(/own layout/);
+    expect(refused({ regions_by_layout: { pulse: {} } })).toBe("accepted");
     expect(refused({ layout_id: "split", regions_by_layout: { split: {} } })).toMatch(/own layout/);
     expect(refused({ layout_id: "split", regions_by_layout: { pulse: {} } })).toBe("accepted");
   });
@@ -106,9 +107,9 @@ describe("which settings a drawn layout takes", () => {
   };
 
   it("the own layout reads `regions`, another its own entry, a third none", () => {
-    expect(boxSettingsFor(zone as ZoneSetup, layout("pulse")).hero?.dwell_seconds).toBe(20);
-    expect(boxSettingsFor(zone as ZoneSetup, layout("dashboard")).voice?.hidden).toBe(true);
-    expect(boxSettingsFor(zone as ZoneSetup, layout("split"))).toEqual({});
+    expect(boxSettingsFor(zone as ZoneSetup, layout("pulse"), null).hero?.dwell_seconds).toBe(20);
+    expect(boxSettingsFor(zone as ZoneSetup, layout("dashboard"), null).voice?.hidden).toBe(true);
+    expect(boxSettingsFor(zone as ZoneSetup, layout("split"), null)).toEqual({});
   });
 
   it("a window on Dashboard draws Dashboard's setup, sizes and hidden boxes included", () => {

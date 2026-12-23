@@ -80,6 +80,8 @@ def test_screen_declaration_matches_the_contract() -> None:
         "spotlight_lead_minutes": (0, 30, 5),
         "milestone_minutes": (1, 30, 5),
         "tourney_hot_seconds": (0, 300, 60),
+        # The living layout's calm (#1496): a shape changes at most once per this.
+        "shape_min_minutes": (1, 60, 10),
         # The marks' limits (#1497, O7; modules/screen/src/compose/live-marks.ts).
         "busy_mark_people": (2, 100, 5),
         "rush_mark_people": (2, 500, 5),

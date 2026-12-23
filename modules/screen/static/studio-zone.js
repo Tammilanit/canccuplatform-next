@@ -6,7 +6,7 @@
  */
 import { boxEditor } from "./studio-layout.js";
 import { hasOwnList, makeOwn, modeOf, perLayout, pinOf } from "./studio-pool.js";
-import { showWay, tileText, wayChanges, wireModes } from "./studio-pool.js";
+import { heldOn, showWay, tileText, wayChanges, wireModes } from "./studio-pool.js";
 import { showGraph, withGraph } from "./studio-graph.js";
 import { showWall, withWall } from "./studio-wall.js";
 import { previewAt, screenPreview } from "./studio-screen-preview.js";
@@ -341,8 +341,10 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
   // On another layout's tab the preview draws that layout with the tab's boxes, as the zone
   // would play them if it took that layout; the saved zone keeps its own layout.
   const editing = form.dataset.editing || null;
+  const shape = form.dataset.shape || null;
+  const held = (z) => heldOn(z, original, shape);
   const previewed = () => {
-    const z = zone();
+    const z = held(zone()) ?? zone();
     if (editing === null) return drawn ? { ...z, layout_id: drawn } : z;
     return { ...z, layout_id: drawn || editing, regions: z.regions_by_layout[editing] || {} };
   };
@@ -380,7 +382,11 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!sendable()) return;
-    const saved = await put({ ...zone(), revision: original.revision });
+    const z = zone();
+    const hold = held(z);
+    const name = JSON.parse(form.dataset.layoutNames || "{}")[shape] ?? shape;
+    if (hold !== null && !window.confirm(say("living.hold_ask", { shape: name }))) return;
+    const saved = await put({ ...(hold ?? z), revision: original.revision });
     if (saved === null) return;
     if (saved.revision !== original.revision) {
       const kept = { ...original };

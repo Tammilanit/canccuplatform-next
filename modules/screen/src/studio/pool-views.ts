@@ -4,6 +4,7 @@
  * three ways (automatic, a pin, its own list) with what fits it, and the zone's pool, a row and a
  * switch per widget with what it is doing now.
  */
+import { shapeWords } from "./shape-words.js";
 import { attrs, html } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import { ownLayoutId } from "../compose/box-settings.js";
@@ -35,7 +36,9 @@ export function summaryLine(
   const name = (id: string) => layouts.find((l) => l.id === id)?.name ?? id;
   const parts = [
     counted(t, "zones.screens", screens),
-    t("zone.summary_layout", { layout: name(ownLayoutId(zone.layout_id)) }),
+    live.shape === null
+      ? t("zone.summary_layout", { layout: name(ownLayoutId(zone.layout_id)) })
+      : shapeWords(c, live.shape, name),
     ...live.switches.map((s) =>
       s.kind === "scene"
         ? t("zone.summary_scene", { scene: s.text, layout: name(s.layout) })

@@ -9,6 +9,8 @@
  */
 import { tenantKey } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
+import { artOf } from "./hot-game.js";
+import type { GameRead } from "./hot-game.js";
 import { keptChangesAt, keptRead } from "./kept-read.js";
 import { placeMove } from "./list-move.js";
 import type { BotGameHours, Sources } from "./sources.js";
@@ -62,6 +64,39 @@ export function topGamesView(answer: BotGameHours): Record<string, unknown> | nu
     return { ...row, ...move, ...(rising ? { tag: "rising" } : {}) };
   });
   return { window_hours: answer.window_hours, games, ...(others > 0 ? { others: { hours: others } } : {}) }; // prettier-ignore
+}
+
+/**
+ * The leader's catalogue cover (L8 A, #1496), keyed on its `game_id`, which the card's ground
+ * shows (stage.ts, Card backgrounds). A leader Discord detected (no `game_id`) or one the
+ * catalogue has no cover for keeps none, and the player draws its generated art.
+ */
+export function withLeaderCover(
+  view: Record<string, unknown> | null,
+  entries: ReadonlyMap<string, GameRead> | null,
+): Record<string, unknown> | null {
+  const games = view?.games;
+  if (view === null || !Array.isArray(games) || games.length === 0) return view;
+  const [leader, ...rest] = games as Record<string, unknown>[];
+  const id = leader?.game_id;
+  const entry = typeof id === "string" ? entries?.get(id) : undefined;
+  if (leader === undefined || entry === undefined) return view;
+  const { cover_url, cover_width } = artOf(entry);
+  if (typeof cover_url !== "string") return view;
+  const width = typeof cover_width === "number" ? { cover_width } : {};
+  return { ...view, games: [{ ...leader, cover_url, ...width }, ...rest] };
+}
+
+/**
+ * The hours played over the event's statistics window (#1496, Q4): every game's player-hours and
+ * the others', whole hours. The bot gives no 24-hour total, so Today in numbers says "this event".
+ */
+export function hoursPlayedOf(
+  answer: BotGameHours,
+): { hours: number; window_hours: number } | null {
+  const total = answer.games.reduce((sum, g) => sum + g.player_hours, answer.others_hours);
+  const hours = Math.round(total);
+  return hours > 0 ? { hours, window_hours: answer.window_hours } : null;
 }
 
 /**

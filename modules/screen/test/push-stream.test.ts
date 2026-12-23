@@ -9,7 +9,7 @@ import { newId, withTenant } from "@lanstage/kit";
 import type { Event } from "@lanstage/kit";
 import { applyOverrideEvent } from "../src/compose/overrides.js";
 import { applyPrefetchEvent } from "../src/moments-sound.js";
-import { DATABASE_URL, TENANTS, call, context, harness } from "./helpers.js";
+import { DATABASE_URL, TENANTS, call, context, harness, holdMain } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 import { pushClient } from "./sse.js";
 import type { Frame } from "./sse.js";
@@ -25,6 +25,7 @@ describe.skipIf(!DATABASE_URL)("the push channel", () => {
 
   beforeAll(async () => {
     h = await harness();
+    await holdMain(h);
     await h.app.listen({ host: "127.0.0.1", port: 0 });
     client = pushClient(h, (h.app.server.address() as AddressInfo).port);
     h.sources.event = { name: "Demo Event" };
@@ -148,6 +149,7 @@ describe.skipIf(!DATABASE_URL)("the push channel", () => {
     const zone = {
       key: "door",
       name: "Door",
+      layout_id: "pulse",
       regions: { hero: { widgets: [{ widget: "checkin_qr" }] } },
     };
     expect(
