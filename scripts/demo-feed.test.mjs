@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { TENANT, feedEvents } from "./demo-feed.mjs";
+import { TENANT, feedEvents, minuteEvents } from "./demo-feed.mjs";
 
 const FEED = JSON.parse(await readFile(new URL("../events/demo/live-feed.json", import.meta.url), "utf8")); // prettier-ignore
 const SCRIPT = fileURLToPath(new URL("./demo-feed.mjs", import.meta.url));
@@ -35,8 +35,18 @@ test("replays an evening of the bot's counts and the tournament's standings, on 
   assert.ok(last.online > first.online, "the hall fills over the evening");
 });
 
+test("stamps each minute when it is written, so the last is counted now however long the replay", () => {
+  const last = FEED.minutes.length - 1;
+  const at = (n, nowMs) => Date.parse(minuteEvents(FEED, n, nowMs)[0].event.data.counted_at);
+  // The last minute written 35 s after the first: counted then, not when the replay began.
+  assert.equal(at(last, NOW + 35_000), NOW + 35_000);
+  assert.equal(at(0, NOW), NOW - last * 60_000);
+  assert.deepEqual(minuteEvents(FEED, 3, NOW).map(({ event }) => event.type), feedEvents(FEED, NOW)[3].map(({ event }) => event.type)); // prettier-ignore
+});
+
 test("refuses a feed for any other event", () => {
   assert.throws(() => feedEvents({ ...FEED, tenant: "alpha" }, NOW), /demo event only/);
+  assert.throws(() => minuteEvents({ ...FEED, tenant: "alpha" }, 0, NOW), /demo event only/);
 });
 
 test("prints its events with --dry-run, refuses another event's feed and an unknown option", async () => {
