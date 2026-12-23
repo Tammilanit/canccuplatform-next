@@ -13,6 +13,7 @@ import { poolPlan } from "./pool-box.js";
 import type { PoolPlan } from "./pool-box.js";
 import { poolShares } from "./pool-share.js";
 import { shuffled } from "./seeded.js";
+import { soleElsewhere } from "./sole-elsewhere.js";
 import type { HeaderMode, HubQrMode } from "./parts.js";
 import { grown, traded } from "./showcase.js";
 import { foldedLine, handedOver, isUpright, isWaiting, takesColumn } from "./waiting.js";
@@ -341,25 +342,6 @@ function roomFor(
   if (input.showcase === "grow") return grown(kept, input.zone.regions);
   if (input.showcase === "keep") return null;
   return filledByHero(kept, waiting, input);
-}
-
-/**
- * The types with one event-wide source that the player keeps in one place (player/src/turns.ts,
- * `ONE_SOURCE`), less food: the hero's food item wins and the food box steps aside (#787 D7).
- */
-const ONE_PLACE = new Set(["agenda_timeline", "leaderboard", "now_playing", "stats"]);
-
-/**
- * The types another box plays as its only item (#787 D7, addition of 2026-11-26): the hero skips
- * them, as a box with nothing else to show would otherwise give its turn to its idle logo (the
- * Dashboard's Right now box during the hero's numbers).
- */
-function soleElsewhere(regions: readonly RegionView[]): string[] {
-  const types = regions
-    .filter((r) => r.role !== "hero")
-    .map((r) => new Set(r.order.map((i) => r.widgets[i]?.widget)))
-    .flatMap((t) => (t.size === 1 ? [...t] : []));
-  return [...new Set(types)].filter((t): t is string => t !== undefined && ONE_PLACE.has(t));
 }
 
 export function buildRegions(given: BuildInput): { layout: Layout; regions: RegionView[] } {

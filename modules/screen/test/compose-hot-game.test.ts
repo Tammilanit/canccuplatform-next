@@ -166,7 +166,7 @@ describe("the hot game's names", () => {
   it("names nobody while the bot's presence counts are late or gone", () => {
     for (const state of ["late", "gone"] as const) {
       const late = { ...facts(playing), botLate: { presence: { as_of: LAST - 3 * MIN, state } } };
-      const view = viewOf("hot_game", {}, late as ZoneFacts);
+      const view = viewOf("hot_game", {}, late);
       expect(view.players).toBe(9);
       expect(view).not.toHaveProperty("names");
     }

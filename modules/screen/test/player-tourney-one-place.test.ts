@@ -81,8 +81,7 @@ describe("Moments' standings in a box beside a tournament's", () => {
     delete view.tournament_id;
     return { key: "claim:mo_1", type: "leaderboard", template: null, dims: false, view };
   };
-  const sized = (r: Region, columns: number): Region =>
-    ({ ...r, area: { column: 1, row: 1, columns, rows: 1 } }) as unknown as Region;
+  const sized = (r: Region, columns: number): Region => ({ ...r, area: { column: 1, row: 1, columns, rows: 1 } }); // prettier-ignore
 
   function shows(claimBox: number, turnBox: number): (string | undefined)[] {
     const hero = sized(region("hero", "hero", [wifi]), 8);

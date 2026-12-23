@@ -8,6 +8,7 @@
 import type { ZoneFacts } from "./facts.js";
 import type { Props } from "./layouts.js";
 import type { TourneyFeed } from "./tourney.js";
+import { whenText } from "./tourney-window.js";
 import type { AgendaItem } from "./widgets.js";
 
 type Data = Record<string, unknown>;
@@ -74,7 +75,8 @@ export function progressView(p: Data | null, facts: ZoneFacts): Data | null {
   const level = Math.max(0, Math.min(10, Math.round((10 * done) / total)));
   if (p.mode !== "heats") return { ...p, level };
   const final = str(p.final_at);
-  return { ...p, level, ...heatSteps(p), final_text: final === null ? null : `Final at ${clock(final, facts)}` }; // prettier-ignore
+  // The final is taken from all of the tournament's sessions, so it may be days ahead (#1514).
+  return { ...p, level, ...heatSteps(p), final_text: final === null ? null : `Final at ${whenText(final, facts)}` }; // prettier-ignore
 }
 
 /**
