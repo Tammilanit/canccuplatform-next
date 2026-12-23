@@ -83,13 +83,18 @@ describe("Moments' standings in a box beside a tournament's", () => {
   };
   const sized = (r: Region, columns: number): Region => ({ ...r, area: { column: 1, row: 1, columns, rows: 1 } }); // prettier-ignore
 
-  function shows(claimBox: number, turnBox: number): (string | undefined)[] {
+  function shows(
+    claimBox: number,
+    turnBox: number,
+    fixed = new Set<number>(),
+    own: unknown[] = [wifi],
+  ): (string | undefined)[] {
     const hero = sized(region("hero", "hero", [wifi]), 8);
-    const a = sized(region("a", "rail", [wifi]), claimBox);
+    const a = sized(region("a", "rail", own), claimBox);
     const b = sized(region("b", "rail", [board("t_b"), wifi]), turnBox);
     const regions = [hero, a, b];
     const choices: Choice[] = [turnShown(hero, 0, state, now) ?? null, moments(), turnShown(b, 0, state, now) ?? null]; // prettier-ignore
-    return joinedShown(regions, choices, state, now).map((c) =>
+    return joinedShown(regions, choices, state, now, fixed).map((c) =>
       typeof c === "object" && c !== null ? c.type : undefined,
     );
   }
@@ -100,5 +105,13 @@ describe("Moments' standings in a box beside a tournament's", () => {
 
   it("moves them on when that box is the larger, as the claim cannot move", () => {
     expect(shows(2, 4)).toEqual(["wifi", "leaderboard", "wifi"]);
+  });
+
+  // A box still in its turn keeps it (placement.ts, keptTurn): the claim cannot take its place.
+  it("shows the claim box's rotation while the other box is in its turn of a tournament's standings", () => {
+    expect(shows(4, 2, new Set([2]))).toEqual(["wifi", "wifi", "leaderboard"]);
+    expect(shows(2, 4, new Set([2]))).toEqual(["wifi", "wifi", "leaderboard"]);
+    // A rotation of the pool's widgets is placed as any turn: another tournament's standings stay.
+    expect(shows(4, 2, new Set([2]), [board("t_c"), wifi])).toEqual(["wifi", "leaderboard", "leaderboard"]); // prettier-ignore
   });
 });

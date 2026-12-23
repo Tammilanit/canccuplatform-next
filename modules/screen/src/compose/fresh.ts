@@ -196,9 +196,12 @@ export async function readBotFresh(
   return fresh;
 }
 
-/** The feeds whose boxes `used` draws; presence too for a milestone, reached by its counts. */
+/**
+ * The feeds whose boxes `used` draws; presence too for a milestone, reached by its counts, and for
+ * a hot game, whose names are Playing now's, kept while presence is late (widgets.ts, #1514).
+ */
 export function botFeedsOf(used: ReadonlySet<string>, marks: boolean): Set<BotFeed> {
-  const feeds = new Set<BotFeed>(marks ? ["presence"] : []);
+  const feeds = new Set<BotFeed>(marks || used.has("hot_game") ? ["presence"] : []);
   for (const [type, feed] of FEED_OF) if (used.has(type)) feeds.add(feed);
   return feeds;
 }

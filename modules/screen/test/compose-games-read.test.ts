@@ -5,12 +5,15 @@
 import { withTenant } from "@lanstage/kit";
 import type { TenantContext } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
+import { keepBotCount } from "../src/compose/fresh.js";
 import { gamesMoved, gamesReads, readGames } from "../src/compose/games-read.js";
 import type { GameRead, LiveSurge } from "../src/compose/hot-game.js";
 import { contentFacts } from "../src/compose/content.js";
 import type { ContentDeps } from "../src/compose/content.js";
 import { noSources } from "../src/compose/sources.js";
 import type { BotPlaying } from "../src/compose/sources.js";
+import { viewOf } from "../src/compose/widgets.js";
+import type { ZoneFacts } from "../src/compose/widgets.js";
 import { MemoryKv } from "../src/kv.js";
 
 const T0 = Date.parse("2026-12-11T21:00:00Z");
@@ -231,5 +234,22 @@ describe("an ignored game", () => {
     const d = deps([surge]);
     const { facts: f } = await withTenant("alpha", () => contentFacts(d, ctx, "main", new Set(["hot_game"]), [], T0, true)); // prettier-ignore
     expect((f.playing as { games: { game_id: string }[] }).games.map((g) => g.game_id)).toEqual(["g_1"]); // prettier-ignore
+  });
+
+  // A zone of the hot game alone draws no box the presence count dates, yet its names are Playing
+  // now's, kept 15 minutes while presence is late (#1514): the zone knows it is late all the same.
+  it("names nobody in a zone of the hot game alone while presence is late", async () => {
+    const named = { ...playing, games: [{ game_id: "g_1", name: "Starfall Rally", player_count: 5, names: ["Demo Ada"] }] }; // prettier-ignore
+    const d = { ...deps([surge]), sources: { ...deps([surge]).sources, botPlaying: () => Promise.resolve(named) } } as ContentDeps; // prettier-ignore
+    const hot = async (countedAt: number) => {
+      await withTenant("alpha", () => keepBotCount(d.kv, "alpha", "presence", countedAt));
+      const { facts: f } = await withTenant("alpha", () => contentFacts(d, ctx, "main", new Set(["hot_game"]), [], T0, true)); // prettier-ignore
+      return viewOf("hot_game", {}, { now: new Date(T0), timeZone: "UTC", origin: "https://demo.test", ...f } as unknown as ZoneFacts); // prettier-ignore
+    };
+    // Late first: a count is never moved back (fresh.ts, keepBotCount).
+    const late = await hot(T0 - 5 * 60_000);
+    expect(late).toMatchObject({ game: { id: "g_1" } });
+    expect(late).not.toHaveProperty("names");
+    expect(await hot(T0)).toMatchObject({ game: { id: "g_1" }, names: ["Demo Ada"] });
   });
 });

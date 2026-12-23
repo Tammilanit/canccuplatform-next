@@ -8,7 +8,8 @@
  * no box changes mid-turn because another box turned.
  */
 import { idleOf } from "./idle.js";
-import { orderAt, positionOf } from "./rotation.js";
+import type { Shown } from "./idle.js";
+import { orderAt, positionOf, shownAt } from "./rotation.js";
 import type { Region, ScreenState } from "./state.js";
 import type { Choice } from "./turns.js";
 import { identity, liveView } from "./widget.js";
@@ -82,15 +83,27 @@ export function placedOnce(
     return [...shown].some((k) => k.startsWith("leaderboard:"));
   };
   const boxes = (r: Region) => r.role !== "full" && r.role !== "overlay";
-  // A claim cannot go on to a next turn, so it holds its place before any turn picks, as a box
-  // still in its turn does.
-  const held = [...fixed, ...out.flatMap((c, i) => (typeof c === "object" && c?.key.startsWith("claim:") === true ? [i] : []))]; // prettier-ignore
-  for (const i of held) {
+  const hold = (i: number) => {
     const c = out[i];
     const r = regions[i];
     if (typeof c === "object" && c !== null && r !== undefined && boxes(r))
       shown.add(same(c.type, c.view));
-  }
+  };
+  for (const i of fixed) hold(i);
+  // A claim cannot go on to a next turn, so it holds its place before any turn picks, as a box
+  // still in its turn does; one that repeats such a box shows its rotation as the clock has it
+  // meanwhile, and its claim once that turn ends (#1514), as in the hero, nowhere else (turns.ts).
+  const claims = out.flatMap((c, i) => (typeof c === "object" && c?.key.startsWith("claim:") === true && !fixed.has(i) ? [i] : [])); // prettier-ignore
+  const kept = claims.filter((i) => {
+    const c = out[i] as Shown;
+    const r = regions[i];
+    if (r === undefined || !boxes(r) || !taken(c.type, c.view)) return true;
+    // Placed below like any turn, so it too moves on from what a box before it shows.
+    const at = shownAt(r, state.zone?.key ?? "", now).index;
+    out[i] = (at === null ? null : turn(r, at)) ?? idleOf(r, state);
+    return false;
+  });
+  for (const i of kept) hold(i);
   for (const i of priority(regions)) {
     const r = regions[i] as Region;
     const c = out[i];
