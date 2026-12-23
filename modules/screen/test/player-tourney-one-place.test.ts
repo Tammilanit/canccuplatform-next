@@ -42,10 +42,10 @@ const state = { tenant: { time_zone: "UTC", name: "Demo" }, theme: { logo_url: n
 const now = Date.parse("2026-03-14T18:00:10Z");
 
 /** The type the rail shows at its first turn while the hero shows tournament A's standings. */
-function railShows(railBoard: ReturnType<typeof board>): string | undefined {
+function railShows(railBoard: ReturnType<typeof board>, heroClaim?: Choice): string | undefined {
   const hero = region("hero", "hero", [board("t_a")]);
   const rail = region("rail", "rail", [railBoard, wifi]);
-  const choices: Choice[] = [turnShown(hero, 0, state, now) ?? null, turnShown(rail, 0, state, now) ?? null]; // prettier-ignore
+  const choices: Choice[] = [heroClaim ?? turnShown(hero, 0, state, now) ?? null, turnShown(rail, 0, state, now) ?? null]; // prettier-ignore
   const shown = joinedShown([hero, rail], choices, state, now)[1];
   return typeof shown === "object" && shown !== null ? shown.type : undefined;
 }
@@ -57,5 +57,11 @@ describe("the standings of two tournaments", () => {
 
   it("still skips the same tournament's standings to the next item", () => {
     expect(railShows(board("t_a"))).toBe("wifi");
+  });
+
+  it("skips any tournament's standings beside a Moments standings claim, which names none", () => {
+    const { tournament_id: _, ...view } = board("t_a").view;
+    const claim: Choice = { key: "claim:mo_1", type: "leaderboard", template: null, view };
+    expect(railShows(board("t_b"), claim)).toBe("wifi");
   });
 });
