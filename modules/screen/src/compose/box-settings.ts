@@ -15,17 +15,28 @@ export interface PerLayout {
   regionsByLayout?: Record<string, Settings>;
 }
 
+/** The layout id a zone plays by: a schedule window's, a scene's, else its own (chooseLayout's order). */
+export const playsBy = (window: string | null, scene: string | null, zone: string | null) =>
+  window ?? scene ?? zone;
+
 /** `null` counts as `pulse`, as the zone's own layout always has. */
 export const ownLayoutId = (layoutId: string | null): string => layoutId ?? "pulse";
 
 /** The layouts the living rule draws: the four shapes, both ways up. */
 const SHAPE_LAYOUTS: ReadonlySet<string> = new Set(Object.values(SHAPES).flatMap((s) => [s.landscape, s.portrait])); // prettier-ignore
 
-export function boxSettingsFor(zone: PerLayout, layout: Pick<Layout, "id">): Settings {
-  // A living zone's own settings hold in whichever shape the rule draws (the shapes share box ids,
-  // so a box keeps its settings when the shape changes), and a hold's leftovers under
-  // `regions_by_layout` never play while the zone lives.
-  if (zone.layoutId === LIVING && SHAPE_LAYOUTS.has(layout.id)) return zone.regions;
+/**
+ * `by` is the layout id the zone plays by (shape.ts, playsBy): a schedule window's, a scene's, else
+ * its own. A living zone's own settings hold in whichever shape the living rule draws (the shapes
+ * share box ids, so a box keeps its settings when the shape changes); a window's or a scene's
+ * layout holds the zone for its time and plays its own `regions_by_layout` entry, as any hold does.
+ */
+export function boxSettingsFor(
+  zone: PerLayout,
+  layout: Pick<Layout, "id">,
+  by: string | null,
+): Settings {
+  if (by === LIVING && SHAPE_LAYOUTS.has(layout.id)) return zone.regions;
   if (layout.id === ownLayoutId(zone.layoutId)) return zone.regions;
   return zone.regionsByLayout?.[layout.id] ?? {};
 }

@@ -241,7 +241,8 @@ export async function composeZone(
     times: display.times,
   };
   const fed = read.claims.filter((o) => foodOn || !isFood(o));
-  const living = playsBy(read.windowLayout, read.told.scene?.layout ?? null, read.zone.layout_id) === LIVING; // prettier-ignore
+  const by = playsBy(read.windowLayout, read.told.scene?.layout ?? null, read.zone.layout_id);
+  const living = by === LIVING;
   if (!living && read.shape !== null && !previewLook) await deps.db.tenant((c) => forgetShape(c, read.zone.key, read.shape ?? undefined)); // prettier-ignore
   let shaping = drawnNow(living ? read.shape : null, real.getTime());
   const claims = withTourney(fed.map((o) => foodClaim(o, facts)), facts); // prettier-ignore
@@ -271,8 +272,8 @@ export async function composeZone(
   // The content widgets' sources are read only for a zone that draws them, so their changes
   // (every frame, photo and code) never move another zone's version. One count (drawn.ts) for
   // the reads, the clock's rebuilds below and the version.
-  const entries = entriesOf(Object.values(views), read.zone);
-  const drawn = drawnTypes(Object.values(views), read.zone, withMilestone(claims, facts));
+  const entries = entriesOf(Object.values(views), read.zone, by);
+  const drawn = drawnTypes(Object.values(views), read.zone, withMilestone(claims, facts), by);
   // Only a clock draws the header's chips (#1122): a zone without one is not rebuilt for them.
   const drawsClock = drawn.has("clock");
   const foodDrawn = drawn.has("food_status");

@@ -3,7 +3,7 @@
  * pure function of the zone, the layout and what the sources said, so every screen of a zone
  * gets the same answer and the rules are tested without a stack.
  */
-import { boxSettingsFor } from "./box-settings.js";
+import { boxSettingsFor, playsBy } from "./box-settings.js";
 import { boxWidgets, placedBoxes } from "./boxes.js";
 import { jumpAt } from "./director.js";
 import { chooseLayout, roleOf, unitsWide } from "./layouts.js";
@@ -363,6 +363,8 @@ function soleElsewhere(regions: readonly RegionView[]): string[] {
 }
 
 export function buildRegions(given: BuildInput): { layout: Layout; regions: RegionView[] } {
+  // A window's or a scene's layout plays its own settings; the zone's `regions` only what it chose.
+  const by = playsBy(given.windowLayoutId, given.sceneLayoutId ?? null, given.zone.layoutId);
   const layout = chooseLayout({
     windowLayoutId: given.windowLayoutId,
     sceneLayoutId: given.sceneLayoutId ?? null,
@@ -371,10 +373,13 @@ export function buildRegions(given: BuildInput): { layout: Layout; regions: Regi
     portrait: given.portrait,
     heroSeconds: given.facts.times?.hero_turn_seconds,
     shapeId: given.shapeId,
-    settingsOf: (id) => boxSettingsFor(given.zone, { id }),
+    settingsOf: (id) => boxSettingsFor(given.zone, { id }, by),
   });
   // From here on `zone.regions` are the drawn layout's own settings (#923 D2).
-  const input = { ...given, zone: { ...given.zone, regions: boxSettingsFor(given.zone, layout) } };
+  const input = {
+    ...given,
+    zone: { ...given.zone, regions: boxSettingsFor(given.zone, layout, by) },
+  };
   // The zone's boxes first, then the trade, then the waiting boxes leave, then the hero grows or,
   // when it does not, the waiting boxes' hand-over; parts last (contracts/screen.md, Order).
   const boxes = foldedLine(

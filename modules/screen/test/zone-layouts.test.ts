@@ -107,9 +107,9 @@ describe("which settings a drawn layout takes", () => {
   };
 
   it("the own layout reads `regions`, another its own entry, a third none", () => {
-    expect(boxSettingsFor(zone as ZoneSetup, layout("pulse")).hero?.dwell_seconds).toBe(20);
-    expect(boxSettingsFor(zone as ZoneSetup, layout("dashboard")).voice?.hidden).toBe(true);
-    expect(boxSettingsFor(zone as ZoneSetup, layout("split"))).toEqual({});
+    expect(boxSettingsFor(zone as ZoneSetup, layout("pulse"), null).hero?.dwell_seconds).toBe(20);
+    expect(boxSettingsFor(zone as ZoneSetup, layout("dashboard"), null).voice?.hidden).toBe(true);
+    expect(boxSettingsFor(zone as ZoneSetup, layout("split"), null)).toEqual({});
   });
 
   it("a window on Dashboard draws Dashboard's setup, sizes and hidden boxes included", () => {

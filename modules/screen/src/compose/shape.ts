@@ -25,9 +25,7 @@ import type { AgendaItem, ZoneFacts } from "./widgets.js";
 const HIGHLIGHT_SOON_MS = 2 * 3600_000;
 const SEEN_KEEP_MS = 10 * 60_000;
 
-/** The layout id a zone plays by: a schedule window's, a scene's, else its own (chooseLayout's order). */
-export const playsBy = (window: string | null, scene: string | null, zone: string | null) =>
-  window ?? scene ?? zone;
+export { playsBy } from "./box-settings.js";
 
 /** The pool types the rule counts: read for a living zone, whichever shape plays. */
 export const countedTypes = (exclude: readonly string[]): string[] =>

@@ -109,6 +109,8 @@ export function entriesOf(
     regions: Record<string, Record<string, unknown>>;
     regions_by_layout?: Record<string, Record<string, Record<string, unknown>>>;
   },
+  /** The layout id the zone plays by (box-settings.ts, playsBy), so the reads match the boxes drawn. */
+  by: string | null = zone.layout_id,
 ): WidgetEntry[] {
   return views.flatMap((view) => {
     const settings = boxSettingsFor(
@@ -118,6 +120,7 @@ export function entriesOf(
         regionsByLayout: zone.regions_by_layout ?? {},
       },
       view.layout,
+      by,
     );
     // A pool box may play any pool widget and its pin, so their sources are read too (#923 D14).
     return placedBoxes(view.layout, settings).flatMap((r) => {
