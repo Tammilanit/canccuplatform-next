@@ -45,6 +45,7 @@ import type { ViewContext } from "./views.js";
 import { editedLayout } from "./pool-views.js";
 import { zoneEditorView, zoneSummary, zonesView } from "./zone-views.js";
 import { NO_LIVE, readEditorLive } from "./zone-live.js";
+import { remoteHold, shapeOf, withLiving } from "./shape-words.js";
 import { nameOf } from "./messages.js";
 import {
   ANY_TAB,
@@ -185,13 +186,17 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
           devices(),
           c.rights.has("agenda.items.write") ? deps.sources.agendaItems(ctx.tenant_id) : null,
         ]);
+        // Each zone's shape and why from its composed state, as its screens draw it.
+        const shapes = new Map(
+          await Promise.all(zones.map(async (z) => [z.key, shapeOf((await deps.zones.read(z.key).catch(() => null))?.display)] as const)), // prettier-ignore
+        );
         return page(request, reply, c, {
           title: "",
           tab: "live",
           wide: true,
           description: c.t("live.desc"),
           actions: liveActions(c),
-          body: html`${liveView(c, zones, all)}${quickActions(c, runningNow(items, c.nowMs))}`,
+          body: html`${liveView(c, zones, all, (z) => remoteHold(c, z, shapes.get(z.key) ?? null))}${quickActions(c, runningNow(items, c.nowMs))}`,
         });
       },
     );
@@ -260,12 +265,8 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
         if (zone === undefined) throw notFound();
         // The layout's own turns are the event's, as its screens play them (#1491).
         const times = await eventTimes(deps.settings);
-        const layouts = await layoutsOf(deps.sources, ctx.tenant_id, times.hero_turn_seconds);
+        const own = await layoutsOf(deps.sources, ctx.tenant_id, times.hero_turn_seconds);
         const all = await devices();
-        // The gallery's pick, drawn unsaved; the zone's own (`null`: `pulse`) or an unknown id is none.
-        const asked = layouts.find((l) => l.id === request.query.layout)?.id;
-        const layoutId =
-          asked === (zone.layout_id ?? "pulse") ? zone.layout_id : (asked ?? zone.layout_id);
         // What the zone plays now and what switches its layout: the page draws without them.
         const { log, ...rest } = deps;
         const live = await readEditorLive(
@@ -278,6 +279,12 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
           deps.log?.warn({ err }, "the zone editor's live read failed");
           return NO_LIVE;
         });
+        // Living first, drawn on the shape playing now (shape-words.ts).
+        const layouts = withLiving(c, own, live.shape);
+        // The gallery's pick, drawn unsaved; the zone's own (`null`: `pulse`) or an unknown id is none.
+        const asked = layouts.find((l) => l.id === request.query.layout)?.id;
+        const layoutId =
+          asked === (zone.layout_id ?? "pulse") ? zone.layout_id : (asked ?? zone.layout_id);
         return page(request, reply, c, {
           title: zone.name,
           crumb: { href: `${STUDIO}zones`, label: c.t("zone.back") },

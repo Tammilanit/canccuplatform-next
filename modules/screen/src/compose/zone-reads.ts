@@ -4,6 +4,8 @@
  */
 import type { SqlClient } from "@lanstage/kit";
 import type { ZoneRow } from "./state.js";
+import type { ZoneSetup } from "./build.js";
+import { changeOver } from "../zones-living.js";
 import { loadAgendaItems } from "../content/agenda.js";
 import { resolveWinner } from "../schedule/winner.js";
 import { loadWindows } from "../tick/content.js";
@@ -49,11 +51,12 @@ export async function showsName(
 export async function zoneRow(c: SqlClient, key: string): Promise<ZoneRow | null> {
   const { rows } = await c.query(
     `SELECT key, name, layout_id, regions, regions_by_layout, pool, header, hub_qr, screen_name, hero_region, grow_for_showcase,
-       motion_level, ticker_speed, smoothness, show_names, sound, epoch
+       motion_level, ticker_speed, smoothness, show_names, sound, epoch, living_known
      FROM screen_zones WHERE key = $1`,
     [key],
   );
-  return (rows[0] as ZoneRow | undefined) ?? null;
+  const row = rows[0] as (ZoneRow & { living_known: boolean }) | undefined;
+  return row === undefined ? null : changeOver(row);
 }
 
 export async function windowLayoutId(
@@ -74,3 +77,15 @@ export async function windowLayoutId(
     resolveWinner({ windows, timeZone: tz, agendaItems, playlistPriorities }, at)?.layoutId ?? null
   );
 }
+
+/** The zone's own settings as the build reads them (build.ts, ZoneSetup). */
+export const setupOf = (zone: ZoneRow): ZoneSetup => ({
+  key: zone.key,
+  layoutId: zone.layout_id,
+  regions: zone.regions,
+  regionsByLayout: zone.regions_by_layout ?? {},
+  poolExclude: zone.pool?.exclude ?? [],
+  header: zone.header,
+  hubQr: zone.hub_qr,
+  heroRegion: zone.hero_region,
+});

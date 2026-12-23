@@ -14,6 +14,7 @@ import {
   pairDevice,
   png,
   upload,
+  holdMain,
 } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
@@ -39,6 +40,7 @@ describe.skipIf(!DATABASE_URL)("the content widgets", () => {
   beforeAll(async () => {
     TENANTS["alpha.test"] = context("alpha", { flags: { "screen.photos": true } });
     h = await harness();
+    await holdMain(h);
   });
   afterAll(async () => {
     await h.close();
@@ -126,6 +128,7 @@ describe.skipIf(!DATABASE_URL)("the content widgets", () => {
       body: {
         key: "door",
         name: "Door",
+        layout_id: "pulse",
         regions: { hero: { widgets: [{ widget: "checkin_qr" }] } },
       },
     });

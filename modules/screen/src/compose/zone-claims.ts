@@ -3,6 +3,7 @@
  * role and the showcase): a pure function of the zone, its layout, the sources and the active
  * overrides, so every screen of a zone agrees and the rules are tested without a stack.
  */
+import { spotlightClaim } from "./spotlight-claim.js";
 import { announceClaim, asideOf } from "./announce.js";
 import { buildRegions } from "./build.js";
 import type { BuildInput, RegionView } from "./build.js";
@@ -52,7 +53,7 @@ export function placeZone(
   const build = (showcase?: "grow" | "keep") =>
     buildRegions({ ...input, ...(showcase === undefined ? {} : { showcase }) });
   const overrides = mainHero(
-    given.map((o) => hotClaim(announceClaim(o, input.facts), input.facts)),
+    given.map((o) => hotClaim(spotlightClaim(announceClaim(o, input.facts), input.facts), input.facts)), // prettier-ignore
     build,
     input.zone.regions,
   );

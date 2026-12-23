@@ -6,13 +6,11 @@
 import { holdsOf } from "./arc.js";
 import { milestoneHoldMs } from "./times.js";
 import { milestoneTurn, withMilestone } from "./milestone-full.js";
-import { tickerLook } from "../ticker/look.js";
-import type { TickerLook, TickerSpeed } from "../ticker/look.js";
+import { tickerLook, type TickerLook, type TickerSpeed } from "../ticker/look.js";
 import type { Smoothness } from "../zone-input.js";
 import type { Bus, Logger, TenantContext } from "@lanstage/kit";
 import type { Db } from "../db.js";
-import { healthOf } from "../health.js";
-import type { Settings } from "../health.js";
+import { healthOf, type Settings } from "../health.js";
 import type { Kv } from "../kv.js";
 import { markNews } from "./news.js";
 import { withoutNames } from "./bot-live.js";
@@ -20,7 +18,7 @@ import type { CountSource, Orientation, ZoneStore } from "../push/store.js";
 import { countsOf } from "./stats.js";
 import { foodChangeAt, isFood, loadFood } from "./food.js";
 import { tickerNow } from "../ticker/store.js";
-import { showsName, windowLayoutId, zoneRow } from "./zone-reads.js";
+import { setupOf, showsName, windowLayoutId, zoneRow } from "./zone-reads.js";
 import { stageOf } from "./stage.js";
 import type { ArtCache } from "../stage/art.js";
 import { themeColors } from "../stage/scrim.js";
@@ -29,12 +27,10 @@ import { placeZone, type ZoneView } from "./zone-claims.js";
 import { contentFacts, entriesOf, photoProps, sourceTypes } from "./content.js";
 import { drawnTypes } from "./drawn.js";
 import { displayOf, moodOf, phaseSource } from "./display.js";
-import { loadScene } from "./scenes.js";
-import type { ZoneScene } from "./scenes.js";
+import { loadScene, type ZoneScene } from "./scenes.js";
 import type { Display } from "./display.js";
 import { nextPhaseAt, type MotionLevel, type MotionPhase } from "./motion.js";
-import { zonePlay, zonePrefetch } from "../moments-sound.js";
-import type { Play } from "../moments-sound.js";
+import { zonePlay, zonePrefetch, type Play } from "../moments-sound.js";
 import { themeLayouts } from "./layouts.js";
 import { loadOverrides } from "./overrides.js";
 import { windowChangeAt, windowFrom } from "./timeline.js";
@@ -47,10 +43,12 @@ import { readPin } from "../pins/store.js";
 import { themeFor } from "../pins/look.js";
 import type { Sources, ThemeNow } from "./sources.js";
 import { foodArcTurn, foodClaim } from "./food-view.js";
+import { todayRead } from "./spotlight-claim.js";
+import { LIVING, countedTypes, drawnNow, heldWhy, playsBy, sameDraw, shapeDisplay, shapeFor, shapeInput, withHolds } from "./shape.js"; // prettier-ignore
+import { forgetShape, readShape } from "./shape-store.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
 import { struckOfZone } from "./tourney-boxes.js";
-import { viewOf } from "./widgets.js";
-import type { ZoneFacts } from "./widgets.js";
+import { viewOf, type ZoneFacts } from "./widgets.js";
 import { chipsChangeAt } from "./chips.js";
 import { agendaAt, lookFor } from "../preview/look.js";
 import { switched, switchedView } from "../switches.js";
@@ -191,6 +189,7 @@ export async function composeZone(
       prefetch: await zonePrefetch(c, zone.key),
       told: await loadScene(c, zone.key),
       food: await loadFood(c),
+      shape: await readShape(c, zone.key, zone.epoch),
     };
   });
   if (stored === null) return null;
@@ -245,45 +244,47 @@ export async function composeZone(
     times: display.times,
   };
   const fed = read.claims.filter((o) => foodOn || !isFood(o));
+  const by = playsBy(read.windowLayout, read.told.scene?.layout ?? null, read.zone.layout_id);
+  const living = by === LIVING;
+  if (!living && read.shape !== null && !previewLook) await deps.db.tenant((c) => forgetShape(c, read.zone.key, read.shape ?? undefined)); // prettier-ignore
+  let shaping = drawnNow(living ? read.shape : null, real.getTime());
   const claims = withTourney(fed.map((o) => foodClaim(o, facts)), facts); // prettier-ignore
   const place = (portrait: boolean): ZoneView =>
-    placeZone(
-      {
-        zone: {
-          key: read.zone.key,
-          layoutId: read.zone.layout_id,
-          regions: read.zone.regions,
-          regionsByLayout: read.zone.regions_by_layout ?? {},
-          poolExclude: read.zone.pool?.exclude ?? [],
-          header: read.zone.header,
-          hubQr: read.zone.hub_qr,
-          heroRegion: read.zone.hero_region,
+    withHolds(
+      shaping,
+      portrait,
+      real.getTime(),
+      placeZone(
+        {
+          zone: setupOf(read.zone),
+          windowLayoutId: read.windowLayout,
+          sceneLayoutId: read.told.scene?.layout ?? null,
+          heroOff: read.told.scene?.hero_off ?? [],
+          hypePhase: read.told.hype?.phase ?? tourney?.phase?.hype ?? null,
+          themeLayouts: themeLayouts(theme?.layouts),
+          portrait,
+          facts,
+          shapeId: shaping.draw[portrait ? "portrait" : "landscape"],
         },
-        windowLayoutId: read.windowLayout,
-        sceneLayoutId: read.told.scene?.layout ?? null,
-        heroOff: read.told.scene?.hero_off ?? [],
-        hypePhase: read.told.hype?.phase ?? tourney?.phase?.hype ?? null,
-        themeLayouts: themeLayouts(theme?.layouts),
-        portrait,
-        facts,
-      },
-      withMilestone(claims, facts),
-      read.zone.grow_for_showcase,
+        withMilestone(claims, facts),
+        // A living zone's big moment draws One big (shape.ts), never a grown hero.
+        read.zone.grow_for_showcase && !living,
+      ),
     );
   const build = (portrait: boolean): ZoneView => switchedView(place(portrait), ctx, read.claims);
   let views = { landscape: build(false), portrait: build(true) };
   // The content widgets' sources are read only for a zone that draws them, so their changes
   // (every frame, photo and code) never move another zone's version. One count (drawn.ts) for
   // the reads, the clock's rebuilds below and the version.
-  const entries = entriesOf(Object.values(views), read.zone);
-  const drawn = drawnTypes(Object.values(views), read.zone, withMilestone(claims, facts));
+  const entries = entriesOf(Object.values(views), read.zone, by);
+  const drawn = drawnTypes(Object.values(views), read.zone, withMilestone(claims, facts), by);
   // Only a clock draws the header's chips (#1122): a zone without one is not rebuilt for them.
   const drawsClock = drawn.has("clock");
   const foodDrawn = drawn.has("food_status");
   const used = sourceTypes(drawn, withContent);
-  // "Today in numbers" is empty outside wind-down: its counts would move every Pulse zone's
-  // version at each count for nothing.
-  if (facts.phase !== "wind_down") used.delete("today_numbers");
+  if (!todayRead(facts.phase, Object.values(views))) used.delete("today_numbers");
+  if (living && withContent)
+    for (const t of countedTypes(read.zone.pool?.exclude ?? [])) used.add(t);
   // The run of show draws the line as its Hours page (#1088), so its window moves the version too.
   const lineUsed = used.has("agenda_timeline") || used.has("agenda_now");
   if (lineUsed) facts.timelineFrom = windowFrom(at.getTime(), ctx.time_zone);
@@ -295,6 +296,12 @@ export async function composeZone(
     Object.assign(facts, content.facts);
     views = { landscape: build(false), portrait: build(true) };
   }
+  const shaped = living && withContent ? await shapeFor(shapeInput(deps, read, { facts, items, views, theme, writes: !previewLook, previewAt: preview.at != null, nowMs: at.getTime() })) : null; // prettier-ignore
+  // A build costs most of a compose, and Moments' moments wait for it: a shape that stays keeps the views.
+  const rebuild = shaped !== null && !sameDraw(shaping, shaped);
+  if (shaped !== null) shaping = shaped;
+  if (rebuild) views = { landscape: build(false), portrait: build(true) };
+  if (withContent) display.shape = shapeDisplay(shaped, heldWhy(read, views.landscape.layout.id));
   // Both orientations from one mark, so a zone's screens agree (#923 D10).
   await markNews(
     deps.kv,
@@ -338,6 +345,7 @@ export async function composeZone(
     tourneyChangeAt(facts),
     foodArcTurn(fed, facts), // Moments' content: the food view drops the last call's `stage`.
     milestoneTurn(facts),
+    shaped?.changeAt,
     // The header's chips fall due by the clock alone (#1088): an order's close or estimate, quiet hours.
     drawsClock ? chipsChangeAt(facts.food?.orders ?? [], items, at.getTime(), zoneKey, display.times.chip_lead_minutes * 60_000) : null, // prettier-ignore
     foodDrawn ? foodChangeAt(facts.food?.orders ?? [], at.getTime()) : null,

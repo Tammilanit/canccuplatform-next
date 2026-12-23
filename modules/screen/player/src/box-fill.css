@@ -174,11 +174,17 @@
    * The hero keeps hero-fill.css's rows, a lone number wall.css's, Ambient its own (wall.css), and
    * a strip beside a grown hero its two rows (widgets.css). Portrait's boxes take these too (#984):
    * its rail is a wide box like the Dashboard's; its Right now strip, under 25vmin, has its own.
+   * The living layout's shapes (#1496) are the same kind of boxes.
    */
   :is(
       .lanstage-layout--pulse,
       .lanstage-layout--pulse_portrait,
       .lanstage-layout--dashboard,
+      .lanstage-layout--dashboard_portrait,
+      .lanstage-layout--busy,
+      .lanstage-layout--busy_portrait,
+      .lanstage-layout--quiet,
+      .lanstage-layout--quiet_portrait,
       .lanstage-layout--split
     )
     .lanstage-region:not([data-role="hero"])
@@ -191,6 +197,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region:not([data-role="hero"])
@@ -209,6 +220,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region:not([data-role="hero"])
@@ -222,6 +238,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region:not([data-role="hero"])
@@ -235,6 +256,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region:not([data-role="hero"])
@@ -250,6 +276,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region:not([data-role="hero"])
@@ -269,6 +300,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region
@@ -285,6 +321,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region
@@ -298,6 +339,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region
@@ -312,6 +358,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region
@@ -331,6 +382,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region
@@ -343,6 +399,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region
@@ -356,6 +417,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region
@@ -374,6 +440,11 @@
         .lanstage-layout--pulse,
         .lanstage-layout--pulse_portrait,
         .lanstage-layout--dashboard,
+        .lanstage-layout--dashboard_portrait,
+        .lanstage-layout--busy,
+        .lanstage-layout--busy_portrait,
+        .lanstage-layout--quiet,
+        .lanstage-layout--quiet_portrait,
         .lanstage-layout--split
       )
       .lanstage-region

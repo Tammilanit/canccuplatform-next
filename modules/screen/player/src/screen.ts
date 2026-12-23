@@ -11,6 +11,8 @@ import { driftAt, screenScale } from "./display.js";
 import type { Motion } from "./display.js";
 import { legacyMotion, motionStyleOf } from "@lanstage/ui";
 import { MotionLayer, gatingHype, levelOf } from "./motion.js";
+import type { Level } from "./motion.js";
+import { elsOf, moveRegions, shiftRegions } from "./shape-move.js";
 import { SceneLayer } from "./scene.js";
 import { LevelGate, longestTurnMs } from "./level-gate.js";
 import { StageLayer, lifeOf } from "./stage.js";
@@ -43,7 +45,7 @@ import { slideMoved } from "./row-slide.js";
 import { turnFoodViews } from "./food-views.js";
 import { setTimes } from "./times.js";
 import { fxFrame, syncEffects } from "./fx.js";
-import { layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
+import { keptBy, layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
 
 export interface ScreenHost {
   /** This device's clock corrected to the server's. */
@@ -88,6 +90,7 @@ export class Screen {
   private readonly gate = new LevelGate();
   private readonly merge = new ColumnMerge();
   private hero: { turn: string | null; ms: number } = { turn: null, ms: 0 };
+  private level: Level = "none";
 
   constructor(private readonly host: ScreenHost) {}
 
@@ -95,11 +98,12 @@ export class Screen {
   draw(state: ScreenState): HTMLElement {
     this.state = state;
     const layout = state.layout ?? { id: "pulse", aspect: "16:9", grid: { columns: 12, rows: 12 } };
-    if (layoutKey(layout) !== this.layoutKey) {
+    // Another layout on the same grid keeps its boxes, which move to their new cells (shape-move.ts).
+    const kept = layoutKey(layout) === this.layoutKey;
+    if (!kept) {
       this.layoutKey = layoutKey(layout);
       this.regions.clear();
       this.root = document.createElement("main");
-      this.root.className = `lanstage-layout lanstage-layout--${layout.id}`;
       this.root.style.setProperty("--lanstage-layout-ratio", String(ratioOf(layout.aspect)));
       this.root.toggleAttribute("data-portrait", ratioOf(layout.aspect) < 1);
       // lanstage-grid: fixed screen — from the theme's layout (contracts/theme.schema.json)
@@ -110,15 +114,12 @@ export class Screen {
     const appearance = (state.ticker as { appearance?: unknown } | null)?.appearance;
     if (typeof appearance === "string") this.root.dataset.ticker = appearance;
     else delete this.root.dataset.ticker;
-    const ids = new Set(state.regions.map((r) => r.id));
-    for (const [id, drawn] of this.regions) {
-      if (!ids.has(id)) {
-        drawn.el.remove();
-        this.regions.delete(id);
-      }
-    }
-    for (const r of state.regions) this.place(r);
+    this.root.className = `lanstage-layout lanstage-layout--${layout.id}`;
+    const moving = shiftRegions(this.regions, state.regions, kept, this.level, (r) => {
+      this.place(r);
+    });
     this.tick();
+    if (moveRegions(elsOf(this.regions), moving, this.level)) this.pace.hold(this.host.serverNow());
     return this.root;
   }
 
@@ -187,6 +188,7 @@ export class Screen {
       now,
       this.hero.ms,
     );
+    this.level = level;
     const motion = legacyMotion(level);
     this.root.dataset.motion = motion;
     applySmoothness(this.root, state.display?.smoothness);
@@ -388,8 +390,3 @@ export class Screen {
 const KEPT_LAYER = 12;
 
 /** What a takeover leaves drawn: the ticker (#780), the header (#948), neither (""). */
-function keptBy(full: { keep_ticker?: true; keep_header?: true }): string {
-  return [full.keep_ticker === true ? "ticker" : "", full.keep_header === true ? "header" : ""]
-    .filter((x) => x !== "")
-    .join(" ");
-}

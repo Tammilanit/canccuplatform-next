@@ -23,6 +23,7 @@ import {
   zoneInUse,
 } from "./http.js";
 import { checkBoxes, zoneInput } from "./zone-input.js";
+import { changeOver, holdRoute } from "./zones-living.js";
 import { checkSoundDevice, lockSoundDevice } from "./zone-sound.js";
 import type { ZoneInput } from "./zone-input.js";
 
@@ -51,13 +52,15 @@ const ZONE_FIELDS = [
   "sound",
 ] as const;
 const ZONE_KEYS = ["key", ...ZONE_FIELDS, "revision"] as const;
-const ZONE_COLUMNS = ZONE_KEYS.join(", ");
+// `living_known` only for the change-over (zones-living.ts); the contract's `Zone` leaves it out.
+const ZONE_COLUMNS = [...ZONE_KEYS, "living_known"].join(", ");
 
 type ZoneRow = Omit<ZoneInput, "revision"> & { revision: number };
 
 /** The contract's `Zone`, as its columns hold it; the epoch stays inside the module. */
 function zoneView(row: Record<string, unknown>): ZoneRow {
-  return Object.fromEntries(ZONE_KEYS.map((k) => [k, row[k]])) as unknown as ZoneRow;
+  const read = changeOver(row as unknown as ZoneRow & { living_known?: boolean });
+  return Object.fromEntries(ZONE_KEYS.map((k) => [k, read[k]])) as unknown as ZoneRow;
 }
 
 function newEpoch(): string {
@@ -191,6 +194,8 @@ export function zoneRoutes(app: FastifyInstance, deps: ZoneDeps): void {
   const read = needsAny(deps.rights, ["screen.devices.read", "screen.content.read"]);
   const write = needs(deps.rights, "screen.zones.write");
 
+  holdRoute(app, deps, zoneView, ZONE_COLUMNS);
+
   app.get("/api/screen/zones", { preHandler: read }, async (request) => ({
     zones: await readZones(deps, tenantOf(request)),
   }));
@@ -220,8 +225,8 @@ export function zoneRoutes(app: FastifyInstance, deps: ZoneDeps): void {
       const { rows } = await c.query(
         `INSERT INTO screen_zones (key, name, layout_id, regions, header, hub_qr, hero_region,
            grow_for_showcase, sound, epoch, screen_name, motion_level, ticker_speed, smoothness,
-           regions_by_layout, pool, show_names)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+           regions_by_layout, pool, show_names, living_known)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, true)
          ON CONFLICT DO NOTHING
          RETURNING ${ZONE_COLUMNS}`,
         [
@@ -287,7 +292,7 @@ export function zoneRoutes(app: FastifyInstance, deps: ZoneDeps): void {
         `SELECT ${ZONE_COLUMNS} FROM screen_zones WHERE key = $1 FOR UPDATE`,
         [zone.key],
       );
-      const before = rows[0];
+      const before = rows[0] === undefined ? undefined : changeOver(rows[0] as ZoneRow & { living_known?: boolean }) as unknown as Record<string, unknown>; // prettier-ignore
       if (before === undefined) throw notFound();
       if (before.revision !== zone.revision) throw versionConflict();
       await checkSoundDevice(c, zone.key, zone.sound.device_id);
@@ -298,7 +303,7 @@ export function zoneRoutes(app: FastifyInstance, deps: ZoneDeps): void {
         `UPDATE screen_zones SET name = $2, layout_id = $3, regions = $4, header = $5, hub_qr = $6,
            hero_region = $7, grow_for_showcase = $8, sound = $9, screen_name = $10,
            motion_level = $11, ticker_speed = $12, smoothness = $13, regions_by_layout = $14,
-           pool = $15, show_names = $16, revision = revision + 1, updated_at = now()
+           pool = $15, show_names = $16, living_known = true, revision = revision + 1, updated_at = now()
          WHERE key = $1 RETURNING ${ZONE_COLUMNS}`,
         [
           zone.key,

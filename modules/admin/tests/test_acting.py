@@ -71,6 +71,7 @@ async def test_the_person_acts_in_one_module_with_that_modules_rights(people: Wo
             "pizza.order.manage",
             "pizza.order.open",
             "pizza.record.read",
+            "pizza.settings.write",
         ],
         "expires_at": expires,
         "superadmin": False,

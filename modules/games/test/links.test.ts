@@ -288,9 +288,14 @@ describe.skipIf(!DATABASE_URL)("links and notes", () => {
     });
 
     it("the setting is read and written under the settings rights", async () => {
-      expect((await w.call("crew", "GET", "/api/games/wiki")).statusCode).toBe(403);
+      // The games' crew read it, its lead and organisers write it, nobody else sees it (#746).
+      expect((await w.call("crew", "GET", "/api/games/wiki")).statusCode).toBe(200);
+      expect((await w.call("member", "GET", "/api/games/wiki")).statusCode).toBe(403);
       expect((await setWiki({ main_url: "https://wiki.example.org/" }, "crew")).statusCode).toBe(
         403,
+      );
+      expect((await setWiki({ main_url: "https://wiki.example.org/" }, "lead")).statusCode).toBe(
+        200,
       );
       expect((await setWiki({ main_url: "ftp://wiki.example.org/" })).statusCode).toBe(400);
     });

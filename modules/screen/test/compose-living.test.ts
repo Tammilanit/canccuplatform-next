@@ -1,273 +1,141 @@
+/**
+ * The rule that picks a living zone's shape (#1496, plan D1 with the lead's decisions): the first
+ * line that holds wins; margins of one widget keep it from flipping; a type empty for under a
+ * minute still counts.
+ */
 import { describe, expect, it } from "vitest";
-import { buildRegions } from "../src/compose/build.js";
-import type { BuildInput, RegionView } from "../src/compose/build.js";
-import type { FoodOrder } from "../src/compose/food.js";
-import { BUILT_IN_LAYOUTS } from "../src/compose/layouts.js";
-import { viewOf } from "../src/compose/widgets.js";
-import type { AgendaItem, ZoneFacts } from "../src/compose/widgets.js";
-import { zoneInput } from "../src/zone-input.js";
+import { SHAPES } from "../src/compose/layouts-living.js";
+import { isLate, liveCount, wantedShape } from "../src/compose/living.js";
+import type { LivingInput } from "../src/compose/living.js";
 
-// A living screen, part A (issue #787, docs/plans/issue-787.md D1–D4): the idle rotation's items,
-// the organiser's order and switches, 45 s turns, and the hero items' view-models.
-const NOW = Date.parse("2026-03-14T18:10:00Z");
-
-const item = (id: string, title: string, starts: string, ends: string | null, over = {}) =>
-  ({
-    id,
-    title,
-    kind: "tournament",
-    starts_at: starts,
-    ends_at: ends,
-    delay_minutes: 0,
-    location: "Main stage",
-    visibility: "public",
-    status: "scheduled",
-    zone: null,
-    ...over,
-  }) as AgendaItem;
-
-const order = (over: Partial<FoodOrder> = {}): FoodOrder => ({
-  id: "po_1",
-  seq: 3,
-  state: "open",
-  pizzeria_name: "Demo Pizzeria",
-  target_at: "2026-03-14T18:30:00Z",
-  closes_at: "2026-03-14T18:30:00Z",
-  estimate_at: null,
-  pickup: null,
-  holder_name: null,
-  pizza_count: 9,
-  people_count: 6,
-  placed_at: null,
-  arrived_at: null,
-  ...over,
-});
-
-function facts(over: Partial<ZoneFacts> = {}): ZoneFacts {
-  return {
-    now: new Date(NOW),
-    timeZone: "UTC",
-    origin: "https://demo.example",
-    eventName: "Demo Event",
-    logoUrl: null,
-    agenda: { current: [], next: [] },
-    venue: null,
-    ticker: { text: null, until: null, source: null },
-    ...over,
-  };
-}
-
-const input = (regions: Record<string, Record<string, unknown>> = {}): BuildInput => ({
-  zone: { key: "main", layoutId: null, regions },
-  windowLayoutId: null,
-  themeLayouts: [],
-  portrait: false,
-  facts: facts(),
-});
-
-const hero = (regions: Record<string, Record<string, unknown>> = {}): RegionView => {
-  const found = buildRegions(input(regions)).regions.find((r) => r.id === "hero");
-  if (found === undefined) throw new Error("no hero");
-  return found;
+const base: LivingInput = {
+  live: 4,
+  phase: "build_up",
+  sceneQuiet: false,
+  hype: null,
+  item: null,
+  ceremony: false,
+  tournament: false,
+  slideshow: false,
+  highlightWithin2h: false,
+  late: false,
+  current: null,
 };
+const want = (o: Partial<LivingInput>) => wantedShape({ ...base, ...o });
 
-describe("the idle rotation's items (D1, D4)", () => {
-  // The coming hours left the hero for the run of show's Hours page (#1088), Right now too (#1105).
-  const PO_ITEMS = ["countdown", "food_status", "leaderboard", "now_playing", "photo", "playlist"];
+describe("the rule's lines, each with the plan's example", () => {
+  it("1: quiet hours, wind-down or a quiet scene is Quiet, at any hour", () => {
+    expect(want({ phase: "quiet_hours", live: 7 })).toEqual({ shape: "quiet", why: "quiet_hours", item: null }); // prettier-ignore
+    expect(want({ phase: "wind_down", hype: "live" }).shape).toBe("quiet");
+    expect(want({ sceneQuiet: true }).shape).toBe("quiet");
+  });
 
-  it("gives every built-in hero the PO's items in the PO's order", () => {
-    for (const id of ["pulse", "dashboard", "hero", "split", "pulse_portrait"]) {
-      const layout = BUILT_IN_LAYOUTS.find((l) => l.id === id);
-      const region = layout?.regions.find((r) => r.id === "hero");
-      expect(
-        region?.widgets.map((w) => w.widget),
-        id,
-      ).toEqual(PO_ITEMS);
-      expect(region?.rotate_seconds, id).toBe(45);
+  it("2: a live hype or a ceremony stands out in One big", () => {
+    expect(want({ hype: "live", item: "Demo Game Cup final", live: 7 })).toEqual({ shape: "big", why: "stands_out", item: "Demo Game Cup final" }); // prettier-ignore
+    expect(want({ ceremony: true, item: "Prize giving", live: 7 }).shape).toBe("big");
+  });
+
+  it("3: late (01:00–06:00) and calm is Quiet; 23:40 with 7 live is not", () => {
+    expect(want({ late: true, live: 7 })).toEqual({ shape: "quiet", why: "late", item: null });
+    expect(want({ late: true, hype: "quiet", live: 7 }).shape).toBe("quiet");
+    expect(want({ late: false, live: 7 }).shape).toBe("six");
+    expect(want({ late: true, hype: "building", live: 7 }).shape).toBe("busy");
+  });
+
+  it("4: six or more live with nothing leading is Six boxes", () => {
+    expect(want({ live: 7 })).toEqual({ shape: "six", why: "nothing_leads", item: null });
+    expect(want({ live: 7, hype: "building" }).shape).toBe("busy");
+    expect(want({ live: 7, hype: "after" }).shape).toBe("busy");
+    expect(want({ live: 7, highlightWithin2h: true }).shape).toBe("busy");
+  });
+
+  it("5: five or more live is Busy, with the item that leads", () => {
+    expect(want({ live: 6, hype: "building", item: "Semis" })).toEqual({ shape: "busy", why: "one_leads", item: "Semis" }); // prettier-ignore
+    expect(want({ live: 5 }).shape).toBe("busy");
+  });
+
+  it("6 and 7: two or fewer live is Quiet, three or four One big", () => {
+    expect(want({ live: 2 })).toEqual({ shape: "quiet", why: "little_live", item: null });
+    expect(want({ live: 3 })).toEqual({ shape: "big", why: "everyday", item: null });
+    expect(want({ live: 4 }).shape).toBe("big");
+  });
+});
+
+describe("the lead's decisions", () => {
+  it("1: a running tournament leads but never holds One big: Busy at 5+, else One big, never Six", () => {
+    expect(want({ tournament: true, live: 7, item: "Demo Cup" })).toEqual({ shape: "busy", why: "one_leads", item: "Demo Cup" }); // prettier-ignore
+    expect(want({ tournament: true, live: 6 }).shape).toBe("busy");
+    expect(want({ tournament: true, live: 4, item: "Demo Cup" })).toEqual({ shape: "big", why: "stands_out", item: "Demo Cup" }); // prettier-ignore
+    // A match is live: the hype says so.
+    expect(want({ tournament: true, live: 7, hype: "live" }).shape).toBe("big");
+  });
+
+  it("3: a live slideshow is never Six boxes nor Busy (a slide is not whole in Busy's hero)", () => {
+    for (const live of [2, 3, 5, 6, 7]) {
+      const shape = want({ slideshow: true, live }).shape;
+      expect(shape === "six" || shape === "busy").toBe(false);
     }
-  });
-
-  it("turns every 45 s on a built-in hero, unless the zone sets its own time", () => {
-    expect(hero().widgets.every((w) => w.dwell_seconds === 45)).toBe(true);
-    expect(hero({ hero: { dwell_seconds: 30 } }).widgets.every((w) => w.dwell_seconds === 30)).toBe(
-      true,
-    );
-  });
-
-  it("plays the built-in items that have something in the PO's order, skipping the empty ones", () => {
-    const f = facts({
-      agenda: { current: [], next: [item("a1", "Semi-finals", "2026-03-14T19:30:00Z", null)] },
-      timeline: [item("a1", "Semi-finals", "2026-03-14T19:30:00Z", "2026-03-14T21:00:00Z")],
-      food: { orders: [order()], names: false },
-      stats: { members: 40, online: 12, in_voice: 3 },
-    });
-    const regions = buildRegions({ ...input(), facts: f }).regions;
-    const played = (id: string) => {
-      const r = regions.find((x) => x.id === id);
-      return r?.order.map((i) => r.widgets[i]?.widget) ?? [];
-    };
-    const types = played("hero");
-    // The PO's items are the hero's own picks, twice a cycle among the pool (#923 D7), each in
-    // the hero or, as its share of the pool, the rail (#977); the empty ones are skipped. The
-    // coming hours are the run of show's Hours page (#1088).
-    for (const own of ["countdown", "food_status", "stats"]) {
-      const inHero = types.filter((t) => t === own).length;
-      expect(inHero === 2 || (inHero === 0 && played("rail").includes(own)), own).toBe(true);
-    }
-    expect(types.length).toBeGreaterThan(0);
-    expect(types).not.toContain("photo");
-    const rail = regions.find((x) => x.id === "rail");
-    expect(rail?.widgets.find((w) => w.widget === "agenda_now")?.view.hours).toBeTruthy();
+    expect(want({ slideshow: true, live: 7 })).toMatchObject({ shape: "big", why: "stands_out" });
   });
 });
 
-describe("the organiser's order and switches (D3)", () => {
-  const own = [
-    { widget: "stats" },
-    { widget: "countdown" },
-    { widget: "ticker", enabled: false },
-    { widget: "clock" },
-  ];
-  const f = facts({
-    agenda: { current: [], next: [item("a1", "Semi-finals", "2026-03-14T19:30:00Z", null)] },
-    stats: { members: 40, online: 12, in_voice: 3 },
-    ticker: { text: "Welcome", until: null, source: null },
+describe("the margins", () => {
+  it("keeps Six boxes at 5 and leaves at 4", () => {
+    expect(want({ live: 5, current: "six" }).shape).toBe("six");
+    expect(want({ live: 4, current: "six" }).shape).toBe("busy");
+    expect(want({ live: 5, current: "busy" }).shape).toBe("busy");
   });
 
-  it("plays the zone's own hero list in the zone's order, not the Director's type order", () => {
-    const region = buildRegions({ ...input({ hero: { widgets: own } }), facts: f }).regions.find(
-      (r) => r.id === "hero",
-    );
-    expect(region?.rotation).toBe("director");
-    // Its `stats` is never a hero turn (#1105): the next item plays.
-    expect(region?.order.map((i) => region.widgets[i]?.widget)).toEqual(["countdown", "clock"]);
+  it("keeps Busy at 4 and leaves at 3", () => {
+    expect(want({ live: 4, current: "busy" }).shape).toBe("busy");
+    expect(want({ live: 3, current: "busy" }).shape).toBe("big");
+    expect(want({ live: 4, current: "big" }).shape).toBe("big");
   });
 
-  it("keeps a switched-off item in its place, skipped as an empty one is", () => {
-    const region = buildRegions({ ...input({ hero: { widgets: own } }), facts: f }).regions.find(
-      (r) => r.id === "hero",
-    );
-    expect(region?.widgets.map((w) => w.widget)).toEqual(["stats", "countdown", "ticker", "clock"]);
-    expect(region?.widgets[2]?.enabled).toBe(false);
-    expect(region?.order).not.toContain(2);
-  });
-
-  it("takes `enabled` as a widget setting and refuses anything but true or false", () => {
-    const zone = (widgets: unknown[]) => ({
-      key: "main",
-      name: "Main",
-      regions: { hero: { widgets } },
-    });
-    expect(zoneInput(zone([{ widget: "stats", enabled: false }])).regions.hero).toEqual({
-      widgets: [{ widget: "stats", enabled: false }],
-    });
-    expect(() => zoneInput(zone([{ widget: "stats", enabled: "no" }]))).toThrow(/enabled/);
+  it("resolves each shape to its layout on both orientations", () => {
+    expect(SHAPES[want({ phase: "quiet_hours" }).shape]).toEqual({ landscape: "quiet", portrait: "quiet_portrait" }); // prettier-ignore
   });
 });
 
-describe("the food item in the hero (D1, D9)", () => {
-  it("gives an open order its join link and QR, and the first order's time to count down to", () => {
-    const view = viewOf("food_status", {}, facts({ food: { orders: [order()], names: false } }));
-    expect((view.orders as Record<string, unknown>[])[0]?.join_url).toBe(
-      "https://demo.example/pizza/orders/po_1",
+describe("the live count", () => {
+  const NOW = 1_000_000;
+  it("counts the pool's types with something to show, the graphs as one, the hours with the run of show", () => {
+    const n = liveCount(
+      [
+        { type: "activity_graph", empty: false },
+        { type: "activity_graph", empty: false },
+        { type: "agenda_now", empty: false },
+        { type: "agenda_timeline", empty: false },
+        { type: "voice_rooms", empty: true },
+        { type: "top_games", empty: false },
+      ],
+      [],
+      new Map(),
+      NOW,
     );
-    expect(view.join).toMatchObject({
-      url: "https://demo.example/pizza/orders/po_1",
-      label: "Join the order",
-    });
-    expect((view.join as { image_url: string }).image_url).toMatch(/^data:image\/svg/);
-    expect(view.countdown_at).toBe("2026-03-14T18:30:00Z");
+    expect(n).toBe(3);
   });
 
-  it("counts down to the estimate once called in, with no join link", () => {
-    const placed = order({
-      state: "placed",
-      placed_at: "2026-03-14T18:00:00Z",
-      estimate_at: "2026-03-14T18:45:00Z",
-    });
-    const view = viewOf("food_status", {}, facts({ food: { orders: [placed], names: false } }));
-    expect((view.orders as Record<string, unknown>[])[0]?.join_url).toBeNull();
-    expect(view.join).toBeNull();
-    expect(view.countdown_at).toBe("2026-03-14T18:45:00Z");
+  it("leaves out the excluded, and counts a type empty for under a minute", () => {
+    const types = [
+      { type: "top_games", empty: false },
+      { type: "voice_rooms", empty: true },
+      { type: "stats", empty: true },
+    ];
+    const seen = new Map([
+      ["voice_rooms", NOW - 59_000],
+      ["stats", NOW - 61_000],
+    ]);
+    expect(liveCount(types, ["top_games"], seen, NOW)).toBe(1);
   });
 });
 
-describe("the slideshow's turn (D6a)", () => {
-  const playlist = (run: number | null) => ({
-    item: {
-      kind: "image" as const,
-      url: "/api/screen/files/a.png",
-      slide_urls: [],
-      started_at: "2026-03-14T18:09:00Z",
-      offset_seconds: 0,
-      duration_seconds: 10,
-      muted: true,
-    },
-    next_item: null,
-    run_seconds: run,
-  });
-  const dwellOf = (run: number | null) =>
-    buildRegions({ ...input(), facts: facts({ playlist: playlist(run) }) })
-      .regions.find((r) => r.id === "hero")
-      ?.widgets.find((w) => w.widget === "playlist")?.dwell_seconds;
-
-  it("lasts one run of the playlist in the hero, at most 5 minutes", () => {
-    expect(dwellOf(200)).toBe(200);
-    expect(dwellOf(900)).toBe(300);
-    expect(dwellOf(3)).toBe(5);
-  });
-
-  it("takes the hero's turn while the run is unknown", () => {
-    expect(dwellOf(null)).toBe(45);
-  });
-
-  // A break's view has no run (contracts/screen.md, playlist), but the zone's own playlist still
-  // runs on after it: its turn keeps that length, so the run's boundaries never jump.
-  it("keeps the zone's own run while a break plays", () => {
-    const dwell = buildRegions({
-      ...input(),
-      facts: facts({ playlist: playlist(null), playlistRun: 200 }),
-    })
-      .regions.find((r) => r.id === "hero")
-      ?.widgets.find((w) => w.widget === "playlist")?.dwell_seconds;
-    expect(dwell).toBe(200);
-  });
-});
-
-describe("one place for the rotation's items (D7, addition of 2026-11-26)", () => {
-  const played = (f: ZoneFacts, zone: Partial<BuildInput["zone"]>, id = "hero") => {
-    const region = buildRegions({
-      ...input(),
-      zone: { ...input().zone, ...zone },
-      facts: f,
-    }).regions.find((r) => r.id === id);
-    return region?.order.map((i) => region.widgets[i]?.widget);
-  };
-  const counted = facts({
-    agenda: { current: [], next: [item("a1", "Semi-finals", "2026-03-14T19:30:00Z", null)] },
-    stats: { checked_in: 164 },
-  });
-
-  // Right now takes the pool now (#923), so it never plays its numbers alone: the screen's
-  // one widget once (player/src/pool-place.ts) keeps the two apart instead.
-  it("lets the Dashboard's Right now box play its numbers as its own pick among the pool", () => {
-    expect(played(counted, { layoutId: "dashboard" }, "right_now")).toContain("stats");
-    expect(played(counted, { layoutId: "dashboard" })).toContain("countdown");
-  });
-
-  it("keeps Right now's numbers on the Pulse, in the rail, never the hero (#1105)", () => {
-    expect(played(counted, { layoutId: "pulse" })).toContain("countdown");
-    expect(played(counted, { layoutId: "pulse" })).not.toContain("stats");
-    expect(played(counted, { layoutId: "pulse" }, "rail")).toContain("stats");
-  });
-
-  it("keeps the hero's food item when a box shows only food: the food box steps aside", () => {
-    const f = facts({ food: { orders: [order()], names: false } });
-    const zone = {
-      layoutId: "pulse",
-      regions: { venue_rail: { widgets: [{ widget: "food_status" }] } },
-    };
-    expect(played(f, zone, "venue_rail")).toEqual(["food_status"]);
-    expect(played(f, zone)).toContain("food_status");
+describe("late", () => {
+  it("is 01:00 to 06:00 in the event's time", () => {
+    expect(isLate(Date.parse("2026-03-14T23:40:00Z"), "UTC")).toBe(false);
+    expect(isLate(Date.parse("2026-03-15T01:00:00Z"), "UTC")).toBe(true);
+    expect(isLate(Date.parse("2026-03-15T05:59:00Z"), "UTC")).toBe(true);
+    expect(isLate(Date.parse("2026-03-15T06:00:00Z"), "UTC")).toBe(false);
+    expect(isLate(Date.parse("2026-03-14T23:30:00Z"), "Europe/Helsinki")).toBe(true);
   });
 });

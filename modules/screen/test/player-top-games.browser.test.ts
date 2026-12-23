@@ -74,8 +74,9 @@ describe.skipIf(browser === undefined)("top games' moves", { timeout: 60_000 }, 
   });
 
   // The lead's plan-vs-build check (frame r2-10c): the bars under the names read as links'
-  // underlines, and the leader's art over the whole box under its veil did not show.
-  it("draws no bar under the names, and the leader's art at the box's right", async () => {
+  // underlines. L8 A (#1496): the leader's cover is the card's whole ground, under the stage's
+  // veil, and the rows stay text only.
+  it("draws no bar under the names, and the leader's art as the whole box's ground", async () => {
     const look = await drawn((page) =>
       page.$eval(".lanstage-widget--top_games", (box) => {
         const art = box.querySelector(":scope > .lanstage-widget__art");
@@ -83,13 +84,16 @@ describe.skipIf(browser === undefined)("top games' moves", { timeout: 60_000 }, 
         const a = art?.getBoundingClientRect();
         return {
           bars: box.querySelectorAll(".lanstage-widget__row .lanstage-widget__bar").length,
-          art: a === undefined ? null : { right: Math.round(b.right - a.right), from: (a.left - b.left) / b.width }, // prettier-ignore
+          images: box.querySelectorAll(".lanstage-widget__body img").length,
+          art: a === undefined ? null : { right: Math.round(b.right - a.right), left: Math.round(a.left - b.left), mask: art === null ? "" : getComputedStyle(art).maskImage }, // prettier-ignore
         };
       }),
     );
     expect(look.bars).toBe(0);
-    // Inside the box's border, at its right edge.
+    expect(look.images).toBe(0);
+    // Inside the box's border, edge to edge, with no fade to the left.
     expect(look.art?.right).toBeLessThanOrEqual(3);
-    expect(look.art?.from).toBeGreaterThan(0.25);
+    expect(look.art?.left).toBeLessThanOrEqual(3);
+    expect(look.art?.mask).toBe("none");
   });
 });

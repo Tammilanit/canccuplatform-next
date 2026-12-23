@@ -5,19 +5,19 @@
  * do), so a page action has the API's rights, audit and events and nothing of its own.
  */
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { KitError, NotSignedIn, checkAdminAccess, eventPageCsp, newNonce } from "@lanstage/kit";
+import {
+  KitError,
+  NotSignedIn,
+  checkAdminAccess,
+  eventPageCsp,
+  mayReadSettings,
+  mayWriteSettings,
+  newNonce,
+} from "@lanstage/kit";
 import type { Session, TenantContext } from "@lanstage/kit";
 import { errorTitle, errorView, html, notice, shellPage } from "@lanstage/ui";
 import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
-import {
-  IGNORE,
-  MODERATE,
-  NOTES,
-  SETTINGS_READ,
-  SETTINGS_WRITE,
-  caller,
-  checkOn,
-} from "../http.js";
+import { IGNORE, MODERATE, NOTES, caller, checkOn } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { PREFIX, SIGN_IN } from "./kit.js";
 
@@ -40,14 +40,14 @@ export interface PageCtx {
 
 export function canOf(rights: ReadonlySet<string>): Can {
   const moderate = rights.has(MODERATE);
-  const settingsWrite = rights.has(SETTINGS_WRITE);
+  // The kit's rule, as admin's settings API checks it (#746): organisers and the games lead
+  // change the settings, the games' other crew see them read-only.
   return {
     moderate,
     ignore: moderate || rights.has(IGNORE),
     notes: rights.has(NOTES),
-    // games.settings.read is the module's own service right (contracts/admin.md), held by no role.
-    settingsRead: settingsWrite || rights.has(SETTINGS_READ),
-    settingsWrite,
+    settingsRead: mayReadSettings(rights, "games"),
+    settingsWrite: mayWriteSettings(rights, "games"),
   };
 }
 

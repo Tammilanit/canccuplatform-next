@@ -18,6 +18,7 @@ type Regions = Record<string, { widgets?: Record<string, unknown>[] }>;
 const live = {
   switches: [],
   now: {},
+  shape: null,
   tournaments: [
     { id: "tn_demo", name: "Demo Cup" },
     { id: "tn_kids", name: "Kids Cup" },

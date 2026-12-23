@@ -36,14 +36,17 @@ export const MAX_ITEMS = 5;
 const STAIR_UNITS = 90;
 const STAIR_ITEMS = 4;
 
+// One formatter per time zone: building one costs far more than using it (widgets.ts, clockText).
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
 /** The event's own hour and minutes past it at `atMs` (time zones with half hours included). */
 function localClock(atMs: number, timeZone: string): { hour: number; intoHourMs: number } {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "numeric",
-    minute: "numeric",
-    hourCycle: "h23",
-  }).formatToParts(new Date(atMs));
+  let format = clocks.get(timeZone);
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "numeric", minute: "numeric", hourCycle: "h23" }); // prettier-ignore
+    clocks.set(timeZone, format);
+  }
+  const parts = format.formatToParts(new Date(atMs));
   const num = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
   return { hour: num("hour"), intoHourMs: num("minute") * 60_000 + (atMs % 60_000) };
 }

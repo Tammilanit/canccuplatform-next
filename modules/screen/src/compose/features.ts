@@ -68,6 +68,8 @@ export interface FeatureFacts {
   collecting?: boolean;
   /** Photos shared in the last 24 hours; absent while the wall is off or not read. */
   photosToday?: number | null;
+  /** The player-hours of the event's window (top-games.ts, hoursPlayedOf); null: unknown. */
+  hoursPlayed?: { hours: number; window_hours: number } | null;
 }
 
 /**
@@ -81,10 +83,12 @@ export function todayFields(
   if (facts.phase !== "wind_down") return null;
   const peak = facts.presence?.online_peak;
   const photos = facts.photosToday ?? 0;
-  if (peak === undefined && photos === 0) return null;
+  const played = facts.hoursPlayed ?? null;
+  if (peak === undefined && photos === 0 && played === null) return null;
   return {
     title: "Today in numbers",
     day_text: dayTextOf(facts.now.getTime(), facts.timeZone),
+    ...(played === null ? {} : { hours_played: played.hours, window_hours: played.window_hours }),
     ...(peak === undefined ? {} : { online_peak: peak }),
     // Left out at 0, as the hero rail leaves out a delay of 0: a template's section shows for
     // any number, so 0 would read "0 photos shared".

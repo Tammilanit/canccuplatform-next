@@ -305,16 +305,32 @@ describe.skipIf(!DATABASE_URL)("Food settings", () => {
   });
 
   it("is for whoever may read the event's settings, and saved by whoever may write them", async () => {
-    expect((await view(w, "crew", "/crew/settings")).statusCode).toBe(403);
-    const r = await view(w, "reader", "/crew/settings");
-    expect(r.statusCode).toBe(200);
-    expect(r.body).toMatch(/<fieldset[^>]*disabled/);
-    expect(r.body).not.toContain("lanstage-savebar");
-    expect(r.body).toContain("Only organisers change these.");
-    expect(r.body).toContain('href="/pizza/crew/settings"');
-    const saved = await form(w, "reader", "/crew/settings", { settings_version: "1" });
-    expect(saved.statusCode).toBe(403);
+    // Nobody outside Food sees them (#746).
+    expect((await view(w, "integrator", "/crew/settings")).statusCode).toBe(403);
+    for (const who of ["reader", "crew"]) {
+      const r = await view(w, who, "/crew/settings");
+      expect(r.statusCode).toBe(200);
+      expect(r.body).toMatch(/<fieldset[^>]*disabled/);
+      expect(r.body).not.toContain("lanstage-savebar");
+      expect(r.body).toContain("Only organisers and the Food lead change these.");
+      expect(r.body).toContain('href="/pizza/crew/settings"');
+      const saved = await form(w, who, "/crew/settings", { settings_version: "1" });
+      expect(saved.statusCode).toBe(403);
+    }
     expect(w.adminSettings.writes).toHaveLength(0);
+  });
+
+  it("lets Food's lead change Food's settings (#746)", async () => {
+    const r = await view(w, "lead", "/crew/settings");
+    expect(r.statusCode).toBe(200);
+    expect(r.body).toContain("lanstage-savebar");
+    expect(r.body).not.toMatch(/<fieldset[^>]*disabled/);
+    const saved = await form(w, "lead", "/crew/settings", {
+      settings_version: "1",
+      max_open_orders: "4",
+    });
+    expect(location(saved)).toBe("/pizza/crew/settings");
+    expect(w.adminSettings.writes.at(-1)?.values.max_open_orders).toBe(4);
   });
 
   it("draws each field with the shared control and says what it is for (sheet 06)", async () => {

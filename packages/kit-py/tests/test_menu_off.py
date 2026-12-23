@@ -28,7 +28,8 @@ def test_a_part_switched_off_leaves_the_menu_and_the_bar() -> None:
     assert [b["id"] for b in bar_for(every, off=off)] == ["agenda", "quick_add"]
     food = Viewer("pizza.order.manage", "moments.announce")
     ids = [i["id"] for g in menu_for(food, off=("pizza",)) for i in g["items"]]
-    assert ids == ["desk", "announce"]
+    # Settings is no part's own page: it lists the settings the person may see (#746).
+    assert ids == ["desk", "announce", "settings"]
     doc = shell_page(
         "x", "", description_html="d", session=every, event=replace(EVENT, off=off), now=NOW
     )

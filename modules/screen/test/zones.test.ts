@@ -41,7 +41,8 @@ describe.skipIf(!DATABASE_URL)("zones", () => {
       {
         key: "main",
         name: "Main",
-        layout_id: null,
+        // A new event's main zone is living (#1496), read so through the change-over.
+        layout_id: "living",
         regions: { hero: { idle: "next" } },
         // Additive (#923): box settings per layout and the zone's pool, empty by default.
         regions_by_layout: {},
@@ -192,7 +193,7 @@ describe.skipIf(!DATABASE_URL)("zones", () => {
       rows,
     });
     const grown = { venue_rail: { hidden: true }, rail: { area: area(9, 2, 4, 10) } };
-    const zone = { key: "hall", name: "Hall", layout_id: null, regions: grown };
+    const zone = { key: "hall", name: "Hall", layout_id: "pulse", regions: grown };
     const added = await call(h, "POST", "/api/screen/zones", { ...admin(), body: zone });
     expect([added.statusCode, added.json<Zone>().regions]).toEqual([201, grown]);
     const refused = [

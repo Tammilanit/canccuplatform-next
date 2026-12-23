@@ -104,6 +104,8 @@ paths:
     $ref: "screen/devices.openapi.yaml#/~1api~1screen~1zones~1{zone_key}"
   /api/screen/zones/{zone_key}/preview:
     $ref: "screen/devices.openapi.yaml#/~1api~1screen~1zones~1{zone_key}~1preview"
+  /api/screen/zones/{zone_key}/hold:
+    $ref: "screen/devices.openapi.yaml#/~1api~1screen~1zones~1{zone_key}~1hold"
   /api/screen/zones/{zone_key}/state:
     $ref: "screen/devices.openapi.yaml#/~1api~1screen~1zones~1{zone_key}~1state"
   /api/screen/zones/{zone_key}/stream:
@@ -790,8 +792,11 @@ components:
         layout_id:
           type: [string, "null"]
           description: |
-            A layout of the current theme, or a built-in: `pulse`, `dashboard`, `hero`, `split`, `ambient` or `pulse_portrait`;
-            null uses `pulse` (`pulse_portrait` on a portrait screen).
+            `living` (additive, #1496: the shape follows what is going on, contracts/screen.md, The living layout), or a
+            layout the zone holds: one of the current theme, or a built-in: `pulse`, `dashboard`, `hero`, `split`,
+            `ambient`, `pulse_portrait`, and (additive, #1496) `busy`, `quiet`, `busy_portrait`, `dashboard_portrait`,
+            `quiet_portrait`. null in a body means `living`; a zone saved before #1496 on null, `pulse` or `dashboard`
+            with no box set by hand reads as `living`.
         regions:
           type: object
           description: The zone's own layout's box settings, keyed by region id of the layout.
@@ -1476,6 +1481,35 @@ components:
                 type: integer
             stage:
               $ref: "#/components/schemas/Stage"
+            shape:
+              type: object
+              description: |
+                Additive (#1496): the shape playing and why (contracts/screen.md, Composed state and The living layout).
+              required: [layout_id, living, why, item, since, next]
+              properties:
+                layout_id:
+                  type: string
+                living:
+                  type: boolean
+                  description: False while the zone, a schedule window or a scene holds a layout.
+                why:
+                  type: string
+                  enum: [quiet_hours, late, little_live, everyday, nothing_leads, one_leads, stands_out, showcase, changing, held, window, scene]
+                item:
+                  type: [string, "null"]
+                since:
+                  type: [string, "null"]
+                  format: date-time
+                next:
+                  type: [object, "null"]
+                  description: A change of shape that is due, and when it lands on a landscape screen.
+                  required: [layout_id, at]
+                  properties:
+                    layout_id:
+                      type: string
+                    at:
+                      type: string
+                      format: date-time
             hype:
               type: object
               description: |
