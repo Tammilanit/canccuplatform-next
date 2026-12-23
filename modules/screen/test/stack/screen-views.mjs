@@ -174,8 +174,9 @@ const WIDE = new Set(
  * The lead's plan-vs-build shots (pvb-shots.mjs, #1088), drawn only in Synthwave: taken in every
  * run of Synthwave, and in a run of the default theme whenever a change affects them, by name or
  * as a file that names no view, so a pull request shows the lead its frames without a full run.
+ * The late numbers' Dashboard (#1493, mockup 11 panel 1) joins them: the lead holds it in Synthwave.
  */
-const PVB = new Set(PVB_VIEWS.map(([view]) => nameOf(PVB_THEME, view, HD[0])));
+const PVB = new Set([...PVB_VIEWS.map(([view]) => view), LATE_VIEW].map((view) => nameOf(PVB_THEME, view, HD[0]))); // prettier-ignore
 
 /** The views a theme's pass takes while it is published, with their sizes: #787's strips, WIDE_VIEWS. */
 export const themedViews = (theme) => [

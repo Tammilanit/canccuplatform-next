@@ -74,7 +74,8 @@ const WIDGETS = {
     entry("announcement", { title: "Dinner is served", body: "Café, until 19:15", level: "info" }),
   voice_rooms: (_s, rows = 4) => entry("voice_rooms", { rooms: SAMPLE.voice_rooms.rooms.slice(0, rows) }), // prettier-ignore
 };
-// The bot's boxes with late numbers (#1493, E1; mockup 11, panel 1): dimmed, "as of", no arrow.
+// The bot's boxes with late numbers (#1493, E1; mockup 11, panel 1): dimmed, "as of", no arrow
+// and no tag.
 for (const type of ["stats", "now_playing", "top_games", "voice_rooms"])
   WIDGETS[`${type}_late`] = (s, rows) => late(WIDGETS[type](s, rows));
 
@@ -83,7 +84,7 @@ function late(e) {
   const bare = (v) =>
     Array.isArray(v) ? v.map(bare)
       : v === null || typeof v !== "object" ? v
-      : Object.fromEntries(Object.entries(v).filter(([k, x]) => !["trend", "move", "moved"].includes(k) && !k.endsWith("_trend") && !(k === "tag" && x === "rising")).map(([k, x]) => [k, bare(x)])); // prettier-ignore
+      : Object.fromEntries(Object.entries(v).filter(([k]) => !["trend", "move", "moved", "tag"].includes(k) && !k.endsWith("_trend")).map(([k, x]) => [k, bare(x)])); // prettier-ignore
   const as_of = new Date(Date.now() - 3 * 60_000).toISOString();
   return { ...e, stale_after_seconds: 120, view: { ...bare(e.view), stale: true, as_of, as_of_text: "as of 19:40" } }; // prettier-ignore
 }
@@ -142,7 +143,7 @@ const BOXES = {
 };
 
 export const FILL_VIEWS = Object.keys(BOXES).map((view) => [view, view.split("-")[0]]);
-/** Shot in the themes the frames are held in (screen-views.mjs), Synthwave among them: #1493's. */
+/** Shot in the default theme and in Synthwave, with the plan-vs-build shots (screen-views.mjs). */
 export const LATE_VIEW = "dashboard-late";
 
 /** The redesign's Pulse frames (frame-shots.mjs): Playing now in the hero, the run of show in the rail. */
