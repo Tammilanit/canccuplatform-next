@@ -300,7 +300,7 @@ function fields(
       const time = (iso: string) => textOf(iso, facts);
       const nowMs = facts.now.getTime();
       const hot = hotGameFields(facts.surges ?? [], { origin: facts.origin, holdMs, time, qr: qrImage, nowMs }); // prettier-ignore
-      return hot === null || props.show_names !== true ? hot : { ...hot, ...namesOf(hot, facts.playing) }; // prettier-ignore
+      return hot === null ? hot : { ...hot, ...namesOf(hot, facts.playing) };
     }
     case "photo_pop":
       return facts.photoPop ?? null;

@@ -32,7 +32,9 @@ beforeAll(async () => {
             {
               game_id: "g_100000000000000002",
               player_count: 5,
-              players: [{ user_id: "u_1", name: "nightowl" }],
+              // #1494: everyone playing by their nick on the event's Discord, signed in or not.
+              players: [],
+              names: ["Juno", "nightowl"],
             },
           ],
         }),
@@ -72,7 +74,7 @@ describe("the person's reads", () => {
 
   it("reads who plays a game from the bot", async () => {
     expect(await person().players(asker, "g_100000000000000002")).toEqual({
-      names: ["nightowl"],
+      names: ["Juno", "nightowl"],
       count: 5,
     });
     expect(seen.at(-1)?.headers.host).toBe("demo.example.org");

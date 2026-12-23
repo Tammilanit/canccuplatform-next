@@ -191,6 +191,9 @@ const EN = {
   "zone.sound_on": "Play sound",
   "zone.sound_device": "Sound from",
   "zone.sound_auto": "The first screen of the zone",
+  "zone.show_names": "Name who plays",
+  "zone.show_names_hint":
+    "Playing now and the hot game show a few players by their nick on the event's Discord. Voice rooms stay counts.",
   "zone.region": "Region: {region}",
   "zone.region_layout": "From the layout",
   "zone.region_own": "Set for this zone",

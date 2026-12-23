@@ -604,8 +604,11 @@ paths:
         A signed-in member of the event, or right `bot.presence.read`. The guild members' "playing" activities,
         grouped by the event's games (matched as in contracts/games.md). Activities of a hidden game, and those
         that match no game, are left out entirely (#1262: the entry with `game_id: null` and `name: null` that held
-        them is no longer sent). Only platform users are named; other guild members are only counted. `available: false` with empty lists when no guild is bound,
-        the client is not ready or the feed's feature flag is off.
+        them is no longer sent). Additive (#1494): everyone playing is named in `names` by their nick on the event's
+        Discord, signed in to the platform or not; `players` stays empty until the bot can tell a member's platform
+        account (#853). A game Discord detected before the bot holds the games list is `g_<application id>`.
+        `available: false` with empty lists when no guild is bound, the client is not ready or the feed's feature
+        flag is off.
       parameters:
         - name: game_id
           in: query
@@ -635,7 +638,7 @@ paths:
         A signed-in member of the event, or right `bot.presence.read`. The voice channels with people in them,
         only those every member of the guild can see. Only platform users are named; other guild members are
         only counted.
-        `available: false` with empty lists as for `getPlaying`.
+        `available: false` with empty lists as for `getPlaying`. Not served yet: voice rooms stay counts (#1494).
       responses:
         "200":
           description: The voice channels now.
@@ -651,10 +654,10 @@ paths:
     get:
       tags: [internal]
       operationId: getPlayingCountsInternal
-      summary: Players per game now, counts only, for the screens
+      summary: Players per game now, with their nicks, for the screens
       description: |
-        The live state of `getPlaying` as counts: per game of the event's catalogue its `player_count`, never who
-        (contracts/bot.md, For the screens). Activities of a hidden game, and those that match no game, are left
+        The live state of `getPlaying`: per game of the event's catalogue its `player_count` and (additive, #1494) its
+        players' nicks in `names`; never a user id or a person's Discord id (contracts/bot.md, For the screens). Activities of a hidden game, and those that match no game, are left
         out entirely. While the event has no catalogue, each game Discord
         detected (an activity with an application id) is its own entry, with `game_id: null`, its `application_id`
         and its Discord name (additive, #916). With `listed` (additive, #1386), also `others_players`: the people
@@ -1103,8 +1106,7 @@ components:
     Player:
       type: object
       description: |
-        A platform user on a board. Guild members without a platform account are never listed (they cannot opt
-        out), only counted. Never a Discord id.
+        A platform user on a board, never a Discord id. Not filled yet: a board names its players by `names` (#1494).
       required: [user_id, name]
       additionalProperties: false
       properties:
@@ -1130,12 +1132,15 @@ components:
           type: array
           items:
             type: object
-            required: [game_id, name, player_count, players]
+            required: [game_id, name, player_count, players, names]
             additionalProperties: false
             properties:
               game_id:
                 type: [string, "null"]
-                description: The game in the event's catalogue. `null` was the entry grouping every unmatched activity, no longer sent (#1262).
+                description: |
+                  The game in the event's catalogue, or `g_<application id>` for a game Discord detected before the bot
+                  holds the games list (#1494). `null` was the entry grouping every unmatched activity, no longer sent
+                  (#1262).
               name:
                 type: [string, "null"]
                 description: The game's name. `null` was the unmatched entry's, no longer sent (#1262; activity names are never shown).
@@ -1145,8 +1150,21 @@ components:
                 description: Everyone playing it but bots, also guild members who are not listed.
               players:
                 type: array
+                description: The platform users among the players; empty until the bot can tell them (#853).
                 items:
                   $ref: "#/components/schemas/Player"
+              names:
+                $ref: "#/components/schemas/PlayerNames"
+    PlayerNames:
+      type: array
+      description: |
+        Additive (#1494): the game's players by their nick on the event's Discord (the server nick, else the display
+        name, else the username), signed in to the platform or not, each once, sorted without case. A player with
+        no name to show is counted, not named. Never a Discord id.
+      items:
+        type: string
+        minLength: 1
+        maxLength: 32
     Voice:
       type: object
       required: [available, as_of, channels]
@@ -1213,6 +1231,10 @@ components:
                 type: integer
                 minimum: 1
                 description: The people playing it, each once, without bots.
+              names:
+                allOf:
+                  - $ref: "#/components/schemas/PlayerNames"
+                description: Additive (#1494); absent while none of its players has a name to show.
         others_players:
           type: integer
           minimum: 0

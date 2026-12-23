@@ -185,6 +185,7 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     const screenName = form.querySelector("[name=screen_name]");
     if (screenName) z.screen_name = screenName.value;
     z.sound = { enabled: f.sound_enabled.checked, device_id: f.sound_device.value || null };
+    z.show_names = f.show_names.checked;
     const box = layouts.box(z);
     const before = layouts.before();
     for (const r of regions()) {
