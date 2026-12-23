@@ -23,7 +23,6 @@ from .model import (
     ScriptedFailure,
 )
 
-
 DISCORD_EPOCH_MS = 1420070400000
 
 

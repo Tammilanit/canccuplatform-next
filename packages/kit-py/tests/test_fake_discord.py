@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -278,8 +279,6 @@ async def test_heartbeats_go_unanswered_when_told() -> None:
 
 
 def test_ids_made_after_ids_at_carry_that_time_as_discord_s_do() -> None:
-    from datetime import UTC, datetime
-
     fake = FakeDiscord()
     when = datetime(2026, 11, 27, 10, 0, tzinfo=UTC)
     fake.ids_at(when)
