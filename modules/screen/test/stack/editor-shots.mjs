@@ -18,15 +18,16 @@ export const EDITOR_PAGES = [
   ["screen-zone-editing-dashboard-phone", "/admin/screen/zones/main?edit=dashboard", PHONE, "pool"],
   ["screen-zone-layout-missing", "/admin/screen/zones/main", DESK, "gone"],
   ["screen-zone-layout-missing-phone", "/admin/screen/zones/main", PHONE, "gone"],
-  // The living layout (#1496): Living first in the gallery, the shape and why under the name, and
-  // the crew's remote with its Hold menu open, on the main zone made living for them.
+  // The living layout (#1496): Living first in the gallery and the shape and why under the name,
+  // on the main zone made living for them; the crew's remote with Let go beside its open Hold
+  // menu, on the main zone held on Busy.
   ["screen-zone-living", "/admin/screen/zones/main", DESK, "living"],
   ["screen-zone-living-phone", "/admin/screen/zones/main", PHONE, "living"],
   ["screen-live-hold", "/admin/screen/live", DESK, "hold"],
   ["screen-live-hold-phone", "/admin/screen/live", PHONE, "hold"],
 ];
 /** The steps each saved zone's shots take: the rest run on the zone as the fixture has it. */
-const SAVED = { gone: "gone", living: "living", hold: "living" };
+const SAVED = { gone: "gone", living: "living", hold: "held" };
 /** What a living zone's `regions` keep: the settings for every shape (contracts/screen.md, The living layout). */
 const SHARED = ["role", "rotation", "indicator", "dwell_seconds", "skip_empty", "idle"];
 
@@ -85,6 +86,8 @@ export async function editorShots({ demo, shot, ready }) {
     const shared = Object.fromEntries(Object.entries(regions).map(([id, set]) => [id, Object.fromEntries(Object.entries(set).filter(([k]) => SHARED.includes(k)))])); // prettier-ignore
     await saveZone(demo, "main", { layout_id: "living", regions: shared });
     await take("living");
+    await saveZone(demo, "main", { layout_id: "busy", regions: shared });
+    await take("held");
   } finally {
     await saveZone(demo, "main", { layout_id: main.layout_id, regions });
   }

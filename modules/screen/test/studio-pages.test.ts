@@ -221,7 +221,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     );
     expect(res.body).toContain("QR code → Venue info");
     // The summary line under the zone's name: its screens and its shape, held here (holdMain).
-    expect(res.body).toContain("Held on One big · Held by the crew");
+    expect(res.body).toContain("Held on One big by the crew");
     expect(res.body).toContain('<option value="agenda_now">Now and next</option>');
     expect(res.body).not.toMatch(/>\s*(venue_rail|agenda_now|hot_game)\s*</);
     expect(res.body).toMatch(/data-pick="hero"[^>]*aria-pressed="true"/);

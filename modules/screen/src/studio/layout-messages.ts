@@ -75,7 +75,9 @@ export const LAYOUT_EN = {
   "layout.hold_title": "Or hold a shape",
   "living.hold_ask": "This holds the screen on {shape}. Hold it?",
   "shape.living": "Living: {shape}",
-  "shape.held": "Held on {layout}",
+  "shape.held_by.held": "Held on {layout} by the crew",
+  "shape.held_by.window": "Held on {layout} by the schedule",
+  "shape.held_by.scene": "Held on {layout} by a scene",
   "shape.next": "Changing to {layout} at {time}",
   "shape.let_go": "Let go",
   "shape.hold_on": "Hold on {layout}",
@@ -92,9 +94,6 @@ export const LAYOUT_EN = {
   "shape.why.showcase": "Big moment: {item}",
   "shape.why.showcase_none": "A big moment",
   "shape.why.changing": "A change is coming",
-  "shape.why.held": "Held by the crew",
-  "shape.why.window": "The schedule holds it",
-  "shape.why.scene": "A scene holds it",
 } as const;
 
 /** The keys the page script words itself (static/studio-layout.js). */

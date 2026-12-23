@@ -72,9 +72,9 @@ describe("the shape and why in plain words", () => {
     expect(say({ layout_id: "quiet", why: "quiet_hours" })).toBe("Living: Quiet · Quiet hours");
     expect(say({ layout_id: "quiet", why: "late" })).toBe("Living: Quiet · Late and calm");
     expect(say({ layout_id: "quiet", why: "little_live" })).toBe("Living: Quiet · Little is live");
-    expect(say({ living: false, layout_id: "split", why: "held" })).toBe("Held on Split · Held by the crew"); // prettier-ignore
-    expect(say({ living: false, why: "window" })).toBe("Held on Busy · The schedule holds it");
-    expect(say({ living: false, why: "scene" })).toBe("Held on Busy · A scene holds it");
+    expect(say({ living: false, layout_id: "pulse", why: "held" })).toBe("Held on One big by the crew"); // prettier-ignore
+    expect(say({ living: false, why: "window" })).toBe("Held on Busy by the schedule");
+    expect(say({ living: false, why: "scene" })).toBe("Held on Busy by a scene");
     // 19:42 UTC is 21:42 in the event's time zone.
     expect(say({ why: "changing", next: { layout_id: "dashboard", at: "2026-03-14T19:42:00Z" } })).toBe("Living: Busy · Changing to Six boxes at 21:42"); // prettier-ignore
   });
@@ -188,9 +188,12 @@ describe("the crew's remote", () => {
     expect(html).toContain("Hold on Six boxes");
   });
 
-  it("lets go of a held zone and offers the other layouts", () => {
+  it("lets go of a held zone beside the Hold menu, which offers the other layouts", () => {
     const html = String(remoteHold(c, zone({ layout_id: "hero" }), shape({ living: false, layout_id: "hero", why: "held" }))); // prettier-ignore
-    expect(holds(html)).toEqual([null, "pulse", "busy", "dashboard", "quiet", "split", "ambient"]);
+    const menu = html.slice(html.indexOf("<details"), html.indexOf("</details>"));
+    expect(holds(menu)).toEqual(["pulse", "busy", "dashboard", "quiet", "split", "ambient"]);
+    expect(holds(html.replace(menu, ""))).toEqual([null]);
+    expect(html).toContain("Held on Hero by the crew");
   });
 
   it("offers no hold without the right to change zones", () => {

@@ -26,7 +26,9 @@ export const shapeOf = (display: { shape?: unknown } | undefined): ShapeView | n
 
 /** Whys that name an item when there is one ("Demo Game Cup leads"), and say less without. */
 const WITH_ITEM = new Set(["one_leads", "stands_out", "showcase"]);
-const WHYS = ["quiet_hours", "late", "little_live", "everyday", "nothing_leads", "one_leads", "stands_out", "showcase", "changing", "held", "window", "scene"] as const; // prettier-ignore
+const WHYS = ["quiet_hours", "late", "little_live", "everyday", "nothing_leads", "one_leads", "stands_out", "showcase", "changing"] as const; // prettier-ignore
+/** What holds a zone that is not living: the crew, a schedule window or a scene. */
+const HOLDERS = ["held", "window", "scene"] as const;
 type Key = Parameters<ViewContext["t"]>[0];
 /** A why this Studio does not know yet (a newer server) reads as the change it is. */
 const whyOf = (why: string): (typeof WHYS)[number] =>
@@ -37,12 +39,14 @@ const clockIn = (iso: string, timeZone: string): string =>
     new Date(iso),
   );
 
-/** "Living: Busy · A lot is live · Demo Game Cup leads", or "Held on Split · Held by the crew". */
+/** "Living: Busy · A lot is live · Demo Game Cup leads", or "Held on Split by the crew". */
 export function shapeWords(c: ViewContext, shape: ShapeView, name: (id: string) => string): string {
   const { t } = c;
-  const head = shape.living
-    ? t("shape.living", { shape: name(shape.layout_id) })
-    : t("shape.held", { layout: name(shape.layout_id) });
+  if (!shape.living) {
+    const by = (HOLDERS as readonly string[]).includes(shape.why) ? shape.why : "held";
+    return t(`shape.held_by.${by}` as Key, { layout: name(shape.layout_id) });
+  }
+  const head = t("shape.living", { shape: name(shape.layout_id) });
   const why =
     shape.next !== null
       ? t("shape.next", { layout: name(shape.next.layout_id), time: clockIn(shape.next.at, c.timeZone) }) // prettier-ignore
@@ -73,14 +77,16 @@ export function withLiving(
 const HOLDABLE = ["pulse", "busy", "dashboard", "quiet", "hero", "split", "ambient"] as const;
 
 /**
- * The hold as buttons (Studio's held zone, the remote's menu): each layout to hold, or Let go while
- * held. Each is one call with the revision read; a stale one answers the page's conflict.
+ * The hold as buttons (Studio's held zone, the remote): each layout to hold, and Let go first while
+ * held unless `letGo` is false. Each is one call with the revision read; a stale one answers the
+ * page's conflict.
  */
 export function holdButtons(
   c: ViewContext,
   zone: { key: string; layout_id: string | null; revision: number },
   name: (id: string) => string,
   ids: readonly string[] = HOLDABLE,
+  letGo = true,
 ): Html[] {
   const url = `/api/screen/zones/${encodeURIComponent(zone.key)}/hold`;
   const button = (layoutId: string | null, label: string) =>
@@ -89,7 +95,7 @@ export function holdButtons(
     >
       ${label}
     </button>`;
-  const held = zone.layout_id !== LIVING;
+  const held = letGo && zone.layout_id !== LIVING;
   return [
     ...(held ? [button(null, c.t("shape.let_go"))] : []),
     ...ids.filter((id) => id !== zone.layout_id).map((id) => button(id, c.t("shape.hold_on", { layout: name(id) }))), // prettier-ignore
@@ -103,7 +109,8 @@ const builtInName =
 
 /**
  * The crew's remote (mockup 13): under a zone on Live, its shape and why, and with the right to
- * change zones a Hold menu of the built-in layouts, with Let go while held.
+ * change zones a Hold menu of the built-in layouts, with Let go beside it while held, one press
+ * away, not in the menu.
  */
 export function remoteHold(
   c: ViewContext,
@@ -116,11 +123,15 @@ export function remoteHold(
       ? ""
       : html`<p class="lanstage-small" data-shape>${shapeWords(c, shape, name)}</p>`;
   if (!c.rights.has("screen.zones.write")) return line;
+  // Let go first: opening the menu below Hold moves neither button.
   return html`${line}
-    <details class="lanstage-studio-hold">
-      <summary class="lanstage-button lanstage-button--secondary lanstage-button--sm">
-        ${c.t("shape.hold")}
-      </summary>
-      <div class="lanstage-cluster">${holdButtons(c, zone, name)}</div>
-    </details>`;
+    <div class="lanstage-studio-holds">
+      ${holdButtons(c, zone, name, [])}
+      <details class="lanstage-studio-hold">
+        <summary class="lanstage-button lanstage-button--secondary lanstage-button--sm">
+          ${c.t("shape.hold")}
+        </summary>
+        <div class="lanstage-cluster">${holdButtons(c, zone, name, HOLDABLE, false)}</div>
+      </details>
+    </div>`;
 }
