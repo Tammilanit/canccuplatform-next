@@ -167,3 +167,22 @@ async def test_a_load_that_fails_after_it_replaced_the_folder_keeps_both_copies(
     kept = {of(f): f for f in copies(world)}
     assert sorted(kept) == ["folder", "setup"] and len(copies(world)) == 2
     assert copied_rotation(kept["folder"]) == 30 and copied_rotation(kept["setup"]) == 40
+
+
+async def test_a_folder_save_that_names_a_missing_file_is_kept_as_a_copy_that_loads(
+    world: World, event: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A folder load only warns about a missing file, so the folder's save can name one; its copy
+    must still pass the check a copy's load goes through, as the setup's does (#1545)."""
+    owner, _ = await owner_and_member(world, caplog)
+    browser = world.browser(owner)
+    await load(browser)
+    await rotation(world, 30)
+    await save(browser)
+    (event / "assets/sounds/chime.wav").unlink()
+    await rotation(world, 40)
+    await start_from_demo(browser)
+    kept = {of(f): f for f in copies(world)}
+    assert sorted(kept) == ["folder", "setup"] and copied_rotation(kept["folder"]) == 30
+    await load_back(browser, kept["folder"])
+    assert await rotation(world) == 30

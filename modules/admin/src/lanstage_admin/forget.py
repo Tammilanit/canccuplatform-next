@@ -47,13 +47,16 @@ class Forget:
         alerts: Forgets,
         fixes: Forgets,
         auth: Auth,
+        forget_sessions: Callable[[str], None],
         files_root: Path,
         events: EveryEvent,
     ) -> None:
+        """`forget_sessions`: this container's rights cache drops a person's cached sessions."""
         self.rows = PgForget(pool)
         self.alerts = alerts
         self.fixes = fixes
         self.auth = auth
+        self.forget_sessions = forget_sessions
         self.files_root = files_root
         self.events = events
 
