@@ -992,6 +992,7 @@
     margin: 0.125rem 0 0;
     color: var(--lanstage-ink-muted);
     font-size: var(--lanstage-text-sm);
+    overflow-wrap: anywhere;
   }
   .lanstage-look__swatches {
     display: flex;
