@@ -40,7 +40,7 @@ async def test_before_any_load_the_page_offers_to_load(
     owner, _ = await owner_and_member(world, caplog)
     text = (await world.browser(owner).get("/admin/profile")).text
     assert "Nothing loaded yet" in text and "Download this profile" not in text
-    assert "Replace with another profile" in text and "Both ask first." in text
+    assert "Load a profile" in text and "Shows what it replaces first.</p>" in text
     assert 'href="/admin/profile/load">Load the Demo Event profile…</a>' in text
     assert 'href="/admin/profile/upload">Upload a profile…</a>' in text
 

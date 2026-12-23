@@ -1,6 +1,7 @@
-"""What the Event profile pages draw (profile_pages.py): the loaded profile, the ways to replace it,
-the copies saved before a load, and the question before a load, as the admin control room brief's
-sheet 09 C draws it (#748, U8 A)."""
+"""What the Event profile pages draw (profile_pages.py): the three actions (save, load, start from
+the demo), the loaded profile, the setup's history, the copies saved before a load, and the
+question before a load, as the admin control room brief's sheet 09 draws them (#748, #1520,
+U8 A)."""
 
 from __future__ import annotations
 
@@ -16,39 +17,109 @@ UNLOADABLE = "The profile in the event folder can't be loaded"
 SAVED_FIRST = "Saved first: a copy of today's setup."
 COPY_FAILED = "Couldn't save a copy first"
 SMALL = "lanstage-button lanstage-button--secondary lanstage-button--sm"
+ASKS = "lanstage-button lanstage-button--danger-ghost"
+NO_DEMO = "The demo event isn't in this install."
+# The history's words for what happened (the store's `what`).
+DONE = {"saved": "Saved", "loaded": "Loaded", "demo": "Started from the demo"}
 
 
-def loaded_card(name: str, by: str, modules: int, zone: str, saved: str) -> str:
+def loaded_card(name: str, by: str, modules: int, zone: str) -> str:
     """What is in use, when and by whom it was loaded, and the way to take it along."""
     return (
         '<section class="lanstage-card"><h2 class="lanstage-card__title">Loaded</h2>'
         f'<p class="lanstage-card__desc">{esc(name)}{esc(by)}</p>'
         f'<dl class="lanstage-dl"><dt>Modules</dt><dd>{modules}</dd>'
         f"<dt>Time zone</dt><dd>{esc(zone)}</dd></dl>"
-        f'<div class="lanstage-cluster">{DOWNLOAD}Download this profile</a>{saved}</div></section>'
+        f'<div class="lanstage-cluster">{DOWNLOAD}Download this profile</a></div></section>'
     )
 
 
-def replace_card(folder: str | None, problem: KitError | None, again: bool, copied: bool) -> str:
+def _action(title: str, desc: str, body: str, foot: str) -> str:
+    """One of the three equal cards; its foot sits at the card's foot, so the actions align."""
+    return (
+        f'<section class="lanstage-card"><h2 class="lanstage-card__title">{esc(title)}</h2>'
+        f'<p class="lanstage-card__desc">{esc(desc)}</p>{body}'
+        f'<div class="lanstage-card__foot">{foot}</div></section>'
+    )
+
+
+def _hint(text: str) -> str:
+    return f'<p class="lanstage-muted lanstage-small">{esc(text)}</p>'
+
+
+def actions(
+    last_saved: str | None,
+    loaded: bool,
+    folder: str | None,
+    problem: KitError | None,
+    again: bool,
+    demo: bool,
+) -> str:
+    """Save, Load and Start from the demo as equal cards, stacked on a phone (sheet 09 A and B).
+    `last_saved` is "today 17:40 by Mira", or None before the first save; `loaded` whether a
+    profile is in use, which a save needs and a load first copies; `demo` whether the install
+    holds the demo event."""
+    save = (
+        f'<form method=post action="{BASE}/profile/save"><button class="lanstage-button '
+        'lanstage-button--secondary">Save now</button></form>'
+        if loaded
+        else _hint("Nothing to save until a profile is loaded.")
+    )
+    said = _hint(f"Last saved {last_saved}") if last_saved else ""
     # A broken folder profile says why, so Upload stays the way out (no silent "no profile").
     broken = notice("down", UNLOADABLE, problem.message) if problem else ""
-    load = (
-        f'<a class="lanstage-button lanstage-button--danger-ghost" href="{BASE}/profile/load">'
+    from_folder = (
+        f'<a class="{ASKS}" href="{BASE}/profile/load">'
         f"Load the {esc(folder)} profile{' again' if again else ''}…</a>"
         if folder
         else ""
-        if problem
-        else '<p class="lanstage-muted lanstage-small">'
-        "The event folder holds no profile to load.</p>"
     )
-    first = " A copy of today's setup is saved first." if copied else ""
+    first = " A copy of today's setup is saved first." if loaded else ""
+    asks = _hint(f"Shows what it replaces first.{first}")
+    load = (
+        f'<div class="lanstage-cluster">{from_folder}<a class="{ASKS}" '
+        f'href="{BASE}/profile/upload">Upload a profile…</a></div>{asks}'
+    )
+    use = (
+        f'<div class="lanstage-cluster"><a class="{ASKS}" href="{BASE}/profile/demo">'
+        f"Use the demo…</a></div>{asks}"
+        if demo
+        else _hint(NO_DEMO)
+    )
     return (
-        '<section class="lanstage-card"><h2 class="lanstage-card__title">Replace with another '
-        f'profile</h2><p class="lanstage-card__desc">Replaces settings and look.{esc(first)} Run '
-        f"of show and people stay. Both ask first.</p>{broken}"
-        f'<div class="lanstage-cluster">{load}<a class="lanstage-button '
-        'lanstage-button--danger-ghost" '
-        f'href="{BASE}/profile/upload">Upload a profile…</a></div></section>'
+        '<div class="lanstage-grid lanstage-profile-actions">'
+        + _action(
+            "Save this event", "Keep a copy in the event folder before a big change.", said, save
+        )
+        + _action("Load a profile", "Replace this setup with one from a file.", broken, load)
+        + _action("Start from the demo", "A full example event to try things on.", "", use)
+        + "</div>"
+    )
+
+
+def history_card(rows: list[tuple[str, str, str, str]]) -> str:
+    """What happened to the setup, newest first: (when, what, who, which profile). On a phone
+    the who and the profile go under the what."""
+    if not rows:
+        table = _hint("Nothing saved or loaded yet.")
+    else:
+        body = "".join(
+            f'<tr><td class="lanstage-num">{esc(at)}</td><td>{esc(DONE.get(what, what))}'
+            '<span class="lanstage-show-phone"><span class="lanstage-table__sub">'
+            f"{esc(name)} · {esc(who)}</span></span></td>"
+            f'<td class="lanstage-hide-phone">{esc(who)}</td>'
+            f'<td class="lanstage-hide-phone">{esc(name)}</td></tr>'
+            for at, what, who, name in rows
+        )
+        table = (
+            '<div class="lanstage-card lanstage-card--flush"><table class="lanstage-table">'
+            '<thead><tr><th>When</th><th>What</th><th class="lanstage-hide-phone">Who</th>'
+            '<th class="lanstage-hide-phone">Profile</th></tr></thead>'
+            f"<tbody>{body}</tbody></table></div>"
+        )
+    return (
+        '<section aria-labelledby="lanstage-history"><h2 class="lanstage-card__title" '
+        f'id="lanstage-history">History</h2>{table}</section>'
     )
 
 

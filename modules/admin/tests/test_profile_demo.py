@@ -14,6 +14,12 @@ from lanstage_kit import tenant_scope
 ORIGIN = {"origin": "https://admin.example.test"}
 
 
+@pytest.fixture(autouse=True)
+def demo(world: World) -> None:
+    """The install's demo event, as the image carries it (main.py's LANSTAGE_DEMO_EVENT_DIR)."""
+    world.service.demo_dir = ROOT / "events/demo"
+
+
 async def setup_now(world: World) -> tuple[object, int, int]:
     """The profile record and Screen's and Food's settings versions: what a load would change."""
     with tenant_scope("demo"):

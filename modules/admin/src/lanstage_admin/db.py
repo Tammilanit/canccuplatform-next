@@ -50,6 +50,17 @@ class SettingsChange:
     changed_at: datetime
 
 
+@dataclass(frozen=True)
+class ProfileEvent:
+    """One line of the profile's history: `what` is "saved", "loaded" or "demo" (started from
+    the demo event), with the profile's name, who and when."""
+
+    what: str
+    profile_name: str
+    actor_user_id: str
+    at: datetime
+
+
 class Store(Protocol):
     async def get_settings(self, module: str) -> tuple[int, dict[str, Any]]: ...
 
@@ -71,6 +82,11 @@ class Store(Protocol):
     async def profile_loaded(self) -> tuple[datetime, str] | None:
         """When the profile was last loaded and by whom, or None if never."""
 
+    async def record_profile(self, what: str, name: str, actor: str) -> None: ...
+
+    async def profile_history(self, limit: int) -> list[ProfileEvent]:
+        """The newest `limit` lines of the profile's history, newest first."""
+
     async def ping(self) -> None: ...
 
     async def close(self) -> None: ...
@@ -82,6 +98,7 @@ class MemoryStore:
         self.profiles: dict[str, dict[str, Any]] = {}
         self.loads: dict[str, tuple[datetime, str]] = {}
         self.changes: dict[str, list[SettingsChange]] = {}
+        self.history: dict[str, list[ProfileEvent]] = {}
         self.healthy = True
 
     async def get_settings(self, module: str) -> tuple[int, dict[str, Any]]:
@@ -115,6 +132,13 @@ class MemoryStore:
 
     async def profile_loaded(self) -> tuple[datetime, str] | None:
         return self.loads.get(require_tenant())
+
+    async def record_profile(self, what: str, name: str, actor: str) -> None:
+        line = ProfileEvent(what, name, actor, datetime.now(UTC))
+        self.history.setdefault(require_tenant(), []).append(line)
+
+    async def profile_history(self, limit: int) -> list[ProfileEvent]:
+        return list(reversed(self.history.get(require_tenant(), [])))[:limit]
 
     async def ping(self) -> None:
         if not self.healthy:
@@ -262,6 +286,27 @@ class PgStore:
                 "SELECT loaded_at, loaded_by FROM admin_tenant_profile WHERE loaded_at IS NOT NULL"
             )
         return None if row is None else (row["loaded_at"], row["loaded_by"])
+
+    async def record_profile(self, what: str, name: str, actor: str) -> None:
+        async with self._tenant() as conn:
+            await conn.execute(
+                "INSERT INTO admin_tenant_profile_history (what, profile_name, actor_user_id)"
+                " VALUES ($1, $2, $3)",
+                what,
+                name,
+                actor,
+            )
+
+    async def profile_history(self, limit: int) -> list[ProfileEvent]:
+        async with self._tenant() as conn:
+            rows = await conn.fetch(
+                "SELECT what, profile_name, actor_user_id, at FROM admin_tenant_profile_history"
+                " ORDER BY at DESC, id DESC LIMIT $1",
+                limit,
+            )
+        return [
+            ProfileEvent(r["what"], r["profile_name"], r["actor_user_id"], r["at"]) for r in rows
+        ]
 
     async def ping(self) -> None:
         await self._pool.fetchval("SELECT 1")

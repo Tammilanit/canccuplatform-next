@@ -302,6 +302,7 @@ async def serve() -> None:
         declarations=load_declarations(
             Path(os.environ.get("LANSTAGE_DECLARATIONS_DIR", "declarations"))
         ),
+        demo_dir=Path(os.environ.get("LANSTAGE_DEMO_EVENT_DIR", "/repo/events/demo")),
     )
     health = Health(
         config.module,

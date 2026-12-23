@@ -78,6 +78,6 @@ async def seed_demo_profile(service: Service, source: Path, version: str, *, for
                 newest = await service.store.recent_changes(1)
                 if newest and newest[0].changed_at > at:
                     return HAND_MADE
-        await service.import_dir(source, PARTS, SEED_ACTOR)
+        await service.import_dir(source, PARTS, SEED_ACTOR, what="demo")
         await asyncio.to_thread(_write_mark, mark, want)
     return LOADED

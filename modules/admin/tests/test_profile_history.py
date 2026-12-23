@@ -12,9 +12,16 @@ from conftest import ROOT, World, owner_and_member
 from lanstage_kit import tenant_scope
 from test_profile_pages import demo_zip
 
+from lanstage_admin import dev_seed
 from lanstage_admin.db import ProfileEvent
 
 ORIGIN = {"origin": "https://admin.example.test"}
+
+
+@pytest.fixture(autouse=True)
+def demo(world: World) -> None:
+    """The install's demo event, as the image carries it (main.py's LANSTAGE_DEMO_EVENT_DIR)."""
+    world.service.demo_dir = ROOT / "events/demo"
 
 
 @pytest.fixture
@@ -117,3 +124,14 @@ async def test_the_api_s_import_is_a_load_in_the_history(
         (row,) = await world.service.store.profile_history(10)
     assert isinstance(row, ProfileEvent)
     assert (row.what, row.profile_name) == ("loaded", "Demo Event")
+
+
+async def test_the_dev_seed_s_load_is_a_start_from_the_demo(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    owner, _ = await owner_and_member(world, caplog)
+    said = await dev_seed.seed_demo_profile(world.service, ROOT / "events/demo", "dev", force=False)
+    assert said == dev_seed.LOADED
+    rows = history_rows((await world.browser(owner).get("/admin/profile")).text)
+    assert [row[1].split("Demo Event")[0] for row in rows] == ["Started from the demo"]
+    assert rows[0][2:] == ["Dev seed", "Demo Event"]
