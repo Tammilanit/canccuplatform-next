@@ -104,6 +104,17 @@ interface Composed {
 const isNews = (widget: string, prev: string, next: string): boolean =>
   widget === "stats" ? Number(next) > Number(prev) : next !== prev;
 
+/**
+ * The mark a view is kept under: a type, but the standings and a bracket per tournament they name
+ * (#1495, D9). Zones may show two tournaments' at once, and each zone's build would mark the
+ * other's rows as news again.
+ */
+function markOf(widget: string, view: Record<string, unknown>): string {
+  const id = view.tournament_id;
+  const perTournament = widget === "leaderboard" || widget === "bracket";
+  return perTournament && typeof id === "string" ? `${widget}:${id}` : widget;
+}
+
 /** Marks the zone's views with `news_at`, keeping each type's fingerprint per event. */
 export async function markNews(
   kv: Kv,
@@ -116,36 +127,37 @@ export async function markNews(
   newsMs = NEWS_MS,
 ): Promise<void> {
   const widgets = views.flatMap((v) => v.regions.flatMap((r) => r.widgets));
-  const seen = new Map<string, string>();
+  const seen = new Map<string, { widget: string; key: string }>();
   // A correction's standings are kept quietly, no news (#1495, E7; the view's `corrected`).
   const quiet = new Set<string>();
   for (const w of widgets) {
     const key = notableKey(w.widget, w.view);
-    if (key === null || seen.has(w.widget)) continue;
-    seen.set(w.widget, key);
-    if (w.view.corrected === true) quiet.add(w.widget);
+    const mark = markOf(w.widget, w.view);
+    if (key === null || seen.has(mark)) continue;
+    seen.set(mark, { widget: w.widget, key });
+    if (w.view.corrected === true) quiet.add(mark);
   }
   if (seen.size === 0) return;
   const store = platformKey("screen", "news", tenantId);
   const marks = readMarks(store, await kv.get(store), log);
   let changed = false;
-  for (const [widget, key] of seen) {
-    const prev = marks[widget];
+  for (const [mark, { widget, key }] of seen) {
+    const prev = marks[mark];
     if (prev?.key === key) continue;
     // A milestone's key only goes up, so a dip and a return is not news again.
     const kept = widget === "stats" && prev ? String(Math.max(Number(prev.key), Number(key))) : key;
     const at =
-      prev !== undefined && !quiet.has(widget) && isNews(widget, prev.key, key)
+      prev !== undefined && !quiet.has(mark) && isNews(widget, prev.key, key)
         ? now.getTime()
         : (prev?.at ?? null);
     // A dip in a milestone's count leaves the mark as it was: nothing to write.
     if (prev && prev.key === kept && prev.at === at) continue;
-    marks[widget] = { key: kept, at };
+    marks[mark] = { key: kept, at };
     changed = true;
   }
   if (changed && write) await kv.set(store, JSON.stringify(marks), KEEP_MS);
   for (const w of widgets) {
-    const at = marks[w.widget]?.at;
+    const at = marks[markOf(w.widget, w.view)]?.at;
     if (typeof at === "number" && now.getTime() - at < newsMs) {
       w.news_at = new Date(at).toISOString();
     }

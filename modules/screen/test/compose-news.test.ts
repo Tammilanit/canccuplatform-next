@@ -115,6 +115,29 @@ describe("news", () => {
     ],
   });
 
+  it("keeps the standings of two tournaments apart, so zones showing each make no news", async () => {
+    const kv = memoryKv();
+    const of = (tournament: string, name: string) => {
+      const b = board([[1, name, 10]]);
+      b.view.tournament_id = tournament;
+      return zone(b);
+    };
+    for (const s of [0, 10, 20]) {
+      const kids = of("tn_kids", "Kid A");
+      const demo = of("tn_demo", "Team Aurora");
+      await markNews(kv, "t1", [kids], at(s));
+      await markNews(kv, "t1", [demo], at(s + 1));
+      expect(kids.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+      expect(demo.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+    }
+    const moved = of("tn_kids", "Kid B");
+    await markNews(kv, "t1", [moved], at(40));
+    expect(moved.regions[0]?.widgets[0]).toHaveProperty("news_at", at(40).toISOString());
+    const other = of("tn_demo", "Team Aurora");
+    await markNews(kv, "t1", [other], at(41));
+    expect(other.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+  });
+
   it("writes nothing when a milestone dips and the mark stays as it was", async () => {
     let writes = 0;
     const kv = memoryKv();
