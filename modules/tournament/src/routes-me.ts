@@ -8,6 +8,7 @@ import { member, tenantOf } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { mustSession } from "./store.js";
 import type { Loaded } from "./store.js";
+import { timingOf } from "./timings.js";
 import { sessionView } from "./views.js";
 import { playRoutes } from "./routes-me-play.js";
 
@@ -61,7 +62,7 @@ export async function mySessions(c: SqlClient, userId: string, zone: string, now
     const closes = new Date(
       l.s.registration_reopened_until ?? l.s.registration_closes_at,
     ).getTime();
-    const lastCall = l.t.settings.last_call_minutes * MINUTE;
+    const lastCall = timingOf(l.t.settings, "last_call_minutes") * MINUTE;
     const item = {
       session: sessionView(l),
       registered: reg !== undefined,

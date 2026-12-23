@@ -6,6 +6,7 @@
 import { dayLabel, emptyState, html, timeLabel } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { Loaded } from "../store.js";
+import { timingOf } from "../timings.js";
 import { sessionName } from "../views.js";
 import { PREFIX } from "./kit.js";
 
@@ -56,7 +57,7 @@ export function nextAutomatic(l: Loaded, zone: string): string {
       return `Next, automatic: sign-up closes ${when(new Date(s.registration_reopened_until ?? s.registration_closes_at))}`;
     case "registration_closed":
       return s.lobby_opened_at === null
-        ? `Next, automatic: the lobby opens ${when(new Date(new Date(s.starts_at).getTime() - l.t.settings.lobby_minutes * MINUTE))}`
+        ? `Next, automatic: the lobby opens ${when(new Date(new Date(s.starts_at).getTime() - timingOf(l.t.settings, "lobby_minutes") * MINUTE))}`
         : "Next: the game master runs it";
     case "running":
       return s.run?.runner ? `Run by ${s.run.runner.name}` : "Next: the game master runs it";

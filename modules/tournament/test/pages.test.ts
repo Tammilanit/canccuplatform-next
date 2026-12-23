@@ -86,6 +86,25 @@ describe.skipIf(!DATABASE_URL)("the pages", () => {
     expect(out.headers.location).toMatch(/^\/admin\/sign-in\?next=/);
   });
 
+  // contracts/tournament.md, Tournaments: a stored time outside its range reads its default, so
+  // the pages say the lobby opens when the schedule opens it (schedule.test.ts).
+  test("the crew pages give a stored lobby time outside its range as its default", async () => {
+    const s = await createSession(w);
+    await pool.query(`UPDATE tournament_sessions SET status = 'registration_closed'`);
+    const times = async () => [
+      /By the schedule at ([^<]+)</.exec((await page("mika", `/crew/sessions/${s.id}`)).body)?.[1],
+      /the lobby opens ([^<]+)</.exec((await page("mika", "/crew")).body)?.[1],
+    ];
+    const defaults = await times();
+    expect(defaults.every((t) => t !== undefined)).toBe(true);
+    await pool.query(
+      `UPDATE tournament_tournaments SET settings = settings || '{"lobby_minutes": 500}'`,
+    );
+    expect(await times()).toEqual(defaults);
+    for (const url of [`/crew/sessions/${s.id}/edit`, "/crew/new"])
+      expect((await page("lead", url)).body).toContain("The lobby opens 15 min before the start");
+  });
+
   test("a run's button goes to matches as the person, with the form's own key", async () => {
     const s = await createSession(w);
     const r = await post("mika", `/crew/sessions/${s.id}`, {

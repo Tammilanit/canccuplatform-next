@@ -9,6 +9,7 @@ import { withTenant } from "@lanstage/kit";
 import type { AppDeps } from "./http.js";
 import { SCHEDULE, onSession, remember } from "./store.js";
 import type { Work } from "./store.js";
+import { timingOf } from "./timings.js";
 
 const MINUTE = 60_000;
 
@@ -50,7 +51,7 @@ async function due(deps: AppDeps, w: Work, tenant: string): Promise<boolean> {
   if (
     s.status === "registration_open" &&
     s.last_call_at === null &&
-    closes - t.settings.last_call_minutes * MINUTE <= now
+    closes - timingOf(t.settings, "last_call_minutes") * MINUTE <= now
   ) {
     await w.c.query(`UPDATE tournament_sessions SET last_call_at = $2 WHERE id = $1`, [
       s.id,
@@ -75,7 +76,7 @@ async function due(deps: AppDeps, w: Work, tenant: string): Promise<boolean> {
   if (
     open &&
     s.lobby_opened_at === null &&
-    ms(s.starts_at) - t.settings.lobby_minutes * MINUTE <= now
+    ms(s.starts_at) - timingOf(t.settings, "lobby_minutes") * MINUTE <= now
   ) {
     await deps.matches.lobby(tenant, s.run_id, `lobby-${s.id}`.slice(0, 64));
     await w.c.query(`UPDATE tournament_sessions SET lobby_opened_at = $2 WHERE id = $1`, [
