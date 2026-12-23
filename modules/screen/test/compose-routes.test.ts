@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { DATABASE_URL, call, code, harness, pairDevice } from "./helpers.js";
+import { DATABASE_URL, call, code, harness, pairDevice, holdMain } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
 interface Region {
@@ -39,6 +39,7 @@ describe.skipIf(!DATABASE_URL)("the composed state", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await harness();
+    await holdMain(h);
   });
   afterAll(async () => {
     await h.close();
@@ -223,6 +224,7 @@ describe.skipIf(!DATABASE_URL)("the composed state after review", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await harness();
+    await holdMain(h);
     h.sources.agenda = { current: [], next: [NEXT] };
     h.sources.event = { name: "Demo Event" };
   });

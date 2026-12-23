@@ -1,10 +1,13 @@
 /** What the routes share: the app's dependencies, who the caller is, and the event's state. */
 import {
   KitError,
+  MissingRight,
   NotSignedIn,
   checkAdminAccess,
   checkInfoAccess,
   isTenantId,
+  mayReadSettings,
+  mayWriteSettings,
   withTenant,
 } from "@lanstage/kit";
 import type {
@@ -36,7 +39,6 @@ export const IGNORE = "games.ignore.write";
 export const NOTES = "games.notes.write";
 /** The module's settings rights (contracts/admin.md, Settings): the wiki setting is one. */
 export const SETTINGS_READ = "admin.settings.read";
-export const OWN_SETTINGS_READ = "games.settings.read";
 export const SETTINGS_WRITE = "admin.settings.write";
 export const GAMES_FLAG = "games.enabled";
 
@@ -169,6 +171,24 @@ export async function crew(
   // The kit's check answers the one right's 403 `missing_right`.
   if (held === undefined)
     await deps.rights.checkHeaders((name) => header(request, name), rights[0]);
+  checkAdminAccess(tenantOf(request), request.ip);
+  return session;
+}
+
+/**
+ * Whoever may see (or, with `write`, change) the games' settings, from where admin may be reached:
+ * the kit's rule, as admin's settings API checks it (#746): organisers and the games lead write,
+ * the games' other crew read.
+ */
+export async function settingsCrew(
+  deps: AppDeps,
+  request: FastifyRequest,
+  write: boolean,
+): Promise<Session> {
+  const session = await deps.rights.fromHeaders((name) => header(request, name));
+  const may = write ? mayWriteSettings : mayReadSettings;
+  if (!may(session.rights, "games"))
+    throw new MissingRight(`needs right ${write ? SETTINGS_WRITE : SETTINGS_READ} or games'`);
   checkAdminAccess(tenantOf(request), request.ip);
   return session;
 }

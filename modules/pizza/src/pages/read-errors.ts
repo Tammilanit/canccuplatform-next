@@ -9,7 +9,8 @@
 import { attrs, html } from "@lanstage/ui";
 import { timeoutFor } from "../reader.js";
 import type { Html } from "@lanstage/ui";
-import { SETTINGS_WRITE, backTo, formKey } from "./kit.js";
+import { backTo, formKey } from "./kit.js";
+import { settingsWrite } from "./settings-access.js";
 import type { ApiAnswer, PageCtx } from "./kit.js";
 import type { MessageKey } from "./messages.js";
 
@@ -156,7 +157,7 @@ export function readErrorView(
         ? html`<p>
             ${c.t("readerr.raise_cap")}
             ${
-              c.session.rights.has(SETTINGS_WRITE)
+              settingsWrite(c.session.rights)
                 ? html`<a href="/pizza/crew/settings">${c.t("readerr.raise_cap_link")}</a>`
                 : ""
             }

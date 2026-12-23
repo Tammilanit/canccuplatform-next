@@ -200,6 +200,15 @@ describe("now playing", () => {
     expect(view.others).toEqual({ players: 7 + 8, game_count: 2 });
   });
 
+  it("names a game's players as the bot does, at most five, and only a game it names (#1494)", () => {
+    const nicks = ["Ash", "Juno", "Pike", "Rax", "Vega", "Wren"];
+    const view = playingView([{ ...game("g_1", "Demo Quest", 6), names: nicks }, game("g_2", "Demo Kart", 2)], [], T0); // prettier-ignore
+    expect(view?.games).toEqual([
+      { game_id: "g_1", name: "Demo Quest", players: 6, names: nicks.slice(0, 5) },
+      { game_id: "g_2", name: "Demo Kart", players: 2 },
+    ]);
+  });
+
   it("never names an activity: without the catalogue it is only the others", () => {
     expect(playingView([game(null, null, 5)], [], T0)).toEqual({
       available: true,

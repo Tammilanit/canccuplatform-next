@@ -1,15 +1,22 @@
 // The layout guard's CI run (#1007, docs/ci.md#tiers, group `guard`; the fit sweep, group `fit`):
-// every shipped theme on the Dashboard's fixtures at 1920×1080 and 2560×1440, and the portrait
-// layout's at 1080×1920, each checked by packages/ui's layoutProblems in the page. No PNG: only
-// the checks, so the run stays cheap. A failure names the theme, the size, the view and the
-// element.
+// every shipped theme on the Dashboard's fixtures at 1920×1080 and 2560×1440, the portrait
+// layout's at 1080×1920 and the living layout's held shapes (#1496), each checked by packages/ui's
+// layoutProblems in the page. No PNG: only the checks, so the run stays cheap. A failure names
+// the theme, the size, the view and the element.
 import { layoutProblems, screenStill } from "../../../../packages/ui/src/layout-guard.ts";
 import { axisProblems, headerProblems } from "../../../../packages/ui/src/layout-guard-lines.ts";
 import { withComingHours } from "./coming-hours.mjs";
 import { drawnWhole } from "./dashboard.mjs";
 import { publishTheme, saveZone, seedScreens } from "./fixture.mjs";
 import { GRAPH_DRAWN, GRAPH_HANDS } from "./graph-shots.mjs";
-import { CLAIM_OF, DASHBOARD_HANDS, claim, holdStream, withStats } from "./handed.mjs";
+import {
+  CLAIM_OF,
+  DASHBOARD_HANDS,
+  claim,
+  holdStream,
+  withShapeStats,
+  withStats,
+} from "./handed.mjs";
 import { OVERLAY_HANDS } from "./overlay-shots.mjs";
 import { POOL_DRAWN, POOL_HANDS } from "./pool-shots.mjs";
 import { handStates, screenPages } from "./screen-pages.mjs";
@@ -101,6 +108,17 @@ const PORTRAIT_VIEWS = [
 // The Pulse with a chart as the hero's turn (#1102): its foot under the hours, every theme.
 const PULSE_VIEWS = [["pulse-chart-hero", GRAPH_HANDS["pulse-chart-hero"], GRAPH_DRAWN["pulse-chart-hero"]]]; // prettier-ignore
 
+/**
+ * The living layout's shapes held (#1496), each with its statistics as the bot would send them:
+ * Busy and Quiet at both landscape sizes, and the three 9:16 shapes, which a held shape draws on a
+ * portrait screen. One big and Six boxes landscape are the Pulse and the Dashboard above.
+ */
+const shapeView = (drawnId) => [[`shape-${drawnId}`, withShapeStats, `.lanstage-layout--${drawnId} .lanstage-region--rail .lanstage-widget`]]; // prettier-ignore
+const SHAPE_PASSES = [
+  ...LANDSCAPE.flatMap((size) => ["busy", "quiet"].map((id) => ({ size, layout: id, views: shapeView(id) }))), // prettier-ignore
+  ...["busy", "dashboard", "quiet"].map((id) => ({ size: PORTRAIT, layout: id, views: shapeView(`${id}_portrait`) })), // prettier-ignore
+];
+
 export const GUARD_SIZES = [...LANDSCAPE, PORTRAIT];
 /** A view's `drawn`: a selector, or one per theme. */
 const drawnIn = (drawn, theme) => (typeof drawn === "function" ? drawn(theme) : drawn);
@@ -138,6 +156,7 @@ const passesOf = (theme, sweep) =>
           return { size, layout: portrait ? null : "dashboard", views: portrait ? PORTRAIT_VIEWS : DASHBOARD }; // prettier-ignore
         }),
         ...LANDSCAPE.map((size) => ({ size, layout: null, views: PULSE_VIEWS })),
+        ...SHAPE_PASSES,
       ];
 
 /** Every check of the run (`sweep`: the group `fit`'s), by name, for the dry run. */
@@ -250,7 +269,7 @@ export async function guardRun({
     for (const e of sweep ? [] : unneeded(themes, seen, unjudged))
       fail(`guard: expected to fail until ${e.issue}, but passed: drop the entry ${e.theme} ${e.check}`); // prettier-ignore
   } finally {
-    await saveZone(demo, "main", { layout_id: null }).catch(() => undefined);
+    await saveZone(demo, "main", { layout_id: "pulse" }).catch(() => undefined);
     if (device) await demo.revoke(device.id).catch(() => undefined);
     for (const step of back.reverse()) await step();
   }

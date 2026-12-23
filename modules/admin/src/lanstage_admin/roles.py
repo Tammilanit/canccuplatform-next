@@ -28,13 +28,16 @@ EVENT_ADMIN_RIGHTS = frozenset(
         # agenda
         "agenda.items.write",
         "agenda.crew.read",
+        "agenda.settings.write",
         # bot
         "bot.connection.read",
         "bot.presence.read",
+        "bot.settings.write",
         # games
         "games.catalogue.moderate",
         "games.ignore.write",
         "games.notes.write",
+        "games.settings.write",
         # moments
         "moments.read",
         "moments.announce",
@@ -46,6 +49,7 @@ EVENT_ADMIN_RIGHTS = frozenset(
         "notify.checkin.display",
         "notify.topics.write",
         "notify.stats.read",
+        "notify.settings.write",
         # matches
         "matches.run.read",
         "matches.run.manage",
@@ -57,6 +61,7 @@ EVENT_ADMIN_RIGHTS = frozenset(
         "pizza.order.manage",
         "pizza.menu.write",
         "pizza.record.read",
+        "pizza.settings.write",
         # screen
         "screen.devices.read",
         "screen.devices.pair",
@@ -69,6 +74,7 @@ EVENT_ADMIN_RIGHTS = frozenset(
         "screen.photos.write",
         "screen.bundle.write",
         "screen.settings.read",
+        "screen.settings.write",
         # tenants (the tenants module still asks its own event-admin rows for the role-only ones)
         "tenants.event.write",
         "tenants.access.write",

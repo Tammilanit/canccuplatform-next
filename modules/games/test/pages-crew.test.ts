@@ -315,7 +315,8 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
     });
 
     it("with only the ignore right sees only Ignore and Un-ignore", async () => {
-      const t = text(await open(w, "ignorer", "/crew"));
+      const r = await open(w, "ignorer", "/crew");
+      const t = text(r);
       expect(t).toContain("Ignore");
       expect(t).toContain("Un-ignore");
       for (const gone of [
@@ -324,9 +325,11 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
         "Merge",
         "Change art",
         "Add to main games",
-        "Wiki main page",
       ])
         expect(t).not.toContain(gone);
+      // The games' crew see the games' settings read-only (#746): the wiki, but no form for it.
+      expect(t).toContain("Wiki main page");
+      expect(r.body).not.toContain(`action="/games/crew/wiki"`);
     });
 
     it("with only the notes right sees only Links and notes", async () => {

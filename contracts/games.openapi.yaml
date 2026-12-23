@@ -452,7 +452,7 @@ paths:
       tags: [links]
       operationId: readWiki
       summary: The event's wiki setting (additive, #1264)
-      description: Right `admin.settings.read`, `games.settings.read` or `admin.settings.write` (the module's settings rights).
+      description: Right `admin.settings.read`, or any games right (the games' crew read it, #746).
       security:
         - session: []
       responses:
@@ -471,7 +471,7 @@ paths:
       operationId: saveWiki
       summary: Save the event's wiki setting (additive, #1264)
       description: |
-        Right `admin.settings.write`. Replaces the whole setting. With `pattern` (holding `{Game_Name}` once) the pattern is typed;
+        Right `admin.settings.write` or `games.settings.write`. Replaces the whole setting. With `pattern` (holding `{Game_Name}` once) the pattern is typed;
         else `example_url` and `example_game_id` give it: the game's name, in the forms wikis write it, is found in the address
         and replaced by `{Game_Name}` (422 `pattern_not_found` when it is not there). A stale `revision` is 409 `version_conflict`.
         Audited (`games.wiki.changed`); the check runs again.

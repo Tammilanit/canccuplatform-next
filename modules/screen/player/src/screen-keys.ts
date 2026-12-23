@@ -10,8 +10,9 @@ export function ratioOf(aspect: string): number {
   return w !== undefined && h !== undefined && w > 0 && h > 0 ? w / h : 16 / 9;
 }
 
+/** Not the id: another layout on the same grid keeps the boxes, which then move (shape-move.ts). */
 export const layoutKey = (l: Layout): string =>
-  JSON.stringify([l.id, l.aspect, l.grid.columns, l.grid.rows]);
+  JSON.stringify([l.aspect, l.grid.columns, l.grid.rows]);
 
 /** What `shownAt` reads of a region, not the widgets' data, which every push may renew. */
 export const rotationKey = (r: Region): string =>
@@ -27,3 +28,10 @@ const isStep = (key: string | undefined): boolean =>
 export const outFirst = (from: string | undefined, to: string | undefined): boolean =>
   (isStep(from) && to?.startsWith("claim:") === true) ||
   (isStep(to) && from?.startsWith("claim:") === true);
+
+/** What a takeover keeps drawn beside it, space-separated for a look's `~=` (claims.css). */
+export function keptBy(full: { keep_ticker?: true; keep_header?: true }): string {
+  return [full.keep_ticker === true ? "ticker" : "", full.keep_header === true ? "header" : ""]
+    .filter((x) => x !== "")
+    .join(" ");
+}

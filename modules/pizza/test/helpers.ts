@@ -118,6 +118,8 @@ const RIGHTS: Record<string, string[]> = {
   integrator: [INTEGRATIONS_WRITE],
   watcher: [INTEGRATIONS_WRITE, "admin.health.read"],
   reader: ["admin.settings.read"],
+  /** Food's lead (#746, `pizza_lead`): Food's own rights and its settings. */
+  lead: [MANAGE, OPEN, MENU_WRITE, RECORD_READ, "pizza.settings.write"],
 };
 
 /** Every tenant table pizza has: the tests empty them between cases. */

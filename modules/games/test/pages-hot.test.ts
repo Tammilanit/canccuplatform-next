@@ -164,8 +164,25 @@ describe.skipIf(!DATABASE_URL)("the Hot games tab", () => {
   it("shows the settings read only, without the preview, to a settings reader", async () => {
     const r = await open(w, "admin", "/crew/hot");
     expect(r.body).toMatch(/Save/);
+    // The games' other crew see them read-only (#746); a member of no part sees nothing.
     const crew = await open(w, "crew", "/crew/hot");
-    expect(crew.statusCode).toBe(403);
+    expect(crew.statusCode).toBe(200);
+    expect(crew.body).toMatch(/<input[^>]*name="surge_threshold"[^>]*disabled/);
+    expect(crew.body).not.toMatch(/type="submit">\s*Save/);
+    expect((await open(w, "member", "/crew/hot")).statusCode).toBe(403);
+  });
+
+  it("lets the games lead save the settings through admin (#746)", async () => {
+    const r = await post(w, "lead", "/crew/hot", {
+      settings_version: "0",
+      surges: "on",
+      surge_threshold: "7",
+      surge_rise: "2",
+      surge_cooldown_minutes: "15",
+    });
+    expect(r.statusCode).toBe(303);
+    expect(location(r)).not.toContain("error=");
+    expect(ADMIN_SETTINGS.values.surge_threshold).toBe(7);
   });
 
   it("refuses a save without the settings write right", async () => {

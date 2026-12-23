@@ -125,6 +125,14 @@ describe("today in numbers", () => {
     expect(viewOf("today_numbers", {}, facts({ phase: "peak", presence })).empty).toBe(true);
   });
 
+  it("leads with the hours played this event (#1496), and leaves them out while unknown", () => {
+    const hoursPlayed = { hours: 412, window_hours: 96 };
+    const view = viewOf("today_numbers", {}, facts({ phase: "wind_down", hoursPlayed }));
+    expect(view).toMatchObject({ empty: false, hours_played: 412, window_hours: 96 });
+    const none = viewOf("today_numbers", {}, facts({ phase: "wind_down", presence, hoursPlayed: null })); // prettier-ignore
+    expect("hours_played" in none).toBe(false);
+  });
+
   it("has nothing to show without a count or a photo", () => {
     const none = { online: [], in_voice: [] };
     const view = viewOf("today_numbers", {}, facts({ phase: "wind_down", presence: none }));

@@ -208,6 +208,13 @@ describe("the hero's features", () => {
     );
   });
 
+  it("leads the day with the hours played this event (#1496)", () => {
+    const box = draw("today_numbers", { title: "Today in numbers", day_text: "Saturday", hours_played: 412, window_hours: 96, photos: 38 }); // prettier-ignore
+    const figures = [...box.querySelectorAll(".lanstage-widget__figure")].map((f) => f.textContent);
+    expect(figures[0]).toBe("412hours played this event");
+    expect(draw("today_numbers", { title: "Today in numbers", photos: 3 }).textContent).not.toContain("hours played"); // prettier-ignore
+  });
+
   it("adds up the day: the peak, the photos and the day's hours as bars", () => {
     const box = draw("today_numbers", {
       title: "Today in numbers",

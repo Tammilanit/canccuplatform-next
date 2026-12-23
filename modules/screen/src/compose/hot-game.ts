@@ -69,7 +69,7 @@ export function barsOf(minutes: readonly LiveSurge["minutes"][number][], sinceMs
 }
 
 /** The art order's pictures as the cards draw them, each with its own width (L3). */
-function artOf(g: GameRead): Record<string, unknown> {
+export function artOf(g: GameRead): Record<string, unknown> {
   const cover = g.art?.cover ?? null;
   const icon = g.art?.icon ?? null;
   return {
@@ -151,7 +151,8 @@ export function playingWithGames(
 
 /**
  * The hot game's players by name (`hot_game`, `names`): its Playing now row's, where it has them.
- * Asked only where the zone opts in, as for Playing now (contracts/screen.md, Names on a screen).
+ * None where the zone switched names off, as for Playing now (contracts/screen.md, Names on a
+ * screen).
  */
 export function namesOf(
   hot: Record<string, unknown>,

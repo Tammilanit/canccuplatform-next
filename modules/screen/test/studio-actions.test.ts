@@ -161,3 +161,18 @@ describe("the way to sign in from Devices", () => {
     expect(shown.hidden).toBe(false);
   });
 });
+
+describe("the remote's Hold menu", () => {
+  it("opens below its button and closes again, as the button says", () => {
+    load(`<button type="button" aria-expanded="false" aria-controls="menu" data-hold-menu>Hold</button>
+      <div id="menu" hidden><button>Hold on Busy</button></div>`);
+    const hold = win.document.querySelector("[data-hold-menu]") as unknown as HTMLButtonElement;
+    const menu = win.document.getElementById("menu") as unknown as HTMLElement;
+    hold.click();
+    expect(menu.hidden).toBe(false);
+    expect(hold.getAttribute("aria-expanded")).toBe("true");
+    hold.click();
+    expect(menu.hidden).toBe(true);
+    expect(hold.getAttribute("aria-expanded")).toBe("false");
+  });
+});

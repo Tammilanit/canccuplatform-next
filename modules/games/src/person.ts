@@ -15,7 +15,7 @@ export interface Asker {
 }
 
 export interface Players {
-  /** Platform users playing it now, by name (names are public, 0034). */
+  /** Everyone playing it now, by their nick on the event's Discord (names are public, 0034). */
   names: string[];
   /** Everyone playing it, also those not listed. */
   count: number;
@@ -144,15 +144,13 @@ export function httpPerson(o: { botUrl: string; notifyUrl: string; log: Logger }
       if (res === null || !res.ok) return null;
       const body = (res.body ?? {}) as {
         available?: unknown;
-        games?: { game_id?: unknown; player_count?: unknown; players?: { name?: unknown }[] }[];
+        games?: { game_id?: unknown; player_count?: unknown; names?: unknown[] }[];
       };
       if (body.available !== true) return null;
       const g = (body.games ?? []).find((x) => x.game_id === gameId);
       if (g === undefined) return { names: [], count: 0 };
       return {
-        names: (g.players ?? [])
-          .map((p) => p.name)
-          .filter((n): n is string => typeof n === "string"),
+        names: (g.names ?? []).filter((n): n is string => typeof n === "string"),
         count: typeof g.player_count === "number" ? g.player_count : 0,
       };
     },

@@ -86,18 +86,6 @@
     min-width: 0;
   }
 
-  /* The leader's art at the box's right under a lighter veil, fading into the box's ground to
-     the left (frame r2-10c), not a veiled ground over the whole box, where it did not show. */
-  .lanstage-widget--top_games > .lanstage-widget__art {
-    inset-inline-start: 35%;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 55%);
-    mask-image: linear-gradient(to right, transparent, #000 55%);
-  }
-
-  .lanstage-widget--top_games > .lanstage-widget__art::after {
-    opacity: calc(0.6 * var(--lanstage-card-veil, 1));
-  }
-
   /*
    * A name wraps to a second line rather than be cut (#1006): as a flex box it was cut with no
    * "…" ("World of Warcraft: F"). Two lines at most, the second ending in "…" only past them.

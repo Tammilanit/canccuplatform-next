@@ -6,7 +6,7 @@ import { once } from "node:events";
 import type { IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DATABASE_URL, SESSIONS, call, code, events, harness } from "./helpers.js";
+import { DATABASE_URL, SESSIONS, call, code, events, harness, holdMain } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 import { pushClient } from "./sse.js";
 import { MAX_PREVIEWS_PER_MINUTE, MAX_SESSION_STREAMS } from "../src/push/zone-routes.js";
@@ -22,7 +22,7 @@ interface State {
 const ZONE = {
   key: "stage",
   name: "Stage",
-  layout_id: null,
+  layout_id: "pulse",
   regions: {},
   sound: { enabled: true, device_id: null },
 };
@@ -33,6 +33,7 @@ describe.skipIf(!DATABASE_URL)("a zone for a signed-in person", () => {
 
   beforeAll(async () => {
     h = await harness();
+    await holdMain(h);
     await h.app.listen({ host: "127.0.0.1", port: 0 });
     client = pushClient(h, (h.app.server.address() as AddressInfo).port);
     h.sources.event = { name: "Demo Event" };

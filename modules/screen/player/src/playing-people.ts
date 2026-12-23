@@ -1,8 +1,8 @@
 /**
  * Who plays a game, drawn on its banner (#1088; frames r3-10a, r2-10b and 10a): up to four letter
  * avatars, the first two nicks and "+N" for the rest of the players; where the second nick has no
- * room, it folds into "+N" (who-fit.ts). `names` is the game's list of
- * platform names, present only with `props.show_names` and only for a viewer the bot may name
+ * room, it folds into "+N" (who-fit.ts). `names` is the game's players by their nick on the
+ * event's Discord, absent where the zone switched names off and for a guest of the hub
  * (contracts/screen.md, Names on a screen), so a game without it draws no one. A template cannot
  * take the first letter of a string or count a list (templates.ts), so the player derives the
  * fields the default template reads, as the clock's text is derived (widget.ts).

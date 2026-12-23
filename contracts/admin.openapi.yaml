@@ -133,7 +133,10 @@ paths:
       tags: [settings]
       operationId: getSettings
       summary: Read a module's settings
-      description: Needs right `admin.settings.read`, or `<module>.settings.read` for that module's own settings.
+      description: |
+        Needs right `admin.settings.read`, or for any module but `admin` a right of that module
+        (`<module>.settings.write`, `<module>.settings.read` or any other `<module>.*`: its lead and its
+        crew, #746). Anyone else is 403 `missing_right`.
       responses:
         "200":
           description: The settings.
@@ -152,7 +155,8 @@ paths:
       operationId: putSettings
       summary: Replace a module's settings
       description: |
-        Needs right `admin.settings.write`. Optimistic concurrency: send the `settings_version` you read;
+        Needs right `admin.settings.write`, or for any module but `admin` `<module>.settings.write`
+        (the module's lead, #746). Optimistic concurrency: send the `settings_version` you read;
         a stale one gets 409 `version_conflict`. On success `settings_version` goes up by one and
         `admin.settings.changed` is emitted. A change to admin's alert settings (the `alerts`
         group) also needs `admin.alerts.write` (403 `missing_right` otherwise) and is audited as
