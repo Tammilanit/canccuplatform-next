@@ -346,14 +346,28 @@ import { previewAt, screenPreview } from "./studio-screen-preview.js";
     return { ...z, layout_id: drawn || editing, regions: z.regions_by_layout[editing] || {} };
   };
   const frame = form.querySelector("iframe[data-preview]");
-  form.querySelector("[data-zone-preview]").addEventListener("click", async () => {
+  // The player in the frame takes the state once it has loaded; a preview asked sooner waits.
+  const loaded = new Promise((resolve) => {
+    if (frame === null || frame.contentDocument?.readyState === "complete") resolve();
+    else frame.addEventListener("load", () => resolve(), { once: true });
+  });
+  // Sample data (#1498) is the zone preview's alone: the preview on a screen never sends it.
+  const sample = document.querySelector("[data-preview-sample]");
+  const preview = async () => {
     if (!sendable()) return;
     const at = previewAt(document);
-    const query = at === null ? "" : `?at=${encodeURIComponent(at)}`;
+    const params = new URLSearchParams();
+    if (at !== null) params.set("at", at);
+    if (sample?.checked) params.set("sample", "1");
+    const query = params.toString() === "" ? "" : `?${params}`;
     const r = await api("POST", `${url}/preview${query}`, previewed());
     if (!r.ok) return show(failure(r));
+    await loaded;
     frame.contentWindow.postMessage({ type: PREVIEW_MESSAGE, state: r.data }, location.origin);
-  });
+  };
+  form.querySelector("[data-zone-preview]").addEventListener("click", preview);
+  // Opened from the Live data list's "Preview with sample data": the boxes filled at once.
+  if (sample?.checked) void preview();
 
   screenPreview(document, { api, failure, say, zone: previewed });
 

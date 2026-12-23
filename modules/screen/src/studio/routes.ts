@@ -257,7 +257,10 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
       },
     );
 
-    studio.get<{ Params: { zone_key: string }; Querystring: { layout?: string; edit?: string } }>(
+    studio.get<{
+      Params: { zone_key: string };
+      Querystring: { layout?: string; edit?: string; sample?: string };
+    }>(
       `${STUDIO}zones/:zone_key`,
       { preHandler: pageNeeds(deps.rights, [ZONES]) },
       async (request, reply) => {
@@ -301,6 +304,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
             editedLayout(zone, layouts, request.query.edit),
             live,
             times.box_turn_seconds,
+            request.query.sample === "1",
           ),
           own: "studio-zone",
           module: true,

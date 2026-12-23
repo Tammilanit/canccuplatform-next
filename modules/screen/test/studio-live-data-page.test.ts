@@ -54,5 +54,10 @@ describe.skipIf(!DATABASE_URL)("the Live data card", () => {
     expect(before.body).toContain("Preview with sample data");
     const live = await page("admin");
     expect(live.body).not.toContain("Preview with sample data");
+    // The link opens the zone editor with its sample box ticked.
+    const editor = await call(h, "GET", "/admin/screen/zones/main?sample=1", { host: "eta.test", session: "admin" }); // prettier-ignore
+    expect(editor.body).toMatch(/data-preview-sample[^>]*checked/);
+    const plain = await call(h, "GET", "/admin/screen/zones/main", { host: "eta.test", session: "admin" }); // prettier-ignore
+    expect(plain.body).not.toMatch(/data-preview-sample[^>]*checked/);
   });
 });
