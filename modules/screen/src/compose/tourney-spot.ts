@@ -53,5 +53,6 @@ export function footageSpot(facts: ZoneFacts): Override | null {
     source_module: "tournament",
     source_ref: "footage",
     covers: [],
+    origin: null,
   };
 }

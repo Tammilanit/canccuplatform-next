@@ -7,7 +7,7 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { KitError, MissingRight, NotSignedIn } from "@lanstage/kit";
 import type { Logger, PublicEvent, RightsChecker } from "@lanstage/kit";
-import { errorTitle, errorView, html } from "@lanstage/ui";
+import { emptyState, errorTitle, errorView, html } from "@lanstage/ui";
 import type { Sources } from "../compose/sources.js";
 import type { Db } from "../db.js";
 import { listDevices } from "../devices.js";
@@ -21,6 +21,7 @@ import type { ZoneStore } from "../push/store.js";
 import { tickerHeld } from "../ticker/held.js";
 import { tickerNow } from "../ticker/store.js";
 import { readZones } from "../zones.js";
+import { screenOn } from "../switches.js";
 import type { Bus } from "@lanstage/kit";
 import { shownZone } from "./help.js";
 import type { SeenDevice } from "./help.js";
@@ -54,6 +55,7 @@ import {
   SIGN_IN,
   TABS,
   tabHref,
+  tabsOf,
   TICKER,
   ZONES,
   archived,
@@ -131,6 +133,20 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
       });
     });
 
+    // Screen switched off for the event (src/switches.ts): every page says so, for guests too, before
+    // the sign-in step; its look still loads.
+    studio.addHook("onRequest", async (request, reply) => {
+      if (screenOn(tenantOf(request)) || request.url.startsWith(`${STUDIO}static/`)) return;
+      const t = await translate(deps);
+      return studioPage(request, reply, deps, t, {
+        title: t("off.title"),
+        body: emptyState({ icon: "monitor", title: t("off.title"), text: t("off.text") }),
+        status: 404,
+        plain: true,
+        description: "",
+      });
+    });
+
     const context = async (request: FastifyRequest): Promise<ViewContext> => ({
       t: await translate(deps),
       rights: new Set(
@@ -151,7 +167,9 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
     // Home (U5): Live while the event runs, Zones before it, or the first tab this person has.
     studio.get(STUDIO, { preHandler: pageNeeds(deps.rights, ANY_TAB) }, async (request, reply) => {
       const rights = request.session?.rights ?? new Set<string>();
-      const order = tenantOf(request).status === "live" ? TABS : [TABS[2], ...TABS];
+      const ctx = tenantOf(request);
+      const tabs = tabsOf(ctx);
+      const order = ctx.status === "live" ? tabs : [TABS[2], ...tabs];
       const first = order.find((tab) => tab !== undefined && holds(rights, tab[2]));
       return reply.redirect(tabHref(first?.[0] ?? "live"), 303);
     });

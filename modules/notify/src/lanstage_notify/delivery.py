@@ -22,7 +22,7 @@ from typing import Any
 
 from lanstage_kit import tenant_scope
 
-from . import dm, people, quiet
+from . import dm, module_off, people, quiet
 from .access import is_member
 from .config import settings_ready
 from .deps import Deps
@@ -150,7 +150,7 @@ async def _decide(
 
 
 async def _claim(
-    d: Deps, conn: Any, tenant: str, batch: int, cap: int, now: datetime
+    d: Deps, conn: Any, tenant: str, batch: int, cap: int, now: datetime, bot_on: bool
 ) -> tuple[list[Any], list[Any], list[str], int]:
     """The pushes to send, each with its subscription's opened keys, the DMs, and the
     notifications of pushes that failed here (for the DM fallback); marks them `sending`."""
@@ -180,8 +180,10 @@ async def _claim(
         now - LEASE,
     )
     done: list[tuple[int, str]] = []
-    if any(r["channel"] == dm.DM for r in due) and not await dm.can_send(conn):
-        # The bot stopped since they were planned: none goes out, and none takes a cap place.
+    dm_due = any(r["channel"] == dm.DM for r in due)
+    if dm_due and not (bot_on and await dm.can_send(conn)):
+        # The bot stopped or was switched off since they were planned: none goes out, and none
+        # takes a cap place.
         done = [(r["id"], "skipped") for r in due if r["channel"] == dm.DM]
         due = [r for r in due if r["channel"] != dm.DM]
     send, decided = await _decide(conn, tenant, list(due), cap, held, now)
@@ -236,20 +238,27 @@ def push_error(answer: int) -> str:
 
 async def deliver(d: Deps, tenant: str, *, batch: int = 100) -> int:
     """Send what is pending at one event; returns how many pushes and DMs went out."""
+    flags = await module_off.flags_for(d, tenant)
+    if not module_off.is_on(flags):
+        await _drop(d, tenant)
+        return 0
+    dms = module_off.is_on(flags, module_off.BOT)
     cap, fallback = await _settings(d)
     sent = 0
     for _ in range(2):  # the second pass sends the DM fallbacks of pushes that all failed
-        count, more = await _pass(d, tenant, batch, cap, fallback)
+        count, more = await _pass(d, tenant, batch, cap, fallback and dms, dms)
         sent += count
         if not more:
             break
     return sent
 
 
-async def _pass(d: Deps, tenant: str, batch: int, cap: int, fallback: bool) -> tuple[int, bool]:
+async def _pass(
+    d: Deps, tenant: str, batch: int, cap: int, fallback: bool, bot_on: bool
+) -> tuple[int, bool]:
     now = d.now()
     async with d.db.tenant(tenant) as conn:
-        jobs, dms, failed, claimed = await _claim(d, conn, tenant, batch, cap, now)
+        jobs, dms, failed, claimed = await _claim(d, conn, tenant, batch, cap, now, bot_on)
     ids = await dm.discord_ids(d, tenant, {r["recipient"].removeprefix("user:") for r in dms})
     answers = await asyncio.gather(
         *(
@@ -300,6 +309,21 @@ async def _pass(d: Deps, tenant: str, batch: int, cap: int, fallback: bool) -> t
     if dms:
         await d.outbox.flush(tenant)
     return sent, bool(more)
+
+
+async def _drop(d: Deps, tenant: str) -> None:
+    """Notifications switched off (#745): what waits is skipped, not held, so switching it on
+    again never sends a stale push late. Rows being sent are left to finish, but not those a
+    crash left (`LEASE`), which would otherwise keep the event on the sender's list."""
+    now = d.now()
+    async with d.db.tenant(tenant) as conn:
+        await conn.execute(
+            "UPDATE notify_deliveries SET status = 'skipped', done_at = $1"
+            " WHERE status IN ('pending', 'held') OR (status = 'sending' AND done_at < $2)",
+            now,
+            now - LEASE,
+        )
+        await _forget_if_idle(conn)
 
 
 async def _forget_if_idle(conn: Any) -> None:

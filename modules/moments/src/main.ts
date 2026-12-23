@@ -34,6 +34,7 @@ import { SceneTicker, StatusTicker, TICK_MS, tickAll, upkeep } from "./tick.js";
 import { httpAgenda, timeZones } from "./agenda.js";
 import { registerTopic } from "./announce/topic.js";
 import { shutdown } from "./shutdown.js";
+import { MomentsSwitch } from "./switch.js";
 
 const PORT = 8080;
 /** pg_advisory_lock key of the moments migrations; each module has its own. */
@@ -118,7 +119,9 @@ async function main(): Promise<void> {
   // "Pizza is here"'s full screen is Screen's setting (#1184), which admin gives only to Screen, so
   // Screen tells it: read fresh at each arrival, a rare event; a failed read keeps the 5 minutes.
   const foodFullMinutes = (tenant: string) => screen.foodFullMinutes(tenant);
-  const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn, foodFullMinutes }; // prettier-ignore
+  const momentsSwitch = new MomentsSwitch((t) => tenants.byId(t));
+  const momentsOn = (tenant: string) => momentsSwitch.on(tenant);
+  const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn, foodFullMinutes, momentsOn }; // prettier-ignore
   const platformSub = platformBus.subscribe(["tenants", "admin"], async (event) => {
     if (event.source === "tenants") tenants.handleEvent(event);
     else rights.handleEvent(event);
@@ -133,7 +136,10 @@ async function main(): Promise<void> {
       // `tenants.flags.changed` comes on the event's own stream, which the host cache does not
       // hear: the pages' requests see a flag change at once, not 30 seconds later. Food (#918)
       // needs none of it: `foodOn` asks `byId`, never cached, at each pizza event, a rare one.
-      if (event.source === "tenants") tenants.handleEvent(event);
+      if (event.source === "tenants") {
+        tenants.handleEvent(event);
+        momentsSwitch.handleEvent(event);
+      }
       return handleTenantEvent(consumer, event);
     },
     { rescanMs: 5000 },

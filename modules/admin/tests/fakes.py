@@ -317,6 +317,8 @@ class FakeParts:
             "tournament": {"sessions_running": 1, "next_session_at": None},
             "moments": {"on_air": 1, "next_announcement_at": None},
             "notify": {"push_subscriptions": 212, "last_push_at": _at("11:55"), "checked_in": 84},
+            "games": {"playing": 14, "counted_at": _at("11:59")},
+            "bot": {"client": "ready", "guild_bound": True},
         }
     )
     down: set[str] = field(default_factory=set)

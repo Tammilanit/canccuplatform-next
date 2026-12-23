@@ -107,6 +107,26 @@ describe.skipIf(!DATABASE_URL)("announcements by level, through the API", () => 
     expect(json(member).announcements).toHaveLength(1);
   });
 
+  it("lists nothing while Moments is off, and the live ones again when it is on (#745)", async () => {
+    const OFF = "off.test";
+    const live = async () =>
+      json(await w.call(null, "GET", "/api/moments/announcements/live", undefined, { host: OFF }))
+        .announcements as unknown[];
+    w.setFlags(OFF, {});
+    try {
+      await w.tx("off", (c) => addZone(c, "main"));
+      const r = await w.call("crew", "POST", "/api/moments/announcements", BASE, { host: OFF });
+      expect(r.statusCode).toBe(201);
+      expect(await live()).toHaveLength(1);
+      w.setFlags(OFF, { "moments.enabled": false });
+      expect(await live()).toEqual([]);
+      w.setFlags(OFF, { "moments.enabled": true });
+      expect(await live()).toHaveLength(1);
+    } finally {
+      w.setFlags(OFF, { "moments.enabled": false });
+    }
+  });
+
   it("a template keeps its icon, and the built-ins carry theirs", async () => {
     const put = await w.call("admin", "PUT", "/api/moments/announcement-templates/pickup", {
       name: "Pickup",

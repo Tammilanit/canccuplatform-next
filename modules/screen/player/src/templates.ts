@@ -49,16 +49,16 @@ const AGENDA_ROW = el(
  * A number with its trend, its label under it and, where it has one, the day's peak under that,
  * as sheet 10's Right now draws it. An absent number draws nothing, not an empty label.
  */
-const stat = (field: string, label: string, peak?: string): TreeNode =>
+const stat = (field: string, label: string, peak?: string, mod?: string): TreeNode =>
   sec(
     field,
-    el("li", "stat", [
+    el("li", mod === undefined ? "stat" : null, [
       el("strong", "big", [f(field), trend(`${field}_trend`)]),
       el("span", "meta", [t(label)]),
       ...(peak === undefined
         ? []
         : [sec(peak, el("span", "peak", [t("peak "), f("count"), t(" · "), f("time_text")]))]),
-    ]),
+    ], mod === undefined ? {} : { class: [t(`lanstage-widget__stat lanstage-widget__stat--${mod}`)] }), // prettier-ignore
   );
 
 /** A photo with its caption, as a tile of the wall and as the pop over it. */
@@ -275,7 +275,8 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     el("ul", "stats", [
       stat("online", "online", "online_peak"),
       stat("in_voice", "in voice", "in_voice_peak"),
-      stat("checked_in", "checked in"),
+      // Notify's count, never dimmed with the bot's late ones (screen.css, #1493).
+      stat("checked_in", "checked in", undefined, "checked-in"),
     ]),
     sec("online", el("p", "still", [f("online"), t(" still online"), trend("online_trend")])),
   ],

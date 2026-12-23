@@ -45,9 +45,9 @@ async def test_the_home_lists_no_pages_the_menu_holds(
 
 def test_modules_count_the_parts_on_and_name_those_off() -> None:
     on = modules_card({"flags_version": 1, "flags": {}})
-    assert "8 on · 0 off" in on
+    assert "11 on · 0 off" in on
     off = modules_card({"flags": {"pizza.enabled": False, "moments.enabled": False}})
-    assert "6 on · 2 off (Moments, Food)" in off
+    assert "9 on · 2 off (Food, Moments)" in off
     assert "didn&#x27;t answer" in modules_card(None)
 
 

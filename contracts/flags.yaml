@@ -5,6 +5,7 @@ flags:
   # contracts/screen.md, Feature flags
   screen.photos: {default: false}
   screen.web: {default: true}
+  screen.enabled: {default: true}
   # contracts/pizza.md, Feature flags
   pizza.enabled: {default: true}
   # contracts/bot.md, Privileged intents and data per event: one flag per feed of gateway data
@@ -12,6 +13,12 @@ flags:
   bot.members: {default: true}
   bot.voice: {default: true}
   bot.messages: {default: true}
+  # contracts/bot.md, Feature flags: the bot at this event at all (#745)
+  bot.enabled: {default: true}
+  # contracts/moments.md, Feature flags
+  moments.enabled: {default: true}
+  # contracts/notify.md, Feature flags
+  notify.enabled: {default: true}
   # contracts/games.md, Feature flags
   games.enabled: {default: true}
   # contracts/tournament.md, Feature flags

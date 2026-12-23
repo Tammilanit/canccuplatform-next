@@ -163,3 +163,23 @@ def test_an_item_ending_at_midnight_stays_on_its_own_day() -> None:
     # One that runs past midnight is on both days.
     past = {**late, "ends_at": "2026-11-08T00:30:00Z"}
     assert "Late game" in desk_view(CREW, [past], None, NOW, "UTC", days=days, day=days[1])
+
+
+def test_a_part_switched_off_leaves_the_desk_but_its_items_stay() -> None:
+    """#745: an item of a part switched off stays on the run of show, without the part's own
+    action; the part's link leaves Your part."""
+    meal = [{**i, "kind": "meal"} if i["id"] == "dinner" else i for i in ITEMS]
+    rights = {"tournament.crew.manage", "moments.take", "pizza.order.manage"}
+    crew = Session("u3", "Lea", CREW.rights | rights, LATER)
+    off = ("tournament", "moments", "pizza")
+    by_id = {
+        r.split('data-item="')[1].split('"')[0]: r
+        for r in rows(desk_view(crew, meal, None, NOW, "UTC", off=off))
+    }
+    assert {"group", "raffle", "dinner"} <= by_id.keys()
+    assert 'href="/tournament/crew"' not in by_id["group"]
+    assert "Fire now" not in by_id["raffle"] and "Skip" not in by_id["raffle"]
+    assert "Open orders" not in by_id["dinner"]
+    food = Session("u9", "Sami", frozenset({"pizza.order.manage"}), LATER)
+    assert 'href="/pizza/crew"' in desk_view(food, ITEMS, None, NOW, "UTC")
+    assert 'href="/pizza/crew"' not in desk_view(food, ITEMS, None, NOW, "UTC", off=("pizza",))

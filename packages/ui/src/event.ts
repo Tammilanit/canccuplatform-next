@@ -17,6 +17,8 @@ export interface EventInfo {
   shortName?: string | undefined;
   /** The poster text on the event's front door (#782). */
   description?: string | undefined;
+  /** The modules switched off for the event: their pages leave the menu (#745). */
+  off?: readonly string[] | undefined;
 }
 
 // The event's language decides the format (UX audit B5); English is the only one until step 10.

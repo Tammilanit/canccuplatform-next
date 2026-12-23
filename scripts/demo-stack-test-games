@@ -134,3 +134,7 @@ if want games tournament; then
   }
   check "${TESTS[48]}" main_game_leads
 fi
+
+# The demo feed's evening, the bot's and the tournament's (#1493): a recorded feed as games' is.
+# shellcheck source=scripts/demo-stack-test-feed
+. scripts/demo-stack-test-feed

@@ -8,7 +8,8 @@ import type { Kv } from "../kv.js";
 
 /** The bot is read at most this often per event, however many zones and containers build. */
 export const BOT_REREAD_MS = 30_000;
-const ANSWER_KEEP_MS = 5 * 60_000;
+/** How long a kept answer is drawn after its read by default; the bot's are drawn longer (fresh.ts). */
+export const ANSWER_KEEP_MS = 5 * 60_000;
 const KEPT_TTL_MS = 10 * 60_000;
 /** A read's claim; one a container died holding frees itself then. */
 const CLAIM_MS = 5_000;
@@ -37,7 +38,7 @@ export interface Kept<T> {
 /**
  * The bot's answer as kept for the event, read again when `due` says so but never sooner than
  * 30 s after the last read, answered or not. A failed read keeps what was read before, drawn at
- * most 5 minutes past its own read, so a bot that stays unreachable leaves the box empty.
+ * most `keepMs` (5 minutes) past its own read, so a bot that stays unreachable leaves the box empty.
  * `fresh`: this call read the bot. `retryAt`: set when this call waited out another zone's claim
  * and drew what it had, the time to build again (for `keptChangesAt`).
  */
@@ -47,11 +48,12 @@ export async function keptRead<T>(
   read: () => Promise<T | null>,
   due: (kept: Kept<T>) => boolean,
   nowMs: number,
+  keepMs = ANSWER_KEEP_MS,
 ): Promise<{ answer: T | null; fresh: boolean; kept: Kept<T> | null; retryAt?: number }> {
   let seen = await kv.get(key);
   let kept = keptOf<T>(seen);
   if (kept !== null && (nowMs - kept.read_at < BOT_REREAD_MS || !due(kept)))
-    return drawn(kept, false, nowMs);
+    return drawn(kept, false, nowMs, keepMs);
   // One claim (SET NX PX) per read, also the first: zones built at once, on one container or
   // several, would each read the bot and each add an entry to a trend's history (#1328, #1386).
   // The holder reads only if the kept answer is still the one it saw: a winner writes before it
@@ -68,24 +70,24 @@ export async function keptRead<T>(
     if (await kv.setIfAbsent(claim, token, CLAIM_MS)) {
       try {
         const now = await kv.get(key);
-        if (moved(now)) return drawn(keptOf<T>(now), false, nowMs);
+        if (moved(now)) return drawn(keptOf<T>(now), false, nowMs, keepMs);
         const answer = await withDeadline(read());
         const next: Kept<T> =
           answer === null
             ? { answer: kept?.answer ?? null, read_at: nowMs, answered_at: kept?.answered_at ?? 0 }
             : { answer, read_at: nowMs, answered_at: nowMs };
         await kv.set(key, JSON.stringify(next), KEPT_TTL_MS);
-        return drawn(next, true, nowMs);
+        return drawn(next, true, nowMs, keepMs);
       } finally {
         // A read that threw lets go too, so a waiting zone reads instead of waiting it out.
         await kv.delIfEquals(claim, token);
       }
     }
     const now = await kv.get(key);
-    if (moved(now)) return drawn(keptOf<T>(now), false, nowMs);
+    if (moved(now)) return drawn(keptOf<T>(now), false, nowMs, keepMs);
     // A winner that never wrote (its container died): what is kept, and a build again soon.
     if (waited >= CLAIM_MS)
-      return { ...drawn(kept, false, nowMs), retryAt: nowMs + WAITED_OUT_RETRY_MS };
+      return { ...drawn(kept, false, nowMs, keepMs), retryAt: nowMs + WAITED_OUT_RETRY_MS };
     await new Promise((resolve) => setTimeout(resolve, WAIT_POLL_MS));
   }
 }
@@ -108,16 +110,16 @@ async function withDeadline<T>(read: Promise<T | null>): Promise<T | null> {
 const keptOf = <T>(raw: string | null): Kept<T> | null =>
   raw === null ? null : (JSON.parse(raw) as Kept<T>);
 
-/** What `keptRead` draws of `kept` at `nowMs`: nothing past 5 minutes after its last answer. */
-function drawn<T>(kept: Kept<T> | null, read: boolean, nowMs: number) {
-  if (kept === null || nowMs - kept.answered_at > ANSWER_KEEP_MS)
+/** What `keptRead` draws of `kept` at `nowMs`: nothing past `keepMs` after its last answer. */
+function drawn<T>(kept: Kept<T> | null, read: boolean, nowMs: number, keepMs: number) {
+  if (kept === null || nowMs - kept.answered_at > keepMs)
     return { answer: null, fresh: read, kept };
   return { answer: kept.answer, fresh: read && kept.answered_at === nowMs, kept };
 }
 
 /**
  * When a kept answer must be looked at again with no event to say so: its re-read (`rereadMs`
- * after the last read) or its drop (5 minutes after the last answer), whichever comes first, or
+ * after the last read) or its drop (`keepMs` after the last answer), whichever comes first, or
  * `retryAt` (keptRead's) when sooner. Zones rebuild only on events and these times, so without it
  * a stopped feed or a down bot would leave the last answer drawn.
  */
@@ -127,8 +129,9 @@ export function keptChangesAt(
   nowMs: number,
   rereadMs: number,
   retryAt?: number,
+  keepMs = ANSWER_KEEP_MS,
 ): number | null {
-  const next = keptNext(kept, drawn, nowMs, rereadMs);
+  const next = keptNext(kept, drawn, nowMs, rereadMs, keepMs);
   if (retryAt === undefined) return next;
   return next === null ? retryAt : Math.min(next, retryAt);
 }
@@ -138,10 +141,11 @@ function keptNext(
   drawn: boolean,
   nowMs: number,
   rereadMs: number,
+  keepMs: number,
 ): number | null {
   // Nothing drawn: nothing to re-read or drop; the next count or event builds the zone again.
   if (kept === null || !drawn) return null;
-  const drop = kept.answered_at + ANSWER_KEEP_MS + 1;
+  const drop = kept.answered_at + keepMs + 1;
   const next = Math.min(kept.read_at + rereadMs, drop);
   return next > nowMs ? next : nowMs + BOT_REREAD_MS;
 }

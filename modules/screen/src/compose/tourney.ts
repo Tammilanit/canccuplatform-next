@@ -243,6 +243,7 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
     source_module: "tournament",
     source_ref: id,
     covers: COVERS[phase.kind] ?? [],
+    origin: null,
   };
 }
 

@@ -58,6 +58,8 @@ import { playlistRoutes } from "./content/playlists.js";
 import { pushRoutes } from "./content/push.js";
 import { scheduleRoutes } from "./content/schedules.js";
 import type { RenderQueue } from "./render/queue.js";
+import { FEEDS, feedLag } from "./compose/feed-lag.js";
+import type { FeedLag } from "./compose/feed-lag.js";
 import { REGISTRY_PREFIX, onSuperadminHost, registryRoutes } from "./registry.js";
 import { renderRoutes } from "./render/routes.js";
 import { studioRoutes } from "./studio/routes.js";
@@ -171,7 +173,10 @@ export function screenHealth(opts: {
   kv: Kv;
   query: () => Promise<unknown>;
   renderQueue: RenderQueue;
+  /** The feeds' lag the zone builds note (feed-lag.ts); the container's own by default. */
+  feedLag?: FeedLag;
 }): Health {
+  const lag = opts.feedLag ?? feedLag;
   return createHealth({
     module: opts.module,
     version: opts.version,
@@ -203,6 +208,8 @@ export function screenHealth(opts: {
         return { status: "ok" };
       },
       render: { run: renderCheck(opts.renderQueue), essential: false },
+      // Each feed Screen reads, late or on time (#1493, O4): never down, see feed-lag.ts.
+      ...Object.fromEntries(FEEDS.map((f) => [`feed_${f}`, { run: () => Promise.resolve(lag.check(f)), essential: false }])), // prettier-ignore
     },
   });
 }

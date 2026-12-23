@@ -3,8 +3,15 @@
  * page drawn in the organiser shell with the event, the frozen banner and the client's strings.
  */
 import type { FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from "fastify";
-import { MissingRight, checkAdminAccess, eventPageCsp, newNonce } from "@lanstage/kit";
-import type { RightsChecker } from "@lanstage/kit";
+import {
+  MissingRight,
+  checkAdminAccess,
+  eventPageCsp,
+  moduleOn,
+  modulesOff,
+  newNonce,
+} from "@lanstage/kit";
+import type { RightsChecker, TenantContext } from "@lanstage/kit";
 import { html, notice, raw, shellPage } from "@lanstage/ui";
 import type { EventInfo, Slot } from "@lanstage/ui";
 import { tenantOf } from "../http.js";
@@ -67,6 +74,9 @@ export const TABS: [path: string, label: MessageKey, rights: readonly string[]][
   ["ticker", "tab.ticker", [TICKER]],
   ["pins", "tab.pins", PIN_READ_RIGHTS],
 ];
+/** The event's tabs: Moments' pages leave with Moments off (#745), as its menu entry does. */
+export const tabsOf = (ctx: TenantContext): typeof TABS =>
+  moduleOn(ctx, "moments") ? TABS : TABS.filter(([path]) => !path.startsWith("/moments/"));
 /** A tab's link: the Studio's own pages by name, another module's by its path. */
 export const tabHref = (path: string): string => (path.startsWith("/") ? path : STUDIO + path);
 export const ANY_TAB = [...new Set(TABS.flatMap(([, , rights]) => rights))];
@@ -115,6 +125,9 @@ export async function eventOf(request: FastifyRequest, deps: StudioDeps): Promis
     startsAt: e?.starts_at,
     endsAt: e?.ends_at,
     venue: ctx.venue?.name,
+    // From the context, not the public event: a failed read of that must not bring back a part
+    // that is switched off into the menu (#745).
+    off: modulesOff(ctx.flags),
   };
 }
 
@@ -197,11 +210,13 @@ export async function studioPage(
     ...(o.tab === undefined
       ? {}
       : {
-          tabs: TABS.filter(([, , any]) => holds(rights, any)).map(([path, label]) => ({
-            href: tabHref(path),
-            label: t(label),
-            current: path === o.tab,
-          })),
+          tabs: tabsOf(tenantOf(request))
+            .filter(([, , any]) => holds(rights, any))
+            .map(([path, label]) => ({
+              href: tabHref(path),
+              label: t(label),
+              current: path === o.tab,
+            })),
         }),
     body: html`${banner}${o.plain || !archived(request) ? "" : notice({ kind: "info", title: t("studio.archived") })}
       <p class="lanstage-studio-notice" role="status" hidden></p>

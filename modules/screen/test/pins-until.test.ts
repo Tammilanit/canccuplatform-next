@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { withTenant } from "@lanstage/kit";
 import { readPin } from "../src/pins/store.js";
-import { DATABASE_URL, code } from "./helpers.js";
+import { DATABASE_URL, TENANTS, code, context } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 import { DAY, NOON, iso, pinsHarness, theme } from "./pins-kit.js";
 import type { Pins } from "./pins-kit.js";
@@ -148,6 +148,23 @@ describe.skipIf(!DATABASE_URL)("timed pins and freeze", () => {
     h.clock.now = NOON + DAY + 1000;
     await tick();
     expect(h.audits.length).toBe(1);
+  });
+
+  it("leaves a freeze in place while Screen is off, and restores it once on again (#745)", async () => {
+    await put({ bundle_version: null, theme_revision: 3 });
+    await put({ freeze: true, until: iso(NOON + DAY) });
+    const on = TENANTS["alpha.test"];
+    TENANTS["alpha.test"] = context("alpha", { flags: { "screen.enabled": false } });
+    try {
+      // Past the claims the earlier tests' ticks left in the key-value store.
+      h.clock.now = NOON + DAY + 5000;
+      await tick();
+      expect(await pin()).toMatchObject({ until: iso(NOON + DAY) });
+    } finally {
+      if (on !== undefined) TENANTS["alpha.test"] = on;
+    }
+    await tick();
+    expect(await pin()).toMatchObject({ theme_revision: 3, until: null, restores: null });
   });
 
   it("clears the pin at until when what it restores no longer exists", async () => {

@@ -160,13 +160,14 @@ async function milestoneTriggers(
   s: Story,
   t: Extract<Trigger, { kind: "milestone" }>,
   i: number,
+  fires: boolean,
 ): Promise<void> {
   const value = await countOf(ctx, t.count);
   if (value === null) return;
   const key = `ms:${s.key}:${String(i)}`;
   const seen = await readMark<{ last: number; peak: number }>(ctx.c, key);
   await writeMark(ctx.c, key, { last: value, peak: Math.max(value, seen?.peak ?? value) });
-  if (seen === null) return;
+  if (seen === null || !fires) return;
   const crossed = t.at === null ? value > seen.peak : seen.last < t.at && value >= t.at;
   if (!crossed) return;
   await fireStory(
@@ -186,7 +187,15 @@ async function milestoneTriggers(
 }
 
 /** The tick's turn: copy the presets on first use, fire what is due, then run the live runs. */
-export async function tickStories(ctx: Omit<Ctx, "settings" | "event">): Promise<void> {
+export async function tickStories(
+  ctx: Omit<Ctx, "settings" | "event">,
+  /**
+   * Moments on (`moments.enabled`, #745). Off, nothing starts and the live runs stand still: a round
+   * missed meanwhile is skipped once on again (stepRun). Milestones still note the counts, so one
+   * crossed while off does not fire late.
+   */
+  starts = true,
+): Promise<void> {
   if (!(await shareStories(ctx.c))) return;
   const doc = await ensureStories(ctx.c);
   const full: Ctx = { ...ctx, settings: doc.settings, event: doc.event };
@@ -198,14 +207,16 @@ export async function tickStories(ctx: Omit<Ctx, "settings" | "event">): Promise
       ctx.c,
       async () => {
         for (const [i, t] of s.triggers.entries()) {
-          if (t.kind === "item") await itemTriggers(full, s, t, items);
+          if (t.kind === "milestone") await milestoneTriggers(full, s, t, i, starts);
+          else if (!starts) continue;
+          else if (t.kind === "item") await itemTriggers(full, s, t, items);
           else if (t.kind === "clock") await clockTriggers(full, s, t);
-          else if (t.kind === "milestone") await milestoneTriggers(full, s, t, i);
         }
       },
       (err) => ctx.log?.warn({ err, story: s.key }, "a story's triggers failed"),
     );
   }
+  if (!starts) return;
   if (on.some((s) => s.triggers.some((t) => t.kind === "scene"))) {
     await isolated(
       ctx.c,

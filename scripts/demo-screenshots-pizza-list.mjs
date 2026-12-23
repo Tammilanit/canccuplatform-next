@@ -1,6 +1,7 @@
 // The Food pages' shot list for scripts/demo-screenshots-pizza.mjs (group `pizza`): each page at
 // the step of the shots' order it is taken at, and who looks; every phone shot also at desk width
 // (amendment 5). Kept apart from the steps that take them, as the list grows with each slice.
+import { EVENT_ADMIN } from "./demo-screenshots-modules.mjs";
 import { DESK, PHONE } from "./demo-screenshots-shot.mjs";
 
 export const ORDER = "<order>";
@@ -35,6 +36,8 @@ const LISTED = [
   ["pizza-screen-food-open", BOX, HALL, "open"],
   ["pizza-food-phone", "/pizza/", PHONE, "open"],
   ["pizza-food-guest-phone", "/pizza/", PHONE, "open", GUEST],
+  // Switching Food off while this order is open (#745, sheet 04 C): the warning names it.
+  ["pizza-modules-confirm-live-phone", "/admin/event", PHONE, "open", EVENT_ADMIN],
   ["pizza-food-start-phone", "/pizza/start", PHONE, "open"],
   ["pizza-food-menu-phone", `/pizza/orders/${ORDER}/add`, PHONE, "open"],
   ["pizza-food-menu-filter-phone", `/pizza/orders/${ORDER}/add?q=kebab`, PHONE, "open"],

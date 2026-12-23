@@ -64,6 +64,8 @@ export interface Override {
   source_ref: string | null;
   /** The widget types that would repeat it (#787 D7): left out of the other regions meanwhile. */
   covers: string[];
+  /** Moments' `origin` (#745): `emergency` for the emergency and the "All clear" that ends it. */
+  origin: string | null;
 }
 
 export interface Effect {
@@ -232,6 +234,7 @@ export function overrideOf(v: unknown): Override | null {
     // An event carries `source`; a stored override is the parsed shape, with `source_module`.
     source_module: sourceField(v, "module"),
     source_ref: sourceField(v, "ref"),
+    origin: typeof v.origin === "string" ? v.origin : null,
   };
 }
 

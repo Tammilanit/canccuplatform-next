@@ -15,6 +15,7 @@ import { expirePushes } from "../content/push.js";
 import { tickTicker } from "../ticker/routes.js";
 import { resolveWinner } from "../schedule/winner.js";
 import { canonical, publishAll } from "../zones.js";
+import { screenOn } from "../switches.js";
 import {
   breakInputFor,
   loadContent,
@@ -172,8 +173,9 @@ export function tickRunner(deps: TickDeps): () => Promise<void> {
     for (const tenant of tenants.filter(isTenantId)) {
       try {
         const ctx = await contextOf(tenant);
-        // An archived event is read-only: its screens show the archived notice, not content.
-        if (ctx === null || ctx.status === "archived") continue;
+        // An archived event is read-only: its screens show the archived notice, not content. With
+        // Screen off its playback, pushes, previews and ticker wait, as they are, for it to be on.
+        if (ctx === null || ctx.status === "archived" || !screenOn(ctx)) continue;
         await withTenant(tenant, () => tickTenant(deps, ctx));
       } catch (err) {
         // One event's failure never holds back the others' screens.
