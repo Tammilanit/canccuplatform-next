@@ -40,9 +40,9 @@ from .alert_clients import OtherParts, TenantsAudit
 from .alert_db import PgAlertStore
 from .alert_delivery_setup import give_delivery
 from .alert_engine import RETENTION, AlertEngine
-from .alert_facts import on_event, on_tenants_event
+from .alert_facts import on_event
 from .app import create_app
-from .auth import Auth, normalize_public_url
+from .auth import Auth
 from .auth_db import PgAuthStore
 from .auth_routes import CALLBACK_PATH
 from .db import PgStore
@@ -55,11 +55,13 @@ from .fix_actions import FixActions
 from .fix_clients import FixClients
 from .fix_db import PgFixStore
 from .fix_engine import FixEngine
+from .forget import Forget, every_event
 from .health import HealthWatch
 from .parts_api import PARTS, WAIT_S, PartsApi
 from .platform_sign_in import Platform, TenantsSuperadmins
 from .profile import make_validator
 from .service import Service
+from .urls import normalize_public_url
 
 log = logging.getLogger("lanstage.admin")
 
@@ -340,11 +342,21 @@ async def serve() -> None:
     async def drop_cached_tenants(event: Event) -> None:
         resolver.handle_event(event)
 
+    forget = Forget(
+        store.pool,
+        alerts.store,
+        fixes.store,
+        auth,
+        service.files_root,
+        every_event(tenants_url(), identity, httpx.AsyncClient(timeout=5.0)),
+    )
+
     # A changed or removed hostname stops resolving at once, not after the 30 s cache.
     async def on_platform_tenants(event: Event) -> None:
         resolver.handle_event(event)
-        await on_tenants_event(event, alerts.store)
-        await on_tenants_event(event, fixes.store)
+        said = await forget.on_tenants_event(event)
+        if said is not None:
+            await rights.handle_event(said)
 
     subscriptions = [
         bus.subscribe(["tenants"], on_platform_tenants),

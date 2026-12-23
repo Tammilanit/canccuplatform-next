@@ -149,7 +149,7 @@ def alert_pages(
         back = await engine.store.incidents(scope, closed=True, before=None, limit=PAGE)
         fixed = [i for i in back if i.closed_at and i.closed_at >= day and not i.acked_at]
         mutes = await engine.store.mutes(scope, now)
-        names = await names_of(people([*opened, *fixed], (m.by for m in mutes.values())))
+        names = await names_of(people([*opened, *fixed], (m.by for m in mutes.values() if m.by)))
         check = await watch.current()
         flags = await event_flags(scope)
         word = platform_word(check, flags)

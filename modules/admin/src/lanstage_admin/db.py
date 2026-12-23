@@ -42,22 +42,23 @@ def _conflict() -> VersionConflict:
 
 @dataclass(frozen=True)
 class SettingsChange:
-    """One saved change: each changed key's new value, who saved it and when."""
+    """One saved change: each changed key's new value, who saved it (None once that person was
+    deleted, #1529) and when."""
 
     module: str
     changes: dict[str, Any]
-    actor_user_id: str
+    actor_user_id: str | None
     changed_at: datetime
 
 
 @dataclass(frozen=True)
 class ProfileEvent:
     """One line of the profile's history: `what` is "saved", "loaded" or "demo" (started from
-    the demo event), with the profile's name, who and when."""
+    the demo event), with the profile's name, who (None once that person was deleted) and when."""
 
     what: str
     profile_name: str
-    actor_user_id: str
+    actor_user_id: str | None
     at: datetime
 
 
@@ -79,7 +80,7 @@ class Store(Protocol):
     async def set_profile(self, document: dict[str, Any], loaded_by: str) -> None:
         """Store the profile record, loaded now by `loaded_by` (a user id)."""
 
-    async def profile_loaded(self) -> tuple[datetime, str] | None:
+    async def profile_loaded(self) -> tuple[datetime, str | None] | None:
         """When the profile was last loaded and by whom, or None if never."""
 
     async def record_profile(self, what: str, name: str, actor: str) -> None: ...
@@ -96,7 +97,7 @@ class MemoryStore:
     def __init__(self) -> None:
         self.settings: dict[tuple[str, str], tuple[int, dict[str, Any]]] = {}
         self.profiles: dict[str, dict[str, Any]] = {}
-        self.loads: dict[str, tuple[datetime, str]] = {}
+        self.loads: dict[str, tuple[datetime, str | None]] = {}
         self.changes: dict[str, list[SettingsChange]] = {}
         self.history: dict[str, list[ProfileEvent]] = {}
         self.healthy = True
@@ -130,7 +131,7 @@ class MemoryStore:
         self.profiles[require_tenant()] = document
         self.loads[require_tenant()] = (datetime.now(UTC), loaded_by)
 
-    async def profile_loaded(self) -> tuple[datetime, str] | None:
+    async def profile_loaded(self) -> tuple[datetime, str | None] | None:
         return self.loads.get(require_tenant())
 
     async def record_profile(self, what: str, name: str, actor: str) -> None:
@@ -280,7 +281,7 @@ class PgStore:
                 loaded_by,
             )
 
-    async def profile_loaded(self) -> tuple[datetime, str] | None:
+    async def profile_loaded(self) -> tuple[datetime, str | None] | None:
         async with self._tenant() as conn:
             row = await conn.fetchrow(
                 "SELECT loaded_at, loaded_by FROM admin_tenant_profile WHERE loaded_at IS NOT NULL"

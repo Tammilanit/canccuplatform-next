@@ -27,7 +27,7 @@ def aad(tenant: str) -> str:
 class Kept:
     sealed: str
     last4: str
-    set_by: str
+    set_by: str | None  # None once that person was deleted (#1529)
     set_at: datetime
 
 

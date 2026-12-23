@@ -190,7 +190,7 @@ class PgAlertStore:
             rows = await conn.fetch("SELECT tenant_id FROM admin_alert_tenants ORDER BY tenant_id")
         return [r["tenant_id"] for r in rows]
 
-    async def alerts_until(self) -> tuple[date, str] | None:
+    async def alerts_until(self) -> tuple[date, str | None] | None:
         async with self._conn(None) as conn:
             row = await conn.fetchrow(
                 "SELECT alerts_until, actor_user_id FROM admin_platform_alerts"

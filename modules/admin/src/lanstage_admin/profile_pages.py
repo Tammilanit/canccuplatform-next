@@ -153,12 +153,12 @@ def profile_routes(
             by = ""
             if loaded is not None:
                 moment = when(loaded[0], datetime.now(UTC), zone_name)
-                by = f" · {moment} by {people.get(loaded[1], 'someone')}"
+                by = f" · {moment} by {people.get(loaded[1] or '', 'someone')}"
             in_use = loaded_card(str(record["name"]), by, len(record["modules"]), zone_name)
         folder, problem = await service.folder_profile()
         again = _is_loaded(record, folder)
         rows = [
-            (c.id, _moment(c.at, zone_name), people.get(c.by, "someone"), c.before)
+            (c.id, _moment(c.at, zone_name), people.get(c.by or "", "someone"), c.before)
             for c in await copies.list()
         ]
         history = await service.store.profile_history(HISTORY_READ)
@@ -166,14 +166,14 @@ def profile_routes(
             (
                 _moment(e.at, zone_name),
                 e.what,
-                people.get(e.actor_user_id, "someone"),
+                people.get(e.actor_user_id or "", "someone"),
                 e.profile_name,
             )
             for e in history[:HISTORY_SHOWN]
         ]
         save = next((e for e in history if e.what == "saved"), None)
         last_saved = (
-            f"{_moment(save.at, zone_name)} by {people.get(save.actor_user_id, 'someone')}"
+            f"{_moment(save.at, zone_name)} by {people.get(save.actor_user_id or '', 'someone')}"
             if save
             else None
         )

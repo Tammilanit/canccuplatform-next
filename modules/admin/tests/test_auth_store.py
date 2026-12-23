@@ -185,3 +185,21 @@ async def test_a_removed_person_gets_no_role(store: AuthStore) -> None:
     await store.upsert_user("d1", "Aino", NOW + timedelta(hours=1))
     assert await store.set_role(aino.id, "admin", owner.id, NOW)
     assert await store.get_role(aino.id) == (aino, "admin")
+
+
+async def test_a_deleted_user_leaves_nothing_behind(store: AuthStore) -> None:
+    """tenants.user.deleted (#1529): unlike Remove, the account goes, the owner's too, and twice
+    is no different from once; who they made an admin stays one."""
+    await store.set_first_run_code("h", NOW)
+    owner = await store.claim_owner("d0", "Olli", "h", NOW)
+    assert owner is not None
+    aino = await store.upsert_user("d1", "Aino", NOW)
+    await store.set_role(aino.id, "admin", owner.id, NOW)
+    await store.create_session("o", owner.id, NOW, NOW + timedelta(hours=24))
+    for _ in range(2):
+        await store.forget_user(owner.id)
+    assert await store.get_session("o") is None
+    assert await store.get_role(owner.id) is None
+    assert [u.name for u, _ in await store.list_users()] == ["Aino"]
+    assert await store.get_role(aino.id) == (aino, "admin")
+    assert not await store.has_owner()

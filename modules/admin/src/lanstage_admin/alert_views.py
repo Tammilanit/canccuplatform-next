@@ -357,7 +357,7 @@ def muted_and_fixed(
     muted_rows = []
     for i in muted:
         mute = mutes.get(i.subject)
-        who = names.get(mute.by, "") if mute else ""
+        who = names.get(mute.by or "", "") if mute else ""
         note = f'"{mute.note}"' if mute and mute.note else ""
         until = f"until {time_label(i.muted_until or i.opened_at, zone)}"
         meta = " · ".join(x for x in (until, who, note) if x)

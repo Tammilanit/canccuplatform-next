@@ -114,6 +114,11 @@ class AuthStore(Protocol):
     async def remove_user(self, user_id: str, now: datetime) -> None:
         """Ends their sessions, takes their role and hides them from People; never the owner."""
 
+    async def forget_user(self, user_id: str) -> None:
+        """A deleted user (#1529): their account goes with its role, sessions, acting tokens and
+        dev grant, the owner's too; a role they granted stays without them."""
+        ...
+
     async def get_role(self, user_id: str) -> tuple[User, str | None] | None: ...
 
     async def set_role(self, user_id: str, role: str | None, actor: str, now: datetime) -> bool:
@@ -325,6 +330,14 @@ class PgAuthStore:
             await conn.execute("UPDATE admin_users SET removed_at = $2 WHERE id = $1", user_id, now)
             await conn.execute("DELETE FROM admin_roles WHERE user_id = $1", user_id)
             await conn.execute("DELETE FROM admin_sessions WHERE user_id = $1", user_id)
+
+    async def forget_user(self, user_id: str) -> None:
+        async with self._pool.acquire() as conn, conn.transaction():
+            await conn.execute(
+                "UPDATE admin_roles SET granted_by = NULL WHERE granted_by = $1", user_id
+            )
+            # The rest follows by its foreign keys (002, 008, 009): deleted, or used_by null.
+            await conn.execute("DELETE FROM admin_users WHERE id = $1", user_id)
 
     async def get_role(self, user_id: str) -> tuple[User, str | None] | None:
         row = await self._pool.fetchrow(

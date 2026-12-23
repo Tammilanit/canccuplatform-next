@@ -28,6 +28,7 @@ from lanstage_admin.auth_db import PgAuthStore
 from lanstage_admin.db import MemoryStore, PgStore, ProfileEvent, SettingsChange
 from lanstage_admin.fix_db import PgFixStore
 from lanstage_admin.forget import Forget
+from lanstage_admin.forget_db import EVENT_DOCUMENTS, PLATFORM_DOCUMENTS
 
 URL = os.environ.get("LANSTAGE_DATABASE_URL")
 T0 = datetime(2026, 12, 23, 18, 0, tzinfo=UTC)
@@ -282,15 +283,31 @@ async def naming(conn: Any, person: str) -> list[str]:
     """Every admin table with a row that holds `person` anywhere, in any column."""
     found = []
     for table in await admin_tables(conn):
-        if await conn.fetchval(f"SELECT count(*) FROM {table} t WHERE strpos(t::text, $1) > 0", person):
+        query = f"SELECT count(*) FROM {table} t WHERE strpos(t::text, $1) > 0"
+        if await conn.fetchval(query, person):
             found.append(table)
     return found
+
+
+async def test_every_document_is_looked_through(pool: asyncpg.Pool) -> None:
+    """Any jsonb document may carry a user id: a new one joins forget_db's lists."""
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT table_name, column_name FROM information_schema.columns"
+            " WHERE table_schema = 'public' AND table_name LIKE 'admin\\_%'"
+            " AND data_type = 'jsonb'"
+        )
+    assert {(r["table_name"], r["column_name"]) for r in rows} == {
+        *EVENT_DOCUMENTS,
+        *PLATFORM_DOCUMENTS,
+    }
 
 
 async def test_a_deleted_event_leaves_no_row_in_any_admin_table(
     pool: asyncpg.Pool, tmp_path: Path
 ) -> None:
     async with pool.acquire() as conn:
+        await seed_person(conn, KEPT, None)
         for tenant in ("gone", "kept"):
             await seed_event(conn, tenant, KEPT)
         per_event = await tables_with(conn, "column_name = 'tenant_id'")
@@ -326,11 +343,11 @@ async def test_a_deleted_person_leaves_no_trace_in_any_admin_table(
     pool: asyncpg.Pool, tmp_path: Path
 ) -> None:
     async with pool.acquire() as conn:
+        await seed_person(conn, KEPT, None)
+        await seed_person(conn, GONE, KEPT)
         for tenant in ("one", "two"):
             await seed_event(conn, tenant, GONE)
         await seed_event(conn, "three", KEPT)
-        await seed_person(conn, KEPT, None)
-        await seed_person(conn, GONE, KEPT)
         await seed_platform(conn, GONE)
         await conn.execute("UPDATE admin_roles SET granted_by = $1 WHERE user_id = $2", GONE, KEPT)
         # The guard: every table with a column naming a person names GONE before the delete.
@@ -354,9 +371,12 @@ async def test_a_deleted_person_leaves_no_trace_in_any_admin_table(
             "SELECT actor_user_id, what FROM admin_tenant_profile_history WHERE tenant_id = 'one'"
         )
         assert (row["actor_user_id"], row["what"]) == (None, "saved")
-        assert await conn.fetchval(
-            "SELECT actor_user_id FROM admin_tenant_profile_history WHERE tenant_id = 'three'"
-        ) == KEPT
+        assert (
+            await conn.fetchval(
+                "SELECT actor_user_id FROM admin_tenant_profile_history WHERE tenant_id = 'three'"
+            )
+            == KEPT
+        )
         assert await conn.fetchval("SELECT count(*) FROM admin_users WHERE id = $1", KEPT) == 1
         assert await conn.fetchval("SELECT count(*) FROM admin_alert_mutes") == 3
         body = json.loads(

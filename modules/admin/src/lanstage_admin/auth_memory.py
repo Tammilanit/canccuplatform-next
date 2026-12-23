@@ -118,6 +118,15 @@ class MemoryAuthStore:
         if user_id in self.users:
             self.removed.add(user_id)
 
+    async def forget_user(self, user_id: str) -> None:
+        self.users.pop(user_id, None)
+        self.roles.pop(user_id, None)
+        self.seen.pop(user_id, None)
+        self.removed.discard(user_id)
+        gone = {k for k, v in self.sessions.items() if v[0] == user_id}
+        self.sessions = {k: v for k, v in self.sessions.items() if k not in gone}
+        self.bindings = {k: v for k, v in self.bindings.items() if k not in gone}
+
     async def get_role(self, user_id: str) -> tuple[User, str | None] | None:
         user = self.users.get(user_id)
         return None if user is None else (user, self.roles.get(user_id))
