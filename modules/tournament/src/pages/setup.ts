@@ -19,7 +19,7 @@ import { readerCard } from "./reader-views.js";
 import { moreTournaments, settingsForm } from "./settings-views.js";
 import { sessionBody, sessionForm } from "./setup-form.js";
 import type { Preview } from "./setup-format.js";
-import { TIMING_NAMES } from "../timings.js";
+import { TIMING_NAMES, timingOf } from "../timings.js";
 
 /** The event's catalogue games, in the catalogue's own order; none when the games module is silent. */
 const catalogueOf = async (deps: AppDeps, request: FastifyRequest): Promise<CatalogueGame[]> =>
@@ -62,7 +62,7 @@ export function setupPages(app: FastifyInstance, deps: AppDeps): void {
         catalogue: await catalogueOf(deps, request),
         preview: null,
         points: (t?.settings ?? DEFAULT_SETTINGS).points,
-        lobbyMinutes: (t?.settings ?? DEFAULT_SETTINGS).lobby_minutes,
+        lobbyMinutes: timingOf(t?.settings ?? DEFAULT_SETTINGS, "lobby_minutes"),
         places: await knownPlaces(deps),
       }),
     });
@@ -111,7 +111,7 @@ export function setupPages(app: FastifyInstance, deps: AppDeps): void {
           catalogue: await catalogueOf(deps, request),
           preview: preview.status === 200 ? (preview.body as unknown as Preview) : null,
           points: l.t.settings.points,
-          lobbyMinutes: l.t.settings.lobby_minutes,
+          lobbyMinutes: timingOf(l.t.settings, "lobby_minutes"),
           places: await knownPlaces(deps),
         })}
         <details class="trn-danger">

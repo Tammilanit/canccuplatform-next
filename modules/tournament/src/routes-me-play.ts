@@ -11,6 +11,7 @@ import type { AppDeps } from "./http.js";
 import { loadSession } from "./store.js";
 import type { Loaded } from "./store.js";
 import type { RunMatch, RunView } from "./types.js";
+import { timingOf } from "./timings.js";
 import { isBracket, sessionName, singleMatchId } from "./views.js";
 
 const MINUTE = 60_000;
@@ -142,7 +143,7 @@ export async function mySummary(c: SqlClient, userId: string, now: Date) {
       (l) =>
         closes(l) > now.getTime() &&
         (l.s.last_call_at !== null ||
-          closes(l) - now.getTime() <= l.t.settings.last_call_minutes * MINUTE),
+          closes(l) - now.getTime() <= timingOf(l.t.settings, "last_call_minutes") * MINUTE),
     ).length,
   };
 }

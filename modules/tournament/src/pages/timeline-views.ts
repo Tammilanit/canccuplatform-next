@@ -9,6 +9,7 @@
 import { button, html, icon, timeLabel } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { Loaded } from "../store.js";
+import { timingOf } from "../timings.js";
 import type { RunMatch, RunStep, RunView } from "../types.js";
 import { isBracket, singleMatchId } from "../views.js";
 import { PREFIX, form, press } from "./kit.js";
@@ -149,7 +150,7 @@ function scheduleRows(l: Loaded, zone: string, base: string): Html {
         : `By the schedule · closed · ${count}`;
   const locked = s.status === "running" || s.status === "finished" || s.status === "cancelled";
   const lobbyAt = new Date(
-    new Date(s.starts_at).getTime() - l.t.settings.lobby_minutes * 60_000,
+    new Date(s.starts_at).getTime() - timingOf(l.t.settings, "lobby_minutes") * 60_000,
   ).toISOString();
   const lobbySkipped = locked && s.lobby_opened_at === null;
   return html`<li class="trn-step trn-step--${open ? "pending" : "done"}">
