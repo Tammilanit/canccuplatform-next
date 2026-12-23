@@ -7,6 +7,7 @@ import secrets
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -21,6 +22,9 @@ from .model import (
     Intents,
     ScriptedFailure,
 )
+
+
+DISCORD_EPOCH_MS = 1420070400000
 
 
 @dataclass
@@ -68,6 +72,12 @@ class FakeDiscord:
 
     def snowflake(self) -> str:
         return str(next(self._ids))
+
+    def ids_at(self, when: datetime) -> None:
+        """The ids made from now on carry `when` as their creation time, as Discord's snowflakes
+        do (milliseconds since 2015 in the top bits), for code that reads a channel's age."""
+        ms = int(when.timestamp() * 1000) - DISCORD_EPOCH_MS
+        self._ids = itertools.count(ms << 22 | next(self._ids) % (1 << 22))
 
     def delete_message(self, channel_id: str, message_id: str) -> None:
         """Someone in the guild deleted the message."""
