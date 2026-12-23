@@ -137,8 +137,8 @@ const fromTheDemo = async (page) => {
 };
 
 export const PROFILE_SHOTS = [
-  ["profile-demo-ask-wide", "/admin/profile/demo", WIDE],
-  ["profile-demo-ask-phone", "/admin/profile/demo", PHONE],
+  ["profile-demo-ask-wide", "/admin/profile/demo", WIDE, {}],
+  ["profile-demo-ask-phone", "/admin/profile/demo", PHONE, {}],
   ["profile-replace-ask-wide", "/admin/profile/upload", WIDE, { ready: anotherEvent }],
   ["profile-replace-ask-phone", "/admin/profile/upload", PHONE, { ready: anotherEvent }],
   ["profile-copies-wide", "/admin/profile", WIDE, { ready: twoCopies }],

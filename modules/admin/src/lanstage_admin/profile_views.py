@@ -17,7 +17,9 @@ UNLOADABLE = "The profile in the event folder can't be loaded"
 SAVED_FIRST = "Saved first: a copy of today's setup."
 COPY_FAILED = "Couldn't save a copy first"
 SMALL = "lanstage-button lanstage-button--secondary lanstage-button--sm"
-ASKS = "lanstage-button lanstage-button--danger-ghost"
+# The three actions' buttons as sheet 09 A draws them: Save the primary one, the loads, which ask
+# first, plain.
+ASKS = "lanstage-button lanstage-button--secondary"
 NO_DEMO = "The demo event isn't in this install."
 # The history's words for what happened (the store's `what`).
 DONE = {"saved": "Saved", "loaded": "Loaded", "demo": "Started from the demo"}
@@ -34,12 +36,11 @@ def loaded_card(name: str, by: str, modules: int, zone: str) -> str:
     )
 
 
-def _action(title: str, desc: str, body: str, foot: str) -> str:
-    """One of the three equal cards; its foot sits at the card's foot, so the actions align."""
+def _action(title: str, desc: str, body: str) -> str:
+    """One of the three equal cards: what it does, then its buttons, at one height in each."""
     return (
         f'<section class="lanstage-card"><h2 class="lanstage-card__title">{esc(title)}</h2>'
-        f'<p class="lanstage-card__desc">{esc(desc)}</p>{body}'
-        f'<div class="lanstage-card__foot">{foot}</div></section>'
+        f'<p class="lanstage-card__desc">{esc(desc)}</p>{body}</section>'
     )
 
 
@@ -61,11 +62,10 @@ def actions(
     holds the demo event."""
     save = (
         f'<form method=post action="{BASE}/profile/save"><button class="lanstage-button '
-        'lanstage-button--secondary">Save now</button></form>'
+        'lanstage-button--primary">Save now</button></form>'
         if loaded
         else _hint("Nothing to save until a profile is loaded.")
-    )
-    said = _hint(f"Last saved {last_saved}") if last_saved else ""
+    ) + (_hint(f"Last saved {last_saved}") if last_saved else "")
     # A broken folder profile says why, so Upload stays the way out (no silent "no profile").
     broken = notice("down", UNLOADABLE, problem.message) if problem else ""
     from_folder = (
@@ -77,8 +77,8 @@ def actions(
     first = " A copy of today's setup is saved first." if loaded else ""
     asks = _hint(f"Shows what it replaces first.{first}")
     load = (
-        f'<div class="lanstage-cluster">{from_folder}<a class="{ASKS}" '
-        f'href="{BASE}/profile/upload">Upload a profile…</a></div>{asks}'
+        f'{broken}<div class="lanstage-cluster"><a class="{ASKS}" '
+        f'href="{BASE}/profile/upload">Upload a profile…</a>{from_folder}</div>{asks}'
     )
     use = (
         f'<div class="lanstage-cluster"><a class="{ASKS}" href="{BASE}/profile/demo">'
@@ -88,11 +88,9 @@ def actions(
     )
     return (
         '<div class="lanstage-grid lanstage-profile-actions">'
-        + _action(
-            "Save this event", "Keep a copy in the event folder before a big change.", said, save
-        )
-        + _action("Load a profile", "Replace this setup with one from a file.", broken, load)
-        + _action("Start from the demo", "A full example event to try things on.", "", use)
+        + _action("Save this event", "Keep a copy in the event folder before a big change.", save)
+        + _action("Load a profile", "Replace this setup with one from a file.", load)
+        + _action("Start from the demo", "A full example event to try things on.", use)
         + "</div>"
     )
 
