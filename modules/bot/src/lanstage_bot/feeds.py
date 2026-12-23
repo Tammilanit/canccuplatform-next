@@ -216,7 +216,10 @@ class Feeds:
         # A start or a lease handover is a reconnect (E14, contracts/bot.md, Counts): this process
         # watched neither the minute before nor all of the one it starts in, and the snapshot
         # refills the live state over the next, so the first minute counted is the one after.
-        self._good = 0
+        # The start's own minute is counted as not ready: its tick is the first one when the
+        # first look already falls in the next minute (#1541), else the second.
+        began = counts.floor_minute(self._d.now())
+        self._good, self._unready = 0, True
         counted = None
         while True:
             await sleep(FLUSH_S)
@@ -225,8 +228,8 @@ class Feeds:
             minute = counts.floor_minute(self._d.now())
             if minute != counted:
                 await self.tick()
-                if counted is None:
-                    self._unready = True
+                if minute == began:
+                    self._unready = True  # that tick counted the minute before the start
                 counted = minute
 
     def start(self) -> None:

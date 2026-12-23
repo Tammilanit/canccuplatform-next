@@ -1,6 +1,6 @@
 # Step 3 brief: Screen core and Pulse (research pack)
 
-The research pack for the product owner's brainstorming session on [roadmap step 3](../roadmap.md#3-screen-core-incl-pptx), issue #106. It follows the [brief outline](README.md#outline-of-a-brief) and the lead's comment on #106 of 2026-11-08: mockups of every key screen and flow, a full question bank instead of at most 7 questions, and the step's issues treated as input, not a fixed scope. After this merges, the lead runs the session over as many rounds as it takes, writes the final plan into this brief ([Plan](#plan-final-plan-after-the-session)) and rewrites the step's issues; the product owner accepts the plan before any build starts.
+The research pack for the product owner's brainstorming session on [roadmap step 3](../roadmap.md#3-screen-core-incl-pptx), issue #106. It follows the [brief outline](README.md#outline-of-a-research-pack) and the lead's comment on #106 of 2026-11-08: mockups of every key screen and flow, a full question bank instead of at most 7 questions, and the step's issues treated as input, not a fixed scope. After this merges, the lead runs the session over as many rounds as it takes, writes the final plan into this brief ([Plan](#plan-final-plan-after-the-session)) and rewrites the step's issues; the product owner accepts the plan before any build starts.
 
 **In this pack**
 - This file: goal, what was read, how others solve it, three directions and the recommended one, the key flows, port / drop / invent, the lead's step 2 notes, proposed issue changes.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -275,3 +276,13 @@ async def test_heartbeats_go_unanswered_when_told() -> None:
     await asyncio.sleep(0.01)  # the gateway has read the heartbeat
     await fake.gateway.dispatch(app.id, "GUILD_UPDATE", {"id": "1"})
     assert (await ws.recv())["t"] == "GUILD_UPDATE"
+
+
+def test_ids_made_after_ids_at_carry_that_time_as_discord_s_do() -> None:
+    fake = FakeDiscord()
+    when = datetime(2026, 11, 27, 10, 0, tzinfo=UTC)
+    fake.ids_at(when)
+    first, second = int(fake.snowflake()), int(fake.snowflake())
+    assert second > first
+    for made in (first, second):
+        assert (made >> 22) + 1420070400000 == int(when.timestamp() * 1000)

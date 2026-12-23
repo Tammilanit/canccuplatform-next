@@ -1,7 +1,7 @@
 /** A fake screen API for the player's tests: one handler per `METHOD path`, and a live stream. */
 import { vi } from "vitest";
 import type { Nav } from "../src/player.js";
-import type { ScreenState } from "../src/state.js";
+import type { Region, ScreenState } from "../src/state.js";
 
 export const json = (status: number, body: unknown): Response =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -22,6 +22,42 @@ export function screenState(over: Partial<ScreenState> = {}): ScreenState {
     ticker: null,
     ...over,
   };
+}
+
+/** The Screen's own tests' clock start, and a widget, a region and a state drawn at it. */
+export const SCREEN_T0 = Date.parse("2026-03-14T18:00:00Z");
+
+export const widget = (type: string, view: Record<string, unknown> = {}, dwell = 5) => ({
+  widget: type,
+  template: null,
+  dwell_seconds: dwell,
+  view: { qr: null, stale: false, empty: false, ...view },
+});
+
+export function region(id: string, over: Partial<Region> = {}): Region {
+  return {
+    id,
+    role: id,
+    area: { column: 1, row: 1, columns: 12, rows: 1 },
+    layer: 0,
+    rotation: "sequence",
+    order: [0],
+    cycle_started_at: new Date(SCREEN_T0).toISOString(),
+    idle: "logo",
+    idle_view: null,
+    widgets: [widget("ticker", { text: "Hello" })],
+    claim: null,
+    ...over,
+  };
+}
+
+export function state(regions: Region[], over: Partial<ScreenState> = {}): ScreenState {
+  return screenState({
+    layout: { id: "pulse", aspect: "16:9", grid: { columns: 12, rows: 12 } },
+    regions,
+    display: { motion: "none", drift: false },
+    ...over,
+  });
 }
 
 type Handler = (init?: RequestInit) => Response | Promise<Response>;

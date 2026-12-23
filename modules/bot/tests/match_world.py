@@ -94,6 +94,8 @@ class World:
 async def match_world(env: Env) -> World:
     guild = await bound(env)
     fake = env.discord
+    # The rooms carry the test clock's time in their ids, as a pending room's search reads it.
+    fake.ids_at(NOW)
     category = fake.add_channel(guild.id, "Match voice", type=4)
     tournaments = fake.add_channel(guild.id, "tournaments")
     lounge = fake.add_channel(guild.id, "Lounge", type=2)

@@ -7,10 +7,11 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from typing import Any
 
 import pytest
-from conftest import SHARED_ID, Env
+from conftest import NOW, SHARED_ID, Env
 from match_world import RUN, TENANT, World, match_world
 
 from lanstage_bot.match_rooms import rooms_of
@@ -112,6 +113,54 @@ async def test_a_room_whose_row_is_not_stored_stays_and_is_taken_on_the_retry(
     assert [c["channel_id"] for c in answer["channels"]] == [room]
     assert len(w.env.discord.messages[w.tournaments]) == 1  # the lobby's line, once
     assert other in w.guild.channels and by_hand in w.guild.channels
+
+
+async def test_a_room_the_crew_made_by_hand_before_the_request_is_never_taken(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Same name, same category, held by no row: Discord made it before the room's row was
+    recorded, so it is not the bot's. The retry makes the run's own room, and the backstop
+    leaves the crew's alone."""
+    w = world
+    fake = w.env.discord
+    fake.ids_at(NOW - timedelta(hours=1))
+    by_hand = fake.add_channel(w.guild.id, "Demo Game lobby", type=2, parent_id=w.category)
+    fake.ids_at(NOW)
+    store_fails_once(w, monkeypatch)
+    calls = discord_calls(w, monkeypatch)
+    event = await w.send_failing("rooms_requested", "rq_by_hand", rooms=LOBBY_ROOM)
+    await w.again(event)
+    room = (await rooms_of(w.env.deps, TENANT, RUN))["lobby"]["channel_id"]
+    assert room != by_hand
+    w.later(3 * 60 + 31)
+    await w.voice.backstop(SHARED_ID)
+    assert by_hand in w.guild.channels
+    assert by_hand not in deleted(calls)
+
+
+async def test_the_backstop_leaves_a_crew_room_of_a_pending_name_made_before_it(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = world
+    fake = w.env.discord
+    fake.ids_at(NOW - timedelta(minutes=5))
+    by_hand = fake.add_channel(w.guild.id, "Demo Game lobby", type=2, parent_id=w.category)
+    fake.ids_at(NOW)
+    rest = w.client.rest
+    real = rest.request
+
+    async def down(method: str, path: str, **kw: Any) -> Any:
+        if method == "POST" and path.endswith("/channels"):
+            raise RuntimeError("Discord 502")
+        return await real(method, path, **kw)
+
+    monkeypatch.setattr(rest, "request", down)
+    await w.send_failing("rooms_requested", "rq_by_hand_lost", rooms=LOBBY_ROOM)
+    w.later(3 * 60 + 31)
+    await w.voice.backstop(SHARED_ID)
+    assert by_hand in w.guild.channels
+    assert await rows(w) == 0
+    assert w.answers("voice_channels.removed") == []
 
 
 async def test_the_backstop_removes_a_pending_room_whose_retry_never_came(

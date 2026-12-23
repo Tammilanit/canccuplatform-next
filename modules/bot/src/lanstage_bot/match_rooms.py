@@ -9,14 +9,16 @@ names, so no request can move people into, read or delete any other channel of t
 A room is recorded before Discord is asked to make it (#1431, the #1274 pattern): its row is
 pending, `channel_id` null, until the room is stored. A room Discord made whose row was then not
 stored is never deleted inline: the retry finds it (`_unstored`) and stores it, so no second room
-is made for the run and key, and a retry that never comes leaves it to the backstop."""
+is made for the run and key, and a retry that never comes leaves it to the backstop. Only a room
+Discord made after the row was recorded is taken so (#1541): one the crew made by hand before,
+under the same name, is never adopted or deleted."""
 
 from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
-from datetime import datetime, timedelta
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from lanstage_kit import Event
@@ -33,6 +35,9 @@ BACKSTOP = timedelta(hours=3, minutes=15)
 """A run's rooms go this long after its first one, nobody having released them: the lobby opens
 at about T-15, so about T+3 h (the step 7 plan)."""
 VOICE, UNKNOWN_CHANNEL = 2, 10003
+DISCORD_EPOCH_MS = 1420070400000
+CLOCK_SKEW = timedelta(minutes=1)
+"""How far Discord's clock, which stamps a room's id, may be behind ours, which stamps `made_at`."""
 LOBBY_LINE = "lobby_line"
 """bot_posts' kind of the lobby's line in `#tournaments`, keyed by run: edited once the room goes,
 as a deleted room's mention reads "#unknown" (#1089)."""
@@ -79,24 +84,40 @@ async def standing(d: Deps, tenant: str, run_id: str) -> int:
     return int(found)
 
 
-async def _pending(d: Deps, tenant: str, run_id: str) -> dict[str, tuple[str, str | None]]:
-    """The run's pending rooms: room key → (the name Discord was asked for, the category it was
-    asked to make the room in; None on a row pending before that was kept)."""
+@dataclass(frozen=True)
+class Pending:
+    name: str
+    """The name Discord was asked for."""
+    parent: str | None
+    """The category it was asked to make the room in; None on a row pending before that was
+    kept."""
+    since: datetime
+    """When the row was recorded: Discord made the room after it, if at all."""
+
+
+async def _pending(d: Deps, tenant: str, run_id: str) -> dict[str, Pending]:
+    """The run's pending rooms by room key."""
     async with d.db.tenant(tenant) as conn:
         rows = await conn.fetch(
-            "SELECT room_key, name, parent_id FROM bot_match_rooms"
+            "SELECT room_key, name, parent_id, made_at FROM bot_match_rooms"
             " WHERE run_id = $1 AND channel_id IS NULL",
             run_id,
         )
-    return {r["room_key"]: (r["name"], r["parent_id"]) for r in rows}
+    return {r["room_key"]: Pending(r["name"], r["parent_id"], r["made_at"]) for r in rows}
+
+
+def _created(channel_id: str) -> datetime:
+    """When Discord made the channel: a snowflake's top bits are its milliseconds since 2015."""
+    return datetime.fromtimestamp(((int(channel_id) >> 22) + DISCORD_EPOCH_MS) / 1000, UTC)
 
 
 async def _unstored(
-    d: Deps, tenant: str, rest: Any, guild_id: str, category: str, name: str
+    d: Deps, tenant: str, rest: Any, guild_id: str, category: str, asked: Pending
 ) -> str | None:
-    """The room an earlier try made for a pending row: the oldest voice room of that name in the
-    category that no row holds. Rooms get there from the bot; one the crew made by hand under
-    the same name would be taken as the bot's, and removed with the run's rooms."""
+    """The room an earlier try made for a pending row: the oldest voice room of its name in the
+    category that no row holds and that Discord made after the row was recorded. One the crew
+    made by hand under the same name while the row was pending would still be taken as the
+    bot's; one made before never is."""
     channels = await rest.request("GET", f"/guilds/{guild_id}/channels", tenant=tenant)
     async with d.db.tenant(tenant) as conn:
         rows = await conn.fetch(
@@ -108,8 +129,9 @@ async def _unstored(
         for c in channels
         if c.get("type") == VOICE
         and str(c.get("parent_id")) == category
-        and c.get("name") == name
+        and c.get("name") == asked.name
         and str(c["id"]) not in held
+        and _created(str(c["id"])) >= asked.since - CLOCK_SKEW
     ]
     return min(found, key=int) if found else None
 
@@ -149,12 +171,13 @@ async def make(
             # A name is the crew's words: no link off the event's hosts, at Discord's length,
             # trimmed as Discord trims it, so the retry's search finds the room by it.
             asked = pending.get(key)
-            name = asked[0] if asked else strip_foreign_links(str(room.get("name") or key), hosts)
+            name = asked.name if asked else strip_foreign_links(str(room.get("name") or key), hosts)
             name = name[:100].strip() or key
             found = None
             if asked is not None:
-                where = asked[1] or category
-                found = await _unstored(job.d, job.tenant, job.rest, job.guild_id, where, name)
+                where = asked.parent or category
+                look = replace(asked, name=name)
+                found = await _unstored(job.d, job.tenant, job.rest, job.guild_id, where, look)
                 if found is None and where != category:
                     await _repend(job, key, category)
             else:
@@ -314,11 +337,11 @@ async def _remove_pending(d: Deps, tenant: str, rest: Any, run_id: str) -> list[
         guild = await conn.fetchval("SELECT guild_id FROM bot_bindings")
     category = await _purpose(d, tenant, "match_voice")
     gone: list[str] = []
-    for key, (name, parent) in names.items():
-        found, where = None, parent or category
+    for key, asked in names.items():
+        found, where = None, asked.parent or category
         try:
             if guild is not None and where is not None:
-                found = await _unstored(d, tenant, rest, str(guild), where, name)
+                found = await _unstored(d, tenant, rest, str(guild), where, asked)
             if found is not None and not await _delete(tenant, rest, found):
                 continue
         except Exception:

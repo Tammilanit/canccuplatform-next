@@ -519,7 +519,7 @@ Targets use the roadmap's steps. "Drop" follows [0005](../decisions/0005-signup-
 | T10 screen payload | port with changes | Becomes tournament events and a Screen widget; covers cached | tournament, screen | 7, 9 |
 | T11 bot flag handshake and tokens | rewrite | Voice-channel handshake through events; tokens replaced by sign-in | tournament, bot | 7, 6 |
 | T12 cover lookup | port with changes | Steam cover with a real cache; IGDB optional; shared with the hot-game banner | bot or games | 6 |
-| D1–D4 LAN display page and views | rewrite | Screen views fed by events, built last; the views list and thresholds are the spec | screen | 9 |
+| D1–D4 LAN display page and views | rewrite | Screen views fed by events, built last; the views list and thresholds are the spec. *Step 12's plan (#1499):* no page of its own; its views are boxes of the living layout | screen | 9 |
 | D3 alive chrome, D6 demo, trend helpers | port as-is | Pure helpers with tests (drop the dead carousel and wash parts) | screen | 9 |
 | D5 `postMessage` cues | rewrite | The cue names and once-per-transition rules become Moments policy; the iframe protocol goes | moments | 4 |
 | D7 polls | drop | Polls dropped ([0005](../decisions/0005-signup-site-stays-outside.md)) | — | — |

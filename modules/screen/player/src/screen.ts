@@ -89,7 +89,7 @@ export class Screen {
   /** A new level waits for the hero's next turn (#787 D13); the turn the hero showed last tick. */
   private readonly gate = new LevelGate();
   private readonly merge = new ColumnMerge();
-  private hero: { turn: string | null; ms: number } = { turn: null, ms: 0 };
+  private hero: { turn: string | null; ms: number; end: number } = { turn: null, ms: 0, end: Number.NaN }; // prettier-ignore
   private level: Level = "none";
 
   constructor(private readonly host: ScreenHost) {}
@@ -187,6 +187,7 @@ export class Screen {
       this.hero.turn,
       now,
       this.hero.ms,
+      this.hero.end,
     );
     this.level = level;
     const motion = legacyMotion(level);
@@ -233,7 +234,8 @@ export class Screen {
       drawn.marks = syncMarks(drawn.marks, drawn.el, drawn.state, turn, zone, now);
       syncChip(drawn.el, drawn.state, state.theme.templates, now);
       if (drawn.state.role === "hero") {
-        this.hero = { turn: turn === null ? null : String(turn), ms: longestTurnMs(drawn.state) };
+        const [ms, end] = [longestTurnMs(drawn.state), turnEnds[i] ?? Number.NaN];
+        this.hero = { turn: turn === null ? null : String(turn), ms, end };
         syncLowerThird(drawn.el, takeover ? null : lowerThirdAt(drawn.state, state, now, turn));
       }
     }
