@@ -12,6 +12,8 @@ import { loadScene } from "../compose/scenes.js";
 import { composeZone } from "../compose/state.js";
 import type { ComposeDeps } from "../compose/state.js";
 import { loadWindows } from "../tick/content.js";
+import { readTourney } from "../compose/tourney.js";
+import type { TourneyChoice } from "./tourney-settings.js";
 import { shapeOf } from "./shape-words.js";
 import type { ShapeView } from "./shape-words.js";
 
@@ -32,6 +34,8 @@ export interface EditorLive {
   switches: LayoutSwitch[];
   /** By widget type (`countdown`'s highlight counts as `countdown`). */
   now: Record<string, PoolNow>;
+  /** The event's tournaments, for a tournament box's tie to one (tourney-settings.ts, #1495). */
+  tournaments?: TourneyChoice[];
   /** The shape playing now and why (`display.shape`); null before a compose answered. */
   shape: ShapeView | null;
 }
@@ -104,7 +108,10 @@ export async function readEditorLive(
   // compose writes (contracts/screen.md, One shape per zone).
   const composed = await composeZone(deps, ctx, host, zone.key, undefined, true, {}).catch(() => null); // prettier-ignore
   const view = composed?.views.landscape;
+  const feed = await readTourney(deps.sources, ctx).catch(() => null);
+  const tournaments = (feed?.tournaments ?? []).map((x) => ({ id: String(x.id), name: String(x.name) })); // prettier-ignore
   return {
+    tournaments,
     switches,
     now: view
       ? poolNow(view.regions, view.layout.name, zone.key, nowMs, label, newsMsOf(composed))

@@ -100,6 +100,16 @@ const ONE_SOURCE = new Set([
   "stats",
 ]);
 
+/**
+ * Whether a view of a one-source type repeats the hero's source `id` ("" for none named). The
+ * standings are one source per tournament (#1495, D9), but they are apart only when both name a
+ * tournament: Moments' standings name none, so they repeat any tournament's.
+ */
+function sameSource(type: string, view: View, id: string): boolean {
+  const own = identity(type, view);
+  return id === "" || own === "" || own === id;
+}
+
 /** A QR the box shows now: its own QR handoff, or an order's join code (the food item, a claim). */
 function showsQr(c: Choice | undefined): boolean {
   if (typeof c !== "object" || c === null) return false;
@@ -144,14 +154,16 @@ function onePlace(
     hero.type === "playlist" && heroAt !== null
       ? lowerThirdAt(regions[h] as Region, state, now, heroAt)
       : null;
-  const left = new Set<string>();
+  // Each one-source type the hero shows, with the source it names ("" for any).
+  const left = new Map<string, string>();
   for (const type of [hero.type, band?.kind.startsWith("food_") === true ? "food_status" : ""]) {
-    if (ONE_SOURCE.has(type)) left.add(type);
+    if (ONE_SOURCE.has(type)) left.set(type, type === hero.type ? identity(type, hero.view) : "");
   }
   const heroClaim = hero.key.startsWith("claim:") ? hero.key : null;
   const heroId = identity(hero.type, hero.view);
-  const same = (type: string, view: View): boolean =>
-    left.has(type) || (type === hero.type && heroId !== "" && identity(type, view) === heroId);
+  const same = (type: string, view: View, id = left.get(type)): boolean =>
+    (id !== undefined && sameSource(type, view, id)) ||
+    (type === hero.type && heroId !== "" && identity(type, view) === heroId);
   const zone = state.zone?.key ?? "";
   return choices.map((c, i) => {
     const r = regions[i];

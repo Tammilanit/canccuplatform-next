@@ -41,6 +41,22 @@ describe("news", () => {
     expect(again.regions[0]?.widgets[0]).toHaveProperty("news_at", at(10).toISOString());
   });
 
+  it("takes a correction's standings quietly: no news, and the next real change is (#1495, E7)", async () => {
+    const kv = memoryKv();
+    await markNews(kv, "t1", [zone(board([[1, "Team Aurora", 42]]))], at(0));
+    const fixed = board([[1, "Team Aurora", 40]]);
+    fixed.view.corrected = true;
+    const corrected = zone(fixed);
+    await markNews(kv, "t1", [corrected], at(10));
+    expect(corrected.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+    const after = zone(board([[1, "Team Aurora", 40]]));
+    await markNews(kv, "t1", [after], at(80));
+    expect(after.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+    const moved = zone(board([[1, "Team Borealis", 44]]));
+    await markNews(kv, "t1", [moved], at(90));
+    expect(moved.regions[0]?.widgets[0]).toHaveProperty("news_at", at(90).toISOString());
+  });
+
   it("gives two zones of one event one mark, and stops being news after 90 s", async () => {
     const kv = memoryKv();
     await markNews(kv, "t1", [zone(board([[1, "Team Aurora", 42]]))], at(0));
@@ -97,6 +113,29 @@ describe("news", () => {
     regions: [
       { widgets: [{ widget: "stats", view: { empty: false, online } as Record<string, unknown> }] },
     ],
+  });
+
+  it("keeps the standings of two tournaments apart, so zones showing each make no news", async () => {
+    const kv = memoryKv();
+    const of = (tournament: string, name: string) => {
+      const b = board([[1, name, 10]]);
+      b.view.tournament_id = tournament;
+      return zone(b);
+    };
+    for (const s of [0, 10, 20]) {
+      const kids = of("tn_kids", "Kid A");
+      const demo = of("tn_demo", "Team Aurora");
+      await markNews(kv, "t1", [kids], at(s));
+      await markNews(kv, "t1", [demo], at(s + 1));
+      expect(kids.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+      expect(demo.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
+    }
+    const moved = of("tn_kids", "Kid B");
+    await markNews(kv, "t1", [moved], at(40));
+    expect(moved.regions[0]?.widgets[0]).toHaveProperty("news_at", at(40).toISOString());
+    const other = of("tn_demo", "Team Aurora");
+    await markNews(kv, "t1", [other], at(41));
+    expect(other.regions[0]?.widgets[0]).not.toHaveProperty("news_at");
   });
 
   it("writes nothing when a milestone dips and the mark stays as it was", async () => {

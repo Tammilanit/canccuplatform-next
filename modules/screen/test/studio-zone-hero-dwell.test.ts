@@ -7,6 +7,7 @@
 import type { HTMLButtonElement, HTMLElement } from "happy-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { BUILT_IN_LAYOUTS, builtInLayouts } from "../src/compose/layouts.js";
+import { NO_LIVE } from "../src/studio/zone-live.js";
 import { document, open, win, zone } from "./studio-zone-page.js";
 
 afterEach(() => {
@@ -36,7 +37,13 @@ describe("the hero's turn when it is no chip", () => {
   // #1491: the event's `hero_turn_seconds` and `box_turn_seconds` are the layout's own, not the
   // code's 45 s and 15 s: with a 90 s hero, the 45 s chip is a choice of its own, saved.
   it("names the event's own turns as the layout's, and saves another chip picked", async () => {
-    const { region, form, submit, calls } = await open(zone(), null, builtInLayouts(90), 20);
+    const { region, form, submit, calls } = await open(
+      zone(),
+      null,
+      builtInLayouts(90),
+      NO_LIVE,
+      20,
+    );
     expect(pressed(region("hero"))).toEqual(["90 s"]);
     expect(region("hero").textContent).toContain("90 s");
     expect(region("ticker").dataset.layoutDwell).toBe("20");

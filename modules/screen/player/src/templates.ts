@@ -159,11 +159,14 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     not("chip", sec("next_up", el("p", "kicker", [t("Next on stage")]))),
     // Tonight's highlight (sheet 13) says so also when it is the next item.
     not("chip", not("next_up", sec("highlight", el("p", "kicker", [t("Tonight on stage")])))),
+    // A session cancelled or postponed a moment ago, struck through over the next (#1495, E8).
+    sec("struck", el("p", "struck", [el("span", "struck-name", [f("label")]), t(" · "), el("span", "struck-state", [f("state_text")])])), // prettier-ignore
     el("p", "headline", [f("label")]),
     el("p", "when", [
       sec("starts_text", el("span", "starts", [f("starts_text")])),
       sec("location", el("span", "where", [f("location")])),
       sec("teams_left", el("span", "teams", [f("teams_left"), t(" teams left")])),
+      sec("players", el("span", "teams", [f("players"), t(" players")])),
       sec(
         "delay_minutes",
         el("span", null, [t("+"), f("delay_minutes"), t(" min")], {
@@ -206,6 +209,9 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   leaderboard: [
     FROM_CREW,
     title("title"),
+    // A correction, quietly (#1495, E7): the kit's small chip for a minute beside the heading, or
+    // a muted line under it (corrected-chip.ts); no story and no sound.
+    sec("corrected", el("p", null, [t("corrected")], { class: [t("lanstage-widget__corrected lanstage-chip")] })), // prettier-ignore
     el("ol", "body", [
       sec(
         "rows",
