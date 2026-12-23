@@ -90,13 +90,16 @@ async def tenant_by_id(request: Request) -> Response:
 
 
 async def live_tenants(request: Request) -> Response:
-    """The live events, for admin's alert window (contracts/tenants.md, The live events): only
-    `status=live`, the one list a module needs across events."""
-    if request.query_params.get("status") != "live":
-        raise bad_request("status: live")
+    """The live events, for admin's alert window, or with `status=any` every event, for admin's
+    forgetting of a deleted user (contracts/tenants.md, The live events): the lists a module
+    needs across events."""
+    status = request.query_params.get("status")
+    if status not in ("live", "any"):
+        raise bad_request("status: live or any")
     async with deps(request).db.platform() as conn:
         rows = await conn.fetch(
-            "SELECT id, name, ends_at FROM tenants WHERE status = 'live' ORDER BY id"
+            "SELECT id, name, ends_at FROM tenants WHERE $1 = 'any' OR status = 'live' ORDER BY id",
+            status,
         )
     return JSONResponse(
         {

@@ -136,6 +136,11 @@ async def test_the_live_events_list_names_only_live_events(env: Env) -> None:
     ]
     assert live.json()["tenants"][0]["name"]
     assert other.status_code == 400
+    async with env.module("admin") as c:
+        every = await c.get("/internal/tenants/tenants", params={"status": "any"})
+    # Admin's forgetting of a deleted user (#1529) reaches every event that may name them.
+    assert every.status_code == 200
+    assert [t["tenant_id"] for t in every.json()["tenants"]] == ["draft-one", "live-one", "old-one"]
     async with env.client("tenants:8080") as c:
         assert (
             await c.get("/internal/tenants/tenants", params={"status": "live"})
