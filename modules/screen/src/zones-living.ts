@@ -14,7 +14,7 @@ import type { ZoneDeps } from "./zones.js";
 type Regions = Record<string, Record<string, unknown>>;
 
 const unset = (regions: Regions | null | undefined): boolean =>
-  Object.values(regions ?? {}).every((s) => Object.keys(s ?? {}).length === 0);
+  Object.values(regions ?? {}).every((s) => Object.keys(s).length === 0);
 
 /**
  * A zone saved before the living layout (`living_known` false) as it reads now: on `null`,

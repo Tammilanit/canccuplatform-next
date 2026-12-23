@@ -86,15 +86,12 @@ describe.skipIf(!DATABASE_URL)("a living zone over an evening", () => {
     if (z === null) throw new Error("no zone");
     return z;
   };
-  const ids = async (t: number) => {
-    const z = await compose(t);
-    return [z.views.landscape.layout.id, z.views.portrait.layout.id];
-  };
 
   it("walks Busy → One big → Busy around each of three matches of a 12:00–23:00 tournament", async () => {
     items = [CUP, item("social", "Board games", "18:00", "19:30"), item("food", "Dinner", "13:00", "15:00")]; // prettier-ignore
     bot = true;
-    const matches = [["14:30", "15:00"], ["15:30", "16:00"], ["16:30", "17:00"]].map(([a, b]) => [at(a), at(b)]); // prettier-ignore
+    const spans: [string, string][] = [["14:30", "15:00"], ["15:30", "16:00"], ["16:30", "17:00"]]; // prettier-ignore
+    const matches = spans.map(([a, b]): [number, number] => [at(a), at(b)]);
     // Composed every 2 minutes, as a screen's rebuilds would: the layout drawn and since when.
     const walk: { id: string; portrait: string; t: number }[] = [];
     for (let t = at("14:00"); t <= at("17:20"); t += 2 * MIN) {
@@ -107,15 +104,16 @@ describe.skipIf(!DATABASE_URL)("a living zone over an evening", () => {
       ...Array.from({ length: 3 }, () => [["busy", "busy_portrait"], ["pulse", "pulse_portrait"]]).flat(),
       ["busy", "busy_portrait"],
     ]); // prettier-ignore
+    const time = (i: number) => walk[i]?.t ?? Number.NaN;
     matches.forEach(([start, end], i) => {
       // One big within the match (under its first whole-stage minutes), Busy within minutes of its end.
-      expect(walk[2 * i + 1].t).toBeGreaterThan(start);
-      expect(walk[2 * i + 1].t).toBeLessThan(start + 10 * MIN);
-      expect(walk[2 * i + 2].t).toBeGreaterThan(end);
-      expect(walk[2 * i + 2].t).toBeLessThan(end + 10 * MIN);
+      expect(time(2 * i + 1)).toBeGreaterThan(start);
+      expect(time(2 * i + 1)).toBeLessThan(start + 10 * MIN);
+      expect(time(2 * i + 2)).toBeGreaterThan(end);
+      expect(time(2 * i + 2)).toBeLessThan(end + 10 * MIN);
     });
     // Each change after the event's minimum time (10 minutes by default).
-    for (let i = 2; i < walk.length; i++) expect(walk[i].t - walk[i - 1].t).toBeGreaterThanOrEqual(10 * MIN); // prettier-ignore
+    for (let i = 2; i < walk.length; i++) expect(time(i) - time(i - 1)).toBeGreaterThanOrEqual(10 * MIN); // prettier-ignore
   }, 120_000);
 
   it("reaches Six boxes when six types are live and nothing leads, both ways up", async () => {
