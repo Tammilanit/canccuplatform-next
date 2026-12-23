@@ -69,7 +69,9 @@ async def test_fields_come_in_their_groups_with_a_save_bar(
         "spotlight_lead_minutes",
     ):
         assert f"name={key}" in coming, key
-    big = text[text.index(">Big moments, full screen first<") : text.index(">Marks and milestones<")]
+    big = text[
+        text.index(">Big moments, full screen first<") : text.index(">Marks and milestones<")
+    ]
     for key in ("food_full_minutes", "milestone_minutes", "tourney_hot_seconds"):
         assert f"name={key}" in big, key
     network = text[text.index("When the network is slow") : text.index(">Web pages<")]

@@ -87,6 +87,23 @@ async def test_an_organiser_still_changes_every_modules_settings(
     assert r.status_code == 200
 
 
+async def test_a_lead_of_a_module_with_no_declared_settings_changes_nothing(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Tournament and moments declare no settings in admin: rows written there land where nothing
+    # reads them, so they stay the organisers' (#1538).
+    lead = frozenset({"tournament.settings.write", "moments.settings.write", "tournament.view"})
+    owner, member = await holding(world, caplog, lead)
+    api = world.browser(member)
+    for module in ("tournament", "moments"):
+        r = await api.put(f"/api/admin/settings/{module}", json=body(0, anything=1))
+        assert r.status_code == 403 and r.json()["error"]["code"] == "missing_right", module
+        assert (await api.get(f"/api/admin/settings/{module}")).status_code == 403, module
+        assert (await api.get(f"/admin/settings/{module}")).status_code == 403, module
+    r = await world.browser(owner).put("/api/admin/settings/tournament", json=body(0))
+    assert r.status_code == 200
+
+
 async def test_the_list_shows_only_the_settings_the_person_may_see(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:

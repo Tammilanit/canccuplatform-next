@@ -150,7 +150,9 @@ def settings_routes(
 
     async def settings_form(request: Request) -> Response:
         module = module_of(request)
-        session = await settings_session(read, request, module, write=False)
+        session = await settings_session(
+            read, request, module, write=False, declared=service.declarations
+        )
         if module in SETTINGS_TABS:
             return RedirectResponse(SETTINGS_TABS[module], status_code=303)
         version, stored = await shown(request, module)
@@ -171,7 +173,9 @@ def settings_routes(
 
     async def settings_save(request: Request) -> Response:
         module = module_of(request)
-        session = await settings_session(read, request, module, write=True)
+        session = await settings_session(
+            read, request, module, write=True, declared=service.declarations
+        )
         form = await request.form()
         declared, groups = form_of(module)
         try:

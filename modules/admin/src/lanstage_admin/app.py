@@ -147,7 +147,9 @@ def create_app(
 
     async def get_settings(request: Request) -> Response:
         module = module_of(request)
-        await settings_session(read_session, request, module, write=False)
+        await settings_session(
+            read_session, request, module, write=False, declared=service.declarations
+        )
         return JSONResponse(await service.get_settings(module, zone=await zone_of(request, module)))
 
     async def internal_settings(request: Request) -> Response:
@@ -232,7 +234,9 @@ def create_app(
 
     async def put_settings(request: Request) -> Response:
         module = module_of(request)
-        session = await settings_session(read_session, request, module, write=True)
+        session = await settings_session(
+            read_session, request, module, write=True, declared=service.declarations
+        )
         body = await request.json()
         if (
             not isinstance(body, dict)
