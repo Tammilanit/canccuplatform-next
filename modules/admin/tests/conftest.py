@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import base64
-import hashlib
 import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -12,7 +10,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-from fakes import FakeClients, FakeOthers, FakeParts, FakeScreen, FakeTenants
+from fake_sign_in import FakeDiscord, FakeSuperadmins
+from fakes import FakeClients, FakeOthers, FakeParts, FakeScreen, FakeTenants, FakeTheming
 from lanstage_kit import (
     AdminClient,
     Bus,
@@ -41,13 +40,13 @@ from lanstage_admin.declarations import load_declarations
 from lanstage_admin.dev_sign_in import DevSignIn
 from lanstage_admin.dev_sign_in_db import MemoryDevStore
 from lanstage_admin.discord import Discord
-from lanstage_admin.event_owners import TenantsApi
+from lanstage_admin.event_owners import TenantsApi, ThemingApi
 from lanstage_admin.fix_actions import FixActions
 from lanstage_admin.fix_engine import FixEngine
 from lanstage_admin.fix_store import MemoryFixStore
 from lanstage_admin.health import HealthWatch
 from lanstage_admin.parts_api import PARTS, PartsApi
-from lanstage_admin.platform_sign_in import Flags, Platform
+from lanstage_admin.platform_sign_in import Platform
 from lanstage_admin.profile import make_validator
 from lanstage_admin.service import Service
 
@@ -133,56 +132,6 @@ class StoreProbe:
 
 
 @dataclass
-class FakeDiscord:
-    """Discord's token and user endpoints; checks the PKCE verifier against the challenge."""
-
-    users: dict[str, dict[str, object]] = field(default_factory=dict)
-    challenges: dict[str, str] = field(default_factory=dict)
-    token_requests: list[dict[str, list[str]]] = field(default_factory=list)
-
-    def handler(self, request: httpx.Request) -> httpx.Response:
-        if request.url.path == "/api/v10/oauth2/token":
-            form = parse_qs(request.content.decode())
-            self.token_requests.append(form)
-            code = form["code"][0]
-            verifier = form["code_verifier"][0].encode()
-            digest = base64.urlsafe_b64encode(hashlib.sha256(verifier).digest()).rstrip(b"=")
-            if code not in self.users or self.challenges.get(code) != digest.decode():
-                return httpx.Response(400, json={"error": "invalid_grant"})
-            return httpx.Response(200, json={"access_token": f"at-{code}", "token_type": "Bearer"})
-        if request.url.path == "/api/v10/users/@me":
-            code = request.headers["authorization"].removeprefix("Bearer at-")
-            return httpx.Response(200, json=self.users[code])
-        return httpx.Response(404)
-
-
-@dataclass
-class FakeSuperadmins:
-    """The tenants module's superadmin record (`/internal/tenants/superadmins/…`, #1301): the
-    Discord ids in `flagged` are superadmins; `down` stops it answering."""
-
-    flagged: set[str] = field(default_factory=set)
-    recorded: list[tuple[str, str, str, bool]] = field(default_factory=list)
-    by_user: dict[str, Flags] = field(default_factory=dict)
-    down: bool = False
-
-    async def record(self, user_id: str, discord_id: str, name: str, mfa_enabled: bool) -> Flags:
-        if self.down:
-            raise httpx.ConnectError("tenants does not answer")
-        self.recorded.append((user_id, discord_id, name, mfa_enabled))
-        self.by_user[user_id] = Flags(discord_id in self.flagged, mfa_enabled)
-        return self.by_user[user_id]
-
-    async def flags(self, user_id: str) -> Flags:
-        if self.down:
-            raise httpx.ConnectError("tenants does not answer")
-        return self.by_user.get(user_id, Flags(False, False))
-
-    def remove(self, user_id: str) -> None:
-        self.by_user[user_id] = Flags(False, self.by_user[user_id].mfa_enabled)
-
-
-@dataclass
 class World:
     client: httpx.AsyncClient
     internal: httpx.AsyncClient
@@ -206,6 +155,7 @@ class World:
     audits: list[tuple[object, ...]] = field(default_factory=list)
     fixes: FixActions | None = None
     parts: FakeParts = field(default_factory=FakeParts)
+    theming: FakeTheming = field(default_factory=FakeTheming)
 
     def browser(self, session: str | None = None) -> httpx.AsyncClient:
         """Another browser, optionally holding a session cookie."""
@@ -291,6 +241,7 @@ def world(tmp_path: Path) -> World:
 
     watch = HealthWatch(Health("admin", "dev", {}), {}, clock=lambda: clock[0])
     tenants = FakeTenants()
+    theming = FakeTheming()
     screen = FakeScreen()
     parts = FakeParts()
     identity = ServiceIdentity("admin", SERVICE_KEY)
@@ -322,6 +273,9 @@ def world(tmp_path: Path) -> World:
         viewer=viewer,  # as main.py reads sessions: through the rights checker
         tenants_api=TenantsApi(
             "http://tenants", httpx.AsyncClient(transport=httpx.MockTransport(tenants.handler))
+        ),
+        theming_api=ThemingApi(
+            "http://theming", httpx.AsyncClient(transport=httpx.MockTransport(theming.handler))
         ),
         dev=dev,
         alerts=alerts,
@@ -363,6 +317,7 @@ def world(tmp_path: Path) -> World:
         audits,
         fixes,
         parts,
+        theming,
     )
 
 
