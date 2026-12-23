@@ -169,16 +169,24 @@ class Service:
         return await self._save(module, expected_version, {**old, **values}, actor)
 
     # profile
-    async def _document(self, zone: str | None) -> dict[str, Any]:
+    async def _document(self, zone: str | None, *, whole: bool = False) -> dict[str, Any]:
+        """The loaded record with the stored settings of its modules; `whole` (a copy that undoes
+        a load) names every module a profile can set instead, `{}` for one at its defaults: a load
+        writes only the modules its profile names, so only then does loading the copy back put
+        each part a later load set back where it was. A module outside the schema's list can't be
+        named in a profile, and no load ever changes it."""
         record = await self.store.get_profile()
         if record is None:
             raise NoProfile("no profile has been loaded yet")
         document = dict(record)
         settings: dict[str, Any] = {}
-        for module in record["modules"]:
+        modules = dict.fromkeys(record["modules"])
+        if whole:
+            modules |= dict.fromkeys(self.validator.schema["$defs"]["module"]["enum"])
+        for module in modules:
             _, values = await self.store.get_settings(module)
             values = with_zone(module, values, zone)
-            if values:
+            if values or whole:
                 settings[module] = values
         if settings:
             document["settings"] = settings
@@ -245,12 +253,12 @@ class Service:
         return data
 
     async def profile_zip(self, zone: str | None) -> bytes:
-        """The export's zip, without its event: the copy a load saves first (profile_copies.py)
-        is no save of the person's."""
-        return (await self._zip(zone))[1]
+        """The copy a load saves first (profile_copies.py): the export's zip, but whole (see
+        `_document`), and without its event, as it is no save of the person's."""
+        return (await self._zip(zone, whole=True))[1]
 
-    async def _zip(self, zone: str | None) -> tuple[dict[str, Any], bytes]:
-        document = await self._document(zone)
+    async def _zip(self, zone: str | None, *, whole: bool = False) -> tuple[dict[str, Any], bytes]:
+        document = await self._document(zone, whole=whole)
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(prof.write_profile_dir, staging, document, self.event_dir)

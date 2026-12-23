@@ -187,3 +187,28 @@ async def test_copies_need_the_profile_rights(
     assert r.status_code == 303 and r.headers["location"] == "/admin/sign-in"
     r = await world.browser(member).post(f"/admin/profile/copies/{file.stem}", headers=ORIGIN)
     assert r.status_code == 303 and r.headers["location"] == "/admin/sign-in"
+
+
+async def test_loading_the_copy_back_undoes_a_part_that_had_nothing_stored(
+    world: World, event: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    owner, _ = await owner_and_member(world, caplog)
+    browser = world.browser(owner)
+    await load(browser)
+    document = yaml.safe_load((event / "profile.yaml").read_text())
+    document["settings"]["bot"] = {"stats_window_hours": 5}
+    (event / "profile.yaml").write_text(yaml.safe_dump(document))
+    assert (await load(browser)).status_code == 303
+    with tenant_scope("demo"):
+        assert (await world.service.store.get_settings("bot"))[1] == {"stats_window_hours": 5}
+    page = (await browser.get("/admin/profile")).text
+    action = re.search(r'action="(/admin/profile/copies/[\w-]+)"', page)
+    assert action is not None
+    r = await browser.post(action[1], headers=ORIGIN)
+    assert "Discord bot settings" in r.text
+    token = re.search(r'name="staged" value="([\w-]+)"', r.text)
+    assert token is not None
+    r = await browser.post("/admin/profile/upload", data={"staged": token[1]}, headers=ORIGIN)
+    assert r.status_code == 303
+    with tenant_scope("demo"):
+        assert (await world.service.store.get_settings("bot"))[1] == {}
