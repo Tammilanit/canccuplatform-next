@@ -80,6 +80,10 @@ def test_screen_declaration_matches_the_contract() -> None:
         "spotlight_lead_minutes": (0, 30, 5),
         "milestone_minutes": (1, 30, 5),
         "tourney_hot_seconds": (0, 300, 60),
+        # The marks' limits (#1497, O7; modules/screen/src/compose/live-marks.ts).
+        "busy_mark_people": (2, 100, 5),
+        "rush_mark_people": (2, 500, 5),
+        "rush_mark_minutes": (2, 30, 10),
     }
     for key, (low, high, default) in bounded.items():
         assert (screen[key].type, screen[key].min, screen[key].max) == ("integer", low, high)
@@ -114,6 +118,17 @@ def test_screen_declaration_matches_the_contract() -> None:
     # The food box names an order's holder unless the event says not to (#643, L8).
     holders = screen["food_holder_names"]
     assert (holders.type, holders.default) == ("boolean", True)
+    # Each mark and each kind of milestone has its own switch, on by default (#1497, O7, U8).
+    switches = (
+        "busy_mark",
+        "rush_mark",
+        "milestone_online",
+        "milestone_hours",
+        "milestone_in_voice",
+        "milestone_game",
+    )
+    for key in switches:
+        assert (screen[key].type, screen[key].default) == ("boolean", True)
     assert set(screen) == set(bounded) | {
         "web_allowlist",
         "progress_bars",
@@ -126,6 +141,7 @@ def test_screen_declaration_matches_the_contract() -> None:
         "follow_the_day",
         "stage_art",
         "food_holder_names",
+        *switches,
     }
 
 
