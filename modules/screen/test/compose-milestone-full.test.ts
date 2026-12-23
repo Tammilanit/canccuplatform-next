@@ -96,6 +96,21 @@ describe("the milestone's full screen", () => {
     });
   });
 
+  it("names people in voice under the number, full screen (#1497)", () => {
+    const m = milestoneView([{ kind: "in_voice", value: 30, reached_at: REACHED }], at(5).getTime()).view; // prettier-ignore
+    const claim = milestoneClaim(facts(5, { milestone: m }));
+    expect(claim).toMatchObject({ id: "milestone:in_voice:30" });
+    expect(claim?.content.full).toMatchObject({ label: "in voice at once", tiles: [{ value: "50", label: "the next mark" }] }); // prettier-ignore
+  });
+
+  it("names the game under a game's number, full screen, as its card does (#1497)", () => {
+    const m = milestoneView([{ kind: "game", value: 20, subject: "Demo Racer", reached_at: REACHED }], at(5).getTime()).view; // prettier-ignore
+    expect(m).toMatchObject({ label: "of us in Demo Racer" });
+    const claim = milestoneClaim(facts(5, { milestone: m }));
+    expect(claim).toMatchObject({ id: "milestone:game:20" });
+    expect(claim?.content.full).toMatchObject({ label: "of us in Demo Racer", tiles: [{ value: "30", label: "the next mark" }] }); // prettier-ignore
+  });
+
   it("in its box: the reached line and a bar draining over the rest of its 5 minutes (r5-04)", () => {
     const m = { ...facts(0).milestone, since: "2026-12-11T14:00:00Z" };
     const box = viewOf("milestone", {}, facts(120, { milestone: m }));
