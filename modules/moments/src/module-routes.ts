@@ -14,6 +14,7 @@ import type { Answer } from "./idempotency.js";
 import { endEmergency, startEmergency } from "./routes.js";
 import { runningMoments, titleOf } from "./store.js";
 import type { Binding, Source } from "./store.js";
+import { momentsOn } from "./switch.js";
 import { noteTenant } from "./tick.js";
 
 type Body = Record<string, unknown>;
@@ -79,6 +80,10 @@ export function internalRoutes(app: FastifyInstance, deps: AppDeps): void {
       if (ctx === null) throw new KitError("No such event.", { status: 404, code: "not_found" });
       if (ctx.status === "archived")
         throw new KitError(undefined, { status: 409, code: "event_archived" });
+      // Moments off (#745): refused, not queued, as a module's moment is of its moment and would be
+      // stale by the time Moments is on again; a module takes a refusal as "not shown".
+      if (!momentsOn(ctx))
+        throw new KitError("Moments is off for this event.", { status: 409, code: "feature_off" });
       const b = (request.body ?? {}) as Body;
       if (!isClass(b.class) || b.class === "emergency")
         throw invalid("`class` names a class; never the emergency.");

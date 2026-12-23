@@ -15,7 +15,7 @@ import os
 import secrets
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
-from typing import Literal, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 from .errors import KitError
 
@@ -225,3 +225,13 @@ def check_admin_access(
     if _from_venue(ctx, client_ip) or ip_in_cidrs(client_ip, prefixes):
         return
     raise AdminAccessRestricted("admin is reachable only from the venue or Tailscale")
+
+
+def modules_off(flags: Mapping[str, Any]) -> tuple[str, ...]:
+    """The modules an event's flags switch off: a part is on unless its `<module>.enabled` flag is
+    false (contracts/tenants.md, Feature flags; #745)."""
+    return tuple(k.removesuffix(".enabled") for k, v in flags.items() if _off(k, v))
+
+
+def _off(key: str, value: Any) -> bool:
+    return key.endswith(".enabled") and value is False

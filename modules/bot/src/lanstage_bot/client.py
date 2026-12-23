@@ -66,6 +66,12 @@ class DiscordClient:
         return {"status": status, "error_code": error_code, "since": iso(self._since)}
 
     @property
+    def gateway_ready(self) -> bool:
+        """Every shard ready, whatever the REST side says: a pause or a global 429 there still
+        leaves the live state following Discord, so the minute counts go on (#1507)."""
+        return bool(self._shards) and all(s.status == "ready" for s in self._shards)
+
+    @property
     def bot_user(self) -> dict[str, str] | None:
         return next((s.bot_user for s in self._shards if s.bot_user is not None), None)
 

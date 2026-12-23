@@ -3,6 +3,7 @@
  * properties) around its template drawn from the view-model, and the parts that tick on the device
  * between pushes: the clock's fields and the time left to a `<time datetime>`.
  */
+import { markAsOf } from "./as-of.js";
 import { embedWidget } from "@lanstage/ui";
 import type { EmbedOptions } from "@lanstage/ui";
 import { currentItem, drawMedia } from "./media.js";
@@ -71,6 +72,7 @@ export function drawWidget(
     el.dataset.art = (view.card_art as { generated?: unknown }).generated === true ? "generated" : "picture"; // prettier-ignore
   }
   if (type === "now_playing") markRowArt(el, view);
+  markAsOf(el, view);
   const footage = type === "tournament" ? drawFootage(view, media) : null;
   // The scoring frame's card or the live cycle's page holds it (#1089, r2-07, q7); elsewhere it
   // fills the phase behind.

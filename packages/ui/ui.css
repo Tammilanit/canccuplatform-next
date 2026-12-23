@@ -1296,6 +1296,22 @@
     color: var(--lanstage-ink-muted);
     font-size: var(--lanstage-text-sm);
   }
+  /* The Modules card (#745, sheet 04): each Now line starts with its part's dot; an off part's
+     row is dimmed in the muted ink, which keeps AA contrast; "Always on" stays one muted line,
+     also at 390 px. */
+  .lanstage-modules .lanstage-dot {
+    display: inline-block;
+    margin-inline-end: 0.5rem;
+    vertical-align: 0.0625rem;
+  }
+  .lanstage-modules__off {
+    color: var(--lanstage-ink-muted);
+  }
+  .lanstage-modules__always {
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
+    white-space: nowrap;
+  }
   /* Collections (amendment 3, docs/design/README.md): one auto-fill grid, three sizes. auto-fill,
      never auto-fit, so one or two items keep their width; min(100%, …) lets an item shrink in a
      box narrower than its minimum. A module never sets --lanstage-grid-min (the guard,
@@ -2750,6 +2766,13 @@
   .lanstage-notice--down {
     --lanstage-n: var(--lanstage-color-status-down);
     --lanstage-k: var(--lanstage-ink-down);
+  }
+  /* A notice keeps the kit's gap from the card text beside it (#745): a description after it,
+     which otherwise tucks up under the title by its negative margin, and a list before it, which
+     has no margin of its own; the paragraph after it already keeps 1em, the same gap. */
+  .lanstage-notice + .lanstage-card__desc,
+  .lanstage-checks + .lanstage-notice {
+    margin-block-start: var(--lanstage-gap);
   }
 
   /* Empty state: what is missing, why it matters, the one next step. */

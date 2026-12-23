@@ -13,6 +13,7 @@ import type { CountSource } from "./store.js";
 import type { Feed, StreamDeps } from "./feed.js";
 import { ENDS, RECHECKS, keepCount, rebuilds } from "./hub-events.js";
 import { gamesMoved } from "../compose/games-read.js";
+import { tourneyMoved } from "../compose/sources-tourney.js";
 
 export const COALESCE_MS = 100;
 /**
@@ -92,6 +93,8 @@ export class PushHub {
   handleEvent(event: Event): void {
     if (event.source === "tenants") this.deps.tenantChanged(event);
     const tenant = event.tenant;
+    // Before the zones rebuild for it: they read the tournament again (sources-tourney.ts).
+    if (tenant !== undefined && event.type.startsWith("tournament.")) tourneyMoved(tenant);
     if (tenant !== undefined && (event.source === "bot" || event.source === "notify")) {
       void this.countsMoved(tenant, event);
       return;

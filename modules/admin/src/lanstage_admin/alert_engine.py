@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Collection, Mapping
 from dataclasses import replace
 from datetime import datetime, time, timedelta
 from functools import partial
@@ -27,7 +27,7 @@ from lanstage_kit.envelope import parse_envelope
 
 from .alert_clients import LiveEvent
 from .alert_delivery import Delivery, DeliveryStore, MemoryDeliveryStore
-from .alert_facts import PartWatch, fold_zones, storage_fact
+from .alert_facts import PartWatch, fold_zones, showing, storage_fact
 from .alert_rules import Context, Fact, Incident, Mute, Outcome, Timing, ack, mute, step
 from .alert_settings import storage_mark, timing_of
 from .alert_store import AlertStore, Scope
@@ -149,6 +149,8 @@ class AlertEngine:
         self.webhooks = Webhooks(MemoryWebhookStore(), None)
         self.bot_purposes: Purposes | None = None
         """Alert settings' channel and role as the bot names them (alert_where.py); main.py's."""
+        self.off: Callable[[str], Awaitable[Collection[str]]] | None = None
+        """The parts switched off for an event (#745): app.py's, from the event's flags."""
 
     async def in_window(self, scope: Scope) -> bool:
         live = await self.others.live()
@@ -182,12 +184,22 @@ class AlertEngine:
         for tenant in sorted(tenants):
             try:
                 timing = timing_of(await self.settings(tenant))
-                facts = {**await self.store.facts(tenant), **await self._extra(tenant)}
-                await self._step(tenant, partial(fold_zones, facts), timing, {}, now)
+                off = await self._off(tenant)
+                found = {**await self.store.facts(tenant), **await self._extra(tenant)}
+                facts = showing(found, off)
+                await self._step(tenant, partial(fold_zones, facts), timing, {}, now, off)
                 await self._flush(tenant)
             except Exception:
                 # One event's trouble never holds the others' alerts.
                 log.exception("alerts of an event failed", extra={"tenant": tenant})
+
+    async def _off(self, tenant: str) -> Collection[str]:
+        """Nothing is off while the switches cannot be read: no alert is lost to tenants down."""
+        try:
+            return () if self.off is None else await self.off(tenant)
+        except Exception:
+            log.warning("module switches unread", extra={"tenant": tenant})
+            return ()
 
     async def _extra(self, scope: Scope) -> Mapping[str, Fact]:
         return {} if self.extra is None else await self.extra(scope)
@@ -214,8 +226,9 @@ class AlertEngine:
         timing: Timing,
         grace: Mapping[str, datetime],
         now: datetime,
+        off: Collection[str] = (),
     ) -> None:
-        open_incidents = await self.store.open_incidents(scope)
+        open_incidents = showing(await self.store.open_incidents(scope), off)
         facts = fold(set(open_incidents))
         if not open_incidents and all(f.ok for f in facts.values()):
             return

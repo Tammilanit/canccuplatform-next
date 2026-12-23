@@ -8,6 +8,7 @@ import { InfoPagesClosed, NotSignedIn, checkInfoAccess, sessionIdFromCookie } fr
 import type { RightsChecker, SqlClient } from "@lanstage/kit";
 import { tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
+import { momentsOn } from "../switch.js";
 
 /** A guest the mode keeps out is refused; a signed-in person reads on, as Screen's hub read does. */
 async function checkHubReader(request: FastifyRequest, rights: RightsChecker): Promise<void> {
@@ -51,6 +52,9 @@ async function liveAnnouncements(c: SqlClient): Promise<Record<string, unknown>[
 export function liveRoute(app: FastifyInstance, deps: AppDeps): void {
   app.get("/api/moments/announcements/live", async (request) => {
     await checkHubReader(request, deps.rights);
+    // Off, Moments is gone from the hub too (#745). An announcement is never the emergency (that
+    // is a moment of its own class), so nothing here must outlast the switch.
+    if (!momentsOn(tenantOf(request))) return { announcements: [] };
     return deps.db.tenant(async (c) => ({ announcements: await liveAnnouncements(c) }));
   });
 }

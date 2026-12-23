@@ -167,6 +167,9 @@ const previewed = async (page) => {
 export const MOMENTS_PAGES = [
   ["moments-on-air", "/moments/on-air", DESK],
   ["moments-on-air-phone", "/moments/on-air", PHONE, { touch: true }],
+  // The Emergency page alone, which stays open while Moments is switched off (#745).
+  ["moments-emergency", "/moments/emergency", DESK],
+  ["moments-emergency-phone", "/moments/emergency", PHONE, { touch: true }],
   // The spotlight with the photo picker's thumbnails (mockup 04; #624).
   ["moments-spotlight", "/moments/spotlight", DESK],
   ["moments-spotlight-phone", "/moments/spotlight", PHONE, { touch: true }],

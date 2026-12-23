@@ -50,6 +50,7 @@ async function eventOf(request: FastifyRequest, deps: AppDeps): Promise<EventInf
     venue: e.venue?.name,
     shortName: e.short_name,
     description: e.description,
+    off: e.modules_off,
   };
 }
 

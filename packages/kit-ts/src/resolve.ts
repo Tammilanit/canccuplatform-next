@@ -5,7 +5,7 @@
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
-import type { TenantContext } from "./access.js";
+import { modulesOff, type TenantContext } from "./access.js";
 import type { Event } from "./bus.js";
 import { ConfigError } from "./config.js";
 import { KitError } from "./errors.js";
@@ -85,6 +85,8 @@ export interface PublicEvent {
   venue?: { id: string; name: string } | null;
   short_name?: string;
   description?: string;
+  /** The modules switched off for the event (#745), from the resolved context: never cached here. */
+  modules_off?: string[];
 }
 
 /** GET `url` with this Host header, as JSON; the global fetch() would drop the header. */
@@ -192,8 +194,17 @@ export class TenantResolver {
         this.events.delete(oldest);
       }
     }
-    if (event?.status !== "draft" || !cookie) return event;
-    return (await this.current(host, cookie)) ?? event;
+    if (event?.status === "draft" && cookie) event = (await this.current(host, cookie)) ?? event;
+    return event === null ? null : { ...event, modules_off: await this.off(host) };
+  }
+
+  /**
+   * The modules switched off on this host's event, from its resolved context (whose cache follows
+   * `tenants.flags.changed`); none while that does not answer, as with no flag saved.
+   */
+  private async off(host: string): Promise<string[]> {
+    const found = await this.resolve(host).catch(() => null);
+    return found?.kind === "tenant" ? modulesOff(found.context.flags) : [];
   }
 
   private async current(host: string, cookie?: string): Promise<PublicEvent | null> {

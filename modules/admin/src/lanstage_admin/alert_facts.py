@@ -29,6 +29,20 @@ CAUSES = {"postgres": "Postgres", "valkey": "Valkey"}
 BOT_READY = frozenset({"ready", "rate_limited"})  # contracts/bot.md: rate limited still follows
 
 ZoneNames = Callable[[str], Awaitable[dict[str, str]]]
+# The parts an event can switch off whose facts come here, by subject (a fix's `fix:<subject>` as
+# its subject's): #745, #1383.
+SUBJECT_PARTS = {"screen": "screen", "zone": "screen", "bot": "bot"}
+
+
+def part_of(subject: str) -> str | None:
+    """The switchable part a fact or incident belongs to; None for one no switch reaches."""
+    return SUBJECT_PARTS.get(subject.removeprefix("fix:").partition(":")[0])
+
+
+def showing[T](found: Mapping[str, T], off: Collection[str]) -> dict[str, T]:
+    """`found` without the subjects of parts switched off for the event. Their facts stay stored
+    and their incidents open, hidden: on again, what still holds shows again and the rest closes."""
+    return {s: v for s, v in found.items() if part_of(s) not in off}
 
 
 def changed(was: Fact | None, now: Fact) -> Fact:

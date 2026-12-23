@@ -5,7 +5,7 @@ lanstage_kit.ui_views the other views from them; lanstage_kit.ui re-exports them
 from __future__ import annotations
 
 import html
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal, Protocol
@@ -53,6 +53,7 @@ MENU: dict[str, Any] = {
                     "href": "/notify/admin/topics",
                     "icon": "bell",
                     "rights": ["notify.topics.write", "notify.stats.read"],
+                    "module": "notify",
                 },
                 {
                     "id": "announce",
@@ -60,6 +61,7 @@ MENU: dict[str, Any] = {
                     "href": "/moments/announce",
                     "icon": "megaphone",
                     "rights": ["moments.announce"],
+                    "module": "moments",
                 },
                 {
                     "id": "food",
@@ -67,6 +69,7 @@ MENU: dict[str, Any] = {
                     "href": "/pizza/crew",
                     "icon": "food",
                     "rights": ["pizza.order.manage", "pizza.menu.write", "pizza.record.read"],
+                    "module": "pizza",
                 },
                 {
                     "id": "games",
@@ -79,6 +82,7 @@ MENU: dict[str, Any] = {
                         "games.notes.write",
                         "admin.settings.read",
                     ],
+                    "module": "games",
                 },
                 {
                     "id": "tournament",
@@ -86,6 +90,7 @@ MENU: dict[str, Any] = {
                     "href": "/tournament/crew",
                     "icon": "flag",
                     "rights": ["tournament.crew.manage", "tournament.settings.write"],
+                    "module": "tournament",
                 },
             ],
         },
@@ -104,6 +109,7 @@ MENU: dict[str, Any] = {
                         "screen.content.read",
                         "screen.bundle.write",
                     ],
+                    "module": "screen",
                 },
                 {
                     "id": "theme",
@@ -151,6 +157,7 @@ MENU: dict[str, Any] = {
                     "href": "/bot/",
                     "icon": "chat",
                     "rights": ["bot.connection.read"],
+                    "module": "bot",
                 },
                 {
                     "id": "integrations",
@@ -158,6 +165,7 @@ MENU: dict[str, Any] = {
                     "href": "/pizza/integrations",
                     "icon": "lock",
                     "rights": ["admin.integrations.write"],
+                    "module": "pizza",
                 },
             ],
         },
@@ -201,6 +209,8 @@ class EventInfo:
     """For narrow screens: the header on a phone (#782)."""
     description: str = ""
     """The poster text on the event's front door (#782)."""
+    off: tuple[str, ...] = ()
+    """The modules switched off for the event (`modules_off`): their pages leave the menu (#745)."""
 
     @classmethod
     def from_api(cls, body: Mapping[str, Any]) -> EventInfo:
@@ -228,20 +238,26 @@ def _may(item: Mapping[str, Any], viewer: Viewer) -> bool:
     return any(viewer.has(r) for r in item["rights"])
 
 
-def menu_for(viewer: Viewer) -> list[dict[str, Any]]:
-    """The menu's groups with only the pages this person may open; empty groups are left out."""
+def menu_for(viewer: Viewer, off: Collection[str] = ()) -> list[dict[str, Any]]:
+    """The menu's groups with only the pages this person may open, less the pages of the modules
+    `off` names; empty groups are left out."""
     groups = [
-        {"label": g["label"], "items": [i for i in g["items"] if _may(i, viewer)]}
+        {
+            "label": g["label"],
+            "items": [i for i in g["items"] if _may(i, viewer) and i.get("module") not in off],
+        }
         for g in MENU["groups"]
     ]
     return [g for g in groups if g["items"]]
 
 
-def bar_for(viewer: Viewer, archived: bool = False) -> list[dict[str, Any]]:
+def bar_for(
+    viewer: Viewer, archived: bool = False, off: Collection[str] = ()
+) -> list[dict[str, Any]]:
     """The bottom bar's slots this person may open, in order: id, label, href, icon and the
     label under 360 px; Quick add is `quick_add`. An archived event changes nothing, so its bar
     has no Quick add (sheets 2 and 8)."""
-    pages = {i["id"]: i for g in menu_for(viewer) for i in g["items"]}
+    pages = {i["id"]: i for g in menu_for(viewer, off) for i in g["items"]}
     slots = []
     for slot in MENU["bar"]:
         if slot["id"] == "quick_add" and archived:

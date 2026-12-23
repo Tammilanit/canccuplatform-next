@@ -42,6 +42,11 @@ export interface ConsumerDeps {
   timeZoneOf?: (tenant: string) => Promise<string>;
   /** The tick's scene pace: an agenda read that failed here is the tick's to read again. */
   scenes?: SceneTicker;
+  /**
+   * The event's flag `moments.enabled` (on without it, #745): off, no rule, story, scene or photo
+   * sound starts; what ends a running moment still does, so one left on air ends on time.
+   */
+  momentsOn?: (tenant: string) => Promise<boolean>;
   /** The event's flag `pizza.enabled` (on without it): Food off starts no Food moment (#918). */
   foodOn?: (tenant: string) => Promise<boolean>;
   /**
@@ -80,6 +85,7 @@ export async function handleTenantEvent(deps: ConsumerDeps, e: Event): Promise<v
       : null;
   const timeZone = (await deps.timeZoneOf?.(e.tenant)) ?? "UTC";
   // Food off: an order's events still end its moments, but start none, as the bot posts nothing.
+  const on = (await deps.momentsOn?.(e.tenant)) !== false;
   const food = e.source !== "pizza" || (await deps.foodOn?.(e.tenant)) !== false;
   const foodFull =
     e.type === "pizza.order.arrived" ? await deps.foodFullMinutes?.(e.tenant).catch(() => undefined) : undefined; // prettier-ignore
@@ -104,24 +110,26 @@ export async function handleTenantEvent(deps: ConsumerDeps, e: Event): Promise<v
       // A new photo's sound is a Moments cue (contracts/screen.md, A new photo); Screen draws its
       // pop. One container decides it, else each would log it (#657).
       const id = e.data.photo_id;
-      if (await deps.engine.sound?.claim(e.id))
+      if (on && (await deps.engine.sound?.claim(e.id)))
         await deps.engine.fireCue(
           c,
           { cue: CREW_CUES.photo, zones: [], key: `photo:${id}`, source: id },
           now,
         );
-      await storyEvent({ c, engine: deps.engine, now }, e);
+      // Off, the photo still counts toward the stories' milestones, but starts no story.
+      await storyEvent({ c, engine: deps.engine, now }, e, on);
     } else if (e.source !== "screen") {
       // An archived event is read-only (E10): no rule starts or renews a moment on it.
       if (await isArchived(c, e.tenant as string)) return;
       if (agenda !== null) await storeAgenda(c, agenda);
       scenes = (await recordFact(c, e)) || agenda !== null;
       const touched = await recordSource(c, e);
-      await applyRules(c, deps.engine, e, now, food, foodFull);
-      await storyEvent({ c, engine: deps.engine, now }, e, food);
+      await applyRules(c, deps.engine, e, now, food, foodFull, on);
+      await storyEvent({ c, engine: deps.engine, now }, e, food && on);
       if (touched !== null) await refreshBound(c, deps.engine, touched, now);
     }
-    if (scenes) await evaluateScenes(c, deps.engine.outbox, { timeZone, now });
+    // Off, the zones keep the scene they had; the tick puts them in theirs again once it is on.
+    if (scenes && on) await evaluateScenes(c, deps.engine.outbox, { timeZone, now });
   });
   await deps.flush();
 }

@@ -11,6 +11,7 @@ import type { Sources } from "../compose/sources.js";
 import type { Db } from "../db.js";
 import type { Kv } from "../kv.js";
 import type { Fanout } from "../push/store.js";
+import { screenOn } from "../switches.js";
 import type { BundleStore } from "./bundles.js";
 import { announcePin, changePin, lockPin, readPin, restoreOf, sameEnd } from "./store.js";
 import type { PinRow } from "./store.js";
@@ -66,8 +67,9 @@ export function pinTickRunner(deps: PinTickDeps): () => Promise<void> {
     for (const tenant of tenants.filter(isTenantId)) {
       try {
         const ctx = await deps.tenantById(tenant);
-        // An archived event is read-only: its pin stays as it was.
-        if (ctx === null || ctx.status === "archived") continue;
+        // An archived event is read-only: its pin stays as it was. With Screen off it waits too,
+        // and is restored at the first tick once Screen is on again.
+        if (ctx === null || ctx.status === "archived" || !screenOn(ctx)) continue;
         await withTenant(tenant, async () => {
           if (await deps.kv.setIfAbsent(tenantKey("screen", "pin", "tick"), "1", CLAIM_MS)) {
             await expirePin(deps);

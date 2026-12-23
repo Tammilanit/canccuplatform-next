@@ -23,7 +23,7 @@ import httpx
 from lanstage_kit import Event, ServiceIdentity, current_tenant
 from lanstage_kit.access import TenantContext
 
-from . import attachments, store
+from . import attachments, enabled, store
 from .deps import Deps
 from .discord_api import DiscordRefused
 from .framework import Refused, Unreachable
@@ -174,7 +174,7 @@ async def on_tournament(d: Deps, event: Event) -> None:
     if event.tenant is None or event.type != "tournament.scoring.started":
         return
     ctx = await d.tenants.by_id(event.tenant)
-    if ctx is None or ctx["status"] == "archived" or not ctx["flags"].get(FLAG, False):
+    if ctx is None or not enabled.serving(ctx) or not ctx["flags"].get(FLAG, False):
         return
     await ask(d, ctx, str(event.data.get("session_id") or ""))
 

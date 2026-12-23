@@ -252,13 +252,15 @@ export async function applyRules(
   food = true,
   /** "Pizza is here"'s full screen, minutes (Screen's `food_full_minutes`, #1184). */
   foodFullMinutes?: number,
+  /** Moments on (`moments.enabled`, #745): off, every rule only ends its moments. */
+  on = true,
 ): Promise<void> {
   const rules = await loadRules(c);
   // A preset on for the event shows the same happening: its rule is off (SD6, WD2).
   const shownByPreset = rulesOff((await loadStories(c)).stories, e.type);
   const pizza = rules.find((r) => r.rule_id === "pizza");
   if (pizza !== undefined)
-    await pizzaMoments(c, engine, e, now, food ? pizza : { ...pizza, enabled: false }, foodFullMinutes); // prettier-ignore
+    await pizzaMoments(c, engine, e, now, food && on ? pizza : { ...pizza, enabled: false }, foodFullMinutes); // prettier-ignore
   for (const def of RULES) {
     const s = rules.find((r) => r.rule_id === def.id);
     if (s === undefined || def.own === true) continue;
@@ -269,7 +271,7 @@ export async function applyRules(
       const m = await lockRunningByKey(c, `${def.id}:${def.ref(e.data)}`);
       if (m !== null) await engine.end(c, m, "source_ended", null, now);
     }
-    if (!s.enabled || takenOver || !def.on.includes(e.type)) continue;
+    if (!on || !s.enabled || takenOver || !def.on.includes(e.type)) continue;
     if (def.applies?.(e.data) === false) continue;
     const ref = def.ref(e.data);
     await engine.request(

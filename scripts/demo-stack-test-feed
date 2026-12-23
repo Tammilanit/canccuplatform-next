@@ -1,0 +1,26 @@
+# shellcheck shell=bash
+# The demo feed's test of scripts/demo-stack-test (#1493, O3), which sources this file after its
+# helpers (call, check, want, body_is) and its variables: scripts/demo-feed.mjs replays an evening
+# of the bot's counts and the tournament's standings on the demo event, and the main zone's Right
+# now draws its last minute live, without Discord.
+
+if want screen bot; then
+  # shellcheck disable=SC2329
+  feed_draws_live() {
+    local online
+    online=$(jq '.minutes[-1].presence.online' "$EVENT_DIR/live-feed.json") || return 1
+    # The screens' default zones exist once Studio has read them.
+    food_local screen GET /api/screen/zones
+    status_is 200 || return 1
+    node scripts/demo-feed.mjs > "$TMP/body" || return 1
+    # Right now on the hall's main zone, as the hub reads it: the feed's last count, not late.
+    for _ in $(seq 30); do
+      call GET '/api/screen/now?zone=main' -H "cookie: $COOKIE"
+      body_is 200 "[.regions[].widgets[] | select(.widget == \"stats\") | .view
+        | select(.online == $online and .stale == false)] | length > 0" && return
+      sleep 2
+    done
+    return 1
+  }
+  check "${TESTS[50]}" feed_draws_live
+fi

@@ -67,6 +67,8 @@ export interface Override {
   covers: string[];
   /** Screen's tournament claim's tournament: a box tied to another one repeats nothing (D9). */
   covers_tournament?: string;
+  /** Moments' `origin` (#745): `emergency` for the emergency and the "All clear" that ends it. */
+  origin: string | null;
 }
 
 export interface Effect {
@@ -235,6 +237,7 @@ export function overrideOf(v: unknown): Override | null {
     // An event carries `source`; a stored override is the parsed shape, with `source_module`.
     source_module: sourceField(v, "module"),
     source_ref: sourceField(v, "ref"),
+    origin: typeof v.origin === "string" ? v.origin : null,
   };
 }
 

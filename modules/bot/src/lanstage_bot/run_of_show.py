@@ -15,6 +15,7 @@ from typing import Any
 from lanstage_kit import Event
 from lanstage_kit.access import TenantContext
 
+from . import enabled
 from .clock import hhmm
 from .deps import Deps
 from .food import board_changed
@@ -138,5 +139,6 @@ async def on_agenda(d: Deps, event: Event) -> None:
     if event.type.startswith(("agenda.item.", "agenda.items.", "agenda.kind.")):
         async with d.db.tenant(event.tenant) as conn:
             await board_changed(conn)
-    if _wanted(event):
+    # The board still learns of the change, so the bot on again shows it as it is (#745).
+    if _wanted(event) and enabled.on(ctx):
         await _post(d, ctx, event)

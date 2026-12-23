@@ -22,6 +22,12 @@ TEXTS: dict[str, dict[str, str]] = {
         "en": "This event has ended; the bot does nothing more here.",
         "fi": "Tämä tapahtuma on päättynyt; botti ei tee täällä enää mitään.",
     },
+    "bot_off": {
+        "en": "The bot is switched off at this event. Ask the crew; its commands go away within"
+        " a minute.",
+        "fi": "Botti on kytketty pois tästä tapahtumasta. Kysy crew'lta; sen komennot poistuvat"
+        " minuutin kuluessa.",
+    },
     "feature_off": {
         "en": "{command} is not on at {event}. Ask the crew; the command goes away within a"
         " minute.",

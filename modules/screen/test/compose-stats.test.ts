@@ -203,8 +203,10 @@ describe("statsView", () => {
     expect(highest).toBe(14);
   });
 
-  it("leaves the counts out once the bot has gone quiet for three intervals", () => {
-    expect(statsView([at(4, 200)], null, "UTC", T0)).toBeNull();
+  it("keeps the counts for 15 minutes after the bot went quiet, then leaves them out (#1493)", () => {
+    // Late numbers stay, dimmed with their time (fresh.ts); past 15 minutes they go.
+    expect(statsView([at(14, 200)], null, "UTC", T0)).toMatchObject({ online: 200 });
+    expect(statsView([at(16, 200)], null, "UTC", T0)).toBeNull();
   });
 });
 
@@ -321,15 +323,16 @@ describe("readStats", () => {
     expect(notify.reads).toBe(2);
   });
 
-  it("says when the latest count stops being live, so a stopped bot's numbers go then", async () => {
+  it("says when the latest count stops being drawn, so a stopped bot's numbers go then", async () => {
     const kv = new MemoryKv(() => T0);
-    // Counted a minute ago, every 60 s: live for three intervals, until 2 minutes from now.
+    // Counted a minute ago: drawn for 15 minutes from it (#1493), until 14 minutes from now.
     await keepPresence(kv, "alpha", at(1, 212));
     const read = (now: number) =>
       withTenant("alpha", () => readStats(kv, noSources, "alpha", "UTC", now));
     const live = await read(T0);
     expect(live.view).toMatchObject({ online: 212 });
-    expect(live.changesAt).toBe(T0 + 2 * MIN + 1);
-    expect(await read(T0 + 2 * MIN + 1)).toEqual({ view: null, changesAt: null });
+    expect(live.changesAt).toBe(T0 + 14 * MIN + 1);
+    expect((await read(T0 + 14 * MIN)).view).toMatchObject({ online: 212 });
+    expect(await read(T0 + 14 * MIN + 1)).toEqual({ view: null, changesAt: null });
   });
 });

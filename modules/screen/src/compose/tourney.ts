@@ -270,6 +270,7 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
     source_ref: id,
     covers: coversOf(phase),
     ...(typeof tournament?.id === "string" ? { covers_tournament: tournament.id } : {}),
+    origin: null,
   };
 }
 

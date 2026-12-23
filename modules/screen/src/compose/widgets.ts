@@ -14,6 +14,7 @@ import { wallKey, wallSettings } from "./photos.js";
 import { tourneyFields } from "./tourney.js";
 import { sessionFields, struckFor, struckRows } from "./tourney-boxes.js";
 import { hotGameFields, namesOf } from "./hot-game.js";
+import { freshFields, isLate } from "./fresh.js";
 
 export type { ZoneFacts } from "./facts.js";
 
@@ -342,11 +343,11 @@ export function viewOf(
   embed: string | null = null,
   unitsWide = SCREEN_UNITS_WIDE,
 ): View {
-  const found = fields(type, props, facts, embed, unitsWide);
+  const found = freshFields(type, fields(type, props, facts, embed, unitsWide), facts);
   return {
     ...(found ?? {}),
     qr: found === null ? null : qrFor(type, props, facts),
-    stale: isStale(type, facts),
+    stale: isStale(type, facts) || (found !== null && isLate(type, facts)),
     empty: found === null,
   };
 }

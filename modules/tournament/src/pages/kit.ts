@@ -98,6 +98,7 @@ export async function eventOf(
     venue: e.venue?.name,
     shortName: e.short_name,
     description: e.description,
+    off: e.modules_off,
   };
 }
 

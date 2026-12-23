@@ -68,13 +68,15 @@ export function topGamesView(answer: BotGameHours): Record<string, unknown> | nu
  * The bot's answer at `nowMs`, read in the event's tenant context: again once a minute old, kept
  * for 5 minutes while the bot does not answer. `changesAt`: the next re-read, so a zone that
  * draws the top games is built again then. `fromMs`: from when the statistics count
- * (countsFromMs), from the last answer heard even once it is no longer drawn (#960).
+ * (countsFromMs), from the last answer heard even once it is no longer drawn (#960). `keepMs`:
+ * how long the last answer is drawn while the bot does not answer (kept-read.ts, fresh.ts).
  */
 export async function readGameHours(
   kv: Kv,
   sources: Sources,
   tenant: string,
   nowMs: number,
+  keepMs?: number,
 ): Promise<{ answer: BotGameHours | null; changesAt: number | null; fromMs: number }> {
   const { answer, fresh, kept, retryAt } = await keptRead<BotGameHours>(
     kv,
@@ -87,8 +89,9 @@ export async function readGameHours(
     },
     (k) => nowMs - k.read_at >= GAME_HOURS_REREAD_MS,
     nowMs,
+    keepMs,
   );
-  const changesAt = keptChangesAt(kept, answer !== null, nowMs, GAME_HOURS_REREAD_MS, retryAt);
+  const changesAt = keptChangesAt(kept, answer !== null, nowMs, GAME_HOURS_REREAD_MS, retryAt, keepMs); // prettier-ignore
   if (answer !== null) {
     // An older bot's absent `counts_from` stays absent: null says it keeps no count at all.
     // A kept answer is never a defaulted one, so it says its reset.

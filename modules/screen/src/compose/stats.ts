@@ -11,12 +11,11 @@ import type { MessagesCount } from "./messages.js";
 import type { CountSource } from "../push/store.js";
 import type { Presence } from "./features.js";
 import type { Sources } from "./sources.js";
+import { BOT_GONE_MS } from "./fresh.js";
 
 const DAY_MS = 24 * 3600_000;
 export const TREND_WINDOW_MS = 10 * 60_000;
 export const TREND_HOLD_MS = 60_000;
-/** A count older than this many intervals no longer says who is online now. */
-const LIVE_INTERVALS = 3;
 export const CHECKINS_REREAD_MS = 10_000;
 /**
  * A kept check-in count older than this is read again at the next build: Notify also lowers its
@@ -190,14 +189,15 @@ export function hourlyOf<T extends Counted>(
     }));
 }
 
-/** The latest count of the last 24 hours while it is live (no older than three intervals). */
+/**
+ * The latest count of the last 24 hours while it may be drawn: 15 minutes, dimmed with its time
+ * past 2 (fresh.ts, #1493), so a late bot's numbers stay rather than empty the box.
+ */
 function latest(counts: readonly PresenceCount[], nowMs: number): PresenceCount | undefined {
   let last: PresenceCount | undefined;
   for (const c of counts)
     if (c.at > nowMs - DAY_MS && (last === undefined || c.at > last.at)) last = c;
-  const live =
-    last !== undefined && nowMs - last.at <= LIVE_INTERVALS * last.interval_seconds * 1000;
-  return live ? last : undefined;
+  return last !== undefined && nowMs - last.at <= BOT_GONE_MS ? last : undefined;
 }
 
 /**
@@ -371,10 +371,10 @@ export async function readStats(
   };
 }
 
-/** The first instant the latest count is no longer live, so a stopped bot's numbers go then. */
+/** The first instant the latest count is no longer drawn, so a stopped bot's numbers go then. */
 function liveUntil(counts: readonly PresenceCount[], nowMs: number): number | null {
   const last = latest(counts, nowMs);
-  return last === undefined ? null : last.at + LIVE_INTERVALS * last.interval_seconds * 1000 + 1;
+  return last === undefined ? null : last.at + BOT_GONE_MS + 1;
 }
 
 /**

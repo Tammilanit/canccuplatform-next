@@ -26,24 +26,11 @@ from .event_widgets import (
 )
 from .event_widgets import status as _status
 from .event_widgets import typed as _typed
+from .module_switch import modules_section
 from .pages import BASE
 from .zones import zone_groups, zone_label
 
 EVENT = f"{BASE}/event"
-# Always on (U4): the event cannot run without them, so they have no switch.
-ALWAYS_ON = (
-    ("agenda", "Run of show"),
-    ("admin", "Admin"),
-    ("tenants", "Sign-in"),
-    ("theming", "Look"),
-)
-# The others by the names the menu gives them; a `<module>.enabled` flag gives one a switch.
-OTHERS = (
-    ("screen", "Screens"),
-    ("notify", "Notifications"),
-    ("moments", "Moments"),
-    ("pizza", "Food"),
-)
 
 
 def _zones(current: str) -> str:
@@ -170,49 +157,7 @@ def access(session: Session, data: EventData, retry: Retry | None) -> str:
 
 
 def modules(session: Session, data: EventData, retry: Retry | None) -> str:
-    links = data.settings_links
-    head = _status(data, "modules", retry)
-    flags = data.flags
-    switches = dict(flags.get("flags", {})) if flags else {}
-    can = session.has("tenants.flags.write") and flags is not None
-    typed = _typed("modules", retry)
-    rows = []
-
-    def link(module: str) -> str:
-        href = links.get(module)
-        return f' · <a href="{esc(href)}">Settings</a>' if href else ""
-
-    for module, name in ALWAYS_ON:
-        rows.append(f"<li><strong>{esc(name)}</strong> · Always on{link(module)}</li>")
-    for module, name in OTHERS:
-        key = f"{module}.enabled"
-        if key not in switches:
-            rows.append(f"<li><strong>{esc(name)}</strong> · On{link(module)}</li>")
-        elif can:
-            # After a refusal the switches stay as the person left them (an unticked box is absent).
-            on = key in typed if typed else switches[key]
-            checked = " checked" if on else ""
-            rows.append(
-                f'<li><input class="lanstage-switch" type=checkbox role=switch id="mod-{module}" '
-                f'name="{esc(key)}" value="1"{checked}> <label for="mod-{module}">'
-                f"<strong>{esc(name)}</strong></label>{link(module)}</li>"
-            )
-        else:
-            state = "On" if switches[key] else "Off"
-            rows.append(f"<li><strong>{esc(name)}</strong> · {state}{link(module)}</li>")
-    listing = f'<ul class="lanstage-plain-list">{"".join(rows)}</ul>'
-    if flags is None:
-        head += notice("warn", "The module switches didn't answer.")
-    if not can:
-        return card("modules", "Modules", head + listing)
-    version = flags["flags_version"] if flags else 0
-    return card(
-        "modules",
-        "Modules",
-        head,
-        form=(f"{EVENT}/modules", version, listing),
-        version="flags_version",
-    )
+    return modules_section(session, data, retry, f"{EVENT}/modules")
 
 
 def organisers(session: Session, data: EventData, retry: Retry | None) -> str:

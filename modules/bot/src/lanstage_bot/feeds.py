@@ -18,7 +18,7 @@ from typing import Any
 from lanstage_kit import require_tenant
 from lanstage_kit.access import TenantContext
 
-from . import counts
+from . import counts, enabled
 from .deps import Deps
 from .live import GuildLive, live_keys
 from .message_tracker import counts as message_counts
@@ -31,6 +31,10 @@ FLUSH_S = 5.0
 CLEARED_WHEN_OFF = ("bot.presence", "bot.voice", "bot.members")
 ASKED_WITH_MEMBERS = ("bot.members", "bot.presence")
 """The feeds a members request (op 8) brings whole: the members and their presences."""
+TRUSTED_AFTER = 2
+"""Good minutes in a row after the client was not ready before its counts are trusted again
+(E14, #1493): over the first one the snapshot and the members chunks refill the live state, so a
+count then would be a rush that is only the reconnect."""
 
 
 class Feeds:
@@ -51,6 +55,13 @@ class Feeds:
         self.in_guild: Callable[[str], bool] = lambda guild: False
         """Whether the client is in the guild (its router's `guilds`); set once the client
         exists."""
+        self.ready: Callable[[], bool] = lambda: True
+        """Whether the client's gateway is ready, every shard; set once the client exists."""
+        self._unready = False
+        """The client was not ready at some look in the minute going on."""
+        self._good = TRUSTED_AFTER
+        """Good minutes in a row: wholly ready ones, counted from the last that was not. Ticks
+        without `run` (a test's) start trusted; `run` starts from none."""
 
     async def _live(self, tenant: str) -> GuildLive:
         live = self._lives.get(tenant)
@@ -87,12 +98,13 @@ class Feeds:
         self, tenant: str, routes: dict[str, str]
     ) -> tuple[str, TenantContext] | None:
         """(its guild, its context) while this client serves the event, read fresh: its guild
-        is routed to this application and the event is there and not archived."""
+        is routed to this application and the event is there, not archived and has the bot on
+        (#745): switched off, its live state goes, and on again the guild is read anew."""
         guild = routes.get(tenant)
         if guild is None:
             return None
         ctx = await self.directory.context(tenant, fresh=True)
-        return None if ctx is None or ctx["status"] == "archived" else (guild, ctx)
+        return (guild, ctx) if ctx is not None and enabled.serving(ctx) else None
 
     async def _forget(self, tenant: str) -> None:
         """Archived, deleted, unbound or moved to another application: its live state goes and
@@ -120,9 +132,27 @@ class Feeds:
             except Exception:
                 log.exception("writing the live state of %s failed", tenant)
 
+    def watch(self) -> None:
+        """A look at the client, every few seconds and at each tick: a minute it was not ready
+        in, however briefly, is no good minute."""
+        if not self.ready():
+            self._unready = True
+
+    def _trusted(self) -> bool:
+        """Whether the minute that ended is counted (E14, contracts/bot.md, Counts): while the
+        client is not ready the live state stops following Discord, so its counts would show an
+        outage as an empty hall; and after it, only from the second good minute on."""
+        self.watch()
+        self._good = 0 if self._unready else self._good + 1
+        self._unready = False
+        return self._good >= TRUSTED_AFTER
+
     async def tick(self) -> None:
         """Count the minute that ended for every event this client serves."""
         now = self._d.now()
+        trusted = self._trusted()
+        if not trusted:
+            log.info("application %s: not counting the minute, the client was not ready", self._app)
         try:
             routes = await self.directory.guilds_of(self._app)
         except Exception:
@@ -130,11 +160,13 @@ class Feeds:
             return
         for tenant in {*routes, *self._lives}:
             try:
-                await self._tick(tenant, routes, now)
+                await self._tick(tenant, routes, now, trusted)
             except Exception:
                 log.exception("counting the minute of %s failed", tenant)
 
-    async def _tick(self, tenant: str, routes: dict[str, str], now: datetime) -> None:
+    async def _tick(
+        self, tenant: str, routes: dict[str, str], now: datetime, trusted: bool
+    ) -> None:
         served = await self._serves(tenant, routes)
         live = None if served is None else await self._live(tenant)
         if served is None or live is None or live.guild_id not in (None, served[0]):
@@ -148,9 +180,13 @@ class Feeds:
         for flag in CLEARED_WHEN_OFF:
             if not flags.get(flag, False):
                 live.clear(flag)
-        await counts.record(self._d, tenant, live.snapshot(), flags, now)
+        # An untrusted minute is no row and no event, never a zero: the next counted minute
+        # writes its messages as a minute the bot missed (counts.record), and folds the hours.
+        if trusted:
+            await counts.record(self._d, tenant, live.snapshot(), flags, now)
         await live.flush(self._d.keys, self._d.now())
-        await counts.fold(self._d, tenant, now)
+        if trusted:
+            await counts.fold(self._d, tenant, now)
 
     async def _seed(self, tenant: str, guild: str, live: GuildLive, flags: dict[str, bool]) -> None:
         """What the snapshot would have brought, for a guild bound after its snapshot came (a
@@ -177,14 +213,21 @@ class Feeds:
         self._fed[tenant] = fed & wanted
 
     async def run(self, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
+        # A start or a lease handover is a reconnect (E14, contracts/bot.md, Counts): this process
+        # watched neither the minute before nor all of the one it starts in, and the snapshot
+        # refills the live state over the next, so the first minute counted is the one after.
+        self._good = 0
         counted = None
         while True:
             await sleep(FLUSH_S)
+            self.watch()
             await self.flush()
             minute = counts.floor_minute(self._d.now())
             if minute != counted:
-                counted = minute
                 await self.tick()
+                if counted is None:
+                    self._unready = True
+                counted = minute
 
     def start(self) -> None:
         self._task = asyncio.create_task(self.run())
