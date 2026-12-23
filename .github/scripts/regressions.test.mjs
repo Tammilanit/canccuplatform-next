@@ -2,7 +2,7 @@
 // that each files one `regression` issue, or comments on the open one, against a fake `gh`.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { failuresOf, run } from "./regressions.mjs";
+import { dryRun, failuresOf, run } from "./regressions.mjs";
 import { fakeGh } from "./fake-gh.mjs";
 
 const T = "2026-11-16T02:31:07.1234567Z";
@@ -236,4 +236,85 @@ test("IGNORE as the weekly report builds it, with empty entries and spaces, leav
   });
   const got = run({ gh, env: { ...env, WORKFLOW: "weekly.yml", PER: "job", PREFIX: "weekly: ", IGNORE: ", screen-diff" } });
   assert.deepEqual(got.map((r) => r.name), ["weekly: screens (base)", "weekly: mutation-score"]);
+});
+
+// A job's log as the runners' `gh` (2.8x and later) treats it: it refuses a body holding terminal
+// escape sequences unless `--allow-escape-sequences` is passed (#1532). An older `gh` lacks the flag.
+const ESC = "\x1b";
+const COLOURED = log(`${ESC}[31mFAIL${ESC}[0m settings: ${ESC}[1mtimeout${ESC}[0m`, `${ESC}[2K  at page.goto`);
+function logsGh(gh, { knowsFlag = true } = {}) {
+  const wrapped = (args) => {
+    if (args[0] === "api" && /\/actions\/jobs\/\d+\/logs$/.test(args.at(-1))) {
+      const flag = args.includes("--allow-escape-sequences");
+      if (flag && !knowsFlag) throw new Error("unknown flag: --allow-escape-sequences");
+      const body = gh(args.filter((a) => a !== "--allow-escape-sequences"));
+      if (knowsFlag && !flag && body.includes(ESC)) throw new Error("the response contains terminal escape sequences");
+      return body;
+    }
+    return gh(args);
+  };
+  wrapped.writes = gh.writes;
+  return wrapped;
+}
+const shotsRepo = (logBody, jobs = [{ ...job(9, "demo-stack (shots screens-1)"), html_url: "https://github.com/o/r/actions/runs/77/job/9" }]) =>
+  fakeGh({
+    "repos/o/r/actions/runs/77/jobs": { jobs },
+    "repos/o/r/actions/jobs/9/logs": logBody,
+    "repos/o/r/actions/workflows/demo-stack.yml/runs": { workflow_runs: [] },
+    "repos/o/r/issues": [],
+  });
+
+test("a log holding escape sequences is read with the runners' gh, and the issue carries none of them", () => {
+  const gh = logsGh(shotsRepo(COLOURED));
+  assert.deepEqual(run({ gh, env }), [{ name: "settings", filed: 100 }]);
+  const body = arg(created(gh)[0], "--body");
+  assert.match(body, /FAIL settings: timeout\n {2}at page\.goto/);
+  assert.ok(!body.includes(ESC), "no escape sequence reaches the issue");
+});
+
+test("a gh that lacks --allow-escape-sequences still reads the log", () => {
+  const gh = logsGh(shotsRepo(COLOURED), { knowsFlag: false });
+  assert.deepEqual(run({ gh, env }), [{ name: "settings", filed: 100 }]);
+  assert.match(arg(created(gh)[0], "--body"), /FAIL settings: timeout/);
+});
+
+test("a log gh refuses still files the issue, under the job's name, with its link and that the log could not be read", () => {
+  const base = shotsRepo("unused");
+  const gh = (args) => {
+    if (/\/actions\/jobs\/9\/logs$/.test(args.at(-1))) throw new Error("Command failed: gh api …/logs");
+    return base(args);
+  };
+  gh.writes = base.writes;
+  assert.deepEqual(run({ gh, env }), [{ name: "demo-stack (shots screens-1)", filed: 100 }]);
+  const [issue] = created(gh);
+  assert.equal(arg(issue, "--title"), "regression: demo-stack (shots screens-1)");
+  const body = arg(issue, "--body");
+  assert.match(body, /\[demo-stack \(shots screens-1\)\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/77\/job\/9\)/);
+  assert.match(body, /log could not be read/);
+  assert.doesNotMatch(body, /```\n*```/, "no empty code block for a log that was not read");
+});
+
+test("a refused log of a job without html_url links the job under the run", () => {
+  const base = shotsRepo("unused", [job(9, "upgrade")]);
+  const gh = (args) => {
+    if (/\/logs$/.test(args.at(-1))) throw new Error("Command failed");
+    return base(args);
+  };
+  gh.writes = base.writes;
+  run({ gh, env: { ...env, PER: "job", PREFIX: "weekly: " } });
+  const body = arg(created(gh)[0], "--body");
+  assert.match(body, /\[upgrade\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/77\/job\/9\)/);
+  assert.match(body, /<!-- lanstage-regression: weekly: upgrade -->/);
+});
+
+test("a dry run reads the run but writes nothing, and prints the issue it would file", () => {
+  const gh = repo();
+  const printed = [];
+  const got = run({ gh: dryRun(gh, (line) => printed.push(line)), env });
+  assert.equal(got.length, 2);
+  assert.deepEqual(gh.writes, [], "no label, issue or comment is made");
+  const out = printed.join("\n");
+  assert.match(out, /would file: regression: PUT settings with the current version saves\n/);
+  assert.match(out, /\{"error":"internal"\}/, "with its body");
+  assert.match(out, /<!-- lanstage-regression: the push channel's latency -->/);
 });
