@@ -87,5 +87,6 @@ async function heatsProgress(c: SqlClient, l: Loaded) {
 /** `l`: the session the progress is about (the running one, else the latest played); else none. */
 export async function progressOf(c: SqlClient, l: Loaded | undefined) {
   if (l === undefined) return null;
-  return isBracket(l.s) ? bracketProgress(l) : heatsProgress(c, l);
+  // A bracket's rounds only while it runs; a bracket heat played is one of the heats.
+  return isBracket(l.s) && l.s.run?.state === "locked" ? bracketProgress(l) : heatsProgress(c, l);
 }

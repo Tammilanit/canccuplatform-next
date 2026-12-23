@@ -110,6 +110,22 @@ describe.skipIf(!DATABASE_URL)("the screens' read: heats, countdowns, correction
     expect((await feed()).progress).toMatchObject({ mode: "bracket", round: 1 });
   });
 
+  test("between heats, a bracket heat played last still gives the heats' progress", async () => {
+    const cup = await heat("Heat 1", 90, { mode: "team_best_of_n", team_size: 1, template: "single_elimination" }); // prettier-ignore
+    await signUp(w, cup.id, "p1", "p2", "p3", "p4");
+    await w.matches.lock(cup.run_id, true);
+    await w.matches.settle(cup.run_id);
+    await heat("Heat 2", 150);
+    expect((await feed()).progress).toMatchObject({
+      mode: "heats",
+      heat: 2,
+      heats: 2,
+      heats_done: 1,
+      heats_live: 0,
+      text: "Heat 2 of 2",
+    });
+  });
+
   test("a running bracket's progress comes before another tournament's heat locked earlier", async () => {
     const cup = await heat("Cup", 120, { mode: "team_best_of_n", team_size: 1, template: "single_elimination" }); // prettier-ignore
     const made = await w.call("lead", "POST", "/api/tournament/tournaments", { name: "Kids Cup" });
