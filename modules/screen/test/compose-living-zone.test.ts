@@ -126,6 +126,33 @@ describe.skipIf(!DATABASE_URL)("a living zone", () => {
     expect(await stored()).toEqual([]);
   });
 
+  it("plays the zone's own box settings in every shape, and none from another layout's", async () => {
+    const regions = { rail: { dwell_seconds: 33, idle: "blank" } };
+    const byLayout = { pulse: { hero: { pin: { widget: "clock" } } } };
+    await withTenant("alpha", () => h.db.tenant((c) => c.query(`UPDATE screen_zones SET regions = $1, regions_by_layout = $2 WHERE key = 'main'`, [regions, byLayout]))); // prettier-ignore
+    const views = async (at: number) => {
+      h.clock.now = at;
+      const z = await withTenant("alpha", () => composeZone(deps(), context("alpha"), "alpha.test", "main", undefined, true)); // prettier-ignore
+      return z === null ? [] : [z.views.landscape, z.views.portrait];
+    };
+    try {
+      const quiet = await views(T0);
+      await withTenant("alpha", () => h.db.tenant((c) => c.query(`DELETE FROM screen_zone_shapes`)));
+      items = [CUP];
+      const big = await views(T0);
+      expect([...quiet, ...big].map((v) => v.layout.id)).toEqual(["quiet", "quiet_portrait", "pulse", "pulse_portrait"]); // prettier-ignore
+      for (const v of [...quiet, ...big]) {
+        const rail = v.regions.find((r) => r.id === "rail");
+        expect(rail?.idle, v.layout.id).toBe("blank");
+        expect(rail?.widgets.map((w) => w.dwell_seconds), v.layout.id).toSatisfy((d: number[]) => d.length > 0 && d.every((s) => s === 33)); // prettier-ignore
+        const hero = v.regions.find((r) => r.role === "hero");
+        expect(hero?.widgets.map((w) => w.widget), v.layout.id).not.toEqual(["clock"]);
+      }
+    } finally {
+      await withTenant("alpha", () => h.db.tenant((c) => c.query(`UPDATE screen_zones SET regions = '{}', regions_by_layout = '{}' WHERE key = 'main'`))); // prettier-ignore
+    }
+  });
+
   it("draws the rule's shape at once when a held zone is let go, not the shape it stored before", async () => {
     items = [NIGHT];
     expect((await compose(T0)).landscape).toBe("quiet");
