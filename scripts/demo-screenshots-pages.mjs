@@ -36,6 +36,10 @@ export const PAGES = [
     [`${name}-phone`, path, PHONE],
   ]),
   ["settings-wide", "/admin/settings", WIDE],
+  // Beside the admin control room brief's sheets 07 and 09 at 1440 px (#748): the Event page with
+  // its language and look, and what a profile load replaces.
+  ["admin-event-wide", "/admin/event", WIDE],
+  ["profile-load-ask-wide", "/admin/profile/load", WIDE],
   // Every part's Settings form at both widths (#732): each kind of control is in one of them.
   // Screen's desktop form is SETTINGS_STATES' first shot. Food's is its own Settings tab (#747),
   // which the pizza group shoots.
@@ -55,7 +59,7 @@ export const PAGES = [
   ["agenda-quick-add-phone", "/agenda/add", PHONE],
   ["notify-new-topic", "/notify/admin/topics/new", DESK],
   ["check-in-phone", CHECK_IN, PHONE],
-  // Event profile (sheet 4): Load and Upload ask first.
+  // Event profile (sheet 4): Load and Upload ask first; Load names what it replaces (#748).
   ["profile-load-ask", "/admin/profile/load", DESK],
   ["profile-load-ask-phone", "/admin/profile/load", PHONE],
   ["profile-upload-ask", "/admin/profile/upload", DESK],

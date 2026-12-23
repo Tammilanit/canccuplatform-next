@@ -11,6 +11,7 @@ from lanstage_kit.rights import Session
 from lanstage_kit.ui import day_label, esc, local_time, notice, status_chip
 
 from .access_pages import ACCESS, ACCESS_SETTINGS, DEFAULTS, MISSING, READ_ONLY
+from .event_language import language_section, look_section
 from .event_storage import storage_section
 from .event_venue import venue_section
 from .event_widgets import (
@@ -217,7 +218,9 @@ def event_view(session: Session, data: EventData, retry: Retry | None = None) ->
     return "".join(
         (
             basics(session, data, retry),
+            language_section(session, data, retry),
             venue_section(session, data, retry),
+            look_section(),
             web(data),
             access(session, data, retry),
             modules(session, data, retry),

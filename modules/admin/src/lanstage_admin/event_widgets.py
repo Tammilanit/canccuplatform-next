@@ -55,6 +55,8 @@ class EventData:
     now: datetime | None = None
     confirm: tuple[list[str], Mapping[str, str]] | None = None
     """Parts being switched off and what was typed: the Modules card asks first (#745)."""
+    language: Any = None
+    """Admin's `language` setting (event_language.Language), None without admin's settings."""
 
 
 def status(data: EventData, key: str, retry: Retry | None) -> str:
