@@ -13,6 +13,7 @@ import logging
 import shutil
 import tempfile
 from collections.abc import Awaitable, Callable, Mapping
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +32,10 @@ SetZone = Callable[[str], Awaitable[None]]
 SettingsGuard = Callable[[int, dict[str, Any]], Awaitable[dict[str, Any]]]
 """What of a profile's admin settings (at that settings version) the person who loads it may
 store: the alert settings only with their right, audited (alert_api.guard_settings)."""
+
+LOAD_CHANGED: ContextVar[bool] = ContextVar("lanstage_admin_load_changed", default=False)
+"""Set once a load has begun to change the setup (#1528): a load that fails after that is no load
+that changed nothing, so the copies saved before it must stay (profile_copies.py)."""
 
 log = logging.getLogger("lanstage.admin")
 
@@ -251,6 +256,7 @@ class Service:
         zone = document.get("settings", {}).get(ZONE_MODULE, {}).get(ZONE_KEY)
         if set_zone is not None and isinstance(zone, str):
             await set_zone(zone)
+        LOAD_CHANGED.set(True)
         for module, values in document.get("settings", {}).items():
             version, _ = await self.store.get_settings(module)
             if module == ZONE_MODULE and guard is not None:

@@ -135,3 +135,35 @@ async def test_the_copies_keep_their_limit_and_never_drop_this_load_s_two(
         ours = sorted(copied_rotation(f) for f in kept if not f.stem.startswith("2999"))
         assert ours == [saved, saved + 10]
         assert len(list(root.iterdir())) == 2 * KEEP
+
+
+@pytest.mark.parametrize("way", ["demo", "upload"])
+async def test_a_load_that_fails_after_it_replaced_the_folder_keeps_both_copies(
+    world: World,
+    event: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    way: str,
+) -> None:
+    """The event after the folder is replaced can't be sent: the setup and the folder are the
+    demo's already, so the copies are the only way back to the folder's save and the setup."""
+    owner, _ = await owner_and_member(world, caplog)
+    browser = world.browser(owner)
+    await load(browser)
+    await rotation(world, 30)
+    await save(browser)
+    await rotation(world, 40)
+    publish = world.service.bus.publish
+
+    async def down(type: str, *args: object, **kwargs: object) -> None:
+        if type == "admin.profile.loaded":
+            raise ConnectionError("the stream store is down")
+        await publish(type, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(world.service.bus, "publish", down)
+    with pytest.raises(ConnectionError):
+        await (start_from_demo(browser) if way == "demo" else upload(browser))
+    assert await rotation(world) == 15
+    kept = {of(f): f for f in copies(world)}
+    assert sorted(kept) == ["folder", "setup"] and len(copies(world)) == 2
+    assert copied_rotation(kept["folder"]) == 30 and copied_rotation(kept["setup"]) == 40

@@ -29,7 +29,7 @@ from lanstage_kit import KitError, tenant_file
 
 from . import profile as prof
 from .profile_stage import what_it_replaces
-from .service import Service
+from .service import LOAD_CHANGED, Service
 
 KEEP = 3
 FOLDER = "copies"
@@ -84,10 +84,13 @@ class Copies:
     ) -> AsyncIterator[list[Copy]]:
         """Save today's setup, then run the load of `before` inside; `replacing` is the folder
         that load puts in place of the event folder (an upload's, the demo's), whose save is then
-        kept too when it would be lost. Older copies make room only once the load succeeded: a
-        load that fails changed nothing, so its copies go instead. `before` None (a folder that
+        kept too when it would be lost. Older copies make room only once the load succeeded. A
+        load that fails before it changes anything (a refused file or time zone) drops its own
+        copies instead; one that fails later (a settings write, the folder's replacing, the event
+        after it) keeps them, as they are then the only way back. `before` None (a folder that
         holds no loadable profile, whose load fails at once) saves no copy."""
         saved: list[Copy] = []
+        changed = LOAD_CHANGED.set(False)
         try:
             if before is not None:
                 # The folder's first, so today's setup, the usual way back, tops the list.
@@ -97,9 +100,12 @@ class Copies:
                 saved += [copy] if copy else []
             yield saved
         except BaseException:
-            for copy in saved:
-                await asyncio.to_thread(self._drop, copy)
+            if not LOAD_CHANGED.get():
+                for copy in saved:
+                    await asyncio.to_thread(self._drop, copy)
             raise
+        finally:
+            LOAD_CHANGED.reset(changed)
         await asyncio.to_thread(self._prune, {c.id for c in saved})
 
     async def folder_at_risk(self, zone: str, replacing: Path) -> bool:
