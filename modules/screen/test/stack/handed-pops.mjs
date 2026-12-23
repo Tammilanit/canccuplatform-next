@@ -20,6 +20,8 @@ export const POP_VIEWS = [
   "milestone-calm",
   "milestone-full",
   "milestone-full-name",
+  "milestone-game",
+  "milestone-full-game",
   "photo-pop-over-hero",
   "next-chip",
   "food-arrived",
@@ -31,6 +33,8 @@ export const RAIL_HELD = [
   "milestone-calm",
   "milestone-full",
   "milestone-full-name",
+  "milestone-game",
+  "milestone-full-game",
   "food-arrived",
 ];
 
@@ -41,6 +45,9 @@ export const POP_DRAWN = {
   "milestone-full":
     ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
   "milestone-full-name":
+    ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
+  "milestone-game": ".lanstage-region--rail > .lanstage-widget--milestone .lanstage-widget__big",
+  "milestone-full-game":
     ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
   "photo-pop-over-hero": ".lanstage-region--hero > .lanstage-widget--photo_pop img",
   "food-arrived":
@@ -94,6 +101,14 @@ const milestoneFullName = () => {
   return { ...m, full: { ...m.full, tiles } };
 };
 
+/** One game's players (#1497, U8 A): the label names the game, full screen and in its box. */
+const GAME = { kind: "game", value: 20, value_text: "20", label: "of us in Demo Racer", text: "20 of us in Demo Racer" }; // prettier-ignore
+const milestoneFullGame = () => {
+  const m = milestoneFull();
+  const tiles = [m.full.tiles[0], { value: "212", label: "online now" }, { value: "30", label: "the next mark" }]; // prettier-ignore
+  return { ...m, ...GAME, full: { ...m.full, label: GAME.label, tiles } };
+};
+
 /** Frame r5-03's own counts and times (pvb-shots.mjs, `pvb-r5-03-milestone-full`). */
 const milestoneFrame = () => {
   const m = milestoneFull();
@@ -124,6 +139,7 @@ const milestoneFrameBox = () => {
 const BOX = {
   "milestone-party": () => ({ ...milestone(), until: inMs(180_000) }),
   "milestone-calm": () => ({ ...milestone(), until: inMs(180_000) }),
+  "milestone-game": () => ({ ...milestone(), ...GAME, until: inMs(180_000) }),
   "pvb-r5-04-milestone-box": milestoneFrameBox,
 };
 
@@ -131,6 +147,7 @@ const BOX = {
 const FULL = {
   "milestone-full": milestoneFull,
   "milestone-full-name": milestoneFullName,
+  "milestone-full-game": milestoneFullGame,
   "pvb-r5-03-milestone-full": milestoneFrame,
 };
 
