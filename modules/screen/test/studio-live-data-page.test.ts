@@ -3,9 +3,10 @@
  * feed (the bot's last counts, the run of show, the tournament's read, photos, playlists).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Event } from "@lanstage/kit";
 import { keepBotCount } from "../src/compose/fresh.js";
 import { keepPresence } from "../src/compose/stats.js";
-import { DATABASE_URL, SESSIONS, call, harness } from "./helpers.js";
+import { DATABASE_URL, SESSIONS, TENANTS, call, context, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
 describe.skipIf(!DATABASE_URL)("the Live data card", () => {
@@ -19,6 +20,7 @@ describe.skipIf(!DATABASE_URL)("the Live data card", () => {
     SESSIONS.crewlead = [...(SESSIONS.admin ?? []), "agenda.crew.read"];
     await call(h, "GET", "/api/screen/zones", { session: "admin" });
     await call(h, "GET", "/api/screen/zones", { session: "admin", host: "eta.test" });
+    await call(h, "GET", "/api/screen/zones", { session: "admin", host: "beta.test" });
   });
   afterAll(async () => {
     await h.close();
@@ -86,5 +88,24 @@ describe.skipIf(!DATABASE_URL)("the Live data card", () => {
     expect(editor.body).toMatch(/data-preview-sample[^>]*checked/);
     const plain = await call(h, "GET", "/admin/screen/zones/main", { host: "eta.test", session: "admin" }); // prettier-ignore
     expect(plain.body).not.toMatch(/data-preview-sample[^>]*checked/);
+  });
+
+  it("is past the setup checklist for an archived event, with no preview with sample data", async () => {
+    const status = (s: "live" | "archived") => {
+      TENANTS["beta.test"] = context("beta", { status: s });
+      h.tenants.handleEvent({ source: "tenants", tenant: "beta" } as Event);
+    };
+    h.sources.playing = { available: false, as_of: null, games: [] };
+    status("archived");
+    try {
+      const res = await page("admin", "beta.test");
+      expect(res.statusCode).toBe(200);
+      expect(res.body).toContain("Discord is not connected");
+      expect(res.body).toMatch(/\d+ problems?</);
+      expect(res.body).not.toContain("to fix");
+      expect(res.body).not.toContain("Preview with sample data");
+    } finally {
+      status("live");
+    }
   });
 });

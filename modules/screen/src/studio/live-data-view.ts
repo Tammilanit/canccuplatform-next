@@ -15,7 +15,7 @@ import { STUDIO } from "./views.js";
 import type { ViewContext, ZoneSummary } from "./views.js";
 
 export interface CardOptions {
-  /** The event runs: its count is of what is broken; before it, of everything to fix. */
+  /** The event runs or ran: its count is of what is broken; before it, of everything to fix. */
   live: boolean;
   /** The zone editor's sample preview, offered before the event; null: none to offer. */
   sampleHref: string | null;

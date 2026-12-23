@@ -37,6 +37,7 @@ const well = (o: Partial<LiveFacts> = {}): LiveFacts => ({
   tourney: { answered: true, lateSince: null },
   photos: { count: 3, lastAt: Date.parse("2026-12-05T17:31:00Z") },
   slideshow: { playlists: 1, idle: [], playing: 2 },
+  unread: new Set(),
   ...o,
 });
 
@@ -92,6 +93,42 @@ describe("the Live data list", () => {
   it("names only the late feed's boxes, and says since when they are hidden once gone", () => {
     const r = row(well({ bot: { presence: NOW - 10_000, voice: NOW - 40 * MIN, online: 214, available: null, hours: 6 } }), "discord"); // prettier-ignore
     expect(r?.meta).toBe("Voice rooms is hidden since 19:22.");
+  });
+
+  it("gives each feed its own line: one that sends nothing, one late beside one gone", () => {
+    const quiet = row(well({ bot: { presence: NOW - 10_000, voice: null, online: 214, available: null, hours: 6 } }), "discord"); // prettier-ignore
+    expect(quiet).toMatchObject({ tone: "down", title: "No voice count has come from Discord", meta: "Voice rooms stays empty." }); // prettier-ignore
+    expect(liveData(t, well({ bot: { presence: NOW - 10_000, voice: null, online: 214, available: null, hours: 6 } })).ok.map((r) => r.source)).toContain("discord"); // prettier-ignore
+    const mixed = liveData(t, well({ bot: { presence: NOW - 7 * MIN, voice: NOW - 40 * MIN, online: 214, available: null, hours: 6 } })); // prettier-ignore
+    expect(
+      mixed.rows.filter((r) => r.source === "discord").map((r) => `${r.title}: ${r.meta}`),
+    ).toEqual([
+      "Discord's presence counts have stopped: Now playing, Right now, Top games and Activity graph show the numbers from 19:40. They hide at 19:55.",
+      "Discord's voice counts have stopped: Voice rooms is hidden since 19:22.",
+    ]);
+    expect(mixed.ok.map((r) => r.source)).not.toContain("discord");
+  });
+
+  it("counts the graph by the feeds that are on, and leaves it out with none", () => {
+    const bot = { presence: null, voice: NOW - 5_000, online: null, available: null };
+    const flags = { "screen.photos": true, "bot.presence": false };
+    expect(row(well({ flags, bot: { ...bot, hours: 4 } }), "graph")).toBeUndefined();
+    expect(liveData(t, well({ flags, bot: { ...bot, hours: 4 } })).ok.find((r) => r.source === "graph")?.meta).toBe("4 hours counted"); // prettier-ignore
+    const none = liveData(t, well({ flags, bot: { ...bot, hours: null } }));
+    expect([...none.rows, ...none.ok].map((r) => r.source)).not.toContain("graph");
+  });
+
+  it("says a part it could not read can't be checked right now, and nothing else of it", () => {
+    const quiet = { presence: null, voice: null, online: null, available: null, hours: 0 };
+    const data = liveData(t, well({ bot: quiet, tourney: null, food: [], photos: { count: 0, lastAt: null }, slideshow: { playlists: 0, idle: [], playing: 0 }, unread: new Set(["bot", "stored", "tournament"]) })); // prettier-ignore
+    expect(data.rows.map((r) => `${r.tone}: ${r.title}: ${r.meta}`)).toEqual([
+      "info: Discord: It can't be checked right now.",
+      "info: Food orders: It can't be checked right now.",
+      "info: Tournament: It can't be checked right now.",
+      "info: Photos: It can't be checked right now.",
+      "info: Slideshow: It can't be checked right now.",
+    ]);
+    expect(data.off).toEqual([]);
   });
 
   it("says how long a young activity graph still collects", () => {

@@ -3,7 +3,7 @@
  * feed, read with the Live page every time static/studio.js reads it again. The bot is asked
  * itself only while it never counted, to tell a missing server from a bot that is down; the
  * tournament's read is the container's kept one (sources-tourney.ts). A part that cannot be read
- * leaves its line as if all were well, never an error page.
+ * is named in `unread`, and its line says it can't be checked right now, never an error page.
  */
 import { withTenant } from "@lanstage/kit";
 import type { TenantContext } from "@lanstage/kit";
@@ -12,6 +12,7 @@ import { feedLag } from "../compose/feed-lag.js";
 import type { FeedLag } from "../compose/feed-lag.js";
 import { loadFood } from "../compose/food.js";
 import { readBotCounted } from "../compose/fresh.js";
+import { readMessages } from "../compose/messages.js";
 import { playlistNow } from "../compose/playing.js";
 import type { Sources } from "../compose/sources.js";
 import { hourlyOf, readCounts } from "../compose/stats.js";
@@ -19,7 +20,7 @@ import { readTourney } from "../compose/tourney.js";
 import type { AgendaItem } from "../compose/widgets.js";
 import type { Db } from "../db.js";
 import type { Kv } from "../kv.js";
-import type { LiveFacts } from "./live-data.js";
+import type { LiveFacts, Part } from "./live-data.js";
 import type { ZoneSummary } from "./views.js";
 
 export interface LiveDataDeps {
@@ -35,14 +36,22 @@ async function readBot(
   ctx: TenantContext,
   nowMs: number,
 ): Promise<LiveFacts["bot"]> {
+  // The graph counts presence while its feed is on, else chat (stats.ts, presenceFacts).
+  const presenceOn = ctx.flags["bot.presence"] !== false;
+  const chatOn = !presenceOn && ctx.flags["bot.messages"] !== false;
   // prettier-ignore
-  const { presence, voice, counts } = await withTenant(ctx.tenant_id, async () => ({
+  const { presence, voice, counts, chat } = await withTenant(ctx.tenant_id, async () => ({
     presence: await readBotCounted(deps.kv, "presence"),
     voice: await readBotCounted(deps.kv, "voice"),
     counts: await readCounts(deps.kv, nowMs),
+    chat: chatOn ? await readMessages(deps.kv, nowMs) : [],
   }));
   const last = counts.reduce<(typeof counts)[number] | null>((a, c) => (a === null || c.at > a.at ? c : a), null); // prettier-ignore
-  const hours = hourlyOf(counts, (c) => c.online, ctx.time_zone, nowMs).length;
+  const hours = presenceOn
+    ? hourlyOf(counts, (c) => c.online, ctx.time_zone, nowMs).length
+    : chatOn
+      ? hourlyOf(chat, (c) => c.messages, ctx.time_zone, nowMs, true).length
+      : null;
   const silent = presence === null && voice === null && ctx.flags["bot.enabled"] !== false;
   const available = silent ? ((await deps.sources.botPlaying(ctx.tenant_id))?.available ?? null) : null; // prettier-ignore
   return { presence, voice, online: last?.online ?? null, available, hours };
@@ -110,10 +119,12 @@ export async function readLiveData(
   agenda: readonly AgendaItem[] | null,
   nowMs: number,
 ): Promise<LiveFacts> {
+  const unread = new Set<Part>();
   const failed =
-    <T>(part: string, fallback: T) =>
+    <T>(part: Part, fallback: T) =>
     (err: unknown): T => {
       deps.log?.warn({ err, part }, "the Live data list could not read a part");
+      unread.add(part);
       return fallback;
     };
   const [bot, stored, tourney] = await Promise.all([
@@ -121,5 +132,5 @@ export async function readLiveData(
     readStored(deps, ctx, zones, nowMs).catch(failed("stored", { food: [], photos: { count: 0, lastAt: null }, slideshow: { playlists: 0, idle: [], playing: 0 } })), // prettier-ignore
     readTournament(deps, ctx).catch(failed("tournament", null)),
   ]);
-  return { nowMs, timeZone: ctx.time_zone, flags: ctx.flags, bot, agenda, tourney, ...stored };
+  return { nowMs, timeZone: ctx.time_zone, flags: ctx.flags, bot, agenda, tourney, ...stored, unread }; // prettier-ignore
 }
