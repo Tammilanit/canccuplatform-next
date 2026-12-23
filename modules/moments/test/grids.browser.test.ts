@@ -85,6 +85,7 @@ function onAir(zones: number, inMain = 0): Html {
     canTake: true,
     canAnnounce: true,
     canEmergency: true,
+    allClearSeconds: 60,
     archived: false,
     scenes: html`<p>Main · Peak</p>`,
     stories: stories(),

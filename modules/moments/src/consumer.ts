@@ -164,17 +164,18 @@ export async function handleZoneReplay(deps: ConsumerDeps, e: Event): Promise<vo
 const TENANT_ID = /^[a-z][a-z0-9-]{2,31}$/;
 
 /**
- * Clone with an event (D22): the source's priorities, rules, scenes, announcement templates and stories
- * become the new event's, where it has none of its own yet (scenes it never saved count as
- * none). Never the history, the live moments, an announcement or a zone's scene. The tenants module checked the series and the caller before it
- * emitted `tenants.tenant.cloned`; the event comes at least once, so the copy is idempotent.
+ * Clone with an event (D22): the source's priorities with their airtime and times (#1490), rules,
+ * scenes, announcement templates and stories become the new event's, where it has none of its own
+ * yet (scenes it never saved count as none). Never the history, the live moments, an announcement
+ * or a zone's scene. The tenants module checked the series and the caller before it emitted
+ * `tenants.tenant.cloned`; the event comes at least once, so the copy is idempotent.
  */
 async function cloneFrom(db: Db, source: string, target: string): Promise<void> {
   await db.global(async (c) => {
     // The app role is bound by RLS: each side is read and written with its own tenant set.
     await c.query(`SELECT set_config('lanstage.tenant', $1, true)`, [source]);
     const priorities = (
-      await c.query(`SELECT event_order, zone_orders FROM moments_priorities`, [])
+      await c.query(`SELECT event_order, zone_orders, airtime, times FROM moments_priorities`, [])
     ).rows;
     const rules = (await c.query(`SELECT rule_id, settings FROM moments_rules`, [])).rows;
     const scenes = (await c.query(`SELECT scenes FROM moments_scenes`, [])).rows;
@@ -185,9 +186,9 @@ async function cloneFrom(db: Db, source: string, target: string): Promise<void> 
     await c.query(`SELECT set_config('lanstage.tenant', $1, true)`, [target]);
     for (const p of priorities) {
       await c.query(
-        `INSERT INTO moments_priorities (event_order, zone_orders, revision) VALUES ($1, $2, 0)
-         ON CONFLICT DO NOTHING`,
-        [p.event_order, p.zone_orders],
+        `INSERT INTO moments_priorities (event_order, zone_orders, airtime, times, revision)
+         VALUES ($1, $2, $3, $4, 0) ON CONFLICT DO NOTHING`,
+        [p.event_order, p.zone_orders, p.airtime, p.times],
       );
     }
     for (const r of rules) {
