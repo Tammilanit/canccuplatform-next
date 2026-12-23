@@ -132,6 +132,7 @@ export const SCHEDULE_EN = {
   "at.every": "every {days} {start}\u2013{end}",
   "at.every_day": "every day {start}\u2013{end}",
   "at.layout": "layout: {layout}",
+  "at.plays_layout": "Layout: {layout}",
   "at.beat": "{playlist} ({rule})",
   "at.beats": "It wins over {list}.",
   "at.alone": "No other window wants this time.",

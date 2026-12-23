@@ -312,6 +312,23 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
       }
     });
 
+    it("names the layout that plays: a living zone's as Living, a zone saved before it as it reads now", async () => {
+      const store = (layout: string | null, known: boolean, regions: object = {}) => withTenant("alpha", () => h.db.tenant((c) => c.query(`UPDATE screen_zones SET layout_id = $1, living_known = $2, regions = $3 WHERE key = 'main'`, [layout, known, regions]))); // prettier-ignore
+      const said = async () => card(await at("at_day=2026-01-01&at=20:00"));
+      const before = (await withTenant("alpha", () => h.db.tenant((c) => c.query(`SELECT layout_id, living_known, regions FROM screen_zones WHERE key = 'main'`)))).rows[0] as { layout_id: string | null; living_known: boolean; regions: object }; // prettier-ignore
+      try {
+        await store("living", true);
+        expect(await said()).toContain("Layout: Living");
+        await store(null, false);
+        expect(await said()).toContain("Layout: Living");
+        // A box set by hand holds the zone's layout: `null` still draws Pulse, named One big.
+        await store(null, false, { rail: { widgets: [{ widget: "clock" }] } });
+        expect(await said()).toContain("Layout: One big");
+      } finally {
+        await store(before.layout_id, before.living_known, before.regions);
+      }
+    });
+
     it("says every day for a window on all seven days, rather than listing them", async () => {
       const res = await page("/admin/screen/schedule?at_zone=cafe&at_day=2026-01-01&at=22:30", "content"); // prettier-ignore
       expect(card(tight(res.body))).toContain("prio 5 · every day 22:00–23:00");

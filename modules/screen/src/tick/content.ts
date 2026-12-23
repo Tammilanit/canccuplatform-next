@@ -9,6 +9,7 @@ import { activePushes, type ActivePush } from "../content/push.js";
 import type { BreakPlaylist } from "../playback/break-play.js";
 import type { BreakInput } from "../playback/breaks.js";
 import type { Assets, PlaybackPlaylist } from "../playback/timeline.js";
+import { changeOver } from "../zones-living.js";
 import type { AgendaTimes, ScheduleWindow } from "../schedule/winner.js";
 
 /** The playable facts of the assets named (kind, length, slides, health): `readAssets`. */
@@ -95,7 +96,8 @@ export async function loadContent(
   assets: AssetReader,
   nowMs: number,
 ): Promise<EventContent> {
-  const zones = await c.query("SELECT key, layout_id FROM screen_zones ORDER BY key");
+  // A zone saved before the living layout reads as it does now (zones-living.ts, changeOver).
+  const zones = await c.query("SELECT key, layout_id, regions, living_known FROM screen_zones ORDER BY key"); // prettier-ignore
   const views = await loadPlaylists(c);
   const playlists = new Map<string, PlaybackPlaylist>();
   const breakPlaylists: BreakPlaylist[] = [];
@@ -109,7 +111,7 @@ export async function loadContent(
   return {
     zones: zones.rows.map((r) => ({
       key: r.key as string,
-      layoutId: r.layout_id as string | null,
+      layoutId: changeOver(r as Parameters<typeof changeOver>[0]).layout_id,
     })),
     windows: await loadWindows(c),
     playlists,
