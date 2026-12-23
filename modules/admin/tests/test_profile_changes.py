@@ -9,10 +9,15 @@ from lanstage_admin.declarations import Setting
 from lanstage_admin.profile_changes import Setup, replaces
 
 DECLARED = {
-    "screen": [Setting("rotation_seconds", "integer", "Seconds per page")],
+    "screen": [
+        Setting("rotation_seconds", "integer", "Seconds per page"),
+        Setting("offline_after_seconds", "integer", "Screen offline after (seconds)", 45),
+        Setting("web_allowlist", "list", "Web pages allowed (https:// origins)", []),
+        Setting("ticker_appearance", "string", "Ticker look", "default"),
+    ],
     "pizza": [
-        Setting("ordering_open", "boolean", "Ordering open"),
-        Setting("settle_to_payer", "boolean", "Settle to the payer"),
+        Setting("ordering_open", "boolean", "Ordering open", True),
+        Setting("settle_to_payer", "boolean", "Settle to the payer", False),
     ],
     "admin": [
         Setting("timezone", "string", "Time zone"),
@@ -38,13 +43,13 @@ def rows(doc: dict[str, Any], now: Setup, **kw: Any) -> dict[str, str]:
 def test_a_setting_that_changes_is_named_under_its_part() -> None:
     doc = document(settings={"screen": {"rotation_seconds": 20}})
     now = setup(settings={"screen": {"rotation_seconds": 15}})
-    assert rows(doc, now) == {"Screens settings": "Seconds per page"}
+    assert rows(doc, now) == {"Screens settings": "Seconds per page: 15 becomes 20"}
 
 
 def test_a_setting_the_profile_leaves_out_goes_back_to_its_default_and_is_named() -> None:
     doc = document(settings={"pizza": {"ordering_open": True}})
-    now = setup(settings={"pizza": {"ordering_open": True, "settle_to_payer": False}})
-    assert rows(doc, now) == {"Food settings": "Settle to the payer"}
+    now = setup(settings={"pizza": {"ordering_open": True, "settle_to_payer": True}})
+    assert rows(doc, now) == {"Food settings": "Settle to the payer: on becomes off"}
 
 
 def test_settings_that_stay_the_same_are_not_listed() -> None:
@@ -55,10 +60,11 @@ def test_settings_that_stay_the_same_are_not_listed() -> None:
 
 def test_many_changed_settings_are_counted_past_three() -> None:
     labels = [f"key_{n}" for n in range(5)]
-    declared = {"screen": [Setting(k, "integer", f"Label {k[-1]}") for k in labels]}
+    declared = {"screen": [Setting(k, "integer", f"Label {k[-1]} (minutes)", 0) for k in labels]}
     doc = document(settings={"screen": {k: 1 for k in labels}})
     got = dict(replaces(doc, setup(), declared))
-    assert got == {"Screens settings": "Label 0, Label 1, Label 2 and 2 more"}
+    shown = "; ".join(f"Label {n}: 0 becomes 1 minutes" for n in range(3))
+    assert got == {"Screens settings": f"{shown} and 2 more"}
 
 
 def test_the_time_zone_says_what_it_becomes() -> None:
@@ -70,8 +76,8 @@ def test_the_time_zone_says_what_it_becomes() -> None:
 def test_alert_settings_are_kept_for_someone_without_the_alert_right() -> None:
     doc = document(settings={"admin": {"alerts_bot_offline": False, "language": "fi"}})
     now = setup(settings={"admin": {"alerts_bot_offline": True, "language": "en"}})
-    assert rows(doc, now, may_alerts=False) == {"Admin settings": "Language"}
-    both = "Language, Alert when the bot is offline"
+    assert rows(doc, now, may_alerts=False) == {"Admin settings": "Language: en becomes fi"}
+    both = "Language: en becomes fi; Alert when the bot is offline: on becomes off"
     assert rows(doc, now, may_alerts=True) == {"Admin settings": both}
 
 
@@ -107,3 +113,26 @@ def test_a_setting_at_its_default_is_no_change_whether_stored_or_not() -> None:
     left_out = document(settings={"admin": {}})
     now = setup(settings={"admin": {"language": "en"}})
     assert dict(replaces(left_out, now, declared)) == {}
+
+
+def test_a_plain_value_says_what_it_becomes_with_its_unit_once() -> None:
+    doc = document(settings={"screen": {"offline_after_seconds": 90}})
+    now = setup(settings={"screen": {"offline_after_seconds": 60}})
+    assert rows(doc, now) == {"Screens settings": "Screen offline after: 60 becomes 90 seconds"}
+
+
+def test_a_value_left_out_says_its_default_and_a_choice_says_its_value() -> None:
+    doc = document(settings={"screen": {"ticker_appearance": "broadcast"}})
+    now = setup(settings={"screen": {"offline_after_seconds": 60}})
+    assert rows(doc, now) == {
+        "Screens settings": "Screen offline after: 60 becomes 45 seconds; "
+        "Ticker look: default becomes broadcast"
+    }
+
+
+def test_a_list_or_a_long_text_is_named_without_its_values() -> None:
+    doc = document(settings={"screen": {"web_allowlist": ["https://a.example"]}})
+    assert rows(doc, setup()) == {"Screens settings": "Web pages allowed (https:// origins)"}
+    long = "A note far longer than anyone reads in a list of what a load replaces"
+    doc = document(settings={"screen": {"ticker_appearance": long}})
+    assert rows(doc, setup()) == {"Screens settings": "Ticker look"}

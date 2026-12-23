@@ -8,6 +8,7 @@ guard_settings), and the event folder, with the look and the sounds, becomes the
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -26,6 +27,11 @@ KEPT = (
     "in, scores and photos, and the settings of parts the profile does not name."
 )
 SHOWN = 3
+# A text value longer than this is named, not quoted: the row stays one line.
+LONG = 24
+# Units a number's label ends with, said after its new value instead.
+UNITS = {"seconds", "minutes", "hours", "percent"}
+UNIT = re.compile(r"^(.*) \((\w+)\)$")
 
 
 @dataclass(frozen=True)
@@ -38,15 +44,41 @@ class Setup:
     logo: bytes | None  # the file the loaded record's `logos.main` names
 
 
-def _labels(keys: Sequence[str], declared: Sequence[Setting]) -> str:
-    """The settings' labels in the declarations' order; past three, how many more."""
-    order = {s.key: (n, s.label) for n, s in enumerate(declared)}
-    named = [order.get(k, (len(order), k.replace("_", " ").capitalize())) for k in keys]
-    labels = [label for _, label in sorted(named)]
-    more = len(labels) - SHOWN
+def _plain(value: Any) -> str | None:
+    """A value as the question says it; None for what doesn't fit in a line (lists, long text)."""
+    if isinstance(value, bool):
+        return "on" if value else "off"
+    if isinstance(value, int | float):
+        return f"{value:g}"
+    if isinstance(value, str) and len(value) <= LONG:
+        return value or "empty"
+    return None
+
+
+def _change(key: str, setting: Setting | None, old: Any, new: Any) -> str:
+    """ "Screen offline after: 60 becomes 90 seconds"; only the label when a value isn't plain."""
+    label = setting.label if setting else key.replace("_", " ").capitalize()
+    before, after = _plain(old), _plain(new)
+    if before is None or after is None:
+        return label
+    unit = UNIT.match(label)
+    # The label's own unit ("(seconds)") goes once, after the new value.
+    if unit and unit[2] in UNITS and not isinstance(old, bool | str):
+        return f"{unit[1]}: {before} becomes {after} {unit[2]}"
+    return f"{label}: {before} becomes {after}"
+
+
+def _changes(
+    keys: Sequence[str], declared: Sequence[Setting], old: Mapping[str, Any], new: Mapping[str, Any]
+) -> str:
+    """What each setting becomes, in the declarations' order; past three, how many more."""
+    order = {s.key: (n, s) for n, s in enumerate(declared)}
+    keyed = sorted(keys, key=lambda k: (order[k][0] if k in order else len(order), k))
+    said = [_change(k, order[k][1] if k in order else None, old.get(k), new.get(k)) for k in keyed]
+    more = len(said) - SHOWN
     if more > 0:
-        return f"{', '.join(labels[:SHOWN])} and {more} more"
-    return ", ".join(labels)
+        return f"{'; '.join(said[:SHOWN])} and {more} more"
+    return "; ".join(said)
 
 
 def _settings_rows(
@@ -67,14 +99,12 @@ def _settings_rows(
                 new |= {k: old[k] for k in ALERT_KEYS if k in old}
         # A key not stored reads as its declared default, in the event and in the profile.
         default = {s.key: s.default for s in declared.get(module, ())}
-        changed = [
-            k
-            for k in old.keys() | new.keys()
-            if old.get(k, default.get(k)) != new.get(k, default.get(k))
-        ]
+        old = default | old
+        new = default | new
+        changed = [k for k in old.keys() | new.keys() if old.get(k) != new.get(k)]
         if changed:
             title = f"{PARTS[module].name if module in PARTS else module} settings"
-            rows.append((title, _labels(changed, declared.get(module, ()))))
+            rows.append((title, _changes(changed, declared.get(module, ()), old, new)))
     return rows
 
 
