@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -20,11 +21,19 @@ import httpx
 import pytest
 from conftest import START, World, owner_and_member
 from forget_seeds import GONE, KEPT, T0, seed_event, seed_person, seed_platform
-from lanstage_kit import Bus, Event, tenant_scope
+from lanstage_kit import (
+    AdminClient,
+    Bus,
+    Event,
+    NotSignedIn,
+    RightsChecker,
+    session_id_from_cookie,
+    tenant_scope,
+)
 from lanstage_kit.testing import MemoryStreamStore, require_test_database_url
 
 from lanstage_admin.alert_db import PgAlertStore
-from lanstage_admin.auth import Auth
+from lanstage_admin.auth import Auth, digest
 from lanstage_admin.auth_db import PgAuthStore
 from lanstage_admin.db import MemoryStore, PgStore, ProfileEvent, SettingsChange
 from lanstage_admin.fix_db import PgFixStore
@@ -69,14 +78,29 @@ async def tables_with(conn: Any, where: str) -> set[str]:
     return {r["table_name"] for r in rows}
 
 
-def forgetter(pool: asyncpg.Pool, files: Path, events: list[str]) -> tuple[Forget, Auth]:
+def forgetter(
+    pool: asyncpg.Pool, files: Path, events: list[str]
+) -> tuple[Forget, Auth, RightsChecker]:
     auth = Auth(PgAuthStore(pool), Bus(MemoryStreamStore(), "admin"), None, None)
+
+    async def admin_session(request: httpx.Request) -> httpx.Response:
+        try:
+            body = await auth.session_body(session_id_from_cookie(request.headers.get("cookie")))
+        except NotSignedIn:
+            return httpx.Response(401, json={"error": {"code": "not_signed_in"}})
+        return httpx.Response(200, json=body)
+
+    # Admin's own rights cache, as main.py makes it: asks auth, keeps the answer 30 s.
+    admin = httpx.AsyncClient(transport=httpx.MockTransport(admin_session), base_url="http://a")
+    rights = RightsChecker(AdminClient("http://a", admin))
 
     async def every_event() -> list[str]:
         return events
 
-    forget = Forget(pool, PgAlertStore(pool), PgFixStore(pool), auth, files, every_event)
-    return forget, auth
+    forget = Forget(
+        pool, PgAlertStore(pool), PgFixStore(pool), auth, rights.forget_user, files, every_event
+    )
+    return forget, auth, rights
 
 
 def deleted(kind: str, **data: str) -> Event:
@@ -137,7 +161,7 @@ async def test_a_deleted_event_leaves_no_row_in_any_admin_table(
         (tmp_path / tenant / "admin/event").mkdir(parents=True)
         (tmp_path / tenant / "admin/event/profile.yaml").write_text("version: 1\n")
     (tmp_path / "gone/screen").mkdir()
-    forget, _ = forgetter(pool, tmp_path, ["kept"])
+    forget, _, _ = forgetter(pool, tmp_path, ["kept"])
     for _ in range(2):  # handled twice: the second finds nothing left and changes nothing
         await forget.on_tenants_event(deleted("tenant", tenant_id="gone"))
     async with pool.acquire() as conn:
@@ -152,7 +176,7 @@ async def test_a_deleted_event_with_a_bad_id_deletes_nothing(
     pool: asyncpg.Pool, tmp_path: Path
 ) -> None:
     (tmp_path / "admin").mkdir()
-    forget, _ = forgetter(pool, tmp_path, [])
+    forget, _, _ = forgetter(pool, tmp_path, [])
     await forget.on_tenants_event(deleted("tenant", tenant_id=".."))
     await forget.on_tenants_event(deleted("tenant", tenant_id=""))
     assert (tmp_path / "admin").is_dir()
@@ -179,7 +203,7 @@ async def test_a_deleted_person_leaves_no_trace_in_any_admin_table(
     (copies / "20261223T180000000000-0a1b2c3d.zip").write_bytes(b"zip")
     note = {"at": T0.isoformat(), "by": GONE, "before": "Demo Event"}
     (copies / "20261223T180000000000-0a1b2c3d.json").write_text(json.dumps(note))
-    forget, auth = forgetter(pool, tmp_path, ["one", "three", "two"])
+    forget, auth, _ = forgetter(pool, tmp_path, ["one", "three", "two"])
     for _ in range(2):
         said = await forget.on_tenants_event(deleted("user", user_id=GONE))
         assert said is not None and said.data["user_id"] == GONE and said.data["rights"] == []
@@ -226,7 +250,7 @@ async def test_a_deleted_person_s_account_and_platform_rows_go_before_tenants_is
         await seed_person(conn, GONE, None)
         await seed_event(conn, "one", GONE)
         await seed_platform(conn, GONE)
-    forget, auth = forgetter(pool, tmp_path, [])
+    forget, auth, _ = forgetter(pool, tmp_path, [])
 
     async def tenants_down() -> list[str]:
         assert await auth.user(GONE) is None
@@ -239,6 +263,33 @@ async def test_a_deleted_person_s_account_and_platform_rows_go_before_tenants_is
         left = set(await naming(conn, GONE))
     event_tables = {t for t, _ in (*EVENT_WHO, *EVENT_DOCUMENTS)} | set(EVENT_TABLES)
     assert left and left <= event_tables, left - event_tables
+
+
+@pytest.mark.parametrize("tenants_answer", [True, False])
+async def test_a_deleted_person_s_cached_session_is_refused_at_once(
+    pool: asyncpg.Pool, tmp_path: Path, tenants_answer: bool
+) -> None:
+    """Admin's own pages check through a 30 s cache: it drops the person with their sessions,
+    before tenants is asked, so they can't ack, mute or save while their rows are cleared."""
+    async with pool.acquire() as conn:
+        await seed_person(conn, GONE, None)
+    now = datetime.now(UTC)
+    await PgAuthStore(pool).create_session(digest("live"), GONE, now, now + timedelta(hours=1))
+    forget, _, rights = forgetter(pool, tmp_path, [])
+    cookie = "lanstage_session=live"
+    assert (await rights.session(cookie)).user_id == GONE  # cached from here on
+
+    async def tenants_down() -> list[str]:
+        raise httpx.ConnectError("tenants did not answer")
+
+    if not tenants_answer:
+        forget.events = tenants_down
+        with pytest.raises(httpx.ConnectError):
+            await forget.on_tenants_event(deleted("user", user_id=GONE))
+    else:
+        await forget.on_tenants_event(deleted("user", user_id=GONE))
+    with pytest.raises(NotSignedIn):
+        await rights.session(cookie)
 
 
 async def test_the_pages_open_once_who_is_forgotten(
