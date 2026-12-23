@@ -55,9 +55,12 @@ async def test_load_asks_first_and_offers_the_current_profile(
     assert "Load the Demo Event profile again?" in text
     # The same profile again: the question says it changes nothing (#748).
     assert "Nothing: this setup already matches the profile." in text
-    assert "<strong>Never touched:</strong> People and their roles, the run of show" in text
-    assert 'href="/api/admin/profile" download="profile.zip">' in text
-    assert 'lanstage-i--download" aria-hidden="true"></span>Download current profile</a>' in text
+    assert re.search(
+        r'lanstage-notice--ok".*?Never touched:</p><p>People and their roles, the run of show', text
+    )
+    # No undo line and no download: a copy of today's setup is saved first instead (U8 A).
+    assert "Saved first: a copy of today&#x27;s setup." in text and "no undo" not in text
+    assert "Download current profile" not in text
     assert 'lanstage-button--secondary" href="/admin/profile">Cancel</a>' in text
     assert '<form method=post action="/admin/profile/load"' in text
     assert ">Load and replace</button>" in text

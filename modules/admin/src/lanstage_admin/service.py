@@ -240,13 +240,21 @@ class Service:
     async def export_zip(self, actor: str, zone: str | None = None) -> bytes:
         """The current profile as a zip, built aside: the event folder keeps the profile that
         "Load again" loads, so downloading first never changes what a load replaces it with."""
+        document, data = await self._zip(zone)
+        await self._publish_profile("admin.profile.saved", document, actor)
+        return data
+
+    async def profile_zip(self, zone: str | None) -> bytes:
+        """The export's zip, without its event: the copy a load saves first (profile_copies.py)
+        is no save of the person's."""
+        return (await self._zip(zone))[1]
+
+    async def _zip(self, zone: str | None) -> tuple[dict[str, Any], bytes]:
         document = await self._document(zone)
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(prof.write_profile_dir, staging, document, self.event_dir)
-            data = await asyncio.to_thread(prof.pack_zip, staging)
-        await self._publish_profile("admin.profile.saved", document, actor)
-        return data
+            return document, await asyncio.to_thread(prof.pack_zip, staging)
 
     async def folder_profile(self) -> tuple[str | None, KitError | None]:
         """The name of the profile in the event folder, which Load loads, or why it can't be

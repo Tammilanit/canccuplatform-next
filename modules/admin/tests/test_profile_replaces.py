@@ -42,7 +42,8 @@ async def unchanged(world: World) -> None:
 
 def replaced(text: str) -> dict[str, str]:
     block = text.split("It replaces these parts of the setup:")[1].split("Never touched")[0]
-    return dict(re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", block))
+    row = r'<p class="lanstage-list__title">(.*?)</p><p class="lanstage-list__meta">(.*?)</p>'
+    return dict(re.findall(row, block))
 
 
 async def test_load_names_what_it_replaces_part_by_part_and_changes_nothing(
@@ -55,10 +56,11 @@ async def test_load_names_what_it_replaces_part_by_part_and_changes_nothing(
     assert rows["Time zone"] == "UTC becomes Europe / Helsinki"
     assert rows["Screens settings"] == "Rotation seconds"
     assert rows["Food settings"] == (
-        "People can order food, An order may be settled with whoever paid it"
+        "People can order food: on becomes off; "
+        "An order may be settled with whoever paid it: off becomes on"
     )
     assert rows["Look"] == "Colours and fonts, logo" and "Sounds" in rows
-    assert f"Never touched:</strong> {KEPT.replace(chr(39), '&#x27;')}" in text
+    assert f"Never touched:</p><p>{KEPT.replace(chr(39), '&#x27;')}</p>" in text
     assert ">Load and replace</button>" in text
     await unchanged(world)
 
@@ -102,7 +104,9 @@ async def test_upload_checks_the_file_first_and_changes_nothing(
     r = await browser.post("/admin/profile/upload/check", files=FILE, headers=ORIGIN)
     assert r.status_code == 200 and "Upload the Demo Event profile?" in r.text
     assert replaced(r.text)["Food settings"]
-    assert '<form method=post action="/admin/profile/upload" id="lanstage-replace">' in r.text
+    assert (
+        '<form method=post action="/admin/profile/upload" id="lanstage-replace" hidden>' in r.text
+    )
     await unchanged(world)
     assert (event / "profile.yaml").read_text() == folder_before
     token = re.search(r'name="staged" value="([\w-]+)"', r.text)

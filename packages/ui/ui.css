@@ -1002,6 +1002,10 @@
     color: var(--lanstage-ink-muted);
     font-size: var(--lanstage-text-sm);
   }
+  /* A row's actions, under its lines (the Event profile's copies, sheet 09). */
+  .lanstage-list__actions {
+    margin-top: 0.625rem;
+  }
   .lanstage-list__end {
     display: flex;
     align-items: center;
@@ -2795,6 +2799,26 @@
   }
   .lanstage-dialog__actions--stack {
     display: grid;
+  }
+  /* The dialog's gap spaces its lines; their own margins would double it (sheet 09 C). */
+  .lanstage-dialog > p {
+    margin: 0;
+  }
+  /* What a step replaces, one bordered row per part: its name, and below it what changes. */
+  .lanstage-dialog__parts {
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius);
+  }
+  .lanstage-dialog__parts .lanstage-list__row {
+    min-height: 0;
+    padding: 0.625rem 0.875rem;
+  }
+  /* On a phone its buttons stack, full width (sheet 09 C). */
+  @media (max-width: 40rem) {
+    .lanstage-dialog__actions {
+      display: grid;
+      justify-content: stretch;
+    }
   }
   .lanstage-empty {
     display: grid;

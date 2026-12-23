@@ -111,6 +111,18 @@ class Stage:
             raise
         return token, target, loaded
 
+    async def name(self, token: str) -> str:
+        """The name of the profile kept under `token`; StagedGone when no file waits under it."""
+        if not TOKEN.match(token) or not (self.root / token).is_dir():
+            raise StagedGone("that file is no longer waiting")
+        try:
+            loaded = await asyncio.to_thread(
+                prof.read_profile_dir, self.root / token, self.service.validator
+            )
+        except (OSError, KitError) as exc:
+            raise StagedGone("that file is no longer waiting") from exc
+        return str(loaded.document["name"])
+
     async def load(
         self, token: str, actor: str, set_zone: SetZone, guard: SettingsGuard
     ) -> dict[str, Any]:

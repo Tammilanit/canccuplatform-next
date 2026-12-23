@@ -1,7 +1,8 @@
 """The Event profile pages (docs/design/mockups.html, sheet 4): what is loaded and Download, and the
 two ways to replace it, Load from the event folder and Upload, each asking first. The question
 names, part by part, what the load replaces and what it never touches (#748; the admin control
-room brief, sheet 09 C, U8); an upload is checked and kept aside until it is confirmed."""
+room brief, sheet 09 C, U8); an upload is checked and kept aside until it is confirmed. Each load
+first saves today's setup as a copy (profile_copies.py), listed on the page to load back."""
 
 from __future__ import annotations
 
@@ -14,10 +15,10 @@ from urllib.parse import urlencode
 
 from lanstage_kit import KitError
 from lanstage_kit.rights import Session
-from lanstage_kit.ui import empty_state, esc, icon, notice
+from lanstage_kit.ui import empty_state, esc, notice, time_label
 from starlette.datastructures import FormData, UploadFile
 from starlette.requests import Request
-from starlette.responses import RedirectResponse, Response
+from starlette.responses import FileResponse, RedirectResponse, Response
 from starlette.routing import Route
 from starlette.types import Message
 
@@ -26,14 +27,19 @@ from .auth import Auth
 from .auth_routes import Need
 from .event_zone import EventZone
 from .pages import BASE, event_of, page
-from .profile_changes import KEPT
+from .profile_copies import Copies, CopyFailed
 from .profile_stage import Stage, StagedGone, digest, what_it_replaces
+from .profile_views import (
+    COPY_FAILED,
+    ask,
+    copies_card,
+    loaded_card,
+    replace_card,
+    upload_card,
+)
 from .service import Service, SettingsGuard
 from .settings_view import when
 
-DOWNLOAD = '<a class="lanstage-button lanstage-button--secondary" href="/api/admin/profile" '
-DOWNLOAD += f'download="profile.zip">{icon("download")}'
-UNLOADABLE = "The profile in the event folder can't be loaded"
 # What an upload form carries beside its file (boundaries, part headers): far under this.
 FORM_SLACK = 64 * 1024
 
@@ -63,87 +69,9 @@ def _replayed(request: Request, body: bytes) -> Request:
     return Request(request.scope, receive)
 
 
-def _loaded_card(name: str, by: str, modules: int, zone: str, saved: str) -> str:
-    """What is in use, when and by whom it was loaded, and the way to take it along."""
-    return (
-        '<section class="lanstage-card"><h2 class="lanstage-card__title">Loaded</h2>'
-        f'<p class="lanstage-card__desc">{esc(name)}{esc(by)}</p>'
-        f'<dl class="lanstage-dl"><dt>Modules</dt><dd>{modules}</dd>'
-        f"<dt>Time zone</dt><dd>{esc(zone)}</dd></dl>"
-        f'<div class="lanstage-cluster">{DOWNLOAD}Download this profile</a>{saved}</div></section>'
-    )
-
-
-def _replace_card(folder: str | None, problem: KitError | None, again: bool) -> str:
-    # A broken folder profile says why, so Upload stays the way out (no silent "no profile").
-    broken = notice("down", UNLOADABLE, problem.message) if problem else ""
-    load = (
-        f'<a class="lanstage-button lanstage-button--danger-ghost" href="{BASE}/profile/load">'
-        f"Load the {esc(folder)} profile{' again' if again else ''}…</a>"
-        if folder
-        else ""
-        if problem
-        else '<p class="lanstage-muted lanstage-small">'
-        "The event folder holds no profile to load.</p>"
-    )
-    return (
-        '<section class="lanstage-card"><h2 class="lanstage-card__title">Replace with another '
-        'profile</h2><p class="lanstage-card__desc">Replaces settings and look, and can\'t be '
-        f"undone. Run of show and people stay. Both ask first.</p>{broken}"
-        f'<div class="lanstage-cluster">{load}<a class="lanstage-button '
-        'lanstage-button--danger-ghost" '
-        f'href="{BASE}/profile/upload">Upload a profile…</a></div></section>'
-    )
-
-
 def _is_loaded(record: dict[str, Any] | None, folder: str | None) -> bool:
     """Whether the folder's profile is the one in use, so loading it is "again"."""
     return record is not None and folder is not None and str(record.get("name")) == folder
-
-
-def _replaced(rows: list[tuple[str, str]]) -> str:
-    if not rows:
-        return "<p>Nothing: this setup already matches the profile.</p>"
-    items = "".join(f"<dt>{esc(part)}</dt><dd>{esc(what)}</dd>" for part, what in rows)
-    return f'<p>It replaces these parts of the setup:</p><dl class="lanstage-dl">{items}</dl>'
-
-
-def _ask(
-    title: str, rows: list[tuple[str, str]], loaded: bool, form: str, problem: str = ""
-) -> str:
-    """The question before a load: what it replaces part by part, what it never touches, no
-    undo; the danger button last."""
-    undo = "There is no undo. Download the current profile first if you may want it back."
-    download = f"{DOWNLOAD}Download current profile</a>" if loaded else ""
-    return (
-        f'{problem}<section class="lanstage-card lanstage-dialog" aria-labelledby="lanstage-ask">'
-        f'<h2 class="lanstage-card__title" id="lanstage-ask">{esc(title)}</h2>{_replaced(rows)}'
-        f"<p><strong>Never touched:</strong> {esc(KEPT)}</p>"
-        f'<p class="lanstage-muted lanstage-small">{undo if loaded else "There is no undo."}</p>'
-        f'{form}<div class="lanstage-dialog__actions lanstage-dialog__actions--stack">{download}'
-        f'<a class="lanstage-button lanstage-button--secondary" href="{BASE}/profile">Cancel</a>'
-        '<button class="lanstage-button lanstage-button--danger" form="lanstage-replace">'
-        "Load and replace</button></div></section>"
-    )
-
-
-def _upload_card(problem: str = "") -> str:
-    """Choose a file; checking it changes nothing, and the next step names what it replaces."""
-    return (
-        f'{problem}<section class="lanstage-card" aria-labelledby="lanstage-upload">'
-        '<h2 class="lanstage-card__title" id="lanstage-upload">Upload a profile</h2>'
-        '<p class="lanstage-card__desc">Nothing changes yet: the next step names what the file '
-        "would replace, and loads it only when you say so.</p>"
-        f'<form method=post action="{BASE}/profile/upload/check" enctype="multipart/form-data" '
-        'class="lanstage-form"><div class="lanstage-field">'
-        '<label class="lanstage-field__label" for="lanstage-field-profile">Profile file</label>'
-        '<input class="lanstage-input" type=file name=profile id="lanstage-field-profile" '
-        'accept=".zip,application/zip" required><p class="lanstage-field__hint">A zip with '
-        "profile.yaml and its assets, as Download makes it.</p></div>"
-        '<div class="lanstage-cluster"><a class="lanstage-button lanstage-button--secondary" '
-        f'href="{BASE}/profile">Cancel</a><button class="lanstage-button '
-        'lanstage-button--primary">Check the file</button></div></form></section>'
-    )
 
 
 async def _file(form: FormData) -> bytes:
@@ -156,6 +84,12 @@ async def _file(form: FormData) -> bytes:
     return await file.read()
 
 
+def _moment(at: datetime, zone: str) -> str:
+    """ "today 17:40" or "Sat 21 Nov 17:40", in the event's time zone."""
+    said = when(at, datetime.now(UTC), zone)
+    return said if said.startswith("today") else f"{said} {time_label(at, zone)}"
+
+
 def profile_routes(
     service: Service,
     auth: Auth,
@@ -165,6 +99,8 @@ def profile_routes(
 ) -> list[Route]:
     """`zone` is the event record's time zone, which a profile's `admin.timezone` is (#891);
     `guard` what of a profile's alert settings the person who loads it may store."""
+    stage = Stage(service)
+    copies = Copies(service)
 
     async def ask_page(
         request: Request, session: Session, body: str, status: int = 200
@@ -181,6 +117,12 @@ def profile_routes(
             description_html="Check what a load or an upload replaces before anything changes.",
         )
 
+    async def names(session: Session) -> dict[str, str]:
+        found = {u.id: u.name for u, _ in await auth.users()}
+        # A session from elsewhere (CI's stub) is not among admin's users: it names itself.
+        found.setdefault(session.user_id, session.user_name)
+        return found
+
     async def profile_page(request: Request) -> Response:
         session = await need(request, "admin.profile.read")
         message = request.query_params.get("message", "")
@@ -193,33 +135,37 @@ def profile_routes(
             f'<form method=post action="{BASE}/profile/save"><button class="lanstage-button '
             'lanstage-button--ghost">Save to the event folder</button></form>'
         )
+        # The event's zone (contracts/tenants.md), for the card's row and its moments alike.
+        event = await event_of(request)
+        zone_name = event.time_zone if event else "UTC"
+        people = await names(session)
         if record is None:
             in_use = empty_state("box", "Nothing loaded yet", "Load a profile or upload one.")
         else:
             loaded = await service.store.profile_loaded()
-            # The event's zone (contracts/tenants.md), for the card's row and its moment alike.
-            event = await event_of(request)
-            zone = event.time_zone if event else "UTC"
             by = ""
             if loaded is not None:
-                names = {u.id: u.name for u, _ in await auth.users()}
-                # A session from elsewhere (CI's stub) is not among admin's users: it names itself.
-                names.setdefault(session.user_id, session.user_name)
-                moment = when(loaded[0], datetime.now(UTC), zone)
-                by = f" · {moment} by {names.get(loaded[1], 'someone')}"
-            in_use = _loaded_card(str(record["name"]), by, len(record["modules"]), zone, saved)
+                moment = when(loaded[0], datetime.now(UTC), zone_name)
+                by = f" · {moment} by {people.get(loaded[1], 'someone')}"
+            in_use = loaded_card(str(record["name"]), by, len(record["modules"]), zone_name, saved)
         folder, problem = await service.folder_profile()
+        again = _is_loaded(record, folder)
+        rows = [
+            (c.id, _moment(c.at, zone_name), people.get(c.by, "someone"), c.before)
+            for c in await copies.list()
+        ]
         return await page(
             request,
             "Event profile",
-            notes + in_use + _replace_card(folder, problem, _is_loaded(record, folder)),
+            notes
+            + in_use
+            + replace_card(folder, problem, again, record is not None)
+            + copies_card(rows),
             session=session,
             current="profile",
             narrow=True,
             description_html="The event's name, modules, settings and look, as one file.",
         )
-
-    stage = Stage(service)
 
     async def question(
         request: Request, session: Session, title: str, directory: Path, form: str, problem: str
@@ -232,8 +178,9 @@ def profile_routes(
             await zone.read(request),
             session.has("admin.alerts.write"),
         )
-        current = await service.store.get_profile() is not None
-        return _ask(title, rows, current, form, problem)
+        # Nothing loaded yet: no setup to save as a profile, so no copy (profile_copies.py).
+        copied = await service.store.get_profile() is not None
+        return ask(title, rows, copied, form, problem)
 
     async def ask_load(request: Request, problem: str = "", status: int = 200) -> Response:
         session = await need(request, "admin.profile.write")
@@ -246,22 +193,38 @@ def profile_routes(
         # The question's fingerprint: the confirm loads only the profile it named.
         mark = await asyncio.to_thread(digest, service.event_dir)
         form = (
-            f'<form method=post action="{BASE}/profile/load" id="lanstage-replace">'
+            f'<form method=post action="{BASE}/profile/load" id="lanstage-replace" hidden>'
             f'<input type=hidden name="digest" value="{mark}"></form>'
         )
         title = f"Load the {folder} profile{' again' if again else ''}?"
         body = await question(request, session, title, service.event_dir, form, problem)
         return await ask_page(request, session, body, status)
 
+    async def ask_staged(
+        request: Request,
+        session: Session,
+        token: str,
+        title: str,
+        problem: str = "",
+        status: int = 200,
+    ) -> Response:
+        """The question for a file kept under `token` (an upload's, or a copy's)."""
+        form = (
+            f'<form method=post action="{BASE}/profile/upload" id="lanstage-replace" hidden>'
+            f'<input type=hidden name="staged" value="{esc(token)}"></form>'
+        )
+        body = await question(request, session, title, stage.root / token, form, problem)
+        return await ask_page(request, session, body, status)
+
     async def ask_upload(request: Request) -> Response:
         session = await need(request, "admin.profile.write")
-        return await ask_page(request, session, _upload_card())
+        return await ask_page(request, session, upload_card())
 
     async def refused_upload(
         request: Request, session: Session, exc: KitError, status: int
     ) -> Response:
         problem = notice("down", "Couldn't load that file", exc.message)
-        return await ask_page(request, session, _upload_card(problem), status)
+        return await ask_page(request, session, upload_card(problem), status)
 
     async def check_upload(request: Request) -> Response:
         session = await need(request, "admin.profile.write")
@@ -269,26 +232,28 @@ def profile_routes(
             raw = await capped_body(request, prof.MAX_ZIP_BYTES + FORM_SLACK)
             async with _replayed(request, raw).form() as form:
                 data = await _file(form)
-            token, directory, loaded = await stage.put(data)
+            token, _, loaded = await stage.put(data)
         except KitError as exc:
             if exc.status != 400:
                 raise
             return await refused_upload(request, session, exc, 400)
-        form_ = (
-            f'<form method=post action="{BASE}/profile/upload" id="lanstage-replace">'
-            f'<input type=hidden name="staged" value="{token}"></form>'
+        return await ask_staged(
+            request, session, token, f"Upload the {loaded.document['name']} profile?"
         )
-        title = f"Upload the {loaded.document['name']} profile?"
-        body = await question(request, session, title, directory, form_, "")
-        return await ask_page(request, session, body)
 
     async def upload(request: Request) -> Response:
         session = await need(request, "admin.profile.write")
         token = str((await request.form()).get("staged", ""))
         try:
+            name = await stage.name(token)
+            await copies.save(session.user_id, name, await zone.read(request))
             result = await stage.load(
                 token, session.user_id, lambda z: zone.save(request, z), guard(session)
             )
+        except CopyFailed as exc:
+            failed = notice("down", COPY_FAILED, exc.message)
+            title = f"Upload the {name} profile?"
+            return await ask_staged(request, session, token, title, failed, exc.status)
         except StagedGone:
             gone = KitError("That file is no longer waiting. Choose it again.")
             return await refused_upload(request, session, gone, 409)
@@ -298,6 +263,19 @@ def profile_routes(
             return await refused_upload(request, session, exc, 400)
         query = urlencode([("message", f"Loaded {result['name']}")])
         return RedirectResponse(f"{BASE}/profile?{query}", status_code=303)
+
+    async def ask_copy(request: Request) -> Response:
+        """A copy loads as an upload does: checked and kept aside, then the same question."""
+        session = await need(request, "admin.profile.write")
+        copy, file = await copies.get(request.path_params["copy"])
+        token, _, _ = await stage.put(await asyncio.to_thread(file.read_bytes))
+        title = f"Load the copy saved {_moment(copy.at, await zone.read(request))}?"
+        return await ask_staged(request, session, token, title)
+
+    async def download_copy(request: Request) -> Response:
+        await need(request, "admin.profile.read")
+        copy, file = await copies.get(request.path_params["copy"])
+        return FileResponse(file, media_type="application/zip", filename=f"profile-{copy.id}.zip")
 
     async def profile_save(request: Request) -> Response:
         session = await need(request, "admin.profile.write")
@@ -316,6 +294,13 @@ def profile_routes(
                 "Check what it replaces now.",
             )
             return await ask_load(request, changed, 409)
+        name, _ = await service.folder_profile()
+        if name is not None:
+            try:
+                await copies.save(session.user_id, name, await zone.read(request))
+            except CopyFailed as exc:
+                failed = notice("down", COPY_FAILED, exc.message)
+                return await ask_load(request, failed, exc.status)
         result = await service.load_profile(
             session.user_id, lambda z: zone.save(request, z), guard(session)
         )
@@ -332,4 +317,6 @@ def profile_routes(
         Route("/profile/upload", ask_upload, methods=["GET"]),
         Route("/profile/upload", upload, methods=["POST"]),
         Route("/profile/upload/check", check_upload, methods=["POST"]),
+        Route("/profile/copies/{copy}", ask_copy, methods=["POST"]),
+        Route("/profile/copies/{copy}/download", download_copy, methods=["GET"]),
     ]
