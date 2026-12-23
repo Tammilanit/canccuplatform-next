@@ -65,7 +65,13 @@ def _settings_rows(
             if not may_alerts:
                 new = {k: v for k, v in new.items() if k not in ALERT_KEYS}
                 new |= {k: old[k] for k in ALERT_KEYS if k in old}
-        changed = [k for k in old.keys() | new.keys() if old.get(k) != new.get(k)]
+        # A key not stored reads as its declared default, in the event and in the profile.
+        default = {s.key: s.default for s in declared.get(module, ())}
+        changed = [
+            k
+            for k in old.keys() | new.keys()
+            if old.get(k, default.get(k)) != new.get(k, default.get(k))
+        ]
         if changed:
             title = f"{PARTS[module].name if module in PARTS else module} settings"
             rows.append((title, _labels(changed, declared.get(module, ()))))

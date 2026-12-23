@@ -98,3 +98,12 @@ def test_sounds_are_named_when_they_differ() -> None:
 def test_an_undeclared_setting_is_named_in_words_not_by_its_key() -> None:
     doc = document(settings={"screen": {"rotation_seconds": 20}})
     assert dict(replaces(doc, setup(), {})) == {"Screens settings": "Rotation seconds"}
+
+
+def test_a_setting_at_its_default_is_no_change_whether_stored_or_not() -> None:
+    declared = {"admin": [Setting("language", "string", "Language", "en", ("en", "fi"))]}
+    doc = document(settings={"admin": {"language": "en"}})
+    assert dict(replaces(doc, setup(), declared)) == {}
+    left_out = document(settings={"admin": {}})
+    now = setup(settings={"admin": {"language": "en"}})
+    assert dict(replaces(left_out, now, declared)) == {}

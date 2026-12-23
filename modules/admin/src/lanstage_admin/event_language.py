@@ -63,11 +63,11 @@ def look_section() -> str:
     return card(
         "look",
         "Look",
-        f'<img class="lanstage-header__logo" src="{LOGO_URL}" alt="The event&#x27;s logo">'
-        '<p class="lanstage-card__desc">The logo, colours and type of every page and screen. '
-        "They are chosen in the Theme studio.</p>"
-        f'<a class="lanstage-button lanstage-button--secondary" href="{STUDIO}">'
-        "Open Theme studio →</a>",
+        f'<div class="lanstage-cluster"><img class="lanstage-header__logo" src="{LOGO_URL}" '
+        'alt="The event&#x27;s logo"><p>The logo, colours and type of every page and screen, '
+        "chosen in the Theme studio.</p></div>"
+        f'<p><a class="lanstage-button lanstage-button--secondary" href="{STUDIO}">'
+        "Open Theme studio →</a></p>",
     )
 
 
