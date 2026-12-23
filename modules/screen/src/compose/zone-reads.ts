@@ -49,7 +49,7 @@ export async function showsName(
 export async function zoneRow(c: SqlClient, key: string): Promise<ZoneRow | null> {
   const { rows } = await c.query(
     `SELECT key, name, layout_id, regions, regions_by_layout, pool, header, hub_qr, screen_name, hero_region, grow_for_showcase,
-       motion_level, ticker_speed, smoothness, sound, epoch
+       motion_level, ticker_speed, smoothness, show_names, sound, epoch
      FROM screen_zones WHERE key = $1`,
     [key],
   );
