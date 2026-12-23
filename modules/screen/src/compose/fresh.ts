@@ -136,11 +136,14 @@ export interface BotFresh {
   late: BotLates;
   /** When a feed's boxes next dim or leave. */
   changes: number[];
-  /** Since when the oldest late feed is late; null: on time; undefined: none heard. */
+  /**
+   * Since when the oldest late feed is late, of both feeds whatever the zone draws, so every build
+   * of the event tells /health the same; null: on time; undefined: none heard.
+   */
   lagSince: number | null | undefined;
 }
 
-/** How late each of `feeds`' numbers is: those the zone draws. */
+/** How late each of `feeds`' numbers is: those the zone draws; `lagSince` of both feeds. */
 export async function readBotFresh(
   kv: Kv,
   feeds: ReadonlySet<BotFeed>,
@@ -148,14 +151,15 @@ export async function readBotFresh(
 ): Promise<BotFresh> {
   const fresh: BotFresh = { asOf: { presence: null, voice: null }, late: {}, changes: [], lagSince: undefined }; // prettier-ignore
   for (const feed of BOT_FEEDS) {
-    const asOf = feeds.has(feed) ? await readBotCounted(kv, feed) : null;
+    const asOf = await readBotCounted(kv, feed);
     if (asOf === null) continue;
-    fresh.asOf[feed] = asOf;
     const late = botLateOf(asOf, nowMs);
+    fresh.lagSince = late === undefined ? (fresh.lagSince ?? null) : Math.min(asOf, fresh.lagSince ?? asOf); // prettier-ignore
+    if (!feeds.has(feed)) continue;
+    fresh.asOf[feed] = asOf;
     if (late !== undefined) fresh.late[feed] = late;
     const at = freshChangesAt(asOf, nowMs);
     if (at !== null) fresh.changes.push(at);
-    fresh.lagSince = late === undefined ? (fresh.lagSince ?? null) : Math.min(asOf, fresh.lagSince ?? asOf); // prettier-ignore
   }
   return fresh;
 }
