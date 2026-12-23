@@ -131,13 +131,13 @@ export async function shapeFor(input: ShapeInput): Promise<ShapeResult> {
   const shown = input.grow ? (takeoverOf(input.drawn.landscape) ?? takeoverOf(input.drawn.portrait)) : null; // prettier-ignore
   for (let attempt = 0; ; attempt++) {
     if (input.previewAt) stored = null;
-    let step = nextShape(stored, wanted.shape, input.nowMs, plan, input.minMs, shown !== null);
-    let takeover = shown !== null && shown.photo === null;
-    if (shown?.photo != null) {
-      const photo = photoTakeover(step.row, shown.photo, input.nowMs, input.minMs);
-      takeover = photo.allowed;
-      step = { ...step, row: photo.row };
-    }
+    // A photo that may not take over plays at the hero's size: it neither holds back nor drops a
+    // change, so only a real takeover counts as a showcase for the step.
+    const memory = { photo_key: stored?.photo_key ?? null, photo_at: stored?.photo_at ?? null };
+    const photo = shown?.photo != null ? photoTakeover(memory, shown.photo, input.nowMs, input.minMs) : null; // prettier-ignore
+    const takeover = shown !== null && (photo?.allowed ?? true);
+    let step = nextShape(stored, wanted.shape, input.nowMs, plan, input.minMs, takeover);
+    if (photo !== null) step = { ...step, row: { ...step.row, ...photo.row } };
     const done = !input.writes || input.previewAt || (await input.db.tenant((c) => writeShape(c, input.zoneKey, input.epoch, stored, step.row))); // prettier-ignore
     if (done || attempt === 1) {
       const big = { landscape: "big", portrait: "big" } as const;

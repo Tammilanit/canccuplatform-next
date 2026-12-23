@@ -137,7 +137,9 @@ describe.skipIf(!DATABASE_URL)("a living zone", () => {
     };
     try {
       const quiet = await views(T0);
-      await withTenant("alpha", () => h.db.tenant((c) => c.query(`DELETE FROM screen_zone_shapes`)));
+      await withTenant("alpha", () =>
+        h.db.tenant((c) => c.query(`DELETE FROM screen_zone_shapes`)),
+      );
       items = [CUP];
       const big = await views(T0);
       expect([...quiet, ...big].map((v) => v.layout.id)).toEqual(["quiet", "quiet_portrait", "pulse", "pulse_portrait"]); // prettier-ignore
@@ -146,7 +148,10 @@ describe.skipIf(!DATABASE_URL)("a living zone", () => {
         expect(rail?.idle, v.layout.id).toBe("blank");
         expect(rail?.widgets.map((w) => w.dwell_seconds), v.layout.id).toSatisfy((d: number[]) => d.length > 0 && d.every((s) => s === 33)); // prettier-ignore
         const hero = v.regions.find((r) => r.role === "hero");
-        expect(hero?.widgets.map((w) => w.widget), v.layout.id).not.toEqual(["clock"]);
+        expect(
+          hero?.widgets.map((w) => w.widget),
+          v.layout.id,
+        ).not.toEqual(["clock"]);
       }
     } finally {
       await withTenant("alpha", () => h.db.tenant((c) => c.query(`UPDATE screen_zones SET regions = '{}', regions_by_layout = '{}' WHERE key = 'main'`))); // prettier-ignore
@@ -218,6 +223,21 @@ describe.skipIf(!DATABASE_URL)("a living zone's big moments (decision 4)", () =>
     expect((await shape(pop("a"), T0 + 3 * MIN + 30_000)).takeover).toBe(true);
     expect((await shape(pop("b"), T0 + 6 * MIN)).takeover).toBe(false);
     expect((await shape(pop("c"), T0 + 14 * MIN)).takeover).toBe(true);
+  });
+
+  it("lets a photo that may not take over neither block nor drop a change", async () => {
+    // Own zones: rows long on One big that want Quiet, their last photo's takeover a minute old.
+    const seed = (zoneKey: string, pending: unknown) => withTenant("alpha", () => h.db.tenant((c) => c.query(`INSERT INTO screen_zone_shapes (zone_key, epoch, shape, since, wanted, wanted_since, photo_key, photo_at, pending) VALUES ($1, 'e1', 'big', $2, 'quiet', $2, 'old', $3, $4::jsonb)`, [zoneKey, T0 - 60 * MIN, T0 - MIN, pending === null ? null : JSON.stringify(pending)]))); // prettier-ignore
+    const pop = (zoneKey: string) => ({ ...input(region("hero", "hero", [{ widget: "photo_pop", view: { empty: false, since: "new", url: "/files/p.jpg" } }])), zoneKey }); // prettier-ignore
+    await seed("pop-waits", null);
+    const due = await shape(pop("pop-waits"), T0);
+    expect(due).toMatchObject({ takeover: false, row: { photo_key: "old" } });
+    expect(due.pending?.shape ?? due.row.shape).toBe("quiet");
+    const pending = { shape: "quiet", due_at: T0 - MIN, at: { landscape: T0 + 5 * MIN, portrait: T0 + 5 * MIN }, holds: { landscape: {}, portrait: {} } }; // prettier-ignore
+    await seed("pop-pending", pending);
+    const kept = await shape(pop("pop-pending"), T0);
+    expect(kept.takeover).toBe(false);
+    expect(kept.pending).toEqual(pending);
   });
 
   it("counts a featured photo in the built-in hero as a new photo's pop", async () => {

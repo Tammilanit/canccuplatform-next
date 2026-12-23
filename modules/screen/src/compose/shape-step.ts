@@ -69,17 +69,19 @@ export function nextShape(
   }
   const q = row.pending;
   const drawn = (o: Orientation): Shape => (q !== null && nowMs >= q.at[o] ? q.shape : row.shape);
+  // A takeover holds back a change not yet begun, and its own end rebuilds the zone (a claim's
+  // end, a pop's): no rebuild until then.
   const times =
     q !== null
       ? [q.at.landscape, q.at.portrait]
-      : row.wanted !== row.shape
+      : row.wanted !== row.shape && !showcase
         ? [row.wanted_since + WANT_MS, row.since + minMs]
         : [];
   const future = times.filter((t) => t > nowMs);
   return {
     row,
     draw: { landscape: drawn("landscape"), portrait: drawn("portrait") },
-    changeAt: future.length === 0 ? (q === null && row.wanted !== row.shape ? nowMs + 1000 : null) : Math.min(...future), // prettier-ignore
+    changeAt: future.length === 0 ? (q === null && row.wanted !== row.shape && !showcase ? nowMs + 1000 : null) : Math.min(...future), // prettier-ignore
   };
 }
 
@@ -87,12 +89,12 @@ export function nextShape(
  * Whether a photo pop may take the screen over (decision 4): at most once per the minimum time;
  * the pop that took it keeps it while it plays. Returns the row to store.
  */
-export function photoTakeover(
-  row: ShapeRow,
+export function photoTakeover<R extends Pick<ShapeRow, "photo_key" | "photo_at">>(
+  row: R,
   key: string,
   nowMs: number,
   minMs: number,
-): { allowed: boolean; row: ShapeRow } {
+): { allowed: boolean; row: R } {
   if (row.photo_key === key) return { allowed: true, row };
   if (row.photo_at !== null && nowMs - row.photo_at < minMs) return { allowed: false, row };
   return { allowed: true, row: { ...row, photo_key: key, photo_at: nowMs } };

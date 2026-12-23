@@ -62,6 +62,12 @@ describe("the shape's step", () => {
     expect(nextShape(due.row, "six", T0 + 1000, plan, MIN, true).row.pending).toBeNull();
     expect(nextShape(row({ wanted: "six", wanted_since: T0 - WANT_MS }), "six", T0, plan, MIN, true).row.pending).toBeNull(); // prettier-ignore
   });
+
+  it("asks for no rebuild while a takeover plays: its end rebuilds the zone", () => {
+    const waits = row({ wanted: "six", wanted_since: T0 - WANT_MS });
+    expect(nextShape(waits, "six", T0, plan, MIN, true).changeAt).toBeNull();
+    expect(nextShape(row(), "six", T0, plan, MIN, true).changeAt).toBeNull();
+  });
 });
 
 describe("a photo pop's takeover", () => {
