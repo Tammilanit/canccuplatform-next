@@ -86,6 +86,28 @@ describe.skipIf(!DATABASE_URL)("living zones through the routes", () => {
     });
   });
 
+  it("keeps no empty layout's settings, and never more layouts than a save takes", async () => {
+    const hold = (layout_id: string | null, revision: number) => call(h, "PUT", "/api/screen/zones/main/hold", { session: "admin", body: { layout_id, revision } }); // prettier-ignore
+    const z = await zone();
+    const held = await hold("busy", z.revision as number);
+    expect(held.json<{ regions_by_layout: unknown }>().regions_by_layout).toEqual({});
+    const back = await hold(null, held.json<{ revision: number }>().revision);
+    expect(back.json<{ regions_by_layout: unknown }>().regions_by_layout).toEqual({});
+    // Sixteen other layouts' settings, the most a save takes, and living settings of its own.
+    const full = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`layout_${String(i)}`, { hero: { dwell_seconds: 30 } }])); // prettier-ignore
+    const put = await call(h, "PUT", "/api/screen/zones/main", { session: "admin", body: { ...(await zone()), regions: { hero: { idle: "blank" } }, regions_by_layout: full } }); // prettier-ignore
+    expect(put.statusCode).toBe(200);
+    const over = await hold("busy", put.json<{ revision: number }>().revision);
+    expect(code(over)).toBe("invalid_request");
+    expect(over.json<{ error: { message: string } }>().error.message).toContain("16");
+    const still = await zone();
+    expect(still).toMatchObject({ layout_id: "living", revision: put.json<{ revision: number }>().revision }); // prettier-ignore
+    const saved = await call(h, "PUT", "/api/screen/zones/main", { session: "admin", body: still });
+    expect(saved.statusCode).toBe(200);
+    // A layout whose settings come back from `regions_by_layout` frees its place: that hold fits.
+    expect((await hold("layout_3", saved.json<{ revision: number }>().revision)).statusCode).toBe(200); // prettier-ignore
+  });
+
   it("forgets the zone's stored shape when it holds and when it lets go", async () => {
     const z = await zone();
     const shapes = () => withTenant("alpha", () => h.db.tenant(async (c) => (await c.query(`SELECT shape FROM screen_zone_shapes`)).rows)); // prettier-ignore

@@ -38,7 +38,7 @@ const SCREEN_NAMES = ["auto", "always", "never"];
 export const SMOOTHNESS = ["quick", "smooth", "very_smooth"] as const;
 export type Smoothness = (typeof SMOOTHNESS)[number];
 const MAX_REGIONS = 32;
-const MAX_LAYOUTS = 16;
+export const MAX_LAYOUTS = 16;
 const MAX_WIDGETS = 12;
 const MAX_PROPS = 32;
 

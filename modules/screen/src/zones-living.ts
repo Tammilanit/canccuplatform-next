@@ -7,10 +7,14 @@ import type { FastifyInstance } from "fastify";
 import { handSetBoxes, ownLayoutId } from "./compose/box-settings.js";
 import { LIVING } from "./compose/layouts-living.js";
 import { forgetShape } from "./compose/shape-store.js";
+import { MAX_LAYOUTS } from "./zone-input.js";
 import { actorOf, assertWritable, body, invalidRequest, needs, notFound, tenantOf, versionConflict } from "./http.js"; // prettier-ignore
 import type { ZoneDeps } from "./zones.js";
 
 type Regions = Record<string, Record<string, unknown>>;
+
+const unset = (regions: Regions | null | undefined): boolean =>
+  Object.values(regions ?? {}).every((s) => Object.keys(s ?? {}).length === 0);
 
 /**
  * A zone saved before the living layout (`living_known` false) as it reads now: on `null`,
@@ -68,7 +72,10 @@ export function holdRoute(
         if (from === to) return null;
         const byLayout: Record<string, Regions> = { ...(before.regions_by_layout ?? {}), [ownLayoutId(from)]: before.regions }; // prettier-ignore
         const regions = byLayout[to] ?? {};
-        const kept = Object.fromEntries(Object.entries(byLayout).filter(([id]) => id !== to));
+        // A layout with nothing set keeps no entry, and the swap keeps the limit a save checks, so
+        // the zone stays savable (zone-input.ts).
+        const kept = Object.fromEntries(Object.entries(byLayout).filter(([id, r]) => id !== to && !unset(r))); // prettier-ignore
+        if (Object.keys(kept).length > MAX_LAYOUTS) throw invalidRequest(`The zone keeps box settings for ${String(MAX_LAYOUTS)} other layouts, the most it can: clear one layout's settings in Studio, or hold one of those layouts.`); // prettier-ignore
         const after = await c.query(
           `UPDATE screen_zones SET layout_id = $2, regions = $3, regions_by_layout = $4, living_known = true,
            revision = revision + 1, updated_at = now() WHERE key = $1 RETURNING ${columns}`,
