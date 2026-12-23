@@ -144,9 +144,12 @@ function answerView(c: ViewContext, w: WhatPlays, n: AtNames): Html | string {
       : p === null
         ? t("at.break_next_plain", at)
         : t("at.break_next", { ...at, name: p.name, every: Math.round(p.everySeconds / 60) });
+  // The layout that plays, unless the window's line below names it: a living zone's is Living.
+  const layout = window?.layout_id == null ? (n.layouts.get(a.layout_id) ?? a.layout_id) : null;
   return html`<h3 class="lanstage-sched__zone">
       ${t("at.heading", { when: instant(a.at), zone: zoneName })}
     </h3>
+    ${layout === null ? "" : html`<p class="lanstage-small lanstage-muted">${t("at.plays_layout", { layout })}</p>`}
     <ul class="lanstage-sched__regions">
       ${a.roles.has("hero") ? html`<li>${heroLine(c, a, n)}</li>` : ""}
       ${a.roles.has("rail") ? html`<li>${railLine(c, a)}</li>` : ""}

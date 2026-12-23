@@ -73,8 +73,13 @@ export const FOOD_SIZES = [...HD, UHD[0]];
  * Hero layout's band shows its idle logo while the hero shows the run of show (#1439).
  */
 export const RAIL_FREE = ["archived", "claim-rail", "claim-takeover", "dashboard-claim-full", RUN_OF_SHOW_VIEW]; // prettier-ignore
-/** The built-ins besides the Pulse and Portrait: 16:9 each, so drawn landscape only. */
-export const LAYOUTS = ["dashboard", "hero", "split", "ambient"];
+/**
+ * The built-ins besides the Pulse and Portrait, drawn landscape, the living layout's Busy and
+ * Quiet among them (#1496): each shape held, so it plays whatever the stack's data would pick.
+ */
+export const LAYOUTS = ["dashboard", "hero", "split", "ambient", "busy", "quiet"];
+/** The living layout's shapes on their side (#1496): held on a portrait screen, each draws its 9:16 variant. */
+export const PORTRAIT_SHAPES = ["busy", "dashboard", "quiet"];
 /** The default theme's other views of those layouts at 1080p: each view and its layout. */
 export const DEFAULT_LAYOUT_VIEWS = [
   // The Dashboard's narrow hero held on the coming hours (handed.mjs, withComingHours).
@@ -198,6 +203,7 @@ export function planned() {
     out.push(nameOf(theme, "coming-hours", HD[0]));
     for (const size of landscapeOf(theme))
       for (const view of LAYOUTS) if (!leanSkips(theme, view)) out.push(nameOf(theme, view, size));
+    for (const view of PORTRAIT_SHAPES) out.push(nameOf(theme, view, HD[1]));
     for (const [view] of themedLayoutViews(theme)) out.push(nameOf(theme, view, HD[0]));
     for (const v of announceViews(theme))
       for (const size of v.sizes) out.push(nameOf(theme, v.view, size));

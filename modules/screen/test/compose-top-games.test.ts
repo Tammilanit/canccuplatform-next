@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import {
   countedSince,
   countsFromMs,
+  hoursPlayedOf,
   readGameHours,
   topGamesView,
 } from "../src/compose/top-games.js";
@@ -262,5 +263,43 @@ describe("a preview's graphs (#987)", () => {
       withTenant("alpha", () => contentFacts(deps, ctx, "main", new Set(["activity_graph"]), [], T0, writes)); // prettier-ignore
     expect((await read(false)).facts.collecting).toBe(true);
     expect((await read(true)).facts.collecting).toBeUndefined();
+  });
+});
+
+describe("the leader's cover and the hours played (L8 A, #1496)", () => {
+  const ctx = { tenant_id: "alpha", flags: {}, time_zone: "UTC" } as unknown as TenantContext;
+  const cover = { url: "/files/games/g_Demo Game/cover.jpg", width: 1200, height: 600 };
+  const entries = [
+    { id: "g_Demo Game", name: "Demo Game", status: "active", cover_url: null, art: { icon: null, cover } },
+  ]; // prettier-ignore
+  const deps = (reply: BotGameHours): ContentDeps =>
+    ({ kv: new MemoryKv(() => T0), sources: { ...noSources, botGameHours: () => Promise.resolve(reply), gamesEntries: () => Promise.resolve(entries) } }) as unknown as ContentDeps; // prettier-ignore
+  const read = (d: ContentDeps, used: string[]) =>
+    withTenant("alpha", () => contentFacts(d, ctx, "main", new Set(used), [], T0, true));
+  const leaderOf = (facts: { topGames?: Record<string, unknown> | null }) =>
+    (facts.topGames?.games as Record<string, unknown>[])[0];
+
+  it("gives the leader its catalogue cover, which the card's ground shows", async () => {
+    const { facts } = await read(deps(answer([game("Demo Game", 12, 1), game("Demo Quest", 4, 2)])), ["top_games"]); // prettier-ignore
+    expect(leaderOf(facts)).toMatchObject({ cover_url: cover.url, cover_width: 1200 });
+    expect((facts.topGames?.games as Record<string, unknown>[])[1]).not.toHaveProperty("cover_url");
+  });
+
+  it("gives a leader Discord detected (no game id) no cover", async () => {
+    const detected = { ...game("Demo Game", 12, 1), game_id: null };
+    const { facts } = await read(deps(answer([detected])), ["top_games"]);
+    expect(leaderOf(facts)).not.toHaveProperty("cover_url");
+  });
+
+  it("adds up the hours played over the event's window, whole hours", () => {
+    expect(hoursPlayedOf(answer([game("Demo Game", 12.4, 1), game("Demo Quest", 4.3, 2)], 2.6))).toEqual({ hours: 19, window_hours: 96 }); // prettier-ignore
+    expect(hoursPlayedOf(answer([], 0))).toBeNull();
+  });
+
+  it("come to a zone that draws Today in numbers, and none while the bot does not answer", async () => {
+    const { facts } = await read(deps(answer([game("Demo Game", 12.4, 1)], 0.2)), ["today_numbers"]); // prettier-ignore
+    expect(facts.hoursPlayed).toEqual({ hours: 13, window_hours: 96 });
+    const none = { kv: new MemoryKv(() => T0), sources: noSources } as unknown as ContentDeps;
+    expect((await read(none, ["today_numbers"])).facts.hoursPlayed).toBeNull();
   });
 });

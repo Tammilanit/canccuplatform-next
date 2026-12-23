@@ -27,10 +27,12 @@ export function drawnTypes(
   views: readonly ZoneView[],
   zone: Parameters<typeof entriesOf>[1],
   claims: readonly Override[],
+  /** The layout id the zone plays by (box-settings.ts, playsBy). */
+  by: string | null = zone.layout_id,
 ): Set<string> {
   const types = new Set<string>();
   for (const v of views) for (const r of v.regions) for (const w of r.widgets) types.add(w.widget);
-  for (const e of entriesOf(views, zone)) types.add(e.widget);
+  for (const e of entriesOf(views, zone, by)) types.add(e.widget);
   for (const o of claims) {
     types.add(claimWidget(o.template));
     for (const s of o.steps ?? []) types.add(claimWidget(s.template));

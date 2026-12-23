@@ -12,6 +12,8 @@ import { loadScene } from "../compose/scenes.js";
 import { composeZone } from "../compose/state.js";
 import type { ComposeDeps } from "../compose/state.js";
 import { loadWindows } from "../tick/content.js";
+import { shapeOf } from "./shape-words.js";
+import type { ShapeView } from "./shape-words.js";
 
 /** A schedule window or the zone's scene that draws another layout than the zone's own. */
 export interface LayoutSwitch {
@@ -30,9 +32,11 @@ export interface EditorLive {
   switches: LayoutSwitch[];
   /** By widget type (`countdown`'s highlight counts as `countdown`). */
   now: Record<string, PoolNow>;
+  /** The shape playing now and why (`display.shape`); null before a compose answered. */
+  shape: ShapeView | null;
 }
 
-export const NO_LIVE: EditorLive = { switches: [], now: {} };
+export const NO_LIVE: EditorLive = { switches: [], now: {}, shape: null };
 
 const clock = (m: number): string =>
   `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -95,13 +99,16 @@ export async function readEditorLive(
   });
   if (scene?.layout != null && scene.layout !== own)
     switches.push({ layout: scene.layout, kind: "scene", text: scene.name });
-  // What plays now comes from the zone's composition, as a screen of the zone would draw it.
-  const composed = await composeZone(deps, ctx, host, zone.key).catch(() => null);
+  // What plays now comes from the zone's composition, as a screen of the zone would draw it, as a
+  // preview at the real time: it writes nothing, the shape row least of all, which only the live
+  // compose writes (contracts/screen.md, One shape per zone).
+  const composed = await composeZone(deps, ctx, host, zone.key, undefined, true, {}).catch(() => null); // prettier-ignore
   const view = composed?.views.landscape;
   return {
     switches,
     now: view
       ? poolNow(view.regions, view.layout.name, zone.key, nowMs, label, newsMsOf(composed))
       : {},
+    shape: shapeOf(composed?.display),
   };
 }

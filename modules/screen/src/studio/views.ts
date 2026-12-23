@@ -93,10 +93,12 @@ export function liveActions(c: ViewContext): Slot {
   return html`${c.rights.has("screen.ticker.write") ? html`<a class="lanstage-button lanstage-button--secondary" href="${STUDIO}ticker">${t("live.set_ticker")}</a>` : ""}${c.rights.has("screen.devices.pair") ? html`<a class="lanstage-button lanstage-button--primary" href="${STUDIO}devices#pair=">${t("live.pair")}</a>` : ""}`;
 }
 
-export function liveView(
+export function liveView<Z extends ZoneSummary>(
   c: ViewContext,
-  zones: readonly ZoneSummary[],
+  zones: readonly Z[],
   devices: readonly SeenDevice[],
+  /** Under each zone's count: its shape and the hold (shape-words.ts, remoteHold). */
+  more: (z: Z) => Html | "" = () => "",
 ): Html {
   const { t } = c;
   const cards = zones.map((z) => {
@@ -111,6 +113,7 @@ export function liveView(
       <p class="lanstage-small lanstage-muted" ${attrs({ "data-live": `zone-${z.key}` })}>
         ${count}
       </p>
+      ${more(z)}
     </section>`;
   });
   return zones.length === 0

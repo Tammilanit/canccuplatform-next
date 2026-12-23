@@ -114,7 +114,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
     expect(editor).toMatch(
       /<option value="" selected>The zone(&#39;|&#x27;|')s own layout<\/option>/,
     );
-    expect(editor).toContain('<option value="pulse">Pulse</option>');
+    expect(editor).toContain('<option value="pulse">One big</option>');
     // Run-of-show items: the public one by title; a crew item not at all without agenda.crew.read.
     expect(editor).toMatch(/<option value="it_dinner">Dinner · Thu 1 Jan 18:00<\/option>/);
     expect(editor).not.toContain("Crew briefing");
@@ -309,6 +309,23 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
         expect(c).toContain("Pick a day and a time.");
         // A day that is no real date is not offered in the day select.
         expect(c).not.toMatch(/<option value="(x|2026-13-01|2026-02-30|2026-01-01,[^"]*)"/);
+      }
+    });
+
+    it("names the layout that plays: a living zone's as Living, a zone saved before it as it reads now", async () => {
+      const store = (layout: string | null, known: boolean, regions: object = {}) => withTenant("alpha", () => h.db.tenant((c) => c.query(`UPDATE screen_zones SET layout_id = $1, living_known = $2, regions = $3 WHERE key = 'main'`, [layout, known, regions]))); // prettier-ignore
+      const said = async () => card(await at("at_day=2026-01-01&at=20:00"));
+      const before = (await withTenant("alpha", () => h.db.tenant((c) => c.query(`SELECT layout_id, living_known, regions FROM screen_zones WHERE key = 'main'`)))).rows[0] as { layout_id: string | null; living_known: boolean; regions: object }; // prettier-ignore
+      try {
+        await store("living", true);
+        expect(await said()).toContain("Layout: Living");
+        await store(null, false);
+        expect(await said()).toContain("Layout: Living");
+        // A box set by hand holds the zone's layout: `null` still draws Pulse, named One big.
+        await store(null, false, { rail: { widgets: [{ widget: "clock" }] } });
+        expect(await said()).toContain("Layout: One big");
+      } finally {
+        await store(before.layout_id, before.living_known, before.regions);
       }
     });
 

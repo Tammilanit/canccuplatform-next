@@ -109,13 +109,14 @@ export function grown(
  */
 export function isShowcase(regions: readonly RegionView[]): boolean {
   const hero = regions.find((r) => r.role === "hero");
-  const live = (w: RegionView["widgets"][number]) => !w.view.empty && w.enabled !== false;
-  const shows = (w: RegionView["widgets"][number]) =>
-    w.widget === "hot_game" || w.widget === "photo_pop" || (w.widget === "photo" && w.view.featured === true); // prettier-ignore
-  return (
-    hero !== undefined && (hero.claim !== null || hero.widgets.some((w) => shows(w) && live(w)))
-  );
+  return hero !== undefined && (hero.claim !== null || hero.widgets.some(showcases));
 }
+
+/** A hero widget that makes a showcase: a surging game, a photo's pop or a featured photo, live. */
+export const showcases = (w: RegionView["widgets"][number]): boolean =>
+  !w.view.empty &&
+  w.enabled !== false &&
+  (w.widget === "hot_game" || w.widget === "photo_pop" || (w.widget === "photo" && w.view.featured === true)); // prettier-ignore
 
 /** The hero's share of the grid's cells (the grow rule, #780): 0 for a zone without a hero. */
 export function heroShare(

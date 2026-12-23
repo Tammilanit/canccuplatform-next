@@ -4,10 +4,14 @@
 import { HEADER_HANDS, PVB_HANDS } from "./pvb-shots.mjs";
 import { TOURNEY_HERO_HANDS } from "./handed-tourney-hero.mjs";
 import { VIEW as RUN_OF_SHOW_VIEW, withRunOfShow } from "./hero-run-of-show.mjs";
+import { withShapeStats } from "./handed.mjs";
 
 export const LAYOUT_HANDS = {
   ...PVB_HANDS,
   ...HEADER_HANDS,
   ...TOURNEY_HERO_HANDS,
   [RUN_OF_SHOW_VIEW]: withRunOfShow,
+  // The living layout's shapes held (#1496), with their statistics as the bot would send them.
+  busy: withShapeStats,
+  quiet: withShapeStats,
 };

@@ -89,12 +89,22 @@ function qrFor(type: string, props: Props, facts: ZoneFacts): Qr | null {
   return { url, label: target.label, image_url: qrImage(url) };
 }
 
+// Building an Intl formatter costs far more than using one, and a build says every box's times in
+// both orientations: one formatter per time zone and part, or a living zone's moment came late (#1496).
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
 function clockText(at: Date, timeZone: string, part: "time" | "date"): string {
-  const options: Intl.DateTimeFormatOptions =
-    part === "time"
-      ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }
-      : { weekday: "short", day: "numeric", month: "short", timeZone };
-  return new Intl.DateTimeFormat("en-GB", options).format(at);
+  const key = `${part} ${timeZone}`;
+  let format = clocks.get(key);
+  if (format === undefined) {
+    const options: Intl.DateTimeFormatOptions =
+      part === "time"
+        ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }
+        : { weekday: "short", day: "numeric", month: "short", timeZone };
+    format = new Intl.DateTimeFormat("en-GB", options);
+    clocks.set(key, format);
+  }
+  return format.format(at);
 }
 
 export const textOf = (iso: string | null, facts: ZoneFacts): string | null =>

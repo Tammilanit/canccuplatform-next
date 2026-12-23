@@ -3,7 +3,7 @@
  * pure function of the zone, the layout and what the sources said, so every screen of a zone
  * gets the same answer and the rules are tested without a stack.
  */
-import { boxSettingsFor } from "./box-settings.js";
+import { boxSettingsFor, playsBy } from "./box-settings.js";
 import { boxWidgets, placedBoxes } from "./boxes.js";
 import { jumpAt } from "./director.js";
 import { chooseLayout, roleOf, unitsWide } from "./layouts.js";
@@ -54,6 +54,8 @@ export interface BuildInput {
   showcase?: "grow" | "keep";
   /** The zone's scene's layout (D5): under a schedule window's, over the zone's own. */
   sceneLayoutId?: string | null;
+  /** A living zone's shape (shape.ts): the layout a `living` id draws. */
+  shapeId?: string;
   /** The hero's features the zone's scene switched off: the hero skips them. */
   heroOff?: readonly string[];
   /** The zone's hype phase (`display.hype.phase`), which weighs in on the pool (#923 D7). */
@@ -361,6 +363,7 @@ function soleElsewhere(regions: readonly RegionView[]): string[] {
 }
 
 export function buildRegions(given: BuildInput): { layout: Layout; regions: RegionView[] } {
+  const by = playsBy(given.windowLayoutId, given.sceneLayoutId ?? null, given.zone.layoutId);
   const layout = chooseLayout({
     windowLayoutId: given.windowLayoutId,
     sceneLayoutId: given.sceneLayoutId ?? null,
@@ -368,9 +371,12 @@ export function buildRegions(given: BuildInput): { layout: Layout; regions: Regi
     themeLayouts: given.themeLayouts,
     portrait: given.portrait,
     heroSeconds: given.facts.times?.hero_turn_seconds,
+    shapeId: given.shapeId,
+    settingsOf: (id) => boxSettingsFor(given.zone, { id }, by),
   });
-  // From here on `zone.regions` are the drawn layout's own settings (#923 D2).
-  const input = { ...given, zone: { ...given.zone, regions: boxSettingsFor(given.zone, layout) } };
+  // From here on `zone.regions` are the drawn layout's own settings (#923 D2), a window's or a
+  // scene's for its layout, the zone's own only for what the living rule chose (box-settings.ts).
+  const input = { ...given, zone: { ...given.zone, regions: boxSettingsFor(given.zone, layout, by) } }; // prettier-ignore
   // The zone's boxes first, then the trade, then the waiting boxes leave, then the hero grows or,
   // when it does not, the waiting boxes' hand-over; parts last (contracts/screen.md, Order).
   const boxes = foldedLine(

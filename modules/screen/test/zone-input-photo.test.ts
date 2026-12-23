@@ -10,6 +10,7 @@ import { zoneInput } from "../src/zone-input.js";
 const zone = (widget: string, props: Record<string, unknown>) => ({
   key: "hall",
   name: "Hall",
+  layout_id: "pulse",
   regions: { hero: { widgets: [{ widget, props }] } },
 });
 const refusal = (body: unknown) => {
