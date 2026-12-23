@@ -3,6 +3,8 @@
  * (contracts/screen.md, Widgets: `voice_rooms`, `now_playing`; Boxes waiting for their source).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { newId, withTenant } from "@lanstage/kit";
+import { applyOverrideEvent } from "../src/compose/overrides.js";
 import { DATABASE_URL, call, harness } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
@@ -159,6 +161,35 @@ describe.skipIf(!DATABASE_URL)("the Dashboard fed by the bot", () => {
       const view = await nowPlaying();
       expect(view).toMatchObject({ games: [{ game_id: "g_quest", players: 7 }, { game_id: "g_kart" }] }); // prettier-ignore
       expect(JSON.stringify(await regions())).not.toContain("Juno");
+    });
+
+    // Moments' hot game takes its row's names (zone-claims.ts, hotClaim), and the hub's regions
+    // carry the claim: a guest's answer leaves them out there too (review of #1506, finding 1).
+    it("gives a hot-game claim's names to a signed-in member of the hub, never to a guest", async () => {
+      const at = new Date(h.clock.now).toISOString();
+      const content = { game: { id: "g_quest", name: "Demo Quest", cover_url: null }, players: 7, since: at, names: ["Juno", "Pike"] }; // prettier-ignore
+      await withTenant("alpha", () =>
+        applyOverrideEvent(h.db, {
+          id: newId(),
+          type: "moments.override.started",
+          version: 1,
+          time: at,
+          source: "moments",
+          tenant: "alpha",
+          data: {
+            actor_user_id: null,
+            override: { id: "ov_hot", kind: "takeover", zones: ["hall"], rank: 50, source: { module: "moments", event_id: null, ref: "g_quest" }, template: "hot_game", content, regions: null, ttl_seconds: 600, sound: null, steps: [{ template: "hot_game", content, duration_ms: 8000 }], on_end: "next", starts_at: at, ends_at: null }, // prettier-ignore
+          },
+        }),
+      );
+      const hub = async (session?: string) =>
+        (await call(h, "GET", "/api/screen/now?zone=hall", { host: "alpha.test", ...(session === undefined ? {} : { session }) })).json<{ regions: { claim: { template: string } | null }[] }>(); // prettier-ignore
+      const member = await hub("admin");
+      expect(member.regions.some((r) => r.claim?.template === "hot_game")).toBe(true);
+      expect(JSON.stringify(member)).toContain("Juno");
+      const guest = await hub();
+      expect(guest.regions.some((r) => r.claim?.template === "hot_game")).toBe(true);
+      expect(JSON.stringify(guest)).not.toMatch(/Juno|Pike/);
     });
   });
 });

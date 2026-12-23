@@ -4,6 +4,7 @@
  */
 import type { TenantContext } from "@lanstage/kit";
 import { withoutNames } from "./bot-live.js";
+import type { Claim } from "./claims.js";
 import { composeZone } from "./state.js";
 import type { ComposeDeps } from "./state.js";
 
@@ -35,6 +36,20 @@ export function guestView<W extends { widget: string; view: Record<string, unkno
   return w.widget === "hot_game" ? { ...w, view: { ...w.view, names: undefined } } : w;
 }
 
+const guestContent = (template: string, content: Record<string, unknown>) =>
+  guestView({ widget: template, view: content }).view;
+
+/**
+ * A region's claim as a guest sees it: Moments' hot game takes its row's names (zone-claims.ts,
+ * hotClaim), so a claim, its steps and its aside drop them as the widget of their template does.
+ */
+export function guestClaim(c: Claim): Claim {
+  const steps = c.steps?.map((s) => ({ ...s, content: guestContent(s.template, s.content) }));
+  const out: Claim = { ...c, content: guestContent(c.template, c.content), steps: steps ?? null };
+  if (c.aside !== undefined) out.aside = guestView(c.aside);
+  return out;
+}
+
 export async function nowView(
   deps: ComposeDeps,
   ctx: TenantContext,
@@ -49,6 +64,7 @@ export async function nowView(
     const index = new Map(kept.map(({ i }, n) => [i, n]));
     return {
       ...r,
+      claim: member || r.claim === null ? r.claim : guestClaim(r.claim),
       order: r.order.flatMap((i) => (index.has(i) ? [index.get(i) as number] : [])),
       widgets: kept.map(({ w }) => (member ? w : guestView(w))),
     };
