@@ -62,8 +62,16 @@ async def test_fields_come_in_their_groups_with_a_save_bar(
     for key in ("box_turn_seconds", "hero_turn_seconds", "page_seconds", "news_seconds"):
         assert f"name={key}" in turns, key
     coming = text[text.index(">Coming up<") : text.index(">Motion<")]
-    for key in ("chip_lead_minutes", "lower_third_lead_minutes", "spotlight_lead_minutes"):
+    for key in (
+        "chip_lead_minutes",
+        "lower_third_lead_minutes",
+        "lower_third_seconds",
+        "spotlight_lead_minutes",
+    ):
         assert f"name={key}" in coming, key
+    big = text[text.index(">Big moments, full screen first<") : text.index(">Marks and milestones<")]
+    for key in ("food_full_minutes", "milestone_minutes", "tourney_hot_seconds"):
+        assert f"name={key}" in big, key
     network = text[text.index("When the network is slow") : text.index(">Web pages<")]
     assert "name=heartbeat_seconds" in network and "name=offline_after_seconds" in network
     # Two numbers share a row, as the sheet pairs them.
