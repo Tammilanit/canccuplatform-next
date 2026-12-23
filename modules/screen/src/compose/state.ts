@@ -13,6 +13,7 @@ import type { Db } from "../db.js";
 import { healthOf, type Settings } from "../health.js";
 import type { Kv } from "../kv.js";
 import { markNews } from "./news.js";
+import { withoutNames } from "./bot-live.js";
 import type { CountSource, Orientation, ZoneStore } from "../push/store.js";
 import { countsOf } from "./stats.js";
 import { foodChangeAt, isFood, loadFood } from "./food.js";
@@ -95,6 +96,8 @@ export interface ZoneRow {
   ticker_speed?: TickerSpeed | null;
   /** Absent in a preview stored before the setting: `smooth`. */
   smoothness?: Smoothness;
+  /** Absent in a preview stored before the setting: on (#1494). */
+  show_names?: boolean;
   sound: { enabled: boolean; device_id: string | null };
   epoch: string;
 }
@@ -289,6 +292,8 @@ export async function composeZone(
   if (lineUsed) facts.timelineFrom = windowFrom(at.getTime(), ctx.time_zone);
   // A preview writes nothing (README, Composed state; #960): its views must not move the live ones.
   const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime(), !previewLook, holds.popMs, milestoneHoldMs(display.times)); // prettier-ignore
+  // A zone that switched names off (#1494) draws Playing now and the hot game as counts.
+  if (read.zone.show_names === false && content.facts.playing != null) content.facts.playing = withoutNames(content.facts.playing); // prettier-ignore
   if (Object.keys(content.facts).length > 0) {
     Object.assign(facts, content.facts);
     views = { landscape: build(false), portrait: build(true) };

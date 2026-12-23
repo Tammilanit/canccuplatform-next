@@ -55,6 +55,7 @@ describe.skipIf(!DATABASE_URL)("zones", () => {
         motion_level: null,
         ticker_speed: null,
         smoothness: "smooth",
+        show_names: true,
         sound: { enabled: true, device_id: null },
         revision: 1,
       },
@@ -99,6 +100,7 @@ describe.skipIf(!DATABASE_URL)("zones", () => {
       motion_level: null,
       ticker_speed: null,
       smoothness: "smooth",
+      show_names: true,
       sound: { enabled: true, device_id: null },
       revision: 1,
     });

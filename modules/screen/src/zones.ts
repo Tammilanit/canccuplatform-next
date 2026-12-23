@@ -48,6 +48,7 @@ const ZONE_FIELDS = [
   "motion_level",
   "ticker_speed",
   "smoothness",
+  "show_names",
   "sound",
 ] as const;
 const ZONE_KEYS = ["key", ...ZONE_FIELDS, "revision"] as const;
@@ -224,8 +225,8 @@ export function zoneRoutes(app: FastifyInstance, deps: ZoneDeps): void {
       const { rows } = await c.query(
         `INSERT INTO screen_zones (key, name, layout_id, regions, header, hub_qr, hero_region,
            grow_for_showcase, sound, epoch, screen_name, motion_level, ticker_speed, smoothness,
-           regions_by_layout, pool, living_known)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, true)
+           regions_by_layout, pool, show_names, living_known)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, true)
          ON CONFLICT DO NOTHING
          RETURNING ${ZONE_COLUMNS}`,
         [
@@ -245,6 +246,7 @@ export function zoneRoutes(app: FastifyInstance, deps: ZoneDeps): void {
           zone.smoothness,
           JSON.stringify(zone.regions_by_layout),
           JSON.stringify(zone.pool),
+          zone.show_names,
         ],
       );
       if (rows[0] === undefined) throw zoneExists();
@@ -301,7 +303,7 @@ export function zoneRoutes(app: FastifyInstance, deps: ZoneDeps): void {
         `UPDATE screen_zones SET name = $2, layout_id = $3, regions = $4, header = $5, hub_qr = $6,
            hero_region = $7, grow_for_showcase = $8, sound = $9, screen_name = $10,
            motion_level = $11, ticker_speed = $12, smoothness = $13, regions_by_layout = $14,
-           pool = $15, living_known = true, revision = revision + 1, updated_at = now()
+           pool = $15, show_names = $16, living_known = true, revision = revision + 1, updated_at = now()
          WHERE key = $1 RETURNING ${ZONE_COLUMNS}`,
         [
           zone.key,
@@ -319,6 +321,7 @@ export function zoneRoutes(app: FastifyInstance, deps: ZoneDeps): void {
           zone.smoothness,
           JSON.stringify(zone.regions_by_layout),
           JSON.stringify(zone.pool),
+          zone.show_names,
         ],
       );
       const saved = zoneView(after.rows[0] ?? {});

@@ -902,6 +902,12 @@ components:
           description: |
             Additive (#922): how long and soft the zone's screen transitions are; `quick` is the 1.2 s cross-fade the
             screens had before (contracts/screen.md, Motion and burn-in drift).
+        show_names:
+          type: boolean
+          default: true
+          description: |
+            Additive (#1494): whether the zone's screens name who plays (`now_playing`'s and `hot_game`'s `names`);
+            `false` draws them as counts (contracts/screen.md, Names on a screen).
         sound:
           type: object
           properties:

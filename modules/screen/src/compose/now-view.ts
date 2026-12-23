@@ -3,6 +3,8 @@
  * composition with only the widgets a guest may see.
  */
 import type { TenantContext } from "@lanstage/kit";
+import { withoutNames } from "./bot-live.js";
+import type { Claim } from "./claims.js";
 import { composeZone } from "./state.js";
 import type { ComposeDeps } from "./state.js";
 
@@ -26,12 +28,26 @@ export const NOW_TYPES = new Set([
 ]);
 
 /**
- * A widget as a guest sees it: Playing now's and the hot game's names go to signed-in members only
- * (the bot gives them to no guest).
+ * A widget as a guest sees it: Playing now's names, game by game, and the hot game's go to
+ * signed-in members only (the bot gives them to no guest).
  */
 export function guestView<W extends { widget: string; view: Record<string, unknown> }>(w: W): W {
-  const named = w.widget === "now_playing" || w.widget === "hot_game";
-  return named ? { ...w, view: { ...w.view, names: undefined } } : w;
+  if (w.widget === "now_playing") return { ...w, view: withoutNames(w.view) };
+  return w.widget === "hot_game" ? { ...w, view: { ...w.view, names: undefined } } : w;
+}
+
+const guestContent = (template: string, content: Record<string, unknown>) =>
+  guestView({ widget: template, view: content }).view;
+
+/**
+ * A region's claim as a guest sees it: Moments' hot game takes its row's names (zone-claims.ts,
+ * hotClaim), so a claim, its steps and its aside drop them as the widget of their template does.
+ */
+export function guestClaim(c: Claim): Claim {
+  const steps = c.steps?.map((s) => ({ ...s, content: guestContent(s.template, s.content) }));
+  const out: Claim = { ...c, content: guestContent(c.template, c.content), steps: steps ?? null };
+  if (c.aside !== undefined) out.aside = guestView(c.aside);
+  return out;
 }
 
 export async function nowView(
@@ -48,6 +64,7 @@ export async function nowView(
     const index = new Map(kept.map(({ i }, n) => [i, n]));
     return {
       ...r,
+      claim: member || r.claim === null ? r.claim : guestClaim(r.claim),
       order: r.order.flatMap((i) => (index.has(i) ? [index.get(i) as number] : [])),
       widgets: kept.map(({ w }) => (member ? w : guestView(w))),
     };

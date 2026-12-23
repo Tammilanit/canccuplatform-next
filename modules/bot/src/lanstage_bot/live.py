@@ -1,8 +1,8 @@
 """The live state of one event's guild (D2 of docs/plans/issue-122.md): the trackers' state in
 memory, written behind to Valkey hashes `bot:live:<tenant>:<slice>` and read back after a
-restart, so a restart loses none of it before the gateway's snapshot comes again. Discord ids
-only, never a name (D7); never on Postgres. It goes at archiving, at an unbind and when its
-feed's flag goes off (contracts/bot.md, Counts)."""
+restart, so a restart loses none of it before the gateway's snapshot comes again. Discord ids,
+and a player's nick only while they play (#1494; D7 kept no name before); never on Postgres.
+It goes at archiving, at an unbind and when its feed's flag goes off (contracts/bot.md, Counts)."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ LIVE_TTL_MS = 24 * 3600 * 1000
 """A safety net only: every flush gives the hashes this long again, so the state of a client
 that stopped for good (its guild unbound while no container held it) runs out by itself."""
 
-SLICES = ("members", "bots", "presence", "guild", "playing", "voice", "channels")
+SLICES = ("members", "bots", "presence", "guild", "playing", "nicks", "voice", "channels")
 MATCH_VOICE = "match_voice"
 """Who is in the bot's match rooms since when (room_watch.py): no feed's slice, but the event's
 live state all the same, so it goes with the rest."""
@@ -66,6 +66,8 @@ class GuildLive:
         elif event == "GUILD_MEMBERS_CHUNK":
             # The answer to a members request (op 8): its presences hold only who is not offline.
             self.presence.member(event, data)
+            for m in data.get("members") or []:
+                self.activities.member(m)
             for p in data.get("presences") or []:
                 self.presence.presence(p)
                 self.activities.presence(p)
@@ -76,8 +78,10 @@ class GuildLive:
             self.presence.member(event, data)
             uid = user_id(data)
             if event == "GUILD_MEMBER_REMOVE" and uid is not None:
-                self.activities.playing.drop(uid)
+                self.activities.left(uid)
                 self.voice.states.drop(uid)
+            elif uid is not None:
+                self.activities.member(data)
         elif event == "VOICE_STATE_UPDATE":
             self.voice.update(data)
         elif event in GUILD_EVENTS:
@@ -88,10 +92,12 @@ class GuildLive:
         if flag == "bot.presence":
             self.presence.statuses.clear()
             self.activities.playing.clear()
+            self.activities.nicks.clear()
         elif flag == "bot.voice":
             self.voice.states.clear()
         elif flag == "bot.members":
             self.presence.members.clear()
+            self.activities.forget_names()
 
     def snapshot(self) -> dict[str, Any]:
         """The counts now: every person, without bots (contracts/bot.md, Who is left out)."""

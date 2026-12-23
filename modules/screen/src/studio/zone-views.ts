@@ -148,6 +148,17 @@ function settingsCard(c: ViewContext, zone: Zone, devices: readonly SeenDevice[]
       </div>
       ${labelled(`${f}-sound-device`, t("zone.sound_device"), select(`${f}-sound-device`, "sound_device", zone.sound.device_id ?? "", [["", t("zone.sound_auto")], ...inZone.map((d): [string, string] => [d.id, d.name])]))}
     </div>
+    <div class="lanstage-field lanstage-field--check">
+      <input
+        class="lanstage-check"
+        type="checkbox"
+        id="${f}-show-names"
+        name="show_names"
+        ${attrs({ checked: zone.show_names })}
+      />
+      <label class="lanstage-field__label" for="${f}-show-names">${t("zone.show_names")}</label>
+      <p class="lanstage-field__hint">${t("zone.show_names_hint")}</p>
+    </div>
   </section>`;
 }
 

@@ -21,6 +21,7 @@ describe("a zone's preview fields", () => {
       motion_level: "calm",
       ticker_speed: "slow",
       smoothness: "very_smooth",
+      show_names: false,
       sound: { enabled: false, device_id: "dv_1" },
       revision: 4,
     });
