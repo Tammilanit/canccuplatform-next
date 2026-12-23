@@ -57,9 +57,7 @@ class Copies:
         return Path(tenant_file("admin", FOLDER, root=str(self.service.files_root)))
 
     @contextlib.asynccontextmanager
-    async def around(
-        self, actor: str, before: str | None, zone: str
-    ) -> AsyncIterator[Copy | None]:
+    async def around(self, actor: str, before: str | None, zone: str) -> AsyncIterator[Copy | None]:
         """Save today's setup, then run the load of `before` inside. Older copies make room only
         once the load succeeded: a load that fails changed nothing, so its copy goes instead.
         `before` None (a folder that holds no loadable profile, whose load fails at once) saves

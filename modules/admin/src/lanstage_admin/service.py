@@ -12,7 +12,7 @@ import hashlib
 import logging
 import shutil
 import tempfile
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -181,8 +181,9 @@ class Service:
         document = dict(record)
         settings: dict[str, Any] = {}
         modules = dict.fromkeys(record["modules"])
-        if whole:
-            modules |= dict.fromkeys(self.validator.schema["$defs"]["module"]["enum"])
+        schema = self.validator.schema
+        if whole and isinstance(schema, Mapping):
+            modules |= dict.fromkeys(schema["$defs"]["module"]["enum"])
         for module in modules:
             _, values = await self.store.get_settings(module)
             values = with_zone(module, values, zone)

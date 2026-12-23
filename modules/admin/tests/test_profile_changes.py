@@ -33,7 +33,13 @@ def document(**more: Any) -> dict[str, Any]:
 
 
 def setup(**more: Any) -> Setup:
-    base = {"profile": None, "settings": {}, "zone": "UTC", "logos": {}, "sounds": {}}
+    base: dict[str, Any] = {
+        "profile": None,
+        "settings": {},
+        "zone": "UTC",
+        "logos": {},
+        "sounds": {},
+    }
     return Setup(**(base | more))
 
 
