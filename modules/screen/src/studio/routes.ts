@@ -191,8 +191,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
         ]);
         const shown = shownTo(items, c.rights);
         const data = liveData(c.t, await readLiveData(deps, ctx, zones, shown, c.nowMs));
-        // Before the doors the list is the setup checklist (the drawing's "Before the event"); an
-        // archived event is past it.
+        // Before the doors the list is the setup checklist (the drawing's "Before the event").
         const starts = Date.parse((await eventOf(request, deps)).startsAt ?? "");
         const live = ctx.status === "archived" || (ctx.status === "live" && !(starts > c.nowMs));
         return page(request, reply, c, {
