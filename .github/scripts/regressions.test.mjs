@@ -2,7 +2,7 @@
 // that each files one `regression` issue, or comments on the open one, against a fake `gh`.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { failuresOf, run } from "./regressions.mjs";
+import { dryRun, failuresOf, run } from "./regressions.mjs";
 import { fakeGh } from "./fake-gh.mjs";
 
 const T = "2026-11-16T02:31:07.1234567Z";
@@ -305,4 +305,16 @@ test("a refused log of a job without html_url links the job under the run", () =
   const body = arg(created(gh)[0], "--body");
   assert.match(body, /\[upgrade\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/77\/job\/9\)/);
   assert.match(body, /<!-- lanstage-regression: weekly: upgrade -->/);
+});
+
+test("a dry run reads the run but writes nothing, and prints the issue it would file", () => {
+  const gh = repo();
+  const printed = [];
+  const got = run({ gh: dryRun(gh, (line) => printed.push(line)), env });
+  assert.equal(got.length, 2);
+  assert.deepEqual(gh.writes, [], "no label, issue or comment is made");
+  const out = printed.join("\n");
+  assert.match(out, /would file: regression: PUT settings with the current version saves\n/);
+  assert.match(out, /\{"error":"internal"\}/, "with its body");
+  assert.match(out, /<!-- lanstage-regression: the push channel's latency -->/);
 });

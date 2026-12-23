@@ -8,6 +8,7 @@
 //   PER       test (default: each `FAIL <name>` line of a failed job, the convention of
 //             scripts/demo-stack-test and scripts/demo-screenshots) or job (each failed job)
 //   PREFIX    put before every name (`weekly: `)      IGNORE  job names never reported, comma-separated
+//   DRY_RUN   1: read the run, print what would be filed, write nothing (a run by hand)
 import { pathToFileURL } from "node:url";
 import { createIssue, ensureLabel, get, list, issueWith, markerOf, realGh } from "./gh.mjs";
 
@@ -19,7 +20,7 @@ const TAIL_LINES = 40;
 const clean = (text) =>
   text
     .split(/\r?\n/)
-    .map((l) => l.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z ?/, "").replace(/\x1b\[[0-9;]*m/g, ""));
+    .map((l) => l.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z ?/, "").replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ""));
 
 // A test's output is its FAIL line and what it printed until the next test's line. Its name stops
 // before the first `: ` (the screenshot scripts print `FAIL <shot>: <url>: <error>`) or the
@@ -35,16 +36,21 @@ function testsOf(lines) {
   return tests.filter(Boolean);
 }
 
+// A job whose log could not be read (`logs[id]` null) is one failure under the job's name, with
+// no output: the issue then links the job instead (`unread`), so the failure is still filed.
 export function failuresOf(jobs, logs, { perTest, prefix = "", ignore = [] }) {
   const byName = new Map();
+  const entry = (name) => byName.get(name) ?? byName.set(name, { name, output: "", unread: [] }).get(name);
   const add = (name, job, output) => {
-    const text = `${job.name}:\n${output.trim()}`;
-    const known = byName.get(name);
-    if (known) known.output += `\n\n${text}`;
-    else byName.set(name, { name, output: text });
+    const known = entry(name);
+    known.output += `${known.output ? "\n\n" : ""}${job.name}:\n${output.trim()}`;
   };
   for (const job of jobs) {
     if (!FAILED.includes(job.conclusion) || ignore.includes(job.name)) continue;
+    if (logs[job.id] === null) {
+      entry(prefix + job.name).unread.push(job);
+      continue;
+    }
     const lines = clean(logs[job.id] ?? "");
     const tests = perTest ? testsOf(lines) : [];
     if (tests.length) for (const t of tests) add(prefix + t.name, job, t.lines.join("\n"));
@@ -62,6 +68,20 @@ const fenced = (text) => {
   const cut = safe.length > MAX_OUTPUT ? `…\n${safe.slice(-MAX_OUTPUT)}` : safe;
   return ["```", cut, "```"].join("\n");
 };
+
+// The runners' `gh` refuses a body with terminal escape sequences, which a job's log holds
+// (colours), unless passed a flag an older `gh` does not know (#1532): try with it, then without.
+// A log neither reads is null, never a thrown error: the night's failures must still be filed.
+function readLog(gh, path) {
+  for (const flags of [["--allow-escape-sequences"], []]) {
+    try {
+      return gh(["api", ...flags, path]);
+    } catch (err) {
+      console.error(`reading ${path}${flags.length ? " with " + flags[0] : ""} failed: ${err.message}`);
+    }
+  }
+  return null;
+}
 
 // One page holding one run: `list()` would page through every green run there is.
 function commitsSince({ gh, repo, workflow, event, sha }) {
@@ -83,6 +103,21 @@ function commitsSince({ gh, repo, workflow, event, sha }) {
   ].join("\n");
 }
 
+// `gh` that reads but never writes: each write (a label, an issue, a comment) is printed instead.
+export function dryRun(gh, print = console.log) {
+  const valueOf = (args, flag) => args[args.indexOf(flag) + 1];
+  return (args) => {
+    if (args[0] === "api" && !args.includes("-X")) return gh(args);
+    if (args[0] === "issue" && args[1] === "create") {
+      print(`--- would file: ${valueOf(args, "--title")}\n${valueOf(args, "--body")}\n`);
+      return "https://github.com/dry-run/issues/0\n";
+    }
+    if (args[0] === "issue" && args[1] === "comment") print(`--- would comment on #${args[2]}:\n${valueOf(args, "--body")}\n`);
+    else print(`--- would run: gh ${args.slice(0, 3).join(" ")}`);
+    return "{}";
+  };
+}
+
 export function run({ gh, env }) {
   const { REPO: repo, RUN_ID: runId, SHA: sha, WORKFLOW: workflow } = env;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? "") || !/^\d+$/.test(runId ?? "") || !/^[0-9a-f]{40}$/.test(sha ?? "") || !workflow) {
@@ -91,14 +126,22 @@ export function run({ gh, env }) {
   const jobs = list(gh, `repos/${repo}/actions/runs/${runId}/jobs?per_page=100`, "jobs");
   const ignore = (env.IGNORE ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const failedJobs = jobs.filter((j) => FAILED.includes(j.conclusion) && !ignore.includes(j.name));
-  const logs = Object.fromEntries(failedJobs.map((j) => [j.id, gh(["api", `repos/${repo}/actions/jobs/${j.id}/logs`])]));
+  const logs = Object.fromEntries(failedJobs.map((j) => [j.id, readLog(gh, `repos/${repo}/actions/jobs/${j.id}/logs`)]));
   const failures = failuresOf(failedJobs, logs, { perTest: env.PER !== "job", prefix: env.PREFIX ?? "", ignore });
   if (!failures.length) return [];
 
   const runUrl = `https://github.com/${repo}/actions/runs/${runId}`;
   const commits = commitsSince({ gh, repo, workflow, event: env.EVENT || "schedule", sha });
+  const jobUrl = (j) => j.html_url ?? `${runUrl}/job/${j.id}`;
   const report = (f) =>
-    [`Failed in [the ${workflow} run](${runUrl}) on ${sha.slice(0, 7)}:`, "", fenced(f.output), "", `Commits ${commits}`].join("\n");
+    [
+      `Failed in [the ${workflow} run](${runUrl}) on ${sha.slice(0, 7)}:`,
+      "",
+      ...f.unread.map((j) => `- [${j.name}](${jobUrl(j)}): its log could not be read; open the job for its output.`),
+      ...(f.output ? [fenced(f.output)] : []),
+      "",
+      `Commits ${commits}`,
+    ].join("\n");
   ensureLabel(gh, repo, LABEL, "d93f0b", "A scheduled run found it failing; the lead triages it");
   return failures.map((f) => {
     const marker = markerOf(LABEL, f.name);
@@ -120,5 +163,6 @@ export function run({ gh, env }) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  for (const r of run({ gh: realGh, env: process.env })) console.log(JSON.stringify(r));
+  const gh = process.env.DRY_RUN === "1" ? dryRun(realGh) : realGh;
+  for (const r of run({ gh, env: process.env })) console.log(JSON.stringify(r));
 }
