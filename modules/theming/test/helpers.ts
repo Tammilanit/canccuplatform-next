@@ -30,7 +30,7 @@ import { diskFiles } from "../src/files.js";
 import type { FileStore } from "../src/files.js";
 import { adminTokens, fillTokens, tokensCss } from "../src/tokens.js";
 import { fakeQuota } from "./quota.js";
-import type { PartialTokens } from "../src/tokens.js";
+import type { PartialTokens, Tokens } from "../src/tokens.js";
 
 /** Tests run only on a database named `*_test` (the harness refuses any other). */
 export const DATABASE_URL = process.env.LANSTAGE_DATABASE_URL;
@@ -218,13 +218,18 @@ export function seedRevision(
   tenant: string,
   revision: number,
   given: PartialTokens = {},
-  extra: { css?: Buffer; draftFile?: { bytes: Buffer; ext: "svg" | "png" } } = {},
+  // noScheme: stored as before #1522, without the `color-scheme` line.
+  extra: { css?: Buffer; draftFile?: { bytes: Buffer; ext: "svg" | "png" }; noScheme?: true } = {},
 ): Promise<{ tokensCss: string; adminCss: string; css?: string; draftFile?: string }> {
+  const stored = (t: Tokens): Buffer => {
+    const css = tokensCss(t);
+    return Buffer.from(extra.noScheme ? css.replace(/\n {2}color-scheme: \w+;/, "") : css);
+  };
   return withTenant(tenant, () =>
     h.db.tenant(async (c) => {
       const tokens = fillTokens(given);
-      const tokensName = await h.files.put(c, Buffer.from(tokensCss(tokens)), "css");
-      const adminName = await h.files.put(c, Buffer.from(tokensCss(adminTokens(tokens))), "css");
+      const tokensName = await h.files.put(c, stored(tokens), "css");
+      const adminName = await h.files.put(c, stored(adminTokens(tokens)), "css");
       const cssName = extra.css ? await h.files.put(c, extra.css, "css") : undefined;
       await c.query(
         `INSERT INTO theming_revisions (revision, manifest, tokens, tokens_css, admin_tokens_css, css,

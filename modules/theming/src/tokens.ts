@@ -134,6 +134,17 @@ export function tokensCss(
 }
 
 /**
+ * Token CSS as served: a revision published before #1522 stored it without `color-scheme`, and
+ * ui.css's dark default would then give a light theme dark controls. The scheme is added from the
+ * revision's tokens at serve time, so the stored file and its content hash stay as published.
+ */
+export function withScheme(css: string, tokens: Tokens): string {
+  if (css.includes("color-scheme:")) return css;
+  const scheme = `:root { color-scheme: ${schemeOf(tokens.colors.background)}; }\n`;
+  return `${css}${css.endsWith("\n") ? "" : "\n"}${scheme}`;
+}
+
+/**
  * `dark` or `light` by the background's OKLCH lightness: the browser's own controls (a date
  * field's calendar icon and picker, scrollbars) then draw in the theme's scheme (#1522). Read from
  * the colour rather than the brand's `scheme`, so an advanced theme without a brand gets it too.
