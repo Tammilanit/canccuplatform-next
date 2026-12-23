@@ -34,7 +34,8 @@ describe("the demo feed on the screens", () => {
       await send("bot.voice.counted", { rooms: m.voice });
     }
     await withTenant(FEED.tenant, async () => {
-      expect(botLateOf(await readBotCounted(kv), NOW)).toBeUndefined();
+      expect(botLateOf(await readBotCounted(kv, "presence"), NOW)).toBeUndefined();
+      expect(botLateOf(await readBotCounted(kv, "voice"), NOW)).toBeUndefined();
       const stats = await readStats(kv, noSources, FEED.tenant, "Europe/Helsinki", NOW);
       const online = FEED.minutes[last]?.presence.online;
       expect(stats.view).toMatchObject({ online, online_trend: "up" });

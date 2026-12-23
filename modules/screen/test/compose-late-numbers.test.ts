@@ -29,7 +29,8 @@ import { MemoryFanout } from "../src/push/store.js";
 const T0 = Date.parse("2026-03-14T17:40:00Z");
 const MIN = 60_000;
 
-const facts = (nowMs: number, botAsOf?: number): ZoneFacts =>
+/** A zone's facts at `nowMs`, the presence feed last counted at `presence`, voice at `voice`. */
+const facts = (nowMs: number, presence?: number, voice = presence): ZoneFacts =>
   ({
     now: new Date(nowMs),
     timeZone: "Europe/Helsinki",
@@ -43,8 +44,11 @@ const facts = (nowMs: number, botAsOf?: number): ZoneFacts =>
     stats: { online: 231, online_trend: "up", in_voice: 64, online_peak: { count: 248, at: "x", time_text: "18:40" } }, // prettier-ignore
     voice: { rooms: [{ name: "Lobby", member_count: 14, move: "up", moved: 2 }] },
     playing: { available: true, games: [{ game_id: "g_1", name: "Demo Racer", players: 18, trend: "up", move: "new" }] }, // prettier-ignore
-    topGames: { window_hours: 96, games: [{ game_id: "g_1", name: "Demo Racer", rank: 1, hours: 41, level: 10, move: "up", moved: 3, tag: "rising" }] }, // prettier-ignore
-    ...(botAsOf === undefined ? {} : { botLate: botLateOf(botAsOf, nowMs) }),
+    topGames: { window_hours: 96, games: [{ game_id: "g_1", name: "Demo Racer", rank: 1, hours: 41, level: 10, move: "up", moved: 3, tag: "rising" }, { game_id: "g_2", name: "Demo Chess", rank: 2, hours: 12, level: 3, tag: "new" }] }, // prettier-ignore
+    botLate: {
+      ...(presence === undefined ? {} : { presence: botLateOf(presence, nowMs) }),
+      ...(voice === undefined ? {} : { voice: botLateOf(voice, nowMs) }),
+    },
   }) as unknown as ZoneFacts;
 
 describe("how late the bot's numbers are", () => {
@@ -101,6 +105,20 @@ describe("the bot's boxes when its counts are late", () => {
     expect(games[0]).toEqual({ game_id: "g_1", name: "Demo Racer", players: 18 });
     const top = viewOf("top_games", {}, late).games as Record<string, unknown>[];
     expect(top[0]).toEqual({ game_id: "g_1", name: "Demo Racer", rank: 1, hours: 41, level: 10 });
+    // A new game's tag says what changes now, as an arrow does (#1493, the PO).
+    expect(top[1]).toEqual({ game_id: "g_2", name: "Demo Chess", rank: 2, hours: 12, level: 3 });
+  });
+
+  it("dates each box by its own feed, so a feed that stops alone is late alone", () => {
+    const presenceOff = facts(T0 + 3 * MIN, T0 - 10 * MIN, T0 + 2 * MIN);
+    for (const type of ["stats", "now_playing", "top_games"])
+      expect(viewOf(type, {}, presenceOff)).toMatchObject({ stale: true, as_of_text: "as of 19:30" }); // prettier-ignore
+    expect(viewOf("voice_rooms", {}, presenceOff).stale).toBe(false);
+    const voiceOff = facts(T0 + 3 * MIN, T0 + 2 * MIN, T0);
+    expect(viewOf("voice_rooms", {}, voiceOff)).toMatchObject({ stale: true, as_of_text: "as of 19:40" }); // prettier-ignore
+    expect(viewOf("stats", {}, voiceOff)).toMatchObject({ stale: false, online_trend: "up" });
+    expect(viewOf("voice_rooms", {}, facts(T0 + 16 * MIN, T0 + 15 * MIN, T0)).empty).toBe(true);
+    expect(viewOf("stats", {}, facts(T0 + 16 * MIN, T0 + 15 * MIN, T0)).empty).toBe(false);
   });
 
   it("leaves them empty 15 minutes after the last count, so their box gives its space away", () => {
@@ -124,20 +142,24 @@ describe("the bot's last count", () => {
     ({ id: "e1", source: "bot", type, tenant: "alpha", data, version: 1 }) as unknown as Event;
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  it("is the newest presence or voice count heard, never moved back by an older one", async () => {
+  it("is the newest count heard of each feed, never moved back by an older one", async () => {
     const kv = new MemoryKv(() => T0);
     const hub = new PushHub({ kv, fanout: new MemoryFanout(), tenantChanged: () => undefined, now: () => T0 } as unknown as HubDeps); // prettier-ignore
     const at = (ms: number) => new Date(ms).toISOString();
     const presence = { interval_seconds: 60, members: 9, online: 3, idle: 0, dnd: 0, in_voice: 1 };
     hub.handleEvent(event("bot.presence.counted", { ...presence, counted_at: at(T0 - MIN) }));
     await settle();
-    expect(await withTenant("alpha", () => readBotCounted(kv))).toBe(T0 - MIN);
+    const read = (feed: "presence" | "voice") =>
+      withTenant("alpha", () => readBotCounted(kv, feed));
+    expect(await read("presence")).toBe(T0 - MIN);
+    expect(await read("voice")).toBeNull();
     hub.handleEvent(event("bot.voice.counted", { counted_at: at(T0), interval_seconds: 60, rooms: [] })); // prettier-ignore
     await settle();
-    expect(await withTenant("alpha", () => readBotCounted(kv))).toBe(T0);
-    await withTenant("alpha", () => keepBotCount(kv, "alpha", T0 - 5 * MIN));
-    expect(await withTenant("alpha", () => readBotCounted(kv))).toBe(T0);
-    const key = await withTenant("alpha", () => Promise.resolve(tenantKey("screen", "bot", "counted"))); // prettier-ignore
+    expect(await read("voice")).toBe(T0);
+    expect(await read("presence")).toBe(T0 - MIN);
+    await withTenant("alpha", () => keepBotCount(kv, "alpha", "voice", T0 - 5 * MIN));
+    expect(await read("voice")).toBe(T0);
+    const key = await withTenant("alpha", () => Promise.resolve(tenantKey("screen", "bot", "counted", "voice"))); // prettier-ignore
     expect(key).toContain("alpha");
   });
 });

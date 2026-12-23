@@ -1,9 +1,10 @@
 /**
  * Late numbers (#1493, E1; contracts/screen.md, Widgets, Late numbers): the bot's boxes say how
- * old their numbers are. Their age is the bot's last minute count Screen heard
- * (`bot.presence.counted` or `bot.voice.counted`), kept per event: the bot counts nothing while
- * Discord is out (contracts/bot.md, Counts), so a late count is the one honest sign of an outage,
- * whatever its reads still answer. Late, a box keeps its values, dimmed with "as of 19:40" and no
+ * old their numbers are. Their age is the last minute count Screen heard of the feed they come
+ * from (`bot.presence.counted` or `bot.voice.counted`), kept per event and feed, so a feed the
+ * organiser turns off alone is late alone: the bot counts nothing while Discord is out
+ * (contracts/bot.md, Counts), so a late count is the one honest sign of an outage, whatever its
+ * reads still answer. Late, a box keeps its values, dimmed with "as of 19:40" and no
  * arrow; gone, it is empty, so the box gives its space away (waiting.ts) and the hall never
  * reads an error.
  */
@@ -13,20 +14,23 @@ import type { Kv } from "../kv.js";
 /** The bot counts each minute: one missed, and the boxes dim. */
 export const BOT_LATE_MS = 2 * 60_000;
 export const BOT_GONE_MS = 15 * 60_000;
-/** The boxes whose numbers are the bot's counts. */
-export const BOT_TYPES: ReadonlySet<string> = new Set([
-  "stats",
-  "now_playing",
-  "voice_rooms",
-  "activity_graph",
-  "top_games",
+export type BotFeed = "presence" | "voice";
+export const BOT_FEEDS: readonly BotFeed[] = ["presence", "voice"];
+/** The boxes whose numbers are the bot's counts, by the feed whose minute dates them. */
+const FEED_OF: ReadonlyMap<string, BotFeed> = new Map([
+  ["stats", "presence"],
+  ["now_playing", "presence"],
+  ["activity_graph", "presence"],
+  ["top_games", "presence"],
+  ["voice_rooms", "voice"],
 ]);
+export const BOT_TYPES: ReadonlySet<string> = new Set(FEED_OF.keys());
 /** As long as Screen keeps the bot's counts (stats.ts): past it there is nothing to be late. */
 const KEEP_MS = 24 * 3600_000;
 
 export type Freshness = "live" | "late" | "gone";
 
-const countedKey = (): string => tenantKey("screen", "bot", "counted");
+const countedKey = (feed: BotFeed): string => tenantKey("screen", "bot", "counted", feed);
 
 export function freshnessOf(asOfMs: number, nowMs: number): Freshness {
   const age = nowMs - asOfMs;
@@ -37,16 +41,21 @@ export function freshnessOf(asOfMs: number, nowMs: number): Freshness {
  * A count heard: the newest stays, so a container that hears an older one late never makes the
  * numbers look older than they are.
  */
-export async function keepBotCount(kv: Kv, tenant: string, atMs: number): Promise<void> {
+export async function keepBotCount(
+  kv: Kv,
+  tenant: string,
+  feed: BotFeed,
+  atMs: number,
+): Promise<void> {
   await withTenant(tenant, async () => {
-    const kept = await readBotCounted(kv);
-    if (kept === null || atMs > kept) await kv.set(countedKey(), String(atMs), KEEP_MS);
+    const kept = await readBotCounted(kv, feed);
+    if (kept === null || atMs > kept) await kv.set(countedKey(feed), String(atMs), KEEP_MS);
   });
 }
 
-/** When the bot last counted, read in the event's tenant context; null: never in the last day. */
-export async function readBotCounted(kv: Kv): Promise<number | null> {
-  const raw = await kv.get(countedKey());
+/** When the bot last counted `feed`, read in the event's tenant context; null: not in a day. */
+export async function readBotCounted(kv: Kv, feed: BotFeed): Promise<number | null> {
+  const raw = await kv.get(countedKey(feed));
   const ms = raw === null ? NaN : Number(raw);
   return Number.isFinite(ms) ? ms : null;
 }
@@ -57,11 +66,13 @@ export function freshChangesAt(asOfMs: number, nowMs: number): number | null {
   return ahead.length === 0 ? null : Math.min(...ahead);
 }
 
-/** The bot's numbers when they are late or gone (`ZoneFacts.botLate`); absent while live. */
+/** A feed's numbers when they are late or gone; absent while live. */
 export interface BotLate {
   as_of: number;
   state: "late" | "gone";
 }
+/** `ZoneFacts.botLate`: each feed whose numbers are late or gone. */
+export type BotLates = Partial<Record<BotFeed, BotLate>>;
 
 /**
  * The zone's fact for the bot's last count at `nowMs`: none while live or never heard, so the
@@ -73,22 +84,28 @@ export function botLateOf(asOfMs: number | null, nowMs: number): BotLate | undef
   return state === "live" ? undefined : { as_of: asOfMs, state };
 }
 
+const lateOf = (type: string, facts: { botLate?: BotLates }): BotLate | undefined => {
+  const feed = FEED_OF.get(type);
+  return feed === undefined ? undefined : facts.botLate?.[feed];
+};
+
 /** Whether `type`'s box draws late numbers (`stale`). */
-export const isLate = (type: string, facts: { botLate?: BotLate }): boolean =>
-  BOT_TYPES.has(type) && facts.botLate?.state === "late";
+export const isLate = (type: string, facts: { botLate?: BotLates }): boolean =>
+  lateOf(type, facts)?.state === "late";
 
 const hhmm = (at: Date, timeZone: string): string =>
   new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(at); // prettier-ignore
 
-/** The arrows and places moved, which say what changes now: a late box says nothing of that. */
-const ARROWS = new Set(["trend", "move", "moved"]);
+/**
+ * The arrows, places moved and tags (`new`, `rising`), which say what changes now: a late box
+ * says nothing of that.
+ */
+const ARROWS = new Set(["trend", "move", "moved", "tag"]);
 
 function withoutArrows(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withoutArrows);
   if (value === null || typeof value !== "object") return value;
-  const kept = Object.entries(value).filter(
-    ([k, v]) => !ARROWS.has(k) && !k.endsWith("_trend") && !(k === "tag" && v === "rising"),
-  );
+  const kept = Object.entries(value).filter(([k]) => !ARROWS.has(k) && !k.endsWith("_trend"));
   return Object.fromEntries(kept.map(([k, v]) => [k, withoutArrows(v)]));
 }
 
@@ -99,10 +116,10 @@ function withoutArrows(value: unknown): unknown {
 export function freshFields(
   type: string,
   found: Record<string, unknown> | null,
-  facts: { timeZone: string; botLate?: BotLate },
+  facts: { timeZone: string; botLate?: BotLates },
 ): Record<string, unknown> | null {
-  const late = facts.botLate;
-  if (found === null || !BOT_TYPES.has(type) || late === undefined) return found;
+  const late = lateOf(type, facts);
+  if (found === null || late === undefined) return found;
   if (late.state === "gone") return null;
   const asOf = new Date(late.as_of);
   return {
@@ -110,4 +127,42 @@ export function freshFields(
     as_of: asOf.toISOString(),
     as_of_text: `as of ${hhmm(asOf, facts.timeZone)}`,
   };
+}
+
+/** The zone's word on the bot's feeds at `nowMs`, read in the event's tenant context. */
+export interface BotFresh {
+  /** Each feed's last count, null when not asked or not heard in a day. */
+  asOf: Record<BotFeed, number | null>;
+  late: BotLates;
+  /** When a feed's boxes next dim or leave. */
+  changes: number[];
+  /** Since when the oldest late feed is late; null: on time; undefined: none heard. */
+  lagSince: number | null | undefined;
+}
+
+/** How late each of `feeds`' numbers is: those the zone draws. */
+export async function readBotFresh(
+  kv: Kv,
+  feeds: ReadonlySet<BotFeed>,
+  nowMs: number,
+): Promise<BotFresh> {
+  const fresh: BotFresh = { asOf: { presence: null, voice: null }, late: {}, changes: [], lagSince: undefined }; // prettier-ignore
+  for (const feed of BOT_FEEDS) {
+    const asOf = feeds.has(feed) ? await readBotCounted(kv, feed) : null;
+    if (asOf === null) continue;
+    fresh.asOf[feed] = asOf;
+    const late = botLateOf(asOf, nowMs);
+    if (late !== undefined) fresh.late[feed] = late;
+    const at = freshChangesAt(asOf, nowMs);
+    if (at !== null) fresh.changes.push(at);
+    fresh.lagSince = late === undefined ? (fresh.lagSince ?? null) : Math.min(asOf, fresh.lagSince ?? asOf); // prettier-ignore
+  }
+  return fresh;
+}
+
+/** The feeds whose boxes `used` draws; presence too for a milestone, reached by its counts. */
+export function botFeedsOf(used: ReadonlySet<string>, marks: boolean): Set<BotFeed> {
+  const feeds = new Set<BotFeed>(marks ? ["presence"] : []);
+  for (const [type, feed] of FEED_OF) if (used.has(type)) feeds.add(feed);
+  return feeds;
 }

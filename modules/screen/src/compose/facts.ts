@@ -1,7 +1,7 @@
 /** A zone's facts, out of widgets.ts for the file-size rule; widgets.ts re-exports the type. */
 import type { Holds } from "./arc.js";
 import type { Times } from "./times.js";
-import type { BotLate } from "./fresh.js";
+import type { BotLates } from "./fresh.js";
 import type { FeatureFacts } from "./features.js";
 import type { FoodOrder } from "./food.js";
 import type { LiveSurge } from "./hot-game.js";
@@ -59,8 +59,8 @@ export interface ZoneFacts extends FeatureFacts {
   tourney?: TourneyFeed | null;
   /** The event's big moments' holds and the takeover arc (arc.ts); absent: the defaults. */
   holds?: Holds;
-  /** The bot's numbers once late or gone (fresh.ts, #1493); absent while live or never counted. */
-  botLate?: BotLate;
+  /** Each bot feed whose numbers are late or gone (fresh.ts, #1493); none while live or unheard. */
+  botLate?: BotLates;
   /** The event's times (times.ts, #1486); absent: the defaults. */
   times?: Times;
 }

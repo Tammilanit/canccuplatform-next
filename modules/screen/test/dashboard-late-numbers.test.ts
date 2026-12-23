@@ -72,11 +72,20 @@ describe.skipIf(!DATABASE_URL)("the Dashboard when the bot goes quiet", () => {
     expect(widget(late, "stats")?.view).toMatchObject({ online: 231, in_voice: 64 });
   });
 
+  it("dates Voice rooms by the voice feed alone: still counted, it stays live", async () => {
+    h.clock.now = countedAt + 3 * MIN;
+    const at = new Date(countedAt + 2 * MIN).toISOString();
+    await keepCount(h.kv, "alpha", { id: "v2", source: "bot", type: "bot.voice.counted", tenant: "alpha", version: 1, data: { counted_at: at, interval_seconds: 60, rooms: [{ channel_id: "c1", name: "Lobby", member_count: 15 }] } } as unknown as Event); // prettier-ignore
+    const rs = await regions();
+    expect(widget(rs, "voice_rooms")?.view).toMatchObject({ stale: false, rooms: [{ member_count: 15 }] }); // prettier-ignore
+    expect(widget(rs, "voice_rooms")?.view).not.toHaveProperty("as_of_text");
+    expect(widget(rs, "stats")?.view).toMatchObject({ stale: true, online: 231 });
+  });
+
   it("closes the boxes up 15 minutes after the last count, never showing an error", async () => {
     h.clock.now = countedAt + 16 * MIN;
     const ids = (await regions()).map((r) => r.id);
     expect(ids).not.toContain("right_now");
-    expect(ids).not.toContain("voice");
     expect(ids).not.toContain("top_games");
   });
 });
