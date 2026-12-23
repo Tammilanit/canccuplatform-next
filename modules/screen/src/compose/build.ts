@@ -363,7 +363,6 @@ function soleElsewhere(regions: readonly RegionView[]): string[] {
 }
 
 export function buildRegions(given: BuildInput): { layout: Layout; regions: RegionView[] } {
-  // A window's or a scene's layout plays its own settings; the zone's `regions` only what it chose.
   const by = playsBy(given.windowLayoutId, given.sceneLayoutId ?? null, given.zone.layoutId);
   const layout = chooseLayout({
     windowLayoutId: given.windowLayoutId,
@@ -375,11 +374,9 @@ export function buildRegions(given: BuildInput): { layout: Layout; regions: Regi
     shapeId: given.shapeId,
     settingsOf: (id) => boxSettingsFor(given.zone, { id }, by),
   });
-  // From here on `zone.regions` are the drawn layout's own settings (#923 D2).
-  const input = {
-    ...given,
-    zone: { ...given.zone, regions: boxSettingsFor(given.zone, layout, by) },
-  };
+  // From here on `zone.regions` are the drawn layout's own settings (#923 D2), a window's or a
+  // scene's for its layout, the zone's own only for what the living rule chose (box-settings.ts).
+  const input = { ...given, zone: { ...given.zone, regions: boxSettingsFor(given.zone, layout, by) } }; // prettier-ignore
   // The zone's boxes first, then the trade, then the waiting boxes leave, then the hero grows or,
   // when it does not, the waiting boxes' hand-over; parts last (contracts/screen.md, Order).
   const boxes = foldedLine(
