@@ -123,15 +123,17 @@ export function remoteHold(
       ? ""
       : html`<p class="lanstage-small" data-shape>${shapeWords(c, shape, name)}</p>`;
   if (!c.rights.has("screen.zones.write")) return line;
-  // Let go first: opening the menu below Hold moves neither button.
+  // The menu opens below both buttons (static/studio.js), so neither moves.
+  const menu = `lanstage-studio-hold-${zone.key}`;
   return html`${line}
-    <div class="lanstage-studio-holds">
-      ${holdButtons(c, zone, name, [])}
-      <details class="lanstage-studio-hold">
-        <summary class="lanstage-button lanstage-button--secondary lanstage-button--sm">
-          ${c.t("shape.hold")}
-        </summary>
-        <div class="lanstage-cluster">${holdButtons(c, zone, name, HOLDABLE, false)}</div>
-      </details>
+    <div class="lanstage-cluster">
+      <button
+        ${attrs({ class: "lanstage-button lanstage-button--secondary lanstage-button--sm", type: "button", "aria-expanded": "false", "aria-controls": menu, "data-hold-menu": "" })}
+      >
+        ${c.t("shape.hold")}</button
+      >${holdButtons(c, zone, name, [])}
+    </div>
+    <div ${attrs({ class: "lanstage-cluster lanstage-studio-hold", id: menu })} hidden>
+      ${holdButtons(c, zone, name, HOLDABLE, false)}
     </div>`;
 }

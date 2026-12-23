@@ -190,9 +190,12 @@ describe("the crew's remote", () => {
 
   it("lets go of a held zone beside the Hold menu, which offers the other layouts", () => {
     const html = String(remoteHold(c, zone({ layout_id: "hero" }), shape({ living: false, layout_id: "hero", why: "held" }))); // prettier-ignore
-    const menu = html.slice(html.indexOf("<details"), html.indexOf("</details>"));
-    expect(holds(menu)).toEqual(["pulse", "busy", "dashboard", "quiet", "split", "ambient"]);
-    expect(holds(html.replace(menu, ""))).toEqual([null]);
+    const at = html.indexOf('id="lanstage-studio-hold-main"');
+    expect(html.slice(0, at)).toMatch(
+      /aria-controls="lanstage-studio-hold-main"[^>]*data-hold-menu/,
+    );
+    expect(holds(html.slice(at))).toEqual(["pulse", "busy", "dashboard", "quiet", "split", "ambient"]); // prettier-ignore
+    expect(holds(html.slice(0, at))).toEqual([null]);
     expect(html).toContain("Held on Hero by the crew");
   });
 

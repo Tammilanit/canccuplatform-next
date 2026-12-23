@@ -346,16 +346,11 @@
   align-items: flex-start;
 }
 
-/* The crew's remote (shape-words.ts, remoteHold): Let go beside the Hold menu; the open menu's
-   rows keep the kit's gap from the Hold button. */
-.lanstage-studio-holds {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
+/* The crew's remote (shape-words.ts, remoteHold): the open Hold menu keeps the kit's gap from
+   the Hold button above it. */
 .lanstage-studio-hold {
-  min-width: 0;
-}
-.lanstage-studio-hold[open] > summary + .lanstage-cluster {
   margin-top: var(--lanstage-gap);
+}
+.lanstage-studio-hold[hidden] {
+  display: none;
 }
