@@ -32,7 +32,7 @@ export async function readShape(
   } as ShapeRow;
 }
 
-const same = (a: ShapeRow, b: ShapeRow) => JSON.stringify(a) === JSON.stringify(b);
+export const sameRow = (a: ShapeRow, b: ShapeRow) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * Stores `next` where the row is still `old` (null: none, or another epoch's). False: another
@@ -45,7 +45,7 @@ export async function writeShape(
   old: ShapeRow | null,
   next: ShapeRow,
 ): Promise<boolean> {
-  if (old !== null && same(old, next)) return true;
+  if (old !== null && sameRow(old, next)) return true;
   const values = [zoneKey, epoch, next.shape, next.since, next.wanted, next.wanted_since, next.photo_key, next.photo_at, next.pending === null ? null : JSON.stringify(next.pending)]; // prettier-ignore
   if (old === null) {
     const { rows } = await c.query(

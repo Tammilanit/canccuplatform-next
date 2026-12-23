@@ -47,7 +47,7 @@ import { themeFor } from "../pins/look.js";
 import type { Sources, ThemeNow } from "./sources.js";
 import { foodArcTurn, foodClaim } from "./food-view.js";
 import { todayRead } from "./spotlight-claim.js";
-import { LIVING, countedTypes, drawnNow, heldWhy, playsBy, shapeDisplay, shapeFor, shapeInput, withHolds } from "./shape.js"; // prettier-ignore
+import { LIVING, countedTypes, drawnNow, heldWhy, playsBy, sameDraw, shapeDisplay, shapeFor, shapeInput, withHolds } from "./shape.js"; // prettier-ignore
 import { forgetShape, readShape } from "./shape-store.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
 import { viewOf } from "./widgets.js";
@@ -295,8 +295,10 @@ export async function composeZone(
     views = { landscape: build(false), portrait: build(true) };
   }
   const shaped = living && withContent ? await shapeFor(shapeInput(deps, read, { facts, items, views, theme, writes: !previewLook, previewAt: preview.at != null, nowMs: at.getTime() })) : null; // prettier-ignore
+  // A build costs most of a compose, and Moments' moments wait for it: a shape that stays keeps the views.
+  const rebuild = shaped !== null && !sameDraw(shaping, shaped);
   if (shaped !== null) shaping = shaped;
-  if (shaped !== null) views = { landscape: build(false), portrait: build(true) }; // prettier-ignore
+  if (rebuild) views = { landscape: build(false), portrait: build(true) };
   if (withContent) display.shape = shapeDisplay(shaped, heldWhy(read, views.landscape.layout.id));
   // Both orientations from one mark, so a zone's screens agree (#923 D10).
   await markNews(

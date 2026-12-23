@@ -18,7 +18,7 @@ import { showcases } from "./showcase.js";
 import { applyHolds, changePlan } from "./shape-hold.js";
 import { nextShape, photoTakeover } from "./shape-step.js";
 import type { Orientation, Pending, ShapeRow } from "./shape-step.js";
-import { readShape, writeShape } from "./shape-store.js";
+import { readShape, sameRow, writeShape } from "./shape-store.js";
 import { viewOf } from "./widgets.js";
 import type { AgendaItem, ZoneFacts } from "./widgets.js";
 
@@ -56,6 +56,8 @@ export interface ShapeInput {
   epoch: string;
   /** False for every preview: it reads the row and writes nothing. */
   writes: boolean;
+  /** The row the zone's own transaction read (null: none); absent: the step reads it. */
+  stored?: ShapeRow | null;
   /** A preview at another time: the rule's shape then, with no minimum time. */
   previewAt: boolean;
   nowMs: number;
@@ -121,7 +123,7 @@ async function wish(input: ShapeInput, current: Shape | null): Promise<Wanted> {
 /** Reads, steps and (live only) stores the zone's shape; a lost write composes from the winner's row. */
 export async function shapeFor(input: ShapeInput): Promise<ShapeResult> {
   const read = () => input.db.tenant((c) => readShape(c, input.zoneKey, input.epoch));
-  let stored = await read();
+  let stored = input.stored !== undefined ? input.stored : await read();
   const wanted = await wish(input, stored?.shape ?? null);
   const plan = (to: Shape) => {
     const l = changePlan(input.drawn.landscape, input.layoutOf(to, "landscape"), input.nowMs);
@@ -138,7 +140,9 @@ export async function shapeFor(input: ShapeInput): Promise<ShapeResult> {
     const takeover = shown !== null && (photo?.allowed ?? true);
     let step = nextShape(stored, wanted.shape, input.nowMs, plan, input.minMs, takeover);
     if (photo !== null) step = { ...step, row: { ...step.row, ...photo.row } };
-    const done = !input.writes || input.previewAt || (await input.db.tenant((c) => writeShape(c, input.zoneKey, input.epoch, stored, step.row))); // prettier-ignore
+    // A row that stays is not written: no transaction of its own (writeShape's compare-and-set).
+    const kept = stored !== null && sameRow(stored, step.row);
+    const done = !input.writes || input.previewAt || kept || (await input.db.tenant((c) => writeShape(c, input.zoneKey, input.epoch, stored, step.row))); // prettier-ignore
     if (done || attempt === 1) {
       const big = { landscape: "big", portrait: "big" } as const;
       return { draw: takeover ? big : step.draw, pending: step.row.pending, takeover, wanted, row: step.row, changeAt: step.changeAt }; // prettier-ignore
@@ -178,6 +182,18 @@ export function drawnNow(
   return { draw: { landscape: at("landscape"), portrait: at("portrait") }, pending: p };
 }
 
+/**
+ * Whether the shape step leaves what a build draws as it was: the shapes and a pending change's
+ * holds (withHolds). Then the views built before it stand, with no third build.
+ */
+export const sameDraw = (
+  a: { draw: Record<Orientation, Shape>; pending: Pending | null },
+  b: { draw: Record<Orientation, Shape>; pending: Pending | null },
+): boolean =>
+  a.draw.landscape === b.draw.landscape &&
+  a.draw.portrait === b.draw.portrait &&
+  (a.pending === b.pending || JSON.stringify(a.pending) === JSON.stringify(b.pending));
+
 /** The held boxes of a pending change play only their widget until its T (shape-hold.ts). */
 export function withHolds<V extends { regions: RegionView[] }>(
   shaping: { pending: Pending | null },
@@ -204,6 +220,7 @@ export function shapeInput(
   deps: { db: Db; kv: Kv; settings: { get: (key: string, fallback: number) => unknown } },
   read: {
     zone: { key: string; epoch: string; pool?: { exclude?: string[] } | null; grow_for_showcase: boolean }; // prettier-ignore
+    shape: ShapeRow | null;
     told: { scene: { quiet?: boolean } | null; hype: { phase: string; item: { title: string | null } | null } | null }; // prettier-ignore
   },
   o: {
@@ -226,6 +243,7 @@ export function shapeInput(
     zoneKey: read.zone.key,
     epoch: read.zone.epoch,
     writes: o.writes,
+    stored: read.shape,
     previewAt: o.previewAt,
     nowMs: o.nowMs,
     minMs: (typeof minutes === "number" && minutes >= 1 ? Math.min(60, minutes) : 10) * 60_000,
