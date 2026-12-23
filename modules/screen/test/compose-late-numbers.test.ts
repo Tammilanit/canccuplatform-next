@@ -28,6 +28,7 @@ import { MemoryFanout } from "../src/push/store.js";
 // 19:40 in Helsinki.
 const T0 = Date.parse("2026-03-14T17:40:00Z");
 const MIN = 60_000;
+const HOURS = Array.from({ length: 6 }, (_, i) => ({ time_text: `${String(14 + i)}:00`, value: 100 + i })); // prettier-ignore
 
 /** A zone's facts at `nowMs`, the presence feed last counted at `presence`, voice at `voice`. */
 const facts = (nowMs: number, presence?: number, voice = presence): ZoneFacts =>
@@ -41,7 +42,9 @@ const facts = (nowMs: number, presence?: number, voice = presence): ZoneFacts =>
     venue: null,
     ticker: { text: null, until: null, source: null },
     phase: "evening",
-    stats: { online: 231, online_trend: "up", in_voice: 64, online_peak: { count: 248, at: "x", time_text: "18:40" } }, // prettier-ignore
+    stats: { online: 231, online_trend: "up", in_voice: 64, online_peak: { count: 248, at: "x", time_text: "18:40" }, checked_in: 164, checked_in_trend: "up" }, // prettier-ignore
+    // Hours of counts, so the activity graph is drawn.
+    presence: { online: HOURS, in_voice: HOURS },
     voice: { rooms: [{ name: "Lobby", member_count: 14, move: "up", moved: 2 }] },
     playing: { available: true, games: [{ game_id: "g_1", name: "Demo Racer", players: 18, trend: "up", move: "new" }] }, // prettier-ignore
     topGames: { window_hours: 96, games: [{ game_id: "g_1", name: "Demo Racer", rank: 1, hours: 41, level: 10, move: "up", moved: 3, tag: "rising" }, { game_id: "g_2", name: "Demo Chess", rank: 2, hours: 12, level: 3, tag: "new" }] }, // prettier-ignore
@@ -77,7 +80,7 @@ describe("how late the bot's numbers are", () => {
 });
 
 describe("the bot's boxes when its counts are late", () => {
-  const types = ["stats", "voice_rooms", "now_playing", "top_games"];
+  const types = ["stats", "voice_rooms", "now_playing", "top_games", "activity_graph"];
 
   it("draws them live with no mark while the counts come", () => {
     for (const type of types) {
@@ -99,6 +102,11 @@ describe("the bot's boxes when its counts are late", () => {
     const stats = viewOf("stats", {}, late);
     expect(stats).toMatchObject({ online: 231, in_voice: 64 });
     expect(stats).not.toHaveProperty("online_trend");
+    // Notify's check-ins are not the bot's: their arrow stays (the player leaves them undimmed).
+    expect(stats).toMatchObject({ checked_in: 164, checked_in_trend: "up" });
+    const graph = viewOf("activity_graph", {}, late);
+    expect(graph.metric).toBe("online");
+    expect(graph.points).toHaveLength(HOURS.length);
     const rooms = viewOf("voice_rooms", {}, late).rooms as Record<string, unknown>[];
     expect(rooms[0]).toEqual({ name: "Lobby", member_count: 14 });
     const games = viewOf("now_playing", {}, late).games as Record<string, unknown>[];
@@ -122,7 +130,15 @@ describe("the bot's boxes when its counts are late", () => {
   });
 
   it("leaves them empty 15 minutes after the last count, so their box gives its space away", () => {
-    for (const type of types) expect(viewOf(type, {}, facts(T0 + 16 * MIN, T0)).empty).toBe(true);
+    const gone = facts(T0 + 16 * MIN, T0);
+    for (const type of types.filter((t) => t !== "stats")) expect(viewOf(type, {}, gone).empty).toBe(true); // prettier-ignore
+    // Right now keeps Notify's check-ins alone, live; with none it leaves too.
+    const stats = viewOf("stats", {}, gone);
+    expect(stats).toMatchObject({ empty: false, stale: false, checked_in: 164, checked_in_trend: "up" }); // prettier-ignore
+    expect(stats).not.toHaveProperty("online");
+    expect(stats).not.toHaveProperty("as_of_text");
+    const none = { ...gone, stats: { ...gone.stats, checked_in: 0 } } as ZoneFacts;
+    expect(viewOf("stats", {}, none).empty).toBe(true);
   });
 
   it("leaves every other widget alone", () => {
@@ -181,6 +197,13 @@ describe("Playing now while the bot's client is not ready", () => {
     // Read again 2 minutes after this read, as ever.
     expect(late.changesAt).toBe(T0 + 5 * MIN);
     expect((await read(kv, T0 + 16 * MIN, T0)).view).toBeNull();
+  });
+
+  it("keeps an answer only 5 minutes while the counts are live and the read fails, as before", async () => {
+    const kv = new MemoryKv(() => T0);
+    answers.push(racing, null);
+    await read(kv, T0, T0);
+    expect((await read(kv, T0 + 6 * MIN, T0 + 6 * MIN)).view).toBeNull();
   });
 
   it("is empty at once while the counts are live: no server or the feed off", async () => {

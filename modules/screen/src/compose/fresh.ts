@@ -110,8 +110,20 @@ function withoutArrows(value: unknown): unknown {
 }
 
 /**
+ * Right now's check-ins and their arrow are Notify's, not the bot's (#1493, the PO): late presence
+ * neither dims them (the player draws them undimmed) nor takes them out of the box.
+ */
+const NOTIFY_FIELDS: Readonly<Record<string, readonly string[]>> = { stats: ["checked_in", "checked_in_trend"] }; // prettier-ignore
+
+function notifyOf(type: string, found: Record<string, unknown>): Record<string, unknown> {
+  const keys = (NOTIFY_FIELDS[type] ?? []).filter((k) => k in found);
+  return Object.fromEntries(keys.map((k) => [k, found[k]]));
+}
+
+/**
  * A bot box's fields as the age of its numbers lets it draw them: live as they are; late without
- * arrows and with `as_of` and `as_of_text`; gone, none. Every other type as it is.
+ * arrows and with `as_of` and `as_of_text`; gone, none but Notify's check-ins, while there are
+ * any (a zero is no content, widgets.ts). Every other type as it is.
  */
 export function freshFields(
   type: string,
@@ -120,10 +132,12 @@ export function freshFields(
 ): Record<string, unknown> | null {
   const late = lateOf(type, facts);
   if (found === null || late === undefined) return found;
-  if (late.state === "gone") return null;
+  const own = notifyOf(type, found);
+  if (late.state === "gone") return typeof own.checked_in === "number" && own.checked_in > 0 ? own : null; // prettier-ignore
   const asOf = new Date(late.as_of);
   return {
     ...(withoutArrows(found) as Record<string, unknown>),
+    ...own,
     as_of: asOf.toISOString(),
     as_of_text: `as of ${hhmm(asOf, facts.timeZone)}`,
   };

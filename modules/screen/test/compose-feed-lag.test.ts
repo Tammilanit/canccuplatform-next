@@ -14,6 +14,7 @@ import { FEEDS, feedLag } from "../src/compose/feed-lag.js";
 import { keepBotCount } from "../src/compose/fresh.js";
 import type { BotFeed } from "../src/compose/fresh.js";
 import type { GameRead } from "../src/compose/hot-game.js";
+import type { BotGameHours } from "../src/compose/sources.js";
 import { keepPresence } from "../src/compose/stats.js";
 import { noSources } from "../src/compose/sources.js";
 import type { Sources } from "../src/compose/sources.js";
@@ -115,5 +116,31 @@ describe("a milestone reached by the bot's counts", () => {
     await w.presence(T0 - 5 * MIN, 120);
     await w.build(["milestone"]);
     expect(w.inserts).toEqual([]);
+  });
+});
+
+describe("Top games while the bot's reads fail (#1493)", () => {
+  const hours: BotGameHours = { since: null, window_hours: 96, others_hours: 0, games: [{ game_id: "g_1", name: "Demo Racer", player_hours: 41, previous_rank: 1 }] }; // prettier-ignore
+  const world6 = () => {
+    let up = true;
+    const w = world({ botGameHours: () => Promise.resolve(up ? hours : null) });
+    return { ...w, down: () => (up = false) };
+  };
+
+  it("keeps the last answer 15 minutes while the counts are late", async () => {
+    const w = world6();
+    await w.counted("presence", T0 - 6 * MIN);
+    await w.build(["top_games"], "alpha", T0 - 6 * MIN);
+    w.down();
+    expect((await w.build(["top_games"])).facts.topGames).toMatchObject({ games: [{ name: "Demo Racer" }] }); // prettier-ignore
+  });
+
+  it("keeps it only 5 minutes while the counts are live, as before", async () => {
+    const w = world6();
+    await w.counted("presence", T0 - 6 * MIN);
+    await w.build(["top_games"], "alpha", T0 - 6 * MIN);
+    w.down();
+    await w.counted("presence", T0);
+    expect((await w.build(["top_games"])).facts.topGames).toBeNull();
   });
 });

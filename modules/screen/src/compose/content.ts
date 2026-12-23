@@ -245,7 +245,9 @@ export async function contentFacts(
   if (Object.keys(bot.late).length > 0) facts.botLate = bot.late;
   if (bot.lagSince !== undefined && writes) feedLag.note("bot", ctx.tenant_id, bot.lagSince);
   changes.push(...bot.changes);
-  const keepMs = bot.asOf.presence === null ? undefined : BOT_GONE_MS;
+  // The 15-minute keep only while the counts are late: live, a read that fails is the read's own
+  // trouble, and its answer leaves after 5 minutes as before (kept-read.ts).
+  const keepMs = bot.late.presence === undefined ? undefined : BOT_GONE_MS;
   const hours =
     used.has("stats") || graphs || used.has("top_games") || marks
       ? await readGameHours(deps.kv, deps.sources, ctx.tenant_id, nowMs, keepMs)

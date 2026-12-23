@@ -240,7 +240,7 @@ export function playingView(
  * read, again after `bot.presence.counted` or once two minutes old, at most every 30 s; each read
  * kept 25 minutes for the arrows. `botAsOf`, the bot's last count (fresh.ts): once it is late, a
  * bot that says "not available" (its client not ready, contracts/bot.md) is a bot that does not
- * answer, so the last answer stays, drawn for 15 minutes from it; never heard, 5 minutes.
+ * answer, so the last answer stays, drawn for 15 minutes from it; live or never heard, 5 minutes.
  */
 export async function readNowPlaying(
   kv: Kv,
@@ -250,7 +250,7 @@ export async function readNowPlaying(
   botAsOf: number | null = null,
 ): Promise<{ view: Record<string, unknown> | null; changesAt: number | null }> {
   const late = botAsOf !== null && freshnessOf(botAsOf, nowMs) !== "live";
-  const keepMs = botAsOf === null ? undefined : BOT_GONE_MS;
+  const keepMs = late ? BOT_GONE_MS : undefined;
   const stale = (await kv.get(playingStaleKey())) !== null;
   const { answer, fresh, kept, retryAt } = await keptRead<BotPlaying>(
     kv,
