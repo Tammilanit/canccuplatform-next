@@ -236,7 +236,7 @@ describe("a box's three ways (sheet 01)", () => {
     expect(chips).toContain(t("widget.leaderboard"));
     expect(chips).not.toContain(t("widget.playlist"));
     expect(fits.textContent).toContain(
-      t("fits.not", { widget: t("widget.playlist"), size: "1120 × 630" }),
+      t("fits.not", { widget: t("widget.playlist"), size: "1080 × 608" }),
     );
   });
 });
