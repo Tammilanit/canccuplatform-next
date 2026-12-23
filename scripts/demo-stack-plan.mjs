@@ -18,10 +18,12 @@ import {
   GROUPS,
   SHARDS,
   apiOf,
+  asModule,
   moduleOf,
   needsOf,
 } from "./demo-screenshots-groups.mjs";
 import { screensFor } from "./demo-stack-shots.mjs";
+import { THEMES } from "../modules/screen/test/stack/screen-views.mjs";
 
 const PATH_EVENTS = new Set(["pull_request", "merge_group", "push"]);
 const FULL_EVENTS = new Set(["schedule", "workflow_dispatch"]);
@@ -29,6 +31,24 @@ const FULL_EVENTS = new Set(["schedule", "workflow_dispatch"]);
 // draws on: about 20 minutes in one), cut by screen-views.mjs `chosen` (`--part`), and the layout
 // guard always, by theme (`guardThemes`, #1093), so no shard runs past about 12 minutes.
 const PARTS = 2;
+// The guard and the fit sweep on a pull request and its queue entry (#1531): the default theme,
+// Synthwave (the busiest frames) and the themes the change touches; all eight when it touches the
+// guard, the fit sweep or theming (its schema included), and nightly. More than this many themes
+// cut the guard in two, each half then holding at least one.
+const GUARD_ALWAYS = ["default", "synthwave"];
+const GUARD_ALL = [
+  /^modules\/theming\//,
+  /^packages\/ui\/src\/layout-guard/,
+  /^modules\/screen\/test\/stack\/(guard|fit-sweep|quarantine)/,
+];
+const GUARD_ONE_SHARD = 4;
+
+/** The themes the guard and the fit sweep check for the changed paths: null for all eight. */
+export function guardThemesFor(paths) {
+  if (paths.some((p) => GUARD_ALL.some((re) => re.test(asModule(p))))) return null;
+  const touched = paths.map((p) => /^events\/demo\/themes\/([^/]+)\//.exec(p)?.[1]);
+  return THEMES.filter((t) => GUARD_ALWAYS.includes(t) || touched.includes(t));
+}
 
 /** The options scripts/demo-screenshots takes for a choice of screen shots. */
 const flags = ({ themes, strips, book, shots }) =>
@@ -41,14 +61,17 @@ const flags = ({ themes, strips, book, shots }) =>
     .filter(Boolean)
     .join(" ");
 
-const shardsFor = (wanted, select) =>
+const shardsFor = (wanted, select, guarded = null) =>
   SHARDS.flatMap(({ shard, groups }) => {
     const own = groups.filter((g) => wanted.has(g)).join(",");
     if (!own) return [];
-    // The guard and the fit sweep check every theme whatever the screens shoot (#1007): `--themes`
-    // narrows them only on a local run, so their shards never take the screens' themes.
-    const base = shard === "guard" || shard === "fit" ? select.replace(/--themes \S+/, "").replace(/\s+/g, " ").trim() : select; // prettier-ignore
-    const cut = shard === "guard" || (shard === "screens" && !/--shots /.test(select));
+    // The guard and the fit sweep never take the screens' themes (#1007), only their own (#1531).
+    const guard = shard === "guard" || shard === "fit";
+    const themes = guarded ? ` --themes ${guarded.join(",")}` : "";
+    const base = guard ? `${select.replace(/--themes \S+/, "")}${themes}`.replace(/\s+/g, " ").trim() : select; // prettier-ignore
+    const cut =
+      (shard === "guard" && (guarded?.length ?? THEMES.length) > GUARD_ONE_SHARD) ||
+      (shard === "screens" && !/--shots /.test(select));
     if (!cut) return [{ shard, groups: own, select: base }];
     return Array.from({ length: PARTS }, (_, i) => ({
       shard: `${shard}-${i + 1}`,
@@ -153,11 +176,18 @@ export function plan({ event, paths, book = false, sameTree = false }) {
     why.push("screens: the views named are drawn only in portrait or at 4K, which the book takes");
   }
   const select = screens ? flags({ ...screens, book: false }) : "";
+  const guarded = guardThemesFor(code);
+  if (wanted.has("guard") || wanted.has("fit"))
+    why.push(
+      guarded
+        ? `guard and fit sweep: the default theme, Synthwave and the themes changed; the rest nightly`
+        : "guard and fit sweep: every theme, as the guard, the fit sweep or theming changed",
+    );
   return {
     ...tier,
     groups: inOrder(wanted),
     select,
-    shards: shardsFor(wanted, select),
+    shards: shardsFor(wanted, select, guarded),
     why,
   };
 }
@@ -174,6 +204,20 @@ export const format = ({ tier, api, soak, check, run, groups, select, shards }) 
     `shards=${JSON.stringify(shards)}`,
   ].join("\n");
 
+/** The guard's and the fit sweep's themes, and those left to the nightly run. */
+function guardLines(out) {
+  const shard = out.shards.find((s) => /^(guard|fit)/.test(s.shard));
+  if (!shard) return [];
+  const themes = /--themes (\S+)/.exec(shard.select)?.[1].split(",");
+  if (!themes) return ["", "Guard and fit sweep: every theme."];
+  const rest = THEMES.filter((t) => !themes.includes(t));
+  return [
+    "",
+    `Guard and fit sweep: ${themes.join(", ")}.`,
+    `Left to the nightly run: the guard and the fit sweep in ${rest.join(", ")}.`,
+  ];
+}
+
 /** What runs and why, as the run's summary (docs/ci.md#tiers). */
 export function summary(event, out) {
   const shots = /--shots (\S+)/.exec(out.select)?.[1].split(",");
@@ -187,6 +231,7 @@ export function summary(event, out) {
     out.shards.length
       ? `Shards: ${out.shards.map((s) => `\`${s.shard}\` (${s.groups})`).join(", ")}.`
       : "No screenshot shard.",
+    ...guardLines(out),
     ...(out.groups.split(",").includes("screens")
       ? [
           "",

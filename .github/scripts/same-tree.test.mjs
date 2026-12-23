@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fakeGh } from "./fake-gh.mjs";
 import { failures, jobIds, needsOf } from "./ci-umbrella.mjs";
-import { sameTree } from "./same-tree.mjs";
+import { queuePassed, sameTree } from "./same-tree.mjs";
 
 const REPO = "o/r";
 const BASE = "b".repeat(40);
@@ -117,6 +117,53 @@ test("the CLI prints same=true or same=false for $GITHUB_OUTPUT and needs its in
   assert.equal(bare.status, 2);
 });
 
+// A push to main (#1531): the queue's commit lands on main as it is, so its merge_group run of
+// the same workflow checked this very tree.
+const PUSH = { repo: REPO, workflow: "ci.yml", sha: GROUP };
+const queueRuns = (runs) => ({
+  [`repos/${REPO}/actions/workflows/ci.yml/runs`]: (q) => {
+    assert.equal(q.get("head_sha"), GROUP);
+    assert.equal(q.get("event"), "merge_group");
+    return { workflow_runs: runs };
+  },
+});
+
+test("a push whose commit the queue's run passed skips, naming that run", () => {
+  const out = queuePassed(fakeGh(queueRuns([run(8, "completed", "failure", GROUP), run(9, "completed", "success", GROUP)])), PUSH);
+  assert.equal(out.same, true);
+  assert.match(out.why, /^same-tree: /);
+  assert.match(out.why, /merge_group run 9/);
+});
+
+test("a push with no passed queue run of its commit runs in full", () => {
+  for (const runs of [
+    [],
+    [run(9, "completed", "failure", GROUP)],
+    [run(9, "in_progress", null, GROUP)],
+    [run(9, "completed", "success", GROUP), run(10, "completed", "cancelled", GROUP)],
+    // GitHub's filter is trusted only as far as the head it reports.
+    [run(9, "completed", "success", HEAD)],
+  ]) {
+    const out = queuePassed(fakeGh(queueRuns(runs)), PUSH);
+    assert.equal(out.same, false, JSON.stringify(runs));
+    assert.match(out.why, /^full run: /);
+  }
+});
+
+test("a push whose lookup fails runs in full", () => {
+  const out = queuePassed(fakeGh({}), PUSH);
+  assert.equal(out.same, false);
+  assert.match(out.why, /^full run: the check failed/);
+});
+
+test("the CLI answers a push from its commit, and a queue entry as before", () => {
+  const cli = new URL("./same-tree.mjs", import.meta.url).pathname;
+  const env = { PATH: process.env.PATH, REPO, WORKFLOW: "ci.yml", EVENT: "push" };
+  const bare = spawnSync(process.execPath, [cli], { encoding: "utf8", env });
+  assert.equal(bare.status, 2);
+  assert.match(bare.stderr, /SHA=/);
+});
+
 // The workflows: text, not a YAML parser, as in ci-umbrella.mjs.
 const read = (name) => readFileSync(new URL(`../workflows/${name}`, import.meta.url), "utf8");
 const CI = read("ci.yml");
@@ -134,8 +181,10 @@ test("ci.yml: every job but CI waits for same-tree, and one run despite a failur
     if (/always\(\)/.test(cond) || needsOf(CI, id).includes("same-tree"))
       assert.match(cond, /needs\.same-tree\.outputs\.same != 'true'/, `${id} runs on a same-tree entry`);
   }
-  assert.match(block(CI, "same-tree"), /if: github\.event_name == 'merge_group'/);
+  assert.match(block(CI, "same-tree"), /if: github\.event_name == 'merge_group' \|\| github\.event_name == 'push'/);
   assert.match(block(CI, "same-tree"), /WORKFLOW: ci\.yml/);
+  assert.match(block(CI, "same-tree"), /EVENT: \$\{\{ github\.event_name \}\}/);
+  assert.match(block(CI, "same-tree"), /SHA: \$\{\{ github\.sha \}\}/);
 });
 
 test("CI passes on a same-tree entry whose jobs were all skipped, and never on a skip without it", () => {
@@ -181,8 +230,13 @@ test("demo-stack passes on a same-tree plan with every job skipped, and fails if
   assert.equal(aggregate({ TIER: "module", ...skipped }).status, 1, "a module tier needs its API tests");
 });
 
-test("ci.yml: a pull request runs every module leg, the queue's scope, so its pass can stand for the entry", () => {
+// A pull request and its queue entry diff the same base (same-tree.mjs holds the head to it), so
+// they plan the same legs and the PR's pass can stand for the entry (#1245, #1531).
+test("ci.yml: a pull request and its queue entry plan their legs from the same diff", () => {
   const list = block(CI, "module-list");
   assert.match(list, /scripts\/check-module --list/);
-  assert.doesNotMatch(list, /ci-modules\.mjs|--event/);
+  assert.match(list, /node \.github\/scripts\/ci-scope\.mjs --event "\$EVENT"/);
+  assert.match(list, /fetch-depth: 2/);
+  assert.match(list, /github\.event_name == 'merge_group' && github\.event\.merge_group\.base_sha \|\| 'HEAD\^1'/);
+  assert.match(list, /--summary "\$GITHUB_STEP_SUMMARY"/);
 });

@@ -1,8 +1,11 @@
 name: CI
 
-# Every event runs every job and every module leg (docs/ci.md#ci-tiers), but a merge-queue entry
-# that is the very tree its pull request's passing run checked: `same-tree` (#1245) finds it, and
-# every other job is skipped then, so the queue does not repeat the PR's run on the same code.
+# Every event runs every job (docs/ci.md#ci-tiers), but a merge-queue entry that is the very tree
+# its pull request's passing run checked, and a push to main whose commit the queue's run passed:
+# `same-tree` (#1245, #1531) finds them, and every other job is skipped then, so neither repeats a
+# run on the same code. A pull request and its queue entry run screen's module legs only when the
+# change touches what their tests read (.github/scripts/ci-scope.mjs, #1531); the nightly run and
+# a push that runs take every leg.
 on:
   pull_request:
   merge_group:
@@ -27,9 +30,12 @@ concurrency:
 
 # Job names are the required-check names for branch rules (#4). Do not rename them.
 jobs:
-  # A pull request runs the queue's whole scope, every module leg among them, so its pass can stand
-  # for a queue entry of the same tree; .github/scripts/same-tree.mjs is strict about "the same"
-  # (the head holds the entry's base, the same tree, this workflow's newest run on the head green).
+  # A pull request runs the queue's scope (the same diff, so the same module legs), so its pass can
+  # stand for a queue entry of the same tree; .github/scripts/same-tree.mjs is strict about "the
+  # same" (the head holds the entry's base, the same tree, this workflow's newest run on the head
+  # green). On a push to main it asks whether this workflow's merge_group run on the pushed commit
+  # passed: the queue lands its entry's commit as it is (#1531). Release tags and the regression
+  # issues read the run's conclusion, which `CI` keeps; this workflow writes no cache.
   # Every other job needs this one and skips on its answer; one that runs with always() checks the
   # answer itself. On any other event it runs no step and answers nothing; the event is checked by
   # its steps, not the job, since a skipped job skips every job that needs it.
@@ -43,22 +49,27 @@ jobs:
     outputs:
       same: ${{ steps.same.outputs.same }}
     steps:
-      - if: github.event_name == 'merge_group'
+      - if: github.event_name == 'merge_group' || github.event_name == 'push'
         uses: actions/checkout@v4
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
-      - name: The entry is the tree its pull request's passing run checked (the log names both trees)
+      - name: The entry or the push is a tree a passing run checked (the log and the summary say which)
         id: same
-        if: github.event_name == 'merge_group'
+        if: github.event_name == 'merge_group' || github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           WORKFLOW: ci.yml
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
           HEAD_REF: ${{ github.event.merge_group.head_ref }}
           HEAD_SHA: ${{ github.event.merge_group.head_sha }}
           BASE_SHA: ${{ github.event.merge_group.base_sha }}
-        run: node .github/scripts/same-tree.mjs | tee -a "$GITHUB_OUTPUT"
+        run: |
+          node .github/scripts/same-tree.mjs 2> "$RUNNER_TEMP/why" | tee -a "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/why" >&2
+          printf '### CI (same tree)\n\n%s\n\n' "$(cat "$RUNNER_TEMP/why")" >> "$GITHUB_STEP_SUMMARY"
 
   # The packages run through the module runner and its setup (#253, #302), so the kit's
   # integration tests run inside its lint-types-test jobs, not a second time. The kit
@@ -128,13 +139,32 @@ jobs:
     outputs:
       modules: ${{ steps.list.outputs.modules }}
     steps:
+      # The scope diffs two trees, so it needs those two commits, not the history: a pull request's
+      # merge commit and its first parent (depth 2), a queue entry's head and its base.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: The queue entry's base
+        if: github.event_name == 'merge_group'
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
       - name: Self-test the runner
         run: scripts/check-module --self-test
-      # Every leg on every event, a pull request's too (#1245): the queue's scope.
+      # A pull request and its queue entry diff the same base, so they take the same legs (#1245):
+      # screen's only when the change touches what its tests read (#1531). The summary names the
+      # legs left to the nightly run.
       - name: The module legs
         id: list
-        run: echo "modules=$(scripts/check-module --list)" | tee -a "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+          # A pull request's checkout is its merge commit, whose first parent is the base it merges
+          # into; a queue entry names its base. A push and the nightly run diff nothing.
+          BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || 'HEAD^1' }}
+        run: |
+          all=$(scripts/check-module --list)
+          node .github/scripts/ci-scope.mjs --event "$EVENT" --base "$BASE" --modules "$all" --summary "$GITHUB_STEP_SUMMARY" \
+            | tee -a "$GITHUB_OUTPUT"
 
   module:
     name: module (${{ matrix.module }})
