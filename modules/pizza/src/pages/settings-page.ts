@@ -2,16 +2,18 @@
  * Food → Settings (`/pizza/crew/settings`, mockup 17, the admin control room's sheets 05 and 06):
  * ordering, the scheduler's times and forgotten orders, settling up and the AI reader. Admin's old
  * address for Food's form opens this tab (#747). Read and saved through admin's settings API as the
- * person, with `admin.settings.write` and the version they read, so admin checks, audits and
- * announces the change; keys the page does not show (the reader's, without a provider key) are
- * sent back as read. Whoever may only read the event's settings sees them read only.
+ * person, with `admin.settings.write` or Food's lead's `pizza.settings.write` (#746) and the version
+ * they read, so admin checks, audits and announces the change; keys the page does not show (the
+ * reader's, without a provider key) are sent back as read. Whoever may only read them (the event's
+ * settings readers, the rest of Food's crew) sees them read only.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { KitError } from "@lanstage/kit";
 import type { AppDeps } from "../http.js";
 import { readerKeySet } from "../reader-key.js";
 import { NOTE_MAX, TIME_BOUNDS } from "../settings.js";
-import { PREFIX, SETTINGS_READ, SETTINGS_WRITE, organiserPage, pageCtx } from "./kit.js";
+import { PREFIX, organiserPage, pageCtx } from "./kit.js";
+import { settingsRead, settingsWrite } from "./settings-access.js";
 import { COUNTS, settingsForm } from "./settings-views.js";
 
 type Values = Record<string, unknown>;
@@ -56,15 +58,22 @@ export function settingsPage(app: FastifyInstance, deps: AppDeps): void {
   });
   const writer = async (request: FastifyRequest) => {
     const c = await pageCtx(deps, request);
-    if (!c.session.rights.has(SETTINGS_WRITE))
-      throw new KitError(`needs right ${SETTINGS_WRITE}`, { status: 403, code: "missing_right" });
+    if (!settingsWrite(c.session.rights))
+      throw new KitError("needs right admin.settings.write or pizza.settings.write", {
+        status: 403,
+        code: "missing_right",
+      });
     return c;
   };
-  // Whoever may read the event's settings sees them here, as on admin's page they replace.
+  // Whoever may read the event's settings sees them here, as on admin's page they replace, and so
+  // does the rest of Food's crew (#746).
   const reader = async (request: FastifyRequest) => {
     const c = await pageCtx(deps, request);
-    if (!c.session.rights.has(SETTINGS_READ) && !c.session.rights.has(SETTINGS_WRITE))
-      throw new KitError(`needs right ${SETTINGS_READ}`, { status: 403, code: "missing_right" });
+    if (!settingsRead(c.session.rights))
+      throw new KitError("needs right admin.settings.read or a Food right", {
+        status: 403,
+        code: "missing_right",
+      });
     return c;
   };
   const read = async (request: FastifyRequest) => {
@@ -100,7 +109,7 @@ export function settingsPage(app: FastifyInstance, deps: AppDeps): void {
       body: settingsForm(c, {
         ...s,
         reader: await readerKeySet(deps),
-        write: c.session.rights.has(SETTINGS_WRITE),
+        write: settingsWrite(c.session.rights),
         ...(request.query.error === undefined ? {} : { error: request.query.error }),
       }),
     });

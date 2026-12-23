@@ -31,11 +31,14 @@ D5 and P5: every pizza right of step 5 is defined and tested here; #118, #119 an
 | `pizza.menu.write` | Pizzerias and menus: add, edit, hide, replace a menu, import and download the menu CSV, read a menu photo (the money issue) |
 | `pizza.record.read` | The daily record, each person's amount, receipts, and the export |
 | `admin.settings.write` | The food settings below, through admin's settings API |
+| `pizza.settings.write` | The food settings below too (additive, #746): Food's lead changes them and no other module's; the rest of Food's crew see them read-only ([admin.md](admin.md#settings)) |
 | `admin.integrations.write` | The AI reader's provider key in Admin → Integrations ([The AI reader](#the-ai-reader)) |
 
 - A right counts only where admin is reachable: while the event's `admin_access` is `restricted`, a request away from the venue and Tailscale that needs a right gets 403 `admin_access_restricted`, and reads show what a member sees ([tenants.md](tenants.md#admin-access)).
 - **Crew overrides are audited** with before and after (D16): an action a caller takes through `pizza.order.manage` on an order they do not hold (take over, forced release, cancel, undo, call in, arrive, edits), and every change of someone else's pizza.
 - The holder of an order who also holds a right acts as the holder, so their own steps are not overrides.
+
+**The "Food lead" preset** (additive, #746): `pizza_lead`: `pizza.order.open`, `pizza.order.manage`, `pizza.menu.write`, `pizza.record.read` and `pizza.settings.write`, a name for that list as `screen_crew` is ([screen.md](screen.md#rights)).
 
 ## Orders
 An **Order** (the `Order` schema; the catalog's Order is its event-wide part, see Events):
@@ -237,7 +240,7 @@ order_id,ordered_at,pizzeria,payer_nick,order_total,settle_to,nick,discord_id,un
 ## Feature flags
 `pizza.enabled` (Food at this event, default `true`; declared in [flags.yaml](flags.yaml)). Off, Food's pages answer "not at this event" and [the scheduler](#the-scheduler) takes no step and sends no reminder for the event's orders; its orders, pizzerias, menus and money stay as they are, and switching it on again finds them so.
 ## Settings
-Saved through admin's settings API with `admin.settings.write` ([admin.md](admin.md#settings)); the module follows `admin.settings.changed`.
+Saved through admin's settings API with `admin.settings.write` or `pizza.settings.write` ([admin.md](admin.md#settings)); Food → Settings shows them read-only to the rest of Food's crew (#746); the module follows `admin.settings.changed`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|

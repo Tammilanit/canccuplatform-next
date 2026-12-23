@@ -11,9 +11,11 @@ describe("a module switched off (#745)", () => {
     const off = ["notify", "screen"];
     expect(barFor(every, false, off).map((b) => b.id)).toEqual(["agenda", "quick_add"]);
     const food = new Set(["pizza.order.manage", "moments.announce"]);
+    // Settings is no part's own page: it lists the settings the person may see (#746).
     expect(menuFor(food, ["pizza"]).flatMap((g) => g.items.map((i) => i.id))).toEqual([
       "desk",
       "announce",
+      "settings",
     ]);
     const doc = String(
       shellPage({

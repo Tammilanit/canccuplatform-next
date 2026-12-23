@@ -1,4 +1,5 @@
 /** A fake of admin's settings API, as the Food settings page calls it as the person. */
+import { mayReadSettings, mayWriteSettings } from "@lanstage/kit";
 import type { AppDeps } from "../src/http.js";
 
 /** Admin's settings API for the Food settings page: one event's pizza settings, versioned. */
@@ -28,7 +29,9 @@ export function fakeAdminSettings(
             ? status(503, { error: { code: "unavailable", message: "down" } })
             : status(200, store.alertWebhook);
       if (path !== "/api/admin/settings/pizza") return status(404, {});
-      if (!rights.includes(method === "GET" ? "admin.settings.read" : "admin.settings.write"))
+      // Admin's rule (#746): organisers and Food's lead write, the rest of Food's crew read.
+      const may = method === "GET" ? mayReadSettings : mayWriteSettings;
+      if (!may(new Set(rights), "pizza"))
         return status(403, { error: { code: "missing_right", message: "needs a right" } });
       if (method === "GET" && store.readStatus !== undefined)
         return status(store.readStatus, { error: { code: "not_found", message: "no" } });

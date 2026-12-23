@@ -405,6 +405,10 @@ Per event, through the admin settings API (module `notify`):
 ## Rights
 `notify.checkin.display` (fetch the rotating check-in codes), `notify.topics.write` (the event's topic configuration and custom topics), `notify.stats.read` (delivery counts per topic for admin; no recipients).
 
+`notify.settings.write` (additive, #746: the notifications' settings; it changes the module's settings in admin's settings API and no other module's; the module's other crew see them read-only ([admin.md](admin.md#settings))).
+
+**The "Notifications lead" preset** (`notify_lead`): `notify.checkin.display`, `notify.topics.write`, `notify.stats.read` and `notify.settings.write`, a name for that list as `screen_crew` is ([screen.md](screen.md#rights)).
+
 ## Events (version 1)
 Envelope, naming and transport: [admin.md](admin.md#events). Both are personal. Listed in the catalog: [events.md](events.md).
 

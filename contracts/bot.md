@@ -348,6 +348,10 @@ The bot's part of clone-the-last-event ([tenants.md](tenants.md#series-and-clone
 ## Rights
 `bot.connection.read` (see the connection, the client's status and the binding, the purposes, the pick lists and the check), `bot.presence.read` (read who plays what without being a member of the event). Writing the connection, binding, unbinding, syncing commands, picking and creating purposes, the check's fixes, cloning and a provider's secret need the event-admin role itself (above), not a right. The superadmin's unbind needs the superadmin role.
 
+`bot.settings.write` (additive, #746: the bot's settings; it changes the module's settings in admin's settings API and no other module's; the module's other crew see them read-only ([admin.md](admin.md#settings))). It changes none of the writes above that need the event-admin role.
+
+**The "Discord lead" preset** (`bot_lead`): `bot.connection.read`, `bot.presence.read` and `bot.settings.write`, a name for that list as `screen_crew` is ([screen.md](screen.md#rights)).
+
 ## Events (version 1)
 Envelope, naming and transport: [admin.md](admin.md#events). Listed in the catalog: [events.md](events.md#bot-connections). On the event's stream `t:<tenant>:events:bot`, with `tenant` set. Events carry ids, never a token or a client secret, and a person's Discord id only in the voice events that answer the matches module (Match voice).
 

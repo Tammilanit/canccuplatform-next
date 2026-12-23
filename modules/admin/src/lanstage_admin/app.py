@@ -61,6 +61,7 @@ from .presets import PRESETS
 from .profile_pages import capped_body, profile_routes
 from .roles import RIGHTS_WRITE
 from .service import BadSettings, Service, SettingsGuard
+from .settings_access import settings_session
 from .settings_pages import module_of, settings_routes
 from .stack_pages import stack_pages
 from .tenancy import TenantPaths
@@ -144,7 +145,7 @@ def create_app(
 
     async def get_settings(request: Request) -> Response:
         module = module_of(request)
-        await need(request, "admin.settings.read")
+        await settings_session(read_session, request, module, write=False)
         return JSONResponse(await service.get_settings(module, zone=await zone_of(request, module)))
 
     async def internal_settings(request: Request) -> Response:
@@ -229,7 +230,7 @@ def create_app(
 
     async def put_settings(request: Request) -> Response:
         module = module_of(request)
-        session = await need(request, "admin.settings.write")
+        session = await settings_session(read_session, request, module, write=True)
         body = await request.json()
         if (
             not isinstance(body, dict)
@@ -309,7 +310,7 @@ def create_app(
             *webhook_routes(alerts, need),
             *delivery_routes(alerts),
             *platform_bot_routes(alerts, auth, watch),
-            *settings_routes(service, auth, need, zone),
+            *settings_routes(service, auth, read_session, zone),
             *alert_pages(
                 alerts,
                 service,
