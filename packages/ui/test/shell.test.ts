@@ -40,9 +40,11 @@ describe("menuFor", () => {
   it("opens Games under Run the event with any games right (#1266)", () => {
     for (const right of ["games.catalogue.moderate", "games.ignore.write", "games.notes.write"]) {
       const groups = menuFor(new Set([right]));
+      // Any games right also opens Settings, with the games' settings read-only (#746).
       expect(groups.map((g) => [g.label, g.items.map((i) => i.id)])).toEqual([
         ["", ["desk"]],
         ["Run the event", ["games"]],
+        ["Admin", ["settings"]],
       ]);
       expect(groups[1]?.items[0]).toMatchObject({ href: "/games/crew", icon: "gamepad" });
     }
@@ -54,16 +56,23 @@ describe("menuFor", () => {
     expect(first).toEqual([expect.objectContaining({ id: "desk", href: "/admin/desk" })]);
     const lead = menuFor(new Set(["admin.settings.read"]))[0]?.items[0];
     expect(lead).toMatchObject({ id: "home", label: "Control center", href: "/admin/" });
-    expect(menuFor(new Set(["screen.content.write"]))).toEqual([]);
+    // A right that opens no page opens no desk either (matches' rights are the tournament's).
+    expect(menuFor(new Set(["matches.run.read"]))).toEqual([]);
     expect(menuFor(new Set())).toEqual([]);
   });
   it("opens Screen studio to a role with content or bundle rights only", () => {
     for (const right of ["screen.content.read", "screen.bundle.write"]) {
       const groups = menuFor(new Set([right]));
-      expect(groups.flatMap((g) => g.items.map((i) => i.id))).toEqual(["desk", "screen"]);
+      // Any screen right also opens Settings, with the screens' settings read-only (#746).
+      expect(groups.flatMap((g) => g.items.map((i) => i.id))).toEqual([
+        "desk",
+        "screen",
+        "settings",
+      ]);
     }
     // No Studio tab opens with it alone (#611): Schedule and Content need screen.content.read.
-    expect(menuFor(new Set(["screen.content.write"]))).toEqual([]);
+    const ids = menuFor(new Set(["screen.content.write"])).flatMap((g) => g.items.map((i) => i.id));
+    expect(ids).not.toContain("screen");
   });
 });
 

@@ -215,7 +215,7 @@ function fields(c: PageCtx, v: Values) {
 }
 
 /**
- * The form. `write`: the person may save (`admin.settings.write`); without it the fields are read
+ * The form. `write`: the person may save (`settingsWrite`); without it the fields are read
  * only and there is no save bar. `reader`: the AI reader's fields, once an admin set its key.
  */
 export function settingsForm(

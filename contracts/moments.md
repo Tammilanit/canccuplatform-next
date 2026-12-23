@@ -319,6 +319,8 @@ U2 as amended by U3: `moments.read` (On air, History, Scenes, the settings read-
 
 **The "Moments crew" preset** (`moments_crew`): `moments.read`, `moments.announce`, `moments.take`, `moments.scenes.take`, `games.ignore.write` and `games.notes.write` (the crew ignores what is no game at a LAN, [games.md](games.md#ignore), and writes the games' notes and wiki links, [games.md](games.md#links-and-notes)), a name for that list as `screen_crew` is ([screen.md](screen.md#rights)). `moments.emergency` is granted one by one to named crew.
 
+**The "Moments lead" preset** (additive, #746): `moments_lead`: `moments.read`, `moments.announce`, `moments.take`, `moments.scenes.take`, `games.ignore.write`, `games.notes.write` and `moments.settings.write`: the Moments crew's rights and the module's settings. `moments.emergency` stays one by one.
+
 ## Audit
 Through `POST /internal/tenants/audit` in the same request ([tenants.md](tenants.md#audit-log)): every crew action (spotlight, end, extend, a scene's crew button pressed or released), every emergency start and end (the venue-wide one in each event), every change of the priorities, the rules, the scenes (a reset too), the cues, the sound settings and the storyboards (a reset too), with the old and new values, each story fired, test-fired, stopped or skipped to its finale, the mute, the sound check, each sound linked to or taken out of the library, and every announcement sent or scheduled, edited and withdrawn, and each announcement template saved or deleted.
 

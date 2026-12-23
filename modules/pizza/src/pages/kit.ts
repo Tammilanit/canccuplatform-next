@@ -14,6 +14,7 @@ import { attrs, errorTitle, errorView, html, shellPage } from "@lanstage/ui";
 import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
 import { tenantOf, whoIs } from "../http.js";
 import type { AppDeps } from "../http.js";
+import { settingsRead } from "./settings-access.js";
 import { MANAGE, MENU_WRITE, RECORD_READ } from "../policy.js";
 import { frame } from "./frame.js";
 import { translator } from "./messages.js";
@@ -22,8 +23,6 @@ import type { Translate } from "./messages.js";
 export const SIGN_IN = "/admin/sign-in";
 /** Caddy strips this prefix (handle_path), so the module's own paths start at `/`. */
 export const PREFIX = "/pizza/";
-export const SETTINGS_READ = "admin.settings.read";
-export const SETTINGS_WRITE = "admin.settings.write";
 const STATIC = new URL("../../static/", import.meta.url);
 
 /** A fresh key in every form, so a form sent twice does nothing twice (E2). */
@@ -158,12 +157,7 @@ export function foodTabs(c: PageCtx, current: FoodTab): Tab[] {
     ["orders", `${PREFIX}crew`, c.t("tab.orders"), r.has(MANAGE)],
     ["pizzerias", `${PREFIX}crew/pizzerias`, c.t("tab.pizzerias"), r.has(MENU_WRITE)],
     ["record", `${PREFIX}crew/record`, c.t("tab.record"), r.has(RECORD_READ)],
-    [
-      "settings",
-      `${PREFIX}crew/settings`,
-      c.t("tab.settings"),
-      r.has(SETTINGS_READ) || r.has(SETTINGS_WRITE),
-    ],
+    ["settings", `${PREFIX}crew/settings`, c.t("tab.settings"), settingsRead(r)],
   ];
   return all
     .filter(([, , , may]) => may)
