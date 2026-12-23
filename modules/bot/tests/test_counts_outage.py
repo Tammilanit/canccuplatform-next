@@ -101,6 +101,33 @@ async def test_a_minute_with_a_short_drop_is_no_good_minute(env: Env, counting: 
     assert await minutes(env) == [(T0 + timedelta(minutes=2), 2)]
 
 
+async def test_a_start_is_a_reconnect_its_minute_and_the_next_are_not_counted(
+    env: Env, counting: Feeds
+) -> None:
+    feeds = counting
+    clock = T0 + timedelta(seconds=30)  # a container starts, or takes the lease, at 10:00:30
+
+    class Stop(Exception):
+        pass
+
+    def now() -> Any:
+        return clock
+
+    async def sleep(_: float) -> None:
+        nonlocal clock
+        clock += timedelta(seconds=5)
+        env.keys.now_ms = int(clock.timestamp() * 1000)
+        if clock > T0 + timedelta(minutes=3, seconds=10):
+            raise Stop
+
+    env.deps.now = now
+    await feed(feeds, "GUILD_CREATE", snapshot())
+    with pytest.raises(Stop):
+        await feeds.run(sleep)
+    # 09:59 it never watched, 10:00 only from its start, 10:01 the refill's: 10:02 is the first.
+    assert await minutes(env) == [(T0 + timedelta(minutes=2), 2)]
+
+
 async def test_a_paused_client_with_its_gateway_ready_still_counts(
     env: Env, counting: Feeds
 ) -> None:

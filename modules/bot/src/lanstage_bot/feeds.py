@@ -60,7 +60,8 @@ class Feeds:
         self._unready = False
         """The client was not ready at some look in the minute going on."""
         self._good = TRUSTED_AFTER
-        """Good minutes in a row: wholly ready ones, counted from the last that was not."""
+        """Good minutes in a row: wholly ready ones, counted from the last that was not. Ticks
+        without `run` (a test's) start trusted; `run` starts from none."""
 
     async def _live(self, tenant: str) -> GuildLive:
         live = self._lives.get(tenant)
@@ -211,6 +212,10 @@ class Feeds:
         self._fed[tenant] = fed & wanted
 
     async def run(self, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
+        # A start or a lease handover is a reconnect (E14, contracts/bot.md, Counts): this process
+        # watched neither the minute before nor all of the one it starts in, and the snapshot
+        # refills the live state over the next, so the first minute counted is the one after.
+        self._good = 0
         counted = None
         while True:
             await sleep(FLUSH_S)
@@ -218,8 +223,10 @@ class Feeds:
             await self.flush()
             minute = counts.floor_minute(self._d.now())
             if minute != counted:
-                counted = minute
                 await self.tick()
+                if counted is None:
+                    self._unready = True
+                counted = minute
 
     def start(self) -> None:
         self._task = asyncio.create_task(self.run())
