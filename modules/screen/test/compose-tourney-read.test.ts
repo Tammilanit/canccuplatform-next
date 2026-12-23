@@ -116,6 +116,35 @@ describe("the tournament's read", () => {
     expect(t.reads()).toBe(3);
   });
 
+  it("counts the short keep from the first failed read, not from the kept answer's read", async () => {
+    const live = { phase: { kind: "live" }, changes_at: null };
+    const t = counted((n) => (n === 1 ? live : null));
+    await t.read("t-timed");
+    // The timed re-read a minute on fails: the whole-stage phase stays.
+    t.clock.now += 60_000;
+    expect(await t.read("t-timed")).toEqual(live);
+    t.clock.now += 10_000;
+    expect(await t.read("t-timed")).toEqual(live);
+    t.clock.now = T0 + 60_000 + TOURNEY_KEEP_MS + 1_000;
+    expect(await t.read("t-timed")).toBeNull();
+    expect(t.reads()).toBe(4);
+  });
+
+  it("starts the short keep anew after a good answer", async () => {
+    const live = { phase: { kind: "live" }, changes_at: null };
+    const t = counted((n) => (n === 1 || n === 3 ? live : null));
+    await t.read("t-again");
+    t.clock.now += 60_000;
+    expect(await t.read("t-again")).toEqual(live); // fails at T+60 s
+    t.clock.now += 10_000;
+    expect(await t.read("t-again")).toEqual(live); // answers at T+70 s
+    t.clock.now += 60_000;
+    expect(await t.read("t-again")).toEqual(live); // fails at T+130 s
+    t.clock.now += 25_000;
+    expect(await t.read("t-again")).toEqual(live); // within 30 s of T+130 s, not of T+60 s
+    expect(t.reads()).toBe(5);
+  });
+
   it("keeps each event's own answer", async () => {
     const t = counted((n) => ({ phase: null, changes_at: null, n }));
     const [a, b] = await Promise.all([t.read("t-a"), t.read("t-b")]);

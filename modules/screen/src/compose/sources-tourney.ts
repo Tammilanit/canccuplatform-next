@@ -15,7 +15,11 @@ import type { TourneyFeed } from "./tourney.js";
 import { feedLag } from "./feed-lag.js";
 import type { FeedLag } from "./feed-lag.js";
 
-/** Three zone refreshes: past it a tournament that stays unreachable leaves the stage. */
+/**
+ * Three zone refreshes, counted from the first failed read: past it a tournament that stays
+ * unreachable leaves the stage. Not from the kept answer's read, which is up to a minute old when
+ * the timed re-read fails.
+ */
 export const TOURNEY_KEEP_MS = 30_000;
 /** Read again at least this often, whatever else says so: a change that sent no event. */
 const TOURNEY_REREAD_MS = 60_000;
@@ -66,6 +70,8 @@ export function tourneyRead(
 ): (tenantId: string) => Promise<TourneyFeed | null> {
   const kept = new Map<string, Kept>();
   const reading = new Map<string, { at: number; answer: Promise<TourneyFeed | null> }>();
+  /** When the reads of each event began failing; gone at its next good answer. */
+  const failedSince = new Map<string, number>();
   const read = async (tenantId: string, began: number): Promise<TourneyFeed | null> => {
     const body = await get(`/internal/tournament/screen?tenant_id=${encodeURIComponent(tenantId)}`);
     const now = clock();
@@ -76,12 +82,18 @@ export function tourneyRead(
         if (kept.size >= MAX_KEPT) kept.delete(kept.keys().next().value as string);
         kept.set(tenantId, { body, at: began });
       }
+      failedSince.delete(tenantId);
       lag.note("tournament", tenantId, null);
       return body;
     }
+    if (!failedSince.has(tenantId)) {
+      if (failedSince.size >= MAX_KEPT) failedSince.delete(failedSince.keys().next().value as string); // prettier-ignore
+      failedSince.set(tenantId, now);
+    }
     const last = kept.get(tenantId);
     lag.note("tournament", tenantId, last?.at ?? now);
-    return last !== undefined && now - last.at <= TOURNEY_KEEP_MS ? last.body : null;
+    const failing = now - (failedSince.get(tenantId) ?? now);
+    return last !== undefined && failing <= TOURNEY_KEEP_MS ? last.body : null;
   };
   return async (tenantId) => {
     const last = kept.get(tenantId);

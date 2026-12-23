@@ -248,7 +248,11 @@ describe("the sources' reads", () => {
       expect((await s.tournamentScreen?.("demo"))?.phase).toEqual({ kind: "lobby" });
       // Another event never gets it.
       expect(await s.tournamentScreen?.("other")).toBeNull();
-      vi.setSystemTime(new Date("2026-03-14T19:00:31Z"));
+      // 30 s from the first failed read, not from the good one.
+      vi.setSystemTime(new Date("2026-03-14T19:00:55Z"));
+      tourneyMoved("demo");
+      expect((await s.tournamentScreen?.("demo"))?.phase).toEqual({ kind: "lobby" });
+      vi.setSystemTime(new Date("2026-03-14T19:00:56Z"));
       tourneyMoved("demo");
       expect(await s.tournamentScreen?.("demo")).toBeNull();
     } finally {
