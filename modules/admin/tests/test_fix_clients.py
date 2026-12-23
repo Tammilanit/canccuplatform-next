@@ -57,6 +57,11 @@ async def test_only_the_down_part_s_unread_counts_as_nothing() -> None:
     [
         httpx.Response(200, text="<html>proxy</html>"),
         httpx.Response(200, json=["not", "an object"]),
+        # Falsy bodies too: none of them may read as "nothing on air" (#1538).
+        httpx.Response(200, json=[]),
+        httpx.Response(200, content=b"null"),
+        httpx.Response(200, json=False),
+        httpx.Response(200, json=0),
     ],
 )
 async def test_a_200_that_is_no_json_object_is_no_answer(garbled: httpx.Response) -> None:

@@ -121,7 +121,9 @@ class FixClients:
 
     async def _read(self, module: str, path: str, tenant: str, down: str | None) -> dict[str, Any]:
         try:
-            found = await self._call(module, "GET", path, tenant=tenant) or {}
+            # Checked before any `or {}`: a falsy body ([], null) is no answer either, not
+            # "nothing on air", or the guard would fail open.
+            found = await self._call(module, "GET", path, tenant=tenant)
             if not isinstance(found, dict):
                 raise FixFailed(f"{module} did not answer", code=f"{module}_unavailable")
         except KitError:
