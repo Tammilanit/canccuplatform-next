@@ -62,12 +62,13 @@ def language_section(session: Session, data: EventData, retry: Retry | None) -> 
     return card(KEY, "Language", head, form=form, version="settings_version")
 
 
-# The look at a glance: the grounds first, then the brand's two colours (sheet 07 A).
+# The look at a glance (sheet 07 A): the brand's two colours first, then the grounds, which on
+# the card (itself drawn in the theme's surface) show little more than their edge.
 MAIN_COLOURS = (
-    ("background", "Background"),
-    ("surface", "Surface"),
     ("primary", "Primary"),
     ("accent", "Accent"),
+    ("surface", "Surface"),
+    ("background", "Background"),
 )
 HEX = re.compile(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?")
 

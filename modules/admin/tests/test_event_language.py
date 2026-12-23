@@ -52,9 +52,9 @@ async def test_the_look_shows_the_logo_large_the_theme_s_name_and_colours(
         '<img class="lanstage-look__logo" src="/theming/logo" alt="The event&#x27;s logo">' in look
     )
     assert "Theme: Level up" in look
-    # The grounds first, then the brand's two colours.
+    # The brand's two colours first, then the grounds, which a dark card nearly hides.
     swatches = re.findall(r'lanstage-look__swatch".*?fill="(#\w+)"', look)
-    assert swatches == ["#0b0d1a", "#161a2e", "#3ddcff", "#b98cff"]
+    assert swatches == ["#3ddcff", "#b98cff", "#161a2e", "#0b0d1a"]
     assert "Primary #3ddcff" in look and "Background #0b0d1a" in look
     assert 'href="/theming/studio/">Open Theme studio' in look
 
@@ -94,7 +94,7 @@ def test_before_a_theme_is_published_the_look_names_the_platform_s_default() -> 
     look = section(event_view(reader(), data), "look")
     assert "Theme: the platform&#x27;s default" in look
     # Only what is a colour is drawn: theming's answer goes into an attribute.
-    assert re.findall(r'fill="([^"]*)"', look) == ["#0f172a", "#3b82f6"]
+    assert re.findall(r'fill="([^"]*)"', look) == ["#3b82f6", "#0f172a"]
 
 
 async def test_saving_the_language_stores_admin_s_setting_and_nothing_else(
