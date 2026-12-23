@@ -27,6 +27,12 @@ export class FeedLag {
     else this.late.set(key, { feed, since, noted: this.now() });
   }
 
+  /** Since when `feed` is late at `tenant`, as this container's builds last found it; null: on time. */
+  since(feed: Feed, tenant: string): number | null {
+    const l = this.late.get(`${feed}\u0000${tenant}`);
+    return l === undefined || this.now() - l.noted > FORGET_MS ? null : l.since;
+  }
+
   check(feed: Feed): CheckResult {
     const now = this.now();
     for (const [key, l] of this.late) if (now - l.noted > FORGET_MS) this.late.delete(key);

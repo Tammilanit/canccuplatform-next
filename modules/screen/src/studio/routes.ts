@@ -40,6 +40,9 @@ import { tickerView } from "./ticker-view.js";
 import { motionCard } from "./motion-view.js";
 import { heldSettings, readMotion } from "../motion-routes.js";
 import { quickActions, runningNow } from "./live-quick.js";
+import { liveData } from "./live-data.js";
+import { readLiveData } from "./live-data-read.js";
+import { liveDataPart } from "./live-data-view.js";
 import { STUDIO, liveActions, liveView, startUrlOf } from "./views.js";
 import type { ViewContext } from "./views.js";
 import { editedLayout } from "./pool-views.js";
@@ -179,19 +182,24 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
       async (request, reply) => {
         const c = await context(request);
         const ctx = tenantOf(request);
-        // A run of show that cannot be read (null) leaves Delay pointing at the run of show itself.
+        // A run of show that cannot be read (null) leaves Delay pointing at the run of show itself,
+        // and the Live data list says it does not answer.
         const [zones, all, items] = await Promise.all([
           readZones(deps, ctx),
           devices(),
-          c.rights.has("agenda.items.write") ? deps.sources.agendaItems(ctx.tenant_id) : null,
+          deps.sources.agendaItems(ctx.tenant_id),
         ]);
+        const data = liveData(c.t, await readLiveData(deps, ctx, zones, items, c.nowMs));
+        // Before the doors the list is the setup checklist (the drawing's "Before the event").
+        const starts = Date.parse((await eventOf(request, deps)).startsAt ?? "");
+        const live = ctx.status === "live" && !(starts > c.nowMs);
         return page(request, reply, c, {
           title: "",
           tab: "live",
           wide: true,
           description: c.t("live.desc"),
           actions: liveActions(c),
-          body: html`${liveView(c, zones, all)}${quickActions(c, runningNow(items, c.nowMs))}`,
+          body: html`${liveDataPart(c, data, zones, live)}${liveView(c, zones, all)}${quickActions(c, runningNow(items, c.nowMs))}`,
         });
       },
     );

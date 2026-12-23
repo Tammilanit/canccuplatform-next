@@ -18,6 +18,7 @@ import { ROTATION_CLIENT_KEYS, ROTATION_EN } from "./rotation-messages.js";
 import { TICKER_EN } from "./ticker-messages.js";
 import { TIPS_EN } from "./tips-messages.js";
 import { WIDGET_NAMES_EN } from "./widget-names.js";
+import { LIVE_DATA_EN } from "./live-data-messages.js";
 
 const EN = {
   ...CONTENT_EN,
@@ -35,6 +36,7 @@ const EN = {
   ...POOL_EN,
   ...TICKER_EN,
   ...WIDGET_NAMES_EN,
+  ...LIVE_DATA_EN,
   "studio.title": "Screen studio",
   "studio.page": "the Screen studio",
   "studio.back": "Back to the Screen studio",
