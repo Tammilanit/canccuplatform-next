@@ -61,7 +61,7 @@ async function measure(
         const style = getComputedStyle(mark);
         return {
           count: marks.length,
-          text: (mark.textContent ?? "").trim(),
+          text: mark.textContent.trim(),
           size: parseFloat(style.fontSize),
           shown: style.display !== "none" && style.visibility !== "hidden" && a.width > 0,
           inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom,
@@ -86,7 +86,7 @@ describe.skipIf(browser === undefined)("the live marks in Chromium", () => {
   }
 
   it("draws no mark without one", async () => {
-    const { rush: _, ...calm } = STATS;
+    const calm = { ...STATS, rush: undefined };
     expect((await measure("stats", calm, "rail", ".lanstage-widget__stat")).count).toBe(0);
     const quiet = { rooms: [{ name: "Lounge", member_count: 3 }] };
     expect((await measure("voice_rooms", quiet, "rail", ".lanstage-widget__row")).count).toBe(0);
