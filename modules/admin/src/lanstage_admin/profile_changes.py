@@ -41,7 +41,10 @@ class Setup:
     profile: Mapping[str, Any] | None  # the loaded record, None before any load
     settings: Mapping[str, Mapping[str, Any]]  # the stored values of each module
     zone: str  # the event record's time zone
-    logo: bytes | None  # the file the loaded record's `logos.main` names
+    # Each role or name of the loaded record's `logos` and `sounds`, by its file's SHA-256 (None
+    # when the file is missing): a load replaces the files, so the same path may be other bytes.
+    logos: Mapping[str, str | None]
+    sounds: Mapping[str, str | None]
 
 
 def _plain(value: Any) -> str | None:
@@ -108,12 +111,14 @@ def _settings_rows(
     return rows
 
 
-def _look(document: Mapping[str, Any], now: Setup, new_logo: bytes | None) -> list[str]:
+def _look(
+    document: Mapping[str, Any], now: Setup, new_logos: Mapping[str, str | None]
+) -> list[str]:
     old = now.profile or {}
     parts = []
     if (document.get("theme") or {}) != (old.get("theme") or {}):
         parts.append("Colours and fonts")
-    if new_logo != now.logo:
+    if dict(new_logos) != dict(now.logos):
         parts.append("logo" if parts else "Logo")
     return parts
 
@@ -123,19 +128,21 @@ def replaces(
     now: Setup,
     declared: Mapping[str, Sequence[Setting]],
     *,
-    new_logo: bytes | None = None,
+    new_logos: Mapping[str, str | None] | None = None,
+    new_sounds: Mapping[str, str | None] | None = None,
     may_alerts: bool = True,
 ) -> list[tuple[str, str]]:
     """(part, what of it changes) for each part a load of `document` changes; [] when the load
-    would leave this setup as it is."""
+    would leave this setup as it is. `new_logos` and `new_sounds` are the profile's files, as
+    `Setup` holds them."""
     rows = []
     zone = (document.get("settings") or {}).get(ZONE_MODULE, {}).get(ZONE_KEY)
     if isinstance(zone, str) and zone != now.zone:
         rows.append(("Time zone", f"{zone_label(now.zone)} becomes {zone_label(zone)}"))
     rows += _settings_rows(document, now, declared, may_alerts)
-    look = _look(document, now, new_logo)
+    look = _look(document, now, new_logos or {})
     if look:
         rows.append(("Look", ", ".join(look)))
-    if (document.get("sounds") or {}) != ((now.profile or {}).get("sounds") or {}):
+    if dict(new_sounds or {}) != dict(now.sounds):
         rows.append(("Sounds", "The profile's sounds"))
     return rows

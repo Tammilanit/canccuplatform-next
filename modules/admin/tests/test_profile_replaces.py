@@ -3,10 +3,12 @@ nothing changes before the confirm (#748; the admin control room brief, sheet 09
 
 from __future__ import annotations
 
+import io
 import os
 import re
 import shutil
 import time
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -74,6 +76,37 @@ async def test_loading_the_same_profile_again_says_nothing_changes(
     text = (await browser.get("/admin/profile/load")).text
     assert "Nothing: this setup already matches the profile." in text
     assert "It replaces these parts" not in text
+
+
+def demo_zip_with(changed: dict[str, bytes]) -> bytes:
+    """The demo profile's zip, with other bytes in the files `changed` names."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(demo_zip())) as source, zipfile.ZipFile(buffer, "w") as out:
+        for name in source.namelist():
+            out.writestr(name, changed.get(name, source.read(name)))
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("asset", "part"),
+    [("assets/sounds/chime.wav", "Sounds"), ("assets/logo.svg", "Look")],
+)
+async def test_a_file_with_other_bytes_at_the_same_path_is_named(
+    world: World, event: Path, caplog: pytest.LogCaptureFixture, asset: str, part: str
+) -> None:
+    owner, _ = await owner_and_member(world, caplog)
+    browser = world.browser(owner)
+    assert (await browser.post("/admin/profile/load", headers=ORIGIN)).status_code == 303
+    same = {"profile": ("profile.zip", demo_zip(), "application/zip")}
+    r = await browser.post("/admin/profile/upload/check", files=same, headers=ORIGIN)
+    assert "Nothing: this setup already matches the profile." in r.text
+    other = demo_zip_with({asset: (event / asset).read_bytes() + b"\0"})
+    r = await browser.post(
+        "/admin/profile/upload/check",
+        files={"profile": ("profile.zip", other, "application/zip")},
+        headers=ORIGIN,
+    )
+    assert list(replaced(r.text)) == [part]
 
 
 async def test_a_load_refuses_a_folder_profile_that_changed_after_the_question(

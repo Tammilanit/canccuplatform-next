@@ -33,7 +33,8 @@ def document(**more: Any) -> dict[str, Any]:
 
 
 def setup(**more: Any) -> Setup:
-    return Setup(**({"profile": None, "settings": {}, "zone": "UTC", "logo": None} | more))
+    base = {"profile": None, "settings": {}, "zone": "UTC", "logos": {}, "sounds": {}}
+    return Setup(**(base | more))
 
 
 def rows(doc: dict[str, Any], now: Setup, **kw: Any) -> dict[str, str]:
@@ -82,23 +83,37 @@ def test_alert_settings_are_kept_for_someone_without_the_alert_right() -> None:
 
 
 def test_the_look_names_colours_and_logo_when_they_differ() -> None:
-    now = setup(profile=document(**LOOK), logo=b"<svg/>")
-    assert rows(document(**LOOK), now, new_logo=b"<svg/>") == {}
+    now = setup(profile=document(**LOOK), logos={"main": "a1"})
+    assert rows(document(**LOOK), now, new_logos={"main": "a1"}) == {}
     other = document(theme={"colors": {"primary": "#ff0000"}}, logos=LOOK["logos"])
-    assert rows(other, now, new_logo=b"<svg/>") == {"Look": "Colours and fonts"}
-    assert rows(document(**LOOK), now, new_logo=b"<svg other/>") == {"Look": "Logo"}
+    assert rows(other, now, new_logos={"main": "a1"}) == {"Look": "Colours and fonts"}
+    assert rows(document(**LOOK), now, new_logos={"main": "b2"}) == {"Look": "Logo"}
     assert rows(document(), now) == {"Look": "Colours and fonts, logo"}
 
 
+def test_any_logo_role_whose_file_differs_is_the_logo() -> None:
+    now = setup(profile=document(**LOOK), logos={"main": "a1", "small": "c3"})
+    assert rows(document(**LOOK), now, new_logos={"main": "a1", "small": "d4"}) == {"Look": "Logo"}
+    assert rows(document(**LOOK), now, new_logos={"main": "a1"}) == {"Look": "Logo"}
+
+
 def test_before_any_load_the_profile_s_look_is_named() -> None:
-    assert rows(document(**LOOK), setup(), new_logo=b"<svg/>") == {
+    assert rows(document(**LOOK), setup(), new_logos={"main": "a1"}) == {
         "Look": "Colours and fonts, logo"
     }
 
 
 def test_sounds_are_named_when_they_differ() -> None:
-    now = setup(profile=document(sounds={"chime": "assets/sounds/chime.wav"}))
+    now = setup(sounds={"chime": "a1"})
     assert rows(document(), now) == {"Sounds": "The profile's sounds"}
+    assert rows(document(), now, new_sounds={"chime": "a1"}) == {}
+
+
+def test_a_sound_with_other_bytes_at_the_same_path_is_named() -> None:
+    sounds = {"chime": "assets/sounds/chime.wav"}
+    now = setup(profile=document(sounds=sounds), sounds={"chime": "a1"})
+    doc = document(sounds=sounds)
+    assert rows(doc, now, new_sounds={"chime": "b2"}) == {"Sounds": "The profile's sounds"}
 
 
 def test_an_undeclared_setting_is_named_in_words_not_by_its_key() -> None:

@@ -47,16 +47,44 @@ def digest(directory: Path) -> str:
     return hashlib.sha256((directory / "profile.yaml").read_bytes()).hexdigest()
 
 
+def assets(directory: Path, named: Any) -> dict[str, str | None]:
+    """Each role or name of a profile's `logos` or `sounds` (`named`) by its file's SHA-256 in
+    `directory`; None for a file that is missing or would leave it."""
+    if not isinstance(named, dict):
+        return {}
+    root = directory.resolve()
+    found: dict[str, str | None] = {}
+    for key, path in named.items():
+        file = (root / str(path)).resolve()
+        # The schema already refuses `..` and absolute paths; this keeps a stored record honest too.
+        ok = file.is_relative_to(root) and file.is_file()
+        found[key] = hashlib.sha256(file.read_bytes()).hexdigest() if ok else None
+    return found
+
+
 async def what_it_replaces(
     service: Service, directory: Path, document: dict[str, Any], zone: str, may_alerts: bool
 ) -> list[tuple[str, str]]:
     """(part, what of it changes) were the profile in `directory` loaded now."""
     settings = {m: (await service.store.get_settings(m))[1] for m in document.get("settings", {})}
-    now = Setup(await service.store.get_profile(), settings, zone, await service.profile_logo())
-    path = (document.get("logos") or {}).get("main")
-    file = directory / path if isinstance(path, str) else None
-    new_logo = await asyncio.to_thread(file.read_bytes) if file and file.is_file() else None
-    return replaces(document, now, service.declarations, new_logo=new_logo, may_alerts=may_alerts)
+    record = await service.store.get_profile()
+    old = record or {}
+    event = service.event_dir
+    now = Setup(
+        record,
+        settings,
+        zone,
+        await asyncio.to_thread(assets, event, old.get("logos")),
+        await asyncio.to_thread(assets, event, old.get("sounds")),
+    )
+    return replaces(
+        document,
+        now,
+        service.declarations,
+        new_logos=await asyncio.to_thread(assets, directory, document.get("logos")),
+        new_sounds=await asyncio.to_thread(assets, directory, document.get("sounds")),
+        may_alerts=may_alerts,
+    )
 
 
 class Stage:
