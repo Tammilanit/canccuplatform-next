@@ -49,7 +49,14 @@ const AGENDA_ROW = el(
  * A number with its trend, its label under it and, where it has one, the day's peak under that,
  * as sheet 10's Right now draws it. An absent number draws nothing, not an empty label.
  */
-const stat = (field: string, label: string, peak?: string, mod?: string): TreeNode =>
+const stat = (
+  field: string,
+  label: string,
+  peak?: string,
+  mod?: string,
+  mark?: TreeNode,
+): TreeNode =>
+  // prettier-ignore
   sec(
     field,
     el("li", mod === undefined ? "stat" : null, [
@@ -58,6 +65,7 @@ const stat = (field: string, label: string, peak?: string, mod?: string): TreeNo
       ...(peak === undefined
         ? []
         : [sec(peak, el("span", "peak", [t("peak "), f("count"), t(" · "), f("time_text")]))]),
+      ...(mark === undefined ? [] : [mark]),
     ], mod === undefined ? {} : { class: [t(`lanstage-widget__stat lanstage-widget__stat--${mod}`)] }), // prettier-ignore
   );
 
@@ -271,7 +279,8 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   stats: [
     el("p", "title", [t("Right now")]),
     el("ul", "stats", [
-      stat("online", "online", "online_peak"),
+      // "+12 in 10 min" under the count it is about (#1497, L6 B; live-marks.css).
+      stat("online", "online", "online_peak", undefined, sec("rush", el("span", "mark", [f("text")]))), // prettier-ignore
       stat("in_voice", "in voice", "in_voice_peak"),
       // Notify's count, never dimmed with the bot's late ones (screen.css, #1493).
       stat("checked_in", "checked in", undefined, "checked-in"),

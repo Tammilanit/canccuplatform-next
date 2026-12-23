@@ -1,0 +1,23 @@
+/*
+ * The marks on the live numbers (#1497, L6 B; mockup 08; contracts/screen.md, Live marks): BUSY
+ * before the busiest voice room's count, "+12 in 10 min" under Right now's online count. Words in
+ * a pill, never colour alone, at the type scale's meta step (type-scale-roles.css), in the theme's
+ * accent as the lists' "new" tag (games.css). A late box draws none: Screen leaves them out then.
+ * In `lanstage-base`, so a theme restyles it.
+ */
+@layer lanstage-base {
+  .lanstage-widget__mark {
+    display: inline-block;
+    align-self: center;
+    padding: 0 0.4em;
+    border-radius: calc(99 * var(--lanstage-u));
+    background: var(--lanstage-color-accent);
+    color: var(--lanstage-color-background);
+    font-family: var(--lanstage-font-body);
+    font-size: calc(3.4 * var(--lanstage-u));
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+}

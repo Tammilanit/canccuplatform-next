@@ -1,0 +1,94 @@
+/// <reference lib="dom" />
+/**
+ * The marks on the live numbers (#1497, L6 B; mockup 08) in Chromium: BUSY on its voice room's
+ * row and "+12 in 10 min" beside Right now's online count, in words (never colour alone),
+ * readable across a hall (at least 2.5 % of the screen's short side, the readability rule),
+ * inside their box and at most one mark in a box, in the rail and in the hero.
+ */
+import { readFile } from "node:fs/promises";
+import { afterAll, describe, expect, it } from "vitest";
+import { bundle, draw, entrancesDone, launch, screenPage, tick } from "./player-browser.js";
+
+const STATES = JSON.parse(
+  await readFile(new URL("fixtures/pulse-states.json", import.meta.url), "utf8"),
+) as {
+  landscape: { time: string; regions: { id: string; order: number[]; widgets: unknown[] }[] };
+};
+
+const browser = await launch();
+const code = browser === undefined ? undefined : await bundle();
+afterAll(async () => {
+  await browser?.close();
+});
+
+const rush = { by: 12, minutes: 10, text: "+12 in 10 min" };
+const STATS = { online: 243, in_voice: 66, online_peak: { count: 248, at: "x", time_text: "18:40" }, rush }; // prettier-ignore
+const VOICE = { rooms: [{ name: "Squad 2", member_count: 9, busy: true }, { name: "Lounge", member_count: 7 }, { name: "Racing", member_count: 6 }] }; // prettier-ignore
+
+/** Each box as its type, view, the region that draws it, the mark's words and what it marks. */
+const CASES: [string, Record<string, unknown>, string, string, string][] = [
+  ["stats", STATS, "rail", "+12 in 10 min", ".lanstage-widget__stat"],
+  ["stats", STATS, "hero", "+12 in 10 min", ".lanstage-widget__stat"],
+  ["voice_rooms", VOICE, "rail", "BUSY", ".lanstage-widget__row"],
+  ["voice_rooms", VOICE, "hero", "BUSY", ".lanstage-widget__row"],
+];
+
+async function measure(
+  type: string,
+  view: Record<string, unknown>,
+  region: string,
+  holder: string,
+) {
+  if (browser === undefined || code === undefined) throw new Error("no browser");
+  const state = structuredClone(STATES.landscape);
+  const box = state.regions.find((r) => r.id === region);
+  if (box === undefined) throw new Error(`the fixture has no ${region}`);
+  box.order = [0];
+  box.widgets = [{ widget: type, template: null, embed: null, dwell_seconds: 45, view: { qr: null, empty: false, ...view } }]; // prettier-ignore
+  const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), "");
+  try {
+    await draw(page, state);
+    await tick(page, 0);
+    await entrancesDone(page);
+    return await page.$eval(
+      `.lanstage-region--${region} .lanstage-widget--${type}`,
+      (el, holder) => {
+        const marks = [...el.querySelectorAll(".lanstage-widget__mark")];
+        const mark = marks[0];
+        if (mark === undefined) return { count: 0 };
+        const b = el.getBoundingClientRect();
+        const a = mark.getBoundingClientRect();
+        const style = getComputedStyle(mark);
+        return {
+          count: marks.length,
+          text: (mark.textContent ?? "").trim(),
+          size: parseFloat(style.fontSize),
+          shown: style.display !== "none" && style.visibility !== "hidden" && a.width > 0,
+          inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom,
+          // The row or stat it marks: the first one, the busiest room, the online count.
+          first: mark.closest(holder) === el.querySelector(holder),
+        };
+      },
+      holder,
+    );
+  } finally {
+    await page.close();
+  }
+}
+
+describe.skipIf(browser === undefined)("the live marks in Chromium", () => {
+  for (const [type, view, region, words, holder] of CASES) {
+    it(`draws ${type}'s mark in the ${region}: its words, readable, inside the box, once`, async () => {
+      const m = await measure(type, view, region, holder);
+      expect(m).toMatchObject({ count: 1, text: words, shown: true, inside: true, first: true });
+      expect(m.size).toBeGreaterThanOrEqual(27);
+    });
+  }
+
+  it("draws no mark without one", async () => {
+    const { rush: _, ...calm } = STATS;
+    expect((await measure("stats", calm, "rail", ".lanstage-widget__stat")).count).toBe(0);
+    const quiet = { rooms: [{ name: "Lounge", member_count: 3 }] };
+    expect((await measure("voice_rooms", quiet, "rail", ".lanstage-widget__row")).count).toBe(0);
+  });
+});
