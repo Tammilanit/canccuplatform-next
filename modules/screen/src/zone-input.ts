@@ -280,15 +280,15 @@ export function zoneInput(value: unknown): ZoneInput {
     throw invalidRequest("`name` must be 1 to 80 characters.");
   }
   const regions = regionsOf(value.regions ?? {}, "regions");
-  // `null` is the living layout (#1496, U3 A), stored by its id; with a box set by hand it is
-  // Pulse held, as the change-over reads such a zone saved before (zones-living.ts).
-  const layout = value.layout_id ?? (livingRegionsError(regions) === null ? LIVING : "pulse");
-  if (typeof layout !== "string" || !NAME_RE.test(layout)) {
+  // `null` is the living layout (#1496, U3 A), stored by its id; with a box set by hand it stays
+  // `null`, held, as the change-over reads such a zone saved before (zones-living.ts).
+  const layout = value.layout_id ?? (livingRegionsError(regions) === null ? LIVING : null);
+  if (layout !== null && (typeof layout !== "string" || !NAME_RE.test(layout))) {
     throw invalidRequest("`layout_id` must be a layout id such as `living` or `busy`, or null.");
   }
   const handSet = layout === LIVING ? livingRegionsError(regions) : null;
   if (handSet !== null) throw invalidRequest(handSet);
-  const byLayout = regionsByLayout(value.regions_by_layout ?? {}, layout);
+  const byLayout = regionsByLayout(value.regions_by_layout ?? {}, layout ?? "pulse");
   const pool = poolInput(value.pool ?? {});
   const header = value.header ?? null;
   if (header !== null) oneOf(header, HEADERS, "`header`");

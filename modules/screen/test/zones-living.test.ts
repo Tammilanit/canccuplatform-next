@@ -23,7 +23,8 @@ describe("the change-over of a zone saved before", () => {
 
   it("keeps a zone with a box set by hand held, its boxes as they are", () => {
     const pinned = old(null, { rail: { pin: { widget: "leaderboard" } } });
-    expect(changeOver(pinned)).toEqual({ ...pinned, layout_id: "pulse" });
+    // `null` stays: it draws the 9:16 Pulse on a portrait screen, an explicit `pulse` with hand-set boxes its own grid.
+    expect(changeOver(pinned)).toEqual(pinned);
     expect(changeOver(old("dashboard", { hero: { area: { column: 1, row: 2, columns: 6, rows: 5 } } })).layout_id).toBe("dashboard"); // prettier-ignore
     expect(changeOver(old("split")).layout_id).toBe("split");
   });
@@ -114,9 +115,17 @@ describe.skipIf(!DATABASE_URL)("living zones through the routes", () => {
     expect(live.body).not.toContain("Let go");
   });
 
-  it("holds Pulse for a zone sent without a layout whose box is set by hand, as the change-over reads one", async () => {
+  it("keeps a zone sent without a layout whose box is set by hand on `null`, as the change-over reads one", async () => {
     const res = await call(h, "POST", "/api/screen/zones", { session: "admin", body: { key: "door", name: "Door", regions: { hero: { widgets: [{ widget: "checkin_qr" }] } } } }); // prettier-ignore
-    expect(res.json()).toMatchObject({ layout_id: "pulse", regions: { hero: { widgets: [{ widget: "checkin_qr" }] } } }); // prettier-ignore
+    expect(res.json()).toMatchObject({ layout_id: null, regions: { hero: { widgets: [{ widget: "checkin_qr" }] } } }); // prettier-ignore
+  });
+
+  it("lets go of a zone held on `null`, keeping its boxes under `pulse`", async () => {
+    const hand = { hero: { widgets: [{ widget: "checkin_qr" }] } };
+    const made = await call(h, "POST", "/api/screen/zones", { session: "admin", body: { key: "gate", name: "Gate", regions: hand } }); // prettier-ignore
+    const back = await call(h, "PUT", "/api/screen/zones/gate/hold", { session: "admin", body: { layout_id: null, revision: made.json<{ revision: number }>().revision } }); // prettier-ignore
+    expect(back.statusCode).toBe(200);
+    expect(back.json()).toMatchObject({ layout_id: "living", regions: {}, regions_by_layout: { pulse: hand } }); // prettier-ignore
   });
 
   it("makes a new zone living", async () => {

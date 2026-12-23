@@ -4,7 +4,7 @@
  * never hand-set boxes), and the hold (`PUT /api/screen/zones/{zone_key}/hold`).
  */
 import type { FastifyInstance } from "fastify";
-import { handSetBoxes } from "./compose/box-settings.js";
+import { handSetBoxes, ownLayoutId } from "./compose/box-settings.js";
 import { LIVING } from "./compose/layouts-living.js";
 import { forgetShape } from "./compose/shape-store.js";
 import { actorOf, assertWritable, body, invalidRequest, needs, notFound, tenantOf, versionConflict } from "./http.js"; // prettier-ignore
@@ -14,8 +14,10 @@ type Regions = Record<string, Record<string, unknown>>;
 
 /**
  * A zone saved before the living layout (`living_known` false) as it reads now: on `null`,
- * `pulse` or `dashboard` with no box set by hand it is living; otherwise it holds its layout
- * (`null` read as `pulse`) with its boxes as they are. Rows saved since pass unchanged.
+ * `pulse` or `dashboard` with no box set by hand it is living; otherwise it holds its layout with
+ * its boxes as they are. A held `null` stays `null`, not `pulse`: on a portrait screen it draws
+ * the 9:16 Pulse, as before, where a `pulse` with hand-set boxes keeps its own grid (U3 A).
+ * Rows saved since pass unchanged.
  */
 export function changeOver<
   R extends { layout_id: string | null; regions: Regions; living_known?: boolean },
@@ -24,7 +26,7 @@ export function changeOver<
   if (row.living_known !== false) return row;
   const old = row.layout_id;
   const living = (old === null || old === "pulse" || old === "dashboard") && handSetBoxes(row.regions).length === 0; // prettier-ignore
-  return { ...row, layout_id: living ? LIVING : (old ?? "pulse") };
+  return { ...row, layout_id: living ? LIVING : old };
 }
 
 /** 400 for a living zone's `regions` that set a box by hand: that is a hold. */
@@ -61,9 +63,10 @@ export function holdRoute(
         if (raw === undefined) throw notFound();
         const before = changeOver(raw as { layout_id: string | null; regions: Regions; living_known?: boolean; regions_by_layout?: Record<string, Regions> | null; revision: number }); // prettier-ignore
         if (before.revision !== b.revision) throw versionConflict();
-        const from = before.layout_id ?? LIVING;
+        // A held `null` keeps its settings under `pulse`, its own layout (box-settings.ts).
+        const from = before.layout_id;
         if (from === to) return null;
-        const byLayout: Record<string, Regions> = { ...(before.regions_by_layout ?? {}), [from]: before.regions }; // prettier-ignore
+        const byLayout: Record<string, Regions> = { ...(before.regions_by_layout ?? {}), [ownLayoutId(from)]: before.regions }; // prettier-ignore
         const regions = byLayout[to] ?? {};
         const kept = Object.fromEntries(Object.entries(byLayout).filter(([id]) => id !== to));
         const after = await c.query(

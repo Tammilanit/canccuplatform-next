@@ -98,7 +98,7 @@ describe("a held shape on a portrait screen", () => {
 describe("a held layout with hand-set boxes on a portrait screen (U3 A)", () => {
   const facts = { now: new Date("2026-03-14T18:10:00Z"), timeZone: "UTC", origin: "https://demo.example", eventName: "Demo Event", logoUrl: null, agenda: { current: [], next: [] }, venue: null, ticker: { text: null, until: null, source: null } } as never; // prettier-ignore
   type Settings = Record<string, Record<string, unknown>>;
-  const build = (layoutId: string, regions: Settings, portrait = true, regionsByLayout: Record<string, Settings> = {}) =>
+  const build = (layoutId: string | null, regions: Settings, portrait = true, regionsByLayout: Record<string, Settings> = {}) =>
     buildRegions({ zone: { key: "main", layoutId, regions, regionsByLayout }, windowLayoutId: null, themeLayouts: [], portrait, facts }); // prettier-ignore
 
   it("keeps the layout's own grid and its boxes until the crew lets go, as a landscape screen does", () => {
@@ -109,8 +109,15 @@ describe("a held layout with hand-set boxes on a portrait screen (U3 A)", () => 
     expect(held.regions.find((r) => r.id === "rail")?.widgets.map((w) => w.widget)).toEqual(["clock"]); // prettier-ignore
   });
 
-  it("draws Pulse on its side, as a zone saved without a layout drew it, whatever its boxes", () => {
-    expect(build("pulse", { rail: { pin: { widget: "clock" } } }).layout.id).toBe("pulse_portrait");
+  it("keeps a held Pulse's grid and its hand-set boxes, as main drew an explicit `pulse`", () => {
+    const pinned = { rail: { pin: { widget: "clock" } } };
+    const held = build("pulse", pinned);
+    expect(held.layout.id).toBe("pulse");
+    expect(held.regions).toEqual(build("pulse", pinned, false).regions);
+  });
+
+  it("draws Pulse on its side for a zone saved without a layout, whatever its boxes", () => {
+    expect(build(null, { rail: { pin: { widget: "clock" } } }).layout.id).toBe("pulse_portrait");
   });
 
   it("draws the 9:16 variant when no box is set by hand", () => {
