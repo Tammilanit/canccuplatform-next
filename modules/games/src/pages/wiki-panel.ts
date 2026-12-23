@@ -1,7 +1,8 @@
 /**
  * The Wiki panel (#1266, the plan's "Wiki (new)"): the wiki's main page, one example game page with
  * its game, and the pattern the module finds in it, or the advanced field when it finds none. Read
- * under the settings rights, saved with `admin.settings.write` through `PUT /api/games/wiki`.
+ * under the settings rights (the games' crew included, #746), saved with `admin.settings.write` or
+ * `games.settings.write` through `PUT /api/games/wiki`.
  */
 import type { FastifyInstance } from "fastify";
 import { attrs, html, notice } from "@lanstage/ui";

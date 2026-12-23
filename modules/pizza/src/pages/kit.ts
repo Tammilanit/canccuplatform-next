@@ -8,19 +8,13 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import {
-  KitError,
-  NotSignedIn,
-  eventPageCsp,
-  mayReadSettings,
-  mayWriteSettings,
-  newNonce,
-} from "@lanstage/kit";
+import { KitError, NotSignedIn, eventPageCsp, newNonce } from "@lanstage/kit";
 import type { Session } from "@lanstage/kit";
 import { attrs, errorTitle, errorView, html, shellPage } from "@lanstage/ui";
 import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
 import { tenantOf, whoIs } from "../http.js";
 import type { AppDeps } from "../http.js";
+import { settingsRead } from "./settings-access.js";
 import { MANAGE, MENU_WRITE, RECORD_READ } from "../policy.js";
 import { frame } from "./frame.js";
 import { translator } from "./messages.js";
@@ -29,12 +23,6 @@ import type { Translate } from "./messages.js";
 export const SIGN_IN = "/admin/sign-in";
 /** Caddy strips this prefix (handle_path), so the module's own paths start at `/`. */
 export const PREFIX = "/pizza/";
-/** Food's settings by role (#746): the kit's rule, as admin's settings API checks it. Organisers
- * and Food's lead (`pizza.settings.write`) change them; the rest of Food's crew see them. */
-export const settingsRead = (rights: ReadonlySet<string>): boolean =>
-  mayReadSettings(rights, "pizza");
-export const settingsWrite = (rights: ReadonlySet<string>): boolean =>
-  mayWriteSettings(rights, "pizza");
 const STATIC = new URL("../../static/", import.meta.url);
 
 /** A fresh key in every form, so a form sent twice does nothing twice (E2). */

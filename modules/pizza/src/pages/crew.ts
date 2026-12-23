@@ -12,16 +12,8 @@ import { DAY } from "../time.js";
 import { CREW_STEP_NAMES, orderView, ordersView } from "./crew-views.js";
 import type { HistoryEntry } from "./crew-views.js";
 import type { OrderView } from "./order-view.js";
-import {
-  PREFIX,
-  settingsRead,
-  back,
-  formText,
-  must,
-  organiserPage,
-  pageCtx,
-  viaApi,
-} from "./kit.js";
+import { PREFIX, back, formText, must, organiserPage, pageCtx, viaApi } from "./kit.js";
+import { settingsRead } from "./settings-access.js";
 
 type Q = { day?: string; error?: string };
 const CREW_STEPS = new Set(CREW_STEP_NAMES);

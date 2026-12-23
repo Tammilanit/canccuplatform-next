@@ -27,14 +27,7 @@ import { MemoryCache } from "../src/cache.js";
 import { handleBotEvent } from "../src/consumer.js";
 import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
 import type { Db } from "../src/db.js";
-import {
-  IGNORE,
-  MODERATE,
-  NOTES,
-  OWN_SETTINGS_WRITE,
-  SETTINGS_READ,
-  SETTINGS_WRITE,
-} from "../src/http.js";
+import { IGNORE, MODERATE, NOTES, SETTINGS_READ, SETTINGS_WRITE } from "../src/http.js";
 import type { AppDeps } from "../src/http.js";
 import type { Hearing } from "../src/person.js";
 import { fileSource, refreshList } from "../src/list.js";
@@ -118,8 +111,7 @@ const RIGHTS: Record<string, string[]> = {
   /** Tries surge settings in the preview but saves none (#1266). */
   previewer: [MODERATE, SETTINGS_READ],
   crew: [IGNORE, NOTES],
-  /** The games lead (#746, `games_lead`): the games' own rights and their settings. */
-  lead: [MODERATE, IGNORE, NOTES, OWN_SETTINGS_WRITE],
+  lead: [MODERATE, IGNORE, NOTES, "games.settings.write"], // games_lead (#746)
   /** The Games page's narrow crew (#1266): the ignore right alone, the notes right alone. */
   ignorer: [IGNORE],
   noter: [NOTES],

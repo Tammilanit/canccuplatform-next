@@ -77,8 +77,7 @@ def test_the_crew_desk_opens_to_whoever_may_open_another_page() -> None:
     ]
     lead = menu_for(Viewer("admin.settings.read"))[0]["items"][0]
     assert (lead["id"], lead["label"], lead["href"]) == ("home", "Control center", "/admin/")
-    # A right that opens no page opens no desk either (matches' rights are the tournament's).
-    assert menu_for(Viewer("matches.run.read")) == []
+    assert menu_for(Viewer("matches.run.read")) == []  # a right that opens no page
     assert menu_for(Viewer()) == []
 
 
@@ -124,12 +123,10 @@ def test_a_menu_item_says_when_its_page_needs_a_look() -> None:
 
 def test_screen_studio_opens_to_a_role_with_content_or_bundle_rights_only() -> None:
     # Any screen right also opens Settings, with the screens' settings read-only (#746).
-    for right in ("screen.content.read", "screen.bundle.write"):
+    for right in ("screen.content.read", "screen.bundle.write", "screen.content.write"):
         ids = [i["id"] for g in menu_for(Viewer(right)) for i in g["items"]]
-        assert ids == ["desk", "screen", "settings"]
-    # No Studio tab opens with it alone (#611): Schedule and Content need screen.content.read.
-    ids = [i["id"] for g in menu_for(Viewer("screen.content.write")) for i in g["items"]]
-    assert "screen" not in ids
+        # No Studio tab opens with content.write alone (#611): Schedule and Content need .read.
+        assert ids == ["desk", *(["screen"] if right != "screen.content.write" else []), "settings"]
 
 
 def test_bar_puts_quick_add_in_the_middle() -> None:

@@ -12,7 +12,8 @@ import { KitError } from "@lanstage/kit";
 import type { AppDeps } from "../http.js";
 import { readerKeySet } from "../reader-key.js";
 import { NOTE_MAX, TIME_BOUNDS } from "../settings.js";
-import { PREFIX, organiserPage, pageCtx, settingsRead, settingsWrite } from "./kit.js";
+import { PREFIX, organiserPage, pageCtx } from "./kit.js";
+import { settingsRead, settingsWrite } from "./settings-access.js";
 import { COUNTS, settingsForm } from "./settings-views.js";
 
 type Values = Record<string, unknown>;

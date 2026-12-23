@@ -40,7 +40,6 @@ export const NOTES = "games.notes.write";
 /** The module's settings rights (contracts/admin.md, Settings): the wiki setting is one. */
 export const SETTINGS_READ = "admin.settings.read";
 export const SETTINGS_WRITE = "admin.settings.write";
-export const OWN_SETTINGS_WRITE = "games.settings.write";
 export const GAMES_FLAG = "games.enabled";
 
 export interface AppDeps {
