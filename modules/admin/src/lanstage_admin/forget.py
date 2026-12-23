@@ -71,10 +71,15 @@ class Forget:
         elif event.type == "tenants.user.deleted":
             person = event.data.get("user_id")
             if isinstance(person, str) and person:
+                # The account and sessions first, so a person still signed in can't write their id
+                # back into rows already cleared; with the platform's rows, before tenants is
+                # asked, so they go even when tenants does not answer (#1538).
+                said = await self.auth.forget(person)
+                await self.rows.forget_person(person, [])
                 tenants = [t for t in await self.events() if is_tenant_id(t)]
-                await self.rows.forget_person(person, tenants)
+                await self.rows.forget_person(person, tenants, platform=False)
                 await asyncio.to_thread(self._forget_in_files, person, tenants)
-                return await self.auth.forget(person)
+                return said
         return None
 
     def _delete_files(self, tenant: str) -> None:

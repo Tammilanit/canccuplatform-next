@@ -115,9 +115,13 @@ class PgForget:
             for table in EVENT_TABLES:
                 await conn.execute(f"DELETE FROM {table} WHERE tenant_id = $1", tenant)
 
-    async def forget_person(self, person: str, tenants: Iterable[str]) -> None:
-        """The platform's rows, then each event's, one transaction each."""
-        scopes: list[tuple[str | None, Any, Any]] = [(None, PLATFORM_WHO, PLATFORM_DOCUMENTS)]
+    async def forget_person(
+        self, person: str, tenants: Iterable[str], *, platform: bool = True
+    ) -> None:
+        """The platform's rows (with `platform`), then each event's, one transaction each."""
+        scopes: list[tuple[str | None, Any, Any]] = (
+            [(None, PLATFORM_WHO, PLATFORM_DOCUMENTS)] if platform else []
+        )
         scopes += [(t, EVENT_WHO, EVENT_DOCUMENTS) for t in tenants]
         for scope, who, documents in scopes:
             async with self._conn(scope) as conn:
