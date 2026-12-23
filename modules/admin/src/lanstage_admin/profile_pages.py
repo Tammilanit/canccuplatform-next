@@ -246,10 +246,10 @@ def profile_routes(
         token = str((await request.form()).get("staged", ""))
         try:
             name = await stage.name(token)
-            await copies.save(session.user_id, name, await zone.read(request))
-            result = await stage.load(
-                token, session.user_id, lambda z: zone.save(request, z), guard(session)
-            )
+            async with copies.around(session.user_id, name, await zone.read(request)):
+                result = await stage.load(
+                    token, session.user_id, lambda z: zone.save(request, z), guard(session)
+                )
         except CopyFailed as exc:
             failed = notice("down", COPY_FAILED, exc.message)
             title = f"Upload the {name} profile?"
@@ -295,15 +295,14 @@ def profile_routes(
             )
             return await ask_load(request, changed, 409)
         name, _ = await service.folder_profile()
-        if name is not None:
-            try:
-                await copies.save(session.user_id, name, await zone.read(request))
-            except CopyFailed as exc:
-                failed = notice("down", COPY_FAILED, exc.message)
-                return await ask_load(request, failed, exc.status)
-        result = await service.load_profile(
-            session.user_id, lambda z: zone.save(request, z), guard(session)
-        )
+        try:
+            async with copies.around(session.user_id, name, await zone.read(request)):
+                result = await service.load_profile(
+                    session.user_id, lambda z: zone.save(request, z), guard(session)
+                )
+        except CopyFailed as exc:
+            failed = notice("down", COPY_FAILED, exc.message)
+            return await ask_load(request, failed, exc.status)
         query = urlencode(
             [("message", f"Loaded {result['name']}")] + [("warn", w) for w in result["warnings"]]
         )

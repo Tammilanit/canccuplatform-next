@@ -212,3 +212,30 @@ async def test_loading_the_copy_back_undoes_a_part_that_had_nothing_stored(
     assert r.status_code == 303
     with tenant_scope("demo"):
         assert (await world.service.store.get_settings("bot"))[1] == {}
+
+
+@pytest.mark.parametrize("way", ["load", "upload"])
+async def test_a_load_that_fails_keeps_the_older_copies_and_drops_its_own(
+    world: World, event: Path, caplog: pytest.LogCaptureFixture, way: str
+) -> None:
+    owner, _ = await owner_and_member(world, caplog)
+    browser = world.browser(owner)
+    await load(browser)
+    for seconds in range(20, 20 + KEEP):
+        await rotation(world, seconds)
+        await load(browser)
+    before = sorted(p.name for p in copies_root(world).iterdir())
+    assert len(before) == 2 * KEEP
+    await rotation(world, 50)
+    # The profile's time zone is refused at tenants, so the load fails after its copy is saved.
+    world.tenants.event["time_zone"] = "UTC"
+    world.tenants.refuse = (403, "missing_right")
+    if way == "load":
+        r = await load(browser)
+    else:
+        checked = await browser.post("/admin/profile/upload/check", files=FILE, headers=ORIGIN)
+        token = re.search(r'name="staged" value="([\w-]+)"', checked.text)
+        assert token is not None
+        r = await browser.post("/admin/profile/upload", data={"staged": token[1]}, headers=ORIGIN)
+    assert r.status_code == 403 and await rotation(world) == 50
+    assert sorted(p.name for p in copies_root(world).iterdir()) == before

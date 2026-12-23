@@ -16,6 +16,7 @@ import os
 import re
 import secrets
 import time
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -55,10 +56,27 @@ class Copies:
     def root(self) -> Path:
         return Path(tenant_file("admin", FOLDER, root=str(self.service.files_root)))
 
+    @contextlib.asynccontextmanager
+    async def around(
+        self, actor: str, before: str | None, zone: str
+    ) -> AsyncIterator[Copy | None]:
+        """Save today's setup, then run the load of `before` inside. Older copies make room only
+        once the load succeeded: a load that fails changed nothing, so its copy goes instead.
+        `before` None (a folder that holds no loadable profile, whose load fails at once) saves
+        no copy."""
+        copy = None if before is None else await self.save(actor, before, zone)
+        try:
+            yield copy
+        except BaseException:
+            if copy is not None:
+                await asyncio.to_thread(self._drop, copy)
+            raise
+        await asyncio.to_thread(self._prune)
+
     async def save(self, actor: str, before: str, zone: str) -> Copy | None:
         """Save today's setup before a load of `before`; None when nothing was ever loaded, as
         there is then no setup to save as a profile. CopyFailed when it can't be saved, and then
-        the load must not start."""
+        the load must not start. Nothing is pruned here (`around`)."""
         if await self.service.store.get_profile() is None:
             return None
         at = datetime.now(UTC)
@@ -72,7 +90,6 @@ class Copies:
             raise CopyFailed(
                 f"Nothing was loaded: today's setup couldn't be saved ({why})."
             ) from exc
-        await asyncio.to_thread(self._prune)
         return copy
 
     def _write(self, copy: Copy, data: bytes) -> None:
@@ -105,6 +122,13 @@ class Copies:
             except (OSError, ValueError, KeyError, TypeError):
                 continue
         return sorted(found, key=lambda c: c.id, reverse=True)
+
+    def _drop(self, copy: Copy) -> None:
+        """A failure here leaves one copy too many, which the next prune takes."""
+        with contextlib.suppress(OSError):
+            # The note first: without it the copy is no longer listed.
+            (self.root / f"{copy.id}.json").unlink(missing_ok=True)
+            (self.root / f"{copy.id}.zip").unlink(missing_ok=True)
 
     def _prune(self) -> None:
         """Keep the KEEP newest; a failure here leaves one copy too many, never a load undone."""
