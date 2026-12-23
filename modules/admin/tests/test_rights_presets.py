@@ -197,3 +197,22 @@ def test_a_preset_grants_only_rights_a_member_may_be_granted() -> None:
         # Granting passes on no more than the granter holds, and never the right to grant.
         assert set(preset.rights) <= EVENT_ADMIN_RIGHTS, preset.id
         assert RIGHTS_WRITE not in preset.rights
+
+
+# Modules whose settings live in their own API under their own right, not in admin's declarations.
+OWN_SETTINGS = ("moments", "tournament")
+
+
+def test_every_module_with_settings_has_a_lead_preset_holding_its_right() -> None:
+    # #746: a module's lead changes its settings; organisers keep admin.settings.write for all.
+    declared = {p.stem for p in (ROOT / "modules/admin/declarations").glob("*.yaml")}
+    by_id = {p.id: p for p in PRESETS}
+    for module in sorted((declared - {"admin"}) | set(OWN_SETTINGS)):
+        right = f"{module}.settings.write"
+        lead = by_id.get(f"{module}_lead")
+        assert lead is not None and right in lead.rights, module
+        assert right in EVENT_ADMIN_RIGHTS, module
+    # No other preset hands out a module's settings: only its lead's.
+    for preset in PRESETS:
+        others = {r for r in preset.rights if r.endswith(".settings.write")}
+        assert others <= {f"{preset.module}.settings.write"}, preset.id

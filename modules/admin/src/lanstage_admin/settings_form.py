@@ -91,10 +91,13 @@ def settings_form(
     saved: bool = False,
     failed: str = "",
     body: str | None = None,
+    read_only: str | None = None,
 ) -> str:
     """`values` are what the fields hold (the saved values, or a failed save's), `stored` what
     is saved; `href` is the form's own page, where Undo goes without the script. `body` stands in
-    for the group cards where a page lays its fields out itself (Health's Alert settings)."""
+    for the group cards where a page lays its fields out itself (Health's Alert settings).
+    `read_only`, for a reader who may not change them (#746): the line said instead of the save
+    bar, the fields shown disabled."""
     by_key = {s.key: s for s in settings}
     cards = (
         body
@@ -136,6 +139,17 @@ def settings_form(
         '<button class="lanstage-button lanstage-button--primary" data-lanstage-save>'
         f"{'Save again' if failed else 'Save'}</button></div>"
     )
+    if read_only is not None:
+        # One disabled fieldset makes every control read only at once; no bar and no script, so
+        # nothing offers a save the server would refuse.
+        form = (
+            '<form class="lanstage-settings">'
+            f'<fieldset class="lanstage-settings__fields" disabled>{cards}</fieldset>'
+            f'<p class="lanstage-muted">{esc(read_only)}</p></form>'
+        )
+        if previews:
+            form = f'<div class="lanstage-settings-layout">{form}{previews_html(previews)}</div>'
+        return form
     form = (
         '<form method=post class="lanstage-settings" data-lanstage-settings>'
         f"<input type=hidden name=settings_version value={version}>{bases}{notices}{cards}{bar}"

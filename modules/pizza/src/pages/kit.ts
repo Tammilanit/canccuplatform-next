@@ -8,7 +8,14 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { KitError, NotSignedIn, eventPageCsp, newNonce } from "@lanstage/kit";
+import {
+  KitError,
+  NotSignedIn,
+  eventPageCsp,
+  mayReadSettings,
+  mayWriteSettings,
+  newNonce,
+} from "@lanstage/kit";
 import type { Session } from "@lanstage/kit";
 import { attrs, errorTitle, errorView, html, shellPage } from "@lanstage/ui";
 import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
@@ -22,8 +29,12 @@ import type { Translate } from "./messages.js";
 export const SIGN_IN = "/admin/sign-in";
 /** Caddy strips this prefix (handle_path), so the module's own paths start at `/`. */
 export const PREFIX = "/pizza/";
-export const SETTINGS_READ = "admin.settings.read";
-export const SETTINGS_WRITE = "admin.settings.write";
+/** Food's settings by role (#746): the kit's rule, as admin's settings API checks it. Organisers
+ * and Food's lead (`pizza.settings.write`) change them; the rest of Food's crew see them. */
+export const settingsRead = (rights: ReadonlySet<string>): boolean =>
+  mayReadSettings(rights, "pizza");
+export const settingsWrite = (rights: ReadonlySet<string>): boolean =>
+  mayWriteSettings(rights, "pizza");
 const STATIC = new URL("../../static/", import.meta.url);
 
 /** A fresh key in every form, so a form sent twice does nothing twice (E2). */
@@ -158,12 +169,7 @@ export function foodTabs(c: PageCtx, current: FoodTab): Tab[] {
     ["orders", `${PREFIX}crew`, c.t("tab.orders"), r.has(MANAGE)],
     ["pizzerias", `${PREFIX}crew/pizzerias`, c.t("tab.pizzerias"), r.has(MENU_WRITE)],
     ["record", `${PREFIX}crew/record`, c.t("tab.record"), r.has(RECORD_READ)],
-    [
-      "settings",
-      `${PREFIX}crew/settings`,
-      c.t("tab.settings"),
-      r.has(SETTINGS_READ) || r.has(SETTINGS_WRITE),
-    ],
+    ["settings", `${PREFIX}crew/settings`, c.t("tab.settings"), settingsRead(r)],
   ];
   return all
     .filter(([, , , may]) => may)

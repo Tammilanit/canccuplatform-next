@@ -11,15 +11,13 @@ import { conflict, invalid, notFound } from "./errors.js";
 import {
   MODERATE,
   NOTES,
-  OWN_SETTINGS_READ,
-  SETTINGS_READ,
-  SETTINGS_WRITE,
   checkOn,
   checkWritable,
   crew,
   holds,
   IGNORE,
   member,
+  settingsCrew,
 } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { change, emitChanged, entered, reread } from "./moderation.js";
@@ -181,7 +179,7 @@ export function linkRoutes(app: FastifyInstance, deps: AppDeps): void {
 
   app.get("/api/games/wiki", async (request) => {
     const ctx = checkOn(request);
-    await crew(deps, request, SETTINGS_READ, OWN_SETTINGS_READ, SETTINGS_WRITE);
+    await settingsCrew(deps, request, false);
     const row = await deps.db.tenant((c) => readWiki(c));
     return wikiOut(row, ctx.wiki_lan_hostname);
   });
@@ -189,7 +187,7 @@ export function linkRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.put("/api/games/wiki", async (request) => {
     const ctx = checkOn(request);
     checkWritable(request);
-    const session = await crew(deps, request, SETTINGS_WRITE);
+    const session = await settingsCrew(deps, request, true);
     const b = bodyOf(request);
     if (typeof b.revision !== "number" || !Number.isInteger(b.revision))
       throw invalid("revision", "is required");

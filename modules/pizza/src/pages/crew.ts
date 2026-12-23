@@ -14,7 +14,7 @@ import type { HistoryEntry } from "./crew-views.js";
 import type { OrderView } from "./order-view.js";
 import {
   PREFIX,
-  SETTINGS_WRITE,
+  settingsRead,
   back,
   formText,
   must,
@@ -42,8 +42,7 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
     if (!c.session.rights.has(MANAGE)) {
       if (c.session.rights.has(MENU_WRITE)) return reply.redirect(`${PREFIX}crew/pizzerias`, 303);
       if (c.session.rights.has(RECORD_READ)) return reply.redirect(`${PREFIX}crew/record`, 303);
-      if (c.session.rights.has(SETTINGS_WRITE))
-        return reply.redirect(`${PREFIX}crew/settings`, 303);
+      if (settingsRead(c.session.rights)) return reply.redirect(`${PREFIX}crew/settings`, 303);
       throw missing();
     }
     const now = deps.now();

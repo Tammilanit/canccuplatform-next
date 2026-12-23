@@ -800,6 +800,15 @@
     display: grid;
     gap: 1.5rem;
   }
+  /* A reader's form (#746): the cards in one disabled fieldset, which draws nothing itself. */
+  .lanstage-settings__fields {
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
   .lanstage-form__row {
     display: grid;
     /* lanstage-grid: fixed form — lays out fields: label and field pairs */
