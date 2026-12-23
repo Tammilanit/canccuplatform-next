@@ -46,8 +46,11 @@ export async function held(page, selector) {
  * Themes whose chip may be too wide for the Dashboard's half header beside the date and time, even
  * lean (Daylight at 1920 × 1080 and 2560 × 1440, Cozy LAN at 2560 but not 1920, at every minute of
  * the day, #1161), where the header then shows none (header-chips.ts, short of room) and says so.
+ * Synthwave's room turns on the date's width in its display face: none on some dates at both sizes
+ * ("Mon 20 Sept"), and at 2560 on more ("Sun 20 Dec", "Wed 23 Dec"), whose text, its glyphs
+ * rounded to whole pixels, grows more than the box (#1535).
  */
-const NARROW_CHIP_ROOM = ["daylight", "cozy-lan"];
+const NARROW_CHIP_ROOM = ["daylight", "cozy-lan", "synthwave"];
 
 /**
  * What the chips view has drawn in `theme`: a chip, or where one may not fit, the header's none.
