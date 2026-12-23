@@ -33,7 +33,10 @@ function counts(nowMs: number): PresenceCount[] {
 /** Each hour's chat, `at` its start, as the bot counts it. */
 function chat(nowMs: number): MessagesCount[] {
   const last = Math.floor(nowMs / HOUR_MS) * HOUR_MS;
-  return Array.from({ length: 24 }, (_, i) => ({ at: last - i * HOUR_MS, messages: online(i) * 2 }));
+  return Array.from({ length: 24 }, (_, i) => ({
+    at: last - i * HOUR_MS,
+    messages: online(i) * 2,
+  }));
 }
 
 function botHours(nowMs: number): BotHour[] {
