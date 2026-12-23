@@ -118,7 +118,10 @@ def _hostname_row(hostname: Any, primary: bool) -> str:
 
 def web(data: EventData) -> str:
     hostnames = data.hostnames
-    note = '<p class="lanstage-card__desc">The platform admin adds and changes these.</p>'
+    note = (
+        # Below the list, not a card__desc: its pull-up margin laid it over the last address.
+        '<p class="lanstage-muted lanstage-small">The platform admin adds and changes these.</p>'
+    )
     if hostnames is None and data.hostnames_status == 403:
         # The full list is the event admins'; the primary address is the event's own, which the
         # viewer already has, so show it rather than a line about who may see more.
