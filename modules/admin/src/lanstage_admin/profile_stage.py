@@ -163,6 +163,14 @@ class Stage:
         except OSError as exc:
             raise StagedGone("that file is no longer waiting") from exc
         try:
+            # A file past the sweep's age may be swept by a parallel check before the utime
+            # below freshens it, mid-load: it is no longer waiting (#1538).
+            try:
+                checked = (await asyncio.to_thread(os.stat, claimed)).st_mtime
+            except OSError:
+                checked = 0.0
+            if checked < time.time() - MAX_AGE_S:
+                raise StagedGone("that file is no longer waiting")
             # Fresh again, so a check's sweep never takes a file while it loads.
             await asyncio.to_thread(os.utime, claimed)
             return await self.service.import_staged(claimed, actor, set_zone, guard)
