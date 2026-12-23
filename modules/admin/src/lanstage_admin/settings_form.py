@@ -140,12 +140,11 @@ def settings_form(
         f"{'Save again' if failed else 'Save'}</button></div>"
     )
     if read_only is not None:
-        # One disabled fieldset makes every control read only at once; no bar and no script, so
-        # nothing offers a save the server would refuse.
+        # Said first, as a long form's foot is far away; one disabled fieldset makes every control
+        # read only at once; no bar and no script, so nothing offers a save the server refuses.
         form = (
-            '<form class="lanstage-settings">'
-            f'<fieldset class="lanstage-settings__fields" disabled>{cards}</fieldset>'
-            f'<p class="lanstage-muted">{esc(read_only)}</p></form>'
+            f'<form class="lanstage-settings">{notice("info", "Read only", read_only)}'
+            f'<fieldset class="lanstage-settings__fields" disabled>{cards}</fieldset></form>'
         )
         if previews:
             form = f'<div class="lanstage-settings-layout">{form}{previews_html(previews)}</div>'
