@@ -2,7 +2,8 @@
 event folder, or an upload) and Start from the demo, what is loaded and Download, and the setup's
 history (#1520). Every load asks first: the question names, part by part, what the load replaces
 and what it never touches (#748); an upload is checked and kept aside until it is confirmed. Each
-load first saves today's setup as a copy (profile_copies.py), listed on the page to load back."""
+load first saves today's setup as a copy (profile_copies.py), listed on the page to load back, and
+one that replaces the event folder its save too, when that save would be lost (#1528)."""
 
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ from .auth_routes import Need
 from .dev_seed import PARTS, SEED_ACTOR
 from .event_zone import EventZone
 from .pages import BASE, event_of, page
-from .profile_copies import Copies, CopyFailed
+from .profile_copies import OF_FOLDER, Copies, CopyFailed
 from .profile_stage import Stage, StagedGone, digest, what_it_replaces
 from .profile_views import (
     COPY_FAILED,
@@ -158,7 +159,13 @@ def profile_routes(
         folder, problem = await service.folder_profile()
         again = _is_loaded(record, folder)
         rows = [
-            (c.id, _moment(c.at, zone_name), people.get(c.by or "", "someone"), c.before)
+            (
+                c.id,
+                _moment(c.at, zone_name),
+                people.get(c.by or "", "someone"),
+                c.before,
+                c.of == OF_FOLDER,
+            )
             for c in await copies.list()
         ]
         history = await service.store.profile_history(HISTORY_READ)
@@ -196,16 +203,14 @@ def profile_routes(
         request: Request, session: Session, title: str, directory: Path, form: str, problem: str
     ) -> str:
         loaded = await asyncio.to_thread(prof.read_profile_dir, directory, service.validator)
-        rows = await what_it_replaces(
-            service,
-            directory,
-            loaded.document,
-            await zone.read(request),
-            session.has("admin.alerts.write"),
-        )
+        now = await zone.read(request)
+        may_alerts = session.has("admin.alerts.write")
+        rows = await what_it_replaces(service, directory, loaded.document, now, may_alerts)
         # Nothing loaded yet: no setup to save as a profile, so no copy (profile_copies.py).
         copied = await service.store.get_profile() is not None
-        return ask(title, rows, copied, form, problem)
+        # Load's `directory` is the event folder itself, which is then never at risk.
+        folder = await copies.folder_at_risk(now, directory)
+        return ask(title, rows, copied, form, problem, folder)
 
     async def ask_load(request: Request, problem: str = "", status: int = 200) -> Response:
         session = await need(request, "admin.profile.write")
@@ -255,7 +260,7 @@ def profile_routes(
             )
             return await ask_demo(request, changed, 409)
         try:
-            async with copies.around(session.user_id, name, await zone.read(request)):
+            async with copies.around(session.user_id, name, await zone.read(request), demo):
                 result = await service.import_dir(
                     demo,
                     PARTS,
@@ -315,7 +320,8 @@ def profile_routes(
         token = str((await request.form()).get("staged", ""))
         try:
             name = await stage.name(token)
-            async with copies.around(session.user_id, name, await zone.read(request)):
+            staged = stage.root / token
+            async with copies.around(session.user_id, name, await zone.read(request), staged):
                 result = await stage.load(
                     token, session.user_id, lambda z: zone.save(request, z), guard(session)
                 )
