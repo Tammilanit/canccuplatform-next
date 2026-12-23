@@ -15,6 +15,9 @@ DOWNLOAD = '<a class="lanstage-button lanstage-button--secondary" href="/api/adm
 DOWNLOAD += f'download="profile.zip">{icon("download")}'
 UNLOADABLE = "The profile in the event folder can't be loaded"
 SAVED_FIRST = "Saved first: a copy of today's setup."
+# The event folder's save, when this load replaces the folder and the save would be lost (#1528).
+SAVED_BOTH = "Saved first: a copy of today's setup, and one of the save in the event folder."
+SAVED_FOLDER = "Saved first: a copy of the save in the event folder."
 COPY_FAILED = "Couldn't save a copy first"
 SMALL = "lanstage-button lanstage-button--secondary lanstage-button--sm"
 # The three actions' buttons as sheet 09 A draws them: Save the primary one, the loads, which ask
@@ -121,27 +124,31 @@ def history_card(rows: list[tuple[str, str, str, str]]) -> str:
     )
 
 
-def copies_card(rows: list[tuple[str, str, str, str]]) -> str:
-    """The copies saved before a load, newest first: (id, when, who, before what); nothing
-    while there is none."""
+def copies_card(rows: list[tuple[str, str, str, str, bool]]) -> str:
+    """The copies saved before a load, newest first: (id, when, who, before what, whether it is
+    the event folder's save rather than today's setup); nothing while there is none."""
     if not rows:
         return ""
     items = "".join(
         f'<li class="lanstage-list__row"><div class="lanstage-list__main">'
         f'<p class="lanstage-list__title">{esc(at)} · {esc(who)}</p>'
-        f'<p class="lanstage-list__meta">Before loading {esc(before)}</p>'
+        f'<p class="lanstage-list__meta">{_of(folder)}{esc(before)}</p>'
         f'<div class="lanstage-cluster lanstage-list__actions"><form method=post '
         f'action="{BASE}/profile/copies/{cid}">'
         f'<button class="{SMALL}">Load…</button></form><a class="{SMALL}" '
         f'href="{BASE}/profile/copies/{cid}/download">{icon("download")}Download</a></div>'
         "</div></li>"
-        for cid, at, who, before in rows
+        for cid, at, who, before, folder in rows
     )
     return (
         '<section aria-labelledby="lanstage-copies"><h2 class="lanstage-card__title" '
         'id="lanstage-copies">Saved before a load</h2><div class="lanstage-card '
         f'lanstage-card--flush"><ul class="lanstage-list">{items}</ul></div></section>'
     )
+
+
+def _of(folder: bool) -> str:
+    return "The save in the event folder, before loading " if folder else "Before loading "
 
 
 def _replaced(rows: list[tuple[str, str]]) -> str:
@@ -159,11 +166,20 @@ def _replaced(rows: list[tuple[str, str]]) -> str:
     )
 
 
-def ask(title: str, rows: list[tuple[str, str]], copied: bool, form: str, problem: str = "") -> str:
+def ask(
+    title: str,
+    rows: list[tuple[str, str]],
+    copied: bool,
+    form: str,
+    problem: str = "",
+    folder: bool = False,
+) -> str:
     """The question before a load: what it replaces part by part, what it never touches, that
-    today's setup is saved first; the danger button last. `form` (hidden, so it takes no line)
-    is what the button sends."""
-    first = f'<p class="lanstage-muted lanstage-small">{esc(SAVED_FIRST)}</p>' if copied else ""
+    today's setup (`copied`) and the event folder's save (`folder`) are saved first; the danger
+    button last. `form` (hidden, so it takes no line) is what the button sends."""
+    said = {(True, False): SAVED_FIRST, (True, True): SAVED_BOTH, (False, True): SAVED_FOLDER}
+    saved = said.get((copied, folder))
+    first = f'<p class="lanstage-muted lanstage-small">{esc(saved)}</p>' if saved else ""
     return (
         f'{problem}<section class="lanstage-card lanstage-dialog" aria-labelledby="lanstage-ask">'
         f'<h2 class="lanstage-card__title" id="lanstage-ask">{esc(title)}</h2>{_replaced(rows)}'

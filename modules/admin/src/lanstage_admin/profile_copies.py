@@ -1,28 +1,34 @@
 """Copies of the setup saved before a load (#748; the admin control room brief, sheet 09 C, U8 A):
 every load and upload from the Event profile page first saves today's setup as a profile, so a
-wrong load is undone by loading the copy back.
+wrong load is undone by loading the copy back. An upload or a start from the demo also replaces
+the event folder, so when the folder holds a save that differs from today's setup, that save is
+kept as a copy too (#1528).
 
-A copy is the export's zip (`Service.profile_zip`) in the tenant's files, `admin/copies/<id>.zip`,
-beside `<id>.json`: when, by whom, and before loading what. Like the checked uploads, copies sit
-outside the event's storage quota, so an event keeps only its KEEP newest."""
+A copy is a profile zip in the tenant's files, `admin/copies/<id>.zip`: today's setup as the
+export makes it (`Service.profile_zip`), or the folder's save as it was. Beside it, `<id>.json`:
+when, by whom, before loading what, and of what. Like the checked uploads, copies sit outside the
+event's storage quota, so an event keeps only its KEEP newest."""
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import logging
 import os
 import re
 import secrets
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from lanstage_kit import KitError, tenant_file
 
+from . import profile as prof
+from .profile_stage import what_it_replaces
 from .service import Service
 
 KEEP = 3
@@ -31,6 +37,9 @@ FOLDER = "copies"
 ID = re.compile(r"^\d{8}T\d{12}-[0-9a-f]{8}$")
 # A zip without its note is a save that died between the two; one this old is no save running.
 STRAY_S = 3600
+# What a copy is of: today's setup, or the save in the event folder that a load replaced.
+OF_SETUP = "setup"
+OF_FOLDER = "folder"
 
 log = logging.getLogger("lanstage.admin")
 
@@ -46,6 +55,19 @@ class Copy:
     at: datetime
     by: str  # the user id of whoever loaded
     before: str  # the name of the profile whose load it was saved before
+    of: str = OF_SETUP
+
+
+def _fingerprints(root: Path) -> dict[str, str]:
+    """A profile folder's files as a load takes them (profile.yaml and assets/), by SHA-256."""
+    files = [root / "profile.yaml", *sorted((root / "assets").rglob("*"))]
+    found: dict[str, str] = {}
+    for file in files:
+        if file.is_file():
+            with file.open("rb") as f:
+                digest = hashlib.file_digest(f, "sha256").hexdigest()
+            found[file.relative_to(root).as_posix()] = digest
+    return found
 
 
 class Copies:
@@ -57,19 +79,53 @@ class Copies:
         return Path(tenant_file("admin", FOLDER, root=str(self.service.files_root)))
 
     @contextlib.asynccontextmanager
-    async def around(self, actor: str, before: str | None, zone: str) -> AsyncIterator[Copy | None]:
-        """Save today's setup, then run the load of `before` inside. Older copies make room only
-        once the load succeeded: a load that fails changed nothing, so its copy goes instead.
-        `before` None (a folder that holds no loadable profile, whose load fails at once) saves
-        no copy."""
-        copy = None if before is None else await self.save(actor, before, zone)
+    async def around(
+        self, actor: str, before: str | None, zone: str, replacing: Path | None = None
+    ) -> AsyncIterator[list[Copy]]:
+        """Save today's setup, then run the load of `before` inside; `replacing` is the folder
+        that load puts in place of the event folder (an upload's, the demo's), whose save is then
+        kept too when it would be lost. Older copies make room only once the load succeeded: a
+        load that fails changed nothing, so its copies go instead. `before` None (a folder that
+        holds no loadable profile, whose load fails at once) saves no copy."""
+        saved: list[Copy] = []
         try:
-            yield copy
+            if before is not None:
+                # The folder's first, so today's setup, the usual way back, tops the list.
+                if replacing is not None and await self.folder_at_risk(zone, replacing):
+                    saved.append(await self._keep(actor, before, OF_FOLDER, self._folder_zip))
+                copy = await self.save(actor, before, zone)
+                saved += [copy] if copy else []
+            yield saved
         except BaseException:
-            if copy is not None:
+            for copy in saved:
                 await asyncio.to_thread(self._drop, copy)
             raise
-        await asyncio.to_thread(self._prune)
+        await asyncio.to_thread(self._prune, {c.id for c in saved})
+
+    async def folder_at_risk(self, zone: str, replacing: Path) -> bool:
+        """Whether putting `replacing` in place of the event folder loses a save there: the
+        folder holds a profile that `replacing` does not hold as it is, and loading it back would
+        change today's setup. A profile.yaml that can't be read is no save of the page's (a save
+        always reads back), and its load could not be undone through a copy either."""
+        event = self.service.event_dir
+        if not (event / "profile.yaml").is_file():
+            return False
+        if await asyncio.to_thread(_fingerprints, event) == await asyncio.to_thread(
+            _fingerprints, replacing
+        ):
+            return False
+        try:
+            loaded = await asyncio.to_thread(prof.read_profile_dir, event, self.service.validator)
+        except KitError:
+            return False
+        record = await self.service.store.get_profile()
+        document = loaded.document
+        if record is None or {k: v for k, v in document.items() if k != "settings"} != record:
+            return True
+        return bool(await what_it_replaces(self.service, event, document, zone, True))
+
+    async def _folder_zip(self) -> bytes:
+        return await asyncio.to_thread(prof.pack_zip, self.service.event_dir)
 
     async def save(self, actor: str, before: str, zone: str) -> Copy | None:
         """Save today's setup before a load of `before`; None when nothing was ever loaded, as
@@ -77,24 +133,28 @@ class Copies:
         the load must not start. Nothing is pruned here (`around`)."""
         if await self.service.store.get_profile() is None:
             return None
+        return await self._keep(actor, before, OF_SETUP, lambda: self.service.profile_zip(zone))
+
+    async def _keep(
+        self, actor: str, before: str, of: str, data: Callable[[], Awaitable[bytes]]
+    ) -> Copy:
+        """Write the copy `data` makes; CopyFailed when it can't be written."""
         at = datetime.now(UTC)
-        copy = Copy(f"{at:%Y%m%dT%H%M%S%f}-{secrets.token_hex(4)}", at, actor, before)
+        copy = Copy(f"{at:%Y%m%dT%H%M%S%f}-{secrets.token_hex(4)}", at, actor, before, of)
         try:
-            data = await self.service.profile_zip(zone)
-            await asyncio.to_thread(self._write, copy, data)
+            await asyncio.to_thread(self._write, copy, await data())
         except (OSError, KitError) as exc:
             log.warning("profile copy not saved: %s", exc)
             why = exc.message if isinstance(exc, KitError) else "the event's files can't be written"
-            raise CopyFailed(
-                f"Nothing was loaded: today's setup couldn't be saved ({why})."
-            ) from exc
+            what = "today's setup" if of == OF_SETUP else "the save in the event folder"
+            raise CopyFailed(f"Nothing was loaded: {what} couldn't be saved ({why}).") from exc
         return copy
 
     def _write(self, copy: Copy, data: bytes) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
         part = self.root / f".{copy.id}.part"
         zip_path = self.root / f"{copy.id}.zip"
-        note = {"at": copy.at.isoformat(), "by": copy.by, "before": copy.before}
+        note = {"at": copy.at.isoformat(), "by": copy.by, "before": copy.before, "of": copy.of}
         try:
             part.write_bytes(data)
             os.replace(part, zip_path)
@@ -116,7 +176,8 @@ class Copies:
             try:
                 data = json.loads(note.read_text())
                 at = datetime.fromisoformat(data["at"])
-                found.append(Copy(note.stem, at, str(data["by"]), str(data["before"])))
+                of = str(data.get("of", OF_SETUP))
+                found.append(Copy(note.stem, at, str(data["by"]), str(data["before"]), of))
             except (OSError, ValueError, KeyError, TypeError):
                 continue
         return sorted(found, key=lambda c: c.id, reverse=True)
@@ -128,11 +189,13 @@ class Copies:
             (self.root / f"{copy.id}.json").unlink(missing_ok=True)
             (self.root / f"{copy.id}.zip").unlink(missing_ok=True)
 
-    def _prune(self) -> None:
-        """Keep the KEEP newest; a failure here leaves one copy too many, never a load undone."""
+    def _prune(self, own: set[str]) -> None:
+        """Keep the KEEP newest, always with this load's `own` among them, whatever the clocks
+        say of the rest; a failure here leaves one copy too many, never a load undone."""
         listed = self._list()
-        kept = {c.id for c in listed[:KEEP]}
-        dropped = {c.id for c in listed[KEEP:]}
+        others = [c.id for c in listed if c.id not in own]
+        kept = own | set(others[: max(KEEP - len(own), 0)])
+        dropped = {c.id for c in listed} - kept
         stray = time.time() - STRAY_S
         with contextlib.suppress(OSError):
             for file in self.root.iterdir():
