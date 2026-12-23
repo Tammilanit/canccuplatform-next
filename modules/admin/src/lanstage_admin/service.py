@@ -80,8 +80,12 @@ class Service:
         validator: Draft202012Validator,
         files_root: Path,
         declarations: dict[str, Declaration],
+        demo_dir: Path | None = None,
     ) -> None:
         self.store = store
+        # The demo event's profile and assets, which "Start from the demo" loads (#1520); the
+        # image carries them (Dockerfile), so the demo is that of the running commit.
+        self.demo_dir = demo_dir
         self.bus = bus
         self.validator = validator
         self.files_root = files_root
@@ -204,10 +208,19 @@ class Service:
             version=1,
         )
 
+    async def _note(self, what: str, document: dict[str, Any], actor: str) -> None:
+        """A line of the profile's history (#1520). The save or load is already done: the history
+        only feeds the Event profile page, so a failed write is logged, never the answer."""
+        try:
+            await self.store.record_profile(what, str(document["name"]), actor)
+        except Exception:
+            log.exception("could not record the profile's history")
+
     async def save_profile(self, actor: str, zone: str | None = None) -> dict[str, Any]:
         """Write the current profile into the event folder, with the event record's `zone`."""
         document = await self._document(zone)
         await asyncio.to_thread(prof.write_profile_dir, self.event_dir, document, None)
+        await self._note("saved", document, actor)
         await self._publish_profile("admin.profile.saved", document, actor)
         return _summary(document, None)
 
@@ -217,6 +230,7 @@ class Service:
         """Read the profile from the event folder and apply it."""
         loaded = await asyncio.to_thread(prof.read_profile_dir, self.event_dir, self.validator)
         await self._apply(loaded.document, actor, set_zone, guard)
+        await self._note("loaded", loaded.document, actor)
         await self._publish_profile("admin.profile.loaded", loaded.document, actor)
         return {**_summary(loaded.document, loaded.upgraded_from), "warnings": loaded.warnings}
 
@@ -289,13 +303,22 @@ class Service:
             await asyncio.to_thread(prof.unpack_zip, data, staging)
             return await self.import_staged(staging, actor, set_zone, guard)
 
-    async def import_dir(self, source: Path, parts: tuple[str, ...], actor: str) -> dict[str, Any]:
+    async def import_dir(
+        self,
+        source: Path,
+        parts: tuple[str, ...],
+        actor: str,
+        set_zone: SetZone | None = None,
+        guard: SettingsGuard | None = None,
+        *,
+        what: str = "loaded",
+    ) -> dict[str, Any]:
         """Apply the profile in `source` as an import does: only `parts` of it (the profile and
         its assets) replace the event folder, so `source` itself is never moved or changed."""
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(_copy_parts, source, parts, staging)
-            return await self.import_staged(staging, actor, None)
+            return await self.import_staged(staging, actor, set_zone, guard, what=what)
 
     async def import_staged(
         self,
@@ -303,12 +326,16 @@ class Service:
         actor: str,
         set_zone: SetZone | None,
         guard: SettingsGuard | None = None,
+        *,
+        what: str = "loaded",
     ) -> dict[str, Any]:
+        """`what` is the line the history gets: "loaded", or "demo" for the demo event's."""
         loaded = await asyncio.to_thread(prof.read_profile_dir, staging, self.validator)
         if loaded.warnings:
             raise prof.ProfileInvalid(loaded.warnings[0])
         await self._apply(loaded.document, actor, set_zone, guard)
         await asyncio.to_thread(_replace_dir, self.event_dir, staging)
+        await self._note(what, loaded.document, actor)
         # Only now: theming re-reads the logo on this event, so the new files must be in place.
         await self._publish_profile("admin.profile.loaded", loaded.document, actor)
         return _summary(loaded.document, loaded.upgraded_from)

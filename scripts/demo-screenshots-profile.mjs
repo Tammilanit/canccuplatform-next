@@ -1,8 +1,11 @@
-// The Event profile beside the admin control room brief's sheet 09 C (#748, U8 A), at 1440 and
-// 390 px: the question before a load that replaces several parts (another event's time zone, two
-// parts' settings and its look), and the page with two copies saved before a load. The question
-// is only a check, which changes nothing; the copies come from loading today's own profile, so
-// the setup stays as it was. scripts/demo-screenshots-pages.mjs shoots these with its other pages.
+// The Event profile beside the admin control room brief's sheet 09 (#748, #1520, U8 A), at 1440
+// and 390 px: the question before a load that replaces several parts (another event's time zone,
+// two parts' settings and its look) and before starting from the demo (C), the page with two
+// copies saved before a load, and the page with its three actions and the History after a start
+// from the demo (A and B). The questions are only checks, which change nothing; the copies come
+// from loading today's own profile and the History's start from the demo event's, which the stack
+// seeded, so the setup stays as it was. scripts/demo-screenshots-pages.mjs shoots these with its
+// other pages.
 import { readFileSync } from "node:fs";
 import { crc32 } from "node:zlib";
 import { PHONE, WIDE } from "./demo-screenshots-shot.mjs";
@@ -123,9 +126,23 @@ const twoCopies = async (page) => {
     throw new Error("the page lists fewer than two copies");
 };
 
+/** Starts from the demo once, so the History has a line of each kind the stack can make. */
+const fromTheDemo = async (page) => {
+  const started = page.locator("#lanstage-history ~ * td", { hasText: "Started from the demo" });
+  if ((await started.count()) > 0) return;
+  await page.goto(new URL("/admin/profile/demo", page.url()).href);
+  await page.getByRole("button", { name: "Load and replace" }).click();
+  await page.waitForURL(/\/admin\/profile\?message=Started/);
+  if ((await started.count()) === 0) throw new Error("the History has no start from the demo");
+};
+
 export const PROFILE_SHOTS = [
+  ["profile-demo-ask-wide", "/admin/profile/demo", WIDE, {}],
+  ["profile-demo-ask-phone", "/admin/profile/demo", PHONE, {}],
   ["profile-replace-ask-wide", "/admin/profile/upload", WIDE, { ready: anotherEvent }],
   ["profile-replace-ask-phone", "/admin/profile/upload", PHONE, { ready: anotherEvent }],
   ["profile-copies-wide", "/admin/profile", WIDE, { ready: twoCopies }],
   ["profile-copies-phone", "/admin/profile", PHONE, { ready: twoCopies }],
+  ["profile-history-wide", "/admin/profile", WIDE, { ready: fromTheDemo }],
+  ["profile-history-phone", "/admin/profile", PHONE, { ready: fromTheDemo }],
 ];

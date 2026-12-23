@@ -1,8 +1,8 @@
-"""The Event profile pages (docs/design/mockups.html, sheet 4): what is loaded and Download, and the
-two ways to replace it, Load from the event folder and Upload, each asking first. The question
-names, part by part, what the load replaces and what it never touches (#748; the admin control
-room brief, sheet 09 C, U8); an upload is checked and kept aside until it is confirmed. Each load
-first saves today's setup as a copy (profile_copies.py), listed on the page to load back."""
+"""The Event profile pages (the admin control room brief, sheet 09, U8 A): Save, Load (from the
+event folder, or an upload) and Start from the demo, what is loaded and Download, and the setup's
+history (#1520). Every load asks first: the question names, part by part, what the load replaces
+and what it never touches (#748); an upload is checked and kept aside until it is confirmed. Each
+load first saves today's setup as a copy (profile_copies.py), listed on the page to load back."""
 
 from __future__ import annotations
 
@@ -25,16 +25,18 @@ from starlette.types import Message
 from . import profile as prof
 from .auth import Auth
 from .auth_routes import Need
+from .dev_seed import PARTS, SEED_ACTOR
 from .event_zone import EventZone
 from .pages import BASE, event_of, page
 from .profile_copies import Copies, CopyFailed
 from .profile_stage import Stage, StagedGone, digest, what_it_replaces
 from .profile_views import (
     COPY_FAILED,
+    actions,
     ask,
     copies_card,
+    history_card,
     loaded_card,
-    replace_card,
     upload_card,
 )
 from .service import Service, SettingsGuard
@@ -42,6 +44,9 @@ from .settings_view import when
 
 # What an upload form carries beside its file (boundaries, part headers): far under this.
 FORM_SLACK = 64 * 1024
+# The History's lines; the "Last saved" line looks further back for the newest save.
+HISTORY_SHOWN = 10
+HISTORY_READ = 50
 
 
 async def capped_body(request: Request, limit: int) -> bytes:
@@ -67,6 +72,11 @@ def _replayed(request: Request, body: bytes) -> Request:
         return {"type": "http.request", "body": body, "more_body": False}
 
     return Request(request.scope, receive)
+
+
+def _demo(folder: Path | None) -> Path | None:
+    """The demo event's folder when the install holds its profile (Service.demo_dir)."""
+    return folder if folder is not None and (folder / "profile.yaml").is_file() else None
 
 
 def _is_loaded(record: dict[str, Any] | None, folder: str | None) -> bool:
@@ -121,6 +131,7 @@ def profile_routes(
         found = {u.id: u.name for u, _ in await auth.users()}
         # A session from elsewhere (CI's stub) is not among admin's users: it names itself.
         found.setdefault(session.user_id, session.user_name)
+        found.setdefault(SEED_ACTOR, "Dev seed")
         return found
 
     async def profile_page(request: Request) -> Response:
@@ -131,10 +142,6 @@ def profile_routes(
         if warns:
             notes += notice("warn", "Loaded with warnings", "; ".join(warns))
         record = await service.store.get_profile()
-        saved = (
-            f'<form method=post action="{BASE}/profile/save"><button class="lanstage-button '
-            'lanstage-button--ghost">Save to the event folder</button></form>'
-        )
         # The event's zone (contracts/tenants.md), for the card's row and its moments alike.
         event = await event_of(request)
         zone_name = event.time_zone if event else "UTC"
@@ -147,23 +154,41 @@ def profile_routes(
             if loaded is not None:
                 moment = when(loaded[0], datetime.now(UTC), zone_name)
                 by = f" · {moment} by {people.get(loaded[1], 'someone')}"
-            in_use = loaded_card(str(record["name"]), by, len(record["modules"]), zone_name, saved)
+            in_use = loaded_card(str(record["name"]), by, len(record["modules"]), zone_name)
         folder, problem = await service.folder_profile()
         again = _is_loaded(record, folder)
         rows = [
             (c.id, _moment(c.at, zone_name), people.get(c.by, "someone"), c.before)
             for c in await copies.list()
         ]
+        history = await service.store.profile_history(HISTORY_READ)
+        lines = [
+            (
+                _moment(e.at, zone_name),
+                e.what,
+                people.get(e.actor_user_id, "someone"),
+                e.profile_name,
+            )
+            for e in history[:HISTORY_SHOWN]
+        ]
+        save = next((e for e in history if e.what == "saved"), None)
+        last_saved = (
+            f"{_moment(save.at, zone_name)} by {people.get(save.actor_user_id, 'someone')}"
+            if save
+            else None
+        )
+        has_demo = _demo(service.demo_dir) is not None
+        # Not narrow: the three actions sit side by side on a PC (sheet 09 A).
         return await page(
             request,
             "Event profile",
             notes
+            + actions(last_saved, record is not None, folder, problem, again, has_demo)
             + in_use
-            + replace_card(folder, problem, again, record is not None)
+            + history_card(lines)
             + copies_card(rows),
             session=session,
             current="profile",
-            narrow=True,
             description_html="The event's name, modules, settings and look, as one file.",
         )
 
@@ -199,6 +224,50 @@ def profile_routes(
         title = f"Load the {folder} profile{' again' if again else ''}?"
         body = await question(request, session, title, service.event_dir, form, problem)
         return await ask_page(request, session, body, status)
+
+    async def demo_profile() -> tuple[Path, str]:
+        """The demo event's folder and its profile's name; 404 when the install holds none."""
+        demo = _demo(service.demo_dir)
+        if demo is None:
+            raise KitError("this install holds no demo event", status=404, code="not_found")
+        loaded = await asyncio.to_thread(prof.read_profile_dir, demo, service.validator)
+        return demo, str(loaded.document["name"])
+
+    async def ask_demo(request: Request, problem: str = "", status: int = 200) -> Response:
+        session = await need(request, "admin.profile.write")
+        demo, name = await demo_profile()
+        # As Load's: the confirm loads only the demo profile the question named.
+        mark = await asyncio.to_thread(digest, demo)
+        form = (
+            f'<form method=post action="{BASE}/profile/demo" id="lanstage-replace" hidden>'
+            f'<input type=hidden name="digest" value="{mark}"></form>'
+        )
+        body = await question(request, session, f"Start from the {name}?", demo, form, problem)
+        return await ask_page(request, session, body, status)
+
+    async def use_demo(request: Request) -> Response:
+        session = await need(request, "admin.profile.write")
+        demo, name = await demo_profile()
+        asked = str((await request.form()).get("digest", ""))
+        if asked and asked != await asyncio.to_thread(digest, demo):
+            changed = notice(
+                "warn", "The demo profile changed since you looked", "Check what it replaces now."
+            )
+            return await ask_demo(request, changed, 409)
+        try:
+            async with copies.around(session.user_id, name, await zone.read(request)):
+                result = await service.import_dir(
+                    demo,
+                    PARTS,
+                    session.user_id,
+                    lambda z: zone.save(request, z),
+                    guard(session),
+                    what="demo",
+                )
+        except CopyFailed as exc:
+            return await ask_demo(request, notice("down", COPY_FAILED, exc.message), exc.status)
+        query = urlencode([("message", f"Started from the {result['name']}")])
+        return RedirectResponse(f"{BASE}/profile?{query}", status_code=303)
 
     async def ask_staged(
         request: Request,
@@ -313,6 +382,8 @@ def profile_routes(
         Route("/profile/save", profile_save, methods=["POST"]),
         Route("/profile/load", ask_load, methods=["GET"]),
         Route("/profile/load", profile_load, methods=["POST"]),
+        Route("/profile/demo", ask_demo, methods=["GET"]),
+        Route("/profile/demo", use_demo, methods=["POST"]),
         Route("/profile/upload", ask_upload, methods=["GET"]),
         Route("/profile/upload", upload, methods=["POST"]),
         Route("/profile/upload/check", check_upload, methods=["POST"]),
