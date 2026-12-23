@@ -99,8 +99,10 @@ export async function readEditorLive(
   });
   if (scene?.layout != null && scene.layout !== own)
     switches.push({ layout: scene.layout, kind: "scene", text: scene.name });
-  // What plays now comes from the zone's composition, as a screen of the zone would draw it.
-  const composed = await composeZone(deps, ctx, host, zone.key).catch(() => null);
+  // What plays now comes from the zone's composition, as a screen of the zone would draw it, as a
+  // preview at the real time: it writes nothing, the shape row least of all, which only the live
+  // compose writes (contracts/screen.md, One shape per zone).
+  const composed = await composeZone(deps, ctx, host, zone.key, undefined, true, {}).catch(() => null); // prettier-ignore
   const view = composed?.views.landscape;
   return {
     switches,

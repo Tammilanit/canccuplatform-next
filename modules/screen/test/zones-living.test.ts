@@ -137,6 +137,20 @@ describe.skipIf(!DATABASE_URL)("living zones through the routes", () => {
     expect(live.body).not.toContain("Let go");
   });
 
+  it("writes no shape row when the editor opens, and still shows the shape playing", async () => {
+    const rows = () => withTenant("alpha", () => h.db.tenant(async (c) => (await c.query(`SELECT shape, since, wanted, wanted_since, pending FROM screen_zone_shapes`)).rows)); // prettier-ignore
+    await withTenant("alpha", () => h.db.tenant((c) => c.query(`DELETE FROM screen_zone_shapes`)));
+    const open = () => call(h, "GET", "/admin/screen/zones/main", { session: "admin", host: "alpha.test" }); // prettier-ignore
+    const first = await open();
+    expect(first.body).toMatch(/data-shape="[a-z_]+"/);
+    expect(await rows()).toEqual([]);
+    // A row long on Six boxes that wants Quiet: a live compose would plan the change.
+    await withTenant("alpha", () => h.db.tenant((c) => c.query(`INSERT INTO screen_zone_shapes (zone_key, epoch, shape, since, wanted, wanted_since) SELECT key, epoch, 'six', 0, 'quiet', 0 FROM screen_zones WHERE key = 'main'`))); // prettier-ignore
+    const before = await rows();
+    expect((await open()).body).toContain('data-shape="dashboard"');
+    expect(await rows()).toEqual(before);
+  });
+
   it("keeps a zone sent without a layout whose box is set by hand on `null`, as the change-over reads one", async () => {
     const res = await call(h, "POST", "/api/screen/zones", { session: "admin", body: { key: "door", name: "Door", regions: { hero: { widgets: [{ widget: "checkin_qr" }] } } } }); // prettier-ignore
     expect(res.json()).toMatchObject({ layout_id: null, regions: { hero: { widgets: [{ widget: "checkin_qr" }] } } }); // prettier-ignore
