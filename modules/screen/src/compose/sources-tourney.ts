@@ -5,9 +5,11 @@
  * cost the tournament a read per zone. Now each container keeps the last answer per event and
  * reads again only once something may have moved it: a `tournament.*` event heard since the read
  * began (tourneyMoved, from the hub), the answer's own `changes_at`, or a minute; zones built at
- * once share one read. A read that fails keeps the last good answer for a short time: the feed is
- * a heavy read, and one read slower than the sources' timeout must not drop the whole-stage phase
- * back to the rotation mid-phase.
+ * once share one read, but never one that began before such an event. The phases that list who
+ * is there (`lobby`, `teams`, `called`) are read every few seconds: their present, missing and
+ * not-in-voice lists change with no `tournament.*` event (a roster taken, an answer). A read that
+ * fails keeps the last good answer for a short time: the feed is a heavy read, and one read slower
+ * than the sources' timeout must not drop the whole-stage phase back to the rotation mid-phase.
  */
 import type { TourneyFeed } from "./tourney.js";
 import { feedLag } from "./feed-lag.js";
@@ -17,6 +19,9 @@ import type { FeedLag } from "./feed-lag.js";
 export const TOURNEY_KEEP_MS = 30_000;
 /** Read again at least this often, whatever else says so: a change that sent no event. */
 const TOURNEY_REREAD_MS = 60_000;
+/** As often in the phases that list who is there: within a zone refresh, as before #1493. */
+const ROLL_CALL_REREAD_MS = 5_000;
+const ROLL_CALL = new Set(["lobby", "teams", "called"]);
 /** Events whose answer is kept; past it the oldest goes first. */
 const MAX_KEPT = 256;
 
@@ -39,9 +44,13 @@ interface Kept {
 const isFeed = (body: unknown): body is TourneyFeed =>
   body !== null && typeof body === "object" && "phase" in body;
 
+/** Whether a tournament event was heard at or after `at`, when a read began. */
+const movedSince = (tenant: string, at: number): boolean => (moved.get(tenant) ?? -Infinity) >= at;
+
 function due(kept: Kept | undefined, tenant: string, now: number): boolean {
-  if (kept === undefined || now - kept.at >= TOURNEY_REREAD_MS) return true;
-  if ((moved.get(tenant) ?? -Infinity) >= kept.at) return true;
+  if (kept === undefined) return true;
+  const every = ROLL_CALL.has(kept.body.phase?.kind ?? "") ? ROLL_CALL_REREAD_MS : TOURNEY_REREAD_MS; // prettier-ignore
+  if (now - kept.at >= every || movedSince(tenant, kept.at)) return true;
   const changes = kept.body.changes_at === null ? NaN : Date.parse(kept.body.changes_at);
   return Number.isFinite(changes) && now >= changes;
 }
@@ -56,15 +65,17 @@ export function tourneyRead(
   clock: () => number = Date.now,
 ): (tenantId: string) => Promise<TourneyFeed | null> {
   const kept = new Map<string, Kept>();
-  const reading = new Map<string, Promise<TourneyFeed | null>>();
-  const read = async (tenantId: string): Promise<TourneyFeed | null> => {
-    const began = clock();
+  const reading = new Map<string, { at: number; answer: Promise<TourneyFeed | null> }>();
+  const read = async (tenantId: string, began: number): Promise<TourneyFeed | null> => {
     const body = await get(`/internal/tournament/screen?tenant_id=${encodeURIComponent(tenantId)}`);
     const now = clock();
     if (isFeed(body)) {
-      kept.delete(tenantId);
-      if (kept.size >= MAX_KEPT) kept.delete(kept.keys().next().value as string);
-      kept.set(tenantId, { body, at: began });
+      // A read that began earlier and answered later never replaces a newer answer.
+      if ((kept.get(tenantId)?.at ?? -Infinity) <= began) {
+        kept.delete(tenantId);
+        if (kept.size >= MAX_KEPT) kept.delete(kept.keys().next().value as string);
+        kept.set(tenantId, { body, at: began });
+      }
       lag.note("tournament", tenantId, null);
       return body;
     }
@@ -76,9 +87,15 @@ export function tourneyRead(
     const last = kept.get(tenantId);
     if (!due(last, tenantId, clock()) && last !== undefined) return last.body;
     const running = reading.get(tenantId);
-    if (running !== undefined) return running;
-    const next = read(tenantId).finally(() => reading.delete(tenantId));
+    if (running !== undefined && !movedSince(tenantId, running.at)) return running.answer;
+    const at = clock();
+    const next = {
+      at,
+      answer: read(tenantId, at).finally(() => {
+        if (reading.get(tenantId) === next) reading.delete(tenantId);
+      }),
+    };
     reading.set(tenantId, next);
-    return next;
+    return next.answer;
   };
 }

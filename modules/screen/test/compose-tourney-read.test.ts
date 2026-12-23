@@ -47,6 +47,48 @@ describe("the tournament's read", () => {
     expect(t.reads()).toBe(3);
   });
 
+  it("never joins a read that began before a tournament event: the build reads anew", async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    let reads = 0;
+    const get = () => {
+      reads += 1;
+      return new Promise<unknown>((resolve) => answers.push(resolve));
+    };
+    const clock = { now: T0 };
+    const read = tourneyRead(get, new FeedLag(() => clock.now), () => clock.now);
+    const before = read("t-join");
+    clock.now += 100;
+    tourneyMoved("t-join", clock.now);
+    clock.now += 1;
+    const after = read("t-join");
+    expect(reads).toBe(2);
+    // A third build after the event joins the read that began after it.
+    void read("t-join");
+    expect(reads).toBe(2);
+    answers[1]?.({ phase: { kind: "lobby", n: 2 }, changes_at: null });
+    answers[0]?.({ phase: { kind: "lobby", n: 1 }, changes_at: null });
+    expect(await after).toMatchObject({ phase: { n: 2 } });
+    expect(await before).toMatchObject({ phase: { n: 1 } });
+    // The older answer, come last, never replaces the newer one.
+    expect(await read("t-join")).toMatchObject({ phase: { n: 2 } });
+    expect(reads).toBe(2);
+  });
+
+  it("is read again every few seconds in the phases that list who is there", async () => {
+    for (const kind of ["lobby", "teams", "called"]) {
+      const t = counted(() => ({ phase: { kind }, changes_at: null }));
+      await t.read(`t-${kind}`);
+      t.clock.now += 5_000;
+      await t.read(`t-${kind}`);
+      expect(t.reads()).toBe(2);
+    }
+    const live = counted(() => ({ phase: { kind: "live" }, changes_at: null }));
+    await live.read("t-live");
+    live.clock.now += 30_000;
+    await live.read("t-live");
+    expect(live.reads()).toBe(1);
+  });
+
   it("is read again once its own changes_at has passed, and once a minute", async () => {
     const at = new Date(T0 + 20_000).toISOString();
     const t = counted(() => ({ phase: null, changes_at: at }));
