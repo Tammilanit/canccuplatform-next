@@ -46,6 +46,8 @@ async def test_fields_come_in_their_groups_with_a_save_bar(
         "Web pages",
         "Food",
         "Big moments, full screen first",
+        # The marks' limits and switches, and one switch per kind of milestone (#1497).
+        "Marks and milestones",
         "Timed takeovers",
         # The right column's card, after the form (#1240, r5-08a).
         "What the hall sees",
@@ -53,6 +55,9 @@ async def test_fields_come_in_their_groups_with_a_save_bar(
     assert '<p class="lanstage-card__desc">How long a screen waits before it says so.</p>' in text
     # Each setting once, in its group's card.
     assert text.count("name=offline_after_seconds") == 1
+    marks = text[text.index(">Marks and milestones<") : text.index(">Timed takeovers<")]
+    for key in ("busy_mark", "busy_mark_people", "rush_mark_people", "milestone_game"):
+        assert f"name={key}" in marks, key
     turns = text[text.index(">Turns and pages<") : text.index(">Coming up<")]
     for key in ("box_turn_seconds", "hero_turn_seconds", "page_seconds", "news_seconds"):
         assert f"name={key}" in turns, key
@@ -96,6 +101,12 @@ async def test_a_refused_save_keeps_what_was_typed(
             "follow_the_day": "on",
             "stage_art": "on",
             "food_holder_names": "on",
+            "busy_mark": "on",
+            "rush_mark": "on",
+            "milestone_online": "on",
+            "milestone_hours": "on",
+            "milestone_in_voice": "on",
+            "milestone_game": "on",
         },
         headers=ORIGIN,
     )
@@ -126,6 +137,12 @@ async def test_a_conflict_compares_with_what_is_saved_now(
         "follow_the_day": "on",
         "stage_art": "on",
         "food_holder_names": "on",
+        "busy_mark": "on",
+        "rush_mark": "on",
+        "milestone_online": "on",
+        "milestone_hours": "on",
+        "milestone_in_voice": "on",
+        "milestone_game": "on",
     }
     r = await browser.post(SCREEN, data=form, headers=ORIGIN)
     assert r.status_code == 409 and "Someone else saved these settings" in r.text
@@ -161,6 +178,12 @@ async def test_a_conflict_keeps_only_the_fields_the_user_changed(
         "follow_the_day": "on",
         "stage_art": "on",
         "food_holder_names": "on",
+        "busy_mark": "on",
+        "rush_mark": "on",
+        "milestone_online": "on",
+        "milestone_hours": "on",
+        "milestone_in_voice": "on",
+        "milestone_game": "on",
     }
     assert form["heartbeat_seconds"] == bases["was.heartbeat_seconds"] == "15"
     r = await browser.post(SCREEN, data=form, headers=ORIGIN)
@@ -193,6 +216,12 @@ async def test_a_refused_save_on_a_stale_version_compares_with_what_is_saved_now
         "follow_the_day": "on",
         "stage_art": "on",
         "food_holder_names": "on",
+        "busy_mark": "on",
+        "rush_mark": "on",
+        "milestone_online": "on",
+        "milestone_hours": "on",
+        "milestone_in_voice": "on",
+        "milestone_game": "on",
     }
     r = await browser.post(SCREEN, data=form, headers=ORIGIN)
     assert r.status_code == 400

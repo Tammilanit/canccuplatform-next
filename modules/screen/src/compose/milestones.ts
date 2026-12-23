@@ -1,15 +1,18 @@
 /**
  * The `milestone` widget (contracts/screen.md, Milestones; docs/design/widgets.md; #919): a round
- * number the event's counts reached, "200 online" or "1,000 hours played", shown as a card for 5
- * minutes from the moment a compose first saw it. Each mark is kept per event in
- * `screen_milestones` when first reached, so it is fired once per event: a count that dips and
- * comes back, the bot's statistics reset, a restart or another container never fires it again.
- * Counts only, never who.
+ * number the event's counts reached, "200 online", "1,000 hours played", "30 in voice" or "20 of
+ * us in Demo Racer" (#1497, U8 A), shown as a card for 5 minutes from the moment a compose first
+ * saw it. Each mark is kept per event in `screen_milestones` when first reached, so it is fired
+ * once per event: a count that dips and comes back, the bot's statistics reset, a restart or
+ * another container never fires it again. Once per kind, not per game: a second game reaching a
+ * number another game reached already is not cheered again, so each number stays special. Counts
+ * only, never who; a game's mark keeps the game's name for its card.
  */
 import type { SqlClient } from "@lanstage/kit";
 import { DEFAULT_TIMES, milestoneHoldMs } from "./times.js";
 
-export type MilestoneKind = "online" | "hours";
+export type MilestoneKind = "online" | "hours" | "in_voice" | "game";
+export const MILESTONE_KINDS: readonly MilestoneKind[] = ["online", "hours", "in_voice", "game"];
 
 /**
  * How long a reached mark holds its card (widgets.md: "stays 5 minutes") unless the event sets
@@ -20,22 +23,45 @@ export const MILESTONE_HOLD_MS = milestoneHoldMs(DEFAULT_TIMES);
 // Round numbers are what people cheer (step 9 brief, U8); a LAN of fifty is already a crowd.
 export const ONLINE_MARKS = [50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000];
 export const HOURS_MARKS = [100, 250, 500, 1000, 2500, 5000, 10_000, 25_000, 50_000, 100_000];
+// A room of ten talking, and one game ten play at once, is already a moment at a LAN (#1497).
+export const IN_VOICE_MARKS = [10, 20, 30, 50, 75, 100, 150, 200, 300, 500];
+export const GAME_MARKS = [10, 20, 30, 50, 75, 100, 150, 200, 300, 500];
 
 const MARKS: Record<MilestoneKind, readonly number[]> = {
   online: ONLINE_MARKS,
   hours: HOURS_MARKS,
+  in_voice: IN_VOICE_MARKS,
+  game: GAME_MARKS,
 };
-const LABELS: Record<MilestoneKind, string> = { online: "online", hours: "hours played" };
 
-/** The counts a milestone reads: members online now, and player-hours since the reset. */
+/** What the number counts, under it: a game's names the game. */
+export const milestoneLabel = (kind: MilestoneKind, subject: string | null): string =>
+  kind === "game" ? `of us in ${subject ?? "one game"}` : kind === "in_voice" ? "in voice" : kind === "online" ? "online" : "hours played"; // prettier-ignore
+
+/** The kinds the event left on: each its own switch on Settings → Screens, on by default. */
+export function milestoneKindsOf(
+  get: (key: string, fallback: boolean) => unknown,
+): Set<MilestoneKind> {
+  // prettier-ignore
+  return new Set(MILESTONE_KINDS.filter((k) => get(`milestone_${k}`, true) !== false));
+}
+
+/**
+ * The counts a milestone reads: members online now, player-hours since the reset, people in
+ * voice now, and the game with the most players now; null (or absent) for none or switched off.
+ */
 export interface MilestoneCounts {
   online: number | null;
   hours: number | null;
+  in_voice?: number | null;
+  game?: { name: string; players: number } | null;
 }
 
 export interface Mark {
   kind: MilestoneKind;
   value: number;
+  /** The game's name of a `game` mark, else null. */
+  subject?: string | null;
 }
 
 export interface Reached extends Mark {
@@ -48,15 +74,23 @@ export const nextMark = (kind: MilestoneKind, value: number): number | null =>
 
 /** Every mark at or under each count. */
 export function crossedMarks(counts: MilestoneCounts): Mark[] {
-  return (["online", "hours"] as const).flatMap((kind) => {
-    const count = counts[kind];
-    return count === null ? [] : MARKS[kind].filter((m) => m <= count).map((value) => ({ kind, value })); // prettier-ignore
-  });
+  const game = counts.game ?? null;
+  const all: [MilestoneKind, number | null | undefined, string | null][] = [
+    ["online", counts.online, null],
+    ["hours", counts.hours, null],
+    ["in_voice", counts.in_voice, null],
+    ["game", game?.players, game?.name ?? null],
+  ];
+  return all.flatMap(
+    ([kind, count, subject]) =>
+    count == null ? [] : MARKS[kind].filter((m) => m <= count).map((value) => ({ kind, value, ...(subject === null ? {} : { subject }) })), // prettier-ignore
+  );
 }
 
 const ROW = (r: Record<string, unknown>): Reached => ({
   kind: r.kind as MilestoneKind,
   value: r.value as number,
+  subject: typeof r.subject === "string" ? r.subject : null,
   reached_at: (r.reached_at as Date).getTime(),
 });
 
@@ -76,14 +110,14 @@ export async function recordMilestones(
   const marks = crossedMarks(counts);
   if (write && marks.length > 0) {
     await c.query(
-      `INSERT INTO screen_milestones (kind, value, reached_at)
-       SELECT kind, value, $3 FROM unnest($1::text[], $2::int[]) AS m(kind, value)
+      `INSERT INTO screen_milestones (kind, value, subject, reached_at)
+       SELECT kind, value, subject, $4 FROM unnest($1::text[], $2::int[], $3::text[]) AS m(kind, value, subject)
        ON CONFLICT DO NOTHING`,
-      [marks.map((m) => m.kind), marks.map((m) => m.value), new Date(nowMs)],
+      [marks.map((m) => m.kind), marks.map((m) => m.value), marks.map((m) => m.subject ?? null), new Date(nowMs)], // prettier-ignore
     );
   }
   const { rows } = await c.query(
-    `SELECT kind, value, reached_at FROM screen_milestones WHERE reached_at > $1
+    `SELECT kind, value, subject, reached_at FROM screen_milestones WHERE reached_at > $1
      ORDER BY reached_at, kind, value`,
     [new Date(nowMs - holdMs)],
   );
@@ -115,13 +149,14 @@ export function milestoneView(
   if (top === null) return { view: null, changesAt: null };
   const until = top.reached_at + holdMs;
   const valueText = thousands(top.value);
+  const label = milestoneLabel(top.kind, top.subject ?? null);
   return {
     view: {
       kind: top.kind,
       value: top.value,
       value_text: valueText,
-      label: LABELS[top.kind],
-      text: `${valueText} ${LABELS[top.kind]}`,
+      label,
+      text: `${valueText} ${label}`,
       reached_at: new Date(top.reached_at).toISOString(),
       until: new Date(until).toISOString(),
     },

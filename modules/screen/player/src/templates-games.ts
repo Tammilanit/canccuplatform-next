@@ -200,7 +200,8 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
       ),
     ]),
   ],
-  // Mockup 12's Voice rooms: the busy public rooms, by name with their count.
+  // Mockup 12's Voice rooms: the busy public rooms, by name with their count; BUSY before the
+  // busiest room's count (#1497, L6 B; live-marks.css).
   voice_rooms: [
     el("p", "title", [t("Voice rooms")]),
     el("ul", "body", [
@@ -208,7 +209,7 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         "rooms",
         el("li", "row", [
           el("strong", "name", [f("name")]),
-          el("span", "meta", [f("member_count"), ...MOVE]),
+          el("span", "meta", [sec("busy", el("span", "live-mark", [t("BUSY")])), f("member_count"), ...MOVE]), // prettier-ignore
         ]),
       ),
     ]),

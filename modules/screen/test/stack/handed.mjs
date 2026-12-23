@@ -164,6 +164,8 @@ export const SAMPLE = {
     members_trend: "flat", online_trend: "up", in_voice_trend: "flat",
     online_peak: { count: 231, at: "2026-03-14T23:30:00Z", time_text: "01:30" },
     in_voice_peak: { count: 64, at: "2026-03-14T21:00:00Z", time_text: "23:00" },
+    // A rush on the online count (#1497, L6 B): the mark under it.
+    rush: { by: 12, minutes: 10, text: "+12 in 10 min" },
   },
   // The most played games by player-hours over the event's window (#917, stage.html's Top games):
   // twelve, as the bot sends them, of which the box draws those that fit and folds the rest into
@@ -186,7 +188,8 @@ export const SAMPLE = {
   // The busy public voice rooms (mockup 12's Voice rooms), from `bot.voice.counted`.
   voice_rooms: {
     rooms: [
-      { name: "Lobby", member_count: 14 },
+      // BUSY on the busiest room only, one mark a box (#1497, L6 B).
+      { name: "Lobby", member_count: 14, busy: true },
       { name: "Match 3 · Team A", member_count: 5 },
       { name: "Match 3 · Team B", member_count: 5 },
       { name: "Lobby 2", member_count: 4 },
