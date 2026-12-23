@@ -287,7 +287,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   stats: [
     el("p", "title", [t("Right now")]),
     el("ul", "stats", [
-      // "+12 in 10 min" under the count it is about (#1497, L6 B; live-marks.css).
+      // "+12 in 10 min" under the count it is about, in its peak's place (#1497, L6 B; live-marks.css).
       stat("online", "online", "online_peak", undefined, sec("rush", el("span", "live-mark", [f("text")]))), // prettier-ignore
       stat("in_voice", "in voice", "in_voice_peak"),
       // Notify's count, never dimmed with the bot's late ones (screen.css, #1493).

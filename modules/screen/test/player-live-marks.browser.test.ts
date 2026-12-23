@@ -1,9 +1,9 @@
 /// <reference lib="dom" />
 /**
  * The marks on the live numbers (#1497, L6 B; mockup 08) in Chromium: BUSY on its voice room's
- * row and "+12 in 10 min" beside Right now's online count, in words (never colour alone),
- * readable across a hall (at least 2.5 % of the screen's short side, the readability rule),
- * inside their box and at most one mark in a box, in the rail and in the hero.
+ * row and "+12 in 10 min" under Right now's online count, in place of its peak, in words (never
+ * colour alone), readable across a hall (at least 2.5 % of the screen's short side, the
+ * readability rule), inside their box and at most one mark in a box, in the rail and in the hero.
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
@@ -55,7 +55,9 @@ async function measure(
       (el, holder) => {
         const marks = [...el.querySelectorAll(".lanstage-widget__live-mark")];
         const mark = marks[0];
-        if (mark === undefined) return { count: 0 };
+        const peak = el.querySelector(`${holder} .lanstage-widget__peak`);
+        const peakShown = peak !== null && peak.getBoundingClientRect().height > 0;
+        if (mark === undefined) return { count: 0, peakShown };
         const b = el.getBoundingClientRect();
         const a = mark.getBoundingClientRect();
         const style = getComputedStyle(mark);
@@ -67,6 +69,7 @@ async function measure(
           inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom,
           // The row or stat it marks: the first one, the busiest room, the online count.
           first: mark.closest(holder) === el.querySelector(holder),
+          peakShown,
         };
       },
       holder,
@@ -84,6 +87,16 @@ describe.skipIf(browser === undefined)("the live marks in Chromium", () => {
       expect(m.size).toBeGreaterThanOrEqual(27);
     });
   }
+
+  // The rush takes the peak's line: a fourth line under the online count ran out of Portrait's
+  // boxes (the guard's 1080 × 1920 shapes), whose numbers were already at their floor.
+  for (const region of ["rail", "hero"])
+    it(`draws the rush in place of the online peak in the ${region}, the peak back without it`, async () => {
+      const holder = ".lanstage-widget__stat";
+      expect(await measure("stats", STATS, region, holder)).toMatchObject({ peakShown: false });
+      const calm = { ...STATS, rush: undefined };
+      expect(await measure("stats", calm, region, holder)).toMatchObject({ peakShown: true });
+    });
 
   it("draws no mark without one", async () => {
     const calm = { ...STATS, rush: undefined };
