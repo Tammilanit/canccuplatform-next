@@ -295,7 +295,9 @@ describe.skipIf(!DATABASE_URL)("footage", () => {
     expect([200, 404]).toContain(approve.statusCode);
     expect((await w.call("mika", "GET", a.url ?? "")).statusCode).toBe(404);
     // The delete gives the bytes back after its answer is sent (idempotent() replies), not before.
-    await vi.waitFor(() => expect(w.reserved).toBe(0));
+    await vi.waitFor(() => {
+      expect(w.reserved).toBe(0);
+    });
     expect((await w.call("mika", "DELETE", `/api/tournament/footage/${a.id}`)).statusCode).toBe(
       404,
     );
