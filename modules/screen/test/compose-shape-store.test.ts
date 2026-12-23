@@ -28,7 +28,7 @@ run("the shape row", () => {
   ) => withTenant(tenant, () => h.db.tenant(f));
 
   it("stores one row when two composes write the same old row at once", async () => {
-    const pending = { shape: "six" as const, due_at: T0, at: { landscape: T0 + 9000, portrait: T0 + 9500 }, holds: { landscape: { voice: 1 }, portrait: {} } }; // prettier-ignore
+    const pending = { shape: "six" as const, due_at: T0, at: { landscape: T0 + 9000, portrait: T0 + 9500 }, holds: { landscape: { voice: { widget: "voice_rooms", template: null, embed: null, view: "v", nth: 0 } }, portrait: {} } }; // prettier-ignore
     const wins = await Promise.all([
       tx("alpha", (c) => writeShape(c, "main", "e1", null, row())),
       tx("alpha", (c) =>

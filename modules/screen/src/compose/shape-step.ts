@@ -11,8 +11,21 @@ export const WANT_MS = 2 * 60_000;
 
 export type Orientation = "landscape" | "portrait";
 
-/** A box held on one widget (its index in the region's widgets) until the change lands. */
-export type Holds = Record<string, number>;
+/**
+ * A box held on one widget until the change lands: what it showed, not its index, since a pool
+ * box's list is rebuilt from what is live at each compose (shape-hold.ts, heldAt).
+ */
+export interface Held {
+  widget: string;
+  template: string | null;
+  embed: string | null;
+  /** A hash of its view-model: the same content among widgets of its type. */
+  view: string;
+  /** Its place among the widgets of its type that play, when no view matches (new data). */
+  nth: number;
+}
+
+export type Holds = Record<string, Held>;
 
 export interface Pending {
   shape: Shape;

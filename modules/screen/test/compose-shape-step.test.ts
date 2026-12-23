@@ -9,7 +9,7 @@ import type { ChangePlan, ShapeRow } from "../src/compose/shape-step.js";
 
 const T0 = Date.parse("2026-03-14T18:00:00Z");
 const MIN = 10 * 60_000;
-const plan: ChangePlan = () => ({ at: { landscape: T0 + 13 * 60_000, portrait: T0 + 13 * 60_000 + 5000 }, holds: { landscape: { voice: 1 }, portrait: {} } }); // prettier-ignore
+const plan: ChangePlan = () => ({ at: { landscape: T0 + 13 * 60_000, portrait: T0 + 13 * 60_000 + 5000 }, holds: { landscape: { voice: { widget: "voice_rooms", template: null, embed: null, view: "v", nth: 0 } }, portrait: {} } }); // prettier-ignore
 const row = (o: Partial<ShapeRow> = {}): ShapeRow => ({ shape: "big", since: T0 - MIN, wanted: "big", wanted_since: T0 - MIN, photo_key: null, photo_at: null, pending: null, ...o }); // prettier-ignore
 
 describe("the shape's step", () => {
@@ -37,7 +37,7 @@ describe("the shape's step", () => {
 
   it("once due, lands at T per orientation, holding the leaving boxes until then", () => {
     const due = nextShape(row({ wanted: "six", wanted_since: T0 - WANT_MS }), "six", T0, plan, MIN);
-    expect(due.row.pending).toMatchObject({ shape: "six", due_at: T0, holds: { landscape: { voice: 1 } } }); // prettier-ignore
+    expect(due.row.pending).toMatchObject({ shape: "six", due_at: T0, holds: { landscape: { voice: { widget: "voice_rooms", template: null, embed: null, view: "v", nth: 0 } } } }); // prettier-ignore
     expect(due.draw.landscape).toBe("big");
     expect(due.changeAt).toBe(T0 + 13 * 60_000);
     const landscapeAt = nextShape(due.row, "six", T0 + 13 * 60_000, plan, MIN);

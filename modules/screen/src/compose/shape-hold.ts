@@ -4,9 +4,10 @@
  * or changes its area; each such box whose turn ends sooner keeps its widget until T, a longer
  * turn, never a cut.
  */
+import { createHash } from "node:crypto";
 import type { Area, Layout } from "./layouts.js";
-import type { RegionView } from "./region.js";
-import type { Holds } from "./shape-step.js";
+import type { RegionView, WidgetView } from "./region.js";
+import type { Held, Holds } from "./shape-step.js";
 
 const turnsOf = (r: RegionView): { index: number; ms: number }[] =>
   r.order.map((index) => ({ index, ms: (r.widgets[index]?.dwell_seconds ?? 0) * 1000 }));
@@ -45,8 +46,34 @@ export function changePlan(
   let at = hero === undefined ? last : (turnAt(hero, nowMs)?.end ?? last);
   while (hero !== undefined && at < last) at = turnAt(hero, at)?.end ?? last;
   const holds: Holds = {};
-  for (const { r, turn } of ends) if (turn !== null && turn.end < at) holds[r.id] = turn.index;
+  for (const { r, turn } of ends) if (turn !== null && turn.end < at) holds[r.id] = heldOf(r, turn.index); // prettier-ignore
   return { at, holds };
+}
+
+const viewHash = (w: WidgetView): string =>
+  createHash("sha1").update(JSON.stringify(w.view)).digest("base64url").slice(0, 16);
+const sameKind = (w: WidgetView | undefined, h: Pick<Held, "widget" | "template" | "embed">) =>
+  w !== undefined && w.widget === h.widget && w.template === h.template && w.embed === h.embed;
+/** The widgets that play of the held one's kind, in list order. */
+const kindIn = (r: RegionView, h: Pick<Held, "widget" | "template" | "embed">): number[] =>
+  r.order.filter((i) => sameKind(r.widgets[i], h)).sort((a, b) => a - b);
+
+function heldOf(r: RegionView, index: number): Held {
+  const w = r.widgets[index] as WidgetView;
+  const kind = { widget: w.widget, template: w.template, embed: w.embed };
+  return { ...kind, view: viewHash(w), nth: Math.max(0, kindIn(r, kind).indexOf(index)) };
+}
+
+/**
+ * The held widget in the list built now: the same content, else the same place among its type
+ * (its data renewed); null when it no longer plays, and the box then plays on undisturbed.
+ */
+export function heldAt(r: RegionView, held: Held | undefined): number | null {
+  if (held === undefined) return null;
+  const kind = kindIn(r, held);
+  const same = (i: number | undefined) => i !== undefined && viewHash(r.widgets[i] as WidgetView) === held.view; // prettier-ignore
+  const place = kind[held.nth];
+  return same(place) ? (place as number) : (kind.find(same) ?? place ?? null);
 }
 
 /** Each held box plays only its widget until `until`: a one-widget turn the player already draws. */
@@ -57,5 +84,8 @@ export function applyHolds(
   until: number,
 ): RegionView[] {
   if (nowMs >= until) return regions;
-  return regions.map((r) => (r.id in holds ? { ...r, order: [holds[r.id] as number] } : r));
+  return regions.map((r) => {
+    const index = heldAt(r, holds[r.id]);
+    return index === null ? r : { ...r, order: [index] };
+  });
 }
