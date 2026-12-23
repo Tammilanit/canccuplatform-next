@@ -45,6 +45,7 @@ const zone = (extra: Partial<Zone> = {}): Zone => ({
   motion_level: null,
   ticker_speed: null,
   smoothness: "smooth",
+  show_names: true,
   sound: { enabled: false, device_id: null },
   revision: 3,
   ...extra,
