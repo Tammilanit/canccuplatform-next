@@ -35,7 +35,8 @@ async def store() -> AsyncIterator[PgStore]:
     store = await connect_store(URL)
     async with store.pool.acquire() as conn:  # the login role: RLS does not bind it
         await conn.execute(
-            "TRUNCATE admin_tenant_settings, admin_tenant_profile, admin_tenant_settings_changes"
+            "TRUNCATE admin_tenant_settings, admin_tenant_profile, admin_tenant_settings_changes,"
+            " admin_tenant_profile_history"
         )
     yield store
     await store.close()
@@ -94,6 +95,29 @@ async def test_settings_changes_are_kept_per_tenant(store: PgStore) -> None:
         assert set(await store.last_changed()) == {"admin", "screen"}
     with tenant_scope("leak-b"):
         assert await store.recent_changes(5) == [] and await store.last_changed() == {}
+
+
+async def test_the_profile_history_is_kept_per_tenant_newest_first(store: PgStore) -> None:
+    with tenant_scope("leak-a"):
+        await store.record_profile("demo", "Demo Event", "u-1")
+        await store.record_profile("saved", "Demo Event", "u-2")
+        await store.record_profile("loaded", "Last event", "u-1")
+        history = await store.profile_history(2)
+        assert [(e.what, e.profile_name, e.actor_user_id) for e in history] == [
+            ("loaded", "Last event", "u-1"),
+            ("saved", "Demo Event", "u-2"),
+        ]
+        assert history[0].at >= history[1].at
+        with pytest.raises(asyncpg.CheckViolationError):
+            await store.record_profile("deleted", "Demo Event", "u-1")
+    with tenant_scope("leak-b"):
+        assert await store.profile_history(5) == []
+    async with store.pool.acquire() as conn, conn.transaction():
+        await conn.execute(f"SET LOCAL ROLE {APP_ROLE}")
+        await conn.execute("SELECT set_config('lanstage.tenant', 'leak-a', true)")
+        # A record of what happened: the app adds and reads rows, never changes them.
+        with pytest.raises(asyncpg.InsufficientPrivilegeError):
+            await conn.execute("UPDATE admin_tenant_profile_history SET what = 'saved'")
 
 
 async def test_refuses_work_without_a_tenant(store: PgStore) -> None:

@@ -127,9 +127,11 @@ class StoreProbe:
     async def seed(self, tenant: str, marker: str) -> None:
         await self.store.put_settings("screen", 0, {"title": marker})
         await self.store.set_profile({"name": marker}, loaded_by="u_1")
+        await self.store.record_profile("saved", marker, "u_1")
 
     async def read(self, tenant: str) -> object:
-        return [await self.store.get_settings("screen"), await self.store.get_profile()]
+        history = [e.profile_name for e in await self.store.profile_history(5)]
+        return [await self.store.get_settings("screen"), await self.store.get_profile(), history]
 
 
 @dataclass
@@ -244,6 +246,7 @@ def world(tmp_path: Path) -> World:
         make_validator(ROOT / "contracts/profile.schema.json"),
         tmp_path,
         load_declarations(Path(__file__).parents[1] / "declarations"),
+        demo_dir=ROOT / "events/demo",
     )
     fake = FakeDiscord()
     discord = Discord(
