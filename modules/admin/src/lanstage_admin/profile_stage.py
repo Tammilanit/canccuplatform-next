@@ -4,7 +4,8 @@ what a load of the event folder's profile, or of an uploaded file, would replace
 An uploaded file waits, checked and unpacked, in the tenant's files (`admin/staged/<token>`) for
 the person's confirm, so its question can name what it replaces and the confirm loads exactly
 the file that was named. The files volume is the only place it lives, so any container can take
-the confirm; one not confirmed is swept at a later check, after an hour."""
+the confirm; one not confirmed is swept at a later check, after an hour or once the event has KEEP
+newer ones."""
 
 from __future__ import annotations
 
@@ -27,6 +28,10 @@ from .service import Service, SettingsGuard, SetZone
 
 STAGED = "staged"
 MAX_AGE_S = 3600
+# Waiting copies (up to 50 MB each) sit outside the event's storage quota, which keeps one event
+# from filling the volume the others share (contracts/tenants.md), so a check keeps only the
+# newest few.
+KEEP = 3
 TOKEN = re.compile(r"^[A-Za-z0-9_-]{32,64}$")
 # A claimed upload is renamed aside first, so two confirms of one file never both load it.
 CLAIMED = ".loading"
@@ -63,12 +68,24 @@ class Stage:
         return Path(tenant_file("admin", STAGED, root=str(self.service.files_root)))
 
     def _sweep(self) -> None:
+        """Drop copies older than an hour, and all waiting ones but the newest KEEP - 1, so the
+        check about to stage holds the event to KEEP. One being loaded stays until its load ends."""
         if not self.root.is_dir():
             return
         old = time.time() - MAX_AGE_S
+        waiting: list[tuple[float, Path]] = []
         for child in self.root.iterdir():
-            if child.stat().st_mtime < old:
+            try:
+                mtime = child.stat().st_mtime
+            except FileNotFoundError:
+                continue
+            if mtime < old:
                 shutil.rmtree(child, ignore_errors=True)
+            elif not child.name.endswith(CLAIMED):
+                waiting.append((mtime, child))
+        waiting.sort(reverse=True)
+        for _, child in waiting[KEEP - 1 :]:
+            shutil.rmtree(child, ignore_errors=True)
 
     def _unpack(self, data: bytes, target: Path) -> prof.LoadedProfile:
         prof.unpack_zip(data, target)

@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import time
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ from lanstage_kit import tenant_scope
 from test_profile_pages import demo_zip
 
 from lanstage_admin.profile_changes import KEPT
+from lanstage_admin.profile_stage import KEEP
 
 ORIGIN = {"origin": "https://admin.example.test"}
 FILE = {"profile": ("profile.zip", demo_zip(), "application/zip")}
@@ -152,6 +154,28 @@ async def test_a_file_checked_long_ago_is_swept_at_the_next_check(
     os.utime(old, (0, 0))
     await browser.post("/admin/profile/upload/check", files=FILE, headers=ORIGIN)
     assert not old.exists() and len(list(staged_root(world).iterdir())) == 1
+
+
+async def test_an_event_keeps_only_its_newest_checked_files(
+    world: World, event: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Staged copies sit outside the event's storage quota, so their number is bounded.
+    owner, _ = await owner_and_member(world, caplog)
+    browser = world.browser(owner)
+    tokens = []
+    for n in range(KEEP + 1):
+        r = await browser.post("/admin/profile/upload/check", files=FILE, headers=ORIGIN)
+        token = re.search(r'name="staged" value="([\w-]+)"', r.text)
+        assert token is not None
+        tokens.append(token[1])
+        # Distinct ages within the hour, so "newest" does not hang on the clock's resolution.
+        os.utime(staged_root(world) / token[1], (time.time() - 600 + n, time.time() - 600 + n))
+    assert len(list(staged_root(world).iterdir())) <= KEEP
+    assert not (staged_root(world) / tokens[0]).exists()
+    r = await browser.post("/admin/profile/upload", data={"staged": tokens[0]}, headers=ORIGIN)
+    assert r.status_code == 409
+    r = await browser.post("/admin/profile/upload", data={"staged": tokens[-1]}, headers=ORIGIN)
+    assert r.status_code == 303
 
 
 async def test_a_file_that_is_no_profile_is_refused_at_the_check(
