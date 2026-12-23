@@ -22,7 +22,11 @@ import { boxWidgets, placedBoxes } from "./boxes.js";
 import { playlistNow } from "./playing.js";
 import type { AssetFile, PlayingInput } from "./playing.js";
 import { POP_MS, photoPop, photoWall, wallKey, wallSettings } from "./photos.js";
-import { MILESTONE_HOLD_MS, milestoneView, recordMilestones } from "./milestones.js";
+import { MILESTONE_HOLD_MS, MILESTONE_KINDS } from "./milestones.js";
+import type { MilestoneKind } from "./milestones.js";
+import { readMilestone } from "./milestone-read.js";
+import { DEFAULT_MARKS, rushOf } from "./live-marks.js";
+import type { LiveMarks } from "./live-marks.js";
 import type { PhotoRow } from "./photos.js";
 import type { Layout, Props, WidgetEntry } from "./layouts.js";
 import { GRAPH_MIN_HOURS } from "./activity.js";
@@ -33,9 +37,15 @@ import { readGames } from "./games-read.js";
 import { hotOf, playingWithGames } from "./hot-game.js";
 import type { GameRead } from "./hot-game.js";
 import { readMessages } from "./messages.js";
-import { presenceChangesAt, presenceFacts, readCounts, readStats, statsView } from "./stats.js";
-import { countedSince, countsFromMs, hoursPlayedOf, readGameHours, topGamesView, withLeaderCover } from "./top-games.js"; // prettier-ignore
-import type { BotGameHours, Sources } from "./sources.js";
+import { presenceChangesAt, presenceFacts, readCounts, readStats } from "./stats.js";
+import {
+  countedSince,
+  hoursPlayedOf,
+  readGameHours,
+  topGamesView,
+  withLeaderCover,
+} from "./top-games.js";
+import type { Sources } from "./sources.js";
 import type { ZoneFacts } from "./widgets.js";
 
 /**
@@ -168,21 +178,10 @@ export function entriesOf(
 export const photoProps = (entries: readonly WidgetEntry[]): Props[] =>
   entries.filter((e) => e.widget === "photo").map((e) => e.props ?? {});
 
-/**
- * What "since the doors" counts (#1242): every count from the bot's statistics reset on, whatever
- * its window, for the `hours` milestone, its full screen's line and tiles and its box. `played`:
- * the bot's `total_hours` (#960). The top game's hours only while the window reaches back to the
- * doors, so its sum is theirs; else its name alone, as the bot keeps no game's hours since them.
- */
-export function sinceTheDoors(answer: BotGameHours | null, nowMs: number) {
-  const game = answer?.games[0];
-  // Screen's clock is at or past the read's, so this window starts no earlier than the bot's.
-  const whole = answer != null && nowMs - answer.window_hours * HOUR_MS <= countsFromMs(answer);
-  return {
-    since: answer?.since ?? null,
-    played: answer?.total_hours ?? null,
-    top_game: game === undefined ? null : { name: game.name, hours: whole ? Math.round(game.player_hours) : null }, // prettier-ignore
-  };
+/** The event's Screens settings the reads follow (#1497): the marks, the milestones left on. */
+export interface ContentSwitches {
+  marks?: LiveMarks;
+  milestoneKinds?: ReadonlySet<MilestoneKind>;
 }
 
 export interface ContentDeps {
@@ -198,7 +197,8 @@ export interface ContentDeps {
  * its screens get the change as a `widget` message. `writes`: false for a preview, which writes
  * nothing (README, Composed state; #960). `popMs`: how long a photo pops, the event's
  * `photo_pop_seconds` (arc.ts, `holdsOf`); `milestoneMs`: how long a reached mark's card holds
- * (times.ts, `milestoneHoldMs`).
+ * (times.ts, `milestoneHoldMs`); `switches`: the event's marks and milestone kinds, their
+ * defaults when absent.
  */
 export async function contentFacts(
   deps: ContentDeps,
@@ -210,6 +210,7 @@ export async function contentFacts(
   writes: boolean,
   popMs = POP_MS,
   milestoneMs = MILESTONE_HOLD_MS,
+  switches: ContentSwitches = {},
 ): Promise<{ facts: Partial<ZoneFacts>; changesAt: number | null }> {
   const facts: Partial<ZoneFacts> = {};
   const changes: number[] = [];
@@ -259,6 +260,8 @@ export async function contentFacts(
   // The bot's top games carry its statistics reset and its oldest kept count, from which the
   // peaks and graphs count too.
   const marks = used.has("milestone");
+  const live = switches.marks ?? DEFAULT_MARKS;
+  const kinds = switches.milestoneKinds ?? new Set(MILESTONE_KINDS);
   // How late each bot feed's numbers are (fresh.ts, #1493): once it has counted, its answers are
   // kept for as long as its boxes may draw them, and the zone is built again when they dim and
   // leave.
@@ -312,48 +315,47 @@ export async function contentFacts(
     if (used.has("stats")) {
       const { kv, sources } = deps;
       const stats = await readStats(kv, sources, ctx.tenant_id, ctx.time_zone, nowMs, counts, fromMs); // prettier-ignore
-      facts.stats = stats.view;
+      // "+12 in 10 min" beside the online count it is about (live-marks.ts, #1497).
+      const rush = stats.view?.online === undefined ? null : rushOf(counts, nowMs, live.rush);
+      facts.stats = rush === null ? stats.view : { ...stats.view, rush: rush.view };
       if (stats.changesAt !== null) changes.push(stats.changesAt);
+      if (rush !== null) changes.push(rush.until);
     }
-  }
-  if (marks) {
-    // From the reset on, not the window's sum: a window shorter than the event would miss marks.
-    const { played, ...doors } = sinceTheDoors(hours?.answer ?? null, nowMs);
-    // The live `online` count, as the Right now box draws it; none once the bot's counts are late
-    // (#1493): a mark is reached by a count that is news.
-    const counted = bot.late.presence === undefined ? await readCounts(deps.kv, nowMs) : [];
-    const live = statsView(counted, null, ctx.time_zone, nowMs)?.online;
-    const online = typeof live === "number" ? live : null;
-    const counts = { online, hours: played };
-    const reached = await deps.db.tenant((c) => recordMilestones(c, counts, nowMs, writes, milestoneMs)); // prettier-ignore
-    const card = milestoneView(reached, nowMs, milestoneMs);
-    // The doors and the top game, for the full screen's line and facts (#1184, r5-03).
-    facts.milestone = card.view === null ? null : { ...card.view, ...doors };
-    if (card.changesAt !== null) changes.push(card.changesAt);
-    if (hours?.changesAt != null) changes.push(hours.changesAt);
   }
   if (used.has("voice_rooms")) {
     const voiceKeepMs = bot.asOf.voice === null ? undefined : BOT_GONE_MS;
-    const voice = await readVoice(deps.kv, deps.sources, ctx.tenant_id, nowMs, voiceKeepMs);
+    const voice = await readVoice(deps.kv, deps.sources, ctx.tenant_id, nowMs, voiceKeepMs, live.busy); // prettier-ignore
     facts.voice = voice.view;
     if (voice.changesAt !== null) changes.push(voice.changesAt);
   }
-  // The hot game names its players from its Playing now row (`names`).
-  if (used.has("now_playing") || used.has("hot_game")) {
-    const playing = await readNowPlaying(deps.kv, deps.sources, ctx.tenant_id, nowMs);
-    facts.playing = playing.view;
-    if (playing.changesAt !== null) changes.push(playing.changesAt);
-  }
-  // The hot game, and Playing now's art and hot row, from the games module (#1265).
-  if (used.has("hot_game") || used.has("now_playing")) {
-    // Playing now is read beside a hot game too (its names), so its rows are always the catalogue's.
+  // The hot game names its players from its Playing now row (`names`); a game's milestone counts
+  // its players (#1497), so a zone with the card reads Playing now too, without drawing it.
+  const drawsPlaying = used.has("now_playing") || used.has("hot_game");
+  const gameMarks = marks && kinds.has("game") && bot.late.presence === undefined;
+  let playing: Record<string, unknown> | null = null;
+  if (drawsPlaying || gameMarks) {
+    const read = await readNowPlaying(deps.kv, deps.sources, ctx.tenant_id, nowMs);
+    playing = read.view;
+    if (drawsPlaying && read.changesAt !== null) changes.push(read.changesAt);
+    // The hot game, and Playing now's art and hot row, from the games module (#1265). Playing now
+    // is read beside a hot game too (its names), so its rows are always the catalogue's.
     const wants = { entries: true, surges: true };
     const games = await readGames(deps.kv, deps.sources, ctx.tenant_id, nowMs, wants);
     // A surge outlives its game's ignore or merge in games; the entries say so first.
     const entries = games.entries ?? new Map<string, GameRead>();
-    facts.surges = games.surges?.filter((s) => (entries.get(s.game.id)?.status ?? "active") === "active") ?? null; // prettier-ignore
-    if (facts.playing !== undefined) facts.playing = playingWithGames(facts.playing, entries, hotOf(facts.surges ?? [])); // prettier-ignore
-    if (games.changesAt !== null) changes.push(games.changesAt);
+    const surges = games.surges?.filter((s) => (entries.get(s.game.id)?.status ?? "active") === "active") ?? null; // prettier-ignore
+    if (playing !== null) playing = playingWithGames(playing, entries, hotOf(surges ?? []));
+    if (drawsPlaying) {
+      facts.playing = playing;
+      facts.surges = surges;
+      if (games.changesAt !== null) changes.push(games.changesAt);
+    }
+  }
+  if (marks) {
+    const card = await readMilestone({ db: deps.db, kv: deps.kv, timeZone: ctx.time_zone, nowMs, writes, holdMs: milestoneMs, hours: hours?.answer ?? null, late: bot.late.presence !== undefined, playing, kinds }); // prettier-ignore
+    facts.milestone = card.view;
+    if (card.changesAt !== null) changes.push(card.changesAt);
+    if (hours?.changesAt != null) changes.push(hours.changesAt);
   }
   const future = changes.filter((t) => Number.isFinite(t) && t > nowMs);
   return { facts, changesAt: future.length === 0 ? null : Math.min(...future) };

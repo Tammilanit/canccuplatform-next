@@ -262,6 +262,62 @@ settings:
     strip:
       - { text: "{value}", full: true }
       - { text: "then the hero" }
+  # The marks on the live numbers and a switch per kind of milestone (#1497, L6 B, O7, U8 A): the
+  # limits' ranges and defaults are the screen module's (modules/screen/src/compose/live-marks.ts).
+  - key: busy_mark
+    type: boolean
+    label: Mark a busy voice room BUSY
+    help: "The voice room with the most people gets BUSY while it holds at least the number below."
+    default: true
+  - key: busy_mark_people
+    type: integer
+    min: 2
+    max: 100
+    label: "BUSY: a voice room with at least (people)"
+    short: BUSY from
+    help: "A room at this many people or more is marked; only the busiest room, one mark a box."
+    default: 5
+  - key: rush_mark
+    type: boolean
+    label: Mark a rush on Right now ("+12 in 10 min")
+    help: "When many come online at once, Right now says how many more within the minutes below."
+    default: true
+  - key: rush_mark_people
+    type: integer
+    min: 2
+    max: 500
+    label: "A rush: at least this many more online (people)"
+    short: Rush from
+    help: "How many more must come online within the minutes below for Right now to say so."
+    default: 5
+  - key: rush_mark_minutes
+    type: integer
+    min: 2
+    max: 30
+    label: "A rush: within (minutes)"
+    short: Rush within
+    help: "Never across a Discord outage: the people the bot finds again are not a rush."
+    default: 10
+  - key: milestone_online
+    type: boolean
+    label: "Milestones: members online (\"200 online\")"
+    help: "Each round number once per event, full screen first."
+    default: true
+  - key: milestone_hours
+    type: boolean
+    label: "Milestones: hours played (\"1,000 hours played\")"
+    help: "Each round number once per event, full screen first."
+    default: true
+  - key: milestone_in_voice
+    type: boolean
+    label: "Milestones: people in voice (\"30 in voice\")"
+    help: "Each round number once per event, full screen first."
+    default: true
+  - key: milestone_game
+    type: boolean
+    label: "Milestones: players in one game (\"20 of us in Demo Racer\")"
+    help: "Each round number once per event, whichever game reaches it first, full screen first."
+    default: true
 groups:
   - id: playing
     label: Playing
@@ -315,6 +371,19 @@ groups:
       - { caption: "“Pizza is here”, first minute", look: poster }
       - { caption: "then, after its full screen", look: dashboard }
       - { caption: "last call, final stretch", look: final }
+  - id: marks
+    label: Marks and milestones
+    description: "What the live numbers celebrate. HOT on a game follows the games module's surge."
+    keys:
+      - busy_mark
+      - busy_mark_people
+      - rush_mark
+      - rush_mark_people
+      - rush_mark_minutes
+      - milestone_online
+      - milestone_hours
+      - milestone_in_voice
+      - milestone_game
   - id: takeovers
     label: Timed takeovers
     description: The last call, the finalist intro, the food order's last call.

@@ -14,9 +14,12 @@ import type { ZoneFacts } from "./widgets.js";
 
 /** Over the rotation and the tournament outside its window (50), under a crew spotlight (70). */
 export const MILESTONE_RANK = 60;
-const FULL_LABELS: Record<MilestoneKind, string> = {
+/** Under the number full screen; a game's names its game, as its card's label does (#1497). */
+const FULL_LABELS: Record<MilestoneKind, string | null> = {
   online: "online at once",
   hours: "hours played together",
+  in_voice: "in voice at once",
+  game: null,
 };
 const thousands = (n: number) => n.toLocaleString("en-US");
 
@@ -86,7 +89,7 @@ export function milestoneClaim(facts: ZoneFacts): Override | null {
       ...m,
       full: {
         kicker: "New record",
-        label: FULL_LABELS[kind],
+        label: FULL_LABELS[kind] ?? m.label,
         reached_text: `${Number.isFinite(doors) ? `since the doors opened ${clock(doors, facts, true)} · ` : ""}reached ${clock(Date.parse(reached), facts)}`, // prettier-ignore
         tiles: tiles.length === 0 ? null : tiles,
       },

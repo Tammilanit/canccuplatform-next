@@ -79,12 +79,15 @@ const WIDGETS = {
 for (const type of ["stats", "now_playing", "top_games", "voice_rooms"])
   WIDGETS[`${type}_late`] = (s, rows) => late(WIDGETS[type](s, rows));
 
-/** A handed entry as Screen sends it once the bot's last count is 2 minutes old (fresh.ts). */
+/**
+ * A handed entry as Screen sends it once the bot's last count is 2 minutes old (fresh.ts): no
+ * arrows, tags or marks (#1497).
+ */
 function late(e) {
   const bare = (v) =>
     Array.isArray(v) ? v.map(bare)
       : v === null || typeof v !== "object" ? v
-      : Object.fromEntries(Object.entries(v).filter(([k]) => !["trend", "move", "moved", "tag"].includes(k) && !k.endsWith("_trend")).map(([k, x]) => [k, bare(x)])); // prettier-ignore
+      : Object.fromEntries(Object.entries(v).filter(([k]) => !["trend", "move", "moved", "tag", "busy", "rush"].includes(k) && !k.endsWith("_trend")).map(([k, x]) => [k, bare(x)])); // prettier-ignore
   const as_of = new Date(Date.now() - 3 * 60_000).toISOString();
   return { ...e, stale_after_seconds: 120, view: { ...bare(e.view), stale: true, as_of, as_of_text: "as of 19:40" } }; // prettier-ignore
 }

@@ -13,6 +13,7 @@ import { ANSWER_KEEP_MS, BOT_REREAD_MS, keptChangesAt, keptRead } from "./kept-r
 import type { Kept } from "./kept-read.js";
 import { BOT_GONE_MS, freshnessOf, readBotCounted } from "./fresh.js";
 import { byCount, placeMove, placesBefore } from "./list-move.js";
+import { busyRoom } from "./live-marks.js";
 import { trendOf } from "./stats.js";
 
 /** The bot's players per game, counts only (contracts/bot.md, For the screens). */
@@ -123,13 +124,16 @@ async function roomsHistory(kv: Kv, nowMs: number): Promise<RoomsCount[]> {
 
 /**
  * The `voice_rooms` view-model: at most six rooms, busiest first, each with its move once 20
- * minutes of counts are kept; null with none.
+ * minutes of counts are kept, and BUSY (`busy`) on the first at the event's `busy` limit
+ * (live-marks.ts; none without one); null with none. `busyUntil`: when that mark ends unless a
+ * new count holds it.
  */
 export function voiceView(
   rooms: readonly VoiceRoom[],
   history: readonly RoomsCount[] = [],
   nowMs = 0,
-): Record<string, unknown> | null {
+  busy?: number | null,
+): (Record<string, unknown> & { busyUntil?: number }) | null {
   if (rooms.length === 0) return null;
   const before = placesBefore(history, (c) => c.rooms, nowMs);
   const sorted = byCount(
@@ -137,9 +141,11 @@ export function voiceView(
     (r) => r.member_count,
     (r) => r.channel_id,
     before,
-  );
-  const shown = sorted.slice(0, MAX_ROOMS).map(({ channel_id, name, member_count }, i) => ({ name, member_count, ...(before === undefined ? {} : placeMove(i + 1, before.get(channel_id))) })); // prettier-ignore
-  return { rooms: shown };
+  ).slice(0, MAX_ROOMS);
+  const ids = sorted.map((r) => ({ id: r.channel_id, now: r.member_count }));
+  const mark = busyRoom(ids, history, nowMs, busy);
+  const shown = sorted.map(({ channel_id, name, member_count }, i) => ({ name, member_count, ...(before === undefined ? {} : placeMove(i + 1, before.get(channel_id))), ...(mark?.id === channel_id ? { busy: true } : {}) })); // prettier-ignore
+  return { rooms: shown, ...(mark?.until == null ? {} : { busyUntil: mark.until }) };
 }
 
 /**
@@ -147,7 +153,8 @@ export function voiceView(
  * `bot.voice.counted` while it may be drawn (15 minutes, fresh.ts), else the bot's module read
  * (after a restart, before the first minute's count, or once the counts stopped). `changesAt`:
  * when the kept count is no longer drawn, so the zone is built again and falls back then.
- * `keepMs`: how long the read's last answer is drawn while the bot does not answer (kept-read.ts).
+ * `keepMs`: how long the read's last answer is drawn while the bot does not answer (kept-read.ts);
+ * `busy`: the event's BUSY limit (live-marks.ts), whose hold's end rebuilds the zone too.
  */
 export async function readVoice(
   kv: Kv,
@@ -155,11 +162,12 @@ export async function readVoice(
   tenant: string,
   nowMs: number,
   keepMs?: number,
+  busy?: number | null,
 ): Promise<{ view: Record<string, unknown> | null; changesAt: number | null }> {
   const raw = await kv.get(voiceKey());
   const counted = raw === null ? null : (JSON.parse(raw) as VoiceCount);
   const until = counted === null ? 0 : counted.at + BOT_GONE_MS;
-  if (counted !== null && nowMs <= until) return { view: voiceView(counted.rooms, await roomsHistory(kv, nowMs), nowMs), changesAt: until + 1 }; // prettier-ignore
+  if (counted !== null && nowMs <= until) return marked(voiceView(counted.rooms, await roomsHistory(kv, nowMs), nowMs, busy), until + 1); // prettier-ignore
   const { answer, fresh, kept, retryAt } = await keptRead<BotVoice>(
     kv,
     voiceReadKey(),
@@ -170,10 +178,19 @@ export async function readVoice(
   );
   const rooms = answer?.available === true ? (roomsOf(answer.channels) ?? []) : [];
   if (fresh && answer !== null) await keepRooms(kv, nowMs, rooms);
-  return {
-    view: voiceView(rooms, await roomsHistory(kv, nowMs), nowMs),
-    changesAt: keptChangesAt(kept, answer !== null, nowMs, BOT_REREAD_MS, retryAt, keepMs),
-  };
+  const changesAt = keptChangesAt(kept, answer !== null, nowMs, BOT_REREAD_MS, retryAt, keepMs);
+  return marked(voiceView(rooms, await roomsHistory(kv, nowMs), nowMs, busy), changesAt);
+}
+
+/** The view without its mark's end, which goes to the zone's next change instead. */
+function marked(
+  found: ReturnType<typeof voiceView>,
+  changesAt: number | null,
+): { view: Record<string, unknown> | null; changesAt: number | null } {
+  if (found === null) return { view: null, changesAt };
+  const { busyUntil, ...view } = found;
+  const ends = [changesAt, busyUntil].filter((t): t is number => t != null);
+  return { view, changesAt: ends.length === 0 ? null : Math.min(...ends) };
 }
 
 /** `bot.presence.counted`: players per game are read again at the next build. */
