@@ -288,6 +288,47 @@ describe.skipIf(browser === undefined)("the header's chips", { timeout: 120_000 
     }
   });
 
+  // The shots' wait for the chips view, the guard's too (redesign-shots.mjs, chipsDrawn; #1535). In Synthwave's faces
+  // the room beside the date and the time turns on the date's width: with the shots' two chips the
+  // one lean chip had 8 to 47 px to spare at 1920 in December, but on some dates none at either
+  // size ("Mon 20 Sept" leaves it 19 px short at 1920 and 42 at 2560), and at 2560 glyph advances
+  // rounded to whole pixels widen the text more than the box ("Sun 20 Dec", "Wed 23 Dec": 6–8 px
+  // short, the nights the wait timed out). There the header shows none, as it should.
+  it("meets the shots' wait in Synthwave on a date with no room for a chip", async () => {
+    if (browser === undefined || code === undefined) throw new Error("no browser");
+    const at = (now: number, min: number) => new Date(now + min * 60_000).toISOString();
+    const hhmm = (ms: number) =>
+      new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Helsinki", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(ms); // prettier-ignore
+    const wait = guardDrawn("dashboard-header-chips", "synthwave");
+    for (const [iso, size] of [
+      ["2027-09-20T09:20:00Z", [1920, 1080]],
+      ["2027-09-20T09:20:00Z", [2560, 1440]],
+      ["2026-12-23T09:20:00Z", [2560, 1440]],
+    ] as [string, [number, number]][]) {
+      const now = Date.parse(iso);
+      const state = structuredClone(DASHBOARD);
+      state.time = iso;
+      // The shots' chips (redesign-shots.mjs, withChips), 12 and 25 minutes ahead.
+      const chips = [
+        { ...chip("Pizza order 2", `closes ${hhmm(now + 12 * 60_000)}`), at: at(now, 12) },
+        { ...chip("Quiet hours", `from ${hhmm(now + 25 * 60_000)}`, null), kind: "quiet_hours", label: "Quiet", at: at(now, 25) }, // prettier-ignore
+      ];
+      for (const r of state.regions)
+        for (const w of r.widgets) if (w.widget === "clock") w.view = { ...w.view, chips };
+      const page = await screenPage(browser, code, size, now, await synthwaveCss());
+      try {
+        await draw(page, state);
+        await tick(page, 1000);
+        const where = `${iso} ${String(size[0])}`;
+        expect(await page.locator(wait).first().isVisible(), where).toBe(true);
+        if (iso.startsWith("2027"))
+          expect(await page.locator("[data-chips-none]").count(), where).toBe(1);
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
   it("holds the layout guard to a chip where the half header has room for one", () => {
     expect(guardDrawn("dashboard-header-chips", "default")).not.toContain("data-chips-none");
   });
