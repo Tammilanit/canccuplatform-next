@@ -4,8 +4,8 @@
  * so their region closes up; the hall never reads an error.
  */
 import { tenantKey, withTenant } from "@lanstage/kit";
-import type { Event } from "@lanstage/kit";
-import { describe, expect, it } from "vitest";
+import type { Event, TenantContext } from "@lanstage/kit";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   BOT_GONE_MS,
   BOT_LATE_MS,
@@ -16,6 +16,8 @@ import {
   readBotCounted,
 } from "../src/compose/fresh.js";
 import { readNowPlaying } from "../src/compose/bot-live.js";
+import { contentFacts } from "../src/compose/content.js";
+import type { ContentDeps } from "../src/compose/content.js";
 import type { BotPlaying, Sources } from "../src/compose/sources.js";
 import { noSources } from "../src/compose/sources.js";
 import { viewOf } from "../src/compose/widgets.js";
@@ -185,8 +187,17 @@ describe("Playing now while the bot's client is not ready", () => {
   const sources: Sources = { ...noSources, botPlaying: () => Promise.resolve(answers.shift() ?? null) }; // prettier-ignore
   const racing: BotPlaying = { available: true, as_of: "", games: [{ game_id: "g_1", name: "Demo Racer", player_count: 18 }] }; // prettier-ignore
   const out: BotPlaying = { available: false, as_of: null, games: [] };
-  const read = (kv: MemoryKv, nowMs: number, asOf: number | null) =>
-    withTenant("alpha", () => readNowPlaying(kv, sources, "alpha", nowMs, asOf));
+  /** A read at `nowMs`, the event's presence feed last counted at `asOf`. */
+  const read = (kv: MemoryKv, nowMs: number, asOf: number) =>
+    withTenant("alpha", async () => {
+      await keepBotCount(kv, "alpha", "presence", asOf);
+      return readNowPlaying(kv, sources, "alpha", nowMs);
+    });
+  const history = (kv: MemoryKv, nowMs: number) =>
+    withTenant("alpha", () => kv.live(tenantKey("screen", "playing", "counts"), nowMs));
+  beforeEach(() => {
+    answers.length = 0;
+  });
 
   it("keeps the last answer once the counts are late, for 15 minutes from it", async () => {
     const kv = new MemoryKv(() => T0);
@@ -206,10 +217,60 @@ describe("Playing now while the bot's client is not ready", () => {
     expect((await read(kv, T0 + 6 * MIN, T0 + 6 * MIN)).view).toBeNull();
   });
 
-  it("is empty at once while the counts are live: no server or the feed off", async () => {
+  it("keeps an answer through a not available read before the counts are late, for its 5 minutes", async () => {
     const kv = new MemoryKv(() => T0);
-    answers.push(racing, out);
+    answers.push(racing, out, out);
     await read(kv, T0, T0);
-    expect((await read(kv, T0 + 2 * MIN, T0 + 2 * MIN)).view).toBeNull();
+    // Just after the gateway dropped: the count is still live, the bot already not ready.
+    expect((await read(kv, T0 + 2 * MIN, T0 + MIN)).view).toMatchObject({ games: [{ name: "Demo Racer" }] }); // prettier-ignore
+    expect((await read(kv, T0 + 6 * MIN, T0 + 6 * MIN)).view).toBeNull();
+  });
+
+  it("is empty while the bot is not ready and no answer of it is kept", async () => {
+    const kv = new MemoryKv(() => T0);
+    answers.push(out);
+    expect((await read(kv, T0, T0)).view).toBeNull();
+  });
+
+  it("adds no late read to the arrows' counts", async () => {
+    const kv = new MemoryKv(() => T0);
+    const more: BotPlaying = {
+      ...racing,
+      games: [{ game_id: "g_1", name: "Demo Racer", player_count: 25 }],
+    };
+    answers.push(racing, more);
+    await read(kv, T0, T0);
+    expect(await history(kv, T0)).toHaveLength(1);
+    expect((await read(kv, T0 + 3 * MIN, T0)).view).toMatchObject({ games: [{ players: 25 }] });
+    expect(await history(kv, T0 + 3 * MIN)).toHaveLength(1);
+  });
+});
+
+describe("Playing now's late answer, shared by every zone of the event", () => {
+  const racing: BotPlaying = { available: true, as_of: "", games: [{ game_id: "g_1", name: "Demo Racer", player_count: 18 }] }; // prettier-ignore
+  const out: BotPlaying = { available: false, as_of: null, games: [] };
+
+  it("stays dimmed with its games when a zone of the hot game alone reads between its builds", async () => {
+    const answers: BotPlaying[] = [racing, out, out];
+    const clock = { now: T0 };
+    const kv = new MemoryKv(() => clock.now);
+    const deps = {
+      kv,
+      sources: { ...noSources, botPlaying: () => Promise.resolve(answers.shift() ?? null) },
+      db: { tenant: (fn: (c: unknown) => unknown) => fn({ query: () => Promise.resolve({ rows: [] }) }) }, // prettier-ignore
+    } as unknown as ContentDeps;
+    const ctx = { tenant_id: "alpha", flags: {}, time_zone: "Europe/Helsinki" } as unknown as TenantContext; // prettier-ignore
+    const build = (types: string[], at: number) => {
+      clock.now = at;
+      return withTenant("alpha", () => contentFacts(deps, ctx, "main", new Set(types), [], at, true)); // prettier-ignore
+    };
+    const playing = async (at: number) => viewOf("now_playing", {}, { ...facts(at), ...(await build(["now_playing"], at)).facts }); // prettier-ignore
+    await withTenant("alpha", () => keepBotCount(kv, "alpha", "presence", T0));
+    expect(await playing(T0)).toMatchObject({ stale: false, games: [{ name: "Demo Racer" }] });
+    expect(await playing(T0 + 3 * MIN)).toMatchObject({ stale: true, as_of_text: "as of 19:40", games: [{ name: "Demo Racer" }] }); // prettier-ignore
+    // The hot game's zone draws no box dated by the presence count, and reads the bot all the same.
+    await build(["hot_game"], T0 + 5 * MIN);
+    expect(answers).toHaveLength(0);
+    expect(await playing(T0 + 5 * MIN + 10_000)).toMatchObject({ stale: true, games: [{ name: "Demo Racer" }] }); // prettier-ignore
   });
 });

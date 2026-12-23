@@ -7,8 +7,9 @@
 import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
 import type { Sources } from "./sources.js";
-import { BOT_REREAD_MS, keptChangesAt, keptRead } from "./kept-read.js";
-import { BOT_GONE_MS, freshnessOf } from "./fresh.js";
+import { ANSWER_KEEP_MS, BOT_REREAD_MS, keptChangesAt, keptRead } from "./kept-read.js";
+import type { Kept } from "./kept-read.js";
+import { BOT_GONE_MS, freshnessOf, readBotCounted } from "./fresh.js";
 import { byCount, placeMove, placesBefore } from "./list-move.js";
 import { trendOf } from "./stats.js";
 
@@ -238,19 +239,20 @@ export function playingView(
 /**
  * The `now_playing` view-model at `nowMs`, read in the event's tenant context: the bot's module
  * read, again after `bot.presence.counted` or once two minutes old, at most every 30 s; each read
- * kept 25 minutes for the arrows. `botAsOf`, the bot's last count (fresh.ts): once it is late, a
- * bot that says "not available" (its client not ready, contracts/bot.md) is a bot that does not
- * answer, so the last answer stays, drawn for 15 minutes from it; live or never heard, 5 minutes.
+ * kept 25 minutes for the arrows, none while the counts are late (no arrow is drawn then). Late
+ * or not by the event's own presence count, whatever the zone draws: a zone of `hot_game` alone
+ * shares this read with every Playing now (#1493). Once late, the last answer is drawn for 15
+ * minutes from it; live or never heard, 5 minutes.
  */
 export async function readNowPlaying(
   kv: Kv,
   sources: Sources,
   tenant: string,
   nowMs: number,
-  botAsOf: number | null = null,
 ): Promise<{ view: Record<string, unknown> | null; changesAt: number | null }> {
+  const botAsOf = await readBotCounted(kv, "presence");
   const late = botAsOf !== null && freshnessOf(botAsOf, nowMs) !== "live";
-  const keepMs = late ? BOT_GONE_MS : undefined;
+  const keepMs = late ? BOT_GONE_MS : ANSWER_KEEP_MS;
   const stale = (await kv.get(playingStaleKey())) !== null;
   const { answer, fresh, kept, retryAt } = await keptRead<BotPlaying>(
     kv,
@@ -259,7 +261,10 @@ export async function readNowPlaying(
       // The mark goes before the read: a count that lands meanwhile marks it again.
       if (stale) await kv.del(playingStaleKey());
       const read = await sources.botPlaying(tenant);
-      return late && read?.available === false ? null : read;
+      // "Not available" (its client not ready, contracts/bot.md) is the gateway dropping, also in
+      // the 2 minutes before the count is late: a bot that does not answer, never an answer that
+      // empties one still drawn. Read under keptRead's claim, so what it sees is what is kept.
+      return read?.available === false && (await availableKept(kv, nowMs, keepMs)) ? null : read;
     },
     (kept) => stale || nowMs - kept.read_at >= BOT_KEEP_MS,
     nowMs,
@@ -267,10 +272,17 @@ export async function readNowPlaying(
   );
   const changesAt = keptChangesAt(kept, answer !== null, nowMs, BOT_KEEP_MS, retryAt, keepMs);
   if (answer === null || !answer.available) return { view: null, changesAt };
-  if (fresh) {
+  if (fresh && !late) {
     const games = Object.fromEntries(answer.games.map((g) => [keyOf(g), g.player_count]));
     await kv.addExpiring(playingHistoryKey(), JSON.stringify({ at: nowMs, games }), nowMs + HISTORY_MS); // prettier-ignore
   }
   const history = (await kv.live(playingHistoryKey(), nowMs)).map((m) => JSON.parse(m) as PlayingCount); // prettier-ignore
   return { view: playingView(answer.games, history, nowMs, answer.others_players), changesAt };
+}
+
+/** Whether the kept answer is an available one still drawn at `nowMs`. */
+async function availableKept(kv: Kv, nowMs: number, keepMs: number): Promise<boolean> {
+  const raw = await kv.get(playingReadKey());
+  const kept = raw === null ? null : (JSON.parse(raw) as Kept<BotPlaying>);
+  return kept?.answer?.available === true && nowMs - kept.answered_at <= keepMs;
 }

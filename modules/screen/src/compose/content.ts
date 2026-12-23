@@ -312,7 +312,7 @@ export async function contentFacts(
   }
   // The hot game names its players from its Playing now row (`names`).
   if (used.has("now_playing") || used.has("hot_game")) {
-    const playing = await readNowPlaying(deps.kv, deps.sources, ctx.tenant_id, nowMs, bot.asOf.presence); // prettier-ignore
+    const playing = await readNowPlaying(deps.kv, deps.sources, ctx.tenant_id, nowMs);
     facts.playing = playing.view;
     if (playing.changesAt !== null) changes.push(playing.changesAt);
   }
