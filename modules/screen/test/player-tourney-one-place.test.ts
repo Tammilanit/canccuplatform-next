@@ -61,7 +61,7 @@ describe("the standings of two tournaments", () => {
 
   it("skips any tournament's standings beside a Moments standings claim, which names none", () => {
     const { tournament_id: _, ...view } = board("t_a").view;
-    const claim: Choice = { key: "claim:mo_1", type: "leaderboard", template: null, view };
+    const claim: Choice = { key: "claim:mo_1", type: "leaderboard", template: null, dims: false, view };
     expect(railShows(board("t_b"), claim)).toBe("wifi");
   });
 });

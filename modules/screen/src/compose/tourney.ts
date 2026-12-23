@@ -85,6 +85,16 @@ const COVERS: Record<string, string[]> = {
 };
 
 /**
+ * What the phase covers. A heat's live phase shows its match, not the heats' progress, so the
+ * progress box keeps "Heat 1 done · heat 2 live" (#1495, D10); a bracket's shows its rounds.
+ */
+function coversOf(phase: NonNullable<TourneyFeed["phase"]>): string[] {
+  const covers = COVERS[phase.kind] ?? [];
+  const heat = phase.kind === "live" && phase.mode !== "bracket";
+  return heat ? covers.filter((t) => t !== "tournament_progress") : covers;
+}
+
+/**
  * The read while the tournament is on for the event (`tournament.enabled`, on by default), with a
  * catalogue game's cover where the tournament sends no art (tourney-art.ts; #1495, E9).
  */
@@ -258,7 +268,7 @@ export function tourneyClaim(facts: ZoneFacts, others: readonly Override[] = [])
     main_hero: (window || boxed) && !full,
     source_module: "tournament",
     source_ref: id,
-    covers: COVERS[phase.kind] ?? [],
+    covers: coversOf(phase),
     ...(typeof tournament?.id === "string" ? { covers_tournament: tournament.id } : {}),
   };
 }

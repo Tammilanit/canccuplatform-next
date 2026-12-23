@@ -20,8 +20,11 @@ const FEED: TourneyFeed = {
     hype: "live",
     purpose: "tournament_session",
     session: { id: "ts_1", name: "Demo Game 5v5", game: { id: "g_1", name: "Demo Game" }, starts_at: "2026-11-21T17:00:00Z", is_final: false, tournament: { id: "tn_demo", name: "Demo Cup" } }, // prettier-ignore
-    mode: "match",
-    match: { label: "Match 1", sides: [] },
+    mode: "bracket",
+    round: 1,
+    rounds: 2,
+    matches: [],
+    not_in_voice: [],
   },
   bracket: null,
   leaderboard: null,
