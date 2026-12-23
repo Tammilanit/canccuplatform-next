@@ -97,8 +97,9 @@ describe("a held shape on a portrait screen", () => {
 
 describe("a held layout with hand-set boxes on a portrait screen (U3 A)", () => {
   const facts = { now: new Date("2026-03-14T18:10:00Z"), timeZone: "UTC", origin: "https://demo.example", eventName: "Demo Event", logoUrl: null, agenda: { current: [], next: [] }, venue: null, ticker: { text: null, until: null, source: null } } as never; // prettier-ignore
-  const build = (layoutId: string, regions: Record<string, Record<string, unknown>>, portrait = true) =>
-    buildRegions({ zone: { key: "main", layoutId, regions }, windowLayoutId: null, themeLayouts: [], portrait, facts }); // prettier-ignore
+  type Settings = Record<string, Record<string, unknown>>;
+  const build = (layoutId: string, regions: Settings, portrait = true, regionsByLayout: Record<string, Settings> = {}) =>
+    buildRegions({ zone: { key: "main", layoutId, regions, regionsByLayout }, windowLayoutId: null, themeLayouts: [], portrait, facts }); // prettier-ignore
 
   it("keeps the layout's own grid and its boxes until the crew lets go, as a landscape screen does", () => {
     const hand = { hero: { area: { column: 1, row: 2, columns: 6, rows: 5 } }, rail: { widgets: [{ widget: "clock" }] } }; // prettier-ignore
@@ -106,7 +107,10 @@ describe("a held layout with hand-set boxes on a portrait screen (U3 A)", () => 
     expect(held.layout.id).toBe("dashboard");
     expect(held.regions).toEqual(build("dashboard", hand, false).regions);
     expect(held.regions.find((r) => r.id === "rail")?.widgets.map((w) => w.widget)).toEqual(["clock"]); // prettier-ignore
-    expect(build("pulse", { rail: { pin: { widget: "clock" } } }).layout.id).toBe("pulse");
+  });
+
+  it("draws Pulse on its side, as a zone saved without a layout drew it, whatever its boxes", () => {
+    expect(build("pulse", { rail: { pin: { widget: "clock" } } }).layout.id).toBe("pulse_portrait");
   });
 
   it("draws the 9:16 variant when no box is set by hand", () => {
@@ -114,5 +118,13 @@ describe("a held layout with hand-set boxes on a portrait screen (U3 A)", () => 
       "dashboard_portrait",
     );
     expect(build("pulse", {}).layout.id).toBe("pulse_portrait");
+  });
+
+  it("draws the 9:16 variant with the zone's own settings for it, hand-set boxes or not", () => {
+    const qr = { hero: { widgets: [{ widget: "checkin_qr" }] } };
+    expect(build("dashboard", qr).layout.id).toBe("dashboard");
+    const side = build("dashboard", qr, true, { dashboard_portrait: qr });
+    expect(side.layout.id).toBe("dashboard_portrait");
+    expect(side.regions.find((r) => r.id === "hero")?.widgets.map((w) => w.widget)).toEqual(["checkin_qr"]); // prettier-ignore
   });
 });

@@ -3,7 +3,7 @@
  * pure function of the zone, the layout and what the sources said, so every screen of a zone
  * gets the same answer and the rules are tested without a stack.
  */
-import { boxSettingsFor, handSetBoxes } from "./box-settings.js";
+import { boxSettingsFor } from "./box-settings.js";
 import { boxWidgets, placedBoxes } from "./boxes.js";
 import { jumpAt } from "./director.js";
 import { chooseLayout, roleOf, unitsWide } from "./layouts.js";
@@ -371,7 +371,7 @@ export function buildRegions(given: BuildInput): { layout: Layout; regions: Regi
     portrait: given.portrait,
     heroSeconds: given.facts.times?.hero_turn_seconds,
     shapeId: given.shapeId,
-    handSet: (id) => handSetBoxes(boxSettingsFor(given.zone, { id })).length > 0,
+    settingsOf: (id) => boxSettingsFor(given.zone, { id }),
   });
   // From here on `zone.regions` are the drawn layout's own settings (#923 D2).
   const input = { ...given, zone: { ...given.zone, regions: boxSettingsFor(given.zone, layout) } };

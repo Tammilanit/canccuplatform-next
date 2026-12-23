@@ -4,6 +4,7 @@
  * used while the theme has none of that id.
  */
 import { HEADER, HERO, RAIL, TICKER, VENUE_RAIL, at, landscape, w } from "./layout-parts.js";
+import { handSetBoxes } from "./box-settings.js";
 import { LIVING, SHAPES, isShape, livingBuiltIns } from "./layouts-living.js";
 import { DEFAULT_TIMES } from "./times.js";
 
@@ -147,8 +148,8 @@ export function chooseLayout(opts: {
   heroSeconds?: number | undefined;
   /** The shape a `living` id draws (living.ts); absent: One big, as `null` drew. */
   shapeId?: string | undefined;
-  /** Whether the zone's settings for a layout id set a box by hand (box-settings.ts). */
-  handSet?: (id: string) => boolean;
+  /** The zone's box settings for a layout id (box-settings.ts); absent: none. */
+  settingsOf?: (id: string) => Record<string, Record<string, unknown>>;
 }): Layout {
   const own = builtInLayouts(opts.heroSeconds);
   const orientation = opts.portrait ? "portrait" : "landscape";
@@ -156,11 +157,16 @@ export function chooseLayout(opts: {
   const shaped = (id: string | null): string | null =>
     id !== LIVING ? id : isShape(opts.shapeId) ? SHAPES[opts.shapeId][orientation] : null;
   // A held built-in shape draws its own 9:16 variant on a portrait screen, as a living one does,
-  // unless a box of it is set by hand: those boxes stay until the crew lets go (U3 A).
+  // unless a box of it is set by hand and the zone has no settings of its own for the variant:
+  // those boxes stay until the crew lets go (U3 A). Pulse always turns: the change-over holds a
+  // zone saved without a layout on it, which drew the 9:16 Pulse, and a 16:9 Pulse on its side
+  // is under the type floor.
   const sideways = (id: string | null): string | null => {
     const shape = Object.values(SHAPES).find((s) => s.landscape === id);
-    const kept = id === null || opts.themeLayouts.some((l) => l.id === id) || opts.handSet?.(id) === true; // prettier-ignore
-    return opts.portrait && shape !== undefined && !kept ? shape.portrait : id;
+    if (!opts.portrait || id === null || shape === undefined) return id;
+    const set = opts.settingsOf ?? (() => ({}));
+    const byHand = id !== "pulse" && handSetBoxes(set(id)).length > 0 && Object.keys(set(shape.portrait)).length === 0; // prettier-ignore
+    return opts.themeLayouts.some((l) => l.id === id) || byHand ? id : shape.portrait;
   };
   const find = (given: string | null): Layout | undefined => {
     const id = sideways(shaped(given));
