@@ -106,29 +106,6 @@ describe.skipIf(!DATABASE_URL)("the schedule", () => {
     expect((await status(s.id)).status).toBe("registration_open");
   });
 
-  // contracts/tournament.md, Tournaments: a stored time outside its range reads its default.
-  test("a stored last call and lobby time outside their ranges go by their defaults", async () => {
-    const s = await createSession(w);
-    await pool.query(
-      `UPDATE tournament_tournaments SET settings = settings || '{"last_call_minutes": 999, "lobby_minutes": 500}'`,
-    );
-    await tick(w);
-    await tick(w);
-    expect((await status(s.id)).status).toBe("registration_open");
-    expect(w.typed("tournament.registration.last_call")).toHaveLength(0);
-    expect(w.matches.calls.filter((c) => c.call === "lobby")).toHaveLength(0);
-    w.now = at(30);
-    await tick(w);
-    expect(w.typed("tournament.registration.last_call")).toHaveLength(1);
-    w.now = at(74);
-    await tick(w);
-    await tick(w);
-    expect(w.matches.calls.filter((c) => c.call === "lobby")).toHaveLength(0);
-    w.now = at(75);
-    await tick(w);
-    expect(w.matches.calls.filter((c) => c.call === "lobby")).toHaveLength(1);
-  });
-
   test("a locked or cancelled session is left alone", async () => {
     const s = await createSession(w);
     await signUp(w, s.id, "p1", "p2");

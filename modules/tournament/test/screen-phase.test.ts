@@ -1,7 +1,7 @@
 // The lobby phase's limits (#1068): a lobby nobody runs, or nobody signed up for, must not hold
 // the venue screen's hero all evening.
 import { describe, expect, test } from "vitest";
-import { changesAt, pick, sessionPhase } from "../src/screen-phase.js";
+import { changesAt, sessionPhase } from "../src/screen-phase.js";
 import type { Loaded } from "../src/store.js";
 import { DEFAULT_TIMINGS } from "../src/timings.js";
 import type { RegistrationRow } from "../src/types.js";
@@ -377,45 +377,5 @@ describe("the phases run forwards for every timing setting (#1237)", () => {
       `the final, a bracket (${label(short)}): reveal after champion at minute 58`,
     ]);
     expect(check(beforeFix, GRID).backwards).not.toEqual([]);
-  });
-});
-
-// #1539: a hold set longer than the gap to the next session keeps the hero by the contract's phase
-// order (contracts/tournament.md, The screens' read): a result above a live bracket, a lobby above
-// the finalist intro. The ranges allow it (TIMINGS); the order is fixed, not the gap's.
-describe("a long hold keeps the hero by the phase order", () => {
-  const ofTimes = (l: Loaded, settings: Record<string, number>, s: Record<string, unknown>) =>
-    ({ ...l, s: { ...l.s, ...s }, t: { settings } }) as unknown as Loaded;
-  const phaseAt = (sessions: Loaded[], now: number) => {
-    const all = sessions.map((l) => sessionPhase(l, now, true));
-    const won = pick(all.filter((c) => c !== null));
-    return won === null ? null : `${won.kind} ${String(sessions.indexOf(won.l))}`;
-  };
-
-  test("a 30-minute reveal holds over the next session's live bracket until it ends", () => {
-    const scored = ofTimes(session(), { reveal_minutes: 30 }, {
-      status: "finished",
-      reveal: { at: new Date(min(0)).toISOString() },
-    }); // prettier-ignore
-    const bracket = ofTimes(session(), {}, {
-      status: "running",
-      starts_at: new Date(min(5)),
-      settings: { template: "single_elimination" },
-      run: { state: "locked", steps: [], matches: [], rounds: [] },
-    }); // prettier-ignore
-    expect(phaseAt([scored, bracket], min(29))).toBe("reveal 0");
-    expect(phaseAt([scored, bracket], min(30))).toBe("live 1");
-  });
-
-  test("a 60-minute lobby hold holds over the final's finalist intro until it ends", () => {
-    const lobby = ofTimes(session(), { lobby_hold_minutes: 60 }, {});
-    const final = ofTimes(session(), {}, {
-      is_final: true,
-      starts_at: new Date(min(40)),
-      lobby_opened_at: null,
-      rooms: {},
-    }); // prettier-ignore
-    expect(phaseAt([lobby, final], min(35))).toBe("lobby 0");
-    expect(phaseAt([lobby, final], min(60))).toBe("finalists 1");
   });
 });

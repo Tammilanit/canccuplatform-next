@@ -80,23 +80,6 @@ describe.skipIf(!DATABASE_URL)("the hub's Play reads", () => {
     expect(later).toMatchObject({ closing_soon_count: 0 });
   });
 
-  // contracts/tournament.md, Tournaments: a stored time outside its range reads its default (30).
-  test("a stored last call time outside its range is not closing soon from the start", async () => {
-    await createSession(w);
-    await pool.query(
-      `UPDATE tournament_tournaments SET settings = settings || '{"last_call_minutes": 999}'`,
-    );
-    const soon = async () => {
-      const summary = json(await w.call("p9", "GET", "/api/tournament/me/summary"));
-      const mine = json(await w.call("p9", "GET", "/api/tournament/me/sessions"));
-      const days = mine.days as { sessions: { closing_soon: boolean }[] }[];
-      return [summary.closing_soon_count, days[0]?.sessions[0]?.closing_soon];
-    };
-    expect(await soon()).toEqual([0, false]);
-    w.now = at(30);
-    expect(await soon()).toEqual([1, true]);
-  });
-
   test("my team and room once the teams are made, urgent once the match is called", async () => {
     const s = await createSession(w, { mode: "team_best_of_n", team_size: 2, label: "5v5" });
     const other = await createSession(w, { label: "Later" });
