@@ -3,7 +3,7 @@
 // one queue, every item kept, the codec (D30 C) and the per-event storage.
 import type pg from "pg";
 import sharp from "sharp";
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { processClips } from "../src/footage-clips.js";
 import {
   DATABASE_URL,
@@ -294,7 +294,8 @@ describe.skipIf(!DATABASE_URL)("footage", () => {
     expect(del.statusCode).toBe(204);
     expect([200, 404]).toContain(approve.statusCode);
     expect((await w.call("mika", "GET", a.url ?? "")).statusCode).toBe(404);
-    expect(w.reserved).toBe(0);
+    // The delete gives the bytes back after its answer is sent (idempotent() replies), not before.
+    await vi.waitFor(() => expect(w.reserved).toBe(0));
     expect((await w.call("mika", "DELETE", `/api/tournament/footage/${a.id}`)).statusCode).toBe(
       404,
     );
