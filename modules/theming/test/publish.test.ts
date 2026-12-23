@@ -87,6 +87,8 @@ describe.skipIf(!DATABASE_URL)("theming publish and revisions", () => {
         Record<string, unknown> & { tokens: { colors: Record<string, string> } }
       >();
       expect(current.revision).toBe(1);
+      // The manifest's name, as the Event page's Look shows it (#1522).
+      expect(current.name).toBe("Default");
       expect(current.tokens.colors.accent).toBe("#fbbf24");
       const css = await get(h, current.tokens_css_url as string);
       expect([css.statusCode, css.body.includes("--lanstage-color-accent: #fbbf24;")]).toEqual([

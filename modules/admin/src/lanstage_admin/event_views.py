@@ -218,18 +218,26 @@ def series(data: EventData) -> str:
 
 
 def event_view(session: Session, data: EventData, retry: Retry | None = None) -> str:
-    return "".join(
-        (
-            basics(session, data, retry),
-            language_section(session, data, retry),
-            venue_section(session, data, retry),
-            look_section(),
-            web(data),
-            access(session, data, retry),
-            modules(session, data, retry),
-            organisers(session, data, retry),
-            storage_section(session, data, retry),
-            privacy(data),
-            series(data),
-        )
+    """Sheet 07's order (#1522): what an organiser looks at first in two columns on a PC (A),
+    the rest below, one column on a phone (B). Each column is its own block, so the page reads,
+    tabs and stacks down the left column before the right one."""
+    left = (
+        basics(session, data, retry),
+        language_section(session, data, retry),
+        venue_section(session, data, retry),
+    )
+    right = (look_section(data), access(session, data, retry))
+    rest = (
+        web(data),
+        modules(session, data, retry),
+        organisers(session, data, retry),
+        storage_section(session, data, retry),
+        privacy(data),
+        series(data),
+    )
+    return (
+        '<div class="lanstage-event__columns">'
+        f'<div class="lanstage-event__column">{"".join(left)}</div>'
+        f'<div class="lanstage-event__column">{"".join(right)}</div></div>'
+        f'<div class="lanstage-event__rest">{"".join(rest)}</div>'
     )

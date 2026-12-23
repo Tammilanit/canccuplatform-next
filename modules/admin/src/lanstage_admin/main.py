@@ -50,7 +50,7 @@ from .declarations import load_declarations
 from .dev_sign_in import DevSignIn
 from .dev_sign_in_db import PgDevStore
 from .discord import Discord
-from .event_owners import ScreenApi, TenantsApi
+from .event_owners import ScreenApi, TenantsApi, ThemingApi
 from .fix_actions import FixActions
 from .fix_clients import FixClients
 from .fix_db import PgFixStore
@@ -136,6 +136,13 @@ def screen_api(identity: ServiceIdentity) -> ScreenApi | None:
     screens did not answer."""
     url = os.environ.get("LANSTAGE_SCREEN_URL", "").strip()
     return ScreenApi(url, httpx.AsyncClient(timeout=5.0), identity) if url else None
+
+
+def theming_api() -> ThemingApi | None:
+    """The event's theme for the Event page's Look (#1522); without LANSTAGE_THEMING_URL the Look
+    says the theme did not answer."""
+    url = os.environ.get("LANSTAGE_THEMING_URL", "").strip()
+    return ThemingApi(url, httpx.AsyncClient(timeout=5.0)) if url else None
 
 
 def parts_api(identity: ServiceIdentity) -> PartsApi:
@@ -328,6 +335,7 @@ async def serve() -> None:
         identity=identity,
         viewer=rights.session,
         tenants_api=TenantsApi(tenants_url(), httpx.AsyncClient(timeout=5.0)),
+        theming_api=theming_api(),
         parts_api=parts_api(identity),
         dev=None
         if dev_store is None

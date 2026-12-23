@@ -77,6 +77,7 @@ describe.skipIf(!DATABASE_URL)("a preview key to the draft", () => {
     const theme = res.json<Record<string, unknown>>();
     expect(theme).toMatchObject({
       revision: null,
+      name: "Default",
       tokens: { colors: { primary: "#ff9a3c" } },
       tokens_css_url: `/theming/preview/${key}/tokens.css?v=${version}`,
       layouts: [],

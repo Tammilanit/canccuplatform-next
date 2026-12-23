@@ -18,6 +18,8 @@ export const SERVED = "/theming/a/";
 
 export interface ResolvedTheme {
   revision: number | null;
+  /** The manifest's name, when it has one: the Event page's Look names the theme by it (#1522). */
+  name?: string;
   published_at?: string;
   theming_version: number;
   tokens: Tokens;
@@ -100,6 +102,7 @@ function fromRevision(
 ): ResolvedTheme {
   return {
     revision: row.revision,
+    ...(typeof row.manifest.name === "string" ? { name: row.manifest.name } : {}),
     published_at: row.published_at.toISOString(),
     theming_version: THEMING_VERSION,
     tokens: row.tokens,

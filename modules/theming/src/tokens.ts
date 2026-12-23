@@ -8,7 +8,7 @@ import {
   resolveTheme,
 } from "@lanstage/ui";
 import type { FontToken, MotionStyle } from "@lanstage/ui";
-import { brandTokens } from "./brand.js";
+import { brandTokens, oklch } from "./brand.js";
 import type { Brand } from "./brand.js";
 import { isObject } from "./checks.js";
 import type { Manifest } from "./checks.js";
@@ -129,7 +129,17 @@ export function tokensCss(
   const lines = Object.entries(tokenVars(tokens, extraVars, boxOpacity)).map(
     ([name, value]) => `  ${name}: ${value};`,
   );
+  lines.push(`  color-scheme: ${schemeOf(tokens.colors.background)};`);
   return [`:root {\n${lines.join("\n")}\n}\n`, ...fontFaces].join("\n");
+}
+
+/**
+ * `dark` or `light` by the background's OKLCH lightness: the browser's own controls (a date
+ * field's calendar icon and picker, scrollbars) then draw in the theme's scheme (#1522). Read from
+ * the colour rather than the brand's `scheme`, so an advanced theme without a brand gets it too.
+ */
+function schemeOf(background: string | undefined): "dark" | "light" {
+  return background !== undefined && oklch(background.slice(0, 7))[0] >= 0.6 ? "light" : "dark";
 }
 
 function tokenVars(

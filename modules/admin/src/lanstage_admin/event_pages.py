@@ -25,7 +25,7 @@ from starlette.routing import Route
 from .access_pages import ACCESS_SETTINGS
 from .auth_routes import Need
 from .event_language import language_routes, read_language
-from .event_owners import TenantsApi
+from .event_owners import TenantsApi, ThemingApi
 from .event_storage import TARGET, storage_routes
 from .event_venue import PLAN, wifi_rows
 from .event_views import EVENT, event_view
@@ -84,9 +84,11 @@ def event_routes(
     parts: PartsApi | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     service: Service | None = None,
+    theming: ThemingApi | None = None,
 ) -> list[Route]:
     """`users` lists admin's people with their roles (auth.users); `parts` reads how each part is
-    doing, for the Modules card (#745); `service` holds admin's own settings, the language's."""
+    doing, for the Modules card (#745); `service` holds admin's own settings, the language's;
+    `theming` reads the event's theme for the Look (#1522)."""
 
     async def people() -> list[tuple[str, str]]:
         """Who may be the event's contact person: everyone with a role (#782, Q4)."""
@@ -102,9 +104,10 @@ def event_routes(
     async def read_all(request: Request) -> EventData:
         owner = tenants()
         ctx = getattr(request.state, "tenant", None)
-        tenant, reads, *rest = await asyncio.gather(
+        tenant, reads, theme, *rest = await asyncio.gather(
             owner.read(request),
             parts.read(ctx["tenant_id"]) if parts and ctx else _none(),
+            theming.current(request) if theming else _none(),
             *(owner.read_status(request, path) for path in READS.values()),
         )
         got = {key: answer for key, (answer, _) in zip(READS, rest, strict=True)}
@@ -128,6 +131,7 @@ def event_routes(
             parts=reads,
             now=clock(),
             language=await read_language(service),
+            theme=theme,
         )
 
     async def show(

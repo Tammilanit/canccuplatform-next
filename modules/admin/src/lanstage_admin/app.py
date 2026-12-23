@@ -36,7 +36,7 @@ from .alert_webhook_page import webhook_page_routes
 from .auth import Auth
 from .auth_routes import Authorize, OnEvent, OriginCheck, Viewer, auth_routes
 from .dev_sign_in import DevSignIn, dev_routes
-from .event_owners import TenantsApi
+from .event_owners import TenantsApi, ThemingApi
 from .event_pages import event_routes
 from .event_zone import KEY as ZONE_KEY
 from .event_zone import MODULE as ZONE_MODULE
@@ -80,13 +80,15 @@ def create_app(
     identity: ServiceIdentity,
     viewer: Viewer | None = None,
     tenants_api: TenantsApi | None = None,
+    theming_api: ThemingApi | None = None,
     dev: DevSignIn | None = None,
     alerts: AlertEngine | None = None,
     fixes: FixActions | None = None,
     parts_api: PartsApi | None = None,
 ) -> Starlette:
     """`viewer` reads a cookie's session as the kit does, for pages that need no right; without
-    it, admin's own sessions. `tenants_api` reads and saves Event access as the person."""
+    it, admin's own sessions. `tenants_api` reads and saves Event access as the person;
+    `theming_api` reads the event's theme for the Event page's Look."""
 
     zone = EventZone(tenants_api)
     if alerts is None:  # tests that need no alerts: an engine that asks no other module
@@ -339,6 +341,7 @@ def create_app(
                 parts_api,
                 alerts.clock,
                 service=service,
+                theming=theming_api,
             ),
         ]
     )

@@ -61,6 +61,13 @@ describe("tokens", () => {
     expect(css.match(/--lanstage-/g)).toHaveLength(11 + 4 + 4 + 2 + 1);
   });
 
+  it("sets the browser's own controls to the background's scheme (#1522)", () => {
+    // A date field's calendar icon and picker: light on a dark ground, dark on a light one.
+    expect(tokensCss(platformTokens())).toContain("  color-scheme: dark;\n");
+    const daylight = fillTokens({ colors: { background: "#f6f7fb", text: "#14161f" } });
+    expect(tokensCss(daylight)).toContain("  color-scheme: light;\n");
+  });
+
   it("writes the motion style's factors (contracts/theming.md, Motion vocabulary)", () => {
     const css = (motion_style: unknown) => tokensCss({ ...platformTokens(), motion_style });
     expect(css({ speed: "slower", intensity: "strong" })).toContain(

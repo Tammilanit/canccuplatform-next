@@ -87,6 +87,7 @@ async function resolvedDraft(
   const draftKey = (rows[0] as { draft_key: string }).draft_key;
   return {
     revision: null,
+    ...(typeof m.name === "string" ? { name: m.name } : {}),
     theming_version: THEMING_VERSION,
     tokens,
     tokens_css_url: `${base}tokens.css${v}`,
