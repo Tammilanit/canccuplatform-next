@@ -1,7 +1,8 @@
 /*
  * A late box's "as of 19:40" (#1493; as-of.ts; mockup 11, panel 1): at the type scale's meta step
- * (type-scale-roles.css) in the body face, never the heading's capitals, muted as a box's subtitle
- * is; the whole box is dimmed already (screen.css, `lanstage-is-stale`). On the heading's line at
+ * (type-scale-roles.css) in the body face, never the heading's capitals, in the theme's warning
+ * colour and the one thing in the box not dimmed (screen.css, `lanstage-is-stale`), so the hall
+ * sees at a glance that the numbers are old (the PO, #1493). On the heading's line at
  * the box's right, where Top games' window and Playing now's count stand (games.css,
  * games-banner.css), which it stands in for while the numbers are late. In a graph's head it is
  * the line's last item. In `lanstage-base`, so a theme restyles it.
@@ -13,7 +14,7 @@
     letter-spacing: normal;
     text-transform: none;
     white-space: nowrap;
-    color: var(--lanstage-color-text-muted);
+    color: var(--lanstage-color-status-degraded);
   }
 
   .lanstage-widget > .lanstage-widget__as-of {

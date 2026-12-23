@@ -157,8 +157,29 @@
     transition: opacity 400ms linear;
   }
 
-  /* Before the slot rules, which match as strongly: a stale widget still fades in and out. */
-  .lanstage-widget.lanstage-is-stale {
+  /*
+   * Before the slot rules, which match as strongly: a stale widget still fades in and out. A late
+   * box (as-of.css, #1493) dims what it holds but its "as of", the one thing the hall must read at
+   * a glance (mockup 11, panel 1): its ground stays, as the mockup draws it, so the box itself is
+   * not see-through (packages/ui's `lanstage-is-stale` would make it so). `:where` keeps these no
+   * stronger than the slot rules.
+   */
+  .lanstage-widget.lanstage-is-stale:where(:has(.lanstage-widget__as-of)) {
+    opacity: 1;
+  }
+
+  .lanstage-widget.lanstage-is-stale:where(:not(:has(.lanstage-widget__as-of))),
+  .lanstage-widget.lanstage-is-stale:where(:has(.lanstage-widget__as-of))
+    > :where(
+      :not(
+        .lanstage-widget__as-of,
+        .lanstage-widget__art,
+        .lanstage-widget__head:has(> .lanstage-widget__as-of)
+      )
+    ),
+  .lanstage-widget.lanstage-is-stale
+    > :where(.lanstage-widget__head:has(> .lanstage-widget__as-of))
+    > :where(:not(.lanstage-widget__as-of)) {
     opacity: 0.7;
   }
 

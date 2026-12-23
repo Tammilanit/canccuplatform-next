@@ -2,11 +2,12 @@
 /**
  * A late box's "as of 19:40" (#1493, E1; mockup 11, panel 1) in Chromium: on the heading's line at
  * the box's right, clear of the heading, in place of the box's subtitle, readable across a hall
- * (at least 2.5 % of the screen's short side, the readability rule) and inside its box, dimmed.
+ * (at least 2.5 % of the screen's short side, the readability rule) and inside its box; the box's
+ * values dimmed, the mark alone not, in the theme's warning colour (the PO, mockup 11).
  */
 import { readFile } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
-import { bundle, draw, launch, screenPage, tick } from "./player-browser.js";
+import { bundle, draw, entrancesDone, launch, screenPage, tick } from "./player-browser.js";
 
 const STATES = JSON.parse(
   await readFile(new URL("fixtures/pulse-states.json", import.meta.url), "utf8"),
@@ -40,7 +41,16 @@ describe.skipIf(browser === undefined)("a late box in Chromium", () => {
       try {
         await draw(page, state);
         await tick(page, 0);
+        await entrancesDone(page);
         const m = await page.$eval(`.lanstage-region--rail .lanstage-widget--${type}`, (box) => {
+          const opacityIn = (el: Element, top: Element): number => {
+            let o = 1;
+            for (let n: Element | null = el; n !== null; n = n.parentElement) {
+              o *= parseFloat(getComputedStyle(n).opacity);
+              if (n === top) break;
+            }
+            return o;
+          };
           const mark = box.querySelector(".lanstage-widget__as-of");
           const title = box.querySelector(".lanstage-widget__title");
           if (mark === null || title === null) return null;
@@ -64,6 +74,18 @@ describe.skipIf(browser === undefined)("a late box in Chromium", () => {
             dimmed:
               box.closest(".lanstage-is-stale") !== null ||
               box.classList.contains("lanstage-is-stale"),
+            // How see-through each is, from itself up to the box: the box's own fade aside.
+            markOpacity: opacityIn(mark, box),
+            titleOpacity: opacityIn(title, box),
+            color: getComputedStyle(mark).color,
+            warning: (() => {
+              const probe = document.createElement("span");
+              probe.style.color = "var(--lanstage-color-status-degraded)";
+              box.append(probe);
+              const c = getComputedStyle(probe).color;
+              probe.remove();
+              return c;
+            })(),
           };
         });
         expect(m).toMatchObject({
@@ -71,7 +93,10 @@ describe.skipIf(browser === undefined)("a late box in Chromium", () => {
           inside: true,
           sameLine: true,
           dimmed: true,
+          markOpacity: 1,
         });
+        expect(m?.titleOpacity).toBeLessThan(0.8);
+        expect(m?.color).toBe(m?.warning);
         expect(m?.size).toBeGreaterThanOrEqual(0.025 * 1080);
       } finally {
         await page.close();
