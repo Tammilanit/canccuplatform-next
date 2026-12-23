@@ -85,4 +85,10 @@ export function guardChecks({ check, plan, summary }) {
     assert.doesNotMatch(all, /Left to the nightly run/);
     assert.doesNotMatch(summary("pull_request", plan({ event: "pull_request", paths: ["modules/hello/x.ts"] })), /Guard/);
   }); // prettier-ignore
+  check("the summary leaves nothing to the nightly run when a pull request touches every theme", () => {
+    const paths = ["level-up", "esports", "arcade", "cozy-lan", "daylight", "terminal"].map((t) => `events/demo/themes/${t}/theme.json`);
+    const every = summary("pull_request", plan({ event: "pull_request", paths }));
+    assert.match(every, /Guard and fit sweep: /);
+    assert.doesNotMatch(every, /Left to the nightly run/);
+  }); // prettier-ignore
 }

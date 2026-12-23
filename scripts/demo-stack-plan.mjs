@@ -214,7 +214,8 @@ function guardLines(out) {
   return [
     "",
     `Guard and fit sweep: ${themes.join(", ")}.`,
-    `Left to the nightly run: the guard and the fit sweep in ${rest.join(", ")}.`,
+    // A pull request that touches every theme leaves none (#1541).
+    ...(rest.length ? [`Left to the nightly run: the guard and the fit sweep in ${rest.join(", ")}.`] : []),
   ];
 }
 
