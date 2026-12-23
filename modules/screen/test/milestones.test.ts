@@ -161,7 +161,7 @@ describe.skipIf(!DATABASE_URL)("the milestones an event reached", () => {
   it("cheers the game with the most players and the people in voice from the live counts (#1497)", async () => {
     const { facts } = await live("eta");
     expect(facts.milestone).toMatchObject({ kind: "game", value: 20, text: "20 of us in Demo Racer" }); // prettier-ignore
-    expect((await kept("eta")).rows.map((r: { value: number }) => r.value)).toEqual([10, 10, 20]);
+    expect((await kept("eta")).rows.map((r) => r.value)).toEqual([10, 10, 20]);
   });
 
   it("keeps no mark of a kind switched off (#1497)", async () => {

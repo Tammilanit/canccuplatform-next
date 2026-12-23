@@ -97,10 +97,10 @@ const hhmm = (at: Date, timeZone: string): string =>
   new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(at); // prettier-ignore
 
 /**
- * The arrows, places moved and tags (`new`, `rising`), which say what changes now: a late box
- * says nothing of that.
+ * The arrows, places moved, tags (`new`, `rising`) and marks (BUSY and the rush, live-marks.ts),
+ * which say what changes now: a late box says nothing of that.
  */
-const ARROWS = new Set(["trend", "move", "moved", "tag"]);
+const ARROWS = new Set(["trend", "move", "moved", "tag", "busy", "rush"]);
 
 function withoutArrows(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withoutArrows);

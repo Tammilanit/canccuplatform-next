@@ -6,6 +6,8 @@
 import { holdsOf } from "./arc.js";
 import { milestoneHoldMs } from "./times.js";
 import { milestoneTurn, withMilestone } from "./milestone-full.js";
+import { milestoneKindsOf } from "./milestones.js";
+import { marksOf } from "./live-marks.js";
 import { tickerLook } from "../ticker/look.js";
 import type { TickerLook, TickerSpeed } from "../ticker/look.js";
 import type { Smoothness } from "../zone-input.js";
@@ -218,7 +220,8 @@ export async function composeZone(
     scene: read.told.scene,
     hype: read.told.hype,
   });
-  const holds = holdsOf((key, fallback) => deps.settings.get(key, fallback));
+  const get = (key: string, fallback: number | boolean) => deps.settings.get(key, fallback);
+  const holds = holdsOf(get);
   const facts: ZoneFacts = {
     now: at,
     timeZone: ctx.time_zone,
@@ -287,7 +290,8 @@ export async function composeZone(
   const lineUsed = used.has("agenda_timeline") || used.has("agenda_now");
   if (lineUsed) facts.timelineFrom = windowFrom(at.getTime(), ctx.time_zone);
   // A preview writes nothing (README, Composed state; #960): its views must not move the live ones.
-  const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime(), !previewLook, holds.popMs, milestoneHoldMs(display.times)); // prettier-ignore
+  const switches = { marks: marksOf(get), milestoneKinds: milestoneKindsOf(get) };
+  const content = await contentFacts(deps, ctx, zoneKey, used, photoProps(entries), real.getTime(), !previewLook, holds.popMs, milestoneHoldMs(display.times), switches); // prettier-ignore
   if (Object.keys(content.facts).length > 0) {
     Object.assign(facts, content.facts);
     views = { landscape: build(false), portrait: build(true) };

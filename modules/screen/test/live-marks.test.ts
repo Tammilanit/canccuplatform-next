@@ -97,8 +97,10 @@ describe("+12 in 10 min on Right now", () => {
     // 90 a quarter of an hour ago, then a slow climb: within 10 minutes the rise is 3.
     const slow = [90, ...Array<number>(12).fill(100), 101, 102, 103];
     expect(rushOf(counts(slow), T0, RUSH)).toBeNull();
-    expect(rushOf(counts([90, 100, 103]), T0, { people: 5, minutes: 1 })).toBeNull();
-    expect(rushOf(counts([90, 100, 103]), T0, { people: 5, minutes: 2 })?.view.text).toBe("+13 in 2 min"); // prettier-ignore
+    // 90 five minutes ago: a rush in 5 minutes, none in 1.
+    const jump = counts([90, 100, 100, 100, 100, 103]);
+    expect(rushOf(jump, T0, { people: 5, minutes: 1 })).toBeNull();
+    expect(rushOf(jump, T0, { people: 5, minutes: 5 })?.view.text).toBe("+13 in 5 min");
   });
 
   it("never fires after a Discord outage: counts across a gap are not compared", () => {

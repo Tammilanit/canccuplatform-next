@@ -107,7 +107,8 @@ describe("a milestone reached by the bot's counts", () => {
     await w.counted("presence", T0);
     await w.presence(T0, 120);
     await w.build(["milestone"]);
-    expect(w.inserts).toEqual([[["online", "online"], [50, 100], new Date(T0)]]);
+    // The 10 in voice of the same count reach that milestone too (#1497).
+    expect(w.inserts).toEqual([[["online", "online", "in_voice"], [50, 100, 10], [null, null, null], new Date(T0)]]); // prettier-ignore
   });
 
   it("is never reached by a late count past a mark", async () => {
