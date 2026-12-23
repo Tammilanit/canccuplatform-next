@@ -93,6 +93,32 @@ async def test_invalid_answers_on_the_rest_side_pause_the_whole_client() -> None
     await client.stop()
 
 
+async def test_a_paused_or_rate_limited_client_keeps_its_gateway_ready() -> None:
+    """#1507: the REST side's pause or a global 429 says nothing about the gateway, whose live
+    state the minute counts read (contracts/bot.md, Counts: "While Discord is out")."""
+    fake = FakeDiscord()
+    app = app_of(fake)
+    client, _ = make(fake, app.id, app.token, breaker_threshold=2)
+    assert client.gateway_ready is False
+    await client.start()
+    await until(lambda: client.status["status"] == "ready", "ready")
+    assert client.gateway_ready is True
+    client.rest.rate_limited = True
+    client._changed()
+    assert client.status["status"] == "rate_limited"
+    assert client.gateway_ready is True
+    client.rest.rate_limited = False
+    fake.fail_next(403, times=2)
+    for _ in range(2):
+        try:
+            await client.rest.request("GET", "/users/@me", tenant="ev-a")
+        except Exception:
+            pass
+    assert client.status["status"] == "paused"
+    assert client.gateway_ready is True
+    await client.stop()
+
+
 async def test_a_token_dead_on_rest_stops_the_gateway_too() -> None:
     fake = FakeDiscord()
     app = app_of(fake)
