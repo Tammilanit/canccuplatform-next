@@ -242,6 +242,7 @@ export async function composeZone(
     tourney,
     holds,
     times: display.times,
+    ...(preview.sample === true ? { sample: true } : {}),
   };
   const fed = read.claims.filter((o) => foodOn || !isFood(o));
   const claims = withTourney(fed.map((o) => foodClaim(o, facts)), facts); // prettier-ignore

@@ -9,6 +9,7 @@ import { headerChips } from "./chips.js";
 import { foodView } from "./food-view.js";
 import { timelineFields } from "./timeline.js";
 import type { ZoneFacts } from "./facts.js";
+import { sampleFields } from "./sample.js";
 import type { Props } from "./layouts.js";
 import { wallKey, wallSettings } from "./photos.js";
 import { tourneyFields } from "./tourney.js";
@@ -339,11 +340,13 @@ export function viewOf(
   embed: string | null = null,
   unitsWide = SCREEN_UNITS_WIDE,
 ): View {
-  const found = freshFields(type, fields(type, props, facts, embed, unitsWide), facts);
+  const real = freshFields(type, fields(type, props, facts, embed, unitsWide), facts);
+  // Studio's sample preview (#1498) fills only what would be empty: real numbers stay unmarked.
+  const found = real ?? (facts.sample === true ? sampleFields(type, props, facts, unitsWide) : null); // prettier-ignore
   return {
     ...(found ?? {}),
     qr: found === null ? null : qrFor(type, props, facts),
-    stale: isStale(type, facts) || (found !== null && isLate(type, facts)),
+    stale: isStale(type, facts) || (real !== null && isLate(type, facts)),
     empty: found === null,
   };
 }

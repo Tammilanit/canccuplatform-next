@@ -18,6 +18,8 @@ export interface PreviewLook {
    * order would show before it is saved (contracts/screen.md, Preview); the zone keeps its own.
    */
   ranks?: Readonly<Record<string, number>>;
+  /** Studio's zone preview alone (#1498): the bot's empty boxes drawn with sample data (sample.ts). */
+  sample?: boolean;
 }
 
 /** The draft behind a preview key: drawn, `gone` (the key no longer resolves), or not read. */
