@@ -3,43 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fadeMs } from "../src/smoothness.js";
 import { Screen } from "../src/screen.js";
 import { applyPatch } from "../src/state.js";
-import type { Region, ScreenState } from "../src/state.js";
-import { screenState } from "./fake.js";
+import type { ScreenState } from "../src/state.js";
+import { SCREEN_T0, region, state, widget } from "./fake.js";
 
-const T0 = Date.parse("2026-03-14T18:00:00Z");
-
-const widget = (type: string, view: Record<string, unknown> = {}, dwell = 5) => ({
-  widget: type,
-  template: null,
-  dwell_seconds: dwell,
-  view: { qr: null, stale: false, empty: false, ...view },
-});
-
-function region(id: string, over: Partial<Region> = {}): Region {
-  return {
-    id,
-    role: id,
-    area: { column: 1, row: 1, columns: 12, rows: 1 },
-    layer: 0,
-    rotation: "sequence",
-    order: [0],
-    cycle_started_at: new Date(T0).toISOString(),
-    idle: "logo",
-    idle_view: null,
-    widgets: [widget("ticker", { text: "Hello" })],
-    claim: null,
-    ...over,
-  };
-}
-
-function state(regions: Region[], over: Partial<ScreenState> = {}): ScreenState {
-  return screenState({
-    layout: { id: "pulse", aspect: "16:9", grid: { columns: 12, rows: 12 } },
-    regions,
-    display: { motion: "none", drift: false },
-    ...over,
-  });
-}
+const T0 = SCREEN_T0;
 
 /** The server's clock ahead of the device's (fake) one. */
 let shift = 0;
@@ -345,95 +312,6 @@ describe("what a region shows", () => {
     );
     expect(shownIn(screen, "ticker")).toEqual(["» Hello"]);
     expect(root.dataset.ticker).toBe("high_contrast");
-  });
-});
-
-// #1491: a new level waits for the hero's turn (level-gate.ts), also one longer than a minute.
-describe("the motion level at a long hero turn", () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ now: T0 });
-    shift = 0;
-    reduced = false;
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("changes at the hero's next turn of 90 s, not a minute after the change came", async () => {
-    const hero = region("hero", {
-      order: [0, 1],
-      widgets: [widget("ticker", { text: "one" }, 90), widget("ticker", { text: "two" }, 90)],
-    });
-    const at = (motion_level: string) =>
-      state([hero], { display: { motion: "moderate", drift: false, motion_level } });
-    const screen = new Screen(host);
-    screen.draw(at("calm"));
-    screen.start();
-    await advance(1000);
-    screen.draw(at("lively"));
-    await advance(61_000);
-    expect(screen.root.dataset.motion).toBe("calm");
-    await advance(29_000);
-    expect(screen.root.dataset.motion).toBe("moderate");
-    screen.stop();
-  });
-
-  it("waits no longer for a widget outside the rotation, however long its dwell", async () => {
-    // Not in `order`: switched off, empty or a chip, so it never gets a turn to wait for.
-    const hero = region("hero", {
-      order: [0],
-      widgets: [widget("ticker", { text: "one" }, 45), widget("ticker", { text: "off" }, 600)],
-    });
-    const at = (motion_level: string) =>
-      state([hero], { display: { motion: "moderate", drift: false, motion_level } });
-    const screen = new Screen(host);
-    screen.draw(at("calm"));
-    screen.start();
-    await advance(1000);
-    screen.draw(at("lively"));
-    await advance(58_000);
-    expect(screen.root.dataset.motion).toBe("calm");
-    await advance(4_000);
-    expect(screen.root.dataset.motion).toBe("moderate");
-    screen.stop();
-  });
-});
-
-// #1541: a queue jump holds the hero on one turn, a surge up to `hot_game_seconds` (300 s).
-describe("the motion level while a surge holds the hero", () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ now: T0 });
-    shift = 0;
-    reduced = false;
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("changes when the surge's hold ends, not a minute after the change came", async () => {
-    const surge = {
-      game: { id: "g_demo", name: "Demo Racer", cover_url: null },
-      players: 9,
-      since: new Date(T0).toISOString(),
-      hold_until: new Date(T0 + 300_000).toISOString(),
-    };
-    const hero = region("hero", {
-      rotation: "director",
-      order: [0, 1],
-      widgets: [widget("ticker", { text: "one" }, 45), widget("hot_game", surge, 45)],
-    });
-    const at = (motion_level: string) =>
-      state([hero], { display: { motion: "moderate", drift: false, motion_level } });
-    const screen = new Screen(host);
-    screen.draw(at("calm"));
-    screen.start();
-    await advance(10_000);
-    screen.draw(at("lively"));
-    await advance(200_000);
-    expect(screen.root.dataset.motion).toBe("calm");
-    await advance(92_000);
-    expect(screen.root.dataset.motion).toBe("moderate");
-    screen.stop();
   });
 });
 
