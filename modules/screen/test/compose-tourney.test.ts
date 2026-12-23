@@ -97,6 +97,11 @@ describe("the tournament's hero claim", () => {
     expect(content.purpose).toBeUndefined();
   });
 
+  it("leaves the heats' progress in its box while a heat is live (#1495)", () => {
+    const heat = feed({ mode: "match", match: { label: "Heat 2" }, not_in_voice: [] });
+    expect(tourneyClaim(facts(heat))?.covers).toEqual(["bracket"]);
+  });
+
   it("never draws a mini tournament's phase, nor anything without a phase", () => {
     const mini = feed({ purpose: "mini_tournament", mode: "match", match: {} });
     expect(tourneyClaim(facts(mini))).toBeNull();

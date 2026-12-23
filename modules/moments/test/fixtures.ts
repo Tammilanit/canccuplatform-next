@@ -99,9 +99,10 @@ export const FIXTURES = {
       results,
       actor_user_id: null,
     }),
-  leaderboard: (version: number, points = 38) =>
+  leaderboard: (version: number, points = 38, corrected = false) =>
     event("tournament.leaderboard.changed", {
       leaderboard_version: version,
+      corrected,
       top: [
         { rank: 1, person: person("u_2", "Demo Player 2"), points, is_finalist: true },
         { rank: 2, person: person("u_1", "Demo Player"), points: 36, is_finalist: false },

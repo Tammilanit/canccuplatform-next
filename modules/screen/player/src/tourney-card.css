@@ -145,6 +145,86 @@
     font-size: calc(5 * var(--lanstage-u));
   }
 
+  /* Heats (#1495, drawing 06): a step per heat, done, live and to come in the theme's own tones. */
+  .lanstage-widget__heat-steps {
+    display: flex;
+    gap: calc(1.2 * var(--lanstage-u));
+  }
+
+  .lanstage-widget__heat-step {
+    flex: 1;
+    height: calc(2 * var(--lanstage-u));
+    border-radius: var(--lanstage-u);
+    background: color-mix(in srgb, var(--lanstage-color-text) 18%, transparent);
+  }
+
+  .lanstage-widget__heat-step--done {
+    background: var(--lanstage-color-primary);
+  }
+
+  .lanstage-widget__heat-step--live {
+    background: var(--lanstage-color-accent);
+  }
+
+  .lanstage-widget__progress-line,
+  .lanstage-widget__progress-final {
+    margin: 0;
+    font-size: var(--lanstage-type-meta, calc(3.4 * var(--lanstage-u)));
+    color: var(--lanstage-color-text-muted);
+  }
+
+  .lanstage-widget__progress-final {
+    font-weight: 600;
+    color: var(--lanstage-color-text);
+  }
+
+  /* A line the box has no room for (progress-fit.ts, the never-cut rule): the bar stays. */
+  .lanstage-widget--tournament_progress [data-fit-gone] {
+    display: none;
+  }
+
+  /* A correction's quiet mark (#1495, drawing 11 panel 6): the kit's small chip on the heading's
+     line (corrected-chip.ts places it), no glow; where the heading leaves no room, a muted line. */
+  .lanstage-widget--leaderboard > .lanstage-widget__corrected.lanstage-chip {
+    position: absolute;
+    min-height: 0;
+    margin: 0;
+    padding: calc(0.3 * var(--lanstage-u)) calc(1.6 * var(--lanstage-u));
+    border: max(2px, calc(0.3 * var(--lanstage-u))) solid var(--lanstage-color-accent);
+    background: var(--lanstage-color-background);
+    color: var(--lanstage-color-accent);
+    font-size: var(--lanstage-type-meta, calc(3.4 * var(--lanstage-u)));
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .lanstage-widget--leaderboard[data-corrected-line] > .lanstage-widget__corrected.lanstage-chip {
+    position: static;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--lanstage-color-text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* A session cancelled or postponed, struck through for a minute (#1495, drawing 11 panel 7). */
+  .lanstage-widget__struck {
+    margin: 0;
+    font-size: calc(3.6 * var(--lanstage-u));
+    color: var(--lanstage-color-text-muted);
+  }
+
+  .lanstage-widget__struck-name {
+    text-decoration: line-through;
+  }
+
+  .lanstage-widget__struck-state {
+    color: var(--lanstage-color-status-down);
+  }
+
   .lanstage-widget--finalist_cards .lanstage-widget__tourney-cards {
     flex: 1;
   }

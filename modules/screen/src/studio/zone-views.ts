@@ -299,7 +299,7 @@ export function zoneEditorView(
         <div class="lanstage-studio-work">
           ${boxesCard(c, regions, layout, first?.id)}
           <div class="lanstage-studio-work__box">
-            ${regions.map((r) => regionPart(c, r, layout, r === first, r.id === header ? zone.screen_name : null))}
+            ${regions.map((r) => regionPart(c, r, layout, r === first, r.id === header ? zone.screen_name : null, live.tournaments))}
           </div>
         </div>
         ${layout.id === "dashboard" && edit === null ? heroCard(c, regions, layout, zone) : ""}${poolCard(c, zone, layouts, live)}${bar}

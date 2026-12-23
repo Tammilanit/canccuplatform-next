@@ -13,6 +13,7 @@ import { sampleFields } from "./sample.js";
 import type { Props } from "./layouts.js";
 import { wallKey, wallSettings } from "./photos.js";
 import { tourneyFields } from "./tourney.js";
+import { sessionFields, struckFor, struckRows } from "./tourney-boxes.js";
 import { hotGameFields, namesOf } from "./hot-game.js";
 import { freshFields, isLate } from "./fresh.js";
 
@@ -50,6 +51,8 @@ export interface AgendaItem {
   planned_ends_at?: string | null;
   /** Optional in the agenda contract; absent from a read that leaves it out. */
   description?: string | null;
+  /** The ids the item names (contracts/agenda.md); a session's item names its session. */
+  links?: { tournament_session_id?: string };
 }
 export interface AgendaNow {
   current: AgendaItem[];
@@ -152,8 +155,7 @@ export function countdownFields(
       ? publicOnly(facts.agenda.next)[0]
       : all.find((i) => i.id === itemId && Date.parse(i.starts_at) > facts.now.getTime()));
   if (item === undefined) return null;
-  // The Pulse hero's fields (contracts/screen.md, The Pulse hero). `game` stays null until Screen
-  // reads tournament sessions and the games catalogue; `teams_left` until the tournament gives it.
+  // The Pulse hero's fields (contracts/screen.md, The Pulse hero): a session's game and teams.
   const first = publicOnly(facts.agenda.next)[0];
   const chip =
     first !== undefined &&
@@ -167,8 +169,10 @@ export function countdownFields(
     ends_text: textOf(item.ends_at, facts),
     kind: item.kind,
     description: item.description ?? null,
-    game: null,
+    ...sessionFields(facts, item),
     chip,
+    // A session cancelled or postponed a moment ago, struck through over it (#1495, E8).
+    ...(itemId === undefined ? struckFor(facts, item) : {}),
   };
 }
 
@@ -231,7 +235,7 @@ function fields(
     case "agenda_timeline":
       return lineOf(facts, unitsWide);
     case "agenda_now": {
-      const items = agendaRows(facts);
+      const items = [...struckRows(facts), ...agendaRows(facts)];
       const later = rows(facts.agenda?.later ?? [], "next", facts);
       if (items.length === 0) return null;
       // The run of show (#1088, frames 10a and 10b): with a line to draw, the coming hours are its
@@ -326,7 +330,7 @@ function fields(
     }
     default:
       // The tournament's feeds (tourney.ts); later steps' feeds and claim-only templates: none.
-      return tourneyFields(type, facts) ?? null;
+      return tourneyFields(type, facts, props) ?? null;
   }
 }
 

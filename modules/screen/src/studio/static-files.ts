@@ -16,6 +16,7 @@ export const STATIC_TYPES: Record<string, string> = {
   "studio-pool.js": "text/javascript; charset=utf-8",
   "studio-wall.js": "text/javascript; charset=utf-8",
   "studio-graph.js": "text/javascript; charset=utf-8",
+  "studio-tourney.js": "text/javascript; charset=utf-8",
   "studio-screen-preview.js": "text/javascript; charset=utf-8",
   "studio-layout.css": "text/css; charset=utf-8",
   "studio-schedule.css": "text/css; charset=utf-8",

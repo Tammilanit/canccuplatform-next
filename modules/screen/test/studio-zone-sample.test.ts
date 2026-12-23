@@ -34,7 +34,7 @@ describe("the zone editor's sample data", () => {
   });
 
   it("is ticked and previewed at once when the Live data list opened the editor", async () => {
-    const { calls } = await open(zone(), null, BUILT_IN_LAYOUTS, undefined, true);
+    const { calls } = await open(zone(), null, BUILT_IN_LAYOUTS, undefined, undefined, true);
     expect(box()?.checked).toBe(true);
     await vi.waitFor(() => {
       expect(calls).toHaveLength(1);
@@ -43,7 +43,7 @@ describe("the zone editor's sample data", () => {
   });
 
   it("never reaches a preview on a real screen", async () => {
-    const { calls } = await open(zone(), null, BUILT_IN_LAYOUTS, undefined, true);
+    const { calls } = await open(zone(), null, BUILT_IN_LAYOUTS, undefined, undefined, true);
     await vi.waitFor(() => {
       expect(calls).toHaveLength(1);
     });

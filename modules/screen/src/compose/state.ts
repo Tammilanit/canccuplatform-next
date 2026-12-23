@@ -47,6 +47,7 @@ import { todayRead } from "./spotlight-claim.js";
 import { LIVING, countedTypes, drawnNow, heldWhy, playsBy, sameDraw, shapeDisplay, shapeFor, shapeInput, withHolds } from "./shape.js"; // prettier-ignore
 import { forgetShape, readShape } from "./shape-store.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
+import { struckOfZone } from "./tourney-boxes.js";
 import { viewOf, type ZoneFacts } from "./widgets.js";
 import { chipsChangeAt } from "./chips.js";
 import { agendaAt, lookFor } from "../preview/look.js";
@@ -201,16 +202,13 @@ export async function composeZone(
       : agendaAt(deps.sources, ctx.tenant_id, zoneKey, at.getTime()),
     deps.sources.venueInfo(ctx.tenant_id),
     heldBundle(deps.bundles, read.pin.bundle_version),
-    readTourney(deps.sources, ctx),
+    readTourney(deps.sources, ctx, deps.kv, real.getTime()),
   ]);
   const { theme, draft } = await lookFor(deps.sources, ctx.tenant_id, live, preview.themeKey);
   const eventName = event?.name ?? ctx.primary_hostname ?? "";
   // The phase and the highlight come before the build: the hero's features read them.
-  const items = phaseSource(
-    (await deps.sources.agendaDay?.(ctx.tenant_id)) ?? null,
-    agenda,
-    zoneKey,
-  );
+  const all = (await deps.sources.agendaDay?.(ctx.tenant_id)) ?? null;
+  const items = phaseSource(all, agenda, zoneKey);
   const { display, motion } = displayOf({
     tokens: theme?.tokens,
     items,
@@ -241,7 +239,7 @@ export async function composeZone(
       orders: foodOn ? read.food : [],
       names: deps.settings.get("food_holder_names", true) !== false,
     },
-    tourney,
+    tourney: struckOfZone(tourney, all, zoneKey),
     holds,
     times: display.times,
     ...(preview.sample === true ? { sample: true } : {}),

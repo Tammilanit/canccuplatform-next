@@ -186,7 +186,7 @@ export function correctionRoutes(app: FastifyInstance, deps: AppDeps): void {
           actor_user_id: actor.user_id,
           version,
         }));
-        if (!s.is_final) await leaderboardChanged(deps, c, s.tournament_id);
+        if (!s.is_final) await leaderboardChanged(deps, c, s.tournament_id, true);
         return { results, version };
       });
       return { status: 200, body: done.value };

@@ -11,6 +11,7 @@ import { pageAt, planCascade } from "./fit-cascade.js";
 import type { CascadePlan, Measure } from "./fit-cascade.js";
 import { FITTED, profileOf } from "./fit-profiles.js";
 import { fitAnnouncements, fitHeads, fitTyped } from "./fit-text.js";
+import { fitCorrected } from "./corrected-chip.js";
 import { measureEpoch, scaleOf } from "./fit.js";
 import { fitGraphAxis } from "./graph-axis.js";
 import { fitBand } from "./overlay-room.js";
@@ -255,6 +256,8 @@ export function fitLists(root: ParentNode, now: number): void {
  */
 export function fitAll(root: HTMLElement, now: number): void {
   fitHeads(root);
+  // The standings' "corrected" beside its heading or under it, before the rows fit (#1495).
+  fitCorrected(root);
   fitAnnouncements(root);
   fitBand(root);
   fitTyped(root);

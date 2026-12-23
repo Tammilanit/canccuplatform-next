@@ -7,6 +7,7 @@ import { CONTENT_EN } from "./content-messages.js";
 import { PLAYLIST_CLIENT_KEYS, PLAYLIST_EN } from "./playlist-messages.js";
 import { LAYOUT_CLIENT_KEYS, LAYOUT_EN } from "./layout-messages.js";
 import { GRAPH_SETTINGS_EN } from "./graph-settings.js";
+import { TOURNEY_SETTINGS_EN } from "./tourney-settings.js";
 import { WIDGET_SETTINGS_EN } from "./widget-settings.js";
 import { PREVIEW_CLIENT_KEYS, PREVIEW_EN } from "./preview-messages.js";
 import { SCHEDULE_CLIENT_KEYS, SCHEDULE_EN } from "./schedule-messages.js";
@@ -28,6 +29,7 @@ const EN = {
   ...LAYOUT_EN,
   ...WIDGET_SETTINGS_EN,
   ...GRAPH_SETTINGS_EN,
+  ...TOURNEY_SETTINGS_EN,
   ...PREVIEW_EN,
   ...MOTION_EN,
   ...PINS_EN,

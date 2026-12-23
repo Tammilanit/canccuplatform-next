@@ -153,6 +153,13 @@ describe("the stage", () => {
     expect(v.landscape.regions[0]?.claim?.content.card_art).toMatchObject({ url: "/games/covers/g_1.webp", width: 2560 }); // prettier-ignore
   });
 
+  it("names the phase's catalogue cover's own width on its card art (#1495)", async () => {
+    const session = { id: "ts_1", game: { id: "g_1", name: "Game g_1", art_url: "/games/covers/g_1.webp", cover_width: 920 } }; // prettier-ignore
+    const v = views([region("hero", { claim: claimOf("tournament", { session }) })]);
+    await stageOf({ ...base, views: v, art: cache(["/games/covers/g_1.webp"]) });
+    expect(v.landscape.regions[0]?.claim?.content.card_art).toMatchObject({ url: "/games/covers/g_1.webp", width: 920 }); // prettier-ignore
+  });
+
   it("keeps the tint's colours without art while the event switches it off, and the card art stays", async () => {
     const v = views([region("hero", { claim: claimOf("hot_game", hot("g_1", NOW - 10_000)) })]);
     const { stage } = await stageOf({

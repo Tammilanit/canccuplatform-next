@@ -13,6 +13,7 @@
  * (a sting's one word, a hero's countdown), where the scale has no steps to take.
  */
 import { measureEpoch, restyled, scaleOf } from "./fit.js";
+import { clearDrops, dropLines, isProgress } from "./progress-fit.js";
 
 const STEPS = [1, 0.85, 0.72, 0.6, 0.5];
 const FOOD = ".lanstage-widget--food_status";
@@ -29,8 +30,9 @@ const FITTED = [
   `.lanstage-region:not([data-role="ticker"]) > ${FOOD}`,
   // A countdown and a hot game sized to their box (#980): a wide display font, or a box with
   // less room than its shape (the Dashboard hero's turn marks), steps them down; and Right now's
-  // numbers, which since #1030 keep the type scale's steps in a portrait strip too.
-  ...["countdown", "hot_game", "stats"].map(
+  // numbers, which since #1030 keep the type scale's steps in a portrait strip too; heats'
+  // progress, which drops lines before its bar (progress-fit.ts, #1495).
+  ...["countdown", "hot_game", "stats", "tournament_progress"].map(
     (type) =>
       `.lanstage-region:not([data-role="header"], [data-role="ticker"]) > .lanstage-widget--${type}`,
   ),
@@ -50,12 +52,13 @@ export function fitAnnouncements(root: ParentNode): void {
     const across = !box.classList.contains("lanstage-widget--announcement");
     const inBox = box.matches(IN_BOX);
     const milestone = box.matches(MILESTONE);
+    const progress = isProgress(box);
     const over = () =>
       milestone
         ? milestoneOver(box)
         : box.scrollHeight > box.clientHeight ||
           (across && box.scrollWidth > box.clientWidth) ||
-          (inBox && pastFoot(box)) ||
+          ((inBox || progress) && pastFoot(box)) ||
           // Right now's numbers (#1030: the large hero's display step) run past the box's foot inside
           // a list that keeps its height, which neither the box's scroll size nor its children show.
           statsPastFoot(box) ||
@@ -67,7 +70,12 @@ export function fitAnnouncements(root: ParentNode): void {
     // The food box's note gives way at each step before its lead and pizzeria step down.
     const food = box.matches(FOOD);
     delete box.dataset.lanstageUnder;
+    if (progress) clearDrops(box);
     stepDown(box, food ? () => (clampLines(box, over), over()) : over);
+    if (progress)
+      dropLines(box, over, () => {
+        stepDown(box, over);
+      });
     // Still too tall at the last step: the card gives up its details line ("Posted just now",
     // the time left) before its words reach into its padding (#983, Portrait's hero), and fits
     // again without it.
