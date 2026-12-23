@@ -178,15 +178,34 @@ describe.skipIf(!DATABASE_URL)("schedules", () => {
       const res = await simulate("zone=main&at=2026-01-01T12:00:00Z");
       expect(res.statusCode).toBe(200);
       const sim = res.json<Record<string, unknown>>();
+      // The window names no layout, and the zone, saved without one before the living layout, lives.
       expect(sim).toMatchObject({
         zone_key: "main",
         playlist_id: playlist,
-        layout_id: "pulse",
+        layout_id: "living",
         in_break: false,
       });
       expect(sim.next_change_at).toBe("2026-01-01T17:00:00.000Z");
       const night = await simulate("zone=main&at=2026-01-01T20:00:00Z");
       expect(night.json()).toMatchObject({ schedule_id: null, playlist_id: null });
+    });
+
+    it("answers the zone's layout as it reads now: a zone saved before the living layout lives", async () => {
+      const store = (layout: string | null, known: boolean) => withTenant("alpha", () => h.db.tenant((c) => c.query(`UPDATE screen_zones SET layout_id = $1, living_known = $2 WHERE key = 'main'`, [layout, known]))); // prettier-ignore
+      const before = (await withTenant("alpha", () => h.db.tenant((c) => c.query(`SELECT layout_id, living_known FROM screen_zones WHERE key = 'main'`)))).rows[0] as { layout_id: string | null; living_known: boolean }; // prettier-ignore
+      try {
+        for (const [layout, known] of [
+          [null, false],
+          ["dashboard", false],
+          ["living", true],
+        ] as const) {
+          await store(layout, known);
+          const sim = await simulate("zone=main&at=2026-01-01T20:00:00Z");
+          expect(sim.json<{ layout_id: string }>().layout_id, String(layout)).toBe("living");
+        }
+      } finally {
+        await store(before.layout_id, before.living_known);
+      }
     });
 
     it("follows a bound window's item, delays included", async () => {

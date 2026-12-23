@@ -50,7 +50,8 @@ export const POOL: readonly PoolWidget[] = [
   { widget: "voice_rooms", kind: "people", min: at(480, 240) },
   { widget: "today_numbers", kind: "people", min: at(640, 450) },
   { widget: "photo", kind: "media", min: at(640, 450) },
-  { widget: "playlist", kind: "media", min: at(1120, 630) },
+  // A 16:9 slide across a portrait screen: One big and Quiet play the slideshow both ways up (#1496).
+  { widget: "playlist", kind: "media", min: at(1080, 608) },
 ];
 
 /** The widget types a zone's `pool.exclude` may name. */

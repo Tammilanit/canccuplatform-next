@@ -64,14 +64,21 @@ const ownPicks = (id: string) =>
   );
 
 describe("the built-in layouts", () => {
-  it("offers the six in Studio's order, under the names Studio shows", () => {
+  it("offers the built-ins in Studio's order, under the names Studio shows", () => {
     expect(BUILT_IN_LAYOUTS.map((l) => [l.id, l.name])).toEqual([
-      ["pulse", "Pulse"],
-      ["dashboard", "Dashboard"],
+      // Studio's words for the shapes (#1496); the ids stay.
+      ["pulse", "One big"],
+      ["dashboard", "Six boxes"],
       ["hero", "Hero"],
       ["split", "Split"],
       ["ambient", "Ambient"],
-      ["pulse_portrait", "Portrait"],
+      ["pulse_portrait", "One big, on its side"],
+      // The living layout's shapes (#1496).
+      ["busy", "Busy"],
+      ["quiet", "Quiet"],
+      ["busy_portrait", "Busy, on its side"],
+      ["dashboard_portrait", "Six boxes, on its side"],
+      ["quiet_portrait", "Quiet, on its side"],
     ]);
   });
 

@@ -47,6 +47,11 @@ async def authorize(cookie: str | None, right: str) -> Session:
     return Session("u_1", "Tester", frozenset(RIGHTS), datetime.now(UTC) + timedelta(hours=1))
 
 
+async def viewer(cookie: str | None) -> Session:
+    """The session without a right check, as the kit's `session` (the settings' own check)."""
+    return await authorize(cookie, "admin.settings.read")
+
+
 def hello_handler(request: httpx.Request) -> httpx.Response:
     return httpx.Response(
         200,
@@ -96,6 +101,7 @@ def parts(tmp_path: Path, tenants: FakeTenants) -> Parts:
         auth,
         fake_resolver({"t": "demo"}),
         identity=ServiceIdentity("admin", SERVICE_KEY),
+        viewer=viewer,
         tenants_api=TenantsApi(
             "http://tenants", httpx.AsyncClient(transport=httpx.MockTransport(tenants.handler))
         ),

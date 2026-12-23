@@ -4,6 +4,8 @@
  * (contracts/theme.schema.json, `widget`), so the composed state never meets a shape it cannot draw.
  * Unknown fields are refused rather than stored: a typo in Studio would otherwise save silently.
  */
+import { LIVING } from "./compose/layouts-living.js";
+import { livingRegionsError } from "./zones-living.js";
 import { boxProblem } from "./compose/boxes.js";
 import { BUILT_IN_LAYOUTS, themeLayouts } from "./compose/layouts.js";
 import { MOTION_LEVELS } from "./compose/motion.js";
@@ -36,7 +38,7 @@ const SCREEN_NAMES = ["auto", "always", "never"];
 export const SMOOTHNESS = ["quick", "smooth", "very_smooth"] as const;
 export type Smoothness = (typeof SMOOTHNESS)[number];
 const MAX_REGIONS = 32;
-const MAX_LAYOUTS = 16;
+export const MAX_LAYOUTS = 16;
 const MAX_WIDGETS = 12;
 const MAX_PROPS = 32;
 
@@ -68,6 +70,8 @@ export interface ZoneInput {
   ticker_speed: TickerSpeed | null;
   /** How long and soft every transition is; the player scales them (#922). */
   smoothness: Smoothness;
+  /** Whether the screens name who plays (Playing now, the hot game; #1494). */
+  show_names: boolean;
   sound: ZoneSound;
   /** Required on PUT; ignored on POST, where it is read-only. */
   revision?: number;
@@ -263,6 +267,7 @@ export function zoneInput(value: unknown): ZoneInput {
       "motion_level",
       "ticker_speed",
       "smoothness",
+      "show_names",
       "sound",
       "revision",
     ],
@@ -277,11 +282,15 @@ export function zoneInput(value: unknown): ZoneInput {
   if (typeof name !== "string" || name.trim().length < 1 || name.length > 80) {
     throw invalidRequest("`name` must be 1 to 80 characters.");
   }
-  const layout = value.layout_id ?? null;
-  if (layout !== null && (typeof layout !== "string" || !NAME_RE.test(layout))) {
-    throw invalidRequest("`layout_id` must be a layout id such as `pulse`, or null.");
-  }
   const regions = regionsOf(value.regions ?? {}, "regions");
+  // `null` is the living layout (#1496, U3 A), stored by its id; with a box set by hand it stays
+  // `null`, held, as the change-over reads such a zone saved before (zones-living.ts).
+  const layout = value.layout_id ?? (livingRegionsError(regions) === null ? LIVING : null);
+  if (layout !== null && (typeof layout !== "string" || !NAME_RE.test(layout))) {
+    throw invalidRequest("`layout_id` must be a layout id such as `living` or `busy`, or null.");
+  }
+  const handSet = layout === LIVING ? livingRegionsError(regions) : null;
+  if (handSet !== null) throw invalidRequest(handSet);
   const byLayout = regionsByLayout(value.regions_by_layout ?? {}, layout ?? "pulse");
   const pool = poolInput(value.pool ?? {});
   const header = value.header ?? null;
@@ -308,6 +317,9 @@ export function zoneInput(value: unknown): ZoneInput {
   // Like `hub_qr`, no null: the contract gives it a plain default.
   const smoothness = value.smoothness === undefined ? "smooth" : value.smoothness;
   oneOf(smoothness, [...SMOOTHNESS], "`smoothness`");
+  // Like `hub_qr`, no null: the contract gives it a plain default.
+  const showNames = value.show_names === undefined ? true : value.show_names;
+  if (typeof showNames !== "boolean") throw invalidRequest("`show_names` must be true or false.");
   const sound = value.sound ?? {};
   if (!isObject(sound)) throw invalidRequest("`sound` must be an object.");
   onlyKeys(sound, ["enabled", "device_id"], "sound");
@@ -336,6 +348,7 @@ export function zoneInput(value: unknown): ZoneInput {
     motion_level: motionLevel as MotionLevel | null,
     ticker_speed: tickerSpeed as TickerSpeed | null,
     smoothness: smoothness as Smoothness,
+    show_names: showNames,
     sound: { enabled, device_id: deviceId },
     ...(revision === undefined ? {} : { revision: revision as number }),
   };

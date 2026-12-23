@@ -37,6 +37,11 @@ export class Choreographer {
     this.last = now;
     return first;
   }
+
+  /** A notable change of the whole screen (a shape's move): the boxes' turns wait the gap after it. */
+  hold(now: number): void {
+    this.last = Math.max(this.last, now);
+  }
 }
 
 /** What a key names before its content: the rotation's index, `idle` or `claim` (`choose`). */

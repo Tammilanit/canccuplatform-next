@@ -43,6 +43,11 @@ async def authorize(cookie: str | None, right: str) -> Session:
     return Session("u_1", "Tester", EVERY_RIGHT, datetime.now(UTC) + timedelta(hours=1))
 
 
+async def viewer(cookie: str | None) -> Session:
+    """The session without a right check, as the kit's `session` (the settings' own check)."""
+    return await authorize(cookie, "")
+
+
 class Env:
     def __init__(self, tmp_path: Path) -> None:
         self.files = tmp_path
@@ -63,6 +68,7 @@ class Env:
             auth,
             fake_resolver({host: tenant for tenant, host in HOSTS.items()}),
             identity=ServiceIdentity("admin", SERVICE_KEY),
+            viewer=viewer,
             # A loaded profile's `admin.timezone` goes to the event record (#891).
             tenants_api=TenantsApi(
                 "http://tenants",

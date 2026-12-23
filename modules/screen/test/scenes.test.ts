@@ -14,7 +14,7 @@ import type { MotionLevel } from "../src/compose/motion.js";
 import { applySceneEvent, sceneOf } from "../src/compose/scenes.js";
 import type { ZoneScene } from "../src/compose/scenes.js";
 import type { AgendaItem, ZoneFacts } from "../src/compose/widgets.js";
-import { DATABASE_URL, call, harness, pairDevice } from "./helpers.js";
+import { DATABASE_URL, call, harness, pairDevice, holdMain } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
 const fixture = JSON.parse(
@@ -171,6 +171,7 @@ describe.skipIf(!DATABASE_URL)("Screen's copy of the scenes", () => {
   let token = "";
   beforeAll(async () => {
     h = await harness();
+    await holdMain(h);
     h.sources.event = { name: "Demo Event" };
     h.sources.agenda = { current: [], next: [] };
     const device = await pairDevice(h);

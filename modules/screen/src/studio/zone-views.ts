@@ -18,6 +18,8 @@ import { boxesCard, heroCard, layoutGallery, zoneTabs } from "./layout-views.js"
 import { counted } from "./messages.js";
 import { regionPart, regionsOf, widgetRow } from "./region-views.js";
 import { ownLayoutId } from "../compose/box-settings.js";
+import { LIVING } from "../compose/layouts-living.js";
+import { holdButtons } from "./shape-words.js";
 import { layoutTabs, poolCard, summaryLine } from "./pool-views.js";
 import { NO_LIVE } from "./zone-live.js";
 import type { EditorLive } from "./zone-live.js";
@@ -47,7 +49,9 @@ export function zonesView(
   const { t } = c;
   const rows = zones.map((z) => {
     const layout =
-      z.layout_id === null ? t("zones.theme_layout") : t("zones.layout", { layout: z.layout_id });
+      z.layout_id === null
+        ? t("zones.theme_layout")
+        : t("zones.layout", { layout: z.layout_id === LIVING ? t("layout.living") : z.layout_id });
     // Only the name is the link; the key, layout and screens are its muted second line.
     const meta = [z.key, layout, counted(t, "zones.screens", screensOf(z.key, devices))];
     return html`<li class="lanstage-list__row">
@@ -144,6 +148,17 @@ function settingsCard(c: ViewContext, zone: Zone, devices: readonly SeenDevice[]
         <label class="lanstage-field__label" for="${f}-sound">${t("zone.sound_on")}</label>
       </div>
       ${labelled(`${f}-sound-device`, t("zone.sound_device"), select(`${f}-sound-device`, "sound_device", zone.sound.device_id ?? "", [["", t("zone.sound_auto")], ...inZone.map((d): [string, string] => [d.id, d.name])]))}
+    </div>
+    <div class="lanstage-field lanstage-field--check">
+      <input
+        class="lanstage-check"
+        type="checkbox"
+        id="${f}-show-names"
+        name="show_names"
+        ${attrs({ checked: zone.show_names })}
+      />
+      <label class="lanstage-field__label" for="${f}-show-names">${t("zone.show_names")}</label>
+      <p class="lanstage-field__hint">${t("zone.show_names_hint")}</p>
     </div>
   </section>`;
 }
@@ -265,6 +280,8 @@ export function zoneEditorView(
     "data-editing": edit ?? undefined,
     // What the previews compose instead of a missing layout, which their routes refuse.
     "data-layout-drawn": found ? undefined : layout.id,
+    // The shape a living zone plays now: a box set by hand holds it there (studio-zone.js).
+    "data-shape": layout.id === LIVING ? (live.shape?.layout_id ?? "pulse") : undefined,
     "data-layout-names": JSON.stringify({ "": names.pulse ?? "pulse", ...names }),
     "data-region-names": JSON.stringify(Object.fromEntries(regions.map((r) => [r.id, r.label]))),
   };
@@ -289,7 +306,7 @@ export function zoneEditorView(
         <section class="lanstage-studio-zone-own">
           <h2 class="lanstage-card__title">${t("zone.settings_title")}</h2>
           <p class="lanstage-small lanstage-muted">${t("zone.settings_desc")}</p>
-          ${settingsCard(c, zone, devices)}${edit === null ? layoutGallery(c, layouts, layout.id, draft.regions) : ""}${remove}
+          ${settingsCard(c, zone, devices)}${edit === null ? layoutGallery(c, layouts, layout.id, draft.regions, zone.layout_id !== LIVING ? holdButtons(c, zone, (id) => names[id] ?? id, []) : []) : ""}${remove}
         </section>
       </div>
       ${side}${row}

@@ -642,6 +642,47 @@
         $ref: "../screen.openapi.yaml#/components/responses/NotFound"
       "409":
         $ref: "../screen.openapi.yaml#/components/responses/Conflict"
+/api/screen/zones/{zone_key}/hold:
+  parameters:
+    - $ref: "../screen.openapi.yaml#/components/parameters/ZoneKey"
+  put:
+    tags: [zones]
+    operationId: holdZone
+    summary: Hold a layout, or let go to living
+    description: |
+      Additive (#1496). Right `screen.zones.write`. Holds `layout_id` (a built-in or theme layout), or lets go with
+      null (`living`), swapping the boxes' settings: the old layout's `regions` go into `regions_by_layout` under its
+      id (`living` for a living zone) and the new layout's come back. Audited (`screen.zone.changed`); emits
+      `screen.zone.saved`. Holding the layout the zone has changes nothing.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [layout_id, revision]
+            properties:
+              layout_id:
+                type: [string, "null"]
+              revision:
+                type: integer
+    responses:
+      "200":
+        description: The zone.
+        content:
+          application/json:
+            schema:
+              $ref: "../screen.openapi.yaml#/components/schemas/Zone"
+      "400":
+        $ref: "../screen.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../screen.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../screen.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../screen.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../screen.openapi.yaml#/components/responses/Conflict"
 /api/screen/zones/{zone_key}/preview:
   parameters:
     - $ref: "../screen.openapi.yaml#/components/parameters/ZoneKey"

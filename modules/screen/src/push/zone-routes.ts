@@ -2,6 +2,7 @@
  * A zone for a signed-in person (contracts/screen.md, Preview and A zone for a session):
  * `GET /api/screen/zones/{zone_key}/state` and `/stream`, and `POST …/preview`.
  */
+import { LIVING } from "../compose/layouts-living.js";
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { KitError, sessionIdFromCookie, tenantKey } from "@lanstage/kit";
@@ -159,7 +160,11 @@ export function zoneViewRoutes(
       // Saved zones fall back to `pulse` for a layout a theme dropped later; a preview is where
       // Studio learns of a layout that does not exist now.
       const known = [...BUILT_IN_LAYOUTS, ...themeLayouts(composed.theme.layouts)];
-      if (zone.layout_id !== null && !known.some((l) => l.id === zone.layout_id)) {
+      if (
+        zone.layout_id !== null &&
+        zone.layout_id !== LIVING &&
+        !known.some((l) => l.id === zone.layout_id)
+      ) {
         throw unknownLayout();
       }
       // Counted once valid: a refused preview does not use up the person's minute.

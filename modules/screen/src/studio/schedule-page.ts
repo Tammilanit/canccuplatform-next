@@ -22,6 +22,7 @@ import {
   pageReadRange,
   scheduleAxis,
 } from "./schedule-axis.js";
+import { LIVING } from "../compose/layouts-living.js";
 import { layoutsOf } from "./event-layouts.js";
 import { readWhatPlays } from "./schedule-at.js";
 import type { WindowFacts } from "./schedule-at.js";
@@ -129,7 +130,7 @@ export async function schedulePage(
       zones,
       windows,
       playlists: names,
-      layouts: new Map(layouts.map((l) => [l.id, l.name])),
+      layouts: new Map([[LIVING, c.t("layout.living")], ...layouts.map((l) => [l.id, l.name] as const)]), // prettier-ignore
       labels,
       days,
       page: { zone: shown, from: page.days[0] ?? null, day },

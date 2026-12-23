@@ -111,6 +111,7 @@ const RIGHTS: Record<string, string[]> = {
   /** Tries surge settings in the preview but saves none (#1266). */
   previewer: [MODERATE, SETTINGS_READ],
   crew: [IGNORE, NOTES],
+  lead: [MODERATE, IGNORE, NOTES, "games.settings.write"], // games_lead (#746)
   /** The Games page's narrow crew (#1266): the ignore right alone, the notes right alone. */
   ignorer: [IGNORE],
   noter: [NOTES],

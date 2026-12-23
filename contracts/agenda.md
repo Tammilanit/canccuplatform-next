@@ -133,6 +133,10 @@ The agenda's per-event settings, through the admin settings API (module `agenda`
 ## Rights
 `agenda.items.write` (add, edit, delay, cancel, remove, announce, clone, and the kind list), `agenda.crew.read` (read `crew` items).
 
+`agenda.settings.write` (additive, #746: the run of show's settings; it changes the module's settings in admin's settings API and no other module's; the module's other crew see them read-only ([admin.md](admin.md#settings))).
+
+**The "run of show lead" preset** (`agenda_lead`): `agenda.items.write`, `agenda.crew.read` and `agenda.settings.write`, a name for that list as `screen_crew` is ([screen.md](screen.md#rights)).
+
 ## Events (version 1)
 Envelope, naming and transport: [admin.md](admin.md#events). Every agenda event is event-wide; its audience is the item's `visibility`, and `public` for the kind events. `item` is the whole item as `GET /api/agenda/items/{item_id}` returns it to crew. Listed in the catalog: [events.md](events.md).
 

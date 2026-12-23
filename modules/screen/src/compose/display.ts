@@ -23,6 +23,8 @@ import type { AgendaItem, AgendaNow } from "./widgets.js";
 export type Motion = LegacyMotion;
 
 export interface Display {
+  /** A zone's shape and why (#1496; shape.ts, shapeDisplay); absent from the hub's view. */
+  shape?: Record<string, unknown>;
   motion_level: MotionLevel;
   motion_style: MotionStyle;
   motion: Motion;

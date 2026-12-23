@@ -9,6 +9,7 @@ import type { Html } from "@lanstage/ui";
 import type { Area, Layout } from "../compose/layouts.js";
 import { waitsWhileEmpty } from "../compose/build.js";
 import { hasStatisticsBoxes } from "../compose/waiting.js";
+import { LIVING } from "../compose/layouts-living.js";
 import { STUDIO } from "./views.js";
 import type { ViewContext } from "./views.js";
 
@@ -65,12 +66,15 @@ export function layoutGallery(
   layouts: readonly Layout[],
   current: string,
   regions: Record<string, Record<string, unknown>>,
+  /** A held zone's Let go (shape-words.ts). */
+  letGo: readonly Html[] = [],
 ): Html {
   const { t } = c;
   const picked = layouts.find((l) => l.id === current);
   return html`<section class="lanstage-card">
     <h2 class="lanstage-card__title">${t("layout.title")}</h2>
     <p class="lanstage-card__desc">${t("layout.desc")}</p>
+    ${letGo.length > 0 ? html`<div class="lanstage-cluster">${letGo}</div>` : ""}
     <div class="lanstage-grid lanstage-grid--tile lanstage-studio-laypick">
       ${layouts.map(
         (l) =>
@@ -78,9 +82,15 @@ export function layoutGallery(
             class="lanstage-studio-laypick__item"
             ${attrs({ href: `?layout=${encodeURIComponent(l.id)}`, "data-layout-pick": l.id, "aria-current": l.id === current ? "true" : undefined, "aria-label": t("layout.pick", { layout: l.name }) })}
             >${thumb(l)}<span class="lanstage-studio-laypick__name">${l.name}</span>${
-              hasStatisticsBoxes(l)
-                ? html`<span class="lanstage-studio-laypick__note">${t("layout.statistics")}</span>`
-                : ""
+              l.id === LIVING
+                ? html`<span class="lanstage-studio-laypick__note"
+                    >${t("layout.living_note")}</span
+                  >`
+                : hasStatisticsBoxes(l)
+                  ? html`<span class="lanstage-studio-laypick__note"
+                      >${t("layout.statistics")}</span
+                    >`
+                  : ""
             }</a
           >`,
       )}

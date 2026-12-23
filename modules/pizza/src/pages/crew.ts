@@ -12,16 +12,8 @@ import { DAY } from "../time.js";
 import { CREW_STEP_NAMES, orderView, ordersView } from "./crew-views.js";
 import type { HistoryEntry } from "./crew-views.js";
 import type { OrderView } from "./order-view.js";
-import {
-  PREFIX,
-  SETTINGS_WRITE,
-  back,
-  formText,
-  must,
-  organiserPage,
-  pageCtx,
-  viaApi,
-} from "./kit.js";
+import { PREFIX, back, formText, must, organiserPage, pageCtx, viaApi } from "./kit.js";
+import { settingsRead } from "./settings-access.js";
 
 type Q = { day?: string; error?: string };
 const CREW_STEPS = new Set(CREW_STEP_NAMES);
@@ -42,8 +34,7 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
     if (!c.session.rights.has(MANAGE)) {
       if (c.session.rights.has(MENU_WRITE)) return reply.redirect(`${PREFIX}crew/pizzerias`, 303);
       if (c.session.rights.has(RECORD_READ)) return reply.redirect(`${PREFIX}crew/record`, 303);
-      if (c.session.rights.has(SETTINGS_WRITE))
-        return reply.redirect(`${PREFIX}crew/settings`, 303);
+      if (settingsRead(c.session.rights)) return reply.redirect(`${PREFIX}crew/settings`, 303);
       throw missing();
     }
     const now = deps.now();

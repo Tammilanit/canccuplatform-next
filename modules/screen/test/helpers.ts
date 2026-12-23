@@ -14,6 +14,7 @@ import {
   createHealth,
   requireTenant,
   runMigrations,
+  withTenant,
 } from "@lanstage/kit";
 import type { PublicEvent, SettingValue, StorageQuota } from "@lanstage/kit";
 import { MemoryEventFiles, MemoryStreamStore, requireTestDatabase } from "@lanstage/kit/testing";
@@ -117,7 +118,7 @@ export async function dropTables(admin: pg.Client): Promise<void> {
        screen_playlist_items, screen_playlists, assignments, screen_assignments, screen_zones,
        screen_zone_seeds, devices, screen_migrations, screen_render_jobs, screen_asset_versions,
        screen_assets, screen_files, screen_ticker, screen_ticker_windows, screen_photos, screen_claims, screen_scenes, screen_pins,
-       screen_pin_tenants, screen_previews, screen_outbox, screen_outbox_tenants, screen_zone_sounds, screen_moments_prefetch, screen_food_orders, screen_milestones CASCADE`,
+       screen_pin_tenants, screen_previews, screen_outbox, screen_outbox_tenants, screen_zone_sounds, screen_moments_prefetch, screen_food_orders, screen_milestones, screen_zone_shapes CASCADE`,
   );
 }
 
@@ -372,3 +373,18 @@ export { APP_ROLE };
 export { fixture, png, upload } from "./uploads.js";
 export { call, code, events, setCookie } from "./calls.js";
 export type { Call } from "./calls.js";
+
+/**
+ * Holds the event's main zone on Pulse (#1496): a new event's main zone is living, and these
+ * tests are about what Pulse draws, not about the shape the rule picks.
+ */
+export async function holdMain(h: Harness, tenant = "alpha"): Promise<void> {
+  await call(h, "GET", "/api/screen/zones", { session: "admin" });
+  await withTenant(tenant, () =>
+    h.db.tenant((c) =>
+      c.query(
+        `UPDATE screen_zones SET layout_id = 'pulse', living_known = true WHERE key = 'main'`,
+      ),
+    ),
+  );
+}

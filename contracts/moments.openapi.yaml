@@ -736,7 +736,7 @@ components:
       properties:
         show:
           type: string
-          enum: [standings, bracket, photo, message]
+          enum: [standings, bracket, photo, message, top_games, today_numbers]
         zones:
           type: array
           items:

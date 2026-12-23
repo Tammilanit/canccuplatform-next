@@ -8,7 +8,10 @@ import { describe, expect, it } from "vitest";
 import { barsOf, hotGameFields, playingWithGames } from "../src/compose/hot-game.js";
 import { qrImage, viewOf } from "../src/compose/widgets.js";
 import type { ZoneFacts } from "../src/compose/widgets.js";
-import { guestView } from "../src/compose/now-view.js";
+import { guestClaim, guestView } from "../src/compose/now-view.js";
+import { overrideOf } from "../src/compose/claims.js";
+import type { Claim } from "../src/compose/claims.js";
+import { hotClaim } from "../src/compose/zone-claims.js";
 import type { GameRead, LiveSurge } from "../src/compose/hot-game.js";
 
 const MIN = 60_000;
@@ -141,8 +144,8 @@ describe("Playing now with the catalogue's art", () => {
 });
 
 // The frames' avatars with names (r6-01): the hot game's players as its Playing now row names
-// them, only where the zone opts in, and never for a guest of the hub (contracts/screen.md, Names
-// on a screen; One source, two surfaces).
+// them, by default (#1494), and never for a guest of the hub (contracts/screen.md, Names on a
+// screen; One source, two surfaces).
 describe("the hot game's names", () => {
   const playing = {
     available: true,
@@ -154,18 +157,55 @@ describe("the hot game's names", () => {
   const facts = (p: Record<string, unknown> | null) =>
     ({ now: new Date(LAST), timeZone: "UTC", origin: "https://demo.example", surges: [surge()], playing: p }) as unknown as ZoneFacts; // prettier-ignore
 
-  it("takes its Playing now row's names with show_names, none without", () => {
-    expect(viewOf("hot_game", { show_names: true }, facts(playing)).names).toEqual(["Demo Ada", "Demo Cy"]); // prettier-ignore
-    expect(viewOf("hot_game", {}, facts(playing))).not.toHaveProperty("names");
-    expect(viewOf("hot_game", { show_names: true }, facts(null))).not.toHaveProperty("names");
+  it("takes its Playing now row's names by default (#1494), none without the row's", () => {
+    expect(viewOf("hot_game", {}, facts(playing)).names).toEqual(["Demo Ada", "Demo Cy"]);
+    expect(viewOf("hot_game", {}, facts(null))).not.toHaveProperty("names");
   });
 
   it("goes to a signed-in member only in the hub's view", () => {
-    const w = {
-      widget: "hot_game",
-      view: viewOf("hot_game", { show_names: true }, facts(playing)),
-    };
+    const w = { widget: "hot_game", view: viewOf("hot_game", {}, facts(playing)) };
     expect(guestView(w).view.names).toBeUndefined();
     expect(guestView(w).view.players).toBe(9);
+  });
+
+  it("leaves Playing now's names out of a guest's view, game by game (#1494)", () => {
+    const w = { widget: "now_playing", view: viewOf("now_playing", {}, facts(playing)) };
+    expect(JSON.stringify(w.view)).toContain("Demo Ada");
+    const guest = guestView(w).view as unknown as { games: Record<string, unknown>[] };
+    expect(guest.games.map((g) => g.players)).toEqual([5, 9]);
+    expect(JSON.stringify(guest)).not.toMatch(/Demo (Ada|Bea|Cy)/);
+  });
+
+  // Moments' hot game takes Screen's fields, names too (zone-claims.ts, hotClaim): the hub's
+  // regions carry the claim, so a guest's answer drops them there as from the widget.
+  it("leaves the names out of a guest's claims, their steps and their aside", () => {
+    const o = overrideOf({
+      id: "hot:g_1",
+      kind: "block",
+      zones: [],
+      rank: 50,
+      source: { module: "moments", event_id: null, ref: "g_1" },
+      template: "hot_game",
+      content: { game: { id: "g_1", name: "Starfall Rally", cover_url: null }, players: 7 },
+      regions: ["hero"],
+      starts_at: iso(LAST - 10 * MIN),
+      ends_at: null,
+    });
+    if (o === null) throw new Error("fixture does not parse");
+    const { content } = hotClaim(o, facts(playing));
+    const claim: Claim = { override_id: o.id, hidden: false, role: "full", rank: 50, template: "hot_game", content, steps: null, sound: null, on_end: "next", starts_at: o.starts_at, ends_at: null, expires_at: null }; // prettier-ignore
+    expect(claim.content.names).toEqual(["Demo Ada", "Demo Cy"]);
+    const steps = [
+      { template: "now_playing", content: viewOf("now_playing", {}, facts(playing)), duration_ms: 8000 }, // prettier-ignore
+      { template: "hot_game", content: claim.content, duration_ms: 8000 },
+    ];
+    const aside = { widget: "now_playing", view: viewOf("now_playing", {}, facts(playing)) };
+    const full = { ...claim, steps, aside };
+    expect(JSON.stringify(full)).toMatch(/Demo Bea/);
+    const guest = guestClaim(full);
+    expect(JSON.stringify(guest)).not.toMatch(/Demo (Ada|Bea|Cy)/);
+    expect(guest.content.players).toBe(9);
+    expect(guest.steps?.map((s) => s.template)).toEqual(["now_playing", "hot_game"]);
+    expect(guest.aside?.widget).toBe("now_playing");
   });
 });

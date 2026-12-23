@@ -5,8 +5,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from lanstage_kit import KitError, NotSignedIn
+from lanstage_kit import KitError, MissingRight, NotSignedIn
 from lanstage_kit.rights import Session
+from lanstage_kit.settings_rights import ORGANISER_READ, may_read_settings, may_write_settings
 from lanstage_kit.ui import esc
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
@@ -15,7 +16,6 @@ from starlette.routing import Route
 from .access_pages import access_row
 from .alert_settings import GROUP as ALERTS_GROUP
 from .auth import Auth
-from .auth_routes import Need
 from .declarations import Group, Setting
 from .event_zone import KEY as ZONE_KEY
 from .event_zone import MODULE as ZONE_MODULE
@@ -23,6 +23,7 @@ from .event_zone import EventZone, with_zone
 from .forms import from_form, typed
 from .pages import BASE, MODULE_ICONS, SETTINGS_TABS, event_of, page, part_name
 from .service import BadSettings, Service
+from .settings_access import ReadSession, settings_session
 from .settings_form import failure, has_previews, kept_after_conflict
 from .settings_form import settings_form as settings_form_html
 from .settings_view import SHOWN_CHANGES, glance, last_changes, settings_list, when
@@ -50,7 +51,15 @@ def module_of(request: Request) -> str:
     return module
 
 
-def settings_routes(service: Service, auth: Auth, need: Need, zone: EventZone) -> list[Route]:
+def read_only_note(module: str) -> str:
+    """What a reader without the write right is told under the form (#746)."""
+    who = "organisers" if module == "admin" else f"organisers and the {part_name(module)} lead"
+    return f"You can see these settings; only {who} can change them."
+
+
+def settings_routes(
+    service: Service, auth: Auth, read: ReadSession, zone: EventZone
+) -> list[Route]:
     async def shown(request: Request, module: str) -> tuple[int, dict[str, object]]:
         """A part's version and its values as saved; admin's with the event record's zone."""
         version, stored = await service.store.get_settings(module)
@@ -58,16 +67,27 @@ def settings_routes(service: Service, auth: Auth, need: Need, zone: EventZone) -
         return version, with_zone(module, stored, event_zone)
 
     async def settings_index(request: Request) -> Response:
-        session = await need(request, "admin.settings.read")
+        session = await read(request.headers.get("cookie"))
+        # Only the parts whose settings the person may see (#746): organisers see every part and
+        # the event's access; a module's lead or crew sees that module's alone.
+        organiser = session.has(ORGANISER_READ)
+        shown_parts = [m for m in service.declarations if may_read_settings(session.rights, m)]
+        if not shown_parts and not organiser:
+            raise MissingRight(f"needs right {ORGANISER_READ}")
         event = await event_of(request)
         tz, now = (event.time_zone if event else "UTC"), datetime.now(UTC)
         changed = await service.store.last_changed()
-        recent = await service.store.recent_changes(SHOWN_CHANGES)
-        # A loaded profile can set a module that declares nothing (pizza): it still has a name.
+        # A loaded profile can set a module that declares nothing (pizza): only organisers see it.
+        recent = [
+            c
+            for c in await service.store.recent_changes(SHOWN_CHANGES * 10)
+            if organiser or c.module in shown_parts
+        ][:SHOWN_CHANGES]
         parts = [*service.declarations, *(c.module for c in recent)]
         groups = {m: part_name(m, settings=True) for m in parts}
-        rows = [access_row(request.state.tenant)]
-        for m, declared in service.declarations.items():
+        rows = [access_row(request.state.tenant)] if organiser else []
+        for m in shown_parts:
+            declared = service.declarations[m]
             _, values = await shown(request, m)
             about, values_now = glance(m, declared, values)
             rows.append(
@@ -130,7 +150,7 @@ def settings_routes(service: Service, auth: Auth, need: Need, zone: EventZone) -
 
     async def settings_form(request: Request) -> Response:
         module = module_of(request)
-        session = await need(request, "admin.settings.read")
+        session = await settings_session(read, request, module, write=False)
         if module in SETTINGS_TABS:
             return RedirectResponse(SETTINGS_TABS[module], status_code=303)
         version, stored = await shown(request, module)
@@ -143,12 +163,15 @@ def settings_routes(service: Service, auth: Auth, need: Need, zone: EventZone) -
             version,
             f"{BASE}/settings/{module}",
             saved=bool(request.query_params.get("saved")),
+            read_only=None
+            if may_write_settings(session.rights, module)
+            else read_only_note(module),
         )
         return await form_page(request, module, session, body)
 
     async def settings_save(request: Request) -> Response:
         module = module_of(request)
-        session = await need(request, "admin.settings.write")
+        session = await settings_session(read, request, module, write=True)
         form = await request.form()
         declared, groups = form_of(module)
         try:
