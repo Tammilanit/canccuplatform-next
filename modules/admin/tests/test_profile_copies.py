@@ -239,3 +239,27 @@ async def test_a_load_that_fails_keeps_the_older_copies_and_drops_its_own(
         r = await browser.post("/admin/profile/upload", data={"staged": token[1]}, headers=ORIGIN)
     assert r.status_code == 403 and await rotation(world) == 50
     assert sorted(p.name for p in copies_root(world).iterdir()) == before
+
+
+async def test_a_copy_of_a_setup_with_a_missing_file_can_be_loaded(
+    world: World, event: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # A folder load only warns about a missing file, so the setup can name one; its copy must
+    # still pass the check a copy's load goes through (#1538).
+    owner, _ = await owner_and_member(world, caplog)
+    browser = world.browser(owner)
+    await load(browser)
+    (event / "assets/sounds/chime.wav").unlink()
+    await rotation(world, 30)
+    assert (await load(browser)).status_code == 303
+    page = (await browser.get("/admin/profile")).text
+    action = re.search(r'action="(/admin/profile/copies/[\w-]+)"', page)
+    assert action is not None
+    r = await browser.post(action[1], headers=ORIGIN)
+    assert r.status_code == 200 and ": 15 becomes 30" in r.text
+    # The sound is missing today as it was then: loading the copy changes no sounds.
+    assert ">Sounds<" not in r.text
+    token = re.search(r'name="staged" value="([\w-]+)"', r.text)
+    assert token is not None
+    r = await browser.post("/admin/profile/upload", data={"staged": token[1]}, headers=ORIGIN)
+    assert r.status_code == 303 and await rotation(world) == 30

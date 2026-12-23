@@ -280,6 +280,10 @@ class Service:
 
     async def _zip(self, zone: str | None, *, whole: bool = False) -> tuple[dict[str, Any], bytes]:
         document = await self._document(zone, whole=whole)
+        if whole:
+            # A folder load only warns about a missing file; a copy that named it could never be
+            # loaded back through an upload's checks (#1538).
+            document = prof.without_missing(document, self.event_dir)
         with tempfile.TemporaryDirectory() as tmp:
             staging = Path(tmp)
             await asyncio.to_thread(prof.write_profile_dir, staging, document, self.event_dir)

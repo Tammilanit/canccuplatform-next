@@ -111,6 +111,12 @@ def _settings_rows(
     return rows
 
 
+def _shown(files: Mapping[str, str | None]) -> dict[str, str]:
+    """The files that show: a role or name whose file is missing (None) shows nothing, as one
+    that is not named."""
+    return {k: v for k, v in files.items() if v is not None}
+
+
 def _look(
     document: Mapping[str, Any], now: Setup, new_logos: Mapping[str, str | None]
 ) -> list[str]:
@@ -118,7 +124,7 @@ def _look(
     parts = []
     if (document.get("theme") or {}) != (old.get("theme") or {}):
         parts.append("Colours and fonts")
-    if dict(new_logos) != dict(now.logos):
+    if _shown(new_logos) != _shown(now.logos):
         parts.append("logo" if parts else "Logo")
     return parts
 
@@ -143,6 +149,6 @@ def replaces(
     look = _look(document, now, new_logos or {})
     if look:
         rows.append(("Look", ", ".join(look)))
-    if dict(new_sounds or {}) != dict(now.sounds):
+    if _shown(new_sounds or {}) != _shown(now.sounds):
         rows.append(("Sounds", "The profile's sounds"))
     return rows
