@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import gzip
 import html
+import os
 import re
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -300,3 +302,29 @@ async def test_the_reader_asks_the_agenda_as_the_person() -> None:
     assert (await reader.agenda_schedule(HOST, None))["state"] == "closed"
     answers["/api/agenda/items"] = httpx.Response(502)
     assert (await reader.agenda_schedule(HOST, None))["state"] == "down"
+
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+"""Schedule's pages as drawn here, which theming's schedule-themes.browser.test.ts lays out in
+each demo theme: rewrite them with LANSTAGE_WRITE_FIXTURES=1 when the views change."""
+
+
+@pytest.mark.parametrize(
+    ("name", "path", "user"),
+    [
+        ("schedule-list.html", "/schedule?day=2026-11-20", "u_a"),
+        ("schedule-item.html", "/schedule/it_semis", "u_a"),
+        ("schedule-guest.html", "/schedule?day=2026-11-21", None),
+    ],
+)
+async def test_the_fixtures_are_the_pages_as_drawn(
+    page_env: Env, name: str, path: str, user: str | None
+) -> None:
+    await star(page_env, "it_movie", True)
+    r = await get(page_env, path, user=user)
+    found = re.search(r'<main class="lanstage-sched-page">.*</main>', r.text)
+    assert found is not None
+    drawn = found.group(0) + "\n"
+    if os.environ.get("LANSTAGE_WRITE_FIXTURES") == "1":
+        (FIXTURES / name).write_text(drawn, encoding="utf-8")
+    assert (FIXTURES / name).read_text(encoding="utf-8") == drawn
