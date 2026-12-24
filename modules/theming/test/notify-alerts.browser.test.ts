@@ -132,7 +132,9 @@ const held = (tab: Page) => tab.evaluate(() => localStorage.getItem("lanstage-al
 /** The subscription as the worker reads it (sw.js), or null. */
 const kept = (tab: Page) =>
   tab.evaluate(async () => {
-    const answer = await (await caches.open("lanstage-alerts")).match("/notify/alerts-subscription");
+    const answer = await (
+      await caches.open("lanstage-alerts")
+    ).match("/notify/alerts-subscription");
     return answer ? ((await answer.json()) as unknown) : null;
   });
 

@@ -38,7 +38,10 @@ async function open(o: Options = {}): Promise<{ tab: Page; ctx: BrowserContext; 
   await ctx.route("http://localhost/**", async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === "/") {
-      return route.fulfill({ contentType: "text/html", body: `<!doctype html><body>${bar}</body>` });
+      return route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><body>${String(bar)}</body>`,
+      });
     }
     if (url.pathname === "/notify/static/bell.js") {
       return route.fulfill({ contentType: "text/javascript", body: SCRIPT });

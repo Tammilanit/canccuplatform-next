@@ -8,7 +8,6 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
-
 from conftest import Env
 from topics import play, reminder, schedule
 

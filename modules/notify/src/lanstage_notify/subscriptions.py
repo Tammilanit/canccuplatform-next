@@ -293,7 +293,9 @@ async def _move(
     )
     if held is not None:
         raise KitError(
-            "this push endpoint belongs to another subscriber", status=409, code="subscription_exists"
+            "this push endpoint belongs to another subscriber",
+            status=409,
+            code="subscription_exists",
         )
     await conn.execute(
         "UPDATE notify_subscriptions SET endpoint = $2, keys_sealed = $3 WHERE id = $1",
