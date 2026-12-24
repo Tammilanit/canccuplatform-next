@@ -1,0 +1,185 @@
+// Schedule (group `notify`; #1556, the App track's drawings sched-390, item-390 and sched-1280)
+// for scripts/demo-screenshots.mjs: items made for the run beside the fixture's run of show (one
+// that is over, one running now, one moved by 15 minutes, one cancelled, two still ahead), two of
+// them followed by the CI session; then the list and the moved item's page for a member and the
+// list for a guest, at phone and desk width, in the default look and in Synthwave, the drawings'
+// theme. The first visit of a guest is weighed too: at most 150 KB over the wire (O1).
+import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
+import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
+
+/** O1 of the App track's plan: the first visit of a hub page, everything it loads, compressed. */
+export const FIRST_VISIT_MAX = 150 * 1024;
+const MOVED = "<the moved item>";
+const LOOKS = [
+  ["", null],
+  ["-synthwave", ["synthwave", "sunset"]],
+];
+/** [name, path, viewport, cookie, the words the page must show]; a phone shot gets its desk twin. */
+const LISTED = [
+  ["schedule-phone", "/notify/schedule", PHONE, SESSION, ["+15 min", 'aria-pressed="true"']],
+  ["schedule-item-phone", `/notify/schedule/${MOVED}`, PHONE, SESSION, ["Following"]],
+  ["schedule-guest-phone", "/notify/schedule", PHONE, null, ["/admin/sign-in?next="]],
+];
+export const SHOTS = LOOKS.flatMap(([look, preset]) =>
+  LISTED.flatMap((s) => [s, [s[0].replace(/-phone$/, ""), s[1], DESK, ...s.slice(3)]]).map(
+    ([name, ...rest]) => [name.replace(/^schedule/, `schedule${look}`), ...rest, preset],
+  ),
+);
+
+export function scheduleListed(at) {
+  const lines = SHOTS.map(
+    ([name, path, { width, height }]) => `  ${name}.png  ${at(path)}  (${width}×${height})`,
+  );
+  lines.push(`  (no PNG)  ${at("/notify/schedule")}  a guest's first visit, at most ${FIRST_VISIT_MAX} bytes`);
+  return lines;
+}
+
+const time = (m) => new Date(Date.now() + m * 60_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+
+/** The run's items; each is removed after the shots. */
+async function makeItems(demo, made) {
+  const add = async (title, kind, from, minutes, extra = {}) => {
+    const body = { title, kind, starts_at: time(from), ends_at: time(from + minutes), visibility: "public", ...extra }; // prettier-ignore
+    const item = expect(await demo.call("POST", "/api/agenda/items", { body }), 201, `adding ${title}`).body; // prettier-ignore
+    made.push(item);
+    return item;
+  };
+  await add("Board games corner", "activity", -150, 60, { location: "Lounge" });
+  await add("Dinner", "meal", -30, 120, { location: "Café" });
+  const moved = await add("Demo Game Cup, semis", "tournament", 90, 60, {
+    location: "Stage",
+    description: "Best of three. Watch it at the stage or on the main hall screen.",
+  });
+  const walk = await add("Cosplay walk", "activity", 105, 30, { location: "Stage" });
+  const final = await add("Demo Game Cup, final", "tournament", 180, 60, { location: "Stage" });
+  await add("Movie night", "activity", 240, 120, { location: "Lounge" });
+  // Quietly, so the run tells no phone and no Discord channel of it.
+  const delay = { revision: moved.revision, minutes: 15, following: false, announce: false };
+  const delayed = await demo.call("POST", `/api/agenda/items/${moved.id}/delay`, { body: delay });
+  moved.revision = expect(delayed, 200, "moving the semis").body.items[0].revision;
+  const cancel = await demo.call("POST", `/api/agenda/items/${walk.id}/cancel`, { body: { revision: walk.revision } }); // prettier-ignore
+  walk.revision = expect(cancel, 200, "cancelling the walk").body.revision;
+  for (const item of [moved, final]) {
+    const path = `/api/notify/me/follows/schedule/${item.id}`;
+    const r = await demo.call("PUT", path);
+    if (r.status !== 201 && r.status !== 200) throw new Error(`following ${item.title}: HTTP ${r.status}`);
+  }
+  return moved;
+}
+
+/**
+ * D6 A: shown again, the page reads itself again, and every read of an unchanged schedule is a
+ * 304, the first after the load too (the page carries its answer's ETag). Then the page is as it was.
+ */
+async function readsAgain(page) {
+  const path = new URL(page.url()).pathname;
+  const reads = [];
+  for (let i = 0; i < 2; i++) {
+    const answer = page.waitForResponse((r) => new URL(r.url()).pathname === path && r.request().method() === "GET", { timeout: 5000 }); // prettier-ignore
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    reads.push((await answer).status());
+  }
+  if (reads.some((s) => s !== 304)) throw new Error(`read again: answered ${reads.join(", then ")}, not 304`);
+}
+
+/** Publishes the draft; answers the new current revision. */
+async function publish(demo, version, what) {
+  const published = await demo.call("POST", "/api/theming/draft/publish", { body: { draft_version: version } }); // prettier-ignore
+  expect(published, 201, `publishing ${what}`);
+  return expect(await demo.call("GET", "/api/theming/current"), 200, "the theme").body;
+}
+
+/**
+ * Publishes a look, or nothing for the event's own; returns how to put the event's back. An event
+ * with no published theme (revision 0, as a fresh stack's) has no revision to restore: its look
+ * is published first, from the current one, so the run ends in the look it started in.
+ */
+async function wear(demo, preset) {
+  if (preset === null) return async () => undefined;
+  let current = expect(await demo.call("GET", "/api/theming/current"), 200, "the theme").body;
+  let draft = await demo.call("GET", "/api/theming/draft");
+  if (current.revision === 0 && draft.status !== 200) {
+    const made = expect(await demo.call("POST", "/api/theming/draft", { body: { from: "current" } }), 201, "a draft of the event's look"); // prettier-ignore
+    current = await publish(demo, made.body.draft_version, "the event's look");
+    draft = await demo.call("GET", "/api/theming/draft");
+  }
+  const body = { preset: preset[0], scheme: preset[1] };
+  if (draft.status === 200) body.draft_version = draft.body.draft_version;
+  const put = expect(await demo.call("PUT", "/api/theming/draft/preset", { body }), 200, "the look as the draft"); // prettier-ignore
+  await publish(demo, put.body.draft_version, preset.join(" · "));
+  return async () => {
+    const now = expect(await demo.call("GET", "/api/theming/current"), 200, "the theme").body;
+    if (now.revision === current.revision) return;
+    const back = await demo.call("POST", `/api/theming/revisions/${current.revision}/restore`, { body: { current_revision: now.revision } }); // prettier-ignore
+    expect(back, 201, "the theme put back");
+  };
+}
+
+/**
+ * A guest's first visit in a fresh browser: every answer's bytes as they came over the wire,
+ * headers included, once the page and what it loads have settled.
+ */
+async function firstVisit(browser, url) {
+  const context = await browser.newContext({ viewport: PHONE });
+  try {
+    const page = await context.newPage();
+    const answers = [];
+    page.on("requestfinished", (request) => answers.push(request));
+    const res = await page.goto(url);
+    if (res?.status() !== 200) throw new Error(`answered HTTP ${res?.status()}`);
+    await page.waitForLoadState("networkidle", { timeout: 10_000 });
+    let bytes = 0;
+    for (const request of answers) {
+      const sizes = await request.sizes();
+      bytes += sizes.responseBodySize + sizes.responseHeadersSize;
+    }
+    return { bytes, files: answers.length };
+  } finally {
+    await context.close();
+  }
+}
+
+export async function scheduleShots({ demo, shot, fail, browser, at }) {
+  const made = [];
+  let moved;
+  try {
+    moved = await makeItems(demo, made);
+  } catch (err) {
+    fail(`schedule: the items for the shots: ${firstLine(err)}`);
+  }
+  try {
+    for (const [, preset] of LOOKS) {
+      let putBack = async () => undefined;
+      try {
+        putBack = await wear(demo, preset);
+        const mine = SHOTS.filter((s) => s[5] === preset);
+        for (const [name, listed, viewport, cookie, words] of mine) {
+          if (moved === undefined) break;
+          const path = listed.replace(MOVED, moved.id);
+          await shot(name, path, viewport, cookie, {
+            ready: async (page) => {
+              await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
+              const html = await page.content();
+              for (const w of words) if (!html.includes(w)) throw new Error(`${name} does not show ${w}`);
+              if (name === "schedule-phone") await readsAgain(page);
+            },
+          });
+        }
+        const weighed = await firstVisit(browser, at("/notify/schedule"));
+        const look = preset ? preset[0] : "the event's look";
+        if (weighed.bytes > FIRST_VISIT_MAX)
+          fail(`schedule: a first visit in ${look} is ${weighed.bytes} bytes over ${weighed.files} files, over ${FIRST_VISIT_MAX}`); // prettier-ignore
+        else console.log(`ok   schedule: a first visit in ${look} is ${weighed.bytes} bytes over ${weighed.files} files`); // prettier-ignore
+      } catch (err) {
+        fail(`schedule${preset ? ` in ${preset[0]}` : ""}: ${firstLine(err)}`);
+      } finally {
+        await putBack().catch((err) => fail(`schedule: ${firstLine(err)}`));
+      }
+    }
+  } finally {
+    for (const { id, title, revision } of made.splice(0)) {
+      const gone = await demo.call("DELETE", `/api/agenda/items/${id}?revision=${revision}`);
+      if (gone.status !== 204) fail(`schedule: removing ${title}: HTTP ${gone.status}`);
+    }
+  }
+}

@@ -7,8 +7,7 @@
       "label": { "en": "Schedule", "fi": "Ohjelma" },
       "href": "/notify/schedule",
       "icon": "calendar",
-      "module": "agenda",
-      "served": false
+      "module": "agenda"
     },
     {
       "id": "games",

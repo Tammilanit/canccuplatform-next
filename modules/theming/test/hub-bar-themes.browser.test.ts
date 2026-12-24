@@ -148,7 +148,9 @@ describe.skipIf(browser === undefined)(
         const base = await measure(plain);
         await plain.close();
         expect(base.items.map((i) => i.id)).toEqual(
-          width === "390" ? ["now", "games", "more"] : ["now", "games", "food", "play", "more"],
+          width === "390"
+            ? ["now", "schedule", "games", "more"]
+            : ["now", "schedule", "games", "food", "play", "more"],
         );
         for (const name of NAMES) {
           const page = await open(viewport, name);

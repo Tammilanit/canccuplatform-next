@@ -30,7 +30,8 @@ def run(data: dict[str, Any], *, params: dict[str, Any] | None = None, **env: An
 
 def test_a_reminder_becomes_one_candidate_in_the_events_time_zone() -> None:
     [c] = run(reminder())
-    assert (c.title, c.body, c.url) == ("Dinner at 20:00", "Starts in 10 min", "/notify/agenda/it1")
+    assert (c.title, c.body) == ("Dinner at 20:00", "Starts in 10 min")
+    assert c.url == "/notify/schedule/it1"
     assert c.audience == "public" and c.part == "event" and not c.urgent
     assert c.expires_at == datetime(2026, 11, 20, 18, 0, tzinfo=UTC)
     assert c.dedupe_key == "schedule\x1fe1"

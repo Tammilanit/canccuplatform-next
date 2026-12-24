@@ -79,6 +79,10 @@ class Hub(Protocol):
 
     async def agenda_kinds(self, host: str, cookie: str | None) -> list[dict[str, Any]] | None: ...
 
+    async def agenda_schedule(
+        self, host: str, cookie: str | None, client_ip: str | None = None
+    ) -> dict[str, Any]: ...
+
     async def tournament_play(self, host: str, cookie: str | None) -> dict[str, Any]: ...
 
 

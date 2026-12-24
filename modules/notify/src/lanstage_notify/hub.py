@@ -80,6 +80,37 @@ class HubReader:
             return None
         return [k for k in kinds if isinstance(k, dict) and isinstance(k.get("key"), str)]
 
+    async def agenda_schedule(
+        self, host: str, cookie: str | None, client_ip: str | None = None
+    ) -> dict[str, Any]:
+        """Schedule's reads as the person (contracts/agenda.md, Reading; Kinds): every item they
+        may see, cancelled ones too, and the kinds' names. `state`: `ok`, `closed` (the info-page
+        mode keeps this visitor out) or `down`."""
+        headers = {"host": host} | ({"cookie": cookie} if cookie else {})
+        if client_ip:
+            headers["x-forwarded-for"] = client_ip  # as _get says: the visitor's address counts
+        try:
+            items, kinds = await asyncio.gather(
+                self.http.get(f"{self.agenda}/api/agenda/items", headers=headers),
+                self.http.get(f"{self.agenda}/api/agenda/kinds", headers=headers),
+            )
+            if items.status_code == 403:
+                return {"state": "closed"}
+            body = items.raise_for_status().json()
+            named = kinds.json().get("kinds") if kinds.is_success else None
+        except (httpx.HTTPError, ValueError, AttributeError) as exc:
+            log.info("schedule left without the agenda: %s", exc)
+            return {"state": "down"}
+        listed = body.get("items") if isinstance(body, dict) else None
+        if not isinstance(listed, list):
+            return {"state": "down"}
+        names = {
+            k["key"]: k.get("name") or k["key"]
+            for k in (named if isinstance(named, list) else [])
+            if isinstance(k, dict) and isinstance(k.get("key"), str)
+        }
+        return {"state": "ok", "items": [i for i in listed if isinstance(i, dict)], "kinds": names}
+
     async def tournament_play(self, host: str, cookie: str | None) -> dict[str, Any]:
         """The Play tab's three reads as the person (contracts/tournament.md, My matches and the
         summary; My sessions). `state`: `ok`, `signed_out`, `not_a_member` or `down`."""

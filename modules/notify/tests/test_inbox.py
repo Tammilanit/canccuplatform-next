@@ -26,7 +26,7 @@ async def test_a_reminder_lands_once_in_the_events_time_zone(env: Env) -> None:
     await env.emit("ev-a", "agenda.reminder.triggered", reminder())  # delivered twice
     [note] = await inbox(env, h)
     assert note["title"] == "Dinner at 20:00" and note["audience"] == "public"
-    assert note["url"] == "/notify/agenda/it1" and note["expires_at"] == "2026-11-20T18:00:00Z"
+    assert note["url"] == "/notify/schedule/it1" and note["expires_at"] == "2026-11-20T18:00:00Z"
     assert len(note["id"]) >= 16
     assert await inbox(env, h, host="b.example.test") == []
 

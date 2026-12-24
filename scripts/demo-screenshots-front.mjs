@@ -224,6 +224,26 @@ const SHOTS = [
         viewport,
         { cookie: null, host: VENUE_ONLY, text: "Open at the venue" },
       ],
+      // Schedule's states (#1556): an archived event's run of show stays to read; a draft and
+      // an event closed to guests say so, without the menu.
+      [
+        "schedule-archived",
+        "/notify/schedule",
+        viewport,
+        { cookie: null, host: ARCHIVED, text: "The event has ended" },
+      ],
+      [
+        "schedule-draft",
+        "/notify/schedule",
+        viewport,
+        { cookie: null, host: DRAFT, text: "Not open yet" },
+      ],
+      [
+        "schedule-venue-only",
+        "/notify/schedule",
+        viewport,
+        { cookie: null, host: VENUE_ONLY, text: "Open at the venue" },
+      ],
     ].map(([name, ...rest]) => [`${name}${phone}`, ...rest]);
   }),
   // The Event page as an event admin sees it: Basics, Venue and Modules open for editing (#782),

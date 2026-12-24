@@ -24,7 +24,18 @@ _EVENT = {"field": "data.item.visibility"}
 _CHANNELS = "data.item.notify_channels"
 _NOT_QUIET = {"field": "data.item.kind", "op": "ne", "value": "quiet_hours"}
 _SOON = {"field": "data.item.starts_at", "op": "within_minutes", "value": 120}
-_PAGE = "/notify/agenda/{data.item.id}"
+_PAGE = "/notify/schedule/{data.item.id}"
+# The personal part's people are the item's followers (D7 A: any number of items each). Its key
+# adds the item's id, so it never takes the key of the event part's trigger on the same event.
+_FOLLOWERS = {"entity_field": "data.item.id"}
+_OWN_KEY = ["id", "data.item.id"]
+_ANNOUNCED = {"field": "data.announce", "op": "eq", "value": True}
+_NEAREST = {
+    "field": "data.lead_minutes",
+    "op": "nearest_in",
+    "list": "data.leads_minutes",
+    "param": "lead_minutes",
+}
 
 # Exactly the contract's JSON block; tests/test_topic.py holds the two together. A change here is
 # a contract change (adding is additive, removing is breaking).
@@ -38,7 +49,16 @@ SCHEDULE: dict[str, Any] = {
             "scope": "event",
             "channels": ["push", "discord_dm"],
             "defaults": {"push": True, "discord_dm": False},
-        }
+        },
+        "personal": {
+            "scope": "entity",
+            "channels": ["push", "discord_dm"],
+            "defaults": {"push": True, "discord_dm": False},
+            "entity": {
+                "type": "agenda_item",
+                "removed": {"event": "agenda.item.removed", "id": "data.item_id"},
+            },
+        },
     },
     "params": [
         {
@@ -56,15 +76,7 @@ SCHEDULE: dict[str, Any] = {
             "part": "event",
             "audience": _EVENT,
             "channels_field": _CHANNELS,
-            "where": [
-                _NOT_QUIET,
-                {
-                    "field": "data.lead_minutes",
-                    "op": "nearest_in",
-                    "list": "data.leads_minutes",
-                    "param": "lead_minutes",
-                },
-            ],
+            "where": [_NOT_QUIET, _NEAREST],
             "title": "{data.item.title} at {data.item.starts_at|time}",
             "body": "Starts in {data.lead_minutes} min",
             "url": _PAGE,
@@ -75,7 +87,7 @@ SCHEDULE: dict[str, Any] = {
             "part": "event",
             "audience": _EVENT,
             "channels_field": _CHANNELS,
-            "where": [_NOT_QUIET, _SOON, {"field": "data.announce", "op": "eq", "value": True}],
+            "where": [_NOT_QUIET, _SOON, _ANNOUNCED],
             "dedupe_by": ["correlation_id", "audience"],
             "title": "{data.item.title} moved",
             "body": "Now at {data.item.starts_at|time} ({data.minutes|signed} min)",
@@ -90,7 +102,7 @@ SCHEDULE: dict[str, Any] = {
             "where": [_NOT_QUIET, _SOON],
             "title": "{data.item.title} cancelled",
             "body": "Planned for {data.item.planned_starts_at|time}",
-            "url": "/notify/agenda",
+            "url": _PAGE,
             "expires_at": "data.item.starts_at",
         },
         {
@@ -104,6 +116,45 @@ SCHEDULE: dict[str, Any] = {
             "url": _PAGE,
             "expires_at": "data.item.ends_at",
             "expires_after_minutes": 60,
+        },
+        {
+            "event": "agenda.reminder.triggered",
+            "part": "personal",
+            "audience": _EVENT,
+            "recipients": _FOLLOWERS,
+            "channels_field": _CHANNELS,
+            "where": [_NOT_QUIET, _NEAREST],
+            "dedupe_by": _OWN_KEY,
+            "title": "{data.item.title} at {data.item.starts_at|time}",
+            "body": "Starts in {data.lead_minutes} min",
+            "url": _PAGE,
+            "expires_at": "data.item.starts_at",
+        },
+        {
+            "event": "agenda.item.delayed",
+            "part": "personal",
+            "audience": _EVENT,
+            "recipients": _FOLLOWERS,
+            "channels_field": _CHANNELS,
+            "where": [_NOT_QUIET, _ANNOUNCED],
+            "dedupe_by": _OWN_KEY,
+            "title": "{data.item.title} moved",
+            "body": "Now at {data.item.starts_at|time} ({data.minutes|signed} min)",
+            "url": _PAGE,
+            "expires_at": "data.item.starts_at",
+        },
+        {
+            "event": "agenda.item.cancelled",
+            "part": "personal",
+            "audience": _EVENT,
+            "recipients": _FOLLOWERS,
+            "channels_field": _CHANNELS,
+            "where": [_NOT_QUIET],
+            "dedupe_by": _OWN_KEY,
+            "title": "{data.item.title} cancelled",
+            "body": "Planned for {data.item.planned_starts_at|time}",
+            "url": _PAGE,
+            "expires_at": "data.item.starts_at",
         },
     ],
 }
