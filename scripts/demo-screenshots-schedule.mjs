@@ -67,6 +67,21 @@ async function makeItems(demo, made) {
   return moved;
 }
 
+/**
+ * D6 A: shown again, the page reads itself again, and a second read of an unchanged schedule is a
+ * 304 (the first learns the answer's ETag). Then the page is as it was.
+ */
+async function readsAgain(page) {
+  const path = new URL(page.url()).pathname;
+  const reads = [];
+  for (let i = 0; i < 2; i++) {
+    const answer = page.waitForResponse((r) => new URL(r.url()).pathname === path && r.request().method() === "GET", { timeout: 5000 }); // prettier-ignore
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    reads.push((await answer).status());
+  }
+  if (reads[1] !== 304) throw new Error(`read again: answered ${reads.join(", then ")}, not 304`);
+}
+
 /** Publishes the draft; answers the new current revision. */
 async function publish(demo, version, what) {
   const published = await demo.call("POST", "/api/theming/draft/publish", { body: { draft_version: version } }); // prettier-ignore
@@ -146,6 +161,7 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
               await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
               const html = await page.content();
               for (const w of words) if (!html.includes(w)) throw new Error(`${name} does not show ${w}`);
+              if (name === "schedule-phone") await readsAgain(page);
             },
           });
         }
