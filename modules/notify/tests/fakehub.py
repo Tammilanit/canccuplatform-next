@@ -16,6 +16,8 @@ class FakeHub:
     wifi: list[dict[str, Any]] = field(default_factory=list)
     now: dict[str, Any] | None = field(default_factory=lambda: {"current": [], "next": []})
     """None: the agenda did not answer."""
+    wifi_for: set[str] | None = None
+    """The visitor addresses tenants serves the venue info to (venue_only); None: everyone."""
     asked: list[tuple[str, str | None]] = field(default_factory=list)
     asked_now: list[tuple[str, str | None]] = field(default_factory=list)
     now_ips: list[str | None] = field(default_factory=list)
@@ -49,8 +51,12 @@ class FakeHub:
         self.asked_play.append((host, cookie))
         return self.play
 
-    async def venue_wifi(self, host: str, cookie: str | None) -> list[dict[str, Any]]:
+    async def venue_wifi(
+        self, host: str, cookie: str | None, client_ip: str | None = None
+    ) -> list[dict[str, Any]]:
         self.asked.append((host, cookie))
+        if self.wifi_for is not None and client_ip not in self.wifi_for:
+            return []  # tenants' 403 under venue_only, which HubReader reads as no rows
         return self.wifi
 
     async def agenda_now(

@@ -106,7 +106,7 @@ async def _seen(
     reads: list[Any] = await asyncio.gather(
         hub.agenda_now(host, cookie, ip, zone=place) if hub and on("agenda") else _nothing(),
         hub.announcements(host, cookie, ip) if hub and on("moments") else _nothing(),
-        hub.venue_wifi(host, cookie) if hub else _nothing(),
+        hub.venue_wifi(host, cookie, ip) if hub else _nothing(),
         src.pizza_orders(host, cookie, ip) if src and on("pizza") else _nothing(),
         src.hot_game(ctx["tenant_id"]) if src and on("games") else _nothing(),
         src.summary("tournament", host, cookie or "")

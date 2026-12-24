@@ -188,6 +188,8 @@ async def test_the_hub_reader_reads_as_the_person_and_never_fails_the_page() -> 
     assert "x-forwarded-for" not in seen[1].headers
     await reader.agenda_now(HOST, None, "192.0.2.10")
     assert seen[2].headers["x-forwarded-for"] == "192.0.2.10"
+    await reader.venue_wifi(HOST, None, "192.0.2.11")
+    assert seen[3].headers["x-forwarded-for"] == "192.0.2.11"
     assert seen[0].headers["cookie"] == "lanstage_session=s"
 
 

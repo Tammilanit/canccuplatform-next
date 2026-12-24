@@ -65,6 +65,16 @@ async def test_venue_only_shows_a_guest_away_from_the_venue_only_where_to_open_i
     assert env.hub.now_ips == ["198.51.100.7"]
 
 
+async def test_venue_only_gives_a_member_at_the_venue_the_wifi(env: Env) -> None:
+    # Tenants judges the venue info by the visitor's address, not Notify's own.
+    env.contexts["ev-a"]["info_page_mode"] = "venue_only"
+    env.contexts["ev-a"]["venue"] = {"id": "v", "name": "Hall", "addresses": ["198.51.100.0/24"]}
+    env.hub.wifi = [{"ssid": "demo-guest", "password": "pw-123", "visibility": "attendees"}]
+    env.hub.wifi_for = {"198.51.100.7"}
+    text = text_of(await front(env, "u_a"))
+    assert "demo-guest" in text and "pw-123" in text
+
+
 async def test_sign_in_mode_keeps_the_page_for_people_signed_in(env: Env) -> None:
     env.contexts["ev-a"]["info_page_mode"] = "sign_in"
     env.hub.now = {"current": [NOW_ITEM], "next": []}

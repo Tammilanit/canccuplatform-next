@@ -51,8 +51,13 @@ class HubReader:
             log.info("check-in row left out: %s: %s", url, exc)
             return None
 
-    async def venue_wifi(self, host: str, cookie: str | None) -> list[dict[str, Any]]:
-        body = await self._get(f"{self.tenants}/api/tenants/current/venue-info", host, cookie)
+    async def venue_wifi(
+        self, host: str, cookie: str | None, client_ip: str | None = None
+    ) -> list[dict[str, Any]]:
+        # The venue info follows the info-page mode (contracts/tenants.md), judged by the
+        # visitor's address as the agenda's reads are.
+        url = f"{self.tenants}/api/tenants/current/venue-info"
+        body = await self._get(url, host, cookie, client_ip)
         wifi = body.get("wifi") if isinstance(body, dict) else None
         return [w for w in wifi if isinstance(w, dict)] if isinstance(wifi, list) else []
 
