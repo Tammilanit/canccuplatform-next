@@ -3375,7 +3375,8 @@
   }
   /* While More's sheet is open on a phone, More is the marked entry, not the page's own (#1557). */
   @media (max-width: 59.99rem) {
-    .lanstage-hubhead:has(.lanstage-hubmore:popover-open) .lanstage-hubbar__item[aria-current="page"],
+    .lanstage-hubhead:has(.lanstage-hubmore:popover-open)
+      .lanstage-hubbar__item[aria-current="page"],
     .lanstage-hubhead:has(.lanstage-hubmore:popover-open) .lanstage-hubbar__item--here {
       color: var(--lanstage-ink-muted);
       font-weight: inherit;
