@@ -110,6 +110,21 @@ async def test_this_browser_s_switches_come_from_its_subscription(env: Env) -> N
     assert " disabled" in switch(html, "schedule") and "data-subscription=" not in html
 
 
+async def test_a_member_s_token_names_its_subscription_after_the_session_ends(env: Env) -> None:
+    await topics(env)
+    member = env.rights.sign_in("u_a")
+    sub = (await env.subscribe("u1", member, preferences={"schedule": {"event": False}})).json()
+    # The session has ended (4 h idle): the browser still holds its token, and pushes still come,
+    # so the page must still name the subscription, or alerts.js drops the token.
+    html = (await page(env, bearer(sub["subscription_token"]))).text
+    assert f'data-subscription="{sub["id"]}"' in html
+    assert " checked" not in switch(html, "schedule")
+    # Somebody else signed in on that browser does not get the member's subscription.
+    other = env.rights.sign_in("u_b")
+    html = (await page(env, {**other, **bearer(sub["subscription_token"])})).text
+    assert "data-subscription=" not in html
+
+
 async def test_held_and_capped_news_shows_with_a_mark(env: Env) -> None:
     await topics(env)
     sub = (await env.subscribe("g1")).json()

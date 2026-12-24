@@ -65,8 +65,11 @@ async def seen(
     cap = await delivery.hourly_cap(d)
     async with d.db.tenant() as conn:
         sub = await by_token(conn, request)
-        if sub is not None and sub["user_id"] not in (None, user):
-            sub = None  # another person's browser token names nothing here
+        # Only somebody else signed in makes a person's token name nothing here: without a session
+        # (it ended, 4 h idle) the token is still this browser's, pushes still reach it, and the
+        # Manage API takes the token alone; unnamed, alerts.js would drop it.
+        if sub is not None and user is not None and sub["user_id"] not in (None, user):
+            sub = None
         found = await offered(d, conn)
         audiences = ["public", "attendees"] if member else ["public"]
         news = await inbox.fetch(conn, d.now(), None, audiences, user)
