@@ -89,7 +89,11 @@ describe.skipIf(browser === undefined)("Now read again", () => {
 
   it("a changed answer marks only its box, keeps the password open and More's states follow", async () => {
     if (browser === undefined) throw new Error("the suite runs only with a browser");
-    const changed = page(NOW.replace("Pizza is here!", "Semis start now"), undefined, "Match 18:40");
+    const changed = page(
+      NOW.replace("Pizza is here!", "Semis start now"),
+      undefined,
+      "Match 18:40",
+    );
     const site = await serve([changed]);
     const tab = await browser.newPage({ viewport: { width: 390, height: 844 } });
     try {
