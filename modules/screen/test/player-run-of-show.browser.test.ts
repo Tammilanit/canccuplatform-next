@@ -283,5 +283,35 @@ describe.skipIf(browser === undefined)(
         expect(d.parts).toContain("+15 min");
         expect(d.parts.filter((p) => p.startsWith("in 1 h 1"))).toHaveLength(1);
       });
+
+    // #1551, the weekly book's Starting soon at 13:22: the delayed semis' card, then two items
+    // running now, in the Pulse rail. The fit folded both rows of what runs now ("+8 more"), but
+    // the now row's own look outweighed the fold's `display: none`, so they stayed drawn, the
+    // last one through the page footer.
+    it("folds the rows of what runs now as it folds any other", async () => {
+      const running = (id: number, name: string, min: number, ends: string) => ({ ...upcoming(id, name, min, "now"), ends_text: ends }); // prettier-ignore
+      const two = {
+        ...paged,
+        items: [
+          { ...upcoming(1, "Demo Game Cup, semis", -22, "delayed"), starts_text: "13:00", delay_minutes: 15 }, // prettier-ignore
+          running(2, "Board games corner", -30, "14:45"),
+          running(3, "Demo Cup, final", -1, "14:21"),
+        ],
+        later: NAMES.map((n, i) => upcoming(10 + i, n, 90 + 20 * i)),
+      };
+      const d = await inBox("Pulse rail", { entry: entry("agenda_now", two) }, async (page) => {
+        await tick(page, TO_NEXT + 500);
+        return {
+          under: await page.evaluate(underFooter, "rail"),
+          folded: await page.evaluate(() =>
+            [...document.querySelectorAll(".lanstage-region--rail .lanstage-widget__row--off")]
+              .filter((r) => r.getClientRects().length > 0)
+              .map((r) => r.textContent),
+          ),
+        };
+      });
+      expect(d.folded, "a folded row is not drawn").toEqual([]);
+      expect(d.under).toEqual([]);
+    });
   },
 );
