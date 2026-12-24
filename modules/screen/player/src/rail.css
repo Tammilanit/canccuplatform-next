@@ -136,14 +136,16 @@
     color: var(--lanstage-color-status-down);
   }
 
-  /* The lists the fit cascade fills a box with (Playing now, Top games, the voice rooms; #1088,
-     r2-10d) draw the rows the box holds, so only the rail's other rows stop at two. */
+  /* The lists that fill a box with the rows it holds (Playing now and Top games, rows-fit.ts; the
+     voice rooms and a leaderboard, the fit cascade's; #1088, r2-10d) count the rest, so only the
+     rail's other rows stop at two. A leaderboard's third row on went unsaid (#1568). */
   .lanstage-region[data-role="rail"]
     :where(
       .lanstage-widget:not(
         .lanstage-widget--now_playing,
         .lanstage-widget--top_games,
-        .lanstage-widget--voice_rooms
+        .lanstage-widget--voice_rooms,
+        .lanstage-widget--leaderboard
       )
     )
     .lanstage-widget__row:nth-child(n + 3) {

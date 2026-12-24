@@ -110,9 +110,15 @@
    * Portrait's rail is three rows high since it shares the band with Right now (contracts/screen.md,
    * Built-in layouts): its two rows of the run of show side by side, not stacked. The run of show's
    * "+N more" (agenda-fit.ts) runs under both: as a third, it was never drawn, and the rest went
-   * unsaid (#1566).
+   * unsaid (#1566). Not the lists the fit cascade fills (Voice rooms, a leaderboard;
+   * fit-profiles.ts): it sets their rows in columns and pages and counts the rest, and a third row
+   * hidden here went unsaid on every page, its "+N more" squeezed in beside the rows (#1568). The
+   * exception sits in `:where()`: each rule weighs what it did, and the game lists' own rules
+   * still outweigh it.
    */
-  .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__body {
+  .lanstage-layout--pulse_portrait
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__body:where(:not([data-fit-stage] > *)) {
     flex-direction: row;
     gap: calc(3 * var(--lanstage-u));
   }
@@ -128,14 +134,17 @@
     }
   }
 
-  .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__body > li {
+  .lanstage-layout--pulse_portrait
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget__body:where(:not([data-fit-stage] > *))
+    > li {
     flex: 1 1 0;
     min-width: 0;
   }
 
   .lanstage-layout--pulse_portrait
     .lanstage-region[data-role="rail"]
-    .lanstage-widget__body
+    .lanstage-widget__body:where(:not([data-fit-stage] > *))
     > li
     + li {
     padding-top: 0;
@@ -144,19 +153,20 @@
 
   .lanstage-layout--pulse_portrait
     .lanstage-region[data-role="rail"]
-    .lanstage-widget__body
+    .lanstage-widget__body:where(:not([data-fit-stage] > *))
     > li:nth-child(n + 3):not(.lanstage-widget__row--more, .lanstage-widget__row--others) {
     display: none;
   }
 
   /*
    * Side by side a row is half as wide: a long name wraps, and a delayed row takes three lines.
-   * Not the venue card's Wi-Fi name, which a guest types: it stays on one line (rail.css).
+   * Not the venue card's Wi-Fi name, which a guest types: it stays on one line (rail.css). Nor a
+   * name the fit cascade measures whole on one line (fit-cascade.css).
    */
   .lanstage-layout--pulse_portrait
     .lanstage-region[data-role="rail"]
     .lanstage-widget:not(.lanstage-widget--venue_info)
-    .lanstage-widget__name {
+    .lanstage-widget__name:where(:not([data-fit-stage] *)) {
     white-space: normal;
     overflow-wrap: anywhere;
   }
