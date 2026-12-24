@@ -7,9 +7,10 @@
 (() => {
   const EVERY_MS = 60_000;
   const PAGES = "/notify/schedule";
-  // The tag of the answer the page was drawn from, so even the first read after a load is a 304
-  // when nothing changed.
-  const MAIN = "main[data-etag]";
+  // Each page by its own class, not by its tag: a page without one (Notify's fixtures) is still
+  // swapped. The tag of the answer the page was drawn from makes even the first read after a load
+  // a 304 when nothing changed.
+  const MAIN = "main.lanstage-sched-page, main.lanstage-now";
   let tag = document.querySelector(MAIN)?.dataset.etag || null;
   let timer = null;
 
