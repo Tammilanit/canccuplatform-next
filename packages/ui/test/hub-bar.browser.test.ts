@@ -52,7 +52,9 @@ describe.skipIf(browser === undefined)("the hub's menu in Chromium", { timeout: 
         expect(await shown(page, `.lanstage-hubbar [data-hub="${id}"]`), id).toBe(true);
       for (const id of ["food", "play"])
         expect(await shown(page, `.lanstage-hubbar [data-hub="${id}"]`), id).toBe(false);
-      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await page.evaluate(() => {
+        window.scrollTo(0, document.body.scrollHeight);
+      });
       const last = await rect(page, "#last");
       expect(last.bottom).toBeLessThanOrEqual(bar.top);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
