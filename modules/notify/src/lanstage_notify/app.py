@@ -30,6 +30,7 @@ from . import (
     health_box,
     inbox,
     me,
+    me_summary,
     module_off,
     play_page,
     push,
@@ -84,6 +85,7 @@ def create_app(
         + push.ROUTES
         + subscriptions.ROUTES
         + me.ROUTES
+        + me_summary.ROUTES
         + follows.ROUTES
         + health_box.ROUTES
         + crew_test.API_ROUTES

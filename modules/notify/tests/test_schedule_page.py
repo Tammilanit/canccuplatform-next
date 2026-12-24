@@ -215,7 +215,7 @@ async def test_an_unchanged_answer_is_a_304(page_env: Env) -> None:
     first = await get(page_env, user="u_a")
     tag = first.headers["etag"]
     assert first.headers["cache-control"] == "private, no-cache"
-    # The page carries its own tag, so schedule.js's first read after a load can be a 304 too.
+    # The page carries its own tag, so live.js's first read after a load can be a 304 too.
     assert f'<main class="lanstage-sched-page" data-etag="{html.escape(tag)}">' in first.text
     again = await get(page_env, user="u_a", **{"if-none-match": tag})
     assert again.status_code == 304 and again.content == b""
@@ -229,7 +229,7 @@ async def test_the_page_and_its_files_come_gzipped(page_env: Env) -> None:
     assert r.headers["content-encoding"] == "gzip" and "Movie night" in r.text
     async with page_env.client(HOST) as c:
         css = await c.get("/static/ui.css", headers={"accept-encoding": "gzip"})
-        plain = await c.get("/static/schedule.js", headers={"accept-encoding": "identity"})
+        plain = await c.get("/static/live.js", headers={"accept-encoding": "identity"})
     assert css.headers["content-encoding"] == "gzip" and ".lanstage-chip" in css.text
     assert len(gzip.compress(css.content)) < len(css.content)
     assert "content-encoding" not in plain.headers and "if-none-match" in plain.text

@@ -77,7 +77,7 @@ def full(env: Env) -> Env:
     """Every box has something to say."""
     env.hub.now = {"current": [NOW_ITEM], "next": [NEXT_ITEM]}
     env.hub.live = [MESSAGE]
-    env.hub.wifi = WIFI
+    env.hub.wifi = list(WIFI)
     env.sources.screen = SCREEN
     env.sources.orders = [ORDER]
     env.sources.surge = SURGE
@@ -157,22 +157,27 @@ async def test_a_person_the_membership_seam_says_no_to_gets_no_for_you_and_no_pa
     assert "pizza-1234" not in t and "The password is for members" in t
 
 
-@pytest.mark.parametrize(
-    ("box", "silence"),
-    [
-        ("now", lambda e: e.hub.now.update(current=[])),
-        ("next", lambda e: e.hub.now.update(next=[])),
-        ("message", lambda e: setattr(e.hub, "live", [])),
-        ("pizza", lambda e: setattr(e.sources, "orders", [ORDER | {"state": "placed"}])),
-        ("hot", lambda e: setattr(e.sources, "surge", None)),
-        ("venue", lambda e: (setattr(e.hub, "wifi", []), setattr(e.sources, "screen", None))),
-    ],
-)
+def _quiet_venue(e: Env) -> None:
+    e.hub.wifi = []
+    e.sources.screen = None
+
+
+SILENCE: dict[str, Any] = {
+    "now": lambda e: e.hub.now.update(current=[]),
+    "next": lambda e: e.hub.now.update(next=[]),
+    "message": lambda e: e.hub.live.clear(),
+    "pizza": lambda e: e.sources.orders.__setitem__(0, ORDER | {"state": "placed"}),
+    "hot": lambda e: e.sources.__setattr__("surge", None),
+    "venue": _quiet_venue,
+}
+
+
+@pytest.mark.parametrize("box", list(SILENCE))
 async def test_each_box_is_there_with_something_to_say_and_gone_without(
-    full: Env, box: str, silence: Any
+    full: Env, box: str
 ) -> None:
     assert box in boxes(await get(full))
-    silence(full)
+    SILENCE[box](full)
     shown = boxes(await get(full))
     assert box not in shown and len(shown) == 5
 
@@ -272,7 +277,7 @@ async def test_the_place_comes_from_the_screens_code_and_is_remembered(full: Env
     assert "lanstage_zone=hall-b" in r.headers["set-cookie"]
     assert "Path=/" in r.headers["set-cookie"] and "SameSite=lax" in r.headers["set-cookie"]
     await get(full, "/", cookie="lanstage_zone=hall-b")
-    assert full.sources.asked_screen[-1] == ("hall-b", None)
+    assert full.sources.asked_screen[-1] == ("hall-b", "lanstage_zone=hall-b")
 
 
 async def test_without_a_place_the_screen_names_its_first_zone(full: Env) -> None:
@@ -302,6 +307,7 @@ async def test_the_page_reads_itself_again_with_its_script(full: Env) -> None:
 
 async def test_mores_sheet_says_how_food_play_and_the_organiser_tools_stand(full: Env) -> None:
     t = text(await get(full, "/", "u_org", "notify.topics.write"))
+    t = t.split('id="lanstage-hubmore"', 1)[1]  # the sheet, not the PC's top row
     food = re.search(r'data-hub="food">.*?</a>', t)
     play = re.search(r'data-hub="play">.*?</a>', t)
     crew = re.search(r'data-hub="organiser">.*?</a>', t)

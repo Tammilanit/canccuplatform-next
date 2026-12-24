@@ -1,15 +1,25 @@
-"""The event's front door: its base address `/`, which Caddy hands to notify unchanged (#750).
+"""Now, the hub's first page, at the event's base address `/`, which Caddy hands to notify
+unchanged (#1557; L13 A, D21 A: it takes the place of the front door's poster, #750).
 
-The sign-in front page's poster in the hub's look, and one card: the live announcements by level
-(#780), what is on now and next, the public pages that are on, and a way in for the crew. Notify
-serves it as the hub's module (App track), and the hub grows from here. What a guest sees follows
-the info-page mode; a draft shows guests nothing but that it is not open (contracts/tenants.md,
-Info-page mode, Lifecycle).
+Each box is drawn from a read that exists (D1 A): the agenda's now and next, Moments' live
+announcements, what the place's screens show (`GET /api/screen/now`), the pizza orders, the hot
+game, the venue's Wi-Fi, each module's `me/summary` cards (D18 B) and Notify's own quiet hours. A
+module that is off or does not answer leaves its box out (E2). The place is the zone the screen's
+code names (`?zone=`, kept in the browser), else the event's first (D5 A). The answer carries an
+ETag, so live.js reads again when the page is shown and once a minute for a 304 (D6 A).
+
+What a guest sees follows the info-page mode; a draft shows guests nothing but that it is not open
+(contracts/tenants.md, Info-page mode, Lifecycle): those states keep the old poster, without the
+menu. For you and the Wi-Fi password go only to a member, by today's seam (access.is_member, P11).
 """
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import re
+from html import escape
+from typing import Any
 
 from lanstage_kit import InfoPagesClosed, KitError, check_info_access, ui
 from lanstage_kit.access import TenantContext
@@ -19,29 +29,32 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, Response
 from starlette.routing import Route
 
-from . import front_door_views as views
+from . import front_door_views as door
+from . import me_summary, quiet
+from . import now_views as views
 from .access import client_ip, is_member, tenant_of
 from .deps import deps
-from .hub_frame import hub_bar, viewer
-from .web import CSS, event_of
+from .hub_frame import SIGN_IN, hub_bar, respond, viewer
+from .web import BASE, CSS, event_of
 
 PRIVACY = "/notify/privacy"
+STYLES = (*CSS, f"{BASE}/static/now.css")
+SCRIPT = f'<script src="{BASE}/static/live.js" defer></script>'
+ZONE_COOKIE = "lanstage_zone"
+ZONE = re.compile(r"[a-z0-9_-]{2,32}")
+"""The zone key's form (contracts/screen.md, Zones); anything else is no place."""
+KEEP_ZONE = 30 * 24 * 3600
 
 
-def _page(
-    request: Request,
-    title: str,
-    card: str,
-    event: ui.EventInfo | None,
-    status: int,
-    bar: str = "",
+def _poster(
+    request: Request, title: str, card: str, event: ui.EventInfo | None, status: int
 ) -> HTMLResponse:
-    doc = ui.front_page(title, card, event=event, css=CSS, surface="hub", privacy=PRIVACY, bar=bar)
+    """The pages that keep the visitor out, under the event's poster as before (#750)."""
+    doc = ui.front_page(title, card, event=event, css=CSS, surface="hub", privacy=PRIVACY)
     response = HTMLResponse(doc, status_code=status)
     # As the check-in's: never framed, so nobody lays a look-alike over its way in.
     host = (request.url.hostname or "").lower()
     response.headers["content-security-policy"] = event_page_csp(new_nonce(), host, page="sign_in")
-    # Now and next move, and a session changes the page: a cached copy would be stale or another's.
     response.headers["cache-control"] = "no-store"
     return response
 
@@ -54,57 +67,115 @@ def _visible(request: Request, ctx: TenantContext, member: bool) -> bool:
     return True
 
 
-async def _card(request: Request, ctx: TenantContext, session: Session | None) -> tuple[str, bool]:
-    """The card, and whether the event's pages are open to this visitor: a page that says they
-    are not draws no menu either, as every entry in it would lead to the same refusal."""
-    member = session is not None and is_member(session.user_id)
-    if ctx["status"] == "draft" and not member:
-        return views.not_open(), False
-    if not _visible(request, ctx, member):
-        return views.closed(ctx["info_page_mode"]), False
-    parts = [views.draft_notice()] if ctx["status"] == "draft" else []
-    if ctx["status"] == "archived":
-        parts.append(views.ended())
-    else:
-        d = deps(request)
-        now, live = None, None
-        if d.hub:
-            host, ip = request.headers.get("host", ""), client_ip(request)
-            cookie = request.headers.get("cookie")
-            now, live = await asyncio.gather(
-                d.hub.agenda_now(host, cookie, ip), d.hub.announcements(host, cookie, ip)
-            )
-        # An urgent one is pinned above everything; the others lead "What's on" (#780, sheet 6).
-        parts.insert(0, views.urgent(live or []))
-        parts += [
-            views.whats_on(),
-            views.announcements(live or [], d.now()),
-            views.now_next(now, ctx["time_zone"], d.now()),
-        ]
-    parts.append(views.links(ctx["flags"]))
-    return "".join(parts), True
+def _place(request: Request) -> tuple[str | None, bool]:
+    """The zone, and whether the code just named it (then the browser keeps it)."""
+    asked = request.query_params.get("zone")
+    if asked is not None and ZONE.fullmatch(asked):
+        return asked, True
+    kept = request.cookies.get(ZONE_COOKIE)
+    return (kept if kept is not None and ZONE.fullmatch(kept) else None), False
+
+
+async def _nothing() -> None:
+    return None
+
+
+async def _seen(
+    request: Request, ctx: TenantContext, session: Session | None, member: bool, zone: str | None
+) -> views.Seen:
+    d = deps(request)
+    hub, src = d.hub, d.now_sources
+    host, cookie, ip = (
+        request.headers.get("host", ""),
+        request.headers.get("cookie"),
+        client_ip(request),
+    )
+
+    def on(module: str) -> bool:
+        return ctx["flags"].get(f"{module}.enabled", True) is not False
+
+    # The screen first: it names the place, whose items the agenda then gives.
+    screen = await src.screen_now(host, cookie, ip, zone) if src and on("screen") else None
+    place = screen["zone"].get("key") if screen else zone
+    mine = member and session is not None and cookie is not None
+    user = session.user_id if session is not None else ""
+
+    def yours(module: str) -> bool:
+        return mine and on(module)
+
+    reads: list[Any] = await asyncio.gather(
+        hub.agenda_now(host, cookie, ip, zone=place) if hub and on("agenda") else _nothing(),
+        hub.announcements(host, cookie, ip) if hub and on("moments") else _nothing(),
+        hub.venue_wifi(host, cookie) if hub else _nothing(),
+        src.pizza_orders(host, cookie, ip) if src and on("pizza") else _nothing(),
+        src.hot_game(ctx["tenant_id"]) if src and on("games") else _nothing(),
+        src.summary("tournament", host, cookie or "")
+        if src and yours("tournament")
+        else _nothing(),
+        src.summary("pizza", host, cookie or "") if src and yours("pizza") else _nothing(),
+        me_summary.cards(request, user) if yours("agenda") else _nothing(),
+    )
+    agenda, live, wifi, orders, surge, *cards = reads
+    async with d.db.tenant() as conn:
+        quiet_until = await quiet.until(conn, d.now())
+    kind: views.Viewer = "member" if member else "guest" if session is None else "outsider"
+    return views.Seen(
+        zone=ctx["time_zone"],
+        now=d.now(),
+        viewer=kind,
+        sign_in=f"{SIGN_IN}?next=%2F",
+        agenda=agenda,
+        live=live,
+        orders=orders,
+        surge=surge,
+        screen=screen,
+        wifi=wifi or [],
+        cards=views.by_time([c for found in cards for c in found or []]) if mine else [],
+        quiet_until=quiet_until,
+    )
 
 
 async def show(request: Request) -> Response:
     ctx = tenant_of(request)
     session = await viewer(request)
-    card, open_ = await _card(request, ctx, session)
-    card += views.crew(session is not None)
+    member = session is not None and is_member(session.user_id)
     event = await event_of(request)
     # Tenants names a draft only to its members; a guest's nameless poster would stand empty, so
     # the platform's stands in, as on a front door no event claims (#708).
     poster = event if event is not None and event.name else None
-    bar = hub_bar(request, current="now", back="/", session=session, event=event) if open_ else ""
-    return _page(request, "Welcome", card, poster, 200, bar)
+    crew = door.crew(session is not None)
+    if ctx["status"] == "draft" and not member:
+        return _poster(request, "Welcome", door.not_open() + crew, poster, 200)
+    if not _visible(request, ctx, member):
+        return _poster(request, "Welcome", door.closed(ctx["info_page_mode"]) + crew, poster, 200)
+    zone, named = _place(request)
+    lead = door.draft_notice() if ctx["status"] == "draft" else ""
+    if ctx["status"] == "archived":
+        content, states = views.ended(), {"organiser": "Crew only"}
+    else:
+        seen = await _seen(request, ctx, session, member, zone)
+        content, states = views.page(seen), views.states(seen)
+    bar = hub_bar(request, current="now", back="/", session=session, event=event, states=states)
+    # The tag covers all the answer shows, so an unchanged read is a 304; the page carries it
+    # too, so live.js's first read after a load can be one as well.
+    tag = 'W/"' + hashlib.sha256((bar + lead + content).encode()).hexdigest()[:32] + '"'
+    main = f'<main class="lanstage-now" data-etag="{escape(tag)}">{lead}{content}</main>'
+    doc = ui.document("Now", f"{bar}{main}{SCRIPT}", event=event, css=STYLES, surface="hub")
+    response = respond(request, doc, 200, tag)
+    if named and zone is not None:
+        response.set_cookie(
+            ZONE_COOKIE, zone, max_age=KEEP_ZONE, path="/", samesite="lax", httponly=True
+        )
+    return response
 
 
 async def error_page(request: Request, exc: KitError) -> HTMLResponse:
     """A hostname no event claims, or the tenants module not answering: still a page, never the
     API's JSON body."""
     if exc.status == 404:
-        card = views.no_event() + views.crew(False)
-        return _page(request, "No event here", card, None, 404)
-    return _page(request, "Couldn't load the event", views.failed(), None, exc.status)
+        card = door.no_event() + door.crew(False)
+        return _poster(request, "No event here", card, None, 404)
+    return _poster(request, "Couldn't load the event", door.failed(), None, exc.status)
 
 
 ROUTES = [Route("/", show, methods=["GET"])]

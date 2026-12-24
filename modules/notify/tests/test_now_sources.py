@@ -27,9 +27,7 @@ def reader(answer: Any, seen: list[httpx.Request]) -> NowReader:
     )
 
 
-async def test_the_screen_is_read_for_the_place_and_a_place_gone_falls_back_to_the_first() -> (
-    None
-):
+async def test_the_screen_is_read_for_the_place_and_a_place_gone_falls_back_to_the_first() -> None:
     seen: list[httpx.Request] = []
 
     def answer(request: httpx.Request) -> httpx.Response:

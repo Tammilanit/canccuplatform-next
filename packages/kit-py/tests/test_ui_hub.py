@@ -102,6 +102,22 @@ def test_organiser_tools_only_for_somebody_with_a_right() -> None:
     assert 'data-hub="organiser"' not in _draw(viewer=_Viewer())
 
 
+def test_an_entry_of_mores_sheet_says_how_it_stands_and_one_without_a_state_nothing() -> None:
+    # Now's (#1557): words beside Food, Play and Organiser tools, from its own reads.
+    states = {"food": "Order open", "play": "Match 20:40", "organiser": "Crew only"}
+    crew = _draw(viewer=_Viewer({"agenda.crew.read"}), states=states)
+    sheet = crew.split('id="lanstage-hubmore"', 1)[1]
+    assert "lanstage-hubmore__state" not in crew.split('id="lanstage-hubmore"', 1)[0]
+    state = '<small class="lanstage-hubmore__state">{}</small></a>'
+    for entry, said in states.items():
+        drawn = sheet.split(f'data-hub="{entry}">', 1)[1].split("</a>", 1)[0] + "</a>"
+        assert drawn.endswith(state.format(said)), entry
+    # Organiser tools is not drawn for a guest, so neither is its state.
+    assert "Crew only" not in _draw(states=states)
+    assert "lanstage-hubmore__state" not in _draw(states={"privacy": ""})
+    assert "lanstage-hubmore__state" not in _draw()
+
+
 def test_schedule_is_served_and_no_bell_until_its_page_is() -> None:
     doc = _draw(viewer=_Viewer(), unread=3)
     assert 'href="/notify/schedule" data-hub="schedule"' in doc  # #1556

@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -56,9 +57,11 @@ class HubReader:
         return [w for w in wifi if isinstance(w, dict)] if isinstance(wifi, list) else []
 
     async def agenda_now(
-        self, host: str, cookie: str | None, client_ip: str | None = None
+        self, host: str, cookie: str | None, client_ip: str | None = None, zone: str | None = None
     ) -> dict[str, Any] | None:
-        body = await self._get(f"{self.agenda}/api/agenda/now", host, cookie, client_ip)
+        """Now and next; with `zone`, that zone's items and those of no zone (Now's place)."""
+        url = f"{self.agenda}/api/agenda/now" + (f"?zone={quote(zone)}" if zone else "")
+        body = await self._get(url, host, cookie, client_ip)
         return body if isinstance(body, dict) else None
 
     async def announcements(

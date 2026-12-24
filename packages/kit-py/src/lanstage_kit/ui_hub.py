@@ -41,9 +41,14 @@ def hub_bar(
     unread: int | None = None,
     lang: str = "en",
     spec: Mapping[str, Any] | None = None,
+    states: Mapping[str, str] | None = None,
 ) -> str:
     """The hub's header, bell and bar (HTML): `current` is the page's entry id, `viewer` None for
-    a guest, `sign_in` where Sign in leads with the way back, `unread` the bell's count."""
+    a guest, `sign_in` where Sign in leads with the way back, `unread` the bell's count.
+
+    `states`: a few words beside an entry of More's sheet, by entry id (Now's, #1557: "Order
+    open"); an entry without one says nothing. Only Now draws them, from the reads it makes for
+    its boxes, so hub-bar.ts has no twin of it and no other page waits for them."""
     bar = spec or hub_spec()
     lang = lang if lang in bar["words"] else "en"
     words = bar["words"][lang]
@@ -83,9 +88,11 @@ def hub_bar(
 
     def item(e: Mapping[str, Any], cls: str = "") -> str:
         href = (organiser or "/admin/") if e.get("crew") else e.get("href", "/")
+        said = (states or {}).get(e["id"])
+        state = f'<small class="lanstage-hubmore__state">{esc(said)}</small>' if said else ""
         return (
             f'<a class="lanstage-hubmore__item{cls}" href="{esc(href)}"{here(e["id"])}'
-            f' data-hub="{esc(e["id"])}">{icon(e["icon"])}<span>{esc(say(e))}</span></a>'
+            f' data-hub="{esc(e["id"])}">{icon(e["icon"])}<span>{esc(say(e))}</span>{state}</a>'
         )
 
     if viewer is None:

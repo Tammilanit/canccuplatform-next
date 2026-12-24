@@ -277,6 +277,7 @@ _STATIC_TYPES = {
     "check-in.js": "text/javascript",
     "topics.js": "text/javascript",
     "schedule.css": "text/css",
-    "schedule.js": "text/javascript",
+    "live.js": "text/javascript",
+    "now.css": "text/css",
 }
 ROUTES = [Route("/static/{name}", static_file, methods=["GET"])]

@@ -148,6 +148,16 @@ async def active(conn: Any, now: datetime) -> bool:
     return found
 
 
+async def until(conn: Any, now: datetime) -> datetime | None:
+    """When the quiet hours running now end (the latest end of those running), or None."""
+    found: datetime | None = await conn.fetchval(
+        "SELECT max(ends_at) FROM notify_quiet_hours WHERE status = 'scheduled'"
+        " AND visibility IN ('public', 'attendees') AND starts_at <= $1 AND ends_at > $1",
+        now,
+    )
+    return found
+
+
 async def release(conn: Any, now: datetime) -> None:
     """After quiet hours: the newest unexpired held notification per topic and recipient goes
     out (every row of it: each phone and the DM); the rest stay in the inbox only."""

@@ -4,21 +4,19 @@
 Server-rendered from the agenda's reads as the person (hub.HubReader.agenda_schedule), so it holds
 no item of its own (contracts/notify.md, The hub); the follows are Notify's, the `schedule`
 topic's personal part. The page answers an ETag, and a read whose answer is unchanged gets 304,
-so schedule.js reads again when the page is shown and once a minute while it is (D6 A) for next
+so live.js reads again when the page is shown and once a minute while it is (D6 A) for next
 to nothing. What a guest sees follows the info-page mode and the event's status, as the front
 door's (contracts/tenants.md, Info-page mode, Lifecycle).
 """
 
 from __future__ import annotations
 
-import gzip
 import hashlib
 from html import escape
 
 from lanstage_kit import InfoPagesClosed, KitError, check_info_access, ui
 from lanstage_kit.access import TenantContext
 from lanstage_kit.rights import Session
-from lanstage_kit.web_security import event_page_csp, new_nonce
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
@@ -29,34 +27,13 @@ from . import schedule_views as views
 from .access import client_ip, is_member, tenant_ctx, tenant_of
 from .config import configured, settings_ready
 from .deps import deps
-from .hub_frame import hub_bar, viewer
+from .hub_frame import hub_bar, respond, viewer
 from .web import BASE, CSS, event_of
 
 TOPIC = "schedule"
 DEFAULT_LEAD = 10
-SCRIPT = f'<script src="{BASE}/static/schedule.js" defer></script>'
+SCRIPT = f'<script src="{BASE}/static/live.js" defer></script>'
 STYLES = (*CSS, f"{BASE}/static/schedule.css")
-GZIP_FROM = 1400  # bytes: below one packet, compressing saves nothing on the wire (O1)
-
-
-def _respond(request: Request, html: str, status: int, tag: str | None) -> Response:
-    """The page, or 304 when the browser holds this very answer; gzipped when it may be."""
-    headers = {
-        # The person's own stars and what runs now: revalidated each time, never shared.
-        "cache-control": "private, no-cache",
-        "vary": "cookie, accept-encoding",
-    }
-    if tag is not None:
-        headers["etag"] = tag
-        if request.headers.get("if-none-match") == tag:
-            return Response(status_code=304, headers=headers)
-    body = html.encode()
-    if len(body) >= GZIP_FROM and "gzip" in request.headers.get("accept-encoding", ""):
-        body = gzip.compress(body, 6)
-        headers["content-encoding"] = "gzip"
-    host = (request.url.hostname or "").lower()
-    headers["content-security-policy"] = event_page_csp(new_nonce(), host, page="sign_in")
-    return Response(body, status_code=status, media_type="text/html", headers=headers)
 
 
 def _visible(request: Request, ctx: TenantContext, member: bool) -> bool:
@@ -145,14 +122,14 @@ async def _show(request: Request, item_id: str | None) -> Response:
         else ""
     )
     # The tag covers all that the answer shows, so an unchanged read is a 304. The page carries
-    # it too: schedule.js starts from it, so its first read after a load can be a 304 as well
+    # it too: live.js starts from it, so its first read after a load can be a 304 as well
     # (`no-store` keeps the browser from sending its own).
     tag = 'W/"' + hashlib.sha256((bar + content).encode()).hexdigest()[:32] + '"'
     main = f'<main class="lanstage-sched-page" data-etag="{escape(tag)}">'
     body = f"{bar}{main}{content}</main>{SCRIPT}"
     title = "Schedule"
     doc = ui.document(title, body, event=event, css=STYLES, surface="hub")
-    return _respond(request, doc, status, tag)
+    return respond(request, doc, status, tag)
 
 
 async def schedule(request: Request) -> Response:
