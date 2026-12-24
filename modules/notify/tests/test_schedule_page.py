@@ -118,7 +118,7 @@ async def test_a_guest_reads_the_day_as_the_run_of_the_show(page_env: Env) -> No
     # What runs now, a delay with the old time, a cancelled item, an item that is over.
     assert "lanstage-sched__row--now" in row(r, "it_dinner") and ">Now<" in row(r, "it_dinner")
     assert "Café · until 18:55" in html.unescape(row(r, "it_dinner"))
-    assert "+15 min" in row(r, "it_semis") and "Stage · was 19:00" in row(r, "it_semis")
+    assert "+15 min" in row(r, "it_semis") and "Stage · was\u00a019:00" in row(r, "it_semis")
     assert "lanstage-sched__row--cancelled" in row(r, "it_walk") and "Cancelled" in row(
         r, "it_walk"
     )

@@ -6,6 +6,7 @@
 // reload reads the page again.
 (() => {
   const EVERY_MS = 60_000;
+  const PAGES = "/notify/schedule";
   // The tag of the answer the page was drawn from, so even the first read after a load is a 304
   // when nothing changed.
   const MAIN = "main[data-etag]";
@@ -62,15 +63,24 @@
         body: new URLSearchParams(new FormData(form)),
         credentials: "same-origin",
       });
-      // The post answers with a redirect to the page it came from, which fetch follows.
-      if (res.ok && new URL(res.url).pathname === location.pathname) {
+      // The post answers with a redirect to where the star was tapped, which fetch follows. On a
+      // PC that may be the other pane's page (the list beside an item, or the item beside the
+      // list): the follow is stored, so this page is read again, never posted a second time.
+      const landed = new URL(res.url).pathname;
+      if (res.ok && landed === location.pathname) {
         tag = res.headers.get("etag");
         swap(await res.text());
-        return;
+      } else if (res.ok && landed.startsWith(PAGES)) {
+        await read();
+      } else if (res.ok) {
+        location.assign(res.url); // sign-in, say: the post was made, so it is not made again
+      } else {
+        form.submit();
       }
-      form.submit();
     } catch {
       form.submit();
+    } finally {
+      if (button?.isConnected) button.disabled = false;
     }
   });
 })();
