@@ -3373,17 +3373,14 @@
     font-weight: 400;
     white-space: nowrap;
   }
-  /* While More's sheet is open on a phone, More is the marked entry, not the page's own (#1557). */
+  /* While More's sheet is open on a phone, the page's own entry gives More its mark (#1557); More's
+     own mark is in the safety layer below, which holds its colour. */
   @media (max-width: 59.99rem) {
     .lanstage-hubhead:has(.lanstage-hubmore:popover-open)
       .lanstage-hubbar__item[aria-current="page"],
     .lanstage-hubhead:has(.lanstage-hubmore:popover-open) .lanstage-hubbar__item--here {
       color: var(--lanstage-ink-muted);
       font-weight: inherit;
-    }
-    .lanstage-hubhead:has(.lanstage-hubmore:popover-open) .lanstage-hubbar__item[data-hub="more"] {
-      color: var(--lanstage-ink-primary);
-      font-weight: 600;
     }
   }
   @media (min-width: 60rem) {
@@ -3672,6 +3669,13 @@
   .lanstage-hubbar__item--in[data-hub="more"] {
     color: var(--lanstage-ink-primary) !important;
     font-weight: 600 !important;
+  }
+  /* While its sheet is open on a phone, More is the marked entry (#1557, more-390). */
+  @media (max-width: 59.99rem) {
+    .lanstage-hubhead:has(.lanstage-hubmore:popover-open) .lanstage-hubbar__item[data-hub="more"] {
+      color: var(--lanstage-ink-primary) !important;
+      font-weight: 600 !important;
+    }
   }
   .lanstage-hubbar__item[data-hub="more"] > span:last-child,
   .lanstage-hubmore__item[data-hub="privacy"] > span:last-child {
