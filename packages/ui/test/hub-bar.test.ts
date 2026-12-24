@@ -107,9 +107,10 @@ describe("the hub's menu", () => {
   it("loads the bell's count with the bell on every page, not where the bell is off or the preview asks none", () => {
     // prettier-ignore
     const spec = serving("news");
+    const bell = '<span class="lanstage-i lanstage-i--bell" aria-hidden="true"></span>';
     const script = '<script src="/notify/static/bell.js" defer></script>';
     for (const current of ["now", "games", "food", "play"]) {
-      expect(draw({ current }, spec)).toContain(`data-hub="news">${"<span class=\"lanstage-i lanstage-i--bell\" aria-hidden=\"true\"></span>"}</a>${script}`); // prettier-ignore
+      expect(draw({ current }, spec)).toContain(`data-hub="news">${bell}</a>${script}`);
     }
     expect(draw({ flags: { "notify.enabled": false } }, spec)).not.toContain("bell.js");
     expect(draw({ bellCount: false }, spec)).not.toContain("bell.js");
