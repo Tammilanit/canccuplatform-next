@@ -20,8 +20,17 @@ from .ui_base import LOGO_URL, Viewer, esc, icon, menu_for
 SHEET = "lanstage-hubmore"
 
 
+def repo_file(here: Path) -> Path:
+    """packages/ui's file as seen from an editable kit's `here`: the nearest packages/ui above it.
+    Not a fixed depth: mutmut tests a copy one level deeper, in packages/kit-py/mutants/."""
+    for parent in here.parents:
+        if (parent / "ui/src/hub-bar.json").is_file():
+            return parent / "ui/src/hub-bar.json"
+    return here.parents[3] / "ui/src/hub-bar.json"
+
+
 # Where an editable kit sits in the repo: its own tests and a dev server read the file here.
-REPO_FILE = Path(__file__).resolve().parents[3] / "ui/src/hub-bar.json"
+REPO_FILE = repo_file(Path(__file__).resolve())
 
 
 @cache
