@@ -37,3 +37,5 @@ export function fillLimit(box: {
   numbers: boolean;
   portrait: boolean;
 }): number;
+/** Each view's check, run once it has drawn. */
+export const CLEAR_CHECKS: Record<string, (page: import("playwright-core").Page) => Promise<void>>;
