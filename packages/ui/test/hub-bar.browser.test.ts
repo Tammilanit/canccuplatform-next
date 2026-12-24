@@ -16,7 +16,7 @@ const PHONE = { width: 390, height: 844 };
 const DESK = { width: 1280, height: 800 };
 
 /** A hub page with the bar and `rows` rows of content, the last one `#last`. */
-function doc(rows: number, name = "Demo Event"): string {
+function doc(rows: number, name = "Demo Event", head = ""): string {
   const bar = hubBar({
     event: { name },
     current: "food",
@@ -25,7 +25,7 @@ function doc(rows: number, name = "Demo Event"): string {
     signIn: "/admin/sign-in",
   });
   const body = Array.from({ length: rows }, (_, i) => `<p id="${i === rows - 1 ? "last" : `r${i}`}">Row ${i}</p>`).join(""); // prettier-ignore
-  return `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body class="lanstage-page lanstage-surface lanstage-surface--hub">${String(bar)}<main>${body}</main></body></html>`; // prettier-ignore
+  return `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style>${head}</head><body class="lanstage-page lanstage-surface lanstage-surface--hub">${String(bar)}<main>${body}</main></body></html>`; // prettier-ignore
 }
 
 async function open(viewport: typeof PHONE, html: string): Promise<Page> {
@@ -97,6 +97,34 @@ describe.skipIf(browser === undefined)("the hub's menu in Chromium", { timeout: 
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(DESK.width);
     } finally {
       await page.close();
+    }
+  });
+
+  it("draws its logo on the theme's plate, and without one as before", async () => {
+    // The plate's custom properties as theming's tokens.css sets them (logo-plate.ts plateVars).
+    const plate = "<style>:root { --lanstage-logo-plate: #f7f7f8; --lanstage-logo-plate-radius: 50%; --lanstage-logo-plate-padding: 0.25; --lanstage-logo-plate-aspect: 1; }</style>"; // prettier-ignore
+    const logo = (page: Page) => page.locator(".lanstage-hubhead__logo").evaluate((e) => {
+      const s = getComputedStyle(e);
+      const r = e.getBoundingClientRect();
+      return { top: r.top, left: r.left, height: r.height, width: r.width, padding: s.paddingTop, background: s.backgroundColor, radius: s.borderTopLeftRadius }; // prettier-ignore
+    });
+    for (const viewport of [PHONE, DESK]) {
+      const bare = await open(viewport, doc(3));
+      const plated = await open(viewport, doc(3, "Demo Event", plate));
+      try {
+        const without = await logo(bare);
+        // 2.5rem tall, in the middle of the header above its rule, at its start, as before.
+        expect(without).toMatchObject({ height: 40, padding: "0px", background: "rgba(0, 0, 0, 0)" }); // prettier-ignore
+        expect(without.top).toBe(viewport === PHONE ? 11.5 : 13.5);
+        expect(without.left).toBe(viewport === PHONE ? 16 : 32);
+        const withPlate = await logo(plated);
+        // Padded by a quarter of its own height, square around it, on the plate's colour.
+        expect(withPlate).toMatchObject({ height: 60, width: 60, padding: "10px", background: "rgb(247, 247, 248)", radius: "50%" }); // prettier-ignore
+        expect(withPlate.left).toBe(without.left);
+      } finally {
+        await bare.close();
+        await plated.close();
+      }
     }
   });
 });

@@ -166,7 +166,8 @@
    */
   .lanstage-header__logo,
   .lanstage-poster__logo,
-  .lanstage-look__logo {
+  .lanstage-look__logo,
+  .lanstage-hubhead__logo {
     box-sizing: content-box;
     height: var(--lanstage-logo-height);
     padding: calc(var(--lanstage-logo-height) * var(--lanstage-logo-plate-padding, 0));
@@ -3215,12 +3216,10 @@
     text-decoration: none;
   }
   .lanstage-hubhead__logo {
+    --lanstage-logo-height: 2.5rem;
     flex: none;
     width: auto;
     max-width: 8rem;
-    height: 2.5rem;
-    border-radius: var(--lanstage-radius);
-    object-fit: contain;
   }
   .lanstage-hubhead__name {
     overflow: hidden;
