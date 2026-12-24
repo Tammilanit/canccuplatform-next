@@ -195,6 +195,18 @@ class FakeHub:
     """The tournament's reads for the Play tab (`me/summary`, `me/matches`, `me/sessions`)."""
     asked_play: list[tuple[str, str | None]] = field(default_factory=list)
 
+    schedule: dict[str, Any] = field(
+        default_factory=lambda: {"state": "ok", "items": [], "kinds": {}}
+    )
+    """Schedule's reads (`GET /api/agenda/items`, `GET /api/agenda/kinds`) as hub.py gives them."""
+    asked_schedule: list[tuple[str, str | None, str | None]] = field(default_factory=list)
+
+    async def agenda_schedule(
+        self, host: str, cookie: str | None, client_ip: str | None = None
+    ) -> dict[str, Any]:
+        self.asked_schedule.append((host, cookie, client_ip))
+        return self.schedule
+
     async def tournament_play(self, host: str, cookie: str | None) -> dict[str, Any]:
         self.asked_play.append((host, cookie))
         return self.play

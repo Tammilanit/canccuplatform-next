@@ -34,6 +34,7 @@ from . import (
     play_page,
     push,
     registry,
+    schedule_page,
     status,
     subscriptions,
     topic_advanced,
@@ -72,6 +73,7 @@ def create_app(
         + web.ROUTES
         + checkin_page.ROUTES
         + play_page.ROUTES
+        + schedule_page.ROUTES
         + front_door.ROUTES
     )
     api = (

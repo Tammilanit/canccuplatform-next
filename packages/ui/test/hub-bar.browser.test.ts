@@ -43,12 +43,12 @@ describe.skipIf(browser === undefined)("the hub's menu in Chromium", { timeout: 
     await browser?.close();
   });
 
-  it("sits at a phone's foot with Now, Games and More, and never covers the last row", async () => {
+  it("sits at a phone's foot with its four tabs, and never covers the last row", async () => {
     const page = await open(PHONE, doc(60));
     try {
       const bar = await rect(page, ".lanstage-hubbar");
       expect(bar.bottom).toBe(PHONE.height);
-      for (const id of ["now", "games", "more"])
+      for (const id of ["now", "schedule", "games", "more"])
         expect(await shown(page, `.lanstage-hubbar [data-hub="${id}"]`), id).toBe(true);
       for (const id of ["food", "play"])
         expect(await shown(page, `.lanstage-hubbar [data-hub="${id}"]`), id).toBe(false);
@@ -85,7 +85,7 @@ describe.skipIf(browser === undefined)("the hub's menu in Chromium", { timeout: 
     try {
       const head = await rect(page, ".lanstage-hubhead");
       const tops = new Set<number>();
-      for (const id of ["now", "games", "food", "play", "more"]) {
+      for (const id of ["now", "schedule", "games", "food", "play", "more"]) {
         const r = await rect(page, `.lanstage-hubbar [data-hub="${id}"]`);
         expect(r.bottom, id).toBeLessThanOrEqual(head.bottom);
         tops.add(Math.round(r.top));

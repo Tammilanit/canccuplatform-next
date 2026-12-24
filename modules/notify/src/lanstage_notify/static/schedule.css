@@ -1,0 +1,177 @@
+/* Schedule (#1556; the App track's drawings sched-390, item-390 and sched-1280): the day switch,
+   the filters as ui.css's chips, the run of the show as one list with a star on each row that can
+   be followed, and one item's card, which a PC shows beside the list. The theme's tokens only, so
+   every event's look applies; targets are at least 44 px. */
+@layer lanstage-module {
+  .lanstage-sched-page {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 1rem 1rem 1.5rem;
+  }
+  .lanstage-sched-page > .lanstage-notice { margin-bottom: 1rem; }
+  .lanstage-sched { display: grid; gap: 1.5rem; align-items: start; }
+  .lanstage-sched__list { display: grid; gap: 0.875rem; min-width: 0; }
+
+  .lanstage-sched__days { display: flex; gap: 0.75rem; overflow-x: auto; }
+  .lanstage-sched__day {
+    flex: 1 0 5.5rem;
+    display: flex;
+    gap: 0.3em;
+    justify-content: center;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.75rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius);
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-lg);
+    text-decoration: none;
+  }
+  .lanstage-sched__day[aria-current="page"] {
+    border-color: var(--lanstage-color-primary);
+    background: var(--lanstage-color-primary);
+    color: var(--lanstage-color-primary-text);
+    font-weight: 700;
+  }
+  .lanstage-sched__filters .lanstage-chip { min-height: 2.75rem; padding: 0 1rem; font-size: 1rem; }
+
+  .lanstage-sched__rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: calc(var(--lanstage-radius) + 4px);
+    background: var(--lanstage-color-surface);
+    overflow: hidden;
+  }
+  .lanstage-sched__row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline-end: 0.75rem;
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  }
+  .lanstage-sched__row:first-child { border-top: 0; }
+  .lanstage-sched__row[aria-current="true"] { background: color-mix(in oklab, var(--lanstage-color-primary) 8%, transparent); }
+  .lanstage-sched__open {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    min-height: 4rem;
+    padding: 0.75rem 0 0.75rem 1rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .lanstage-sched__time {
+    flex: none;
+    width: 4.25rem;
+    font-family: var(--lanstage-font-display);
+    font-size: var(--lanstage-text-lg);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .lanstage-sched__what { flex: 1; display: grid; gap: 0.125rem; min-width: 0; }
+  .lanstage-sched__title {
+    font-family: var(--lanstage-font-heading);
+    font-size: var(--lanstage-text-lg);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .lanstage-sched__line { color: var(--lanstage-ink-muted); }
+  .lanstage-sched__open .lanstage-badge { flex: none; font-size: var(--lanstage-text-sm); text-transform: uppercase; }
+  .lanstage-sched__open .lanstage-badge--late { text-transform: none; }
+  .lanstage-sched__row--now {
+    background: color-mix(in oklab, var(--lanstage-color-accent) 12%, var(--lanstage-color-surface));
+    box-shadow: inset 4px 0 0 var(--lanstage-color-accent);
+  }
+  .lanstage-sched__row--now .lanstage-sched__time { color: var(--lanstage-ink-primary); }
+  .lanstage-sched__row--done .lanstage-sched__open { opacity: 0.62; }
+  .lanstage-sched__row--cancelled .lanstage-sched__title { text-decoration: line-through; }
+
+  .lanstage-sched__follow { margin: 0; display: flex; }
+  .lanstage-sched__star {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--lanstage-radius);
+    background: transparent;
+    color: var(--lanstage-ink-degraded);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .lanstage-sched__glyph { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+  .lanstage-sched__star--on .lanstage-sched__glyph { fill: currentColor; }
+  .lanstage-sched__star:focus-visible { outline: 2px solid var(--lanstage-ink-primary); outline-offset: 2px; }
+  .lanstage-sched__star--big {
+    width: 100%;
+    min-height: 3rem;
+    border: var(--lanstage-border-width) solid currentColor;
+    font-size: var(--lanstage-text-lg);
+  }
+  .lanstage-sched__card .lanstage-sched__follow { display: block; }
+
+  .lanstage-sched__aside { display: grid; gap: 0.75rem; min-width: 0; }
+  .lanstage-sched__aside:empty { display: none; }
+  .lanstage-sched__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    color: var(--lanstage-ink-primary);
+    font-size: var(--lanstage-text-lg);
+    text-decoration: none;
+  }
+  .lanstage-sched__card {
+    display: grid;
+    gap: 0.875rem;
+    padding: 1.25rem 1.5rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: calc(var(--lanstage-radius) + 4px);
+    background: var(--lanstage-color-surface);
+  }
+  .lanstage-sched__card p { margin: 0; }
+  .lanstage-sched__head { margin: 0; font-family: var(--lanstage-font-heading); font-size: var(--lanstage-text-xl); }
+  .lanstage-sched__head--cancelled { text-decoration: line-through; }
+  .lanstage-sched__when { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+  .lanstage-sched__big {
+    font-family: var(--lanstage-font-display);
+    font-size: var(--lanstage-text-2xl);
+    font-weight: 700;
+    color: var(--lanstage-ink-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .lanstage-sched__was { color: var(--lanstage-ink-muted); font-size: var(--lanstage-text-lg); }
+  .lanstage-sched__desc { font-size: var(--lanstage-text-lg); }
+  .lanstage-sched__promise { color: var(--lanstage-ink-muted); }
+
+  /* A phone: the list's own page is the list; an item's page is its card, with a way back. */
+  @media (max-width: 1099.98px) {
+    .lanstage-sched:not(.lanstage-sched--item) > .lanstage-sched__aside,
+    .lanstage-sched--item > .lanstage-sched__list { display: none; }
+  }
+  /* A PC: the list, and the item beside it (sched-1280); "Schedule" is the list itself. */
+  @media (min-width: 1100px) {
+    .lanstage-sched-page { padding: 1.5rem 2rem 2.5rem; }
+    .lanstage-sched:not(.lanstage-sched--state) {
+      /* lanstage-grid: fixed master-detail — Schedule's list with the open item beside it */
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+    .lanstage-sched__back { display: none; }
+    .lanstage-sched__days { flex-wrap: wrap; }
+    .lanstage-sched__days,
+    .lanstage-sched__filters { display: inline-flex; vertical-align: middle; }
+    .lanstage-sched__day { flex: 0 0 auto; flex-direction: column; gap: 0; min-width: 4.5rem; font-size: 1rem; }
+    .lanstage-sched__aside { position: sticky; top: 5.5rem; }
+    .lanstage-sched__head { font-size: var(--lanstage-text-2xl); }
+  }
+  .lanstage-sched--state { max-width: 36rem; margin: 2rem auto; }
+}

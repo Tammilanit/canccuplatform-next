@@ -35,10 +35,10 @@ function ids(doc: string): { tabs: string[]; sheet: string[] } {
 }
 
 describe("the hub's menu", () => {
-  it("draws Now, Games, Food, Play and More, with Food and Play in More's sheet on a phone", () => {
+  it("draws its six tabs, with Food and Play in More's sheet on a phone", () => {
     const doc = draw();
     expect(ids(doc)).toEqual({
-      tabs: ["now", "games", "food", "play", "more"],
+      tabs: ["now", "schedule", "games", "food", "play", "more"],
       sheet: ["food", "play", "privacy", "sign_in"],
     });
     // A phone hides the wide tabs, a PC the sheet's copies (ui.css).
@@ -84,9 +84,9 @@ describe("the hub's menu", () => {
     }
   });
 
-  it("draws no Schedule and no bell until their pages are served", () => {
+  it("draws Schedule, served since #1556, and no bell until its page is served", () => {
     const doc = draw({ session: { rights: CREW }, unread: 2 });
-    expect(doc).not.toContain("/notify/schedule");
+    expect(doc).toContain('href="/notify/schedule" data-hub="schedule"');
     expect(doc).not.toContain("/notify/news");
   });
 

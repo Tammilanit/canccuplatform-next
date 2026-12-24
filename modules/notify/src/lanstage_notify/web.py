@@ -7,6 +7,7 @@ Caddy serves the pages under /notify/ and strips the prefix, so routes here are 
 
 from __future__ import annotations
 
+import gzip
 import itertools
 import logging
 import os
@@ -245,10 +246,29 @@ async def static_file(request: Request) -> Response:
     media = _STATIC_TYPES.get(name)
     if media is None or not path.is_file():
         raise KitError("not found", status=404, code="not_found")
-    response = FileResponse(path, media_type=media)
-    response.headers["Cache-Control"] = "public, max-age=300"
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    return response
+    headers = {
+        "Cache-Control": "public, max-age=300",
+        "X-Content-Type-Options": "nosniff",
+        "Vary": "Accept-Encoding",
+    }
+    if "gzip" not in request.headers.get("accept-encoding", ""):
+        return FileResponse(path, media_type=media, headers=headers)
+    # Caddy passes bytes on as they come: gzipped here, ui.css is a fifth of its size, which
+    # keeps a hub page's first visit within 150 KB (O1 of the App track's plan).
+    headers["Content-Encoding"] = "gzip"
+    return Response(_gzipped(path), media_type=media, headers=headers)
+
+
+def _gzipped(path: Path) -> bytes:
+    stamp = path.stat().st_mtime_ns
+    cached = _GZIPPED.get(path)
+    if cached is None or cached[0] != stamp:
+        cached = (stamp, gzip.compress(path.read_bytes(), 9))
+        _GZIPPED[path] = cached
+    return cached[1]
+
+
+_GZIPPED: dict[Path, tuple[int, bytes]] = {}
 
 
 _STATIC_TYPES = {
@@ -256,5 +276,7 @@ _STATIC_TYPES = {
     "notify.css": "text/css",
     "check-in.js": "text/javascript",
     "topics.js": "text/javascript",
+    "schedule.css": "text/css",
+    "schedule.js": "text/javascript",
 }
 ROUTES = [Route("/static/{name}", static_file, methods=["GET"])]

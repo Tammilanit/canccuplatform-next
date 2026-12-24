@@ -92,6 +92,52 @@ async def on_entity_event(conn: Any, found: dict[str, Any], envelope: dict[str, 
                 )
 
 
+async def add(conn: Any, user_id: str, topic: str, entity_id: str, now: Any) -> tuple[Any, bool]:
+    """The follow, and whether it is new; the API's and Schedule's star (#1556) alike."""
+    # One person's follows are counted and added one at a time, so the limit holds.
+    await conn.execute(
+        "SELECT pg_advisory_xact_lock(hashtext("
+        "'notify:follows:' || current_setting('lanstage.tenant') || ':' || $1))",
+        user_id,
+    )
+    row = await conn.fetchrow(
+        "SELECT * FROM notify_follows WHERE user_id = $1 AND topic = $2 AND entity_id = $3",
+        user_id,
+        topic,
+        entity_id,
+    )
+    if row is not None:
+        return row, False
+    count = await conn.fetchval("SELECT count(*) FROM notify_follows WHERE user_id = $1", user_id)
+    if count >= LIMIT:
+        raise KitError(f"at most {LIMIT} follows", status=409, code="follow_limit")
+    row = await conn.fetchrow(
+        "INSERT INTO notify_follows (user_id, topic, entity_id, created_at)"
+        " VALUES ($1, $2, $3, $4) RETURNING *",
+        user_id,
+        topic,
+        entity_id,
+        now,
+    )
+    return row, True
+
+
+async def remove(conn: Any, user_id: str, topic: str, entity_id: str) -> None:
+    await conn.execute(
+        "DELETE FROM notify_follows WHERE user_id = $1 AND topic = $2 AND entity_id = $3",
+        user_id,
+        topic,
+        entity_id,
+    )
+
+
+async def followed(conn: Any, user_id: str, topic: str) -> frozenset[str]:
+    rows = await conn.fetch(
+        "SELECT entity_id FROM notify_follows WHERE user_id = $1 AND topic = $2", user_id, topic
+    )
+    return frozenset(r["entity_id"] for r in rows)
+
+
 async def follow(request: Request) -> Response:
     session = await member(request)
     writable(await tenant_ctx(request))
@@ -104,45 +150,15 @@ async def follow(request: Request) -> Response:
         found = (await configured(conn, d.settings if ready else None)).get(topic)
         if found is None or entity_part(found["topic_type"]) is None:
             raise KitError("this topic has nothing to follow", status=400, code="not_followable")
-        # One person's follows are counted and added one at a time, so the limit holds.
-        await conn.execute(
-            "SELECT pg_advisory_xact_lock(hashtext("
-            "'notify:follows:' || current_setting('lanstage.tenant') || ':' || $1))",
-            session.user_id,
-        )
-        row = await conn.fetchrow(
-            "SELECT * FROM notify_follows WHERE user_id = $1 AND topic = $2 AND entity_id = $3",
-            session.user_id,
-            topic,
-            entity_id,
-        )
-        if row is not None:
-            return JSONResponse(view(row))
-        count = await conn.fetchval(
-            "SELECT count(*) FROM notify_follows WHERE user_id = $1", session.user_id
-        )
-        if count >= LIMIT:
-            raise KitError(f"at most {LIMIT} follows", status=409, code="follow_limit")
-        row = await conn.fetchrow(
-            "INSERT INTO notify_follows (user_id, topic, entity_id, created_at)"
-            " VALUES ($1, $2, $3, $4) RETURNING *",
-            session.user_id,
-            topic,
-            entity_id,
-            d.now(),
-        )
-    return JSONResponse(view(row), status_code=201)
+        row, made = await add(conn, session.user_id, topic, entity_id, d.now())
+    return JSONResponse(view(row), status_code=201 if made else 200)
 
 
 async def unfollow(request: Request) -> Response:
     session = await member(request)
     async with deps(request).db.tenant() as conn:
-        await conn.execute(
-            "DELETE FROM notify_follows WHERE user_id = $1 AND topic = $2 AND entity_id = $3",
-            session.user_id,
-            request.path_params["topic"],
-            request.path_params["entity_id"],
-        )
+        topic, entity_id = request.path_params["topic"], request.path_params["entity_id"]
+        await remove(conn, session.user_id, topic, entity_id)
     return Response(status_code=204)
 
 
