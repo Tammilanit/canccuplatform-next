@@ -105,7 +105,7 @@ const measure = (tab: Page): Promise<Seen> =>
       return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
     };
     const shown = (e: Element) => e.checkVisibility() && !e.closest(".lanstage-sched__row--done");
-    const name = (e: Element) => `${e.className} "${(e.textContent ?? "").trim().slice(0, 24)}"`;
+    const name = (e: Element) => `${e.className} "${(e.textContent).trim().slice(0, 24)}"`;
     const WORDS = [
       ".lanstage-sched__time",
       ".lanstage-sched__title",
