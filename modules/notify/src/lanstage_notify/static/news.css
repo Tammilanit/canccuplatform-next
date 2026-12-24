@@ -105,6 +105,19 @@
   .lanstage-news__device > .lanstage-i { flex: none; width: 1.5rem; height: 1.5rem; }
   .lanstage-news__device form { margin: 0; }
   .lanstage-news__device .lanstage-button { min-height: 2.75rem; }
+  .lanstage-news__stop {
+    justify-self: start;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--lanstage-ink-primary);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .lanstage-news__stop[hidden] { display: none; }
   .lanstage-news__line { margin: 0; color: var(--lanstage-ink-muted); font-size: var(--lanstage-text-lg); }
 
   /* A PC: the news, and what we tell you about beside it (bell-1280). */

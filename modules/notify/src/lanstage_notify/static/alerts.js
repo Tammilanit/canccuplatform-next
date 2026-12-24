@@ -31,7 +31,6 @@
       "Alerts are blocked in this browser",
       "Open the site's settings (the icon left of the address), allow notifications, then reload.",
     ],
-    on: ["Alerts are on", "On this device. The switches below choose what comes."],
     failed: ["Couldn't turn alerts on", "Check the connection and try again."],
   };
 
@@ -76,12 +75,14 @@
     }
     card.dataset.state = now;
     show("[data-alerts-on]", now === "off");
-    show("[data-alerts-off]", now === "on" && where === "news");
     show("[data-alerts-copy]", now === "inapp");
     show("[data-alerts-later]", where === "now" && now !== "off");
-    // Now asks once a day, and never once alerts are on or cannot work here at all.
-    const away = localStorage.getItem(LATER) === today();
-    card.hidden = where === "now" ? away || now === "on" || now === "unsupported" : false;
+    const stop = document.querySelector("[data-alerts-stop]");
+    if (stop) stop.hidden = now !== "on";
+    // Once alerts are on the card has done its work (bell-390 draws none); Now asks once a day,
+    // and not at all where alerts cannot work.
+    const away = where === "now" && (localStorage.getItem(LATER) === today() || now === "unsupported"); // prettier-ignore
+    card.hidden = now === "on" || away;
   }
 
   async function keepTexts(card) {
@@ -171,7 +172,7 @@
   function wire(card) {
     const sheet = document.querySelector("[data-alerts-sheet]");
     $(card, "[data-alerts-on]").addEventListener("click", () => sheet.showModal());
-    $(card, "[data-alerts-off]").addEventListener("click", () => turnOff(card));
+    document.querySelector("[data-alerts-stop]")?.addEventListener("click", () => turnOff(card));
     $(card, "[data-alerts-later]").addEventListener("click", () => {
       localStorage.setItem(LATER, today());
       render(card);

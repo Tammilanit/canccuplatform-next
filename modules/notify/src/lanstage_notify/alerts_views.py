@@ -41,8 +41,6 @@ def card(
         '<button class="lanstage-button lanstage-button--primary lanstage-alerts__go"'
         ' type="button" data-alerts-on>Turn on</button>'
         '<button class="lanstage-button lanstage-button--secondary lanstage-alerts__go"'
-        ' type="button" data-alerts-off hidden>Turn off</button>'
-        '<button class="lanstage-button lanstage-button--secondary lanstage-alerts__go"'
         ' type="button" data-alerts-copy hidden>Copy link</button>'
         '<button class="lanstage-alerts__later" type="button" data-alerts-later hidden>'
         "Not now</button></section>"

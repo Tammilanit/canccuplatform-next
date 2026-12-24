@@ -158,7 +158,9 @@ def _prefs(seen: Seen) -> str:
         '<section class="lanstage-news__prefs" aria-labelledby="lanstage-news-prefs">'
         '<h2 class="lanstage-news__head" id="lanstage-news-prefs">What we tell you about</h2>'
         f'{card}<ul class="lanstage-news__rows" data-switches{sub}>{"".join(rows)}</ul>'
-        f'<p class="lanstage-news__line">{esc(seen.line)}</p>{_devices(seen)}{_discord(seen)}'
+        f'<p class="lanstage-news__line">{esc(seen.line)}</p>'
+        '<button class="lanstage-news__stop" type="button" data-alerts-stop hidden>'
+        f"Turn off alerts on this device</button>{_devices(seen)}{_discord(seen)}"
         "</section>"
     )
 
@@ -171,13 +173,13 @@ def _devices(seen: Seen) -> str:
         here = d["id"] == seen.subscription
         name = DEVICES.get(d["device"] or "", "Device")
         since = d["created_at"].astimezone(ZoneInfo(seen.zone)).strftime("%-d %b")
-        mine = '<span class="lanstage-badge">This device</span>' if here else ""
+        mine = " · This device" if here else ""
         action = f"{PATH}/devices/{quote(d['id'], safe='')}/remove"
         rows.append(
             f'<li class="lanstage-news__device" data-device="{esc(d["id"])}">'
             f"{ui.icon('monitor' if d['device'] == 'pc' else 'bell')}"
             f'<span class="lanstage-news__text"><span class="lanstage-news__title">{esc(name)}'
-            f'</span><span class="lanstage-news__body">Since {esc(since)}</span></span>{mine}'
+            f'</span><span class="lanstage-news__body">Since {esc(since)}{mine}</span></span>'
             f'<form method="post" action="{esc(action)}"><button class="lanstage-button'
             ' lanstage-button--secondary" type="submit">Remove</button></form></li>'
         )
