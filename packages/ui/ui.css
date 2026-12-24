@@ -3163,6 +3163,251 @@
     }
   }
 
+  /* The hub's one menu (#1555, src/hub-bar.ts): the event's logo and name with the bell at the
+     top; the bar at a phone's foot, clear of its home indicator, and in the header's one row on a
+     PC. A page that draws it keeps room at its foot, so the bar never covers its last row; the
+     Privacy tag of a front page rises above the bar. The sheet of More is a popover: no script. */
+  .lanstage-page:has(> .lanstage-hubhead) {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+  .lanstage-page:has(> .lanstage-hubhead) > .lanstage-front {
+    min-height: calc(100vh - 4.5rem);
+  }
+  .lanstage-hubhead {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 4rem;
+    padding: 0.75rem 1rem;
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    background: var(--lanstage-color-background);
+    color: var(--lanstage-color-text);
+  }
+  .lanstage-hubhead__event {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    color: inherit;
+    font-family: var(--lanstage-font-heading);
+    font-size: var(--lanstage-text-lg);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .lanstage-hubhead__logo {
+    flex: none;
+    width: auto;
+    max-width: 8rem;
+    height: 2.5rem;
+    border-radius: var(--lanstage-radius);
+    object-fit: contain;
+  }
+  .lanstage-hubhead__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lanstage-hubbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: flex;
+    padding: 0.25rem 0.5rem calc(0.25rem + env(safe-area-inset-bottom));
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    background: var(--lanstage-color-surface);
+  }
+  .lanstage-hubbar__item {
+    display: grid;
+    flex: 1 1 0;
+    justify-items: center;
+    align-content: center;
+    gap: 0.25rem;
+    min-width: 0;
+    min-height: 3.5rem;
+    padding: 0.375rem 0.25rem;
+    border: 0;
+    border-radius: var(--lanstage-radius);
+    background: none;
+    color: var(--lanstage-ink-muted);
+    font: inherit;
+    font-size: var(--lanstage-text-sm);
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .lanstage-hubbar__item > .lanstage-i {
+    font-size: 1.25rem;
+  }
+  .lanstage-hubbar__item > span:last-child {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lanstage-hubbar__item[aria-current="page"],
+  .lanstage-hubbar__item--here,
+  .lanstage-hubbar__item--in {
+    color: var(--lanstage-ink-primary);
+    font-weight: 600;
+  }
+  .lanstage-hubbar__item--wide {
+    display: none;
+  }
+  .lanstage-hubbell {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    margin-left: auto;
+    border-radius: calc(var(--lanstage-radius) * 1.5);
+    background: var(--lanstage-tint);
+    color: var(--lanstage-color-text);
+    font-size: 1.375rem;
+    text-decoration: none;
+  }
+  .lanstage-hubbell[aria-current="page"] {
+    color: var(--lanstage-ink-primary);
+  }
+  .lanstage-hubbell__count {
+    position: absolute;
+    top: -0.375rem;
+    right: -0.375rem;
+    min-width: 1.375rem;
+    height: 1.375rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: var(--lanstage-color-primary);
+    color: var(--lanstage-on-primary);
+    font-size: var(--lanstage-text-xs);
+    font-weight: 700;
+    line-height: 1.375rem;
+    text-align: center;
+  }
+  .lanstage-hubbar__item:focus-visible,
+  .lanstage-hubbell:focus-visible,
+  .lanstage-hubhead__event:focus-visible,
+  .lanstage-hubmore__item:focus-visible {
+    outline: 2px solid var(--lanstage-color-primary);
+    outline-offset: 2px;
+  }
+  .lanstage-hubmore {
+    inset: auto 0 calc(4.5rem + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: calc(100vh - 6rem);
+    margin: 0;
+    overflow: auto;
+    padding: 0.5rem 1rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-top-color: var(--lanstage-color-primary);
+    border-bottom: 0;
+    border-radius: calc(var(--lanstage-radius) * 2) calc(var(--lanstage-radius) * 2) 0 0;
+    background: var(--lanstage-color-surface);
+    color: var(--lanstage-color-text);
+  }
+  /* The bar stays clear while the sheet is open: it is how a phone closes it again. */
+  .lanstage-hubmore::backdrop {
+    inset: 0 0 calc(4.5rem + env(safe-area-inset-bottom));
+    background: rgb(0 0 0 / 0.55);
+  }
+  .lanstage-hubmore form {
+    margin: 0;
+  }
+  .lanstage-hubmore__item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.75rem 0.5rem;
+    border: 0;
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-family: var(--lanstage-font-heading);
+    font-size: var(--lanstage-text-lg);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .lanstage-hubmore > :last-child,
+  .lanstage-hubmore > form:last-child .lanstage-hubmore__item {
+    border-bottom: 0;
+  }
+  .lanstage-hubmore__item > .lanstage-i {
+    font-size: 1.25rem;
+    color: var(--lanstage-ink-muted);
+  }
+  .lanstage-hubmore__item[aria-current="page"],
+  .lanstage-hubmore__item[aria-current="page"] > .lanstage-i {
+    color: var(--lanstage-ink-primary);
+    font-weight: 600;
+  }
+  .lanstage-page:has(> .lanstage-hubhead) > .lanstage-privacy-link {
+    bottom: calc(4.5rem + 8px + env(safe-area-inset-bottom)) !important;
+  }
+  .lanstage-page:has(> .lanstage-hubhead) > .lanstage-front--privacy {
+    padding-bottom: 7rem;
+  }
+  @media (min-width: 60rem) {
+    .lanstage-page:has(> .lanstage-hubhead) {
+      padding-bottom: 0;
+    }
+    .lanstage-hubhead {
+      gap: 1.5rem;
+      padding: 0.75rem 2rem;
+    }
+    .lanstage-hubbar {
+      position: static;
+      gap: 0.25rem;
+      margin-left: auto;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .lanstage-hubbar__item,
+    .lanstage-hubbar__item--wide {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 2.75rem;
+      padding: 0.375rem 0.875rem;
+      font-size: 1rem;
+    }
+    .lanstage-hubbar__item[aria-current="page"],
+    .lanstage-hubbar__item--in {
+      background: var(--lanstage-tint);
+    }
+    .lanstage-hubbar__item--here {
+      color: var(--lanstage-ink-muted);
+      font-weight: inherit;
+    }
+    .lanstage-hubbar + .lanstage-hubbell {
+      margin-left: 0;
+    }
+    .lanstage-hubmore__item--phone {
+      display: none;
+    }
+    .lanstage-hubmore {
+      inset: 4.75rem 2rem auto auto;
+      width: 18rem;
+      border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
+      border-radius: calc(var(--lanstage-radius) * 1.5);
+    }
+    .lanstage-hubmore::backdrop {
+      background: transparent;
+    }
+    .lanstage-page:has(> .lanstage-hubhead) > .lanstage-privacy-link {
+      bottom: 8px !important;
+    }
+    .lanstage-page:has(> .lanstage-hubhead) > .lanstage-front--privacy {
+      padding-bottom: 4rem;
+    }
+  }
+
   /* Icons: each a mask over currentColor, so it takes the text colour of where it sits. */
   .lanstage-i {
     display: inline-block;
