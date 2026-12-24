@@ -155,7 +155,7 @@ Internal, with the service identity of the bot alone (and Screen's for the event
 - `GET /internal/games/catalogue?tenant_id=` → `{"catalogue_version", "games"}`: every entry of the event, each status, as `GET /api/games/catalogue/{game_id}` returns it, so the bot leaves ignored games out and counts merged ones where they went. Screen reads it too (additive, #1265), with its own service identity, for each game's art and status ([For the screens](#for-the-screens)).
 
 ## For the screens
-Internal, with Screen's service identity (additive, #1265; [screen.md](screen.md#widgets), `hot_game`):
+Internal, with Screen's service identity (additive, #1265; [screen.md](screen.md#widgets), `hot_game`), and Notify's (additive, #1557: the hub's Now draws the newest surge as its hot game, after its own info-page check; [notify.md](notify.md#the-hub)):
 - `GET /internal/games/surges/live?tenant_id=` → `{"surges": [{"game", "started_at", "players", "from", "minutes"}]}`: each surge on now, the newest first, of an active game only (an ignored or merged game's surge is left out while it lasts). `game` is the whole game as `GET /api/games/catalogue/{game_id}` returns it, its art with each picture's width included; `players` its players in the newest counted minute (0 when that minute had none); `from` the rise's ground, `{"players", "at"}`: the fewest players of the counted minutes in the 10 minutes before `started_at` (a minute without the game counts 0), the latest such minute, or `null` when none was counted then (`surge_rise` off after a gap); `minutes` the counted minutes of the last 30 minutes up to the newest, oldest first, each `{"at", "players"}`. Counts only, as the surge events ([Surges](#surges)).
 
 ## For Tournament

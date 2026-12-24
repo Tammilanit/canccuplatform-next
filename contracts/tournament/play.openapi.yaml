@@ -117,6 +117,13 @@
                   type: integer
                 closing_soon_count:
                   type: integer
+                cards:
+                  type: array
+                  description: |
+                    Additive (#1557). The hub's For you cards (contracts/README.md, Your own things: me/summary;
+                    contracts/tournament.md, Sign-up).
+                  items:
+                    $ref: ../common.openapi.yaml#/components/schemas/SummaryCard
               required: [next, where_to_go, registered_count, open_count, closing_soon_count]
       '401':
         $ref: ../tournament.openapi.yaml#/components/responses/SignIn

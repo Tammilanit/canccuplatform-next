@@ -1,9 +1,11 @@
-// Schedule (group `notify`; #1556, the App track's drawings sched-390, item-390 and sched-1280)
-// for scripts/demo-screenshots.mjs: items made for the run beside the fixture's run of show (one
-// that is over, one running now, one moved by 15 minutes, one cancelled, two still ahead), two of
-// them followed by the CI session; then the list and the moved item's page for a member and the
-// list for a guest, at phone and desk width, in the default look and in Synthwave, the drawings'
-// theme. The first visit of a guest is weighed too: at most 150 KB over the wire (O1).
+// Schedule and Now (group `notify`; #1556 and #1557, the App track's drawings sched-390, item-390,
+// sched-1280, now-390, guest-390 and now-1280) for scripts/demo-screenshots.mjs: items made for the
+// run beside the fixture's run of show (one that is over, one running now, one moved by 15 minutes,
+// one cancelled, two still ahead), two of them followed by the CI session; then the list and the
+// moved item's page for a member and the list for a guest, and Now for a member, for a guest and
+// with More's sheet open, at phone and desk width, in the default look and in Synthwave, the
+// drawings' theme. The first visit of a guest is weighed too, of each page: at most 150 KB over
+// the wire (O1).
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 
@@ -19,10 +21,16 @@ const LISTED = [
   ["schedule-phone", "/notify/schedule", PHONE, SESSION, ["+15 min", 'aria-pressed="true"']],
   ["schedule-item-phone", `/notify/schedule/${MOVED}`, PHONE, SESSION, ["Following"]],
   ["schedule-guest-phone", "/notify/schedule", PHONE, null, ["/admin/sign-in?next="]],
+  // Now (#1557): what runs now and the moved semis next; For you holds the followed items.
+  ["now-phone", "/", PHONE, SESSION, ['data-box="now"', "+15 min", 'data-box="for-you"']],
+  ["now-guest-phone", "/", PHONE, null, ['data-box="next"', "Dinner"]],
+  ["now-more-phone", "/", PHONE, SESSION, ["lanstage-hubmore__state", "Crew only"]],
 ];
+/** The pages a guest's first visit is weighed on. */
+const WEIGHED = ["/notify/schedule", "/"];
 export const SHOTS = LOOKS.flatMap(([look, preset]) =>
   LISTED.flatMap((s) => [s, [s[0].replace(/-phone$/, ""), s[1], DESK, ...s.slice(3)]]).map(
-    ([name, ...rest]) => [name.replace(/^schedule/, `schedule${look}`), ...rest, preset],
+    ([name, ...rest]) => [name.replace(/^(schedule|now)/, `$1${look}`), ...rest, preset],
   ),
 );
 
@@ -30,7 +38,8 @@ export function scheduleListed(at) {
   const lines = SHOTS.map(
     ([name, path, { width, height }]) => `  ${name}.png  ${at(path)}  (${width}×${height})`,
   );
-  lines.push(`  (no PNG)  ${at("/notify/schedule")}  a guest's first visit, at most ${FIRST_VISIT_MAX} bytes`);
+  for (const path of WEIGHED)
+    lines.push(`  (no PNG)  ${at(path)}  a guest's first visit, at most ${FIRST_VISIT_MAX} bytes`);
   return lines;
 }
 
@@ -159,17 +168,24 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
           await shot(name, path, viewport, cookie, {
             ready: async (page) => {
               await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
+              // More's sheet open (more-390): the words beside its entries.
+              if (name.startsWith("now") && name.includes("-more")) {
+                await page.click('.lanstage-hubbar [data-hub="more"]');
+                await page.waitForSelector(".lanstage-hubmore:popover-open");
+              }
               const html = await page.content();
               for (const w of words) if (!html.includes(w)) throw new Error(`${name} does not show ${w}`);
-              if (name === "schedule-phone") await readsAgain(page);
+              if (name === "schedule-phone" || name === "now-phone") await readsAgain(page);
             },
           });
         }
-        const weighed = await firstVisit(browser, at("/notify/schedule"));
         const look = preset ? preset[0] : "the event's look";
-        if (weighed.bytes > FIRST_VISIT_MAX)
-          fail(`schedule: a first visit in ${look} is ${weighed.bytes} bytes over ${weighed.files} files, over ${FIRST_VISIT_MAX}`); // prettier-ignore
-        else console.log(`ok   schedule: a first visit in ${look} is ${weighed.bytes} bytes over ${weighed.files} files`); // prettier-ignore
+        for (const path of WEIGHED) {
+          const weighed = await firstVisit(browser, at(path));
+          if (weighed.bytes > FIRST_VISIT_MAX)
+            fail(`${path}: a first visit in ${look} is ${weighed.bytes} bytes over ${weighed.files} files, over ${FIRST_VISIT_MAX}`); // prettier-ignore
+          else console.log(`ok   ${path}: a first visit in ${look} is ${weighed.bytes} bytes over ${weighed.files} files`); // prettier-ignore
+        }
       } catch (err) {
         fail(`schedule${preset ? ` in ${preset[0]}` : ""}: ${firstLine(err)}`);
       } finally {

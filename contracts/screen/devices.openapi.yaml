@@ -841,14 +841,15 @@
     description: |
       For the phone hub. Follows the event's info-page mode. Only the widget types contracts/screen.md lists for it;
       never `checkin_qr` (its code proves presence at the venue). `now_playing` names only for a signed-in member.
+      Additive (#1557): without `zone`, the event's first zone by key.
     security:
       - {}
       - session: []
     parameters:
       - name: zone
         in: query
-        required: true
-        description: Zone key.
+        required: false
+        description: Zone key; without it, the event's first zone by key.
         schema:
           $ref: "../screen.openapi.yaml#/components/schemas/ZoneKey"
     responses:

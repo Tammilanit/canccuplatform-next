@@ -48,6 +48,7 @@
     margin: 0;
     font-family: var(--lanstage-font-heading);
     font-size: var(--lanstage-text-2xl);
+    font-weight: 700;
     line-height: 1.15;
     overflow-wrap: anywhere;
   }
@@ -83,6 +84,7 @@
   .lanstage-now__name {
     font-family: var(--lanstage-font-heading);
     font-size: var(--lanstage-text-lg);
+    font-weight: 700;
     overflow-wrap: anywhere;
   }
   .lanstage-now__line { margin: 0; color: var(--lanstage-ink-muted); overflow-wrap: anywhere; }
@@ -126,6 +128,7 @@
     background: var(--lanstage-color-status-degraded);
     font-weight: 750;
   }
+  .lanstage-now__hotmark::before { content: none; }
   .lanstage-now__hotline { position: relative; display: flex; align-items: center; gap: 1rem; }
   .lanstage-now__big {
     font-family: var(--lanstage-font-display);

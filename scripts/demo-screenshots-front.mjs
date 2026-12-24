@@ -203,7 +203,8 @@ const SHOTS = [
   ...[DESK, PHONE].flatMap((viewport) => {
     const phone = viewport === PHONE ? "-phone" : "";
     return [
-      ["front-door", "/", viewport, { cookie: null, text: "What's on" }],
+      // Now (#1557) in the first pass's run of show; its boxes are the notify group's shots.
+      ["front-door", "/", viewport, { cookie: null, text: "Now" }],
       // The hub's menu with More open (#1555): a crew member's, Organiser tools in it.
       ["front-door-more", "/", viewport, { act: openMore, text: "Organiser tools" }],
       [

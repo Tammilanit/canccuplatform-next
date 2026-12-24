@@ -6,8 +6,10 @@ unchanged answer as a 304."""
 from __future__ import annotations
 
 import html
+import os
 import re
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -321,3 +323,20 @@ async def test_mores_sheet_says_nothing_beside_an_entry_with_nothing_to_say(full
     full.sources.cards = {}
     t = text(await get(full, "/", "u_a"))
     assert "lanstage-hubmore__state" not in t
+
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+"""Now as drawn here, which theming's now-themes.browser.test.ts lays out in each demo theme:
+rewrite them with LANSTAGE_WRITE_FIXTURES=1 when the views change."""
+
+
+@pytest.mark.parametrize(("name", "user"), [("now-member.html", "u_a"), ("now-guest.html", None)])
+async def test_the_fixtures_are_the_pages_as_drawn(full: Env, name: str, user: str | None) -> None:
+    r = await get(full, "/", user)
+    found = re.search(r'<main class="lanstage-now"[^>]*>.*</main>', r.text)
+    assert found is not None
+    # Without the tag, which changes with every word of the page and is no part of its look.
+    drawn = re.sub(r' data-etag="[^"]*"', "", found.group(0), count=1) + "\n"
+    if os.environ.get("LANSTAGE_WRITE_FIXTURES") == "1":
+        (FIXTURES / name).write_text(drawn, encoding="utf-8")
+    assert (FIXTURES / name).read_text(encoding="utf-8") == drawn
