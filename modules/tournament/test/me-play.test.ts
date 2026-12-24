@@ -166,6 +166,34 @@ describe.skipIf(!DATABASE_URL)("the hub's Play reads", () => {
     expect(got).toMatchObject([{ match: { id: mine.id, state: "called" }, urgent: true }]);
   });
 
+  // A card is the caller's things still to come or going on (contracts/README.md, Your own
+  // things): a player knocked out of a bracket that still runs has no match left.
+  test("a player out of a running bracket keeps only the session's card, not a match", async () => {
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 1, template: "single_elimination", label: "Cup" }); // prettier-ignore
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    await w.matches.lock(s.run_id, true);
+    const run = runOf(s.run_id);
+    const mine = run.matches.find((m) => m.sides.some((x) => x.name === "Player 1"));
+    const winner = mine?.sides.find((x) => x.name !== "Player 1");
+    if (mine === undefined || winner === undefined) throw new Error("no match for Player 1");
+    expect(json(await w.call("p1", "GET", "/api/tournament/me/summary")).cards).toMatchObject([
+      { key: `match:${mine.id}`, title: "Your match is called" },
+    ]);
+    mine.state = "scored";
+    mine.winner = winner.side_id;
+    run.revision += 1;
+    await w.matches.emit(s.run_id, "matches.run.changed", { changed: [] });
+    expect(json(await w.call("p1", "GET", "/api/tournament/me/summary")).cards).toEqual([
+      {
+        key: `session:${s.id}`,
+        at: new Date(s.starts_at).toISOString(),
+        title: "You're signed up",
+        text: "Demo Game Cup",
+        url: "/notify/play",
+      },
+    ]);
+  });
+
   test("solo: no team, the lobby as the room once it opens", async () => {
     const s = await createSession(w, { label: "Heat" });
     await signUp(w, s.id, "p1", "p2");

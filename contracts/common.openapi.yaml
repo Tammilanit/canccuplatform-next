@@ -195,7 +195,7 @@ components:
           format: date-time
           description: The time that matters to it, by which the hub orders every module's cards.
         title: {type: string, description: 'A few words, as "Your pizza".'}
-        text: {type: string, description: "One line, naming nobody but the caller."}
+        text: {type: string, description: "One line, naming nobody but the caller and the people the thing is shared with, by their public names (nicks and team names, decision 0034)."}
         url: {type: [string, "null"], description: "A path on the event's hostname that opens it."}
     MeSummary:
       type: object

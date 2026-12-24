@@ -113,7 +113,9 @@ const PLAY = "/notify/play";
 function cardOf(l: Loaded, userId: string) {
   const at = new Date(l.s.starts_at).toISOString();
   const item = itemOf(l, userId);
-  if (item === null)
+  // A played match (a player out of a bracket that still runs) is no longer to come: the
+  // session's card stands in, so neither For you nor More's Play speaks of a match.
+  if (item === null || item.match.state === "done")
     return { key: `session:${l.s.id}`, at, title: "You're signed up", text: sessionName(l.s), url: PLAY }; // prettier-ignore
   const against = item.opponents.map((o) => o.name).join(" & ");
   const who = against === "" ? item.session.name : `${item.team?.name ?? "You"} vs ${against}`;
