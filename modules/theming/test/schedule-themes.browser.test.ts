@@ -5,7 +5,8 @@
  * pages), with ui.css and Notify's own sheets. Nothing pushed sideways, every title whole, the
  * badges and stars inside their rows, the list alone on a phone and the item beside it on a PC,
  * and every word readable on what it sits on (WCAG AA for its size; the star 3:1 as a graphic).
- * A row that is over is dimmed on purpose, as drawn, and is not judged.
+ * A row that is over is dimmed on purpose, as drawn, and is not judged. The row of the item a PC
+ * shows beside the list is marked there only: a phone shows nothing beside it (#1573).
  */
 import { readFile, readdir } from "node:fs/promises";
 import type { Page } from "playwright-core";
@@ -65,6 +66,8 @@ interface Seen {
   stars: { what: string; contrast: number }[];
   clipped: string[];
   outside: string[];
+  /** Whether the chosen row is drawn apart from its state; null when no chosen row shows. */
+  chosen: boolean | null;
 }
 
 const measure = (tab: Page): Promise<Seen> =>
@@ -151,6 +154,14 @@ const measure = (tab: Page): Promise<Seen> =>
       }
     }
     const visible = (sel: string) => document.querySelector(sel)?.checkVisibility() ?? false;
+    let chosen: boolean | null = null;
+    const row = document.querySelector('.lanstage-sched__row[aria-current="true"]');
+    if (row?.checkVisibility()) {
+      const marked = getComputedStyle(row).backgroundColor;
+      row.removeAttribute("aria-current");
+      chosen = marked !== getComputedStyle(row).backgroundColor;
+      row.setAttribute("aria-current", "true");
+    }
     return {
       scrollWidth: document.documentElement.scrollWidth,
       list: visible(".lanstage-sched__list"),
@@ -159,6 +170,7 @@ const measure = (tab: Page): Promise<Seen> =>
       stars,
       clipped,
       outside,
+      chosen,
     };
   });
 
@@ -190,6 +202,7 @@ describe.skipIf(browser === undefined)("Schedule in every demo theme", { timeout
             expect(m.clipped, at).toEqual([]);
             expect(m.outside, at).toEqual([]);
             expect(m.stars.length, at).toBeGreaterThan(0);
+            if (m.chosen !== null) expect(m.chosen, at).toBe(width === "1280");
             for (const s of m.stars)
               expect(s.contrast, `${at} · ${s.what}`).toBeGreaterThanOrEqual(3);
             for (const w of m.words)
