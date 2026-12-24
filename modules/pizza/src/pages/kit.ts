@@ -10,13 +10,12 @@ import { createRequire } from "node:module";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { KitError, NotSignedIn, eventPageCsp, newNonce } from "@lanstage/kit";
 import type { Session } from "@lanstage/kit";
-import { attrs, errorTitle, errorView, html, shellPage } from "@lanstage/ui";
+import { attrs, errorTitle, errorView, html, hubBar, shellPage } from "@lanstage/ui";
 import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
-import { tenantOf, whoIs } from "../http.js";
+import { headerOf, tenantOf, whoIs } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { settingsRead } from "./settings-access.js";
 import { MANAGE, MENU_WRITE, RECORD_READ } from "../policy.js";
-import { frame } from "./frame.js";
 import { translator } from "./messages.js";
 import type { Translate } from "./messages.js";
 
@@ -92,8 +91,7 @@ export async function hubPage(
   request: FastifyRequest,
   reply: FastifyReply,
   deps: AppDeps,
-  /** `signedIn` is false only for a guest's Food pages; the holder's always have a session. */
-  c: Pick<PageCtx, "lang"> & { t: Translate; signedIn?: boolean },
+  c: Pick<PageCtx, "lang"> & { t: Translate },
   o: {
     title: string;
     back?: { href: string; label: string };
@@ -106,7 +104,11 @@ export async function hubPage(
   },
 ): Promise<FastifyReply> {
   const nonce = newNonce();
-  const event = await eventOf(request, deps);
+  const [event, session] = await Promise.all([
+    eventOf(request, deps),
+    // A page outlives admin: with admin down the menu reads the visitor as a guest.
+    deps.rights.fromHeaders((name) => headerOf(request, name)).catch(() => null),
+  ]);
   const back =
     o.back === undefined
       ? ""
@@ -129,7 +131,14 @@ export async function hubPage(
       <body
         class="lanstage-page lanstage-surface lanstage-surface--hub pizza-hub pizza-hub--${o.layout ?? "column"}"
       >
-        ${frame(event, c.t, c.signedIn !== false, `${SIGN_IN}?next=${encodeURIComponent(PREFIX)}`)}
+        ${hubBar({
+          event,
+          current: "food",
+          flags: request.tenant?.flags,
+          session,
+          signIn: `${SIGN_IN}?next=${encodeURIComponent(PREFIX)}`,
+          lang: c.lang,
+        })}
         <div class="pizza-hub__head">
           ${back}
           <h1 class="pizza-hub__title">${o.title}</h1>
