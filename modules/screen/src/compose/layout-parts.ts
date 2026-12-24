@@ -12,11 +12,22 @@ export const at = (column: number, row: number, columns: number, rows: number): 
 });
 export const w = (...types: string[]): WidgetEntry[] => types.map((widget) => ({ widget }));
 
+/** The hub QR's mark: a `qr` entry with this path is the hub's code (parts.ts, isHubQr). */
+export const HUB_QR_PATH = "/notify/";
+/**
+ * What the hub QR opens and says (#1557, D5 A, L11 B): Now at the screen's own place, as
+ * "What's on now", whatever an older zone stored as its label.
+ */
+export const hubTarget = (origin: string, zoneKey: string | undefined) => ({
+  url: `${origin}/${zoneKey ? `?zone=${encodeURIComponent(zoneKey)}` : ""}`,
+  label: "What's on now",
+});
+
 // The hub QR is a widget of its own, so it stays on the venue rail when the venue has nothing to
 // show or its read fails (one hub QR per screen, plan U4); `checkin_qr` is left to the zones that
 // want it, because check-in is never mandatory (0027) and a built-in would put it on every screen.
 export const VENUE_RAIL: WidgetEntry[] = [
-  { widget: "qr", props: { url: "/notify/", label: "The event hub" } },
+  { widget: "qr", props: { url: HUB_QR_PATH, label: "What's on now" } },
   { widget: "venue_info" },
   { widget: "food_status" },
 ];

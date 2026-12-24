@@ -58,8 +58,16 @@ export function composeRoutes(app: FastifyInstance, deps: ComposeRouteDeps): voi
   );
 
   app.get<{ Querystring: { zone?: string } }>("/api/screen/now", async (request) => {
-    const key = zoneKey(request.query.zone, "zone");
     const member = await hubReader(request, deps.rights);
+    // Without a place, the event's first zone by key (#1557, D5 A: Now's place otherwise).
+    const key =
+      request.query.zone === undefined
+        ? await deps.db.tenant(async (c) => {
+            const { rows } = await c.query(`SELECT key FROM screen_zones ORDER BY key LIMIT 1`);
+            return (rows[0] as { key: string } | undefined)?.key;
+          })
+        : zoneKey(request.query.zone, "zone");
+    if (key === undefined) throw notFound();
     const view = await nowView(deps, tenantOf(request), hostOf(request), key, member);
     if (view === null) throw notFound();
     return view;

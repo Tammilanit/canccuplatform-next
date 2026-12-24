@@ -300,12 +300,24 @@ describe("view-models", () => {
   });
 
   it("makes a `qr` only for a path on the event's hostname", () => {
-    expect(viewOf("qr", { url: "/notify/", label: "Hub" }, facts())).toMatchObject({
-      url: "https://demo.example/notify/",
+    expect(viewOf("qr", { url: "/games/", label: "Games" }, facts())).toMatchObject({
+      url: "https://demo.example/games/",
+      label: "Games",
       empty: false,
     });
     expect(viewOf("qr", { url: "https://elsewhere.example/" }, facts()).empty).toBe(true);
     expect(viewOf("qr", { url: "//elsewhere.example/" }, facts()).empty).toBe(true);
+  });
+
+  // #1557 (D5 A, L11 B): the hub QR opens Now at this screen's place, and says so.
+  it("makes the hub QR open Now at the zone's place, as What's on now", () => {
+    const hub = { url: "/notify/", label: "The event hub" };
+    expect(viewOf("qr", hub, facts({ zoneKey: "hall-b" }))).toMatchObject({
+      url: "https://demo.example/?zone=hall-b",
+      label: "What's on now",
+      empty: false,
+    });
+    expect(viewOf("qr", hub, facts()).url).toBe("https://demo.example/");
   });
 
   it("marks delayed items and keeps crew items off the screen", () => {
@@ -328,7 +340,7 @@ describe("review fixes", () => {
     );
     const shown = (rail?.order ?? []).map((i) => rail?.widgets[i]);
     expect(shown.map((w) => w?.widget)).toEqual(["qr"]);
-    expect(shown[0]?.view).toMatchObject({ url: "https://demo.example/notify/", empty: false });
+    expect(shown[0]?.view).toMatchObject({ url: "https://demo.example/", empty: false });
   });
 
   it("drops theme layout regions without widgets or an area", () => {

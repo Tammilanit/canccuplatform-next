@@ -2,13 +2,15 @@
  * The daily record and the export for the payment system (O10, M4; `pizza.record.read`), and the
  * caller's own: their orders (D14) and the privacy export and delete (contracts/README.md).
  */
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { NotSignedIn } from "@lanstage/kit";
 import type { SqlClient, TenantContext } from "@lanstage/kit";
 import { buildExport, exportId } from "./export-csv.js";
 import type { ExportOrder } from "./export-csv.js";
 import { tenantOf, whoIs } from "./http.js";
 import type { AppDeps } from "./http.js";
+import { summaryCards } from "./me-summary.js";
+import type { OrderView } from "./pages/order-view.js";
 import { amounts } from "./money.js";
 import { NO_FACTS, authorize } from "./policy.js";
 import { present } from "./present.js";
@@ -152,7 +154,7 @@ export function recordRoutes(app: FastifyInstance, deps: AppDeps): void {
       .send(out.csv);
   });
 
-  app.get("/api/pizza/me/orders", async (request) => {
+  const myOrders = async (request: FastifyRequest) => {
     const ctx = tenantOf(request);
     const { caller } = await whoIs(deps, request);
     if (caller === null) throw new NotSignedIn("sign in first");
@@ -166,9 +168,14 @@ export function recordRoutes(app: FastifyInstance, deps: AppDeps): void {
       orders.sort((a, b) => b.day.localeCompare(a.day) || b.seq - a.seq);
       const views = [];
       for (const o of orders) views.push(await present(c, caller, ctx, now, o));
-      return { orders: views };
+      return views;
     });
-  });
+  };
+  app.get("/api/pizza/me/orders", async (request) => ({ orders: await myOrders(request) }));
+  // The views are the orders as the API answers them, which is what the pages' OrderView reads.
+  app.get("/api/pizza/me/summary", async (request) => ({
+    cards: summaryCards((await myOrders(request)) as unknown as OrderView[], deps.now()),
+  }));
 
   app.get("/api/pizza/me/export", async (request) => {
     const { caller } = await whoIs(deps, request);

@@ -210,6 +210,13 @@ describe.skipIf(!DATABASE_URL)("the composed state", () => {
       }
     });
 
+    // #1557 (D5 A): Now without a place reads the event's first zone, by key.
+    it("reads the event's first zone without a key", async () => {
+      const res = await call(h, "GET", "/api/screen/now", { host: "alpha.test" });
+      expect(res.statusCode).toBe(200);
+      expect(res.json<{ zone: { key: string } }>().zone.key).toBe("main");
+    });
+
     it("answers 400 for a bad key and 404 for a zone the event does not have", async () => {
       expect(
         (await call(h, "GET", "/api/screen/now?zone=Bad!", { host: "alpha.test" })).statusCode,

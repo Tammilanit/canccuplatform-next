@@ -210,3 +210,13 @@ describe.skipIf(!DATABASE_URL)("the caller's own orders (D14)", () => {
     expect((await w.call(null, "GET", "/api/pizza/me/orders")).statusCode).toBe(401);
   });
 });
+
+describe.skipIf(!DATABASE_URL)("the caller's own things for the hub's Now (#1557)", () => {
+  it("answers their live orders as cards, and a guest 401", async () => {
+    const id = json(await open(w, "anni", pz)).id as string;
+    const r = json(await w.call("anni", "GET", "/api/pizza/me/summary"));
+    expect(r.cards).toEqual([expect.objectContaining({ key: `order:${id}`, title: "Your pizza order" })]); // prettier-ignore
+    expect(json(await w.call("pena", "GET", "/api/pizza/me/summary")).cards).toEqual([]);
+    expect((await w.call(null, "GET", "/api/pizza/me/summary")).statusCode).toBe(401);
+  });
+});

@@ -58,6 +58,7 @@ describe.skipIf(!DATABASE_URL)("the hub's Play reads", () => {
       registered_count: 0,
       open_count: 0,
       closing_soon_count: 0,
+      cards: [],
     });
   });
 
@@ -91,6 +92,12 @@ describe.skipIf(!DATABASE_URL)("the hub's Play reads", () => {
       registered_count: 1,
       open_count: 1,
     });
+    // The hub's For you (#1557; contracts/README.md, Your own things): signed up, nothing known yet.
+    const starts = new Date(s.starts_at).toISOString();
+    const play = { at: starts, url: "/notify/play" };
+    expect(summary.cards).toEqual([
+      { key: `session:${s.id}`, title: "You're signed up", text: "Demo Game 5v5", ...play },
+    ]);
     // Nothing to tell yet: no team, no room.
     expect(json(await w.call("p3", "GET", "/api/tournament/me/matches"))).toEqual({ matches: [] });
     w.matches.makeTeams(s.run_id, 2);
@@ -102,6 +109,9 @@ describe.skipIf(!DATABASE_URL)("the hub's Play reads", () => {
       ],
     });
     await take(s.run_id, "make_teams");
+    expect(json(await w.call("p3", "GET", "/api/tournament/me/summary")).cards).toEqual([
+      { key: `match:${s.id}-m1`, title: "Your match", text: "Team 2 vs Team 1 · Team 2", ...play },
+    ]);
     expect(json(await w.call("p3", "GET", "/api/tournament/me/matches"))).toMatchObject({
       matches: [
         {
@@ -127,6 +137,7 @@ describe.skipIf(!DATABASE_URL)("the hub's Play reads", () => {
         room: "Team 2",
       },
     });
+    expect(summary.cards).toMatchObject([{ title: "Your match is called" }]);
     await w.matches.lock(s.run_id);
     await w.matches.settle(s.run_id);
     expect(json(await w.call("p3", "GET", "/api/tournament/me/matches"))).toEqual({ matches: [] });
@@ -135,6 +146,7 @@ describe.skipIf(!DATABASE_URL)("the hub's Play reads", () => {
       where_to_go: null,
       registered_count: 0,
       open_count: 1,
+      cards: [],
     });
     expect(other.status).toBe("registration_open");
   });

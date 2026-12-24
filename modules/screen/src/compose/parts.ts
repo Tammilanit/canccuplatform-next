@@ -4,6 +4,7 @@
  * each a region of its own in the composed state. A player draws a part as any region, so a
  * player older than these options needs no change.
  */
+import { HUB_QR_PATH } from "./layout-parts.js";
 import type { Area, LayoutRegion, Role, WidgetEntry } from "./layouts.js";
 
 export type HeaderMode = "separate" | "shared";
@@ -22,7 +23,7 @@ export interface Part {
 const REGION_ID_RE = /^[a-z][a-z0-9_-]{0,31}$/;
 
 export const isHubQr = (entry: WidgetEntry): boolean =>
-  entry.widget === "qr" && entry.props?.url === "/notify/";
+  entry.widget === "qr" && entry.props?.url === HUB_QR_PATH;
 
 /** The region's columns from left to right; when they do not divide evenly the leftmost get one more. */
 function columnsOf(area: Area, parts: number): Area[] {
