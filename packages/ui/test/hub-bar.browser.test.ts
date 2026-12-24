@@ -103,11 +103,12 @@ describe.skipIf(browser === undefined)("the hub's menu in Chromium", { timeout: 
   it("draws its logo on the theme's plate, and without one as before", async () => {
     // The plate's custom properties as theming's tokens.css sets them (logo-plate.ts plateVars).
     const plate = "<style>:root { --lanstage-logo-plate: #f7f7f8; --lanstage-logo-plate-radius: 50%; --lanstage-logo-plate-padding: 0.25; --lanstage-logo-plate-aspect: 1; }</style>"; // prettier-ignore
-    const logo = (page: Page) => page.locator(".lanstage-hubhead__logo").evaluate((e) => {
-      const s = getComputedStyle(e);
-      const r = e.getBoundingClientRect();
-      return { top: r.top, left: r.left, height: r.height, width: r.width, padding: s.paddingTop, background: s.backgroundColor, radius: s.borderTopLeftRadius }; // prettier-ignore
-    });
+    const logo = (page: Page) =>
+      page.locator(".lanstage-hubhead__logo").evaluate((e) => {
+        const s = getComputedStyle(e);
+        const r = e.getBoundingClientRect();
+        return { top: r.top, left: r.left, height: r.height, width: r.width, padding: s.paddingTop, background: s.backgroundColor, radius: s.borderTopLeftRadius }; // prettier-ignore
+      });
     for (const viewport of [PHONE, DESK]) {
       const bare = await open(viewport, doc(3));
       const plated = await open(viewport, doc(3, "Demo Event", plate));
