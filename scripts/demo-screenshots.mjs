@@ -82,7 +82,7 @@ import { storiesShots } from "./demo-screenshots-stories.mjs";
 import { gridsListed, gridsShots } from "./demo-screenshots-grids.mjs";
 import { pizzaListed, pizzaShots } from "./demo-screenshots-pizza.mjs";
 import { tournamentListed, tournamentShots } from "./demo-screenshots-tournament.mjs";
-import { scheduleListed, scheduleShots } from "./demo-screenshots-schedule.mjs";
+import { notifyListed, notifyShots } from "./demo-screenshots-alerts.mjs";
 import { DEVICE_PAGES, devicesShots } from "../modules/screen/test/stack/devices-shots.mjs";
 import {
   AGENDA_DOWN,
@@ -196,7 +196,7 @@ if (opts["dry-run"]) {
           ...gridsListed(at),
         ]
       : []),
-    ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []), ...(want("notify") ? scheduleListed(at) : []), // prettier-ignore
+    ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []), ...(want("notify") ? notifyListed(at) : []), // prettier-ignore
     ...(want("guard") ? guardListed(guardThemes(part, list(opts.themes))) : []), ...(want("fit") ? guardListed(guardThemes(null, list(opts.themes)), true) : []), // prettier-ignore
   ];
   for (const name of want("screens") ? screenNames : []) {
@@ -375,7 +375,7 @@ try {
   // The Food pages (step 5), on an order they take from open to done.
   if (want("pizza")) await pizzaShots(run);
   if (want("tournament")) await tournamentShots(run);
-  if (want("notify")) await scheduleShots({ ...run, browser });
+  if (want("notify")) await notifyShots({ ...run, browser });
 } finally {
   await releaseStories();
   await browser.close();

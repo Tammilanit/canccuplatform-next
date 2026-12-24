@@ -19,13 +19,16 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, Response
 from starlette.routing import Route
 
+from . import alerts_views, delivery, news_views, quiet
 from . import front_door_views as views
 from .access import client_ip, is_member, tenant_of
 from .deps import deps
 from .hub_frame import hub_bar, viewer
+from .subscriptions import offered
 from .web import CSS, event_of
 
 PRIVACY = "/notify/privacy"
+STYLES = (*CSS, "/notify/static/alerts.css")
 
 
 def _page(
@@ -36,7 +39,9 @@ def _page(
     status: int,
     bar: str = "",
 ) -> HTMLResponse:
-    doc = ui.front_page(title, card, event=event, css=CSS, surface="hub", privacy=PRIVACY, bar=bar)
+    doc = ui.front_page(
+        title, card, event=event, css=STYLES, surface="hub", privacy=PRIVACY, bar=bar
+    )
     response = HTMLResponse(doc, status_code=status)
     # As the check-in's: never framed, so nobody lays a look-alike over its way in.
     host = (request.url.hostname or "").lower()
@@ -76,6 +81,7 @@ async def _card(request: Request, ctx: TenantContext, session: Session | None) -
             )
         # An urgent one is pinned above everything; the others lead "What's on" (#780, sheet 6).
         parts.insert(0, views.urgent(live or []))
+        parts.append(await _alerts(request, ctx, session))
         parts += [
             views.whats_on(),
             views.announcements(live or [], d.now()),
@@ -83,6 +89,26 @@ async def _card(request: Request, ctx: TenantContext, session: Session | None) -
         ]
     parts.append(views.links(ctx["flags"]))
     return "".join(parts), True
+
+
+async def _alerts(request: Request, ctx: TenantContext, session: Session | None) -> str:
+    """The card that asks for alerts (U4 A, #1558), while Notifications is on at the event."""
+    if ctx["flags"].get("notify.enabled", True) is False:
+        return ""
+    d = deps(request)
+    async with d.db.tenant() as conn:
+        quiet_hours = await quiet.upcoming(conn, d.now())
+        found = await offered(d, conn)
+    event = await event_of(request)
+    card = alerts_views.card(
+        "now",
+        event_name=(event.name if event else "") or "",
+        cap=await delivery.hourly_cap(d),
+        quiet=quiet_hours is not None,
+        signed_in=session is not None,
+        topics=news_views.words(news_views.groups(found, {}, None)),
+    )
+    return card + alerts_views.SCRIPT
 
 
 async def show(request: Request) -> Response:

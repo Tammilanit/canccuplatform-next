@@ -1,11 +1,13 @@
 // Loaded by every signed-in organiser page (lanstage_kit.ui, packages/ui shell.ts): registers
-// admin's service worker for the offline page, and on that page reloads once the phone is back
+// the hostname's one service worker, which Notify serves and which imports admin's sw.js for the
+// offline page (D22 A of the App track's plan: a second worker at scope `/` would replace the
+// first, so the hub's pages register the same file), and on that page reloads once the phone is back
 // online ("It loads by itself", sheet 8). It also keeps the menu's Health note ("Health 1 down",
 // sheet 2) on every module's shell, from admin's note (contracts/admin.md, Health note): only
 // admin knows the checks, and the other modules' pages are drawn without them.
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker
-    .register("/admin/static/sw.js", { scope: "/" })
+    .register("/notify/sw.js", { scope: "/" })
     .catch(() => undefined);
 }
 if (document.querySelector("[data-lanstage-offline]")) {

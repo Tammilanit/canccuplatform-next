@@ -6,6 +6,7 @@ import hashlib
 from typing import Any
 
 from conftest import Env
+from fakepush import b64
 from topics import play, schedule
 
 
@@ -99,9 +100,15 @@ async def test_only_the_owner_manages_a_subscription(env: Env) -> None:
 async def test_the_same_endpoint_is_replaced_only_by_its_owner(env: Env) -> None:
     await env.register(schedule())
     first = (await env.subscribe("g1")).json()
-    taken = await env.subscribe("g1")
-    assert taken.status_code == 409 and taken.json()["error"]["code"] == "subscription_exists"
-    assert (await env.subscribe("g1", env.rights.sign_in("u_a"))).status_code == 409
+    # Another holder of the endpoint; the browser's own secret would prove it (test_lost_token).
+    other = {**env.push.browser("g1").subscription()}
+    other["keys"] = {**other["keys"], "auth": b64(b"b" * 16)}
+    async with env.client() as c:
+        taken = await c.post("/api/notify/subscriptions", json={"push": other})
+        assert taken.status_code == 409 and taken.json()["error"]["code"] == "subscription_exists"
+        signed = env.rights.sign_in("u_a")
+        as_user = await c.post("/api/notify/subscriptions", json={"push": other}, headers=signed)
+        assert as_user.status_code == 409
     replaced = await env.subscribe("g1", bearer(first["subscription_token"]))
     assert replaced.status_code == 201 and replaced.json()["id"] != first["id"]
     async with env.client() as c:

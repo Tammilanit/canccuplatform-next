@@ -1,9 +1,10 @@
 // Admin's service worker (#440, docs/design/mockups.html sheet 8): when a signed-in phone loses
 // its connection, an organiser page shows "You're offline" in its shell instead of the browser's
 // own error. It only steps in when the network fails: every answer that arrives is passed on as is,
-// and nothing but the offline page and what it links is ever cached. Served with
-// `Service-Worker-Allowed: /`, as the organiser pages of every module share the shell
-// (packages/ui menu.json).
+// and nothing but the offline page and what it links is ever cached. The hostname's one worker,
+// Notify's /notify/sw.js at scope `/`, imports this file (D22 A of the App track's plan), as the
+// organiser pages of every module share the shell (packages/ui menu.json): its top-level names
+// share that worker's scope.
 const OFFLINE = "/admin/offline";
 const CACHE = "lanstage-offline";
 const ORGANISER_PAGES = ["/admin/", "/agenda/", "/notify/admin/", "/theming/studio/"];

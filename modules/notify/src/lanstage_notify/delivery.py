@@ -106,6 +106,11 @@ async def _settings(d: Deps) -> tuple[int, bool]:
     return cap, event_fallback(d, ready)
 
 
+async def hourly_cap(d: Deps) -> int:
+    """The cap the bell page names, as the sender applies it."""
+    return (await _settings(d))[0]
+
+
 def event_fallback(d: Deps, ready: bool) -> bool:
     return d.settings.get("dm_fallback", True) is not False if ready else True
 
@@ -251,6 +256,9 @@ def push_error(answer: int) -> str:
     return f"the push service refused it ({answer})"
 
 
+MAX_PASSES = 100
+
+
 async def deliver(d: Deps, tenant: str, *, batch: int = 100) -> int:
     """Send what is pending at one event; returns how many pushes and DMs went out."""
     flags = await module_off.flags_for(d, tenant)
@@ -260,7 +268,10 @@ async def deliver(d: Deps, tenant: str, *, batch: int = 100) -> int:
     dms = module_off.is_on(flags, module_off.BOT)
     cap, fallback = await _settings(d)
     sent = 0
-    for _ in range(2):  # the second pass sends the DM fallbacks of pushes that all failed
+    # Batch after batch while one comes back full, or queued the DM fallbacks of pushes that all
+    # failed: one event-wide alert reaches a large event's 2,000 phones at once, not 100 per tick
+    # of the sender loop (O3 A, tests/test_fan_out.py). Bounded, so one event cannot hold the loop.
+    for _ in range(MAX_PASSES):
         count, more = await _pass(d, tenant, batch, cap, fallback and dms, dms)
         sent += count
         if not more:
@@ -323,7 +334,7 @@ async def _pass(
             await _forget_if_idle(conn)
     if dms:
         await d.outbox.flush(tenant)
-    return sent, bool(more)
+    return sent, bool(more) or claimed >= batch
 
 
 async def _drop(d: Deps, tenant: str) -> None:

@@ -1,0 +1,131 @@
+/* The bell page (#1558; the App track's drawings bell-390 and bell-1280): the news as one list,
+   what we tell you about as one list of switches, the line on the cap and quiet hours, and for
+   somebody signed in their devices and Discord messages. A phone stacks them, news first; a PC
+   puts the switches beside the news. The theme's tokens only; targets are at least 44 px. */
+@layer lanstage-module {
+  .lanstage-news-page {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 1rem 1rem 1.5rem;
+  }
+  .lanstage-news-page > .lanstage-notice { margin-bottom: 1rem; }
+  .lanstage-news { display: grid; gap: 1.75rem; align-items: start; }
+  .lanstage-news__feed,
+  .lanstage-news__prefs { display: grid; gap: 1rem; min-width: 0; }
+  .lanstage-news__head {
+    margin: 0.5rem 0 0;
+    font-family: var(--lanstage-font-heading);
+    font-size: var(--lanstage-text-xl);
+  }
+  .lanstage-news__rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: calc(var(--lanstage-radius) + 4px);
+    background: var(--lanstage-color-surface);
+    overflow: hidden;
+  }
+  .lanstage-news__rows > li { border-top: var(--lanstage-border-width) solid var(--lanstage-color-border); }
+  .lanstage-news__rows > li:first-child { border-top: 0; }
+
+  .lanstage-news__open {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 4rem;
+    padding: 0.875rem 1rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  a.lanstage-news__open:focus-visible { outline: 2px solid var(--lanstage-ink-primary); outline-offset: -2px; }
+  .lanstage-news__open > .lanstage-i { flex: none; width: 1.5rem; height: 1.5rem; }
+  .lanstage-news__text { flex: 1; display: grid; gap: 0.125rem; min-width: 0; }
+  .lanstage-news__title {
+    font-family: var(--lanstage-font-heading);
+    font-size: var(--lanstage-text-lg);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .lanstage-news__body { color: var(--lanstage-ink-muted); overflow-wrap: anywhere; }
+  .lanstage-news__mark {
+    justify-self: start;
+    margin-top: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: 999px;
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
+  }
+  .lanstage-news__when {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-lg);
+    font-variant-numeric: tabular-nums;
+  }
+  .lanstage-news__dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--lanstage-color-primary);
+  }
+  .lanstage-news__dot[hidden] { display: none; }
+  .lanstage-news__empty { margin: 0; color: var(--lanstage-ink-muted); }
+
+  .lanstage-news__switch,
+  .lanstage-news__device {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 4rem;
+    padding: 0.875rem 1rem 0.875rem 1.25rem;
+  }
+  .lanstage-news__label { flex: 1; display: grid; gap: 0.125rem; min-width: 0; cursor: pointer; }
+  .lanstage-news__name {
+    font-family: var(--lanstage-font-heading);
+    font-size: var(--lanstage-text-lg);
+    font-weight: 700;
+  }
+  .lanstage-news__desc { color: var(--lanstage-ink-muted); }
+  .lanstage-news__switch .lanstage-switch { width: 3.5rem; height: 2rem; }
+  .lanstage-news__switch .lanstage-switch::after { width: calc(2rem - 8px); height: calc(2rem - 8px); top: 3px; left: 3px; }
+  .lanstage-news__switch .lanstage-switch:checked::after { left: auto; right: 3px; }
+  .lanstage-news__switch .lanstage-switch:disabled { cursor: default; opacity: 0.55; }
+  .lanstage-news__signin {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--lanstage-ink-primary);
+    font-weight: 700;
+  }
+  .lanstage-news__device > .lanstage-i { flex: none; width: 1.5rem; height: 1.5rem; }
+  .lanstage-news__device form { margin: 0; }
+  .lanstage-news__device .lanstage-button { min-height: 2.75rem; }
+  .lanstage-news__stop {
+    justify-self: start;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--lanstage-ink-primary);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .lanstage-news__stop[hidden] { display: none; }
+  .lanstage-news__line { margin: 0; color: var(--lanstage-ink-muted); font-size: var(--lanstage-text-lg); }
+
+  /* A PC: the news, and what we tell you about beside it (bell-1280). */
+  @media (min-width: 1100px) {
+    .lanstage-news-page { padding: 1.5rem 2rem 2.5rem; }
+    .lanstage-news {
+      /* lanstage-grid: fixed master-detail — the bell page's news with its switches beside it */
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    }
+  }
+}

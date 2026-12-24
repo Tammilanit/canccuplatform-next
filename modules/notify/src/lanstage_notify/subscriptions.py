@@ -12,7 +12,7 @@ import secrets
 from typing import Any
 from urllib.parse import urlsplit
 
-from lanstage_kit import KitError, NotSignedIn, check_info_access
+from lanstage_kit import KitError, NotSignedIn, SecretUndecryptable, check_info_access
 from lanstage_kit.rights import Session
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -166,6 +166,16 @@ def _owns(request: Request, row: Any, session: Session | None) -> bool:
     return by_session or _holds_token(request, row)
 
 
+def _same_browser(d: Deps, tenant_id: str, row: Any, keys: dict[str, str]) -> bool:
+    """Proof of possession (E12 A): the push service gave `auth` to this browser alone, so a
+    caller who sends it with the endpoint is the browser that lost its token, not another one."""
+    try:
+        held = json.loads(d.secrets.open_text(row["keys_sealed"], keys_aad(tenant_id, row["id"])))
+    except SecretUndecryptable:  # keys that no longer open prove nothing
+        return False
+    return hmac.compare_digest(held["auth"].encode(), keys["auth"].encode())
+
+
 async def by_token(conn: Any, request: Request) -> Any:
     """The subscription whose token the request carries, if any."""
     token = bearer_token(request)
@@ -195,7 +205,9 @@ async def subscribe(request: Request) -> Response:
             "SELECT * FROM notify_subscriptions WHERE endpoint = $1 FOR UPDATE", endpoint
         )
         if old is not None:
-            if not _owns(request, old, session):
+            if not _owns(request, old, session) and not _same_browser(
+                d, ctx["tenant_id"], old, keys
+            ):
                 raise KitError(
                     "this push endpoint belongs to another subscriber",
                     status=409,
