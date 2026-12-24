@@ -27,8 +27,10 @@
       margin-top: calc(1 * var(--lanstage-u));
     }
 
-    /* What runs now: one small line over the card, "NOW Dinner until 18:10". */
-    .lanstage-widget__row--now {
+    /* What runs now: one small line over the card, "NOW Dinner until 18:10". Not a row the fit
+       folded away (fit-cascade.css hides it, with a shorter selector this one outweighed: two
+       now rows drawn through the page footer, #1551). */
+    .lanstage-widget__row--now:not(.lanstage-widget__row--off, [data-fit-away]) {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
