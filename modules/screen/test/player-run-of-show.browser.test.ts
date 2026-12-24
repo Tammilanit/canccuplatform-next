@@ -308,10 +308,35 @@ describe.skipIf(browser === undefined)(
               .filter((r) => r.getClientRects().length > 0)
               .map((r) => r.textContent),
           ),
+          more: await page.evaluate(() =>
+            [...document.querySelectorAll(".lanstage-region--rail .lanstage-widget__row--more")]
+              .filter((r) => r.getClientRects().length > 0)
+              .map((r) => r.textContent),
+          ),
         };
       });
       expect(d.folded, "a folded row is not drawn").toEqual([]);
       expect(d.under).toEqual([]);
+      // The rail draws two rows of a list (rail.css), so its "+7 more" line goes to the footer.
+      expect(d.more, "the folded rows are counted where they show").toEqual(["+7 more"]);
+    });
+
+    // #1551 review: a second row of what runs now is a now line too, not the next item's card.
+    it("draws a row of what runs now after another as a now line, not as the card", async () => {
+      const two = {
+        ...paged,
+        items: [row(0, "Dinner", "now"), row(1, "Board games corner", "now"), row(2, "Pub quiz", "next")], // prettier-ignore
+      };
+      const boxed = await inBox("Pulse rail", { entry: entry("agenda_now", two) }, async (page) => {
+        await tick(page, TO_NEXT + 500);
+        return page.evaluate(() =>
+          [...document.querySelectorAll(".lanstage-region--rail .lanstage-widget__row")]
+            .filter((r) => r.getClientRects().length > 0)
+            .filter((r) => getComputedStyle(r).borderTopLeftRadius !== "0px")
+            .map((r) => r.querySelector(".lanstage-widget__name")?.textContent),
+        );
+      });
+      expect(boxed).toEqual(["Pub quiz"]);
     });
   },
 );
