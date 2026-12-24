@@ -8,7 +8,7 @@
 // Then the bell page and the question, at phone and desk width, in the default look and in
 // Synthwave, the drawings' theme.
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
-import { LOOKS, wear } from "./demo-screenshots-schedule.mjs";
+import { LOOKS, scheduleListed, scheduleShots, wear } from "./demo-screenshots-schedule.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 
 /** The acceptance criterion's time: the crew's delay to the alert in the news. */
@@ -26,6 +26,14 @@ export const SHOTS = LOOKS.flatMap(([look, preset]) =>
     preset,
   ]),
 );
+
+/** The notify group's hub pages, Schedule's and then the alerts', as the run lists and takes them. */
+export const notifyListed = (at) => [...scheduleListed(at), ...alertsListed(at)];
+
+export async function notifyShots(run) {
+  await scheduleShots(run);
+  await alertsShots(run);
+}
 
 export function alertsListed(at) {
   const lines = SHOTS.map(
