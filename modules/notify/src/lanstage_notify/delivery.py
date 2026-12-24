@@ -170,7 +170,9 @@ async def _claim(
         now,
     )
     # So does a follower of what a topic's event part tells too (the `schedule` topic's followed
-    # items, #1556): the phone that gets the personal copy skips the event-wide one.
+    # items, #1556): the phone that gets the personal copy skips the event-wide one. Only a
+    # follower's copy (an entity-scoped part's, which names its entity): a user-scoped part's is
+    # news of its own, as the tournament's last call, whose two parts are both sent.
     await conn.execute(
         "UPDATE notify_deliveries b SET status = 'skipped', done_at = $1"
         " FROM notify_notifications bn, notify_deliveries c, notify_notifications cn"
@@ -178,6 +180,7 @@ async def _claim(
         " AND bn.part = 'event' AND c.tenant_id = b.tenant_id AND c.recipient = b.recipient"
         " AND c.channel = b.channel AND c.subscription_id IS NOT DISTINCT FROM b.subscription_id"
         " AND cn.tenant_id = c.tenant_id AND cn.id = c.notification_id AND cn.part = 'personal'"
+        " AND cn.entity_id IS NOT NULL"
         " AND cn.topic = bn.topic AND cn.source_event_id = bn.source_event_id",
         now,
     )

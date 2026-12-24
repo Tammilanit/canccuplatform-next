@@ -119,3 +119,20 @@ async def test_where_to_go_follows_each_players_channels(env: Env) -> None:
         ("u_b", "fallback", True)
     ]
     assert len(env.push.to("c1")) == 1
+
+
+async def test_the_last_call_reaches_a_reminded_member_through_both_parts(env: Env) -> None:
+    """The contract's two triggers, both sent (contracts/notify.md, `tournament`): a personal copy
+    covers the event-wide one only for an entity-scoped part's followers (#1556), not here."""
+    await env.register(tournament())
+    # The event part's push is off by default: this member turned it on, on the phone too.
+    await choose(env, "u_a", {"channels": {"tournament": {"event": {"push": True}}}})
+    prefs = {"tournament": {"event": True, "personal": True}}
+    assert (await env.subscribe("a1", env.rights.sign_in("u_a"), prefs)).is_success
+    data = {"session": SESSION, "closes_at": "2026-11-21T16:30:00Z", "user_ids": ["u_a"]}
+    await env.emit("ev-a", "tournament.registration.last_call", data, id="lc1")
+    assert len(env.push.to("a1")) == 2
+    async with env.client() as c:
+        r = await c.get("/api/notify/inbox", headers=env.rights.sign_in("u_a"))
+    parts = sorted(n["part"] for n in r.json()["notifications"])
+    assert parts == ["event", "personal"]
