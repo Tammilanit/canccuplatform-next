@@ -53,6 +53,9 @@ export const TENANTS: Record<string, TenantContext> = {
   "two.test": ctx("two"),
   "archived.test": ctx("archived", { status: "archived" }),
   "closed.test": ctx("closed", { admin_access: "restricted" }),
+  // The hub's menu leaves out a module that is off (#1555).
+  "nogames.test": ctx("nogames", { flags: { "games.enabled": false } }),
+  "nofood.test": ctx("nofood", { flags: { "pizza.enabled": false } }),
 };
 
 /** The event's catalogue as the games module answers; `null` is a games module that is silent. */

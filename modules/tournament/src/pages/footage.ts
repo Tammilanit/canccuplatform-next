@@ -95,7 +95,7 @@ export function footagePages(app: FastifyInstance, deps: AppDeps): void {
     });
     return hubPage(request, reply, deps, {
       title: "Share a moment",
-      signedIn: true,
+      session: me,
       body: shareView({ ...data, zone: tenantOf(request).time_zone }),
     });
   });

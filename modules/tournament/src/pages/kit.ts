@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { KitError, NotSignedIn, checkAdminAccess, eventPageCsp, newNonce } from "@lanstage/kit";
 import type { Session } from "@lanstage/kit";
-import { attrs, errorTitle, errorView, html, icon, shellPage } from "@lanstage/ui";
+import { attrs, errorTitle, errorView, html, hubBar, icon, shellPage } from "@lanstage/ui";
 import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
 import { CREW, SETTINGS, SIGN_IN, maybeSignedIn, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
@@ -182,12 +182,13 @@ export async function crewPage(
   return send(request, reply, doc, { status: o.status ?? 200, page: "admin", nonce });
 }
 
-/** The player's page in the hub's look (the event's theme), for a phone and a desktop. */
+/** The player's page in the hub's look (the event's theme), for a phone and a desktop, under the
+ * hub's one menu (#1555) with Play marked: these are the pages Play leads to. */
 export async function hubPage(
   request: FastifyRequest,
   reply: FastifyReply,
   deps: AppDeps,
-  o: { title: string; body: Slot; signedIn: boolean; status?: number },
+  o: { title: string; body: Slot; session: Session | null; status?: number },
 ): Promise<FastifyReply> {
   const nonce = newNonce();
   const event = await eventOf(request, deps);
@@ -206,26 +207,13 @@ export async function hubPage(
         <script src="${PREFIX}static/tournament.js" defer></script>
       </head>
       <body class="lanstage-page lanstage-surface lanstage-surface--hub trn-hub">
-        <header class="trn-frame">
-          <a class="trn-frame__event" href="/"
-            ><img class="trn-frame__logo" src="/theming/logo" alt="" /><span
-              >${event?.name ?? "Event"}</span
-            ></a
-          >
-          <nav class="trn-frame__nav" aria-label="The hub">
-            <a href="/">${icon("pulse")}<span>Now</span></a>
-            <a href="${PREFIX}" aria-current="page">${icon("flag")}<span>Play</span></a>
-            ${
-              o.signedIn
-                ? html`<form method="post" action="/admin/sign-out">
-                    <button type="submit">${icon("out")}<span>Sign out</span></button>
-                  </form>`
-                : html`<a href="${SIGN_IN}?next=${encodeURIComponent(PREFIX)}"
-                    >${icon("users")}<span>Sign in</span></a
-                  >`
-            }
-          </nav>
-        </header>
+        ${hubBar({
+          event,
+          current: "play",
+          flags: request.tenant?.flags,
+          session: o.session,
+          signIn: `${SIGN_IN}?next=${encodeURIComponent(`${PREFIX}${request.url.replace(/^\//, "")}`)}`,
+        })}
         <main class="trn-hub__main">
           <h1 class="trn-hub__title">${o.title}</h1>
           ${notices(request)}${o.body}

@@ -1,53 +1,7 @@
-/* The player's pages in the hub's look (mockups 21, 22, 14): the event's header, then the page in
-   one readable column; tournament.css has what they share with the crew's pages. */
+/* The player's pages in the hub's look (mockups 21, 22, 14): under the hub's one menu (ui.css draws
+   it, #1555), the page in one readable column; tournament.css has what they share with the crew's
+   pages. */
 
-.trn-frame {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  background: var(--lanstage-color-surface);
-  border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
-}
-.trn-frame__event {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: inherit;
-  font-weight: 700;
-  text-decoration: none;
-}
-.trn-frame__logo {
-  height: 2rem;
-}
-.trn-frame__nav {
-  display: flex;
-  gap: 0.25rem;
-}
-.trn-frame__nav a,
-.trn-frame__nav button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-height: 44px;
-  padding: 0 0.75rem;
-  border: 0;
-  border-radius: var(--lanstage-radius);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-decoration: none;
-  cursor: pointer;
-}
-.trn-frame__nav [aria-current="page"] {
-  background: var(--lanstage-tint);
-  color: var(--lanstage-ink-primary);
-}
-.trn-frame__nav form {
-  margin: 0;
-}
 .trn-hub__main {
   max-width: 44rem;
   margin: 0 auto;
