@@ -22,6 +22,7 @@ export {
   stateBadge,
   timeLabel,
 } from "./shell.js";
+export { HUB_BAR, hubBar, type HubBarOptions, type HubBarSpec, type HubEntry } from "./hub-bar.js";
 export { errorTitle, errorView, type ErrorContext, type PageError } from "./error-view.js";
 export type {
   DocumentOptions,

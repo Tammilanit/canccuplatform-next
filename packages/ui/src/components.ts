@@ -107,6 +107,8 @@ export interface PageOptions {
   surface?: Surface;
   /** The response's CSP nonce for the theme `<style>`; required once the module sends the nonce CSP. */
   nonce?: string;
+  /** In place of the title header: the hub's menu (hubBar), as a hub page draws it. */
+  header?: Html;
 }
 
 /** A full HTML document: ui.css, the profile theme, a header with the logo, and main. */
@@ -126,7 +128,7 @@ export function page(o: PageOptions): Html {
 ${style}${eventTokens(o.surface ?? "admin")}
 </head>
 <body${attrs({ class: `lanstage-page lanstage-surface lanstage-surface--${o.surface ?? "admin"}` })}>
-<header class="lanstage-header">${logo}<span class="lanstage-header__title">${o.title}</span></header>
+${o.header ?? html`<header class="lanstage-header">${logo}<span class="lanstage-header__title">${o.title}</span></header>`}
 <main class="lanstage-main">${o.body}</main>
 </body>
 </html>

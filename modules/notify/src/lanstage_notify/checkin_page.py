@@ -16,6 +16,7 @@ from urllib.parse import urlencode
 
 from lanstage_kit import KitError, ip_in_cidrs, parse_time, ui, venue_ip_check_active
 from lanstage_kit.access import TenantContext
+from lanstage_kit.rights import Session
 from lanstage_kit.web_security import event_page_csp, new_nonce
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, Response
@@ -34,6 +35,7 @@ from .checkin import (
     valid_purpose,
 )
 from .deps import deps
+from .hub_frame import hub_bar, viewer
 from .web import CSS, event_of
 
 PATH = "/notify/check-in"  # as the browser sees it
@@ -41,16 +43,31 @@ PRIVACY = "/notify/privacy"
 SCAN_AGAIN = "Scan the screen again to get a fresh code."
 
 
-async def _page(request: Request, title: str, card: str, *, status: int = 200) -> HTMLResponse:
-    """One step of checking in: the event's poster above one card (sheet 7)."""
+async def _page(
+    request: Request,
+    title: str,
+    card: str,
+    *,
+    status: int = 200,
+    menu: tuple[str | None, str, Session | None] | None = None,
+) -> HTMLResponse:
+    """One step of checking in: the event's poster above one card (sheet 7). The steps are one
+    task each, without the hub's menu (L8); `menu` (its entry, the page's path and the session)
+    gives it to a page past them: the done page and privacy."""
+    event = await event_of(request)
+    bar = ""
+    if menu is not None:
+        current, back, session = menu
+        bar = hub_bar(request, current=current, back=back, session=session, event=event)
     doc = ui.front_page(
         title,
         card,
-        event=await event_of(request),
+        event=event,
         css=CSS,
         centred=True,
         surface="hub",
         privacy=PRIVACY,
+        bar=bar,
     )
     response = HTMLResponse(doc, status_code=status)
     # "sign_in": never framed, so nobody can lay a look-alike over the check-in button.
@@ -202,12 +219,14 @@ async def _check_in(request: Request, purpose: str, code: str, back: str) -> Res
         )
     if created:
         card = views.done("You're checked in", f"Welcome! Checked in at {at}.", wifi, now, zone)
-        return await _page(request, "You're checked in", card, status=201)
+        return await _page(
+            request, "You're checked in", card, status=201, menu=(None, PATH, session)
+        )
     day = ui.day_label(found["checked_in_at"], zone)
     when = f"{at} today" if day == ui.day_label(d.now(), zone) else f"{day}, {at}"
     since = f"Since {when}. Nothing more to do."
     card = views.done("You're already checked in", since, wifi, now, zone)
-    return await _page(request, "You're already checked in", card)
+    return await _page(request, "You're already checked in", card, menu=(None, PATH, session))
 
 
 # What the bot does with Discord (#893): each sentence as contracts/bot.md (Counts), tenants.md
@@ -249,7 +268,8 @@ async def privacy(request: Request) -> Response:
         f"{FROM_DISCORD}"
     )
     card = views.card("lock", "Privacy", text, more, foot="")
-    return await _page(request, "Privacy", card)
+    menu = ("privacy", PRIVACY, await viewer(request))
+    return await _page(request, "Privacy", card, menu=menu)
 
 
 ROUTES = [

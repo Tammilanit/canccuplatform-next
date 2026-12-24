@@ -258,7 +258,7 @@ describe.skipIf(!DATABASE_URL)("my order", () => {
     // The order's own header is a hero, not a framed card; only Food's list keeps cards.
     expect(r.body).not.toMatch(/class="pizza-card[ "]/);
     expect(r.body).toContain('class="pizza-hero"');
-    expect(r.body).toMatch(/<nav class="pizza-hubbar"/);
+    expect(r.body).toMatch(/<nav class="lanstage-hubbar"/);
   });
 
   it("says where to collect it, and ticks you off with I’ve got mine (U9)", async () => {

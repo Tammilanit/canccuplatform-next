@@ -1,5 +1,5 @@
 /**
- * The logo's plate on the shell's header and the posters (contracts/theming.md, Stable classes and
+ * The logo's plate on the shell's header, the posters and the hub's menu (contracts/theming.md, Stable classes and
  * custom properties; plan issue-784 D4): drawn from the plate's custom properties that theming's
  * token CSS sets, padded by a share of each logo's own height, and nothing without them.
  */
@@ -30,6 +30,7 @@ describe("the logo plate in ui.css", () => {
   for (const [selector, height] of [
     [".lanstage-header__logo", "1.75rem"],
     [".lanstage-poster__logo", "3.5rem"],
+    [".lanstage-hubhead__logo", "2.5rem"],
   ] as const) {
     it(`draws ${selector} on the plate, padded by its own height`, () => {
       const rule = declared(selector);

@@ -166,7 +166,8 @@
    */
   .lanstage-header__logo,
   .lanstage-poster__logo,
-  .lanstage-look__logo {
+  .lanstage-look__logo,
+  .lanstage-hubhead__logo {
     box-sizing: content-box;
     height: var(--lanstage-logo-height);
     padding: calc(var(--lanstage-logo-height) * var(--lanstage-logo-plate-padding, 0));
@@ -3160,6 +3161,626 @@
     /* A free row for the Privacy tag, so it never covers the card. */
     .lanstage-front--privacy {
       padding-bottom: 4rem;
+    }
+  }
+  /* A front page without its poster (Play): the hub's menu names the event already, so the card
+     comes first, at the top, at every width. After the rules above, which it overrides. */
+  .lanstage-front--bare {
+    /* lanstage-grid: fixed shell — a front page without its poster: one column for its card */
+    grid-template-columns: minmax(0, 44rem);
+    grid-template-rows: none;
+    justify-content: center;
+    align-content: start;
+    padding: 2rem 1.5rem 3rem;
+  }
+  .lanstage-front--bare > .lanstage-front__card {
+    align-self: start;
+  }
+  @media (max-width: 1099.98px) {
+    .lanstage-front--bare {
+      padding: 1rem 0.75rem 1.5rem;
+    }
+  }
+
+  /* The hub's one menu (#1555, src/hub-bar.ts): the event's logo and name with the bell at the
+     top; the bar at a phone's foot, clear of its home indicator, and in the header's one row on a
+     PC. A page that draws it keeps room at its foot, so the bar never covers its last row, and
+     draws no Privacy tag: Privacy is under More. The sheet of More is a popover: no script. */
+  .lanstage-page:has(> .lanstage-hubhead) {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+  /* A front page fills the screen under the header, above the bar's room, and no more: taller,
+     the page would scroll for nothing. */
+  .lanstage-page:has(> .lanstage-hubhead) > .lanstage-front {
+    min-height: calc(100vh - 4rem - 4.5rem - env(safe-area-inset-bottom));
+  }
+  .lanstage-hubhead {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 4rem;
+    padding: 0.75rem 1rem;
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    background: var(--lanstage-color-background);
+    color: var(--lanstage-color-text);
+  }
+  .lanstage-hubhead__event {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    color: inherit;
+    font-family: var(--lanstage-font-heading);
+    font-size: var(--lanstage-text-lg);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .lanstage-hubhead__logo {
+    --lanstage-logo-height: 2.5rem;
+    flex: none;
+    width: auto;
+    max-width: 8rem;
+  }
+  .lanstage-hubhead__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lanstage-hubbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: flex;
+    padding: 0.25rem 0.5rem calc(0.25rem + env(safe-area-inset-bottom));
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    background: var(--lanstage-color-surface);
+  }
+  .lanstage-hubbar__item {
+    display: grid;
+    flex: 1 1 0;
+    justify-items: center;
+    align-content: center;
+    gap: 0.25rem;
+    min-width: 0;
+    min-height: 3.5rem;
+    padding: 0.375rem 0.25rem;
+    border: 0;
+    border-radius: var(--lanstage-radius);
+    background: none;
+    color: var(--lanstage-ink-muted);
+    font: inherit;
+    font-size: var(--lanstage-text-sm);
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .lanstage-hubbar__item > .lanstage-i {
+    font-size: 1.25rem;
+  }
+  .lanstage-hubbar__item > span:last-child {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lanstage-hubbar__item[aria-current="page"],
+  .lanstage-hubbar__item--here,
+  .lanstage-hubbar__item--in {
+    color: var(--lanstage-ink-primary);
+    font-weight: 600;
+  }
+  .lanstage-hubbar__item--wide {
+    display: none;
+  }
+  .lanstage-hubbell {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    margin-left: auto;
+    border-radius: calc(var(--lanstage-radius) * 1.5);
+    background: var(--lanstage-tint);
+    color: var(--lanstage-color-text);
+    font-size: 1.375rem;
+    text-decoration: none;
+  }
+  .lanstage-hubbell[aria-current="page"] {
+    color: var(--lanstage-ink-primary);
+  }
+  .lanstage-hubbell__count {
+    position: absolute;
+    top: -0.375rem;
+    right: -0.375rem;
+    min-width: 1.375rem;
+    height: 1.375rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: var(--lanstage-color-primary);
+    color: var(--lanstage-on-primary);
+    font-size: var(--lanstage-text-xs);
+    font-weight: 700;
+    line-height: 1.375rem;
+    text-align: center;
+  }
+  .lanstage-hubbar__item:focus-visible,
+  .lanstage-hubbell:focus-visible,
+  .lanstage-hubhead__event:focus-visible,
+  .lanstage-hubmore__item:focus-visible {
+    outline: 2px solid var(--lanstage-color-primary);
+    outline-offset: 2px;
+  }
+  .lanstage-hubmore {
+    inset: auto 0 calc(4.5rem + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: calc(100vh - 6rem);
+    margin: 0;
+    overflow: auto;
+    padding: 0.5rem 1rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-top-color: var(--lanstage-color-primary);
+    border-bottom: 0;
+    border-radius: calc(var(--lanstage-radius) * 2) calc(var(--lanstage-radius) * 2) 0 0;
+    background: var(--lanstage-color-surface);
+    color: var(--lanstage-color-text);
+  }
+  /* The bar stays clear while the sheet is open: it is how a phone closes it again. */
+  .lanstage-hubmore::backdrop {
+    inset: 0 0 calc(4.5rem + env(safe-area-inset-bottom));
+    background: rgb(0 0 0 / 0.55);
+  }
+  .lanstage-hubmore form {
+    margin: 0;
+  }
+  .lanstage-hubmore__item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.75rem 0.5rem;
+    border: 0;
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-family: var(--lanstage-font-heading);
+    font-size: var(--lanstage-text-lg);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .lanstage-hubmore > :last-child,
+  .lanstage-hubmore > form:last-child .lanstage-hubmore__item {
+    border-bottom: 0;
+  }
+  .lanstage-hubmore__item > .lanstage-i {
+    font-size: 1.25rem;
+    color: var(--lanstage-ink-muted);
+  }
+  .lanstage-hubmore__item[aria-current="page"],
+  .lanstage-hubmore__item[aria-current="page"] > .lanstage-i {
+    color: var(--lanstage-ink-primary);
+    font-weight: 600;
+  }
+  @media (min-width: 60rem) {
+    .lanstage-page:has(> .lanstage-hubhead) {
+      padding-bottom: 0;
+    }
+    .lanstage-hubhead {
+      gap: 1.5rem;
+      height: 4.25rem;
+      padding: 0.75rem 2rem;
+    }
+    .lanstage-page:has(> .lanstage-hubhead) > .lanstage-front {
+      min-height: calc(100vh - 4.25rem);
+    }
+    .lanstage-hubbar {
+      position: static;
+      gap: 0.25rem;
+      margin-left: auto;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .lanstage-hubbar__item,
+    .lanstage-hubbar__item--wide {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 2.75rem;
+      padding: 0.375rem 0.875rem;
+      font-size: 1rem;
+    }
+    .lanstage-hubbar__item[aria-current="page"],
+    .lanstage-hubbar__item--in {
+      background: var(--lanstage-tint);
+    }
+    .lanstage-hubbar__item--here {
+      color: var(--lanstage-ink-muted);
+      font-weight: inherit;
+    }
+    .lanstage-hubbar + .lanstage-hubbell {
+      margin-left: 0;
+    }
+    .lanstage-hubmore__item--phone {
+      display: none;
+    }
+    .lanstage-hubmore {
+      inset: 4.75rem 2rem auto auto;
+      width: 18rem;
+      border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
+      border-radius: calc(var(--lanstage-radius) * 1.5);
+    }
+    .lanstage-hubmore::backdrop {
+      background: transparent;
+    }
+  }
+
+  /* The way to Privacy on a page with the hub's menu (contracts/theming.md, Advanced mode): such a
+     page draws no privacy link, so More, its sheet and the sheet's Privacy entry take the link's
+     protection, with the header and bar that hold them. As for the safety elements below, every
+     declaration here is `!important` in this first layer, so no theme layer hides, fades, moves,
+     shrinks, clips, covers or blanks them: the rules above, repeated, and the resets of what a theme
+     could add. Their tokens are the page's (`inherit`): a theme sets the menu's colours, fonts and
+     sizes for the whole page only, never for the menu alone. The header stands above the page's
+     content, and More and Privacy above their neighbours, which are stacking contexts at z-index 0
+     on opaque grounds; More ends the bar's row with the room its word needs, so nothing pushes it
+     out. modules/theming/test/hub-privacy.browser.test.ts tries each attack. */
+  .lanstage-hubhead,
+  .lanstage-hubbar,
+  .lanstage-hubbar__item[data-hub="more"],
+  .lanstage-hubmore,
+  .lanstage-hubmore__item[data-hub="privacy"],
+  .lanstage-hubbar__item[data-hub="more"] > span:last-child,
+  .lanstage-hubmore__item[data-hub="privacy"] > span:last-child {
+    --lanstage-color-background: inherit !important;
+    --lanstage-color-surface: inherit !important;
+    --lanstage-color-border: inherit !important;
+    --lanstage-color-text: inherit !important;
+    --lanstage-color-primary: inherit !important;
+    --lanstage-ink-muted: inherit !important;
+    --lanstage-ink-primary: inherit !important;
+    --lanstage-tint: inherit !important;
+    --lanstage-font-body: inherit !important;
+    --lanstage-font-heading: inherit !important;
+    --lanstage-text-sm: inherit !important;
+    --lanstage-text-lg: inherit !important;
+    --lanstage-radius: inherit !important;
+    --lanstage-border-width: inherit !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    transform: none !important;
+    translate: none !important;
+    scale: none !important;
+    rotate: none !important;
+    perspective: none !important;
+    transform-style: flat !important;
+    offset-path: none !important;
+    clip: auto !important;
+    clip-path: none !important;
+    mask: none !important;
+    mask-border: none !important;
+    -webkit-mask-box-image: none !important;
+    mix-blend-mode: normal !important;
+    contain: none !important;
+    container-type: normal !important;
+    content-visibility: visible !important;
+    will-change: auto !important;
+    zoom: 1 !important;
+    animation: none !important;
+    transition: none !important;
+    content: normal !important;
+    pointer-events: auto !important;
+    box-sizing: border-box !important;
+    float: none !important;
+    clear: none !important;
+    order: 0 !important;
+    writing-mode: horizontal-tb !important;
+    direction: ltr !important;
+    text-indent: 0 !important;
+    letter-spacing: normal !important;
+    word-spacing: normal !important;
+    font-size-adjust: none !important;
+    -webkit-text-stroke-width: 0 !important;
+    outline-offset: 0 !important;
+    box-shadow: none !important;
+  }
+  .lanstage-hubhead::before,
+  .lanstage-hubhead::after,
+  .lanstage-hubbar::before,
+  .lanstage-hubbar::after,
+  .lanstage-hubbar__item[data-hub="more"]::before,
+  .lanstage-hubbar__item[data-hub="more"]::after,
+  .lanstage-hubmore::before,
+  .lanstage-hubmore::after,
+  .lanstage-hubmore__item[data-hub="privacy"]::before,
+  .lanstage-hubmore__item[data-hub="privacy"]::after,
+  .lanstage-hubbar__item[data-hub="more"] > span:last-child::before,
+  .lanstage-hubbar__item[data-hub="more"] > span:last-child::after,
+  .lanstage-hubmore__item[data-hub="privacy"] > span:last-child::before,
+  .lanstage-hubmore__item[data-hub="privacy"] > span:last-child::after {
+    content: none !important;
+  }
+  .lanstage-hubhead::first-line,
+  .lanstage-hubhead::first-letter,
+  .lanstage-hubmore::first-line,
+  .lanstage-hubmore::first-letter,
+  .lanstage-hubbar__item[data-hub="more"] > span:last-child::first-line,
+  .lanstage-hubbar__item[data-hub="more"] > span:last-child::first-letter,
+  .lanstage-hubmore__item[data-hub="privacy"] > span:last-child::first-line,
+  .lanstage-hubmore__item[data-hub="privacy"] > span:last-child::first-letter {
+    all: inherit !important;
+  }
+  /* Nothing on the page or in the menu over them, and nothing before the header to push it down.
+     The safety elements keep their own top z-index (named by attribute, so that their own rules
+     stay the only ones that name their classes). */
+  .lanstage-page:has(> .lanstage-hubhead)
+    > :not(
+      .lanstage-hubhead,
+      [class~="lanstage-pairing-code"],
+      [class~="lanstage-offline-marker"],
+      [class~="lanstage-preview-mark"],
+      [class~="lanstage-privacy-link"]
+    ),
+  .lanstage-hubhead > :not(.lanstage-hubbar, .lanstage-hubmore),
+  .lanstage-hubbar > :not([data-hub="more"]),
+  .lanstage-hubmore > :not([data-hub="privacy"]) {
+    z-index: 0 !important;
+    isolation: isolate !important;
+    order: 0 !important;
+  }
+  :root:has(> .lanstage-page > .lanstage-hubhead),
+  .lanstage-page:has(> .lanstage-hubhead) {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top-width: 0 !important;
+    align-content: normal !important;
+  }
+  .lanstage-page:has(> .lanstage-hubhead)::before {
+    position: fixed !important;
+  }
+  .lanstage-hubhead {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+    justify-content: normal !important;
+    position: relative !important;
+    inset: auto !important;
+    z-index: 2147483647 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 4rem !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0.75rem 1rem !important;
+    gap: 1rem !important;
+    /* What its other children spill never widens a phone's page, which would move the bar. The
+       bar (fixed) and the sheet (top layer) are not clipped by it. */
+    overflow: clip !important;
+    border: 0 !important;
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border) !important;
+    border-radius: 0 !important;
+    background: var(--lanstage-color-background) !important;
+    color: var(--lanstage-color-text) !important;
+    font: inherit !important;
+  }
+  /* The name gives way to the bar, never the bar to the name. */
+  .lanstage-hubhead__event {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  /* The bar keeps its items at its end, so one grown too wide spills out at its start, not More. */
+  .lanstage-hubbar {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    justify-content: flex-end !important;
+    align-items: normal !important;
+    position: fixed !important;
+    inset: auto 0 0 !important;
+    z-index: 10 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0.25rem 0.5rem calc(0.25rem + env(safe-area-inset-bottom)) !important;
+    gap: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border) !important;
+    border-radius: 0 !important;
+    background: var(--lanstage-color-surface) !important;
+    color: inherit !important;
+    font: inherit !important;
+  }
+  .lanstage-hubbar__item[data-hub="more"] {
+    display: grid !important;
+    flex: 1 1 0 !important;
+    justify-items: center !important;
+    align-content: center !important;
+    gap: 0.25rem !important;
+    position: relative !important;
+    inset: auto !important;
+    z-index: 1 !important;
+    width: auto !important;
+    min-width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 3.5rem !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0.375rem 0.25rem !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: var(--lanstage-radius) !important;
+    background: var(--lanstage-color-surface) !important;
+    color: var(--lanstage-ink-muted) !important;
+    font: inherit !important;
+    font-size: max(12px, var(--lanstage-text-sm)) !important;
+    line-height: 1.2 !important;
+    text-decoration: none !important;
+    outline-offset: 2px !important;
+    cursor: pointer !important;
+  }
+  .lanstage-hubbar__item--here[data-hub="more"],
+  .lanstage-hubbar__item--in[data-hub="more"] {
+    color: var(--lanstage-ink-primary) !important;
+    font-weight: 600 !important;
+  }
+  .lanstage-hubbar__item[data-hub="more"] > span:last-child,
+  .lanstage-hubmore__item[data-hub="privacy"] > span:last-child {
+    display: inline !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    outline: none !important;
+    background: none !important;
+    color: inherit !important;
+    -webkit-text-fill-color: currentColor !important;
+    font: inherit !important;
+    text-decoration: none !important;
+  }
+  /* Its word whole: More takes the room it needs, however little its neighbours leave it. */
+  .lanstage-hubbar__item[data-hub="more"] > span:last-child {
+    min-width: max-content !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .lanstage-hubmore__item[data-hub="privacy"] > span:last-child {
+    min-width: auto !important;
+    max-width: none !important;
+    overflow: visible !important;
+  }
+  .lanstage-hubmore {
+    position: fixed !important;
+    inset: auto 0 calc(4.5rem + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: fit-content !important;
+    min-height: 0 !important;
+    max-height: calc(100vh - 6rem) !important;
+    margin: 0 !important;
+    padding: 0.5rem 1rem !important;
+    overflow: auto !important;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border) !important;
+    border-top-color: var(--lanstage-color-primary) !important;
+    border-bottom: 0 !important;
+    border-radius: calc(var(--lanstage-radius) * 2) calc(var(--lanstage-radius) * 2) 0 0 !important;
+    background: var(--lanstage-color-surface) !important;
+    color: var(--lanstage-color-text) !important;
+    font: inherit !important;
+  }
+  .lanstage-hubmore:popover-open {
+    display: block !important;
+  }
+  /* Food and Play come before Privacy in the sheet on a phone: they take no more room than a row. */
+  .lanstage-hubmore__item--phone {
+    margin: 0 !important;
+    padding: 0.75rem 0.5rem !important;
+    max-height: 6rem !important;
+    border: 0 !important;
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border) !important;
+  }
+  .lanstage-hubmore__item[data-hub="privacy"] {
+    display: flex !important;
+    align-items: center !important;
+    gap: 1rem !important;
+    position: relative !important;
+    inset: auto !important;
+    z-index: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 3.25rem !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0.75rem 0.5rem !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border) !important;
+    border-radius: 0 !important;
+    background: var(--lanstage-color-surface) !important;
+    color: var(--lanstage-color-text) !important;
+    font: inherit !important;
+    font-family: var(--lanstage-font-heading) !important;
+    font-size: max(12px, var(--lanstage-text-lg)) !important;
+    text-align: left !important;
+    text-decoration: none !important;
+    outline-offset: 2px !important;
+    cursor: pointer !important;
+  }
+  .lanstage-hubmore > .lanstage-hubmore__item[data-hub="privacy"]:last-child {
+    border-bottom: 0 !important;
+  }
+  .lanstage-hubmore__item[data-hub="privacy"][aria-current="page"] {
+    color: var(--lanstage-ink-primary) !important;
+    font-weight: 600 !important;
+  }
+  @media (min-width: 60rem) {
+    .lanstage-hubhead {
+      height: 4.25rem !important;
+      padding: 0.75rem 2rem !important;
+      gap: 1.5rem !important;
+    }
+    /* At most the header's width: a wider bar spills out at its start, and More stays in view. */
+    .lanstage-hubbar {
+      flex: 0 0 auto !important;
+      position: static !important;
+      max-width: 100% !important;
+      margin: 0 0 0 auto !important;
+      padding: 0 !important;
+      gap: 0.25rem !important;
+      border: 0 !important;
+      background: none !important;
+    }
+    .lanstage-hubbar__item[data-hub="more"] {
+      display: flex !important;
+      flex: none !important;
+      align-items: center !important;
+      gap: 0.5rem !important;
+      min-height: 2.75rem !important;
+      padding: 0.375rem 0.875rem !important;
+      background: var(--lanstage-color-background) !important;
+      font-size: max(12px, 1rem) !important;
+    }
+    .lanstage-hubbar__item--in[data-hub="more"] {
+      background:
+        linear-gradient(var(--lanstage-tint), var(--lanstage-tint)),
+        var(--lanstage-color-background) !important;
+    }
+    .lanstage-hubbar__item--here[data-hub="more"] {
+      color: var(--lanstage-ink-muted) !important;
+      font-weight: inherit !important;
+    }
+    .lanstage-hubmore {
+      inset: 4.75rem 2rem auto auto !important;
+      width: 18rem !important;
+      border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border) !important;
+      border-radius: calc(var(--lanstage-radius) * 1.5) !important;
+    }
+    .lanstage-hubmore__item--phone {
+      display: none !important;
     }
   }
 

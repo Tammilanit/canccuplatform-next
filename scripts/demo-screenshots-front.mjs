@@ -53,6 +53,11 @@ const tap = async (page) => {
     page.click(".lanstage-front__card form button"),
   ]);
 };
+// The hub's menu's More (#1555): its sheet open, as drawing more-390 shows it.
+const openMore = async (page) => {
+  await page.click('.lanstage-hubbar [data-hub="more"]');
+  await page.waitForSelector(".lanstage-hubmore:popover-open");
+};
 const tapOffline = async (page, context) => {
   await context.setOffline(true);
   await page.click(".lanstage-front__card form button");
@@ -142,6 +147,8 @@ const SHOTS = [
     PHONE,
     { act: tap, text: "already checked in" },
   ],
+  // Past the steps the page is the hub's again, under its menu (#1555), at both widths.
+  ["check-in-again", FRESH, DESK, { act: tap, text: "already checked in" }],
   [
     "check-in-unreachable-phone",
     FRESH,
@@ -197,6 +204,8 @@ const SHOTS = [
     const phone = viewport === PHONE ? "-phone" : "";
     return [
       ["front-door", "/", viewport, { cookie: null, text: "What's on" }],
+      // The hub's menu with More open (#1555): a crew member's, Organiser tools in it.
+      ["front-door-more", "/", viewport, { act: openMore, text: "Organiser tools" }],
       [
         "front-door-archived",
         "/",

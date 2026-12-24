@@ -1,17 +1,16 @@
 /**
  * What the Games pages share (#1267): the hub's frame and look (the event's theme through
- * theming's tokens.css for the `hub` surface, as the Food and Play pages), the static files, and
- * the pages' answers when something is refused or down. Until the App track's tab bar exists the
- * pages are linked from the hub's front page (Q4); the bar here holds only pages that exist.
+ * theming's tokens.css for the `hub` surface, as the Food and Play pages), with the hub's one menu
+ * (packages/ui's hubBar, #1555), the static files, and the pages' answers when something is
+ * refused or down.
  */
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { KitError, eventPageCsp, newNonce } from "@lanstage/kit";
-import type { TenantContext } from "@lanstage/kit";
-import { html, icon } from "@lanstage/ui";
+import { hubBar, html } from "@lanstage/ui";
 import type { Html, Slot } from "@lanstage/ui";
-import type { AppDeps } from "../http.js";
+import { caller, type AppDeps } from "../http.js";
 
 export const SIGN_IN = "/admin/sign-in";
 /** Caddy strips this prefix, so the module's own page paths start at `/`. */
@@ -21,39 +20,6 @@ const STATIC = new URL("../../static/", import.meta.url);
 /** Where a guest signs in to come back to `path` (a path under the Games pages). */
 export const signInTo = (path = PREFIX): string => `${SIGN_IN}?next=${encodeURIComponent(path)}`;
 
-/** The hub's bar: Now and Games, the other pages behind More (Food and Play when they are on). */
-function frame(event: string, ctx: TenantContext | null, signedIn: boolean, back: string): Html {
-  const on = (m: string) => ctx?.flags[`${m}.enabled`] !== false;
-  return html`<header class="games-frame">
-    <a class="games-frame__event" href="/"
-      ><img class="games-frame__logo" src="/theming/logo" alt="" /><span class="games-frame__name"
-        >${event}</span
-      ></a
-    >
-    <nav class="games-hubbar" aria-label="The hub">
-      <a class="games-hubbar__item" href="/">${icon("pulse")}<span>Now</span></a>
-      <a class="games-hubbar__item" href="${PREFIX}" aria-current="page"
-        >${icon("monitor")}<span>Games</span></a
-      >
-      <button class="games-hubbar__item" type="button" popovertarget="games-more">
-        ${icon("more")}<span>More</span>
-      </button>
-      <div class="games-more" id="games-more" popover>
-        ${on("pizza") ? html`<a href="/pizza/">Food</a>` : ""}
-        ${on("tournament") ? html`<a href="/notify/play">Play</a>` : ""}
-        <a href="/notify/privacy">Privacy</a>
-        ${
-          signedIn
-            ? html`<form method="post" action="/admin/sign-out">
-                <button type="submit">Sign out</button>
-              </form>`
-            : html`<a href="${signInTo(back)}">Sign in</a>`
-        }
-      </div>
-    </nav>
-  </header>`;
-}
-
 export interface PageOptions {
   title: string;
   /** False when the body carries the page's own h1 (a game's cover, a state). */
@@ -62,7 +28,6 @@ export interface PageOptions {
   lead?: Slot;
   back?: { href: string; label: string };
   body: Slot;
-  signedIn: boolean;
   status?: number;
 }
 
@@ -74,9 +39,11 @@ export async function hubPage(
   o: PageOptions,
 ): Promise<FastifyReply> {
   const nonce = newNonce();
-  const event = await deps.tenants
-    .event(request.headers.host, request.headers.cookie)
-    .catch(() => null);
+  const [event, session] = await Promise.all([
+    deps.tenants.event(request.headers.host, request.headers.cookie).catch(() => null),
+    // A page outlives admin: with admin down the menu reads the visitor as a guest.
+    caller(deps, request).catch(() => null),
+  ]);
   const back = o.back
     ? html`<a class="games-back" href="${o.back.href}">‹ ${o.back.label}</a>`
     : "";
@@ -93,7 +60,13 @@ export async function hubPage(
         <link rel="stylesheet" href="${PREFIX}static/game.css" />
       </head>
       <body class="lanstage-page lanstage-surface lanstage-surface--hub games-hub">
-        ${frame(event?.name ?? "Event", request.tenant, o.signedIn, `${PREFIX}${request.url.replace(/^\//, "")}`)}
+        ${hubBar({
+          event: event ?? undefined,
+          current: "games",
+          flags: request.tenant?.flags,
+          session,
+          signIn: signInTo(`${PREFIX}${request.url.replace(/^\//, "")}`),
+        })}
         <main class="games-hub__main">
           ${back} ${o.heading === false ? "" : html`<h1 class="games-hub__title">${o.title}</h1>`}
           ${o.lead ? html`<p class="games-hub__lead">${o.lead}</p>` : ""} ${o.body}
@@ -148,7 +121,6 @@ export async function pageError(
   reply: FastifyReply,
   deps: AppDeps,
 ): Promise<FastifyReply> {
-  const signedIn = request.headers.cookie?.includes("lanstage_session=") === true;
   // Only where signing in lets the person in: a guest (401), or a guest the info-page mode keeps
   // out. Any other 403 (a cross-site post's `origin_refused`) would loop through sign-in.
   if (err instanceof KitError && (err.status === 401 || err.code === "info_pages_closed"))
@@ -158,7 +130,6 @@ export async function pageError(
     return hubPage(request, reply, deps, {
       title: "Games",
       heading: false,
-      signedIn,
       status: 403,
       body: state({
         mark: "!",
@@ -176,7 +147,6 @@ export async function pageError(
     return hubPage(request, reply, deps, {
       title: "Games",
       heading: false,
-      signedIn,
       status: 404,
       body: state({
         mark: "?",
@@ -190,7 +160,6 @@ export async function pageError(
   return hubPage(request, reply, deps, {
     title: "Games",
     heading: false,
-    signedIn,
     status: 503,
     body: downState(),
   });

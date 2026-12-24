@@ -69,7 +69,7 @@ export const tenantOf = (request: FastifyRequest): TenantContext => {
 export const notFound = (what = "order"): KitError =>
   new KitError(`No such ${what}.`, { status: 404, code: "not_found" });
 
-function headerOf(request: FastifyRequest, name: string): string | undefined {
+export function headerOf(request: FastifyRequest, name: string): string | undefined {
   const value = request.headers[name];
   return typeof value === "string" ? value : undefined;
 }

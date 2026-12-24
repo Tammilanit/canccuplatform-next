@@ -77,15 +77,41 @@ describe.skipIf(!DATABASE_URL)("the Food page", () => {
     expect(r.body).toContain("Done");
   });
 
-  it("sits in the hub's frame: the event's header back to the front door, and the hub's bar (amendment 5)", async () => {
+  it("sits under the hub's one menu (#1555): the event's header back to the front door, Food marked", async () => {
     await open(w, "pena", pz);
     const r = await view(w, "anni", "/");
-    expect(r.body).toMatch(/<a class="pizza-frame__event" href="\/"/);
-    const bar = r.body.slice(r.body.indexOf('<nav class="pizza-hubbar"'));
-    expect(bar).toMatch(/href="\/"[^>]*>[\s\S]*?Now/);
-    expect(bar).toMatch(/href="\/pizza\/"[^>]*aria-current="page"/);
-    expect(bar).toContain("More");
-    expect(r.body).toContain('<a href="/notify/privacy">');
+    expect(r.body.match(/<header class="lanstage-hubhead">/g)).toHaveLength(1);
+    expect(r.body).toContain('<a class="lanstage-hubhead__event" href="/">');
+    expect(r.body).toMatch(/href="\/pizza\/" aria-current="page" data-hub="food"/);
+    expect(r.body).toContain('href="/notify/privacy" data-hub="privacy"');
+    expect(r.body).toContain('data-hub="sign_out"');
+    expect(r.body).not.toContain("pizza-hubbar");
+  });
+
+  it("leaves a module that is off out of the menu, Food's own off page too", async () => {
+    for (const [host, entry] of [
+      ["nogames.test", "games"],
+      ["noplay.test", "play"],
+      ["off.test", "food"],
+    ] as const) {
+      const r = await view(w, null, "/", host);
+      expect(r.body, host).toContain('<header class="lanstage-hubhead">');
+      expect(r.body, host).not.toContain(`data-hub="${entry}"`);
+    }
+    expect((await view(w, null, "/")).body).toContain('data-hub="games"');
+  });
+
+  it("shows Organiser tools to the crew only, not to a guest or a member without rights", async () => {
+    expect((await view(w, "crew", "/")).body).toContain('data-hub="organiser"');
+    expect((await view(w, "anni", "/")).body).not.toContain('data-hub="organiser"');
+    expect((await view(w, null, "/")).body).not.toContain('data-hub="organiser"');
+  });
+
+  it("speaks the event's language in the menu", async () => {
+    w.languages.set("demo", "fi");
+    const r = await view(w, "anni", "/");
+    expect(r.body).toContain("<span>Ruoka</span>");
+    expect(r.body).toContain("<span>Kirjaudu ulos</span>");
   });
 
   it("lays the open orders out as cards with the start next to their heading, never a generic split (A2)", async () => {

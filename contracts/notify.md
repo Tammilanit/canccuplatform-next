@@ -363,7 +363,7 @@ The hub is a static PWA served by Notify under `/notify/`, reached from the Puls
 | Announcements | Guests and members | Moments' announcements ([moments.md](moments.md#announcements-115)): the live ones from `GET /api/moments/announcements/live` (additive, #780), drawn by their level on the front door's "What's on" until the App track's Now takes the same looks |
 | Notifications, preferences, subscribe and unsubscribe | Guests and members | This API |
 | Channels per topic, followed games | Members | This API (`/api/notify/me`, follows); the games for the follow list from the games API ([games.md](games.md)) |
-| Games (`/games/`, additive, #1267): served by the games module in the hub's frame, linked from the front door as the Games card (until the App track's tab bar makes it a tab, Q4) | Guests (counts, a sign-in card for the star) and members (follows, who plays, the wiki link and the crew's notes); off while `games.enabled` is off | The games module's pages ([games.md](games.md#the-games-pages)); the follows from this API with the attendee's session |
+| Games (`/games/`, additive, #1267): served by the games module in the hub's frame, linked from the front door as the Games card and a tab of [the hub's menu](#the-hubs-menu-and-route-map) (#1555) | Guests (counts, a sign-in card for the star) and members (follows, who plays, the wiki link and the crew's notes); off while `games.enabled` is off | The games module's pages ([games.md](games.md#the-games-pages)); the follows from this API with the attendee's session |
 | Your order | Members | The pizza contract: the caller's own orders and their status |
 | Your matches, match check-in | Members | The tournament contract: the caller's matches; check-in through `tournament:<ref>` codes here, only for sessions with check-in on ([events.md](events.md#tournament)) |
 | Play (`/notify/play`, additive, #948, L1, D10): the urgent "where to go" pinned on top, my matches with my team, my room and who I play, my next sessions (each opening My sessions) | Members (a guest is asked to sign in, a signed-in non-member to join); off while `tournament.enabled` is off | The tournament contract: `GET /api/tournament/me/summary`, `GET /api/tournament/me/matches` and `GET /api/tournament/me/sessions`, read with the attendee's session ([tournament.md](tournament.md#sign-up-solo-members-only)); on the front door as the Play task |
@@ -371,6 +371,22 @@ The hub is a static PWA served by Notify under `/notify/`, reached from the Puls
 | Check-in at arrival | Members | This API (`arrival`) |
 | Join the event, from its own link or QR code (`/notify/join#code=<join_code>`) | Signed-in users; the page signs a guest in first | The tenants API: `POST /api/tenants/me/membership` with the code ([tenants.md](tenants.md#joining-the-event)) |
 | Privacy | Members | See below |
+
+### The hub's menu and route map
+Additive (#1555; L2 A, L12 A, L8 A of [the App track's brief](../docs/briefs/track-app.md)). Every attendee page draws the hub's one menu: the event's logo and name, which lead to `/`, the bell at the right, and the bar. On a phone the bar sits at the foot with Now, Schedule, Games and More; More opens a sheet with Food, Play, Privacy, Organiser tools and Sign in or Sign out. On a PC one top row holds Now, Schedule, Games, Food, Play, More and the bell, and More holds the rest. The page's own entry is marked (`aria-current="page"`). A page with the menu draws no Privacy tag of its own, as Privacy is in the menu; signing in and the check-in steps, which have no menu, keep it. An entry whose module's `<module>.enabled` flag is off is not drawn, and an entry whose page is not served yet is not drawn either, so no entry leads nowhere. Organiser tools shows only for somebody with a right at the event and leads to the first organiser page they may open. The bell's count is the unread news of somebody signed in. The entries, their order, icons and words are packages/ui's `src/hub-bar.json`, which the TypeScript modules draw through `@lanstage/ui` and Notify through the kit; no module keeps a copy.
+
+| Path | Page | Owner | In the menu |
+|---|---|---|---|
+| `/` | Now: the event's front door | Notify | Now; no menu while the page tells a visitor the event is closed to them (draft, info-page mode) |
+| `/notify/schedule` | Schedule | Notify, from the agenda's reads | Schedule, once served; off with `agenda.enabled` |
+| `/games/` and below | Games | games | Games; off with `games.enabled` |
+| `/pizza/` and below | Food, my order | pizza | Food (in More on a phone); off with `pizza.enabled` |
+| `/notify/play` | Play | Notify, from the tournament's reads | Play (in More on a phone); off with `tournament.enabled` |
+| `/tournament/` and below | My sessions, standings, champions, sharing a moment | tournament | Play is marked |
+| `/notify/privacy` | Privacy | Notify | Privacy, in More |
+| `/notify/news` | The bell: news and alerts | Notify | The bell, once served; off with `notify.enabled` |
+| `/notify/check-in` | Check-in | Notify | No menu on its steps (one task on a page); its done page has it |
+| `/admin/sign-in` | Sign in | admin | No menu (one task on a page) |
 
 **Privacy.** The hub's privacy page:
 - **Names:** the page offers no way to hide a name: nicks on the event's Discord are public ([0034](../docs/decisions/0034-names-are-public.md)), and everyone is counted.

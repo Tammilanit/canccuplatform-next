@@ -186,7 +186,6 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
     return hubPage(request, reply, deps, {
       title: "Games",
       lead: html`What people play at ${event?.name ?? "the event"}, and the games you follow.`,
-      signedIn,
       body,
     });
   });
@@ -197,7 +196,7 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
     guestRead(request, session);
     const signedIn = session !== null;
     const g = await listed(deps, request.params.game);
-    if (g === null) return notListed(request, reply, signedIn);
+    if (g === null) return notListed(request, reply);
     if (g.status === "merged" && g.merged_into !== undefined)
       return reply.redirect(`${PREFIX}${g.merged_into}?moved=1`, 303);
     const member = await isMember(deps, request, session);
@@ -219,7 +218,6 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
       title: g.name,
       heading: false,
       back: { href: PREFIX, label: "Games" },
-      signedIn,
       body: html`${failedNote(g)}${gamePage({
         row: row(c, g),
         hot: c.hot.has(g.id),
@@ -252,7 +250,7 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
     if (session === null) return reply.redirect(signInTo(back(asked)), 303);
     // A page opened before a crew merge: the follow goes where Notify moved the old ones.
     const g = await mergedEnd(deps, asked);
-    if (g === null) return notListed(request, reply, true);
+    if (g === null) return notListed(request, reply);
     const id = g.id;
     const here = back(id);
     const saved = await deps.person.follow(askerOf(request.headers), id, on);
@@ -281,12 +279,11 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
     },
   );
 
-  function notListed(request: FastifyRequest, reply: FastifyReply, signedIn: boolean) {
+  function notListed(request: FastifyRequest, reply: FastifyReply) {
     // E4: a link to an ignored game never names it again.
     return hubPage(request, reply, deps, {
       title: "Games",
       heading: false,
-      signedIn,
       status: 404,
       back: { href: PREFIX, label: "Games" },
       body: state({

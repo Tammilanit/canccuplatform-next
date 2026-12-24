@@ -96,6 +96,9 @@ export const TENANTS: Record<string, TenantContext> = {
   "archived.test": ctx("archived", { status: "archived" }),
   // Food switched off for the event (#747): its pages answer "not at this event".
   "off.test": ctx("off", { flags: { "pizza.enabled": false } }),
+  // The hub's menu leaves out a module that is off (#1555).
+  "nogames.test": ctx("nogames", { flags: { "games.enabled": false } }),
+  "noplay.test": ctx("noplay", { flags: { "tournament.enabled": false } }),
 };
 
 /** People by session id: the name is the id, capitalised; `outsider` is signed in but no member. */

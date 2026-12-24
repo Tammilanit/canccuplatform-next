@@ -127,6 +127,13 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
       expect(res.body).toContain("Turn on alerts");
     });
 
+    it("draw the hub under its one menu, as every attendee page is (#1555)", async () => {
+      const res = await as("/theming/studio/preview/hub");
+      expect(res.body).toContain('<header class="lanstage-hubhead">');
+      expect(res.body).toContain('aria-current="page" data-hub="now"');
+      expect(res.body).not.toContain('class="lanstage-header"');
+    });
+
     it("draw the Discord card in the embed colour, the primary's unless the brand sets one", async () => {
       const draft = await t.fresh();
       let res = await as("/theming/studio/preview/discord?lanstage_theme=draft");
@@ -270,6 +277,18 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
     const draft = await t.fresh();
     await t.put("images/x.png", draft.draft_version, await png());
     const res = await as("/theming/studio/preview/hub?lanstage_theme=draft");
-    expect(res.body).not.toContain("lanstage-header__logo");
+    expect(res.body).not.toContain("lanstage-hubhead__logo");
+    expect(res.body).not.toContain('src="/theming/logo"');
+  });
+
+  it("shows the draft's logo in the hub's menu, not the live one", async () => {
+    const draft = await terminal();
+    const res = await as(
+      `/theming/studio/preview/hub?lanstage_theme=draft&v=${draft.draft_version}`,
+    );
+    expect(res.body).toMatch(
+      /class="lanstage-hubhead__logo" src="\/theming\/draft\/[0-9a-f]{64}\.svg"/,
+    );
+    expect(res.body).not.toContain('src="/theming/logo"');
   });
 });

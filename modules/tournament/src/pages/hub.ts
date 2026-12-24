@@ -97,7 +97,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
             </p>`;
     return hubPage(request, reply, deps, {
       title: "My sessions",
-      signedIn: session !== null,
+      session,
       body,
     });
   });
@@ -160,7 +160,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
     const cut = t?.settings.final_size ?? 0;
     return hubPage(request, reply, deps, {
       title: t === undefined ? "Standings" : `${t.name}: standings`,
-      signedIn: session !== null,
+      session,
       body:
         rows.length === 0
           ? emptyState({
@@ -197,7 +197,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
     if (t === undefined)
       return hubPage(request, reply, deps, {
         title: "Champions",
-        signedIn: session !== null,
+        session,
         body: emptyState({
           icon: "flag",
           title: "No champions yet",
@@ -222,7 +222,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
     };
     return hubPage(request, reply, deps, {
       title: `${t.name}: champions`,
-      signedIn: session !== null,
+      session,
       body: championsView(data, zone),
     });
   });

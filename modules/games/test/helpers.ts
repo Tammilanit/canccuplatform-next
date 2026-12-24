@@ -101,6 +101,9 @@ export const TENANTS: Record<string, TenantContext> = {
   "venue.test": ctx("venue", { info_page_mode: "venue_only" }),
   "archived.test": ctx("archived", { status: "archived" }),
   "off.test": ctx("off", { flags: { "games.enabled": false } }),
+  // The hub's menu leaves out a module that is off (#1555).
+  "nofood.test": ctx("nofood", { flags: { "pizza.enabled": false } }),
+  "noplay.test": ctx("noplay", { flags: { "tournament.enabled": false } }),
   // A superadmin approved its LAN wiki's hostname (contracts/tenants.md, Approved LAN hostnames).
   "lan.test": ctx("lan", { wiki_lan_hostname: "wiki.lan.example.org" }),
 };

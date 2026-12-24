@@ -1,0 +1,77 @@
+{
+  "$comment": "The hub's one menu (#1555, L2 A, L12 A of docs/briefs/track-app.md): every attendee page draws it, packages/ui's hub-bar.ts in TypeScript and kit-py's lanstage_kit.ui_hub in Python, both from this file and nothing else. `tabs` in their order: on a PC all in one top row; on a phone those with `phone: \"more\"` move into More's sheet. `more` follows them in the sheet on both widths, then Sign in or Sign out. `module` names the part an entry belongs to: while its `<module>.enabled` flag is off the entry is not drawn. `served: false` marks an entry whose page is not built yet: it is not drawn until the package that serves the page sets it true, so no entry leads nowhere. `crew` is drawn only for somebody with a right at the event, and leads to the first organiser page they may open (menu.json). `label` and `words` are per language (admin's `language`: en, fi).",
+  "tabs": [
+    { "id": "now", "label": { "en": "Now", "fi": "Nyt" }, "href": "/", "icon": "pulse" },
+    {
+      "id": "schedule",
+      "label": { "en": "Schedule", "fi": "Ohjelma" },
+      "href": "/notify/schedule",
+      "icon": "calendar",
+      "module": "agenda",
+      "served": false
+    },
+    {
+      "id": "games",
+      "label": { "en": "Games", "fi": "Pelit" },
+      "href": "/games/",
+      "icon": "gamepad",
+      "module": "games"
+    },
+    {
+      "id": "food",
+      "label": { "en": "Food", "fi": "Ruoka" },
+      "href": "/pizza/",
+      "icon": "food",
+      "module": "pizza",
+      "phone": "more"
+    },
+    {
+      "id": "play",
+      "label": { "en": "Play", "fi": "Pelaa" },
+      "href": "/notify/play",
+      "icon": "flag",
+      "module": "tournament",
+      "phone": "more"
+    }
+  ],
+  "more": [
+    {
+      "id": "privacy",
+      "label": { "en": "Privacy", "fi": "Tietosuoja" },
+      "href": "/notify/privacy",
+      "icon": "lock"
+    },
+    {
+      "id": "organiser",
+      "label": { "en": "Organiser tools", "fi": "Järjestäjän työkalut" },
+      "icon": "sliders",
+      "crew": true
+    }
+  ],
+  "bell": {
+    "id": "news",
+    "label": { "en": "News", "fi": "Uutiset" },
+    "href": "/notify/news",
+    "icon": "bell",
+    "module": "notify",
+    "served": false
+  },
+  "words": {
+    "en": {
+      "hub": "The event's hub",
+      "event": "Event",
+      "more": "More",
+      "sign_in": "Sign in",
+      "sign_out": "Sign out",
+      "unread": "{n} unread"
+    },
+    "fi": {
+      "hub": "Tapahtuman sivut",
+      "event": "Tapahtuma",
+      "more": "Lisää",
+      "sign_in": "Kirjaudu",
+      "sign_out": "Kirjaudu ulos",
+      "unread": "{n} lukematta"
+    }
+  }
+}
