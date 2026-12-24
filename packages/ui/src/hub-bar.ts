@@ -2,8 +2,8 @@
  * The hub's one menu on every attendee page (#1555; L2 A, L12 A of docs/briefs/track-app.md): the
  * event's logo and name, the bell, and the bar, which sits at a phone's foot and in the header's
  * row on a PC. Its entries, their order, icons and words come only from hub-bar.json, which
- * kit-py's lanstage_kit.ui_hub reads too; test/hub-bar-cases.json holds both to one markup. No
- * script: More is a popover, Sign out a form.
+ * kit-py's lanstage_kit.ui_hub reads too; test/hub-bar-cases.json holds both to one markup. It
+ * works without script: More is a popover, Sign out a form; only the bell's count needs one.
  */
 import { html, raw, type Html } from "./html.js";
 import spec from "./hub-bar.json" with { type: "json" };
@@ -20,6 +20,8 @@ export interface HubEntry {
   served?: boolean;
   phone?: string;
   crew?: boolean;
+  /** The bell's script, which counts the news this browser has not read (it is per browser). */
+  script?: string;
 }
 
 export interface HubBarSpec {
@@ -50,6 +52,8 @@ export interface HubBarOptions {
    * or null for a draft without one, so the preview shows the draft and not the published logo.
    */
   logoUrl?: string | null | undefined;
+  /** The bell's count, which its script reads live; the Theme studio's preview leaves it out. */
+  bellCount?: boolean | undefined;
 }
 
 const SHEET = "lanstage-hubmore";
@@ -95,8 +99,15 @@ export function hubBar(o: HubBarOptions, bar: HubBarSpec = HUB_BAR): Html {
       : html`<form method="post" action="/admin/sign-out"><button class="lanstage-hubmore__item" type="submit" data-hub="sign_out">${icon("out")}<span>${words.sign_out}</span></button></form>`;
 
   const unread = o.session !== null && o.unread !== undefined && o.unread > 0 ? o.unread : 0;
+  // The only script the menu loads: the count is per browser (what the bell page last showed it),
+  // so no server can draw it, and every page with the menu shows it.
+  const script = bar.bell.script;
+  const count =
+    script !== undefined && o.bellCount !== false
+      ? html`<script src="${script}" defer></script>`
+      : "";
   const bell = shown(bar.bell)
-    ? html`<a class="lanstage-hubbell" href="${bar.bell.href ?? "/"}" aria-label="${unread > 0 ? `${say(bar.bell)}, ${(words.unread ?? "{n}").replace("{n}", String(unread))}` : say(bar.bell)}"${here(bar.bell.id)} data-hub="${bar.bell.id}">${icon(bar.bell.icon)}${unread > 0 ? html`<span class="lanstage-hubbell__count" aria-hidden="true">${unread}</span>` : ""}</a>`
+    ? html`<a class="lanstage-hubbell" href="${bar.bell.href ?? "/"}" aria-label="${unread > 0 ? `${say(bar.bell)}, ${(words.unread ?? "{n}").replace("{n}", String(unread))}` : say(bar.bell)}"${here(bar.bell.id)} data-hub="${bar.bell.id}">${icon(bar.bell.icon)}${unread > 0 ? html`<span class="lanstage-hubbell__count" aria-hidden="true">${unread}</span>` : ""}</a>${count}`
     : "";
 
   const logoUrl = o.logoUrl === undefined ? LOGO_URL : o.logoUrl;

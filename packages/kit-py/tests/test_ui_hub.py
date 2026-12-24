@@ -95,6 +95,15 @@ def test_leaves_out_a_module_that_is_off(module: str, entry: str) -> None:
     assert f'data-hub="{entry}"' not in off
 
 
+def test_the_bell_loads_its_count_on_every_page_unless_off_or_left_out() -> None:
+    spec = _serving("news")
+    script = '<script src="/notify/static/bell.js" defer></script>'
+    for current in ("now", "games", "food", "play"):
+        assert f"</a>{script}" in _draw(current=current, spec=spec)
+    assert "bell.js" not in _draw(flags={"notify.enabled": False}, spec=spec)
+    assert "bell.js" not in _draw(bell_count=False, spec=spec)
+
+
 def test_organiser_tools_only_for_somebody_with_a_right() -> None:
     crew = _draw(viewer=_Viewer({"agenda.crew.read"}))
     assert 'href="/admin/desk" data-hub="organiser"' in crew

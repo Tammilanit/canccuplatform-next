@@ -14,6 +14,11 @@ const shown = [];
 // The worker's objects come from another realm: compare them as plain data.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const opened = [];
+const subscribed = [];
+// A browser's new push subscription, as PushSubscription gives it.
+const rotated = (endpoint) => ({
+  toJSON: () => ({ endpoint, keys: { p256dh: "P", auth: "A" } }),
+});
 let network = async () => new Response("", { status: 404 });
 
 function store(name) {
@@ -35,6 +40,12 @@ const scope = {
   },
   registration: {
     showNotification: async (title, options) => void shown.push({ title, ...options }),
+    pushManager: {
+      subscribe: async (options) => {
+        subscribed.push(options);
+        return rotated("https://push.example.test/again");
+      },
+    },
   },
   addEventListener: (name, listener) => (listeners[name] ??= []).push(listener),
 };
@@ -111,6 +122,38 @@ await fire("notificationclick", {
 });
 assert.ok(closed);
 assert.deepEqual(opened, [`${ORIGIN}/notify/schedule/i1`]);
+
+// The browser rotates its push subscription: the worker hands the new one to the subscription
+// the page kept (its id and token), so its alerts go on (#1578).
+const sent = [];
+network = async (url, init) => {
+  sent.push({ path: url.pathname, method: init?.method, headers: init?.headers, body: init?.body });
+  return url.pathname === "/api/notify/push-key"
+    ? Response.json({ vapid_public_key: "KEY" })
+    : Response.json({});
+};
+const change = (event) => fire("pushsubscriptionchange", event);
+await change({ newSubscription: rotated("https://push.example.test/new") });
+assert.deepEqual(sent, [], "no kept subscription: nothing to move");
+
+await store("lanstage-alerts").put("/notify/alerts-subscription", Response.json({ id: "s1", token: "t1" })); // prettier-ignore
+await change({ newSubscription: rotated("https://push.example.test/new") });
+const moved = sent.pop();
+assert.equal(moved.path, "/api/notify/subscriptions/s1");
+assert.equal(moved.method, "PATCH");
+assert.equal(moved.headers.authorization, "Bearer t1");
+assert.deepEqual(JSON.parse(moved.body), {
+  push: { endpoint: "https://push.example.test/new", keys: { p256dh: "P", auth: "A" } },
+});
+
+// Without the new one (some browsers give none), the worker subscribes again itself: with the old
+// subscription's key, or else the platform's.
+await change({ oldSubscription: { options: { applicationServerKey: "OLD" } } });
+assert.deepEqual(plain(subscribed.pop()), { userVisibleOnly: true, applicationServerKey: "OLD" });
+assert.equal(JSON.parse(sent.pop().body).push.endpoint, "https://push.example.test/again");
+await change({});
+assert.deepEqual(plain(subscribed.pop()), { userVisibleOnly: true, applicationServerKey: "KEY" });
+assert.equal(JSON.parse(sent.pop().body).push.endpoint, "https://push.example.test/again");
 
 // Admin's part: installed, then offline, an organiser page answers with the offline page.
 network = async (url) => new Response(`page ${url.pathname}`, { status: 200 });
