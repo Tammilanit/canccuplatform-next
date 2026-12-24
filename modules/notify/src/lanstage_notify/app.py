@@ -100,9 +100,16 @@ def create_app(
     # After install(), so it replaces the kit's handler for NotSignedIn.
     public.add_exception_handler(NotSignedIn, _not_signed_in)
 
+    # The service worker is the hostname's, event or not (web.worker): it skips tenancy too.
+    worker = Starlette(routes=web.WORKER_ROUTES)
+
     async def app(scope: Scope, receive: Receive, send: Send) -> None:
         # Tenancy would 404 the internal callers' host (`notify:8080`): they skip it.
-        is_internal = scope["type"] == "http" and scope["path"].startswith("/internal/")
+        is_http = scope["type"] == "http"
+        if is_http and scope["path"] == "/sw.js":
+            await worker(scope, receive, send)
+            return
+        is_internal = is_http and scope["path"].startswith("/internal/")
         await (private if is_internal else public)(scope, receive, send)
 
     return app

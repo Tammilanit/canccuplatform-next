@@ -279,4 +279,16 @@ _STATIC_TYPES = {
     "schedule.css": "text/css",
     "schedule.js": "text/javascript",
 }
+async def worker(request: Request) -> Response:
+    """The hostname's one service worker (D22 A), for scope `/`: it holds no event's data, so it
+    answers on every hostname, as admin's organiser pages register it on all of them."""
+    headers = {
+        "Cache-Control": "no-cache",
+        "Service-Worker-Allowed": "/",
+        "X-Content-Type-Options": "nosniff",
+    }
+    return FileResponse(_STATIC / "sw.js", media_type="text/javascript", headers=headers)
+
+
 ROUTES = [Route("/static/{name}", static_file, methods=["GET"])]
+WORKER_ROUTES = [Route("/sw.js", worker, methods=["GET"])]
