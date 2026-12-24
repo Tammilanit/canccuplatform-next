@@ -19,9 +19,9 @@ from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
 
 from . import alerts_views, delivery, inbox, people
-from . import quiet as quiet_mod
 from . import front_door_views as door
 from . import news_views as views
+from . import quiet as quiet_mod
 from .access import client_ip, is_member, tenant_ctx, tenant_of
 from .deps import Deps, deps
 from .hub_frame import hub_bar, viewer
