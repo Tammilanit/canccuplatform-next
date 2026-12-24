@@ -48,7 +48,12 @@ services:
   # bypasses RLS, so `tenant_id` is given rather than taken from the transaction's setting. The
   # demo event's Wi-Fi is written here too, for the screenshots' venue card (#375): the CI session
   # holds no tenants right, so no API call can set it. So is its photo wall's flag, which the dev
-  # server's tenants command turns on (#788), for the dev-seed shard's photos.
+  # server's tenants command turns on (#788), for the dev-seed shard's photos. And the demo event's
+  # zone (#1577): the first of the list where the stack starts at 14:xx, its dates moved to match,
+  # so the screenshots' run of show, which they place around now, never runs into the event's
+  # midnight, whatever the hour of the run; westward, one zone per hour, none with summer time
+  # (scripts/demo-event-clock.test.mjs reads the list and the hour). The modules' cached event
+  # follows within 30 s, long before the first shot.
   tenant-two-seed:
     image: postgres:17.11-alpine
     environment:
@@ -59,7 +64,7 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        psql -v ON_ERROR_STOP=1 -q <<'SQL'
+        psql -v ON_ERROR_STOP=1 -qAt <<'SQL'
         BEGIN;
         INSERT INTO tenants (id, name, time_zone, venue_id, status)
           VALUES ('demo-two', 'Demo Event Two', 'UTC', 'demo-venue', 'live') ON CONFLICT DO NOTHING;
@@ -72,7 +77,23 @@ services:
           VALUES ('demo', 'screen.photos', true) ON CONFLICT DO NOTHING;
         INSERT INTO hostnames (hostname, tenant_id, kind, status, is_primary)
           VALUES ('demo-two.localhost', 'demo-two', 'platform', 'active', true) ON CONFLICT DO NOTHING;
+        UPDATE tenants SET time_zone = pick.zone,
+            starts_at = date_trunc('day', now(), pick.zone),
+            ends_at = date_trunc('day', now(), pick.zone) + interval '1 day 18 hours'
+          FROM (SELECT zone FROM unnest(ARRAY[
+              'Pacific/Kiritimati', 'Pacific/Fakaofo', 'Pacific/Tarawa', 'Pacific/Guadalcanal',
+              'Australia/Brisbane', 'Asia/Tokyo', 'Asia/Singapore', 'Asia/Bangkok', 'Asia/Dhaka',
+              'Asia/Tashkent', 'Asia/Dubai', 'Africa/Nairobi', 'Africa/Johannesburg', 'Africa/Lagos',
+              'Africa/Abidjan', 'Atlantic/Cape_Verde', 'America/Noronha', 'America/Sao_Paulo',
+              'America/La_Paz', 'America/Bogota', 'America/Guatemala', 'America/Phoenix',
+              'Pacific/Pitcairn', 'Pacific/Gambier'
+            ]) WITH ORDINALITY AS z(zone, n)
+            WHERE extract(hour FROM now() AT TIME ZONE zone) = 14 ORDER BY n LIMIT 1) AS pick
+          WHERE id = 'demo';
         COMMIT;
+        SELECT 'the demo event runs in ' || time_zone || ', at '
+          || to_char(now() AT TIME ZONE time_zone, 'HH24:MI') || ' there'
+          FROM tenants WHERE id = 'demo';
         SQL
         echo "seeded the event demo-two on demo-two.localhost"
     depends_on:
