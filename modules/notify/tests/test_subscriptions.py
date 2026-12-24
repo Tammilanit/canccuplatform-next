@@ -26,7 +26,10 @@ async def test_a_guest_subscribes_to_event_wide_parts_and_gets_a_token_once(env:
     assert created.status_code == 201, created.text
     sub = created.json()
     assert sub["kind"] == "guest" and len(sub["subscription_token"]) >= 32
-    assert sub["preferences"] == {"schedule": {"event": True}, "play": {"personal": False}}
+    assert sub["preferences"] == {
+        "schedule": {"event": True, "personal": False},
+        "play": {"personal": False},
+    }
     assert "endpoint" not in sub and "keys" not in sub
     async with env.db.tenant("ev-a") as conn:
         row = await conn.fetchrow("SELECT * FROM notify_subscriptions")
@@ -56,7 +59,7 @@ async def test_bad_subscriptions_are_refused(env: Env) -> None:
         {"push": {**good, "keys": {"p256dh": "AAAA", "auth": good["keys"]["auth"]}}},
         {"push": {**good, "keys": {**good["keys"], "auth": "short"}}},
         {"push": good, "preferences": {"nope": {"event": True}}},
-        {"push": good, "preferences": {"schedule": {"personal": True}}},
+        {"push": good, "preferences": {"schedule": {"crew": True}}},
         {"push": good, "preferences": {"schedule": {"event": "yes"}}},
         {"push": "x"},
     ]
@@ -85,7 +88,7 @@ async def test_only_the_owner_manages_a_subscription(env: Env) -> None:
             json={"preferences": {"schedule": {"event": False}}},
             headers=bearer(guest["subscription_token"]),
         )
-        assert patched.json()["preferences"] == {"schedule": {"event": False}}
+        assert patched.json()["preferences"] == {"schedule": {"event": False, "personal": False}}
         assert (await c.delete(url, headers=bearer(guest["subscription_token"]))).status_code == 204
         assert (await c.get(url, headers=bearer(guest["subscription_token"]))).status_code == 404
     async with env.client("b.example.test") as b:

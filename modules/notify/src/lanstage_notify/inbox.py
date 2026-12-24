@@ -40,10 +40,16 @@ def view(row: Any) -> dict[str, Any]:
 
 def collapse(rows: list[Any]) -> list[Any]:
     """A reader who gets both a custom topic's notification and its base's for one source event
-    gets only the custom one (contracts/notify.md, Custom topics). `rows` are what this reader
-    may see, so a base notification is dropped only for those who also see the custom one."""
+    gets only the custom one (contracts/notify.md, Custom topics), and one who gets a personal copy
+    of an event-wide notification only that. `rows` are what this reader may see, so a notification
+    is dropped only for those who also see the one that covers it."""
     covered = {(r["source_event_id"], r["based_on"], r["user_id"]) for r in rows if r["based_on"]}
-    return [r for r in rows if (r["source_event_id"], r["topic"], r["user_id"]) not in covered]
+    rows = [r for r in rows if (r["source_event_id"], r["topic"], r["user_id"]) not in covered]
+    # Likewise a follower's own copy of what the topic's event part tells everyone (#1556).
+    own = {(r["source_event_id"], r["topic"]) for r in rows if r["part"] == "personal"}
+    return [
+        r for r in rows if r["part"] != "event" or (r["source_event_id"], r["topic"]) not in own
+    ]
 
 
 def _not_found() -> KitError:

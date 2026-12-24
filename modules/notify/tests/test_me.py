@@ -9,7 +9,7 @@ import httpx
 from conftest import KEY, Env
 from lanstage_kit import ServiceIdentity
 from test_checkin import code
-from topics import game, play, schedule, surge
+from topics import game, play, surge
 
 PLAY_DM = {"play": {"personal": {"discord_dm": True}}}
 
@@ -64,12 +64,12 @@ async def test_a_push_switched_off_by_the_person_reaches_no_phone(env: Env) -> N
 
 
 async def test_follows_need_a_session_and_a_followable_topic(env: Env) -> None:
-    await env.register(schedule())
+    await env.register(play())
     await env.register(game())
     path = "/api/notify/me/follows/game/g_1"
     r = await call(env, "PUT", path, None)
     assert r.status_code == 401 and r.json()["error"]["code"] == "sign_in_required"
-    r = await call(env, "PUT", "/api/notify/me/follows/schedule/g_1", "u_a")
+    r = await call(env, "PUT", "/api/notify/me/follows/play/g_1", "u_a")
     assert r.status_code == 400 and r.json()["error"]["code"] == "not_followable"
     assert (await call(env, "PUT", "/api/notify/me/follows/game/bad id", "u_a")).status_code == 400
     first = await call(env, "PUT", path, "u_a")

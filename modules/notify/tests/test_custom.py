@@ -77,7 +77,7 @@ async def test_bad_custom_topics_are_refused(env: Env) -> None:
         ("custom_x", {"where": [{"field": "data.x", "op": "eq", "param": "nope"}]}),
         # A default may be true only where the base's is: schedule's discord_dm is false.
         ("custom_x", {"defaults": {"event": {"discord_dm": True}}}),
-        ("custom_x", {"defaults": {"personal": {"push": False}}}),
+        ("custom_x", {"defaults": {"crew": {"push": False}}}),
         ("custom_x", {"defaults": {"event": {"sms": False}}}),
         ("custom_x", {"description": "x" * 201}),
     ):
