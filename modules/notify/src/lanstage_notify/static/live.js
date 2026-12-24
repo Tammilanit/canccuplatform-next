@@ -47,16 +47,18 @@
       const state = twin?.querySelector(".lanstage-hubmore__state");
       if (state) item.append(document.importNode(state, true));
     }
+    // The bell's count is alerts.js's (#1558), read as this browser reads: a bell with one stays.
     const bell = document.querySelector(".lanstage-hubbell");
     const ring = next.querySelector(".lanstage-hubbell");
-    if (bell && ring) bell.replaceWith(document.importNode(ring, true));
+    if (bell && ring && !bell.querySelector(".lanstage-hubbell__count")) bell.replaceWith(document.importNode(ring, true));
   };
 
   const swap = (html) => {
     const next = new DOMParser().parseFromString(html, "text/html");
     const now = document.querySelector(MAIN);
-    const fresh = next.querySelector(MAIN);
-    if (!now || !fresh) return;
+    const drawn = next.querySelector(MAIN);
+    if (!now || !drawn) return;
+    const fresh = document.importNode(drawn, true);
     const was = new Map([...now.querySelectorAll("[data-box]")].map((b) => [b.dataset.box, b.textContent]));
     for (const box of fresh.querySelectorAll("[data-box]")) {
       if (was.has(box.dataset.box) && was.get(box.dataset.box) !== box.textContent) box.classList.add("lanstage-now__box--changed");
@@ -65,6 +67,9 @@
     const opened = [...now.querySelectorAll("details[open]")].map((d) => spot(d, "details"));
     const focused = now.contains(document.activeElement) ? spot(document.activeElement, FOCUSABLE) : null;
     for (const key of opened) find(fresh, key, "details")?.setAttribute("open", "");
+    // The alerts card stays the one alerts.js set up and showed in the state that fits (#1558).
+    const ask = now.querySelector("[data-alerts]");
+    if (ask) fresh.querySelector("[data-alerts]")?.replaceWith(ask);
     head(next);
     now.replaceWith(fresh);
     if (focused !== null) find(fresh, focused, FOCUSABLE)?.focus({ preventScroll: true });

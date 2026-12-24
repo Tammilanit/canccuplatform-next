@@ -1,0 +1,63 @@
+/* The way to alerts on Now and the bell page (#1558; the App track's drawing ask-390): one card
+   with the bell, what alerts bring and Turn on, and our own question as a sheet from the foot of
+   the screen, which only its "Turn on alerts" follows with the browser's. The theme's tokens
+   only; targets are at least 44 px. */
+@layer lanstage-module {
+  .lanstage-alerts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin: 0 0 1rem;
+    padding: 1rem 1.25rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-accent);
+    border-radius: calc(var(--lanstage-radius) + 4px);
+    background: var(--lanstage-color-surface);
+  }
+  .lanstage-alerts[hidden] { display: none; }
+  .lanstage-alerts > .lanstage-i { flex: none; width: 1.5rem; height: 1.5rem; }
+  .lanstage-alerts__text { flex: 1 1 12rem; display: grid; gap: 0.125rem; min-width: 0; }
+  .lanstage-alerts__title {
+    margin: 0;
+    font-family: var(--lanstage-font-heading);
+    font-size: var(--lanstage-text-lg);
+    overflow-wrap: anywhere;
+  }
+  .lanstage-alerts__line { margin: 0; color: var(--lanstage-ink-muted); }
+  .lanstage-alerts__go { flex: none; min-height: 2.75rem; }
+  .lanstage-alerts__go[hidden],
+  .lanstage-alerts__later[hidden] { display: none; }
+  .lanstage-alerts__later {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    border: 0;
+    background: transparent;
+    color: var(--lanstage-ink-muted);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .lanstage-alerts-sheet {
+    width: min(100%, 36rem);
+    max-width: 100%;
+    margin: auto auto 0;
+    padding: 1.5rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 2px solid var(--lanstage-color-primary);
+    border-radius: calc(var(--lanstage-radius) + 12px) calc(var(--lanstage-radius) + 12px) 0 0;
+    background: var(--lanstage-color-surface);
+    color: var(--lanstage-color-text);
+  }
+  .lanstage-alerts-sheet[open] { display: grid; gap: 1rem; }
+  .lanstage-alerts-sheet::backdrop { background: rgb(0 0 0 / 0.55); }
+  .lanstage-alerts-sheet__title { margin: 0; font-family: var(--lanstage-font-heading); font-size: var(--lanstage-text-xl); }
+  .lanstage-alerts-sheet__text { margin: 0; color: var(--lanstage-ink-muted); font-size: var(--lanstage-text-lg); }
+  .lanstage-alerts-sheet .lanstage-button { width: 100%; min-height: 3rem; }
+
+  /* A PC: the question is a small window in the middle, not a sheet from the foot. */
+  @media (min-width: 1100px) {
+    .lanstage-alerts-sheet { margin: auto; border: var(--lanstage-border-width) solid var(--lanstage-color-primary); border-radius: calc(var(--lanstage-radius) + 8px); }
+  }
+}

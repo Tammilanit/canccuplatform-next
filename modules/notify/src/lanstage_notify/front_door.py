@@ -29,16 +29,17 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, Response
 from starlette.routing import Route
 
+from . import alerts_views, delivery, me_summary, news_views, quiet
 from . import front_door_views as door
-from . import me_summary, quiet
 from . import now_views as views
 from .access import client_ip, is_member, tenant_of
 from .deps import deps
 from .hub_frame import SIGN_IN, hub_bar, respond, viewer
+from .subscriptions import offered
 from .web import BASE, CSS, event_of
 
 PRIVACY = "/notify/privacy"
-STYLES = (*CSS, f"{BASE}/static/now.css")
+STYLES = (*CSS, f"{BASE}/static/now.css", f"{BASE}/static/alerts.css")
 SCRIPT = f'<script src="{BASE}/static/live.js" defer></script>'
 ZONE_COOKIE = "lanstage_zone"
 ZONE = re.compile(r"[a-z0-9_-]{2,32}")
@@ -135,6 +136,24 @@ async def _seen(
     )
 
 
+async def _alerts(request: Request, ctx: TenantContext, session: Session | None) -> tuple[str, str]:
+    """The card that asks for alerts (U4 A, #1558), while Notifications is on at the event, and
+    its question with the script, which go outside <main>."""
+    if ctx["flags"].get("notify.enabled", True) is False:
+        return "", ""
+    d = deps(request)
+    async with d.db.tenant() as conn:
+        quiet_hours = await quiet.upcoming(conn, d.now())
+        found = await offered(d, conn)
+    event = await event_of(request)
+    name = (event.name if event else "") or ""
+    topics = news_views.words(news_views.groups(found, {}, None))
+    box = alerts_views.box("now", event_name=name, signed_in=session is not None, topics=topics)
+    cap = await delivery.hourly_cap(d)
+    sheet = alerts_views.sheet(event_name=name, cap=cap, quiet=quiet_hours is not None)
+    return box, sheet + alerts_views.SCRIPT
+
+
 async def show(request: Request) -> Response:
     ctx = tenant_of(request)
     session = await viewer(request)
@@ -150,18 +169,20 @@ async def show(request: Request) -> Response:
         return _poster(request, "Welcome", door.closed(ctx["info_page_mode"]) + crew, poster, 200)
     zone, named = _place(request)
     lead = door.draft_notice() if ctx["status"] == "draft" else ""
+    sheet = ""
     if ctx["status"] == "archived":
         content, states = views.ended(), {"organiser": "Crew only"}
     else:
         seen = await _seen(request, ctx, session, member, zone)
-        content, states = views.page(seen), views.states(seen)
+        ask, sheet = await _alerts(request, ctx, session)
+        content, states = views.page(seen, ask), views.states(seen)
     bar = hub_bar(request, current="now", back="/", session=session, event=event, states=states)
     # The tag covers all the answer shows but the minute only time moves, so an unchanged read
     # is a 304; the page carries it too, so live.js's first read after a load can be one as well.
     drawn = views.unmoving(bar + lead + content)
     tag = 'W/"' + hashlib.sha256(drawn.encode()).hexdigest()[:32] + '"'
     main = f'<main class="lanstage-now" data-etag="{escape(tag)}">{lead}{content}</main>'
-    doc = ui.document("Now", f"{bar}{main}{SCRIPT}", event=event, css=STYLES, surface="hub")
+    doc = ui.document("Now", f"{bar}{main}{sheet}{SCRIPT}", event=event, css=STYLES, surface="hub")
     response = respond(request, doc, 200, tag)
     if named and zone is not None:
         response.set_cookie(

@@ -118,18 +118,27 @@ async def inbox(request: Request) -> Response:
         since = parse_time(raw) if raw is not None else None
         if raw is not None and since is None:
             raise bad("since: an RFC 3339 time with an offset")
-        rows = await conn.fetch(
-            "SELECT * FROM notify_notifications WHERE expires_at > $1"
-            " AND ($2::timestamptz IS NULL OR created_at > $2)"
-            " AND (audience = ANY($3::text[]) OR user_id = $4)"
-            " ORDER BY created_at DESC, id LIMIT $5",
-            d.now(),
-            since,
-            audiences,
-            user_id,
-            INBOX_LIMIT,
-        )
-    return JSONResponse({"notifications": [view(r) for r in collapse(rows)]})
+        rows = await fetch(conn, d.now(), since, audiences, user_id)
+    return JSONResponse({"notifications": [view(r) for r in rows]})
+
+
+async def fetch(
+    conn: Any, now: Any, since: Any, audiences: list[str], user_id: str | None
+) -> list[Any]:
+    """What a reader of these audiences, and this user's own, has not seen expire: newest first,
+    each piece of news once (collapse). The inbox and the bell page read the same."""
+    rows = await conn.fetch(
+        "SELECT * FROM notify_notifications WHERE expires_at > $1"
+        " AND ($2::timestamptz IS NULL OR created_at > $2)"
+        " AND (audience = ANY($3::text[]) OR user_id = $4)"
+        " ORDER BY created_at DESC, id LIMIT $5",
+        now,
+        since,
+        audiences,
+        user_id,
+        INBOX_LIMIT,
+    )
+    return collapse(list(rows))
 
 
 ROUTES = [

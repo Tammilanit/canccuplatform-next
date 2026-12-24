@@ -12,7 +12,7 @@ import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 /** O1 of the App track's plan: the first visit of a hub page, everything it loads, compressed. */
 export const FIRST_VISIT_MAX = 150 * 1024;
 const MOVED = "<the moved item>";
-const LOOKS = [
+export const LOOKS = [
   ["", null],
   ["-synthwave", ["synthwave", "sunset"]],
 ];
@@ -114,7 +114,7 @@ async function publish(demo, version, what) {
  * with no published theme (revision 0, as a fresh stack's) has no revision to restore: its look
  * is published first, from the current one, so the run ends in the look it started in.
  */
-async function wear(demo, preset) {
+export async function wear(demo, preset) {
   if (preset === null) return async () => undefined;
   let current = expect(await demo.call("GET", "/api/theming/current"), 200, "the theme").body;
   let draft = await demo.call("GET", "/api/theming/draft");

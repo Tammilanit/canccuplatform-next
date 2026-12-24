@@ -118,10 +118,10 @@ def test_an_entry_of_mores_sheet_says_how_it_stands_and_one_without_a_state_noth
     assert "lanstage-hubmore__state" not in _draw()
 
 
-def test_schedule_is_served_and_no_bell_until_its_page_is() -> None:
+def test_schedule_and_the_bell_are_served() -> None:
     doc = _draw(viewer=_Viewer(), unread=3)
     assert 'href="/notify/schedule" data-hub="schedule"' in doc  # #1556
-    assert "/notify/news" not in doc
+    assert '<a class="lanstage-hubbell" href="/notify/news"' in doc  # #1558
 
 
 def test_a_front_page_carries_the_bar_first() -> None:

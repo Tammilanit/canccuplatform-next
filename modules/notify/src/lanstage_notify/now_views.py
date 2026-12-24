@@ -331,11 +331,12 @@ def unmoving(drawn: str) -> str:
     return MOVING.sub("", drawn)
 
 
-def page(seen: Seen) -> str:
-    """The urgent banner and the night's box on top, then the two columns."""
+def page(seen: Seen, ask: str = "") -> str:
+    """The urgent banner and the night's box on top, then the card that asks for alerts (`ask`,
+    drawing ask-390), then the two columns."""
     main = now_box(seen) + next_box(seen) + hot(seen)
     side = for_you(seen) + message(seen) + pizza(seen) + venue(seen)
-    top = door.urgent(seen.live or []) + quiet(seen)
+    top = door.urgent(seen.live or []) + quiet(seen) + ask
     if not main and not side:
         return top + empty()
     return (

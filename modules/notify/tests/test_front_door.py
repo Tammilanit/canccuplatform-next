@@ -128,3 +128,27 @@ async def test_a_tenants_module_that_does_not_answer_gives_a_way_to_try_again(en
     text = text_of(r)
     assert r.status_code == 503 and r.headers["content-type"].startswith("text/html")
     assert "Couldn't load the event" in text and 'href="/">' in text and "Try again" in text
+
+
+async def test_now_carries_the_alerts_card_and_its_question(env: Env) -> None:
+    """U4 A (#1558): one card on Now, our own question behind it; alerts.js shows it."""
+    env.hub.now = {"current": [NOW_ITEM], "next": []}
+    env.hub.live = [URGENT]
+    r = await front(env)
+    assert 'data-alerts="now"' in r.text and " hidden>" in r.text
+    assert "Know when plans change" in r.text
+    assert "Get alerts from Demo Event" in text_of(r)
+    assert "At most 6 an hour." in r.text
+    assert "/notify/static/alerts.js" in r.text
+    # Below the urgent banner, above Now's boxes (drawing ask-390); the question outside <main>.
+    assert r.text.index("lanstage-front-door__urgent") < r.text.index('data-alerts="now"')
+    assert r.text.index('data-alerts="now"') < r.text.index("Opening show")
+    assert r.text.index("</main>") < r.text.index("data-alerts-sheet")
+
+
+async def test_no_alerts_card_while_notifications_are_off_or_the_event_ended(env: Env) -> None:
+    env.contexts["ev-a"]["flags"]["notify.enabled"] = False
+    assert "data-alerts" not in (await front(env)).text
+    env.contexts["ev-a"]["flags"]["notify.enabled"] = True
+    env.contexts["ev-a"]["status"] = "archived"
+    assert "data-alerts" not in (await front(env)).text

@@ -229,7 +229,9 @@ paths:
       description: |
         Without a session a guest subscription (event-wide parts only); with one, the user's. The same
         `endpoint` again replaces the old subscription only for its owner (the same user's session, or the old
-        subscription's token); otherwise 409 `subscription_exists`. A personal part without a session is 401
+        subscription's token) or for the browser that holds it: the same `keys.auth` as the old subscription's
+        (additive, #1558, E12 A), so a browser that lost its token turns alerts on again; otherwise 409
+        `subscription_exists`. A personal part without a session is 401
         `sign_in_required`. In info-page mode `sign_in` a guest gets 403 `info_pages_closed`.
       security:
         - {}
@@ -262,7 +264,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
-          description: "`subscription_exists`: this push endpoint belongs to another subscriber."
+          description: "`subscription_exists`: this push endpoint belongs to another subscriber, and `keys.auth` is not the old subscription's."
   /api/notify/subscriptions/{subscription_id}:
     parameters:
       - $ref: "#/components/parameters/SubscriptionId"
