@@ -19,9 +19,12 @@ const CARD = "lanstage-widget__row--card";
 const CARDED =
   '.lanstage-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"]) > .lanstage-widget--agenda_now:has(> .lanstage-widget__pages)';
 
-/** The next item: the first row still to come (`next` or `delayed`), else the first row. */
+/**
+ * The next item: the first row still to come (`next` or `delayed`). None when only now and struck
+ * rows are left (the night's last item): no row is then the card, what runs now stays its line.
+ */
 const nextOf = (rows: readonly HTMLElement[]): HTMLElement | undefined =>
-  rows.find((r) => r.classList.contains(`${ROW}--next`) || r.classList.contains(`${ROW}--delayed`)) ?? rows[0]; // prettier-ignore
+  rows.find((r) => r.classList.contains(`${ROW}--next`) || r.classList.contains(`${ROW}--delayed`));
 
 /**
  * " on Saturday" when every row folded away is on the one day a heading named (run-of-show.ts,

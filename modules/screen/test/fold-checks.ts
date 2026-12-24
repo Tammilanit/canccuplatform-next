@@ -115,14 +115,17 @@ export async function drawAndCheck({ kind, id, nowMs, cases }: Input): Promise<s
       if (row === undefined) out.push(`what runs now, "${name}", is not in the list`);
       else if (!shown(row) && total === 0) out.push(`what runs now, "${name}", is neither drawn nor counted`); // prettier-ignore
     }
-    // The card: the row that draws "in 12 min" (run-of-show-next.css), in a box with its pages.
+    // The card: the row that draws "in 12 min" or is marked one (run-of-show-next.css), in a box
+    // with its pages. A now row marked one draws as the card with no "in" (#1567, finding 1).
     const cards = rows.filter((r) => {
       const inn = r.querySelector(".lanstage-widget__in");
-      return shown(r) && inn !== null && shown(inn);
+      return shown(r) && ((inn !== null && shown(inn)) || r.classList.contains(`${ROW}--card`));
     });
     const paged = box.querySelector(":scope > .lanstage-widget__pages") !== null;
     const next = expect.next as string | null;
     if (!paged && cards.length > 0) out.push(`a card [${cards.map(nameOf).join(", ")}] in a box without pages`); // prettier-ignore
+    if (paged && next === null && cards.length > 0)
+      out.push(`a card [${cards.map(nameOf).join(", ")}] with nothing next`);
     if (paged && next !== null) {
       if (cards.length !== 1 || nameOf(cards[0] as Element) !== next)
         out.push(`the card is [${cards.map(nameOf).join(", ")}], not the next item "${next}"`);

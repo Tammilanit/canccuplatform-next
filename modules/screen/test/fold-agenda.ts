@@ -45,6 +45,10 @@ export interface Dims {
   later: number;
   long: boolean;
   paged: boolean;
+  /** No item comes next: only the night's last items run (`later` `[]`), and so no card. */
+  last?: boolean;
+  /** A session cancelled a moment ago, its row struck through first in `items` (#1495, E8). */
+  struck?: boolean;
 }
 
 const MIN = 60_000;
@@ -59,14 +63,22 @@ export function agendaCase(d: Dims): Omit<Case, "state"> & { view: Record<string
     : { name: name(4), state: "next", at: NOW + 12 * MIN };
   // After midnight: the evening's 18:00 and the next morning, from 06:00 (UTC, the zone's).
   const from = d.midnight ? Date.parse("2026-03-15T06:00:00Z") : next.at + 20 * MIN;
-  const later = Array.from({ length: d.later }, (_, i) => ({ name: name(5 + i), state: "next", at: from + 20 * i * MIN })); // prettier-ignore
+  const later = Array.from({ length: d.last ? 0 : d.later }, (_, i) => ({ name: name(5 + i), state: "next", at: from + 20 * i * MIN })); // prettier-ignore
   const hours = { items: [], empty: false, page: "Hours", pages: [{ state: "off" }, { state: "on" }] }; // prettier-ignore
   const view = {
     title: "Run of show",
-    items: [...now, next].map((it, i) => row(i, it)),
+    items: [
+      ...(d.struck ? [{ name: name(3), state: "cancelled", at: NOW + 5 * MIN }] : []),
+      ...now,
+      ...(d.last ? [] : [next]),
+    ].map((it, i) => row(i, it)),
     later: later.map((it, i) => row(10 + i, it)),
     ...(d.paged ? { heading: "Run of show", page: "Next", pages: [{ state: "on" }, { state: "off" }], hours } : {}), // prettier-ignore
   };
+  if (d.last) {
+    const key = `${String(d.now)} now${d.struck ? ", a struck row" : ""}, nothing next, ${d.long ? "long" : "short"} names, ${d.paged ? "footer" : "no footer"}`; // prettier-ignore
+    return { key, view, expect: { now: now.map((n) => n.name), next: null } };
+  }
   const key = `${String(d.now)} now, ${d.delayed ? "delayed" : "on time"}, ${d.midnight ? "after midnight" : "today"}, ${String(d.later)} later, ${d.long ? "long" : "short"} names, ${d.paged ? "footer" : "no footer"}`; // prettier-ignore
   return { key, view, expect: { now: now.map((n) => n.name), next: next.name } };
 }
@@ -80,6 +92,16 @@ export const ALL: Dims[] = [0, 1, 2, 3].flatMap((now) =>
           [false, true].map((paged) => ({ now, delayed, midnight, later, long, paged })),
         ),
       ),
+    ),
+  ),
+);
+
+/** The night's last items with nothing after them: 1–3 running now, a struck row or none. */
+export const LAST: Dims[] = [1, 2, 3].flatMap((now) =>
+  [false, true].flatMap((struck) =>
+    [false, true].flatMap(
+      (long) =>
+      [false, true].map((paged) => ({ now, delayed: false, midnight: false, later: 0, long, paged, last: true, struck })), // prettier-ignore
     ),
   ),
 );
