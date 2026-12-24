@@ -1,7 +1,11 @@
 // The announcement shots of #780 (docs/plans/issue-780.md, sheets 1–5): each level in its
 // placement, handed to the page as Screen places it (screens.mjs, `handed`), in the default and
 // level-up themes at 1080p, 4K and portrait. Before each shot the page is measured: label, title
-// and body on one left edge, the title at least 6 % of the screen's height and the body 3.5 %.
+// and body on one left edge, the title at least 6 % of the screen's short side and the body 3.5 %.
+// The short side, as readability.mjs's floor and the type scale's unit (#1030 D5) take it: a
+// portrait screen is the same panel turned, so a card in its rail or hero draws the letters it
+// draws in landscape, which read across the same hall (#1551; at 1080 × 1920 against the height
+// they asked for 115 px titles in a box 1080 px wide).
 import { GAME, claim, withShowcase, withStats } from "./handed.mjs";
 
 // Every time is fixed when the view is made, not per state the page fetches: the page fetches
@@ -181,11 +185,12 @@ export const announceViews = (theme) =>
 
 /**
  * Runs in the page: every claimed card drawn outside the ticker, and how it measures against the
- * floors. Returns the problems, none when it reads across a hall.
+ * floors (6 % and 3.5 % of the screen's short side). Returns the problems, none when it reads
+ * across a hall.
  */
 export function measureCards() {
   const problems = [];
-  const height = window.innerHeight;
+  const side = Math.min(window.innerWidth, window.innerHeight);
   const cards = document.querySelectorAll(
     '.lanstage-region:not([data-role="ticker"]) > .lanstage-widget--announcement.lanstage-is-claim',
   );
@@ -206,13 +211,13 @@ export function measureCards() {
     if (Math.max(...lefts) - Math.min(...lefts) > 2)
       problems.push(`label, title and body start at ${lefts.join(", ")} px, not one left edge`);
     const px = (el) => parseFloat(getComputedStyle(el).fontSize);
-    if (px(title) < 0.06 * height - 0.5)
-      problems.push(`the title is ${px(title)} px, under 6 % of ${height} px`);
+    if (px(title) < 0.06 * side - 0.5)
+      problems.push(`the title is ${px(title)} px, under 6 % of ${side} px`);
     if (line === null) problems.push("a body neither drawn nor carried by the band");
     else if (line.scrollWidth > line.clientWidth || line.scrollHeight > line.clientHeight + 1)
       problems.push("the instruction's text is clipped");
-    else if (px(line) < 0.035 * height - 0.5)
-      problems.push(`the body is ${px(line)} px, under 3.5 % of ${height} px`);
+    else if (px(line) < 0.035 * side - 0.5)
+      problems.push(`the body is ${px(line)} px, under 3.5 % of ${side} px`);
   }
   return problems;
 }

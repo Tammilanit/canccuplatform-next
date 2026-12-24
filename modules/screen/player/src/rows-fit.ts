@@ -299,6 +299,7 @@ export function fitAgendaRows(root: ParentNode): void {
     const rows = [...box.querySelectorAll<HTMLElement>(`.${ROW}`)];
     for (const row of rows) row.classList.remove(OFF);
     let more: HTMLElement | null = null;
+    let count = "";
     // One row always stays: the next item, even in a box too small for it, says the most.
     for (let hidden = 1; overflows(box) && rows.length > 1; hidden += 1) {
       (rows.pop() as HTMLElement).classList.add(OFF);
@@ -307,19 +308,26 @@ export function fitAgendaRows(root: ParentNode): void {
         more.className = `${ROW} ${MORE}`;
         list.append(more);
       }
-      if (more !== null) more.textContent = `+${String(hidden)} more${onDay(rows, hidden)}`;
+      count = `+${String(hidden)} more`;
+      if (more !== null) more.textContent = `${count}${onDay(rows, hidden)}`;
     }
-    // One row left and still no room for the line: it moves into the page footer, beside the
-    // page's name, which has room on its own line (run-of-show.css); a box with no footer and
+    // One row left and still no room for the line, or a box with pages that does not draw it (a
+    // rail shows a list's first two rows, rail.css; #1551): it moves into the page footer, beside
+    // the page's name, which has room on its own line (run-of-show.css); a box with no footer and
     // room for one row only (Portrait's 240 px strip) shows that row alone.
     const pages = box.querySelector(":scope > .lanstage-widget__pages");
-    if (more !== null && overflows(box)) {
+    const unseen = pages !== null && more?.getClientRects().length === 0;
+    if (more !== null && (unseen || overflows(box))) {
       more.remove();
       if (pages !== null) {
         const moved = box.ownerDocument.createElement("span");
         moved.className = more.className;
         moved.textContent = more.textContent;
         pages.querySelector(":scope > .lanstage-widget__dots")?.before(moved);
+        // Beside the page's name a day's count ("+11 more on Wednesday") can outgrow the rail's
+        // footer (#1551); it shrinks there (run-of-show.css), and a cut count says less than the
+        // count alone.
+        if (moved.scrollWidth > moved.clientWidth + 1) moved.textContent = count;
       }
     }
     if (more === null) growAgenda(box, list);
