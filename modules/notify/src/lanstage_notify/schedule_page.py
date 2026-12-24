@@ -67,6 +67,10 @@ def _visible(request: Request, ctx: TenantContext, member: bool) -> bool:
     return True
 
 
+def _agenda_on(ctx: TenantContext) -> bool:
+    return ctx["flags"].get("agenda.enabled", True) is not False
+
+
 async def _lead(request: Request) -> int:
     """The topic's `lead_minutes`, which the follow's promise names."""
     d = deps(request)
@@ -90,18 +94,19 @@ async def _content(
     """The page's content, its status, and whether it draws the menu (not on a page that tells
     the visitor the event is closed to them: every entry would lead to the same refusal)."""
     member = session is not None and is_member(session.user_id)
-    if ctx["flags"].get("agenda.enabled", True) is False:
-        return views.off(), 200, True
     if ctx["status"] == "draft" and not member:
         return views.state(door.not_open()), 200, False
     if not _visible(request, ctx, member):
         return views.state(door.closed(ctx["info_page_mode"])), 200, False
+    if not _agenda_on(ctx):
+        return views.off(), 200, True
     d = deps(request)
     if d.hub is None:
         return views.down(), 503, True
-    read = await d.hub.agenda_schedule(
-        request.headers.get("host", ""), request.headers.get("cookie"), client_ip(request)
-    )
+    # A cookie admin could not vouch for (admin down) reads as a guest, as the page does: the
+    # agenda would refuse it and fail the read (hub_frame.viewer).
+    cookie = request.headers.get("cookie") if session is not None else None
+    read = await d.hub.agenda_schedule(request.headers.get("host", ""), cookie, client_ip(request))
     if read["state"] == "closed":
         return views.state(door.closed(ctx["info_page_mode"])), 200, False
     if read["state"] != "ok":
@@ -183,6 +188,10 @@ async def follow(request: Request) -> Response:
     d = deps(request)
     async with d.db.tenant() as conn:
         if form.get("follow") == "1":
+            # The API's checks (contracts/notify.md, Follows), and the run of show on: a follow
+            # that could never tell anything would only count toward the limit.
+            if not _agenda_on(ctx) or not await follows.followable(conn, d, TOPIC):
+                return RedirectResponse(back, status_code=303)
             try:
                 await follows.add(conn, session.user_id, TOPIC, item_id, d.now())
             except KitError:
