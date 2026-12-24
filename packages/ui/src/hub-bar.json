@@ -52,8 +52,7 @@
     "label": { "en": "News", "fi": "Uutiset" },
     "href": "/notify/news",
     "icon": "bell",
-    "module": "notify",
-    "served": false
+    "module": "notify"
   },
   "words": {
     "en": {

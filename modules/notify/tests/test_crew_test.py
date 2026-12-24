@@ -102,11 +102,13 @@ async def test_the_page_button_sends_it_and_says_how_it_went(env: Env) -> None:
     assert "One test a minute" in wait.text
 
 
-async def test_a_backlog_is_on_its_way_not_failed(env: Env) -> None:
+async def test_a_backlog_is_on_its_way_not_failed(env: Env, monkeypatch: Any) -> None:
     from lanstage_kit import tenant_scope
 
     from lanstage_notify import delivery
 
+    # One call of deliver() sends this many batches (O3 A): a backlog longer than that holds ours.
+    monkeypatch.setattr(delivery, "MAX_PASSES", 1)
     await env.register(schedule())
     await env.subscribe("crew-phone", headers=env.rights.sign_in("u_crew"))
     now = env.clock[0]

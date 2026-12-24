@@ -10,7 +10,7 @@ import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 /** O1 of the App track's plan: the first visit of a hub page, everything it loads, compressed. */
 export const FIRST_VISIT_MAX = 150 * 1024;
 const MOVED = "<the moved item>";
-const LOOKS = [
+export const LOOKS = [
   ["", null],
   ["-synthwave", ["synthwave", "sunset"]],
 ];
@@ -61,7 +61,8 @@ async function makeItems(demo, made) {
   // Quietly, so the run tells no phone and no Discord channel of it.
   const delay = { revision: moved.revision, minutes: MOVED_BY, following: false, announce: false };
   const delayed = await demo.call("POST", `/api/agenda/items/${moved.id}/delay`, { body: delay });
-  moved.revision = expect(delayed, 200, "moving the semis").body.items[0].revision;
+  const movedNow = expect(delayed, 200, "moving the semis").body.items[0];
+  Object.assign(moved, { revision: movedNow.revision, starts_at: movedNow.starts_at });
   const cancel = await demo.call("POST", `/api/agenda/items/${walk.id}/cancel`, { body: { revision: walk.revision } }); // prettier-ignore
   walk.revision = expect(cancel, 200, "cancelling the walk").body.revision;
   for (const item of [moved, final]) {
@@ -70,6 +71,16 @@ async function makeItems(demo, made) {
     if (r.status !== 201 && r.status !== 200) throw new Error(`following ${item.title}: HTTP ${r.status}`);
   }
   return moved;
+}
+
+/** The list shows one local day. From about 22:15 in the event's zone the semis, 105 minutes on,
+ * start after midnight, so the list asks for their day instead of failing on "+15 min". */
+async function listQuery(demo, moved) {
+  const zone = expect(await demo.call("GET", "/api/tenants/current"), 200, "the event").body.time_zone;
+  // en-CA writes a date as YYYY-MM-DD, the list's `day`.
+  const dayOf = (at) => new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(at));
+  const day = dayOf(moved.starts_at);
+  return day === dayOf(Date.now()) ? "" : `?day=${day}`;
 }
 
 /**
@@ -99,7 +110,7 @@ async function publish(demo, version, what) {
  * with no published theme (revision 0, as a fresh stack's) has no revision to restore: its look
  * is published first, from the current one, so the run ends in the look it started in.
  */
-async function wear(demo, preset) {
+export async function wear(demo, preset) {
   if (preset === null) return async () => undefined;
   let current = expect(await demo.call("GET", "/api/theming/current"), 200, "the theme").body;
   let draft = await demo.call("GET", "/api/theming/draft");
@@ -147,8 +158,10 @@ async function firstVisit(browser, url) {
 export async function scheduleShots({ demo, shot, fail, browser, at }) {
   const made = [];
   let moved;
+  let query = "";
   try {
     moved = await makeItems(demo, made);
+    query = await listQuery(demo, moved);
   } catch (err) {
     fail(`schedule: the items for the shots: ${firstLine(err)}`);
   }
@@ -160,7 +173,7 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
         const mine = SHOTS.filter((s) => s[5] === preset);
         for (const [name, listed, viewport, cookie, words] of mine) {
           if (moved === undefined) break;
-          const path = listed.replace(MOVED, moved.id);
+          const path = listed.includes(MOVED) ? listed.replace(MOVED, moved.id) : listed + query;
           await shot(name, path, viewport, cookie, {
             ready: async (page) => {
               await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);

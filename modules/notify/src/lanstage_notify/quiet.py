@@ -148,6 +148,18 @@ async def active(conn: Any, now: datetime) -> bool:
     return found
 
 
+async def upcoming(conn: Any, now: datetime) -> tuple[datetime, datetime] | None:
+    """The quiet hours running now, else the next: what the bell page's line and the alerts
+    question promise (#1558, U6 A)."""
+    row = await conn.fetchrow(
+        "SELECT starts_at, ends_at FROM notify_quiet_hours WHERE status = 'scheduled'"
+        " AND visibility IN ('public', 'attendees') AND ends_at > $1"
+        " ORDER BY starts_at LIMIT 1",
+        now,
+    )
+    return (row["starts_at"], row["ends_at"]) if row is not None else None
+
+
 async def release(conn: Any, now: datetime) -> None:
     """After quiet hours: the newest unexpired held notification per topic and recipient goes
     out (every row of it: each phone and the DM); the rest stay in the inbox only."""

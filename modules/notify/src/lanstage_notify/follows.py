@@ -15,7 +15,7 @@ from starlette.routing import Route
 
 from .access import is_member, session_of, tenant_ctx, writable
 from .config import configured, settings_ready
-from .deps import deps
+from .deps import Deps, deps
 from .engine import MISSING, get, iso_time
 from .registry import bad
 from .subscriptions import sign_in_required
@@ -138,6 +138,14 @@ async def followed(conn: Any, user_id: str, topic: str) -> frozenset[str]:
     return frozenset(r["entity_id"] for r in rows)
 
 
+async def followable(conn: Any, d: Deps, topic: str) -> bool:
+    """Whether the event's topic has an entity-scoped personal part to follow; the API's and
+    Schedule's star (#1573) alike."""
+    ready = await settings_ready(d.settings)
+    found = (await configured(conn, d.settings if ready else None)).get(topic)
+    return found is not None and entity_part(found["topic_type"]) is not None
+
+
 async def follow(request: Request) -> Response:
     session = await member(request)
     writable(await tenant_ctx(request))
@@ -145,10 +153,8 @@ async def follow(request: Request) -> Response:
     if not ENTITY_ID.fullmatch(entity_id):
         raise bad("entity_id: letters, digits, `_` or `-`, at most 64")
     d = deps(request)
-    ready = await settings_ready(d.settings)
     async with d.db.tenant() as conn:
-        found = (await configured(conn, d.settings if ready else None)).get(topic)
-        if found is None or entity_part(found["topic_type"]) is None:
+        if not await followable(conn, d, topic):
             raise KitError("this topic has nothing to follow", status=400, code="not_followable")
         row, made = await add(conn, session.user_id, topic, entity_id, d.now())
     return JSONResponse(view(row), status_code=201 if made else 200)
