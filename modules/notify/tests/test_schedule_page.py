@@ -215,6 +215,8 @@ async def test_an_unchanged_answer_is_a_304(page_env: Env) -> None:
     first = await get(page_env, user="u_a")
     tag = first.headers["etag"]
     assert first.headers["cache-control"] == "private, no-cache"
+    # The page carries its own tag, so schedule.js's first read after a load can be a 304 too.
+    assert f'<main class="lanstage-sched-page" data-etag="{html.escape(tag)}">' in first.text
     again = await get(page_env, user="u_a", **{"if-none-match": tag})
     assert again.status_code == 304 and again.content == b""
     page_env.hub.schedule["items"] = [*ITEMS[:-1], {**ITEMS[-1], "title": "Brunch"}]
@@ -322,9 +324,10 @@ async def test_the_fixtures_are_the_pages_as_drawn(
 ) -> None:
     await star(page_env, "it_movie", True)
     r = await get(page_env, path, user=user)
-    found = re.search(r'<main class="lanstage-sched-page">.*</main>', r.text)
+    found = re.search(r'<main class="lanstage-sched-page"[^>]*>.*</main>', r.text)
     assert found is not None
-    drawn = found.group(0) + "\n"
+    # Without the tag, which changes with every word of the page and is no part of its look.
+    drawn = re.sub(r' data-etag="[^"]*"', "", found.group(0), count=1) + "\n"
     if os.environ.get("LANSTAGE_WRITE_FIXTURES") == "1":
         (FIXTURES / name).write_text(drawn, encoding="utf-8")
     assert (FIXTURES / name).read_text(encoding="utf-8") == drawn

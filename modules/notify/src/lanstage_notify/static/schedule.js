@@ -4,7 +4,9 @@
 // page still works: the stars are forms, and a reload reads the schedule again.
 (() => {
   const EVERY_MS = 60_000;
-  let tag = null;
+  // The tag of the answer the page was drawn from, so even the first read after a load is a 304
+  // when nothing changed.
+  let tag = document.querySelector(".lanstage-sched-page")?.dataset.etag || null;
   let timer = null;
 
   const swap = (html) => {
@@ -54,7 +56,7 @@
       });
       // The post answers with a redirect to the page it came from, which fetch follows.
       if (res.ok && new URL(res.url).pathname === location.pathname) {
-        tag = null;
+        tag = res.headers.get("etag");
         swap(await res.text());
         return;
       }

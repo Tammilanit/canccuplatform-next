@@ -68,8 +68,8 @@ async function makeItems(demo, made) {
 }
 
 /**
- * D6 A: shown again, the page reads itself again, and a second read of an unchanged schedule is a
- * 304 (the first learns the answer's ETag). Then the page is as it was.
+ * D6 A: shown again, the page reads itself again, and every read of an unchanged schedule is a
+ * 304, the first after the load too (the page carries its answer's ETag). Then the page is as it was.
  */
 async function readsAgain(page) {
   const path = new URL(page.url()).pathname;
@@ -79,7 +79,7 @@ async function readsAgain(page) {
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     reads.push((await answer).status());
   }
-  if (reads[1] !== 304) throw new Error(`read again: answered ${reads.join(", then ")}, not 304`);
+  if (reads.some((s) => s !== 304)) throw new Error(`read again: answered ${reads.join(", then ")}, not 304`);
 }
 
 /** Publishes the draft; answers the new current revision. */

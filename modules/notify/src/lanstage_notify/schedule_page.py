@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+from html import escape
 
 from lanstage_kit import InfoPagesClosed, KitError, check_info_access, ui
 from lanstage_kit.access import TenantContext
@@ -143,9 +144,12 @@ async def _show(request: Request, item_id: str | None) -> Response:
         if menu
         else ""
     )
-    # The tag covers all that the answer shows, so an unchanged read is a 304.
+    # The tag covers all that the answer shows, so an unchanged read is a 304. The page carries
+    # it too: schedule.js starts from it, so its first read after a load can be a 304 as well
+    # (`no-store` keeps the browser from sending its own).
     tag = 'W/"' + hashlib.sha256((bar + content).encode()).hexdigest()[:32] + '"'
-    body = f'{bar}<main class="lanstage-sched-page">{content}</main>{SCRIPT}'
+    main = f'<main class="lanstage-sched-page" data-etag="{escape(tag)}">'
+    body = f"{bar}{main}{content}</main>{SCRIPT}"
     title = "Schedule"
     doc = ui.document(title, body, event=event, css=STYLES, surface="hub")
     return _respond(request, doc, status, tag)
