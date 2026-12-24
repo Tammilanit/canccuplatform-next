@@ -79,11 +79,14 @@ async def tables_with(conn: Any, where: str) -> set[str]:
 
 
 def forgetter(
-    pool: asyncpg.Pool, files: Path, events: list[str]
+    pool: asyncpg.Pool, files: Path, events: list[str], stale: list[dict[str, Any]] | None = None
 ) -> tuple[Forget, Auth, RightsChecker]:
+    """`stale`: session answers read before the delete committed, sent before asking auth."""
     auth = Auth(PgAuthStore(pool), Bus(MemoryStreamStore(), "admin"), None, None)
 
     async def admin_session(request: httpx.Request) -> httpx.Response:
+        if stale:
+            return httpx.Response(200, json=stale.pop(0))
         try:
             body = await auth.session_body(session_id_from_cookie(request.headers.get("cookie")))
         except NotSignedIn:
@@ -288,6 +291,38 @@ async def test_a_deleted_person_s_cached_session_is_refused_at_once(
             await forget.on_tenants_event(deleted("user", user_id=GONE))
     else:
         await forget.on_tenants_event(deleted("user", user_id=GONE))
+    with pytest.raises(NotSignedIn):
+        await rights.session(cookie)
+
+
+@pytest.mark.parametrize("tenants_answer", [True, False])
+async def test_a_session_reply_landing_during_the_forgetting_is_not_kept(
+    pool: asyncpg.Pool, tmp_path: Path, tenants_answer: bool
+) -> None:
+    """A session lookup that read the row before the delete committed answers after the early
+    drop: the handler drops the person again at its end, tenants down or not (#1569)."""
+    async with pool.acquire() as conn:
+        await seed_person(conn, GONE, None)
+    now = datetime.now(UTC)
+    await PgAuthStore(pool).create_session(digest("live"), GONE, now, now + timedelta(hours=1))
+    cookie = "lanstage_session=live"
+    auth = Auth(PgAuthStore(pool), Bus(MemoryStreamStore(), "admin"), None, None)
+    before_delete = await auth.session_body("live")
+    forget, _, rights = forgetter(pool, tmp_path, [], stale=[before_delete])
+
+    async def reply_lands() -> list[str]:
+        assert await auth.user(GONE) is None  # the account is deleted and dropped by now
+        assert (await rights.session(cookie)).user_id == GONE  # the late reply is cached
+        if not tenants_answer:
+            raise httpx.ConnectError("tenants did not answer")
+        return []
+
+    forget.events = reply_lands
+    if tenants_answer:
+        await forget.on_tenants_event(deleted("user", user_id=GONE))
+    else:
+        with pytest.raises(httpx.ConnectError):
+            await forget.on_tenants_event(deleted("user", user_id=GONE))
     with pytest.raises(NotSignedIn):
         await rights.session(cookie)
 
