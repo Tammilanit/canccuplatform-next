@@ -22,7 +22,7 @@ let w: World;
 
 const jpeg = () =>
   sharp({ create: { width: 80, height: 60, channels: 3, background: "#336699" } })
-    .withMetadata({ exif: { IFD0: { Copyright: "secret place" } } })
+    .withExif({ IFD0: { Copyright: "secret place" } })
     .jpeg()
     .toBuffer();
 

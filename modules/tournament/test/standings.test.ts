@@ -226,7 +226,7 @@ describe.skipIf(!DATABASE_URL)("standings and the final", () => {
     const jpeg = await sharp({
       create: { width: 64, height: 48, channels: 3, background: "#3ddcff" },
     })
-      .withMetadata({ exif: { IFD0: { Copyright: "Demo" } } })
+      .withExif({ IFD0: { Copyright: "Demo" } })
       .jpeg()
       .toBuffer();
     const put = await w.app.inject({
