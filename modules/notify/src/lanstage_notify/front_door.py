@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 
-from lanstage_kit import AdminUnavailable, InfoPagesClosed, KitError, check_info_access, ui
+from lanstage_kit import InfoPagesClosed, KitError, check_info_access, ui
 from lanstage_kit.access import TenantContext
 from lanstage_kit.rights import Session
 from lanstage_kit.web_security import event_page_csp, new_nonce
@@ -20,17 +20,23 @@ from starlette.responses import HTMLResponse, Response
 from starlette.routing import Route
 
 from . import front_door_views as views
-from .access import client_ip, is_member, session_of, tenant_of
+from .access import client_ip, is_member, tenant_of
 from .deps import deps
+from .hub_frame import hub_bar, viewer
 from .web import CSS, event_of
 
 PRIVACY = "/notify/privacy"
 
 
 def _page(
-    request: Request, title: str, card: str, event: ui.EventInfo | None, status: int
+    request: Request,
+    title: str,
+    card: str,
+    event: ui.EventInfo | None,
+    status: int,
+    bar: str = "",
 ) -> HTMLResponse:
-    doc = ui.front_page(title, card, event=event, css=CSS, surface="hub", privacy=PRIVACY)
+    doc = ui.front_page(title, card, event=event, css=CSS, surface="hub", privacy=PRIVACY, bar=bar)
     response = HTMLResponse(doc, status_code=status)
     # As the check-in's: never framed, so nobody lays a look-alike over its way in.
     host = (request.url.hostname or "").lower()
@@ -38,14 +44,6 @@ def _page(
     # Now and next move, and a session changes the page: a cached copy would be stale or another's.
     response.headers["cache-control"] = "no-store"
     return response
-
-
-async def _session(request: Request) -> Session | None:
-    """A public page outlives admin: with admin down the visitor reads it as a guest."""
-    try:
-        return await session_of(request)
-    except AdminUnavailable:
-        return None
 
 
 def _visible(request: Request, ctx: TenantContext, member: bool) -> bool:
@@ -56,12 +54,14 @@ def _visible(request: Request, ctx: TenantContext, member: bool) -> bool:
     return True
 
 
-async def _card(request: Request, ctx: TenantContext, session: Session | None) -> str:
+async def _card(request: Request, ctx: TenantContext, session: Session | None) -> tuple[str, bool]:
+    """The card, and whether the event's pages are open to this visitor: a page that says they
+    are not draws no menu either, as every entry in it would lead to the same refusal."""
     member = session is not None and is_member(session.user_id)
     if ctx["status"] == "draft" and not member:
-        return views.not_open()
+        return views.not_open(), False
     if not _visible(request, ctx, member):
-        return views.closed(ctx["info_page_mode"])
+        return views.closed(ctx["info_page_mode"]), False
     parts = [views.draft_notice()] if ctx["status"] == "draft" else []
     if ctx["status"] == "archived":
         parts.append(views.ended())
@@ -82,18 +82,20 @@ async def _card(request: Request, ctx: TenantContext, session: Session | None) -
             views.now_next(now, ctx["time_zone"], d.now()),
         ]
     parts.append(views.links(ctx["flags"]))
-    return "".join(parts)
+    return "".join(parts), True
 
 
 async def show(request: Request) -> Response:
     ctx = tenant_of(request)
-    session = await _session(request)
-    card = await _card(request, ctx, session) + views.crew(session is not None)
+    session = await viewer(request)
+    card, open_ = await _card(request, ctx, session)
+    card += views.crew(session is not None)
     event = await event_of(request)
     # Tenants names a draft only to its members; a guest's nameless poster would stand empty, so
     # the platform's stands in, as on a front door no event claims (#708).
     poster = event if event is not None and event.name else None
-    return _page(request, "Welcome", card, poster, 200)
+    bar = hub_bar(request, current="now", back="/", session=session, event=event) if open_ else ""
+    return _page(request, "Welcome", card, poster, 200, bar)
 
 
 async def error_page(request: Request, exc: KitError) -> HTMLResponse:

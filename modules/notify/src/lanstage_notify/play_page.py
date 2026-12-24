@@ -16,6 +16,7 @@ from starlette.routing import Route
 from . import play_views as views
 from .access import tenant_of
 from .deps import deps
+from .hub_frame import hub_bar, viewer
 from .web import CSS, event_of
 
 PRIVACY = "/notify/privacy"
@@ -42,9 +43,11 @@ async def show(request: Request) -> Response:
             if state == "down"
             else views.signed_out()
         )
-    doc = ui.front_page(
-        "Play", card, event=await event_of(request), css=CSS, surface="hub", privacy=PRIVACY
+    event = await event_of(request)
+    bar = hub_bar(
+        request, current="play", back="/notify/play", session=await viewer(request), event=event
     )
+    doc = ui.front_page("Play", card, event=event, css=CSS, surface="hub", privacy=PRIVACY, bar=bar)
     response = HTMLResponse(doc)
     host = (request.url.hostname or "").lower()
     response.headers["content-security-policy"] = event_page_csp(new_nonce(), host, page="sign_in")

@@ -2,14 +2,13 @@
 the same markup (tests/test_ui_hub.py holds both to packages/ui's test/hub-bar-cases.json).
 
 Both draw from packages/ui's src/hub-bar.json, the one file of the menu's entries, their order,
-icons and words: kit-py keeps no copy. It reads the file where the repo has it beside this
-package, or where `LANSTAGE_HUB_BAR` names it (a module's image copies it there, as it copies
-ui.css), on first use only, so a module that draws no hub page needs no file."""
+icons and words: kit-py keeps no copy. A module that draws hub pages finds the file as it finds
+ui.css (its image copies both and names them, its source sits beside them in the repo) and hands
+the path to `hub_spec`; read on first use only, so a module that draws no hub page needs none."""
 
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
@@ -21,15 +20,14 @@ from .ui_base import LOGO_URL, Viewer, esc, icon, menu_for
 SHEET = "lanstage-hubmore"
 
 
-def _path() -> Path:
-    given = os.environ.get("LANSTAGE_HUB_BAR")
-    return Path(given) if given else Path(__file__).resolve().parents[3] / "ui/src/hub-bar.json"
+# Where an editable kit sits in the repo: its own tests and a dev server read the file here.
+REPO_FILE = Path(__file__).resolve().parents[3] / "ui/src/hub-bar.json"
 
 
 @cache
-def hub_spec() -> dict[str, Any]:
-    """The menu's entries as packages/ui's src/hub-bar.json holds them."""
-    spec: dict[str, Any] = json.loads(_path().read_text(encoding="utf-8"))
+def hub_spec(path: Path = REPO_FILE) -> dict[str, Any]:
+    """The menu's entries as packages/ui's src/hub-bar.json at `path` holds them."""
+    spec: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return spec
 
 
