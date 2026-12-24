@@ -84,6 +84,19 @@ async def test_a_crew_item_takes_no_star_and_no_promise(page_env: Env) -> None:
     assert "lanstage-sched__star" not in t and "We tell you" not in t
 
 
+async def test_a_crew_item_next_still_stands_beside_the_list(page_env: Env) -> None:
+    """The agenda hands crew items to whoever may read them; with nothing running, the next of
+    them stands beside the list on a PC and is marked, starless (#1575's review)."""
+    crew = item("it_crew", "Crew briefing", "2026-11-20T18:00:00Z", None, visibility="crew")
+    show = item("it_show", "Show", "2026-11-20T19:00:00Z", None)
+    page_env.hub.schedule = {"state": "ok", "items": [crew, show], "kinds": KINDS}
+    r = await get(page_env, "/schedule?day=2026-11-20", user="u_a")
+    assert 'aria-current="true"' in row(r, "it_crew")
+    assert 'aria-current="true"' not in row(r, "it_show")
+    aside = card(r)
+    assert "Crew briefing" in aside and "lanstage-sched__star" not in aside
+
+
 async def test_the_stars_post_makes_the_apis_checks(env: Env) -> None:
     """No `schedule` topic with a personal part, or the agenda off: the post stores nothing."""
     env.hub.schedule = {"state": "ok", "items": ITEMS, "kinds": KINDS}

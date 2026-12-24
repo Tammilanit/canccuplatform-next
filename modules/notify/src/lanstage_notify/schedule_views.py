@@ -354,7 +354,12 @@ def page(seen: Seen, day: str | None, kind: str | None, item_id: str | None) -> 
 def _beside(seen: Seen, day: str | None, kind: str | None) -> dict[str, Any] | None:
     on_day = [i for i in _shown(seen, day, kind) if i.get("status") == "scheduled"]
     now = [i for i in on_day if running(i, seen.now) and i.get("kind") != "quiet_hours"]
-    ahead = [i for i in on_day if followable(i, seen.now)]
+    # Not `followable`: a crew item the reader may see stands here too, only without a star.
+    ahead = [
+        i
+        for i in on_day
+        if i.get("kind") != "quiet_hours" and (start := _at(i, "starts_at")) and start > seen.now
+    ]
     first = now or ahead
     return first[0] if first else None
 
