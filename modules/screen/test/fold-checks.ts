@@ -8,8 +8,10 @@
  *   card is the next item.
  * - Playing now: every game named is drawn or counted, "+N more games" counts the games the server
  *   never listed too, and the folded line names only folded games.
+ * - A paged list (#1568): checked on every page it turns; every row drawn on one of them or
+ *   counted, and "+N more" counts the rows no page draws.
  */
-export type Kind = "agenda" | "playing";
+export type Kind = "agenda" | "playing" | "paged";
 
 interface Input {
   kind: Kind;
@@ -170,6 +172,53 @@ export async function drawAndCheck({ kind, id, nowMs, cases }: Input): Promise<s
     return out;
   }
 
+  /** A page is held 8 s at the default pace (fit-engine.ts, PAGE_MS; times.ts). */
+  const PAGE_MS = 8000;
+
+  /** Each page's problems, and the rows that no page draws, against the "+N more" count. */
+  function paged(screen: ScreenLike, expect: Record<string, unknown>): string[] {
+    const out: string[] = [];
+    const names = expect.names as string[];
+    const seen = new Set<string>();
+    const said: number[] = [];
+    const first = boxOf();
+    const pages = Number(first?.dataset.fitPages ?? 1);
+    for (let p = 0; p < pages; p++) {
+      if (p > 0) {
+        w.lanstageNow = nowMs + p * PAGE_MS;
+        settle(screen);
+      }
+      const box = boxOf();
+      if (box === null) return [...out, `page ${String(p + 1)}: no box drawn`];
+      out.push(...placed(box).map((x) => `page ${String(p + 1)} of ${String(pages)}: ${x}`));
+      for (const row of box.querySelectorAll(`.lanstage-widget__body > .${ROW}:not(.${ROW}--more)`))
+        // prettier-ignore
+        if (shown(row)) seen.add(nameOf(row));
+      const more = counts(box, /^\+(\d+) more$/);
+      if (more.length > 1)
+        out.push(`page ${String(p + 1)}: ${String(more.length)} "+N more" lines`);
+      said.push(...more);
+    }
+    const unseen = names.filter((n) => !seen.has(n));
+    const total = said.reduce((a, b) => a + b, 0);
+    if (total !== unseen.length)
+      out.push(`counts +${String(total)} for ${String(unseen.length)} rows no page of ${String(pages)} draws [${unseen.slice(0, 4).join(", ")}${unseen.length > 4 ? ", …" : ""}]`); // prettier-ignore
+    return out;
+  }
+
+  /** The entrances and fades ended, as on a screen a moment later. */
+  function settle(screen: ScreenLike): void {
+    // The fits measure the boxes at rest, and a tick can start a fade of its own.
+    for (let i = 0; i < 2; i++) {
+      screen.tick();
+      for (const a of document.getAnimations())
+        if (a.playState === "running" && Number.isFinite(a.effect?.getTiming().iterations))
+          a.finish();
+    }
+  }
+
+  let boxOf = (): HTMLElement | null => null;
+
   const found: string[] = [];
   for (const c of cases) {
     w.lanstageNow = nowMs;
@@ -181,23 +230,24 @@ export async function drawAndCheck({ kind, id, nowMs, cases }: Input): Promise<s
     await document.fonts.ready;
     // The slot's fade starts once its media are ready (slots.ts, enterSlot), a task later.
     await new Promise((resolve) => setTimeout(resolve, 0));
-    // The entrances and fades ended, as on a screen a moment later: the fits measure the boxes at
-    // rest, and a tick can start a fade of its own.
-    for (let i = 0; i < 2; i++) {
-      screen.tick();
-      for (const a of document.getAnimations())
-        if (a.playState === "running" && Number.isFinite(a.effect?.getTiming().iterations))
-          a.finish();
-    }
-    const region = document.querySelector(`.lanstage-region--${id}`);
-    const box =
-      region?.querySelector<HTMLElement>(":scope > .lanstage-widget.lanstage-is-active") ??
-      region?.querySelector<HTMLElement>(":scope > .lanstage-widget");
-    if (box === null || box === undefined) {
+    settle(screen);
+    boxOf = () => {
+      const region = document.querySelector(`.lanstage-region--${id}`);
+      return (
+        region?.querySelector<HTMLElement>(":scope > .lanstage-widget.lanstage-is-active") ??
+        region?.querySelector<HTMLElement>(":scope > .lanstage-widget") ??
+        null
+      );
+    };
+    const box = boxOf();
+    if (box === null) {
       found.push(`${c.key}: no box drawn`);
       continue;
     }
-    const problems = [...placed(box), ...(kind === "agenda" ? agenda(box, c.expect) : playing(box, c.expect))]; // prettier-ignore
+    const problems =
+      kind === "paged"
+        ? paged(screen, c.expect)
+        : [...placed(box), ...(kind === "agenda" ? agenda(box, c.expect) : playing(box, c.expect))]; // prettier-ignore
     found.push(...problems.map((p) => `${c.key}: ${p}`));
   }
   return found;
