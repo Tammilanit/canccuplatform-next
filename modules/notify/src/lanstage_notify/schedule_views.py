@@ -25,6 +25,8 @@ STAR = (
     '<path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/>'
     "</svg>"
 )
+TOLD = ("public", "attendees")
+"""The visibilities the `schedule` topic's triggers tell about."""
 Viewer = Literal["member", "guest", "outsider"]
 """`outsider`: signed in, and not a member of the event (access.is_member says no)."""
 
@@ -78,12 +80,14 @@ def passed(item: dict[str, Any], now: datetime) -> bool:
 
 
 def followable(item: dict[str, Any], now: datetime) -> bool:
-    """A star for what is still ahead: not started, not cancelled, and not quiet hours, which the
-    `schedule` topic never tells about (contracts/notify.md, Topics and sources)."""
+    """A star for what is still ahead: not started, not cancelled, and neither quiet hours nor a
+    crew item, which the `schedule` topic never tells about (contracts/notify.md, Topics and
+    sources)."""
     start = _at(item, "starts_at")
     return (
         item.get("status") == "scheduled"
         and item.get("kind") != "quiet_hours"
+        and item.get("visibility") in TOLD
         and start is not None
         and start > now
     )
@@ -126,7 +130,8 @@ def _line(item: dict[str, Any], seen: Seen) -> str:
     if end and (running(item, seen.now) or item.get("kind") == "quiet_hours"):
         parts.append(f"until {ui.time_label(end, seen.zone)}")
     if item.get("delay_minutes") and item.get("status") != "cancelled":
-        parts.append(f"was {ui.time_label(item['planned_starts_at'], seen.zone)}")
+        # A no-break space: on a phone "was" never ends a line apart from its time.
+        parts.append(f"was\u00a0{ui.time_label(item['planned_starts_at'], seen.zone)}")
     text = " · ".join(parts)
     return text[:1].upper() + text[1:]
 
@@ -201,9 +206,9 @@ def _switch(listed: list[str], day: str, kind: str | None) -> str:
 def _filters(seen: Seen, day: str, kind: str | None) -> str:
     used = {str(i["kind"]) for i in seen.items if i.get("kind") and i.get("kind") != "quiet_hours"}
     named = sorted(((k, seen.kinds.get(k, k)) for k in used), key=lambda kn: kn[1].lower())
-    chips: list[tuple[str | None, str]] = [(None, "All"), *named]
-    if seen.viewer == "member":
-        chips.append((FOLLOWED, "Followed"))
+    # Followed right after All, as drawn: at the end it would sit outside a phone's view.
+    mine = [(FOLLOWED, "Followed")] if seen.viewer == "member" else []
+    chips: list[tuple[str | None, str]] = [(None, "All"), *mine, *named]
     out = []
     for key, label in chips:
         current = ' aria-current="page"' if key == kind else ""
@@ -349,7 +354,12 @@ def page(seen: Seen, day: str | None, kind: str | None, item_id: str | None) -> 
 def _beside(seen: Seen, day: str | None, kind: str | None) -> dict[str, Any] | None:
     on_day = [i for i in _shown(seen, day, kind) if i.get("status") == "scheduled"]
     now = [i for i in on_day if running(i, seen.now) and i.get("kind") != "quiet_hours"]
-    ahead = [i for i in on_day if followable(i, seen.now)]
+    # Not `followable`: a crew item the reader may see stands here too, only without a star.
+    ahead = [
+        i
+        for i in on_day
+        if i.get("kind") != "quiet_hours" and (start := _at(i, "starts_at")) and start > seen.now
+    ]
     first = now or ahead
     return first[0] if first else None
 
