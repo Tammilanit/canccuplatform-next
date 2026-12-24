@@ -279,6 +279,7 @@ _STATIC_TYPES = {
     "schedule.css": "text/css",
     "schedule.js": "text/javascript",
     "news.css": "text/css",
+    "alerts.css": "text/css",
     "alerts.js": "text/javascript",
 }
 

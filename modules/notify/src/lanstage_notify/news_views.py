@@ -152,6 +152,7 @@ def _prefs(seen: Seen) -> str:
         cap=seen.cap,
         quiet=seen.quiet,
         signed_in=seen.signed_in,
+        topics=words(seen.groups),
     )
     return (
         '<section class="lanstage-news__prefs" aria-labelledby="lanstage-news-prefs">'
@@ -205,6 +206,16 @@ def _discord(seen: Seen) -> str:
         '<p class="lanstage-news__line">The event\'s Discord bot sends these to you too.</p>'
         f'<ul class="lanstage-news__rows" data-discord>{"".join(rows)}</ul>'
     )
+
+
+def words(found: list[Group]) -> dict[str, str]:
+    """Each topic's words on this page, by topic key: a personal-only topic's are Your own
+    things'."""
+    out: dict[str, str] = {}
+    for g in found:
+        for topic in g.topics:
+            out.setdefault(topic, g.name)
+    return out
 
 
 def page(seen: Seen) -> str:

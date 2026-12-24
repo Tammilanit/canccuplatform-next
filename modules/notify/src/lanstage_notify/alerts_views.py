@@ -6,6 +6,7 @@ state that fits, so a page without the script offers nothing that cannot work.""
 
 from __future__ import annotations
 
+import json
 from typing import Literal
 
 from lanstage_kit import ui
@@ -15,15 +16,25 @@ Where = Literal["now", "news"]
 SCRIPT = '<script src="/notify/static/alerts.js" defer></script>'
 
 
-def card(where: Where, *, event_name: str, cap: int, quiet: bool, signed_in: bool) -> str:
-    """The card, and on Now the question it opens. `quiet`: the event has quiet hours, so the
-    question can promise quiet at night."""
+def card(
+    where: Where,
+    *,
+    event_name: str,
+    cap: int,
+    quiet: bool,
+    signed_in: bool,
+    topics: dict[str, str],
+) -> str:
+    """The card and the question it opens. `quiet`: the event has quiet hours, so the question
+    can promise quiet at night. `event_name` and `topics` (each topic's words on the bell page)
+    are what the worker shows when a push's details cannot load (E6 A): alerts.js keeps them."""
     night = ", and quiet at night" if quiet else ""
     title = "Know when plans change" if where == "now" else "Alerts on this device"
     line = "Delays and crew messages, on this phone" if where == "now" else "Off on this device"
     head = (
         f'<section class="lanstage-alerts lanstage-alerts--{where}" data-alerts="{where}"'
-        f' data-signed-in="{"1" if signed_in else "0"}" hidden>'
+        f' data-signed-in="{"1" if signed_in else "0"}" data-event="{esc(event_name)}"'
+        f' data-topics="{esc(json.dumps(topics, separators=(",", ":")))}" hidden>'
         f'{ui.icon("bell")}<div class="lanstage-alerts__text">'
         f'<h2 class="lanstage-alerts__title" data-alerts-title>{esc(title)}</h2>'
         f'<p class="lanstage-alerts__line" data-alerts-line>{esc(line)}</p></div>'
@@ -32,7 +43,9 @@ def card(where: Where, *, event_name: str, cap: int, quiet: bool, signed_in: boo
         '<button class="lanstage-button lanstage-button--secondary lanstage-alerts__go"'
         ' type="button" data-alerts-off hidden>Turn off</button>'
         '<button class="lanstage-button lanstage-button--secondary lanstage-alerts__go"'
-        ' type="button" data-alerts-copy hidden>Copy link</button></section>'
+        ' type="button" data-alerts-copy hidden>Copy link</button>'
+        '<button class="lanstage-alerts__later" type="button" data-alerts-later hidden>'
+        "Not now</button></section>"
     )
     sheet = (
         '<dialog class="lanstage-alerts-sheet" data-alerts-sheet'

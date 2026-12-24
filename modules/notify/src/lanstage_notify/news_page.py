@@ -19,6 +19,7 @@ from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
 
 from . import alerts_views, delivery, inbox, people
+from . import quiet as quiet_mod
 from . import front_door_views as door
 from . import news_views as views
 from .access import client_ip, is_member, tenant_ctx, tenant_of
@@ -27,7 +28,7 @@ from .hub_frame import hub_bar, viewer
 from .subscriptions import by_token, offered, switches
 from .web import BASE, CSS, event_of
 
-STYLES = (*CSS, f"{BASE}/static/news.css")
+STYLES = (*CSS, f"{BASE}/static/alerts.css", f"{BASE}/static/news.css")
 
 
 def _visible(request: Request, ctx: TenantContext, member: bool) -> bool:
@@ -36,17 +37,6 @@ def _visible(request: Request, ctx: TenantContext, member: bool) -> bool:
     except InfoPagesClosed:
         return False
     return True
-
-
-async def quiet_hours(conn: Any, now: Any) -> tuple[Any, Any] | None:
-    """The quiet hours running now, else the next: what the line and the question promise."""
-    row = await conn.fetchrow(
-        "SELECT starts_at, ends_at FROM notify_quiet_hours WHERE status = 'scheduled'"
-        " AND visibility IN ('public', 'attendees') AND ends_at > $1"
-        " ORDER BY starts_at LIMIT 1",
-        now,
-    )
-    return (row["starts_at"], row["ends_at"]) if row is not None else None
 
 
 async def _marks(conn: Any, ids: list[str], sub: Any, user: str | None) -> dict[str, str]:
@@ -81,7 +71,7 @@ async def seen(
         audiences = ["public", "attendees"] if member else ["public"]
         news = await inbox.fetch(conn, d.now(), None, audiences, user)
         marks = await _marks(conn, [r["id"] for r in news], sub, user)
-        quiet = await quiet_hours(conn, d.now())
+        quiet = await quiet_mod.upcoming(conn, d.now())
         stored = sub["preferences"] if sub is not None else "{}"
         prefs = switches(json.loads(stored), found, user=user is not None)
         person = await people.one(conn, user) if member and user else None

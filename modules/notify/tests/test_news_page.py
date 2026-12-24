@@ -5,11 +5,14 @@ this browser's subscription by its token (alerts.js reads the page again with it
 
 from __future__ import annotations
 
+import os
 import re
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
-from conftest import Env, at
+import pytest
+from conftest import NOW, Env, at
 from topics import play, reminder, schedule
 
 
@@ -190,3 +193,61 @@ async def test_a_closed_event_shows_a_guest_nothing(env: Env) -> None:
     env.contexts["ev-a"]["info_page_mode"] = "sign_in"
     html = (await page(env)).text
     assert "Dinner at" not in html and "lanstage-hubbar" not in html
+
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+"""The bell page and the question as drawn here, which theming's news-themes.browser.test.ts lays
+out in each demo theme: rewrite them with LANSTAGE_WRITE_FIXTURES=1 when the views change."""
+# The drawings' made-up news (bell-390, bell-1280): topic, part, title, body, minutes before NOW.
+DRAWN = [
+    ("tournament", "personal", "Your match is at 20:40", "Go to the stage by 20:35", 1),
+    ("announcements", "event", "Pizza is here!", "From the crew", 3),
+    ("schedule", "event", "Cup semis moved to 21:15", "15 minutes later", 25),
+    ("game", "personal", "Space Pilots is hot", "9 people playing right now", 44),
+    ("food", "event", "Pizza order is open", "Closes 20:45", 70),
+]
+
+
+async def drawn_news(env: Env) -> None:
+    async with env.db.tenant("ev-a") as conn:
+        for i, (topic, part, title, body, ago) in enumerate(DRAWN):
+            await conn.execute(
+                "INSERT INTO notify_notifications (id, topic, part, audience, user_id, title,"
+                " body, url, channels, source_event_id, created_at, expires_at)"
+                " VALUES ($1, $2, $3, $4, $5, $6, $7, $8, '{push}', $1, $9, $10)",
+                f"n{i}",
+                topic,
+                part,
+                "personal" if part == "personal" else "public",
+                "u_a" if part == "personal" else None,
+                title,
+                body,
+                "/notify/schedule/it_semis" if topic == "schedule" else None,
+                NOW - timedelta(minutes=ago),
+                NOW + timedelta(hours=2),
+            )
+
+
+@pytest.mark.parametrize("name", ["news-member.html", "news-guest.html", "alerts-ask.html"])
+async def test_the_fixtures_are_the_pages_as_drawn(env: Env, name: str) -> None:
+    await topics(env)
+    await drawn_news(env)
+    member = env.rights.sign_in("u_a")
+    sub = (await env.subscribe("u1", member)).json()
+    env.contexts["ev-a"]["time_zone"] = "Europe/Helsinki"
+    if name == "alerts-ask.html":
+        async with env.client() as c:
+            r = await c.get("/")
+        found = re.search(r'<section class="lanstage-alerts.*?</dialog>', r.text, re.S)
+    else:
+        headers = {**member, **bearer(sub["subscription_token"])} if "member" in name else {}
+        r = await page(env, headers)
+        found = re.search(r'<main class="lanstage-news-page">.*</main>', r.text, re.S)
+    assert found is not None
+    # Ids that change with every run are no part of the look.
+    drawn = re.sub(r'(data-subscription|data-device)="[^"]*"', r'\1="x"', found.group(0))
+    drawn = re.sub(r"/devices/[^/]+/remove", "/devices/x/remove", drawn) + "\n"
+    drawn = re.sub(r"lanstage-news-\d+", "lanstage-news-n", drawn)
+    if os.environ.get("LANSTAGE_WRITE_FIXTURES") == "1":
+        (FIXTURES / name).write_text(drawn, encoding="utf-8")
+    assert (FIXTURES / name).read_text(encoding="utf-8") == drawn
