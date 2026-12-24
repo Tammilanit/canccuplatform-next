@@ -129,6 +129,12 @@ async function open(o: Options = {}): Promise<{ tab: Page; ctx: BrowserContext; 
 
 const card = (tab: Page) => tab.locator("[data-alerts]");
 const held = (tab: Page) => tab.evaluate(() => localStorage.getItem("lanstage-alerts"));
+/** The subscription as the worker reads it (sw.js), or null. */
+const kept = (tab: Page) =>
+  tab.evaluate(async () => {
+    const answer = await (await caches.open("lanstage-alerts")).match("/notify/alerts-subscription");
+    return answer ? ((await answer.json()) as unknown) : null;
+  });
 
 describe.skipIf(browser === undefined)("Notify's alerts.js", { timeout: 60_000 }, () => {
   afterAll(async () => {
@@ -166,7 +172,11 @@ describe.skipIf(browser === undefined)("Notify's alerts.js", { timeout: 60_000 }
       const made = seen.find((s) => s.path === "/api/notify/subscriptions");
       expect(made?.body).toEqual({ push: { endpoint: "https://push.example.test/b1", keys: { p256dh: "p", auth: "a" } } }); // prettier-ignore
       expect(made?.auth).toBeUndefined();
-      expect(await card(tab).isVisible()).toBe(false);
+      // The card hides after the token is stored and the words are kept: poll, not one read.
+      await expect.poll(() => card(tab).isVisible()).toBe(false);
+      // The worker moves the subscription when the browser rotates it (#1578): it reads id and
+      // token here, as it cannot read the page's own storage.
+      await expect.poll(() => kept(tab)).toEqual({ id: "s_new", token: "t_new" });
       // The worker's words for a push whose details cannot load (E6 A).
       const words: unknown = await tab.evaluate(async () => {
         const kept = await (await caches.open("lanstage-alerts")).match("/notify/alerts-texts");
@@ -234,11 +244,14 @@ describe.skipIf(browser === undefined)("Notify's alerts.js", { timeout: 60_000 }
     const wrong = await open({ signedIn: true, permission: "granted", held: guest, claim: 404 });
     try {
       await expect.poll(() => held(wrong.tab)).toBeNull();
+      await expect.poll(() => kept(wrong.tab)).toBeNull();
     } finally {
       await wrong.ctx.close();
     }
     const out = await open({ permission: "granted", held: guest });
     try {
+      // A browser that turned alerts on before the worker read them here gets them kept too.
+      await expect.poll(() => kept(out.tab)).toEqual({ id: "s_old", token: "t_old" });
       await out.tab.waitForTimeout(200);
       expect(out.seen.filter((s) => s.path.endsWith("/claim"))).toEqual([]);
     } finally {
