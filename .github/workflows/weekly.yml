@@ -17,6 +17,7 @@ on:
       - .github/scripts/gh.mjs
       - .github/scripts/screenshot-compare.mjs
       - .github/scripts/weekly-rerun.mjs
+      - .github/scripts/weekly-shards.mjs
       - .github/scripts/mutation-score.mjs
       - .github/actions/demo-stack-up/**
       - scripts/demo-screenshots-pages.mjs
@@ -166,42 +167,64 @@ jobs:
           path: compose.log
           retention-days: 30
 
-  # Whether a pull request takes the screens below: only when it changes the comparison itself
-  # (.github/scripts/weekly-scope.mjs, #861); its demo-stack shots cover the screenshot scripts
-  # and the screen stack tests. The merge commit's first parent is the base it merges into.
+  # The screens' jobs below, one per demo-stack shard and side (.github/scripts/weekly-shards.mjs,
+  # #1550): on one stack the book outgrew its 90 minutes. Each side's shards come from this
+  # commit's planner, the base's with --known-at its step tag, whose scripts refuse a group added
+  # since (#838): the base takes the groups they know, and the summary names the rest, whose head
+  # shots screen-diff lists as added. On Sunday and by hand the shards are the book's, as the
+  # demo stack's by-hand book run takes them. A pull request takes screens only when it changes the
+  # comparison itself (.github/scripts/weekly-scope.mjs, #861); its demo-stack shots cover the
+  # screenshot scripts and the screen stack tests. Then it takes only the shards and shots its
+  # changes affect, as its demo-stack run does (#835). The merge commit's first parent is its base.
   scope:
     name: scope
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     outputs:
-      screens: ${{ steps.scope.outputs.screens }}
+      screens: ${{ steps.shards.outputs.screens }}
+      shards: ${{ steps.shards.outputs.shards }}
+      tag: ${{ steps.shards.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Does this pull request change the weekly comparison?
         id: scope
+        if: github.event_name == 'pull_request'
         run: node .github/scripts/weekly-scope.mjs --base HEAD^1 | tee -a "$GITHUB_OUTPUT"
+      - name: The screens' shards, for each side
+        id: shards
+        if: github.event_name != 'pull_request' || steps.scope.outputs.screens == 'true'
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          tag=$(git tag -l 'step-*' | sort -V | tail -n1)
+          test -n "$tag" || { echo "::error::no step-<n> tag to compare with"; exit 1; }
+          echo "tag=$tag" | tee -a "$GITHUB_OUTPUT"
+          args=(--event workflow_dispatch --book)
+          if [ "$EVENT" = pull_request ]; then args=(--event pull_request --base HEAD^1); fi
+          node scripts/demo-stack-plan.mjs "${args[@]}" --summary "$GITHUB_STEP_SUMMARY" > "$RUNNER_TEMP/head.plan"
+          node scripts/demo-stack-plan.mjs "${args[@]}" --known-at "$tag" --summary "$GITHUB_STEP_SUMMARY" > "$RUNNER_TEMP/base.plan"
+          node .github/scripts/weekly-shards.mjs --event "$EVENT" --head "$RUNNER_TEMP/head.plan" --base "$RUNNER_TEMP/base.plan" \
+            | tee -a "$GITHUB_OUTPUT"
 
-  # Every screenshot, once at the last step tag and once at this commit, each on a stack of its own
-  # version; screen-diff compares them. On Sunday this commit takes the screenshot book (every view
-  # in every theme, the strips, portrait and one 4K shot per layout); a pull request that changes
-  # the comparison takes only the shots its changes affect, as its demo-stack run does (#835), and
-  # the tag's own scripts know only the groups. A scheduled or by-hand run skips the scope, and
-  # !cancelled() runs the screens all the same.
+  # Every screenshot, once at the last step tag and once at this commit, each shard on a stack of
+  # its own version; screen-diff compares them. On Sunday this commit takes the screenshot book
+  # (every view in every theme, the strips, portrait and one 4K shot per layout) and the tag every
+  # shot its scripts take; a pull request takes its plan's choice. The book's shards ran 25 minutes
+  # or less on the demo stack, so 45 leaves room and a hang still ends early.
   screens:
-    name: screens (${{ matrix.side }})
+    name: screens (${{ matrix.side }} ${{ matrix.shard }})
     needs: scope
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.scope.outputs.screens == 'true') }}
+    if: ${{ !cancelled() && needs.scope.outputs.screens == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        side: [base, head]
+        include: ${{ fromJSON(needs.scope.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -210,38 +233,21 @@ jobs:
         if: github.event_name == 'pull_request'
         with:
           node-version: 22
-      - name: The last step tag, for the base
-        if: matrix.side == 'base'
-        run: |
-          tag=$(git tag -l 'step-*' | sort -V | tail -n1)
-          test -n "$tag" || { echo "::error::no step-<n> tag to compare with"; exit 1; }
-          echo "$tag" > "$RUNNER_TEMP/tag"
-      # From this commit's planner, before the base side checks out the tag. A pull request's
-      # checkout is its merge commit, whose first parent is its base. The tag's scripts refuse a
-      # group added since (#838): the base takes the groups they know, and the summary names the
-      # rest, whose head shots screen-diff lists as added.
-      - name: The shots a pull request's changes affect
-        id: plan
-        if: github.event_name == 'pull_request'
-        env:
-          SIDE: ${{ matrix.side }}
-        run: |
-          known=()
-          if [ "$SIDE" = base ]; then known=(--known-at "$(cat "$RUNNER_TEMP/tag")"); fi
-          node scripts/demo-stack-plan.mjs --event pull_request --base HEAD^1 "${known[@]}" --summary "$GITHUB_STEP_SUMMARY" | tee -a "$GITHUB_OUTPUT"
       - name: The base's tag checked out
         if: matrix.side == 'base'
-        run: git checkout -q "$(cat "$RUNNER_TEMP/tag")"
+        env:
+          TAG: ${{ needs.scope.outputs.tag }}
+        run: git checkout -q "$TAG"
       # A pull request's rerun (#1345) starts from the attempt before: its shots and the record the
       # screenshots step left beside them. Without the artifact (expired, or that attempt never
-      # uploaded one) the plan below finds no record and the leg shoots its whole choice. Scheduled
-      # and by-hand runs always shoot the whole book; a new commit is a new run, attempt 1.
+      # uploaded one) the plan below finds no record and the shard shoots its whole choice.
+      # Scheduled and by-hand runs always shoot the whole book; a new commit is a new run, attempt 1.
       - name: The previous attempt's shots, on a rerun
         if: github.event_name == 'pull_request' && github.run_attempt != '1'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: weekly-screenshots-${{ matrix.side }}
+          name: weekly-screenshots-${{ matrix.side }}-${{ matrix.shard }}
           path: screenshots
       # This commit's planner (Node alone), run in the checked-out version, so the base asks the
       # tag's own scripts which shots its choice holds.
@@ -249,16 +255,12 @@ jobs:
         id: rerun
         if: github.event_name == 'pull_request' && github.run_attempt != '1'
         env:
-          SIDE: ${{ matrix.side }}
-          PLAN_GROUPS: ${{ steps.plan.outputs.groups }}
-          PLAN_SELECT: ${{ steps.plan.outputs.select }}
+          SHARD_GROUPS: ${{ matrix.groups }}
+          SHARD_SELECT: ${{ matrix.select }}
         run: |
-          test -n "$PLAN_GROUPS" || { echo "mode=full" | tee -a "$GITHUB_OUTPUT"; exit 0; }
           git show "$GITHUB_SHA:.github/scripts/weekly-rerun.mjs" > "$RUNNER_TEMP/weekly-rerun.mjs"
-          select=$PLAN_SELECT
-          if [ "$SIDE" = base ]; then select=; fi
           # A planner that breaks (say, a tag's wrapper that refuses an option) costs only time.
-          if ! out=$(node "$RUNNER_TEMP/weekly-rerun.mjs" --dir screenshots --groups "$PLAN_GROUPS" --select="$select" \
+          if ! out=$(node "$RUNNER_TEMP/weekly-rerun.mjs" --dir screenshots --groups "$SHARD_GROUPS" --select="$SHARD_SELECT" \
             --summary "$GITHUB_STEP_SUMMARY"); then
             echo "::warning::the rerun's plan failed: the whole choice is shot again"
             out=mode=full
@@ -277,17 +279,14 @@ jobs:
       # attempt leaves none and its rerun shoots everything.
       - name: The screenshots
         env:
-          EVENT: ${{ github.event_name }}
-          SIDE: ${{ matrix.side }}
-          PLAN_GROUPS: ${{ steps.plan.outputs.groups }}
-          PLAN_SELECT: ${{ steps.plan.outputs.select }}
+          SHARD_GROUPS: ${{ matrix.groups }}
+          SHARD_SELECT: ${{ matrix.select }}
           MODE: ${{ steps.rerun.outputs.mode }}
           RERUN_GROUPS: ${{ steps.rerun.outputs.groups }}
           RERUN_SELECT: ${{ steps.rerun.outputs.select }}
           RERUN_PNGS: ${{ steps.rerun.outputs.pngs }}
         run: |
-          groups=$PLAN_GROUPS select=$PLAN_SELECT
-          if [ "$SIDE" = base ]; then select=; fi
+          groups=$SHARD_GROUPS select=$SHARD_SELECT
           case "$MODE" in
             reuse) echo "::notice::every shot of the attempt before passed: kept, none shot again"; exit 0 ;;
             full) rm -rf screenshots ;;
@@ -296,18 +295,10 @@ jobs:
               for n in $RERUN_PNGS; do rm -f "screenshots/$n.png"; done
               groups=$RERUN_GROUPS select=$RERUN_SELECT ;;
           esac
-          args=()
-          if [ "$EVENT" = pull_request ]; then
-            test -n "$groups" || { echo "::notice::no screenshot group affected"; exit 0; }
-            read -ra flags <<< "$select"
-            args=(--groups "$groups" "${flags[@]}")
-          elif [ "$SIDE" = head ] || grep -q -- --book scripts/demo-screenshots; then
-            # The base's tag may predate these options: then it gets none, as it needs.
-            args=(--strips --book)
-          fi
+          read -ra flags <<< "$select"
           mkdir -p screenshots
           status=0
-          scripts/demo-screenshots "${args[@]}" http://127.0.0.1 screenshots 2>&1 | tee "$RUNNER_TEMP/shots-run.log" || status=$?
+          scripts/demo-screenshots --groups "$groups" "${flags[@]}" http://127.0.0.1 screenshots 2>&1 | tee "$RUNNER_TEMP/shots-run.log" || status=$?
           # A shot named again that the run did not take would leave a gap in the book.
           for n in $RERUN_PNGS; do
             if [ "$MODE" = some ] && [ ! -f "screenshots/$n.png" ]; then
@@ -320,12 +311,14 @@ jobs:
       # Even when a shot fails, so screen-diff still names the tag it compared with.
       - name: The base's tag beside its shots
         if: always() && matrix.side == 'base'
-        run: if [ -f "$RUNNER_TEMP/tag" ] && [ -d screenshots ]; then cp "$RUNNER_TEMP/tag" screenshots/base-tag.txt; fi
+        env:
+          TAG: ${{ needs.scope.outputs.tag }}
+        run: if [ -d screenshots ]; then echo "$TAG" > screenshots/base-tag.txt; fi
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: weekly-screenshots-${{ matrix.side }}
+          name: weekly-screenshots-${{ matrix.side }}-${{ matrix.shard }}
           path: screenshots/
           if-no-files-found: warn
           retention-days: 30
@@ -336,15 +329,18 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: weekly-logs-screens-${{ matrix.side }}
+          name: weekly-logs-screens-${{ matrix.side }}-${{ matrix.shard }}
           path: compose.log
           retention-days: 30
 
+  # The shards' shots merged per side. A shard cut at its limit leaves the others' shots: the diff
+  # still compares what was taken (its own failure files the issue). Each shard's shots-run.log
+  # and shots-run.status, a rerun's record, overwrite each other here; the diff reads only PNGs.
   screen-diff:
     name: screen-diff
     needs: screens
-    # always() alone would run it after screens a pull request skips, with no shots to compare.
-    if: always() && needs.screens.result != 'cancelled' && needs.screens.result != 'skipped'
+    # Not always(): that would run it after screens a pull request skips, with no shots to compare.
+    if: ${{ !cancelled() && needs.screens.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -353,11 +349,13 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@v4
         with:
-          name: weekly-screenshots-base
+          pattern: weekly-screenshots-base-*
+          merge-multiple: true
           path: base
       - uses: actions/download-artifact@v4
         with:
-          name: weekly-screenshots-head
+          pattern: weekly-screenshots-head-*
+          merge-multiple: true
           path: head
       - name: The screens that changed a lot since the last step tag
         run: |
@@ -536,11 +534,13 @@ jobs:
 
   report:
     name: report
-    needs: [soak, upgrade, screens, screen-diff, a11y, audit, mutation-ts, mutation-py, mutation-score]
+    needs: [scope, soak, upgrade, screens, screen-diff, a11y, audit, mutation-ts, mutation-py, mutation-score]
     if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       actions: read
+      # A cancelled job's annotations say whether it hit its limit (regressions.mjs, #1550).
+      checks: read
       issues: write
     steps:
       - uses: actions/checkout@v4
