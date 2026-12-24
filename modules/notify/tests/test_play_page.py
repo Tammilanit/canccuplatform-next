@@ -101,6 +101,16 @@ async def test_where_to_go_comes_first_then_my_team_and_room_then_my_sessions(en
     assert env.hub.asked_play == [(HOST, "lanstage_session=u_a")]
 
 
+async def test_play_starts_with_its_own_content_under_the_menu_not_the_poster(env: Env) -> None:
+    # The menu names the event already: the poster again pushed the urgent card half a phone
+    # screen down (PR #1565).
+    env.hub.play = member()
+    bare = '<div class="lanstage-front lanstage-front--bare"><div class="lanstage-front__card'
+    for user in (None, "u_a"):
+        text = text_of(await play(env, user))
+        assert "lanstage-poster" not in text and bare in text
+
+
 async def test_nothing_yet_says_so_and_points_to_the_sessions(env: Env) -> None:
     env.hub.play = member(
         summary={**SUMMARY, "where_to_go": None, "next": None, "registered_count": 0},

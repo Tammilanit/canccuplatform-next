@@ -113,5 +113,13 @@ def test_a_front_page_carries_the_bar_first() -> None:
     doc = ui.front_page("Play", "<p>card</p>", surface="hub", privacy="/notify/privacy", bar=bar)
     body = doc.split('<body class="lanstage-page lanstage-surface lanstage-surface--hub">')[1]
     assert body.startswith('<header class="lanstage-hubhead">')
-    tag = '<a class="lanstage-privacy-link" href="/notify/privacy">Privacy</a>'
-    assert body.endswith(f"{tag}</body></html>")
+    # Privacy is under More, so a page with the menu draws no tag of its own (PR #1565).
+    assert "lanstage-privacy-link" not in body and "lanstage-front--privacy" not in body
+    assert body.endswith("</div></div></body></html>")
+
+
+def test_a_front_page_without_its_poster_starts_with_the_card() -> None:
+    doc = ui.front_page("Play", "<p>card</p>", surface="hub", poster=False, bar=_draw())
+    assert "lanstage-poster" not in doc
+    front = '<div class="lanstage-front lanstage-front--bare"><div class="lanstage-front__card">'
+    assert f"{front}<p>card</p></div></div></body></html>" in doc

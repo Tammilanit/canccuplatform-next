@@ -251,7 +251,8 @@
   .lanstage-play__soon { color: var(--lanstage-color-accent); font-weight: 600; }
 }
 /* The Play tab (#948): one card on a phone (sheet 21); from 1100 px a desktop page (sheet 26): the
-   poster a slim band on top, the card the page's width, my matches beside my next sessions. */
+   card the page's width, my matches beside my next sessions. No poster: the hub's menu names the
+   event (#1555). */
 @layer lanstage-module {
   .lanstage-play,
   .lanstage-play__cols { display: grid; gap: 1rem; align-content: start; }
@@ -259,16 +260,11 @@
   .lanstage-play__head .lanstage-task__icon { margin: 0; }
   @media (min-width: 1100px) {
     .lanstage-front:has(.lanstage-play) {
-      /* lanstage-grid: fixed shell — the Play page at desktop width: the poster above the card */
+      /* lanstage-grid: fixed shell — the Play page at desktop width: its card across the page */
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
-      align-items: start;
-      gap: 1.5rem;
       padding: 2rem 4rem 4.5rem;
     }
-    .lanstage-front:has(.lanstage-play) .lanstage-poster__name { font-size: 2.25rem; margin-bottom: 0.25rem; }
-    .lanstage-front:has(.lanstage-play) .lanstage-poster__about { display: none; }
-    .lanstage-front:has(.lanstage-play) .lanstage-front__card { align-self: start; padding: 2rem 2.5rem; }
+    .lanstage-front:has(.lanstage-play) .lanstage-front__card { padding: 2rem 2.5rem; }
     .lanstage-play__head {
       /* lanstage-grid: fixed row — lays out one item's own parts: the Play icon beside its heading */
       grid-template-columns: auto minmax(0, 1fr);

@@ -51,7 +51,9 @@ async def test_a_guest_sees_the_poster_now_and_next_the_public_pages_and_the_cre
     assert "Pizza run" in text and "18:30" in text and "+10 min" in text
     assert '<a class="lanstage-front-door__link" href="/pizza/">' in text and "Food" in text
     assert "Crew & organisers" in text and 'href="/admin/">' in text and "Sign in" in text
-    assert '<a class="lanstage-privacy-link" href="/notify/privacy">Privacy</a></body>' in text
+    # Privacy is in the menu's More, not a tag floating over the page (PR #1565).
+    assert 'href="/notify/privacy" data-hub="privacy"' in text
+    assert "lanstage-privacy-link" not in text
     # Now and next are read as the guest reads them, on the event's hostname.
     assert env.hub.asked_now == [(HOST, None)]
 

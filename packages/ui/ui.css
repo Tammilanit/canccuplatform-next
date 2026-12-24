@@ -3162,11 +3162,29 @@
       padding-bottom: 4rem;
     }
   }
+  /* A front page without its poster (Play): the hub's menu names the event already, so the card
+     comes first, at the top, at every width. After the rules above, which it overrides. */
+  .lanstage-front--bare {
+    /* lanstage-grid: fixed shell — a front page without its poster: one column for its card */
+    grid-template-columns: minmax(0, 44rem);
+    grid-template-rows: none;
+    justify-content: center;
+    align-content: start;
+    padding: 2rem 1.5rem 3rem;
+  }
+  .lanstage-front--bare > .lanstage-front__card {
+    align-self: start;
+  }
+  @media (max-width: 1099.98px) {
+    .lanstage-front--bare {
+      padding: 1rem 0.75rem 1.5rem;
+    }
+  }
 
   /* The hub's one menu (#1555, src/hub-bar.ts): the event's logo and name with the bell at the
      top; the bar at a phone's foot, clear of its home indicator, and in the header's one row on a
-     PC. A page that draws it keeps room at its foot, so the bar never covers its last row; the
-     Privacy tag of a front page rises above the bar. The sheet of More is a popover: no script. */
+     PC. A page that draws it keeps room at its foot, so the bar never covers its last row, and
+     draws no Privacy tag: Privacy is under More. The sheet of More is a popover: no script. */
   .lanstage-page:has(> .lanstage-hubhead) {
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
@@ -3347,12 +3365,6 @@
     color: var(--lanstage-ink-primary);
     font-weight: 600;
   }
-  .lanstage-page:has(> .lanstage-hubhead) > .lanstage-privacy-link {
-    bottom: calc(4.5rem + 8px + env(safe-area-inset-bottom)) !important;
-  }
-  .lanstage-page:has(> .lanstage-hubhead) > .lanstage-front--privacy {
-    padding-bottom: 7rem;
-  }
   @media (min-width: 60rem) {
     .lanstage-page:has(> .lanstage-hubhead) {
       padding-bottom: 0;
@@ -3405,12 +3417,6 @@
     }
     .lanstage-hubmore::backdrop {
       background: transparent;
-    }
-    .lanstage-page:has(> .lanstage-hubhead) > .lanstage-privacy-link {
-      bottom: 8px !important;
-    }
-    .lanstage-page:has(> .lanstage-hubhead) > .lanstage-front--privacy {
-      padding-bottom: 4rem;
     }
   }
 

@@ -37,16 +37,21 @@ async def test_each_page_draws_the_menu_marking_its_own_entry(
     # A guest signs in from the menu and comes back to the page.
     back = "/" if path == "/" else f"/notify{path}"
     assert f'href="/admin/sign-in?next={back.replace("/", "%2F")}" data-hub="sign_in"' in text
+    # Privacy is under More: no floating tag beside it (PR #1565).
+    assert 'data-hub="privacy"' in text
+    assert "lanstage-privacy-link" not in text and "lanstage-front--privacy" not in text
 
 
 async def test_the_check_in_done_page_draws_it_and_the_steps_before_do_not(env: Env) -> None:
     done = await checked_in(env)
     assert done.status_code == 201 and '<header class="lanstage-hubhead">' in done.text
-    assert 'data-hub="sign_out"' in done.text
+    assert 'data-hub="sign_out"' in done.text and "lanstage-privacy-link" not in done.text
     shown = (await code(env))["code"]
     for user in (None, "u_b"):
         step = await get(env, f"/check-in?p=arrival&c={shown}", user)
         assert step.status_code == 200 and "lanstage-hubhead" not in step.text
+        # Without the menu, the step keeps its own way to privacy.
+        assert '<a class="lanstage-privacy-link" href="/notify/privacy">' in step.text
 
 
 @pytest.mark.parametrize(
@@ -74,5 +79,7 @@ async def test_organiser_tools_for_a_crew_member_not_a_guest_or_a_member_without
 
 async def test_a_front_door_closed_to_the_visitor_draws_no_menu(env: Env) -> None:
     env.contexts["ev-a"]["info_page_mode"] = "sign_in"
-    assert "lanstage-hubhead" not in (await get(env, "/")).text
+    closed = (await get(env, "/")).text
+    assert "lanstage-hubhead" not in closed
+    assert '<a class="lanstage-privacy-link" href="/notify/privacy">' in closed
     assert "lanstage-hubhead" in (await get(env, "/", "u_a")).text
