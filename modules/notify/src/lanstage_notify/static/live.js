@@ -14,6 +14,44 @@
   let tag = document.querySelector(MAIN)?.dataset.etag || null;
   let timer = null;
 
+  const MINUTE = 60_000;
+  const FOCUSABLE = "a[href], button, summary, input, select, textarea";
+
+  // Now's progress bar: the server leaves its minute out of the tag (now_views.MOVING), so the
+  // bar moves here, on every read, a 304 too.
+  const fill = () => {
+    for (const bar of document.querySelectorAll("progress[data-start][data-end]")) {
+      const start = Date.parse(bar.dataset.start);
+      if (Number.isNaN(start)) continue;
+      const done = Math.max(0, Math.min(bar.max, Math.round((Date.now() - start) / MINUTE)));
+      bar.value = done;
+      bar.setAttribute("aria-label", `${done} of ${bar.max} minutes`);
+    }
+  };
+
+  // Where a thing sits on the page, so the same thing can be found in the answer: its box and
+  // its place among the box's own of the same kind.
+  const spot = (el, selector) => {
+    const box = el.closest("[data-box]") ?? el.closest(MAIN);
+    return `${box?.dataset.box ?? ""}:${[...box.querySelectorAll(selector)].indexOf(el)}`;
+  };
+  const find = (root, key, selector) =>
+    [...root.querySelectorAll(selector)].find((el) => spot(el, selector) === key);
+
+  // More's states and the bell come from the same reads as the boxes (the tag covers them), but
+  // stand outside <main>: their words follow here, and the sheet stays as it is, open or not.
+  const head = (next) => {
+    for (const item of document.querySelectorAll(".lanstage-hubmore__item[data-hub]")) {
+      const twin = next.querySelector(`.lanstage-hubmore__item[data-hub="${item.dataset.hub}"]`);
+      item.querySelector(".lanstage-hubmore__state")?.remove();
+      const state = twin?.querySelector(".lanstage-hubmore__state");
+      if (state) item.append(document.importNode(state, true));
+    }
+    const bell = document.querySelector(".lanstage-hubbell");
+    const ring = next.querySelector(".lanstage-hubbell");
+    if (bell && ring) bell.replaceWith(document.importNode(ring, true));
+  };
+
   const swap = (html) => {
     const next = new DOMParser().parseFromString(html, "text/html");
     const now = document.querySelector(MAIN);
@@ -23,10 +61,18 @@
     for (const box of fresh.querySelectorAll("[data-box]")) {
       if (was.has(box.dataset.box) && was.get(box.dataset.box) !== box.textContent) box.classList.add("lanstage-now__box--changed");
     }
+    // An opened Wi-Fi password stays open, and the focus where it was.
+    const opened = [...now.querySelectorAll("details[open]")].map((d) => spot(d, "details"));
+    const focused = now.contains(document.activeElement) ? spot(document.activeElement, FOCUSABLE) : null;
+    for (const key of opened) find(fresh, key, "details")?.setAttribute("open", "");
+    head(next);
     now.replaceWith(fresh);
+    if (focused !== null) find(fresh, focused, FOCUSABLE)?.focus({ preventScroll: true });
+    fill();
   };
 
   const read = async () => {
+    fill();
     try {
       const headers = tag ? { "if-none-match": tag } : {};
       const res = await fetch(location.href, { headers, cache: "no-store", credentials: "same-origin" });
@@ -51,6 +97,7 @@
     tick();
   });
   tick();
+  fill();
 
   document.addEventListener("submit", async (e) => {
     const form = e.target;

@@ -156,9 +156,10 @@ async def show(request: Request) -> Response:
         seen = await _seen(request, ctx, session, member, zone)
         content, states = views.page(seen), views.states(seen)
     bar = hub_bar(request, current="now", back="/", session=session, event=event, states=states)
-    # The tag covers all the answer shows, so an unchanged read is a 304; the page carries it
-    # too, so live.js's first read after a load can be one as well.
-    tag = 'W/"' + hashlib.sha256((bar + lead + content).encode()).hexdigest()[:32] + '"'
+    # The tag covers all the answer shows but the minute only time moves, so an unchanged read
+    # is a 304; the page carries it too, so live.js's first read after a load can be one as well.
+    drawn = views.unmoving(bar + lead + content)
+    tag = 'W/"' + hashlib.sha256(drawn.encode()).hexdigest()[:32] + '"'
     main = f'<main class="lanstage-now" data-etag="{escape(tag)}">{lead}{content}</main>'
     doc = ui.document("Now", f"{bar}{main}{SCRIPT}", event=event, css=STYLES, surface="hub")
     response = respond(request, doc, 200, tag)

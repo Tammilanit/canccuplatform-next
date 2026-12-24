@@ -302,6 +302,18 @@ async def test_an_unchanged_answer_is_a_304_and_a_change_a_new_page(full: Env) -
     assert changed.status_code == 200 and changed.headers["etag"] != tag
 
 
+async def test_a_minute_later_an_item_running_is_still_a_304(full: Env) -> None:
+    # The progress bar's minute is live.js's to move (data-start, data-end): in the tag it would
+    # make every read a new page, and the swap close an opened Wi-Fi password.
+    r = await get(full, "/", "u_a")
+    assert 'value="30" aria-label="30 of 85 minutes"' in r.text
+    full.clock[0] = NOW + timedelta(minutes=1)
+    again = await get(full, "/", "u_a", **{"if-none-match": r.headers["etag"]})
+    assert again.status_code == 304
+    fresh = await get(full, "/", "u_a")
+    assert fresh.headers["etag"] == r.headers["etag"] and 'value="31"' in fresh.text
+
+
 async def test_the_page_reads_itself_again_with_its_script(full: Env) -> None:
     t = text(await get(full))
     assert '<script src="/notify/static/live.js" defer></script>' in t

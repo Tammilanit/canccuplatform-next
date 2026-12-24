@@ -5,6 +5,7 @@ pizza order and the venue beside them. HTML only; front_door reads and picks the
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal
@@ -33,6 +34,10 @@ SCREEN_WORDS = {
     "now_playing": "Playing now",
 }
 JOIN = "lanstage-button lanstage-button--primary lanstage-now__join"
+# The progress bar's minute, which live.js moves from data-start and data-end. It is no part of
+# the answer's tag: a tag that changed every minute would make every reread a new page, and
+# the swap would close an opened Wi-Fi password.
+MOVING = re.compile(r' value="\d+" aria-label="\d+ of \d+ minutes"')
 
 
 @dataclass(frozen=True)
@@ -144,7 +149,8 @@ def now_box(seen: Seen) -> str:
         done = max(0, min(span, round((seen.now - start).total_seconds() / 60)))
         bar = (
             f'<progress class="lanstage-now__progress" max="{span}" value="{done}"'
-            f' aria-label="{done} of {span} minutes"></progress>'
+            f' aria-label="{done} of {span} minutes" data-start="{start.isoformat()}"'
+            f' data-end="{end.isoformat()}"></progress>'
         )
     inner = (
         f'<p class="lanstage-overline">{ui.esc(head)}</p>'
@@ -318,6 +324,11 @@ def empty() -> str:
         "The schedule has what's coming."
     )
     return _box("empty", "Now", inner)
+
+
+def unmoving(drawn: str) -> str:
+    """The answer as its tag sees it: without the minute that only time moves."""
+    return MOVING.sub("", drawn)
 
 
 def page(seen: Seen) -> str:

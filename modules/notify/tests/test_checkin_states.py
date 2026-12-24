@@ -207,7 +207,9 @@ async def test_done_reads_the_wifi_and_what_is_on_now_at_once(env: Env) -> None:
     started = {"wifi": asyncio.Event(), "now": asyncio.Event()}
     wifi, now = env.hub.venue_wifi, env.hub.agenda_now
 
-    async def venue_wifi(host: str, cookie: str | None) -> list[dict[str, Any]]:
+    async def venue_wifi(
+        host: str, cookie: str | None, client_ip: str | None = None
+    ) -> list[dict[str, Any]]:
         started["wifi"].set()
         await asyncio.wait_for(started["now"].wait(), 1)
         return await wifi(host, cookie)
