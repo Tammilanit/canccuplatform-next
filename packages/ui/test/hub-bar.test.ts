@@ -119,6 +119,20 @@ describe("the hub's menu", () => {
     expect(draw({ event: { name: "<b>&" } })).toContain(">&lt;b&gt;&amp;</span>");
     expect(draw({ event: undefined })).toContain(">Event</span>");
   });
+
+  it("draws the live logo, another one given, or none for null", () => {
+    expect(draw()).toContain('<img class="lanstage-hubhead__logo" src="/theming/logo" alt="">');
+    const draft = draw({ logoUrl: "/theming/draft/a.svg" });
+    expect(draft).toContain(
+      '<img class="lanstage-hubhead__logo" src="/theming/draft/a.svg" alt="">',
+    );
+    expect(draft).not.toContain("/theming/logo");
+    const none = draw({ logoUrl: null });
+    expect(none).not.toContain("lanstage-hubhead__logo");
+    expect(none).toContain(
+      '<a class="lanstage-hubhead__event" href="/"><span class="lanstage-hubhead__name">',
+    );
+  });
 });
 
 interface Case {

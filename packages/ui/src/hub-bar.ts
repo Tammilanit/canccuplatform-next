@@ -45,6 +45,11 @@ export interface HubBarOptions {
   unread?: number | undefined;
   /** The event's language (admin's `language`); one without words reads English. */
   lang?: string | undefined;
+  /**
+   * The logo's address: the live theme's by default; the Theme studio's preview gives a draft's,
+   * or null for a draft without one, so the preview shows the draft and not the published logo.
+   */
+  logoUrl?: string | null | undefined;
 }
 
 const SHEET = "lanstage-hubmore";
@@ -94,5 +99,9 @@ export function hubBar(o: HubBarOptions, bar: HubBarSpec = HUB_BAR): Html {
     ? html`<a class="lanstage-hubbell" href="${bar.bell.href ?? "/"}" aria-label="${unread > 0 ? `${say(bar.bell)}, ${(words.unread ?? "{n}").replace("{n}", String(unread))}` : say(bar.bell)}"${here(bar.bell.id)} data-hub="${bar.bell.id}">${icon(bar.bell.icon)}${unread > 0 ? html`<span class="lanstage-hubbell__count" aria-hidden="true">${unread}</span>` : ""}</a>`
     : "";
 
-  return html`<header class="lanstage-hubhead"><a class="lanstage-hubhead__event" href="/"><img class="lanstage-hubhead__logo" src="${LOGO_URL}" alt=""><span class="lanstage-hubhead__name">${o.event?.name ?? words.event}</span></a><nav class="lanstage-hubbar" aria-label="${words.hub}">${tabs.map(tab)}<button class="lanstage-hubbar__item${moreCls}" type="button" popovertarget="${SHEET}" data-hub="more">${icon("more")}<span>${words.more}</span></button></nav>${bell}<div class="${SHEET}" id="${SHEET}" popover>${narrow.map((t) => item(t, " lanstage-hubmore__item--phone"))}${more.map((e) => item(e))}${way}</div></header>`;
+  const logoUrl = o.logoUrl === undefined ? LOGO_URL : o.logoUrl;
+  const logo =
+    logoUrl === null ? "" : html`<img class="lanstage-hubhead__logo" src="${logoUrl}" alt="">`;
+
+  return html`<header class="lanstage-hubhead"><a class="lanstage-hubhead__event" href="/">${logo}<span class="lanstage-hubhead__name">${o.event?.name ?? words.event}</span></a><nav class="lanstage-hubbar" aria-label="${words.hub}">${tabs.map(tab)}<button class="lanstage-hubbar__item${moreCls}" type="button" popovertarget="${SHEET}" data-hub="more">${icon("more")}<span>${words.more}</span></button></nav>${bell}<div class="${SHEET}" id="${SHEET}" popover>${narrow.map((t) => item(t, " lanstage-hubmore__item--phone"))}${more.map((e) => item(e))}${way}</div></header>`;
 }

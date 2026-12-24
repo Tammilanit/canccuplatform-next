@@ -277,6 +277,18 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
     const draft = await t.fresh();
     await t.put("images/x.png", draft.draft_version, await png());
     const res = await as("/theming/studio/preview/hub?lanstage_theme=draft");
-    expect(res.body).not.toContain("lanstage-header__logo");
+    expect(res.body).not.toContain("lanstage-hubhead__logo");
+    expect(res.body).not.toContain('src="/theming/logo"');
+  });
+
+  it("shows the draft's logo in the hub's menu, not the live one", async () => {
+    const draft = await terminal();
+    const res = await as(
+      `/theming/studio/preview/hub?lanstage_theme=draft&v=${draft.draft_version}`,
+    );
+    expect(res.body).toMatch(
+      /class="lanstage-hubhead__logo" src="\/theming\/draft\/[0-9a-f]{64}\.svg"/,
+    );
+    expect(res.body).not.toContain('src="/theming/logo"');
   });
 });

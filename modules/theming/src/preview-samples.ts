@@ -33,7 +33,13 @@ const region = (id: string, content: Html): Html =>
 /** The sample content of each surface, in stable classes only. */
 export const SAMPLES: Record<
   string,
-  { title: string; surface: Surface; body: () => Html; header?: (event: string) => Html }
+  {
+    title: string;
+    surface: Surface;
+    body: () => Html;
+    /** The page's own header, given the event's name and the look's logo (null: none). */
+    header?: (event: string, logo: string | null) => Html;
+  }
 > = {
   screen: {
     title: "Demo Event",
@@ -59,8 +65,15 @@ export const SAMPLES: Record<
     title: "Demo Event",
     surface: "hub",
     // The hub's one menu, as every attendee page draws it (#1555), so a theme is seen on it.
-    header: (event) =>
-      hubBar({ event: { name: event }, current: "now", session: null, signIn: "/admin/sign-in" }),
+    // The look's logo, never the live one hubBar draws by default: a draft shows its own.
+    header: (event, logo) =>
+      hubBar({
+        event: { name: event },
+        current: "now",
+        session: null,
+        signIn: "/admin/sign-in",
+        logoUrl: logo,
+      }),
     // The hub's home as the pack draws it (sheet 1): now, the next things, and the alerts.
     body: () =>
       html`<div class="lanstage-grid">

@@ -135,7 +135,7 @@ function previewPage(
       ...(look.logo === undefined ? {} : { logoUrl: look.logo }),
       ...(sample.header === undefined
         ? {}
-        : { header: sample.header(event?.name ?? sample.title) }),
+        : { header: sample.header(event?.name ?? sample.title, look.logo ?? null) }),
       body: html`${[base, look.tokens, look.css].map(stylesheet)}${sample.body()}${LIVE_SCRIPT}`,
     });
   }
