@@ -27,8 +27,10 @@
       margin-top: calc(1 * var(--lanstage-u));
     }
 
-    /* What runs now: one small line over the card, "NOW Dinner until 18:10". */
-    .lanstage-widget__row--now {
+    /* What runs now: one small line over the card, "NOW Dinner until 18:10". Not a row the fit
+       folded away (fit-cascade.css hides it, with a shorter selector this one outweighed: two
+       now rows drawn through the page footer, #1551). */
+    .lanstage-widget__row--now:not(.lanstage-widget__row--off, [data-fit-away]) {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
@@ -116,10 +118,12 @@
      * long until it and the delay badge share a line that wraps, then the title. As three grid
      * columns they could not wrap: a wide face's time beside "in 1 h 14 min" and "+15 min" ran
      * the badge out of the card (Synthwave's Audiowide in the Dashboard's rail, #1436). A card
-     * the fit folds away (`--off`) stays hidden.
+     * the fit folds away (`--off`) stays hidden, and a second row of what runs now stays a now
+     * line (#1551).
      */
     .lanstage-widget__row:first-child:not(.lanstage-widget__row--now, .lanstage-widget__row--off),
-    .lanstage-widget__row--now + .lanstage-widget__row:not(.lanstage-widget__row--off) {
+    .lanstage-widget__row--now
+      + .lanstage-widget__row:not(.lanstage-widget__row--now, .lanstage-widget__row--off) {
       display: flex;
       flex-wrap: wrap;
       column-gap: calc(1.6 * var(--lanstage-u));
@@ -136,13 +140,17 @@
     }
 
     .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__starts,
-    .lanstage-widget__row--now + .lanstage-widget__row .lanstage-widget__starts {
+    .lanstage-widget__row--now
+      + .lanstage-widget__row:not(.lanstage-widget__row--now)
+      .lanstage-widget__starts {
       order: 1;
       color: var(--lanstage-color-accent);
     }
 
     .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__in,
-    .lanstage-widget__row--now + .lanstage-widget__row .lanstage-widget__in {
+    .lanstage-widget__row--now
+      + .lanstage-widget__row:not(.lanstage-widget__row--now)
+      .lanstage-widget__in {
       order: 2;
       display: block;
       white-space: nowrap;
@@ -151,12 +159,16 @@
     }
 
     .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__delay,
-    .lanstage-widget__row--now + .lanstage-widget__row .lanstage-widget__delay {
+    .lanstage-widget__row--now
+      + .lanstage-widget__row:not(.lanstage-widget__row--now)
+      .lanstage-widget__delay {
       order: 3;
     }
 
     .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__name,
-    .lanstage-widget__row--now + .lanstage-widget__row .lanstage-widget__name {
+    .lanstage-widget__row--now
+      + .lanstage-widget__row:not(.lanstage-widget__row--now)
+      .lanstage-widget__name {
       order: 4;
       flex-basis: 100%;
       min-width: 0;
@@ -168,7 +180,7 @@
        its own the weekday drew past the title (hero-rail.ts makes the day's first row the card). */
     :is(
         .lanstage-widget__row:first-child:not(.lanstage-widget__row--now),
-        .lanstage-widget__row--now + .lanstage-widget__row
+        .lanstage-widget__row--now + .lanstage-widget__row:not(.lanstage-widget__row--now)
       )
       > .lanstage-widget__day {
       flex-basis: 100%;
@@ -196,7 +208,7 @@
 
     &:is(
         :first-child:not(.lanstage-widget__row--now),
-        .lanstage-widget__row--now + .lanstage-widget__row
+        .lanstage-widget__row--now + .lanstage-widget__row:not(.lanstage-widget__row--now)
       )
       .lanstage-widget__starts {
       font-size: var(--lanstage-type-title) !important;
@@ -229,7 +241,7 @@
 
       &:is(
           :first-child:not(.lanstage-widget__row--now),
-          .lanstage-widget__row--now + .lanstage-widget__row
+          .lanstage-widget__row--now + .lanstage-widget__row:not(.lanstage-widget__row--now)
         )
         .lanstage-widget__starts {
         font-size: var(--lanstage-type-number) !important;

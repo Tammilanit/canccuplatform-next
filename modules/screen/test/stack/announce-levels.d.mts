@@ -3,3 +3,6 @@
 
 /** Each announcement view: its name, and its hand made for the moment `now` (ms). */
 export const ANNOUNCE_VIEWS: { view: string; make: (now: number) => <S>(s: S) => S }[];
+
+/** Runs in the page: what keeps the claimed cards drawn from reading across a hall. */
+export function measureCards(): string[];
