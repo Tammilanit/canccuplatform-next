@@ -34,7 +34,7 @@ The plan from today to the full new platform: **a commercial-scale, polished and
 - **Step 10 runs before step 9** (the product owner, 2026-12-19): most of Admin operations needs nothing from outside, while Finals cannot start without sign-in.
 - **Step 9 waits for Go public's sign-in (#52):** Finals signs its players in through the platform and hands them the app from the signed-in hub, and both need the central sign-in host.
 - **Step 0's product-owner tasks** (#43, #44, #45) run alongside and block only the issues that name them: #43 (domain) blocks #5 and #51; #45 (backup target) blocks #55. #44 (test Discord) is done; it blocked #10 and #52.
-- **The parallel track:** Go public (epic #166) is the only one; it starts when the domain (#43) and the backup target (#45) exist, and should start soon (see [Parallel tracks](#parallel-tracks)). Like a step, it builds only once its own plan is accepted ([0026](decisions/0026-briefs-are-research-packs.md)). The phone App (step 11) starts after Go public's HTTPS and sign-in (#51, #52), and its privacy center lands before the dress rehearsal (step 15). The Themes track (#785) is done.
+- **The parallel track:** Go public (epic #166) is the only one; it starts when the domain (#43) and the backup target (#45) exist, and should start soon (see [Parallel tracks](#parallel-tracks)). Like a step, it builds only once its own plan is accepted ([0026](decisions/0026-briefs-are-research-packs.md)). The phone App's first part (step 11: the menu, Schedule, Now, alerts and the app) is built before Go public; the rest of step 11 starts after Go public's HTTPS and sign-in (#51, #52), and its privacy center lands before the dress rehearsal (step 15). The Themes track (#785) is done.
 - **No fixed dates:** no freeze and no target date ([0021](decisions/0021-no-fixed-dates.md)). Work goes as fast as it goes; a release freeze before an event, if ever wanted, is decided then in its own record.
 
 ## How the roadmap changes
@@ -45,6 +45,7 @@ The roadmap changes as we learn ([0019](decisions/0019-work-packages.md)).
 - **Change log:** every change to this file adds a dated line below, newest first: `- YYYY-MM-DD: <what changed> (<issue or PR>)`.
 
 ### Change log
+- 2026-12-24: step 11's first part (one menu, Schedule, Now, alerts and the app; #1555–#1559) is built before Go public, as the product owner answered its questions; signing in, joining, the privacy page, Play's names and reactions stay after it, and real phones get alerts and the installed app once there is https (#51); the step's exit criteria are set; the other steps' order is unchanged (#1560).
 - 2026-12-22: step 12 becomes Living screens and live data, as the product owner answered its questions: no separate LAN display page, one living layout in place of Pulse and Dashboard, and six packages; its goal, "In it" and exit follow the plan in its brief; the old heading's link still works (#1499).
 - 2026-12-19: Not scheduled yet names the Info screens edition, LANstage's general modules as an info screen system for any venue or organisation, as a later possible stage: what it reuses, what it would need, its name, and how it starts and keeps the door open until then (#1319).
 - 2026-12-19: the product is LANstage: step 15's switch renames this repo `lanstage`, not `canccuplatform` ([0035](decisions/0035-the-product-is-lanstage.md), amending 0017's repo name; #1316).
@@ -192,8 +193,8 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
 
 ### 11. Phone App
 - **Goal:** attendees follow the event on their phone or PC, equally ([0032](decisions/0032-hub-equal-on-pc-and-phone.md)), and organisers reach admin safely from anywhere ([0022](decisions/0022-product-vision.md)).
-- **Starts after:** Go public's HTTPS and sign-in (#51, #52).
-- **In it**, in this order; the step is planned separately:
+- **Starts after:** its first part needs nothing from Go public and is built **before** it ([plan](briefs/track-app.md#plan), #1560): one menu on every attendee page, Schedule with following any number of items, Now, alerts and the app on the phone (#1555–#1559). Browsers allow push and installing only on https or `localhost`, so real phones get alerts and the installed app once the event has an https address (#51). Signing in inside the app, joining, the privacy page, Play's names and reactions stay after Go public's HTTPS and sign-in (#51, #52).
+- **In it**, in this order:
   1. the hub shell: a PWA only (no store app), reached from the Pulse screen's QR handoff;
   2. notifications on the `notify` module built in step 3: event-wide notifications for guests, without signing in;
   3. the signed-in hub: every account is a Discord account, and a person becomes an attendee only at the venue or through the event's own link or QR code ([contracts/tenants.md](../contracts/tenants.md#joining-the-event)); event admin reachable from the internet with sign-in, with a "venue or Tailscale only" switch that is off by default (`admin_access`, [tenants.md](../contracts/tenants.md#admin-access); [0022](decisions/0022-product-vision.md), amended 2026-11-23); the superadmin over Tailscale only;
@@ -201,8 +202,8 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
   5. the privacy center, before the dress rehearsal (step 15): each module's export and delete ([contracts/README.md](../contracts/README.md#privacy-export-and-delete)); raw presence data is deleted 30 days after an event is archived, and its other personal data is anonymised 12 months after;
   6. memories, opt-in.
 - **Rules:** no CDN proxy at the start; the hub opens to the public only after a go-public checklist.
-- **Exit criteria:** set when the step is planned.
-- **Issues:** epic #160; the step is planned separately.
+- **Exit criteria** ([P8](briefs/track-app/questions.md#p8-the-tracks-exit-criteria-the-roadmap-says-set-when-the-track-is-planned)): on the demo stack, a guest scans the screen's code, sees now and next, turns on alerts on a phone or a PC browser and gets a delay's alert within 10 s; a member joins with the link, follows an item, checks in and gets an urgent push during quiet hours; export and delete work across every module the demo runs; the 2,000-subscription fan-out passes; every hub page has its shots at 390 and 1280 px. The first part is done with the first of these.
+- **Issues:** epic #160. The first part: #1555 one menu everywhere, then #1556 Schedule and following, then #1557 Now and #1558 alerts, then #1559 the app on the phone. Its plan is in the [brief](briefs/track-app.md#plan); the later parts' issues are written after Go public's sign-in.
 
 <a id="12-feeds-and-lan-display"></a>
 ### 12. Living screens and live data
@@ -249,7 +250,7 @@ The contracts step. Its dependencies: the tenants contract (#48) waits for the l
 ## Parallel tracks
 Go public (epic #166) is the only parallel track: it opens the platform to the internet before the first real event, beside the steps ([0027](decisions/0027-product-decisions-2026-11-07-08.md)). It starts when the domain (#43) and the backup target (#45) exist, and the lead lists its section when its epic is planned.
 - **What blocks it today:** the product owner's two tasks, the platform domain with its DNS API token (#43) and the backup target off the VM (#45). It should start soon.
-- **What it unblocks:** the central sign-in host (#52), users, admins, members, series and clone (#150), and the living server link's named live state (#853); through them step 10's People (#749), the next event and venues (#1305, #1306, built in Go public), step 9's sign-in and hub link, and step 11's signed-in hub.
+- **What it unblocks:** the central sign-in host (#52), users, admins, members, series and clone (#150), and the living server link's named live state (#853); through them step 10's People (#749), the next event and venues (#1305, #1306, built in Go public), step 9's sign-in and hub link, and step 11's signed-in hub; its HTTPS (#51) gives real phones step 11's alerts and installed app.
 
 Finals, Games, the phone App and Cast were parallel tracks until 2026-12-17 and are now steps 9, 8, 11 and 13, each with its text. The Finals and Games tracks were one Games track until 2026-11-07 ([0025](decisions/0025-finals-and-games-modules.md)); since 2026-11-20 Finals is integrated as it is, and competitions live in Tournament ([0030](decisions/0030-finals-integrated-one-tourney-core.md)). The Themes track (#785) is done, so it is neither folded into a step nor open; its section stays below as its record.
 

@@ -1,4 +1,6 @@
-# App track brief: the phone hub (research pack)
+# Step 11 brief: the phone app
+
+The App track became step 11, the phone app, on 2026-12-17; the research pack below keeps the track's name. The plan for the step's first part comes first: [Plan](#plan).
 
 **Refreshed against main at 105e2eb31f4c3abf05959e4f7879b2eaea4c7294** (2026-12-19, #1309). The pack was written on 2026-11-16, before most of the hub existed. The App track is now roadmap step 11, which starts after Go public's HTTPS and sign-in (#51, #52; [roadmap](../roadmap.md#11-phone-app)). This refresh checked every claim against that commit:
 - [What is built](#what-is-built) replaces "What step 3 already built", each line with its file or issue.
@@ -16,8 +18,93 @@ The research pack for the product owner's brainstorming session on the [App trac
 
 **In this pack**
 - This file has the goal, what was read, what is built, how others solve it, three directions and the recommended one, the key flows, port / drop / invent, the proposed issue changes and the Go-public split.
-- [track-app/questions.md](track-app/questions.md) is the question bank: 86 questions in six themes, each with options and a recommendation, and each marked against main. The IDs (U3, D4, …) are used throughout.
-- [track-app/](track-app/) holds 19 SVG mockups, drawn new, with the demo event only. GitHub shows them inline below. Attendee pages are drawn in the demo theme's "Demo night" colours, because the hub takes the event's theme. Organiser pages are drawn in the admin look. The mockups draw phone frames. Since [0032](../decisions/0032-hub-equal-on-pc-and-phone.md), every hub page also needs a desktop layout.
+- [track-app/questions.md](track-app/questions.md) is the question bank: 86 questions in six themes, each with options and a recommendation, each marked against main and answered (2026-12-24). The IDs (U3, D4, …) are used throughout.
+- [track-app/](track-app/) holds the plan's 13 drawings (`*-390.png`, `*-1280.png`; [Drawings](#drawings)) and 19 SVG mockups, drawn new, with the demo event only. GitHub shows them inline below. Attendee pages are drawn in the demo theme's "Demo night" colours, because the hub takes the event's theme. Organiser pages are drawn in the admin look. The mockups draw phone frames. Since [0032](../decisions/0032-hub-equal-on-pc-and-phone.md), every hub page also needs a desktop layout.
+
+## Plan
+The product owner answered the questions of this pack on 2026-12-24 (#1560), for the step's first part. Eight were asked anew on a decision page in plainer words, with new drawings made from made-up event data in the theme Synthwave: P10, L13, L2, D7, U4, U3, L3 and L11. The answers: **P10 A, L13 A, L2 A, D7 A with a note, U4 A, U3 A, L3 A, L11 B**, and **U10 C**. Every other question goes as the pack recommends, and the ones the decision page called a later part wait for it. Each answer is in [the question bank](track-app/questions.md#answered-2026-12-24). This plan turns the answers into the first part's design and its five packages. It bounds their build: each issue's Room to design is measured against it ([0026](../decisions/0026-briefs-are-research-packs.md)), not against the pack's recommendations below. The research below stays as it was, with short pointers where the answers overrode it.
+
+### The product owner's words
+- **D7:** "Why only one item at a time? It would be better if attendee could follow as many items as he wants?" So there is **no limit on followed items**. This replaces the decision of 2026-11-14 on #160 that an attendee follows one run-of-show item; wherever the pack below says "one item", read "any number of items".
+
+### Direction
+**C, guest first, grows with you** (L1, settled in November): everything a guest may see works without signing in (U1 A, U2 A), and signing in adds your own things.
+
+### What the answers decide
+- **Build the first part now, before Go public** (P10 A): the menu, Schedule, Now, alerts and the app. Nothing in it needs the event's domain; it works in a browser at once. Browsers allow a service worker, push and installing only on https or `localhost`, so real phones get alerts and the installed app once the event has an https address (#51). Until then the alert and install parts are built and tested on `localhost`, and a page served over plain http says why alerts cannot be turned on here yet (E15). The [roadmap](../roadmap.md#11-phone-app) says the same.
+- **Now is the first page** (L13 A), at `/`, the address the screens' code opens today (D21 A): it takes the front door's place. Each box shows only when it has something to say, in this order: your own things (signed in), what is on now and where, what is next with its delay, the crew's latest message, an open pizza order, the hot game, the Wi-Fi and one line on what the big screen shows. Your own things come from each module's `me/summary` (D18 B) and are hidden when there are none (L10 A).
+- **One menu** (L2 A, L12 A): on a phone **Now, Schedule, Games, More** at the bottom, and a **bell** at the top with the number of unread news; Food and Play are under More. A PC shows them all in one top row. A module that is switched off is never in the menu. Signing in and checking in stay one task on a page, without the menu (L8 A).
+- **Following any number of items** (D7 A, with the note): Schedule is one list per day with a star on each row that can be followed; a tap opens the item, which a PC opens beside the list. Each followed item is told about 10 minutes before it starts and when it moves or is cancelled. A guest who taps a star is asked to sign in.
+- **Asking for alerts** (U4 A): one card on Now, then our own short question, and only after its "Turn on alerts" the browser's. "Not now" costs nothing, and the card stays away that day. On an iPhone our steps for the home screen come first, because alerts do not work there without it (E3 A).
+- **The bell page** (U3 A): news first, the switches below. On from the start: Schedule, From the crew and Your own things. Off: Food (a new order) and Tournament (a sign-up opens). One line says how many alerts can come and when it is quiet; held news still shows, with a small mark (U6 A).
+- **How lively** (L3 A): the event's look and the games' art. Things move only when something changes (a new time, a game getting hot, your match called), and never with confetti on the phone.
+- **What it is called** (L11 B): the event's own name under the icon (L5 A), and **What's on now** beside the code on the screens, in place of "The event hub".
+- **Who plays what is public** (U10 C): guests may see the names too, once the bot sends them to the hub. It is a later part (P3, P12); [bot.md](../../contracts/bot.md#who-plays-what) still gives the names to members only and changes then.
+- **Everything else as recommended**, among them: Notify draws the pages (D1 A); one background worker for the hostname, which keeps admin's offline page (D22 A); the code on a screen opens that screen's place (D5 A); pages read again when opened and once a minute while seen (D6 A); a guest's alert key stays in their browser (D20 A); following and your own things use today's membership seam until joining exists (P11 A); Organiser tools under More for the crew (U13 A); the offer to get the app after alerts are on or on a second visit (U5 A); Now, the schedule and the latest news open without a network (D19 A, E1 A); a guest's privacy page for what this browser gave us (U12 A); at most 150 KB on the first visit (O1 A); a fan-out test with 2,000 subscriptions (O3 A); no calendar file (D8 A).
+
+### Drawings
+Thirteen drawings, at 390 px (`*-390.png`) and 1280 px (`*-1280.png`), each shown below beside the package that uses it. They win over the pack's mockups [03](track-app/03-now.svg), [04](track-app/04-schedule.svg), [05](track-app/05-install-guide.svg), [06](track-app/06-alerts.svg) and [09](track-app/09-more.svg), which are marked **replaced** in [Every mockup](#every-mockup), not redrawn. The offline mark still follows [mockup 17](track-app/17-states.svg). One drawing is of the option not taken: [five-390.png](track-app/five-390.png) draws L2 B, alerts as a fifth button in the bar and no bell.
+
+### The packages
+Five packages, one issue each, all risk normal; additive contract parts ship with the code that uses them ([0029](../decisions/0029-additive-contracts-ship-with-consumers.md)). A package that changes how something looks is accepted by the product owner, with its shots at 390 and 1280 px beside its drawings.
+
+| # | Package | What it holds | Questions | Drawings | Waits for |
+|---|---|---|---|---|---|
+| 1 | #1555 one menu everywhere | the bar and More, built once for the TypeScript and Python pages, on every attendee page; the bell's place; Organiser tools for the crew; the three old bars gone | L2, L12, L8, U13, D2 | now-390, more-390, now-1280 | |
+| 2 | #1556 Schedule and following | Schedule and one item's page; the `schedule` topic's personal part with any number of followed items, the reminder 10 minutes before, a delay and a cancellation | D7, D6, D8, E7, P11, O1 | sched-390, item-390, sched-1280 | #1555 |
+| 3 | #1557 Now | Now at `/` with its boxes; For you through `me/summary`; the place from the screen's code; "What's on now" by the code | L13, L3, L10, L11, D1, D5, D16, D17, D18, D21, E2, U2 | now-390, guest-390, now-1280 | #1555, #1556 |
+| 4 | #1558 alerts | the card and our question; the bell page with its starting choices and devices; the guest's subscription and its claim; one background worker; a lost token; the 2,000-subscription test | U4, U3, U6, D9, D20, D22, E4, E6, E12, E15, O2, O3 | ask-390, bell-390, bell-1280, guest-390 | #1555, #1556 |
+| 5 | #1559 the app on the phone | the manifest and the icon with its number; the offer and the iPhone steps; offline pages; a guest's privacy page | U5, L4, L5, D3, D19, E1, E3, E14, U12 | icon-390, ios-390, more-390 | #1557, #1558 |
+
+Packages 3 and 4 run in parallel once 1 and 2 have merged.
+
+All five issues are **new**: they take the place of the pack's proposed [A1](#a1--the-hub-shell-rewrite-normal) (the hub shell) and [A2](#a2--alerts-in-the-hub-rewrite-normal) (alerts in the hub), split by what people see. The pack's A3–A6, reactions and the series hostname stay proposals for the later parts below. #1281's hub-bar line is done with #1555.
+
+**Done means** (the first part, P8): on the demo stack somebody scans the screen's code, sees now and next, turns on alerts, and gets a delay's alert within 10 seconds. The step's whole exit (P8 A) waits for its later parts.
+
+#### 1 · One menu everywhere (#1555)
+Now with the menu, on a phone and a PC, and More opened:
+
+<img src="track-app/now-390.png" alt="Now on a phone: the bell at the top, Now, Schedule, Games and More at the bottom" width="390"> <img src="track-app/more-390.png" alt="More opened: Food, Play, Get the app, Privacy, Organiser tools for the crew, Sign out" width="390">
+
+![Now on a PC: Now, Schedule, Games, Food, Play and More in one top row, with the bell](track-app/now-1280.png)
+
+#### 2 · Schedule and following (#1556)
+One list per day with a star on each row, and one item's page:
+
+<img src="track-app/sched-390.png" alt="Schedule on a phone: a day switch, filters, a star on each row, a delay and a cancelled item" width="390"> <img src="track-app/item-390.png" alt="One item's page with its star" width="390">
+
+![Schedule on a PC: the list with the item open beside it](track-app/sched-1280.png)
+
+#### 3 · Now (#1557)
+Now for somebody signed in (drawing `now-390.png` above) and for a guest; the guest's alerts card comes with package 4:
+
+<img src="track-app/guest-390.png" alt="Now for a guest: the alerts card, now, next, the crew's message, the pizza order, the hot game, the Wi-Fi without its password and the big screen's line" width="390">
+
+On a PC, Now has two columns (drawing `now-1280.png` above).
+
+#### 4 · Alerts (#1558)
+Our question before the browser's, and the bell page on a phone and a PC:
+
+<img src="track-app/ask-390.png" alt="Our own short question before the browser asks" width="390"> <img src="track-app/bell-390.png" alt="The bell page: news first, the switches below" width="390">
+
+![The bell page on a PC: news and the switches side by side](track-app/bell-1280.png)
+
+#### 5 · The app on the phone (#1559)
+The icon with the event's name and its number, and the iPhone's steps for the home screen; More (drawing `more-390.png` above) holds "Get the app":
+
+<img src="track-app/icon-390.png" alt="The event's icon on a home screen with its name and a number" width="390"> <img src="track-app/ios-390.png" alt="The iPhone's steps for the home screen" width="390">
+
+#### The option not taken
+L2 B, alerts as a fifth button in the bar, drawn for the decision; the product owner chose A, the bell:
+
+<img src="track-app/five-390.png" alt="Not chosen: Now with five buttons in the bar, Alerts the fourth" width="390">
+
+### Later parts, after Go public
+These wait for Go public's sign-in, members and the bot's named reads (#52, #150, #853), in this order (P2 A): signing in inside the installed app, tested first (E5); joining the event (U8, A3); the privacy page with export, delete, leave and the dates (U11, D12, D13, D14, L7, E10, E11), ready before the dress rehearsal (O5); who plays what, for guests too (U10 C, P3, P12, D11); reactions (U7, P5); one icon that lives on from event to event (D4 B, L5 B); the recap afterwards (P6 B); the access summary (D15); the alert key in the backups off the VM (O4); check-in from the door's code as today (U9). Their issues are written when Go public's plan is accepted, from the pack's [proposed issues](#proposed-issue-changes) as the answers change them.
+
+### Out of the first part
+Signing in inside the installed app, joining, the full privacy page, Play's names, reactions, the series hostname and the recap (the later parts above); polls (P9 A); a calendar file (D8 A); confetti on the phone (L3).
 
 ## Goal
 Attendees follow the event on their phone or PC, equally ([0032](../decisions/0032-hub-equal-on-pc-and-phone.md)), and organisers reach admin safely from anywhere ([0022](../decisions/0022-product-vision.md), roadmap). The hub is a PWA only, with no store app. Guests get event-wide notifications without signing in. The hub opens to the public only after the go-public checklist.
@@ -185,12 +272,16 @@ What is on and next for the zone, the big screen as text with reactions, the lat
 
 **On main: half built.** The front door has now and next, the live announcements (D16 A, built by #780) and links to Food, Play and Games. The big screen as text, the venue facts, For you, reactions and the quiet-hours card are left. Whether Now grows from the front door or replaces it is L13.
 
+*Replaced by the plan's drawings ([package 3](#the-packages)); kept for the record.*
+
 ![Now](track-app/03-now.svg)
 
 ### Schedule (everyone)
 The run of show as one continuous list with the day switch, the delay badge and cancellations; one item's page, which every schedule notification opens, with **Follow this item** (decided on 2026-11-14); a filter by kind and zone kept on the phone (D7, D8).
 
 **On main: left.** The agenda's reads exist (`items.py:306-309`). No attendee page shows them, and the `schedule` topic has no entity part for the follow.
+
+*Replaced by the plan's drawings ([package 2](#the-packages)); kept for the record.*
 
 ![Schedule](track-app/04-schedule.svg)
 
@@ -199,12 +290,16 @@ Chrome's own prompt after the first useful moment; the iPhone guide, because Saf
 
 **On main: left.** No manifest endpoint, no hub service worker and no guide. The theme's icons exist (`modules/theming/src/theme.ts:29`). Installing needs https, so real phones wait for #51 (E15).
 
+*Replaced by the plan's drawings ([package 5](#the-packages)); kept for the record.*
+
 ![Install guide](track-app/05-install-guide.svg)
 
 ### Alerts (guest, member)
 Per-topic switches on this phone; for a member, push and Discord DM per topic and part, the DM fallback and followed games; the blocked state (U3, U6, D9).
 
 **On main: left as a page; the API is built** (`/api/notify/me`, follows, subscriptions). Game follows are made on the Games pages (#1294), not here. Since 0032 "this phone" reads "this device": a PC browser subscribes the same way.
+
+*Replaced by the plan's drawings ([package 4](#the-packages)); kept for the record.*
 
 ![Alerts](track-app/06-alerts.svg)
 
@@ -226,6 +321,8 @@ Sign in with Discord from any page that needs it; one tap to join at the venue o
 You, your event, the doors to Privacy, the install guide and Organiser tools; the tournament's and pizza's own pages inside the hub's frame (L2, D2, U13).
 
 **On main: half built.** D2 A is how main works: Food, Tournament and Games draw their own pages on their own paths. But each has its own bar, in two shapes (#1281, L12). More is a popover in the Games and Food bars (Food, Play, Privacy, Sign in or out), not a page. There is no Organiser tools door; the front door's "Crew & organisers" card leads to `/admin/`.
+
+*Replaced by the plan's drawings ([package 1](#the-packages)); kept for the record.*
 
 ![More](track-app/09-more.svg)
 
@@ -295,19 +392,19 @@ Tabs, pages and paths under `/notify/`, what each reads, the pages without a tab
 ![Hub map](track-app/19-hub-map.svg)
 
 ### Every mockup
-Kept as drawn, except 19. The column "Main now" says where main differs from what a mockup draws. The mockup still stands as the proposal for the session.
+Kept as drawn, except 19. Since the [plan](#plan), 03, 04, 05, 06 and 09 are **replaced** by its drawings, not redrawn: they stay for the record. The column "Main now" says where main differs from what a mockup draws. The mockup still stands as the proposal for the session.
 
 | # | File | Shows | Main now |
 |---|---|---|---|
 | 01 | [01-directions.svg](track-app/01-directions.svg) | The three directions side by side | Main grew along C: a guest front door, module pages on their own paths |
 | 02 | [02-flow-qr-handoff.svg](track-app/02-flow-qr-handoff.svg) | From the hall screen's QR to alerts on, as a guest | The QR lands on the front door at `/`. No alerts card yet |
-| 03 | [03-now.svg](track-app/03-now.svg) | Now for a guest, a member and at night | The front door is a poster with one card, not this layout (L13) |
-| 04 | [04-schedule.svg](track-app/04-schedule.svg) | The run of show, one item with Follow, the filter | No attendee page yet |
-| 05 | [05-install-guide.svg](track-app/05-install-guide.svg) | Installing on Android, iPhone, inside Discord, and the splash | Not built. The laptop panel's "get it on your phone" is overtaken by 0032 (L9) |
-| 06 | [06-alerts.svg](track-app/06-alerts.svg) | Alerts for a guest and a member, follows, blocked | Not built. Game follows are made on the Games pages |
+| 03 | [03-now.svg](track-app/03-now.svg) | Now for a guest, a member and at night | The front door is a poster with one card, not this layout (L13). **Replaced** by the plan's drawings (now-390, guest-390, now-1280; [Plan](#drawings)) |
+| 04 | [04-schedule.svg](track-app/04-schedule.svg) | The run of show, one item with Follow, the filter | No attendee page yet. **Replaced** by the plan's drawings (sched-390, item-390, sched-1280; [Plan](#drawings)) |
+| 05 | [05-install-guide.svg](track-app/05-install-guide.svg) | Installing on Android, iPhone, inside Discord, and the splash | Not built. The laptop panel's "get it on your phone" is overtaken by 0032 (L9). **Replaced** by the plan's drawings (icon-390, ios-390; [Plan](#drawings)) |
+| 06 | [06-alerts.svg](track-app/06-alerts.svg) | Alerts for a guest and a member, follows, blocked | Not built. Game follows are made on the Games pages. **Replaced** by the plan's drawings (ask-390, bell-390, bell-1280; [Plan](#drawings)) |
 | 07 | [07-notifications.svg](track-app/07-notifications.svg) | Lock screen, inbox, a tap's page, off-site generic text | Server side built, no inbox page |
 | 08 | [08-flow-sign-in-join.svg](track-app/08-flow-sign-in-join.svg) | Sign in with Discord and join, and the refusal | Sign-in built (admin's round trip). Join waits for #150 |
-| 09 | [09-more.svg](track-app/09-more.svg) | More, my matches and my order inside the frame | Its tab bar differs from main's three bars (#1281, L12). More is a popover on main |
+| 09 | [09-more.svg](track-app/09-more.svg) | More, my matches and my order inside the frame | Its tab bar differs from main's three bars (#1281, L12). More is a popover on main. **Replaced** by the plan's drawings (more-390; [Plan](#drawings)) |
 | 10 | [10-check-in.svg](track-app/10-check-in.svg) | Check-in in the hub, done, match check-in | The check-in page is built without the frame. The match check-in and the presence opt-out panel are overtaken |
 | 11 | [11-play.svg](track-app/11-play.svg) | Play for a member, one game, Play for a guest | Main's Play is the tournament player's page. One game's page is in Games (P12) |
 | 12 | [12-flow-match-called.svg](track-app/12-flow-match-called.svg) | Your match is called, from push to the desk | The urgent push is built and opens Play. No match page or lobby id for the player |
@@ -353,7 +450,7 @@ The verdicts follow [0020](../decisions/0020-best-of-old-freely-new.md). The leg
 | The pre-prompt, the install guide per phone, the in-app browser warning | The hub | Push that people accept and keep (U4, U5, E3, E4) | Left |
 | One frame for every module's attendee pages, with a PWA scope over the hostname | `packages/ui` and the hub | One app, many owners (D2, D3) | Left. Three module copies, no manifest (L12, D22) |
 | For you from a shared `me/summary` convention | contracts/README.md, each module | New modules appear with no hub change (D18) | Half: the tournament serves `me/summary` and Play reads it. There is no convention; pizza waits for D18 |
-| Following one run-of-show item | Notify and the agenda's registration | The product owner's decision of 2026-11-14 (D7) | Left. Follows with push are built for games |
+| Following run-of-show items (any number since the [plan](#plan)) | Notify and the agenda's registration | The product owner's decision of 2026-11-14 (D7), without its limit since 2026-12-24 | Left. Follows with push are built for games |
 | The privacy centre and self-service account deletion | The hub; tenants | N13; tenants.md hands self-service deletion to the hub (D12) | Left. Five modules serve export and delete |
 | A hostname that follows the series to its next event | Tenants | The installed hub survives to the next event (D4) | Left. Series wait for #150 |
 | Reactions from the hub | Moments, Screen, the hub | Step 4 handed them here (P5) | Left. Moments reserves the class |
@@ -372,7 +469,7 @@ For the lead to apply after the session. Each issue assumes the recommendation o
 - **[overtaken]** "The hub takes `/notify/`": `/notify/` already redirects to the front door at `/` (`deploy/Caddyfile:160-166`), and the topic list is at `/notify/admin/topics`. The open part is the hub's home path and the route map (D21).
 - **[left]** The manifest from the theme (theming.md, The phone hub) with scope `/` and the start URL from D21. A service worker for push and the offline pages (D3, D19), living beside admin's worker at scope `/` (D22).
 - **[half]** Now: agenda now and Moments' announcements are **[done]** on the front door (#780). Screen's now as text, the venue facts by audience, For you and the quiet-hours card are **[left]** (D5, D6, D16, D17, L13). Schedule, one item's page and More are **[left]**. The install guide and venue info are under More.
-- **[left]** **Following one item** (decided 2026-11-14): the `schedule` topic's personal entity part and the Follow button, members only (D7). Contract: notify.md and the agenda's registration. The follows API and push for entities are **[done]** (#1294 uses them for games).
+- **[left]** **Following one item** (decided 2026-11-14; *plan: any number of items, D7*): the `schedule` topic's personal entity part and the Follow button, members only (D7). Contract: notify.md and the agenda's registration. The follows API and push for entities are **[done]** (#1294 uses them for games).
 - **[left, sharpened]** The frame's markup in `packages/ui`: **one hub bar on every hub page** (#1281). It replaces the three bars of Games, Food and Tournament, and it carries Games as the third tab (the Games plan's U1 B) (D2, L2, L12). The frame is laid out for both widths (0032).
 - **[left]** The route map in notify.md (additive), which also replaces "a static PWA served by Notify under `/notify/`" with what is built. `?zone=` on the hub QR (screen.md, additive) if D5 is A.
 - **[half]** The states of mockup 17: the front door has its closed, draft and archived ones. The page-weight budget (O1) is left. **[overtaken]** "phone screenshots of every page" (O9) is now both widths, 390 and 1280 px (0032). The front door's shots already have both.
@@ -448,7 +545,7 @@ For the lead to apply after the session. Each issue assumes the recommendation o
 - **#1281** (the follow-ups list): its hub bar line becomes A1's "one hub bar" (L12).
 
 ## The Go-public split
-The roadmap starts step 11 after Go public's HTTPS and sign-in (#51, #52; [roadmap](../roadmap.md#11-phone-app)). Changing that start is #1307's call, not this pack's. This is what each part needs, so the session and #1307 can decide (P2, P11).
+The roadmap starts step 11 after Go public's HTTPS and sign-in (#51, #52; [roadmap](../roadmap.md#11-phone-app)). Changing that start is #1307's call, not this pack's. *Plan (2026-12-24): the first part is built before Go public ([Plan](#plan)).* This is what each part needs, so the session and #1307 can decide (P2, P11).
 
 **Waits for Go public:**
 - **#52, central sign-in:** the sign-in round trip inside an installed app (E5), so A3 as a whole.
@@ -464,7 +561,7 @@ The roadmap starts step 11 after Go public's HTTPS and sign-in (#51, #52; [roadm
 **Can be built before:**
 - **The one hub bar and the frame** in `packages/ui`, for both widths, replacing the three module bars (#1281, L12).
 - **Now and Schedule:** Now from the front door (L13), Screen's now as text, venue facts, the quiet-hours card, the zone from the QR (D5). Schedule and one item's page come from the agenda's reads, which exist.
-- **Following one item** (D7). It is members-only, on the seam as game follows are today (P11).
+- **Following one item** (D7; *plan: any number of items*). It is members-only, on the seam as game follows are today (P11).
 - **Alerts:** the manifest, the hub's service worker beside admin's (D22), the pre-prompt, the alerts page, the inbox page, the guest subscription and token, and lost-token recovery (E12). All of it can be built and tested on `localhost`, which browsers treat as secure (CI's browser tests run there). Real phones use it after #51.
 - **For you** from `me/summary`, on the seam as Play does today (D18, P11).
 - **The privacy centre's module part:** each module's export and delete in one page, and the guest's own subscription delete (U12). Leave, account deletion and the flags join after #150.
