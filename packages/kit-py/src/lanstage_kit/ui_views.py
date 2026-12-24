@@ -77,22 +77,23 @@ def front_page(
     surface: Literal["admin", "hub"] = "admin",
     now: datetime | None = None,
     privacy: str | None = None,
+    bar: str = "",
 ) -> str:
     """A front door (sign-in, check-in): the event's poster, or the platform's, beside or above
     one card (HTML). `privacy` is where the Privacy tag leads: the safety element of pages that
     take the event's look, which must be the page's last child (packages/ui README, the safety
-    elements)."""
+    elements). `bar` is the hub's menu (lanstage_kit.ui_hub), drawn above the page (HTML)."""
     poster = _event_poster(event, now) if event else _platform_poster(surface)
     centre = " lanstage-front__card--center" if centred else ""
     front_card = f'<div class="lanstage-front__card{centre}">{card}</div>'
     if privacy:
         # The page keeps a free row at its foot, so the tag never covers the card.
         body = (
-            f'<div class="lanstage-front lanstage-front--privacy">{poster}{front_card}</div>'
+            f'{bar}<div class="lanstage-front lanstage-front--privacy">{poster}{front_card}</div>'
             f'<a class="lanstage-privacy-link" href="{esc(privacy)}">Privacy</a>'
         )
     else:
-        body = f'<div class="lanstage-front">{poster}{front_card}</div>'
+        body = f'{bar}<div class="lanstage-front">{poster}{front_card}</div>'
     return document(title, body, event=event, css=css, surface=surface)
 
 

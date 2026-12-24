@@ -1,0 +1,117 @@
+"""The hub's one menu in Python (#1555): the same file of entries as packages/ui, and the same
+markup, case by case, as packages/ui's test/hub-bar-cases.json holds it."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from lanstage_kit import ui, ui_hub
+
+
+def _ui_file(name: str) -> Path:
+    for parent in Path(__file__).resolve().parents:
+        found = parent / "ui" / name
+        if found.is_file():
+            return found
+    raise FileNotFoundError(f"ui/{name} not found above the test")
+
+
+CASES = json.loads(_ui_file("test/hub-bar-cases.json").read_text(encoding="utf-8"))
+
+
+@dataclass
+class _Viewer:
+    rights: set[str] = field(default_factory=set)
+    user_name: str = "Someone"
+
+    def has(self, right: str) -> bool:
+        return right in self.rights
+
+
+def _serving(*ids: str) -> dict[str, Any]:
+    spec: dict[str, Any] = json.loads(json.dumps(ui_hub.hub_spec()))
+    for entry in [*spec["tabs"], spec["bell"]]:
+        if entry["id"] in ids:
+            entry["served"] = True
+    return spec
+
+
+def _draw(**o: Any) -> str:
+    spec = o.pop("spec", None)
+    args: dict[str, Any] = {
+        "event_name": "Demo Event",
+        "current": "now",
+        "flags": {},
+        "viewer": None,
+        "sign_in": "/admin/sign-in?next=%2F",
+    }
+    args.update(o)
+    return ui.hub_bar(**args, spec=spec)
+
+
+def test_reads_the_one_file_packages_ui_holds() -> None:
+    own = json.loads(_ui_file("src/hub-bar.json").read_text(encoding="utf-8"))
+    assert ui_hub.hub_spec() == own
+
+
+@pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
+def test_draws_each_case_as_packages_ui_does(case: dict[str, Any]) -> None:
+    o = case["options"]
+    rights = o["rights"]
+    doc = _draw(
+        event_name=o["event"],
+        current=o["current"],
+        flags=o["flags"],
+        viewer=None if rights is None else _Viewer(set(rights)),
+        sign_in=o["signIn"],
+        unread=o.get("unread"),
+        lang=o.get("lang", "en"),
+        spec=_serving(*o.get("served", [])),
+    )
+    # Python's escape writes ' as &#x27;, packages/ui's as &#39;: the same character.
+    assert doc.replace("&#x27;", "&#39;") == case["html"]
+
+
+@pytest.mark.parametrize(
+    ("module", "entry"),
+    [
+        ("games", "games"),
+        ("pizza", "food"),
+        ("tournament", "play"),
+        ("agenda", "schedule"),
+        ("notify", "news"),
+    ],
+)
+def test_leaves_out_a_module_that_is_off(module: str, entry: str) -> None:
+    spec = _serving("schedule", "news")
+    member = _Viewer()
+    assert f'data-hub="{entry}"' in _draw(viewer=member, spec=spec)
+    off = _draw(viewer=member, flags={f"{module}.enabled": False}, spec=spec)
+    assert f'data-hub="{entry}"' not in off
+
+
+def test_organiser_tools_only_for_somebody_with_a_right() -> None:
+    crew = _draw(viewer=_Viewer({"agenda.crew.read"}))
+    assert 'href="/admin/desk" data-hub="organiser"' in crew
+    assert 'data-hub="organiser"' not in _draw()
+    assert 'data-hub="organiser"' not in _draw(viewer=_Viewer())
+
+
+def test_no_schedule_and_no_bell_until_served() -> None:
+    doc = _draw(viewer=_Viewer(), unread=3)
+    assert "/notify/schedule" not in doc
+    assert "/notify/news" not in doc
+
+
+def test_a_front_page_carries_the_bar_first() -> None:
+    bar = _draw()
+    doc = ui.front_page("Play", "<p>card</p>", surface="hub", privacy="/notify/privacy", bar=bar)
+    body = doc.split('<body class="lanstage-page lanstage-surface lanstage-surface--hub">')[1]
+    assert body.startswith('<header class="lanstage-hubhead">')
+    tag = '<a class="lanstage-privacy-link" href="/notify/privacy">Privacy</a>'
+    assert body.endswith(f"{tag}</body></html>")

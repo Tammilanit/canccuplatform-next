@@ -1,0 +1,136 @@
+"""The hub's one menu on every attendee page (#1555): the twin of packages/ui's src/hub-bar.ts, in
+the same markup (tests/test_ui_hub.py holds both to packages/ui's test/hub-bar-cases.json).
+
+Both draw from packages/ui's src/hub-bar.json, the one file of the menu's entries, their order,
+icons and words: kit-py keeps no copy. It reads the file where the repo has it beside this
+package, or where `LANSTAGE_HUB_BAR` names it (a module's image copies it there, as it copies
+ui.css), on first use only, so a module that draws no hub page needs no file."""
+
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Mapping
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+from .access import modules_off
+from .ui_base import LOGO_URL, Viewer, esc, icon, menu_for
+
+SHEET = "lanstage-hubmore"
+
+
+def _path() -> Path:
+    given = os.environ.get("LANSTAGE_HUB_BAR")
+    return Path(given) if given else Path(__file__).resolve().parents[3] / "ui/src/hub-bar.json"
+
+
+@cache
+def hub_spec() -> dict[str, Any]:
+    """The menu's entries as packages/ui's src/hub-bar.json holds them."""
+    spec: dict[str, Any] = json.loads(_path().read_text(encoding="utf-8"))
+    return spec
+
+
+def hub_bar(
+    *,
+    event_name: str | None,
+    current: str | None,
+    flags: Mapping[str, Any],
+    viewer: Viewer | None,
+    sign_in: str,
+    unread: int | None = None,
+    lang: str = "en",
+    spec: Mapping[str, Any] | None = None,
+) -> str:
+    """The hub's header, bell and bar (HTML): `current` is the page's entry id, `viewer` None for
+    a guest, `sign_in` where Sign in leads with the way back, `unread` the bell's count."""
+    bar = spec or hub_spec()
+    lang = lang if lang in bar["words"] else "en"
+    words = bar["words"][lang]
+    off = modules_off(flags)
+
+    def say(e: Mapping[str, Any]) -> str:
+        return str(e["label"].get(lang) or e["label"].get("en") or e["id"])
+
+    def shown(e: Mapping[str, Any]) -> bool:
+        return e.get("served") is not False and e.get("module") not in off
+
+    def here(entry_id: str) -> str:
+        return ' aria-current="page"' if current == entry_id else ""
+
+    tabs = [t for t in bar["tabs"] if shown(t)]
+    narrow = [t for t in tabs if t.get("phone") == "more"]
+    menu = menu_for(viewer, off) if viewer is not None else []
+    organiser = menu[0]["items"][0]["href"] if menu else None
+    more = [e for e in bar["more"] if shown(e) and (not e.get("crew") or organiser is not None)]
+    in_more = any(e["id"] == current for e in more)
+    in_narrow = any(e["id"] == current for e in narrow)
+    more_cls = (
+        " lanstage-hubbar__item--in"
+        if in_more
+        else " lanstage-hubbar__item--here"
+        if in_narrow
+        else ""
+    )
+
+    def tab(t: Mapping[str, Any]) -> str:
+        wide = " lanstage-hubbar__item--wide" if t.get("phone") == "more" else ""
+        return (
+            f'<a class="lanstage-hubbar__item{wide}" href="{esc(t.get("href", "/"))}"'
+            f'{here(t["id"])} data-hub="{esc(t["id"])}">{icon(t["icon"])}'
+            f"<span>{esc(say(t))}</span></a>"
+        )
+
+    def item(e: Mapping[str, Any], cls: str = "") -> str:
+        href = (organiser or "/admin/") if e.get("crew") else e.get("href", "/")
+        return (
+            f'<a class="lanstage-hubmore__item{cls}" href="{esc(href)}"{here(e["id"])}'
+            f' data-hub="{esc(e["id"])}">{icon(e["icon"])}<span>{esc(say(e))}</span></a>'
+        )
+
+    if viewer is None:
+        way = (
+            f'<a class="lanstage-hubmore__item" href="{esc(sign_in)}" data-hub="sign_in">'
+            f"{icon('users')}<span>{esc(words['sign_in'])}</span></a>"
+        )
+    else:
+        way = (
+            '<form method="post" action="/admin/sign-out"><button class="lanstage-hubmore__item"'
+            f' type="submit" data-hub="sign_out">{icon("out")}<span>{esc(words["sign_out"])}'
+            "</span></button></form>"
+        )
+
+    count = unread if viewer is not None and unread is not None and unread > 0 else 0
+    bell = ""
+    b = bar["bell"]
+    if shown(b):
+        label = say(b)
+        if count:
+            label = f"{label}, {words['unread'].replace('{n}', str(count))}"
+        badge = (
+            f'<span class="lanstage-hubbell__count" aria-hidden="true">{count}</span>'
+            if count
+            else ""
+        )
+        bell = (
+            f'<a class="lanstage-hubbell" href="{esc(b.get("href", "/"))}"'
+            f' aria-label="{esc(label)}"'
+            f'{here(b["id"])} data-hub="{esc(b["id"])}">{icon(b["icon"])}{badge}</a>'
+        )
+
+    name = event_name if event_name is not None else words["event"]
+    return (
+        '<header class="lanstage-hubhead"><a class="lanstage-hubhead__event" href="/">'
+        f'<img class="lanstage-hubhead__logo" src="{LOGO_URL}" alt="">'
+        f'<span class="lanstage-hubhead__name">{esc(name)}</span></a>'
+        f'<nav class="lanstage-hubbar" aria-label="{esc(words["hub"])}">'
+        + "".join(tab(t) for t in tabs)
+        + f'<button class="lanstage-hubbar__item{more_cls}" type="button" popovertarget="{SHEET}"'
+        f' data-hub="more">{icon("more")}<span>{esc(words["more"])}</span></button></nav>{bell}'
+        f'<div class="{SHEET}" id="{SHEET}" popover>'
+        + "".join(item(t, " lanstage-hubmore__item--phone") for t in narrow)
+        + "".join(item(e) for e in more)
+        + f"{way}</div></header>"
+    )
