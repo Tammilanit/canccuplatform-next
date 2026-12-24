@@ -321,6 +321,34 @@ describe.skipIf(browser === undefined)(
       expect(d.more, "the folded rows are counted where they show").toEqual(["+7 more"]);
     });
 
+    // #1551 review: late in the evening the folded rows are the next day's, so the rail's count
+    // that moves into its footer says "+11 more on Wednesday", wider than the room beside "Next";
+    // it pushed the page dots past the box's edge, which clipped them.
+    for (const [face, css] of Object.entries({ default: "", ...DISPLAY }))
+      it(`keeps the footer's count and dots inside the rail in ${face}`, async () => {
+        const wed = (i: number, name: string) => ({ ...upcoming(10 + i, name, 0), starts_at: `2026-12-09T${String(6 + i).padStart(2, "0")}:00:00Z` }); // prettier-ignore
+        const evening = { ...paged, items: [upcoming(0, "Dinner", 0, "now"), upcoming(1, "Last call", 12)], later: [...NAMES, ...NAMES].map((n, i) => wed(i, n)) }; // prettier-ignore
+        const d = await inBox("Pulse rail", { entry: entry("agenda_now", evening) }, async (page) => {
+          await tick(page, TO_NEXT + 500);
+          return page.evaluate(() => {
+            const box = document.querySelector<HTMLElement>(".lanstage-region--rail > .lanstage-widget"); // prettier-ignore
+            const kids = [...(box?.querySelector(":scope > .lanstage-widget__pages")?.children ?? [])]; // prettier-ignore
+            if (box === null || kids.length === 0) return { more: null, out: ["no footer"] };
+            const b = box.getBoundingClientRect();
+            const right = b.right - parseFloat(getComputedStyle(box).paddingRight);
+            const r = (k: Element) => k.getBoundingClientRect();
+            return {
+              more: box.querySelector(".lanstage-widget__pages > .lanstage-widget__row--more")?.textContent ?? null, // prettier-ignore
+              out: kids
+                .filter((k) => r(k).right > right + 0.5 || k.scrollWidth > k.clientWidth + 1)
+                .map((k) => `${k.className}: ${r(k).right.toFixed(0)} past ${right.toFixed(0)}`),
+            };
+          });
+        }, await css); // prettier-ignore
+        expect(d.out).toEqual([]);
+        expect(d.more).toMatch(/^\+\d+ more/);
+      });
+
     // #1551 review: a second row of what runs now is a now line too, not the next item's card.
     it("draws a row of what runs now after another as a now line, not as the card", async () => {
       const two = {
