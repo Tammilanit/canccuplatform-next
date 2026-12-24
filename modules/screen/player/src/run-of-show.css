@@ -26,12 +26,17 @@
     color: var(--lanstage-color-text-muted);
   }
 
-  /* The rows' "+N more" when the box holds one row only (rows-fit.ts): the footer's own type. */
+  /* The rows' "+N more" when the box holds one row only or does not draw it (rows-fit.ts): the
+     footer's own type. It shrinks before the dots do, so they never leave the box (#1551). */
   .lanstage-widget__pages > .lanstage-widget__row--more {
     order: 2;
     display: inline;
+    min-width: 0;
+    overflow: hidden;
     font-size: inherit;
     letter-spacing: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .lanstage-widget__pages::before {
