@@ -127,6 +127,13 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
       expect(res.body).toContain("Turn on alerts");
     });
 
+    it("draw the hub under its one menu, as every attendee page is (#1555)", async () => {
+      const res = await as("/theming/studio/preview/hub");
+      expect(res.body).toContain('<header class="lanstage-hubhead">');
+      expect(res.body).toContain('aria-current="page" data-hub="now"');
+      expect(res.body).not.toContain('class="lanstage-header"');
+    });
+
     it("draw the Discord card in the embed colour, the primary's unless the brand sets one", async () => {
       const draft = await t.fresh();
       let res = await as("/theming/studio/preview/discord?lanstage_theme=draft");

@@ -133,6 +133,9 @@ function previewPage(
       nonce,
       cssHref: `${STUDIO}static/ui.css`,
       ...(look.logo === undefined ? {} : { logoUrl: look.logo }),
+      ...(sample.header === undefined
+        ? {}
+        : { header: sample.header(event?.name ?? sample.title) }),
       body: html`${[base, look.tokens, look.css].map(stylesheet)}${sample.body()}${LIVE_SCRIPT}`,
     });
   }

@@ -3,7 +3,7 @@
  * classes only, so a theme restyles them as it will the real surfaces. Each page also takes the
  * live preview's token values (static/preview-live.js).
  */
-import { html, shellPage } from "@lanstage/ui";
+import { html, hubBar, shellPage } from "@lanstage/ui";
 import type { EventInfo, Html, Surface } from "@lanstage/ui";
 import { STUDIO } from "./studio-views.js";
 
@@ -31,7 +31,10 @@ const region = (id: string, content: Html): Html =>
   html`<section class="lanstage-region lanstage-region--${id}">${content}</section>`;
 
 /** The sample content of each surface, in stable classes only. */
-export const SAMPLES: Record<string, { title: string; surface: Surface; body: () => Html }> = {
+export const SAMPLES: Record<
+  string,
+  { title: string; surface: Surface; body: () => Html; header?: (event: string) => Html }
+> = {
   screen: {
     title: "Demo Event",
     surface: "screen",
@@ -55,6 +58,9 @@ export const SAMPLES: Record<string, { title: string; surface: Surface; body: ()
   hub: {
     title: "Demo Event",
     surface: "hub",
+    // The hub's one menu, as every attendee page draws it (#1555), so a theme is seen on it.
+    header: (event) =>
+      hubBar({ event: { name: event }, current: "now", session: null, signIn: "/admin/sign-in" }),
     // The hub's home as the pack draws it (sheet 1): now, the next things, and the alerts.
     body: () =>
       html`<div class="lanstage-grid">
