@@ -3170,14 +3170,16 @@
   .lanstage-page:has(> .lanstage-hubhead) {
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
+  /* A front page fills the screen under the header, above the bar's room, and no more: taller,
+     the page would scroll for nothing. */
   .lanstage-page:has(> .lanstage-hubhead) > .lanstage-front {
-    min-height: calc(100vh - 4.5rem);
+    min-height: calc(100vh - 4rem - 4.5rem - env(safe-area-inset-bottom));
   }
   .lanstage-hubhead {
     display: flex;
     align-items: center;
     gap: 1rem;
-    min-height: 4rem;
+    height: 4rem;
     padding: 0.75rem 1rem;
     border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
     background: var(--lanstage-color-background);
@@ -3357,7 +3359,11 @@
     }
     .lanstage-hubhead {
       gap: 1.5rem;
+      height: 4.25rem;
       padding: 0.75rem 2rem;
+    }
+    .lanstage-page:has(> .lanstage-hubhead) > .lanstage-front {
+      min-height: calc(100vh - 4.25rem);
     }
     .lanstage-hubbar {
       position: static;
