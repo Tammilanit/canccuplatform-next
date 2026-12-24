@@ -15,12 +15,24 @@ from datetime import timedelta
 from conftest import Env
 from topics import reminder, schedule
 
+from lanstage_notify import delivery
 from lanstage_notify.subscriptions import keys_aad
 
 PHONES = 2000
 CAPPED = 200
 FAN_OUT_SECONDS = 60
 READS = 200
+BATCH = 100  # deliver()'s batch
+
+
+async def alert(env: Env, title: str, item: str, event_id: str) -> int:
+    """The consumer's inline send, then the sender loop's next tick; how many the consumer sent.
+    The loop runs every 5 s, so the tick stands for the first few seconds after the alert."""
+    env.push.received.clear()
+    await env.emit("ev-a", "agenda.reminder.triggered", reminder(id=item, title=title), id=event_id)
+    inline = len(env.push.received)
+    await delivery.tick(env.deps)
+    return inline
 
 
 async def subscribe_many(env: Env) -> list[tuple[str, str]]:
@@ -58,8 +70,11 @@ async def test_one_alert_reaches_2000_phones_within_a_minute_and_the_rules_hold(
     made = await subscribe_many(env)
 
     started = time.monotonic()
-    await env.emit("ev-a", "agenda.reminder.triggered", reminder(title="First"), id="e1")
+    inline = await alert(env, "First", "it1", "e1")
     fan_out = time.monotonic() - started
+    # The consumer sends a bounded number of batches itself, so one large alert does not hold
+    # every other event's notifications; the sender loop sends the rest.
+    assert inline == delivery.INLINE_PASSES * BATCH < PHONES
     assert len(env.push.received) == PHONES
     assert len({r.endpoint for r in env.push.received}) == PHONES
     assert fan_out < FAN_OUT_SECONDS
@@ -87,8 +102,7 @@ async def test_one_alert_reaches_2000_phones_within_a_minute_and_the_rules_hold(
                 for n in range(5)
             ],
         )
-    env.push.received.clear()
-    await env.emit("ev-a", "agenda.reminder.triggered", reminder(id="it2", title="Second"), id="e2")
+    await alert(env, "Second", "it2", "e2")
     assert len(env.push.received) == PHONES - CAPPED
     assert await counts(env, "Second") == {"sent": PHONES - CAPPED, "capped": CAPPED}
 
@@ -100,8 +114,7 @@ async def test_one_alert_reaches_2000_phones_within_a_minute_and_the_rules_hold(
             env.clock[0] - timedelta(minutes=5),
             env.clock[0] + timedelta(hours=6),
         )
-    env.push.received.clear()
-    await env.emit("ev-a", "agenda.reminder.triggered", reminder(id="it3", title="Third"), id="e3")
+    await alert(env, "Third", "it3", "e3")
     assert env.push.received == []
     assert await counts(env, "Third") == {"held": PHONES}
 

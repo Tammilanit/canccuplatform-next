@@ -200,26 +200,29 @@ async def subscribe(request: Request) -> Response:
     sub_id, token = secrets.token_urlsafe(16), secrets.token_urlsafe(32)
     async with d.db.tenant() as conn:
         found = await offered(d, conn)
-        prefs = check_preferences(body.get("preferences", {}), found, signed_in=bool(session))
         old = await conn.fetchrow(
             "SELECT * FROM notify_subscriptions WHERE endpoint = $1 FOR UPDATE", endpoint
         )
+        if old is not None and not (
+            _owns(request, old, session) or _same_browser(d, ctx["tenant_id"], old, keys)
+        ):
+            raise KitError(
+                "this push endpoint belongs to another subscriber",
+                status=409,
+                code="subscription_exists",
+            )
+        # Signed out, the proven browser keeps its owner, so the member's personal alerts go on;
+        # a session decides the owner when there is one.
+        owner = session.user_id if session else old["user_id"] if old is not None else None
+        prefs = check_preferences(body.get("preferences", {}), found, signed_in=owner is not None)
         if old is not None:
-            if not _owns(request, old, session) and not _same_browser(
-                d, ctx["tenant_id"], old, keys
-            ):
-                raise KitError(
-                    "this push endpoint belongs to another subscriber",
-                    status=409,
-                    code="subscription_exists",
-                )
             await conn.execute("DELETE FROM notify_subscriptions WHERE id = $1", old["id"])
         row = await conn.fetchrow(
             "INSERT INTO notify_subscriptions (id, user_id, token_hash, endpoint, keys_sealed,"
             " preferences, created_at, device) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"
             " ON CONFLICT (tenant_id, endpoint) DO NOTHING RETURNING *",
             sub_id,
-            session.user_id if session else None,
+            owner,
             hash_token(token),
             endpoint,
             d.secrets.seal(json.dumps(keys), keys_aad(ctx["tenant_id"], sub_id)),

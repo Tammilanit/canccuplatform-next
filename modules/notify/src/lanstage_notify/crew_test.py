@@ -103,7 +103,7 @@ async def run(request: Request) -> dict[str, int]:
             rows.append((made[user], f"user:{user}", "push", sub["id"], None, now))
         await delivery.queue(conn, rows)
         notes = list(made.values())
-    await delivery.deliver(d, tenant)
+    await delivery.deliver(d, tenant, passes=delivery.INLINE_PASSES)
     async with d.db.tenant() as conn:
         counts = dict(
             await conn.fetch(

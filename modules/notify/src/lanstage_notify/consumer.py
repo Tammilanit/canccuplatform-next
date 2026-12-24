@@ -111,7 +111,7 @@ async def handle(d: Deps, event: Event) -> None:
                         planned += pushes + len(dms)
     if planned:
         try:
-            await delivery.deliver(d, event.tenant)
+            await delivery.deliver(d, event.tenant, passes=delivery.INLINE_PASSES)
         except Exception:
             # The rows are committed: the sender loop sends them on its next tick.
             log.exception("sending failed; the sender loop retries", extra={"tenant": event.tenant})
