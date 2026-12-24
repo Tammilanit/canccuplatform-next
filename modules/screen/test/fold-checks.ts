@@ -34,8 +34,9 @@ export async function drawAndCheck({ kind, id, nowMs, cases }: Input): Promise<s
   const nameOf = (row: Element): string => textOf(row.querySelector(".lanstage-widget__name"));
 
   /** Each text's drawn rectangles, cut to what its own clipping parts inside the box let show. */
-  function texts(box: HTMLElement): { text: string; node: Node; r: DOMRect }[] {
-    const out: { text: string; node: Node; r: DOMRect }[] = [];
+  type Text = { text: string; node: Node; r: DOMRect; line: number };
+  function texts(box: HTMLElement): Text[] {
+    const out: Text[] = [];
     const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
       const el = n.parentElement;
@@ -56,9 +57,11 @@ export async function drawAndCheck({ kind, id, nowMs, cases }: Input): Promise<s
             c.height = Math.min(c.height, parseFloat(s.paddingTop) + lines * line + 1);
           }
           const [x, y] = [Math.max(r.left, c.left), Math.max(r.top, c.top)];
-          r = new DOMRect(x, y, Math.min(r.right, c.right) - x, Math.min(r.bottom, c.bottom) - y);
+          // Clipped away: an empty rect, kept empty (a DOMRect of a negative size turns over).
+          r = new DOMRect(x, y, Math.max(0, Math.min(r.right, c.right) - x), Math.max(0, Math.min(r.bottom, c.bottom) - y)); // prettier-ignore
         }
-        if (r.width > 0.5 && r.height > 0.5) out.push({ text: (n.textContent ?? "").trim(), node: n, r }); // prettier-ignore
+        const line = parseFloat(getComputedStyle(el).lineHeight) || r.height;
+        if (r.width > 0.5 && r.height > 0.5) out.push({ text: (n.textContent ?? "").trim(), node: n, r, line }); // prettier-ignore
       }
     }
     return out;
@@ -71,14 +74,18 @@ export async function drawAndCheck({ kind, id, nowMs, cases }: Input): Promise<s
     const out = all
       .filter(({ r }) => r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) // prettier-ignore
       .map(({ text, r }) => `"${text}" drawn outside the box (${[r.left, r.top, r.right, r.bottom].map((v) => v.toFixed(0)).join(", ")} past ${[b.left, b.top, b.right, b.bottom].map((v) => v.toFixed(0)).join(", ")})`); // prettier-ignore
-    // A text's ink, about: its glyph box without the room above the capitals and below the
-    // baseline, where a big figure's box reaches over the small line under it ("30" / "playing").
-    const ink = (r: DOMRect): [number, number] => [r.top + 0.15 * r.height, r.bottom - 0.2 * r.height]; // prettier-ignore
+    // A text's ink, about: its line box, not its glyph box, which a face's tall metrics (a pixel
+    // face's, a big figure's) reach into the next line with, less a tenth of it each way.
+    const ink = ({ r, line }: Text): [number, number] => {
+      const half = Math.min(r.height, line) / 2;
+      const mid = (r.top + r.bottom) / 2;
+      return [mid - 0.8 * half, mid + 0.8 * half];
+    };
     for (const [i, a] of all.entries())
       for (const c of all.slice(i + 1)) {
         if (a.node === c.node) continue;
         const across = Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left);
-        const [[at, ab], [ct, cb]] = [ink(a.r), ink(c.r)];
+        const [[at, ab], [ct, cb]] = [ink(a), ink(c)];
         if (across > 2 && Math.min(ab, cb) - Math.max(at, ct) > 1)
           out.push(`"${a.text}" drawn over "${c.text}"`);
       }

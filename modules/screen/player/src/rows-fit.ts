@@ -4,9 +4,8 @@
  * type. So, last row first, the rows that do not fit are folded away and their counts added to
  * "Other games", the row the server sends for what is never named; with none sent, it is added
  * here, in the default template's shape. A theme's own template is folded the same way, reading a
- * row's count from the number its `lanstage-widget__meta` starts with. The run of show
- * (`agenda_now`), which the pool may give a box of any size (#923 D8), keeps its first rows the
- * same way and counts the rest in "+N more" (#1088).
+ * row's count from the number its `lanstage-widget__meta` starts with. The run of show folds its
+ * rows in agenda-fit.ts. Each state is checked in test/player-playing-table.browser.test.ts (#1566).
  */
 import { measureEpoch, scaleOf } from "./fit.js";
 
@@ -14,7 +13,6 @@ const LISTS = ".lanstage-widget--now_playing, .lanstage-widget--top_games";
 const ROW = "lanstage-widget__row";
 const OTHERS = "lanstage-widget__row--others";
 const OFF = "lanstage-widget__row--off";
-const MORE = "lanstage-widget__row--more";
 const FOLDED = "lanstage-widget__folded";
 /** "Playing now" lists at least this many games before any folds (#977, the PO's). */
 const MIN_PLAYING = 5;
@@ -84,6 +82,18 @@ function footTop(list: Element): number | undefined {
     return el.getBoundingClientRect().top;
   }
   return undefined;
+}
+
+/**
+ * A box whose one row left is still too tall for it (a long name in a small box, the widest face)
+ * draws the names in two lines, then in one (fit-cascade.css), rather than past its foot or over
+ * its footer (#1566).
+ */
+export function clampNames(box: HTMLElement): void {
+  for (const lines of ["2", "1"]) {
+    if (!overflows(box)) return;
+    box.dataset.rowsClamp = lines;
+  }
 }
 
 const countOf = (row: Element | null): number => {
@@ -202,8 +212,11 @@ export function fitGameRows(root: ParentNode): void {
     const unlisted = parseFloat(sent?.querySelector(".lanstage-widget__unlisted")?.textContent ?? "") || 0; // prettier-ignore
     let others: HTMLElement | null = null;
     const over = () => overflows(box);
+    // A row the box's look leaves out folds too, so it is counted: One big on its side's rail
+    // draws two games side by side (wall.css), and the rest went unsaid (#1566).
+    const unseen = () => rows.at(-1)?.getClientRects().length === 0;
     const fold = (keep: number) => {
-      while (over() && rows.length > keep) {
+      while ((over() || unseen()) && rows.length > keep) {
         const row = rows.pop() as HTMLElement;
         row.classList.add(OFF);
         folded += countOf(row);
@@ -220,6 +233,7 @@ export function fitGameRows(root: ParentNode): void {
     // Grown for a size before (rows-grow.ts): at this size it is the fit's scale again.
     delete box.dataset.rowsGrown;
     delete box.dataset.rowsTight;
+    delete box.dataset.rowsClamp;
     // "Playing now": five banners before any folds, drawn closer if they must; past that the
     // banners fold, never shrink (#1088, frame r2-10b: five at full size and "+3 more games").
     if (playing) {
@@ -230,109 +244,9 @@ export function fitGameRows(root: ParentNode): void {
     fold(1);
     const more = games > 0 ? list.querySelector<HTMLElement>(`.${OTHERS}`) : null;
     if (playing && more !== null) foldedNames(more, names.filter(Boolean));
+    clampNames(box);
     box.dataset.rowsFit = key;
     if (over()) box.dataset.rowsOver = key;
-    else delete box.dataset.rowsOver;
-  }
-}
-
-/**
- * " on Saturday" when every row folded away is on the one day a heading named (run-of-show.ts,
- * `day_heading`; frame r2-10c, "+4 more on Saturday"), else nothing.
- */
-function onDay(kept: HTMLElement[], hidden: number): string {
-  const list = kept[0]?.parentElement;
-  if (!list) return "";
-  const all = [...list.querySelectorAll<HTMLElement>(`:scope > .${ROW}:not(.${MORE})`)];
-  let day = "";
-  const days = all.map((row) => {
-    day = row.querySelector(".lanstage-widget__day")?.textContent.trim() || day;
-    return day;
-  });
-  const folded = new Set(days.slice(all.length - hidden));
-  const [only] = folded;
-  return folded.size === 1 && only ? ` on ${only}` : "";
-}
-
-/** The widest empty band a box may leave down it (#980; test/stack/clear.mjs, `fillLimit`). */
-const ROOM = 0.25;
-
-/**
- * A run of show with both pages and over a quarter of its box free under its rows (the Hero
- * layout's 12 × 10 hero, which the pool deals it, #1439) draws at the type scale's agenda sizes,
- * its rows sharing the box (run-of-show-next.css), as sparse lists grow (rows-grow.ts, #980). Kept
- * only while every row still fits and no title that was whole is cut. A rail its rows fill keeps
- * frame 10b's small lines, its room is less; a rail with one row grows too.
- */
-function growAgenda(box: HTMLElement, list: HTMLElement | null): void {
-  const pages = box.querySelector(":scope > .lanstage-widget__pages");
-  if (list === null || pages === null) return;
-  const free = pages.getBoundingClientRect().top - list.getBoundingClientRect().bottom;
-  if (free <= ROOM * box.getBoundingClientRect().height) return;
-  const cut = () =>
-    [...box.querySelectorAll<HTMLElement>(".lanstage-widget__name")].filter(
-      (name) => name.scrollWidth > name.clientWidth + 1,
-    );
-  const before = new Set(cut());
-  box.dataset.rowsGrown = "";
-  if (overflows(box) || cut().some((name) => !before.has(name))) delete box.dataset.rowsGrown;
-}
-
-/**
- * The run of show keeps its first rows (#923 D8) and counts the rest in one "+N more" line, the
- * fit cascade's last step (#1088): nothing leaves unsaid. Fitted again when a row grows past the
- * box's foot after the fit (a late web font), which its size alone would not show. A box with room
- * to spare grows into it (growAgenda).
- */
-export function fitAgendaRows(root: ParentNode): void {
-  for (const box of root.querySelectorAll<HTMLElement>(".lanstage-widget--agenda_now")) {
-    if (box.clientHeight === 0) continue;
-    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}`;
-    // As fitGameRows: a fit that ended over the foot (one row in a box too small for it) is
-    // still this size's fit, not one a late font broke, so it is not done again on every tick.
-    const fitted = !overflows(box) || box.dataset.rowsOver === key;
-    if (box.dataset.rowsFit === key && fitted) continue;
-    const list = box.querySelector<HTMLElement>(":scope > .lanstage-widget__body");
-    // Measured at the frames' sizes first: a grown box that a late font overflows folds nothing.
-    delete box.dataset.rowsGrown;
-    for (const line of box.querySelectorAll(`.${MORE}`)) line.remove();
-    const rows = [...box.querySelectorAll<HTMLElement>(`.${ROW}`)];
-    for (const row of rows) row.classList.remove(OFF);
-    let more: HTMLElement | null = null;
-    let count = "";
-    // One row always stays: the next item, even in a box too small for it, says the most.
-    for (let hidden = 1; overflows(box) && rows.length > 1; hidden += 1) {
-      (rows.pop() as HTMLElement).classList.add(OFF);
-      if (more === null && list !== null) {
-        more = box.ownerDocument.createElement("li");
-        more.className = `${ROW} ${MORE}`;
-        list.append(more);
-      }
-      count = `+${String(hidden)} more`;
-      if (more !== null) more.textContent = `${count}${onDay(rows, hidden)}`;
-    }
-    // One row left and still no room for the line, or a box with pages that does not draw it (a
-    // rail shows a list's first two rows, rail.css; #1551): it moves into the page footer, beside
-    // the page's name, which has room on its own line (run-of-show.css); a box with no footer and
-    // room for one row only (Portrait's 240 px strip) shows that row alone.
-    const pages = box.querySelector(":scope > .lanstage-widget__pages");
-    const unseen = pages !== null && more?.getClientRects().length === 0;
-    if (more !== null && (unseen || overflows(box))) {
-      more.remove();
-      if (pages !== null) {
-        const moved = box.ownerDocument.createElement("span");
-        moved.className = more.className;
-        moved.textContent = more.textContent;
-        pages.querySelector(":scope > .lanstage-widget__dots")?.before(moved);
-        // Beside the page's name a day's count ("+11 more on Wednesday") can outgrow the rail's
-        // footer (#1551); it shrinks there (run-of-show.css), and a cut count says less than the
-        // count alone.
-        if (moved.scrollWidth > moved.clientWidth + 1) moved.textContent = count;
-      }
-    }
-    if (more === null) growAgenda(box, list);
-    box.dataset.rowsFit = key;
-    if (overflows(box)) box.dataset.rowsOver = key;
     else delete box.dataset.rowsOver;
   }
 }

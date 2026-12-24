@@ -9,6 +9,14 @@
     display: block;
   }
 
+  /* A box with no footer and no room for its heading, its one row and its "+N more", its row's
+     name already clamped (agenda-fit.ts): the rows label themselves (rail.css), and the count
+     says what the box leaves out, which the heading does not (#1566). */
+  .lanstage-widget--agenda_now[data-rows-bare]
+    > :is(.lanstage-widget__heading, .lanstage-widget__title) {
+    display: none !important;
+  }
+
   /* Under `.lanstage-widget`, or screen.css's `.lanstage-widget p { margin: 0; padding: 0 }` would eat
      the margin that sends the footer to the box's bottom edge, and its padding. */
   .lanstage-widget > .lanstage-widget__pages {

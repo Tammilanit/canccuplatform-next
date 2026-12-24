@@ -41,7 +41,11 @@
     content: "· ";
   }
 
-  .lanstage-widget--agenda_now .lanstage-widget__row + .lanstage-widget__row {
+  /* Between rows drawn: what runs now folds before the next item (agenda-fit.ts), and the next
+     item drew a line over it with nothing above (#1566). */
+  .lanstage-widget--agenda_now
+    .lanstage-widget__row:not(.lanstage-widget__row--off)
+    ~ .lanstage-widget__row {
     padding-top: calc(2 * var(--lanstage-u));
     border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
   }
@@ -144,6 +148,17 @@
     )
     .lanstage-widget__row:nth-child(n + 3) {
     display: none;
+  }
+
+  /* Under them, the run of show's "+N more" counts the rest (agenda-fit.ts): they went unsaid
+     (#1566). A box with pages says it in its footer (run-of-show.css); the Hero layout's band has
+     no room for it (layouts.css). */
+  .lanstage-layout:not(.lanstage-layout--hero)
+    > .lanstage-region[data-role="rail"]
+    > .lanstage-widget--agenda_now:not(:has(> .lanstage-widget__pages))
+    > .lanstage-widget__body
+    > .lanstage-widget__row--more {
+    display: block;
   }
 
   .lanstage-region[data-role="rail"] .lanstage-widget__headline {

@@ -175,15 +175,17 @@ describe.skipIf(browser === undefined)(
       expect(await bars(16)).toEqual(["24s", "20s"]);
     });
 
+    // In a box that draws the rows it holds: a rail draws two and the Dashboard's look one, and
+    // both count the rest from the start (#1566), so neither has a row left to fold.
     it("fits again when its rows grow after the fit", async () => {
-      const d = await inBox("Pulse rail", { entry: entry("agenda_now", view) }, async (page) => {
-        const before = await page.evaluate(drawn, "rail");
+      const d = await inBox("Pulse hero", { entry: entry("agenda_now", view) }, async (page) => {
+        const before = await page.evaluate(drawn, "hero");
         await page.addStyleTag({
           content:
-            ".lanstage-widget--agenda_now .lanstage-widget__row { padding-block: 30px !important }",
+            ".lanstage-widget--agenda_now .lanstage-widget__row { padding-block: 60px !important }",
         });
         await tick(page, 1000);
-        return { before, after: await page.evaluate(drawn, "rail") };
+        return { before, after: await page.evaluate(drawn, "hero") };
       });
       expect(d.after.over).toBe(false);
       expect(d.after.off).toBeGreaterThan(d.before.off);
