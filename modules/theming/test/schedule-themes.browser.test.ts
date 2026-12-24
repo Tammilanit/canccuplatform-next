@@ -105,7 +105,7 @@ const measure = (tab: Page): Promise<Seen> =>
       return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
     };
     const shown = (e: Element) => e.checkVisibility() && !e.closest(".lanstage-sched__row--done");
-    const name = (e: Element) => `${e.className} "${(e.textContent).trim().slice(0, 24)}"`;
+    const name = (e: Element) => `${e.className} "${e.textContent.trim().slice(0, 24)}"`;
     const WORDS = [
       ".lanstage-sched__time",
       ".lanstage-sched__title",
@@ -132,10 +132,12 @@ const measure = (tab: Page): Promise<Seen> =>
         large: size >= 24 || (bold && size >= 18.66),
       };
     });
-    const stars = [...document.querySelectorAll(".lanstage-sched__star")].filter(shown).map((e) => ({
-      what: name(e),
-      contrast: ratio(rgba(getComputedStyle(e).color), ground(e)),
-    }));
+    const stars = [...document.querySelectorAll(".lanstage-sched__star")]
+      .filter(shown)
+      .map((e) => ({
+        what: name(e),
+        contrast: ratio(rgba(getComputedStyle(e).color), ground(e)),
+      }));
     const clipped = [...document.querySelectorAll(".lanstage-sched__title, .lanstage-sched__head")]
       .filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1)
       .map(name);
@@ -188,7 +190,8 @@ describe.skipIf(browser === undefined)("Schedule in every demo theme", { timeout
             expect(m.clipped, at).toEqual([]);
             expect(m.outside, at).toEqual([]);
             expect(m.stars.length, at).toBeGreaterThan(0);
-            for (const s of m.stars) expect(s.contrast, `${at} · ${s.what}`).toBeGreaterThanOrEqual(3);
+            for (const s of m.stars)
+              expect(s.contrast, `${at} · ${s.what}`).toBeGreaterThanOrEqual(3);
             for (const w of m.words)
               expect(w.contrast, `${at} · ${w.what}`).toBeGreaterThanOrEqual(w.large ? 3 : 4.5);
           } finally {
