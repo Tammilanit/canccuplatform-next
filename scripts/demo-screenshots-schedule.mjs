@@ -67,16 +67,31 @@ async function makeItems(demo, made) {
   return moved;
 }
 
-/** Publishes a look, or nothing for the event's own; returns how to put the event's back. */
+/** Publishes the draft; answers the new current revision. */
+async function publish(demo, version, what) {
+  const published = await demo.call("POST", "/api/theming/draft/publish", { body: { draft_version: version } }); // prettier-ignore
+  expect(published, 201, `publishing ${what}`);
+  return expect(await demo.call("GET", "/api/theming/current"), 200, "the theme").body;
+}
+
+/**
+ * Publishes a look, or nothing for the event's own; returns how to put the event's back. An event
+ * with no published theme (revision 0, as a fresh stack's) has no revision to restore: its look
+ * is published first, from the current one, so the run ends in the look it started in.
+ */
 async function wear(demo, preset) {
   if (preset === null) return async () => undefined;
-  const current = expect(await demo.call("GET", "/api/theming/current"), 200, "the theme").body;
-  const draft = await demo.call("GET", "/api/theming/draft");
+  let current = expect(await demo.call("GET", "/api/theming/current"), 200, "the theme").body;
+  let draft = await demo.call("GET", "/api/theming/draft");
+  if (current.revision === 0 && draft.status !== 200) {
+    const made = expect(await demo.call("POST", "/api/theming/draft", { body: { from: "current" } }), 201, "a draft of the event's look"); // prettier-ignore
+    current = await publish(demo, made.body.draft_version, "the event's look");
+    draft = await demo.call("GET", "/api/theming/draft");
+  }
   const body = { preset: preset[0], scheme: preset[1] };
   if (draft.status === 200) body.draft_version = draft.body.draft_version;
   const put = expect(await demo.call("PUT", "/api/theming/draft/preset", { body }), 200, "the look as the draft"); // prettier-ignore
-  const published = await demo.call("POST", "/api/theming/draft/publish", { body: { draft_version: put.body.draft_version } }); // prettier-ignore
-  expect(published, 201, `publishing ${preset.join(" · ")}`);
+  await publish(demo, put.body.draft_version, preset.join(" · "));
   return async () => {
     const now = expect(await demo.call("GET", "/api/theming/current"), 200, "the theme").body;
     if (now.revision === current.revision) return;

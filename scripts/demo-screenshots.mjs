@@ -196,8 +196,7 @@ if (opts["dry-run"]) {
           ...gridsListed(at),
         ]
       : []),
-    ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []), // prettier-ignore
-    ...(want("notify") ? scheduleListed(at) : []),
+    ...(want("pizza") ? pizzaListed(at) : []), ...(want("tournament") ? tournamentListed(at) : []), ...(want("notify") ? scheduleListed(at) : []), // prettier-ignore
     ...(want("guard") ? guardListed(guardThemes(part, list(opts.themes))) : []), ...(want("fit") ? guardListed(guardThemes(null, list(opts.themes)), true) : []), // prettier-ignore
   ];
   for (const name of want("screens") ? screenNames : []) {

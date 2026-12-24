@@ -12,6 +12,7 @@
   .lanstage-sched { display: grid; gap: 1.5rem; align-items: start; }
   .lanstage-sched__list { display: grid; gap: 0.875rem; min-width: 0; }
 
+  .lanstage-sched__bar { display: grid; gap: 0.875rem; min-width: 0; }
   .lanstage-sched__days { display: flex; gap: 0.75rem; overflow-x: auto; }
   .lanstage-sched__day {
     flex: 1 0 5.5rem;
@@ -166,9 +167,9 @@
       grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     }
     .lanstage-sched__back { display: none; }
+    /* The day switch and the filters in one row, as sched-1280 draws them. */
+    .lanstage-sched__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
     .lanstage-sched__days { flex-wrap: wrap; }
-    .lanstage-sched__days,
-    .lanstage-sched__filters { display: inline-flex; vertical-align: middle; }
     .lanstage-sched__day { flex: 0 0 auto; flex-direction: column; gap: 0; min-width: 4.5rem; font-size: 1rem; }
     .lanstage-sched__aside { position: sticky; top: 5.5rem; }
     .lanstage-sched__head { font-size: var(--lanstage-text-2xl); }

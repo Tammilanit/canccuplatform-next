@@ -248,7 +248,8 @@ def schedule_list(seen: Seen, day: str | None, kind: str | None, selected: str |
     body = f'<ol class="lanstage-sched__rows">{rows}</ol>' if rows else _empty(kind)
     return (
         '<section class="lanstage-sched__list" aria-label="Schedule">'
-        f"{_switch(listed, day, kind)}{_filters(seen, day, kind)}{body}</section>"
+        f'<div class="lanstage-sched__bar">{_switch(listed, day, kind)}'
+        f"{_filters(seen, day, kind)}</div>{body}</section>"
     )
 
 
