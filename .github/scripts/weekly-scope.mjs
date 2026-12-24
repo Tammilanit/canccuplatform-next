@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Whether a pull request's weekly run takes `screens (base)`, `screens (head)` and `screen-diff`
+// Whether a pull request's weekly run takes its `screens (<side> <shard>)` jobs and `screen-diff`
 // (docs/ci.md#weekly, #861): only when it changes the weekly comparison itself. A change to the
 // screenshot scripts or the screen stack tests is covered by its own demo-stack shots, and the
 // weekly screens are the slowest and flakiest jobs of a pull request's CI (#845). The other
-// short-form parts keep the run's pull_request paths; scheduled and by-hand runs skip this.
+// short-form parts keep the run's pull_request paths; scheduled and by-hand runs do not ask.
 // Usage: weekly-scope.mjs --base REV   prints `screens=true|false` for $GITHUB_OUTPUT
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
@@ -15,6 +15,7 @@ export const COMPARISON = [
   ".github/workflows/weekly.yml",
   ".github/scripts/screenshot-compare.mjs",
   ".github/scripts/weekly-rerun.mjs",
+  ".github/scripts/weekly-shards.mjs",
   ".github/actions/demo-stack-up/",
 ];
 

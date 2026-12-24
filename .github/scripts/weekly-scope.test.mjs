@@ -32,6 +32,7 @@ test("the comparison's own files take them, the stack's action at any depth", ()
     ".github/workflows/weekly.yml",
     ".github/scripts/screenshot-compare.mjs",
     ".github/scripts/weekly-rerun.mjs",
+    ".github/scripts/weekly-shards.mjs",
     ".github/actions/demo-stack-up/action.yml",
     ".github/actions/demo-stack-up/lib/cache.sh",
   ])
@@ -65,15 +66,13 @@ const job = (name) => {
 
 test("weekly.yml runs screens on a pull request only when the scope says so, and screen-diff only after them", () => {
   const scope = job("scope");
-  assert.match(scope, /if: github\.event_name == 'pull_request'/);
-  assert.match(scope, /node \.github\/scripts\/weekly-scope\.mjs --base HEAD\^1/);
+  // The scope job plans every run's shards (weekly-shards.test.mjs); only a pull request asks
+  // whether it takes screens at all, and plans none when it does not.
+  assert.match(scope, /if: github\.event_name == 'pull_request'\n +run: node \.github\/scripts\/weekly-scope\.mjs --base HEAD\^1/);
+  assert.match(scope, /if: github\.event_name != 'pull_request' \|\| steps\.scope\.outputs\.screens == 'true'\n/);
   const screens = job("screens");
   assert.match(screens, /needs: scope\n/);
-  // Scheduled and by-hand runs skip the scope; their screens run all the same.
-  assert.match(
-    screens,
-    /if: \$\{\{ !cancelled\(\) && \(github\.event_name != 'pull_request' \|\| needs\.scope\.outputs\.screens == 'true'\) \}\}/,
-  );
+  assert.match(screens, /if: \$\{\{ !cancelled\(\) && needs\.scope\.outputs\.screens == 'true' \}\}/);
   // always() would run the diff after skipped screens, and fail on their missing artifacts.
   assert.match(job("screen-diff"), /needs\.screens\.result != 'skipped'/);
 });

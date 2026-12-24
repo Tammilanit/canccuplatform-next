@@ -29,7 +29,8 @@ export const failures = (log) => [
 ];
 
 const words = (select) => select.split(/\s+/).filter(Boolean);
-const withoutShots = (select) => select.replace(/(^|\s)--shots \S+/g, "").trim();
+// Named shots are taken whole: `--part` would cut them as it cuts a screens half (#1550).
+const withoutShots = (select) => select.replace(/(^|\s)--(shots|part) \S+/g, "").trim();
 
 /**
  * The rerun of a leg whose previous attempt ended with `status` and `log`. `groups` and `select`
@@ -63,9 +64,9 @@ export function plan({ status, log, groups, select = "", listed, isView }) {
       return full(`FAIL ${name} names no shot, screen view or group`);
     }
   }
-  let screenSelect = "";
-  if (whole.has("screens")) screenSelect = select;
-  else if (screens.length) {
+  // A group run whole takes the shard's own choice: the guard's themes and half, the pages' --book.
+  let screenSelect = select;
+  if (screens.length && !whole.has("screens")) {
     whole.add("screens");
     screenSelect = [withoutShots(select), `--shots ${screens.join(",")}`].filter(Boolean).join(" ");
   }

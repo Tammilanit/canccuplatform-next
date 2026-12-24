@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Files what a scheduled run found (docs/ci.md#regressions, #575): one `regression` issue per
 // failing test of the nightly demo stack, or per failing part of the weekly run, found again by
-// its name on later runs, which comment on the open issue instead of filing another.
+// its name on later runs, which comment on the open issue instead of filing another. A job cut
+// at its `timeout-minutes` fails too (#1550): GitHub ends it `cancelled`, as it does one a person
+// or a newer run cancels, and only the job's annotation names the limit.
 // Usage: regressions.mjs   with GH_TOKEN and
 //   REPO      owner/name          RUN_ID  the run to report      SHA  its commit
 //   WORKFLOW  its file name, whose last green run (EVENT, default schedule) starts the commit list
@@ -16,6 +18,7 @@ const LABEL = "regression";
 const FAILED = ["failure", "timed_out"];
 const MAX_OUTPUT = 6000;
 const TAIL_LINES = 40;
+const AT_LIMIT = /exceeded the maximum execution time/;
 
 const clean = (text) =>
   text
@@ -37,24 +40,29 @@ function testsOf(lines) {
 }
 
 // A job whose log could not be read (`logs[id]` null) is one failure under the job's name, with
-// no output: the issue then links the job instead (`unread`), so the failure is still filed.
+// no output: the issue then links the job instead (`unread`), so the failure is still filed. A job
+// stopped at its limit (`job.limit`, the reason) is always one under its own name, linked
+// (`stopped`), whatever FAIL lines it printed before: those are filed as well.
 export function failuresOf(jobs, logs, { perTest, prefix = "", ignore = [] }) {
   const byName = new Map();
-  const entry = (name) => byName.get(name) ?? byName.set(name, { name, output: "", unread: [] }).get(name);
+  const entry = (name) =>
+    byName.get(name) ?? byName.set(name, { name, output: "", unread: [], stopped: [] }).get(name);
   const add = (name, job, output) => {
     const known = entry(name);
     known.output += `${known.output ? "\n\n" : ""}${job.name}:\n${output.trim()}`;
   };
   for (const job of jobs) {
-    if (!FAILED.includes(job.conclusion) || ignore.includes(job.name)) continue;
+    if ((!FAILED.includes(job.conclusion) && !job.limit) || ignore.includes(job.name)) continue;
+    if (job.limit) entry(prefix + job.name).stopped.push(job);
     if (logs[job.id] === null) {
       entry(prefix + job.name).unread.push(job);
       continue;
     }
     const lines = clean(logs[job.id] ?? "");
+    const tail = () => lines.filter((l) => l.trim()).slice(-TAIL_LINES).join("\n");
     const tests = perTest ? testsOf(lines) : [];
     if (tests.length) for (const t of tests) add(prefix + t.name, job, t.lines.join("\n"));
-    else add(prefix + job.name, job, lines.filter((l) => l.trim()).slice(-TAIL_LINES).join("\n"));
+    if (!tests.length || job.limit) add(prefix + job.name, job, tail());
   }
   return [...byName.values()];
 }
@@ -81,6 +89,22 @@ function readLog(gh, path) {
     }
   }
   return null;
+}
+
+// Why a cancelled job was cancelled, from its check run's annotations: the reason when it hit its
+// limit, else null (a person, a newer run). Annotations that cannot be read file the job all the
+// same: a missed failure costs more than an issue the lead closes.
+function limitOf(gh, repo, job) {
+  if (job.conclusion === "timed_out") return "timed out";
+  if (job.conclusion !== "cancelled") return null;
+  let notes;
+  try {
+    notes = get(gh, `repos/${repo}/check-runs/${job.id}/annotations`);
+  } catch (err) {
+    console.error(`reading the annotations of job ${job.id} failed: ${err.message}`);
+    return "unread";
+  }
+  return notes.find((n) => AT_LIMIT.test(n.message ?? ""))?.message ?? null;
 }
 
 // One page holding one run: `list()` would page through every green run there is.
@@ -123,9 +147,11 @@ export function run({ gh, env }) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? "") || !/^\d+$/.test(runId ?? "") || !/^[0-9a-f]{40}$/.test(sha ?? "") || !workflow) {
     throw new Error("REPO, RUN_ID, SHA and WORKFLOW are needed");
   }
-  const jobs = list(gh, `repos/${repo}/actions/runs/${runId}/jobs?per_page=100`, "jobs");
   const ignore = (env.IGNORE ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  const failedJobs = jobs.filter((j) => FAILED.includes(j.conclusion) && !ignore.includes(j.name));
+  const jobs = list(gh, `repos/${repo}/actions/runs/${runId}/jobs?per_page=100`, "jobs")
+    .filter((j) => !ignore.includes(j.name))
+    .map((j) => ({ ...j, limit: limitOf(gh, repo, j) }));
+  const failedJobs = jobs.filter((j) => FAILED.includes(j.conclusion) || j.limit);
   const logs = Object.fromEntries(failedJobs.map((j) => [j.id, readLog(gh, `repos/${repo}/actions/jobs/${j.id}/logs`)]));
   const failures = failuresOf(failedJobs, logs, { perTest: env.PER !== "job", prefix: env.PREFIX ?? "", ignore });
   if (!failures.length) return [];
@@ -137,6 +163,11 @@ export function run({ gh, env }) {
     [
       `Failed in [the ${workflow} run](${runUrl}) on ${sha.slice(0, 7)}:`,
       "",
+      ...f.stopped.map((j) =>
+        j.limit === "unread"
+          ? `- [${j.name}](${jobUrl(j)}): cancelled, and its annotations, which say why, could not be read.`
+          : `- [${j.name}](${jobUrl(j)}): stopped at its time limit (${j.limit}).`,
+      ),
       ...f.unread.map((j) => `- [${j.name}](${jobUrl(j)}): its log could not be read; open the job for its output.`),
       ...(f.output ? [fenced(f.output)] : []),
       "",
