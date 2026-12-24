@@ -84,10 +84,10 @@ describe("the hub's menu", () => {
     }
   });
 
-  it("draws Schedule, served since #1556, and no bell until its page is served", () => {
+  it("draws Schedule, served since #1556, and the bell, served since #1558", () => {
     const doc = draw({ session: { rights: CREW }, unread: 2 });
     expect(doc).toContain('href="/notify/schedule" data-hub="schedule"');
-    expect(doc).not.toContain("/notify/news");
+    expect(doc).toContain('<a class="lanstage-hubbell" href="/notify/news"');
   });
 
   it("puts Schedule second and the bell in the header once served, its count only signed in", () => {

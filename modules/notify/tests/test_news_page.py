@@ -1,0 +1,192 @@
+"""The bell page, `/notify/news` (#1558; U3 A, U6 A, D9 A of the App track's plan): the news first,
+then what we tell you about as switches, the cap and quiet hours in one line, and for somebody
+signed in their devices and Discord messages. Drawn for whoever the request names: a session, and
+this browser's subscription by its token (alerts.js reads the page again with it)."""
+
+from __future__ import annotations
+
+import re
+from datetime import timedelta
+from typing import Any
+
+from conftest import Env, at
+from topics import play, reminder, schedule
+
+
+def event_topic(key: str, owner: str, event: str, title: str, *, on: bool) -> dict[str, Any]:
+    """A topic with an event part only, of the shape the contract's table gives it."""
+    return {
+        "key": key,
+        "owner": owner,
+        "title": title,
+        "parts": {
+            "event": {
+                "scope": "event",
+                "channels": ["push", "discord_dm"],
+                "defaults": {"push": on, "discord_dm": False},
+            }
+        },
+        "triggers": [
+            {
+                "event": event,
+                "part": "event",
+                "audience": {"value": "public"},
+                "title": "{data.title}",
+                "body": "{data.body}",
+                "expires_after_minutes": 60,
+            }
+        ],
+    }
+
+
+async def topics(env: Env) -> None:
+    await env.register(schedule())
+    for key, owner, event, title, on in [
+        ("announcements", "moments", "moments.announcement.sent", "Announcements", True),
+        ("food", "pizza", "pizza.order.opened", "Food", False),
+        ("tournament", "tournament", "tournament.registration.opened", "Tournament", False),
+    ]:
+        await env.register(event_topic(key, owner, event, title, on=on))
+    await env.register(play())
+
+
+def bearer(token: str) -> dict[str, str]:
+    return {"authorization": f"Bearer {token}"}
+
+
+def switch(html: str, topic: str, part: str = "event", channel: str = "push") -> str:
+    found = re.search(
+        rf'<input[^>]*data-topic="{topic}"[^>]*data-part="{part}"[^>]*data-channel="{channel}"[^>]*>',
+        html,
+    )
+    assert found is not None, (topic, part, channel)
+    return found.group(0)
+
+
+async def page(env: Env, headers: dict[str, str] | None = None) -> Any:
+    async with env.client() as c:
+        return await c.get("/news", headers=headers or {})
+
+
+async def test_a_guest_reads_the_news_and_the_starting_choices(env: Env) -> None:
+    await topics(env)
+    await env.emit("ev-a", "agenda.reminder.triggered", reminder(), id="e1")
+    crew = reminder("attendees", title="Crew dinner")
+    await env.emit("ev-a", "agenda.reminder.triggered", crew, id="e2")
+    r = await page(env)
+    assert r.status_code == 200, r.text
+    html = r.text
+    assert "lanstage-news__item" in html and "Dinner at" in html
+    assert "Crew dinner" not in html  # attendees only
+    assert html.index(">News<") < html.index("What we tell you about")
+    labels = re.findall(r'class="lanstage-news__name">([^<]+)<', html)
+    assert labels == ["Schedule", "From the crew", "Your own things", "Food", "Tournament"]
+    assert " checked" in switch(html, "schedule")
+    assert " checked" in switch(html, "announcements")
+    assert " checked" not in switch(html, "food")
+    assert " checked" not in switch(html, "tournament")
+    own = switch(html, "own", "personal")
+    assert " disabled" in own and " checked" not in own  # a guest signs in for their own things
+    assert "/admin/sign-in?next=%2Fnotify%2Fnews" in html
+    assert "At most 6 an hour." in html
+    assert "data-alerts" in html and "/notify/static/alerts.js" in html
+    assert 'data-hub="news" aria-current="page"' in html or (
+        'aria-current="page"' in html and 'data-hub="news"' in html
+    )
+
+
+async def test_this_browser_s_switches_come_from_its_subscription(env: Env) -> None:
+    await topics(env)
+    sub = (await env.subscribe("g1", preferences={"schedule": {"event": False}})).json()
+    html = (await page(env, bearer(sub["subscription_token"]))).text
+    assert " checked" not in switch(html, "schedule")
+    assert " disabled" not in switch(html, "schedule")
+    assert f'data-subscription="{sub["id"]}"' in html
+    # Without its token the page knows no subscription: the switches wait for alerts to be on.
+    html = (await page(env)).text
+    assert " disabled" in switch(html, "schedule") and "data-subscription=" not in html
+
+
+async def test_held_and_capped_news_shows_with_a_mark(env: Env) -> None:
+    await topics(env)
+    sub = (await env.subscribe("g1")).json()
+    await env.emit("ev-a", "agenda.reminder.triggered", reminder(title="Held one"), id="e1")
+    capped = reminder(id="it2", title="Capped one")
+    await env.emit("ev-a", "agenda.reminder.triggered", capped, id="e2")
+    async with env.db.tenant("ev-a") as conn:
+        rows = await conn.fetch(
+            "SELECT d.id, n.title FROM notify_deliveries d"
+            " JOIN notify_notifications n ON n.id = d.notification_id"
+        )
+        for row in rows:
+            status = "held" if row["title"].startswith("Held") else "capped"
+            await conn.execute(
+                "UPDATE notify_deliveries SET status = $2 WHERE id = $1", row["id"], status
+            )
+    html = (await page(env, bearer(sub["subscription_token"]))).text
+    assert "Held: quiet hours" in html and "Not pushed: limit" in html
+    # Another browser's deliveries mark nothing here.
+    assert "Held: quiet hours" not in (await page(env)).text
+
+
+async def test_the_line_names_the_cap_and_the_quiet_hours(env: Env) -> None:
+    await topics(env)
+    env.settings.values["ev-a"] = {"hourly_cap": 4}
+    async with env.db.tenant("ev-a") as conn:
+        await conn.execute(
+            "INSERT INTO notify_quiet_hours (item_id, visibility, status, starts_at, ends_at)"
+            " VALUES ('q1', 'public', 'scheduled', $1, $2)",
+            env.clock[0].replace(hour=2) + timedelta(days=1),
+            env.clock[0].replace(hour=8) + timedelta(days=1),
+        )
+    html = (await page(env)).text
+    assert "At most 4 an hour. From 02:00 to 08:00 only urgent ones come through." in html
+
+
+async def test_a_member_sees_their_own_news_devices_and_discord(env: Env) -> None:
+    await topics(env)
+    member = env.rights.sign_in("u_a")
+    here = (await env.subscribe("u1", member)).json()
+    there = (await env.subscribe("u2", {**member, "user-agent": "Mozilla/5.0 (iPhone)"})).json()
+    other = (await env.subscribe("u3", env.rights.sign_in("u_b"))).json()
+    data = {"user_ids": ["u_a"], "game": "Chess", "host": "Host", "at": at(60)}
+    await env.emit("ev-a", "games.session.invited", data, id="e3")
+    html = (await page(env, {**member, **bearer(here["subscription_token"])})).text
+    assert "Chess with Host" in html
+    assert " disabled" not in switch(html, "own", "personal")
+    devices = re.findall(r'data-device="([^"]+)"', html)
+    assert sorted(devices) == sorted([here["id"], there["id"]])
+    assert "This device" in html and "Phone" in html
+    assert "Discord messages" in html and 'data-channel="discord_dm"' in html
+    assert "data-dm-fallback" in html
+    async with env.client() as c:
+        gone = await c.post(f"/news/devices/{there['id']}/remove", headers=member)
+        assert gone.status_code == 303 and gone.headers["location"] == "/notify/news"
+        kept = await c.post(f"/news/devices/{other['id']}/remove", headers=member)
+        assert kept.status_code == 303
+    async with env.db.tenant("ev-a") as conn:
+        left = {r["id"] for r in await conn.fetch("SELECT id FROM notify_subscriptions")}
+    assert left == {here["id"], other["id"]}
+
+
+async def test_a_guest_has_no_devices_or_discord(env: Env) -> None:
+    await topics(env)
+    html = (await page(env)).text
+    assert "data-device=" not in html and "Discord messages" not in html
+
+
+async def test_the_page_is_off_while_notifications_are(env: Env) -> None:
+    await topics(env)
+    env.contexts["ev-a"]["flags"]["notify.enabled"] = False
+    r = await page(env)
+    assert r.status_code == 200
+    assert "Notifications are not on at this event" in r.text
+    assert "data-topic=" not in r.text and "data-alerts" not in r.text
+
+
+async def test_a_closed_event_shows_a_guest_nothing(env: Env) -> None:
+    await topics(env)
+    await env.emit("ev-a", "agenda.reminder.triggered", reminder(), id="e1")
+    env.contexts["ev-a"]["info_page_mode"] = "sign_in"
+    html = (await page(env)).text
+    assert "Dinner at" not in html and "lanstage-hubbar" not in html

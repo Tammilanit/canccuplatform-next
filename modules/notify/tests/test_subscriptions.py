@@ -100,7 +100,7 @@ async def test_only_the_owner_manages_a_subscription(env: Env) -> None:
 async def test_the_same_endpoint_is_replaced_only_by_its_owner(env: Env) -> None:
     await env.register(schedule())
     first = (await env.subscribe("g1")).json()
-    # Another holder of the endpoint: the same browser's own secret would prove it (test_lost_token).
+    # Another holder of the endpoint; the browser's own secret would prove it (test_lost_token).
     other = {**env.push.browser("g1").subscription()}
     other["keys"] = {**other["keys"], "auth": b64(b"b" * 16)}
     async with env.client() as c:

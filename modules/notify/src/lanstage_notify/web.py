@@ -278,7 +278,11 @@ _STATIC_TYPES = {
     "topics.js": "text/javascript",
     "schedule.css": "text/css",
     "schedule.js": "text/javascript",
+    "news.css": "text/css",
+    "alerts.js": "text/javascript",
 }
+
+
 async def worker(request: Request) -> Response:
     """The hostname's one service worker (D22 A), for scope `/`: it holds no event's data, so it
     answers on every hostname, as admin's organiser pages register it on all of them."""

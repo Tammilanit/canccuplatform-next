@@ -31,6 +31,7 @@ from . import (
     inbox,
     me,
     module_off,
+    news_page,
     play_page,
     push,
     registry,
@@ -74,6 +75,7 @@ def create_app(
         + checkin_page.ROUTES
         + play_page.ROUTES
         + schedule_page.ROUTES
+        + news_page.ROUTES
         + front_door.ROUTES
     )
     api = (

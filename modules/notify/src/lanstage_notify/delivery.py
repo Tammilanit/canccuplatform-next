@@ -106,6 +106,11 @@ async def _settings(d: Deps) -> tuple[int, bool]:
     return cap, event_fallback(d, ready)
 
 
+async def hourly_cap(d: Deps) -> int:
+    """The cap the bell page names, as the sender applies it."""
+    return (await _settings(d))[0]
+
+
 def event_fallback(d: Deps, ready: bool) -> bool:
     return d.settings.get("dm_fallback", True) is not False if ready else True
 
