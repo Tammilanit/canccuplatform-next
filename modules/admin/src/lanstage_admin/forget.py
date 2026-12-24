@@ -80,10 +80,15 @@ class Forget:
                 # when tenants does not answer (#1538, #1545).
                 said = await self.auth.forget(person)
                 self.forget_sessions(person)
-                await self.rows.forget_person(person, [])
-                tenants = [t for t in await self.events() if is_tenant_id(t)]
-                await self.rows.forget_person(person, tenants, platform=False)
-                await asyncio.to_thread(self._forget_in_files, person, tenants)
+                try:
+                    await self.rows.forget_person(person, [])
+                    tenants = [t for t in await self.events() if is_tenant_id(t)]
+                    await self.rows.forget_person(person, tenants, platform=False)
+                    await asyncio.to_thread(self._forget_in_files, person, tenants)
+                finally:
+                    # Again at the end: a session lookup that read the row before the delete
+                    # committed may answer after the first drop and be cached for 30 s (#1569).
+                    self.forget_sessions(person)
                 return said
         return None
 
