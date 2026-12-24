@@ -75,10 +75,11 @@ test("a failed screen view (no PNG of that name) shoots the view; its PNGs are o
   assert.deepEqual(out.pngs, []);
 });
 
-test("a failure named by its group shoots that group whole, the screens with the run's own choice", () => {
+test("a failure named by its group shoots that group whole, with the shard's own choice", () => {
   const select = "--themes esports --shots pulse-esports-1920x1080";
   const guard = plan({ ...base, status: "1", select, log: "FAIL guard esports: 2 problems\n" });
-  assert.deepEqual([guard.mode, guard.groups, guard.select], ["some", ["guard"], ""]);
+  // The guard's themes and part, and the pages' --book, are in the shard's choice (#1550).
+  assert.deepEqual([guard.mode, guard.groups, guard.select], ["some", ["guard"], select]);
   const screens = plan({
     ...base,
     status: "1",
@@ -86,6 +87,14 @@ test("a failure named by its group shoots that group whole, the screens with the
     log: "FAIL screens: page crashed\nFAIL pulse-esports-1920x1080: too small\n",
   });
   assert.deepEqual([screens.mode, screens.groups, screens.select], ["some", ["screens"], select]);
+});
+
+test("a failed screen shot of a screens half is shot again alone: --part would cut the named shots too", () => {
+  const select = "--strips --book --part 2/2";
+  const out = plan({ ...base, groups: ["screens"], status: "1", select, log: "FAIL pulse-cozy-1920x1080: small\n" });
+  assert.deepEqual([out.mode, out.groups, out.select], ["some", ["screens"], "--strips --book --shots pulse-cozy-1920x1080"]);
+  const guard = plan({ ...base, groups: ["guard"], status: "1", select, log: "FAIL guard esports x: y\n" });
+  assert.equal(guard.select, select, "a guard half runs its own half again");
 });
 
 test("a guard line, which the guard and the fit sweep both print, shoots both of them again", () => {
@@ -142,14 +151,17 @@ esac
     writeFileSync(join(shots, "shots-run.status"), "1\n");
     writeFileSync(join(shots, "shots-run.log"), "FAIL admin-people: timeout\nFAIL pulse-cozy-1920x1080: small\n");
     const summary = join(dir, "summary.md");
-    const out = run(["--groups", "admin,screens", "--select=--themes cozy-lan", "--summary", summary]);
+    const out = run(["--groups", "admin,screens", "--select=--themes cozy-lan --part 1/2", "--summary", summary]);
     assert.match(out, /^mode=some$/m);
     assert.match(out, /^groups=admin,screens$/m);
     assert.match(out, /^select=--themes cozy-lan --shots pulse-cozy-1920x1080$/m);
     assert.match(out, /^pngs=admin-people$/m);
     assert.match(readFileSync(summary, "utf8"), /2 failed/);
     // The screens' list is the run's own choice, its options passed to the wrapper as words.
-    assert.match(readFileSync(join(dir, "calls"), "utf8"), /--dry-run --groups screens --themes cozy-lan/);
+    const calls = readFileSync(join(dir, "calls"), "utf8");
+    assert.match(calls, /--dry-run --groups screens --themes cozy-lan --part 1\/2\n/);
+    // Whether a FAIL name is a view asks the whole choice: --part could leave that view out.
+    assert.match(calls, /--dry-run --groups screens --themes cozy-lan --shots pulse-cozy-1920x1080\n/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -161,7 +173,7 @@ test("weekly.yml reshoots only on a pull request's rerun, from the previous atte
   const screens = m[1];
   const rerun = "github.event_name == 'pull_request' && github.run_attempt != '1'";
   assert.ok(screens.split(rerun).length >= 3, "the download and the plan run only on a pull request's rerun");
-  assert.match(screens, /uses: actions\/download-artifact@v4\n(?:.*\n)*? +name: weekly-screenshots-\$\{\{ matrix\.side \}\}/);
+  assert.match(screens, /uses: actions\/download-artifact@v4\n(?:.*\n)*? +name: weekly-screenshots-\$\{\{ matrix\.side \}\}-\$\{\{ matrix\.shard \}\}\n/);
   assert.match(screens, /weekly-rerun\.mjs/);
   assert.match(screens, /shots-run\.status/);
   assert.match(screens, /shots-run\.log/);
@@ -188,7 +200,7 @@ test("the screenshots step fails, and records 1, when the wrapper fails behind i
       // weekly.yml's `defaults: run: shell: bash` (workflow-shell.mjs, #1358): GitHub runs it as
       // `bash --noprofile --norc -eo pipefail {0}`, and the tee relies on that pipefail.
       const env = { ...process.env, RUNNER_TEMP: dir, EVENT: "pull_request", SIDE: "head", MODE: mode };
-      Object.assign(env, { PLAN_GROUPS: "admin", PLAN_SELECT: "", RERUN_GROUPS: "admin", RERUN_SELECT: "", RERUN_PNGS: "" });
+      Object.assign(env, { SHARD_GROUPS: "admin", SHARD_SELECT: "", RERUN_GROUPS: "admin", RERUN_SELECT: "", RERUN_PNGS: "" });
       let exit = 0;
       try {
         execFileSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], { cwd: dir, env, stdio: "pipe" });
@@ -200,6 +212,30 @@ test("the screenshots step fails, and records 1, when the wrapper fails behind i
       assert.ok(existsSync(status), `${mode}: the status is written`);
       assert.equal(readFileSync(status, "utf8").trim(), String(code), `${mode}: the recorded status`);
       assert.match(readFileSync(join(dir, "screenshots", "shots-run.log"), "utf8"), /FAIL admin-people/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+test("the screenshots step shoots its shard's groups with the shard's choice, on every event", () => {
+  const script = stepScript("The screenshots");
+  for (const [event, mode, groups, want] of [
+    ["schedule", "", "screens", "--groups screens --strips --book --part 1/2 http://127.0.0.1 screenshots"],
+    ["pull_request", "full", "screens", "--groups screens --strips --book --part 1/2 http://127.0.0.1 screenshots"],
+    ["pull_request", "some", "screens", "--groups screens --shots pulse-cozy-1920x1080 http://127.0.0.1 screenshots"],
+  ]) {
+    const dir = mkdtempSync(join(tmpdir(), "lanstage-weekly-step-"));
+    try {
+      mkdirSync(join(dir, "scripts"));
+      const wrapper = join(dir, "scripts", "demo-screenshots");
+      writeFileSync(wrapper, `#!/usr/bin/env bash\necho "$*" > "${dir}/args"\n`);
+      chmodSync(wrapper, 0o755);
+      const env = { ...process.env, RUNNER_TEMP: dir, EVENT: event, MODE: mode, SHARD_GROUPS: groups };
+      Object.assign(env, { SHARD_SELECT: "--strips --book --part 1/2", RERUN_GROUPS: groups });
+      Object.assign(env, { RERUN_SELECT: "--shots pulse-cozy-1920x1080", RERUN_PNGS: "" });
+      execFileSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], { cwd: dir, env, stdio: "pipe" });
+      assert.equal(readFileSync(join(dir, "args"), "utf8").trim(), want, `${event} ${mode}`);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

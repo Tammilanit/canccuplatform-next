@@ -238,6 +238,66 @@ test("IGNORE as the weekly report builds it, with empty entries and spaces, leav
   assert.deepEqual(got.map((r) => r.name), ["weekly: screens (base)", "weekly: mutation-score"]);
 });
 
+// A job that hits its `timeout-minutes` ends `cancelled`, like one a person or a newer run
+// cancels; only its check run's annotation tells them apart (#1550).
+const LIMIT = "The job has exceeded the maximum execution time of 1h30m0s";
+const annotations = (...messages) => messages.map((message) => ({ annotation_level: "failure", message }));
+function limitRepo({ jobs, notes = {}, logs = {} }) {
+  return fakeGh({
+    "repos/o/r/actions/runs/77/jobs": { jobs },
+    ...Object.fromEntries(Object.entries(notes).map(([id, n]) => [`repos/o/r/check-runs/${id}/annotations`, n])),
+    ...Object.fromEntries(Object.entries(logs).map(([id, l]) => [`repos/o/r/actions/jobs/${id}/logs`, l])),
+    "repos/o/r/actions/workflows/weekly.yml/runs": { workflow_runs: [] },
+    "repos/o/r/actions/workflows/demo-stack.yml/runs": { workflow_runs: [] },
+    "repos/o/r/issues": [],
+  });
+}
+const weekly = { ...env, WORKFLOW: "weekly.yml", PER: "job", PREFIX: "weekly: ", IGNORE: "" };
+
+test("a job cut at its time limit, cancelled or timed out, files its issue with the job's name and link", () => {
+  const url = (id) => `https://github.com/o/r/actions/runs/77/job/${id}`;
+  const gh = limitRepo({
+    jobs: [
+      { ...job(5, "screens (head screens-1)", "cancelled"), html_url: url(5) },
+      { ...job(6, "soak", "timed_out"), html_url: url(6) },
+    ],
+    notes: { 5: annotations(LIMIT, "The operation was canceled.") },
+    logs: { 5: log("ok   theming-default-screen-dashboard-1920x1080.png x"), 6: log("soak: hour 100 of 168") },
+  });
+  const got = run({ gh, env: weekly });
+  assert.deepEqual(got, [
+    { name: "weekly: screens (head screens-1)", filed: 100 },
+    { name: "weekly: soak", filed: 100 },
+  ]);
+  const [screens, soak] = created(gh).map((w) => arg(w, "--body"));
+  assert.match(screens, /\[screens \(head screens-1\)\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/77\/job\/5\): stopped at its time limit \(The job has exceeded the maximum execution time of 1h30m0s\)/);
+  assert.match(screens, /theming-default-screen-dashboard/, "with its log's tail");
+  assert.match(soak, /\[soak\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/77\/job\/6\): stopped at its time limit/);
+});
+
+test("a nightly shard cut at its limit files its FAIL lines and itself, by the job's name", () => {
+  const gh = limitRepo({
+    jobs: [job(9, "demo-stack (shots screens-1)", "cancelled")],
+    notes: { 9: annotations(LIMIT) },
+    logs: { 9: log("FAIL pulse-cozy-1920x1080: too small", "ok   next.png x") },
+  });
+  const got = run({ gh, env: { ...env, IGNORE: "" } });
+  assert.deepEqual(got.map((r) => r.name), ["demo-stack (shots screens-1)", "pulse-cozy-1920x1080"]);
+});
+
+test("a job cancelled by a person or a newer run files nothing; one whose annotations cannot be read is filed", () => {
+  const gh = limitRepo({
+    jobs: [job(1, "screens (head pages)", "cancelled"), job(2, "a11y", "cancelled"), job(3, "audit", "cancelled")],
+    notes: {
+      1: annotations("The run was canceled by @someone."),
+      2: annotations("Canceling since a higher priority waiting request for weekly-schedule exists"),
+    },
+    logs: { 3: log("npm audit") },
+  });
+  assert.deepEqual(run({ gh, env: weekly }), [{ name: "weekly: audit", filed: 100 }]);
+  assert.match(arg(created(gh)[0], "--body"), /\[audit\]\(.*\/job\/3\): cancelled, and its annotations, which say why, could not be read/);
+});
+
 // A job's log as the runners' `gh` (2.8x and later) treats it: it refuses a body holding terminal
 // escape sequences unless `--allow-escape-sequences` is passed (#1532). An older `gh` lacks the flag.
 const ESC = "\x1b";
