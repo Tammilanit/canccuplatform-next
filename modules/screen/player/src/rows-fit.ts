@@ -309,11 +309,13 @@ export function fitAgendaRows(root: ParentNode): void {
       }
       if (more !== null) more.textContent = `+${String(hidden)} more${onDay(rows, hidden)}`;
     }
-    // One row left and still no room for the line: it moves into the page footer, beside the
-    // page's name, which has room on its own line (run-of-show.css); a box with no footer and
+    // One row left and still no room for the line, or a box with pages that does not draw it (a
+    // rail shows a list's first two rows, rail.css; #1551): it moves into the page footer, beside
+    // the page's name, which has room on its own line (run-of-show.css); a box with no footer and
     // room for one row only (Portrait's 240 px strip) shows that row alone.
     const pages = box.querySelector(":scope > .lanstage-widget__pages");
-    if (more !== null && overflows(box)) {
+    const unseen = pages !== null && more?.getClientRects().length === 0;
+    if (more !== null && (unseen || overflows(box))) {
       more.remove();
       if (pages !== null) {
         const moved = box.ownerDocument.createElement("span");
