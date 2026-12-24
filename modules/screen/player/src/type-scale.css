@@ -136,9 +136,9 @@
     }
 
     /* A claim in the hero reads across the hall (the announce floors, announce-levels.mjs: its
-       title 6 %, its line 3.5 % of the screen's height): its title at number, at display in the
-       large hero until it steps down, its line at title, then row; never below, a long one clamps
-       (fit-text.ts). */
+       title 6 %, its line 3.5 % of the screen's short side): its title at number, at display in
+       the large hero until it steps down, its line at title, then row; never below, a long one
+       clamps (fit-text.ts). */
     [data-role="hero"] > &.lanstage-is-claim .lanstage-widget__title {
       font-size: var(--lanstage-type-number) !important;
     }
@@ -154,7 +154,7 @@
     }
 
     /* Crowded (the Dashboard's small hero), the line steps to row, still over its floor of 3.5 %
-       of the height at 1080 and 1440, rather than clamp. */
+       of the short side at 1080 and 1440, rather than clamp. */
     [data-role="hero"]
       > &.lanstage-is-claim[data-lanstage-down]:not([data-lanstage-down="0"])
       .lanstage-widget__body {

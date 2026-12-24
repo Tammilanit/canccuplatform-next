@@ -243,19 +243,23 @@ export async function showcaseWhole(page) {
 }
 
 /**
- * A showcase in a large hero takes the large type (stage.css: a title of 9.3 units), its title
- * and body whole: Portrait's hero and Ambient's wide, low one too (#546).
+ * A showcase in a hero that cannot grow draws its title at `units` of the screen's unit or more,
+ * `named` the step, its title and body whole (#546). Ambient, out of the type scale, takes the
+ * large type (stage.css: a title of 9.3 units). Portrait's hero, a whole screen wide but under
+ * 60 % of its height, is a box of the type scale and no large hero (#1030 D5, D6; fit.ts
+ * markWide): its claim's title is at the number step, 8 units, as on the Pulse at 1080p, over the
+ * hall's floor of 6 % of the short side (#1551).
  */
-async function showcaseLarge(page) {
+const showcaseTitle = (units, named) => async (page) => {
   const found = await heroTexts(page);
   const title = found.texts.find((t) => t.name === "title");
-  if (title.fontSize < 9 * found.unit)
+  if (title.fontSize < (units - 0.3) * found.unit)
     throw new Error(
-      `the showcase's title is ${title.fontSize} px, not the large type (${9.3 * found.unit} px)`,
+      `the showcase's title is ${title.fontSize} px, not ${named} (${units * found.unit} px)`,
     );
   const cut = cutText(found.box, found.texts);
-  if (cut.length > 0) throw new Error(`the large showcase cuts its ${cut.join(" and ")}`);
-}
+  if (cut.length > 0) throw new Error(`the showcase cuts its ${cut.join(" and ")}`);
+};
 
 /**
  * The venue card writes the Wi-Fi name and its password each on one line, never broken inside a
@@ -295,7 +299,7 @@ export const CLEAR_CHECKS = {
   "dashboard-coming-hours-short": (page) => timelineFits(page, "line"),
   "dashboard-showcase": panelFilled,
   "dashboard-showcase-small": showcaseWhole,
-  "portrait-showcase": showcaseLarge,
-  "ambient-showcase": showcaseLarge,
+  "portrait-showcase": showcaseTitle(8, "the number step"),
+  "ambient-showcase": showcaseTitle(9.3, "the large type"),
   ...OVERLAY_CHECKS,
 };
