@@ -1,0 +1,194 @@
+/// <reference lib="dom" />
+/**
+ * What every state of a folding list must hold (#1566), checked in the page (fold-table.ts): one
+ * function, as `page.evaluate` sends it, so every helper is inside it.
+ * - Nothing is drawn outside the box or over another of its texts.
+ * - What is folded is counted, and the count is the true number.
+ * - The run of show: what runs now is drawn or counted, never silently gone, and the next item's
+ *   card is the next item.
+ * - Playing now: every game named is drawn or counted, "+N more games" counts the games the server
+ *   never listed too, and the folded line names only folded games.
+ */
+export type Kind = "agenda" | "playing";
+
+interface Input {
+  kind: Kind;
+  id: string;
+  nowMs: number;
+  cases: { key: string; state: unknown; expect: Record<string, unknown> }[];
+}
+
+export async function drawAndCheck({ kind, id, nowMs, cases }: Input): Promise<string[]> {
+  type Host = { serverNow(): number; reducedMotion(): boolean };
+  type ScreenLike = { draw(s: unknown): HTMLElement; tick(): void };
+  const w = window as unknown as {
+    lanstageNow: number;
+    lanstagePlayer: { Screen: new (host: Host) => ScreenLike };
+  };
+  const ROW = "lanstage-widget__row";
+  const shown = (el: Element): boolean =>
+    el.getClientRects().length > 0 &&
+    el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const textOf = (el: Element | null | undefined): string =>
+    (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+  const nameOf = (row: Element): string => textOf(row.querySelector(".lanstage-widget__name"));
+
+  /** Each text's drawn rectangles, cut to what its own clipping parts inside the box let show. */
+  function texts(box: HTMLElement): { text: string; node: Node; r: DOMRect }[] {
+    const out: { text: string; node: Node; r: DOMRect }[] = [];
+    const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
+      const el = n.parentElement;
+      if (el === null || textOf(el) === "" || (n.textContent ?? "").trim() === "") continue;
+      if (!shown(el) || el.closest(".lanstage-fx-layer, .lanstage-widget__art") !== null) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const raw of range.getClientRects()) {
+        let r = DOMRect.fromRect(raw);
+        for (let a: Element | null = el; a !== null && a !== box; a = a.parentElement) {
+          const s = getComputedStyle(a);
+          if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+          const c = DOMRect.fromRect(a.getBoundingClientRect());
+          // A clamped text draws its first lines only: the rest are laid out, never painted.
+          const lines = parseInt(s.webkitLineClamp, 10);
+          if (lines > 0) {
+            const line = parseFloat(s.lineHeight) || 1.2 * parseFloat(s.fontSize);
+            c.height = Math.min(c.height, parseFloat(s.paddingTop) + lines * line + 1);
+          }
+          const [x, y] = [Math.max(r.left, c.left), Math.max(r.top, c.top)];
+          r = new DOMRect(x, y, Math.min(r.right, c.right) - x, Math.min(r.bottom, c.bottom) - y);
+        }
+        if (r.width > 0.5 && r.height > 0.5) out.push({ text: (n.textContent ?? "").trim(), node: n, r }); // prettier-ignore
+      }
+    }
+    return out;
+  }
+
+  /** Texts past the box's edges, and texts drawn over one another. */
+  function placed(box: HTMLElement): string[] {
+    const b = box.getBoundingClientRect();
+    const all = texts(box);
+    const out = all
+      .filter(({ r }) => r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) // prettier-ignore
+      .map(({ text, r }) => `"${text}" drawn outside the box (${[r.left, r.top, r.right, r.bottom].map((v) => v.toFixed(0)).join(", ")} past ${[b.left, b.top, b.right, b.bottom].map((v) => v.toFixed(0)).join(", ")})`); // prettier-ignore
+    // A text's ink, about: its glyph box without the room above the capitals and below the
+    // baseline, where a big figure's box reaches over the small line under it ("30" / "playing").
+    const ink = (r: DOMRect): [number, number] => [r.top + 0.15 * r.height, r.bottom - 0.2 * r.height]; // prettier-ignore
+    for (const [i, a] of all.entries())
+      for (const c of all.slice(i + 1)) {
+        if (a.node === c.node) continue;
+        const across = Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left);
+        const [[at, ab], [ct, cb]] = [ink(a.r), ink(c.r)];
+        if (across > 2 && Math.min(ab, cb) - Math.max(at, ct) > 1)
+          out.push(`"${a.text}" drawn over "${c.text}"`);
+      }
+    return out;
+  }
+
+  /** The "+N more" counts shown, wherever the box shows them (its list or its page footer). */
+  const counts = (box: HTMLElement, re: RegExp): number[] =>
+    [...box.querySelectorAll(`.${ROW}--more, .${ROW}--others .lanstage-widget__name`)]
+      .filter(shown)
+      .map((m) => re.exec(textOf(m))?.[1])
+      .filter((n): n is string => n !== undefined)
+      .map(Number);
+
+  function agenda(box: HTMLElement, expect: Record<string, unknown>): string[] {
+    const out: string[] = [];
+    const list = box.querySelector(":scope > .lanstage-widget__body");
+    const rows = [...(list?.querySelectorAll(`:scope > .${ROW}:not(.${ROW}--more)`) ?? [])];
+    const folded = rows.filter((r) => !shown(r));
+    const said = counts(box, /^\+(\d+) more/);
+    if (said.length > 1) out.push(`${String(said.length)} "+N more" lines`);
+    const total = said.reduce((a, b) => a + b, 0);
+    if (total !== folded.length)
+      out.push(`counts +${String(total)} for ${String(folded.length)} folded [${folded.map(nameOf).join(", ")}]`); // prettier-ignore
+    for (const name of expect.now as string[]) {
+      const row = rows.find((r) => nameOf(r) === name);
+      if (row === undefined) out.push(`what runs now, "${name}", is not in the list`);
+      else if (!shown(row) && total === 0) out.push(`what runs now, "${name}", is neither drawn nor counted`); // prettier-ignore
+    }
+    // The card: the row that draws "in 12 min" (run-of-show-next.css), in a box with its pages.
+    const cards = rows.filter((r) => {
+      const inn = r.querySelector(".lanstage-widget__in");
+      return shown(r) && inn !== null && shown(inn);
+    });
+    const paged = box.querySelector(":scope > .lanstage-widget__pages") !== null;
+    const next = expect.next as string | null;
+    if (!paged && cards.length > 0) out.push(`a card [${cards.map(nameOf).join(", ")}] in a box without pages`); // prettier-ignore
+    if (paged && next !== null) {
+      if (cards.length !== 1 || nameOf(cards[0] as Element) !== next)
+        out.push(`the card is [${cards.map(nameOf).join(", ")}], not the next item "${next}"`);
+    }
+    return out;
+  }
+
+  function playing(box: HTMLElement, expect: Record<string, unknown>): string[] {
+    const out: string[] = [];
+    const games = expect.games as { name: string; players: number }[];
+    const unlisted = expect.unlisted as number;
+    const others = expect.others as number | null;
+    const rows = [...box.querySelectorAll(`.lanstage-widget__body > .${ROW}:not(.${ROW}--others)`)]; // prettier-ignore
+    const folded = rows.filter((r) => !shown(r));
+    const last = [...box.querySelectorAll(`.lanstage-widget__body > .${ROW}--others`)];
+    const drawnLast = last.filter(shown);
+    if (last.length > 1) out.push(`${String(last.length)} "Other games" rows`);
+    for (const g of games) {
+      const row = rows.find((r) => nameOf(r) === g.name);
+      if (row === undefined) out.push(`"${g.name}" is not in the list`);
+    }
+    const said = counts(box, /^\+(\d+) more games$/);
+    if (folded.length > 0) {
+      const want = folded.length + unlisted;
+      if (said.length !== 1 || said[0] !== want)
+        out.push(`counts [${said.join(", ")}] more games for ${String(folded.length)} folded and ${String(unlisted)} never listed`); // prettier-ignore
+      const players = (others ?? 0) + folded.reduce((n, r) => n + (games.find((g) => g.name === nameOf(r))?.players ?? 0), 0); // prettier-ignore
+      const meta = textOf(drawnLast[0]?.querySelector(".lanstage-widget__meta"));
+      if (parseFloat(meta) !== players) out.push(`the last row says "${meta}", not ${String(players)} playing`); // prettier-ignore
+      // The folded games' line names folded games only, in order, and is never cut.
+      const line = drawnLast[0]?.querySelector<HTMLElement>(".lanstage-widget__folded");
+      if (line && shown(line)) {
+        const named = textOf(line).replace(/ …$/, "").split(", ");
+        const want2 = folded.map(nameOf).slice(0, named.length);
+        if (named.join("|") !== want2.join("|")) out.push(`the folded line names [${named.join(", ")}], not [${want2.join(", ")}]`); // prettier-ignore
+        if (line.scrollWidth > line.clientWidth + 1) out.push(`the folded line "${textOf(line)}" is cut`); // prettier-ignore
+      }
+    } else {
+      if (said.length > 0) out.push(`"+${String(said[0])} more games" with nothing folded`);
+      if (others !== null && drawnLast.length !== 1) out.push("the server's Other games is not drawn"); // prettier-ignore
+    }
+    return out;
+  }
+
+  const found: string[] = [];
+  for (const c of cases) {
+    w.lanstageNow = nowMs;
+    const screen = new w.lanstagePlayer.Screen({
+      serverNow: () => w.lanstageNow,
+      reducedMotion: () => false,
+    });
+    document.body.replaceChildren(screen.draw(c.state));
+    await document.fonts.ready;
+    // The slot's fade starts once its media are ready (slots.ts, enterSlot), a task later.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // The entrances and fades ended, as on a screen a moment later: the fits measure the boxes at
+    // rest, and a tick can start a fade of its own.
+    for (let i = 0; i < 2; i++) {
+      screen.tick();
+      for (const a of document.getAnimations())
+        if (a.playState === "running" && Number.isFinite(a.effect?.getTiming().iterations))
+          a.finish();
+    }
+    const region = document.querySelector(`.lanstage-region--${id}`);
+    const box =
+      region?.querySelector<HTMLElement>(":scope > .lanstage-widget.lanstage-is-active") ??
+      region?.querySelector<HTMLElement>(":scope > .lanstage-widget");
+    if (box === null || box === undefined) {
+      found.push(`${c.key}: no box drawn`);
+      continue;
+    }
+    const problems = [...placed(box), ...(kind === "agenda" ? agenda(box, c.expect) : playing(box, c.expect))]; // prettier-ignore
+    found.push(...problems.map((p) => `${c.key}: ${p}`));
+  }
+  return found;
+}
