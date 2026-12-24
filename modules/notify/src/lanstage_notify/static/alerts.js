@@ -79,9 +79,11 @@
     show("[data-alerts-later]", where === "now" && now !== "off");
     const stop = document.querySelector("[data-alerts-stop]");
     if (stop) stop.hidden = now !== "on";
-    // Once alerts are on the card has done its work (bell-390 draws none); Now asks once a day,
-    // and not at all where alerts cannot work.
-    const away = where === "now" && (localStorage.getItem(LATER) === today() || now === "unsupported"); // prettier-ignore
+    // Once alerts are on the card has done its work (bell-390 draws none). Now asks once a day,
+    // and not where alerts cannot work or the browser blocked them: the bell page says how to
+    // unblock, without nagging on every visit to Now.
+    const quiet = now === "unsupported" || now === "blocked";
+    const away = where === "now" && (localStorage.getItem(LATER) === today() || quiet);
     card.hidden = now === "on" || away;
   }
 

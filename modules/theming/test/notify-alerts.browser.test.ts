@@ -37,6 +37,7 @@ interface Options {
   held?: object;
   agent?: string;
   claim?: number;
+  where?: "now" | "news";
 }
 
 /** The page, its context, and every call it made to Notify's API. */
@@ -45,7 +46,8 @@ async function open(o: Options = {}): Promise<{ tab: Page; ctx: BrowserContext; 
   const origin = o.origin ?? "http://localhost";
   const ctx = await browser.newContext({ ...(o.agent ? { userAgent: o.agent } : {}) });
   const seen: Seen[] = [];
-  const card = o.signedIn ? ASK.replace('data-signed-in="0"', 'data-signed-in="1"') : ASK;
+  let card = o.signedIn ? ASK.replace('data-signed-in="0"', 'data-signed-in="1"') : ASK;
+  if (o.where === "news") card = card.replace('data-alerts="now"', 'data-alerts="news"');
   await ctx.route(`${origin}/**`, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -176,8 +178,17 @@ describe.skipIf(browser === undefined)("Notify's alerts.js", { timeout: 60_000 }
     }
   });
 
-  it("tells a blocked browser how to unblock, before and after it is asked", async () => {
+  it("tells a blocked browser how to unblock on the bell page, before and after it is asked, and Now stays quiet", async () => {
+    // prettier-ignore
+    const now = await open({ permission: "denied" });
+    try {
+      await expect.poll(() => card(now.tab).getAttribute("data-state")).toBe("blocked");
+      expect(await card(now.tab).isVisible()).toBe(false);
+    } finally {
+      await now.ctx.close();
+    }
     for (const o of [{ permission: "denied" }, { answer: "denied" }] as Options[]) {
+      o.where = "news";
       const { tab, ctx, seen } = await open(o);
       try {
         if (o.answer) {
@@ -185,6 +196,7 @@ describe.skipIf(browser === undefined)("Notify's alerts.js", { timeout: 60_000 }
           await tab.getByRole("button", { name: "Turn on alerts" }).click();
         }
         await expect.poll(() => card(tab).getAttribute("data-state")).toBe("blocked");
+        expect(await card(tab).isVisible()).toBe(true);
         expect(await card(tab).textContent()).toContain("allow notifications, then reload");
         expect(await tab.locator("[data-alerts-on]").isVisible()).toBe(false);
         expect(seen.filter((s) => s.method === "POST")).toEqual([]);
