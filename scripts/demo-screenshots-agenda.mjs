@@ -157,6 +157,18 @@ export function agendaListed(at) {
   return lines;
 }
 
+/**
+ * The items the item pages are shot on, [title, kind, start in minutes from now, minutes long]:
+ * the semi-final whose pages are shot, two after it, and the Raffle that is cancelled. All on the
+ * event's day (scripts/demo-event-clock.test.mjs).
+ */
+export const MADE_ITEMS = [
+  ["Demo Game Cup: semi-final", "tournament", 60, 75],
+  ["Board games corner", "activity", 150, 60],
+  ["Quiz night", "activity", 240, 60],
+];
+export const CANCELLED_ITEM = ["Raffle", "activity", 300, 15];
+
 // An item starting `from` minutes from now, through the agenda's API; the run removes it after.
 const made = [];
 async function addItem(demo, title, kind, from, minutes) {
@@ -191,15 +203,9 @@ export async function removeMade(demo, fail) {
 export async function itemShots({ demo, shot, fail }) {
   let item;
   try {
-    item = await addItem(
-      demo,
-      "Demo Game Cup: semi-final",
-      "tournament",
-      60,
-      75,
-    );
-    await addItem(demo, "Board games corner", "activity", 150, 60);
-    await addItem(demo, "Quiz night", "activity", 240, 60);
+    const [first, ...others] = MADE_ITEMS;
+    item = await addItem(demo, ...first);
+    for (const row of others) await addItem(demo, ...row);
   } catch (err) {
     fail(`agenda items for the shots: ${firstLine(err)}`);
   }
@@ -209,7 +215,7 @@ export async function itemShots({ demo, shot, fail }) {
     }
   }
   try {
-    const raffle = await addItem(demo, "Raffle", "activity", 300, 15);
+    const raffle = await addItem(demo, ...CANCELLED_ITEM);
     const cancel = await demo.call(
       "POST",
       `/api/agenda/items/${raffle.id}/cancel`,

@@ -36,25 +36,30 @@ export function scheduleListed(at) {
 
 const time = (m) => new Date(Date.now() + m * 60_000).toISOString().replace(/\.\d{3}Z$/, "Z");
 
+/**
+ * The run's items, [title, kind, start in minutes from now, minutes long, more]: one over, one
+ * running, the semis that moves by MOVED_BY, the walk that is cancelled, the final, and one more
+ * ahead. All on the event's day (scripts/demo-event-clock.test.mjs).
+ */
+export const ITEMS = [
+  ["Board games corner", "activity", -150, 60, { location: "Lounge" }],
+  ["Dinner", "meal", -30, 120, { location: "Café" }],
+  ["Demo Game Cup, semis", "tournament", 90, 60, { location: "Stage", description: "Best of three. Watch it at the stage or on the main hall screen." }], // prettier-ignore
+  ["Cosplay walk", "activity", 105, 30, { location: "Stage" }],
+  ["Demo Game Cup, final", "tournament", 180, 60, { location: "Stage" }],
+  ["Movie night", "activity", 240, 120, { location: "Lounge" }],
+];
+export const MOVED_BY = 15;
+
 /** The run's items; each is removed after the shots. */
 async function makeItems(demo, made) {
-  const add = async (title, kind, from, minutes, extra = {}) => {
+  for (const [title, kind, from, minutes, extra] of ITEMS) {
     const body = { title, kind, starts_at: time(from), ends_at: time(from + minutes), visibility: "public", ...extra }; // prettier-ignore
-    const item = expect(await demo.call("POST", "/api/agenda/items", { body }), 201, `adding ${title}`).body; // prettier-ignore
-    made.push(item);
-    return item;
-  };
-  await add("Board games corner", "activity", -150, 60, { location: "Lounge" });
-  await add("Dinner", "meal", -30, 120, { location: "Café" });
-  const moved = await add("Demo Game Cup, semis", "tournament", 90, 60, {
-    location: "Stage",
-    description: "Best of three. Watch it at the stage or on the main hall screen.",
-  });
-  const walk = await add("Cosplay walk", "activity", 105, 30, { location: "Stage" });
-  const final = await add("Demo Game Cup, final", "tournament", 180, 60, { location: "Stage" });
-  await add("Movie night", "activity", 240, 120, { location: "Lounge" });
+    made.push(expect(await demo.call("POST", "/api/agenda/items", { body }), 201, `adding ${title}`).body); // prettier-ignore
+  }
+  const [, , moved, walk, final] = made;
   // Quietly, so the run tells no phone and no Discord channel of it.
-  const delay = { revision: moved.revision, minutes: 15, following: false, announce: false };
+  const delay = { revision: moved.revision, minutes: MOVED_BY, following: false, announce: false };
   const delayed = await demo.call("POST", `/api/agenda/items/${moved.id}/delay`, { body: delay });
   moved.revision = expect(delayed, 200, "moving the semis").body.items[0].revision;
   const cancel = await demo.call("POST", `/api/agenda/items/${walk.id}/cancel`, { body: { revision: walk.revision } }); // prettier-ignore
