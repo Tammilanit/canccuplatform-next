@@ -18,7 +18,7 @@ import { moneyPages } from "./money.js";
 import { recordPages } from "./record-pages.js";
 import { settingsPage } from "./settings-page.js";
 import { photoForms } from "./uploads.js";
-import { hubPage } from "./kit.js";
+import { hubPage } from "./hub-page.js";
 import { translator } from "./messages.js";
 
 export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {

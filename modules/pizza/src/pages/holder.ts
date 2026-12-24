@@ -12,7 +12,8 @@ import { cancelView, handOutView, overView } from "./handout-views.js";
 import { calledInView, callView, checklistView, hereView, notHeldView } from "./holder-views.js";
 import type { MoneyView } from "./money-format.js";
 import type { OrderView } from "./order-view.js";
-import { back, formText, hubPage, must, pageCtx, viaApi } from "./kit.js";
+import { back, formText, must, pageCtx, viaApi } from "./kit.js";
+import { hubPage } from "./hub-page.js";
 import type { PageCtx } from "./kit.js";
 
 type Params = { id: string };
