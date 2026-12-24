@@ -114,16 +114,14 @@
     }
 
     /*
-     * The next item's card: the first row after what runs now, or the first row. Its time, how
-     * long until it and the delay badge share a line that wraps, then the title. As three grid
-     * columns they could not wrap: a wide face's time beside "in 1 h 14 min" and "+15 min" ran
-     * the badge out of the card (Synthwave's Audiowide in the Dashboard's rail, #1436). A card
-     * the fit folds away (`--off`) stays hidden, and a second row of what runs now stays a now
-     * line (#1551).
+     * The next item's card, the row the player marks (agenda-fit.ts): its time, how long until it
+     * and the delay badge share a line that wraps, then the title. As three grid columns they
+     * could not wrap: a wide face's time beside "in 1 h 14 min" and "+15 min" ran the badge out
+     * of the card (Synthwave's Audiowide in the Dashboard's rail, #1436). Marked, not found by
+     * its place: a second row of what runs now, a folded card and a struck row before it each
+     * took a selector of their own (#1551, #1566).
      */
-    .lanstage-widget__row:first-child:not(.lanstage-widget__row--now, .lanstage-widget__row--off),
-    .lanstage-widget__row--now
-      + .lanstage-widget__row:not(.lanstage-widget__row--now, .lanstage-widget__row--off) {
+    .lanstage-widget__row.lanstage-widget__row--card:not(.lanstage-widget__row--off) {
       display: flex;
       flex-wrap: wrap;
       column-gap: calc(1.6 * var(--lanstage-u));
@@ -139,18 +137,12 @@
       );
     }
 
-    .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__starts,
-    .lanstage-widget__row--now
-      + .lanstage-widget__row:not(.lanstage-widget__row--now)
-      .lanstage-widget__starts {
+    .lanstage-widget__row.lanstage-widget__row--card .lanstage-widget__starts {
       order: 1;
       color: var(--lanstage-color-accent);
     }
 
-    .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__in,
-    .lanstage-widget__row--now
-      + .lanstage-widget__row:not(.lanstage-widget__row--now)
-      .lanstage-widget__in {
+    .lanstage-widget__row.lanstage-widget__row--card .lanstage-widget__in {
       order: 2;
       display: block;
       white-space: nowrap;
@@ -158,17 +150,11 @@
       color: var(--lanstage-color-status-degraded);
     }
 
-    .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__delay,
-    .lanstage-widget__row--now
-      + .lanstage-widget__row:not(.lanstage-widget__row--now)
-      .lanstage-widget__delay {
+    .lanstage-widget__row.lanstage-widget__row--card .lanstage-widget__delay {
       order: 3;
     }
 
-    .lanstage-widget__row:first-child:not(.lanstage-widget__row--now) .lanstage-widget__name,
-    .lanstage-widget__row--now
-      + .lanstage-widget__row:not(.lanstage-widget__row--now)
-      .lanstage-widget__name {
+    .lanstage-widget__row.lanstage-widget__row--card .lanstage-widget__name {
       order: 4;
       flex-basis: 100%;
       min-width: 0;
@@ -178,11 +164,7 @@
 
     /* A card past midnight keeps its weekday on a line of its own above its time: in a column of
        its own the weekday drew past the title (hero-rail.ts makes the day's first row the card). */
-    :is(
-        .lanstage-widget__row:first-child:not(.lanstage-widget__row--now),
-        .lanstage-widget__row--now + .lanstage-widget__row:not(.lanstage-widget__row--now)
-      )
-      > .lanstage-widget__day {
+    .lanstage-widget__row.lanstage-widget__row--card > .lanstage-widget__day {
       flex-basis: 100%;
     }
   }
@@ -206,13 +188,22 @@
       font-size: var(--lanstage-type-meta) !important;
     }
 
-    &:is(
-        :first-child:not(.lanstage-widget__row--now),
-        .lanstage-widget__row--now + .lanstage-widget__row:not(.lanstage-widget__row--now)
-      )
-      .lanstage-widget__starts {
+    &.lanstage-widget__row--card .lanstage-widget__starts {
       font-size: var(--lanstage-type-title) !important;
     }
+  }
+
+  /* A box too small for its card, its title clamped to one line (rows-fit.ts, clampNames; #1566):
+     the card's time at the meta step too, so the card stays above the footer. */
+  .lanstage-layout:not(.lanstage-layout--ambient)
+    > .lanstage-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
+    > .lanstage-widget.lanstage-widget--agenda_now[data-rows-clamp="1"]:has(
+      > .lanstage-widget__pages
+    )
+    > .lanstage-widget__body
+    > .lanstage-widget__row.lanstage-widget__row--card
+    .lanstage-widget__starts {
+    font-size: var(--lanstage-type-meta) !important;
   }
 
   /* A box with room to spare (rows-fit.ts, growAgenda; the Hero layout's hero, #1439): the type
@@ -239,11 +230,7 @@
         font-size: var(--lanstage-type-row) !important;
       }
 
-      &:is(
-          :first-child:not(.lanstage-widget__row--now),
-          .lanstage-widget__row--now + .lanstage-widget__row:not(.lanstage-widget__row--now)
-        )
-        .lanstage-widget__starts {
+      &.lanstage-widget__row--card .lanstage-widget__starts {
         font-size: var(--lanstage-type-number) !important;
       }
     }

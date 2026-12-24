@@ -108,11 +108,24 @@
 
   /*
    * Portrait's rail is three rows high since it shares the band with Right now (contracts/screen.md,
-   * Built-in layouts): its two rows of the run of show side by side, not stacked.
+   * Built-in layouts): its two rows of the run of show side by side, not stacked. The run of show's
+   * "+N more" (agenda-fit.ts) runs under both: as a third, it was never drawn, and the rest went
+   * unsaid (#1566).
    */
   .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__body {
     flex-direction: row;
     gap: calc(3 * var(--lanstage-u));
+  }
+
+  .lanstage-layout--pulse_portrait
+    .lanstage-region[data-role="rail"]
+    .lanstage-widget--agenda_now
+    > .lanstage-widget__body {
+    flex-wrap: wrap;
+
+    > .lanstage-widget__row--more {
+      flex-basis: 100%;
+    }
   }
 
   .lanstage-layout--pulse_portrait .lanstage-region[data-role="rail"] .lanstage-widget__body > li {
@@ -132,7 +145,7 @@
   .lanstage-layout--pulse_portrait
     .lanstage-region[data-role="rail"]
     .lanstage-widget__body
-    > li:nth-child(n + 3) {
+    > li:nth-child(n + 3):not(.lanstage-widget__row--more, .lanstage-widget__row--others) {
     display: none;
   }
 

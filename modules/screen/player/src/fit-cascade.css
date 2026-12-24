@@ -40,6 +40,33 @@
     text-overflow: ellipsis;
   }
 
+  /* A box whose one row left is still too tall for it (rows-fit.ts, clampNames; #1566): the
+     names in two lines, then one, and its "+N more" at the meta step and closer, not past the
+     box's foot or over its footer. Over every look's own lines, which a theme may set too: a row drawn out of
+     its box is never a look. */
+  .lanstage-region
+    > .lanstage-widget[data-rows-clamp]
+    .lanstage-widget__row
+    .lanstage-widget__name {
+    display: -webkit-box !important;
+    overflow: hidden !important;
+    white-space: normal !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 2 !important;
+  }
+
+  .lanstage-region > .lanstage-widget[data-rows-clamp] .lanstage-widget__row--more {
+    padding-top: calc(0.8 * var(--lanstage-u)) !important;
+    font-size: var(--lanstage-type-meta) !important;
+  }
+
+  .lanstage-region
+    > .lanstage-widget[data-rows-clamp="1"]
+    .lanstage-widget__row
+    .lanstage-widget__name {
+    -webkit-line-clamp: 1 !important;
+  }
+
   /* At the floor the rows sit close, as the lead's frame draws them. */
   .lanstage-widget[data-fit-lean] > .lanstage-widget__body {
     row-gap: calc(0.5 * var(--lanstage-u));
