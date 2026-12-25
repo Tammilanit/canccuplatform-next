@@ -20,6 +20,7 @@ export const POP_VIEWS = [
   "milestone-calm",
   "milestone-full",
   "milestone-full-name",
+  "milestone-full-long-name",
   "milestone-game",
   "milestone-full-game",
   "photo-pop-over-hero",
@@ -33,6 +34,7 @@ export const RAIL_HELD = [
   "milestone-calm",
   "milestone-full",
   "milestone-full-name",
+  "milestone-full-long-name",
   "milestone-game",
   "milestone-full-game",
   "food-arrived",
@@ -45,6 +47,8 @@ export const POP_DRAWN = {
   "milestone-full":
     ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
   "milestone-full-name":
+    ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
+  "milestone-full-long-name":
     ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
   "milestone-game": ".lanstage-region--rail > .lanstage-widget--milestone .lanstage-widget__big",
   "milestone-full-game":
@@ -101,6 +105,13 @@ const milestoneFullName = () => {
   return { ...m, full: { ...m.full, tiles } };
 };
 
+/** A game's name of 40 characters as the top game (#1585): a smaller step, two lines at most. */
+export const LONG_GAME_NAME = "Demo Interstellar Championship Racing XL";
+const milestoneFullLongName = () => {
+  const m = milestoneFullName();
+  return { ...m, full: { ...m.full, tiles: [{ ...m.full.tiles[0], value: LONG_GAME_NAME }, ...m.full.tiles.slice(1)] } }; // prettier-ignore
+};
+
 /** One game's players (#1497, U8 A): the label names the game, full screen and in its box. */
 const GAME = { kind: "game", value: 20, value_text: "20", label: "of us in Demo Racer", text: "20 of us in Demo Racer" }; // prettier-ignore
 const milestoneFullGame = () => {
@@ -147,6 +158,7 @@ const BOX = {
 const FULL = {
   "milestone-full": milestoneFull,
   "milestone-full-name": milestoneFullName,
+  "milestone-full-long-name": milestoneFullLongName,
   "milestone-full-game": milestoneFullGame,
   "pvb-r5-03-milestone-full": milestoneFrame,
 };

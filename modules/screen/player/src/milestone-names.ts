@@ -1,0 +1,63 @@
+/**
+ * A milestone's full screen names a game in two places (celebrate.css): the top game's tile, its
+ * name alone (#1242), and one game's milestone, "of us in …" (#1497). At the frame's sizes a long
+ * name wrapped to three lines and pushed the tiles under the ticker the full screen keeps (#1585).
+ * Each of the two steps down on its own until it takes two lines at most, no word of it is cut,
+ * and the tiles end over the box's foot. A short name keeps the frame's size: a line too many is
+ * the only reason to step, so one line never shrinks for room the number's glow takes.
+ */
+import { measureEpoch } from "./fit.js";
+
+const FULL = '.lanstage-region[data-role="full"] > .lanstage-widget--milestone';
+const NAMES = ":scope > .lanstage-widget__label, :scope > .lanstage-widget__tiles strong";
+/** The sizes a name takes, over the frame's; the last is 3.2 units for a tile, over the type floor. */
+const STEPS = [1, 0.85, 0.72, 0.6, 0.5];
+
+/** The text's lines, by their tops, and whether a word of it runs past the part's sides. */
+function linesOf(part: HTMLElement): { lines: number; cut: boolean } {
+  const range = part.ownerDocument.createRange();
+  range.selectNodeContents(part);
+  const rects = [...range.getClientRects()];
+  const box = part.getBoundingClientRect();
+  return {
+    lines: new Set(rects.map((r) => Math.round(r.top))).size,
+    cut: rects.some((r) => r.left < box.left - 0.5 || r.right > box.right + 0.5),
+  };
+}
+
+/**
+ * Whether a tile runs past the box's content foot or into a ticker the full screen keeps: the box
+ * runs to the screen's edge, its content centred there, so the ticker's rows lie over its foot.
+ */
+function pastFoot(box: HTMLElement): boolean {
+  const rect = box.getBoundingClientRect();
+  const scale = box.offsetHeight === 0 ? 1 : rect.height / box.offsetHeight;
+  const tickers = [...box.ownerDocument.querySelectorAll('.lanstage-region[data-role="ticker"]')]
+    .map((t) => t.getBoundingClientRect())
+    .filter((t) => t.height > 0 && t.top > rect.top && t.left < rect.right && t.right > rect.left);
+  const foot = Math.min(
+    rect.bottom - parseFloat(getComputedStyle(box).paddingBottom) * scale,
+    ...tickers.map((t) => t.top),
+  );
+  const tiles = box.querySelectorAll(":scope > .lanstage-widget__tiles > li");
+  return [...tiles].some((li) => li.getBoundingClientRect().bottom > foot + 0.5);
+}
+
+export function fitMilestoneNames(root: ParentNode): void {
+  for (const box of root.querySelectorAll<HTMLElement>(FULL)) {
+    if (box.clientHeight === 0) continue;
+    const parts = [...box.querySelectorAll<HTMLElement>(NAMES)];
+    const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}:${parts.map((p) => p.textContent).join("|")}`;
+    if (box.dataset.namesFit === key) continue;
+    for (const part of parts) part.style.removeProperty("font-size");
+    for (const part of parts) {
+      const size = parseFloat(getComputedStyle(part).fontSize);
+      for (const step of STEPS) {
+        if (step < 1) part.style.fontSize = `${String(size * step)}px`;
+        const { lines, cut } = linesOf(part);
+        if (lines <= 2 && !cut && (lines === 1 || !pastFoot(box))) break;
+      }
+    }
+    box.dataset.namesFit = key;
+  }
+}
