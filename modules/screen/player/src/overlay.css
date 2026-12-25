@@ -70,9 +70,6 @@
   .lanstage-region--_overlay .lanstage-widget__title {
     flex-basis: 100%;
     font-weight: 700;
-    /* The band's text over all: a theme that colours every box's heading in the primary (Synthwave)
-       drew it in the band's own colour, 1:1 (#1585). */
-    color: inherit !important;
   }
 
   .lanstage-region--_overlay .lanstage-widget__big,
