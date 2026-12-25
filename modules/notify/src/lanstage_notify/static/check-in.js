@@ -41,7 +41,9 @@ if (scan) {
     const close = document.createElement("button");
     close.type = "button";
     close.className = "lanstage-button lanstage-button--secondary";
-    close.textContent = "Close";
+    // The page's word, in its language (#1601).
+    close.textContent =
+      document.querySelector("template[data-lanstage-close]")?.content.textContent || "Close";
     view.append(video, close);
     document.body.prepend(view);
     await video.play();

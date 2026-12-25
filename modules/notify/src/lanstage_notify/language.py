@@ -20,6 +20,7 @@ from typing import Any
 
 from lanstage_kit import i18n
 from lanstage_kit.rights import Session
+from lanstage_kit.tenant import NoTenant
 from starlette.requests import Request
 
 from .deps import Deps, deps
@@ -85,7 +86,10 @@ def browser_choice(request: Request) -> str | None:
 async def own_choice(request: Request, session: Session | None) -> str | None:
     """The person's own choice: a member's stored one, else this browser's; None: the event's."""
     if session is not None:
-        stored = await stored_choice(deps(request), session.user_id)
+        try:
+            stored = await stored_choice(deps(request), session.user_id)
+        except NoTenant:  # an error page before the event is known: the browser's, or none
+            stored = None
         if stored is not None:
             return stored
     return browser_choice(request)
