@@ -18,7 +18,7 @@ const LOOKS = [
 const PAGES = [
   ["control", "/admin/"],
   ["agenda", "/agenda/"],
-  ["studio", "/admin/screen/"],
+  ["studio", "/admin/screen/live"],
   ["food", "/pizza/crew"],
   ["settings", "/admin/settings"],
   ["look", "/admin/account/look"],
