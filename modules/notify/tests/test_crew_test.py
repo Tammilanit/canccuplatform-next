@@ -107,8 +107,8 @@ async def test_a_backlog_is_on_its_way_not_failed(env: Env, monkeypatch: Any) ->
 
     from lanstage_notify import delivery
 
-    # One call of deliver() sends this many batches (O3 A): a backlog longer than that holds ours.
-    monkeypatch.setattr(delivery, "MAX_PASSES", 1)
+    # The crew test sends this many batches itself: a backlog longer than that holds ours.
+    monkeypatch.setattr(delivery, "INLINE_PASSES", 1)
     await env.register(schedule())
     await env.subscribe("crew-phone", headers=env.rights.sign_in("u_crew"))
     now = env.clock[0]

@@ -3,11 +3,14 @@
    the screen, which only its "Turn on alerts" follows with the browser's. The theme's tokens
    only; targets are at least 44 px. */
 @layer lanstage-module {
+  /* A grid, not a wrapping row: Turn on stays beside the words as ask-390 draws it, also in Now's
+     front door card, narrower than the drawing's page (#1578); Not now takes a row of its own. */
   .lanstage-alerts {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    /* lanstage-grid: fixed row — the card's bell, its words and Turn on */
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.75rem 1rem;
+    gap: 0.75rem;
     margin: 0 0 1rem;
     padding: 1rem 1.25rem;
     border: var(--lanstage-border-width) solid var(--lanstage-color-accent);
@@ -15,8 +18,8 @@
     background: var(--lanstage-color-surface);
   }
   .lanstage-alerts[hidden] { display: none; }
-  .lanstage-alerts > .lanstage-i { flex: none; width: 1.5rem; height: 1.5rem; }
-  .lanstage-alerts__text { flex: 1 1 12rem; display: grid; gap: 0.125rem; min-width: 0; }
+  .lanstage-alerts > .lanstage-i { width: 1.5rem; height: 1.5rem; }
+  .lanstage-alerts__text { display: grid; gap: 0.125rem; min-width: 0; }
   .lanstage-alerts__title {
     margin: 0;
     font-family: var(--lanstage-font-heading);
@@ -24,11 +27,12 @@
     overflow-wrap: anywhere;
   }
   .lanstage-alerts__line { margin: 0; color: var(--lanstage-ink-muted); }
-  .lanstage-alerts__go { flex: none; min-height: 2.75rem; }
+  .lanstage-alerts__go { min-height: 2.75rem; }
   .lanstage-alerts__go[hidden],
   .lanstage-alerts__later[hidden] { display: none; }
   .lanstage-alerts__later {
-    flex: none;
+    grid-column: 2 / -1;
+    justify-self: start;
     min-height: 2.75rem;
     padding: 0 0.5rem;
     border: 0;

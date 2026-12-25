@@ -200,26 +200,29 @@ async def subscribe(request: Request) -> Response:
     sub_id, token = secrets.token_urlsafe(16), secrets.token_urlsafe(32)
     async with d.db.tenant() as conn:
         found = await offered(d, conn)
-        prefs = check_preferences(body.get("preferences", {}), found, signed_in=bool(session))
         old = await conn.fetchrow(
             "SELECT * FROM notify_subscriptions WHERE endpoint = $1 FOR UPDATE", endpoint
         )
+        if old is not None and not (
+            _owns(request, old, session) or _same_browser(d, ctx["tenant_id"], old, keys)
+        ):
+            raise KitError(
+                "this push endpoint belongs to another subscriber",
+                status=409,
+                code="subscription_exists",
+            )
+        # Signed out, the proven browser keeps its owner, so the member's personal alerts go on;
+        # a session decides the owner when there is one.
+        owner = session.user_id if session else old["user_id"] if old is not None else None
+        prefs = check_preferences(body.get("preferences", {}), found, signed_in=owner is not None)
         if old is not None:
-            if not _owns(request, old, session) and not _same_browser(
-                d, ctx["tenant_id"], old, keys
-            ):
-                raise KitError(
-                    "this push endpoint belongs to another subscriber",
-                    status=409,
-                    code="subscription_exists",
-                )
             await conn.execute("DELETE FROM notify_subscriptions WHERE id = $1", old["id"])
         row = await conn.fetchrow(
             "INSERT INTO notify_subscriptions (id, user_id, token_hash, endpoint, keys_sealed,"
             " preferences, created_at, device) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"
             " ON CONFLICT (tenant_id, endpoint) DO NOTHING RETURNING *",
             sub_id,
-            session.user_id if session else None,
+            owner,
             hash_token(token),
             endpoint,
             d.secrets.seal(json.dumps(keys), keys_aad(ctx["tenant_id"], sub_id)),
@@ -253,25 +256,53 @@ async def read(request: Request) -> Response:
 
 
 async def update(request: Request) -> Response:
-    await tenant_ctx(request)
+    ctx = await tenant_ctx(request)
     body = await body_of(request)
-    if "preferences" not in body:
-        raise bad("preferences: required")
+    if "preferences" not in body and "push" not in body:
+        raise bad("preferences or push: required")
+    push = body.get("push")
+    if push is not None and not isinstance(push, dict):
+        raise bad("push: the browser's push subscription")
+    moved = (check_endpoint(push.get("endpoint")), check_keys(push.get("keys"))) if push else None
     d = deps(request)
     async with d.db.tenant() as conn:
         row = await _owned(request, conn)
         found = await offered(d, conn)
         user = row["user_id"] is not None
-        given = check_preferences(body["preferences"], found, signed_in=user)
+        given = check_preferences(body.get("preferences", {}), found, signed_in=user)
         stored = json.loads(row["preferences"])
         for topic, parts in given.items():
             stored[topic] = {**stored.get(topic, {}), **parts}
+        if moved is not None:
+            await _move(d, conn, ctx["tenant_id"], row["id"], *moved)
         row = await conn.fetchrow(
             "UPDATE notify_subscriptions SET preferences = $2 WHERE id = $1 RETURNING *",
             row["id"],
             json.dumps(stored),
         )
         return JSONResponse(view(row, found))
+
+
+async def _move(
+    d: Deps, conn: Any, tenant_id: str, sub_id: str, endpoint: str, keys: dict[str, str]
+) -> None:
+    """The browser rotated its push subscription (the worker's `pushsubscriptionchange`): the
+    same subscription, its owner and switches, at the new endpoint with the new keys."""
+    held = await conn.fetchval(
+        "SELECT id FROM notify_subscriptions WHERE endpoint = $1 AND id <> $2", endpoint, sub_id
+    )
+    if held is not None:
+        raise KitError(
+            "this push endpoint belongs to another subscriber",
+            status=409,
+            code="subscription_exists",
+        )
+    await conn.execute(
+        "UPDATE notify_subscriptions SET endpoint = $2, keys_sealed = $3 WHERE id = $1",
+        sub_id,
+        endpoint,
+        d.secrets.seal(json.dumps(keys), keys_aad(tenant_id, sub_id)),
+    )
 
 
 async def delete(request: Request) -> Response:

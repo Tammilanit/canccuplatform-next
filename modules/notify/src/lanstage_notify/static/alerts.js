@@ -4,7 +4,7 @@
 // only its "Turn on alerts" asks the browser, whose "Block" is final for the site. This browser's
 // subscription token stays in its own storage (D20 A), and the bell page is read again with it,
 // as only the browser can name its subscription. Unread news is per browser too: the bell page
-// marks what came after its last visit, and the bell counts it.
+// marks what came after its last visit, and the bell counts it (bell.js).
 (() => {
   const KEY = "lanstage-alerts"; // {id, token, kind} of this browser's subscription
   const LATER = "lanstage-alerts-later"; // the day "Not now" was said, which keeps Now's card away
@@ -12,6 +12,7 @@
   // What the worker shows when a push's details cannot load (sw.js, E6 A).
   const TEXTS_CACHE = "lanstage-alerts";
   const TEXTS = "/notify/alerts-texts";
+  const KEPT = "/notify/alerts-subscription";
   const WORKER = "/notify/sw.js";
   const WORDS = {
     insecure: [
@@ -43,9 +44,41 @@
         return null;
       }
     },
-    set: (value) => localStorage.setItem(KEY, JSON.stringify(value)),
-    drop: () => localStorage.removeItem(KEY),
+    set(value) {
+      localStorage.setItem(KEY, JSON.stringify(value));
+      keep(value);
+    },
+    drop() {
+      localStorage.removeItem(KEY);
+      keep(null);
+    },
   };
+  // The worker cannot read this page's storage, and it moves the subscription when the browser
+  // rotates it (sw.js, pushsubscriptionchange), maybe while no page is open: it reads id and
+  // token here. Signing out clears both (admin's Clear-Site-Data).
+  function keep(sub) {
+    if (!("caches" in window)) return; // plain http has none, nor push
+    caches
+      .open(TEXTS_CACHE)
+      .then((cache) =>
+        sub
+          ? cache.put(KEPT, Response.json({ id: sub.id, token: sub.token }))
+          : cache.delete(KEPT),
+      )
+      .catch(() => undefined);
+  }
+  // The worker subscribed this browser anew when its subscription was gone at a rotation (sw.js,
+  // anew): take the new one over from the one this page holds, or go off when the event refused.
+  async function adopt() {
+    const sub = held.get();
+    if (!sub || !("caches" in window)) return;
+    const answer = await (await caches.open(TEXTS_CACHE)).match(KEPT);
+    const value = answer ? await answer.json() : null;
+    if (value?.gone === sub.id) held.drop();
+    else if (value?.replaces === sub.id && typeof value.token === "string") {
+      held.set({ id: value.id, token: value.token, kind: value.kind === "user" ? "user" : "guest" });
+    }
+  }
   const today = () => new Date().toISOString().slice(0, 10);
   const bearer = (sub) => ({ authorization: `Bearer ${sub.token}` });
 
@@ -236,28 +269,6 @@
     if (newest > 0) localStorage.setItem(SEEN, new Date(newest).toISOString());
   }
 
-  // The bell's number on Now: news after the bell page's last visit, read as this browser reads.
-  async function count() {
-    const bell = document.querySelector(".lanstage-hubbell");
-    const sub = held.get();
-    const card = document.querySelector("[data-alerts]");
-    if (!bell || (!sub && card?.dataset.signedIn !== "1")) return;
-    const answer = await fetch("/api/notify/inbox", {
-      credentials: "same-origin",
-      headers: sub ? bearer(sub) : {},
-    }).catch(() => undefined);
-    if (!answer?.ok) return;
-    const seen = Date.parse(localStorage.getItem(SEEN) ?? "") || 0;
-    const n = (await answer.json()).notifications.filter((x) => Date.parse(x.created_at) > seen).length; // prettier-ignore
-    if (n === 0 || bell.querySelector(".lanstage-hubbell__count")) return;
-    const badge = document.createElement("span");
-    badge.className = "lanstage-hubbell__count";
-    badge.setAttribute("aria-hidden", "true");
-    badge.textContent = String(n);
-    bell.append(badge);
-    bell.setAttribute("aria-label", `${bell.getAttribute("aria-label")}, ${n} unread`);
-  }
-
   // The bell page as this browser's subscription sees it: its switches and its marks.
   async function reread() {
     const main = document.querySelector("main.lanstage-news-page");
@@ -292,11 +303,14 @@
     if (document.querySelector("[data-news]")) unread();
     if (!first) return;
     (async () => {
+      await adopt().catch(() => undefined);
+      if (card) render(card);
+      // Alerts turned on before the worker read the subscription here.
+      if (held.get()) keep(held.get());
       const claimed = card ? await claim(card) : false;
+      // The bell's count is bell.js's, which the menu loads on every page.
       if (document.querySelector("main.lanstage-news-page") && (held.get() || claimed)) {
         await reread();
-      } else {
-        await count();
       }
     })();
   }

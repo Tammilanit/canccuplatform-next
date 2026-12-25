@@ -73,6 +73,8 @@ export const SAMPLES: Record<
         session: null,
         signIn: "/admin/sign-in",
         logoUrl: logo,
+        // Its live count would read the organiser's own news into a draft's preview.
+        bellCount: false,
       }),
     // The hub's home as the pack draws it (sheet 1): now, the next things, and the alerts.
     body: () =>

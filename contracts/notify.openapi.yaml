@@ -231,7 +231,8 @@ paths:
         `endpoint` again replaces the old subscription only for its owner (the same user's session, or the old
         subscription's token) or for the browser that holds it: the same `keys.auth` as the old subscription's
         (additive, #1558, E12 A), so a browser that lost its token turns alerts on again; otherwise 409
-        `subscription_exists`. A personal part without a session is 401
+        `subscription_exists`. Without a session a replacing subscription keeps the old one's owner
+        (#1578). A personal part without a session, on a subscription that has no owner, is 401
         `sign_in_required`. In info-page mode `sign_in` a guest gets 403 `info_pages_closed`.
       security:
         - {}
@@ -287,8 +288,13 @@ paths:
     patch:
       tags: [push]
       operationId: updateSubscription
-      summary: Change a subscription's preferences
-      description: Topic parts left out stay as they are. A personal part on a guest subscription is 401 `sign_in_required`.
+      summary: Change a subscription's preferences, or move it to the browser's new push subscription
+      description: >-
+        Topic parts left out stay as they are. A personal part on a guest subscription is 401
+        `sign_in_required`. `push` (additive, #1578) is the browser's push subscription after it
+        rotated it: the subscription keeps its id, token, owner and preferences at the new endpoint
+        and keys; an endpoint another subscription holds is 409 `subscription_exists`. One of
+        `preferences` and `push` is required.
       security:
         - session: []
         - subscriptionToken: []
@@ -298,10 +304,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [preferences]
               properties:
                 preferences:
                   $ref: "#/components/schemas/Preferences"
+                push:
+                  $ref: "#/components/schemas/PushSubscription"
       responses:
         "200":
           description: The subscription.
@@ -315,6 +322,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
     delete:
       tags: [push]
       operationId: unsubscribe

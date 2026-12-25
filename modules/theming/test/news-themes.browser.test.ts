@@ -50,7 +50,9 @@ async function look(name: string): Promise<string> {
 async function open(viewport: typeof PHONE, theme: string, page: string): Promise<Page> {
   if (browser === undefined) throw new Error("the suite runs only with a browser");
   const tab = await browser.newPage({ viewport, isMobile: viewport.width < 500 });
-  const main = await readFile(new URL(`tests/fixtures/${page}.html`, NOTIFY), "utf8");
+  const drawn = await readFile(new URL(`tests/fixtures/${page}.html`, NOTIFY), "utf8");
+  // Now draws the card inside the front door's card, narrower than the page (#1578).
+  const main = page === "alerts-ask" ? `<div class="lanstage-front"><div class="lanstage-front__card">${drawn}</div></div>` : drawn; // prettier-ignore
   // The question sits on Now, under the card list; the bell page is its <main>.
   const styles = [UI_CSS, await look(theme), ...SHEETS].map((s) => `<style>${s}</style>`).join("");
   await tab.setContent(
@@ -75,6 +77,7 @@ interface Seen {
   words: { what: string; contrast: number; large: boolean }[];
   clipped: string[];
   outside: string[];
+  beside: boolean | null;
 }
 
 const measure = (tab: Page): Promise<Seen> =>
@@ -168,7 +171,12 @@ const measure = (tab: Page): Promise<Seen> =>
     const feed = document.querySelector(".lanstage-news__feed")?.getBoundingClientRect();
     const prefs = document.querySelector(".lanstage-news__prefs")?.getBoundingClientRect();
     const box = sheet?.getBoundingClientRect();
+    // The card's Turn on sits beside its words, as ask-390 draws it, not under them (#1578).
+    const text = document.querySelector(".lanstage-alerts__text")?.getBoundingClientRect();
+    const on = document.querySelector("[data-alerts-on]")?.getBoundingClientRect();
+    const middle = on ? (on.top + on.bottom) / 2 : 0;
     return {
+      beside: text && on ? on.left >= text.right && middle > text.top && middle < text.bottom : null, // prettier-ignore
       scrollWidth: document.documentElement.scrollWidth,
       side: feed && prefs ? prefs.left >= feed.right : null,
       sheet: {
@@ -209,6 +217,7 @@ describe.skipIf(browser === undefined)(
             expect(m.scrollWidth, at).toBe(viewport.width);
             if (page === "alerts-ask") {
               expect(m.sheet, at).toEqual({ open: true, inside: true });
+              expect(m.beside, at).toBe(true);
             } else {
               // A phone stacks the news over the switches; a PC sets them side by side.
               expect(m.side, at).toBe(width === "1280");

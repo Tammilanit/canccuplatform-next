@@ -132,6 +132,9 @@ describe.skipIf(!DATABASE_URL)("the Studio previews", () => {
       expect(res.body).toContain('<header class="lanstage-hubhead">');
       expect(res.body).toContain('aria-current="page" data-hub="now"');
       expect(res.body).not.toContain('class="lanstage-header"');
+      // The bell's live count would read the organiser's own news into the draft's preview.
+      expect(res.body).toContain('class="lanstage-hubbell"');
+      expect(res.body).not.toContain("bell.js");
     });
 
     it("draw the Discord card in the embed colour, the primary's unless the brand sets one", async () => {
