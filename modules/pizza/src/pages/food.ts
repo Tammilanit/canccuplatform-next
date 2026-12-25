@@ -9,7 +9,7 @@ import { tenantOf, whoIs } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { OPEN } from "../policy.js";
 import { nextLocalTime } from "../time.js";
-import { translator } from "./messages.js";
+import { pageLanguageOf, translator } from "./messages.js";
 import { back, formText, must, pageCtx, refusal, viaApi } from "./kit.js";
 import { hubPage } from "./hub-page.js";
 import { foodView, isOpen, orderHref, startView } from "./food-views.js";
@@ -27,7 +27,7 @@ const STREAM = "/api/pizza/stream";
 async function foodCtx(deps: AppDeps, request: FastifyRequest): Promise<FoodCtx> {
   const ctx = tenantOf(request);
   const { session, caller } = await whoIs(deps, request);
-  const lang = await deps.language(ctx.tenant_id).catch(() => "en");
+  const lang = await pageLanguageOf(() => deps.language(ctx.tenant_id), request.headers.cookie);
   const s = await deps.settings(ctx.tenant_id);
   const member = caller?.member === true;
   return {

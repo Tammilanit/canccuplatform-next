@@ -19,7 +19,7 @@ import { recordPages } from "./record-pages.js";
 import { settingsPage } from "./settings-page.js";
 import { photoForms } from "./uploads.js";
 import { hubPage } from "./hub-page.js";
-import { translator } from "./messages.js";
+import { pageLanguageOf, translator } from "./messages.js";
 
 export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
   void app.register((pages, _opts, done) => {
@@ -27,7 +27,10 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
     // Food switched off for the event: every page says so, for guests too; its look still loads.
     pages.addHook("onRequest", async (request, reply) => {
       if (foodOn(tenantOf(request)) || request.url.startsWith("/static/")) return;
-      const lang = await deps.language(tenantOf(request).tenant_id).catch(() => "en");
+      const lang = await pageLanguageOf(
+        () => deps.language(tenantOf(request).tenant_id),
+        request.headers.cookie,
+      );
       const t = translator(lang);
       return hubPage(
         request,

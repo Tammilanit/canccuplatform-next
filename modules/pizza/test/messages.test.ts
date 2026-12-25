@@ -1,16 +1,12 @@
-/** The Food pages' catalogues: Finnish says what English says, with the same placeholders. */
+/** The Food pages' catalogs: Finnish says what English says, with the same placeholders. */
 import { describe, expect, it } from "vitest";
 import { CREW_STEP_NAMES } from "../src/pages/crew-views.js";
-import { EN, isKey, translator } from "../src/pages/messages.js";
-import { FI } from "../src/pages/messages-fi.js";
-
-const holes = (text: string) => [...text.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]).sort();
+import { problems } from "@lanstage/kit";
+import { EN, FI, isKey, translator } from "../src/pages/messages.js";
 
 describe("the Food pages' messages", () => {
-  it("has every English key in Finnish, each with the same placeholders", () => {
-    expect(Object.keys(FI).sort()).toEqual(Object.keys(EN).sort());
-    for (const [key, text] of Object.entries(EN))
-      expect(holes(FI[key as keyof typeof EN]), key).toEqual(holes(text));
+  it("has every English text in Finnish, each with the same placeholders (the coverage check)", () => {
+    expect(problems(EN, FI)).toEqual([]);
   });
 
   it("has the words for every state, step-in, reminder and history line the pages name", () => {
@@ -40,7 +36,7 @@ describe("the Food pages' messages", () => {
     for (const [key, text] of Object.entries(EN)) {
       if (key.startsWith("history.")) continue;
       expect(text, key).not.toMatch(/\bapps?\b/i);
-      expect(FI[key as keyof typeof EN], key).not.toMatch(/sovellu/i);
+      expect((FI as Record<string, string>)[key], key).not.toMatch(/sovellu/i);
     }
   });
 

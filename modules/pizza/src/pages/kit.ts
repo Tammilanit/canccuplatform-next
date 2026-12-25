@@ -16,7 +16,7 @@ import { tenantOf, whoIs } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { settingsRead } from "./settings-access.js";
 import { MANAGE, MENU_WRITE, RECORD_READ } from "../policy.js";
-import { translator } from "./messages.js";
+import { pageLanguageOf, translator } from "./messages.js";
 import type { Translate } from "./messages.js";
 
 export const SIGN_IN = "/admin/sign-in";
@@ -46,7 +46,7 @@ export async function pageCtx(deps: AppDeps, request: FastifyRequest): Promise<P
   const ctx = tenantOf(request);
   const { session } = await whoIs(deps, request);
   if (session === null) throw new NotSignedIn("sign in first");
-  const lang = await deps.language(ctx.tenant_id).catch(() => "en");
+  const lang = await pageLanguageOf(() => deps.language(ctx.tenant_id), request.headers.cookie);
   return { t: translator(lang), lang, zone: ctx.time_zone, session, tenant: ctx.tenant_id };
 }
 
