@@ -1,0 +1,18 @@
+{
+  "hub.now": "Now",
+  "hub.schedule": "Schedule",
+  "hub.games": "Games",
+  "hub.food": "Food",
+  "hub.play": "Play",
+  "hub.app": "Add a shortcut",
+  "hub.privacy": "Privacy",
+  "hub.organiser": "Organiser tools",
+  "hub.news": "News",
+  "hub.hub": "The event's hub",
+  "hub.event": "Event",
+  "hub.more": "More",
+  "hub.sign_in": "Sign in",
+  "hub.sign_out": "Sign out",
+  "hub.unread": "{n} unread",
+  "hub.language": "Language"
+}

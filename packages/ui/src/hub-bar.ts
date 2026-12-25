@@ -7,9 +7,27 @@
  */
 import { html, raw, type Html } from "./html.js";
 import spec from "./hub-bar.json" with { type: "json" };
+import EN from "./i18n/en.json" with { type: "json" };
+import FI from "./i18n/fi.json" with { type: "json" };
 import { icon, menuFor, LOGO_URL } from "./shell.js";
 
-type Words = Record<string, string>;
+type Words = Readonly<Record<string, string>>;
+
+/** packages/ui's texts by language (#1601): `hub.<entry id>` and the bar's own texts. The same
+ * files kit-py's ui_hub reads; a Finnish text missing reads in English, said once. */
+export const UI_TEXTS: Readonly<Record<string, Words>> = { en: EN, fi: FI };
+const said = new Set<string>();
+
+/** One packages/ui text in `lang`, English when `lang` has none. */
+export function uiText(lang: string, key: string): string {
+  const own = UI_TEXTS[lang]?.[key];
+  if (own !== undefined) return own;
+  if (lang !== "en" && !said.has(`${lang} ${key}`)) {
+    said.add(`${lang} ${key}`);
+    console.warn(`text ${key} has no ${lang}, shown in English`);
+  }
+  return UI_TEXTS.en?.[key] ?? key;
+}
 
 /** Theming's manifest (contracts/theming.md, The manifest), which every hub page links in its
  * head, so a browser offers the shortcut from any of them (#1582); kit-py's ui_base has its own. */
@@ -17,7 +35,6 @@ export const HUB_MANIFEST = "/theming/manifest.webmanifest";
 
 export interface HubEntry {
   id: string;
-  label: Words;
   href?: string;
   icon: string;
   module?: string;
@@ -32,7 +49,6 @@ export interface HubBarSpec {
   tabs: readonly HubEntry[];
   more: readonly HubEntry[];
   bell: HubEntry;
-  words: Record<string, Words>;
 }
 
 export const HUB_BAR: HubBarSpec = spec;
@@ -49,7 +65,7 @@ export interface HubBarOptions {
   signIn: string;
   /** The unread news on the bell, for somebody signed in. */
   unread?: number | undefined;
-  /** The event's language (admin's `language`); one without words reads English. */
+  /** The page's language (the person's own, else the event's); one without texts reads English. */
   lang?: string | undefined;
   /**
    * The logo's address: the live theme's by default; the Theme studio's preview gives a draft's,
@@ -70,9 +86,9 @@ const offIn = (flags: Readonly<Record<string, unknown>>): string[] =>
 
 /** The hub's header, bell and bar (HTML). */
 export function hubBar(o: HubBarOptions, bar: HubBarSpec = HUB_BAR): Html {
-  const lang = o.lang !== undefined && o.lang in bar.words ? o.lang : "en";
-  const words = bar.words[lang] ?? {};
-  const say = (e: HubEntry): string => e.label[lang] ?? e.label.en ?? e.id;
+  const lang = o.lang !== undefined && o.lang in UI_TEXTS ? o.lang : "en";
+  const word = (key: string): string => uiText(lang, `hub.${key}`);
+  const say = (e: HubEntry): string => word(e.id);
   const off = offIn(o.flags ?? {});
   const shown = (e: HubEntry): boolean =>
     e.served !== false && !(e.module !== undefined && off.includes(e.module));
@@ -99,8 +115,8 @@ export function hubBar(o: HubBarOptions, bar: HubBarSpec = HUB_BAR): Html {
     html`<a class="lanstage-hubmore__item${cls}" href="${e.crew === true ? (organiser ?? "/admin/") : (e.href ?? "/")}"${here(e.id)} data-hub="${e.id}">${icon(e.icon)}<span>${say(e)}</span></a>`;
   const way =
     o.session === null
-      ? html`<a class="lanstage-hubmore__item" href="${o.signIn}" data-hub="sign_in">${icon("users")}<span>${words.sign_in}</span></a>`
-      : html`<form method="post" action="/admin/sign-out"><button class="lanstage-hubmore__item" type="submit" data-hub="sign_out">${icon("out")}<span>${words.sign_out}</span></button></form>`;
+      ? html`<a class="lanstage-hubmore__item" href="${o.signIn}" data-hub="sign_in">${icon("users")}<span>${word("sign_in")}</span></a>`
+      : html`<form method="post" action="/admin/sign-out"><button class="lanstage-hubmore__item" type="submit" data-hub="sign_out">${icon("out")}<span>${word("sign_out")}</span></button></form>`;
 
   const unread = o.session !== null && o.unread !== undefined && o.unread > 0 ? o.unread : 0;
   // The only script the menu loads: the count is per browser (what the bell page last showed it),
@@ -111,12 +127,12 @@ export function hubBar(o: HubBarOptions, bar: HubBarSpec = HUB_BAR): Html {
       ? html`<script src="${script}" defer></script>`
       : "";
   const bell = shown(bar.bell)
-    ? html`<a class="lanstage-hubbell" href="${bar.bell.href ?? "/"}" aria-label="${unread > 0 ? `${say(bar.bell)}, ${(words.unread ?? "{n}").replace("{n}", String(unread))}` : say(bar.bell)}"${here(bar.bell.id)} data-hub="${bar.bell.id}">${icon(bar.bell.icon)}${unread > 0 ? html`<span class="lanstage-hubbell__count" aria-hidden="true">${unread}</span>` : ""}</a>${count}`
+    ? html`<a class="lanstage-hubbell" href="${bar.bell.href ?? "/"}" aria-label="${unread > 0 ? `${say(bar.bell)}, ${word("unread").replace("{n}", String(unread))}` : say(bar.bell)}"${here(bar.bell.id)} data-hub="${bar.bell.id}">${icon(bar.bell.icon)}${unread > 0 ? html`<span class="lanstage-hubbell__count" aria-hidden="true">${unread}</span>` : ""}</a>${count}`
     : "";
 
   const logoUrl = o.logoUrl === undefined ? LOGO_URL : o.logoUrl;
   const logo =
     logoUrl === null ? "" : html`<img class="lanstage-hubhead__logo" src="${logoUrl}" alt="">`;
 
-  return html`<header class="lanstage-hubhead"><a class="lanstage-hubhead__event" href="/">${logo}<span class="lanstage-hubhead__name">${o.event?.name ?? words.event}</span></a><nav class="lanstage-hubbar" aria-label="${words.hub}">${tabs.map(tab)}<button class="lanstage-hubbar__item${moreCls}" type="button" popovertarget="${SHEET}" data-hub="more">${icon("more")}<span>${words.more}</span></button></nav>${bell}<div class="${SHEET}" id="${SHEET}" popover>${narrow.map((t) => item(t, " lanstage-hubmore__item--phone"))}${more.map((e) => item(e))}${way}</div></header>`;
+  return html`<header class="lanstage-hubhead"><a class="lanstage-hubhead__event" href="/">${logo}<span class="lanstage-hubhead__name">${o.event?.name ?? word("event")}</span></a><nav class="lanstage-hubbar" aria-label="${word("hub")}">${tabs.map(tab)}<button class="lanstage-hubbar__item${moreCls}" type="button" popovertarget="${SHEET}" data-hub="more">${icon("more")}<span>${word("more")}</span></button></nav>${bell}<div class="${SHEET}" id="${SHEET}" popover>${narrow.map((t) => item(t, " lanstage-hubmore__item--phone"))}${more.map((e) => item(e))}${way}</div></header>`;
 }

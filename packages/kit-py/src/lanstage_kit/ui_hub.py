@@ -1,10 +1,11 @@
 """The hub's one menu on every attendee page (#1555): the twin of packages/ui's src/hub-bar.ts, in
 the same markup (tests/test_ui_hub.py holds both to packages/ui's test/hub-bar-cases.json).
 
-Both draw from packages/ui's src/hub-bar.json, the one file of the menu's entries, their order,
-icons and words: kit-py keeps no copy. A module that draws hub pages finds the file as it finds
-ui.css (its image copies both and names them, its source sits beside them in the repo) and hands
-the path to `hub_spec`; read on first use only, so a module that draws no hub page needs none."""
+Both draw from packages/ui's src/hub-bar.json, the one file of the menu's entries, their order
+and icons, and take its words from src/i18n/<language>.json beside it (#1601): kit-py keeps no
+copy. A module that draws hub pages finds the files as it finds ui.css (its image copies them and
+names hub-bar.json, its source sits beside them in the repo) and hands the path to `hub_spec` and
+`hub_texts`; read on first use only, so a module that draws no hub page needs none."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from . import i18n
 from .access import modules_off
 from .ui_base import LOGO_URL, Viewer, esc, icon, menu_for
 
@@ -40,6 +42,12 @@ def hub_spec(path: Path = REPO_FILE) -> dict[str, Any]:
     return spec
 
 
+@cache
+def hub_texts(path: Path = REPO_FILE) -> i18n.Catalog:
+    """packages/ui's texts (`hub.<entry id>` and the bar's own), from src/i18n beside `path`."""
+    return i18n.Catalog.load(path.parent / "i18n")
+
+
 def hub_bar(
     *,
     event_name: str | None,
@@ -50,6 +58,7 @@ def hub_bar(
     unread: int | None = None,
     lang: str = "en",
     spec: Mapping[str, Any] | None = None,
+    texts: i18n.Catalog | None = None,
     states: Mapping[str, str] | None = None,
     bell_count: bool = True,
 ) -> str:
@@ -61,12 +70,14 @@ def hub_bar(
     open"); an entry without one says nothing. Only Now draws them, from the reads it makes for
     its boxes, so hub-bar.ts has no twin of it and no other page waits for them."""
     bar = spec or hub_spec()
-    lang = lang if lang in bar["words"] else "en"
-    words = bar["words"][lang]
+    said = (texts or hub_texts()).words(lang)
     off = modules_off(flags)
 
+    def word(key: str) -> str:
+        return said(f"hub.{key}")
+
     def say(e: Mapping[str, Any]) -> str:
-        return str(e["label"].get(lang) or e["label"].get("en") or e["id"])
+        return word(e["id"])
 
     def shown(e: Mapping[str, Any]) -> bool:
         return e.get("served") is not False and e.get("module") not in off
@@ -109,12 +120,12 @@ def hub_bar(
     if viewer is None:
         way = (
             f'<a class="lanstage-hubmore__item" href="{esc(sign_in)}" data-hub="sign_in">'
-            f"{icon('users')}<span>{esc(words['sign_in'])}</span></a>"
+            f"{icon('users')}<span>{esc(word('sign_in'))}</span></a>"
         )
     else:
         way = (
             '<form method="post" action="/admin/sign-out"><button class="lanstage-hubmore__item"'
-            f' type="submit" data-hub="sign_out">{icon("out")}<span>{esc(words["sign_out"])}'
+            f' type="submit" data-hub="sign_out">{icon("out")}<span>{esc(word("sign_out"))}'
             "</span></button></form>"
         )
 
@@ -124,7 +135,7 @@ def hub_bar(
     if shown(b):
         label = say(b)
         if count:
-            label = f"{label}, {words['unread'].replace('{n}', str(count))}"
+            label = f"{label}, {word('unread').replace('{n}', str(count))}"
         badge = (
             f'<span class="lanstage-hubbell__count" aria-hidden="true">{count}</span>'
             if count
@@ -139,15 +150,15 @@ def hub_bar(
             # The count is per browser (what the bell page last showed it): only a script can.
             bell += f'<script src="{esc(b["script"])}" defer></script>'
 
-    name = event_name if event_name is not None else words["event"]
+    name = event_name if event_name is not None else word("event")
     return (
         '<header class="lanstage-hubhead"><a class="lanstage-hubhead__event" href="/">'
         f'<img class="lanstage-hubhead__logo" src="{LOGO_URL}" alt="">'
         f'<span class="lanstage-hubhead__name">{esc(name)}</span></a>'
-        f'<nav class="lanstage-hubbar" aria-label="{esc(words["hub"])}">'
+        f'<nav class="lanstage-hubbar" aria-label="{esc(word("hub"))}">'
         + "".join(tab(t) for t in tabs)
         + f'<button class="lanstage-hubbar__item{more_cls}" type="button" popovertarget="{SHEET}"'
-        f' data-hub="more">{icon("more")}<span>{esc(words["more"])}</span></button></nav>{bell}'
+        f' data-hub="more">{icon("more")}<span>{esc(word("more"))}</span></button></nav>{bell}'
         f'<div class="{SHEET}" id="{SHEET}" popover>'
         + "".join(item(t, " lanstage-hubmore__item--phone") for t in narrow)
         + "".join(item(e) for e in more)

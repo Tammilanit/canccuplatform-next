@@ -39,7 +39,7 @@ describe("the hub's menu", () => {
     const doc = draw();
     expect(ids(doc)).toEqual({
       tabs: ["now", "schedule", "games", "food", "play", "more"],
-      sheet: ["food", "play", "app", "privacy", "sign_in"],
+      sheet: ["food", "play", "app", "language", "privacy", "sign_in"],
     });
     // A phone hides the wide tabs, a PC the sheet's copies (ui.css).
     expect(doc).toMatch(
