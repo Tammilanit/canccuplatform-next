@@ -286,6 +286,7 @@ _STATIC_TYPES = {
     "app.js": "text/javascript",
     "app.css": "text/css",
     "privacy.js": "text/javascript",
+    "language.css": "text/css",
 }
 
 

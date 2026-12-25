@@ -190,6 +190,16 @@ describe.skipIf(!DATABASE_URL)("the holder's pages", () => {
     expect(r.body).toContain("Sulje tilaus nyt");
   });
 
+  it("speaks the person's own language over the event's, an attendee page (#1601)", async () => {
+    const r = await w.app.inject({
+      method: "GET",
+      url: `/hold/${id}`,
+      headers: { host: "demo.test", cookie: "lanstage_session=pena; lanstage_lang=fi" },
+    });
+    expect(r.body).toContain('<html lang="fi">');
+    expect(r.body).toContain("Tilauksesi 1");
+  });
+
   it("sends the signed out to sign in, and back", async () => {
     const r = await view(w, null, `/hold/${id}`);
     expect(r.statusCode).toBe(303);

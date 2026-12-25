@@ -182,8 +182,9 @@ async def _create(
         await conn.execute(
             "INSERT INTO notify_notifications (id, topic, part, audience, user_id, title, body,"
             " url, urgent, channels, source_event_id, created_at, expires_at, based_on,"
-            " entity_type, entity_id)"
-            " VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)",
+            " entity_type, entity_id, translations)"
+            " VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,"
+            " $17::jsonb)",
             note["id"],
             c.topic,
             c.part,
@@ -200,6 +201,7 @@ async def _create(
             based_on,
             entity_type if c.entity_id is not None else None,
             c.entity_id,
+            json.dumps(c.translations) if c.translations else None,
         )
         made.append(note)
     return made

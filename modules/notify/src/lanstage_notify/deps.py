@@ -134,6 +134,9 @@ class Deps:
     """None leaves Now with only the agenda's, Moments' and the venue's boxes."""
     crew: Crew | None = None
     """Admin's list of role holders, for the crew test (crew_test.py); None answers 503."""
+    event_settings: Settings | None = None
+    """Admin's own settings (module `admin`), for the event's `language` (language.py, #1601);
+    None reads English."""
     now: Callable[[], datetime] = field(default=utc_now)
     check_in_keys: dict[str, bytes | None] = field(default_factory=dict)
     """Each event's opened check-in key, by tenant id: a key never changes once made, only its

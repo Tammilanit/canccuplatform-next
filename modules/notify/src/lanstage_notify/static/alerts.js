@@ -99,7 +99,14 @@
     const where = card.dataset.alerts;
     const now = state();
     const show = (sel, on) => ($(card, sel).hidden = !on);
-    const [title, line] = failed ? WORDS.failed : (WORDS[now] ?? []);
+    // The page's own words for each state, in its language (#1601); English without them.
+    let said = {};
+    try {
+      said = JSON.parse(card.dataset.say || "{}");
+    } catch {
+      said = {};
+    }
+    const [title, line] = failed ? (said.failed ?? WORDS.failed) : (said[now] ?? WORDS[now] ?? []);
     if (title !== undefined) {
       $(card, "[data-alerts-title]").textContent = title;
       $(card, "[data-alerts-line]").textContent = line;
@@ -126,7 +133,13 @@
     } catch {
       topics = {};
     }
-    const body = JSON.stringify({ event: card.dataset.event || "", topics });
+    let say = {};
+    try {
+      say = JSON.parse(card.dataset.say || "{}");
+    } catch {
+      say = {};
+    }
+    const body = JSON.stringify({ event: card.dataset.event || "", topics, say });
     const cache = await caches.open(TEXTS_CACHE);
     await cache.put(TEXTS, new Response(body, { headers: { "content-type": "application/json" } }));
   }

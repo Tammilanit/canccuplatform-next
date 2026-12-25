@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""The Finnish coverage check (#1601; D16 A of docs/briefs/step-14-hardening.md): every English
+text in a catalog (`<module or package>/**/i18n/en.json`) has its Finnish one in `fi.json`
+beside it, not empty, with the same placeholders, and Finnish has no text English lacks. Exit 1
+on any. It also names the pages that keep English in code, not covered yet
+(docs/i18n/not-covered.txt): the next packages empty that list.
+
+Each module's and package's own tests run the same check on its catalog (the kits' `problems`),
+so CI fails a PR that adds an English text without its Finnish one; this runs them all at once.
+
+Usage: scripts/check-i18n [--self-test]"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+NOT_COVERED = ROOT / "docs/i18n/not-covered.txt"
+HOLE = re.compile(r"\{(\w+)[,}]")
+
+
+def holes(text: str) -> list[str]:
+    return sorted(set(HOLE.findall(text)))
+
+
+def problems(en: dict[str, str], fi: dict[str, str]) -> list[str]:
+    out = [f"{k}: no Finnish text" for k in en if k not in fi]
+    out += [f"{k}: empty" for k, v in fi.items() if not str(v).strip()]
+    out += [f"{k}: not an English text" for k in fi if k not in en]
+    out += [
+        f"{k}: placeholders {holes(v)}, English has {holes(en[k])}"
+        for k, v in fi.items()
+        if k in en and holes(v) != holes(en[k])
+    ]
+    return out
+
+
+def catalogs(root: Path) -> list[Path]:
+    listed = subprocess.run(
+        ["git", "ls-files", "--", "*/i18n/en.json"], cwd=root, capture_output=True, text=True
+    ).stdout.split()
+    return [root / p for p in listed if (root / p).is_file()]
+
+
+def check(found: list[Path], root: Path) -> int:
+    failed = 0
+    for en_file in found:
+        fi_file = en_file.with_name("fi.json")
+        en = json.loads(en_file.read_text(encoding="utf-8"))
+        fi = json.loads(fi_file.read_text(encoding="utf-8")) if fi_file.is_file() else {}
+        said = problems(en, fi)
+        name = en_file.parent.relative_to(root)
+        for p in said:
+            print(f"FAIL {name}: {p}")
+        failed += len(said)
+        print(f"{'ok  ' if not said else 'FAIL'} {name}: {len(en)} texts")
+    return failed
+
+
+def self_test() -> int:
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp) / "m" / "i18n"
+        folder.mkdir(parents=True)
+        (folder / "en.json").write_text('{"a.b": "until {time}", "a.c": "x"}')
+        (folder / "fi.json").write_text('{"a.b": "klo {aika}", "a.d": ""}')
+        said = problems(*(json.loads((folder / f).read_text()) for f in ("en.json", "fi.json")))
+    expected = 4  # a.c missing, a.d empty, a.d not English, a.b's placeholder
+    assert len(said) == expected, said
+    assert problems({"a": "{n, plural, one {# x} other {# y}}"}, {"a": "{n, plural, other {#}}"}) == []
+    print("self-test ok")
+    return 0
+
+
+def main() -> int:
+    if sys.argv[1:] == ["--self-test"]:
+        return self_test()
+    failed = check(catalogs(ROOT), ROOT)
+    print("\nNot covered yet (English in code), docs/i18n/not-covered.txt:")
+    for line in NOT_COVERED.read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            print(f"  {line}")
+    if failed:
+        print(f"\n{failed} missing or wrong Finnish texts")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

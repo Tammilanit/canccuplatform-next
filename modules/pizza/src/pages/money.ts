@@ -7,7 +7,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { AppDeps } from "../http.js";
 import { MANAGE } from "../policy.js";
 import { readerAvailable } from "../reader-key.js";
-import { back, backTo, formText, must, pageCtx, viaApi } from "./kit.js";
+import { back, backTo, formText, must, attendeeCtx, viaApi } from "./kit.js";
 import { hubPage } from "./hub-page.js";
 import type { ApiAnswer, PageCtx } from "./kit.js";
 import { parseEuro } from "./money-format.js";
@@ -52,7 +52,7 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
     request: FastifyRequest<{ Params: Params; Querystring: Q }>,
     reply: FastifyReply,
   ) => {
-    const c = await pageCtx(deps, request);
+    const c = await attendeeCtx(deps, request);
     const id = encodeURIComponent(request.params.id);
     const o = must(await api(request, `orders/${id}`)) as unknown as OrderView;
     const mine = o.you_hold === true || (o.items !== undefined && c.session.rights.has(MANAGE));
@@ -173,7 +173,7 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
     const { id } = request.params;
     const total = parseEuro(formText(request, "total"));
     if (total === null) {
-      const c = await pageCtx(deps, request);
+      const c = await attendeeCtx(deps, request);
       return reply.redirect(
         `/pizza/hold/${id}/money/total?error=${encodeURIComponent(c.t("pad.invalid"))}`,
         303,
@@ -216,7 +216,7 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
     const item = formText(request, "item_id") ?? "";
     const price = parseEuro(formText(request, "price"));
     if (price === null) {
-      const c = await pageCtx(deps, request);
+      const c = await attendeeCtx(deps, request);
       return reply.redirect(
         `/pizza/hold/${id}/money?error=${encodeURIComponent(c.t("pad.invalid"))}`,
         303,
@@ -322,7 +322,7 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
         0,
       );
       if (added.status >= 400) return steps.go(failedTo(`hold/${id}/money/scan`, added));
-      const c = await pageCtx(deps, request);
+      const c = await attendeeCtx(deps, request);
       if (!(await readerAvailable(deps, c.tenant)))
         return steps.go(backTo(`hold/${id}/money/total`));
       return readReceipt(request, steps, String(added.body.id), 0);
@@ -355,7 +355,7 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
     }
     const receipt = formText(request, "receipt_id");
     if (total === null) {
-      const c = await pageCtx(deps, request);
+      const c = await attendeeCtx(deps, request);
       return reply.redirect(
         `/pizza/hold/${id}/money/check?receipt=${encodeURIComponent(receipt ?? "")}&error=${encodeURIComponent(c.t("pad.invalid"))}`,
         303,

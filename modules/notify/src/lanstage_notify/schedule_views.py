@@ -12,8 +12,11 @@ from typing import Any, Literal
 from urllib.parse import quote, urlencode
 
 from lanstage_kit import ui
+from lanstage_kit.i18n import FI_DAYS
 
+from . import language
 from .engine import MINUS, parse_time
+from .language import clock, lang, say
 
 BASE = "/notify/schedule"
 SIGN_IN = "/admin/sign-in"
@@ -98,6 +101,11 @@ def _query(day: str | None, kind: str | None) -> str:
     return f"?{urlencode(q)}" if q else ""
 
 
+def _clock(value: Any, seen: Seen) -> str:
+    at = value if isinstance(value, datetime) else parse_time(value)
+    return clock(at, seen.zone) if at else ""
+
+
 def item_path(item_id: str) -> str:
     return f"{BASE}/{quote(item_id, safe='')}"
 
@@ -116,10 +124,12 @@ def _delay(item: dict[str, Any]) -> str:
 
 def _badges(item: dict[str, Any], now: datetime) -> str:
     if item.get("status") == "cancelled":
-        return '<span class="lanstage-badge lanstage-badge--down lanstage-sched__cancelled">Cancelled</span>'  # noqa: E501
-    if running(item, now):
-        return '<span class="lanstage-badge lanstage-badge--primary lanstage-sched__now">Now</span>'
-    return _delay(item)
+        cls, word = "lanstage-badge--down lanstage-sched__cancelled", say("schedule.cancelled")
+    elif running(item, now):
+        cls, word = "lanstage-badge--primary lanstage-sched__now", say("schedule.now")
+    else:
+        return _delay(item)
+    return f'<span class="lanstage-badge {cls}">{ui.esc(word)}</span>'
 
 
 def _line(item: dict[str, Any], seen: Seen) -> str:
@@ -128,10 +138,10 @@ def _line(item: dict[str, Any], seen: Seen) -> str:
     parts = [str(item["location"])] if item.get("location") else []
     end = item.get("ends_at")
     if end and (running(item, seen.now) or item.get("kind") == "quiet_hours"):
-        parts.append(f"until {ui.time_label(end, seen.zone)}")
+        parts.append(say("schedule.until", time=_clock(end, seen)))
     if item.get("delay_minutes") and item.get("status") != "cancelled":
         # A no-break space: on a phone "was" never ends a line apart from its time.
-        parts.append(f"was\u00a0{ui.time_label(item['planned_starts_at'], seen.zone)}")
+        parts.append(say("schedule.was", time=_clock(item["planned_starts_at"], seen)))
     text = " · ".join(parts)
     return text[:1].upper() + text[1:]
 
@@ -143,8 +153,8 @@ def star(item: dict[str, Any], seen: Seen, back: str, *, big: bool = False) -> s
         return ""
     title, path = str(item.get("title", "")), item_path(str(item["id"]))
     on = str(item["id"]) in seen.followed
-    words = "Following" if on else "Follow"
-    label = f"{'Unfollow' if on else 'Follow'} {title}"
+    words = say("schedule.following" if on else "schedule.follow")
+    label = say("schedule.unfollow_item" if on else "schedule.follow_item", title=title)
     cls = "lanstage-sched__star" + (" lanstage-sched__star--on" if on else "")
     cls += " lanstage-sched__star--big" if big else ""
     inner = f"{STAR}<span>{words}</span>" if big else STAR
@@ -179,7 +189,7 @@ def _row(item: dict[str, Any], seen: Seen, back: str, selected: str | None) -> s
         f'<li class="lanstage-sched__row{state}"{current}>'
         f'<a class="lanstage-sched__open" href="{ui.esc(item_path(str(item["id"])))}">'
         f'<time class="lanstage-sched__time" datetime="{ui.esc(item["starts_at"])}">'
-        f"{ui.time_label(item['starts_at'], seen.zone)}</time>"
+        f"{_clock(item['starts_at'], seen)}</time>"
         f'<span class="lanstage-sched__what"><span class="lanstage-sched__title">{title}</span>'
         + (f'<span class="lanstage-sched__line">{ui.esc(line)}</span>' if line else "")
         + f"</span>{_badges(item, seen.now)}</a>{star(item, seen, back)}</li>"
@@ -188,7 +198,7 @@ def _row(item: dict[str, Any], seen: Seen, back: str, selected: str | None) -> s
 
 def _day_label(day: str) -> tuple[str, str]:
     d = datetime.fromisoformat(day)
-    return f"{d:%a}", str(d.day)
+    return (FI_DAYS[d.weekday()] if lang() == "fi" else f"{d:%a}"), str(d.day)
 
 
 def _switch(listed: list[str], day: str, kind: str | None) -> str:
@@ -200,15 +210,16 @@ def _switch(listed: list[str], day: str, kind: str | None) -> str:
             f'<a class="lanstage-sched__day" href="{BASE}{_query(d, kind)}"{current}>'
             f"<span>{name}</span> <span>{number}</span></a>"
         )
-    return f'<nav class="lanstage-sched__days" aria-label="Days">{"".join(links)}</nav>'
+    days_label = ui.esc(say("schedule.days"))
+    return f'<nav class="lanstage-sched__days" aria-label="{days_label}">{"".join(links)}</nav>'
 
 
 def _filters(seen: Seen, day: str, kind: str | None) -> str:
     used = {str(i["kind"]) for i in seen.items if i.get("kind") and i.get("kind") != "quiet_hours"}
     named = sorted(((k, seen.kinds.get(k, k)) for k in used), key=lambda kn: kn[1].lower())
     # Followed right after All, as drawn: at the end it would sit outside a phone's view.
-    mine = [(FOLLOWED, "Followed")] if seen.viewer == "member" else []
-    chips: list[tuple[str | None, str]] = [(None, "All"), *mine, *named]
+    mine = [(FOLLOWED, say("schedule.followed"))] if seen.viewer == "member" else []
+    chips: list[tuple[str | None, str]] = [(None, say("schedule.all")), *mine, *named]
     out = []
     for key, label in chips:
         current = ' aria-current="page"' if key == kind else ""
@@ -217,17 +228,17 @@ def _filters(seen: Seen, day: str, kind: str | None) -> str:
         )
     return (
         '<nav class="lanstage-chips lanstage-chips--scroll lanstage-sched__filters"'
-        f' aria-label="Show">{"".join(out)}</nav>'
+        f' aria-label="{ui.esc(say("schedule.show"))}">{"".join(out)}</nav>'
     )
 
 
 def _empty(kind: str | None) -> str:
     if kind == FOLLOWED:
-        text = "Tap the star on an item to follow it. We tell you before it starts."
-        return ui.empty_state("bell", "Nothing followed on this day", text)
+        text = say("schedule.none_followed_text")
+        return ui.empty_state("bell", say("schedule.none_followed"), text)
     if kind:
-        return ui.empty_state("calendar", "Nothing of this kind on this day", "Try All.")
-    return ui.empty_state("calendar", "Nothing on the schedule yet", "Look again later.")
+        return ui.empty_state("calendar", say("schedule.none_kind"), say("schedule.none_kind_text"))
+    return ui.empty_state("calendar", say("schedule.none"), say("schedule.none_text"))
 
 
 def _shown(seen: Seen, day: str | None, kind: str | None) -> list[dict[str, Any]]:
@@ -252,7 +263,7 @@ def schedule_list(seen: Seen, day: str | None, kind: str | None, selected: str |
     rows = "".join(_row(i, seen, back, selected) for i in shown)
     body = f'<ol class="lanstage-sched__rows">{rows}</ol>' if rows else _empty(kind)
     return (
-        '<section class="lanstage-sched__list" aria-label="Schedule">'
+        f'<section class="lanstage-sched__list" aria-label="{ui.esc(say("schedule.title"))}">'
         f'<div class="lanstage-sched__bar">{_switch(listed, day, kind)}'
         f"{_filters(seen, day, kind)}</div>{body}</section>"
     )
@@ -262,41 +273,44 @@ def _promise(item: dict[str, Any], seen: Seen) -> str:
     if seen.readonly or not followable(item, seen.now):
         return ""
     if seen.viewer == "guest":
-        text = "Sign in to follow it: we tell you before it starts, and if it moves."
+        text = say("schedule.promise_guest")
     elif seen.viewer == "outsider":
         return (
-            '<p class="lanstage-muted">Following is for the event\'s members.</p>'
+            f'<p class="lanstage-muted">{ui.esc(say("schedule.members_only"))}</p>'
             f'<a class="lanstage-button lanstage-button--secondary" href="{JOIN}">'
-            "Join the event</a>"
+            f"{ui.esc(say('schedule.join'))}</a>"
         )
     else:
-        text = f"We tell you {seen.lead} minutes before it starts, and if it moves."
+        text = say("schedule.promise", n=seen.lead)
     return f'<p class="lanstage-sched__promise">{ui.esc(text)}</p>'
 
 
 def _over(item: dict[str, Any], seen: Seen) -> str:
     """Why an item takes no star (E7): it was cancelled, or it is over."""
     if item.get("status") == "cancelled":
-        return ui.notice("warn", "Cancelled", "This item will not happen.")
+        return ui.notice("warn", say("schedule.cancelled"), say("schedule.cancelled_text"))
     if passed(item, seen.now):
-        return ui.notice("info", "This item is over", "It has ended. See what is next.")
+        return ui.notice("info", say("schedule.over"), say("schedule.over_text"))
     return ""
 
 
 def item_card(item: dict[str, Any], seen: Seen, back: str) -> str:
-    where = [ui.day_label(item["starts_at"], seen.zone).rsplit(" ", 1)[0]]
+    starts = parse_time(item["starts_at"])
+    on = language.day(starts, seen.zone) if starts else ""
+    # The weekday and the date, without the month in English ("Sat 14"); Finnish keeps "la 14.11.".
+    where = [on if lang() == "fi" else on.rsplit(" ", 1)[0]]
     if item.get("location"):
         where.append(str(item["location"]))
     cancelled = item.get("status") == "cancelled"
     title_cls = "lanstage-sched__head" + (" lanstage-sched__head--cancelled" if cancelled else "")
     was = (
-        f'<s class="lanstage-sched__was">{ui.time_label(item["planned_starts_at"], seen.zone)}</s>'
+        f'<s class="lanstage-sched__was">{_clock(item["planned_starts_at"], seen)}</s>'
         if item.get("delay_minutes") and not cancelled
         else ""
     )
     times = (
         f'<p class="lanstage-sched__when"><time class="lanstage-sched__big"'
-        f' datetime="{ui.esc(item["starts_at"])}">{ui.time_label(item["starts_at"], seen.zone)}'
+        f' datetime="{ui.esc(item["starts_at"])}">{_clock(item["starts_at"], seen)}'
         f"</time>{was}{_badges(item, seen.now)}</p>"
     )
     text = (
@@ -316,11 +330,9 @@ def gone() -> str:
     """E7: an item that was removed, or that this visitor may not see, says so, never 404s bare."""
     return (
         '<article class="lanstage-sched__card">'
-        + ui.empty_state(
-            "calendar", "This item is not on the schedule", "It was removed, or it moved away."
-        )
+        + ui.empty_state("calendar", say("schedule.gone"), say("schedule.gone_text"))
         + f'<a class="lanstage-button lanstage-button--secondary" href="{BASE}">'
-        "See the schedule</a></article>"
+        f"{ui.esc(say('schedule.see'))}</a></article>"
     )
 
 
@@ -339,7 +351,7 @@ def page(seen: Seen, day: str | None, kind: str | None, item_id: str | None) -> 
         card = item_card(found, seen, item_path(item_id)) if found is not None else gone()
         aside = (
             f'<a class="lanstage-sched__back" href="{ui.esc(back)}">'
-            f"{ui.icon('left')}Schedule</a>{card}"
+            f"{ui.icon('left')}{ui.esc(say('schedule.title'))}</a>{card}"
         )
         cls = "lanstage-sched lanstage-sched--item"
     else:
@@ -373,13 +385,12 @@ def state(html: str) -> str:
 
 
 def down() -> str:
-    again = f'<a class="lanstage-button lanstage-button--primary" href="{BASE}">Try again</a>'
-    return state(
-        ui.empty_state("alert", "Couldn't load the schedule", "Try again in a moment.", again)
+    again = (
+        f'<a class="lanstage-button lanstage-button--primary" href="{BASE}">'
+        f"{ui.esc(say('door.again'))}</a>"
     )
+    return state(ui.empty_state("alert", say("schedule.failed"), say("door.failed_text"), again))
 
 
 def off() -> str:
-    return state(
-        ui.empty_state("calendar", "No schedule here", "The run of show is not on at this event.")
-    )
+    return state(ui.empty_state("calendar", say("schedule.off"), say("schedule.off_text")))

@@ -205,6 +205,19 @@ describe.skipIf(!DATABASE_URL)("the Food page", () => {
     expect(r.body).toContain("Avoimet tilaukset");
     expect(r.body).toContain("Tilaus 1 · Demo Pizzeria");
   });
+
+  it("speaks the browser's own language over the event's (#1601, D15 A)", async () => {
+    w.languages.set("demo", "fi");
+    json(await open(w, "pena", pz));
+    const r = await w.app.inject({
+      method: "GET",
+      url: "/",
+      headers: { host: "demo.test", cookie: "lanstage_session=anni; lanstage_lang=en" },
+    });
+    expect(r.body).toContain('lang="en"');
+    expect(r.body).toContain("Open orders");
+    expect(r.body).toContain("<span>Sign out</span>");
+  });
 });
 
 describe.skipIf(!DATABASE_URL)("starting an order", () => {

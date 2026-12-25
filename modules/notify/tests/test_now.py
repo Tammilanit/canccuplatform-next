@@ -14,7 +14,7 @@ from typing import Any
 
 import httpx
 import pytest
-from conftest import NOW, Env, at
+from conftest import NOW, Env, at, speak
 
 from lanstage_notify import front_door
 
@@ -369,8 +369,15 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 rewrite them with LANSTAGE_WRITE_FIXTURES=1 when the views change."""
 
 
+@pytest.mark.parametrize("lang", ["en", "fi"])
 @pytest.mark.parametrize(("name", "user"), [("now-member.html", "u_a"), ("now-guest.html", None)])
-async def test_the_fixtures_are_the_pages_as_drawn(full: Env, name: str, user: str | None) -> None:
+async def test_the_fixtures_are_the_pages_as_drawn(
+    full: Env, name: str, user: str | None, lang: str
+) -> None:
+    # The Finnish twin (#1601): theming's browser tests check both languages fit.
+    if lang == "fi":
+        speak(full, "ev-a", "fi")
+        name = name.replace(".html", "-fi.html")
     r = await get(full, "/", user)
     found = re.search(r'<main class="lanstage-now"[^>]*>.*</main>', r.text)
     assert found is not None

@@ -13,7 +13,7 @@ from typing import Literal
 
 import httpx
 import pytest
-from conftest import Env
+from conftest import Env, speak
 
 OFFLINE = "x-lanstage-offline"
 
@@ -162,6 +162,7 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 out in each demo theme: rewrite them with LANSTAGE_WRITE_FIXTURES=1 when the views change."""
 
 
+@pytest.mark.parametrize("lang", ["en", "fi"])
 @pytest.mark.parametrize(
     ("name", "path", "pattern"),
     [
@@ -175,8 +176,12 @@ out in each demo theme: rewrite them with LANSTAGE_WRITE_FIXTURES=1 when the vie
     ],
 )
 async def test_the_fixtures_are_the_pages_as_drawn(
-    env: Env, name: str, path: str, pattern: str
+    env: Env, name: str, path: str, pattern: str, lang: str
 ) -> None:
+    # The Finnish twin (#1601): theming's browser tests check both languages fit.
+    if lang == "fi":
+        speak(env, "ev-a", "fi")
+        name = name.replace(".html", "-fi.html")
     found = re.search(pattern, (await get(env, path)).text, re.S)
     assert found is not None
     drawn = found.group(0) + "\n"

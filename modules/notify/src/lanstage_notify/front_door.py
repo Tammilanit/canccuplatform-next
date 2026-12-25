@@ -34,7 +34,8 @@ from . import front_door_views as door
 from . import now_views as views
 from .access import client_ip, is_member, tenant_of
 from .deps import deps
-from .hub_frame import OFFLINE, SIGN_IN, hub_bar, respond, viewer
+from .hub_frame import OFFLINE, SIGN_IN, hub_bar, respond, viewer, with_offline_words
+from .language import lang, say, speak
 from .subscriptions import offered
 from .web import BASE, CSS, event_of
 
@@ -60,8 +61,10 @@ def _poster(
 ) -> HTMLResponse:
     """The pages that keep the visitor out, under the event's poster as before (#750). `closed`:
     the info-page mode keeps them out; the worker keeps that for offline use (hub_frame.OFFLINE)."""
-    doc = ui.front_page(title, card, event=event, css=CSS, surface="hub", privacy=PRIVACY)
-    response = HTMLResponse(doc, status_code=status)
+    doc = ui.front_page(
+        title, card, event=event, css=CSS, surface="hub", privacy=PRIVACY, lang=lang()
+    )
+    response = HTMLResponse(with_offline_words(doc) if closed else doc, status_code=status)
     # As the check-in's: never framed, so nobody lays a look-alike over its way in.
     host = (request.url.hostname or "").lower()
     response.headers["content-security-policy"] = event_page_csp(new_nonce(), host, page="sign_in")
@@ -172,6 +175,7 @@ async def _alerts(request: Request, ctx: TenantContext, session: Session | None)
 async def show(request: Request) -> Response:
     ctx = tenant_of(request)
     session = await viewer(request)
+    await speak(request, session)
     member = session is not None and is_member(session.user_id)
     event = await event_of(request)
     # Tenants names a draft only to its members; a guest's nameless poster would stand empty, so
@@ -179,15 +183,15 @@ async def show(request: Request) -> Response:
     poster = event if event is not None and event.name else None
     crew = door.crew(session is not None)
     if ctx["status"] == "draft" and not member:
-        return _poster(request, "Welcome", door.not_open() + crew, poster, 200)
+        return _poster(request, say("door.welcome"), door.not_open() + crew, poster, 200)
     if not _visible(request, ctx, member):
         card = door.closed(ctx["info_page_mode"]) + crew
-        return _poster(request, "Welcome", card, poster, 200, closed=True)
+        return _poster(request, say("door.welcome"), card, poster, 200, closed=True)
     zone, named = _place(request)
     lead = door.draft_notice() if ctx["status"] == "draft" else ""
     sheet = ""
     if ctx["status"] == "archived":
-        content, states = views.ended(), {"organiser": "Crew only"}
+        content, states = views.ended(), {"organiser": say("now.state.organiser")}
     else:
         seen = await _seen(request, ctx, session, member, zone)
         ask, sheet = await _alerts(request, ctx, session)
@@ -198,7 +202,8 @@ async def show(request: Request) -> Response:
     drawn = views.unmoving(bar + lead + content)
     tag = 'W/"' + hashlib.sha256(drawn.encode()).hexdigest()[:32] + '"'
     main = f'<main class="lanstage-now" data-etag="{escape(tag)}">{lead}{content}</main>'
-    doc = ui.document("Now", f"{bar}{main}{sheet}{SCRIPT}", event=event, css=STYLES, surface="hub")
+    page = f"{bar}{main}{sheet}{SCRIPT}"
+    doc = ui.document(say("now.title"), page, event=event, css=STYLES, surface="hub", lang=lang())
     response = respond(request, doc, 200, tag, offline="keep")
     if named and zone is not None:
         response.set_cookie(
@@ -210,10 +215,11 @@ async def show(request: Request) -> Response:
 async def error_page(request: Request, exc: KitError) -> HTMLResponse:
     """A hostname no event claims, or the tenants module not answering: still a page, never the
     API's JSON body."""
+    await speak(request, None)
     if exc.status == 404:
         card = door.no_event() + door.crew(False)
-        return _poster(request, "No event here", card, None, 404)
-    return _poster(request, "Couldn't load the event", door.failed(), None, exc.status)
+        return _poster(request, say("door.no_event"), card, None, 404)
+    return _poster(request, say("door.failed"), door.failed(), None, exc.status)
 
 
 ROUTES = [Route("/", show, methods=["GET"])]

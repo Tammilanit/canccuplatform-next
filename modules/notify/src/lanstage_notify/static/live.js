@@ -25,7 +25,8 @@
       if (Number.isNaN(start)) continue;
       const done = Math.max(0, Math.min(bar.max, Math.round((Date.now() - start) / MINUTE)));
       bar.value = done;
-      bar.setAttribute("aria-label", `${done} of ${bar.max} minutes`);
+      const said = bar.dataset.label || "{done} of {span} minutes";
+      bar.setAttribute("aria-label", said.replace("{done}", done).replace("{span}", bar.max));
     }
   };
 
