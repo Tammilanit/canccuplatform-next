@@ -57,5 +57,5 @@ docker stop lanstage-theming-test
 
 ```sh
 docker run --rm --network host -u "$(id -u):$(id -g)" -e HOME=/tmp -e LANSTAGE_DATABASE_URL=postgres://postgres:test@127.0.0.1:55433/postgres \
-  -v "$PWD/../..:$PWD/../.." -w "$PWD" mcr.microsoft.com/playwright:v1.64.1-noble npx vitest run browser
+  -v "$PWD/../..:$PWD/../.." -w "$PWD" mcr.microsoft.com/playwright:v1.66.1-noble npx vitest run browser
 ```

@@ -88,9 +88,9 @@ The first scheme of each preset is its package's own colours. All 25 pass the co
 ```sh
 node docs/design/themes/build.mjs --check-only   # the schemes against the preset rules
 node docs/design/themes/build.mjs                # the HTML, into $TMPDIR/themes-html
-docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e LANSTAGE_PLAYWRIGHT_DIR=<dir with playwright-core 1.64.1> \
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e LANSTAGE_PLAYWRIGHT_DIR=<dir with playwright-core 1.66.1> \
   -v "$PWD:$PWD" -v "$TMPDIR:$TMPDIR" -w "$PWD/docs/design/themes" \
-  mcr.microsoft.com/playwright:v1.64.1-noble node build.mjs --render --html "$TMPDIR/themes-html"
+  mcr.microsoft.com/playwright:v1.66.1-noble node build.mjs --render --html "$TMPDIR/themes-html"
 ```
 The documents name the repo's files by absolute path, so build and render in the same checkout. `--render` warns about any element whose text is wider than its box, and about a page wider than its sheet.
 The three GIF clips are made the same way with `node build.mjs --clips --html "$TMPDIR/themes-html"` in the same image, with `LANSTAGE_GIF_DIR` naming a folder where `gifenc` and `pngjs` are installed (`npm i gifenc pngjs`).

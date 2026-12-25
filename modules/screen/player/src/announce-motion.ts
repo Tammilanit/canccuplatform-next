@@ -2,7 +2,8 @@
  * An announcement's beat (contracts/screen.md, Announcements by level, #780): its entrance, the
  * re-emphasis and the second beat of a full screen that stays alive, and the living details, all
  * counted from the claim's `starts_at` on the server clock, so every screen of a zone is in the
- * same beat and a reload lands in it. Only classes and custom properties are set here; the
+ * same beat and a reload lands in it; only the entrance of a card first shown late counts from
+ * when the page showed it (FirstShown). Only classes and custom properties are set here; the
  * pictures are announce-motion.css's, at the motion level on `<body>` (motion.ts).
  */
 import type { Level } from "./motion.js";
@@ -62,12 +63,43 @@ export const ANN_SINCE = "--lanstage-ann-since";
 export const AMBIENT = "lanstage-widget__ambient";
 
 /**
+ * When the page first showed each claimed card, by claim id (#1587). A card that waited (under a
+ * takeover, or for its box) came out past its first two seconds and just appeared: one a running
+ * page first shows later enters then. One already up at the page's first tick, as after a reload,
+ * counts from `starts_at` as before, so a reload replays nothing; nor does a card's return after a
+ * later takeover. One per screen (screen.ts), so it starts empty with the page.
+ */
+export class FirstShown {
+  private readonly shown = new Map<string, number>();
+  private first: number | null = null;
+
+  /** The page's tick at `nowMs`: the first one is the page's load. */
+  tick(nowMs: number): void {
+    this.first ??= nowMs;
+  }
+
+  /** Where the entrance of the card `id`, sent at `startsAt`, counts from. */
+  enterFrom(id: string | undefined, startsAt: number, nowMs: number): number {
+    if (id === undefined) return startsAt;
+    const shownAt = this.shown.get(id) ?? nowMs;
+    this.shown.set(id, shownAt);
+    return shownAt === this.first ? startsAt : Math.max(startsAt, shownAt);
+  }
+}
+
+/**
  * Brings every claimed announcement under `root` to `nowMs`. A redraw in place (an edit, or the
  * minute's new words) keeps the box and its `starts_at`, so nothing restarts: the entrance runs
  * only in its first two seconds, and the endless motion keeps the phase it was given.
  */
-export function animateAnnouncements(root: HTMLElement, nowMs: number, level: Level): void {
+export function animateAnnouncements(
+  root: HTMLElement,
+  nowMs: number,
+  level: Level,
+  shown = new FirstShown(),
+): void {
   let breakIn = false;
+  shown.tick(nowMs);
   for (const box of root.querySelectorAll<HTMLElement>(
     ".lanstage-widget--announcement.lanstage-is-claim",
   )) {
@@ -75,6 +107,7 @@ export function animateAnnouncements(root: HTMLElement, nowMs: number, level: Le
       box.querySelector(".lanstage-widget__posted")?.getAttribute("datetime") ?? "",
     );
     if (Number.isNaN(startsAt)) continue;
+    const enterAt = shown.enterFrom(box.dataset.lanstageClaim, startsAt, nowMs);
     tickDetails(box, startsAt, nowMs);
     const cardLevel = levelIn(box);
     const full = box.closest(".lanstage-region--_full") !== null;
@@ -86,12 +119,12 @@ export function animateAnnouncements(root: HTMLElement, nowMs: number, level: Le
     // At `none` nothing moves: no class starts a picture, and the second line stays shown.
     const beat = level === "none" ? null : beatAt(startsAt, nowMs);
     const on = [
-      beat?.entering === true,
+      level !== "none" && beatAt(enterAt, nowMs).entering,
       alive && beat?.reemphasis === true,
       alive && beat?.secondBeat === true,
     ];
     MOVING.forEach((cls, i) => box.classList.toggle(cls, on[i] === true));
-    const inBreak = on[0] === true && nowMs - startsAt < BREAK_IN_MS;
+    const inBreak = on[0] === true && nowMs - enterAt < BREAK_IN_MS;
     if (inBreak && cardLevel === "important" && level !== "calm") breakIn = true;
   }
   // Important's break-in dims the rest of the screen for its second (announce-motion.css).

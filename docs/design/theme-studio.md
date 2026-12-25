@@ -74,10 +74,10 @@ All 14 pairs are under the SIL Open Font License on Google Fonts. Part 1 serves 
 ## Rebuild
 ```sh
 export TMPDIR="${TMPDIR:-/tmp}"                      # build.mjs falls back to the same folder
-PW=<dir whose node_modules holds playwright-core 1.64.1>
+PW=<dir whose node_modules holds playwright-core 1.66.1>
 node docs/design/theme-studio/build.mjs              # the HTML, into $TMPDIR (fetches the fonts once)
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e LANSTAGE_PLAYWRIGHT_DIR="$PW" \
   -v "$PWD:$PWD" -v "$TMPDIR:$TMPDIR" -v "$PW:$PW:ro" -w "$PWD/docs/design/theme-studio" \
-  mcr.microsoft.com/playwright:v1.64.1-noble node build.mjs --render --html "$TMPDIR/theme-studio-html"
+  mcr.microsoft.com/playwright:v1.66.1-noble node build.mjs --render --html "$TMPDIR/theme-studio-html"
 ```
 `--render` shoots only the sheets `build.mjs` lists, at their widths, and stops when one's HTML is missing. It warns about any element whose text is wider than its box, and about a page wider than its sheet. It is the render check of the [mockup rules](../briefs/README.md#outline-of-a-research-pack).

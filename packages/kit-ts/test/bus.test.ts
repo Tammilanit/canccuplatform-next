@@ -41,7 +41,7 @@ describe("publish", () => {
       source: "screen",
       data: { slide: 3 },
     });
-    expect(isUuid(body.id as string) && uuidVersion(body.id as string)).toBe(7);
+    expect(isUuid(body.id) && uuidVersion(body.id as string)).toBe(7);
     expect(body.time).toMatch(TIME_RE);
     expect(event.id).toBe(body.id);
   });
