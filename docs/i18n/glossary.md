@@ -48,7 +48,7 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | to call an order in, called in | soittaa (pizzeriaan), soitettu | never "tilattu": every order is "tilaus" |
 | last call | viimeinen kutsu | |
 | to collect, pickup | noutaa, nouto | "Nouda: Aula" |
-| arrived | perillä | "Pizza on täällä" for the person waiting |
+| on the way, arrived | matkalla, perillä | "Pizza on täällä" for the person waiting |
 | share, even shares | osuus, tasajako | |
 | the app (did it by itself) | järjestelmä | "sovellus" is never used |
 | tournament | turnaus | |

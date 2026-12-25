@@ -8,6 +8,7 @@
 import { request } from "node:http";
 import { DEMO_HOST, SCREEN, SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { api, page, portraitPng, putPhoto, share } from "./demo-screenshots-tournament-http.mjs";
+import { languagesListed, languagesShots } from "./demo-screenshots-languages.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 import { sendAsBot } from "./demo-screenshots-bus.mjs";
 
@@ -54,7 +55,19 @@ const LISTED = [
 /** Every page at both widths: a phone shot gets its desk twin next. */
 export const SHOTS = LISTED.flatMap((s) => [s, [s[0].replace(/-phone$/, ""), s[1], DESK, ...s.slice(3)]]);
 
+/** The visitors' pages in both languages and looks (#1604): [name, path, cookie, Finnish words]. */
+const LANGUAGES = [
+  ["tournament-my-sessions", "/tournament/", PLAYERS[0], ["Omat kisat"]],
+  ["tournament-standings", "/tournament/standings", GUEST, ["tilanne"]],
+  ["tournament-champions", "/tournament/champions", GUEST, ["mestarit"]],
+  ["tournament-footage", `/tournament/footage?session=${CLIPS}`, PLAYERS[0], ["Jaa hetki"]],
+];
+
 export function tournamentListed(at) {
+  return [...languagesListed(LANGUAGES, at), ...tournamentShotsListed(at)];
+}
+
+function tournamentShotsListed(at) {
   return SHOTS.map(([name, path, { width, height }]) => `  ${name}.png  ${at(path)}  (${width}×${height}, the demo cup)`);
 }
 
@@ -288,7 +301,7 @@ async function seed() {
   return { solo, teams, live, clips, knockout };
 }
 
-export async function tournamentShots({ shot, fail }) {
+export async function tournamentShots({ demo, shot, fail }) {
   let made;
   try {
     made = await seed();
@@ -300,4 +313,5 @@ export async function tournamentShots({ shot, fail }) {
   for (const [name, path, viewport, cookie = SESSION] of SHOTS) {
     await shot(name, at(path), viewport, cookie, { touch: viewport === PHONE });
   }
+  await languagesShots({ demo, shot, fail }, "tournament", LANGUAGES, at);
 }

@@ -16,9 +16,10 @@
 import { mkdirSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { readFile } from "node:fs/promises";
-import { DEMO_HOST, SCREEN, SESSION } from "../modules/screen/test/stack/client.mjs";
+import { DEMO_HOST, SCREEN, SESSION, event } from "../modules/screen/test/stack/client.mjs";
 import { sendAsBot } from "./demo-screenshots-bus.mjs";
 import { GROUPS, pickGroups } from "./demo-screenshots-groups.mjs";
+import { languagesListed, languagesShots } from "./demo-screenshots-languages.mjs";
 import { DESK, PHONE, firstLine, shooter } from "./demo-screenshots-shot.mjs";
 import { api, page } from "./demo-screenshots-tournament-http.mjs";
 
@@ -53,6 +54,11 @@ const AFTER = [
   ["games-not-listed-phone", `/games/${PAINTER}`, PHONE, SESSION, { status: 404 }],
   ["games-tournament-my-sessions-phone", "/tournament/", PHONE, PLAYER],
   ["games-tournament-session-phone", `/tournament/crew/sessions/${SESSION_ID}`, PHONE, SESSION],
+];
+/** The visitors' Games pages in both languages and looks (#1604): [name, path, cookie, Finnish words]. */
+const LANGUAGES = [
+  ["games-list", "/games/", SESSION, ["Eniten pelattu täällä"]],
+  ["games-game", `/games/${PILOTS}`, SESSION, ["Pelit"]],
 ];
 const twins = (list) =>
   list.flatMap((s) => [s, [s[0].replace(/-phone$/, ""), s[1], DESK, ...s.slice(3)]]);
@@ -207,6 +213,7 @@ if (opts["dry-run"]) {
   );
   for (const [name, path, { width, height }] of picked)
     console.log(`  ${name}.png  ${at(path)}  (${width}×${height}, the demo feed)`);
+  for (const line of languagesListed(LANGUAGES, at)) console.log(line);
   process.exit(0);
 }
 if (picked.length === 0) process.exit(0);
@@ -242,6 +249,7 @@ try {
   await take(MAIN_ONLY);
   const session = await seed();
   await take(AFTER, (p) => p.replaceAll(SESSION_ID, session));
+  await languagesShots({ demo: event(DEMO_HOST), shot, fail }, "games", LANGUAGES);
 } catch (err) {
   fail(`games: ${firstLine(err)}`);
 } finally {
