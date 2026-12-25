@@ -4,7 +4,7 @@
  * idle choice, and the screen's motion and burn-in drift. The DOM is kept between states, so a push changes only
  * what it changed and a fade in progress is never cut short by an unrelated update.
  */
-import { animateAnnouncements } from "./announce-motion.js";
+import { animateAnnouncements, FirstShown } from "./announce-motion.js";
 import { claimEnd, claimOf, claimShown, type ClaimState } from "./claims.js";
 import { applyCue } from "./cues.js";
 import { driftAt, screenScale } from "./display.js";
@@ -89,6 +89,7 @@ export class Screen {
   /** A new level waits for the hero's next turn (#787 D13); the turn the hero showed last tick. */
   private readonly gate = new LevelGate();
   private readonly merge = new ColumnMerge();
+  private readonly shown = new FirstShown();
   private hero: { turn: string | null; ms: number; end: number } = { turn: null, ms: 0, end: Number.NaN }; // prettier-ignore
   private level: Level = "none";
 
@@ -271,7 +272,7 @@ export class Screen {
     syncHeaderChips(this.root, now);
     fitHeaderLine(this.root);
     fitAboveMarks(this.root);
-    animateAnnouncements(this.root, now, level);
+    animateAnnouncements(this.root, now, level, this.shown);
     if (state.display?.drift === true) {
       const { x, y } = driftAt(now);
       this.root.style.setProperty("--lanstage-drift-x", String(x));
@@ -373,12 +374,15 @@ export class Screen {
     templates: unknown,
     media: Parameters<typeof drawWidget>[4],
   ): HTMLElement {
+    const claimId = shown.key.startsWith("claim:") ? shown.key.slice(6).split(":")[0] : undefined;
     const el = drawWidget(shown.type, shown.template, shown.view, templates, {
       ...(media ?? { sound: false, nowMs: Date.now() }),
-      claimId: shown.key.startsWith("claim:") ? shown.key.slice(6).split(":")[0] : undefined,
+      claimId,
       zone: this.state?.zone?.key ?? "",
     });
-    if (shown.key.startsWith("claim:")) el.classList.add("lanstage-is-claim");
+    // The claim's id: an announcement's entrance counts from when the page first shows it (#1587).
+    if (claimId !== undefined) el.classList.add("lanstage-is-claim");
+    if (claimId !== undefined) el.dataset.lanstageClaim = claimId;
     if (shown.transition !== undefined) el.classList.add(`lanstage-step--${shown.transition}`);
     if (shown.step !== undefined) {
       el.dataset.lanstageStepFrom = String(shown.step.from);
