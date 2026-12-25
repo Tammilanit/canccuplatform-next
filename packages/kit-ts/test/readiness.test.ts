@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ServiceForbidden, onlyAdminReadiness, readinessBody, readinessCheck } from "../src/index.js";
+import {
+  ServiceForbidden,
+  onlyAdminReadiness,
+  readinessBody,
+  readinessCheck,
+} from "../src/index.js";
 
 const check = {
   id: "screen.zones",
@@ -22,8 +27,14 @@ describe("readiness (contracts/admin.md, Before the doors open)", () => {
   });
 
   it("lets admin alone read it", () => {
-    expect(() => onlyAdminReadiness("admin")).not.toThrow();
-    expect(() => onlyAdminReadiness("screen")).toThrow(ServiceForbidden);
-    expect(() => onlyAdminReadiness(undefined)).toThrow(ServiceForbidden);
+    expect(() => {
+      onlyAdminReadiness("admin");
+    }).not.toThrow();
+    expect(() => {
+      onlyAdminReadiness("screen");
+    }).toThrow(ServiceForbidden);
+    expect(() => {
+      onlyAdminReadiness(undefined);
+    }).toThrow(ServiceForbidden);
   });
 });
