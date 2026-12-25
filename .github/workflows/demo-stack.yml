@@ -57,7 +57,7 @@ jobs:
       # The planner diffs two trees, so it needs those two commits, not the history: a pull
       # request's merge commit and its first parent (depth 2), a queue entry's head and its base, a
       # push's head and the commit main was at before it.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - name: The queue entry's or the push's base
@@ -107,7 +107,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The one cache writer: every run that builds a stack runs this job. A queue entry's ref is
       # never built again, so its cache would only push older entries out.
       - uses: ./.github/actions/demo-stack-up
@@ -136,7 +136,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/demo-stack-up
         with:
           browser: "true"
@@ -167,7 +167,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/demo-stack-up
         with:
           browser: "true"
@@ -310,7 +310,7 @@ jobs:
       checks: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
       - uses: actions/setup-node@v4
