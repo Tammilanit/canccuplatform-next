@@ -217,6 +217,33 @@ describe.skipIf(browser === undefined)(
       }
     });
 
+    it("hides the offer without a network or on a kept copy, and shows it again with the network", async () => {
+      const offer = (tab: Page) => tab.locator("[data-app-offer]");
+      const { ctx, origin } = await context(OFFER, APP_JS, { prompt: "dismissed", held: HELD });
+      try {
+        const tab = await visit(ctx, `${origin}/`);
+        await expect.poll(() => offer(tab).isVisible()).toBe(true);
+        await ctx.setOffline(true);
+        await expect.poll(() => offer(tab).isVisible()).toBe(false);
+        await ctx.setOffline(false);
+        await expect.poll(() => offer(tab).isVisible()).toBe(true);
+      } finally {
+        await ctx.close();
+      }
+      // The worker's copy carries its mark (sw.js); live.js's first read online redraws without it.
+      const mark = '<main><div class="lanstage-offline" role="status">Offline, showing 18:40</div>';
+      const kept = await context(`${mark}${OFFER}</main>`, APP_JS, { prompt: "dismissed", held: HELD }); // prettier-ignore
+      try {
+        const tab = await visit(kept.ctx, `${kept.origin}/`);
+        await tab.waitForTimeout(300);
+        expect(await offer(tab).isVisible()).toBe(false);
+        await tab.evaluate(() => document.querySelector(".lanstage-offline")?.remove());
+        await expect.poll(() => offer(tab).isVisible()).toBe(true);
+      } finally {
+        await kept.ctx.close();
+      }
+    });
+
     it("shows what this browser gave the event, and deletes it at the event and here", async () => {
       const { ctx, seen, origin } = await context(PRIVACY, PRIVACY_JS, { held: HELD });
       try {

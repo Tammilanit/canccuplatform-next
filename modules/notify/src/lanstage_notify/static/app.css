@@ -53,8 +53,11 @@
     width: 2.25rem;
     height: 2.25rem;
     border-radius: 50%;
-    background: var(--lanstage-color-primary);
-    color: var(--lanstage-color-primary-text);
+    /* The accent, as ios-390 draws them (#1582), with the page's ground as the number: every
+       demo theme keeps its accent readable on that ground, so it keeps 4.5:1 the other way too
+       (theming's app-themes.browser.test.ts). */
+    background: var(--lanstage-color-accent);
+    color: var(--lanstage-color-background);
     font-weight: 700;
   }
   .lanstage-app__what {

@@ -34,7 +34,8 @@
     grid-column: 2 / -1;
     justify-self: start;
     min-height: 2.75rem;
-    padding: 0 0.5rem;
+    /* No inline padding: its words line up with the words above it (#1582). */
+    padding: 0;
     border: 0;
     background: transparent;
     color: var(--lanstage-ink-muted);
