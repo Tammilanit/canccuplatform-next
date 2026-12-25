@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import NOW, Env, at
+from conftest import NOW, Env, at, speak
 from topics import play, reminder, schedule
 
 
@@ -243,8 +243,13 @@ async def drawn_news(env: Env) -> None:
             )
 
 
+@pytest.mark.parametrize("lang", ["en", "fi"])
 @pytest.mark.parametrize("name", ["news-member.html", "news-guest.html", "alerts-ask.html"])
-async def test_the_fixtures_are_the_pages_as_drawn(env: Env, name: str) -> None:
+async def test_the_fixtures_are_the_pages_as_drawn(env: Env, name: str, lang: str) -> None:
+    # The Finnish twin (#1601): theming's browser tests check both languages fit.
+    if lang == "fi":
+        speak(env, "ev-a", "fi")
+        name = name.replace(".html", "-fi.html")
     await topics(env)
     await drawn_news(env)
     member = env.rights.sign_in("u_a")

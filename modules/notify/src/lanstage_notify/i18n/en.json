@@ -248,5 +248,7 @@
   "privacy.messages_text": "If you choose “Discord message” for a topic in the hub, the platform uses your Discord id to send it to you as a direct message from the event's bot. A personal notification that reaches none of your phones may come that way too. The bot keeps no copy of the message.",
   "privacy.photos": "Photos.",
   "privacy.photos_text": "The bot sees a picture posted in #photos only when the crew picks it for the screen; it never reads messages.",
-  "now.card_on": "On now"
+  "now.card_on": "On now",
+  "offline.title": "Offline, showing {time}",
+  "offline.line": "Alerts and check-in need the network."
 }

@@ -34,7 +34,7 @@ from . import front_door_views as door
 from . import now_views as views
 from .access import client_ip, is_member, tenant_of
 from .deps import deps
-from .hub_frame import OFFLINE, SIGN_IN, hub_bar, respond, viewer
+from .hub_frame import OFFLINE, SIGN_IN, hub_bar, respond, viewer, with_offline_words
 from .language import lang, say, speak
 from .subscriptions import offered
 from .web import BASE, CSS, event_of
@@ -64,7 +64,7 @@ def _poster(
     doc = ui.front_page(
         title, card, event=event, css=CSS, surface="hub", privacy=PRIVACY, lang=lang()
     )
-    response = HTMLResponse(doc, status_code=status)
+    response = HTMLResponse(with_offline_words(doc) if closed else doc, status_code=status)
     # As the check-in's: never framed, so nobody lays a look-alike over its way in.
     host = (request.url.hostname or "").lower()
     response.headers["content-security-policy"] = event_page_csp(new_nonce(), host, page="sign_in")

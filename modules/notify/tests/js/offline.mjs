@@ -96,7 +96,7 @@ at("2026-12-24T18:40:00Z");
 network = async (url) =>
   url.pathname === "/" ? page(NOW)
   : url.pathname === "/notify/schedule" ? page('<main class="lanstage-sched-page">Semis 21:15</main>')
-  : url.pathname === "/notify/news" ? page('<main class="lanstage-news-page">Pizza is here!</main>')
+  : url.pathname === "/notify/news" ? page('<main class="lanstage-news-page">Pizza is here!</main><template data-lanstage-offline data-title="Ei verkkoa, näytetään klo {time}" data-line="Ilmoitukset tarvitsevat verkon."></template>')
   : url.pathname === "/notify/static/now.css" ? new Response("main{}", { headers: { "content-type": "text/css" } })
   : url.pathname === "/notify/app" ? page("<main>app</main>", null)
   : new Response("", { status: 404 }); // prettier-ignore
@@ -120,7 +120,8 @@ assert.match(offlineNow, /Offline, showing 18:40/);
 assert.match(offlineNow, /Alerts and check-in need the network\./);
 assert.match(offlineNow, /Dinner/);
 assert.match(await (await fetched("/notify/schedule")).text(), /Offline, showing 18:40[\s\S]*Semis 21:15/); // prettier-ignore
-assert.match(await (await fetched("/notify/news")).text(), /Offline, showing 18:40[\s\S]*Pizza is here!/); // prettier-ignore
+// A page that carries its own words (Finnish, #1601) is marked in them.
+assert.match(await (await fetched("/notify/news")).text(), /Ei verkkoa, näytetään klo 18:40<\/b><span class="lanstage-offline__line">Ilmoitukset tarvitsevat verkon\.[\s\S]*Pizza is here!/); // prettier-ignore
 const css = await fetched("/notify/static/now.css", { mode: "no-cors", destination: "style", referrer: `${ORIGIN}/` }); // prettier-ignore
 assert.equal(await css.text(), "main{}");
 // A page never kept is left to the browser, whose own error it is, as before.

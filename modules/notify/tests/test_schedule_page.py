@@ -16,7 +16,7 @@ from typing import Any
 
 import httpx
 import pytest
-from conftest import Env
+from conftest import Env, speak
 from topics import schedule
 
 from lanstage_notify import schedule_page
@@ -311,6 +311,7 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 each demo theme: rewrite them with LANSTAGE_WRITE_FIXTURES=1 when the views change."""
 
 
+@pytest.mark.parametrize("lang", ["en", "fi"])
 @pytest.mark.parametrize(
     ("name", "path", "user"),
     [
@@ -320,8 +321,12 @@ each demo theme: rewrite them with LANSTAGE_WRITE_FIXTURES=1 when the views chan
     ],
 )
 async def test_the_fixtures_are_the_pages_as_drawn(
-    page_env: Env, name: str, path: str, user: str | None
+    page_env: Env, name: str, path: str, user: str | None, lang: str
 ) -> None:
+    # The Finnish twin (#1601): theming's browser tests check both languages fit.
+    if lang == "fi":
+        speak(page_env, "ev-a", "fi")
+        name = name.replace(".html", "-fi.html")
     await star(page_env, "it_movie", True)
     r = await get(page_env, path, user=user)
     found = re.search(r'<main class="lanstage-sched-page"[^>]*>.*</main>', r.text)

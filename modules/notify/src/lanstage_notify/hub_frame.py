@@ -12,12 +12,13 @@ from urllib.parse import quote
 
 from lanstage_kit import AdminUnavailable, ui
 from lanstage_kit.rights import Session
+from lanstage_kit.ui import esc
 from lanstage_kit.web_security import event_page_csp, new_nonce
 from starlette.requests import Request
 from starlette.responses import Response
 
 from .access import session_of, tenant_of
-from .language import lang
+from .language import lang, say
 
 GZIP_FROM = 1400  # bytes: below one packet, compressing saves nothing on the wire (O1)
 
@@ -76,6 +77,17 @@ Frame = Literal["menu", "closed", "bare"]
 `closed`); or none, as anything else does (a draft to a guest)."""
 
 
+def offline_words() -> str:
+    """The words the worker marks a kept page with offline (sw.js, marked), in the page's
+    language (#1601): the worker has no catalog of its own."""
+    title, line = esc(say("offline.title", time="{time}")), esc(say("offline.line"))
+    return f'<template data-lanstage-offline data-title="{title}" data-line="{line}"></template>'
+
+
+def with_offline_words(html: str) -> str:
+    return html.replace("</body>", offline_words() + "</body>", 1)
+
+
 def respond(
     request: Request, html: str, status: int, tag: str | None, *, offline: Offline | None = None
 ) -> Response:
@@ -88,6 +100,7 @@ def respond(
     }
     if offline is not None:
         headers[OFFLINE] = offline
+        html = with_offline_words(html)
     if tag is not None:
         headers["etag"] = tag
         if request.headers.get("if-none-match") == tag:

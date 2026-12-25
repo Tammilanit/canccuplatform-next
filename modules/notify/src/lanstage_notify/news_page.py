@@ -24,7 +24,7 @@ from . import news_views as views
 from . import quiet as quiet_mod
 from .access import client_ip, is_member, tenant_ctx, tenant_of
 from .deps import Deps, deps
-from .hub_frame import OFFLINE, Frame, hub_bar, viewer
+from .hub_frame import OFFLINE, Frame, hub_bar, viewer, with_offline_words
 from .language import lang, say, speak
 from .subscriptions import by_token, offered, switches
 from .web import BASE, CSS, event_of
@@ -149,6 +149,7 @@ async def show(request: Request) -> Response:
     }
     if frame != "bare":
         headers[OFFLINE] = "keep" if menu else "closed"
+        doc = with_offline_words(doc)
     return Response(doc, media_type="text/html", headers=headers)
 
 

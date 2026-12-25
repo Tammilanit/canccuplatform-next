@@ -248,5 +248,7 @@
   "privacy.messages_text": "Jos valitset aiheelle ”Discord-viesti”, alusta käyttää Discord-tunnistettasi lähettääkseen sen sinulle yksityisviestinä tapahtuman botilta. Henkilökohtainen ilmoitus, joka ei tavoita yhtään puhelintasi, voi tulla myös sitä kautta. Botti ei säilytä viestistä kopiota.",
   "privacy.photos": "Kuvat.",
   "privacy.photos_text": "Botti näkee #photos-kanavalle lähetetyn kuvan vain, kun crew valitsee sen näytölle; se ei koskaan lue viestejä.",
-  "now.card_on": "Nyt menossa"
+  "now.card_on": "Nyt menossa",
+  "offline.title": "Ei verkkoa, näytetään klo {time}",
+  "offline.line": "Ilmoitukset ja paikalle ilmoittautuminen tarvitsevat verkon."
 }

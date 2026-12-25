@@ -206,10 +206,14 @@ importScripts("/admin/static/sw.js");
       minute: "2-digit",
       hourCycle: "h23",
     }).format(new Date(seenAt));
+    // The page's own words, in its language and already escaped (hub_frame.offline_words, #1601).
+    const said = /<template data-lanstage-offline data-title="([^"]*)" data-line="([^"]*)"/.exec(html);
+    const title = (said?.[1] ?? "Offline, showing {time}").replace("{time}", time);
+    const line = said?.[2] ?? "Alerts and check-in need the network.";
     const mark =
       '<div class="lanstage-offline" role="status">' +
-      `<b class="lanstage-offline__title">Offline, showing ${time}</b>` +
-      '<span class="lanstage-offline__line">Alerts and check-in need the network.</span></div>';
+      `<b class="lanstage-offline__title">${title}</b>` +
+      `<span class="lanstage-offline__line">${line}</span></div>`;
     if (/<main\b/.test(html)) {
       return html.replace(/<main\b[^>]*>/, (open) => open.replace(/\sdata-etag=("[^"]*"|'[^']*')/, "") + mark);
     }
