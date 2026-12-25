@@ -7,6 +7,47 @@
  * hero's (decision 2).
  */
 @layer lanstage-base {
+  /* The final stretch full bleed (r5-09c, #1585): edge to edge, without the box's border, ground,
+     glow or inset in any theme, as the reveal's run (tourney-reveal.css); the game's art and its
+     scrim fill the screen. Its content keeps the frame's margins. */
+  .lanstage-region--_full
+    > .lanstage-widget--tournament:has(.lanstage-widget__tourney-stage--final) {
+    inset: calc(-1 * var(--lanstage-screen-inset, 0px)) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+    backdrop-filter: none !important;
+    clip-path: none !important;
+  }
+  .lanstage-region--_full
+    > .lanstage-widget--tournament:has(.lanstage-widget__tourney-stage--final)::before,
+  .lanstage-region--_full
+    > .lanstage-widget--tournament:has(.lanstage-widget__tourney-stage--final)::after,
+  /* A countdown's light along the box's edge (motion.ts): the stage has no edge but the screen's. */
+  .lanstage-region--_full
+    > .lanstage-widget--tournament:has(.lanstage-widget__tourney-stage--final)
+    > .lanstage-fx-layer--trace {
+    display: none !important;
+  }
+  /* The frame's margins, measured from the screen's edges now that the box has none. */
+  .lanstage-widget__tourney:has(> .lanstage-widget__tourney-stage--final) {
+    padding: calc(6.6 * var(--lanstage-u)) calc(10.2 * var(--lanstage-u))
+      calc(5 * var(--lanstage-u));
+  }
+  /* Its QR at the frame's size, its top level with the countdown's under "Sign-up closes" (r5-09c). */
+  .lanstage-widget__tourney-stage--final .lanstage-widget__tw-aside {
+    justify-content: flex-start;
+    padding-top: calc(7.6 * var(--lanstage-u));
+  }
+  /* At the column's end, the screen's margin from its edge; its words centred under it. */
+  .lanstage-widget .lanstage-widget__tourney-stage--final .lanstage-widget__tw-qr {
+    align-self: flex-end;
+  }
+  .lanstage-widget__tourney-stage--final .lanstage-widget__tw-qr .lanstage-widget__code {
+    width: calc(33 * var(--lanstage-u));
+  }
+
   .lanstage-widget__tourney-stage--final.lanstage-widget__tourney-body
     .lanstage-widget__tw-main
     > .lanstage-widget__tw-when {
@@ -58,8 +99,9 @@
   .lanstage-widget__tw-everyone {
     display: none;
   }
+  /* Right under the bar, as the frame: what the names leave is the foot's, under the slots. */
   .lanstage-widget__tourney-stage--final .lanstage-widget__tw-everyone {
-    margin-top: auto;
+    margin-top: calc(2.8 * var(--lanstage-u));
     display: flex;
     flex-direction: column;
     gap: calc(1.6 * var(--lanstage-u));
