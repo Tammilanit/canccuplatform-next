@@ -26,6 +26,14 @@ async def checked_in(env: Env, user: str = "u_a", *rights: str) -> httpx.Respons
         return await c.post("/check-in", data=form, headers=env.rights.sign_in(user, *rights))
 
 
+@pytest.mark.parametrize("path", PAGES)
+async def test_each_page_s_bell_loads_its_count_which_notify_serves(env: Env, path: str) -> None:
+    assert '<script src="/notify/static/bell.js" defer></script>' in (await get(env, path)).text
+    async with env.client(HOST) as c:
+        served = await c.get("/static/bell.js")
+    assert served.status_code == 200 and "lanstage-news-seen" in served.text
+
+
 @pytest.mark.parametrize(("path", "entry"), PAGES.items())
 async def test_each_page_draws_the_menu_marking_its_own_entry(
     env: Env, path: str, entry: str

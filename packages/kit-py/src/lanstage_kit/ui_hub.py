@@ -41,9 +41,11 @@ def hub_bar(
     unread: int | None = None,
     lang: str = "en",
     spec: Mapping[str, Any] | None = None,
+    bell_count: bool = True,
 ) -> str:
     """The hub's header, bell and bar (HTML): `current` is the page's entry id, `viewer` None for
-    a guest, `sign_in` where Sign in leads with the way back, `unread` the bell's count."""
+    a guest, `sign_in` where Sign in leads with the way back, `unread` the bell's count, and
+    `bell_count` False leaves out the bell's script, which reads the count live in the browser."""
     bar = spec or hub_spec()
     lang = lang if lang in bar["words"] else "en"
     words = bar["words"][lang]
@@ -117,6 +119,9 @@ def hub_bar(
             f' aria-label="{esc(label)}"'
             f'{here(b["id"])} data-hub="{esc(b["id"])}">{icon(b["icon"])}{badge}</a>'
         )
+        if b.get("script") and bell_count:
+            # The count is per browser (what the bell page last showed it): only a script can.
+            bell += f'<script src="{esc(b["script"])}" defer></script>'
 
     name = event_name if event_name is not None else words["event"]
     return (

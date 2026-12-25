@@ -257,10 +257,16 @@ def push_error(answer: int) -> str:
 
 
 MAX_PASSES = 100
+# What a caller that is not the sender loop sends itself (the consumer after an event, the crew
+# test): one large alert would otherwise hold the consumer, and every other event's notifications
+# behind it, until the 2,000th phone is sent. The loop sends the rest on its next tick, seconds
+# later (tests/test_fan_out.py).
+INLINE_PASSES = 3
 
 
-async def deliver(d: Deps, tenant: str, *, batch: int = 100) -> int:
-    """Send what is pending at one event; returns how many pushes and DMs went out."""
+async def deliver(d: Deps, tenant: str, *, batch: int = 100, passes: int | None = None) -> int:
+    """Send what is pending at one event, at most `passes` batches (MAX_PASSES by default);
+    returns how many pushes and DMs went out."""
     flags = await module_off.flags_for(d, tenant)
     if not module_off.is_on(flags):
         await _drop(d, tenant)
@@ -271,7 +277,7 @@ async def deliver(d: Deps, tenant: str, *, batch: int = 100) -> int:
     # Batch after batch while one comes back full, or queued the DM fallbacks of pushes that all
     # failed: one event-wide alert reaches a large event's 2,000 phones at once, not 100 per tick
     # of the sender loop (O3 A, tests/test_fan_out.py). Bounded, so one event cannot hold the loop.
-    for _ in range(MAX_PASSES):
+    for _ in range(MAX_PASSES if passes is None else passes):
         count, more = await _pass(d, tenant, batch, cap, fallback and dms, dms)
         sent += count
         if not more:

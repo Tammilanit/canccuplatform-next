@@ -59,6 +59,28 @@ async def test_a_member_s_lost_subscription_comes_back_as_theirs(env: Env) -> No
     assert renewed.json()["kind"] == "user" and renewed.json()["id"] != first["id"]
 
 
+async def test_a_member_s_browser_subscribing_again_signed_out_keeps_its_owner(env: Env) -> None:
+    # The same keys.auth proves it is the member's own browser, so the personal alerts go on
+    # though the session is gone (an expired cookie, a sign-in on another hostname).
+    await env.register(play())
+    first = await env.subscribe("u1", env.rights.sign_in("u_a"), {"play": {"personal": True}})
+    assert first.status_code == 201
+    again = await env.subscribe("u1", None, {"play": {"personal": True}})
+    assert again.status_code == 201, again.text
+    renewed = again.json()
+    assert renewed["kind"] == "user" and renewed["preferences"]["play"]["personal"] is True
+    async with env.db.tenant("ev-a") as conn:
+        assert await conn.fetchval("SELECT user_id FROM notify_subscriptions") == "u_a"
+
+
+async def test_a_guest_s_browser_subscribing_again_stays_a_guest(env: Env) -> None:
+    await env.register(play())
+    await env.subscribe("g1")
+    again = await env.subscribe("g1", None, {"play": {"personal": True}})
+    assert again.status_code == 401
+    assert again.json()["error"]["code"] == "sign_in_required"
+
+
 async def test_somebody_else_s_token_is_refused(env: Env) -> None:
     await env.register(schedule())
     mine = (await env.subscribe("g1")).json()

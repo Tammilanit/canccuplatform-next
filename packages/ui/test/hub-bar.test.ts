@@ -65,7 +65,9 @@ describe("the hub's menu", () => {
     expect(doc).toContain('popovertarget="lanstage-hubmore"');
     expect(doc).toContain('id="lanstage-hubmore" popover');
     expect(doc).toContain('<form method="post" action="/admin/sign-out">');
-    expect(doc).not.toContain("<script");
+    // The bell's count alone needs one: it is per browser.
+    const count = '<script src="/notify/static/bell.js" defer></script>';
+    expect(doc.replace(count, "")).not.toContain("<script");
   });
 
   it("leaves out each module that is off, Schedule's and the bell's too once served", () => {
@@ -100,6 +102,18 @@ describe("the hub's menu", () => {
     expect(guest).toContain('aria-label="News" data-hub="news"');
     expect(guest).not.toContain("lanstage-hubbell__count");
     expect(draw({ session: { rights: new Set() }, unread: 0 }, spec)).not.toContain("__count");
+  });
+
+  it("loads the bell's count with the bell on every page, not where the bell is off or the preview asks none", () => {
+    // prettier-ignore
+    const spec = serving("news");
+    const bell = '<span class="lanstage-i lanstage-i--bell" aria-hidden="true"></span>';
+    const script = '<script src="/notify/static/bell.js" defer></script>';
+    for (const current of ["now", "games", "food", "play"]) {
+      expect(draw({ current }, spec)).toContain(`data-hub="news">${bell}</a>${script}`);
+    }
+    expect(draw({ flags: { "notify.enabled": false } }, spec)).not.toContain("bell.js");
+    expect(draw({ bellCount: false }, spec)).not.toContain("bell.js");
   });
 
   it("shows Organiser tools to a crew member, at their first organiser page, not to others", () => {

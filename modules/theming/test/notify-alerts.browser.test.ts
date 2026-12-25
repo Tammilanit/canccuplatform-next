@@ -129,6 +129,14 @@ async function open(o: Options = {}): Promise<{ tab: Page; ctx: BrowserContext; 
 
 const card = (tab: Page) => tab.locator("[data-alerts]");
 const held = (tab: Page) => tab.evaluate(() => localStorage.getItem("lanstage-alerts"));
+/** The subscription as the worker reads it (sw.js), or null. */
+const kept = (tab: Page) =>
+  tab.evaluate(async () => {
+    const answer = await (
+      await caches.open("lanstage-alerts")
+    ).match("/notify/alerts-subscription");
+    return answer ? ((await answer.json()) as unknown) : null;
+  });
 
 describe.skipIf(browser === undefined)("Notify's alerts.js", { timeout: 60_000 }, () => {
   afterAll(async () => {
@@ -166,7 +174,11 @@ describe.skipIf(browser === undefined)("Notify's alerts.js", { timeout: 60_000 }
       const made = seen.find((s) => s.path === "/api/notify/subscriptions");
       expect(made?.body).toEqual({ push: { endpoint: "https://push.example.test/b1", keys: { p256dh: "p", auth: "a" } } }); // prettier-ignore
       expect(made?.auth).toBeUndefined();
-      expect(await card(tab).isVisible()).toBe(false);
+      // The card hides after the token is stored and the words are kept: poll, not one read.
+      await expect.poll(() => card(tab).isVisible()).toBe(false);
+      // The worker moves the subscription when the browser rotates it (#1578): it reads id and
+      // token here, as it cannot read the page's own storage.
+      await expect.poll(() => kept(tab)).toEqual({ id: "s_new", token: "t_new" });
       // The worker's words for a push whose details cannot load (E6 A).
       const words: unknown = await tab.evaluate(async () => {
         const kept = await (await caches.open("lanstage-alerts")).match("/notify/alerts-texts");
@@ -234,15 +246,52 @@ describe.skipIf(browser === undefined)("Notify's alerts.js", { timeout: 60_000 }
     const wrong = await open({ signedIn: true, permission: "granted", held: guest, claim: 404 });
     try {
       await expect.poll(() => held(wrong.tab)).toBeNull();
+      await expect.poll(() => kept(wrong.tab)).toBeNull();
     } finally {
       await wrong.ctx.close();
     }
     const out = await open({ permission: "granted", held: guest });
     try {
+      // A browser that turned alerts on before the worker read them here gets them kept too.
+      await expect.poll(() => kept(out.tab)).toEqual({ id: "s_old", token: "t_old" });
       await out.tab.waitForTimeout(200);
       expect(out.seen.filter((s) => s.path.endsWith("/claim"))).toEqual([]);
     } finally {
       await out.ctx.close();
+    }
+  });
+
+  it("takes over the subscription the worker made anew at a rotation, or goes off when it could not (#1578)", async () => {
+    // prettier-ignore
+    const guest = { id: "s_old", token: "t_old", kind: "guest" };
+    const { tab, ctx, seen } = await open({ signedIn: true, permission: "granted", held: { ...guest, kind: "user" } }); // prettier-ignore
+    const put = (value: object) =>
+      tab.evaluate(async (v) => {
+        const cache = await caches.open("lanstage-alerts");
+        await cache.put("/notify/alerts-subscription", Response.json(v));
+      }, value);
+    try {
+      await expect.poll(() => kept(tab)).toEqual({ id: "s_old", token: "t_old" });
+      // The worker subscribed anew without a session: a guest's, which signing in claims.
+      await put({ id: "s_w", token: "t_w", kind: "guest", replaces: "s_old" });
+      await tab.reload();
+      await expect.poll(() => held(tab)).toBe('{"id":"s_w","token":"t_w","kind":"user"}');
+      const claim = seen.find((s) => s.path === "/api/notify/subscriptions/s_w/claim");
+      expect(claim?.auth).toBe("Bearer t_w");
+      await expect.poll(() => kept(tab)).toEqual({ id: "s_w", token: "t_w" });
+      // An entry that replaces another subscription is not this page's to take.
+      await put({ id: "s_x", token: "t_x", kind: "guest", replaces: "s_other" });
+      await tab.reload();
+      await tab.waitForTimeout(200);
+      expect(JSON.parse((await held(tab)) ?? "null")).toMatchObject({ id: "s_old" });
+      // The event refused the new one: alerts are off here, and the card asks again.
+      await put({ gone: "s_old" });
+      await tab.reload();
+      await expect.poll(() => held(tab)).toBeNull();
+      await expect.poll(() => card(tab).getAttribute("data-state")).toBe("off");
+      expect(await card(tab).isVisible()).toBe(true);
+    } finally {
+      await ctx.close();
     }
   });
 

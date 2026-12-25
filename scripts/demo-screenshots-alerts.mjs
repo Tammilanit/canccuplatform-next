@@ -5,26 +5,33 @@
 // hostname's worker shows it from its details, and it opens the item's page. Only the push
 // service is a stand-in: the browser's would need the internet, so the page's subscription names
 // one that does not answer, and the push itself is handed to the worker as the browser would.
-// Then the bell page and the question, at phone and desk width, in the default look and in
-// Synthwave, the drawings' theme.
+// Then the bell page, Now's card and the question, at phone and desk width, in the default look
+// and in Synthwave, the drawings' theme, and the bell's count on Games, Food and Play (#1578).
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { LOOKS, scheduleListed, scheduleShots, wear } from "./demo-screenshots-schedule.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 
 /** The acceptance criterion's time: the crew's delay to the alert in the news. */
 export const ALERT_WITHIN_MS = 10_000;
-/** [name, path, viewport, cookie, the words the page must show, opens the question]. */
+/** Opens the question; waits for the bell's count (#1578: on every page with the menu). */
+const ASK = "ask";
+const COUNT = "count";
+/** [name, path, viewport, cookie, the words the page must show, ASK, COUNT or nothing]. */
 const LISTED = [
-  ["news-phone", "/notify/news", PHONE, SESSION, ["What we tell you about", "Your own things"], false], // prettier-ignore
-  ["news-guest-phone", "/notify/news", PHONE, null, ["/admin/sign-in?next=%2Fnotify%2Fnews"], false], // prettier-ignore
-  ["alerts-ask-phone", "/", PHONE, null, ["Get alerts from"], true],
+  ["news-phone", "/notify/news", PHONE, SESSION, ["What we tell you about", "Your own things"], null], // prettier-ignore
+  ["news-guest-phone", "/notify/news", PHONE, null, ["/admin/sign-in?next=%2Fnotify%2Fnews"], null], // prettier-ignore
+  ["news", "/notify/news", DESK, SESSION, ["What we tell you about", "Your own things"], null],
+  ["alerts-ask-phone", "/", PHONE, null, ["Get alerts from"], ASK],
+  // The card alone: Turn on beside its words, as ask-390 draws it (#1578).
+  ["alerts-card-phone", "/", PHONE, null, ["Know when plans change"], null],
+  ["alerts-card", "/", DESK, null, ["Know when plans change"], null],
+  ...[["games", "/games/"], ["food", "/pizza/"], ["play", "/notify/play"]].flatMap(([page, path]) => [
+    [`bell-${page}-phone`, path, PHONE, SESSION, [], COUNT],
+    [`bell-${page}`, path, DESK, SESSION, [], COUNT],
+  ]),
 ];
 export const SHOTS = LOOKS.flatMap(([look, preset]) =>
-  [...LISTED, ["news", "/notify/news", DESK, ...LISTED[0].slice(3)]].map(([name, ...rest]) => [
-    name.replace(/^(news|alerts)/, `$1${look}`),
-    ...rest,
-    preset,
-  ]),
+  LISTED.map(([name, ...rest]) => [name.replace(/^(news|alerts|bell)/, `$1${look}`), ...rest, preset]), // prettier-ignore
 );
 
 /** The notify group's hub pages, Schedule's and then the alerts', as the run lists and takes them. */
@@ -180,16 +187,24 @@ export async function alertsShots({ demo, shot, fail, browser, at }) {
     let putBack = async () => undefined;
     try {
       putBack = await wear(demo, preset);
-      for (const [name, path, viewport, cookie, words, ask] of SHOTS.filter((s) => s[6] === preset)) { // prettier-ignore
+      for (const [name, path, viewport, cookie, words, mode] of SHOTS.filter((s) => s[6] === preset)) { // prettier-ignore
         await shot(name, path, viewport, cookie, {
           ready: async (page) => {
             await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
             // The headless shell that takes the shots refuses notifications outright, which the
             // card shows as blocked: drawn as for a browser that was never asked.
             await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "default" })); // prettier-ignore
+            // The bell counts news after the bell page's last visit: this browser never paid one,
+            // and the whole way above left the member an alert at least.
+            if (mode === COUNT) await page.addInitScript(() => localStorage.removeItem("lanstage-news-seen")); // prettier-ignore
             await page.reload();
             await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
-            if (ask) await page.getByRole("button", { name: "Turn on", exact: true }).click();
+            if (mode === ASK) await page.getByRole("button", { name: "Turn on", exact: true }).click(); // prettier-ignore
+            if (mode === COUNT) {
+              const count = page.locator(".lanstage-hubbell__count");
+              await count.waitFor({ timeout: 5000 }).catch(() => undefined);
+              if (!(await count.isVisible())) throw new Error(`${name} shows no count on the bell`);
+            }
             const html = await page.content();
             for (const w of words) if (!html.includes(w)) throw new Error(`${name} does not show ${w}`);
           },
