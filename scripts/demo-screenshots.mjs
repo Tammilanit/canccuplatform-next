@@ -32,9 +32,8 @@ import {
   SCREEN,
   SESSION,
   event,
-  expect,
 } from "../modules/screen/test/stack/client.mjs";
-import { guestReads, publishTheme, saveZone, seedScreens } from "../modules/screen/test/stack/fixture.mjs";
+import { clearPairing, guestReads, publishTheme, saveZone, seedScreens } from "../modules/screen/test/stack/fixture.mjs";
 import {
   THEMES,
   screenShots,
@@ -384,17 +383,7 @@ try {
   await releaseStories();
   await browser.close();
   await removeMade(demo, fail);
-  // The pairing frame leaves an open code of the 3 the loopback may hold (contracts/screen.md,
-  // Pairing); the screens revoke their own devices.
-  try {
-    expect(
-      await demo.call("DELETE", "/api/screen/pairing"),
-      204,
-      "clearing open pairing codes",
-    );
-  } catch (err) {
-    fail(`cleanup: ${firstLine(err)}`);
-  }
+  await clearPairing(demo).catch((err) => fail(`cleanup: ${firstLine(err)}`));
 }
 
 if (failures.length) {

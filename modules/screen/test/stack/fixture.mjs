@@ -163,3 +163,11 @@ export async function guestReads(demo) {
   for (const path of paths)
     expect(await demo.call("GET", path, { cookie: "" }), 200, `a guest's ${path}`);
 }
+
+/**
+ * The pairing frame leaves an open code of the 3 the loopback may hold (contracts/screen.md,
+ * Pairing): cleared after the screenshots; the screens revoke their own devices.
+ */
+export async function clearPairing(demo) {
+  expect(await demo.call("DELETE", "/api/screen/pairing"), 204, "clearing open pairing codes");
+}
