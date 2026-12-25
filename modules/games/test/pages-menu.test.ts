@@ -31,6 +31,8 @@ describe.skipIf(!DATABASE_URL)("the hub's menu on the Games pages", () => {
       expect(doc, url).toContain('aria-current="page" data-hub="games"');
       expect(doc, url).toContain('href="/admin/sign-in?next=');
       expect(doc, url).not.toContain("games-hubbar");
+      // A browser offers the shortcut from here too (#1582; contracts/theming.md, The manifest).
+      expect(doc, url).toContain('<link rel="manifest" href="/theming/manifest.webmanifest" />');
     }
   });
 

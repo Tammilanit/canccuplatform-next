@@ -4,7 +4,7 @@
  */
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { newNonce } from "@lanstage/kit";
-import { attrs, html, hubBar } from "@lanstage/ui";
+import { HUB_MANIFEST, attrs, html, hubBar } from "@lanstage/ui";
 import type { Slot } from "@lanstage/ui";
 import { headerOf } from "../http.js";
 import type { AppDeps } from "../http.js";
@@ -56,6 +56,7 @@ export async function hubPage(
         <link rel="stylesheet" href="${PREFIX}static/wide.css" />
         <link rel="stylesheet" href="${PREFIX}static/hub.css" />
         <link rel="stylesheet" href="${PREFIX}static/reads.css" />
+        <link rel="manifest" href="${HUB_MANIFEST}" />
       </head>
       <body
         class="lanstage-page lanstage-surface lanstage-surface--hub pizza-hub pizza-hub--${o.layout ?? "column"}"

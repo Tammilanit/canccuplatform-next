@@ -94,11 +94,28 @@ async def test_the_three_pages_may_be_kept_for_offline_use(env: Env, path: str) 
 
 
 @pytest.mark.parametrize("path", ["/", "/schedule", "/news"])
-async def test_a_page_closed_to_the_visitor_is_never_kept(env: Env, path: str) -> None:
-    # The worker drops what it kept on such an answer, so the app says so offline too (E14 A).
-    env.contexts["ev-a"]["info_page_mode"] = "sign_in"
+@pytest.mark.parametrize("mode", ["sign_in", "venue_only"])
+async def test_a_page_closed_to_the_visitor_is_kept_in_place_of_the_copy(
+    env: Env, path: str, mode: Literal["sign_in", "venue_only"]
+) -> None:
+    # The worker keeps this answer instead of the reader's own page, so the shortcut says so
+    # offline too (E14 A, #1582): it names nobody, only the event and how it is closed.
+    env.contexts["ev-a"]["info_page_mode"] = mode
     r = await get(env, path)
-    assert OFFLINE not in r.headers, path
+    assert r.headers.get(OFFLINE) == "closed", path
+    assert "lanstage-hubbar" not in r.text
+
+
+@pytest.mark.parametrize("path", ["/", "/schedule", "/news"])
+async def test_an_ended_event_s_pages_stay_to_read_offline(env: Env, path: str) -> None:
+    env.contexts["ev-a"]["status"] = "archived"
+    assert (await get(env, path)).headers.get(OFFLINE) == "keep", path
+
+
+@pytest.mark.parametrize("path", ["/", "/schedule", "/news"])
+async def test_a_draft_s_page_to_a_guest_drops_the_copy(env: Env, path: str) -> None:
+    env.contexts["ev-a"]["status"] = "draft"
+    assert OFFLINE not in (await get(env, path)).headers, path
 
 
 async def test_other_pages_are_not_kept(env: Env) -> None:

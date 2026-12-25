@@ -35,6 +35,8 @@ describe.skipIf(!DATABASE_URL)("the hub's menu on the player's pages", () => {
       expect(doc.match(/<header class="lanstage-hubhead">/g), url).toHaveLength(1);
       expect(doc, url).toContain('aria-current="page" data-hub="play"');
       expect(doc, url).not.toContain("trn-frame");
+      // A browser offers the shortcut from here too (#1582; contracts/theming.md, The manifest).
+      expect(doc, url).toContain('<link rel="manifest" href="/theming/manifest.webmanifest" />');
     }
     expect(await page(null, "/champions")).toContain(
       'href="/admin/sign-in?next=%2Ftournament%2Fchampions" data-hub="sign_in"',

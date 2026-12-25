@@ -24,7 +24,7 @@ from . import news_views as views
 from . import quiet as quiet_mod
 from .access import client_ip, is_member, tenant_ctx, tenant_of
 from .deps import Deps, deps
-from .hub_frame import OFFLINE, hub_bar, viewer
+from .hub_frame import OFFLINE, Frame, hub_bar, viewer
 from .subscriptions import by_token, offered, switches
 from .web import BASE, CSS, event_of
 
@@ -110,27 +110,28 @@ async def seen(
 
 async def _content(
     request: Request, ctx: TenantContext, session: Session | None, name: str
-) -> tuple[str, bool]:
-    """The content, and whether it draws the menu (not on a page that tells the visitor the event
-    is closed to them)."""
+) -> tuple[str, Frame]:
+    """The content, and its frame: the menu, or none on a page that tells the visitor the event
+    is closed to them."""
     member = session is not None and is_member(session.user_id)
     if ctx["flags"].get("notify.enabled", True) is False:
-        return views.off(), True
+        return views.off(), "menu"
     if ctx["status"] == "draft" and not member:
-        return door.not_open(), False
+        return door.not_open(), "bare"
     if not _visible(request, ctx, member):
-        return door.closed(ctx["info_page_mode"]), False
+        return door.closed(ctx["info_page_mode"]), "closed"
     if ctx["status"] == "archived":
-        return ui.notice("info", "The event has ended", "Its news and alerts are gone."), True
+        return ui.notice("info", "The event has ended", "Its news and alerts are gone."), "menu"
     lead = door.draft_notice() if ctx["status"] == "draft" else ""
-    return lead + views.page(await seen(request, deps(request), ctx, session, name)), True
+    return lead + views.page(await seen(request, deps(request), ctx, session, name)), "menu"
 
 
 async def show(request: Request) -> Response:
     ctx = tenant_of(request)
     session = await viewer(request)
     event = await event_of(request)
-    content, menu = await _content(request, ctx, session, (event.name if event else "") or "")
+    content, frame = await _content(request, ctx, session, (event.name if event else "") or "")
+    menu = frame == "menu"
     bar = hub_bar(request, current="news", back=views.PATH, session=session, event=event)
     body = f'{bar if menu else ""}<main class="lanstage-news-page">{content}</main>'
     doc = ui.document("News", body + alerts_views.SCRIPT, event=event, css=STYLES, surface="hub")
@@ -143,8 +144,8 @@ async def show(request: Request) -> Response:
         "vary": "cookie, authorization",
         "content-security-policy": event_page_csp(new_nonce(), host, page="sign_in"),
     }
-    if menu:
-        headers[OFFLINE] = "keep"
+    if frame != "bare":
+        headers[OFFLINE] = "keep" if menu else "closed"
     return Response(doc, media_type="text/html", headers=headers)
 
 

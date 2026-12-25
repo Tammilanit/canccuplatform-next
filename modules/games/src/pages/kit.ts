@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { KitError, eventPageCsp, newNonce } from "@lanstage/kit";
-import { hubBar, html } from "@lanstage/ui";
+import { HUB_MANIFEST, hubBar, html } from "@lanstage/ui";
 import type { Html, Slot } from "@lanstage/ui";
 import { caller, type AppDeps } from "../http.js";
 
@@ -58,6 +58,7 @@ export async function hubPage(
         <link rel="stylesheet" href="${PREFIX}static/hub.css" />
         <link rel="stylesheet" href="${PREFIX}static/games.css" />
         <link rel="stylesheet" href="${PREFIX}static/game.css" />
+        <link rel="manifest" href="${HUB_MANIFEST}" />
       </head>
       <body class="lanstage-page lanstage-surface lanstage-surface--hub games-hub">
         ${hubBar({

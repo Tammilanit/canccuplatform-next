@@ -165,8 +165,9 @@ importScripts("/admin/static/sw.js");
 
   // Offline (D19 A, E1 A of the App track's plan, #1559): Now, the schedule and the news as this
   // browser last saw them, with what they load, marked with the time they were seen. Only answers
-  // the server marks `x-lanstage-offline: keep` are kept (hub_frame.OFFLINE); an answer without
-  // it (the event is closed to this reader, E14 A) drops the copy. The network always comes
+  // the server marks `x-lanstage-offline: keep` are kept (hub_frame.OFFLINE); one marked `closed`
+  // (the event is closed to this reader, E14 A) takes the copy's place, so offline it says so too
+  // (#1582); an answer without either drops the copy. The network always comes
   // first, and nothing else is ever answered from here. Signing out deletes this cache, as it
   // holds a person's own page (admin's Clear-Site-Data "storage").
   const HUB = "lanstage-hub";
@@ -186,7 +187,8 @@ importScripts("/admin/static/sw.js");
 
   async function keep(path, answer) {
     const cache = await caches.open(HUB);
-    if (answer.headers.get("x-lanstage-offline") !== "keep") return cache.delete(path);
+    const how = answer.headers.get("x-lanstage-offline");
+    if (how !== "keep" && how !== "closed") return cache.delete(path);
     const headers = { "content-type": "text/html; charset=utf-8", [SEEN_AT]: String(Date.now()) };
     await cache.put(path, new Response(await answer.text(), { headers }));
   }
