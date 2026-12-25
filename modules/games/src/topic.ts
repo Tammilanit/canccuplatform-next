@@ -32,6 +32,10 @@ export const GAME_TOPIC = {
       recipients: { entity_field: "data.game.id" },
       title: "{data.game.name} is hot",
       body: "{data.players} playing right now. Join them?",
+      fi: {
+        title: "{data.game.name} on nyt kuuma",
+        body: "{data.players} pelaa juuri nyt. Mukaan?",
+      },
       // The game's page in the hub, which the Games pages serve.
       url: "/games/{data.game.id}",
       expires_after_minutes: 30,
