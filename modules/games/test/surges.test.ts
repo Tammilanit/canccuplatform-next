@@ -94,6 +94,20 @@ describe.skipIf(!DATABASE_URL)("surges", () => {
     expect(surges()).toEqual([]);
   });
 
+  it("does not surge a game un-ignored while people play it on the minutes after (#1590)", async () => {
+    const path = `/api/games/catalogue/${PAINTER}/ignored`;
+    expect((await w.call("crew", "PUT", path)).statusCode).toBe(200);
+    await minute(painter(9), racing(1));
+    await minute(painter(9), racing(1));
+    expect((await w.call("crew", "DELETE", path)).statusCode).toBe(200);
+    // The minutes it was ignored count no 0 for it: 9 all along is no rise.
+    for (let i = 0; i < 4; i += 1) await minute(painter(9), racing(1));
+    expect(surges()).toEqual([]);
+    // A real rise after the un-ignore still counts.
+    await minute(painter(12), racing(1));
+    expect(surges().map((e) => [e.type, e.data.players])).toEqual([["games.surge.started", 12]]);
+  });
+
   it("never surges an activity that is not on the list", async () => {
     await minute({ application_id: null, name: "Not A Listed Game", players: 1 });
     await minute({ application_id: null, name: "Not A Listed Game", players: 9 });
@@ -179,6 +193,16 @@ describe.skipIf(!DATABASE_URL)("surges", () => {
       expect(off.games.map((g) => g.game.id).sort()).toEqual([RACING, PILOTS].sort());
       const high = (await preview("admin", "?threshold=6&rise=off&cooldown_minutes=30")).json<{ games: unknown[] }>(); // prettier-ignore
       expect(high.games).toEqual([]);
+    });
+
+    it("leaves a game's minutes before its un-ignore out of its rise (#1590)", async () => {
+      const path = `/api/games/catalogue/${PAINTER}/ignored`;
+      expect((await w.call("crew", "PUT", path)).statusCode).toBe(200);
+      await minute(painter(9), racing(1));
+      expect((await w.call("crew", "DELETE", path)).statusCode).toBe(200);
+      for (let i = 0; i < 3; i += 1) await minute(painter(9), racing(1));
+      const r = (await preview("admin")).json<{ games: { game: { id: string } }[] }>();
+      expect(r.games.map((g) => g.game.id)).toEqual([RACING]);
     });
 
     it("needs games.catalogue.moderate, and takes only the settings' values", async () => {
