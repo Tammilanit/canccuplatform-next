@@ -9,6 +9,7 @@ import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { DESK, PHONE } from "./demo-screenshots-shot.mjs";
 import { presetShots } from "./demo-screenshots-presets.mjs";
 import { chipShots } from "./demo-screenshots-chips.mjs";
+import { knobShots } from "./demo-screenshots-knobs.mjs";
 
 const SCREEN_PREVIEW = "iframe[data-screen-preview]";
 // The synthetic black mark on transparent (docs/plans/issue-784.md D20).
@@ -90,17 +91,6 @@ export const STUDIO = [
 // The depths (plan issue-784 D1, D2; pack sheets 1 and 2), on Default · Night with the black logo.
 const YOURS = "/theming/studio/yours";
 const ADVANCED = "/theming/studio/advanced";
-/** The editor marks a refused line and a small text as they are typed (D15), nothing saved. */
-const cssError = async (page) => {
-  await drawn(page);
-  const editor = page.locator("textarea.lanstage-studio-editor__text");
-  await editor.fill(
-    ".t-flare {\n  color: var(--lanstage-color-accent);\n  background: url(https://example.org/flare.png);\n}\n.t-small {\n  font-size: 18px;\n}\n",
-  );
-  await page.waitForSelector(".lanstage-studio-editor__line--error", { timeout: 5000 });
-  await page.locator("#lanstage-studio-editor").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(300);
-};
 /** Save as my preset's dialog, open with a name typed (plan issue-784 D18). */
 const saveDialog = async (page) => {
   await drawn(page);
@@ -126,11 +116,6 @@ export const DRAFT = [
   ["theming-studio-advanced-1280", DESK, { path: ADVANCED, ready: drawn }],
   ["theming-studio-advanced-1920", HD, { path: ADVANCED, ready: drawn }],
   ["theming-studio-advanced-390", PHONE, { path: ADVANCED, ready: drawn, tall: true }],
-  [
-    "theming-studio-advanced-css-error-1280",
-    DESK,
-    { path: ADVANCED, fullPage: false, ready: cssError },
-  ],
   // My presets and video backgrounds (plan issue-784 D18, D19): Your looks heads the gallery above.
   ["theming-studio-mine-save-1280", DESK, { path: YOURS, fullPage: false, ready: saveDialog }],
   ["theming-studio-advanced-video-1280", DESK, { path: ADVANCED, fullPage: false, ready: videoForm }],
@@ -258,6 +243,7 @@ export async function draftShots({ demo, shot }) {
     version = await plateShots({ demo, shot }, version);
     version = await presetShots({ demo, shot }, version);
     version = await chipShots({ demo, shot }, version);
+    version = await knobShots({ demo, shot }, version);
   } finally {
     if (mine !== undefined) {
       const dropped = await demo.call("DELETE", `/api/theming/presets/${mine}`);
