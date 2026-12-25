@@ -54,11 +54,7 @@ export async function attendeeCtx(deps: AppDeps, request: FastifyRequest): Promi
   return signedInCtx(deps, request, true);
 }
 
-async function signedInCtx(
-  deps: AppDeps,
-  request: FastifyRequest,
-  own: boolean,
-): Promise<PageCtx> {
+async function signedInCtx(deps: AppDeps, request: FastifyRequest, own: boolean): Promise<PageCtx> {
   const ctx = tenantOf(request);
   const { session } = await whoIs(deps, request);
   if (session === null) throw new NotSignedIn("sign in first");
