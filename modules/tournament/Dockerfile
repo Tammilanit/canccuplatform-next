@@ -1,5 +1,5 @@
 # Build context: the repo root (deploy/compose.yml sets it), so the kit, the tourney core and ui are installed by file path.
-FROM node:22.23-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS build
+FROM node:26.15-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS build
 WORKDIR /repo
 COPY packages/kit-ts/package.json packages/kit-ts/package-lock.json packages/kit-ts/
 RUN cd packages/kit-ts && npm ci --ignore-scripts
@@ -23,7 +23,7 @@ RUN cd modules/tournament && npm run build && npm prune --omit=dev \
  && cd ../tourney-core && npm prune --omit=dev \
  && cd ../ui && npm prune --omit=dev
 
-FROM node:22.23-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+FROM node:26.15-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 ENV NODE_ENV=production
 # ffmpeg makes the people's clips playable on the screens (src/footage-codec.ts, D30 C); a font
 # lets the dev test run's drawn score screens show their text (src/sim-shot.ts).
