@@ -50,7 +50,7 @@ export function fitAnnouncements(root: ParentNode): void {
     if (box.dataset.fit === key) continue;
     // An announcement in the ticker role runs one line along the edge, wider than its box.
     const across = !box.classList.contains("lanstage-widget--announcement");
-    const inBox = box.matches(IN_BOX);
+    const inBox = box.matches(IN_BOX) && !box.matches(STRIP);
     const milestone = box.matches(MILESTONE);
     const progress = isProgress(box);
     const over = () =>
@@ -114,6 +114,13 @@ function fitText(box: HTMLElement): string {
 /** An announcement in a box of its own: the ticker runs its line beside it (compose/claims.ts). */
 const IN_BOX =
   '.lanstage-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"]) > .lanstage-widget--announcement';
+
+/**
+ * The Hero layout's one-row rail (#1587): no ticker runs beside it, so its card is one line of its
+ * own (announce-box.css), cut with "…" as the ticker's is, never clamped to its title.
+ */
+const STRIP =
+  '.lanstage-layout--hero > .lanstage-region[data-role="rail"] > .lanstage-widget--announcement';
 
 const MILESTONE = ".lanstage-widget--milestone";
 
