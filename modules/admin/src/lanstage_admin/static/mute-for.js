@@ -3,9 +3,14 @@
 const button = document.querySelector(
   'form[action$="/mute"] button[type="submit"]',
 );
-for (const choice of document.querySelectorAll(
+const choices = document.querySelectorAll(
   'input[name="for"][data-lanstage-says]',
-))
+);
+// A reload the browser restores checks another choice without a change event: read it on load,
+// or the button names the default's time while the restored choice is posted.
+const picked = Array.from(choices).find((choice) => choice.checked);
+if (picked && button) button.textContent = picked.dataset.lanstageSays;
+for (const choice of choices)
   choice.addEventListener("change", () => {
     if (choice.checked && button) button.textContent = choice.dataset.lanstageSays;
   });

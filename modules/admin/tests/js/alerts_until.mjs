@@ -3,6 +3,7 @@
 // picks the chip that ends then, or none; the field reads the day in the product's words
 // ("Sat 14 Nov, end of day", #1591) over the browser's own picker.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const chip = (value, checked = false) =>
@@ -35,7 +36,8 @@ globalThis.document = {
     sel === 'input[name="alerts_until"]' ? chips : [],
 };
 
-await import(pathToFileURL(process.argv[2]).href);
+const script = pathToFileURL(process.argv[2]).href;
+await import(script);
 const pick = (n) => {
   chips.forEach((c, i) => (c.checked = i === n));
   chips[n].dispatchEvent(new Event("change"));
@@ -62,4 +64,15 @@ assert.ok(
 day.value = "";
 day.dispatchEvent(new Event("input"));
 assert.equal(words.textContent, "Pick a day", "an emptied field asks for a day");
+
+// A reload the browser restores brings back another chip and day with no event; the words were
+// drawn for the default day, so the script reads the restored day when it loads.
+chips.forEach((c, i) => (c.checked = i === 1));
+day.value = "2026-11-10";
+words.textContent = "Sat 14 Nov, end of day";
+// A second, fresh load: the script is CommonJS to node, whose cache ignores a URL query.
+await import(
+  `data:text/javascript,${encodeURIComponent(readFileSync(process.argv[2], "utf8"))}`
+);
+assert.equal(words.textContent, "Tue 10 Nov, end of day", "a restored day reads as itself");
 console.log("ok");

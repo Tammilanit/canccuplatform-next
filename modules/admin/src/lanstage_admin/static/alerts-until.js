@@ -26,6 +26,9 @@ if (day) {
   if (field && words) {
     field.classList.add("lanstage-day-pick--on");
     field.querySelector(".lanstage-day-pick__shown").hidden = false;
+    // A reload the browser restores brings back another day without an event: the words were drawn
+    // for the default day, so read the field's own.
+    show();
     day.addEventListener("click", () => {
       try {
         day.showPicker?.();
