@@ -146,9 +146,10 @@ async def test_a_member_sees_for_you_in_time_order_and_the_password_behind_a_tap
 async def test_the_screens_own_words_read_in_the_readers_language(full: Env) -> None:
     # #1604: "Food" is the Screen's built-in title for its food box, so a Finnish reader reads
     # Notify's word; a title the crew gave a box ("Cup standings") stays as written.
+    header = {"id": "header", "role": "header", "order": [0], "claim": None, "widgets": []}
     food = {"widget": "food_status", "view": {"title": "Food"}}
-    hero = {**SCREEN["regions"][1], "widgets": [food]}
-    full.sources.screen = {**SCREEN, "regions": [SCREEN["regions"][0], hero]}
+    hero = {"id": "hero", "role": "hero", "order": [0], "claim": None, "widgets": [food]}
+    full.sources.screen = {"zone": {"key": "main", "name": "Main hall"}, "regions": [header, hero]}
     speak(full, "ev-a", "fi")
     assert "Main hall · Ruoka" in text(await get(full, "/", "u_a"))
     speak(full, "ev-a", "en")
