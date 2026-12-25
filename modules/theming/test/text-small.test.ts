@@ -87,11 +87,6 @@ describe.skipIf(!DATABASE_URL)("readability warnings", () => {
     const ready = fixed.json<DraftBody>();
     expect(warnings(ready, "text_small")).toHaveLength(1);
     expect(warnings(ready, "contrast_low").length).toBeGreaterThan(0);
-    // The change asks for a new fit check (#1592); this one found nothing.
-    await send(d.h, "PUT", "/api/theming/draft/fit", {
-      draft_version: ready.draft_version,
-      problems: [],
-    });
     const published = await send(d.h, "POST", "/api/theming/draft/publish", {
       draft_version: ready.draft_version,
     });

@@ -1,8 +1,9 @@
 /// <reference lib="dom" />
 /**
  * Advanced in Chromium (plan issue-784 D14–D16, pack sheet 4): every control of the table moves
- * the screen frame before its save answers, the CSS editor marks a refused line as it is typed,
- * a box look reaches the screen frame, and the hub page frame is as tall as its page.
+ * the screen frame before its save answers (the polish's knobs too, #1592), the box look editor
+ * marks a refused line as it is typed, a theme's own CSS goes with Remove it, a box look reaches
+ * the screen frame, and the hub page frame is as tall as its page.
  */
 import type { Frame, Page } from "playwright-core";
 import { describe, expect, it } from "vitest";
@@ -80,6 +81,9 @@ describe.skipIf(browser === undefined)("Advanced in Chromium", { timeout: 60_000
     const saved = await tokens();
     expect(saved.sizes?.safe_inset).toMatch(/px$/);
     expect(saved.motion_style?.pack).toBeDefined();
+    // The polish's knobs (#1592) save as tokens too, without making anything else change.
+    expect(saved.polish?.glow).toBeDefined();
+    expect(saved.polish?.boxes).toBe("opaque");
     expect(loads).toBe(0);
   });
 
@@ -240,13 +244,11 @@ describe.skipIf(browser === undefined)("Advanced in Chromium", { timeout: 60_000
     expect(brand.backdrop?.video).toBeUndefined();
   });
 
-  it("marks a refused line of the CSS as it is typed", async () => {
+  it("marks a refused line of a box look's template as it is typed", async () => {
     await levelUp();
-    const page = await open("/theming/studio/advanced");
+    const page = await open("/theming/studio/advanced?new=countdown");
     const editor = page.locator("textarea.lanstage-studio-editor__text");
-    await editor.fill(
-      ".t-flare {\n  color: var(--lanstage-color-accent);\n  background: url(https://example.org/flare.png);\n}\n",
-    );
+    await editor.fill('<div class="t-look">\n  <p>{{title}}</p>\n  <p>{{{title}}}</p>\n</div>\n');
     const mark =
       ".lanstage-studio-editor__gutter li:nth-child(3).lanstage-studio-editor__line--error";
     // Checked 500 ms after the last keystroke, then by the server: 1 s left no room on a busy runner.
@@ -255,7 +257,24 @@ describe.skipIf(browser === undefined)("Advanced in Chromium", { timeout: 60_000
       "Line 3",
     );
     // Only a check: nothing was stored.
-    expect((await draft()).files?.map((f) => f.path)).not.toContain("css/theme.css");
+    expect((await draft()).files?.map((f) => f.path)).not.toContain(
+      "templates/countdown-look.mustache",
+    );
+  });
+
+  it("removes a theme's own CSS with Remove it, its files too (#1592)", async () => {
+    await levelUp();
+    const page = await open("/theming/studio/advanced");
+    expect(await page.locator("textarea.lanstage-studio-editor__text").count()).toBe(0);
+    await page.locator("#lanstage-studio-own-css .lanstage-studio-confirm > summary").click();
+    await Promise.all([
+      page.waitForEvent("load"),
+      page.locator('form[data-action="css-remove"] button[type="submit"]').click(),
+    ]);
+    const after = await draft();
+    expect(after.manifest.css ?? []).toEqual([]);
+    expect(after.files?.map((f) => f.path).filter((p) => p.startsWith("css/"))).toEqual([]);
+    expect(await page.locator("#lanstage-studio-own-css").count()).toBe(0);
   });
 
   it("gives the screen frame the countdown's new look", async () => {

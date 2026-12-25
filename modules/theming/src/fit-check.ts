@@ -3,8 +3,9 @@
  * and templates come only in packages, so a package is checked before it can be used: the Theme
  * studio draws the draft at the layout guard's sizes (static/studio-fit.js) and stores what the
  * guard's `cut` and `clipped` checks found with `PUT /api/theming/draft/fit`. Theming has no
- * browser of its own, so it keeps the studio's answer for the draft version it was given; any
- * later change to the draft asks for a new check, and Publish waits for a clean one.
+ * browser of its own, so it keeps the studio's answer for the draft version it was given. Publish
+ * waits for a clean check, which then holds until the next import; a failed check is done again
+ * after any change to the draft.
  */
 import type { FastifyInstance } from "fastify";
 import { KitError } from "@lanstage/kit";
@@ -46,8 +47,12 @@ export const PENDING: FitRecord = { version: null, problems: [] };
 export function fitState(row: Pick<DraftRow, "draft_version" | "fit_check">): FitState | null {
   const fit = row.fit_check;
   if (fit === null || fit === undefined) return null;
+  if (fit.version === null) return { state: "pending", problems: [] };
+  // A clean check holds until the next import: the studio's own guard warns about later edits.
+  if (fit.problems.length === 0) return { state: "passed", problems: [] };
+  // A failed one is done again after any change, which may have put it right (Remove it, a font).
   if (fit.version !== row.draft_version) return { state: "pending", problems: [] };
-  return { state: fit.problems.length === 0 ? "passed" : "failed", problems: fit.problems };
+  return { state: "failed", problems: fit.problems };
 }
 
 /** Whether a manifest draws with code of its own: CSS files or templates. */

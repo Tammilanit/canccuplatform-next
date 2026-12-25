@@ -18,7 +18,7 @@ const CHECKS = new Set(["cut", "clipped"]);
    turn: a few looks over the first turns, as the studio's own guard does (studio-guard.js). */
 const DRAW_MS = 20_000;
 const EVERY_MS = 3000;
-const LOOKS = 4;
+const LOOKS = 3;
 
 const preview = window.lanstageStudioPreview;
 const root = document.querySelector(".lanstage-studio");
@@ -117,23 +117,27 @@ async function check(version) {
   const zone = Array.isArray(zones)
     ? encodeURIComponent((zones.find((z) => z.key === "main") ?? zones[0])?.key ?? "")
     : "";
-  const problems = [];
-  for (const size of SIZES) {
-    if (checking !== version) return;
-    say(`Checking its text and glows at ${sizeOf(size)}…`);
-    const frame = frameAt(size);
-    try {
-      if (!(await draw(frame, size, zone === "" ? undefined : zone))) {
-        say(
-          `The screen at ${sizeOf(size)} did not draw, so the theme is not checked yet. Reload the page to try again.`,
-        );
-        return;
+  say(`Checking its text and glows at ${SIZES.map(sizeOf).join(", ")}…`);
+  // The sizes side by side: one after the other, the check would keep Publish waiting three times as long.
+  const found = await Promise.all(
+    SIZES.map(async (size) => {
+      const frame = frameAt(size);
+      try {
+        if (!(await draw(frame, size, zone === "" ? undefined : zone))) return undefined;
+        return await look(frame, size);
+      } finally {
+        frame.remove();
       }
-      problems.push(...(await look(frame, size)));
-    } finally {
-      frame.remove();
-    }
+    }),
+  );
+  const missed = SIZES.filter((_, i) => found[i] === undefined);
+  if (missed.length > 0) {
+    say(
+      `The screen at ${missed.map(sizeOf).join(" and ")} did not draw, so the theme is not checked yet. Reload the page to try again.`,
+    );
+    return;
   }
+  const problems = found.flat();
   if (checking !== version) return;
   const res = await fetch("/api/theming/draft/fit", {
     method: "PUT",

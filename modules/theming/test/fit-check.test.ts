@@ -1,8 +1,8 @@
 /**
  * The fit check of an imported package (#1592; contracts/theming.md, The theme package): a draft
  * a zip made is drawn by the Theme studio at the layout guard's sizes, which stores what its `cut`
- * and `clipped` checks found for that draft version; Publish takes the draft only once the check
- * of its version found nothing, and a refusal names each box and its size.
+ * and `clipped` checks found for that draft version; Publish takes the draft only once a check
+ * found nothing, and a refusal names each box and its size.
  */
 import { describe, expect, it } from "vitest";
 import { draftFiles } from "./drafting.js";
@@ -60,16 +60,21 @@ describe.skipIf(!DATABASE_URL)("the fit check of an imported package", () => {
     expect((await publish(draft.draft_version)).statusCode).toBe(201);
   });
 
-  it("asks for the check again after a change to the draft", async () => {
+  it("keeps a clean check through later changes, and checks a failed one again after a change", async () => {
     const draft = await imported();
-    await fit(draft.draft_version, []);
-    const edited = await send(d.h, "PATCH", "/api/theming/draft/tokens", {
-      draft_version: draft.draft_version,
-      tokens: { motion: "calm" },
-    });
-    const body = edited.json<Body>();
-    expect(body.fit_check?.state).toBe("pending");
-    expect(code(await publish(body.draft_version))).toBe("fit_check_needed");
+    await fit(draft.draft_version, [CUT]);
+    const calm = (version: number) =>
+      send(d.h, "PATCH", "/api/theming/draft/tokens", {
+        draft_version: version,
+        tokens: { motion: "calm" },
+      });
+    const changed = (await calm(draft.draft_version)).json<Body>();
+    expect(changed.fit_check?.state).toBe("pending");
+    expect(code(await publish(changed.draft_version))).toBe("fit_check_needed");
+    await fit(changed.draft_version, []);
+    const again = (await calm(changed.draft_version)).json<Body>();
+    expect(again.fit_check?.state).toBe("passed");
+    expect((await publish(again.draft_version)).statusCode).toBe(201);
   });
 
   it("refuses a check of another version", async () => {

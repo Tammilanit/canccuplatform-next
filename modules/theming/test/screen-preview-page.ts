@@ -138,6 +138,18 @@ export async function heldDraft(s: Suite, css = ""): Promise<void> {
     body: new Uint8Array(packageZip(files)),
   });
   expect(res.status).toBe(200);
+  // These suites are not about the import's fit check (#1592, studio-fit.browser.test.ts): it found nothing.
+  const { draft_version } = (await res.json()) as { draft_version: number };
+  const fit = await fetch(`${s.origin}/api/theming/draft/fit`, {
+    method: "PUT",
+    headers: {
+      cookie: "lanstage_session=embedder",
+      origin: s.origin,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ draft_version, problems: [] }),
+  });
+  expect(fit.status).toBe(200);
 }
 
 export const surfacesShown = (page: Page) =>
