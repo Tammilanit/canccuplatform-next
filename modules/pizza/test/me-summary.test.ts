@@ -52,7 +52,11 @@ describe("the caller's pizza as cards", () => {
 
   it("speaks the reader's language (#1604, drawing hubfi-390)", () => {
     const placed = order({ state: "placed", placed_at: "2026-11-20T16:40:00.000Z", estimate_at: "2026-11-20T17:15:00.000Z" }); // prettier-ignore
-    const here = order({ state: "arrived", arrived_at: "2026-11-20T16:55:00.000Z", pickup: "Aula" });
+    const here = order({
+      state: "arrived",
+      arrived_at: "2026-11-20T16:55:00.000Z",
+      pickup: "Aula",
+    });
     const fi = summaryCards([order({}), placed, here], NOW, translator("fi"));
     expect(fi.map((c) => [c.title, c.text])).toEqual([
       ["Pizzatilauksesi", "Auki · sulkeutuu silloin"],

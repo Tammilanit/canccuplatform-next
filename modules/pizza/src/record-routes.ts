@@ -179,7 +179,8 @@ export function recordRoutes(app: FastifyInstance, deps: AppDeps): void {
     const orders = (await myOrders(request)) as unknown as OrderView[];
     const asked = choiceOf(request.query.lang);
     const tenant = tenantOf(request).tenant_id;
-    const lang = asked ?? (await pageLanguageOf(() => deps.language(tenant), request.headers.cookie));
+    const lang =
+      asked ?? (await pageLanguageOf(() => deps.language(tenant), request.headers.cookie));
     return { cards: summaryCards(orders, deps.now(), translator(lang)) };
   });
 
