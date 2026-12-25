@@ -36,9 +36,9 @@ const LISTED = [
   ["now-phone", NOW, PHONE, SESSION, ['data-box="now"', "+15 min", 'data-box="for-you"', "Your pizza", ...SEEDED]], // prettier-ignore
   ["now-guest-phone", NOW, PHONE, null, ['data-box="next"', "Dinner", ...SEEDED]],
   ["now-more-phone", NOW, PHONE, SESSION, ["lanstage-hubmore__state", "Crew only", "Order open", 'data-hub="app"', "Add a shortcut"]],
-  // The offer of the shortcut (#1559, #1582), shown as app.js shows it where the browser can
-  // install, which the shots' headless browser never says: its desk twin is the offer on a PC.
-  ["now-offer-phone", NOW, PHONE, null, ["Add Demo Event to your home screen", "Add Demo Event to your desktop"]],
+  // The offer of the shortcut (#1559, #1582) on a second visit where the browser can install,
+  // which the shots' headless browser never says (offerShown): its desk twin is the offer on a PC.
+  ["now-offer-phone", NOW, PHONE, null, ["data-app-offer"]],
   // The app on the phone (#1559): the steps an iPhone that asks for alerts gets (ios-390), asked
   // for by name, as the shot's browser is no iPhone; and Privacy's part for this browser.
   ["app-phone", "/notify/app?for=alerts&on=iphone", PHONE, null, ["Alerts on an iPhone", "Tap Turn on alerts"]],
@@ -60,6 +60,31 @@ export function scheduleListed(at) {
   for (const path of WEIGHED)
     lines.push(`  (no PNG)  ${at(path)}  a guest's first visit, at most ${FIRST_VISIT_MAX} bytes, the second ${SECOND_VISIT_MAX}`); // prettier-ignore
   return lines;
+}
+
+/** Now as app.js offers the shortcut, by its own rules: a second visit (a new browser session,
+ * so counted again), the alerts card put off for today ("Not now", alerts.js), and the browser's
+ * install prompt, which only a browser that can install fires. The offer must be seen, not only
+ * be in the page: the words for the other width are in it too, hidden. */
+async function offerShown(page, phone) {
+  await page.evaluate(() => {
+    sessionStorage.removeItem("lanstage-visit");
+    localStorage.setItem("lanstage-alerts-later", new Date().toISOString().slice(0, 10));
+  });
+  await page.reload();
+  await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
+  await page.evaluate(() => {
+    const asked = new Event("beforeinstallprompt", { cancelable: true });
+    Object.assign(asked, { prompt: async () => undefined, userChoice: Promise.resolve({ outcome: "dismissed" }) }); // prettier-ignore
+    window.dispatchEvent(asked);
+  });
+  const offer = page.locator("[data-app-offer]");
+  await offer.waitFor({ state: "visible", timeout: 5000 });
+  const seen = await offer.innerText();
+  const title = `Add Demo Event to your ${phone ? "home screen" : "desktop"}`;
+  for (const w of [title, "Add", "Not now"]) if (!seen.includes(w)) throw new Error(`the offer does not show ${w}: ${seen}`); // prettier-ignore
+  const other = phone ? "desktop" : "home screen";
+  if (seen.includes(other)) throw new Error(`the offer shows "${other}" too: ${seen}`);
 }
 
 const time = (m) => new Date(Date.now() + m * 60_000).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -253,13 +278,7 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
                 await page.click('.lanstage-hubbar [data-hub="more"]');
                 await page.waitForSelector(".lanstage-hubmore:popover-open");
               }
-              // In the alerts card's place, which it never shows beside (app.js).
-              if (name.startsWith("now") && name.includes("-offer")) {
-                await page.evaluate(() => {
-                  for (const card of document.querySelectorAll("[data-alerts]")) card.hidden = true;
-                  document.querySelector("[data-app-offer]").hidden = false;
-                });
-              }
+              if (name.startsWith("now") && name.includes("-offer")) await offerShown(page, viewport === PHONE); // prettier-ignore
               const html = await page.content();
               for (const w of words) if (!html.includes(w)) throw new Error(`${name} does not show ${w}`);
               if (name === "schedule-phone" || name === "now-phone") await readsAgain(page, name === "now-phone"); // prettier-ignore
