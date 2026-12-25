@@ -19,6 +19,15 @@ from .webpush import Vapid
 log = logging.getLogger("lanstage_notify.push")
 GONE = (404, 410)
 """The push service's answer that the subscription no longer exists (RFC 8030 section 7.3)."""
+# The health box would otherwise blame the push service for a key problem on this server.
+KEYS_ERROR = "the server couldn't open this device's push keys"
+
+
+def push_error(answer: int) -> str:
+    """A failed push's reason in words, at most 200 characters (migration 006)."""
+    if answer == 0:
+        return "the push service didn't answer"
+    return f"the push service refused it ({answer})"
 
 
 class Pusher:

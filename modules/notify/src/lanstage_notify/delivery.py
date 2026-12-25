@@ -26,7 +26,7 @@ from . import dm, module_off, people, quiet
 from .access import is_member
 from .config import settings_ready
 from .deps import Deps
-from .push import GONE
+from .push import GONE, KEYS_ERROR, push_error
 from .subscriptions import keys_aad
 from .webpush import payload
 
@@ -243,17 +243,6 @@ async def _claim(
         [(i, status, now, errors.get(i)) for i, status in done],
     )
     return jobs, dms, lost, len(due)
-
-
-# The health box would otherwise blame the push service for a key problem on this server.
-KEYS_ERROR = "the server couldn't open this device's push keys"
-
-
-def push_error(answer: int) -> str:
-    """A failed push's reason in words, at most 200 characters (migration 006)."""
-    if answer == 0:
-        return "the push service didn't answer"
-    return f"the push service refused it ({answer})"
 
 
 MAX_PASSES = 100
