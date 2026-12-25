@@ -43,7 +43,8 @@ export function zonesCheck(zones: readonly Zone[], online: ReadonlySet<string>):
     const [{ name, screens }] = without as [Zone];
     text = screens.length === 0 ? `${name} has no screen` : `${name} has no screen online`;
     const others = zones.length - 1;
-    why = `The other ${others === 1 ? "place has" : `${word(others)} places have`} one.`;
+    if (others === 0) why = "Nothing shows in the hall.";
+    else why = `The other ${others === 1 ? "place has" : `${word(others)} places have`} one.`;
   } else {
     text = `${upper(word(without.length))} places have no screen ${unpaired ? "paired" : "online"}`;
     why = names(without.map((z) => z.name));

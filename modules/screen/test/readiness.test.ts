@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ServiceIdentity } from "@lanstage/kit";
+import { zonesCheck } from "../src/readiness.js";
 import { DATABASE_URL, SERVICE_KEY, call, harness, pairDevice } from "./helpers.js";
 import type { Harness } from "./helpers.js";
 
@@ -15,6 +16,18 @@ interface Check {
   severity: string;
   fix: { href: string; label: string; right: string };
 }
+
+describe("the zones check", () => {
+  it("names no other places when the event's one place has its screen offline", () => {
+    const check = zonesCheck([{ name: "Main", screens: ["d1"] }], new Set());
+    expect(check).toMatchObject({
+      ready: false,
+      text: "Main has no screen online",
+      why: "Nothing shows in the hall.",
+    });
+    expect(check.fix.label).toBe("Check the screens");
+  });
+});
 
 describe.skipIf(!DATABASE_URL)("Screen's readiness for admin", () => {
   let h: Harness;
