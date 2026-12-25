@@ -77,7 +77,7 @@ docker stop lanstage-screen-test
 
 ```sh
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/../..:$PWD/../.." -w "$PWD" \
-  mcr.microsoft.com/playwright:v1.64.1-noble npx vitest run browser
+  mcr.microsoft.com/playwright:v1.66.1-noble npx vitest run browser
 ```
 
 ## Editing screen.css
