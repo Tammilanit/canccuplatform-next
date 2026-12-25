@@ -326,9 +326,8 @@
   }
 
   /*
-   * Urgent and the emergency (D1, D6; sheet 5): a huge title, the instruction, no decoration; at
-   * full screen the instruction band along the bottom in the ticker's place, on every layout. In a
-   * box the card draws no band: its body stays in the block (#1587).
+   * Urgent and the emergency (D1, D6; sheet 5): a huge title, the instruction, no decoration; the
+   * band in the ticker's place at full screen only, on every layout; in a box, none (#1587).
    */
   /* prettier-ignore */
   .lanstage-region--_full
