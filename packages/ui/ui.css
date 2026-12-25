@@ -1670,6 +1670,15 @@
     border-radius: 999px;
     background: var(--lanstage-ink-ok);
   }
+  /* High contrast's border is its text colour, so a border-coloured track would hide the near-black
+     fill (1.6:1, #1600): the track takes the ground, with an edge where the bar ends. */
+  [data-lanstage-look="contrast"] .lanstage-nownext__bar {
+    outline: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  }
+  [data-lanstage-look="contrast"] .lanstage-nownext__bar,
+  [data-lanstage-look="contrast"] .lanstage-nownext__bar::-webkit-progress-bar {
+    background: var(--lanstage-color-surface);
+  }
   .lanstage-nownext__list {
     display: grid;
     gap: 0.375rem;

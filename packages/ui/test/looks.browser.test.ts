@@ -107,6 +107,59 @@ describe.skipIf(browser === undefined)("the shell's parts in each look", () => {
     expect(await problems("device", 390, "light")).toEqual([]);
   });
 
+  // The progress bar's fill and track are pseudo-elements no computed style reports: by pixels.
+  for (const look of ["dark", "light", "contrast"] as const) {
+    it(`${look}: the progress bar's fill reads at 3:1 against its track`, async () => {
+      if (browser === undefined) return;
+      const page = await browser.newPage({ viewport: { width: 400, height: 200 } });
+      try {
+        await page.setContent(
+          `<html data-lanstage-look="${look}"><head><style>${css}</style></head><body class="lanstage-page"><div class="lanstage-card"><progress class="lanstage-nownext__bar" max="100" value="50">50%</progress></div></body></html>`,
+        );
+        const at = await page.evaluate(() => {
+          const r = (document.querySelector("progress") as Element).getBoundingClientRect();
+          return { x: r.x, y: r.y, width: r.width, height: r.height };
+        });
+        const png = await page.screenshot({ clip: at });
+        const ratio = await page.evaluate(async (b64) => {
+          const image = await createImageBitmap(
+            await (await fetch(`data:image/png;base64,${b64}`)).blob(),
+          );
+          const canvas = new OffscreenCanvas(image.width, image.height);
+          const g = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
+          g.drawImage(image, 0, 0);
+          const y = Math.floor(image.height / 2);
+          const lum = (x: number): number => {
+            const d = g.getImageData(Math.floor(x), y, 1, 1).data;
+            const [r = 0, gr = 0, b = 0] = [d[0], d[1], d[2]].map((v) => {
+              const s = (v ?? 0) / 255;
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+          };
+          const [hi, lo] = [lum(image.width * 0.25), lum(image.width * 0.75)].sort((a, b) => b - a);
+          return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+        }, png.toString("base64"));
+        expect(ratio).toBeGreaterThanOrEqual(3);
+      } finally {
+        await page.close();
+      }
+    });
+  }
+
+  it("the check leaves out a progress or meter's fallback text, which no browser draws", async () => {
+    if (browser === undefined) return;
+    const page = await browser.newPage();
+    try {
+      await page.setContent(
+        `<body style="background:#fff"><progress max="100" value="40" style="appearance:none;background:#000;color:#000">40%</progress><meter value="0.4" style="background:#000;color:#000">40%</meter></body>`,
+      );
+      expect(await page.evaluate(contrastProblems, 4.5)).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  });
+
   it("the check finds what it should: grey on grey text and a faint field edge", async () => {
     if (browser === undefined) return;
     const page = await browser.newPage();

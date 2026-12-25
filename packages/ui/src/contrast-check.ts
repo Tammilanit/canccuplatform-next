@@ -6,7 +6,8 @@
  * ground around it. packages/ui's browser test runs it on the shell's parts in each look, and the
  * demo stack's shots of organiser pages in each look evaluate it in the page. It closes over
  * nothing, since Playwright sends a function's text alone. A text over a picture or a gradient
- * has no one ground to measure and is left out, as is a disabled control (WCAG exempts it).
+ * has no one ground to measure and is left out, as is a disabled control (WCAG exempts it) and a
+ * progress or meter's fallback text.
  */
 export function contrastProblems(text: number, doc: Document = document): string[] {
   const canvas = doc.createElement("canvas");
@@ -74,7 +75,9 @@ export function contrastProblems(text: number, doc: Document = document): string
     const own = Array.from(e.childNodes).some(
       (n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "",
     );
-    if (!own || !shown(e) || e.closest(":disabled, [aria-disabled='true']")) continue;
+    // A progress or meter's text is fallback content, never drawn; the bar's own test is by pixels.
+    if (!own || !shown(e) || e.closest(":disabled, [aria-disabled='true'], progress, meter"))
+      continue;
     const under = ground(e);
     if (under === null) continue;
     const s = view.getComputedStyle(e);
