@@ -10,8 +10,9 @@
  *   (`dropLater`), so the answer depends on the commit alone.
  * - A session's game art copy goes both ways (game-art.ts, #1431): staged before the write that
  *   keeps it, recorded due when its session goes or its art changes.
- * - A score screen matches has no screenshot of goes after `REGISTER_DEADLINE_MS`; one it has
- *   stays, its file with it, for its uploader's next page to finish (screen-register.ts).
+ * - A score screen matches has no screenshot of loses its file after `REGISTER_DEADLINE_MS`, its
+ *   row kept `failed` for its uploader's next page to say so (#1586); one it has stays, its file
+ *   with it, for its uploader's next page to finish (screen-register.ts).
  *
  * The upkeep's sweep (`sweepFiles`) then forgets each file in tenants, deletes it and gives its
  * bytes back, one file per transaction; a file it cannot drop yet (tenants down) stays recorded
@@ -27,7 +28,7 @@ export type DropKind = "photos" | "screens" | "art";
 
 /** A picture's write not committed by then has failed: its file is an orphan. */
 export const PENDING_GRACE_MS = 10 * 60_000;
-/** A score screen matches has no screenshot of by then is dropped, its file with it. */
+/** A score screen matches has no screenshot of by then has failed: its file is dropped. */
 export const REGISTER_DEADLINE_MS = 60 * 60_000;
 /** One sweep's work per event; the next upkeep takes the rest. */
 const SWEEP_LIMIT = 200;
@@ -90,15 +91,19 @@ export async function keepFile(c: SqlClient, kind: DropKind, file: string): Prom
 
 /**
  * Score screens still `registering` after the deadline that matches has no screenshot of: their
- * rows go, their files are due. One with a `screenshot_id` stays: matches may hold it saved, with
- * its file named, after an answer lost on the way back.
+ * files are due, their rows stay `failed` with no bytes, for the uploader's next page to say "Not
+ * sent" (`tellNotSent`). One with a `screenshot_id` stays: matches may hold it saved, with its
+ * file named, after an answer lost on the way back.
  */
 async function unregistered(c: SqlClient, now: Date): Promise<void> {
+  // The old bytes come from the row before the update: RETURNING sees the new 0.
   await c.query(
     `WITH gone AS (
-       DELETE FROM tournament_screens
-       WHERE state = 'registering' AND screenshot_id IS NULL AND created_at < $1
-       RETURNING file, bytes)
+       UPDATE tournament_screens t SET state = 'failed', bytes = 0
+       FROM tournament_screens o
+       WHERE t.tenant_id = o.tenant_id AND t.id = o.id
+         AND t.state = 'registering' AND t.screenshot_id IS NULL AND t.created_at < $1
+       RETURNING o.file, o.bytes)
      INSERT INTO tournament_file_drops (kind, file, bytes, due_at)
      SELECT 'screens', file, bytes, $2 FROM gone
      ON CONFLICT (tenant_id, kind, file) DO NOTHING`,
