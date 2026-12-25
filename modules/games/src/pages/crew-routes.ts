@@ -3,6 +3,8 @@
  * pages': a refusal is an organiser page, not the hub's, and its forms are read here.
  */
 import type { FastifyInstance } from "fastify";
+import { notFound } from "../errors.js";
+import { checkOn } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { crewPages } from "./crew.js";
 import { gamePages } from "./game.js";
@@ -39,6 +41,12 @@ export function crewRoutes(app: FastifyInstance, deps: AppDeps): void {
     wikiRoutes(pages, deps);
     gamePages(pages, deps);
     hotPages(pages, deps);
+    // An unknown address is the organiser's not-found page, not the kit's JSON (#1590); the
+    // router tries every named route first, so this takes only what none of them matched.
+    pages.all("/crew/*", (request) => {
+      checkOn(request);
+      throw notFound("page");
+    });
     done();
   });
 }
