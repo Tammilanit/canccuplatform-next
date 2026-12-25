@@ -279,23 +279,23 @@ describe.skipIf(!DATABASE_URL)("the Games page's dialogs", () => {
         type: "image/jpeg",
         data: await picture(1280, 720),
       });
-    /** The pictures a part of the page draws: the art's file, or the letter tile. */
+    /** The pictures a part of the page draws: the art's file, the generated art, or a letter tile. */
     const pics = (part: string) =>
       [...part.matchAll(/<img class="gms-icon"[^>]*src="([^"]+)"|data-initial="(\w)"/g)].map((m) =>
-        m[1] === undefined ? `letter ${m[2]}` : "art",
+        m[1] === undefined ? `letter ${m[2]}` : m[1].startsWith("data:") ? "generated" : "art",
       );
     const between = (body: string, from: string, to: string) =>
       body.slice(body.indexOf(from), to === "" ? undefined : body.indexOf(to));
 
-    it("draws the art in Main games, Most played here, Ignored and the search, a letter only without art", async () => {
+    it("draws the art in Main games, Most played here, Ignored and the search, the generated art without", async () => {
       await cover(RACING);
       await cover(PAINTER);
       await w.call("admin", "PUT", "/api/games/featured", { game_ids: [RACING, BLOCKS] });
       await w.call("admin", "PUT", `/api/games/catalogue/${PAINTER}/ignored`);
       const body = (await open(w, "admin", "/crew?add_q=racing&ignore_q=racing")).body;
       const main = between(body, 'id="gms-main-title"', 'id="gms-played-title"');
-      // The search's result, then the list: Racing League's art, Block Builders' letter.
-      expect(pics(main)).toEqual(["art", "art", "letter B"]);
+      // The search's result, then the list: Racing League's art, Block Builders' generated art.
+      expect(pics(main)).toEqual(["art", "art", "generated"]);
       const played = between(body, 'id="gms-played-title"', 'id="gms-ignored-title"');
       expect(pics(played).slice(0, 1)).toEqual(["art"]);
       const gone = between(body, 'id="gms-ignored-title"', 'id="gms-wiki"');

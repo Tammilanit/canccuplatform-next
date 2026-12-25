@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import { withTenant } from "@lanstage/kit";
 import { sweepArt } from "../src/art.js";
+import { gameArt } from "../src/pages/pictures.js";
 import {
   ARENA,
   DATABASE_URL,
@@ -89,12 +90,14 @@ describe.skipIf(!DATABASE_URL)("the Games pages as the plan draws them", () => {
     w.played.set("demo", new Map([[RACING, 41 * 60]]));
   });
 
-  it("every row carries the game's picture; the letters only for a game with no art", async () => {
+  it("every row carries the game's picture; a game with no art its generated art (#1590)", async () => {
     const { page } = await get("member", "/");
     expect(rowOf(page, RACING)).toMatch(/<img class="games-thumb" src="\/api\/games\/art\/icon_/);
     expect(rowOf(page, ARENA)).toMatch(/<img class="games-thumb" src="\/api\/games\/art\/icon_/);
-    expect(rowOf(page, RHYTHM)).toContain("games-thumb--letters");
-    expect(rowOf(page, RACING)).not.toContain("games-thumb--letters");
+    expect(rowOf(page, RHYTHM)).toContain(
+      `<img class="games-thumb" src="${gameArt("Rhythm Rush")}"`,
+    );
+    expect(page).not.toContain("games-thumb--letters");
   });
 
   it("the hot card: the picture as its ground, the big count and the follow star", async () => {

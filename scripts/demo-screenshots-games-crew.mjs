@@ -3,7 +3,7 @@
 // (demo-screenshots-games.mjs, #1267), whose states before anyone plays it would spoil, and after
 // scripts/demo-screenshots-games-crew.sql gave the demo event the play time the plan draws: hours
 // here per game, players this minute and a day of minute counts with three surges, which no API of
-// the CI stack makes. Main games, art for them and for an ignored game, the wiki and a game's note
+// the CI stack makes. Main games, art for them, an ignored game, the wiki and a game's note
 // are set here through the games API as the CI session (an event admin), over what the hub's pass
 // left; then the page, its Links and notes dialog, the Hot games tab, the merge and the ignore
 // asks, each at phone and desktop width (amendment 5).
@@ -116,8 +116,9 @@ const must = async (what, call) => {
 async function seed() {
   await must("main games", api("PUT", "/api/games/featured", { game_ids: [RACING, PILOTS, BLOCKS, ARENA] }));
   await must("the ignored tool", api("PUT", `/api/games/catalogue/${PAINTER}/ignored`));
-  // Art for the main games and the ignored tool; Kart Party keeps none, so its letter shows too.
-  const hues = [[RACING, 290], [PILOTS, 195], [BLOCKS, 110], [ARENA, 5], [PAINTER, 25]];
+  // Art for the main games. The ignored tool and Rhythm Rush have none on the demo's list, so two
+  // games in the lists wear their generated art (#1590).
+  const hues = [[RACING, 290], [PILOTS, 195], [BLOCKS, 110], [ARENA, 5]];
   for (const [id, hue] of hues) {
     const status = await putPhoto(null, null, artPng(hue), { path: `/api/games/catalogue/${id}/cover` });
     if (status >= 400) throw new Error(`${id}'s art: HTTP ${status}`);

@@ -5,7 +5,7 @@
  */
 import type { Outbox, SettingValue, SqlClient } from "@lanstage/kit";
 import { RISE_WINDOW_MS, step } from "./surge-rule.js";
-import type { Minute, Surge, SurgeRule } from "./surge-rule.js";
+import type { Minute, Since, Surge, SurgeRule } from "./surge-rule.js";
 
 /** The defaults of admin's declarations (O1 A). */
 export const DEFAULT_RULE: SurgeRule = { on: true, threshold: 4, rise: 2, cooldownMinutes: 15 };
@@ -38,6 +38,17 @@ export async function namesOf(c: SqlClient, ids: string[]): Promise<Map<string, 
     [ids],
   );
   return new Map((rows as { id: string; name: string }[]).map((r) => [r.id, r.name]));
+}
+
+/** The un-ignore times of `ids` since `after` (the rule's `since`); older ones hold no minute. */
+export async function unignoredSince(c: SqlClient, ids: string[], after: Date): Promise<Since> {
+  const { rows } = await c.query(
+    `SELECT id, unignored_at FROM games_entries WHERE id = ANY($1) AND unignored_at >= $2`,
+    [ids, after],
+  );
+  return new Map(
+    (rows as { id: string; unignored_at: Date }[]).map((r) => [r.id, r.unignored_at.getTime()]),
+  );
 }
 
 /**
@@ -84,7 +95,8 @@ export async function countMinute(
     below: r.below as number,
   }));
   const history = (past as { counted_at: Date; counts: Record<string, number> }[]).map(minuteOf);
-  const r = step(rule, history, { at: at.getTime(), counts }, { surges });
+  const since = await unignoredSince(c, [...counts.keys()], new Date(at.getTime() - RISE_WINDOW_MS)); // prettier-ignore
+  const r = step(rule, history, { at: at.getTime(), counts }, { surges }, since);
 
   for (const s of r.state.surges) {
     if (s.ended_at !== null && s.ended_at !== at.getTime()) continue;

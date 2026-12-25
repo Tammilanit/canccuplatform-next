@@ -43,17 +43,25 @@ export interface StepResult {
   ended: { game_id: string; players: number }[];
 }
 
+/** Each game's last un-ignore: its minutes before it were counted without it (#1590). */
+export type Since = ReadonlyMap<string, number>;
+
 /**
  * One minute through the rule. `history` is the minutes counted before `now` (only those of the
  * last 10 minutes are read). A gap in the counts (E3) neither starts nor ends anything: the end
  * needs counted minutes below, and with no minute to rise from (none counted, or none counting
- * the game) nothing starts.
+ * the game) nothing starts. From a game's time in `since` on, its rise grounds only on minutes
+ * from its first counted minute after that time: it was ignored before, so its players were not
+ * counted, not 0, and the bot's copy of the entries may still miss it for a minute or so after
+ * (contracts/bot.md). Minutes before that time keep their whole window, so a replay keeps a
+ * surge from before the ignore.
  */
 export function step(
   rule: SurgeRule,
   history: Minute[],
   now: Minute,
   state: SurgeState,
+  since: Since = new Map(),
 ): StepResult {
   const started: StepResult["started"] = [];
   const ended: StepResult["ended"] = [];
@@ -78,10 +86,11 @@ export function step(
       );
       if (cooling) continue;
       if (rule.rise > 0) {
+        const ground = groundOf(window, game, now.at, since.get(game));
         // A game counted in none of these minutes (just un-ignored, say) has nothing to rise
         // from: its first counted minute is no rise, so no false "is hot" push.
-        if (!window.some((m) => m.counts.has(game))) continue;
-        const low = Math.min(...window.map((m) => m.counts.get(game) ?? 0));
+        if (!ground.some((m) => m.counts.has(game))) continue;
+        const low = Math.min(...ground.map((m) => m.counts.get(game) ?? 0));
         if (players - low < rule.rise) continue;
       }
       surges.push({ game_id: game, started_at: now.at, ended_at: null, players, below: 0 });
@@ -89,6 +98,15 @@ export function step(
     }
   }
   return { state: { surges }, started, ended };
+}
+
+/** The minutes `game`'s rise at `at` grounds on, after an un-ignore at `unignored` (step). */
+function groundOf(window: Minute[], game: string, at: number, unignored?: number): Minute[] {
+  if (unignored === undefined || at < unignored) return window;
+  const counted = window.filter((m) => m.at >= unignored && m.counts.has(game));
+  if (counted.length === 0) return [];
+  const first = Math.min(...counted.map((m) => m.at));
+  return window.filter((m) => m.at >= first);
 }
 
 export interface ReplayedSurge {
@@ -99,12 +117,16 @@ export interface ReplayedSurge {
 }
 
 /** Every surge `minutes` (oldest first) would have made under `rule`, from a quiet start. */
-export function replay(rule: SurgeRule, minutes: Minute[]): ReplayedSurge[] {
+export function replay(
+  rule: SurgeRule,
+  minutes: Minute[],
+  since: Since = new Map(),
+): ReplayedSurge[] {
   let state: SurgeState = { surges: [] };
   const window: Minute[] = [];
   for (const m of minutes) {
     while (window.length > 0 && (window[0] as Minute).at < m.at - RISE_WINDOW_MS) window.shift();
-    state = step(rule, window, m, state).state;
+    state = step(rule, window, m, state, since).state;
     window.push(m);
   }
   return state.surges.map(({ game_id, started_at, ended_at, players }) => ({

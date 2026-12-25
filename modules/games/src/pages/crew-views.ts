@@ -9,29 +9,21 @@ import type { Game } from "../model.js";
 import { mainLine, playedLine, whenLabel } from "./crew-data.js";
 import type { IgnoredRow, Played, Row } from "./crew-data.js";
 import { PREFIX } from "./crew-kit.js";
+import { gameArt, squareOf } from "./pictures.js";
 import type { Can } from "./crew-kit.js";
 
 const CREW = `${PREFIX}crew`;
 const gamePath = (id: string, tail = "") => `${CREW}/games/${encodeURIComponent(id)}${tail}`;
 
-/** The letter tile: only for a game with no art at all (a listed game not entered here). */
-const letterTile = (name: string): Html =>
-  html`<span
-    class="gms-icon gms-icon--none"
-    data-initial="${name.slice(0, 1)}"
-    aria-hidden="true"
-  ></span>`;
+const iconOf = (src: string): Html =>
+  html`<img class="gms-icon" src="${src}" alt="" width="40" height="40" />`;
 
 /**
  * A game's picture in a list: the art order's square icon (L3), else its large picture cut to the
- * square (an uploaded cover, or a game whose sources gave no icon), else the letter tile.
+ * square (an uploaded cover, or a game whose sources gave no icon), else its generated art, as the
+ * visitors' lists show it (#1590).
  */
-export function gameIcon(g: Game): Html {
-  const pic = g.art.icon ?? g.art.cover;
-  return pic === null
-    ? letterTile(g.name)
-    : html`<img class="gms-icon" src="${pic.url}" alt="" width="40" height="40" />`;
-}
+export const gameIcon = (g: Game): Html => iconOf(squareOf(g));
 
 /** One button in its own form. */
 export const press = (
@@ -242,7 +234,7 @@ export function ignoredCard(
           ${rows.map(
             (r) =>
               html`<li class="lanstage-list__row">
-                ${r.game === null ? letterTile(r.name) : gameIcon(r.game)}
+                ${r.game === null ? iconOf(gameArt(r.name)) : gameIcon(r.game)}
                 <span class="lanstage-list__main"
                   ><span class="lanstage-list__title">${r.name}</span
                   ><span class="lanstage-list__meta"
