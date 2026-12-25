@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
+from typing import Literal
 
 import httpx
 import pytest
@@ -109,7 +110,9 @@ async def test_other_pages_are_not_kept(env: Env) -> None:
         ("venue_only", "Alerts you turned on here still arrive."),
     ],
 )
-async def test_a_closed_event_says_what_happens_to_alerts(env: Env, mode: str, words: str) -> None:
+async def test_a_closed_event_says_what_happens_to_alerts(
+    env: Env, mode: Literal["sign_in", "venue_only"], words: str
+) -> None:
     env.contexts["ev-a"]["info_page_mode"] = mode
     assert words in (await get(env, "/")).text
 

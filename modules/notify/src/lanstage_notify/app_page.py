@@ -35,8 +35,8 @@ async def show(request: Request) -> Response:
         content, menu = f'<main class="lanstage-app">{door.not_open()}</main>', False
     else:
         try:
-            viewer_kind = "member" if member else "guest"
-            check_info_access(ctx, client_ip=client_ip(request), viewer=viewer_kind)
+            ip = client_ip(request)
+            check_info_access(ctx, client_ip=ip, viewer="member" if member else "guest")
             alerts = request.query_params.get("for") == "alerts"
             content = views.page(name, alerts=alerts) + views.SCRIPT
         except InfoPagesClosed:
