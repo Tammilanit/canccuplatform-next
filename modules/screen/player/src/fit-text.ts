@@ -12,7 +12,7 @@
  * its floor, with `data-lanstage-down`; `--lanstage-fit` scales only the sizes the scale does not set
  * (a sting's one word, a hero's countdown), where the scale has no steps to take.
  */
-import { measureEpoch, restyled, scaleOf } from "./fit.js";
+import { measureEpoch, restyled, scaleOf, textCut } from "./fit.js";
 import { clearDrops, dropLines, isProgress } from "./progress-fit.js";
 
 const STEPS = [1, 0.85, 0.72, 0.6, 0.5];
@@ -354,7 +354,7 @@ export function fitHeads(root: ParentNode): void {
     const [title, meta] = [...head.children] as (HTMLElement | undefined)[];
     return title === undefined ? [] : [{ head, title, meta }];
   });
-  const over = (p: { title: HTMLElement }) => p.title.scrollWidth > p.title.clientWidth + 1;
+  const over = (p: { title: HTMLElement }) => textCut(p.title);
   for (const { head, meta, title } of parts) {
     if (meta === undefined || !over({ title })) continue;
     // The drawn width over the box's scale: the px set here are layout px (fit.ts `scaleOf`).

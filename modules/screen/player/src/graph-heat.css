@@ -26,8 +26,12 @@
 
   .lanstage-widget__day {
     display: grid;
+    /* The weekday column: the widest weekday's width, which graph-axis.ts (fitHeatDays) measures. */
     /* lanstage-grid: fixed screen — the player's or a layout's own grid: a day's 24 hours */
-    grid-template-columns: calc(6 * var(--lanstage-u)) repeat(24, minmax(0, 1fr));
+    grid-template-columns: var(--lanstage-heat-name, calc(6 * var(--lanstage-u))) repeat(
+        24,
+        minmax(0, 1fr)
+      );
     flex: 1;
     gap: calc(0.3 * var(--lanstage-u));
     align-items: stretch;
@@ -37,6 +41,9 @@
 
   .lanstage-widget__day-name {
     align-self: center;
+    /* Its own width, not the column's, for fitHeatDays to measure. */
+    justify-self: start;
+    white-space: nowrap;
     color: var(--lanstage-color-text-muted);
   }
 
@@ -98,7 +105,10 @@
   .lanstage-widget__heat-hours {
     display: flex;
     justify-content: space-between;
-    padding-left: calc(6.3 * var(--lanstage-u));
+    /* The weekday column and the row's gap: the hours stand over the cells. */
+    padding-left: calc(
+      var(--lanstage-heat-name, calc(6 * var(--lanstage-u))) + 0.3 * var(--lanstage-u)
+    );
     font-variant-numeric: tabular-nums;
     color: var(--lanstage-color-text-muted);
   }
