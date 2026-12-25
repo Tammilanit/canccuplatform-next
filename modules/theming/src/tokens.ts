@@ -149,7 +149,7 @@ export function withScheme(css: string, tokens: Tokens): string {
  * field's calendar icon and picker, scrollbars) then draw in the theme's scheme (#1522). Read from
  * the colour rather than the brand's `scheme`, so an advanced theme without a brand gets it too.
  */
-function schemeOf(background: string | undefined): "dark" | "light" {
+export function schemeOf(background: string | undefined): "dark" | "light" {
   return background !== undefined && oklch(background.slice(0, 7))[0] >= 0.6 ? "light" : "dark";
 }
 

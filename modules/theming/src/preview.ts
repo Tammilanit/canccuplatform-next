@@ -15,6 +15,7 @@ import { loadDraft } from "./drafts.js";
 import type { DraftRow } from "./drafts.js";
 import { listEmbeds } from "./embeds.js";
 import { FILE_NAME } from "./files.js";
+import { adminLooksCss } from "./looks.js";
 import type { FileStore } from "./files.js";
 import {
   WRITE,
@@ -201,7 +202,10 @@ export function keyRoutes(app: FastifyInstance, deps: PreviewDeps): void {
     const bytes = files.get(name) ?? (await deps.files.read(name));
     if (bytes === undefined) throw notFound();
     const tokens = file === "tokens.css" ? theme.tokens : adminTokens(theme.tokens);
-    const css = withScheme(bytes.toString("utf8"), tokens);
+    // The organiser pages' looks (#1600) are added here, at serve time, so every revision, an old
+    // one too, gets them and the stored file keeps its hash.
+    const looks = file === "tokens.css" ? "" : adminLooksCss(tokens.colors);
+    const css = withScheme(bytes.toString("utf8"), tokens) + looks;
     // Of the bytes served, not the stored name: a scheme added to an old file changes it.
     const etag = `"${sha256(css)}"`;
     void reply.header("etag", etag);
