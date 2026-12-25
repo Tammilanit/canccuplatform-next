@@ -1,7 +1,8 @@
 /**
  * The bot's reads (contracts/games.md, For the bot): Discord's list as ids, names and aliases,
  * by version, and the event's entries with their status, so the bot matches as games do. Screen
- * reads the entries too, for each game's art and status, and the surges on now (#1265).
+ * reads the entries too, for each game's art and status, and the surges on now (#1265), which
+ * Notify reads for Now's hot game (#1557).
  * Tournament reads the active games in the order for its game picker (#1418). Admin reads how
  * many games are being played, for its Modules card (#745).
  */
@@ -57,7 +58,8 @@ export function internalRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.get<{ Querystring: { tenant_id?: string } }>(
     "/internal/games/surges/live",
     async (request) => {
-      serviceOf(request, "screen");
+      // Notify reads it for Now's hot game (#1557), counts only, after its own info-page check.
+      serviceOf(request, "screen", "notify");
       return inTenant(deps, request, () =>
         deps.db.tenant(async (c) => ({ surges: await liveSurges(c) })),
       );

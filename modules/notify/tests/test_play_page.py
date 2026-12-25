@@ -135,10 +135,11 @@ async def test_a_member_of_another_event_and_a_tournament_down_each_get_their_pa
     assert r.status_code == 200 and "Couldn't load your matches" in text_of(r)
 
 
-async def test_the_front_door_links_to_play_while_the_tournament_is_on(env: Env) -> None:
+async def test_now_leads_to_play_while_the_tournament_is_on(env: Env) -> None:
+    # Play is in the menu (More on a phone), Now's page as every other (#1555, #1557).
     async with env.client(HOST) as c:
         text = text_of(await c.get("/"))
-    assert '<a class="lanstage-front-door__link" href="/notify/play">' in text
+    assert 'href="/notify/play" data-hub="play"' in text
 
 
 async def test_only_sessions_with_sign_up_open_are_listed_as_open(env: Env) -> None:

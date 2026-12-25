@@ -300,8 +300,8 @@ describe("view-models", () => {
   });
 
   it("makes a `qr` only for a path on the event's hostname", () => {
-    expect(viewOf("qr", { url: "/notify/", label: "Hub" }, facts())).toMatchObject({
-      url: "https://demo.example/notify/",
+    expect(viewOf("qr", { url: "/games/", label: "Games" }, facts())).toMatchObject({
+      url: "https://demo.example/games/",
       empty: false,
     });
     expect(viewOf("qr", { url: "https://elsewhere.example/" }, facts()).empty).toBe(true);
@@ -328,7 +328,7 @@ describe("review fixes", () => {
     );
     const shown = (rail?.order ?? []).map((i) => rail?.widgets[i]);
     expect(shown.map((w) => w?.widget)).toEqual(["qr"]);
-    expect(shown[0]?.view).toMatchObject({ url: "https://demo.example/notify/", empty: false });
+    expect(shown[0]?.view).toMatchObject({ url: "https://demo.example/", empty: false });
   });
 
   it("drops theme layout regions without widgets or an area", () => {

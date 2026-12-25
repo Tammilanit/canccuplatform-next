@@ -300,7 +300,7 @@ Sequences for the peaks as data an organiser edits without code (the [storyboard
 - **Scenes** are not decided again: each zone keeps the scene it had, and the scene pass after Moments is on again (within 10 s) puts it in its own.
 - **Modules' requests** (`POST /internal/moments/moments`) answer 409 `feature_off`, and nothing is queued: a module's moment is of its moment and would be stale later. A module takes the refusal as "not shown".
 - **Moments that run** are not ended: their clocks run on and they end as ever, and Screen leaves Moments' claims out of the composed screens, the emergency's excepted ([screen.md](screen.md#feature-flags)).
-- **The hub's read** `GET /api/moments/announcements/live` answers an empty list, so the front door draws none of Moments' announcements; an announcement is never the emergency, which is a moment of its own.
+- **The hub's read** `GET /api/moments/announcements/live` answers an empty list, so Now (the hub's first page) draws none of Moments' announcements; an announcement is never the emergency, which is a moment of its own.
 - **Admin's reads** `GET /internal/moments/status` and `GET /internal/moments/on-air` answer as ever, so admin's switch dialog can name what is live.
 - **Data** stays: priorities, rules, scenes, cues and sounds, announcement templates, scheduled announcements (but the ones that came due), storyboards and the history, so switching Moments on again finds them as they were.
 

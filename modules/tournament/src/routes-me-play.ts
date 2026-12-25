@@ -104,6 +104,30 @@ export async function myMatches(c: SqlClient, userId: string) {
   });
 }
 
+const PLAY = "/notify/play";
+
+/**
+ * The hub's For you cards (#1557, D18 B; contracts/README.md, Your own things): each session the
+ * caller is signed up to, as its match once anything is known of it, at the session's start.
+ */
+function cardOf(l: Loaded, userId: string) {
+  const at = new Date(l.s.starts_at).toISOString();
+  const item = itemOf(l, userId);
+  // A played match (a player out of a bracket that still runs) is no longer to come: the
+  // session's card stands in, so neither For you nor More's Play speaks of a match.
+  if (item === null || item.match.state === "done")
+    return { key: `session:${l.s.id}`, at, title: "You're signed up", text: sessionName(l.s), url: PLAY }; // prettier-ignore
+  const against = item.opponents.map((o) => o.name).join(" & ");
+  const who = against === "" ? item.session.name : `${item.team?.name ?? "You"} vs ${against}`;
+  return {
+    key: `match:${item.match.id}`,
+    at,
+    title: item.urgent ? "Your match is called" : "Your match",
+    text: [who, item.room?.name].filter(Boolean).join(" · "),
+    url: PLAY,
+  };
+}
+
 export async function mySummary(c: SqlClient, userId: string, now: Date) {
   const all = await upcoming(c);
   const mine = all.filter((l) => l.registrations.some((r) => r.user_id === userId));
@@ -137,6 +161,7 @@ export async function mySummary(c: SqlClient, userId: string, now: Date) {
             room: urgent.room?.name ?? null,
           },
     registered_count: mine.length,
+    cards: mine.slice(0, 3).map((l) => cardOf(l, userId)),
     open_count: open.length,
     // A close already passed is not soon: the status follows only at the schedule's tick (#1253).
     closing_soon_count: open.filter(

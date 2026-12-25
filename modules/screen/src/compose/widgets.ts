@@ -11,6 +11,7 @@ import { timelineFields } from "./timeline.js";
 import type { ZoneFacts } from "./facts.js";
 import { sampleFields } from "./sample.js";
 import type { Props } from "./layouts.js";
+import { HUB_QR_PATH, hubTarget } from "./layout-parts.js";
 import { wallKey, wallSettings } from "./photos.js";
 import { tourneyFields } from "./tourney.js";
 import { sessionFields, struckFor, struckRows } from "./tourney-boxes.js";
@@ -276,6 +277,10 @@ function fields(
     case "qr": {
       const path = props.url;
       if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return null;
+      if (path === HUB_QR_PATH) {
+        const hub = hubTarget(facts.origin, facts.zoneKey);
+        return { ...hub, image_url: qrImage(hub.url) };
+      }
       const url = facts.origin + path;
       return {
         url,

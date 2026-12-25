@@ -1,0 +1,214 @@
+/* Now (#1557; the App track's drawings now-390, guest-390 and now-1280): one box per thing that has
+   something to say. A phone stacks them in the plan's order (For you, now, next, the crew's
+   message, the pizza order, the hot game, the venue); a PC sets them in two columns, what is on
+   beside your own things. The theme's tokens only, so every event's look applies; targets are at
+   least 44 px. Nothing moves but a box whose words changed, once (L3 A). */
+@layer lanstage-module {
+  .lanstage-now {
+    /* The times in the theme's accent, mixed toward its text as ui.css's inks are. */
+    --lanstage-now-ink-accent: color-mix(in oklab, var(--lanstage-color-accent) 75%, var(--lanstage-color-text));
+    display: grid;
+    gap: 0.875rem;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 1rem 1rem 1.5rem;
+  }
+  .lanstage-now > .lanstage-notice { margin: 0; }
+  .lanstage-now__cols { display: flex; flex-direction: column; gap: 0.875rem; }
+  /* A phone: the two columns' boxes in one stack, in the plan's order. */
+  .lanstage-now__main,
+  .lanstage-now__side { display: contents; }
+  .lanstage-now__box--for-you { order: 1; }
+  .lanstage-now__box--now { order: 2; }
+  .lanstage-now__box--next { order: 3; }
+  .lanstage-now__box--message { order: 4; }
+  .lanstage-now__box--pizza { order: 5; }
+  .lanstage-now__box--hot { order: 6; }
+  .lanstage-now__box--venue { order: 7; }
+
+  .lanstage-now__box {
+    position: relative;
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    margin: 0;
+    padding: 1rem 1.25rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: calc(var(--lanstage-radius) + 4px);
+    background: var(--lanstage-color-surface);
+    overflow: hidden;
+  }
+  .lanstage-now__box .lanstage-overline { margin: 0; }
+  .lanstage-now__box--mine {
+    border-color: var(--lanstage-color-primary);
+    background: color-mix(in oklab, var(--lanstage-color-primary) 9%, var(--lanstage-color-surface));
+  }
+  .lanstage-now__box--mine > .lanstage-overline { color: var(--lanstage-ink-primary); }
+  .lanstage-now__title {
+    margin: 0;
+    font-family: var(--lanstage-font-heading);
+    font-size: var(--lanstage-text-2xl);
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .lanstage-now__row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .lanstage-now__box--mine .lanstage-now__row + .lanstage-now__row {
+    padding-top: 0.75rem;
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  }
+  .lanstage-now__box--venue .lanstage-now__row + .lanstage-now__row {
+    padding-top: 0.875rem;
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  }
+  .lanstage-now__row > .lanstage-i { flex: none; font-size: 1.5rem; }
+  .lanstage-now__time {
+    flex: none;
+    min-width: 4.25rem;
+    color: var(--lanstage-now-ink-accent);
+    font-family: var(--lanstage-font-display);
+    font-size: var(--lanstage-text-xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .lanstage-now__time:empty { display: none; }
+  .lanstage-now__what { display: grid; gap: 0.125rem; flex: 1; min-width: 0; }
+  .lanstage-now__name {
+    font-family: var(--lanstage-font-heading);
+    font-size: var(--lanstage-text-lg);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .lanstage-now__line { margin: 0; color: var(--lanstage-ink-muted); overflow-wrap: anywhere; }
+  a.lanstage-now__line { text-decoration: underline; min-height: 1.5rem; }
+  .lanstage-now__row .lanstage-badge { flex: none; }
+  /* As drawn: the filled part runs from the theme's accent to its primary on a track that is a
+     quiet shade of the surface; the browser's own bar would be grey. */
+  .lanstage-now__progress {
+    --lanstage-now-track: color-mix(in oklab, var(--lanstage-color-text) 12%, var(--lanstage-color-surface));
+    --lanstage-now-fill: linear-gradient(to right, var(--lanstage-color-accent), var(--lanstage-color-primary));
+    display: block;
+    width: 100%;
+    height: 0.375rem;
+    margin-top: 0.5rem;
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    appearance: none;
+    background: var(--lanstage-now-track);
+  }
+  .lanstage-now__progress::-webkit-progress-bar {
+    border-radius: 999px;
+    background: var(--lanstage-now-track);
+  }
+  .lanstage-now__progress::-webkit-progress-value {
+    border-radius: 999px;
+    background: var(--lanstage-now-fill);
+  }
+  .lanstage-now__progress::-moz-progress-bar {
+    border-radius: 999px;
+    background: var(--lanstage-now-fill);
+  }
+  .lanstage-now__join { flex: none; min-height: 2.75rem; }
+  .lanstage-now__reveal summary {
+    min-height: 1.5rem;
+    color: var(--lanstage-ink-muted);
+    cursor: pointer;
+  }
+  .lanstage-now__reveal code { font-size: var(--lanstage-text-lg); }
+
+  /* The hot game: its art, else a night of the theme's colours, under a veil the words read on. */
+  .lanstage-now__hot {
+    min-height: 11rem;
+    align-content: space-between;
+    border-color: var(--lanstage-color-status-degraded);
+    background:
+      linear-gradient(to bottom, transparent 25%, color-mix(in oklab, var(--lanstage-color-surface) 92%, transparent) 78%),
+      linear-gradient(135deg, color-mix(in oklab, var(--lanstage-color-accent) 55%, var(--lanstage-color-surface)), color-mix(in oklab, var(--lanstage-color-primary) 35%, var(--lanstage-color-surface)));
+  }
+  .lanstage-now__art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.45;
+  }
+  .lanstage-now__hotmark {
+    position: relative;
+    justify-self: start;
+    color: var(--lanstage-color-primary-text);
+    background: var(--lanstage-color-status-degraded);
+    font-weight: 750;
+    /* "HOT NOW" as drawn, by CSS only, so a screen reader still reads "Hot now". */
+    text-transform: uppercase;
+  }
+  .lanstage-now__hotmark::before { content: none; }
+  .lanstage-now__hotline { position: relative; display: flex; align-items: center; gap: 1rem; }
+  .lanstage-now__big {
+    font-family: var(--lanstage-font-display);
+    font-size: 3rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .lanstage-now__game {
+    color: inherit;
+    font-family: var(--lanstage-font-heading);
+    font-size: var(--lanstage-text-xl);
+    font-weight: 700;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .lanstage-now__star {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin-left: auto;
+    border-radius: var(--lanstage-radius);
+    color: var(--lanstage-ink-degraded);
+  }
+  .lanstage-now__star .lanstage-sched__glyph { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+  .lanstage-now__star:focus-visible,
+  .lanstage-now__row:focus-visible,
+  .lanstage-now__game:focus-visible {
+    outline: 2px solid var(--lanstage-ink-primary);
+    outline-offset: 2px;
+  }
+
+  /* A box whose words changed since the last read glows once (live.js marks it). */
+  .lanstage-now__box--changed { animation: lanstage-now-changed 1.6s ease-out 1; }
+  @keyframes lanstage-now-changed {
+    from { box-shadow: 0 0 0 3px var(--lanstage-color-primary); }
+    to { box-shadow: 0 0 0 3px transparent; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lanstage-now__box--changed { animation: none; }
+  }
+
+  /* A PC: two columns, what is on in the first and your own things beside it (now-1280). */
+  @media (min-width: 60rem) {
+    .lanstage-now { padding: 1.5rem 2rem 2.5rem; }
+    .lanstage-now__cols {
+      display: grid;
+      /* lanstage-grid: fixed master-detail — Now's two columns: what is on beside your own things */
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+    .lanstage-now__main,
+    .lanstage-now__side { display: grid; gap: 1.25rem; min-width: 0; }
+    .lanstage-now__title { font-size: 2.25rem; }
+    .lanstage-now__hot { min-height: 20rem; }
+  }
+}

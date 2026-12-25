@@ -14,6 +14,7 @@ from typing import Any
 
 import httpx
 import pytest
+from fakehub import FakeHub, FakeNowSources
 from fakepush import FakePushService
 from lanstage_kit import (
     Bus,
@@ -171,69 +172,6 @@ class FakeCrew:
 
 
 @dataclass
-class FakeHub:
-    """What the check-in's done page and the front door read as the person: the venue's Wi-Fi,
-    what is on now and the live announcements (`GET /api/tenants/current/venue-info`,
-    `GET /api/agenda/now`, `GET /api/moments/announcements/live`)."""
-
-    wifi: list[dict[str, Any]] = field(default_factory=list)
-    now: dict[str, Any] | None = field(default_factory=lambda: {"current": [], "next": []})
-    """None: the agenda did not answer."""
-    asked: list[tuple[str, str | None]] = field(default_factory=list)
-    asked_now: list[tuple[str, str | None]] = field(default_factory=list)
-    now_ips: list[str | None] = field(default_factory=list)
-    """The visitor's address handed to agenda, as it judges the info-page mode by it."""
-    live: list[dict[str, Any]] | None = field(default_factory=list)
-    """Moments' live announcements (`GET /api/moments/announcements/live`); None: no answer."""
-    asked_live: list[tuple[str, str | None]] = field(default_factory=list)
-    kinds: list[dict[str, Any]] | None = field(
-        default_factory=lambda: [{"key": "meal", "name": "Meal"}]
-    )
-    """The agenda's kinds (`GET /api/agenda/kinds`); None: no answer."""
-    asked_kinds: list[tuple[str, str | None]] = field(default_factory=list)
-    play: dict[str, Any] = field(default_factory=lambda: {"state": "signed_out"})
-    """The tournament's reads for the Play tab (`me/summary`, `me/matches`, `me/sessions`)."""
-    asked_play: list[tuple[str, str | None]] = field(default_factory=list)
-
-    schedule: dict[str, Any] = field(
-        default_factory=lambda: {"state": "ok", "items": [], "kinds": {}}
-    )
-    """Schedule's reads (`GET /api/agenda/items`, `GET /api/agenda/kinds`) as hub.py gives them."""
-    asked_schedule: list[tuple[str, str | None, str | None]] = field(default_factory=list)
-
-    async def agenda_schedule(
-        self, host: str, cookie: str | None, client_ip: str | None = None
-    ) -> dict[str, Any]:
-        self.asked_schedule.append((host, cookie, client_ip))
-        return self.schedule
-
-    async def tournament_play(self, host: str, cookie: str | None) -> dict[str, Any]:
-        self.asked_play.append((host, cookie))
-        return self.play
-
-    async def venue_wifi(self, host: str, cookie: str | None) -> list[dict[str, Any]]:
-        self.asked.append((host, cookie))
-        return self.wifi
-
-    async def agenda_now(
-        self, host: str, cookie: str | None, client_ip: str | None = None
-    ) -> dict[str, Any] | None:
-        self.asked_now.append((host, cookie))
-        self.now_ips.append(client_ip)
-        return self.now
-
-    async def announcements(
-        self, host: str, cookie: str | None, client_ip: str | None = None
-    ) -> list[dict[str, Any]] | None:
-        self.asked_live.append((host, cookie))
-        return self.live
-
-    async def agenda_kinds(self, host: str, cookie: str | None) -> list[dict[str, Any]] | None:
-        self.asked_kinds.append((host, cookie))
-        return self.kinds
-
-
-@dataclass
 class Env:
     db: Db
     rights: FakeRights
@@ -251,6 +189,7 @@ class Env:
     events: dict[str, dict[str, Any]] = field(default_factory=dict)
     """What `GET /api/tenants/current` adds for an event's poster, by hostname."""
     crew: FakeCrew = field(default_factory=FakeCrew)
+    sources: FakeNowSources = field(default_factory=FakeNowSources)
 
     def client(self, host: str = "a.example.test") -> httpx.AsyncClient:
         return httpx.AsyncClient(
@@ -353,6 +292,7 @@ async def env() -> AsyncIterator[Env]:
     vapid = Vapid(load_private_key(keygen()))
     fake = FakePushService(vapid.public_key)
     agenda, users, hub, crew = FakeAgenda(), FakeUsers(), FakeHub(), FakeCrew()
+    sources = FakeNowSources()
     pusher = Pusher(vapid, httpx.AsyncClient(transport=httpx.MockTransport(fake.handler)))
     d = Deps(
         db=db,
@@ -368,6 +308,7 @@ async def env() -> AsyncIterator[Env]:
         users=users,
         hub=hub,
         crew=crew,
+        now_sources=sources,
         now=lambda: clock[0],
     )
     # The tests' stack is a dev server's: the test-run cleanup's paths are on (dev_cleanup.py).
@@ -389,6 +330,7 @@ async def env() -> AsyncIterator[Env]:
         hub,
         events,
         crew,
+        sources,
     )
     await db.close()
 

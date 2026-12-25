@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -50,15 +51,22 @@ class HubReader:
             log.info("check-in row left out: %s: %s", url, exc)
             return None
 
-    async def venue_wifi(self, host: str, cookie: str | None) -> list[dict[str, Any]]:
-        body = await self._get(f"{self.tenants}/api/tenants/current/venue-info", host, cookie)
+    async def venue_wifi(
+        self, host: str, cookie: str | None, client_ip: str | None = None
+    ) -> list[dict[str, Any]]:
+        # The venue info follows the info-page mode (contracts/tenants.md), judged by the
+        # visitor's address as the agenda's reads are.
+        url = f"{self.tenants}/api/tenants/current/venue-info"
+        body = await self._get(url, host, cookie, client_ip)
         wifi = body.get("wifi") if isinstance(body, dict) else None
         return [w for w in wifi if isinstance(w, dict)] if isinstance(wifi, list) else []
 
     async def agenda_now(
-        self, host: str, cookie: str | None, client_ip: str | None = None
+        self, host: str, cookie: str | None, client_ip: str | None = None, zone: str | None = None
     ) -> dict[str, Any] | None:
-        body = await self._get(f"{self.agenda}/api/agenda/now", host, cookie, client_ip)
+        """Now and next; with `zone`, that zone's items and those of no zone (Now's place)."""
+        url = f"{self.agenda}/api/agenda/now" + (f"?zone={quote(zone)}" if zone else "")
+        body = await self._get(url, host, cookie, client_ip)
         return body if isinstance(body, dict) else None
 
     async def announcements(

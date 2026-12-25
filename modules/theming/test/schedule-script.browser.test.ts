@@ -16,11 +16,11 @@ import { launch } from "./chromium.js";
 const browser = await launch();
 const NOTIFY = new URL("../../notify/", import.meta.url);
 const fixture = (name: string) => readFile(new URL(`tests/fixtures/${name}.html`, NOTIFY), "utf8");
-const SCRIPT = await readFile(new URL("src/lanstage_notify/static/schedule.js", NOTIFY), "utf8");
+const SCRIPT = await readFile(new URL("src/lanstage_notify/static/live.js", NOTIFY), "utf8");
 const ITEM = await fixture("schedule-item");
 const LIST = await fixture("schedule-list");
 const doc = (main: string) =>
-  `<!doctype html><html lang="en"><head><title>Schedule</title></head><body>${main}<script src="/notify/static/schedule.js" defer></script></body></html>`; // prettier-ignore
+  `<!doctype html><html lang="en"><head><title>Schedule</title></head><body>${main}<script src="/notify/static/live.js" defer></script></body></html>`; // prettier-ignore
 
 /** The schedule's paths as Notify answers them; the star's post redirects to its `back`. */
 function serve(posts: string[]): Promise<{ origin: string; close: () => void }> {
@@ -43,7 +43,7 @@ function serve(posts: string[]): Promise<{ origin: string; close: () => void }> 
       });
       return;
     }
-    if (url.pathname === "/notify/static/schedule.js") {
+    if (url.pathname === "/notify/static/live.js") {
       res.writeHead(200, { "content-type": "text/javascript" });
       res.end(SCRIPT);
     } else if (url.pathname === "/notify/schedule/it_semis") {

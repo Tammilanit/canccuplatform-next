@@ -148,6 +148,16 @@ async def active(conn: Any, now: datetime) -> bool:
     return found
 
 
+async def until(conn: Any, now: datetime) -> datetime | None:
+    """When the quiet hours running now end (the latest end of those running), or None."""
+    found: datetime | None = await conn.fetchval(
+        "SELECT max(ends_at) FROM notify_quiet_hours WHERE status = 'scheduled'"
+        " AND visibility IN ('public', 'attendees') AND starts_at <= $1 AND ends_at > $1",
+        now,
+    )
+    return found
+
+
 async def upcoming(conn: Any, now: datetime) -> tuple[datetime, datetime] | None:
     """The quiet hours running now, else the next: what the bell page's line and the alerts
     question promise (#1558, U6 A)."""

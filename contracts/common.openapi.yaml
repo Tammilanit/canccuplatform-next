@@ -182,6 +182,30 @@ components:
         agenda_item_ids: {type: array, items: {type: string}}
         art_urls: {type: array, items: {type: string}}
         override_ids: {type: array, items: {type: string}, description: Moments' overrides of the run's moments.}
+    SummaryCard:
+      type: object
+      description: |
+        One of the caller's own things for the hub's For you (contracts/README.md, Your own things: me/summary;
+        additive, #1557).
+      required: [key, at, title, text, url]
+      properties:
+        key: {type: string, description: "The card's id within its module, as `order:<id>`."}
+        at:
+          type: [string, "null"]
+          format: date-time
+          description: The time that matters to it, by which the hub orders every module's cards.
+        title: {type: string, description: 'A few words, as "Your pizza".'}
+        text: {type: string, description: "One line, naming nobody but the caller and the people the thing is shared with, by their public names (nicks and team names, decision 0034)."}
+        url: {type: [string, "null"], description: "A path on the event's hostname that opens it."}
+    MeSummary:
+      type: object
+      description: "`GET /api/<module>/me/summary` (contracts/README.md, Your own things: me/summary)."
+      required: [cards]
+      properties:
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/SummaryCard"
     TestCounts:
       type: object
       description: Rows or keys by table or kind; only those not zero. Empty is clean.

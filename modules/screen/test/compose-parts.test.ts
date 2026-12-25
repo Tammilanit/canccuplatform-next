@@ -167,7 +167,7 @@ describe("hub_qr", () => {
     expect(shape(build({ hubQr: "always" }))).toEqual(shape(regions));
     const qr = regions.find((r) => r.id === "venue_rail-2");
     expect(qr?.order).toEqual([0]);
-    expect(qr?.widgets[0]?.view).toMatchObject({ url: "https://demo.example/notify/" });
+    expect(qr?.widgets[0]?.view).toMatchObject({ url: "https://demo.example/" });
   });
 
   it("keeps the hub QR in the venue rail's rotation with `rotate`", () => {

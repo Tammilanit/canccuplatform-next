@@ -85,8 +85,9 @@ describe.skipIf(!DATABASE_URL)("the surges on now, for the screens", () => {
     expect((await live()).json<Live>().surges).toEqual([]);
   });
 
-  it("is Screen's alone; the bot and Screen read the event's entries", async () => {
+  it("is Screen's and Notify's (Now's hot game, #1557); the bot and Screen read the entries", async () => {
     expect((await live("bot")).statusCode).toBe(403);
+    expect((await live("notify")).statusCode).toBe(200);
     const entries = (module: string) =>
       w.app.inject({ url: "/internal/games/catalogue?tenant_id=demo", headers: as(module) });
     expect((await entries("screen")).statusCode).toBe(200);

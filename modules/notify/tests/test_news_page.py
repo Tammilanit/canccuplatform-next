@@ -253,7 +253,11 @@ async def test_the_fixtures_are_the_pages_as_drawn(env: Env, name: str) -> None:
     if name == "alerts-ask.html":
         async with env.client() as c:
             r = await c.get("/")
-        found = re.search(r'<section class="lanstage-alerts.*?</dialog>', r.text, re.S)
+        # Now draws its boxes between the card and the question (#1557): the look is the two.
+        card = re.search(r'<section class="lanstage-alerts.*?</section>', r.text, re.S)
+        ask = re.search(r'<dialog class="lanstage-alerts-sheet.*?</dialog>', r.text, re.S)
+        assert card is not None and ask is not None
+        found = re.fullmatch(r".*", card.group(0) + ask.group(0), re.S)
     else:
         headers = {**member, **bearer(sub["subscription_token"])} if "member" in name else {}
         r = await page(env, headers)

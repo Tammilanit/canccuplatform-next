@@ -67,10 +67,12 @@ class Hub(Protocol):
     """The person's view of the venue's Wi-Fi, of what is on now and of the live announcements
     (hub.HubReader)."""
 
-    async def venue_wifi(self, host: str, cookie: str | None) -> list[dict[str, Any]]: ...
+    async def venue_wifi(
+        self, host: str, cookie: str | None, client_ip: str | None = None
+    ) -> list[dict[str, Any]]: ...
 
     async def agenda_now(
-        self, host: str, cookie: str | None, client_ip: str | None = None
+        self, host: str, cookie: str | None, client_ip: str | None = None, zone: str | None = None
     ) -> dict[str, Any] | None: ...
 
     async def announcements(
@@ -84,6 +86,22 @@ class Hub(Protocol):
     ) -> dict[str, Any]: ...
 
     async def tournament_play(self, host: str, cookie: str | None) -> dict[str, Any]: ...
+
+
+class NowSources(Protocol):
+    """Now's other reads (now_sources.NowReader); None from one: that module did not answer."""
+
+    async def screen_now(
+        self, host: str, cookie: str | None, client_ip: str | None, zone: str | None
+    ) -> dict[str, Any] | None: ...
+
+    async def pizza_orders(
+        self, host: str, cookie: str | None, client_ip: str | None
+    ) -> list[dict[str, Any]] | None: ...
+
+    async def summary(self, module: str, host: str, cookie: str) -> list[dict[str, Any]] | None: ...
+
+    async def hot_game(self, tenant_id: str) -> dict[str, Any] | None: ...
 
 
 class Crew(Protocol):
@@ -112,6 +130,8 @@ class Deps:
     users: Users
     hub: Hub | None = None
     """None leaves the check-in's done page without its Wi-Fi and "Now" rows."""
+    now_sources: NowSources | None = None
+    """None leaves Now with only the agenda's, Moments' and the venue's boxes."""
     crew: Crew | None = None
     """Admin's list of role holders, for the crew test (crew_test.py); None answers 503."""
     now: Callable[[], datetime] = field(default=utc_now)

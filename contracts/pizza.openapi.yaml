@@ -113,6 +113,8 @@ paths:
     $ref: "pizza/menus.openapi.yaml#/~1api~1pizza~1export.csv"
   /api/pizza/me/orders:
     $ref: "pizza/menus.openapi.yaml#/~1api~1pizza~1me~1orders"
+  /api/pizza/me/summary:
+    $ref: "pizza/menus.openapi.yaml#/~1api~1pizza~1me~1summary"
   /api/pizza/me/export:
     $ref: "pizza/menus.openapi.yaml#/~1api~1pizza~1me~1export"
   /api/pizza/me:

@@ -630,6 +630,26 @@ paths:
           description: Deleted.
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /api/notify/me/summary:
+    get:
+      tags: [me]
+      operationId: mySummary
+      summary: The caller's followed run-of-show items for the hub's For you
+      description: |
+        Additive (#1557). The caller's followed items of the `schedule` topic that are on now or still to come, at
+        most three, by their start, as cards (contracts/README.md, Your own things: me/summary; contracts/notify.md,
+        The hub), read from the agenda as the caller reads it. Members only.
+      responses:
+        "200":
+          description: The cards.
+          content:
+            application/json:
+              schema:
+                $ref: "common.openapi.yaml#/components/schemas/MeSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /api/notify/me/follows:
     get:
       tags: [me]
@@ -861,7 +881,7 @@ components:
             $ref: "common.openapi.yaml#/components/schemas/Error"
     Forbidden:
       description: |
-        `missing_right`; `not_a_member` (check-in by someone not a member of the event); or
+        `missing_right`; `not_a_member` (check-in or the summary by someone not a member of the event); or
         `info_pages_closed` (the event's info-page mode does not let this request in).
       content:
         application/json:

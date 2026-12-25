@@ -188,6 +188,8 @@ async def test_the_hub_reader_reads_as_the_person_and_never_fails_the_page() -> 
     assert "x-forwarded-for" not in seen[1].headers
     await reader.agenda_now(HOST, None, "192.0.2.10")
     assert seen[2].headers["x-forwarded-for"] == "192.0.2.10"
+    await reader.venue_wifi(HOST, None, "192.0.2.11")
+    assert seen[3].headers["x-forwarded-for"] == "192.0.2.11"
     assert seen[0].headers["cookie"] == "lanstage_session=s"
 
 
@@ -205,13 +207,15 @@ async def test_done_reads_the_wifi_and_what_is_on_now_at_once(env: Env) -> None:
     started = {"wifi": asyncio.Event(), "now": asyncio.Event()}
     wifi, now = env.hub.venue_wifi, env.hub.agenda_now
 
-    async def venue_wifi(host: str, cookie: str | None) -> list[dict[str, Any]]:
+    async def venue_wifi(
+        host: str, cookie: str | None, client_ip: str | None = None
+    ) -> list[dict[str, Any]]:
         started["wifi"].set()
         await asyncio.wait_for(started["now"].wait(), 1)
         return await wifi(host, cookie)
 
     async def agenda_now(
-        host: str, cookie: str | None, client_ip: str | None = None
+        host: str, cookie: str | None, client_ip: str | None = None, zone: str | None = None
     ) -> dict[str, Any] | None:
         started["now"].set()
         await asyncio.wait_for(started["wifi"].wait(), 1)

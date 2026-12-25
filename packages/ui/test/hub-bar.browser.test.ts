@@ -16,10 +16,10 @@ const PHONE = { width: 390, height: 844 };
 const DESK = { width: 1280, height: 800 };
 
 /** A hub page with the bar and `rows` rows of content, the last one `#last`. */
-function doc(rows: number, name = "Demo Event", head = ""): string {
+function doc(rows: number, name = "Demo Event", head = "", current = "food"): string {
   const bar = hubBar({
     event: { name },
-    current: "food",
+    current,
     flags: {},
     session: { rights: new Set(["agenda.crew.read"]) },
     signIn: "/admin/sign-in",
@@ -75,6 +75,25 @@ describe.skipIf(browser === undefined)("the hub's menu in Chromium", { timeout: 
         expect(await shown(page, `.lanstage-hubmore [data-hub="${id}"]`), id).toBe(true);
       await page.keyboard.press("Escape");
       expect(await shown(page, ".lanstage-hubmore")).toBe(false);
+    } finally {
+      await page.close();
+    }
+  });
+
+  // #1557 (more-390): while the sheet is open on a phone, More is the marked entry, not the page's.
+  it("marks More, not the page's own entry, while its sheet is open on a phone", async () => {
+    const page = await open(PHONE, doc(3, "Demo Event", "", "now"));
+    const ink = (id: string) => page.locator(`.lanstage-hubbar [data-hub="${id}"]`).evaluate((e) => getComputedStyle(e).color); // prettier-ignore
+    try {
+      const [marked, plain] = [await ink("now"), await ink("schedule")];
+      expect(marked).not.toBe(plain);
+      expect(await ink("more")).toBe(plain);
+      await page.focus('.lanstage-hubbar [data-hub="more"]');
+      await page.keyboard.press("Enter");
+      expect(await ink("more")).toBe(marked);
+      expect(await ink("now")).toBe(plain);
+      await page.keyboard.press("Escape");
+      expect(await ink("now")).toBe(marked);
     } finally {
       await page.close();
     }

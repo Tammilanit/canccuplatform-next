@@ -37,6 +37,7 @@ from .crew_test import CrewReader
 from .db import Db
 from .deps import Deps
 from .hub import HubReader
+from .now_sources import NowReader
 from .push import Pusher
 from .webpush import Vapid
 
@@ -187,6 +188,14 @@ async def serve() -> None:
             httpx.AsyncClient(timeout=2.0),
             os.environ.get("LANSTAGE_MOMENTS_URL", "http://moments:8080"),
             os.environ.get("LANSTAGE_TOURNAMENT_URL", "http://tournament:8080"),
+        ),
+        now_sources=NowReader(
+            httpx.AsyncClient(timeout=2.0),
+            identity,
+            {
+                m: os.environ.get(f"LANSTAGE_{m.upper()}_URL", f"http://{m}:8080")
+                for m in ("screen", "pizza", "tournament", "games")
+            },
         ),
         users=UsersReader(os.environ["LANSTAGE_TENANTS_URL"], identity),
         crew=CrewReader(config.admin_url, identity),

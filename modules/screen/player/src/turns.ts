@@ -120,13 +120,17 @@ function showsQr(c: Choice | undefined): boolean {
   return code(c.view.qr) || code(c.view.join);
 }
 
-/** The hub QR: a `qr` whose code leads to the hub's /notify/ (contracts/screen.md). */
+/**
+ * The hub QR: a `qr` whose view is marked `hub` (contracts/screen.md, Header and hub QR). A state
+ * composed before the mark had the hub's /notify/ as its url, and a player newer than its screen's
+ * last state still reads it so until the next state comes.
+ */
 function isHubQr(w: WidgetState | undefined): boolean {
-  const url = w?.view.url;
+  if (w?.widget !== "qr") return false;
+  const url = w.view.url;
   return (
-    w?.widget === "qr" &&
-    typeof url === "string" &&
-    new URL(url, "http://x").pathname === "/notify/"
+    w.view.hub === true ||
+    (typeof url === "string" && new URL(url, "http://x").pathname === "/notify/")
   );
 }
 

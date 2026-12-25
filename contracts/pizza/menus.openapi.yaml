@@ -335,6 +335,25 @@
                     $ref: "../pizza.openapi.yaml#/components/schemas/Order"
       "401":
         $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
+/api/pizza/me/summary:
+  get:
+    tags: [me]
+    operationId: mySummary
+    summary: The caller's own pizza for the hub's For you
+    description: |
+      Additive (#1557). The caller's orders that are not over, as cards (contracts/README.md, Your own things:
+      me/summary; contracts/pizza.md, Reading).
+    security:
+      - session: []
+    responses:
+      "200":
+        description: The cards, newest order first.
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/MeSummary"
+      "401":
+        $ref: "../common.openapi.yaml#/components/responses/Unauthorized"
 /api/pizza/me/export:
   get:
     tags: [me]

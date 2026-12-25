@@ -4,15 +4,20 @@ only reads who is signed in and the event's flags for it."""
 
 from __future__ import annotations
 
+import gzip
 import os
 from pathlib import Path
 from urllib.parse import quote
 
 from lanstage_kit import AdminUnavailable, ui
 from lanstage_kit.rights import Session
+from lanstage_kit.web_security import event_page_csp, new_nonce
 from starlette.requests import Request
+from starlette.responses import Response
 
 from .access import session_of, tenant_of
+
+GZIP_FROM = 1400  # bytes: below one packet, compressing saves nothing on the wire (O1)
 
 SIGN_IN = "/admin/sign-in"
 # As web.UI_CSS: the image copies the file and names it; elsewhere packages/ui sits beside this
@@ -39,9 +44,10 @@ def hub_bar(
     back: str,
     session: Session | None,
     event: ui.EventInfo | None,
+    states: dict[str, str] | None = None,
 ) -> str:
     """The menu for this page: `current` its entry, `back` its path as the browser has it, where
-    Sign in comes back to."""
+    Sign in comes back to; `states` Now's words beside More's entries."""
     return ui.hub_bar(
         event_name=event.name if event is not None else None,
         current=current,
@@ -49,4 +55,25 @@ def hub_bar(
         viewer=session,
         sign_in=f"{SIGN_IN}?next={quote(back, safe='')}",
         spec=ui.hub_spec(HUB_BAR),
+        states=states,
     )
+
+
+def respond(request: Request, html: str, status: int, tag: str | None) -> Response:
+    """The page, or 304 when the browser holds this very answer; gzipped when it may be."""
+    headers = {
+        # The person's own stars and what runs now: revalidated each time, never shared.
+        "cache-control": "private, no-cache",
+        "vary": "cookie, accept-encoding",
+    }
+    if tag is not None:
+        headers["etag"] = tag
+        if request.headers.get("if-none-match") == tag:
+            return Response(status_code=304, headers=headers)
+    body = html.encode()
+    if len(body) >= GZIP_FROM and "gzip" in request.headers.get("accept-encoding", ""):
+        body = gzip.compress(body, 6)
+        headers["content-encoding"] = "gzip"
+    host = (request.url.hostname or "").lower()
+    headers["content-security-policy"] = event_page_csp(new_nonce(), host, page="sign_in")
+    return Response(body, status_code=status, media_type="text/html", headers=headers)

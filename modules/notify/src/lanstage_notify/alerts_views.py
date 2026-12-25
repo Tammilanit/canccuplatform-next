@@ -28,10 +28,17 @@ def card(
     """The card and the question it opens. `quiet`: the event has quiet hours, so the question
     can promise quiet at night. `event_name` and `topics` (each topic's words on the bell page)
     are what the worker shows when a push's details cannot load (E6 A): alerts.js keeps them."""
-    night = ", and quiet at night" if quiet else ""
+    return box(where, event_name=event_name, signed_in=signed_in, topics=topics) + sheet(
+        event_name=event_name, cap=cap, quiet=quiet
+    )
+
+
+def box(where: Where, *, event_name: str, signed_in: bool, topics: dict[str, str]) -> str:
+    """The card alone: Now draws it among its boxes and its question outside them (#1557), where
+    live.js's redraw cannot close the question while it is open."""
     title = "Know when plans change" if where == "now" else "Alerts on this device"
     line = "Delays and crew messages, on this phone" if where == "now" else "Off on this device"
-    head = (
+    return (
         f'<section class="lanstage-alerts lanstage-alerts--{where}" data-alerts="{where}"'
         f' data-signed-in="{"1" if signed_in else "0"}" data-event="{esc(event_name)}"'
         f' data-topics="{esc(json.dumps(topics, separators=(",", ":")))}" hidden>'
@@ -45,7 +52,12 @@ def card(
         '<button class="lanstage-alerts__later" type="button" data-alerts-later hidden>'
         "Not now</button></section>"
     )
-    sheet = (
+
+
+def sheet(*, event_name: str, cap: int, quiet: bool) -> str:
+    """Our own question, which the card opens."""
+    night = ", and quiet at night" if quiet else ""
+    return (
         '<dialog class="lanstage-alerts-sheet" data-alerts-sheet'
         ' aria-labelledby="lanstage-alerts-ask">'
         f'<h2 class="lanstage-alerts-sheet__title" id="lanstage-alerts-ask">'
@@ -57,4 +69,3 @@ def card(
         '<button class="lanstage-button lanstage-button--secondary" type="button"'
         " data-alerts-no>Not now</button></dialog>"
     )
-    return head + sheet
