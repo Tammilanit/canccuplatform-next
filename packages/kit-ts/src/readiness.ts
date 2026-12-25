@@ -35,7 +35,7 @@ export function readinessBody(checks: readonly ReadinessCheck[]): { checks: Read
 }
 
 /** Only admin reads readiness: the sentences name the event's gaps to its organisers. */
-export function onlyAdminReadiness(service: string | undefined): void {
+export function onlyAdminReadiness(service: string | null | undefined): void {
   if (service !== "admin")
     throw new ServiceForbidden(`module ${service ?? "none"} may not read readiness`);
 }

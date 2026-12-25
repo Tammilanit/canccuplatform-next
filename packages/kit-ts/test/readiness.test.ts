@@ -36,5 +36,8 @@ describe("readiness (contracts/admin.md, Before the doors open)", () => {
     expect(() => {
       onlyAdminReadiness(undefined);
     }).toThrow(ServiceForbidden);
+    expect(() => {
+      onlyAdminReadiness(null);
+    }).toThrow(ServiceForbidden);
   });
 });
