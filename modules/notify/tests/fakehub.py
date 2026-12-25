@@ -3,6 +3,7 @@ read as the person from other modules (hub.HubReader, now_sources.NowReader)."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -65,6 +66,8 @@ class FakeHub:
         self.asked_now.append((host, cookie))
         self.now_ips.append(client_ip)
         self.now_zones.append(zone)
+        if zone is not None and not re.fullmatch(r"[a-z0-9_]{1,32}", zone):
+            return None  # the agenda's 400 for a zone key it does not take, read as no answer
         return self.now
 
     async def announcements(
