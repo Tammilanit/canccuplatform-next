@@ -208,6 +208,7 @@ async def test_going_live_with_three_left_asks_and_names_them(
 ) -> None:
     owner = await draft_owner(world, caplog)
     three_left(world)
+    await give_the_member_a_role(world)  # admin's own check ready: three things left
     browser = world.browser(owner)
     page = await browser.get("/admin/")
     assert 'action="/admin/go-live"' in page.text
@@ -215,10 +216,10 @@ async def test_going_live_with_three_left_asks_and_names_them(
     assert r.status_code == 303 and r.headers["location"] == "/admin/?go-live=ask"
     assert world.tenants.status == "draft"
     question = (await browser.get("/admin/?go-live=ask")).text
-    assert "Go live with 4 things left?" in question
+    assert "Go live with 3 things left?" in question
     for text in ("Discord is not ready", "Screens is not ready", "End times is not ready"):
         assert text in question
-    assert "Nobody but the owner has a role" in question
+    assert "Nobody but the owner has a role" not in question
     assert page_problems(question) == []
     r = await browser.post("/admin/go-live", data={"anyway": "1"}, headers=ORIGIN)
     assert r.status_code == 303 and r.headers["location"] == "/admin/"
@@ -248,3 +249,23 @@ def test_the_folded_row_names_six_and_counts_the_rest() -> None:
     assert "9 things are ready" in html
     assert "Screens, run of show, theme, Wi-Fi, crew, food menu and three more" in html
     assert html.count("<li>") == 9  # every name once the row opens
+
+
+async def test_the_crew_desk_shows_the_list_while_a_draft(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    owner, _ = await owner_and_member(world, caplog)
+    three_left(world)
+    world.event["status"] = "draft"
+    desk = (await world.browser(owner).get("/admin/desk")).text.split("<main")[1]
+    assert "Before the doors open" in desk and 'data-check="bot.discord"' in desk
+    assert "Go live" not in desk  # going live is the control center's
+
+
+async def test_the_crew_desk_of_a_live_event_has_no_list(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    owner, _ = await owner_and_member(world, caplog)
+    three_left(world)
+    desk = (await world.browser(owner).get("/admin/desk")).text
+    assert "Before the doors open" not in desk and asked(world) == set()
