@@ -154,7 +154,7 @@ const QHD = [2560, 1440];
  * plan-vs-build header at 2K too.
  */
 const HEADER_WIDE = [["pulse-chart-hero", QHD, "pulse"], ["header-chips-dashboard", QHD, "dashboard"]]; // prettier-ignore
-/** The graphs' Dashboard at 2K and the solo final's winner on a portrait screen (#1585). */
+/** The graphs' Dashboard at 2K and the solo final's winner on a portrait screen, the book's (#1585). */
 const CLEANUP_WIDE = [["dashboard-graphs", QHD, "dashboard"], [FINAL_WINNER_VIEW, HD[1], "pulse"]]; // prettier-ignore
 /**
  * The views at 2K: the header's (HEADER_WIDE), and the tournament's lobby and live bracket in
@@ -300,7 +300,9 @@ export function chosen({
     sizeOf(n) === "1920x1080" ||
     (book && (sizeOf(n) === "1080x1920" || BOOK_4K.includes(attemptOf(n))));
   const keep = (n) => {
-    if (WIDE.has(n)) return themes.includes(themeOf(n)) || shots !== null;
+    // A portrait one only in the book: a pull request, the queue and the nightly run take no portrait.
+    if (WIDE.has(n))
+      return (themes.includes(themeOf(n)) || shots !== null) && (book || sizeOf(n) !== "1080x1920");
     if (PVB.has(n)) return themes.includes(PVB_THEME) || shots !== null || themes.includes("default"); // prettier-ignore
     return themes.includes(themeOf(n)) && sized(n) && (strips || !isStrip(n));
   };
