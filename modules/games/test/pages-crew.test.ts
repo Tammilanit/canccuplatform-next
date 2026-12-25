@@ -7,6 +7,7 @@ import type pg from "pg";
 import type { Event } from "@lanstage/kit";
 import { withTenant } from "@lanstage/kit";
 import { handlePlatformEvent, handleTenantEvent } from "../src/consumer.js";
+import { gameArt } from "../src/pages/pictures.js";
 import {
   ARENA,
   BLOCKS,
@@ -157,6 +158,17 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
       expect(r.body).not.toContain(" playing</span>");
       expect(r.body).toContain('<span class="gms-wide">Ignored </span>by crew');
       expect(text(r)).toContain("Block Builders 4 now");
+    });
+
+    it("shows a game with no art in its generated art in every list, never a letter tile (#1590)", async () => {
+      await setFeatured([RACING]);
+      await w.counted("demo", [{ application_id: "100000000000000003", name: "Block Builders" }]);
+      w.played.set("demo", new Map([[BLOCKS, 900]]));
+      expect((await w.call("admin", "PUT", `/api/games/catalogue/${ARENA}/ignored`)).statusCode).toBe(200); // prettier-ignore
+      const body = (await open(w, "admin", "/crew")).body;
+      for (const name of ["Racing League", "Block Builders", "Tactical Arena"])
+        expect(body, name).toContain(`<img class="gms-icon" src="${gameArt(name)}"`);
+      expect(body).not.toContain("gms-icon--none");
     });
 
     it("ranks Most played here by player-time, a main game marked", async () => {
