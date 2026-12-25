@@ -86,15 +86,19 @@ export function markWide(root: ParentNode): void {
 /**
  * Whether one line's text runs past its box's content edge by any amount. scrollWidth rounds to
  * whole px, so a text 0.4 px too wide reads as fitting while `text-overflow: ellipsis` already
- * draws "…" (#1585). Its text's drawn width against the box's, both scaled alike.
+ * draws "…" (#1585). The text's drawn edges against the content box's, both scaled alike: not its
+ * width, which leaves out what stands beside it (a theme's `::before` mark and a flex gap).
  */
 export function textCut(el: HTMLElement): boolean {
   if (el.offsetWidth === 0) return false;
   const range = el.ownerDocument.createRange();
   range.selectNodeContents(el);
   const box = el.getBoundingClientRect();
+  const text = range.getBoundingClientRect();
   const cs = getComputedStyle(el);
-  const pad =
-    (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) * (box.width / el.offsetWidth);
-  return range.getBoundingClientRect().width > box.width - pad + 0.01;
+  const scale = box.width / el.offsetWidth;
+  return (
+    text.left < box.left + parseFloat(cs.paddingLeft) * scale - 0.01 ||
+    text.right > box.right - parseFloat(cs.paddingRight) * scale + 0.01
+  );
 }

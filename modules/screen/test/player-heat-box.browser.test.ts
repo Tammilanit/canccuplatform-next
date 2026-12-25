@@ -71,9 +71,12 @@ const titleOf = (page: Page) =>
     range.selectNodeContents(t);
     const cs = getComputedStyle(t);
     const box = t.getBoundingClientRect();
+    const text = range.getBoundingClientRect();
     return {
-      text: range.getBoundingClientRect().width,
+      text: text.width,
       room: box.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+      right: text.right,
+      roomRight: box.right - parseFloat(cs.paddingRight),
     };
   });
 
@@ -84,5 +87,15 @@ describe.skipIf(browser === undefined)("hour by day's heading", { timeout: 60_00
     const css = `${TITLE}{max-width:${String(natural.text - 0.4)}px}`;
     const got = await inBox("Dashboard box", { entry: HEAT }, titleOf, css);
     expect(got.text).toBeLessThanOrEqual(got.room + 0.01);
+  });
+
+  it("a heading whose mark and gap take its room steps or wraps, never clipped", async () => {
+    // Level Up's heading (its base.css): a flex row with a mark before the text, which the text's
+    // own width leaves out. Its box as wide as its text: the mark and gap overflow it by about an em.
+    const mark = `${TITLE}{display:flex;gap:0.55em}${TITLE}::before{content:"";flex:none;width:0.55em;height:0.55em}`; // prettier-ignore
+    const natural = await inBox("Dashboard box", { entry: HEAT }, titleOf);
+    const css = `${mark}${TITLE}{max-width:${String(natural.text + 2)}px}`;
+    const got = await inBox("Dashboard box", { entry: HEAT }, titleOf, css);
+    expect(got.right).toBeLessThanOrEqual(got.roomRight + 0.01);
   });
 });
