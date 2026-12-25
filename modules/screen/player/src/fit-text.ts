@@ -117,7 +117,7 @@ const IN_BOX =
 
 /**
  * The Hero layout's one-row rail (#1587): no ticker runs beside it, so its card is one line of its
- * own (announce-box.css), cut with "…" as the ticker's is, never clamped to its title.
+ * own (announce-strip.css), cut with "…" as the ticker's is, never clamped to its title.
  */
 const STRIP =
   '.lanstage-layout--hero > .lanstage-region[data-role="rail"] > .lanstage-widget--announcement';
