@@ -1,8 +1,9 @@
-"""The readiness shape every module answers admin with (contracts/admin.md, Before the doors open)."""
+"""The readiness shape every module answers admin with (contracts/admin.md, #1599)."""
 
 from __future__ import annotations
 
 import pytest
+
 from lanstage_kit import ServiceForbidden
 from lanstage_kit.readiness import Fix, ReadinessCheck, only_admin, parse_readiness, readiness_body
 
