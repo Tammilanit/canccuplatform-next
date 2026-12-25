@@ -22,6 +22,8 @@ import { crewOk } from "./matches-client.js";
 import type { AsPerson } from "./matches-client.js";
 import { matchCtx } from "./scoring.js";
 import type { ScreenRow } from "./scoring.js";
+import type { SessionRow } from "./types.js";
+import { sessionName } from "./views.js";
 
 const stepKey = (screen: string, step: string): string =>
   createHash("sha256").update(`${screen}/${step}`).digest("base64url").slice(0, 43);
@@ -167,4 +169,29 @@ export async function retryOwnScreens(deps: AppDeps, who: AsPerson, userId: stri
       deps.log.warn({ err, screen: id }, "retrying a score screen's registration failed");
     }
   }
+}
+
+/** A score screen the viewer sent that never reached matches: its session and when it was sent. */
+export interface NotSent {
+  session: string;
+  sent_at: Date;
+}
+
+/**
+ * The viewer's `failed` screens (file-drops.ts) not told yet, marked told in the same statement:
+ * the page that shows them is the uploader's next one, and the next after it says nothing.
+ */
+export async function tellNotSent(deps: AppDeps, userId: string): Promise<NotSent[]> {
+  const { rows } = await deps.db.tenant((c) =>
+    c.query(
+      `UPDATE tournament_screens r SET told_at = $2 FROM tournament_sessions s
+       WHERE r.state = 'failed' AND r.told_at IS NULL AND r.uploaded_by_user_id = $1
+         AND s.tenant_id = r.tenant_id AND s.id = r.session_id
+       RETURNING s.game_name, s.label, r.created_at AS sent_at`,
+      [userId, deps.now()],
+    ),
+  );
+  return (rows as unknown as (Pick<SessionRow, "game_name" | "label"> & { sent_at: Date })[])
+    .map((r) => ({ session: sessionName(r), sent_at: r.sent_at }))
+    .sort((a, b) => +a.sent_at - +b.sent_at);
 }

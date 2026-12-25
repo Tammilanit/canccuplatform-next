@@ -110,9 +110,10 @@ export async function matchCtx(
   return { l, run, m, matchId, kind };
 }
 
+/** The match's screens; a `failed` one (never sent, its file gone) is its uploader's notice only. */
 export async function screensOf(c: SqlClient, matchId: string): Promise<ScreenRow[]> {
   const { rows } = await c.query(
-    `SELECT * FROM tournament_screens WHERE match_id = $1 ORDER BY created_at, id`,
+    `SELECT * FROM tournament_screens WHERE match_id = $1 AND state <> 'failed' ORDER BY created_at, id`,
     [matchId],
   );
   return rows as unknown as ScreenRow[];

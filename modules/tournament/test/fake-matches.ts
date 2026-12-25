@@ -42,6 +42,9 @@ export class FakeMatches implements MatchesClient {
   /** The answer the next crew call gets, else 200 with the run. */
   crewAnswer: CrewAnswer | null = null;
   down = false;
+  /** After a `lost` Score ready, the next n run reads fail too, as a matches blip would. */
+  readFailsAfterLost = 0;
+  private runReadFails = 0;
   /** Roster snapshots by run, as `GET …/rosters` answers them. */
   rosters = new Map<string, Record<string, unknown>[]>();
   /** Score screenshots, their decisions and faults (fake-screenshots.ts). */
@@ -158,6 +161,10 @@ export class FakeMatches implements MatchesClient {
   run(_t: string, id: string): Promise<RunView> {
     return Promise.resolve().then(() => {
       this.check();
+      if (this.runReadFails > 0) {
+        this.runReadFails -= 1;
+        throw matchesUnavailable("blip");
+      }
       return structuredClone(this.must(id));
     });
   }
@@ -254,6 +261,7 @@ export class FakeMatches implements MatchesClient {
       return { status: 409, body: { error: { code: "not_ready", message: "Not yet." } } };
     const answer = async (done: Promise<void>) => {
       await done;
+      if (fault === "lost") this.runReadFails = this.readFailsAfterLost;
       return fault === "lost"
         ? { status: 502, body: { error: { code: "matches_unavailable", message: "Lost." } } }
         : ok();

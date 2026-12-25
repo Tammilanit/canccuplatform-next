@@ -7,6 +7,7 @@
  */
 import { attrs, html, notice } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
+import { INTEGRATIONS_WRITE } from "../policy.js";
 import { PROVIDER } from "../reader.js";
 import {
   DEFAULT_SETTINGS,
@@ -216,13 +217,20 @@ function fields(c: PageCtx, v: Values) {
 
 /**
  * The form. `write`: the person may save (`settingsWrite`); without it the fields are read
- * only and there is no save bar. `reader`: the AI reader's fields, once an admin set its key.
+ * only and there is no save bar. `reader`: the AI reader's fields, once an admin set its key,
+ * with a link to Integrations for those who may change the key (`pizza.reader.stopped` opens this
+ * page for all food crew, #1586).
  */
 export function settingsForm(
   c: PageCtx,
   s: { values: Values; version: number; reader: boolean; write: boolean; error?: string },
 ): Html {
   const f = fields(c, { ...DEFAULT_SETTINGS, ...s.values });
+  const keyLink = c.session.rights.has(INTEGRATIONS_WRITE)
+    ? html`<p class="lanstage-field__hint">
+        <a href="${PREFIX}integrations">${c.t("settings.reader_key_link")}</a>
+      </p>`
+    : "";
   return html`${flash(s.error)}
     <form method="post" action="${PREFIX}crew/settings" class="lanstage-settings">
       ${formKey()}<input type="hidden" name="settings_version" value="${s.version}" />
@@ -230,7 +238,7 @@ export function settingsForm(
         ${section(c, "settings.ordering", "settings.ordering_desc", f.ordering)}
         ${section(c, "settings.settling", "settings.settling_desc", f.settling)}
         ${section(c, "settings.times", "settings.times_desc", f.times)}
-        ${s.reader ? section(c, "settings.reader", "settings.reader_desc", f.reader) : ""}
+        ${s.reader ? section(c, "settings.reader", "settings.reader_desc", html`${f.reader}${keyLink}`) : ""}
       </fieldset>
       ${
         s.write

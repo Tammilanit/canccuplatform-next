@@ -4,8 +4,9 @@
  * suggestions with their grounds and the live standings preview. Every control is a plain form
  * posting one operation to the page; nothing here counts until Score ready.
  */
-import { attrs, html } from "@lanstage/ui";
+import { attrs, html, notice } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
+import type { NotSent } from "../screen-register.js";
 import { PREFIX, form } from "./kit.js";
 
 export interface ScreenJson {
@@ -142,6 +143,25 @@ export function screensCard(base: string, sheet: SheetJson): Html {
       </button>
     </form>
   </section>`;
+}
+
+/** The viewer's score screens that never reached matches (#1586), on their next page only. */
+export function notSentNotice(list: NotSent[], zone: string): Html | "" {
+  if (list.length === 0) return "";
+  const at = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return notice({
+    kind: "warn",
+    title: "Not sent, send it again",
+    text: list.map(
+      (n) =>
+        html`Your score screen for ${n.session}, sent at ${at.format(n.sent_at)}, did not get
+        through. `,
+    ),
+  });
 }
 
 /** A player's screenshot from the hub: a draft until the game master adds it (D26 B). */
