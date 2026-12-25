@@ -10,6 +10,7 @@ import type { LogoDeps } from "./logo.js";
 import { visibleName } from "./logo.js";
 import type { ProfileSource } from "./profile.js";
 import { currentTheme } from "./theme.js";
+import type { ResolvedTheme } from "./theme.js";
 import { notFound } from "./http.js";
 
 /** About what a home screen shows under an icon before it cuts the name itself (L5 A). */
@@ -36,6 +37,36 @@ export function shortName(name: string): string {
         .join("")}…`;
 }
 
+/** The manifest for the event's name and current theme. */
+export function appManifest(eventName: string, theme: ResolvedTheme): Record<string, unknown> {
+  const name = eventName.trim() || "Event";
+  const icons = theme.icon_urls
+    ? [
+        { src: theme.icon_urls["192"], sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: theme.icon_urls["512"], sizes: "512x512", type: "image/png", purpose: "any" },
+        {
+          src: theme.icon_urls.maskable_512,
+          sizes: "512x512",
+          type: "image/png",
+          purpose: "maskable",
+        },
+      ]
+    : // The initials (or the logo) at one stable address: an SVG of any size makes the app
+      // installable until the theme has drawn its set.
+      [{ src: "/theming/logo", sizes: "any", type: "image/svg+xml" }];
+  return {
+    id: "/",
+    name,
+    short_name: shortName(name),
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
+    theme_color: theme.tokens.colors.surface,
+    background_color: theme.tokens.colors.background,
+    icons,
+  };
+}
+
 export interface AppManifestDeps {
   db: Db;
   profile: ProfileSource;
@@ -50,37 +81,10 @@ export function appManifestRoutes(app: FastifyInstance, deps: AppManifestDeps): 
     const named = await visibleName(deps, request);
     if (named === null) throw notFound();
     const theme = await currentTheme(deps.db, deps.profile);
-    const name = named.name.trim() || "Event";
-    const icons = theme.icon_urls
-      ? [
-          { src: theme.icon_urls["192"], sizes: "192x192", type: "image/png", purpose: "any" },
-          { src: theme.icon_urls["512"], sizes: "512x512", type: "image/png", purpose: "any" },
-          {
-            src: theme.icon_urls.maskable_512,
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "maskable",
-          },
-        ]
-      : // The initials (or the logo) at one stable address: an SVG of any size makes the app
-        // installable until the theme has drawn its set.
-        [{ src: "/theming/logo", sizes: "any", type: "image/svg+xml" }];
     return reply
       .header("content-type", "application/manifest+json; charset=utf-8")
       .header("cache-control", draft ? "private, no-cache" : "no-cache")
       .header("x-content-type-options", "nosniff")
-      .send(
-        JSON.stringify({
-          id: "/",
-          name,
-          short_name: shortName(name),
-          start_url: "/",
-          scope: "/",
-          display: "standalone",
-          theme_color: theme.tokens.colors.surface,
-          background_color: theme.tokens.colors.background,
-          icons,
-        }),
-      );
+      .send(JSON.stringify(appManifest(named.name, theme)));
   });
 }
