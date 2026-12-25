@@ -51,7 +51,7 @@ describe("the hub QR", () => {
       ["now_playing", "https://demo.example/games/"],
     ];
     for (const [type, url] of cases) {
-      const qr = viewOf(type, { qr: "auto" }, filled).qr as Record<string, unknown>; // prettier-ignore
+      const qr = viewOf(type, { qr: "auto" }, filled).qr as unknown as Record<string, unknown>; // prettier-ignore
       expect(qr, type).toMatchObject({ url });
       expect(qr.hub, type).toBeUndefined();
     }
