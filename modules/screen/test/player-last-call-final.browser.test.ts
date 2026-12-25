@@ -42,35 +42,44 @@ describe.skipIf(browser === undefined)("the last call's final stretch", { timeou
     it(`is full bleed, its names under the bar and its QR the frame's, in ${theme}`, async () => {
       if (browser === undefined || code === undefined) throw new Error("no browser");
       const state = withTourney("tourney-last-call-final")({ ...structuredClone(PULSE), time: new Date().toISOString() }); // prettier-ignore
-      const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), await css());
+      const page = await screenPage(
+        browser,
+        code,
+        [1920, 1080],
+        Date.parse(state.time),
+        await css(),
+      );
       try {
         await draw(page, state);
         // The stage's entrance over (tourney-motion.ts): its boxes at rest.
         await page.waitForTimeout(2500);
-        const got = await page.$eval(".lanstage-region--_full > .lanstage-widget--tournament", (w) => {
-          const rect = (s: string) => {
-            const el = w.querySelector(s);
-            if (el === null) throw new Error(`no ${s}`);
-            return el.getBoundingClientRect();
-          };
-          const box = w.getBoundingClientRect();
-          const style = getComputedStyle(w);
-          const u = parseFloat(style.getPropertyValue("--lanstage-u"));
-          const time = rect(".lanstage-widget__tw-when .lanstage-widget__tw-in > time");
-          const bar = rect(".lanstage-widget__tw-main > .lanstage-widget__drain");
-          const head = rect(".lanstage-widget__tw-everyone-head");
-          const card = rect(".lanstage-widget__tw-qr-card");
-          return {
-            u,
-            box: [box.left, box.top, box.right, box.bottom],
-            border: parseFloat(style.borderTopWidth),
-            gapUnderBar: (head.top - bar.bottom) / u,
-            card: card.width / u,
-            cardMiddle: (card.top + card.bottom) / 2,
-            timeTop: time.top,
-            headTop: head.top,
-          };
-        });
+        const got = await page.$eval(
+          ".lanstage-region--_full > .lanstage-widget--tournament",
+          (w) => {
+            const rect = (s: string) => {
+              const el = w.querySelector(s);
+              if (el === null) throw new Error(`no ${s}`);
+              return el.getBoundingClientRect();
+            };
+            const box = w.getBoundingClientRect();
+            const style = getComputedStyle(w);
+            const u = parseFloat(style.getPropertyValue("--lanstage-u"));
+            const time = rect(".lanstage-widget__tw-when .lanstage-widget__tw-in > time");
+            const bar = rect(".lanstage-widget__tw-main > .lanstage-widget__drain");
+            const head = rect(".lanstage-widget__tw-everyone-head");
+            const card = rect(".lanstage-widget__tw-qr-card");
+            return {
+              u,
+              box: [box.left, box.top, box.right, box.bottom],
+              border: parseFloat(style.borderTopWidth),
+              gapUnderBar: (head.top - bar.bottom) / u,
+              card: card.width / u,
+              cardMiddle: (card.top + card.bottom) / 2,
+              timeTop: time.top,
+              headTop: head.top,
+            };
+          },
+        );
         for (const [i, edge] of [0, 0, 1920, 1080].entries())
           expect(got.box[i]).toBeCloseTo(edge, 0);
         expect(got.border).toBe(0);
