@@ -1,6 +1,6 @@
 // A score screen's upload (#1276): our row and file are committed first, `registering`; matches
 // hears of it after, in a step keyed by the screen's id that a retry of the upload takes again, and
-// a screen that never registers goes with the upkeep's file sweep. No undo runs in matches.
+// a screen that never registers loses its file with the upkeep's file sweep and stays `failed`. No undo runs in matches.
 import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { withTenant } from "@lanstage/kit";
@@ -83,7 +83,7 @@ describe.skipIf(!DATABASE_URL)("a score screen's upload and its registration wit
     expect(w.matches.screenshots.map((x) => x.source)).toEqual(["player", "crew"]);
   });
 
-  test("a screen that never registers goes with the sweep: its file and its bytes", async () => {
+  test("a screen that never registers loses its file and bytes with the sweep; its row stays failed", async () => {
     const heat = await lockedHeat(w, ["p1", "p2"]);
     w.matches.crewDown = true;
     const up = await upload(w, "mika", `${heat.base}/score-screens?as=crew`, await png());
@@ -97,6 +97,12 @@ describe.skipIf(!DATABASE_URL)("a score screen's upload and its registration wit
     expect(
       (await w.call("mika", "GET", `/api/tournament/score-screens/${id}/image`)).statusCode,
     ).toBe(404);
+    // Kept for its uploader's next page to say so (#1586), out of the match's screens.
+    const kept = await pool.query(`SELECT state, bytes FROM tournament_screens WHERE id = $1`, [id]);
+    expect(kept.rows).toEqual([{ state: "failed", bytes: 0 }]);
+    w.matches.crewDown = false;
+    const sheet = await w.call("sanna", "GET", `${heat.base}/scoring`);
+    expect((sheet.json() as { screens: unknown[] }).screens).toEqual([]);
   });
 
   test("a crew screen matches already has outlives the sweep; the uploader's next page ends it saved", async () => {
