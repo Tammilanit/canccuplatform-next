@@ -1674,8 +1674,9 @@
      fill (1.6:1, #1600): the track takes the ground, with an edge where the bar ends. */
   [data-lanstage-look="contrast"] .lanstage-nownext__bar {
     outline: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    background: var(--lanstage-color-surface);
   }
-  [data-lanstage-look="contrast"] .lanstage-nownext__bar,
+  /* A rule of its own: Firefox drops a whole selector list that names a pseudo-element it lacks. */
   [data-lanstage-look="contrast"] .lanstage-nownext__bar::-webkit-progress-bar {
     background: var(--lanstage-color-surface);
   }

@@ -76,6 +76,15 @@ describe("the looks (#1600)", () => {
     expect(css).toMatch(/\[data-lanstage-look="contrast"\] \.lanstage-surface--platform/);
   });
 
+  it("a vendor pseudo-element has a rule of its own, so the other browser keeps the rest", () => {
+    // Firefox drops a whole selector list that names ::-webkit-progress-bar, and Chromium one that
+    // names ::-moz-progress-bar: High contrast's track lost its ground in Firefox that way.
+    const mixed = [...css.matchAll(/([^{}]+)\{/g)]
+      .map((m) => (m[1] ?? "").trim())
+      .filter((selector) => /::-(webkit|moz)-/.test(selector) && selector.includes(","));
+    expect(mixed).toEqual([]);
+  });
+
   it("lookRules writes a block per look, the device's under its media query", () => {
     const rules = lookRules({ light: { primary: "#0b7285" }, dark: {} });
     expect(rules).toContain(
