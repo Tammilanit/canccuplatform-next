@@ -37,3 +37,16 @@ def test_the_until_date_follows_the_picked_chip() -> None:
     )
     assert run.returncode == 0, run.stderr
     assert run.stdout.strip() == "ok"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_mute_button_follows_the_picked_choice() -> None:
+    run = subprocess.run(
+        ["node", HERE / "js/mute_for.mjs", STATIC / "mute-for.js"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.strip() == "ok"
