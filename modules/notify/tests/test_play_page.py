@@ -196,7 +196,13 @@ async def test_a_match_card_links_the_sessions_instructions_only_when_set(env: E
 async def test_a_card_before_the_teams_says_lobby_open_not_teams_made(env: Env) -> None:
     # #1253: the lobby alone makes a card; "waiting" names teams only once there is a team.
     waiting = {**MATCH["match"], "state": "waiting"}
-    lobby = {**MATCH, "match": waiting, "team": None, "room": {"name": "Lobby"}, "opponents": []}
+    lobby: dict[str, Any] = {
+        **MATCH,
+        "match": waiting,
+        "team": None,
+        "room": {"name": "Lobby"},
+        "opponents": [],
+    }
     env.hub.play = member(matches=[{**lobby, "urgent": False}])
     text = text_of(await play(env, "u_a"))
     assert "Lobby open" in text and "Teams made" not in text
