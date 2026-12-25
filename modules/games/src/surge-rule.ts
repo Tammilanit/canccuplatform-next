@@ -50,8 +50,11 @@ export type Since = ReadonlyMap<string, number>;
  * One minute through the rule. `history` is the minutes counted before `now` (only those of the
  * last 10 minutes are read). A gap in the counts (E3) neither starts nor ends anything: the end
  * needs counted minutes below, and with no minute to rise from (none counted, or none counting
- * the game) nothing starts. A game's minutes before its time in `since` are no ground for its
- * rise: it was ignored then, so its players were not counted, not 0.
+ * the game) nothing starts. From a game's time in `since` on, its rise grounds only on minutes
+ * from its first counted minute after that time: it was ignored before, so its players were not
+ * counted, not 0, and the bot's copy of the entries may still miss it for a minute or so after
+ * (contracts/bot.md). Minutes before that time keep their whole window, so a replay keeps a
+ * surge from before the ignore.
  */
 export function step(
   rule: SurgeRule,
@@ -83,8 +86,7 @@ export function step(
       );
       if (cooling) continue;
       if (rule.rise > 0) {
-        const from = since.get(game) ?? -Infinity;
-        const ground = window.filter((m) => m.at >= from);
+        const ground = groundOf(window, game, now.at, since.get(game));
         // A game counted in none of these minutes (just un-ignored, say) has nothing to rise
         // from: its first counted minute is no rise, so no false "is hot" push.
         if (!ground.some((m) => m.counts.has(game))) continue;
@@ -96,6 +98,15 @@ export function step(
     }
   }
   return { state: { surges }, started, ended };
+}
+
+/** The minutes `game`'s rise at `at` grounds on, after an un-ignore at `unignored` (step). */
+function groundOf(window: Minute[], game: string, at: number, unignored?: number): Minute[] {
+  if (unignored === undefined || at < unignored) return window;
+  const counted = window.filter((m) => m.at >= unignored && m.counts.has(game));
+  if (counted.length === 0) return [];
+  const first = Math.min(...counted.map((m) => m.at));
+  return window.filter((m) => m.at >= first);
 }
 
 export interface ReplayedSurge {

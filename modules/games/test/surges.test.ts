@@ -108,6 +108,17 @@ describe.skipIf(!DATABASE_URL)("surges", () => {
     expect(surges().map((e) => [e.type, e.data.players])).toEqual([["games.surge.started", 12]]);
   });
 
+  it("does not surge a game un-ignored when the next minute still misses it (#1590)", async () => {
+    const path = `/api/games/catalogue/${PAINTER}/ignored`;
+    expect((await w.call("crew", "PUT", path)).statusCode).toBe(200);
+    await minute(painter(9), racing(1));
+    expect((await w.call("crew", "DELETE", path)).statusCode).toBe(200);
+    // The bot's copy of the entries is up to 30 s old: its next minute leaves the game out.
+    await minute(racing(1));
+    for (let i = 0; i < 3; i += 1) await minute(painter(9), racing(1));
+    expect(surges()).toEqual([]);
+  });
+
   it("never surges an activity that is not on the list", async () => {
     await minute({ application_id: null, name: "Not A Listed Game", players: 1 });
     await minute({ application_id: null, name: "Not A Listed Game", players: 9 });
