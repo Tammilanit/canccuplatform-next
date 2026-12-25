@@ -1,0 +1,18 @@
+{
+  "hub.now": "Nyt",
+  "hub.schedule": "Ohjelma",
+  "hub.games": "Pelit",
+  "hub.food": "Ruoka",
+  "hub.play": "Pelaa",
+  "hub.app": "Lisää pikakuvake",
+  "hub.privacy": "Tietosuoja",
+  "hub.organiser": "Järjestäjän työkalut",
+  "hub.news": "Uutiset",
+  "hub.hub": "Tapahtuman sivut",
+  "hub.event": "Tapahtuma",
+  "hub.more": "Lisää",
+  "hub.sign_in": "Kirjaudu",
+  "hub.sign_out": "Kirjaudu ulos",
+  "hub.unread": "{n} lukematta",
+  "hub.language": "Kieli"
+}

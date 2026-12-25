@@ -1,0 +1,65 @@
+/* Language (#1601; drawing lang-390): the three choices in one card, a row each. */
+@layer lanstage-module {
+  .lanstage-language {
+    display: grid;
+    gap: 1rem;
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 6rem;
+  }
+  .lanstage-language__title {
+    margin: 0;
+    font-family: var(--lanstage-font-heading);
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+  .lanstage-language__form {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+  }
+  .lanstage-language__options {
+    display: grid;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-surface);
+    overflow: hidden;
+  }
+  .lanstage-language__option {
+    display: grid;
+    /* lanstage-grid: fixed row — the radio, then the language and its hint */
+    grid-template-columns: auto 1fr;
+    gap: 1rem;
+    align-items: center;
+    min-height: 3rem;
+    padding: 0.875rem 1rem;
+    cursor: pointer;
+  }
+  .lanstage-language__option + .lanstage-language__option {
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  }
+  .lanstage-language__option input {
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0;
+    accent-color: var(--lanstage-color-primary);
+  }
+  .lanstage-language__name {
+    display: grid;
+    gap: 0.125rem;
+    font-size: 1.0625rem;
+    overflow-wrap: anywhere;
+  }
+  .lanstage-language__hint {
+    color: var(--lanstage-ink-muted);
+    font-size: 0.9375rem;
+  }
+  .lanstage-language__note {
+    margin: 0;
+    color: var(--lanstage-ink-muted);
+    line-height: 1.45;
+  }
+}

@@ -24,13 +24,13 @@ async def test_me_reads_and_sets_the_callers_own_choices(env: Env) -> None:
     await env.register(play())
     assert (await call(env, "GET", "/api/notify/me", None)).status_code == 401
     r = await call(env, "GET", "/api/notify/me", "u_a")
-    assert r.json() == {"dm_fallback": True, "channels": {}}
+    assert r.json() == {"dm_fallback": True, "channels": {}, "language": None}
     r = await call(env, "PATCH", "/api/notify/me", "u_a", json={"channels": PLAY_DM})
-    assert r.json() == {"dm_fallback": True, "channels": PLAY_DM}
+    assert r.json() == {"dm_fallback": True, "channels": PLAY_DM, "language": None}
     body = {"dm_fallback": False, "channels": {"play": {"personal": {"push": False}}}}
     r = await call(env, "PATCH", "/api/notify/me", "u_a", json=body)
     both = {"play": {"personal": {"discord_dm": True, "push": False}}}
-    assert r.json() == {"dm_fallback": False, "channels": both}
+    assert r.json() == {"dm_fallback": False, "channels": both, "language": None}
     assert (await call(env, "GET", "/api/notify/me", "u_a")).json()["channels"] == both
     assert (await call(env, "GET", "/api/notify/me", "u_b")).json()["channels"] == {}
 
@@ -175,7 +175,7 @@ async def test_the_export_holds_everything_on_the_caller_and_nothing_else(env: E
     out = (await call(env, "GET", "/api/notify/me/export", "u_a")).json()
     assert [s["kind"] for s in out["subscriptions"]] == ["user"]
     assert "endpoint" not in str(out) and "keys" not in str(out)
-    assert out["me"] == {"dm_fallback": True, "channels": PLAY_DM}
+    assert out["me"] == {"dm_fallback": True, "channels": PLAY_DM, "language": None}
     assert [(f["topic"], f["entity_id"]) for f in out["follows"]] == [("game", "g_1")]
     assert [n["id"] for n in out["notifications"]] == [note]
     assert [c["purpose"] for c in out["check_ins"]] == ["arrival"]
@@ -191,7 +191,7 @@ async def test_delete_me_removes_everything_on_the_caller_and_ends_pushes(env: E
     out = (await call(env, "GET", "/api/notify/me/export", "u_a")).json()
     assert out == {
         "subscriptions": [],
-        "me": {"dm_fallback": True, "channels": {}},
+        "me": {"dm_fallback": True, "channels": {}, "language": None},
         "follows": [],
         "notifications": [],
         "check_ins": [],

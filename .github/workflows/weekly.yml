@@ -258,7 +258,16 @@ jobs:
         env:
           SHARD_GROUPS: ${{ matrix.groups }}
           SHARD_SELECT: ${{ matrix.select }}
+          SIDE: ${{ matrix.side }}
+          TAG: ${{ needs.scope.outputs.tag }}
         run: |
+          # A step tag that landed since the attempt before (a rerun of every job plans again) makes
+          # its base shots another version's: none is kept, so none is labelled with the new tag.
+          if [ "$SIDE" = base ] && [ -f screenshots/base-tag.txt ] && [ "$(cat screenshots/base-tag.txt)" != "$TAG" ]; then
+            echo "::notice::the attempt before shot the base at $(cat screenshots/base-tag.txt), this one at $TAG: the whole choice is shot again"
+            echo mode=full | tee -a "$GITHUB_OUTPUT"
+            exit 0
+          fi
           git show "$GITHUB_SHA:.github/scripts/weekly-rerun.mjs" > "$RUNNER_TEMP/weekly-rerun.mjs"
           # A planner that breaks (say, a tag's wrapper that refuses an option) costs only time.
           if ! out=$(node "$RUNNER_TEMP/weekly-rerun.mjs" --dir screenshots --groups "$SHARD_GROUPS" --select="$SHARD_SELECT" \

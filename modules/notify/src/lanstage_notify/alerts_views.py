@@ -12,8 +12,24 @@ from typing import Literal
 from lanstage_kit import ui
 from lanstage_kit.ui import esc
 
+from .language import say
+
 Where = Literal["now", "news"]
 SCRIPT = '<script src="/notify/static/alerts.js" defer></script>'
+STATES = ("insecure", "inapp", "ios", "unsupported", "blocked", "failed")
+"""What alerts.js says in each state it finds (alerts.<state>, alerts.<state>_text)."""
+
+
+def _said() -> str:
+    """alerts.js's words in the page's language, and the worker's when a push's details cannot
+    load (sw.js): alerts.js keeps them for it."""
+    words: dict[str, object] = {k: [say(f"alerts.{k}"), say(f"alerts.{k}_text")] for k in STATES}
+    words |= {
+        "news": say("news.title"),
+        "news_for_you": say("alerts.news_for_you"),
+        "topic_news": say("alerts.topic_news", topic="{topic}"),
+    }
+    return esc(json.dumps(words, ensure_ascii=False, separators=(",", ":")))
 
 
 def card(
@@ -36,36 +52,36 @@ def card(
 def box(where: Where, *, event_name: str, signed_in: bool, topics: dict[str, str]) -> str:
     """The card alone: Now draws it among its boxes and its question outside them (#1557), where
     live.js's redraw cannot close the question while it is open."""
-    title = "Know when plans change" if where == "now" else "Alerts on this device"
-    line = "Delays and crew messages, on this phone" if where == "now" else "Off on this device"
+    title = say("alerts.now" if where == "now" else "alerts.news")
+    line = say("alerts.now_text" if where == "now" else "alerts.news_text")
     return (
         f'<section class="lanstage-alerts lanstage-alerts--{where}" data-alerts="{where}"'
         f' data-signed-in="{"1" if signed_in else "0"}" data-event="{esc(event_name)}"'
-        f' data-topics="{esc(json.dumps(topics, separators=(",", ":")))}" hidden>'
+        f' data-topics="{esc(json.dumps(topics, separators=(",", ":")))}"'
+        f' data-say="{_said()}" hidden>'
         f'{ui.icon("bell")}<div class="lanstage-alerts__text">'
         f'<h2 class="lanstage-alerts__title" data-alerts-title>{esc(title)}</h2>'
         f'<p class="lanstage-alerts__line" data-alerts-line>{esc(line)}</p></div>'
         '<button class="lanstage-button lanstage-button--primary lanstage-alerts__go"'
-        ' type="button" data-alerts-on>Turn on</button>'
+        f' type="button" data-alerts-on>{esc(say("alerts.turn_on"))}</button>'
         '<button class="lanstage-button lanstage-button--secondary lanstage-alerts__go"'
-        ' type="button" data-alerts-copy hidden>Copy link</button>'
+        f' type="button" data-alerts-copy hidden>{esc(say("alerts.copy"))}</button>'
         '<button class="lanstage-alerts__later" type="button" data-alerts-later hidden>'
-        "Not now</button></section>"
+        f"{esc(say('alerts.not_now'))}</button></section>"
     )
 
 
 def sheet(*, event_name: str, cap: int, quiet: bool) -> str:
     """Our own question, which the card opens."""
-    night = ", and quiet at night" if quiet else ""
+    text = say("alerts.ask_text_quiet" if quiet else "alerts.ask_text", n=cap)
+    title = say("alerts.ask", event=event_name) if event_name else say("alerts.ask_this_event")
     return (
         '<dialog class="lanstage-alerts-sheet" data-alerts-sheet'
         ' aria-labelledby="lanstage-alerts-ask">'
-        f'<h2 class="lanstage-alerts-sheet__title" id="lanstage-alerts-ask">'
-        f"Get alerts from {esc(event_name or 'this event')}</h2>"
-        '<p class="lanstage-alerts-sheet__text">When something moves or is cancelled, and when'
-        f" the crew has news. At most {cap} an hour{night}.</p>"
+        f'<h2 class="lanstage-alerts-sheet__title" id="lanstage-alerts-ask">{esc(title)}</h2>'
+        f'<p class="lanstage-alerts-sheet__text">{esc(text)}</p>'
         '<button class="lanstage-button lanstage-button--primary" type="button"'
-        " data-alerts-yes>Turn on alerts</button>"
+        f" data-alerts-yes>{esc(say('alerts.yes'))}</button>"
         '<button class="lanstage-button lanstage-button--secondary" type="button"'
-        " data-alerts-no>Not now</button></dialog>"
+        f" data-alerts-no>{esc(say('alerts.not_now'))}</button></dialog>"
     )

@@ -15,29 +15,23 @@ from lanstage_kit import ui
 
 from . import front_door_views as door
 from .engine import MINUS, parse_time
+from .language import clock, day, say
 from .schedule_views import STAR
 
 Viewer = Literal["member", "guest", "outsider"]
 """`outsider`: signed in, and the membership seam (access.is_member) says no."""
 
-# What the big screen's hero plays, in words, by widget type; a view's own `title` wins.
-SCREEN_WORDS = {
-    "agenda_now": "Now and next",
-    "countdown": "Countdown",
-    "hot_game": "Hot game",
-    "bracket": "Bracket",
-    "leaderboard": "Standings",
-    "tournament_progress": "Tournament",
-    "announcement": "Announcement",
-    "food_status": "Food",
-    "stats": "Right now",
-    "now_playing": "Playing now",
-}
+# What the big screen's hero plays, in words (now.screen.<type>), by widget type; a view's own
+# `title` wins.
+SCREEN_WORDS = (
+    "agenda_now", "countdown", "hot_game", "bracket", "leaderboard", "tournament_progress",
+    "announcement", "food_status", "stats", "now_playing",
+)  # fmt: skip
 JOIN = "lanstage-button lanstage-button--primary lanstage-now__join"
 # The progress bar's minute, which live.js moves from data-start and data-end. It is no part of
 # the answer's tag: a tag that changed every minute would make every reread a new page, and
 # the swap would close an opened Wi-Fi password.
-MOVING = re.compile(r' value="\d+" aria-label="\d+ of \d+ minutes"')
+MOVING = re.compile(r' value="\d+" aria-label="[^"]*"')
 
 
 @dataclass(frozen=True)
@@ -63,9 +57,14 @@ def _time(value: Any, seen: Seen) -> str:
     at = parse_time(value)
     if at is None:
         return ""
-    when = ui.time_label(at, seen.zone)
-    day = ui.day_label(at, seen.zone)
-    return when if day == ui.day_label(seen.now, seen.zone) else f"{day} {when}"
+    when = clock(at, seen.zone)
+    on = day(at, seen.zone)
+    return when if on == day(seen.now, seen.zone) else f"{on} {when}"
+
+
+def _clock(value: Any, seen: Seen) -> str:
+    at = parse_time(value)
+    return clock(at, seen.zone) if at else ""
 
 
 def _line(*parts: Any) -> str:
@@ -104,12 +103,12 @@ def by_time(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def states(seen: Seen) -> dict[str, str]:
     """The words beside More's entries (more-390), from the same reads as the boxes."""
-    out = {"organiser": "Crew only"}
+    out = {"organiser": say("now.state.organiser")}
     if open_order(seen.orders) is not None:
-        out["food"] = "Order open"
+        out["food"] = say("now.state.food")
     match = next((c for c in seen.cards if str(c.get("key", "")).startswith("match:")), None)
     if match is not None and _time(match.get("at"), seen):
-        out["play"] = f"Match {_time(match.get('at'), seen)}"
+        out["play"] = say("now.state.play", time=_time(match.get("at"), seen))
     return out
 
 
@@ -130,8 +129,8 @@ def for_you(seen: Seen) -> str:
             if ok
             else f'<div class="lanstage-now__row">{inner}</div>'
         )
-    head = '<p class="lanstage-overline">For you</p>'
-    return _box("for-you", "For you", head + "".join(rows), " lanstage-now__box--mine")
+    head = f'<p class="lanstage-overline">{ui.esc(say("now.for_you"))}</p>'
+    return _box("for-you", say("now.for_you"), head + "".join(rows), " lanstage-now__box--mine")
 
 
 def now_box(seen: Seen) -> str:
@@ -140,24 +139,25 @@ def now_box(seen: Seen) -> str:
         return ""
     item = current[0]
     place = ((seen.screen or {}).get("zone") or {}).get("name")
-    head = "Now · " + str(place) if place else "Now"
+    head = say("now.now") + " · " + str(place) if place else say("now.now")
     end, start = parse_time(item.get("ends_at")), parse_time(item.get("starts_at"))
-    until = f"until {ui.time_label(end, seen.zone)}" if end else ""
+    until = say("now.until", time=clock(end, seen.zone)) if end else ""
     bar = ""
     if start is not None and end is not None and end > start:
         span = round((end - start).total_seconds() / 60)
         done = max(0, min(span, round((seen.now - start).total_seconds() / 60)))
         bar = (
             f'<progress class="lanstage-now__progress" max="{span}" value="{done}"'
-            f' aria-label="{done} of {span} minutes" data-start="{start.isoformat()}"'
-            f' data-end="{end.isoformat()}"></progress>'
+            f' aria-label="{ui.esc(say("now.minutes", done=done, span=span))}"'
+            f' data-label="{ui.esc(say("now.minutes", done="{done}", span="{span}"))}"'
+            f' data-start="{start.isoformat()}" data-end="{end.isoformat()}"></progress>'
         )
     inner = (
         f'<p class="lanstage-overline">{ui.esc(head)}</p>'
         f'<h2 class="lanstage-now__title">{ui.esc(item.get("title"))}</h2>'
         f"{_line(item.get('location'), until)}{bar}"
     )
-    return _box("now", "Now", inner)
+    return _box("now", say("now.now"), inner)
 
 
 def next_box(seen: Seen) -> str:
@@ -167,7 +167,7 @@ def next_box(seen: Seen) -> str:
     item = upcoming[0]
     late = item.get("delay_minutes") or 0
     was = (
-        f"was {ui.time_label(item['planned_starts_at'], seen.zone)}"
+        say("now.was", time=_clock(item.get("planned_starts_at"), seen))
         if late and parse_time(item.get("planned_starts_at"))
         else ""
     )
@@ -178,12 +178,12 @@ def next_box(seen: Seen) -> str:
         else ""
     )
     inner = (
-        '<p class="lanstage-overline">Next</p><div class="lanstage-now__row">'
+        f'<p class="lanstage-overline">{ui.esc(say("now.next"))}</p><div class="lanstage-now__row">'
         f'<span class="lanstage-now__time">{ui.esc(_time(item.get("starts_at"), seen))}</span>'
         f'<span class="lanstage-now__what"><b class="lanstage-now__name">'
         f"{ui.esc(item.get('title'))}</b>{_line(item.get('location'), was)}</span>{badge}</div>"
     )
-    return _box("next", "Next", inner)
+    return _box("next", say("now.next"), inner)
 
 
 def message(seen: Seen) -> str:
@@ -195,9 +195,10 @@ def message(seen: Seen) -> str:
     inner = (
         f'{ui.icon("chat")}<div class="lanstage-now__what"><b class="lanstage-now__name">'
         f"{ui.esc(latest.get('title'))}</b>"
-        f"{_line('From the crew', _time(latest.get('sent_at'), seen))}</div>"
+        f"{_line(say('now.from_crew'), _time(latest.get('sent_at'), seen))}</div>"
     )
-    return _box("message", "From the crew", f'<div class="lanstage-now__row">{inner}</div>')
+    row = f'<div class="lanstage-now__row">{inner}</div>'
+    return _box("message", say("now.from_crew"), row)
 
 
 def pizza(seen: Seen) -> str:
@@ -205,15 +206,16 @@ def pizza(seen: Seen) -> str:
     if order is None:
         return ""
     people = order.get("people_count") or 0
-    who = f"{people} {'person' if people == 1 else 'people'} in" if people else ""
+    who = say("now.pizza_people", n=people) if people else ""
     href = f"/pizza/orders/{quote(str(order.get('id')), safe='')}"
     inner = (
         f'{ui.icon("food")}<div class="lanstage-now__what"><b class="lanstage-now__name">'
-        "Pizza order is open</b>"
-        f"{_line('Closes ' + ui.time_label(order['closes_at'], seen.zone), who)}</div>"
-        f'<a class="{JOIN}" href="{ui.esc(href)}">Join</a>'
+        f"{ui.esc(say('now.pizza_open'))}</b>"
+        f"{_line(say('now.pizza_closes', time=_clock(order['closes_at'], seen)), who)}</div>"
+        f'<a class="{JOIN}" href="{ui.esc(href)}">{ui.esc(say("now.pizza_join"))}</a>'
     )
-    return _box("pizza", "Pizza order", f'<div class="lanstage-now__row">{inner}</div>')
+    row = f'<div class="lanstage-now__row">{inner}</div>'
+    return _box("pizza", say("now.pizza"), row)
 
 
 def hot(seen: Seen) -> str:
@@ -231,14 +233,14 @@ def hot(seen: Seen) -> str:
     players = (seen.surge or {}).get("players")
     count = f'<b class="lanstage-now__big">{int(players)}</b>' if isinstance(players, int) else ""
     inner = (
-        f'{art}<span class="lanstage-badge lanstage-now__hotmark">Hot now</span>'
+        f'{art}<span class="lanstage-badge lanstage-now__hotmark">{ui.esc(say("now.hot"))}</span>'
         f'<div class="lanstage-now__hotline">{count}<div class="lanstage-now__what">'
         f'<a class="lanstage-now__game" href="{ui.esc(href)}">{ui.esc(name)}</a>'
-        '<p class="lanstage-now__line">playing right now</p></div>'
-        f'<a class="lanstage-now__star" href="{ui.esc(href)}" aria-label="Follow'
-        f' {ui.esc(name)}">{STAR}</a></div>'
+        f'<p class="lanstage-now__line">{ui.esc(say("now.hot_playing"))}</p></div>'
+        f'<a class="lanstage-now__star" href="{ui.esc(href)}"'
+        f' aria-label="{ui.esc(say("now.hot_follow", game=name))}">{STAR}</a></div>'
     )
-    return _box("hot", "Hot now", inner, " lanstage-now__hot")
+    return _box("hot", say("now.hot"), inner, " lanstage-now__hot")
 
 
 def _wifi(seen: Seen) -> str:
@@ -250,17 +252,18 @@ def _wifi(seen: Seen) -> str:
     # and a guest's venue info lists its public networks whole: saying there is none to everyone
     # tells a guest nothing their own answer does not.
     if not password:
-        word = _line("No password")
+        word = _line(say("now.wifi_open"))
     elif seen.viewer == "guest":
         word = (
             f'<a class="lanstage-now__line" href="{ui.esc(seen.sign_in)}">'
-            "Sign in to see the password</a>"
+            f"{ui.esc(say('now.wifi_sign_in'))}</a>"
         )
     elif seen.viewer == "outsider":
-        word = _line("The password is for members")
+        word = _line(say("now.wifi_members"))
     else:
         word = (
-            '<details class="lanstage-now__reveal"><summary>Password: tap to show</summary>'
+            '<details class="lanstage-now__reveal">'
+            f"<summary>{ui.esc(say('now.wifi_show'))}</summary>"
             f"<code>{ui.esc(password)}</code></details>"
         )
     return (
@@ -294,7 +297,9 @@ def screen_line(screen: dict[str, Any] | None) -> str | None:
 
 def _say(view: Any, kind: Any) -> str | None:
     title = view.get("title") if isinstance(view, dict) else None
-    return title if isinstance(title, str) and title else SCREEN_WORDS.get(str(kind))
+    if isinstance(title, str) and title:
+        return title
+    return say(f"now.screen.{kind}") if kind in SCREEN_WORDS else None
 
 
 def venue(seen: Seen) -> str:
@@ -304,9 +309,10 @@ def venue(seen: Seen) -> str:
         place = ((seen.screen or {}).get("zone") or {}).get("name")
         rows += (
             f'<div class="lanstage-now__row">{ui.icon("monitor")}<div class="lanstage-now__what">'
-            f'<b class="lanstage-now__name">On the big screen</b>{_line(place, what)}</div></div>'
+            f'<b class="lanstage-now__name">{ui.esc(say("now.big_screen"))}</b>'
+            f"{_line(place, what)}</div></div>"
         )
-    return _box("venue", "At the venue", rows) if rows else ""
+    return _box("venue", say("now.venue"), rows) if rows else ""
 
 
 def quiet(seen: Seen) -> str:
@@ -314,19 +320,19 @@ def quiet(seen: Seen) -> str:
         return ""
     inner = (
         f'<div class="lanstage-now__row">{ui.icon("moon")}<div class="lanstage-now__what">'
-        '<b class="lanstage-now__name">Quiet hours until'
-        f" {ui.time_label(seen.quiet_until, seen.zone)}</b>"
-        + _line("Alerts wait until then; urgent ones still come.")
+        f'<b class="lanstage-now__name">'
+        f"{ui.esc(say('now.quiet_until', time=clock(seen.quiet_until, seen.zone)))}</b>"
+        + _line(say("now.quiet_text"))
         + "</div></div>"
     )
-    return _box("quiet", "Quiet hours", inner)
+    return _box("quiet", say("now.quiet"), inner)
 
 
 def empty() -> str:
-    inner = '<b class="lanstage-now__name">Nothing on right now</b>' + _line(
-        "The schedule has what's coming."
+    inner = f'<b class="lanstage-now__name">{ui.esc(say("now.empty"))}</b>' + _line(
+        say("now.empty_text")
     )
-    return _box("empty", "Now", inner)
+    return _box("empty", say("now.now"), inner)
 
 
 def unmoving(drawn: str) -> str:
@@ -349,4 +355,4 @@ def page(seen: Seen, ask: str = "") -> str:
 
 
 def ended() -> str:
-    return _box("ended", "The event has ended", door.ended())
+    return _box("ended", say("now.ended"), door.ended())

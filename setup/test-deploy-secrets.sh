@@ -85,6 +85,43 @@ logged "the stack is brought up on a later run when the run that filled a secret
 : > "$st/log"; dep "the run after that one" 0
 notlogged "the stack is brought up once only after a fill" "compose .* up "
 
+# With nothing new to deploy, the version that runs is the one to keep: a bring-up after a fill that
+# fails is no deploy to roll back or hold (#1588). The run stops with the error, the mark stays and
+# the next run brings the stack up again.
+for why in up health; do
+  fresh; uptodate LANSTAGE_BOT_ADMIN_KEY
+  if [ "$why" = up ]; then echo 1 > "$st/up_rc"; else touch "$st/bad_sha256:newhello"; fi
+  dep "an up-to-date deploy whose bring-up after a fill fails ($why)" 1
+  has "it says the stack did not come up after the fill ($why)" "did not become healthy after a filled secret"
+  issues "a failed bring-up with nothing new opens no issue ($why)" 0
+  notlogged "a failed bring-up with nothing new rolls nothing back ($why)" "reset -q|docker tag"
+  if [ -e "$st/state/bringup" ] && [ ! -e "$st/state/failed" ]
+  then pass "a failed bring-up keeps its mark and holds nothing ($why)"; else bad "a failed bring-up keeps its mark and holds nothing ($why)" "$(ls "$st/state")"; fi
+  echo 0 > "$st/up_rc"; rm -f "$st/bad_sha256:newhello"; : > "$st/log"; dep "the run after a failed bring-up ($why)" 0
+  logged "the run after a failed bring-up brings the stack up again ($why)" "remove-orphans$"
+  has "the run after a failed bring-up is healthy ($why)" "health ok"
+done
+# A bring-up after a fill keeps its mark until health passes: a run killed during the health check
+# (a reboot, a stop, the unit's timeout) leaves it, so the next run brings the stack up and checks
+# health again instead of calling an unchecked stack up to date (#1588).
+fresh; uptodate LANSTAGE_BOT_ADMIN_KEY; touch "$st/health_kill"
+dep "an up-to-date deploy killed during its health check after a fill" 143
+if [ -e "$st/state/bringup" ]; then pass "a bring-up killed during its health check keeps its mark"; else bad "a bring-up killed during its health check keeps its mark" "$(ls "$st/state")"; fi
+: > "$st/log"; dep "the run after a bring-up killed during its health check" 0
+logged "that run brings the stack up again" "remove-orphans$"
+has "that run checks health" "health ok"
+if [ ! -e "$st/state/bringup" ]; then pass "a healthy bring-up after a fill clears its mark"; else bad "a healthy bring-up after a fill clears its mark" "$(ls "$st/state")"; fi
+# The mark is written before the env file changes, so a run that dies between the two never leaves
+# a filled secret the stack does not run with (#1588).
+for n in LANSTAGE_BOT_ADMIN_KEY LANSTAGE_SERVICE_KEY; do
+  mark=bringup; [ "$n" = LANSTAGE_SERVICE_KEY ] && mark=recreate
+  fresh; uptodate "$n"; mkdir "$st/state/$mark"; cp "$denv" "$st/env.before"
+  dep "a deploy that cannot write its $mark mark before filling $n" 2
+  if cmp -s "$denv" "$st/env.before"; then pass "a deploy that cannot write its $mark mark fills no $n"; else bad "a deploy that cannot write its $mark mark fills no $n" "$(cat "$denv")"; fi
+  rmdir "$st/state/$mark"; : > "$st/log"; dep "the run after the $mark mark could not be written" 0
+  logged "that run fills $n and brings the stack up" "remove-orphans( --force-recreate)?$"
+done
+
 fresh; echo 1 > "$st/up_rc"; denv=$(envfile 'LANSTAGE_VERSION=dev\n'); dep "a deploy whose recreate on the new service key fails" 1
 if [ "$(grep -c 'remove-orphans --force-recreate$' "$st/log")" = 2 ]; then pass "the rollback recreates every service on the new key too"; else bad "the rollback recreates every service on the new key too" "$(cat "$st/log")"; fi
 

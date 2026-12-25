@@ -72,11 +72,12 @@ HUB_BAR = Path(__file__).resolve().parents[3] / "packages/ui/src/hub-bar.json"
 
 
 def test_the_hub_s_menu_offers_a_shortcut_in_each_language() -> None:
-    entries = json.loads(HUB_BAR.read_text(encoding="utf-8"))
-    labels = [e["label"] for part in ("tabs", "more") for e in entries[part]]
-    labels.append(entries["bell"]["label"])
-    for label in labels:
-        assert calls_it_an_app(label["en"]) == [], label
-        assert "sovellu" not in label["fi"].lower(), label
-    shortcut = next(e for e in entries["more"] if e["href"] == "/notify/app")
-    assert shortcut["label"] == {"en": "Add a shortcut", "fi": "Lisää pikakuvake"}
+    # The menu's words are packages/ui's catalogs beside hub-bar.json (#1601).
+    en, fi = (
+        json.loads((HUB_BAR.parent / "i18n" / f"{lang}.json").read_text(encoding="utf-8"))
+        for lang in ("en", "fi")
+    )
+    for key, text in en.items():
+        assert calls_it_an_app(text) == [], key
+        assert "sovellu" not in fi[key].lower(), key
+    assert (en["hub.app"], fi["hub.app"]) == ("Add a shortcut", "Lisää pikakuvake")

@@ -3,6 +3,7 @@
 !packages/kit-py
 !packages/ui/ui.css
 !packages/ui/src/hub-bar.json
+!packages/ui/src/i18n
 !modules/notify
 **/.venv
 **/__pycache__

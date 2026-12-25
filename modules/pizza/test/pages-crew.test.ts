@@ -150,6 +150,24 @@ describe.skipIf(!DATABASE_URL)("the crew's Food page", () => {
     const r = await view(w, "menus", "/crew");
     expect(location(r)).toBe("/pizza/crew/pizzerias");
   });
+
+  // contracts/notify.md: organiser pages keep the event's language whatever the person chose.
+  it("keeps the event's language, not the person's own lanstage_lang (#1601)", async () => {
+    const crew = (lang: string) =>
+      w.app.inject({
+        method: "GET",
+        url: "/crew",
+        headers: { host: "demo.test", cookie: `lanstage_session=crew; lanstage_lang=${lang}` },
+      });
+    const plain = await view(w, "crew", "/crew");
+    const r = await crew("fi");
+    expect(r.statusCode).toBe(200);
+    expect(r.body).toContain("Today&#39;s food orders");
+    const same = (b: string) => b.replace(/value="[^"]*"/g, "").replace(/lanstage-tip-\d+/g, "");
+    expect(same(r.body)).toBe(same(plain.body));
+    w.languages.set("demo", "fi");
+    expect((await crew("en")).body).toContain("Päivän ruokatilaukset");
+  });
 });
 
 describe.skipIf(!DATABASE_URL)("pizzerias and menus", () => {

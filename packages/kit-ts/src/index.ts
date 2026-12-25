@@ -8,6 +8,7 @@ export * from "./db.js";
 export * from "./errors.js";
 export * from "./event-files.js";
 export * from "./health.js";
+export * from "./i18n.js";
 export * from "./log.js";
 export * from "./migrations.js";
 export * from "./outbound.js";

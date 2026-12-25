@@ -112,6 +112,17 @@ seen = shown.pop();
 assert.equal(seen.title, "Demo Event");
 assert.match(seen.body, /^Schedule: news for you/);
 
+// A Finnish page kept its words too: the push speaks the page's language (#1601).
+const fi = {
+  event: "Demo Event",
+  topics: { schedule: "Ohjelma" },
+  say: { news: "Uutiset", topic_news: "{topic}: uutisia sinulle. Avaa, niin näet lisää." },
+};
+await store("lanstage-alerts").put("/notify/alerts-texts", Response.json(fi));
+await push({ v: 1, id: "n5", topic: "schedule", urgent: false });
+seen = shown.pop();
+assert.equal(seen.body, "Ohjelma: uutisia sinulle. Avaa, niin näet lisää.");
+
 // A link off the hostname never opens: the bell page does.
 network = async () => Response.json({ id: "n4", title: "x", body: "", url: "//evil.test/" });
 await push({ v: 1, id: "n4", topic: "schedule" });

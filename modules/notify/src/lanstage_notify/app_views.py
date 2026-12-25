@@ -15,10 +15,11 @@ from __future__ import annotations
 from lanstage_kit import ui
 from lanstage_kit.ui import esc
 
+from .language import say
+
 PATH = "/notify/app"
 SCRIPT = '<script src="/notify/static/app.js" defer></script>'
 PRIVACY_SCRIPT = '<script src="/notify/static/privacy.js" defer></script>'
-TITLE = "Add a shortcut"
 
 
 def _either(phone: str, pc: str) -> str:
@@ -31,16 +32,17 @@ def _way(way: str, inner: str, *, shown: bool = False) -> str:
     return f'<section class="lanstage-app__way" data-app="{way}"{hidden}>{inner}</section>'
 
 
+def title() -> str:
+    return say("app.title")
+
+
 def steps(event_name: str, *, alerts: bool) -> str:
     """The iPhone's steps for the home screen (ios-390); the fourth only on the way to alerts,
     which an iPhone allows only to a web page there (E3 A)."""
-    rows = [
-        ("Tap Share at the bottom of Safari", "share"),
-        ("Choose Add to Home Screen", "download"),
-        (f"Open {event_name or 'the event'} from your home screen", "pulse"),
-    ]
+    opened = say("app.step_open", event=event_name) if event_name else say("app.step_open_event")
+    rows = [(say("app.step_share"), "share"), (say("app.step_add"), "download"), (opened, "pulse")]
     if alerts:
-        rows.append(("Tap Turn on alerts", "bell"))
+        rows.append((say("app.step_alerts"), "bell"))
     items = "".join(
         f'<li class="lanstage-app__step"><span class="lanstage-app__num">{n}</span>'
         f'<span class="lanstage-app__what">{esc(text)}</span>{ui.icon(ico)}</li>'
@@ -49,50 +51,39 @@ def steps(event_name: str, *, alerts: bool) -> str:
     return f'<ol class="lanstage-app__steps">{items}</ol>'
 
 
+def _text(key: str, **values: str) -> str:
+    return f'<p class="lanstage-app__text">{esc(say(key, **values))}</p>'
+
+
 def page(event_name: str, *, alerts: bool) -> str:
     """Add a shortcut, or with `alerts` the way an iPhone that asked for alerts is sent (E3 A)."""
-    name = event_name or "The event"
+    name = event_name or say("app.the_event")
     if alerts:
-        title, lead = (
-            "Alerts on an iPhone",
-            "An iPhone shows alerts only from a web page on the home screen. It takes about ten"
-            " seconds.",
-        )
+        heading, lead = say("app.alerts_title"), say("app.alerts_lead")
     else:
-        title, lead = (
-            TITLE,
-            "This is a web page, not an app from a store. A shortcut opens it in one tap, and"
-            " Now, Schedule and the news open without a network too.",
-        )
+        heading, lead = title(), say("app.lead")
+    installed = esc(say("app.installed", event=name)).replace(
+        "{place}", _either(esc(say("app.home_screen")), esc(say("app.desktop")))
+    )
     ways = (
         _way(
             "prompt",
-            f'<p class="lanstage-app__text">Your browser puts {esc(name)} on your home screen or'
-            " desktop.</p>"
-            '<button class="lanstage-button lanstage-button--primary lanstage-button--lg"'
-            f' type="button" data-app-install>{TITLE}</button>',
+            _text("app.prompt", event=name)
+            + '<button class="lanstage-button lanstage-button--primary lanstage-button--lg"'
+            f' type="button" data-app-install>{esc(title())}</button>',
         )
         + _way("ios", steps(event_name, alerts=alerts))
-        + _way(
-            "installed",
-            f'<p class="lanstage-app__text">You have the shortcut. Open {esc(name)} from your'
-            f" {_either('home screen', 'desktop')}.</p>",
-        )
-        + _way(
-            "insecure",
-            '<p class="lanstage-app__text">A shortcut needs the event\'s secure address (https),'
-            " which this address is not yet. Until then the pages work here in the browser.</p>",
-        )
+        + _way("installed", f'<p class="lanstage-app__text">{installed}</p>')
+        + _way("insecure", _text("app.insecure"))
         + _way(
             "other",
-            '<p class="lanstage-app__text">Open your browser\'s menu and choose Install app or'
-            ' Add to Home screen.</p><p class="lanstage-app__text"><a href="'
-            f'{PATH}?on=iphone">The steps for an iPhone</a></p>',
+            _text("app.other") + f'<p class="lanstage-app__text"><a href="{PATH}?on=iphone">'
+            f"{esc(say('app.iphone_steps'))}</a></p>",
             shown=True,
         )
     )
     return (
-        f'<main class="lanstage-app"><h1 class="lanstage-app__title">{esc(title)}</h1>'
+        f'<main class="lanstage-app"><h1 class="lanstage-app__title">{esc(heading)}</h1>'
         f'<p class="lanstage-app__lead">{esc(lead)}</p>{ways}</main>'
     )
 
@@ -101,38 +92,33 @@ def offer(event_name: str) -> str:
     """The offer on Now (U5 A): drawn hidden, shown by app.js after alerts are on or on a second
     visit, where the browser can install, online, and never from the shortcut. It has the alerts
     card's look, and never shows beside it."""
-    name = esc(event_name or "the event")
-    title = _either(f"Add {name} to your home screen", f"Add {name} to your desktop")
+    name = event_name or say("app.the_event_lower")
+    heading = _either(esc(say("app.offer_phone", event=name)), esc(say("app.offer_pc", event=name)))
     return (
         '<section class="lanstage-alerts lanstage-alerts--now lanstage-appoffer" data-app-offer'
         f' hidden>{ui.icon("download")}<div class="lanstage-alerts__text">'
-        f'<h2 class="lanstage-alerts__title">{title}</h2>'
-        '<p class="lanstage-alerts__line">A shortcut to this web page. It opens without a network'
-        " too.</p></div>"
+        f'<h2 class="lanstage-alerts__title">{heading}</h2>'
+        f'<p class="lanstage-alerts__line">{esc(say("app.offer_text"))}</p></div>'
         '<a class="lanstage-button lanstage-button--primary lanstage-alerts__go"'
-        f' href="{PATH}" data-app-get>Add</a>'
-        '<button class="lanstage-alerts__later" type="button" data-app-later>Not now</button>'
-        "</section>"
+        f' href="{PATH}" data-app-get>{esc(say("app.add"))}</a>'
+        '<button class="lanstage-alerts__later" type="button" data-app-later>'
+        f"{esc(say('alerts.not_now'))}</button></section>"
     )
 
 
 def browser_data() -> str:
     """What this browser has given the event, and one button that deletes it (U12 A): drawn
     hidden, privacy.js fills it from what the browser holds and shows it."""
+    some = esc(say("app.data_some")).replace("{topics}", "<span data-browser-topics></span>")
     return (
         '<section class="lanstage-privacy__part lanstage-browserdata" id="browser"'
         " data-browser-privacy hidden>"
-        "<h2>What this browser has given us</h2>"
-        "<p data-browser-none>Nothing: alerts are off in this browser, so the event keeps"
-        " nothing from it.</p>"
-        "<p data-browser-some hidden>Alerts are on here. The event keeps this browser's push"
-        " address, which only its push service can use, and your switches:"
-        " <span data-browser-topics></span>.</p>"
-        '<p class="lanstage-small lanstage-muted">This browser itself keeps the key to its'
-        " alerts, which news you have read, and copies of Now, the schedule and the news to read"
-        " without a network. Signing out deletes them too.</p>"
+        f"<h2>{esc(say('news.browser_privacy'))}</h2>"
+        f"<p data-browser-none>{esc(say('app.data_none'))}</p>"
+        f"<p data-browser-some hidden>{some}</p>"
+        f'<p class="lanstage-small lanstage-muted">{esc(say("app.data_kept"))}</p>'
         '<button class="lanstage-button lanstage-button--danger" type="button"'
-        " data-browser-delete>Delete it all</button>"
-        '<p class="lanstage-browserdata__done" role="status" data-browser-done hidden>Deleted.'
-        " This browser has given us nothing.</p></section>"
+        f" data-browser-delete>{esc(say('app.data_delete'))}</button>"
+        '<p class="lanstage-browserdata__done" role="status" data-browser-done hidden>'
+        f"{esc(say('app.data_deleted'))}</p></section>"
     )

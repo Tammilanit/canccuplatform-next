@@ -49,10 +49,13 @@ importScripts("/admin/static/sw.js");
     const found = await details(payload.id);
     const words = await texts();
     const topic = (words.topics ?? {})[payload.topic];
-    const title = found?.title || words.event || "News";
-    const body = found
-      ? found.body || ""
-      : `${topic ? `${topic}: news` : "News"} for you. Open it to read more.`;
+    // The page's words, in its language, as alerts.js kept them (#1601); English without them.
+    const say = words.say ?? {};
+    const title = found?.title || words.event || say.news || "News";
+    const fallback = topic
+      ? (say.topic_news ?? "{topic}: news for you. Open it to read more.").replace("{topic}", topic)
+      : (say.news_for_you ?? "News for you. Open it to read more.");
+    const body = found ? found.body || "" : fallback;
     const options = {
       body,
       tag: typeof payload.id === "string" ? payload.id : undefined,
@@ -203,10 +206,14 @@ importScripts("/admin/static/sw.js");
       minute: "2-digit",
       hourCycle: "h23",
     }).format(new Date(seenAt));
+    // The page's own words, in its language and already escaped (hub_frame.offline_words, #1601).
+    const said = /<template data-lanstage-offline data-title="([^"]*)" data-line="([^"]*)"/.exec(html);
+    const title = (said?.[1] ?? "Offline, showing {time}").replace("{time}", time);
+    const line = said?.[2] ?? "Alerts and check-in need the network.";
     const mark =
       '<div class="lanstage-offline" role="status">' +
-      `<b class="lanstage-offline__title">Offline, showing ${time}</b>` +
-      '<span class="lanstage-offline__line">Alerts and check-in need the network.</span></div>';
+      `<b class="lanstage-offline__title">${title}</b>` +
+      `<span class="lanstage-offline__line">${line}</span></div>`;
     if (/<main\b/.test(html)) {
       return html.replace(/<main\b[^>]*>/, (open) => open.replace(/\sdata-etag=("[^"]*"|'[^']*')/, "") + mark);
     }

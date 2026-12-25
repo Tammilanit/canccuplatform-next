@@ -29,7 +29,7 @@ const NAMES = (await readdir(THEMES, { withFileTypes: true }))
   .filter((d) => d.isDirectory())
   .map((d) => d.name)
   .sort();
-const PAGES = ["schedule-list", "schedule-item", "schedule-guest"] as const;
+const PAGES = ["schedule-list", "schedule-item", "schedule-guest", "schedule-list-fi", "schedule-item-fi", "schedule-guest-fi"] as const; // prettier-ignore
 const PHONE = { width: 390, height: 844 };
 const DESK = { width: 1280, height: 800 };
 
@@ -196,7 +196,7 @@ describe.skipIf(browser === undefined)("Schedule in every demo theme", { timeout
             const m = await measure(tab);
             expect(m.scrollWidth, at).toBe(viewport.width);
             // A phone shows the list's page as the list and an item's page as the item; a PC both.
-            const item = page === "schedule-item";
+            const item = page.startsWith("schedule-item");
             expect(m.list, at).toBe(width === "1280" || !item);
             expect(m.aside, at).toBe(width === "1280" || item);
             expect(m.clipped, at).toEqual([]);

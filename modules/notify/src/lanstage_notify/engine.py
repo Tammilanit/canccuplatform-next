@@ -6,10 +6,12 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
+
+from lanstage_kit import i18n
 
 MISSING: Any = object()
 TEMPLATE_RE = re.compile(r"\{([a-z_][a-z0-9_.]*)(?:\|([a-z]+))?\}")
@@ -87,7 +89,12 @@ def holds(
     return False
 
 
-def format_value(value: Any, formatter: str | None, tz: ZoneInfo) -> str:
+TRANSLATED = ("fi",)
+"""The languages a trigger may write its title and body in besides English (#1601): the trigger's
+`fi` holds them, and a reader of the page in that language reads them."""
+
+
+def format_value(value: Any, formatter: str | None, tz: ZoneInfo, lang: str = "en") -> str:
     if value is MISSING or value is None:
         return ""
     if formatter in ("time", "date"):
@@ -95,7 +102,9 @@ def format_value(value: Any, formatter: str | None, tz: ZoneInfo) -> str:
         if at is None:
             return ""
         local = at.astimezone(tz)
-        return local.strftime("%H:%M") if formatter == "time" else local.strftime("%Y-%m-%d")
+        if formatter == "time":
+            return i18n.clock(local, str(tz), lang)
+        return f"{local.day}.{local.month}.{local.year}" if lang == "fi" else f"{local:%Y-%m-%d}"
     if formatter == "signed":
         n = _number(value)
         if n is None or not math.isfinite(n):
@@ -105,14 +114,16 @@ def format_value(value: Any, formatter: str | None, tz: ZoneInfo) -> str:
     return str(value)
 
 
-def fill(template: str, envelope: dict[str, Any], params: dict[str, Any], tz: ZoneInfo) -> str:
+def fill(
+    template: str, envelope: dict[str, Any], params: dict[str, Any], tz: ZoneInfo, lang: str = "en"
+) -> str:
     def one(m: re.Match[str]) -> str:
         path, formatter = m.group(1), m.group(2)
         if path.startswith("param."):
             value = params.get(path.removeprefix("param."), MISSING)
         else:
             value = get(envelope, path)
-        return format_value(value, formatter, tz)
+        return format_value(value, formatter, tz, lang)
 
     return TEMPLATE_RE.sub(one, template)
 
@@ -139,6 +150,8 @@ class Candidate:
     entity_id: str | None = None
     """For an entity-scoped part: the entity whose followers get it (the consumer finds them),
     with `audience` the source's, which they must be allowed to read."""
+    translations: dict[str, dict[str, str]] = field(default_factory=dict)
+    """The title and body in each other language the trigger writes (TRANSLATED)."""
 
 
 def _audience(trigger: dict[str, Any], envelope: dict[str, Any]) -> str | None:
@@ -226,5 +239,15 @@ def evaluate(
             channels=tuple(channels),
             expires_at=expires,
             entity_id=entity_id,
+            translations={
+                lang: {
+                    "title": _cut(
+                        fill(trigger[lang]["title"], envelope, params, tz, lang), TITLE_MAX
+                    ),
+                    "body": _cut(fill(trigger[lang]["body"], envelope, params, tz, lang), BODY_MAX),
+                }
+                for lang in TRANSLATED
+                if isinstance(trigger.get(lang), dict)
+            },
         )
     ]

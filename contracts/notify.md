@@ -76,6 +76,7 @@ The `schedule` registration in full, as the agenda module sends it:
    "where": [{"field": "data.item.kind", "op": "ne", "value": "quiet_hours"},
              {"field": "data.lead_minutes", "op": "nearest_in", "list": "data.leads_minutes", "param": "lead_minutes"}],
    "title": "{data.item.title} at {data.item.starts_at|time}", "body": "Starts in {data.lead_minutes} min",
+   "fi": {"title": "{data.item.title} klo {data.item.starts_at|time}", "body": "Alkaa {data.lead_minutes} min päästä"},
    "url": "/notify/schedule/{data.item.id}", "expires_at": "data.item.starts_at"},
   {"event": "agenda.item.delayed", "part": "event", "audience": {"field": "data.item.visibility"},
    "channels_field": "data.item.notify_channels",
@@ -84,17 +85,20 @@ The `schedule` registration in full, as the agenda module sends it:
              {"field": "data.announce", "op": "eq", "value": true}],
    "dedupe_by": ["correlation_id", "audience"],
    "title": "{data.item.title} moved", "body": "Now at {data.item.starts_at|time} ({data.minutes|signed} min)",
+   "fi": {"title": "{data.item.title} siirtyi", "body": "Nyt klo {data.item.starts_at|time} ({data.minutes|signed} min)"},
    "url": "/notify/schedule/{data.item.id}", "expires_at": "data.item.starts_at"},
   {"event": "agenda.item.cancelled", "part": "event", "audience": {"field": "data.item.visibility"},
    "channels_field": "data.item.notify_channels",
    "where": [{"field": "data.item.kind", "op": "ne", "value": "quiet_hours"},
              {"field": "data.item.starts_at", "op": "within_minutes", "value": 120}],
    "title": "{data.item.title} cancelled", "body": "Planned for {data.item.planned_starts_at|time}",
+   "fi": {"title": "{data.item.title} peruttu", "body": "Piti olla klo {data.item.planned_starts_at|time}"},
    "url": "/notify/schedule/{data.item.id}", "expires_at": "data.item.starts_at"},
   {"event": "agenda.item.announced", "part": "event", "audience": {"field": "data.item.visibility"},
    "channels_field": "data.item.notify_channels",
    "where": [{"field": "data.item.kind", "op": "ne", "value": "quiet_hours"}],
    "title": "{data.item.title}", "body": "{data.message}",
+   "fi": {"title": "{data.item.title}", "body": "{data.message}"},
    "url": "/notify/schedule/{data.item.id}", "expires_at": "data.item.ends_at", "expires_after_minutes": 60},
   {"event": "agenda.reminder.triggered", "part": "personal", "audience": {"field": "data.item.visibility"},
    "recipients": {"entity_field": "data.item.id"},
@@ -103,6 +107,7 @@ The `schedule` registration in full, as the agenda module sends it:
              {"field": "data.lead_minutes", "op": "nearest_in", "list": "data.leads_minutes", "param": "lead_minutes"}],
    "dedupe_by": ["id", "data.item.id"],
    "title": "{data.item.title} at {data.item.starts_at|time}", "body": "Starts in {data.lead_minutes} min",
+   "fi": {"title": "{data.item.title} klo {data.item.starts_at|time}", "body": "Alkaa {data.lead_minutes} min päästä"},
    "url": "/notify/schedule/{data.item.id}", "expires_at": "data.item.starts_at"},
   {"event": "agenda.item.delayed", "part": "personal", "audience": {"field": "data.item.visibility"},
    "recipients": {"entity_field": "data.item.id"},
@@ -111,6 +116,7 @@ The `schedule` registration in full, as the agenda module sends it:
              {"field": "data.announce", "op": "eq", "value": true}],
    "dedupe_by": ["id", "data.item.id"],
    "title": "{data.item.title} moved", "body": "Now at {data.item.starts_at|time} ({data.minutes|signed} min)",
+   "fi": {"title": "{data.item.title} siirtyi", "body": "Nyt klo {data.item.starts_at|time} ({data.minutes|signed} min)"},
    "url": "/notify/schedule/{data.item.id}", "expires_at": "data.item.starts_at"},
   {"event": "agenda.item.cancelled", "part": "personal", "audience": {"field": "data.item.visibility"},
    "recipients": {"entity_field": "data.item.id"},
@@ -118,6 +124,7 @@ The `schedule` registration in full, as the agenda module sends it:
    "where": [{"field": "data.item.kind", "op": "ne", "value": "quiet_hours"}],
    "dedupe_by": ["id", "data.item.id"],
    "title": "{data.item.title} cancelled", "body": "Planned for {data.item.planned_starts_at|time}",
+   "fi": {"title": "{data.item.title} peruttu", "body": "Piti olla klo {data.item.planned_starts_at|time}"},
    "url": "/notify/schedule/{data.item.id}", "expires_at": "data.item.starts_at"}]}
 ```
 
@@ -312,7 +319,7 @@ Each **trigger** maps one event type to one part:
 
 - **Paths** are dot paths into the envelope: `data.item.kind`, `correlation_id`. A path that is missing makes a condition false and a template value empty; a `null` value also fills a template with nothing.
 - **Conditions:** `{"field", "op", ...}` with `op` one of `eq`, `ne`, `in`, `not_in` (against `value`, or `param`), `exists`, `within_minutes` (the time at `field` is at most `value` minutes from now, and not past), `nearest_in` (the number at `field` is the element of the list at `list` nearest to `param`, on a tie the larger).
-- **Templates** put values into text with `{<path>}` or `{param.<key>}`, with an optional formatter: `|time` (hours and minutes in the event's time zone), `|date`, `|signed` (+15, −5). Templates are English and are filled in by Notify, so payload rules still hold (Web Push): no text travels through the push service.
+- **Templates** put values into text with `{<path>}` or `{param.<key>}`, with an optional formatter: `|time` (hours and minutes in the event's time zone), `|date`, `|signed` (+15, −5). Templates are English and are filled in by Notify, so payload rules still hold (Web Push): no text travels through the push service. A trigger may also write its `title` and `body` in Finnish, as `"fi": {"title": …, "body": …}` (both, the same rules; additive, #1601): the formatters then write Finnish (`|time` 20.30, `|date` 14.11.2026), and each reader reads a notification in their language (The hub, Language): its details, the inbox, the bell page and a Discord DM. A trigger without it, or a custom topic, reads as written in every language.
 - A registration is checked on write: an unknown `op`, formatter, channel or part, a trigger whose part the type lacks, or a template longer than the notification fields allow is 400 `invalid_request`. Notify does not check event names or paths against other contracts; the owner's contract and its review do.
 
 ### Registering
@@ -422,6 +429,7 @@ Additive (#1555; L2 A, L12 A, L8 A of [the App track's brief](../docs/briefs/tra
 | `/notify/play` | Play | Notify, from the tournament's reads | Play (in More on a phone); off with `tournament.enabled` |
 | `/tournament/` and below | My sessions, standings, champions, sharing a moment | tournament | Play is marked |
 | `/notify/app` | Add a shortcut (#1559, #1582) | Notify | Add a shortcut, in More; off with `notify.enabled` |
+| `/notify/language` | Language (additive, #1601): Follow the event, Suomi or English | Notify | Language, in More; off with `notify.enabled` |
 | `/notify/privacy` | Privacy | Notify | Privacy, in More |
 | `/notify/news` | The bell: news and alerts (#1558) | Notify | The bell; off with `notify.enabled` |
 | `/notify/check-in` | Check-in | Notify | No menu on its steps (one task on a page); its done page has it |
@@ -432,7 +440,9 @@ Additive (#1555; L2 A, L12 A, L8 A of [the App track's brief](../docs/briefs/tra
 - **Export:** `GET /api/notify/me/export` returns everything Notify holds on the caller at this event (subscriptions without their keys, preferences, channel choices, follows, personal notifications, check-ins); the page collects every module's export and delete by the shared convention ([README.md](README.md#privacy-export-and-delete)).
 - **Delete:** `DELETE /api/notify/me` (with a session) deletes all of it at this event and ends every push to the caller. A guest deletes its subscription, which is all Notify holds on a guest, with `DELETE /api/notify/subscriptions/{subscription_id}` and its token.
 - **What this browser has given us** (additive, #1559, U12 A): a part of the privacy page, linked from the bell page (`/notify/privacy#browser`), for guests and members alike. It shows whether this browser's alerts are on and for which topics (`GET` on its subscription, with its token) and deletes it all with one button: the subscription at the event (`DELETE` with its token), the browser's push subscription, and everything the browser keeps of the hub (its `lanstage-` storage keys and the worker's copies). When the event cannot be reached it keeps everything, so the button can be tried again.
-- `GET`/`PATCH /api/notify/me` reads and sets the caller's own `dm_fallback` (default on) and `channels`.
+- `GET`/`PATCH /api/notify/me` reads and sets the caller's own `dm_fallback` (default on), `channels` and `language` (additive, #1601: `en`, `fi`, or `null` to follow the event's; default `null`), which the export carries too.
+
+**Language** (additive, #1601; D15 A of [the step 14 brief](../docs/briefs/step-14-hardening.md)). The event's language (admin's `language`, [admin.md](admin.md)) is the language of its attendee pages; each person may choose their own on `/notify/language` (a form: `POST` with `language` `follow`, `fi` or `en`, then back to the page; anything else is 400). The choice is kept in the browser, in the cookie `lanstage_lang` (`en` or `fi`, path `/`, a year, `SameSite=Lax`), which every module's attendee pages read, and for somebody signed in also with the person (`language` above), so it follows them to another device and their notifications come in it. `follow` deletes the cookie and the person's choice. A person's own choice comes first, then the browser's, then the event's. Every attendee page says its language in `<html lang>`. Organiser pages and the screens stay in English and in the event's language respectively, whatever the person chose.
 
 ## Feature flags
 Per event, in the tenants module's flags ([flags.yaml](flags.yaml), [tenants.md](tenants.md#feature-flags)); a flag never saved is on.

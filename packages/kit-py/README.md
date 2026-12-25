@@ -101,6 +101,9 @@ A page that finds no session sends the browser to `/admin/sign-in?next=…` with
 ### Errors from admin
 A person writes settings on admin's API. `SettingsClient.write(values, actor_user_id=…)` sets some of the module's own keys for the current tenant (`PATCH /internal/admin/settings/{module}`), only for settings its contract makes the same values as something it stores; a stale version raises `AdminError` `version_conflict`, and the caller reloads and decides again. An admin that can't be reached gives `AdminUnavailable` (503 `admin_unavailable`).
 
+## Languages
+- **Languages** (`lanstage_kit.i18n`, #1601): `Catalog.load(folder)` reads a module's `i18n/en.json` and `fi.json`; `.words(lang)("key", name=value)` says a text in a language, ICU plurals included, and a Finnish text that is missing in English, logged once (`lanstage.kit.i18n`); `.problems("fi")` is the coverage check a module's tests run. `clock`, `day` and `number` format by language (`20.30`, `la 14.11.`, `1 234,5`); `page_language(event, own=choice)` and `COOKIE` (`lanstage_lang`) say whose language a page speaks. `ui.document`, `front_page`, `time_label`, `day_label` and `hub_bar` take `lang`; the kit's own visitor words are in `src/lanstage_kit/i18n/`. See [docs/i18n](../../docs/i18n/README.md).
+
 ## Tenancy
 Every event is a tenant on one shared stack ([0013](../../docs/decisions/0013-multi-tenant-core.md), [contracts/tenants.md](../../contracts/tenants.md)). The kit makes a module tenant-safe by construction: everything that stores or reads data needs a tenant, and it comes only from the request's hostname or the bus message.
 ```python

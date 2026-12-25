@@ -29,7 +29,7 @@ const NAMES = (await readdir(THEMES, { withFileTypes: true }))
   .filter((d) => d.isDirectory())
   .map((d) => d.name)
   .sort();
-const PAGES = ["news-member", "news-guest", "alerts-ask"] as const;
+const PAGES = ["news-member", "news-guest", "alerts-ask", "news-member-fi", "news-guest-fi", "alerts-ask-fi"] as const; // prettier-ignore
 const PHONE = { width: 390, height: 844 };
 const DESK = { width: 1280, height: 800 };
 
@@ -52,7 +52,7 @@ async function open(viewport: typeof PHONE, theme: string, page: string): Promis
   const tab = await browser.newPage({ viewport, isMobile: viewport.width < 500 });
   const drawn = await readFile(new URL(`tests/fixtures/${page}.html`, NOTIFY), "utf8");
   // Now draws the card inside the front door's card, narrower than the page (#1578).
-  const main = page === "alerts-ask" ? `<div class="lanstage-front"><div class="lanstage-front__card">${drawn}</div></div>` : drawn; // prettier-ignore
+  const main = page.startsWith("alerts-ask") ? `<div class="lanstage-front"><div class="lanstage-front__card">${drawn}</div></div>` : drawn; // prettier-ignore
   // The question sits on Now, under the card list; the bell page is its <main>.
   const styles = [UI_CSS, await look(theme), ...SHEETS].map((s) => `<style>${s}</style>`).join("");
   await tab.setContent(
@@ -60,8 +60,9 @@ async function open(viewport: typeof PHONE, theme: string, page: string): Promis
   );
   // As alerts.js shows them: the card, the dots of news after the last visit, the question.
   // A member's browser has alerts on: no card, and the way to turn them off.
-  const shown =
-    page === "news-member" ? "[data-alerts-stop], .lanstage-news__dot" : "[data-alerts]";
+  const shown = page.startsWith("news-member")
+    ? "[data-alerts-stop], .lanstage-news__dot"
+    : "[data-alerts]";
   await tab.evaluate((sel) => {
     for (const e of document.querySelectorAll(sel)) e.removeAttribute("hidden");
     document.querySelector<HTMLDialogElement>("[data-alerts-sheet]")?.showModal();
@@ -215,7 +216,7 @@ describe.skipIf(browser === undefined)(
           try {
             const m = await measure(tab);
             expect(m.scrollWidth, at).toBe(viewport.width);
-            if (page === "alerts-ask") {
+            if (page.startsWith("alerts-ask")) {
               expect(m.sheet, at).toEqual({ open: true, inside: true });
               expect(m.beside, at).toBe(true);
             } else {
