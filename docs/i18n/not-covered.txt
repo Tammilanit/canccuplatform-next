@@ -10,3 +10,4 @@ bot         the bot's messages in Discord: both languages in code (texts.py), no
 pizza       Food's topic templates (pushes) and Now's "Your pizza" card
 tournament  the tournament's topic templates (pushes) and Now's "Your match" card
 moments     the crew's announcements' fixed words
+admin       /admin/sign-in: the sign-in page itself (Notify's ways to it are covered)
