@@ -14,7 +14,7 @@ import { fitAnnouncements, fitHeads, fitTyped } from "./fit-text.js";
 import { fitCorrected } from "./corrected-chip.js";
 import { measureEpoch, scaleOf } from "./fit.js";
 import { fitGraphAxis, fitHeatDays } from "./graph-axis.js";
-import { fitMilestoneNames } from "./milestone-names.js";
+import { fitMilestoneNames, fitSlamName } from "./name-steps.js";
 import { fitBand } from "./overlay-room.js";
 import { fitAgendaRows } from "./agenda-fit.js";
 import { contentEnd, fitGameRows, overflows } from "./rows-fit.js";
@@ -261,8 +261,10 @@ export function fitAll(root: HTMLElement, now: number): void {
   // The standings' "corrected" beside its heading or under it, before the rows fit (#1495).
   fitCorrected(root);
   fitAnnouncements(root);
-  // A milestone's full screen: a long game's name steps down to two lines (#1585).
+  // A milestone's full screen: a long game's name steps down to two lines; the winner's name to
+  // one whole line (#1585).
   fitMilestoneNames(root);
+  fitSlamName(root);
   fitBand(root);
   fitTyped(root);
   fitTimelineForm(root);

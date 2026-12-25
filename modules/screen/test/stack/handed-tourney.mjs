@@ -189,6 +189,8 @@ export const TOURNEY_CHECKS = {
 const FRAMED = ".lanstage-widget__tw-team, .lanstage-widget__tw-match";
 /** A nick: one line, its "…" on purpose; the reveal's names are nicks too (#1090). */
 export const REVEAL_NICKS = ["tr-name", "tr-step-name", "tr-award-player", "tr-row-name", "tr-recap-award-who", "tr-stat-name"].map((c) => `lanstage-widget__${c}`); // prettier-ignore
+/** The winner slam's name steps down until it fits (#1585): checked whole, never a nick's "…". */
+export const SLAM_NAME = ".lanstage-widget__tr-slam .lanstage-widget__tr-name";
 // The final stretch's names are nicks too: a long one ellipsised as elsewhere (#1184, r5-09c).
 const NICKS = ["lanstage-widget__tw-nick", "lanstage-widget__tw-everyone-name", ...REVEAL_NICKS];
 
@@ -261,7 +263,7 @@ export async function noCutText(page, scope = ".lanstage-region--_full") {
   const tall = await tallBody(page, scope, "the phase");
   const cut = await page.$$eval(
     `${scope} .lanstage-widget__tourney *`,
-    (els, [scope, FRAMED, NICKS]) => {
+    (els, [scope, FRAMED, NICKS, SLAM_NAME]) => {
       const stage = document.querySelector(`${scope} .lanstage-widget--tournament`);
       const foot = stage.getBoundingClientRect().bottom;
       return els
@@ -276,16 +278,19 @@ export async function noCutText(page, scope = ".lanstage-region--_full") {
           // A card's line past the card's foot is drawn over the next card or the legend.
           const card = el.closest(FRAMED);
           const bottom = el.getBoundingClientRect().bottom;
-          const nick = NICKS.some((c) => el.classList.contains(c));
+          const whole = el.matches(SLAM_NAME);
+          const nick = !whole && NICKS.some((c) => el.classList.contains(c));
+          const wide = el.scrollWidth > el.clientWidth + 1;
           return (
-            (!nick && (s.textOverflow === "ellipsis" || el.scrollWidth > el.clientWidth + 1)) ||
+            (!nick && !whole && s.textOverflow === "ellipsis") ||
+            (!nick && wide) ||
             bottom > foot + 1 ||
             (card !== null && bottom > card.getBoundingClientRect().bottom + 1)
           );
         })
         .map((el) => `${el.className}: ${el.textContent.trim()}`);
     },
-    [scope, FRAMED, NICKS],
+    [scope, FRAMED, NICKS, SLAM_NAME],
   );
   cut.push(...tall);
   if (cut.length > 0) throw new Error(`text cut on the tournament's stage: ${cut.join("; ")}`);

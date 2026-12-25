@@ -202,6 +202,22 @@
     min-width: 0;
     flex: 1;
   }
+  /* A portrait screen (#1585): the face above the words, centred, so the name has the screen's
+     width; it steps down until it fits whole (name-steps.ts), never ending in "…". */
+  .lanstage-layout[data-portrait] .lanstage-widget__tr-slam {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+  .lanstage-layout[data-portrait] .lanstage-widget__tr-slam-words {
+    flex: none;
+    width: 100%;
+  }
+  /* A name the fit found whole (name-steps.ts) needs no clip: a clip cuts its glow to a box round
+     a name that fills its line. Past the last step it keeps the clip and its "…". */
+  .lanstage-widget__tr-slam .lanstage-widget__tr-name[data-whole] {
+    overflow: visible;
+  }
   .lanstage-widget .lanstage-widget__tr-place {
     font-family: var(--lanstage-font-display, inherit);
     font-size: calc(15 * var(--lanstage-u));

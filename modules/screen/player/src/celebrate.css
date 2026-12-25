@@ -117,7 +117,7 @@
   .lanstage-widget--milestone > .lanstage-widget__tiles > li {
     display: flex;
     flex-direction: column;
-    /* A long name stepped down (milestone-names.ts) sits in the middle of its row's height. */
+    /* A long name stepped down (name-steps.ts) sits in the middle of its row's height. */
     justify-content: center;
     align-items: center;
     min-width: calc(44 * var(--lanstage-u));
