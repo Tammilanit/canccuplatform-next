@@ -119,18 +119,10 @@
   font-family: var(--lanstage-font-heading);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--lanstage-color-primary);
-  text-shadow: 0 0 14px color-mix(in srgb, var(--lanstage-color-primary) 55%, transparent);
-}
-
-/* The overlay band's ground is the primary, so a heading there keeps the band's text colour, or it
-   reads 1:1 (#1585). */
-.lanstage-surface--screen
-  .lanstage-region--_overlay
-  .lanstage-widget:not(.lanstage-widget--announcement)
-  .lanstage-widget__title {
-  color: inherit;
-  text-shadow: none;
+  /* In the overlay band, whose ground is the primary, the band's text colour (#1585). */
+  color: var(--lanstage-band-text, var(--lanstage-color-primary));
+  text-shadow: 0 0 14px
+    color-mix(in srgb, var(--lanstage-band-text, var(--lanstage-color-primary)) 55%, transparent);
 }
 
 /* The announcement (#780): a big neon frame, the headline in the heading face with a glow. Its
