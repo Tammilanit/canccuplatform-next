@@ -23,6 +23,7 @@ class FakeTenants:
 
     admin_access: str = "internet"
     screen_access: str = "internet"
+    status: str = "live"
     revision: int = 3
     full: bool = True
     refuse: tuple[int, str] | None = None
@@ -69,7 +70,7 @@ class FakeTenants:
     )
 
     def body(self) -> dict[str, object]:
-        body: dict[str, object] = {"id": "demo", "status": "live"} | {
+        body: dict[str, object] = {"id": "demo", "status": self.status} | {
             k: v
             for k, v in self.event.items()
             if k not in ("contact_user_id", "presence_delete_at", "series_id")
@@ -150,6 +151,11 @@ class FakeTenants:
             self.venue_info["floor_plan"] = {"content_type": "image/png", "updated_at": "x"}
             return httpx.Response(200, json=self.venue_info)
         body = json.loads(request.content)
+        if path == "/api/tenants/current/status":
+            if body["revision"] != self.revision:
+                return conflict
+            self.status, self.revision = body["status"], self.revision + 1
+            return httpx.Response(200, json=self.body())
         if path.endswith("/storage/target/test"):
             return httpx.Response(200, json=self.tested)
         if path.endswith("/storage/target"):
@@ -303,6 +309,49 @@ def _at(hhmm: str) -> str:
     return f"2026-11-07T{hhmm}:00Z"  # the tests' day (conftest.START is 12:00 UTC)
 
 
+def check(
+    id: str,
+    name: str,
+    *,
+    ready: bool = True,
+    severity: str = "minor",
+    read: str = "",
+    fix: str = "",
+) -> dict[str, object]:
+    """One readiness check as a part answers it (lanstage_kit.readiness, #1599)."""
+    right = read or f"{id.split('.')[0]}.read"
+    return {
+        "id": id,
+        "name": name,
+        "severity": severity,
+        "ready": ready,
+        "text": f"{name.capitalize()} is not ready",
+        "why": f"Why {name} matters.",
+        "read_right": right,
+        "fix": {"href": f"/fix/{id}", "label": f"Fix {name}", "right": fix or right},
+    }
+
+
+def ready_everywhere() -> dict[str, list[dict[str, object]]]:
+    """Every part's checks, all ready, read and fixed with rights an event admin holds."""
+    return {
+        "screen": [check("screen.zones", "screens", read="screen.devices.read")],
+        "agenda": [
+            check("agenda.items", "run of show", read="agenda.items.write"),
+            check("agenda.ends", "end times", read="agenda.crew.read"),
+        ],
+        "theming": [check("theming.published", "theme", read="theming.theme.write")],
+        "bot": [
+            check("bot.discord", "Discord", read="bot.connection.read"),
+            check("bot.channels", "bot's channels", read="bot.connection.read"),
+        ],
+        "tenants": [
+            check("tenants.wifi", "Wi-Fi", read="tenants.venue_info.write"),
+            check("tenants.doors", "doors' time", read="tenants.event.write"),
+        ],
+    }
+
+
 def _item(key: str, start: str, end: str | None = None, **more: object) -> dict[str, object]:
     return {
         "id": key,
@@ -357,6 +406,7 @@ class FakeParts:
     )
     down: set[str] = field(default_factory=set)
     seen: list[httpx.Request] = field(default_factory=list)
+    readiness: dict[str, list[dict[str, object]]] = field(default_factory=ready_everywhere)
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.seen.append(request)
@@ -368,4 +418,6 @@ class FakeParts:
             return httpx.Response(200, json={"agenda_version": 7, "items": self.items})
         if path == f"/internal/{module}/status" and module in self.status:
             return httpx.Response(200, json=self.status[module])
+        if path == f"/internal/{module}/readiness" and module in self.readiness:
+            return httpx.Response(200, json={"checks": self.readiness[module]})
         return httpx.Response(404, json={"error": {"code": "not_found", "message": path}})

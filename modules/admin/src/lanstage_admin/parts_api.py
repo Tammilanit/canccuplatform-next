@@ -1,7 +1,7 @@
 """What the control center and the crew desk read from the other parts (#744), as admin's service:
 the agenda's items (contracts/agenda.md, Reading: For modules) and each part's one small status for
 its tile (`GET /internal/<module>/status`, each in its own contract; Notify's also counts the
-arrivals the People tile shows).
+arrivals the People tile shows), and while the event is a draft each part's readiness (#1599).
 
 Every read goes out at once and waits a short while at most: a part that does not answer, refuses
 or answers nonsense reads None, and its tile says "No answer" (the brief's E2). A page never waits
@@ -19,7 +19,18 @@ import httpx
 from lanstage_kit import ServiceIdentity
 
 # Every part read; `LANSTAGE_<PART>_URL` names each (main.py). The agenda's read is its items.
-PARTS = ("agenda", "screen", "pizza", "tournament", "moments", "notify", "games", "bot")
+PARTS = (
+    "agenda",
+    "screen",
+    "pizza",
+    "tournament",
+    "moments",
+    "notify",
+    "games",
+    "bot",
+    "theming",
+    "tenants",
+)
 STATUS_PARTS = ("screen", "pizza", "tournament", "moments", "notify", "games", "bot")
 WAIT_S = 2.0
 
@@ -73,6 +84,10 @@ class PartsApi:
 
     async def status(self, part: str, tenant: str) -> dict[str, Any] | None:
         return await self._get(part, f"/internal/{part}/status", tenant_id=tenant)
+
+    async def readiness(self, part: str, tenant: str) -> dict[str, Any] | None:
+        """ "Before the doors open" (#1599): the part's checks, read by ready_reads.py."""
+        return await self._get(part, f"/internal/{part}/readiness", tenant_id=tenant)
 
     async def read(self, tenant: str) -> Reads:
         items, *status = await asyncio.gather(

@@ -17,6 +17,8 @@ from lanstage_kit.ui import esc, icon
 from .crew_desk import readable
 from .home_needs import Need, needs_section
 from .home_page import EVENT_RIGHTS, basics_card, modules_card, page_head, switched_off
+from .ready_list import doors_line, go_live_button, go_live_question, ready_section
+from .ready_reads import Readiness
 from .tiles import Reads, Tile, _at, now_and_next, runs, tiles_for, when
 
 # The rights that make someone an organiser here: the event's settings are theirs alone; crew
@@ -38,6 +40,10 @@ class Home:
     reads: Reads
     needs: Sequence[Need] | None
     health: bool
+    readiness: Readiness | None = None
+    """Set while the event is a draft (#1599): "Before the doors open" and Go live."""
+    ask: bool = False
+    """Going live was asked with things left: the question shows above the list."""
 
 
 def _action(
@@ -191,7 +197,12 @@ def control_center_head(session: Session, home: Home, now: datetime, zone: str) 
     if reads.items is not None:
         reads = replace(reads, items=readable(session, reads.items))
     tiles = tiles_for(session, reads, now, zone, switched_off(home.flags))
-    return page_head("Control center", _state(tiles, home.needs))
+    state = _state(tiles, home.needs)
+    if home.readiness is None:
+        return page_head("Control center", state)
+    doors = doors_line((home.event or {}).get("starts_at"), now)
+    go = go_live_button(session)
+    return page_head("Control center", f'<div class="lanstage-ready__head">{doors}{go}</div>')
 
 
 def control_center_view(session: Session, home: Home, now: datetime, zone: str) -> str:
@@ -204,8 +215,13 @@ def control_center_view(session: Session, home: Home, now: datetime, zone: str) 
     cards = [modules_card(home.flags)]
     if home.event and any(session.has(r) for r in EVENT_RIGHTS):
         cards.append(basics_card(home.event))
+    ready = ""
+    if home.readiness is not None:
+        ask = go_live_question(session, home.readiness) if home.ask else ""
+        ready = ask + ready_section(session, home.readiness)
     return (
-        quick_actions(session, upcoming, off)
+        ready
+        + quick_actions(session, upcoming, off)
         + now_next_section(reads.items, now, zone)
         + needs_section(home.needs, health=home.health)
         + tiles_section(tiles)
