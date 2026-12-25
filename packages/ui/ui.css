@@ -1893,11 +1893,29 @@
     text-align: end;
     white-space: nowrap;
   }
-  :where(.lanstage-page) a.lanstage-row-way {
+  :where(.lanstage-page) :is(a, button).lanstage-row-way {
     color: var(--lanstage-ink-primary);
     font-size: var(--lanstage-text-sm);
     font-weight: 600;
     text-decoration: none;
+  }
+  /* A POST drawn as a row's way: frame 02's Unmute is a link in the accent, not a button. */
+  :where(.lanstage-page) button.lanstage-row-way {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+  }
+  /* "Last check … / every 10 s" beside Check now, two quiet lines (frame 02 A); :where keeps
+     lanstage-hide-phone's display winning on a phone. */
+  :where(.lanstage-last-check) {
+    display: grid;
+    justify-items: end;
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
+    line-height: 1.35;
   }
   .lanstage-panel-rows {
     display: grid;
@@ -2001,6 +2019,31 @@
     max-height: 100%;
     overflow: auto;
   }
+  /* A day picked by date (plan-stack-health B): with alerts-until.js the day reads in words
+     ("Tue 17 Nov, end of day") over the browser's own field, which stays the control on top. */
+  .lanstage-day-pick__box {
+    position: relative;
+    display: block;
+  }
+  .lanstage-day-pick__shown {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .lanstage-day-pick__shown[hidden] {
+    display: none;
+  }
+  .lanstage-day-pick--on .lanstage-day-pick__box > input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .lanstage-day-pick--on .lanstage-day-pick__box:focus-within > .lanstage-day-pick__shown {
+    border-color: var(--lanstage-ink-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lanstage-ink-primary) 30%, transparent);
+  }
   .lanstage-history-filters {
     margin: 0 0 0.75rem;
   }
@@ -2067,9 +2110,42 @@
     color: var(--lanstage-ink-muted);
     font-size: var(--lanstage-text-sm);
   }
+  /* plan-alert-settings A: Less, the number with its unit, and More as one joined control. */
+  .lanstage-kind__after .lanstage-stepper {
+    gap: 0;
+    width: max-content;
+    border: var(--lanstage-border-width) solid var(--lanstage-line-field);
+    border-radius: var(--lanstage-radius);
+    background: color-mix(
+      in srgb,
+      var(--lanstage-color-background) 70%,
+      var(--lanstage-color-surface)
+    );
+  }
+  .lanstage-kind__after .lanstage-stepper__button {
+    width: 2.5rem;
+    min-height: 2.5rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .lanstage-kind__after .lanstage-inputgroup {
+    border-inline: var(--lanstage-border-width) solid var(--lanstage-line-field);
+  }
   .lanstage-kind__after .lanstage-input {
-    width: 4rem;
-    text-align: center;
+    width: 3rem;
+    min-height: 2.5rem;
+    padding-inline: 0.75rem 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    text-align: end;
+  }
+  .lanstage-kind__after .lanstage-inputgroup__add {
+    padding-inline: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
   .lanstage-window {
     display: flex;
@@ -2278,8 +2354,24 @@
     .lanstage-stats.lanstage-hide-phone {
       display: none;
     }
+    /* Frame 03 B: what to check, then what happened, then what still works. */
+    .lanstage-incident-page {
+      display: grid;
+    }
+    .lanstage-incident-page > .lanstage-stack {
+      display: contents;
+    }
     .lanstage-incident-page > :first-child {
       order: 2;
+    }
+    .lanstage-incident-page > .lanstage-stack > :last-child {
+      order: 3;
+    }
+    /* Frame 02 B: the parts' chips line up at the right edge; the names take the rest. */
+    .lanstage-parts__chip {
+      width: 1%;
+      white-space: nowrap;
+      text-align: end;
     }
     .lanstage-sheet-backdrop {
       place-items: end stretch;
@@ -2308,6 +2400,14 @@
       width: 2.5rem;
       padding-inline: 0;
       text-align: end;
+    }
+    /* "2 min ›" reads as one: no field around it, and only a space before the unit. */
+    .lanstage-kind__after .lanstage-stepper {
+      border: 0;
+      background: transparent;
+    }
+    .lanstage-kind__after .lanstage-inputgroup__add {
+      padding-inline: 0.25rem 0;
     }
   }
   .lanstage-inline-form {
@@ -2896,7 +2996,12 @@
     display: grid;
   }
   /* The dialog's gap spaces its lines; their own margins would double it (sheet 09 C). */
-  .lanstage-dialog > p {
+  .lanstage-dialog > p,
+  .lanstage-dialog .lanstage-field > p {
+    margin: 0;
+  }
+  /* A field in a dialog is spaced by that gap too, not its form margin as well (#1591). */
+  .lanstage-dialog > .lanstage-field {
     margin: 0;
   }
   /* What a step replaces, one bordered row per part: its name, and below it what changes. */
