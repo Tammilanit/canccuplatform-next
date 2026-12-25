@@ -58,6 +58,9 @@
     border-color: var(--lanstage-color-primary);
     background: var(--lanstage-color-primary);
     color: var(--lanstage-color-primary-text);
+    /* For a theme that paints headings its own colour: it reads this first (theming.md), so a
+       heading in the band never takes the band's ground as its colour. */
+    --lanstage-band-text: var(--lanstage-color-primary-text);
   }
 
   .lanstage-region--_overlay .lanstage-widget__title,
@@ -78,12 +81,16 @@
     font-size: calc(4.4 * var(--lanstage-u));
   }
 
-  /* A pizza rule put in the band: food.css's muted note, sized for a box, would read small and
-     grey on the band's colour, so it takes the band's words as the rest of the line does. */
+  /* A pizza rule put in the band: food.css's muted note and lead label ("Order closes at"), sized
+     for a box, would read small and grey on the band's colour, and the pizzeria in the box's text
+     colour, so they take the band's words as the rest of the line does. */
   .lanstage-region--_overlay
     > .lanstage-widget--food_status
     .lanstage-widget__row
-    .lanstage-widget__detail {
+    .lanstage-widget__detail,
+  .lanstage-region--_overlay
+    > .lanstage-widget--food_status
+    :is(.lanstage-widget__label, .lanstage-widget__name) {
     font-size: calc(4.4 * var(--lanstage-u));
     color: inherit;
   }

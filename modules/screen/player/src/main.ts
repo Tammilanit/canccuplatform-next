@@ -52,6 +52,7 @@ import "./tourney-window-now.css";
 import "./tourney-window-live.css";
 import "./tourney-moments.css";
 import "./tourney-reveal.css";
+import "./tourney-reveal-winner.css";
 import "./tourney-reveal-awards.css";
 import "./tourney-reveal-board.css";
 import "./tourney-reveal-recap.css";

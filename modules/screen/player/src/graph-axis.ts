@@ -41,3 +41,25 @@ export function fitGraphAxis(root: ParentNode): void {
     axis.dataset.fit = key;
   }
 }
+
+const HEAT = ".lanstage-widget__heat";
+const DAY_NAME = ".lanstage-widget__day-name";
+
+/**
+ * Hour by day's weekdays (graph-heat.css): each day is its own grid, and the player's oldest
+ * Chromium (esbuild's chrome109) has no subgrid to share a column across them, so the widest
+ * weekday is measured and its width set as the column of every row (#1585: "Wed" ran past a
+ * fixed 6 units into its first hour). Layout px (offsetWidth), so an entrance's scale never skews
+ * it; one px over the rounding.
+ */
+export function fitHeatDays(root: ParentNode): void {
+  for (const heat of root.querySelectorAll<HTMLElement>(HEAT)) {
+    const names = [...heat.querySelectorAll<HTMLElement>(DAY_NAME)];
+    if (names.length === 0 || heat.clientWidth === 0) continue;
+    const key = `${String(heat.clientWidth)}:${names.map((n) => n.textContent).join()}:${measureEpoch()}`;
+    if (heat.dataset.fit === key) continue;
+    const widest = Math.max(...names.map((n) => n.offsetWidth));
+    heat.style.setProperty("--lanstage-heat-name", `${String(widest + 1)}px`);
+    heat.dataset.fit = key;
+  }
+}

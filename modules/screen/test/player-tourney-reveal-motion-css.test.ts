@@ -47,6 +47,7 @@ describe("the reveal's looks at the `none` motion level", () => {
       "tourney-reveal-awards.css",
       "tourney-reveal-board.css",
       "tourney-reveal-recap.css",
+      "tourney-reveal-winner.css",
       "tourney-reveal.css",
     ]);
   });

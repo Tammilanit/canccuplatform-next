@@ -20,11 +20,13 @@ export const POP_VIEWS = [
   "milestone-calm",
   "milestone-full",
   "milestone-full-name",
+  "milestone-full-long-name",
   "milestone-game",
   "milestone-full-game",
   "photo-pop-over-hero",
   "next-chip",
   "food-arrived",
+  "food-band",
 ];
 
 /** The views whose rail a milestone holds, or covers full screen: no run of show to wait for. */
@@ -33,6 +35,7 @@ export const RAIL_HELD = [
   "milestone-calm",
   "milestone-full",
   "milestone-full-name",
+  "milestone-full-long-name",
   "milestone-game",
   "milestone-full-game",
   "food-arrived",
@@ -40,11 +43,14 @@ export const RAIL_HELD = [
 
 /** What each view draws before its shot (screens.mjs waits for it, as for NEW_VIEWS). */
 export const POP_DRAWN = {
+  "food-band": ".lanstage-region--_overlay > .lanstage-widget--food_status .lanstage-widget__label",
   "milestone-party": ".lanstage-region--rail > .lanstage-widget--milestone .lanstage-widget__big",
   "milestone-calm": ".lanstage-region--rail > .lanstage-widget--milestone .lanstage-widget__big",
   "milestone-full":
     ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
   "milestone-full-name":
+    ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
+  "milestone-full-long-name":
     ".lanstage-region--_full > .lanstage-widget--milestone .lanstage-widget__fx canvas",
   "milestone-game": ".lanstage-region--rail > .lanstage-widget--milestone .lanstage-widget__big",
   "milestone-full-game":
@@ -101,6 +107,13 @@ const milestoneFullName = () => {
   return { ...m, full: { ...m.full, tiles } };
 };
 
+/** A game's name of 40 characters as the top game (#1585): a smaller step, two lines at most. */
+export const LONG_GAME_NAME = "Demo Interstellar Championship Racing XL";
+const milestoneFullLongName = () => {
+  const m = milestoneFullName();
+  return { ...m, full: { ...m.full, tiles: [{ ...m.full.tiles[0], value: LONG_GAME_NAME }, ...m.full.tiles.slice(1)] } }; // prettier-ignore
+};
+
 /** One game's players (#1497, U8 A): the label names the game, full screen and in its box. */
 const GAME = { kind: "game", value: 20, value_text: "20", label: "of us in Demo Racer", text: "20 of us in Demo Racer" }; // prettier-ignore
 const milestoneFullGame = () => {
@@ -147,9 +160,14 @@ const BOX = {
 const FULL = {
   "milestone-full": milestoneFull,
   "milestone-full-name": milestoneFullName,
+  "milestone-full-long-name": milestoneFullLongName,
   "milestone-full-game": milestoneFullGame,
   "pvb-r5-03-milestone-full": milestoneFrame,
 };
+
+/** A pizza rule in the band (#1585): "Order closes at" in the band's size and colour, as its note. */
+const ORDER = { state: "open", seq: 7, pizzeria_name: "Demo Pizzeria", target_at: inMs(11 * 60_000), closes_at: inMs(11 * 60_000), estimate_at: null, pickup: null, pizza_count: 12, people_count: 9, holder_name: null, status_text: "Open · closes 18:30 · 12 pizzas", detail_text: "12 pizzas" }; // prettier-ignore
+const BAND_FOOD = { title: "Food", big_label: "Order closes at", big_text: "18:30", countdown_label: "Closes in", countdown_at: ORDER.closes_at, state: "open", seq: 7, pizzeria_name: "Demo Pizzeria", target_at: ORDER.target_at, pizza_count: 12, people_count: 9, holder_name: null, orders: [ORDER] }; // prettier-ignore
 
 /**
  * The food box six minutes after its order came (#1184, r5-02), as src/compose/food-view.ts
@@ -209,6 +227,8 @@ export function withPops(view) {
         const fed = adding(r, entry("food_status", arrivedFood(s)), false);
         return { ...fed, order: [fed.widgets.length - 1] };
       }
+      if (view === "food-band" && r.role === "overlay")
+        return { ...r, claim: claim("overlay", "pizza_placed", BAND_FOOD) };
       if (view === "photo-pop-over-hero" && r.role === "hero") {
         const pop = { ...TILES[3], until: inMs(600_000) };
         return adding(r, entry("photo_pop", pop), true);

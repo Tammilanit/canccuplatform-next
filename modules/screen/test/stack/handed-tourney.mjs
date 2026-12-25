@@ -189,7 +189,7 @@ export const TOURNEY_CHECKS = {
 const FRAMED = ".lanstage-widget__tw-team, .lanstage-widget__tw-match";
 /** A nick: one line, its "…" on purpose; the reveal's names are nicks too (#1090). */
 export const REVEAL_NICKS = ["tr-name", "tr-step-name", "tr-award-player", "tr-row-name", "tr-recap-award-who", "tr-stat-name"].map((c) => `lanstage-widget__${c}`); // prettier-ignore
-// The final stretch's names are nicks too: a long one ellipsised as elsewhere (#1184, r5-09c).
+// The final stretch's names are nicks (#1184, r5-09c); a slam's name its fit found whole is not (#1585).
 const NICKS = ["lanstage-widget__tw-nick", "lanstage-widget__tw-everyone-name", ...REVEAL_NICKS];
 
 /**
@@ -276,7 +276,7 @@ export async function noCutText(page, scope = ".lanstage-region--_full") {
           // A card's line past the card's foot is drawn over the next card or the legend.
           const card = el.closest(FRAMED);
           const bottom = el.getBoundingClientRect().bottom;
-          const nick = NICKS.some((c) => el.classList.contains(c));
+          const nick = !el.matches(".lanstage-widget__tr-slam [data-whole]") && NICKS.some((c) => el.classList.contains(c)); // prettier-ignore
           return (
             (!nick && (s.textOverflow === "ellipsis" || el.scrollWidth > el.clientWidth + 1)) ||
             bottom > foot + 1 ||

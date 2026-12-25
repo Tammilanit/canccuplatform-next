@@ -49,6 +49,8 @@ These are the contract every surface keeps and every theme may rely on (theming 
 
 **A milestone's full screen** (additive, #1240; [screen.md](screen.md)): a theme recolours its number, with the number's glow, and its "New record" chip with the custom properties `--lanstage-milestone-number-color` (default `var(--lanstage-color-primary)`) and `--lanstage-milestone-chip-color` (default `var(--lanstage-color-accent)`), set on `.lanstage-surface--screen`; the elements themselves have no stable class.
 
+**The overlay band's text** (additive, #1585): the band (an overlay claim's box, on the `primary`) sets `--lanstage-band-text` to its text colour, `var(--lanstage-color-primary-text)`; it is unset everywhere else. A theme that paints box headings (or a glow) its own colour reads it first, `var(--lanstage-band-text, <its colour>)`, so a heading in the band keeps the band's text.
+
 **Classes** (BEM; the `lanstage-` prefix is reserved for the platform, [0017](../docs/decisions/0017-naming.md)):
 
 | Block | Elements and modifiers | Where |
