@@ -25,12 +25,14 @@
     return n;
   }
 
-  /** The way that fits: the installed app, no https, the browser's prompt, an iPhone, or else
-   * the browser's own menu. `?on=iphone` asks for the iPhone's steps on another device. */
+  /** The way that fits: the installed app, no https, an iPhone, the browser's prompt, or else
+   * the browser's own menu. `?on=iphone` asks for the iPhone's steps by name, from another
+   * device: they are shown on any address, as they name only what Safari does. */
   function way() {
     if (standalone() || localStorage.getItem(INSTALLED)) return "installed";
+    if (new URLSearchParams(location.search).get("on") === "iphone") return "ios";
     if (!window.isSecureContext) return "insecure";
-    if (new URLSearchParams(location.search).get("on") === "iphone" || iphone()) return "ios";
+    if (iphone()) return "ios";
     return deferred ? "prompt" : "other";
   }
 

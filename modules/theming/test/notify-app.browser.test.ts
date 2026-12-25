@@ -130,6 +130,7 @@ describe.skipIf(browser === undefined)(
       [{}, "ios", "/notify/app?on=iphone"],
       [{ agent: IPHONE, standalone: true }, "installed"],
       [{ origin: "http://lan.test", prompt: "accepted" }, "insecure"],
+      [{ origin: "http://lan.test" }, "ios", "/notify/app?on=iphone"],
     ];
       for (const [o, way, path] of cases) {
         const { ctx, origin } = await context(PAGE, APP_JS, o);
