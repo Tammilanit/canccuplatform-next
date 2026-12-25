@@ -14,21 +14,29 @@ if want admin; then
   check "${TESTS[4]}" redirects_with_loaded
 fi
 
-(cd "$EVENT_DIR" && python3 -m zipfile -c "$TMP/demo.zip" profile.yaml assets/)
+# Loading a profile sets the event's zone (contracts/admin.md), so the demo goes in with the zone
+# the event has: the CI overlay's pick, which keeps the screenshots that follow on the event's day
+# at any hour (#1577, scripts/demo-screenshots-zone.mjs); elsewhere the profile's own.
+call GET /api/tenants/current -H "cookie: $COOKIE"
+zone=$(jq -r '.time_zone // empty' "$TMP/body" 2>/dev/null)
+zone=${zone:-$(sed -n 's/^    timezone:[[:space:]]*//p' "$EVENT_DIR/profile.yaml")}
+rm -rf "$TMP/demo" && mkdir -p "$TMP/demo" && cp -R "$EVENT_DIR/assets" "$TMP/demo/" \
+  && sed "s|^    timezone:.*|    timezone: $zone|" "$EVENT_DIR/profile.yaml" > "$TMP/demo/profile.yaml"
+(cd "$TMP/demo" && python3 -m zipfile -c "$TMP/demo.zip" profile.yaml assets/)
 call PUT /api/admin/profile -H "cookie: $COOKIE" -H "content-type: application/zip" --data-binary "@$TMP/demo.zip"
 check "${TESTS[5]}" body_is 200 ".name == \"$profile_name\" and .schema_version == 1"
 
 if want admin; then
   call GET /api/admin/settings/admin -H "cookie: $COOKIE"
-  check "${TESTS[6]}" body_is 200 '.module == "admin" and .values.timezone == "Europe/Helsinki" and .values.language == "en" and (.settings_version | type == "number") and ([.groups[] | select(.id == "time_and_language") | .keys[]] == ["timezone", "language"]) and any(.groups[]; .id == "alerts")'
+  check "${TESTS[6]}" body_is 200 '.module == "admin" and .values.timezone == "'"$zone"'" and .values.language == "en" and (.settings_version | type == "number") and ([.groups[] | select(.id == "time_and_language") | .keys[]] == ["timezone", "language"]) and any(.groups[]; .id == "alerts")'
   version=$(jq -r '.settings_version // 0' "$TMP/body" 2>/dev/null || echo 0)
 
   call PUT /api/admin/settings/admin -H "cookie: $COOKIE" -H "content-type: application/json" \
-    --data "{\"settings_version\": $version, \"values\": {\"timezone\": \"Europe/Helsinki\", \"language\": \"fi\"}}"
+    --data "{\"settings_version\": $version, \"values\": {\"timezone\": \"$zone\", \"language\": \"fi\"}}"
   check "${TESTS[7]}" body_is 200 ".values.language == \"fi\" and .settings_version > $version"
 
   call PUT /api/admin/settings/admin -H "cookie: $COOKIE" -H "content-type: application/json" \
-    --data "{\"settings_version\": $version, \"values\": {\"timezone\": \"Europe/Helsinki\", \"language\": \"en\"}}"
+    --data "{\"settings_version\": $version, \"values\": {\"timezone\": \"$zone\", \"language\": \"en\"}}"
   check "${TESTS[8]}" body_is 409 '.error.code == "version_conflict"'
 
   call GET /api/admin/settings/no-such-module -H "cookie: $COOKIE"

@@ -2,25 +2,23 @@
 // gives the demo event the first zone of its list where the stack starts at EVENT_HOUR, so no
 // shot's item lands on another day and no run crosses the event's midnight, whatever the hour of
 // the run. This checks it for run times every 30 minutes of a winter and a summer day in Helsinki,
-// with the zone list and hour read from the overlay itself.
+// with the zone list and hour read from the overlay itself, and the guard the shots run first,
+// which fails a run whose event has lost that zone (a load of the demo profile sets its own).
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { aroundNow, offsetOf, placeDay } from "../modules/screen/test/stack/day.mjs";
 import { CANCELLED_ITEM, MADE_ITEMS } from "./demo-screenshots-agenda.mjs";
 import { ITEMS, MOVED_BY } from "./demo-screenshots-schedule.mjs";
+import { GUARD_HOURS, hourIn, overlayClock, zoneProblem } from "./demo-screenshots-zone.mjs";
 
 const MIN = 60_000;
 /** From the stack's start to its last shot: the Weekly book's 85 minutes after the smoke. */
 const RUN = 120;
 
-const overlay = readFileSync(new URL("../deploy/compose.ci.yml", import.meta.url), "utf8");
-const seed = overlay.slice(overlay.indexOf("tenant-two-seed:"));
-const ZONES = [...(seed.match(/unnest\(ARRAY\[([^\]]*)\]/)?.[1] ?? "").matchAll(/'([^']+)'/g)].map((m) => m[1]); // prettier-ignore
-const EVENT_HOUR = Number(seed.match(/extract\(hour FROM now\(\) AT TIME ZONE zone\) = (\d+)/)?.[1]); // prettier-ignore
+const CLOCK = overlayClock(readFileSync(new URL("../deploy/compose.ci.yml", import.meta.url), "utf8")); // prettier-ignore
+const { zones: ZONES, hour: EVENT_HOUR } = CLOCK;
 
-const hourIn = (zone, at) =>
-  Number(new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", hourCycle: "h23" }).format(at)); // prettier-ignore
 const dayIn = (zone, at) => new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(at);
 
 /** The zone the overlay's SQL picks for a stack started at `at`: the first at EVENT_HOUR there. */
@@ -85,4 +83,23 @@ test("the check fails a run near midnight in the event's old fixed zone, and pas
   assert.throws(() => checkRun(at0000 - 30 * MIN, "Europe/Helsinki"), /run's day|squeezed/);
   assert.throws(() => checkRun(at0000 + 15 * MIN, "Europe/Helsinki"), /run's day|squeezed/);
   checkRun(at0000 + 14 * 60 * MIN, "Europe/Helsinki");
+});
+
+test("the shots' guard passes the overlay's pick and fails an event that lost it", () => {
+  for (const at of runTimes("2026-12-24")) {
+    const zone = zoneAt(at);
+    // The list's zones are whole hours off UTC, so the event's EVENT_HOUR:00 is a UTC full hour.
+    const started = at - (at % (60 * MIN));
+    assert.equal(zoneProblem(zone, at, CLOCK), null, `the pick at ${hhmm(at)}`);
+    assert.equal(zoneProblem(zone, started + (GUARD_HOURS * 60 - 1) * MIN, CLOCK), null, `the pick, later at ${hhmm(at)}`); // prettier-ignore
+    assert.match(zoneProblem(zone, started + GUARD_HOURS * 60 * MIN, CLOCK) ?? "", /fresh stack/, `a stale stack at ${hhmm(at)}`); // prettier-ignore
+  }
+  // The demo profile's own zone, as a load of it leaves the event: at 14:00 Helsinki too.
+  const profile = readFileSync(new URL("../events/demo/profile.yaml", import.meta.url), "utf8");
+  const own = profile.match(/^ {4}timezone: (\S+)$/m)?.[1];
+  assert.equal(own, "Europe/Helsinki");
+  const [midnight] = runTimes("2026-12-25");
+  for (const at of [midnight + 120 * MIN, midnight + 14 * 60 * MIN]) {
+    assert.match(zoneProblem(own, at, CLOCK) ?? "", /Europe\/Helsinki, at \d\d:\d\d there: not a zone/, `at ${hhmm(at)}`); // prettier-ignore
+  }
 });

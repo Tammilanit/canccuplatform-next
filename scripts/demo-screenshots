@@ -126,6 +126,8 @@ mkdir -p "$work/packages/ui/src" \
 # imports only types.
 mkdir -p "$work/modules/screen/src/compose" \
   && cp modules/screen/src/compose/{graph,timeline,day-text}.ts "$work/modules/screen/src/compose/" || exit 2
+# The demo event's zone guard reads the overlay's zone list (demo-screenshots-zone.mjs).
+mkdir -p "$work/deploy" && cp deploy/compose.ci.yml "$work/deploy/" || exit 2
 # The Theme studio's draft takes the demo logo, and the black one for the plate shots, as an organiser would upload them.
 cp events/demo/assets/logo.svg "$work/events/demo/assets/" \
   && mkdir -p "$work/events/demo/images" && cp events/demo/images/logo-black.svg "$work/events/demo/images/" || exit 2
@@ -160,6 +162,9 @@ takes() {
     node "scripts/$1" --dry-run "${picks[@]}") || { echo "error: $1 --dry-run failed" >&2; exit 1; }
   grep -q -- "$2" <<< "$listed"
 }
+# Every pass places its items around now on the event's day: in the overlay's zone, picked at the
+# stack's start (#1577), or a night run's shots fail on another day. A lost zone stops the run.
+shoot demo-screenshots-zone.mjs || exit 1
 shot=0; takes demo-screenshots.mjs '\.png ' && shot=1
 shoot demo-screenshots.mjs "${only[@]}"
 status=$?

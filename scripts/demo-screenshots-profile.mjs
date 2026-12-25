@@ -130,10 +130,17 @@ const twoCopies = async (page) => {
 const fromTheDemo = async (page) => {
   const started = page.locator("#lanstage-history ~ * td", { hasText: "Started from the demo" });
   if ((await started.count()) > 0) return;
+  const tenant = new URL("/api/tenants/current", page.url()).href;
+  const zone = (await (await page.request.get(tenant)).json()).time_zone;
   await page.goto(new URL("/admin/profile/demo", page.url()).href);
   await page.getByRole("button", { name: "Load and replace" }).click();
   await page.waitForURL(/\/admin\/profile\?message=Started/);
   if ((await started.count()) === 0) throw new Error("the History has no start from the demo");
+  // The demo's own zone came with it: the event's goes back, as the same person set it, so the
+  // groups that follow keep the day the CI stack picked (demo-screenshots-zone.mjs).
+  const { revision } = await (await page.request.get(tenant)).json();
+  const back = await page.request.patch(tenant, { data: { time_zone: zone, revision } });
+  if (!back.ok()) throw new Error(`the event's zone ${zone} back: HTTP ${back.status()}`);
 };
 
 export const PROFILE_SHOTS = [
