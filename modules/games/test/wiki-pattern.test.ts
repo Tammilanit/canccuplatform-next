@@ -39,7 +39,13 @@ describe("the wiki pattern", () => {
     expect(derivePattern("https://wiki.example.org/wiki/Racing_League%3A_Turbo", "Racing League: Turbo")).toBe(pattern); // prettier-ignore
     expect(derivePattern("https://wiki.example.org/wiki/Pilots,_Space", "Pilots, Space")).toBe(pattern); // prettier-ignore
     expect(derivePattern("https://wiki.example.org/wiki/%C3%9Cber_Kart", "über Kart")).toBe(pattern); // prettier-ignore
-    expect(derivePattern("https://wiki.example.org/index.php?title=Racing_League:_Turbo&x=1", "Racing League: Turbo")).toBe( // prettier-ignore
+    expect(
+      derivePattern(
+        "https://wiki.example.org/index.php?title=Racing_League:_Turbo&x=1",
+        "Racing League: Turbo",
+      ),
+    ).toBe(
+      // prettier-ignore
       "https://wiki.example.org/index.php?title={Game_Name}&x=1",
     );
     // Decoding does not make another spelling the same page.
