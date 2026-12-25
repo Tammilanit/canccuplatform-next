@@ -1,13 +1,16 @@
 // Runs Notify's sw.js, which imports admin's, against a stand-in worker scope (test_worker.py):
 // Now, the schedule and the news are kept as last seen, with what they load, and open without a
 // network marked "Offline, showing 18:40" (D19 A, E1 A); a page that says the event is closed to
-// its reader drops the copy (E14 A); other pages are never kept; a push puts its number on the
+// its reader takes the copy's place (E14 A, #1582), and any other answer without the header drops
+// it; other pages are never kept; a push puts its number on the
 // icon (L4 A). TZ=UTC is set by the caller, so the mark's time is the clock's.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const [notifySw, adminSw] = process.argv.slice(2);
+// Now as the info-page mode closes it, drawn by test_worker.py: a front door, with no <main>.
+const CLOSED = readFileSync(new URL("../fixtures/now-closed.html", import.meta.url), "utf8");
 const ORIGIN = "https://demo.test";
 const listeners = {};
 const stores = new Map();
@@ -79,10 +82,10 @@ async function fetched(path, { mode = "navigate", destination = "document", refe
   return out;
 }
 
-const page = (html, keep = true) =>
+const page = (html, keep = "keep") =>
   new Response(html, {
     status: 200,
-    headers: { "content-type": "text/html", ...(keep ? { "x-lanstage-offline": "keep" } : {}) },
+    headers: { "content-type": "text/html", ...(keep ? { "x-lanstage-offline": keep } : {}) },
   });
 const NOW = '<html><body><header>menu</header><main class="lanstage-now" data-etag="W/1">Dinner</main></body></html>'; // prettier-ignore
 const realNow = Date.now;
@@ -95,7 +98,7 @@ network = async (url) =>
   : url.pathname === "/notify/schedule" ? page('<main class="lanstage-sched-page">Semis 21:15</main>')
   : url.pathname === "/notify/news" ? page('<main class="lanstage-news-page">Pizza is here!</main>')
   : url.pathname === "/notify/static/now.css" ? new Response("main{}", { headers: { "content-type": "text/css" } })
-  : url.pathname === "/notify/app" ? page("<main>app</main>", false)
+  : url.pathname === "/notify/app" ? page("<main>app</main>", null)
   : new Response("", { status: 404 }); // prettier-ignore
 assert.equal(await (await fetched("/?zone=main")).text(), NOW);
 await fetched("/notify/schedule?day=2026-12-24");
@@ -123,23 +126,35 @@ assert.equal(await css.text(), "main{}");
 // A page never kept is left to the browser, whose own error it is, as before.
 assert.equal(await fetched("/notify/app"), undefined);
 
-// Back online, the event closed to this reader: the page says so, and the copy goes (E14 A).
-network = async () => page('<main class="lanstage-front">For members</main>', false);
-assert.match(await (await fetched("/")).text(), /For members/);
+// Back online, the event closed to this reader: the page says so, and offline it says so too, in
+// place of the copy (E14 A, #1582), which held this reader's own page.
+at("2026-12-24T19:10:00Z");
+network = async () => page(CLOSED, "closed");
+assert.equal(await (await fetched("/")).text(), CLOSED);
 network = async () => {
   throw new TypeError("Failed to fetch");
 };
-assert.equal((await fetched("/")).type, "error");
-// The schedule's copy stays: only its own answer can drop it.
+const closedNow = await (await fetched("/")).text();
+// The front door has no <main>: the mark comes first in its body.
+assert.match(closedNow, /<body[^>]*><div class="lanstage-offline" role="status">.*Offline, showing 19:10.*For members/s); // prettier-ignore
+assert.doesNotMatch(closedNow, /Dinner/);
+// The schedule's copy stays: only its own answer can replace it.
 assert.match(await (await fetched("/notify/schedule")).text(), /Semis 21:15/);
+// An answer that says neither (a draft's "Not open yet" to a guest) drops the copy.
+network = async () => page('<main class="lanstage-front">Not open yet</main>', false);
+await fetched("/notify/schedule");
+network = async () => {
+  throw new TypeError("Failed to fetch");
+};
+assert.equal((await fetched("/notify/schedule")).type, "error");
 
 // A server error is shown as it is, and keeps the copy for the next time offline.
 network = async () => new Response("down", { status: 503 });
-assert.equal((await fetched("/notify/schedule")).status, 503);
+assert.equal((await fetched("/notify/news")).status, 503);
 network = async () => {
   throw new TypeError("Failed to fetch");
 };
-assert.match(await (await fetched("/notify/schedule")).text(), /Semis 21:15/);
+assert.match(await (await fetched("/notify/news")).text(), /Pizza is here!/);
 
 // Requests that are no GET or another origin's pass by.
 assert.equal(await fetched("/notify/static/x.css", { mode: "cors", destination: "" }), undefined);

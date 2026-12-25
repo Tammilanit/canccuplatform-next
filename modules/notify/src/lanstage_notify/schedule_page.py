@@ -27,7 +27,7 @@ from . import schedule_views as views
 from .access import client_ip, is_member, tenant_ctx, tenant_of
 from .config import configured, settings_ready
 from .deps import deps
-from .hub_frame import hub_bar, respond, viewer
+from .hub_frame import Frame, Offline, hub_bar, respond, viewer
 from .web import BASE, CSS, event_of
 
 TOPIC = "schedule"
@@ -67,27 +67,27 @@ async def _followed(request: Request, session: Session | None) -> frozenset[str]
 
 async def _content(
     request: Request, ctx: TenantContext, session: Session | None, item_id: str | None
-) -> tuple[str, int, bool]:
-    """The page's content, its status, and whether it draws the menu (not on a page that tells
-    the visitor the event is closed to them: every entry would lead to the same refusal)."""
+) -> tuple[str, int, Frame]:
+    """The page's content, its status, and its frame: the menu, or none on a page that tells the
+    visitor the event is closed to them (every entry would lead to the same refusal)."""
     member = session is not None and is_member(session.user_id)
     if ctx["status"] == "draft" and not member:
-        return views.state(door.not_open()), 200, False
+        return views.state(door.not_open()), 200, "bare"
     if not _visible(request, ctx, member):
-        return views.state(door.closed(ctx["info_page_mode"])), 200, False
+        return views.state(door.closed(ctx["info_page_mode"])), 200, "closed"
     if not _agenda_on(ctx):
-        return views.off(), 200, True
+        return views.off(), 200, "menu"
     d = deps(request)
     if d.hub is None:
-        return views.down(), 503, True
+        return views.down(), 503, "menu"
     # A cookie admin could not vouch for (admin down) reads as a guest, as the page does: the
     # agenda would refuse it and fail the read (hub_frame.viewer).
     cookie = request.headers.get("cookie") if session is not None else None
     read = await d.hub.agenda_schedule(request.headers.get("host", ""), cookie, client_ip(request))
     if read["state"] == "closed":
-        return views.state(door.closed(ctx["info_page_mode"])), 200, False
+        return views.state(door.closed(ctx["info_page_mode"])), 200, "closed"
     if read["state"] != "ok":
-        return views.down(), 503, True
+        return views.down(), 503, "menu"
     viewer_kind: views.Viewer = "member" if member else "guest" if session is None else "outsider"
     seen = views.Seen(
         items=read["items"],
@@ -111,13 +111,14 @@ async def _content(
         lead.append(door.draft_notice())
     if ctx["status"] == "archived":
         lead.append(ui.notice("info", "The event has ended", "Its schedule stays here to read."))
-    return "".join(lead) + body, status, True
+    return "".join(lead) + body, status, "menu"
 
 
 async def _show(request: Request, item_id: str | None) -> Response:
     ctx = tenant_of(request)
     session = await viewer(request)
-    content, status, menu = await _content(request, ctx, session, item_id)
+    content, status, frame = await _content(request, ctx, session, item_id)
+    menu = frame == "menu"
     event = await event_of(request)
     path = views.item_path(item_id) if item_id else views.BASE
     back = path + (f"?{request.url.query}" if request.url.query else "")
@@ -134,7 +135,8 @@ async def _show(request: Request, item_id: str | None) -> Response:
     body = f"{bar}{main}{content}</main>{SCRIPT}"
     title = "Schedule"
     doc = ui.document(title, body, event=event, css=STYLES, surface="hub")
-    return respond(request, doc, status, tag, keep=menu and status == 200)
+    offline: Offline | None = "keep" if menu and status == 200 else None
+    return respond(request, doc, status, tag, offline="closed" if frame == "closed" else offline)
 
 
 async def schedule(request: Request) -> Response:

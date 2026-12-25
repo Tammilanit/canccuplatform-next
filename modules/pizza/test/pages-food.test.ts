@@ -86,6 +86,8 @@ describe.skipIf(!DATABASE_URL)("the Food page", () => {
     expect(r.body).toContain('href="/notify/privacy" data-hub="privacy"');
     expect(r.body).toContain('data-hub="sign_out"');
     expect(r.body).not.toContain("pizza-hubbar");
+    // A browser offers the shortcut from here too (#1582; contracts/theming.md, The manifest).
+    expect(r.body).toContain('<link rel="manifest" href="/theming/manifest.webmanifest" />');
   });
 
   it("leaves a module that is off out of the menu, Food's own off page too", async () => {

@@ -67,11 +67,12 @@ export interface VenueInfo {
   floor_plan: unknown;
 }
 
-// The natural target of each type that has one (contracts/screen.md, Widgets): the hub's pages.
+// The natural target of each type that has one (contracts/screen.md, Widgets): the hub's page
+// that says the same (#1582). `/notify/` is the organisers' topic list, and the hub QR's mark.
 const NATURAL_QR: Record<string, { path: string; label: string }> = {
-  agenda_now: { path: "/notify/", label: "Schedule" },
-  venue_info: { path: "/notify/", label: "Venue info" },
-  now_playing: { path: "/notify/", label: "Now playing" },
+  agenda_now: { path: "/notify/schedule", label: "Schedule" },
+  venue_info: { path: "/", label: "Venue info" },
+  now_playing: { path: "/games/", label: "Now playing" },
 };
 
 export function qrImage(url: string): string {

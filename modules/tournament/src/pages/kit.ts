@@ -10,7 +10,16 @@ import { createRequire } from "node:module";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { KitError, NotSignedIn, checkAdminAccess, eventPageCsp, newNonce } from "@lanstage/kit";
 import type { Session } from "@lanstage/kit";
-import { attrs, errorTitle, errorView, html, hubBar, icon, shellPage } from "@lanstage/ui";
+import {
+  HUB_MANIFEST,
+  attrs,
+  errorTitle,
+  errorView,
+  html,
+  hubBar,
+  icon,
+  shellPage,
+} from "@lanstage/ui";
 import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
 import { CREW, SETTINGS, SIGN_IN, maybeSignedIn, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
@@ -204,6 +213,7 @@ export async function hubPage(
         <link rel="stylesheet" href="${PREFIX}static/card.css" />
         <link rel="stylesheet" href="${PREFIX}static/hub.css" />
         <link rel="stylesheet" href="${PREFIX}static/footage.css" />
+        <link rel="manifest" href="${HUB_MANIFEST}" />
         <script src="${PREFIX}static/tournament.js" defer></script>
       </head>
       <body class="lanstage-page lanstage-surface lanstage-surface--hub trn-hub">

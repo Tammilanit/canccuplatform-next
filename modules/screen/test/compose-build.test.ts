@@ -295,7 +295,7 @@ describe("view-models", () => {
     };
     const view = viewOf("venue_info", { qr: "auto" }, facts({ venue }));
     expect(view.wifi).toEqual([{ ssid: "Guests", password: "welcome", note: null }]);
-    expect(view.qr).toMatchObject({ url: "https://demo.example/notify/", label: "Venue info" });
+    expect(view.qr).toMatchObject({ url: "https://demo.example/", label: "Venue info" });
     expect((view.qr as { image_url: string }).image_url).toMatch(/^data:image\/svg\+xml;base64,/);
   });
 

@@ -2,6 +2,13 @@
    shell, notices and buttons). Colours come from the theme's custom properties, so an event's
    theme applies here too; targets stay at least 44 px for phones. */
 @layer lanstage-module {
+  /* Words for a phone or a PC (app_views._either, #1582): "home screen" or "desktop", at the
+     width where the hub's menu becomes a PC's top row (ui.css). */
+  .lanstage-onpc { display: none; }
+  @media (min-width: 60rem) {
+    .lanstage-onphone { display: none; }
+    .lanstage-onpc { display: inline; }
+  }
   .lanstage-notify-topic { margin-bottom: 0.75rem; }
   .lanstage-notify-muted { color: var(--lanstage-color-text-muted); font-size: 0.9rem; }
   .lanstage-notify-fieldset {

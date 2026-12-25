@@ -53,7 +53,10 @@ services:
   # so the screenshots' run of show, which they place around now, never runs into the event's
   # midnight, whatever the hour of the run; westward, one zone per hour, none with summer time
   # (scripts/demo-event-clock.test.mjs reads the list and the hour). The modules' cached event
-  # follows within 30 s, long before the first shot.
+  # follows within 30 s, long before the first shot. Only while the event's zone is none of the
+  # list (the tenants seed's, or a demo profile load's): `up` on a kept stack runs this again, and
+  # a new pick there would move the event behind the modules' backs, as none hears of an SQL
+  # write (#1582); such a stack's zone guard asks for a fresh one once it is 3 h old.
   tenant-two-seed:
     image: postgres:17.11-alpine
     environment:
@@ -77,19 +80,21 @@ services:
           VALUES ('demo', 'screen.photos', true) ON CONFLICT DO NOTHING;
         INSERT INTO hostnames (hostname, tenant_id, kind, status, is_primary)
           VALUES ('demo-two.localhost', 'demo-two', 'platform', 'active', true) ON CONFLICT DO NOTHING;
-        UPDATE tenants SET time_zone = pick.zone,
-            starts_at = date_trunc('day', now(), pick.zone),
-            ends_at = date_trunc('day', now(), pick.zone) + interval '1 day 18 hours'
-          FROM (SELECT zone FROM unnest(ARRAY[
+        WITH zones AS (SELECT zone, n FROM unnest(ARRAY[
               'Pacific/Kiritimati', 'Pacific/Fakaofo', 'Pacific/Tarawa', 'Pacific/Guadalcanal',
               'Australia/Brisbane', 'Asia/Tokyo', 'Asia/Singapore', 'Asia/Bangkok', 'Asia/Dhaka',
               'Asia/Tashkent', 'Asia/Dubai', 'Africa/Nairobi', 'Africa/Johannesburg', 'Africa/Lagos',
               'Africa/Abidjan', 'Atlantic/Cape_Verde', 'America/Noronha', 'America/Sao_Paulo',
               'America/La_Paz', 'America/Bogota', 'America/Guatemala', 'America/Phoenix',
               'Pacific/Pitcairn', 'Pacific/Gambier'
-            ]) WITH ORDINALITY AS z(zone, n)
-            WHERE extract(hour FROM now() AT TIME ZONE zone) = 14 ORDER BY n LIMIT 1) AS pick
-          WHERE id = 'demo';
+            ]) WITH ORDINALITY AS z(zone, n)),
+          pick AS (SELECT zone FROM zones
+            WHERE extract(hour FROM now() AT TIME ZONE zone) = 14 ORDER BY n LIMIT 1)
+        UPDATE tenants SET time_zone = pick.zone,
+            starts_at = date_trunc('day', now(), pick.zone),
+            ends_at = date_trunc('day', now(), pick.zone) + interval '1 day 18 hours'
+          FROM pick
+          WHERE id = 'demo' AND time_zone <> ALL (SELECT zone FROM zones);
         COMMIT;
         SELECT 'the demo event runs in ' || time_zone || ', at '
           || to_char(now() AT TIME ZONE time_zone, 'HH24:MI') || ' there'

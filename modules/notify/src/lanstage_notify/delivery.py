@@ -26,7 +26,7 @@ from . import dm, module_off, people, quiet
 from .access import is_member
 from .config import settings_ready
 from .deps import Deps
-from .push import GONE
+from .push import GONE, KEYS_ERROR, push_error
 from .subscriptions import keys_aad
 from .webpush import payload
 
@@ -245,17 +245,6 @@ async def _claim(
     return jobs, dms, lost, len(due)
 
 
-# The health box would otherwise blame the push service for a key problem on this server.
-KEYS_ERROR = "the server couldn't open this device's push keys"
-
-
-def push_error(answer: int) -> str:
-    """A failed push's reason in words, at most 200 characters (migration 006)."""
-    if answer == 0:
-        return "the push service didn't answer"
-    return f"the push service refused it ({answer})"
-
-
 MAX_PASSES = 100
 # What a caller that is not the sender loop sends itself (the consumer after an event, the crew
 # test): one large alert would otherwise hold the consumer, and every other event's notifications
@@ -309,7 +298,7 @@ async def _pass(
     sent = 0
     done: list[tuple[int, str]] = []
     errors: dict[int, str] = {}
-    gone: list[str] = []
+    gone: list[tuple[str, str]] = []
     for (row, sub, _), answer in zip(jobs, answers, strict=True):
         if isinstance(answer, BaseException):
             log.error("push failed: %s", type(answer).__name__, extra={"tenant": tenant})
@@ -322,7 +311,7 @@ async def _pass(
         if not ok:
             failed.append(row["notification_id"])
         if answer in GONE:
-            gone.append(sub["id"])
+            gone.append((sub["id"], sub["endpoint"]))
     async with d.db.tenant(tenant) as conn:
         requested = await dm.request(d, conn, dms, ids)
         sent += sum(status == "sent" for _, status in requested)
@@ -332,8 +321,14 @@ async def _pass(
             [(i, status, now, errors.get(i)) for i, status in done + requested],
         )
         if gone:
-            # The push service says the browser unsubscribed: the subscription is gone.
-            await conn.execute("DELETE FROM notify_subscriptions WHERE id = ANY($1::text[])", gone)
+            # The push service says the browser unsubscribed: the subscription is gone, unless it
+            # moved to a new endpoint while this was in flight (sw.js's PATCH, #1578, #1582).
+            await conn.execute(
+                "DELETE FROM notify_subscriptions s USING unnest($1::text[], $2::text[])"
+                " AS g(id, endpoint) WHERE s.id = g.id AND s.endpoint = g.endpoint",
+                [i for i, _ in gone],
+                [e for _, e in gone],
+            )
         more = await dm.fallbacks(conn, sorted(set(failed)), fallback, now)
         await queue(conn, more)
         if claimed < batch and not more:

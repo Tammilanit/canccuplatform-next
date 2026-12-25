@@ -7,6 +7,7 @@ from __future__ import annotations
 import gzip
 import os
 from pathlib import Path
+from typing import Literal
 from urllib.parse import quote
 
 from lanstage_kit import AdminUnavailable, ui
@@ -61,23 +62,28 @@ def hub_bar(
 
 OFFLINE = "x-lanstage-offline"
 """The header that lets the hostname's worker keep a copy of the page for offline use (static/sw.js,
-D19 A, E1 A): only on Now, the schedule and the news as their reader may see them. A page that
-tells the visitor the event is closed to them goes without it, and the worker then drops its copy,
-so the installed app says so offline too (E14 A)."""
+D19 A, E1 A): `keep` only on Now, the schedule and the news as their reader may see them. A page
+that tells the visitor the event is closed to them (the info-page mode) says `closed`: the worker
+keeps it in place of the reader's own page, so the shortcut says so offline too (E14 A, #1582); it
+names nobody. Any other answer goes without it, and the worker then drops its copy."""
+Offline = Literal["keep", "closed"]
+Frame = Literal["menu", "closed", "bare"]
+"""What frames a hub page: the menu; none, as the info-page mode keeps the visitor out (OFFLINE
+`closed`); or none, as anything else does (a draft to a guest)."""
 
 
 def respond(
-    request: Request, html: str, status: int, tag: str | None, *, keep: bool = False
+    request: Request, html: str, status: int, tag: str | None, *, offline: Offline | None = None
 ) -> Response:
-    """The page, or 304 when the browser holds this very answer; gzipped when it may be. `keep`:
-    the worker may keep it for offline use (OFFLINE)."""
+    """The page, or 304 when the browser holds this very answer; gzipped when it may be.
+    `offline`: what the worker may keep of it (OFFLINE)."""
     headers = {
         # The person's own stars and what runs now: revalidated each time, never shared.
         "cache-control": "private, no-cache",
         "vary": "cookie, accept-encoding",
     }
-    if keep:
-        headers[OFFLINE] = "keep"
+    if offline is not None:
+        headers[OFFLINE] = offline
     if tag is not None:
         headers["etag"] = tag
         if request.headers.get("if-none-match") == tag:

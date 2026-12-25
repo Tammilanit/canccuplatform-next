@@ -35,6 +35,15 @@ describe("the Food pages' messages", () => {
     for (const key of named) expect(isKey(key), key).toBe(true);
   });
 
+  it("never calls the event's pages an app, a visitor's words (#1582)", () => {
+    // A web page, not a mobile app. The order's history is the crew's, under Organiser tools.
+    for (const [key, text] of Object.entries(EN)) {
+      if (key.startsWith("history.")) continue;
+      expect(text, key).not.toMatch(/\bapps?\b/i);
+      expect(FI[key as keyof typeof EN], key).not.toMatch(/sovellu/i);
+    }
+  });
+
   it("fills placeholders, and falls back to English for a language without a catalogue", () => {
     expect(translator("fi")("order.title", { seq: 3, pizzeria: "Demo" })).toBe("Tilaus 3 · Demo");
     expect(translator("sv")("order.title", { seq: 3, pizzeria: "Demo" })).toBe("Order 3 · Demo");

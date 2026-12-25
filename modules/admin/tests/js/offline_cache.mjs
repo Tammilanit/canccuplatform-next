@@ -68,6 +68,19 @@ await import(pathToFileURL(swJs).href);
 // A hub page (Now) registered it: nothing of the organisers' is fetched.
 await fire("install");
 assert.deepEqual(fetched, [], "a guest's install fetches nothing");
+// Nor do the sign-in and sign-out pages, which a guest opens too (about 150 KB, #1582): neither
+// as the page that registered the worker, nor as a page the worker answers.
+windows = [{ url: `${ORIGIN}/admin/sign-in?next=/` }];
+await fire("install");
+for (const [path, method] of [
+  ["/admin/sign-in", "GET"],
+  ["/admin/sign-in/callback", "GET"],
+  ["/admin/sign-out", "POST"],
+]) {
+  const page = await fire("fetch", { request: { url: `${ORIGIN}${path}`, method, mode: "navigate" } });
+  await page;
+}
+assert.ok(!fetched.includes("/admin/offline"), "sign-in and sign-out fetch no offline files");
 // An organiser page registered it: the offline page and what it links are kept at once.
 windows = [{ url: `${ORIGIN}/` }, { url: `${ORIGIN}/agenda/items` }];
 await fire("install");

@@ -5,6 +5,12 @@ import type pg from "pg";
 import { DATABASE_URL, PILOTS, TRUNCATE, freshDatabase, world } from "./helpers.js";
 import type { World } from "./helpers.js";
 
+/** What a visitor reads: the text, shown or drawn hidden, and the words a screen reader or a
+ * tooltip says. Scripts and styles are not text. */
+const visitorText = (doc: string) =>
+  doc.replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, " ").replace(/<[^>]+>/g, " ") +
+  [...doc.matchAll(/\s(?:aria-label|title|alt|placeholder)="([^"]*)"/g)].map((m) => m[1]).join(" ");
+
 describe.skipIf(!DATABASE_URL)("the hub's menu on the Games pages", () => {
   let pool: pg.Pool;
   let w: World;
@@ -31,7 +37,16 @@ describe.skipIf(!DATABASE_URL)("the hub's menu on the Games pages", () => {
       expect(doc, url).toContain('aria-current="page" data-hub="games"');
       expect(doc, url).toContain('href="/admin/sign-in?next=');
       expect(doc, url).not.toContain("games-hubbar");
+      // A browser offers the shortcut from here too (#1582; contracts/theming.md, The manifest).
+      expect(doc, url).toContain('<link rel="manifest" href="/theming/manifest.webmanifest" />');
     }
+  });
+
+  it("never calls the event's pages an app, to a guest or a member (#1582)", async () => {
+    // A web page, not a mobile app: the hub offers a shortcut to it (Notify's test_shortcut_words).
+    for (const who of [null, "member"])
+      for (const url of ["/", `/${PILOTS}`])
+        expect(visitorText(await page(who, url)), `${who} ${url}`).not.toMatch(/\bapps?\b/i);
   });
 
   it("leaves out each module that is off, on every page", async () => {

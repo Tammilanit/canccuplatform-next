@@ -103,3 +103,14 @@ test("the shots' guard passes the overlay's pick and fails an event that lost it
     assert.match(zoneProblem(own, at, CLOCK) ?? "", /Europe\/Helsinki, at \d\d:\d\d there: not a zone/, `at ${hhmm(at)}`); // prettier-ignore
   }
 });
+
+test("a kept stack's seed leaves the zone it picked, which the modules hold (#1582)", () => {
+  // tenant-two-seed runs on every `up`: on a kept stack it must not move the event to the zone of
+  // the hour, which no module hears of (their cached event, Moments' own copy). It picks only
+  // while the event has a zone outside the list, as the tenants seed or the demo profile left it.
+  const yml = readFileSync(new URL("../deploy/compose.ci.yml", import.meta.url), "utf8");
+  const seed = yml.slice(yml.indexOf("tenant-two-seed:"));
+  const update = seed.match(/UPDATE tenants SET time_zone[\s\S]*?;/)?.[0] ?? "";
+  assert.match(update, /WHERE id = 'demo' AND time_zone <> ALL \(SELECT zone FROM zones\)/);
+  assert.match(seed, /WITH zones AS \(SELECT zone, n FROM unnest\(ARRAY\[/, "one list, read by the pick and the guard"); // prettier-ignore
+});

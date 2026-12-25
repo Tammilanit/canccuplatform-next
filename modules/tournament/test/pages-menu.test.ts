@@ -5,6 +5,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import { DATABASE_URL, TRUNCATE, freshDatabase, world } from "./helpers.js";
 import type { World } from "./helpers.js";
 
+/** What a visitor reads: the text, shown or drawn hidden, and the words a screen reader or a
+ * tooltip says. Scripts and styles are not text. */
+const visitorText = (doc: string) =>
+  doc.replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, " ").replace(/<[^>]+>/g, " ") +
+  [...doc.matchAll(/\s(?:aria-label|title|alt|placeholder)="([^"]*)"/g)].map((m) => m[1]).join(" ");
+
 let pool: pg.Pool;
 let w: World;
 
@@ -35,10 +41,22 @@ describe.skipIf(!DATABASE_URL)("the hub's menu on the player's pages", () => {
       expect(doc.match(/<header class="lanstage-hubhead">/g), url).toHaveLength(1);
       expect(doc, url).toContain('aria-current="page" data-hub="play"');
       expect(doc, url).not.toContain("trn-frame");
+      // A browser offers the shortcut from here too (#1582; contracts/theming.md, The manifest).
+      expect(doc, url).toContain('<link rel="manifest" href="/theming/manifest.webmanifest" />');
     }
     expect(await page(null, "/champions")).toContain(
       'href="/admin/sign-in?next=%2Ftournament%2Fchampions" data-hub="sign_in"',
     );
+  });
+
+  test("never calls the event's pages an app, to a guest or a player (#1582)", async () => {
+    // A web page, not a mobile app: the hub offers a shortcut to it (Notify's test_shortcut_words).
+    for (const [who, url] of [
+      ["reader", "/"],
+      ["reader", "/champions"],
+      [null, "/champions"],
+    ] as const)
+      expect(visitorText(await page(who, url)), `${who} ${url}`).not.toMatch(/\bapps?\b/i);
   });
 
   test("leaves out each module that is off", async () => {

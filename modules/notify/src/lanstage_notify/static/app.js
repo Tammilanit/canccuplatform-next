@@ -41,8 +41,12 @@
     for (const part of document.querySelectorAll("[data-app]")) part.hidden = part.dataset.app !== now; // prettier-ignore
   }
 
-  /** The offer on Now: never in the app, on http, after "Not now" this week or beside the
-   * alerts card; only once it is worth it and the browser can install. */
+  /** No network, or the page is the worker's copy (its mark, sw.js): Add leads nowhere then
+   * (#1582). live.js's first read online redraws the page without the mark. */
+  const offline = () => !navigator.onLine || document.querySelector(".lanstage-offline") !== null;
+
+  /** The offer on Now: never from the shortcut, on http, offline, after "Not now" this week or
+   * beside the alerts card; only once it is worth it and the browser can install. */
   function showOffer(offer, counted) {
     const alertsOn = (() => {
       try {
@@ -56,6 +60,7 @@
     const can = window.isSecureContext && (deferred !== null || iphone());
     offer.hidden = !(
       can &&
+      !offline() &&
       !standalone() &&
       !localStorage.getItem(INSTALLED) &&
       Date.now() - later > WEEK &&
@@ -104,6 +109,12 @@
     // alerts.js shows or hides its card when alerts change: the offer follows it.
     const card = document.querySelector("[data-alerts]");
     if (card && offer) new MutationObserver(refresh).observe(card, { attributes: true, attributeFilter: ["hidden"] }); // prettier-ignore
+    if (offer) {
+      window.addEventListener("online", refresh);
+      window.addEventListener("offline", refresh);
+      // live.js swaps Now's <main>, which drops the offline mark once the network is back.
+      new MutationObserver(refresh).observe(document.body, { childList: true, subtree: true });
+    }
     refresh();
   }
 

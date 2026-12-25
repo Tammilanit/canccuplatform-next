@@ -2,7 +2,7 @@
 /**
  * The app on the phone's views (#1559; drawings ios-390 and more-390, the offline mark of
  * 17-states.svg) in each demo theme, as theming publishes them, in Chromium at 390 and 1280 px:
- * the iPhone's steps on Get the app, the offer on Now, Privacy's part for this browser and a page
+ * the iPhone's steps on Add a shortcut, the offer on Now, Privacy's part for this browser and a page
  * kept for offline use with its mark, as Notify draws them (its tests keep the fixtures equal to
  * the pages) with ui.css and Notify's sheets, shown as app.js, privacy.js and sw.js show them.
  * Nothing pushed sideways, every title whole, each step's number, words and icon inside its row,
@@ -88,6 +88,10 @@ interface Seen {
   clipped: string[];
   outside: string[];
   shown: number;
+  /** How far "Not now" starts from the words above it, in px (#1582). */
+  laterOffset: number | null;
+  /** The steps' numbers not on the theme's accent colour (ios-390, #1582). */
+  offAccent: string[];
 }
 
 const measure = (tab: Page): Promise<Seen> =>
@@ -173,7 +177,19 @@ const measure = (tab: Page): Promise<Seen> =>
         if (r.left < box.left - 0.5 || r.right > box.right + 0.5) outside.push(name(part));
       }
     }
-    return { scrollWidth: document.documentElement.scrollWidth, words, clipped, outside, shown: found.length }; // prettier-ignore
+    const later = document.querySelector(".lanstage-appoffer .lanstage-alerts__later");
+    const above = document.querySelector(".lanstage-appoffer .lanstage-alerts__title");
+    let laterOffset: number | null = null;
+    if (later !== null && above !== null && shown(later)) {
+      const text = document.createRange();
+      text.selectNodeContents(later);
+      laterOffset = text.getBoundingClientRect().left - above.getBoundingClientRect().left;
+    }
+    const accent = rgba(getComputedStyle(document.body).getPropertyValue("--lanstage-color-accent")).join(); // prettier-ignore
+    const offAccent = [...document.querySelectorAll(".lanstage-app__num")]
+      .filter((e) => shown(e) && rgba(getComputedStyle(e).backgroundColor).join() !== accent)
+      .map(name);
+    return { scrollWidth: document.documentElement.scrollWidth, words, clipped, outside, shown: found.length, laterOffset, offAccent }; // prettier-ignore
   });
 
 describe.skipIf(browser === undefined)(
@@ -196,6 +212,8 @@ describe.skipIf(browser === undefined)(
               expect(seen.scrollWidth, where).toBeLessThanOrEqual(viewport.width);
               expect(seen.clipped, where).toEqual([]);
               expect(seen.outside, where).toEqual([]);
+              expect(seen.offAccent, where).toEqual([]);
+              if (view === "offer") expect(Math.abs(seen.laterOffset ?? 99), where).toBeLessThanOrEqual(1); // prettier-ignore
               for (const w of seen.words) {
                 expect(w.contrast, `${where}: ${w.what}`).toBeGreaterThanOrEqual(w.large ? 3 : 4.5); // prettier-ignore
               }

@@ -3,7 +3,7 @@
  * Notify's app.js and privacy.js (#1559; U5 A, E3 A, E15 A, U12 A of the App track's plan) in
  * Chromium, on the parts as Notify draws them (tests/fixtures/app-*.html, privacy-browser.html),
  * served from `localhost`, which browsers count as secure. The browser's install prompt, its
- * worker and push service are stand-ins: Get the app shows the one way that fits; Now offers the
+ * worker and push service are stand-ins: Add a shortcut shows the one way that fits; Now offers the
  * app after alerts are on or on a second visit, never on http, in the app or beside the alerts
  * card, and "Not now" keeps it away; Privacy's part deletes the subscription at the event and
  * everything this browser keeps.
@@ -214,6 +214,33 @@ describe.skipIf(browser === undefined)(
         expect(await tab.locator("[data-app-get]").getAttribute("href")).toBe("/notify/app");
       } finally {
         await ctx.close();
+      }
+    });
+
+    it("hides the offer without a network or on a kept copy, and shows it again with the network", async () => {
+      const offer = (tab: Page) => tab.locator("[data-app-offer]");
+      const { ctx, origin } = await context(OFFER, APP_JS, { prompt: "dismissed", held: HELD });
+      try {
+        const tab = await visit(ctx, `${origin}/`);
+        await expect.poll(() => offer(tab).isVisible()).toBe(true);
+        await ctx.setOffline(true);
+        await expect.poll(() => offer(tab).isVisible()).toBe(false);
+        await ctx.setOffline(false);
+        await expect.poll(() => offer(tab).isVisible()).toBe(true);
+      } finally {
+        await ctx.close();
+      }
+      // The worker's copy carries its mark (sw.js); live.js's first read online redraws without it.
+      const mark = '<main><div class="lanstage-offline" role="status">Offline, showing 18:40</div>';
+      const kept = await context(`${mark}${OFFER}</main>`, APP_JS, { prompt: "dismissed", held: HELD }); // prettier-ignore
+      try {
+        const tab = await visit(kept.ctx, `${kept.origin}/`);
+        await tab.waitForTimeout(300);
+        expect(await offer(tab).isVisible()).toBe(false);
+        await tab.evaluate(() => document.querySelector(".lanstage-offline")?.remove());
+        await expect.poll(() => offer(tab).isVisible()).toBe(true);
+      } finally {
+        await kept.ctx.close();
       }
     });
 

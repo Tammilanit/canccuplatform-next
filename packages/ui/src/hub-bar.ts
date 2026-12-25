@@ -11,6 +11,10 @@ import { icon, menuFor, LOGO_URL } from "./shell.js";
 
 type Words = Record<string, string>;
 
+/** Theming's manifest (contracts/theming.md, The manifest), which every hub page links in its
+ * head, so a browser offers the shortcut from any of them (#1582); kit-py's ui_base has its own. */
+export const HUB_MANIFEST = "/theming/manifest.webmanifest";
+
 export interface HubEntry {
   id: string;
   label: Words;
