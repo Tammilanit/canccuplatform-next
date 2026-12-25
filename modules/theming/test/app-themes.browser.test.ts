@@ -4,7 +4,8 @@
  * 17-states.svg) in each demo theme, as theming publishes them, in Chromium at 390 and 1280 px:
  * the iPhone's steps on Add a shortcut, the offer on Now, Privacy's part for this browser and a page
  * kept for offline use with its mark, as Notify draws them (its tests keep the fixtures equal to
- * the pages) with ui.css and Notify's sheets, shown as app.js, privacy.js and sw.js show them.
+ * the pages) with ui.css and Notify's sheets, shown as app.js, privacy.js and sw.js show them;
+ * each in English and in Finnish (the fixtures' `-fi` twins, #1601), and the Language page too.
  * Nothing pushed sideways, every title whole, each step's number, words and icon inside its row,
  * and every word readable on what it sits on (WCAG AA for its size).
  */
@@ -21,24 +22,35 @@ const THEMES = new URL("../../../events/demo/themes/", import.meta.url);
 const NOTIFY = new URL("../../notify/", import.meta.url);
 const UI_CSS = await readFile(new URL("../node_modules/@lanstage/ui/ui.css", import.meta.url), "utf8"); // prettier-ignore
 const SHEETS = await Promise.all(
-  ["notify.css", "alerts.css", "now.css", "app.css"].map((f) =>
+  ["notify.css", "alerts.css", "now.css", "app.css", "language.css"].map((f) =>
     readFile(new URL(`src/lanstage_notify/static/${f}`, NOTIFY), "utf8"),
   ),
 );
 const fixture = (name: string) => readFile(new URL(`tests/fixtures/${name}`, NOTIFY), "utf8");
+const texts = async (lang: string): Promise<Record<string, string>> =>
+  JSON.parse(await readFile(new URL(`src/lanstage_notify/i18n/${lang}.json`, NOTIFY), "utf8")) as Record<string, string>; // prettier-ignore
+const SAY = { en: await texts("en"), fi: await texts("fi") };
 const NAMES = (await readdir(THEMES, { withFileTypes: true }))
   .filter((d) => d.isDirectory())
   .map((d) => d.name)
   .sort();
-// The worker's mark (sw.js, marked), first in a kept page's <main>.
-const MARK =
-  '<div class="lanstage-offline" role="status"><b class="lanstage-offline__title">Offline, showing 18:40</b><span class="lanstage-offline__line">Alerts and check-in need the network.</span></div>'; // prettier-ignore
-const VIEWS: Record<string, () => Promise<string>> = {
-  steps: () => fixture("app-page.html"),
-  offer: async () => `<main class="lanstage-now"><div class="lanstage-front"><div class="lanstage-front__card">${await fixture("app-offer.html")}</div></div></main>`, // prettier-ignore
-  privacy: async () => `<main class="lanstage-front"><div class="lanstage-front__card">${await fixture("privacy-browser.html")}</div></div></main>`, // prettier-ignore
-  offline: async () => (await fixture("now-guest.html")).replace(/<main\b[^>]*>/, (m) => m + MARK),
-};
+// The worker's mark (sw.js, marked), first in a kept page's <main>, in the page's words
+// (hub_frame.offline_words) and a phone's clock in that language.
+const mark = (lang: "en" | "fi") =>
+  `<div class="lanstage-offline" role="status"><b class="lanstage-offline__title">${SAY[lang]["offline.title"]?.replace("{time}", lang === "fi" ? "18.40" : "18:40")}</b><span class="lanstage-offline__line">${SAY[lang]["offline.line"]}</span></div>`; // prettier-ignore
+const card = (main: string, inner: string) =>
+  `<main class="${main}"><div class="lanstage-front"><div class="lanstage-front__card">${inner}</div></div></main>`; // prettier-ignore
+const VIEWS: Record<string, () => Promise<string>> = {};
+for (const [lang, end] of [
+  ["en", ""],
+  ["fi", "-fi"],
+] as const) {
+  VIEWS[`steps${end}`] = () => fixture(`app-page${end}.html`);
+  VIEWS[`offer${end}`] = async () => card("lanstage-now", await fixture(`app-offer${end}.html`));
+  VIEWS[`privacy${end}`] = async () => card("lanstage-front", await fixture(`privacy-browser${end}.html`)); // prettier-ignore
+  VIEWS[`offline${end}`] = async () => (await fixture(`now-guest${end}.html`)).replace(/<main\b[^>]*>/, (m) => m + mark(lang)); // prettier-ignore
+  VIEWS[`language${end}`] = () => fixture(`language${end}.html`);
+}
 const PHONE = { width: 390, height: 844 };
 const DESK = { width: 1280, height: 800 };
 
@@ -61,11 +73,13 @@ async function open(viewport: typeof PHONE, theme: string, view: string): Promis
   const tab = await browser.newPage({ viewport, isMobile: viewport.width < 500 });
   const styles = [UI_CSS, await look(theme), ...SHEETS].map((s) => `<style>${s}</style>`).join("");
   const main = await (VIEWS[view] ?? (() => Promise.resolve("")))();
+  const lang = view.endsWith("-fi") ? "fi" : "en";
   await tab.setContent(
-    `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1">${styles}</head><body class="lanstage-page lanstage-surface lanstage-surface--hub">${main}</body></html>`, // prettier-ignore
+    `<!doctype html><html lang="${lang}"><head><meta name="viewport" content="width=device-width, initial-scale=1">${styles}</head><body class="lanstage-page lanstage-surface lanstage-surface--hub">${main}</body></html>`, // prettier-ignore
   );
   // As the scripts show them: the iPhone's way, the offer, this browser's part with alerts on.
-  await tab.evaluate(() => {
+  const topics = [SAY[lang]["news.topic.schedule"], SAY[lang]["news.topic.announcements"]].join(", "); // prettier-ignore
+  await tab.evaluate((words) => {
     for (const sel of [
       '[data-app="ios"]',
       "[data-app-offer]",
@@ -77,8 +91,8 @@ async function open(viewport: typeof PHONE, theme: string, view: string): Promis
     document.querySelector('[data-app="other"]')?.setAttribute("hidden", "");
     document.querySelector("[data-browser-none]")?.setAttribute("hidden", "");
     const topics = document.querySelector("[data-browser-topics]");
-    if (topics) topics.textContent = "Schedule, From the crew";
-  });
+    if (topics) topics.textContent = words;
+  }, topics);
   return tab;
 }
 
@@ -146,6 +160,12 @@ const measure = (tab: Page): Promise<Seen> =>
       ".lanstage-browserdata .lanstage-button",
       ".lanstage-offline__title",
       ".lanstage-offline__line",
+      ".lanstage-language__title",
+      ".lanstage-language__name",
+      ".lanstage-language__hint",
+      ".lanstage-language__note",
+      ".lanstage-language .lanstage-button",
+      ".lanstage-language .lanstage-notice__title",
     ].join(",");
     const found = [...document.querySelectorAll(WORDS)].filter(shown);
     const words = found.map((e) => {
@@ -158,13 +178,13 @@ const measure = (tab: Page): Promise<Seen> =>
         large: size >= 24 || (bold && size >= 18.66),
       };
     });
-    const TITLES = ".lanstage-app__title, .lanstage-alerts__title, .lanstage-offline__title, .lanstage-browserdata h2"; // prettier-ignore
+    const TITLES = ".lanstage-app__title, .lanstage-alerts__title, .lanstage-offline__title, .lanstage-browserdata h2, .lanstage-language__title"; // prettier-ignore
     const clipped = [...document.querySelectorAll(TITLES)]
       .filter((e) => shown(e) && e.scrollWidth > e.clientWidth + 1)
       .map(name);
     const outside: string[] = [];
     for (const row of document.querySelectorAll(
-      ".lanstage-app__step, .lanstage-appoffer, .lanstage-offline",
+      ".lanstage-app__step, .lanstage-appoffer, .lanstage-offline, .lanstage-language__option",
     )) {
       // prettier-ignore
       const box = row.getBoundingClientRect();
@@ -213,7 +233,7 @@ describe.skipIf(browser === undefined)(
               expect(seen.clipped, where).toEqual([]);
               expect(seen.outside, where).toEqual([]);
               expect(seen.offAccent, where).toEqual([]);
-              if (view === "offer") expect(Math.abs(seen.laterOffset ?? 99), where).toBeLessThanOrEqual(1); // prettier-ignore
+              if (view.startsWith("offer")) expect(Math.abs(seen.laterOffset ?? 99), where).toBeLessThanOrEqual(1); // prettier-ignore
               for (const w of seen.words) {
                 expect(w.contrast, `${where}: ${w.what}`).toBeGreaterThanOrEqual(w.large ? 3 : 4.5); // prettier-ignore
               }

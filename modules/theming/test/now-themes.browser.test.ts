@@ -28,7 +28,7 @@ const NAMES = (await readdir(THEMES, { withFileTypes: true }))
   .filter((d) => d.isDirectory())
   .map((d) => d.name)
   .sort();
-const PAGES = ["now-member", "now-guest"] as const;
+const PAGES = ["now-member", "now-guest", "now-member-fi", "now-guest-fi"] as const;
 const PHONE = { width: 390, height: 844 };
 const DESK = { width: 1280, height: 800 };
 
@@ -278,7 +278,7 @@ describe.skipIf(browser === undefined)("Now in every demo theme", { timeout: 300
             } else {
               // Two columns: what is on in the first, the person's own things beside it.
               const now = at_("now");
-              const side = at_(page === "now-member" ? "for-you" : "message");
+              const side = at_(page.startsWith("now-member") ? "for-you" : "message");
               expect(now && side && side.left >= now.right, at).toBe(true);
               expect(Math.abs((now?.top ?? 0) - (side?.top ?? 0)), at).toBeLessThan(2);
             }

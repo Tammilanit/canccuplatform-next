@@ -191,7 +191,7 @@ async def _claim(
     )
     due = await conn.fetch(
         "SELECT d.id, d.notification_id, d.recipient, d.channel, d.subscription_id, d.reason,"
-        " n.topic, n.title, n.body, n.url, n.urgent, n.expires_at"
+        " n.topic, n.title, n.body, n.url, n.urgent, n.expires_at, n.translations"
         " FROM notify_deliveries d JOIN notify_notifications n"
         " ON n.tenant_id = d.tenant_id AND n.id = d.notification_id"
         " WHERE (d.status = 'pending' OR (d.status = 'sending' AND d.done_at < $2))"
@@ -313,7 +313,8 @@ async def _pass(
         if answer in GONE:
             gone.append((sub["id"], sub["endpoint"]))
     async with d.db.tenant(tenant) as conn:
-        requested = await dm.request(d, conn, dms, ids)
+        with tenant_scope(tenant):
+            requested = await dm.request(d, conn, dms, ids)
         sent += sum(status == "sent" for _, status in requested)
         await conn.executemany(
             "UPDATE notify_deliveries SET status = $2, done_at = $3, error = $4"

@@ -8,7 +8,8 @@
 // message, an open order and a hot game seeded beside it (demo-screenshots-now-seed.mjs). The first visit of a guest is weighed too, of each page: at most 150 KB over
 // the wire, and the second at most 20 KB (O1). The app on the phone (#1559, drawings ios-390 and
 // more-390; its words #1582): Add a shortcut, with the iPhone's steps too, More's sheet with Add a
-// shortcut, the offer on Now (on a PC: to your desktop), and Privacy's part for this browser.
+// shortcut, the offer on Now (on a PC: to your desktop), and Privacy's part for this browser. Then
+// Now, Schedule, the shortcut and Privacy in Finnish, and Language (#1601).
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { seedNow } from "./demo-screenshots-now-seed.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
@@ -45,11 +46,25 @@ const LISTED = [
   ["app-shortcut-phone", "/notify/app", PHONE, null, ["Add a shortcut", "This is a web page, not an app from a store."]],
   ["privacy-phone", "/notify/privacy", PHONE, null, ["What this browser has given us"]],
 ];
+/** The same pages in Finnish (#1601; drawings hubfi-390 and lang-390 of the step 14 brief), as a
+ * visitor who chose it under More (its cookie), and Language itself in both languages. */
+const FI = "lanstage_lang=fi";
+const MINE_FI = `${SESSION}; ${FI}`;
+LISTED.push(
+  ["now-fi-phone", NOW, PHONE, MINE_FI, ['<html lang="fi">', "Sinulle", "Seuraavaksi", "<span>Lisää</span>"]], // prettier-ignore
+  ["now-guest-fi-phone", NOW, PHONE, FI, ['<html lang="fi">', "Seuraavaksi", "Pizzatilaus on auki"]], // prettier-ignore
+  ["schedule-fi-phone", "/notify/schedule", PHONE, MINE_FI, ['<html lang="fi">', "Seuratut", "+15 min"]], // prettier-ignore
+  ["schedule-item-fi-phone", `/notify/schedule/${MOVED}`, PHONE, MINE_FI, ["Seuraat", "piti olla"]], // prettier-ignore
+  ["app-shortcut-fi-phone", "/notify/app", PHONE, FI, ['<html lang="fi">', "Lisää pikakuvake"]],
+  ["privacy-fi-phone", "/notify/privacy", PHONE, FI, ["Tietosuoja", "Mitä tämä selain on antanut meille"]], // prettier-ignore
+  ["language-fi-phone", "/notify/language", PHONE, FI, ['<html lang="fi">', "Seuraa tapahtumaa", 'value="fi" checked']], // prettier-ignore
+  ["language-phone", "/notify/language", PHONE, SESSION, ["Follow the event", 'value="follow" checked']], // prettier-ignore
+);
 /** The pages a guest's first visit is weighed on. */
 const WEIGHED = ["/notify/schedule", "/"];
 export const SHOTS = LOOKS.flatMap(([look, preset]) =>
   LISTED.flatMap((s) => [s, [s[0].replace(/-phone$/, ""), s[1], DESK, ...s.slice(3)]]).map(
-    ([name, ...rest]) => [name.replace(/^(schedule|now|app|privacy)/, `$1${look}`), ...rest, preset],
+    ([name, ...rest]) => [name.replace(/^(schedule|now|app|privacy|language)/, `$1${look}`), ...rest, preset], // prettier-ignore
   ),
 );
 

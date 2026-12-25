@@ -235,3 +235,21 @@ async def test_a_dm_the_bot_can_no_longer_send_takes_no_cap_place(
     await delivery.tick(env.deps)
     assert dms(env) == [] and len(env.push.to("a1")) == 1
     assert await statuses(env) == ["skipped", "sent"]
+
+
+async def test_a_dm_speaks_each_persons_own_language(env: Env) -> None:
+    """#1601: a member who chose Finnish gets the trigger's Finnish words, anyone else the
+    event's language (here English)."""
+    env.users.discord.update({"u_a": DISCORD, "u_b": "2"})
+    registration = play()
+    registration["triggers"][0]["fi"] = {
+        "title": "{data.game}, isäntä {data.host}",
+        "body": "Alkaa klo {data.at|time}",
+    }
+    await env.register(registration)
+    await bound(env)
+    await choose(env, "u_a", {"language": "fi"})
+    await invite(env, 1, user_ids=["u_a", "u_b"])
+    said = {d["user_id"]: (d["title"], d["body"]) for d in dms(env)}
+    assert said["u_a"] == ("Chess, isäntä Host", "Alkaa klo 18.00")
+    assert said["u_b"] == ("Chess with Host", "Starts at 18:00")

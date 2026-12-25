@@ -188,6 +188,13 @@ def _trigger(i: int, t: Any, reg: dict[str, Any], params: set[str]) -> None:
             _path(path, f"{where}.dedupe_by")
     for field in ("title", "body"):
         _template(t.get(field), field, where, params)
+    for lang in engine.TRANSLATED:
+        if lang in t:
+            words = t[lang]
+            if not isinstance(words, dict) or set(words) != {"title", "body"}:
+                raise bad(f"{where}.{lang}: an object of title and body")
+            for field in ("title", "body"):
+                _template(words[field], field, f"{where}.{lang}", params)
     if "url" in t:
         _template(t["url"], "url", where, params)
     if "expires_on" in t:

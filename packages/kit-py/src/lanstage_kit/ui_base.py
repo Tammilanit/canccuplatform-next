@@ -9,9 +9,11 @@ import html
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Literal, Protocol
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from . import i18n
 from .access import parse_time
 from .rights import LOOKS
 from .ui_menu import MENU as MENU
@@ -108,7 +110,7 @@ def icon(name: str) -> str:
     return f'<span class="lanstage-i lanstage-i--{esc(name)}" aria-hidden="true"></span>'
 
 
-# The event's language decides the format (UX audit B5); English is the only one until step 10.
+# The page's language decides the format (UX audit B5, #1601): lanstage_kit.i18n holds them.
 def local_time(value: str | datetime, time_zone: str) -> datetime:
     """`value` in the event's time zone; a zone this host doesn't know reads as UTC, not a 500."""
     try:
@@ -118,27 +120,31 @@ def local_time(value: str | datetime, time_zone: str) -> datetime:
     return (value if isinstance(value, datetime) else parse_time(value)).astimezone(zone)
 
 
-def time_label(value: str | datetime, time_zone: str) -> str:
-    """ "18:42", in the event's time zone."""
-    return local_time(value, time_zone).strftime("%H:%M")
+def time_label(value: str | datetime, time_zone: str, lang: str = "en") -> str:
+    """ "18:42" ("18.42" in Finnish), in the event's time zone."""
+    return i18n.clock(local_time(value, time_zone), time_zone, lang)
 
 
-def day_label(value: str | datetime, time_zone: str) -> str:
-    """ "Sat 14 Mar", in the event's time zone."""
-    moment = local_time(value, time_zone)
-    return f"{moment:%a} {moment.day} {moment:%b}"
+def day_label(value: str | datetime, time_zone: str, lang: str = "en") -> str:
+    """ "Sat 14 Mar" ("la 14.3." in Finnish), in the event's time zone."""
+    return i18n.day(local_time(value, time_zone), time_zone, lang)
 
 
 DASH = "\u2013"  # en dash, between the days of a range
+KIT_TEXTS = i18n.Catalog.load(Path(__file__).resolve().parent / "i18n")
+"""The kit's own words on visitors' pages (the poster's badge, the Privacy tag), #1601."""
 
 
-def date_range(event: EventInfo) -> str:
-    """The event's days: "Sat 14 \u2013 Sun 15 Mar", or "" without dates."""
+def date_range(event: EventInfo, lang: str = "en") -> str:
+    """The event's days: "Sat 14 \u2013 Sun 15 Mar" ("la 14.3. \u2013 su 15.3."), or ""."""
     if not event.starts_at:
         return ""
     if not event.ends_at:
-        return day_label(event.starts_at, event.time_zone)
+        return day_label(event.starts_at, event.time_zone, lang)
     a, b = local_time(event.starts_at, event.time_zone), local_time(event.ends_at, event.time_zone)
+    if lang == "fi":
+        days = [i18n.day(a, event.time_zone, lang), i18n.day(b, event.time_zone, lang)]
+        return days[0] if a.date() == b.date() else f" {DASH} ".join(days)
     if a.date() == b.date():
         return f"{a:%a} {a.day} {a:%b}"
     if (a.year, a.month) == (b.year, b.month):
@@ -167,17 +173,19 @@ def event_clock(event: EventInfo, now: datetime | None = None) -> str:
     )
 
 
-def state_badge(event: EventInfo, now: datetime | None = None) -> str:
+def state_badge(event: EventInfo, now: datetime | None = None, lang: str = "en") -> str:
     """Live, Starts <day>, Archived or Draft, as a badge."""
     now = now or datetime.now().astimezone()
+    say = KIT_TEXTS.words(lang)
     if event.status == "archived":
-        return '<span class="lanstage-badge lanstage-badge--plain">Archived</span>'
+        return f'<span class="lanstage-badge lanstage-badge--plain">{say("poster.archived")}</span>'
     if _upcoming(event, now) and event.starts_at:
-        day = f"{local_time(event.starts_at, event.time_zone):%a}"
-        return f'<span class="lanstage-badge lanstage-badge--primary">Starts {day}</span>'
+        day = i18n.day(local_time(event.starts_at, event.time_zone), event.time_zone, lang)
+        starts = esc(say("poster.starts", day=day.split(" ")[0]))
+        return f'<span class="lanstage-badge lanstage-badge--primary">{starts}</span>'
     if event.status == "live":
-        return '<span class="lanstage-badge lanstage-badge--ok">Live</span>'
-    return '<span class="lanstage-badge">Draft</span>'
+        return f'<span class="lanstage-badge lanstage-badge--ok">{say("poster.live")}</span>'
+    return f'<span class="lanstage-badge">{say("poster.draft")}</span>'
 
 
 # Theming's one address for the event's logo, or its initials without one (contracts/theming.md,
@@ -237,8 +245,10 @@ def document(
     css: Iterable[str] = (),
     surface: Literal["admin", "hub", "platform"] = "admin",
     look: str | None = None,
+    lang: str = "en",
 ) -> str:
-    """The HTML document around a shell or front page; `css` are the stylesheets, ui.css first.
+    """The HTML document around a shell or front page; `css` are the stylesheets, ui.css first,
+    `lang` the language its words are in (organiser pages stay English, #1601).
 
     The event's look follows ui.css from theming's stable address (contracts/theming.md, The
     current tokens, for pages): organiser pages take the admin tokens, which fall back to the
@@ -259,7 +269,7 @@ def document(
         # The event's app (contracts/theming.md, The phone hub): what a phone installs from here.
         links += f'<link rel="manifest" href="{MANIFEST}">'
     return (
-        f'<!doctype html><html lang="en"{root}><head><meta charset="utf-8">'
+        f'<!doctype html><html lang="{esc(lang)}"{root}><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{esc(full)}</title>{links}</head>"
         f'<body class="lanstage-page lanstage-surface lanstage-surface--{surface}">{body}</body>'

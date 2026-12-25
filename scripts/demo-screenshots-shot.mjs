@@ -109,7 +109,8 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
     const context = await browser.newContext({ viewport, ...finger });
     let page;
     try {
-      if (cookie !== null) await context.addCookies([cookieOn(cookie, host)]);
+      // "a=1; b=2": each pair its own cookie (the session and the language, #1601).
+      if (cookie !== null) await context.addCookies(cookie.split("; ").map((c) => cookieOn(c, host)));
       page = await context.newPage();
       // A page whose data read is refused still answers 200 and draws an error view. A 404 is how
       // some reads say "nothing yet", so it passes.

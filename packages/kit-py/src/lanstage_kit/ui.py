@@ -32,7 +32,7 @@ from .ui_base import (
     tabs_nav,
     time_label,
 )
-from .ui_hub import hub_bar, hub_spec
+from .ui_hub import hub_bar, hub_spec, hub_texts
 from .ui_platform import platform_bar, platform_entry, platform_header, platform_menu
 from .ui_tips import icon_button, info_tip, status_chip, tooltip
 from .ui_views import empty_state, error_view, front_page, notice
@@ -54,6 +54,7 @@ __all__ = [
     "front_page",
     "hub_bar",
     "hub_spec",
+    "hub_texts",
     "icon",
     "icon_button",
     "info_tip",

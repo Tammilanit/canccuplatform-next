@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from lanstage_kit import KitError, NotSignedIn, check_info_access
@@ -13,20 +14,32 @@ from starlette.routing import Route
 from .access import client_ip, is_member, session_of, tenant_ctx, tenant_of
 from .deps import deps
 from .engine import iso_time, parse_time
+from .language import lang, speak
 from .registry import bad
 from .subscriptions import by_token
 
 INBOX_LIMIT = 200
 
 
-def view(row: Any) -> dict[str, Any]:
+def words(row: Any, lang: str) -> tuple[str, str]:
+    """The title and body in `lang` where the trigger wrote them in it (engine.TRANSLATED), else
+    as written: English, or a custom topic's own words."""
+    raw = row["translations"]
+    found = (json.loads(raw) if isinstance(raw, str) else raw or {}).get(lang)
+    if isinstance(found, dict):
+        return str(found.get("title", row["title"])), str(found.get("body", row["body"]))
+    return row["title"], row["body"]
+
+
+def view(row: Any, lang: str = "en") -> dict[str, Any]:
+    title, body = words(row, lang)
     out: dict[str, Any] = {
         "id": row["id"],
         "topic": row["topic"],
         "part": row["part"],
         "audience": row["audience"],
-        "title": row["title"],
-        "body": row["body"],
+        "title": title,
+        "body": body,
         "urgent": row["urgent"],
         "created_at": iso_time(row["created_at"]),
         "expires_at": iso_time(row["expires_at"]),
@@ -82,7 +95,10 @@ async def notification(request: Request) -> Response:
         raise _not_found()
     elif row["audience"] == "personal" and (session is None or session.user_id != row["user_id"]):
         raise _not_found()
-    return JSONResponse(view(row))
+    # The push's words, which the worker fetches with the browser's cookies: in the reader's own
+    # language, else the event's (#1601).
+    await speak(request, session)
+    return JSONResponse(view(row, lang()))
 
 
 async def _audiences(
@@ -119,7 +135,8 @@ async def inbox(request: Request) -> Response:
         if raw is not None and since is None:
             raise bad("since: an RFC 3339 time with an offset")
         rows = await fetch(conn, d.now(), since, audiences, user_id)
-    return JSONResponse({"notifications": [view(r) for r in rows]})
+    await speak(request, session)
+    return JSONResponse({"notifications": [view(r, lang()) for r in rows]})
 
 
 async def fetch(

@@ -17,6 +17,7 @@ from . import front_door_views as door
 from . import news_views
 from .access import client_ip, is_member, tenant_of
 from .hub_frame import hub_bar, viewer
+from .language import lang, speak
 from .web import BASE, CSS, event_of
 
 STYLES = (*CSS, f"{BASE}/static/alerts.css", f"{BASE}/static/app.css")
@@ -25,6 +26,7 @@ STYLES = (*CSS, f"{BASE}/static/alerts.css", f"{BASE}/static/app.css")
 async def show(request: Request) -> Response:
     ctx = tenant_of(request)
     session = await viewer(request)
+    await speak(request, session)
     event = await event_of(request)
     name = (event.name if event else "") or ""
     member = session is not None and is_member(session.user_id)
@@ -44,7 +46,7 @@ async def show(request: Request) -> Response:
             content, menu = f'<main class="lanstage-app">{closed}</main>', False
     bar = hub_bar(request, current="app", back=views.PATH, session=session, event=event)
     body = f"{bar if menu else ''}{content}"
-    doc = kit_ui.document(views.TITLE, body, event=event, css=STYLES, surface="hub")
+    doc = kit_ui.document(views.title(), body, event=event, css=STYLES, surface="hub", lang=lang())
     host = (request.url.hostname or "").lower()
     headers = {
         "cache-control": "private, no-cache",

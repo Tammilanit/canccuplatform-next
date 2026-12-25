@@ -16,7 +16,7 @@ import { tenantOf, whoIs } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { settingsRead } from "./settings-access.js";
 import { MANAGE, MENU_WRITE, RECORD_READ } from "../policy.js";
-import { translator } from "./messages.js";
+import { pageLanguageOf, translator } from "./messages.js";
 import type { Translate } from "./messages.js";
 
 export const SIGN_IN = "/admin/sign-in";
@@ -41,12 +41,27 @@ export interface PageCtx {
   tenant: string;
 }
 
-/** The signed-in caller, the event's language and time zone; signed out goes to sign-in. */
+/**
+ * An organiser page's caller: signed in (signed out goes to sign-in), in the event's language and
+ * time zone. Organiser pages never follow the person's own `lanstage_lang` (contracts/notify.md).
+ */
 export async function pageCtx(deps: AppDeps, request: FastifyRequest): Promise<PageCtx> {
+  return signedInCtx(deps, request, false);
+}
+
+/** An attendee page's caller (the holder's and money pages): the person's own language first. */
+export async function attendeeCtx(deps: AppDeps, request: FastifyRequest): Promise<PageCtx> {
+  return signedInCtx(deps, request, true);
+}
+
+async function signedInCtx(deps: AppDeps, request: FastifyRequest, own: boolean): Promise<PageCtx> {
   const ctx = tenantOf(request);
   const { session } = await whoIs(deps, request);
   if (session === null) throw new NotSignedIn("sign in first");
-  const lang = await deps.language(ctx.tenant_id).catch(() => "en");
+  const event = () => deps.language(ctx.tenant_id);
+  const lang = own
+    ? await pageLanguageOf(event, request.headers.cookie)
+    : await event().catch(() => "en");
   return { t: translator(lang), lang, zone: ctx.time_zone, session, tenant: ctx.tenant_id };
 }
 

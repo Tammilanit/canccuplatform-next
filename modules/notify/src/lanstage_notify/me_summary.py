@@ -21,6 +21,7 @@ from . import follows
 from .access import client_ip, is_member, session_of, tenant_of
 from .deps import deps
 from .engine import parse_time
+from .language import say
 from .schedule_views import passed, running
 
 TOPIC = "schedule"
@@ -31,7 +32,7 @@ LIMIT = 3
 def _card(item: dict[str, Any], now: datetime) -> dict[str, Any]:
     late = item.get("delay_minutes") or 0
     parts = [
-        "On now" if running(item, now) else "Followed",
+        say("now.card_on" if running(item, now) else "schedule.followed"),
         str(item.get("location") or ""),
         f"+{late} min" if isinstance(late, int) and late > 0 else "",
     ]

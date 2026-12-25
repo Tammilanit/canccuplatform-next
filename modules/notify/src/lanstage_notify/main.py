@@ -142,6 +142,8 @@ async def serve() -> None:
     admin = AdminClient(config.admin_url)
     rights = RightsChecker(admin)
     settings = SettingsClient(admin, config.module, service=identity)
+    # Admin's own settings hold the event's language, the one module's settings another may read.
+    event_settings = SettingsClient(admin, "admin", service=identity)
     own_hosts = ("LANSTAGE_SIGNIN_HOSTNAME", "LANSTAGE_SUPERADMIN_HOSTNAME")
     ip_mode = config.version == "dev" and os.environ.get("LANSTAGE_IP_MODE") == "demo"
     resolver = TenantResolver(
@@ -199,6 +201,7 @@ async def serve() -> None:
         ),
         users=UsersReader(os.environ["LANSTAGE_TENANTS_URL"], identity),
         crew=CrewReader(config.admin_url, identity),
+        event_settings=event_settings,
     )
 
     async def on_event_tenants(event: Event) -> None:
@@ -209,7 +212,12 @@ async def serve() -> None:
         await consumer.handle(d, event)
 
     bus.subscribe_tenants(["tenants"], on_event_tenants)
-    bus.subscribe_tenants(["admin"], settings.handle_event)
+
+    async def on_settings(event: Event) -> None:
+        await settings.handle_event(event)
+        await event_settings.handle_event(event)
+
+    bus.subscribe_tenants(["admin"], on_settings)
     bus.subscribe_tenants(consumer.SOURCES, on_source)
     app = create_app(d, health, resolver, identity, dev_tools=config.version == "dev")
     trusted = os.environ.get("LANSTAGE_TRUSTED_PROXIES", "127.0.0.1")

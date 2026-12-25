@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from lanstage_kit import NotSignedIn
+from lanstage_kit import NotSignedIn, i18n
 from lanstage_kit.rights import Session
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -61,6 +61,8 @@ async def update(request: Request) -> Response:
     body = await body_of(request)
     if "dm_fallback" in body and not isinstance(body["dm_fallback"], bool):
         raise bad("dm_fallback: true or false")
+    if "language" in body and body["language"] is not None and not i18n.choice_of(body["language"]):
+        raise bad("language: en, fi or null")
     d = deps(request)
     async with d.db.tenant() as conn:
         await conn.execute(
@@ -73,7 +75,11 @@ async def update(request: Request) -> Response:
         if "channels" in body:
             found = await subscriptions.offered(d, conn)
             channels = merged_channels(body["channels"], found, channels)
-        person = people.Person(body.get("dm_fallback", person.dm_fallback), channels)
+        person = people.Person(
+            body.get("dm_fallback", person.dm_fallback),
+            channels,
+            body["language"] if "language" in body else person.language,
+        )
         await people.save(conn, session.user_id, person)
     return JSONResponse(person.view())
 

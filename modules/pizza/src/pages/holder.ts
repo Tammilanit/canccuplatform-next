@@ -12,7 +12,7 @@ import { cancelView, handOutView, overView } from "./handout-views.js";
 import { calledInView, callView, checklistView, hereView, notHeldView } from "./holder-views.js";
 import type { MoneyView } from "./money-format.js";
 import type { OrderView } from "./order-view.js";
-import { back, formText, must, pageCtx, viaApi } from "./kit.js";
+import { back, formText, must, attendeeCtx, viaApi } from "./kit.js";
 import { hubPage } from "./hub-page.js";
 import type { PageCtx } from "./kit.js";
 
@@ -34,7 +34,7 @@ export function holderPages(app: FastifyInstance, deps: AppDeps): void {
     o.you_hold === true || (o.items !== undefined && c.session.rights.has("pizza.order.manage"));
 
   app.get<{ Params: Params; Querystring: Q }>("/hold/:id", async (request, reply) => {
-    const c = await pageCtx(deps, request);
+    const c = await attendeeCtx(deps, request);
     const o = await read(request, request.params.id);
     const title =
       o.you_hold === true
@@ -82,7 +82,7 @@ export function holderPages(app: FastifyInstance, deps: AppDeps): void {
     ) => Promise<ReturnType<typeof callView>> | ReturnType<typeof callView>,
     states: OrderView["state"][],
   ) => {
-    const c = await pageCtx(deps, request);
+    const c = await attendeeCtx(deps, request);
     const o = await read(request, request.params.id);
     if (!mine(o, c) || !states.includes(o.state)) return reply.redirect(`/pizza/hold/${o.id}`, 303);
     return hubPage(request, reply, deps, c, {
@@ -260,7 +260,7 @@ export function holderPages(app: FastifyInstance, deps: AppDeps): void {
    */
   app.post<{ Params: Params }>("/hold/:id/edit", async (request, reply) => {
     const { id } = request.params;
-    const c = await pageCtx(deps, request);
+    const c = await attendeeCtx(deps, request);
     const submitted = formText(request, "closes");
     const changed = submitted !== formText(request, "closes_was");
     const closes = changed ? nextLocalTime(submitted, c.zone, deps.now()) : null;

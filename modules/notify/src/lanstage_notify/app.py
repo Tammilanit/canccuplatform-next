@@ -30,6 +30,7 @@ from . import (
     front_door,
     health_box,
     inbox,
+    language_page,
     me,
     me_summary,
     module_off,
@@ -79,6 +80,7 @@ def create_app(
         + schedule_page.ROUTES
         + news_page.ROUTES
         + app_page.ROUTES
+        + language_page.ROUTES
         + front_door.ROUTES
     )
     api = (
