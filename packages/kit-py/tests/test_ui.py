@@ -290,6 +290,14 @@ def test_pages_link_the_event_s_tokens_after_ui_css() -> None:
     assert "admin-tokens.css" not in hub
 
 
+def test_hub_pages_link_the_event_s_app_and_organiser_pages_do_not() -> None:
+    # contracts/theming.md, The phone hub (#1559): the hub's pages are what a phone installs.
+    hub = front_page("Now", "", css=["/ui/ui.css"], surface="hub")
+    assert '<link rel="manifest" href="/theming/manifest.webmanifest">' in hub
+    admin = shell_page("Settings", "<p>x</p>", description_html="d", css=["/ui/ui.css"])
+    assert 'rel="manifest"' not in admin
+
+
 def test_an_error_page_marks_no_menu_item() -> None:
     """An error page is nowhere in the menu (sheet 8): on a phone no bar item is current."""
     doc = shell_page(

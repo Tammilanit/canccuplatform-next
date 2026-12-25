@@ -49,8 +49,8 @@ export function initialsSvg(text: string, colors: Record<string, string>): strin
  * (contracts/tenants.md, Lifecycle): tenants alone decides, from the request's own Cookie, who
  * learns its name, and every other answer hides the event behind a plain "?".
  */
-async function visibleName(
-  deps: LogoDeps,
+export async function visibleName(
+  deps: Pick<LogoDeps, "tenants">,
   request: FastifyRequest,
 ): Promise<{ name: string } | null> {
   const host = request.headers.host;
