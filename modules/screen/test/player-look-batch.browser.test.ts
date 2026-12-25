@@ -80,7 +80,7 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
     expect(got.size).toBeCloseTo(4.4, 1);
   });
 
-  it("a pizza rule in the overlay band draws \"Order closes at\" in the band's words too (#1585)", async () => {
+  it('a pizza rule in the overlay band draws "Order closes at" in the band\'s words too (#1585)', async () => {
     const food = VIEWS.food() as { view: Record<string, unknown> };
     const got = await inBox("Pulse hero", { entry: VIEWS.countdown() }, async (page) => {
       const u = await unitOf(page, "hero");

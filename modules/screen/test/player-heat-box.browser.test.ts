@@ -56,7 +56,7 @@ describe.skipIf(browser === undefined)("hour by day's weekdays", { timeout: 60_0
         ),
       await css); // prettier-ignore
       expect(got.map((d) => d.text)).toEqual(["Mon", "Wed", "Fri"]);
-      for (const d of got) expect(d.textRight, d.text ?? "").toBeLessThanOrEqual(d.cellLeft);
+      for (const d of got) expect(d.textRight, d.text).toBeLessThanOrEqual(d.cellLeft);
       const lefts = got.map((d) => d.cellLeft);
       for (const left of lefts) expect(left).toBeCloseTo(lefts[0] ?? 0, 0);
     });
