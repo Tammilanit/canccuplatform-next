@@ -1,10 +1,11 @@
 """The superadmins (contracts/tenants.md, Superadmin; #1301): the superadmins paths, and the
 record admin keeps here when someone signs in on the superadmin hostname.
 
-Users live in admin until #150, so this module's `users` table holds only the people who signed in
-on the superadmin hostname and those the shell made superadmin (`seed.add_superadmin`, by Discord
-id, before they have a platform user id). A sign-in adopts the platform user id for the shell's
-row, so every path and audit entry after it names the user as admin's sessions do."""
+Users live in admin until #150, so this module's `users` table holds superadmins, present and
+removed (and rows refused sign-ins left before #1589): those the shell made (`seed.add_superadmin`,
+by Discord id, before they have a platform user id) and those `PUT` added. A refused sign-in writes
+nothing (#1589). A sign-in adopts the platform user id for a row added by Discord id, so every path
+and audit entry after it names the user as admin's sessions do."""
 
 from __future__ import annotations
 
@@ -50,7 +51,9 @@ def _flags(row: Any) -> dict[str, bool]:
 
 async def record_sign_in(request: Request) -> Response:
     """`POST /internal/tenants/superadmins/sign-in`: admin verified someone with Discord on the
-    superadmin hostname; keep their row and answer their flag and two-factor."""
+    superadmin hostname; for a superadmin, keep their row and answer their flag and two-factor.
+    Anyone else on the tailnet may try, so a Discord id whose row is no superadmin's (or that
+    has none) is refused with nothing written (#1589)."""
     _admin_only(request)
     body = await body_of(request)
     user_id, discord_id = body.get("user_id"), body.get("discord_user_id")
@@ -64,21 +67,12 @@ async def record_sign_in(request: Request) -> Response:
     if not isinstance(mfa, bool):
         raise bad_request("mfa_enabled: true or false")
     async with deps(request).db.platform() as conn:
-        # Insert first, then lock: a lock finds no row another sign-in of the same account has
-        # not committed yet, while the insert waits for it and then does nothing on either
-        # unique key, so two first sign-ins at once both answer.
-        await conn.execute(
-            "INSERT INTO users (id, discord_id, name, audit_ref) VALUES ($1, $2, $3, $4)"
-            " ON CONFLICT DO NOTHING",
-            user_id,
-            discord_id,
-            name,
-            "aud_" + secrets.token_hex(12),
+        found = await conn.fetchrow(
+            "SELECT id, superadmin FROM users WHERE discord_id = $1 FOR UPDATE", discord_id
         )
-        found = await conn.fetchval(
-            "SELECT id FROM users WHERE discord_id = $1 FOR UPDATE", discord_id
-        )
-        if found is not None and found != user_id:
+        if found is None or not found["superadmin"]:
+            return JSONResponse(NOT_RECORDED)
+        if found["id"] != user_id:
             try:
                 async with conn.transaction():  # a savepoint: a refusal keeps the shell's row
                     await conn.execute(
@@ -133,24 +127,41 @@ async def add_superadmin(request: Request) -> Response:
         row = await conn.fetchrow(
             "SELECT name, superadmin, mfa_enabled FROM users WHERE id = $1 FOR UPDATE", user_id
         )
+        flagged: str | None = user_id  # the row flagged now, for the audit
         if row is None:
-            # Two-factor is known only for someone who signed in on the superadmin hostname.
+            # Someone admin knows (signed in to an event) gets a row by their Discord id, as the
+            # shell's does: two-factor unknown, so no superadmin path or session opens to them
+            # until they sign in here with it on (#1589).
             try:
                 known = await d.users.get(user_id)
             except httpx.HTTPError as exc:
                 raise KitError("users are unavailable", status=503, code="unavailable") from exc
             if known is None:
                 raise not_found()
-            raise conflict("mfa_required", "they sign in here once with Discord two-factor on")
-        if not row["mfa_enabled"]:
-            raise conflict("mfa_required", "they turn on Discord two-factor and sign in here")
-        if not row["superadmin"]:
-            await conn.execute("UPDATE users SET superadmin = true WHERE id = $1", user_id)
+            # A row of their Discord id under another id (the shell's) is theirs: it is the one
+            # flagged, and their sign-in here gives it this id.
+            flagged = await conn.fetchval(
+                "INSERT INTO users (id, discord_id, name, superadmin, audit_ref)"
+                " VALUES ($1, $2, $3, true, $4)"
+                " ON CONFLICT (discord_id) DO UPDATE SET superadmin = true RETURNING id",
+                user_id,
+                known.discord_user_id,
+                known.name,
+                "aud_" + secrets.token_hex(12),
+            )
+            name = known.name
+        else:
+            name = row["name"]
+            if row["superadmin"]:
+                flagged = None
+            else:
+                await conn.execute("UPDATE users SET superadmin = true WHERE id = $1", user_id)
+        if flagged is not None:
             actor = await audit.user_actor(conn, session.user_id)
             await audit.append(
-                conn, None, actor, "tenants.superadmin.added", {"type": "user", "id": user_id}
+                conn, None, actor, "tenants.superadmin.added", {"type": "user", "id": flagged}
             )
-    return JSONResponse({"id": user_id, "name": row["name"]})
+    return JSONResponse({"id": user_id, "name": name})
 
 
 async def remove_superadmin(request: Request) -> Response:

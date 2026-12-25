@@ -6,8 +6,10 @@ export const ARCHIVED = "demo-archived.localhost";
 const NO_EVENT = "no-event.localhost"; // no tenant has it, so nothing resolves
 // The platform's poster: the product's name (0035) and the organisers' line.
 const POSTER = ["LANstage", "Organisers and crew sign in here"];
-// The superadmin hostname (deploy/compose.ci.yml): its own sign-in, over the tailnet (#1301).
+// The superadmin hostname (deploy/compose.ci.yml): its own sign-in, over the tailnet (#1301), its
+// poster's line the platform's, not the organisers' (#1589).
 const SUPERADMIN = "superadmin.localhost";
+const SUPERADMIN_TEXT = ["Superadmin sign-in", "Platform administration"];
 
 export function signInShots(DESK, PHONE, NO_ROLE) {
   return [
@@ -53,13 +55,13 @@ export function signInShots(DESK, PHONE, NO_ROLE) {
       "sign-in-superadmin",
       "/admin/sign-in",
       DESK,
-      { cookie: null, host: SUPERADMIN, text: "Superadmin sign-in" },
+      { cookie: null, host: SUPERADMIN, text: SUPERADMIN_TEXT },
     ],
     [
       "sign-in-superadmin-phone",
       "/admin/sign-in",
       PHONE,
-      { cookie: null, host: SUPERADMIN, text: "Superadmin sign-in" },
+      { cookie: null, host: SUPERADMIN, text: SUPERADMIN_TEXT },
     ],
     [
       "sign-in-archived",

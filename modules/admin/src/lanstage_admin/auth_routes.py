@@ -29,6 +29,8 @@ OnEvent = Callable[[Event], Awaitable[None]]
 Viewer = Callable[[str | None], Awaitable[Session]]
 FLOW_COOKIE = "lanstage_sign_in"
 FLOW_PATH = f"{BASE}/sign-in"
+# The superadmin hostname's first page: Stack health, which carries Sign out (#1589).
+PLATFORM_HOME = f"{BASE}/stack"
 CALLBACK_PATH = f"{FLOW_PATH}/callback"  # the redirect URI registered with Discord
 CANCELLED = ("signin", "cancelled")
 CANCELLED_TEXT = "Discord was closed before it said yes. Nothing was changed."
@@ -142,7 +144,7 @@ def auth_routes(
         if on_platform(request):
             ready = auth.platform is not None and auth.platform.discord is not None
             platform_card = views.platform_sign_in_card(ready=ready, warning=warning, hidden=hidden)
-            return await front(request, "Superadmin sign-in", platform_card, status)
+            return await front(request, "Superadmin sign-in", platform_card, status, platform=True)
         event = await event_of(request)
         card = views.sign_in_card(
             archived=event is not None and event.status == "archived",
@@ -184,8 +186,9 @@ def auth_routes(
 
     # --- pages
     async def sign_in_page(request: Request) -> Response:
-        """The card for the browser's state: signed in (on to the pages, or "No role yet"), a
-        session that ended by itself ("You were signed out"), or none (Discord's button)."""
+        """The card for the browser's state: signed in (on to the pages, on the superadmin
+        hostname to Stack health, or "No role yet"), a session that ended by itself ("You were
+        signed out"), or none (Discord's button)."""
         back = return_path(request, request.query_params.get("next"))
         sid = session_id(request)
         if sid is None:
@@ -195,9 +198,8 @@ def auth_routes(
         except NotSignedIn:
             view = views.signed_out_view(back)
             return clear_session(request, await page(request, "Signed out", view, plain=True))
-        if on_platform(request) and not back:
-            card = views.platform_signed_in_card(session.user_name)
-            return await front(request, "Signed in", card)
+        if on_platform(request):
+            return RedirectResponse(back or PLATFORM_HOME, status_code=303)
         if back or session.rights:
             return RedirectResponse(back or f"{BASE}/", status_code=303)
         event = await event_of(request)
@@ -242,8 +244,7 @@ def auth_routes(
             )
         except KitError as exc:
             return clear_flow(request, await failed(request, exc))
-        # The superadmin hostname has no start page of its own yet: its signed-in card.
-        home = f"{BASE}/sign-in" if on_platform(request) else f"{BASE}/"
+        home = PLATFORM_HOME if on_platform(request) else f"{BASE}/"
         # The flow kept what the start form posted; checked again here, where it is followed.
         to = return_path(request, back) or home
         response = clear_flow(request, RedirectResponse(to, status_code=303))

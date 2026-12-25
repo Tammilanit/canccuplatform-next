@@ -731,7 +731,8 @@
     tags: [superadmin]
     operationId: addSuperadmin
     summary: Make a user a superadmin
-    description: Superadmin. The user needs an identity with `mfa_enabled` (409 `mfa_required`). Audited.
+    description: Superadmin. Any user the platform knows (404 otherwise); one who has not signed in on the superadmin
+      hostname with `mfa_enabled` counts only once they do (#1589). Audited.
     security:
       - session: []
     responses:
