@@ -1,6 +1,6 @@
 // Score ready at the desk (contracts/tournament.md, Scoring): a double tap gets the first answer;
 // only a refusal from matches takes the published sheet back, a lost answer after matches took it
-// does not; and a run that cannot be read fresh is never scored from the copy kept here.
+// does not, even when the first re-reads of the run fail; and a run that cannot be read fresh is never scored from the copy kept here.
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { DATABASE_URL, TRUNCATE, errorCode, freshDatabase, json, world } from "./helpers.js";
@@ -66,6 +66,15 @@ describe.skipIf(!DATABASE_URL)("Score ready at the desk", () => {
       rank: number | null;
     }[];
     expect(results[0]).toMatchObject({ name: "Player 1", rank: 1 });
+  });
+
+  test("a lost answer whose first re-reads fail too keeps the sheet once a later read sees it scored", async () => {
+    const { base } = await placed();
+    w.matches.scoreReadyFault = "lost";
+    w.matches.readFailsAfterLost = 2;
+    const r = await ready(base);
+    expect(r.statusCode).toBe(200);
+    expect(json(r).published).toBe(true);
   });
 
   test("a run that cannot be read fresh is never scored from the copy kept here", async () => {

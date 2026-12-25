@@ -76,7 +76,8 @@ function sessionTimes(s: TournamentSettings): Html {
     </div>
     <p class="trn-hint">
       Last call 0 to 240 min · lobby 0 to 120 min before, held 0 to 60 min after the start while
-      the teams are not made · results 1 to 30 min.
+      the teams are not made · results 1 to 30 min. Lobby holds and Results hold: each holds the
+      screens even if the next session starts sooner.
     </p>`; // prettier-ignore
 }
 

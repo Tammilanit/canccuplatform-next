@@ -98,6 +98,13 @@ describe.skipIf(!DATABASE_URL)("the tournament's Settings tab", () => {
     expect(await settings()).toContain("lobby · 20 min before to 3 min after the start");
   });
 
+  test("the two holds say they keep the screens over a session that starts sooner (#1586)", async () => {
+    const hint = /A session on the screens[\s\S]*?<p class="trn-hint">([\s\S]*?)<\/p>/.exec(await settings())?.[1] ?? ""; // prettier-ignore
+    expect(hint.replace(/\s+/g, " ")).toContain(
+      "Lobby holds and Results hold: each holds the screens even if the next session starts sooner.",
+    );
+  });
+
   test("the read-only rules are their own block, after the form and its Save", async () => {
     const body = await settings();
     const own = body.indexOf('<div class="lanstage-card trn-settings"');
