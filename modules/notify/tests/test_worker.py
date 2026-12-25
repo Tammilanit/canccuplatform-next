@@ -13,6 +13,9 @@ import pytest
 from conftest import Env
 
 HERE = Path(__file__).parent
+FIXTURES = HERE / "fixtures"
+"""Now as the info-page mode closes it, which js/offline.mjs keeps and opens offline: rewrite it
+with LANSTAGE_WRITE_FIXTURES=1 when the page changes."""
 NOTIFY_SW = HERE.parent / "src/lanstage_notify/static/sw.js"
 ADMIN_SW = HERE.parents[1] / "admin/src/lanstage_admin/static/sw.js"
 
@@ -42,6 +45,17 @@ def test_the_three_pages_open_offline_as_last_seen() -> None:
     )
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == "ok"
+
+
+async def test_the_closed_fixture_is_now_as_drawn(env: Env) -> None:
+    env.contexts["ev-a"]["info_page_mode"] = "sign_in"
+    async with env.client() as c:
+        r = await c.get("/")
+    assert r.headers["x-lanstage-offline"] == "closed"
+    assert "<main" not in r.text
+    if os.environ.get("LANSTAGE_WRITE_FIXTURES") == "1":
+        (FIXTURES / "now-closed.html").write_text(r.text + "\n", encoding="utf-8")
+    assert (FIXTURES / "now-closed.html").read_text(encoding="utf-8") == r.text + "\n"
 
 
 async def test_the_worker_is_served_for_the_whole_hostname(env: Env) -> None:

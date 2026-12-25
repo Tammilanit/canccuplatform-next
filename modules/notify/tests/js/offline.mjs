@@ -9,6 +9,8 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const [notifySw, adminSw] = process.argv.slice(2);
+// Now as the info-page mode closes it, drawn by test_worker.py: a front door, with no <main>.
+const CLOSED = readFileSync(new URL("../fixtures/now-closed.html", import.meta.url), "utf8");
 const ORIGIN = "https://demo.test";
 const listeners = {};
 const stores = new Map();
@@ -127,13 +129,14 @@ assert.equal(await fetched("/notify/app"), undefined);
 // Back online, the event closed to this reader: the page says so, and offline it says so too, in
 // place of the copy (E14 A, #1582), which held this reader's own page.
 at("2026-12-24T19:10:00Z");
-network = async () => page('<main class="lanstage-front">For members</main>', "closed");
-assert.match(await (await fetched("/")).text(), /For members/);
+network = async () => page(CLOSED, "closed");
+assert.equal(await (await fetched("/")).text(), CLOSED);
 network = async () => {
   throw new TypeError("Failed to fetch");
 };
 const closedNow = await (await fetched("/")).text();
-assert.match(closedNow, /Offline, showing 19:10[\s\S]*For members/);
+// The front door has no <main>: the mark comes first in its body.
+assert.match(closedNow, /<body[^>]*><div class="lanstage-offline" role="status">.*Offline, showing 19:10.*For members/s); // prettier-ignore
 assert.doesNotMatch(closedNow, /Dinner/);
 // The schedule's copy stays: only its own answer can replace it.
 assert.match(await (await fetched("/notify/schedule")).text(), /Semis 21:15/);

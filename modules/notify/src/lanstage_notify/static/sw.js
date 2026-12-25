@@ -195,7 +195,8 @@ importScripts("/admin/static/sw.js");
 
   /** The kept page with the mark of 17-states.svg first in its <main>, in this device's time.
    * The <main> loses its tag: live.js would send it, and an unchanged page's 304 would leave
-   * the mark up once the network is back. Without it the first read online redraws <main>. */
+   * the mark up once the network is back. Without it the first read online redraws <main>.
+   * A front door (the closed answer, ui.front_page) has no <main>: the mark leads its body. */
   function marked(html, seenAt) {
     const time = new Intl.DateTimeFormat(undefined, {
       hour: "2-digit",
@@ -206,7 +207,10 @@ importScripts("/admin/static/sw.js");
       '<div class="lanstage-offline" role="status">' +
       `<b class="lanstage-offline__title">Offline, showing ${time}</b>` +
       '<span class="lanstage-offline__line">Alerts and check-in need the network.</span></div>';
-    return html.replace(/<main\b[^>]*>/, (open) => open.replace(/\sdata-etag=("[^"]*"|'[^']*')/, "") + mark);
+    if (/<main\b/.test(html)) {
+      return html.replace(/<main\b[^>]*>/, (open) => open.replace(/\sdata-etag=("[^"]*"|'[^']*')/, "") + mark);
+    }
+    return html.replace(/<body\b[^>]*>/, (open) => open + mark);
   }
 
   async function offline(path) {
