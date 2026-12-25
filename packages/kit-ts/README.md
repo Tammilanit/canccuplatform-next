@@ -109,6 +109,10 @@ Throw `new KitError("text", { status: 400, code: "slide_invalid" })` (or `Missin
 
 `SettingsClient` only reads: a write is a person's, on admin's API on the event's own hostname, where admin learns the tenant. An admin that can't be reached gives `AdminUnavailable` (503 `admin_unavailable`).
 
+## Languages
+
+- **Languages** (`i18n.ts`, #1601): `catalog(name, { en, fi }, log)` over a module's `i18n/en.json` and `fi.json`; `.words(lang)("key", values)` says a text in a language, ICU plurals included, and a Finnish text that is missing in English, logged once; `problems(en, fi)` is the coverage check a module's tests run. `clock`, `day` and `number` format by language (`20.30`, `la 14.11.`, `1 234,5`); `pageLanguage(event, own)` and `languageFromCookie(header)` (`LANGUAGE_COOKIE`, `lanstage_lang`) say whose language a page speaks. The twin of kit-py's `lanstage_kit.i18n`; see [docs/i18n](../../docs/i18n/README.md).
+
 ## Tenancy
 
 Every event is a tenant on one shared stack ([0013](../../docs/decisions/0013-multi-tenant-core.md), [contracts/tenants.md](../../contracts/tenants.md)). The kit makes a module tenant-safe by construction: everything that stores or reads data needs a tenant, and it comes only from the request's hostname or the bus message.

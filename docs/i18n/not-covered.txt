@@ -1,0 +1,12 @@
+# The attendee pages and parts that keep their English in code, not covered by a catalog yet
+# (#1601): scripts/check-i18n names them. The next packages of Finnish move each to its module's
+# catalog and remove its line. Organiser pages stay English (the product owner, 2026-12-25) and
+# are not listed.
+games       /games/ and below: Games
+tournament  /tournament/ and below: My sessions, standings, champions, sharing a moment
+notify      /notify/play: Play (the tournament's reads)
+screen      the screens: every widget's words (they follow the event's language)
+bot         the bot's messages in Discord: both languages in code (texts.py), not a catalog yet
+pizza       Food's topic templates (pushes) and Now's "Your pizza" card
+tournament  the tournament's topic templates (pushes) and Now's "Your match" card
+moments     the crew's announcements' fixed words

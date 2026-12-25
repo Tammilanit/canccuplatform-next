@@ -6,7 +6,14 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { HUB_BAR, hubBar, type HubBarOptions, type HubBarSpec } from "../src/hub-bar.js";
+import {
+  HUB_BAR,
+  UI_TEXTS,
+  hubBar,
+  uiText,
+  type HubBarOptions,
+  type HubBarSpec,
+} from "../src/hub-bar.js";
 
 const CREW = new Set(["agenda.crew.read"]);
 const ORGANISER = new Set(["admin.settings.read", "agenda.items.write"]);
@@ -195,5 +202,21 @@ describe("the cases kit-py draws too", () => {
       writeFileSync(CASES_FILE, `${JSON.stringify(out, null, 2)}\n`);
     }
     for (const c of CASES) expect(render(c), c.name).toBe(c.html);
+  });
+});
+
+describe("packages/ui's texts (#1601)", () => {
+  it("has every English text in Finnish, with the same placeholders (the coverage check)", () => {
+    const holes = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    const en = UI_TEXTS.en ?? {};
+    const fi = UI_TEXTS.fi ?? {};
+    expect(Object.keys(fi).sort()).toEqual(Object.keys(en).sort());
+    for (const [key, text] of Object.entries(en))
+      expect(holes(fi[key] ?? ""), key).toEqual(holes(text));
+  });
+
+  it("reads a missing Finnish text in English, never as its key", () => {
+    expect(uiText("fi", "hub.now")).toBe("Nyt");
+    expect(uiText("sv", "hub.now")).toBe("Now");
   });
 });

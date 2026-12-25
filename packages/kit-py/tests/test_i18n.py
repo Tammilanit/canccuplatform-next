@@ -153,3 +153,10 @@ def test_the_front_door_speaks_the_pages_language() -> None:
     assert "la 14.11. \u2013 su 15.11." in fi and ">Käynnissä<" in fi
     en = ui.front_page("Welcome", "<p>x</p>", event=event, privacy="/p")
     assert ">Privacy</a>" in en and "Sat 14 \u2013 Sun 15 Nov" in en and ">Live<" in en
+
+
+def test_the_kits_own_texts_are_all_in_finnish() -> None:
+    """The coverage check (D16 A) for the kit's own words on visitors' pages."""
+    from lanstage_kit.ui_base import KIT_TEXTS
+
+    assert KIT_TEXTS.problems("fi") == []
