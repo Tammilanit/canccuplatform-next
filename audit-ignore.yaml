@@ -1,0 +1,12 @@
+# Known holes the dependency audit lets through (0015, #1609; docs/ci.md#dependency-updates).
+# scripts/audit-deps.mjs reads it on every pull request that changes a lock file or a Python
+# project, and in the weekly run. Each entry is an advisory with no fix we can take yet:
+#
+#   ignore:
+#     - id: GHSA-xxxx-xxxx-xxxx      # the advisory as npm audit or pip-audit names it (or an alias)
+#       reason: why it cannot reach us, or why we wait, in one line
+#       until: 2027-03-31            # the last day it applies; after it the audit fails again
+#
+# An entry without an id, a reason or a valid date fails the audit, as does a line the script
+# cannot read; keep to the three keys above. Remove an entry once its fix is in.
+ignore: []

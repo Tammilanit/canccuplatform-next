@@ -12,6 +12,7 @@ import { FRAME_THEMES, FRAME_VIEWS } from "./redesign-frames.mjs";
 import { PVB_THEME, PVB_VIEWS } from "./pvb-shots.mjs";
 import { PVB_HOT_WIDE } from "./pvb-hot-game.mjs";
 import { TOURNEY_HERO_VIEWS } from "./handed-tourney-hero.mjs";
+import { FINAL_WINNER_VIEW } from "./pvb-reveal.mjs";
 import { VIEW as RUN_OF_SHOW_VIEW } from "./hero-run-of-show.mjs";
 
 export const THEMES = [
@@ -153,6 +154,8 @@ const QHD = [2560, 1440];
  * plan-vs-build header at 2K too.
  */
 const HEADER_WIDE = [["pulse-chart-hero", QHD, "pulse"], ["header-chips-dashboard", QHD, "dashboard"]]; // prettier-ignore
+/** The graphs' Dashboard at 2K and the solo final's winner on a portrait screen, the book's (#1585). */
+const CLEANUP_WIDE = [["dashboard-graphs", QHD, "dashboard"], [FINAL_WINNER_VIEW, HD[1], "pulse"]]; // prettier-ignore
 /**
  * The views at 2K: the header's (HEADER_WIDE), and the tournament's lobby and live bracket in
  * Synthwave, where the PO saw the phase run past the header's and the ticker's side gutter (#1069).
@@ -165,9 +168,14 @@ export const WIDE_VIEWS = {
   // rule outside the base layer once laid Terminal's surface over it, white on white under Paper.
   ...Object.fromEntries(["esports", "level-up", "terminal"].map((theme) => [theme, [...HEADER_WIDE, ["claim-hero-emergency", HD[0]]]])), // prettier-ignore
   // And the milestone's full screen and its box against their frames (#1240, r5-03; #1248, r5-04).
-  synthwave: [["tourney-lobby", QHD], ["tourney-live", QHD], ...HEADER_WIDE, ...PVB_HOT_WIDE, ["pvb-header-chips", QHD, "dashboard"], ["milestone-full", HD[0]], ["milestone-party", HD[0]], ["milestone-full-game", HD[0]], ["milestone-game", HD[0]]], // prettier-ignore
+  // And the clean-up round's (#1585): the final stretch (r5-09c), a long game's name full screen,
+  // a pizza rule in the band, at 1080p as the default theme's.
+  synthwave: [["tourney-lobby", QHD], ["tourney-live", QHD], ...HEADER_WIDE, ...PVB_HOT_WIDE, ["pvb-header-chips", QHD, "dashboard"], ["milestone-full", HD[0]], ["milestone-party", HD[0]], ["milestone-full-game", HD[0]], ["milestone-game", HD[0]], ...CLEANUP_WIDE, ["tourney-last-call-final", HD[0]], ["milestone-full-long-name", HD[0]], ["food-band", HD[0]]], // prettier-ignore
   // The milestone's full screen and its box on the light theme (#1184, r5-03b; #1248).
   daylight: [...HEADER_WIDE, ["milestone-full", HD[0]], ["milestone-party", HD[0]]],
+  // The clean-up round's views in the default theme besides its 1080p ones (#1585): the graphs'
+  // Dashboard at 2K (the hour by day's weekdays and heading), and the solo final's winner portrait.
+  default: [...HEADER_WIDE, ...CLEANUP_WIDE],
 };
 const WIDE = new Set(
   Object.entries(WIDE_VIEWS).flatMap(([theme, views]) =>
@@ -292,7 +300,9 @@ export function chosen({
     sizeOf(n) === "1920x1080" ||
     (book && (sizeOf(n) === "1080x1920" || BOOK_4K.includes(attemptOf(n))));
   const keep = (n) => {
-    if (WIDE.has(n)) return themes.includes(themeOf(n)) || shots !== null;
+    // A portrait one only in the book: a pull request, the queue and the nightly run take no portrait.
+    if (WIDE.has(n))
+      return (themes.includes(themeOf(n)) || shots !== null) && (book || sizeOf(n) !== "1080x1920");
     if (PVB.has(n)) return themes.includes(PVB_THEME) || shots !== null || themes.includes("default"); // prettier-ignore
     return themes.includes(themeOf(n)) && sized(n) && (strips || !isStrip(n));
   };

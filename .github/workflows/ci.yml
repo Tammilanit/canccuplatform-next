@@ -281,8 +281,9 @@ jobs:
       - name: Check the diff
         env:
           EVENT_NAME_TERMS: ${{ secrets.EVENT_NAME_TERMS }}
-          # Fork PRs get no secrets; the maintainer-approved run is the gate there.
-          EVENT_NAMES_SKIP_IF_MISSING: ${{ github.event.pull_request.head.repo.full_name != github.repository && '1' || '0' }}
+          # Fork PRs get no secrets; the maintainer-approved run is the gate there. Neither does a
+          # run Dependabot starts (#1609): its commits change only versions in dependency files.
+          EVENT_NAMES_SKIP_IF_MISSING: ${{ (github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]') && '1' || '0' }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: scripts/check-event-names "$BASE"
 
@@ -322,6 +323,40 @@ jobs:
       # Warns only (annotations on the files): the health pass decides what to split (ADR 0019).
       - name: Source files over 400 lines
         run: scripts/check-file-size
+
+  # A change must not bring in a known hole (0015, #1609): the lock files and Python projects it
+  # touches are audited, with audit-ignore.yaml. The merge commit's first parent is the base (on a
+  # queue entry and a push too), so the diff is the change's. A change that touches none stops
+  # after the diff, in parallel with the longer jobs, so its CI time does not grow; the nightly
+  # run audits nothing here, as the weekly run audits every file.
+  audit-deps:
+    name: audit (changed dependencies)
+    needs: same-tree
+    if: needs.same-tree.outputs.same != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: The lock files and Python projects this change touches
+        id: targets
+        if: github.event_name != 'schedule'
+        run: node scripts/audit-deps.mjs --base HEAD^1 --list | tee -a "$GITHUB_OUTPUT"
+      - if: steps.targets.outputs.npm != '' || steps.targets.outputs.pip != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: steps.targets.outputs.pip != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: steps.targets.outputs.pip != ''
+        run: pip install --quiet pip-audit==2.10.1
+      - name: npm audit and pip-audit, high and critical, less what audit-ignore.yaml holds
+        if: steps.targets.outputs.npm != '' || steps.targets.outputs.pip != ''
+        run: node scripts/audit-deps.mjs --base HEAD^1
 
   # The release and regression issues' logic (docs/ci.md#releases, #regressions) runs only on main
   # and on a schedule, so its tests run here, where a change to it is reviewed; so do the other
@@ -415,6 +450,7 @@ jobs:
       - naming
       - tenancy
       - file-size
+      - audit-deps
       - ci-scripts
       - contracts
       - setup

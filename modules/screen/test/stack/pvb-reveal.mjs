@@ -44,6 +44,9 @@ export function hand(session, own, { bleed = true, footage = false } = {}) {
   return footage ? Object.assign(change, { serve: serveFootage }) : change;
 }
 
+/** A finished solo final's winner (08s1 as the cup's final), portrait too (#1585, screen-views.mjs). */
+export const FINAL_WINNER_VIEW = "pvb-tourney-08s1-reveal-final-winner";
+
 /** Each frame's view: its layout, its hand, what it draws. */
 export const PVB_REVEAL = {
   "pvb-tourney-08s1-reveal-winner": ["pulse", hand(F.HEAT_SESSION, F.bleedOwn("winner", F.WINNER_HEAT)), "tr-winner"], // prettier-ignore
@@ -53,6 +56,7 @@ export const PVB_REVEAL = {
   "pvb-tourney-r3-08s4-reveal-standings": ["pulse", hand(F.HEAT_SESSION, F.bleedOwn("standings", F.BOARD_HEAT)), "tr-board"], // prettier-ignore
   "pvb-tourney-08t1-reveal-team-winner": ["pulse", hand(F.TEAM_SESSION, F.bleedOwn("winner", F.WINNER_TEAM)), "tr-versus"], // prettier-ignore
   "pvb-tourney-08t1-reveal-duel-winner": ["pulse", hand(F.DUEL_SESSION, F.bleedOwn("winner", F.WINNER_DUEL)), "tr-slam"], // prettier-ignore
+  [FINAL_WINNER_VIEW]: ["pulse", hand({ ...F.DUEL_SESSION, is_final: true, name: "Demo Duel 1v1 final" }, F.bleedOwn("winner", F.WINNER_FINAL)), "tr-slam"], // prettier-ignore
   "pvb-tourney-08t3-reveal-team-standings": ["pulse", hand(F.TEAM_SESSION, F.bleedOwn("standings", F.BOARD_TIE)), "tr-board"], // prettier-ignore
   "pvb-tourney-09a-recap": ["dashboard", hand(F.HEAT_SESSION, F.pageOwn("recap", F.RECAP), { bleed: false, footage: true }), "tr-recap"], // prettier-ignore
   "pvb-tourney-r3-09b-standings-16": ["dashboard", hand(F.HEAT_SESSION, F.pageOwn("standings", F.STANDINGS_16), { bleed: false }), "tr-standings"], // prettier-ignore
@@ -86,7 +90,8 @@ export async function revealFits(page) {
           if (s.display === "none" || s.visibility === "hidden") return false;
           if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== "")) return false; // prettier-ignore
           const r = el.getBoundingClientRect();
-          const nick = nicks.some((c) => el.classList.contains(c));
+          // The winner slam's name steps down to fit whole (name-steps.ts, #1585): no nick's "…".
+          const nick = !el.matches(".lanstage-widget__tr-slam [data-whole]") && nicks.some((c) => el.classList.contains(c)); // prettier-ignore
           const wide = el.scrollWidth > el.clientWidth + 1;
           return (!nick && wide) || r.bottom > stage.bottom + 1 || r.right > stage.right + 1;
         })

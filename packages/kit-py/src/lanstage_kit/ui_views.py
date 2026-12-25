@@ -51,17 +51,18 @@ def _event_poster(event: EventInfo, now: datetime | None, lang: str = "en") -> s
     )
 
 
-def _platform_poster(surface: Literal["admin", "hub"]) -> str:
+def _platform_poster(surface: Literal["admin", "hub"], platform: bool) -> str:
     """The platform's poster, where no event resolves (a dev server, a platform-level sign-in): an
     empty poster would leave half the page blank (#708), and the design keeps the poster column
     in every state (docs/design/README.md, decision 7). Theming has no logo without an event, so
     the mark is drawn. The organisers' line is the admin surface's only: the hub's are attendees'.
+    The superadmin hostname's says what it is for instead (#1589).
     """
-    line = (
-        '<p class="lanstage-poster__meta">Organisers and crew sign in here</p>'
-        if surface == "admin"
-        else ""
-    )
+    line = ""
+    if platform:
+        line = '<p class="lanstage-poster__meta">Platform administration</p>'
+    elif surface == "admin":
+        line = '<p class="lanstage-poster__meta">Organisers and crew sign in here</p>'
     return (
         '<div class="lanstage-poster lanstage-poster--platform">'
         f'<span class="lanstage-poster__mark" aria-hidden="true">{PLATFORM_NAME[0]}</span>'
@@ -82,20 +83,27 @@ def front_page(
     bar: str = "",
     poster: bool = True,
     lang: str = "en",
+    platform: bool = False,
 ) -> str:
     """A front door (sign-in, check-in): the event's poster, or the platform's, beside or above
     one card (HTML). `privacy` is where the Privacy tag leads: the safety element of pages that
     take the event's look, which must be the page's last child (packages/ui README, the safety
     elements). `bar` is the hub's menu (lanstage_kit.ui_hub), drawn above the page (HTML); a page
     with it draws no tag, as Privacy is under its More. `poster=False` leaves the poster out, for
-    a page whose menu already names the event: the card comes first. `lang`: the page's language."""
+    a page whose menu already names the event: the card comes first. `platform` is the
+    superadmin hostname's sign-in: the platform's poster with its own line, and on a phone the
+    card right under it (ui.css). `lang`: the page's language."""
     centre = " lanstage-front__card--center" if centred else ""
     front_card = f'<div class="lanstage-front__card{centre}">{card}</div>'
     tagged = bool(privacy) and not bar
     shown, cls = "", "lanstage-front lanstage-front--bare"
     if poster:
-        shown = _event_poster(event, now, lang) if event else _platform_poster(surface)
-        cls = "lanstage-front"
+        shown = (
+            _event_poster(event, now, lang)
+            if event and not platform
+            else _platform_poster(surface, platform)
+        )
+        cls = "lanstage-front lanstage-front--platform" if platform else "lanstage-front"
     if tagged:
         # The page keeps a free row at its foot, so the tag never covers the card.
         cls += " lanstage-front--privacy"

@@ -8,3 +8,4 @@ export const POP_VIEWS: string[];
 export const RAIL_HELD: string[];
 export const POP_DRAWN: Record<string, string>;
 export function withPops(view: string): <S extends { regions: Region[] }>(s: S) => S;
+export const LONG_GAME_NAME: string;

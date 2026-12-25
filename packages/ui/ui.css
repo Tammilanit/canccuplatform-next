@@ -3162,6 +3162,15 @@
     .lanstage-front--privacy {
       padding-bottom: 4rem;
     }
+    /* The superadmin hostname's sign-in (#1589): its poster is the platform's name and one line,
+       so its card follows the name instead of sitting at the window's foot under a large gap. */
+    .lanstage-front--platform {
+      grid-template-rows: auto auto;
+      align-content: start;
+    }
+    .lanstage-front--platform > .lanstage-front__card {
+      align-self: start;
+    }
   }
   /* A front page without its poster (Play): the hub's menu names the event already, so the card
      comes first, at the top, at every width. After the rules above, which it overrides. */
