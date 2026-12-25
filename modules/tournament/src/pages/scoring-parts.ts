@@ -4,7 +4,7 @@
  * suggestions with their grounds and the live standings preview. Every control is a plain form
  * posting one operation to the page; nothing here counts until Score ready.
  */
-import { attrs, html, icon } from "@lanstage/ui";
+import { attrs, html, notice } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { NotSent } from "../screen-register.js";
 import { PREFIX, form } from "./kit.js";
@@ -153,19 +153,15 @@ export function notSentNotice(list: NotSent[], zone: string): Html | "" {
     hour: "2-digit",
     minute: "2-digit",
   });
-  return html`<div class="lanstage-notice lanstage-notice--warn" role="alert">
-    ${icon("alert")}
-    <div class="lanstage-notice__body">
-      <p class="lanstage-notice__title">Not sent, send it again</p>
-      ${list.map(
-        (n) =>
-          html`<p>
-            Your score screen for ${n.session}, sent at ${at.format(n.sent_at)}, did not get
-            through.
-          </p>`,
-      )}
-    </div>
-  </div>`;
+  return notice({
+    kind: "warn",
+    title: "Not sent, send it again",
+    text: list.map(
+      (n) =>
+        html`Your score screen for ${n.session}, sent at ${at.format(n.sent_at)}, did not get
+        through. `,
+    ),
+  });
 }
 
 /** A player's screenshot from the hub: a draft until the game master adds it (D26 B). */
