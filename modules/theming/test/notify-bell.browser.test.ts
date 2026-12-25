@@ -149,14 +149,15 @@ describe.skipIf(browser === undefined)("Notify's bell.js", { timeout: 60_000 }, 
     const { tab, ctx } = await open({ current: "now", token: true });
     try {
       await expect.poll(() => badges(tab)).toEqual([2]);
-      expect(await kept(tab)).toEqual({ n: 2 });
+      // The icon's number is set at once; the worker's copy lands a moment later.
+      await expect.poll(() => kept(tab)).toEqual({ n: 2 });
     } finally {
       await ctx.close();
     }
     const bell = await open({ current: "news", token: true });
     try {
       await expect.poll(() => badges(bell.tab)).toEqual([0]);
-      expect(await kept(bell.tab)).toEqual({ n: 0 });
+      await expect.poll(() => kept(bell.tab)).toEqual({ n: 0 });
     } finally {
       await bell.ctx.close();
     }
