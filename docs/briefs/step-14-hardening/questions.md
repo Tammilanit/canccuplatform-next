@@ -16,6 +16,12 @@ The themes: **U** who uses it and how · **L** look and feel · **D** data and i
 
 A question marked **contract** needs a contract change if the recommendation is taken. Every such change here is additive, so it ships in the package whose code uses it ([0029](../../decisions/0029-additive-contracts-ship-with-consumers.md)). A question marked **high** puts its package in the high risk class (`setup/`, `.github/`, agent config, secrets, sign-in).
 
+## Answered, first part (2026-12-25)
+The product owner answered the first part's questions on 2026-12-25, on a decision page that asked them anew in plainer words, with new drawings. Its letters are not always the letters here, so each answer below is said in words, on an **Answered** line under its question; the options and recommendations above it stay as written, for the record. The decisions, the drawings and the issues are in [the brief's plan, first part](../step-14-hardening.md#plan-first-part).
+- **Answered:** L1, L2, U4, U5, L6, L9, L10, D14, D15, D17.
+- **As recommended**, shown with the recommendation and not asked one by one: U3, U11, U12, L7, L8, D13, D16, D18, D19, E13 to E16, O10, P4, P5, P6.
+- **Still open**, waiting for #45 and #55: the restore, the fallback laptop, the watchdog, releases and the install kit, with P1, P3 and P7.
+
 ## U · Who uses it and how
 
 ### U1. Who may restore?
@@ -41,12 +47,14 @@ A question marked **contract** needs a contract change if the recommendation is 
 - **B.** A check marked **blocker** stops `draft → live` until it is fixed or overridden with a reason (audited); warnings never block.
 - **C.** Every red check blocks.
 - **Recommendation: B.** Few blockers (no screen paired, no backup in 24 h, the stack not on the event's release); the override keeps a small event from being stuck. **Contract:** a `readiness` summary on the status change's refusal (additive problem code `readiness_blocked`).
+- **Answered (2026-12-25, #1608):** a question at going live, nothing that blocks: with things left, going live asks once and names them. Nothing blocks, no typed reason, no `readiness_blocked`.
 
 ### U5. When is readiness checked?
 - **A.** Live, whenever the page is open (checks every 30 s, as the health note does).
 - **B.** A, plus digests to the organiser at fixed points: 7 days before, the day before, and 2 hours before doors.
 - **C.** Only by hand.
 - **Recommendation: B** ([mockup 03](03-event-timeline.svg)). The digest goes the way step 10 sends alerts (Discord first); the page is the truth.
+- **Answered (2026-12-25, #1608):** reminders in Discord a week before, the day before and two hours before the doors, only when something is left.
 
 ### U6. Who switches the event to the fallback laptop, and how?
 - **A.** The superadmin runs one command on the laptop (`setup/fallback promote`); screens that cannot reach the VM for 2 minutes try the event's fallback address and follow the laptop once it says it is the primary.
@@ -98,12 +106,14 @@ A question marked **contract** needs a contract change if the recommendation is 
 - **A.** A summary line, then one auto-fill grid of check cards grouped by area (screens, content, people, platform), each with its state, one sentence and its fix (design amendment 3).
 - **B.** A plain checklist in one column.
 - **Recommendation: A** ([mockup 02](02-readiness.svg)). Cards scale from a phone to 1920 px; order is stable (blockers first within a group, never moved by a state change).
+- **Answered (2026-12-25, #1608):** a short list at the top of the control center, not a page of its own. What is left comes first; what is ready is folded into one line; the list goes away when the event is live.
 
 ### L2. Where does readiness live in the menu?
 - **A.** Under Admin as "Readiness", beside Health; the Health item's note links to it before an event.
 - **B.** A banner on every organiser page until the event is live.
 - **C.** Inside Health.
 - **Recommendation: A**, plus a quiet one-line banner in the shell only in the last 24 hours before doors when a blocker is open.
+- **Answered (2026-12-25, #1608):** no menu entry: the list lives on the control center (L1).
 
 ### L3. The platform part of Health?
 - **A.** Health gets a Platform tab for the superadmin: backups, drills, watchdog, release, disk, certificates, the fallback laptop ([mockup 04](04-platform-health.svg)).
@@ -125,6 +135,7 @@ A question marked **contract** needs a contract change if the recommendation is 
 - **B.** Dark and Light, chosen per event.
 - **C.** Dark only; "theme" means polishing the platform's default screen theme.
 - **Recommendation: A** ([mockup 13](13-shell-themes.svg)). Organisers work in daylight offices and dark halls; a per-person choice follows the person, not the event. The event's admin tokens (theming) still apply on top, with the contrast fallback.
+- **Answered (2026-12-25, #1608):** Dark, Light, high contrast and "follow this device", each person's own choice; high contrast is a look of its own.
 
 ### L7. What does "theme" in the roadmap's step 14 mean?
 The roadmap lists "the admin simplification pass, theme, and Finnish". Step 3 built per-event themes and the brand kit.
@@ -142,12 +153,14 @@ The roadmap lists "the admin simplification pass, theme, and Finnish". Step 3 bu
 - **A.** Undo for anything easy to reverse (a toast with Undo for 10 s); an in-page confirm (no browser dialog) for what cannot be undone, saying what will be lost.
 - **B.** Confirm everything.
 - **Recommendation: A** ([mockup 12](12-admin-simpler.svg)), N1 and N6 of the inventory summary.
+- **Answered (2026-12-25, #1608):** **A**: undo for 10 seconds; an in-page question only for what can't be brought back.
 
 ### L10. Search in the organiser shell?
 - **A.** One search field (and `/` to focus) that finds pages, settings, screens, zones, people and run-of-show items by name.
 - **B.** Pages only.
 - **C.** None this step.
 - **Recommendation: B** in this step: it costs little (the menu and settings are declared), and A needs every module to expose a search read. **Contract** if A (additive reads).
+- **Answered (2026-12-25, #1608):** **B**: pages and settings only.
 
 ## D · Data and integrations
 
@@ -231,11 +244,13 @@ The roadmap's open question: "no deploys while any tenant is live" can block eve
 - **A.** Every organiser page, every screen word (NOW, NEXT, "offline since", device states, Moments' built-in stories) and every hub and public page built by then; Discord's bot messages too if the bot (step 6) is built.
 - **B.** Screens and the hub only; organiser pages stay English.
 - **Recommendation: A.** The event's `language` setting already promises "organiser pages and screens"; a half-translated shell reads worse than English.
+- **Answered (2026-12-25, #1608):** **B**, with the bot: the screens, the visitors' pages and the bot speak Finnish; organiser pages stay English.
 
 ### D15. Whose language: the event's or the person's?
 - **A.** The event's `language` for screens and public pages; each person's own choice (default: the event's) for organiser pages and the hub.
 - **B.** The event's for everything.
 - **Recommendation: A.** A visiting crew member reads English while the hall reads Finnish. **Contract:** a `language` field in the person's profile (tenants or admin, additive).
+- **Answered (2026-12-25, #1608):** the event has a language; each person can change it for the visitors' pages they see (organiser pages stay English, D14).
 
 ### D16. Who translates, and how are new strings kept current?
 - **A.** The lead writes Finnish with each new page from this step on; a CI check fails a PR that adds an English key without its Finnish one; the product owner reviews the first full pack.
@@ -246,6 +261,7 @@ The roadmap's open question: "no deploys while any tenant is live" can block eve
 - **A.** Renovate: one grouped PR a week for minor and patch updates of npm, PyPI, base images and actions; majors one PR each; security fixes at once. Each PR's body follows the PR rules through a template (a standing issue "Dependency updates" for `Closes`-free tracking, `Risk:`, `Tier: fix`).
 - **B.** Dependabot with its defaults.
 - **Recommendation: A** ([mockup 14](14-dependency-updates.svg)). Renovate groups across ecosystems and fills the body; 0015's "an exemption in the PR rules or one grouped weekly PR tied to a standing issue" becomes the template. **high** (`.github/`).
+- **Answered (2026-12-25, #1608):** one grouped update a week, with the tool that needs no new app or secret (Dependabot with groups, unless it cannot; #1609). The product owner's words: "small ones together, big ones alone, security fixes at once".
 
 ### D18. Where does the audit run?
 - **A.** On every PR that changes a lock file (fails on high and critical), plus the weekly run on main (today's `audit` job), plus Renovate's security PRs.
