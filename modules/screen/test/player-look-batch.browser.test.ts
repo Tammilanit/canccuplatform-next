@@ -39,27 +39,32 @@ const unitOf = (page: Page, id: string): Promise<number> =>
     parseFloat(getComputedStyle(w).getPropertyValue("--lanstage-u")),
   );
 
+/** Puts a pizza rule's food view in the overlay band, as a moment rule hands it. */
+const bandWith =
+  (content: Record<string, unknown>) =>
+  (state: State): void => {
+    const band = state.regions.find((x) => x.id === "_overlay");
+    if (band === undefined) throw new Error("no overlay band");
+    band.claim = {
+      override_id: "ov_pizza",
+      hidden: false,
+      role: "overlay",
+      rank: 80,
+      template: "pizza_placed",
+      content,
+      steps: null,
+      sound: null,
+      on_end: "resume",
+      starts_at: new Date(Date.parse(state.time) - 1000).toISOString(),
+      ends_at: null,
+      expires_at: null,
+    };
+  };
+
 describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 60_000 }, () => {
   it("a pizza rule in the overlay band draws its note in the band's words, not small and grey", async () => {
     const food = VIEWS.food() as { view: Record<string, unknown> };
-    const put = (state: State): void => {
-      const band = state.regions.find((x) => x.id === "_overlay");
-      if (band === undefined) throw new Error("no overlay band");
-      band.claim = {
-        override_id: "ov_pizza",
-        hidden: false,
-        role: "overlay",
-        rank: 80,
-        template: "pizza_placed",
-        content: food.view,
-        steps: null,
-        sound: null,
-        on_end: "resume",
-        starts_at: new Date(Date.parse(state.time) - 1000).toISOString(),
-        ends_at: null,
-        expires_at: null,
-      };
-    };
+    const put = bandWith(food.view);
     const got = await inBox("Pulse hero", { entry: VIEWS.countdown() }, async (page) => {
       const u = await unitOf(page, "hero");
       return page.$eval(
@@ -71,6 +76,25 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
         u,
       );
     }, "", put); // prettier-ignore
+    expect(got.same).toBe(true);
+    expect(got.size).toBeCloseTo(4.4, 1);
+  });
+
+  it("a pizza rule in the overlay band draws \"Order closes at\" in the band's words too (#1585)", async () => {
+    const food = VIEWS.food() as { view: Record<string, unknown> };
+    const got = await inBox("Pulse hero", { entry: VIEWS.countdown() }, async (page) => {
+      const u = await unitOf(page, "hero");
+      return page.$eval(
+        ".lanstage-region--_overlay > .lanstage-widget--food_status .lanstage-widget__label",
+        (d, unit) => ({
+          text: d.textContent,
+          size: parseFloat(getComputedStyle(d).fontSize) / unit,
+          same: getComputedStyle(d).color === getComputedStyle(d.closest(".lanstage-widget") ?? d).color,
+        }),
+        u,
+      );
+    }, "", bandWith(food.view)); // prettier-ignore
+    expect(got.text).toContain("Order closes at");
     expect(got.same).toBe(true);
     expect(got.size).toBeCloseTo(4.4, 1);
   });
