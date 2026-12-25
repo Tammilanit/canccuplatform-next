@@ -13,6 +13,7 @@ from typing import Literal
 import httpx
 import pytest
 from conftest import Env
+from topics import schedule
 
 OFFLINE = "x-lanstage-offline"
 
@@ -131,6 +132,23 @@ async def test_privacy_has_this_browser_s_part_for_privacy_js(env: Env) -> None:
     assert "What this browser has given us" in part.group(0)
     assert "data-browser-delete" in part.group(0)
     assert '<script src="/notify/static/privacy.js" defer></script>' in html
+
+
+async def test_privacy_js_s_calls_delete_a_guest_s_subscription_at_the_event(env: Env) -> None:
+    # The calls privacy.js makes with the token this browser keeps (U12 A): read, then delete.
+    await env.register(schedule())
+    guest = (await env.subscribe("g1")).json()
+    url = f"/api/notify/subscriptions/{guest['id']}"
+    auth = {"authorization": f"Bearer {guest['subscription_token']}"}
+    async with env.client() as c:
+        read = await c.get(url, headers=auth)
+        assert read.status_code == 200 and read.json()["preferences"]["schedule"]["event"] is True
+        assert (await c.delete(url, headers=auth)).status_code == 204
+    async with env.db.tenant("ev-a") as conn:
+        left = await conn.fetchval(
+            "SELECT count(*) FROM notify_subscriptions WHERE id = $1", guest["id"]
+        )
+    assert left == 0
 
 
 async def test_the_bell_page_links_this_browser_s_privacy(env: Env) -> None:
