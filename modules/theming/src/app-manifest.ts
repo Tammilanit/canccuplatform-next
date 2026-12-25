@@ -15,24 +15,31 @@ import { notFound } from "./http.js";
 /** About what a home screen shows under an icon before it cuts the name itself (L5 A). */
 const SHORT = 12;
 
+// By what a reader sees as one character, so a joined emoji or an accent is never cut in two.
+const graphemes = (s: string): string[] =>
+  Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s), (g) => g.segment); // prettier-ignore
+
 /** The event's name for the icon: whole while it fits, else its first words, else cut. */
 export function shortName(name: string): string {
   const whole = name.trim().replace(/\s+/g, " ");
-  // By code point, so a joined emoji or a letter outside the BMP is never cut in two.
-  if ([...whole].length <= SHORT) return whole;
+  if (graphemes(whole).length <= SHORT) return whole;
   let words = "";
   for (const word of whole.split(" ")) {
     const next = words === "" ? word : `${words} ${word}`;
-    if ([...next].length > SHORT) break;
+    if (graphemes(next).length > SHORT) break;
     words = next;
   }
-  return words !== "" ? words : `${[...whole].slice(0, SHORT - 1).join("")}…`;
+  return words !== ""
+    ? words
+    : `${graphemes(whole)
+        .slice(0, SHORT - 1)
+        .join("")}…`;
 }
 
 export interface AppManifestDeps {
   db: Db;
   profile: ProfileSource;
-  tenants?: LogoDeps["tenants"];
+  tenants?: LogoDeps["tenants"] | undefined;
 }
 
 export function appManifestRoutes(app: FastifyInstance, deps: AppManifestDeps): void {

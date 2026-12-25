@@ -19,7 +19,8 @@ describe("the name under the icon", () => {
     expect(shortName("Supercalifragilistic LAN")).toBe("Supercalifr…");
     expect(shortName("  ")).toBe("");
     // A joined emoji is one character, never cut in two.
-    expect([...shortName("🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉")].length).toBe(12);
+    const family = "👩‍👩‍👧";
+    expect(shortName(family.repeat(13))).toBe(`${family.repeat(11)}…`);
   });
 });
 

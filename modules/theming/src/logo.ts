@@ -50,7 +50,7 @@ export function initialsSvg(text: string, colors: Record<string, string>): strin
  * learns its name, and every other answer hides the event behind a plain "?".
  */
 export async function visibleName(
-  deps: Pick<LogoDeps, "tenants">,
+  deps: { tenants?: LogoDeps["tenants"] | undefined },
   request: FastifyRequest,
 ): Promise<{ name: string } | null> {
   const host = request.headers.host;
