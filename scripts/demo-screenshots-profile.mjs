@@ -126,21 +126,40 @@ const twoCopies = async (page) => {
     throw new Error("the page lists fewer than two copies");
 };
 
+/** The event's settings, fetched by the page for the same reason as `todaysProfile`. */
+async function theEvent(page) {
+  const event = await page.evaluate(async () => {
+    const answer = await fetch("/api/tenants/current");
+    return { status: answer.status, body: answer.ok ? await answer.json() : undefined };
+  });
+  if (event.body === undefined) throw new Error(`the event's settings answered ${event.status}`);
+  return event.body;
+}
+
 /** Starts from the demo once, so the History has a line of each kind the stack can make. */
 const fromTheDemo = async (page) => {
   const started = page.locator("#lanstage-history ~ * td", { hasText: "Started from the demo" });
   if ((await started.count()) > 0) return;
-  const tenant = new URL("/api/tenants/current", page.url()).href;
-  const zone = (await (await page.request.get(tenant)).json()).time_zone;
+  const zone = (await theEvent(page)).time_zone;
   await page.goto(new URL("/admin/profile/demo", page.url()).href);
   await page.getByRole("button", { name: "Load and replace" }).click();
   await page.waitForURL(/\/admin\/profile\?message=Started/);
   if ((await started.count()) === 0) throw new Error("the History has no start from the demo");
   // The demo's own zone came with it: the event's goes back, as the same person set it, so the
   // groups that follow keep the day the CI stack picked (demo-screenshots-zone.mjs).
-  const { revision } = await (await page.request.get(tenant)).json();
-  const back = await page.request.patch(tenant, { data: { time_zone: zone, revision } });
-  if (!back.ok()) throw new Error(`the event's zone ${zone} back: HTTP ${back.status()}`);
+  const { revision } = await theEvent(page);
+  const status = await page.evaluate(
+    async (body) =>
+      (
+        await fetch("/api/tenants/current", {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        })
+      ).status,
+    { time_zone: zone, revision },
+  );
+  if (status >= 300) throw new Error(`the event's zone ${zone} back: HTTP ${status}`);
 };
 
 export const PROFILE_SHOTS = [
