@@ -55,7 +55,6 @@ export const CLAIMS = [
   "claim-rail",
   "claim-hero",
   "claim-overlay",
-  "claim-overlay-food",
   "claim-takeover",
   "claim-hero-emergency",
 ];
@@ -171,7 +170,7 @@ export const WIDE_VIEWS = {
   // And the milestone's full screen and its box against their frames (#1240, r5-03; #1248, r5-04).
   // And the clean-up round's (#1585): the final stretch (r5-09c), a long game's name full screen,
   // a pizza rule in the band, at 1080p as the default theme's.
-  synthwave: [["tourney-lobby", QHD], ["tourney-live", QHD], ...HEADER_WIDE, ...PVB_HOT_WIDE, ["pvb-header-chips", QHD, "dashboard"], ["milestone-full", HD[0]], ["milestone-party", HD[0]], ["milestone-full-game", HD[0]], ["milestone-game", HD[0]], ...CLEANUP_WIDE, ["tourney-last-call-final", HD[0]], ["milestone-full-long-name", HD[0]], ["claim-overlay-food", HD[0]]], // prettier-ignore
+  synthwave: [["tourney-lobby", QHD], ["tourney-live", QHD], ...HEADER_WIDE, ...PVB_HOT_WIDE, ["pvb-header-chips", QHD, "dashboard"], ["milestone-full", HD[0]], ["milestone-party", HD[0]], ["milestone-full-game", HD[0]], ["milestone-game", HD[0]], ...CLEANUP_WIDE, ["tourney-last-call-final", HD[0]], ["milestone-full-long-name", HD[0]], ["food-band", HD[0]]], // prettier-ignore
   // The milestone's full screen and its box on the light theme (#1184, r5-03b; #1248).
   daylight: [...HEADER_WIDE, ["milestone-full", HD[0]], ["milestone-party", HD[0]]],
   // The clean-up round's views in the default theme besides its 1080p ones (#1585): the graphs'

@@ -8,7 +8,6 @@ import { keyArt } from "./handed.mjs";
 import {
   FOOTAGE_PATH,
   REVEAL_NICKS,
-  SLAM_NAME,
   serveFootage,
   stageStill,
   tallBody,
@@ -83,7 +82,7 @@ export async function revealFits(page) {
   await stageStill(page, SCOPE);
   const cut = await page.$$eval(
     `${SCOPE} .lanstage-widget__tourney *`,
-    (els, [scope, nicks, slamName]) => {
+    (els, [scope, nicks]) => {
       const stage = document.querySelector(`${scope} .lanstage-widget--tournament`).getBoundingClientRect(); // prettier-ignore
       return els
         .filter((el) => {
@@ -91,13 +90,14 @@ export async function revealFits(page) {
           if (s.display === "none" || s.visibility === "hidden") return false;
           if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== "")) return false; // prettier-ignore
           const r = el.getBoundingClientRect();
-          const nick = !el.matches(slamName) && nicks.some((c) => el.classList.contains(c));
+          // The winner slam's name steps down to fit whole (name-steps.ts, #1585): no nick's "…".
+          const nick = !el.matches(".lanstage-widget__tr-slam [data-whole]") && nicks.some((c) => el.classList.contains(c)); // prettier-ignore
           const wide = el.scrollWidth > el.clientWidth + 1;
           return (!nick && wide) || r.bottom > stage.bottom + 1 || r.right > stage.right + 1;
         })
         .map((el) => `${el.className}: ${el.textContent.trim()}`);
     },
-    [SCOPE, REVEAL_NICKS, SLAM_NAME],
+    [SCOPE, REVEAL_NICKS],
   );
   cut.push(...(await tallBody(page, SCOPE, "the frame")));
   if (cut.length > 0) throw new Error(`text cut on the reveal's frame: ${cut.join("; ")}`);

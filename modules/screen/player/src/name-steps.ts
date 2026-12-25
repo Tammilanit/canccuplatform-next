@@ -8,7 +8,7 @@
  * tiles end over the box's foot. A short name keeps the frame's size: a line too many is the only
  * reason to step, so one line never shrinks for room the number's glow takes.
  *
- * The reveal's winner slam (08s1, tourney-reveal.css): its name is the frame's biggest type, one
+ * The reveal's winner slam (08s1, tourney-reveal-winner.css): its name is the frame's biggest type, one
  * line, and a portrait screen's width cut it to "KESTR…". It steps down until it fits whole.
  */
 import { measureEpoch, textCut } from "./fit.js";
