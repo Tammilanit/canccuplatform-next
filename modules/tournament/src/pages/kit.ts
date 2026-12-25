@@ -10,7 +10,16 @@ import { createRequire } from "node:module";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { KitError, NotSignedIn, checkAdminAccess, eventPageCsp, newNonce } from "@lanstage/kit";
 import type { Session } from "@lanstage/kit";
-import { HUB_MANIFEST, attrs, errorTitle, errorView, html, hubBar, icon, shellPage } from "@lanstage/ui";
+import {
+  HUB_MANIFEST,
+  attrs,
+  errorTitle,
+  errorView,
+  html,
+  hubBar,
+  icon,
+  shellPage,
+} from "@lanstage/ui";
 import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
 import { CREW, SETTINGS, SIGN_IN, maybeSignedIn, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
