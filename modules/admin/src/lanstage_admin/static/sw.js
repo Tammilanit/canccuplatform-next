@@ -8,6 +8,12 @@
 const OFFLINE = "/admin/offline";
 const CACHE = "lanstage-offline";
 const ORGANISER_PAGES = ["/admin/", "/agenda/", "/notify/admin/", "/theming/studio/"];
+// Under /admin/ but a guest's too: neither keeps the organisers' offline files (#1582, O1 of the
+// App track's plan), and sign-out's Clear-Site-Data would only see them fetched again.
+const GUEST_PAGES = ["/admin/sign-in", "/admin/sign-out"];
+const organiserPage = (path) =>
+  ORGANISER_PAGES.some((prefix) => path.startsWith(prefix)) &&
+  !GUEST_PAGES.some((prefix) => path.startsWith(prefix));
 // The cached copy holds the menu of whoever is signed in; it is fetched again now and then, so a
 // changed role shows. Signing out clears it (Clear-Site-Data "storage" on /admin/sign-out).
 const REFRESH_MS = 10 * 60 * 1000;
@@ -45,10 +51,7 @@ async function cached(path) {
 // them instead (fetchedAt is 0 until then).
 async function forOrganiser() {
   const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  return windows.some((w) => {
-    const path = new URL(w.url).pathname;
-    return ORGANISER_PAGES.some((prefix) => path.startsWith(prefix));
-  });
+  return windows.some((w) => organiserPage(new URL(w.url).pathname));
 }
 
 self.addEventListener("install", (event) => {
@@ -84,7 +87,8 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request).then(
       (answer) => {
-        if (Date.now() - fetchedAt > REFRESH_MS) event.waitUntil(refresh().catch(() => undefined));
+        const due = organiserPage(url.pathname) && Date.now() - fetchedAt > REFRESH_MS;
+        if (due) event.waitUntil(refresh().catch(() => undefined));
         return answer;
       },
       () => cached(OFFLINE),

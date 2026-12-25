@@ -309,7 +309,7 @@ async def _pass(
     sent = 0
     done: list[tuple[int, str]] = []
     errors: dict[int, str] = {}
-    gone: list[str] = []
+    gone: list[tuple[str, str]] = []
     for (row, sub, _), answer in zip(jobs, answers, strict=True):
         if isinstance(answer, BaseException):
             log.error("push failed: %s", type(answer).__name__, extra={"tenant": tenant})
@@ -322,7 +322,7 @@ async def _pass(
         if not ok:
             failed.append(row["notification_id"])
         if answer in GONE:
-            gone.append(sub["id"])
+            gone.append((sub["id"], sub["endpoint"]))
     async with d.db.tenant(tenant) as conn:
         requested = await dm.request(d, conn, dms, ids)
         sent += sum(status == "sent" for _, status in requested)
@@ -332,8 +332,14 @@ async def _pass(
             [(i, status, now, errors.get(i)) for i, status in done + requested],
         )
         if gone:
-            # The push service says the browser unsubscribed: the subscription is gone.
-            await conn.execute("DELETE FROM notify_subscriptions WHERE id = ANY($1::text[])", gone)
+            # The push service says the browser unsubscribed: the subscription is gone, unless it
+            # moved to a new endpoint while this was in flight (sw.js's PATCH, #1578, #1582).
+            await conn.execute(
+                "DELETE FROM notify_subscriptions s USING unnest($1::text[], $2::text[])"
+                " AS g(id, endpoint) WHERE s.id = g.id AND s.endpoint = g.endpoint",
+                [i for i, _ in gone],
+                [e for _, e in gone],
+            )
         more = await dm.fallbacks(conn, sorted(set(failed)), fallback, now)
         await queue(conn, more)
         if claimed < batch and not more:

@@ -35,6 +35,28 @@ describe("the hub QR", () => {
     expect(viewOf("qr", HUB, facts()).url).toBe("https://demo.example/");
   });
 
+  it("leaves the hub's mark off the QR handoffs, which open the hub's own pages (#1582)", () => {
+    const filled: ZoneFacts = {
+      ...facts("hall-b"),
+      venue: { wifi: [{ ssid: "Guests", password: null, note: null, visibility: "public" }], floor_plan: null }, // prettier-ignore
+      agenda: {
+        current: [{ id: "a", title: "Doors", kind: "other", starts_at: "2026-01-01T11:00:00Z", ends_at: null, delay_minutes: 0, location: null, visibility: "public" }], // prettier-ignore
+        next: [],
+      },
+      playing: { available: true, as_of: "", games: [] },
+    };
+    const cases: [string, string][] = [
+      ["agenda_now", "https://demo.example/notify/schedule"],
+      ["venue_info", "https://demo.example/"],
+      ["now_playing", "https://demo.example/games/"],
+    ];
+    for (const [type, url] of cases) {
+      const qr = viewOf(type, { qr: "auto" }, filled).qr as Record<string, unknown>; // prettier-ignore
+      expect(qr, type).toMatchObject({ url });
+      expect(qr.hub, type).toBeUndefined();
+    }
+  });
+
   it("leaves every other QR as its path says", () => {
     const view = viewOf("qr", { url: "/games/", label: "Games" }, facts("hall-b"));
     expect(view.url).toBe("https://demo.example/games/");

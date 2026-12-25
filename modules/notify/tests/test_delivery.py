@@ -6,6 +6,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+import pytest
 from conftest import Env
 from topics import alert, play, reminder, schedule
 
@@ -103,6 +104,33 @@ async def test_a_gone_subscription_is_deleted(env: Env) -> None:
         ids = [r["id"] for r in await conn.fetch("SELECT id FROM notify_subscriptions")]
     assert gone["id"] not in ids and len(ids) == 1
     assert await statuses(env) == ["failed", "failed"]
+
+
+async def test_a_subscription_that_moved_during_a_send_stays(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The browser rotated its subscription (#1578) while an alert to the old endpoint was out:
+    # the old endpoint's 410 must not delete the row that now holds the new one (#1582).
+    await env.register(schedule())
+    moved = (await env.subscribe("g1")).json()
+    fresh = env.push.browser("g1-rotated").endpoint
+    env.push.answers["https://push.example.test/send/g1"] = 410
+    send = env.deps.push.send
+
+    async def rotating_send(endpoint: str, *args: Any, **kwargs: Any) -> int:
+        answer = await send(endpoint, *args, **kwargs)
+        async with env.db.tenant("ev-a") as conn:
+            await conn.execute(
+                "UPDATE notify_subscriptions SET endpoint = $2 WHERE id = $1", moved["id"], fresh
+            )
+        return answer
+
+    monkeypatch.setattr(env.deps.push, "send", rotating_send)
+    await env.emit("ev-a", "agenda.reminder.triggered", reminder())
+    async with env.db.tenant("ev-a") as conn:
+        left = await conn.fetch("SELECT id, endpoint FROM notify_subscriptions")
+    assert [(r["id"], r["endpoint"]) for r in left] == [(moved["id"], fresh)]
+    assert await statuses(env) == ["failed"]
 
 
 async def test_closed_info_pages_stop_pushes_to_guests_only(env: Env) -> None:
