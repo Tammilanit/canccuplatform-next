@@ -4,7 +4,8 @@
 # back to the previous commit and images and open an issue. Run by lanstage-deploy.timer as root.
 # Usage: deploy [--dry-run]
 # Exit 0 = deployed, nothing new, waiting for images, or not in dev mode; 1 = the deploy failed and
-# was rolled back, or holds one that did; 2 = something is missing, unreachable or refused.
+# was rolled back, holds one that did, or the stack did not come up after a filled secret with
+# nothing new to deploy (no rollback then); 2 = something is missing, unreachable or refused.
 # It fills the secrets deploy/.env lacks, as setup/install does, brings the stack up after any fill
 # (issue #1203) and recreates every service at once after a new LANSTAGE_SERVICE_KEY (issue #1146).
 # Every run writes its result to status.json in the state directory and in the stack's
@@ -113,14 +114,16 @@ tools
 
 # Written here, the file would be root's and hold nothing but the secrets: setup/install writes it.
 [ -e "$env_file" ] || die "no $env_file: run setup/install first (setup/README.md)"
-fillsecrets "$env_file"
 # The stack must run with a filled secret in this run, not after the next merge: compose recreates
 # the services whose environment changed. A module on the old service key is refused by the others,
 # so after a new one every service is recreated at once. The marks outlive a run that stops before
-# it switches (waiting for images, a failed pull).
+# it switches (waiting for images, a failed pull), and are written before the env file changes, so
+# a run that dies between the two leaves a mark, never a secret the stack does not run with.
 recreate=$state/recreate; bringup=$state/bringup
-if [ "${#filled[@]}" -gt 0 ]; then : > "$bringup" || die "cannot write $bringup"; fi
-if [[ " ${filled[*]} " == *" LANSTAGE_SERVICE_KEY "* ]]; then : > "$recreate" || die "cannot write $recreate"; fi
+missing=$(missingsecrets "$env_file")
+if [ -n "$missing" ]; then : > "$bringup" || die "cannot write $bringup"; fi
+if grep -qx LANSTAGE_SERVICE_KEY <<<"$missing"; then : > "$recreate" || die "cannot write $recreate"; fi
+fillsecrets "$env_file"
 
 # git runs as the owner of the checkout, so root never writes into a user's checkout.
 owner=$(stat -c %U .) || die "cannot read the owner of $PWD"
@@ -287,7 +290,7 @@ Find out why the dev host could not deploy main at $target ($1), fix it on main,
 Result of the automatic rollback: $rolled.
 
 ## Acceptance criteria
-- [ ] The cause is found (on the host: journalctl -u lanstage-deploy and dc logs)
+- [ ] The cause is found (on the host: journalctl -u lanstage-deploy and docker compose -f deploy/compose.yml logs)
 - [ ] A fix is merged to main and the next auto-deploy logs \"health ok\"
 
 ## Files likely involved
@@ -362,6 +365,17 @@ changed=0
 [ "$current" = "$target" ] || changed=1
 for m in "${modules[@]}"; do [ "${new[$m]}" = "${old[$m]}" ] || changed=1; done
 [ "$changed" = 1 ] || [ -e "$recreate" ] || [ -e "$bringup" ] || { say "up to date at ${target:0:7}"; dev_seed; exit 0; }
+fwcheck() { "$firewall" check >/dev/null || die "the firewall is not in place; not deploying (see: $firewall check)"; }
+if [ "$changed" = 0 ]; then
+  fwcheck
+  # Only a filled secret brings the stack up: the version that runs is the one to keep, so a
+  # failure is no deploy to roll back, hold or report. The marks stay for the next run.
+  marks=(); for f in "$recreate" "$bringup"; do [ -e "$f" ] && marks+=("$f"); done
+  say "bringing the stack up at ${target:0:7} after a filled secret"; if switch; then deployed; fi
+  touch "${marks[@]}" || echo "warning: cannot write ${marks[*]}" >&2
+  fail_msg="the stack did not become healthy after a filled secret at ${target:0:7}; the next run brings it up again (on the host: journalctl -u lanstage-deploy and docker compose -f deploy/compose.yml logs)"
+  echo "error: $fail_msg" >&2; exit 1
+fi
 
 key="$target"; for m in "${modules[@]}"; do key+=" $m=${new[$m]}"; done
 if [ -f "$state/failed" ] && [ "$(cat "$state/failed")" = "$key" ]; then
@@ -371,7 +385,7 @@ if [ -f "$state/failed" ] && [ "$(cat "$state/failed")" = "$key" ]; then
   exit 1
 fi
 
-"$firewall" check >/dev/null || die "the firewall is not in place; not deploying (see: $firewall check)"
+fwcheck
 g diff --quiet "$current" "$target" -- deploy/Caddyfile || caddy=1
 
 # Write down how to go back before changing anything, so an interrupted deploy is finished later.

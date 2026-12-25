@@ -141,8 +141,9 @@ jobs:
                   | select((.pull_requests | length) == 0 or any(.pull_requests[]; .number == $pr)) ]
                 | sort_by(.id) | .[] | "\(.id) \(.status)"'
           }
-          # a run still going may have read the comments before this verdict: wait for it
-          busy() { grep -qvE ' (completed|action_required|waiting)$' <<<"$1"; }
+          # a run still going may have read the comments before this verdict: wait for it. No run
+          # is not busy: a here-string's lone empty line would match -v.
+          busy() { [ -n "$1" ] && grep -qvE ' (completed|action_required|waiting)$' <<<"$1"; }
           # A failed listing (a 502, say) is tried again; pipefail would end the step on it, and
           # an empty list would pass as "no run yet". `ok` holds whether the last try listed.
           ok=
