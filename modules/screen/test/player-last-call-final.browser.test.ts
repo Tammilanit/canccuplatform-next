@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
 /**
  * The last call's final stretch as frame r5-09c draws it (#1585), in Chromium: full bleed, edge to
- * edge without a box's border; "Already in" right under the countdown's bar, not pushed to the
- * foot; and the QR at the frame's size (36 units with its card at 1080), in the middle of its
+ * edge without a box's border or outline; "Already in" right under the countdown's bar, not pushed
+ * to the foot; and the QR at the frame's size (36 units with its card at 1080), in the middle of its
  * column beside the countdown, not small at the top. The stack's own hand (handed-tourney.mjs).
  */
 import { readFile } from "node:fs/promises";
@@ -80,6 +80,21 @@ describe.skipIf(browser === undefined)("the last call's final stretch", { timeou
             };
           },
         );
+        // The countdown's spotlight (motion.ts; its outline is all it draws at none and calm) and the
+        // changed glow (change-glow.ts) each draw an outline on a box: the stage has no edge line.
+        const outline = await page.$eval(
+          ".lanstage-region--_full > .lanstage-widget--tournament",
+          (w) => {
+            w.classList.add(
+              "lanstage-spotlight",
+              "lanstage-spotlight--outline",
+              "lanstage-changed",
+            );
+            w.style.setProperty("--lanstage-changed", "1");
+            return getComputedStyle(w).outlineStyle;
+          },
+        );
+        expect(outline).toBe("none");
         for (const [i, edge] of [0, 0, 1920, 1080].entries())
           expect(got.box[i]).toBeCloseTo(edge, 0);
         expect(got.border).toBe(0);

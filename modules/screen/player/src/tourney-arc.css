@@ -8,13 +8,14 @@
  */
 @layer lanstage-base {
   /* The final stretch full bleed (r5-09c, #1585): edge to edge, without the box's border, ground,
-     glow or inset in any theme, as the reveal's run (tourney-reveal.css); the game's art and its
+     glow, outline (the countdown's spotlight, a changed box's glow) or inset in any theme, as the reveal's run (tourney-reveal.css); the game's art and its
      scrim fill the screen. Its content keeps the frame's margins. */
   .lanstage-region--_full
     > .lanstage-widget--tournament:has(.lanstage-widget__tourney-stage--final) {
     inset: calc(-1 * var(--lanstage-screen-inset, 0px)) !important;
     border: 0 !important;
     border-radius: 0 !important;
+    outline: none !important;
     box-shadow: none !important;
     background: none !important;
     backdrop-filter: none !important;
