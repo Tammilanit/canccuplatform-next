@@ -138,6 +138,18 @@ async def test_users_and_roles(store: AuthStore) -> None:
     assert await store.get_role("u_missing") is None
 
 
+async def test_an_account_is_looked_up_by_discord_without_a_write(store: AuthStore) -> None:
+    # The superadmin hostname asks the tenants module before it writes a user (#1589).
+    assert await store.user_by_discord("d1") is None
+    assert await store.list_users() == []
+    made = await store.upsert_user("d1", "Aino", NOW, new_id="u_asked")
+    assert made.id == "u_asked"
+    assert await store.user_by_discord("d1") == made
+    # A known account keeps its own id, whatever id a new row would have got.
+    again = await store.upsert_user("d1", "Aino", NOW, new_id="u_other")
+    assert again.id == "u_asked"
+
+
 async def test_people_have_a_handle_and_a_last_here(store: AuthStore) -> None:
     """People (#437): the Discord handle beside the name, and when they were last here."""
     aino = await store.upsert_user("d1", "Aino", NOW, handle="aino.k")

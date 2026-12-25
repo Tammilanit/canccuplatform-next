@@ -74,10 +74,20 @@ class AuthStore(Protocol):
     async def take_flow(self, state_hash: str, now: datetime) -> Flow | None:
         """Remove and return an unexpired flow: each state works once."""
 
+    async def user_by_discord(self, discord_id: str) -> User | None:
+        """Who that Discord account is here, if anyone; reads only."""
+
     async def upsert_user(
-        self, discord_id: str, name: str, now: datetime, handle: str | None = None
+        self,
+        discord_id: str,
+        name: str,
+        now: datetime,
+        handle: str | None = None,
+        *,
+        new_id: str | None = None,
     ) -> User:
-        """Signing in: also marks them here now, and brings back someone the owner removed."""
+        """Signing in: also marks them here now, and brings back someone the owner removed.
+        A new row gets `new_id` (else a fresh id); a known account keeps its own."""
 
     async def claim_owner(
         self, discord_id: str, name: str, code_hash: str, now: datetime, handle: str | None = None
@@ -194,10 +204,22 @@ class PgAuthStore:
             row["platform"],
         )
 
+    async def user_by_discord(self, discord_id: str) -> User | None:
+        row = await self._pool.fetchrow(
+            "SELECT id, discord_id, name, handle FROM admin_users WHERE discord_id = $1", discord_id
+        )
+        return None if row is None else _user(row)
+
     async def upsert_user(
-        self, discord_id: str, name: str, now: datetime, handle: str | None = None
+        self,
+        discord_id: str,
+        name: str,
+        now: datetime,
+        handle: str | None = None,
+        *,
+        new_id: str | None = None,
     ) -> User:
-        return await self._upsert(self._pool, discord_id, name, now, handle)
+        return await self._upsert(self._pool, discord_id, name, now, handle, new_id)
 
     @staticmethod
     async def _upsert(
@@ -206,6 +228,7 @@ class PgAuthStore:
         name: str,
         now: datetime,
         handle: str | None,
+        new_id: str | None = None,
     ) -> User:
         row = await conn.fetchrow(
             "INSERT INTO admin_users (id, discord_id, name, handle, created_at, last_seen_at)"
@@ -213,7 +236,7 @@ class PgAuthStore:
             " ON CONFLICT (discord_id) DO UPDATE SET name = EXCLUDED.name,"
             " handle = EXCLUDED.handle, last_seen_at = EXCLUDED.last_seen_at, removed_at = NULL"
             " RETURNING id, discord_id, name, handle",
-            new_user_id(),
+            new_id or new_user_id(),
             discord_id,
             name,
             handle,

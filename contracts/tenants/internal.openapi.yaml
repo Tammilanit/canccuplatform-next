@@ -215,9 +215,10 @@
     summary: Record a sign-in on the superadmin hostname
     description: |
       Admin calls it after Discord verified someone on the superadmin hostname, before it makes a session there
-      (contracts/tenants.md, Superadmin; #1301). Keeps the person's row with their name and Discord two-factor as
-      reported now, adopts the platform user id for a superadmin the shell added by Discord id, and answers their
-      flags. Only admin's service identity (otherwise 403 `service_forbidden`). Until #52 and #150, in place of
+      (contracts/tenants.md, Superadmin; #1301). For a Discord id whose row says superadmin: keeps the row with their
+      name and Discord two-factor as reported now, adopts the platform user id for a superadmin added by Discord id
+      (the shell's, or `PUT` for someone with no row yet), and answers their flags. Anyone else answers `superadmin`
+      and `mfa_enabled` false and nothing is written (#1589). Only admin's service identity (otherwise 403 `service_forbidden`). Until #52 and #150, in place of
       `/internal/tenants/identities/sign-in` for this one hostname. Internal network only.
     security:
       - {}

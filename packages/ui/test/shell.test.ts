@@ -298,6 +298,13 @@ describe("parts", () => {
     expect(doc).toContain('<div class="lanstage-poster__name">LANstage</div></div>');
     expect(doc).not.toContain("Organisers and crew");
   });
+  it("front page on the superadmin hostname says what it is for (#1589)", () => {
+    const doc = s(frontPage({ title: "Superadmin sign-in", card: "", platform: true }));
+    expect(doc).toContain(
+      '<div class="lanstage-front lanstage-front--platform"><div class="lanstage-poster lanstage-poster--platform"><span class="lanstage-poster__mark" aria-hidden="true">L</span><div class="lanstage-poster__name">LANstage</div><p class="lanstage-poster__meta">Platform administration</p></div>',
+    );
+    expect(doc).not.toContain("Organisers and crew");
+  });
   it("front page with the privacy tag as the page's last child", () => {
     const doc = s(frontPage({ title: "Check in", card: "", privacy: "/notify/privacy" }));
     expect(doc).toContain(

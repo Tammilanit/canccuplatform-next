@@ -22,9 +22,9 @@ from lanstage_kit import Bus, Event, KitError, NotSignedIn
 from lanstage_kit.rights import Session
 
 from .acting import Acting
-from .auth_db import AuthStore, Flow, Person, User
+from .auth_db import AuthStore, Flow, Person, User, new_user_id
 from .dev_sign_in_db import DevStore
-from .discord import Discord, DiscordFailed
+from .discord import Discord, DiscordFailed, DiscordUser
 from .roles import ROLE_RIGHTS
 from .urls import normalize_public_url, safe_return_path
 
@@ -225,7 +225,9 @@ class Auth:
             raise KitError(
                 "Discord did not confirm the sign-in", status=502, code="discord_failed"
             ) from exc
-        if flow.claim_hash is None:
+        if platform and self.platform:
+            user = await self._admitted(self.platform, who, now)
+        elif flow.claim_hash is None:
             user = await self.store.upsert_user(who.id, who.name, now, who.handle)
         else:
             claimed = await self.store.claim_owner(
@@ -235,8 +237,6 @@ class Auth:
                 raise FirstRunClosed("the first-run code was used or replaced meanwhile")
             user = claimed
             log.warning("first-run code used: user %s is the owner", user.id)
-        if platform and self.platform:
-            await self.platform.admit(user.id, who.id, who.name, who.mfa_enabled)
         if old_session:
             await self._end(old_session)
         session_id = secrets.token_urlsafe(32)
@@ -250,6 +250,21 @@ class Auth:
         )
         log.info("signed in: user %s%s", user.id, " on the platform" if platform else "")
         return session_id, user, flow.return_path
+
+    async def _admitted(self, platform: Platform, who: DiscordUser, now: datetime) -> User:
+        """The superadmin hostname: the tenants module's word comes before admin writes anything,
+        so a refused person (anyone on the tailnet may try) leaves no user here and someone the
+        owner removed stays removed (#1589). It is asked under the id the account has here, or
+        the one a new row will get."""
+        known = await self.store.user_by_discord(who.id)
+        asked = known.id if known else new_user_id()
+        await platform.admit(asked, who.id, who.name, who.mfa_enabled)
+        user = await self.store.upsert_user(who.id, who.name, now, who.handle, new_id=asked)
+        if user.id != asked:
+            # A sign-in elsewhere made the account's row meanwhile: tenants learns that id, else
+            # every lookup of this session would find no superadmin and end it.
+            await platform.admit(user.id, who.id, who.name, who.mfa_enabled)
+        return user
 
     # sessions
     async def session(self, session_id: str | None, *, platform: bool | None = None) -> Session:

@@ -40,14 +40,23 @@ class MemoryAuthStore:
         flow = self.flows.pop(state_hash, None)
         return flow if flow is not None and flow.expires_at > now else None
 
+    async def user_by_discord(self, discord_id: str) -> User | None:
+        return next((u for u in self.users.values() if u.discord_id == discord_id), None)
+
     async def upsert_user(
-        self, discord_id: str, name: str, now: datetime, handle: str | None = None
+        self,
+        discord_id: str,
+        name: str,
+        now: datetime,
+        handle: str | None = None,
+        *,
+        new_id: str | None = None,
     ) -> User:
-        found = next((u for u in self.users.values() if u.discord_id == discord_id), None)
+        found = await self.user_by_discord(discord_id)
         if found:
             user = replace(found, name=name, handle=handle)
         else:
-            user = User(new_user_id(), discord_id, name, handle)
+            user = User(new_id or new_user_id(), discord_id, name, handle)
         self.users[user.id] = user
         self.seen[user.id] = now
         self.removed.discard(user.id)

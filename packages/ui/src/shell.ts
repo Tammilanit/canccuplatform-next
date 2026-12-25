@@ -275,6 +275,9 @@ export interface FrontOptions extends DocumentOptions {
   /** Where the Privacy tag leads: the safety element of pages that take the event's look, which
    * must be the page's last child (README, the safety elements). */
   privacy?: string;
+  /** The superadmin hostname's sign-in: the platform's poster with its own line, and on a phone
+   * the card right under it (#1589). */
+  platform?: boolean;
 }
 
 /** The product's name, on a front door no event claims (docs/decisions/0035-the-product-is-lanstage.md). */
@@ -293,10 +296,12 @@ function eventPoster(e: EventInfo, logoUrl: string | undefined, now: Date): Html
  * empty poster would leave half the page blank (#708), and the design keeps the poster column in
  * every state (docs/design/README.md, decision 7). Theming has no logo without an event, so the
  * mark is drawn. The organisers' line is the admin surface's only: the hub's pages are attendees'.
+ * The superadmin hostname's says what it is for instead (#1589).
  */
-function platformPoster(surface: "admin" | "hub"): Html {
-  const line =
-    surface === "admin"
+function platformPoster(surface: "admin" | "hub", platform: boolean): Html {
+  const line = platform
+    ? html`<p class="lanstage-poster__meta">Platform administration</p>`
+    : surface === "admin"
       ? html`<p class="lanstage-poster__meta">Organisers and crew sign in here</p>`
       : "";
   return html`<div class="lanstage-poster lanstage-poster--platform"><span class="lanstage-poster__mark" aria-hidden="true">${initials(PLATFORM_NAME)}</span><div class="lanstage-poster__name">${PLATFORM_NAME}</div>${line}</div>`;
@@ -304,18 +309,19 @@ function platformPoster(surface: "admin" | "hub"): Html {
 
 /** A front door (sign-in, check-in): the event's poster, or the platform's, beside or above one card. */
 export function frontPage(o: FrontOptions): Html {
+  const platform = o.platform === true;
   const poster =
-    o.event === undefined
-      ? platformPoster(o.surface ?? "admin")
+    o.event === undefined || platform
+      ? platformPoster(o.surface ?? "admin", platform)
       : eventPoster(o.event, o.logoUrl, o.now ?? new Date());
+  const front = platform ? "lanstage-front lanstage-front--platform" : "lanstage-front";
   const card = html`<div class="lanstage-front__card${o.centred ? " lanstage-front__card--center" : ""}">${o.card}</div>`;
-  if (!o.privacy)
-    return document(o.title, o, html`<div class="lanstage-front">${poster}${card}</div>`);
+  if (!o.privacy) return document(o.title, o, html`<div class="${front}">${poster}${card}</div>`);
   // The page keeps a free row at its foot, so the tag never covers the card.
   return document(
     o.title,
     o,
-    html`<div class="lanstage-front lanstage-front--privacy">${poster}${card}</div><a class="lanstage-privacy-link" href="${o.privacy}">Privacy</a>`,
+    html`<div class="${front} lanstage-front--privacy">${poster}${card}</div><a class="lanstage-privacy-link" href="${o.privacy}">Privacy</a>`,
   );
 }
 
