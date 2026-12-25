@@ -165,6 +165,19 @@ const measure = (tab: Page): Promise<Seen> =>
     };
   });
 
+/** WCAG contrast of two sRGB colours, 0–255 a channel. */
+function contrast(a: number[], b: number[]): number {
+  const lum = (c: number[]) => {
+    const [r = 0, g = 0, bl = 0] = c.map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi = 0, lo = 0] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 describe.skipIf(browser === undefined)("Now in every demo theme", { timeout: 300_000 }, () => {
   afterAll(async () => {
     await browser?.close();
@@ -178,6 +191,62 @@ describe.skipIf(browser === undefined)("Now in every demo theme", { timeout: 300
     ["390", PHONE],
     ["1280", DESK],
   ] as const) {
+    it(`draws the progress bar as drawn at ${width} px: thick, accent to primary, on a quiet track`, async () => {
+      for (const theme of NAMES) {
+        const tab = await open(viewport, theme, "now-member");
+        try {
+          const at = `${theme} · ${width}`;
+          const box = await tab.evaluate(() => {
+            const el = document.querySelector<HTMLProgressElement>(".lanstage-now__progress");
+            if (el === null) throw new Error("no progress bar");
+            el.max = 100;
+            el.value = 50;
+            const r = el.getBoundingClientRect();
+            return { x: r.x, y: r.y - 4, width: r.width, height: r.height + 4 };
+          });
+          expect(box.height - 4, at).toBeGreaterThanOrEqual(11);
+          const png = await tab.screenshot({ clip: box });
+          const seen = await tab.evaluate(
+            async ([b64, gap]) => {
+              const blob = await (await fetch(`data:image/png;base64,${b64}`)).blob();
+              const image = await createImageBitmap(blob);
+              const canvas = new OffscreenCanvas(image.width, image.height);
+              const g = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
+              g.drawImage(image, 0, 0);
+              const mid = Math.round(gap + (image.height - gap) / 2);
+              const px = (x: number, y = mid) => [...g.getImageData(Math.round(x), y, 1, 1).data].slice(0, 3); // prettier-ignore
+              const token = (name: string) => {
+                const c = new OffscreenCanvas(1, 1).getContext("2d") as OffscreenCanvasRenderingContext2D; // prettier-ignore
+                c.fillStyle = getComputedStyle(document.body).getPropertyValue(name);
+                c.fillRect(0, 0, 1, 1);
+                return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3);
+              };
+              const w = image.width;
+              return {
+                start: px(w * 0.03),
+                end: px(w * 0.47),
+                track: px(w * 0.8),
+                ground: px(w * 0.5, 1),
+                accent: token("--lanstage-color-accent"),
+                primary: token("--lanstage-color-primary"),
+              };
+            },
+            [png.toString("base64"), 4] as const,
+          );
+          const near = (a: number[], b: number[]) =>
+            Math.max(...a.map((v, i) => Math.abs(v - (b[i] ?? 0)))) <= 40;
+          expect(near(seen.start, seen.accent), `${at} · starts at the accent`).toBe(true);
+          expect(near(seen.end, seen.primary), `${at} · ends at the primary`).toBe(true);
+          // A quiet shade of the surface: a step off the box's own colour, never a loud grey.
+          const step = contrast(seen.track, seen.ground);
+          expect(step, `${at} · track vs box`).toBeGreaterThan(1.03);
+          expect(step, `${at} · track vs box`).toBeLessThan(1.6);
+        } finally {
+          await tab.close();
+        }
+      }
+    });
+
     it(`lays out Now at ${width} px, whole, in its order and readable`, async () => {
       for (const theme of NAMES) {
         for (const page of PAGES) {
