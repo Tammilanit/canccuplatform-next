@@ -21,7 +21,7 @@ export const FINNISH = new Map([
   ["Pizza order", "Pizzatilaus"],
   ["Raffle", "Arvonta"],
   ["Breakfast", "Aamiainen"],
-  ["Tournament: finals", "Turnaus: finaalit"],
+  ["Tournament: finals", "Turnaus: loppuottelut"],
   ["Closing ceremony", "Päättäjäiset"],
   ["Best of three. Watch it at the stage or on the main hall screen.", "Paras kolmesta. Katso lavalla tai pääsalin näytöltä."], // prettier-ignore
   ["Lounge", "Oleskelutila"],
