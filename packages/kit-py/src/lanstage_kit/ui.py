@@ -266,6 +266,7 @@ def shell_page(
     else:
         nav, bar = _menu(session, here, event, menu_notes or {}), _tabbar(session, here, event)
         shell = f'<div class="lanstage-shell">{top}{nav}{main}{bar}</div>{SHELL_SCRIPT}'
+    look = getattr(session, "look", None)
     if platform:
-        return document(title, shell, css=css, surface="platform")
-    return document(title, shell, event=event, css=css)
+        return document(title, shell, css=css, surface="platform", look=look)
+    return document(title, shell, event=event, css=css, look=look)

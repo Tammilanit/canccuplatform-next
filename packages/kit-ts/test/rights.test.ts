@@ -201,3 +201,37 @@ describe("a platform session in a tenant's scope", () => {
     expect(session.userId).toBe("u1");
   });
 });
+
+describe("the person's look (#1600)", () => {
+  const withLook = (look: unknown): unknown => ({
+    ...(sessionBody(["a.b"]) as object),
+    look,
+  });
+
+  it("carries the session's look, and none for a missing or unknown one", async () => {
+    for (const [given, seen] of [
+      ["light", "light"],
+      ["contrast", "contrast"],
+      ["device", "device"],
+      [null, null],
+      [undefined, null],
+      ["sepia", null],
+      [7, null],
+    ] as const) {
+      const { admin, checker } = setup();
+      admin.answer = () => jsonResponse(200, withLook(given));
+      expect((await checker.session("lanstage_session=s1")).look, String(given)).toBe(seen);
+    }
+  });
+
+  it("drops the person's cached sessions on admin.look.changed, so the next page has it", async () => {
+    const { admin, checker } = setup();
+    admin.answer = () => jsonResponse(200, withLook("dark"));
+    await checker.session("lanstage_session=s1");
+    admin.answer = () => jsonResponse(200, withLook("light"));
+    expect((await checker.session("lanstage_session=s1")).look).toBe("dark");
+    checker.handleEvent({ ...rightsChanged("u1"), type: "admin.look.changed", data: { user_id: "u1", look: "light" } }); // prettier-ignore
+    expect((await checker.session("lanstage_session=s1")).look).toBe("light");
+    expect(admin.requests).toHaveLength(2);
+  });
+});
