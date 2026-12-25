@@ -62,6 +62,8 @@ export const CLAIM_OF = {
   "claim-rail": ["rail", claim("rail", "announcement", { title: "Dinner is served", body: "Café, until 19:15", level: "info" })],
   "claim-hero": ["hero", claim("hero", "hot_game", { game: GAME, players: 14, since: ago(600_000) })],
   "claim-overlay": ["overlay", claim("overlay", "match_called", { label: "Team Alpha vs Team Gamma", game_name: "Go to Stage 2 · Voice: Match 7", teams: [] })],
+  // A pizza rule in the band (#1585): "Order closes at" in the band's size and colour, as its note.
+  "claim-overlay-food": ["overlay", claim("overlay", "pizza_placed", { title: "Food", big_label: "Order closes at", big_text: "18:30", countdown_label: "Closes in", state: "open", seq: 7, pizzeria_name: "Demo Pizzeria", target_at: "2026-03-14T18:30:00Z", pizza_count: 12, people_count: 9, holder_name: null, orders: [{ state: "open", seq: 7, pizzeria_name: "Demo Pizzeria", target_at: "2026-03-14T18:30:00Z", closes_at: "2026-03-14T18:30:00Z", estimate_at: null, pickup: null, pizza_count: 12, people_count: 9, holder_name: null, status_text: "Open · closes 18:30 · 12 pizzas", detail_text: "12 pizzas" }] })],
   "claim-takeover": ["full", claim("full", "announcement", { title: "Please leave the hall", body: "Follow the exit signs.", level: "emergency" })],
   // A `block` override starts at the hero (contracts/screen.md): an alarm sent as one lands there.
   "claim-hero-emergency": ["hero", claim("hero", "announcement", { title: "Please leave the hall", body: "Follow the exit signs.", level: "emergency" })],
