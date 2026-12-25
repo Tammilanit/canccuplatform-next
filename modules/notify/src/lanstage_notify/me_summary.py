@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
-from lanstage_kit import KitError, NotSignedIn
+from lanstage_kit import KitError, NotSignedIn, i18n
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
@@ -21,7 +21,7 @@ from . import follows
 from .access import client_ip, is_member, session_of, tenant_of
 from .deps import deps
 from .engine import parse_time
-from .language import say
+from .language import say, speak, use
 from .schedule_views import passed, running
 
 TOPIC = "schedule"
@@ -32,7 +32,7 @@ LIMIT = 3
 def _card(item: dict[str, Any], now: datetime) -> dict[str, Any]:
     late = item.get("delay_minutes") or 0
     parts = [
-        say("now.card_on" if running(item, now) else "schedule.followed"),
+        say("now.card_on" if running(item, now) else "schedule.followed_one"),
         str(item.get("location") or ""),
         f"+{late} min" if isinstance(late, int) and late > 0 else "",
     ]
@@ -77,6 +77,12 @@ async def get_summary(request: Request) -> Response:
         raise NotSignedIn("sign in first")
     if not is_member(session.user_id):
         raise KitError("only members have their own things", status=403, code="not_a_member")
+    # The hub asks in the language it speaks to the person (`lang`); without it, their own.
+    asked = i18n.choice_of(request.query_params.get("lang"))
+    if asked is None:
+        await speak(request, session)
+    else:
+        use(asked)
     return JSONResponse({"cards": await cards(request, session.user_id)})
 
 

@@ -140,6 +140,15 @@ async def test_a_member_sees_for_you_in_time_order_and_the_password_behind_a_tap
     assert "<summary>Password: tap to show</summary>" in t and "pizza-1234" in t
     cookie = "lanstage_session=u_a"
     assert sorted(full.sources.asked_cards) == [("pizza", cookie), ("tournament", cookie)]
+    assert full.sources.asked_lang == ["en", "en"]
+
+
+async def test_for_you_asks_each_module_in_the_readers_language(full: Env) -> None:
+    # #1604: the modules write their cards in the language Now speaks, the member's own.
+    speak(full, "ev-a", "fi")
+    r = await get(full, "/", "u_a")
+    assert '<html lang="fi">' in text(r)
+    assert full.sources.asked_lang == ["fi", "fi"]
 
 
 async def test_for_you_is_hidden_when_nobody_has_anything_for_this_person(full: Env) -> None:

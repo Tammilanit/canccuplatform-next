@@ -69,14 +69,15 @@ async def test_a_summary_is_its_cards_and_a_refusal_is_none_of_them() -> None:
     card = {"key": "k", "at": None, "title": "Your pizza", "text": "On the way", "url": "/pizza/"}
     body = {"next": None, "cards": [card, {"title": 3}, "junk"]}
     r = reader(lambda request: httpx.Response(200, json=body), seen)
-    assert await r.summary("tournament", HOST, COOKIE) == [card]
+    assert await r.summary("tournament", HOST, COOKIE, "fi") == [card]
     assert seen[0].url.path == "/api/tournament/me/summary"
+    assert seen[0].url.params["lang"] == "fi"  # the reader's language (#1604)
     assert seen[0].url.host == "tournament"
     for status in (401, 403):
         r = reader(lambda request, s=status: httpx.Response(s, json={"error": {}}), seen)
-        assert await r.summary("pizza", HOST, COOKIE) == []
+        assert await r.summary("pizza", HOST, COOKIE, "en") == []
     r = reader(lambda request: httpx.Response(500), seen)
-    assert await r.summary("pizza", HOST, COOKIE) is None
+    assert await r.summary("pizza", HOST, COOKIE, "en") is None
 
 
 async def test_the_hot_game_is_the_newest_surge_read_as_a_module() -> None:

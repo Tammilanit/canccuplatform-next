@@ -35,10 +35,10 @@ async def follow(env: Env, *item_ids: str) -> None:
         assert r.status_code in (200, 201)
 
 
-async def summary(env: Env, user: str | None = "u_a") -> Any:
+async def summary(env: Env, user: str | None = "u_a", query: str = "") -> Any:
     async with env.client() as c:
         return await c.get(
-            "/api/notify/me/summary", headers=env.rights.sign_in(user) if user else {}
+            f"/api/notify/me/summary{query}", headers=env.rights.sign_in(user) if user else {}
         )
 
 
@@ -75,6 +75,9 @@ async def test_followed_items_still_to_come_are_cards_in_time_order(followed: En
     }
     assert cards[1]["text"] == "Followed · Stage"
     assert cards[2]["text"] == "Followed · +15 min"
+    finnish = (await summary(followed, query="?lang=fi")).json()["cards"]
+    # #1604: one followed item is "Seurattu"; the Schedule's filter keeps "Seuratut".
+    assert [c["text"] for c in finnish[1:]] == ["Seurattu · Stage", "Seurattu · +15 min"]
     # Read as the person reads the agenda: what they may see is what they get.
     assert followed.hub.asked_schedule[-1][1] == "lanstage_session=u_a"
 

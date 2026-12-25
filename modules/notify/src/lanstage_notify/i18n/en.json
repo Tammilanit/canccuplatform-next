@@ -84,6 +84,7 @@
   "schedule.days": "Days",
   "schedule.all": "All",
   "schedule.followed": "Followed",
+  "schedule.followed_one": "Followed",
   "schedule.show": "Show",
   "schedule.none_followed": "Nothing followed on this day",
   "schedule.none_followed_text": "Tap the star on an item to follow it. We tell you before it starts.",

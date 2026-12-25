@@ -30,7 +30,7 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | shortcut | pikakuvake | never "sovellus" (an app): it is a web page (#1582) |
 | home screen | kotivalikko | Apple's own word; Android's menu says "aloitusnäyttö" |
 | device | laite | |
-| to follow, following | seurata, seuraat | the star |
+| to follow, following | seurata, seuraat | the star; one followed item: Seurattu, the filter of them all: Seuratut |
 | check in (arrive) | ilmoittautua paikalle | the noun: paikalle ilmoittautuminen |
 | sign in, sign out | kirjaudu, kirjaudu ulos | |
 | privacy | tietosuoja | |
@@ -52,6 +52,7 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | sign-up | ilmoittautuminen | |
 | play | pelaa | the tab |
 | game | peli | "Kuuma peli" |
+| hot now | nyt kuumaa | the hot game's tag |
 
 ## Buttons and states
 
@@ -71,6 +72,7 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 
 ## Times and numbers
 
+- Offline: "Ei verkkoa, tilanne klo 18.40" (the state as it was then).
 - A time: `20.30`, with "klo" where a sentence names it ("klo 20.55 asti"); a list's time column has none.
 - A day: `la 14.11.` (weekday, day, month, dots); a range `la 14.11. – su 15.11.`.
 - A number: `1 500` (a no-break space between thousands), `2,5` (a comma for decimals).

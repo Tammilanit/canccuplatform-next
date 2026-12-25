@@ -127,10 +127,10 @@ async def _seen(
         hub.venue_wifi(host, cookie, ip) if hub else _nothing(),
         src.pizza_orders(host, cookie, ip) if src and on("pizza") else _nothing(),
         src.hot_game(ctx["tenant_id"]) if src and on("games") else _nothing(),
-        src.summary("tournament", host, cookie or "")
+        src.summary("tournament", host, cookie or "", lang())
         if src and yours("tournament")
         else _nothing(),
-        src.summary("pizza", host, cookie or "") if src and yours("pizza") else _nothing(),
+        src.summary("pizza", host, cookie or "", lang()) if src and yours("pizza") else _nothing(),
         me_summary.cards(request, user) if yours("agenda") else _nothing(),
     )
     agenda, live, wifi, orders, surge, *cards = reads

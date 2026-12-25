@@ -93,6 +93,7 @@ class FakeNowSources:
     asked_orders: list[str | None] = field(default_factory=list)
     cards: dict[str, list[dict[str, Any]] | None] = field(default_factory=dict)
     asked_cards: list[tuple[str, str | None]] = field(default_factory=list)
+    asked_lang: list[str] = field(default_factory=list)
     surge: dict[str, Any] | None = None
     asked_surge: list[str] = field(default_factory=list)
 
@@ -108,8 +109,11 @@ class FakeNowSources:
         self.asked_orders.append(cookie)
         return self.orders
 
-    async def summary(self, module: str, host: str, cookie: str) -> list[dict[str, Any]] | None:
+    async def summary(
+        self, module: str, host: str, cookie: str, lang: str
+    ) -> list[dict[str, Any]] | None:
         self.asked_cards.append((module, cookie))
+        self.asked_lang.append(lang)
         return self.cards.get(module, [])
 
     async def hot_game(self, tenant_id: str) -> dict[str, Any] | None:

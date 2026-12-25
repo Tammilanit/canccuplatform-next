@@ -99,6 +99,31 @@ async def test_a_stored_choice_wins_over_the_browsers(env: Env) -> None:
     assert '<html lang="fi">' in (await page(env, "/", headers)).text
 
 
+async def test_an_archived_events_choice_is_kept_in_the_browser_only(env: Env) -> None:
+    # #1604: the event is read-only, so nothing is stored, but the browser still keeps the choice.
+    anni = env.rights.sign_in("anni")
+    env.contexts["ev-a"]["status"] = "archived"
+    r = await choose(env, "fi", anni)
+    assert r.status_code == 303
+    assert r.headers["location"] == "/notify/language?saved=1"
+    assert r.headers["set-cookie"].startswith("lanstage_lang=fi;")
+    assert await stored(env, "anni") is None
+
+
+async def test_a_stored_choice_reaches_the_browser(env: Env) -> None:
+    # #1604: Food's and the other modules' pages read only the cookie, so a second device learns
+    # the member's choice from Notify's first answer.
+    anni = env.rights.sign_in("anni")
+    await choose(env, "fi", anni)
+    first = await page(env, "/", anni)
+    assert first.headers["set-cookie"].startswith("lanstage_lang=fi;")
+    assert "Path=/" in first.headers["set-cookie"]
+    again = await page(env, "/", {"cookie": f"{anni['cookie']}; lanstage_lang=fi"})
+    assert "set-cookie" not in again.headers
+    # A guest's own cookie is never touched.
+    assert "set-cookie" not in (await page(env, "/", {"cookie": "lanstage_lang=en"})).headers
+
+
 async def test_anything_but_a_choice_is_refused(env: Env) -> None:
     r = await choose(env, "sv")
     assert r.status_code == 400
