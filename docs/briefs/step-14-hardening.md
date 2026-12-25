@@ -1,5 +1,7 @@
 # Step 14 brief: Hardening
 
+The first part of the step is decided; its plan comes first: [Plan, first part](#plan-first-part). The research pack below is from November and stays as it was, with short pointers where the answers overrode it.
+
 The research pack for the product owner's brainstorming session on [step 14, Hardening](../roadmap.md#14-hardening) (epic #64), issue #169. It follows the [outline of a research pack](README.md#outline-of-a-research-pack) and is built like step 5's pack ([step-5-pizza.md](step-5-pizza.md)). After this merges, the lead runs the session over as many rounds as it takes, writes the final plan into this brief (`## Plan`) and rewrites the step's issues; the product owner accepts the plan before any build starts.
 
 > **Source update (2026-11-20, #677).** The [canccuplatform inventory](../legacy-inventory/canccuplatform.md#refresh-2026-11-20) was refreshed: since 2026-11-10 the legacy runs the off-LAN mini tourney on a cloud VM with backups and a deploy path this pack did not see. Nightly SQLite backups with an integrity check, 7 on the host and 30 pulled off it over a key limited to one forced command; a written restore with a safety copy, and a rehearsal "once per event block"; deploys by sha only through a forced-command user with one sudo command, a lock, read-only releases, a database backup before the switch, a 60-second health check and an automatic restore and rollback, with exit codes; a deploy on every upstream merge, with only "between seasons" as advice; finals-core upgrades as bump PRs. What it touches, with no decision of this pack changed:
@@ -12,6 +14,72 @@ The research pack for the product owner's brainstorming session on [step 14, Har
 - This file: goal, what was read, what is already built, how others solve it, three directions and the recommended one, the key flows, port / drop / invent, proposed issue changes and exit criteria.
 - [step-14-hardening/questions.md](step-14-hardening/questions.md): the question bank, 75 questions in six themes, each with options and a recommendation. IDs (U6, D1, …) are used throughout.
 - [step-14-hardening/](step-14-hardening/): 16 SVG mockups, drawn new, with the demo event only. GitHub shows them inline below. Organiser and superadmin pages are drawn in the organiser shell of `packages/ui` (the dark shell of the step 4 polish sheets); terminal sessions as a terminal; the rest as diagrams. Grids follow [design amendment 3](../design/README.md#3--grids-scale-with-their-content-2026-11-19).
+- 13 drawings for the plan's first part, PNGs in the same folder, drawn on today's organiser shell and hub with the demo event only ([The drawings](#the-drawings)). Where they and the SVGs differ, the drawings win.
+
+## Plan, first part
+The product owner answered the first part's questions on 2026-12-25, on a decision page that asked them anew in plainer words, with the drawings below. This plan turns the answers into what is built now and what waits. It bounds the first part's build: each issue's Room to design is measured against it ([0026](../decisions/0026-briefs-are-research-packs.md)), not against the pack's recommendations below. The rest of the step (the restore, the fallback laptop, the watchdog, releases and the install kit) waits for #45 and #55 ([What waits](#what-waits-for-45-and-55)).
+
+### The answers
+Each is recorded beside its question in [the question bank](step-14-hardening/questions.md#answered-first-part-2026-12-25), one line each.
+- **Build the first part now, all four areas** (the ready list, simpler organiser pages and their looks, Finnish, dependency updates): none of it needs the backup place.
+- **The ready list** ([L1](step-14-hardening/questions.md#l1-the-readiness-pages-form), [L2](step-14-hardening/questions.md#l2-where-does-readiness-live-in-the-menu)): a short list at the top of the control center, not a page of its own and no menu entry. What is left, worst first, each with a button to its fix; what is ready folded into one line; the list goes away when the event is live.
+- **Going live** ([U4](step-14-hardening/questions.md#u4-does-a-red-readiness-check-block-going-live)): with things left it asks once and names them. Nothing blocks, no typed reason, no `readiness_blocked`.
+- **Reminders** ([U5](step-14-hardening/questions.md#u5-when-is-readiness-checked)): in Discord, a week before, the day before and two hours before the doors, only when something is left.
+- **Looks** ([L6](step-14-hardening/questions.md#l6-which-shell-themes)): Dark, Light, high contrast and "follow this device", each person's own choice.
+- **Undo** ([L9](step-14-hardening/questions.md#l9-undo-or-confirm)): undo for 10 seconds; an in-page question only for what can't be brought back.
+- **Finding a page** ([L10](step-14-hardening/questions.md#l10-search-in-the-organiser-shell)): pages and settings by name, nothing else.
+- **Finnish** ([D14](step-14-hardening/questions.md#d14-which-surfaces-speak-finnish-in-this-step), [D15](step-14-hardening/questions.md#d15-whose-language-the-events-or-the-persons)): the screens, the visitors' pages and the bot speak Finnish; **organiser pages stay English**. The event has a language; each person can change it for the visitors' pages they see.
+- **Dependency updates** ([D17](step-14-hardening/questions.md#d17-how-are-update-prs-grouped)): one grouped update a week, with the tool that needs no new app or secret. The product owner's words: "small ones together, big ones alone, security fixes at once".
+
+The first part's other questions (U3, U11, U12, L7, L8, D13, D16, D18, D19, E13 to E16, O10, P4, P5, P6) were shown with the pack's recommendation and go as recommended, as each issue says; check them against main first, since the pack is from November. The issue set (P2) is the table in [What is built now](#what-is-built-now), for this part.
+
+### What the answers changed
+Against the pack's recommendations, flows and sheets:
+- **No Readiness page** (L1, L2): the pack's card grid on a page under Admin ([mockup 02](step-14-hardening/02-readiness.svg)) becomes a short list on the control center. The checks are the ones that would be noticed at the door; a part that is switched off is left out.
+- **Nothing blocks going live** (U4): the pack's blockers, the audited override and the proposed `readiness_blocked` problem code are dropped.
+- **Organiser pages stay English** (D14): the pack's "every organiser page" is dropped, and with it the drawing of the control center in Finnish ([fi-1280.png](step-14-hardening/fi-1280.png), kept for the record). A person's own language choice (D15) reaches the visitors' pages only; the drawing's note "your organiser pages and the event's web pages" reads "the event's web pages".
+- **High contrast is a look of its own** (L6), not a variant of Light.
+- **No Renovate** (D17): a tool that needs no new app and no new secret, Dependabot with groups unless it cannot do the above (#1609 says why in its PR).
+- **Drawings** [02](step-14-hardening/02-readiness.svg), [11](step-14-hardening/11-language.svg), [12](step-14-hardening/12-admin-simpler.svg) and [13](step-14-hardening/13-shell-themes.svg) are **replaced** by the PNGs below, shown beside their flows in [Key flows](#key-flows).
+
+### The drawings
+Made-up event data on today's shell, at 390 px (phone) and 1280 px (PC), drawn at twice the size.
+
+| Drawing | What it shows | Question | Replaces |
+|---|---|---|---|
+| [ready-1280.png](step-14-hardening/ready-1280.png) | The control center before the doors open: "9 of 12 ready", three things left, the rest folded | L1 | [02](step-14-hardening/02-readiness.svg) |
+| [ready-390.png](step-14-hardening/ready-390.png) | The same on a phone | L1 | [02](step-14-hardening/02-readiness.svg) |
+| [golive-390.png](step-14-hardening/golive-390.png) | Going live with three things left: one question, "Go live anyway" or "Not yet" | U4 | [02](step-14-hardening/02-readiness.svg) |
+| [look-390.png](step-14-hardening/look-390.png) | Picking a look under Your account | L6 | [13](step-14-hardening/13-shell-themes.svg) |
+| [light-390.png](step-14-hardening/light-390.png) | Light on a phone | L6 | [13](step-14-hardening/13-shell-themes.svg) |
+| [light-1280.png](step-14-hardening/light-1280.png) | Light on a PC | L6 | [13](step-14-hardening/13-shell-themes.svg) |
+| [hc-390.png](step-14-hardening/hc-390.png) | High contrast | L6 | [13](step-14-hardening/13-shell-themes.svg) |
+| [undo-390.png](step-14-hardening/undo-390.png) | Done at once, with Undo | L9 | [12](step-14-hardening/12-admin-simpler.svg) |
+| [confirm-390.png](step-14-hardening/confirm-390.png) | A question on the page, for what can't be brought back | L9 | [12](step-14-hardening/12-admin-simpler.svg) |
+| [find-390.png](step-14-hardening/find-390.png) | Finding a page or a setting by name under More | L10 | [12](step-14-hardening/12-admin-simpler.svg) |
+| [hubfi-390.png](step-14-hardening/hubfi-390.png) | The visitors' first page in Finnish | D14 | [11](step-14-hardening/11-language.svg) |
+| [lang-390.png](step-14-hardening/lang-390.png) | Picking a language: follow the event, Suomi, English | D15 | [11](step-14-hardening/11-language.svg) |
+| [fi-1280.png](step-14-hardening/fi-1280.png) | The control center in Finnish: **not built** (D14, organiser pages stay English) | D14 | — |
+
+### What is built now
+Four areas in eleven issues, in the fast lane; additive contract parts ship with the code that uses them ([0029](../decisions/0029-additive-contracts-ship-with-consumers.md)). 
+| Area | Issue | What it holds | Risk | Waits for |
+|---|---|---|---|---|
+| The ready list | #1599 | the list on the control center, one internal readiness read per module, the checks of screens, run of show, theme, bot, venue and people; the go-live question | normal | #1589 |
+| | #1602 | Food, Tournament, Games and Moments checks; the three reminders in Discord | normal | #1599 |
+| Simpler organiser pages | #1600 | the looks: Dark, Light, high contrast, follow this device, per person | normal | #1589 |
+| | #1603 | undo for 10 seconds and in-page questions; no browser dialogs | normal | #1600 |
+| | #1605 | finding a page or a setting by name | normal | #1603 |
+| Finnish for visitors | #1601 | texts per language, the language choice, the glossary, Notify's pages, the missing-text check | normal | — |
+| | #1604 | the visitors' pages of Games, Tournament and Food | normal | #1601 |
+| | #1606 | the screens | normal | #1601, #1587 |
+| | #1607 | the bot's messages | normal | #1604 |
+| Weekly dependency updates | #1609 | grouped weekly updates, the audit on pull requests, `audit-ignore.yaml`, the image scan | high (`.github/`) | — |
+
+The admin pass's audit of every organiser page against the U12 list is the lead's own task once the looks and undo have merged; it picks the fixes that follow.
+
+### What waits for #45 and #55
+These need the backup place (#45) and the backups (#55), so they are not planned yet: the restore from cold and the emergency kit, the fallback laptop, the outside watchdog and its heartbeat, release channels and the deploy hold, and the install kit. Their questions (U1, U2, U6 to U10, U13, L3 to L5, D1 to D12, E1 to E12, O1 to O9, P3, P7) stay open, and the pack's proposals for them below stay proposals. The reviewer's own OS user stays a maintainer task.
 
 ## Goal
 The platform survives the event and can be recovered from cold ([roadmap](../roadmap.md#14-hardening)). The roadmap's "In it":
@@ -114,6 +182,14 @@ Each flow names its users and its mockup. The mockups use the demo event's names
 ### Readiness before an event (organiser, crew, superadmin)
 A summary line, then the checks as cards by area: screens, content, people and access, platform. Blockers first in each group; each card says its fix. Phone width shows one column ([U3](step-14-hardening/questions.md#u3-who-sees-the-readiness-page), [U4](step-14-hardening/questions.md#u4-does-a-red-readiness-check-block-going-live), [L1](step-14-hardening/questions.md#l1-the-readiness-pages-form)).
 
+> **Plan, first part:** replaced by the drawings below ([L1](step-14-hardening/questions.md#l1-the-readiness-pages-form), [U4](step-14-hardening/questions.md#u4-does-a-red-readiness-check-block-going-live)): a short list at the top of the control center while the event is a draft, no page of its own and nothing that blocks going live. The sheet after them stays for the record.
+
+![The control center before the doors open: 9 of 12 ready, three things left, each with its fix, the rest folded into one line](step-14-hardening/ready-1280.png)
+
+![The same list on a phone](step-14-hardening/ready-390.png)
+
+![Go live with 3 things left? Go live anyway or Not yet](step-14-hardening/golive-390.png)
+
 ![Readiness](step-14-hardening/02-readiness.svg)
 
 ### The event timeline (organiser, superadmin)
@@ -159,15 +235,39 @@ The host check, the wizard that writes `deploy/.env`, and the fresh install's fi
 ### Finnish (organiser, attendees in the hall)
 The event's language and the person's own, a screen and an organiser page in Finnish, the catalog's coverage in CI, long words in fixed boxes ([D13](step-14-hardening/questions.md#d13-finnish-how-are-strings-kept), [D14](step-14-hardening/questions.md#d14-which-surfaces-speak-finnish-in-this-step), [D15](step-14-hardening/questions.md#d15-whose-language-the-events-or-the-persons), [E14](step-14-hardening/questions.md#e14-long-finnish-words-in-fixed-boxes)).
 
+> **Plan, first part:** replaced by the drawings below ([D14](step-14-hardening/questions.md#d14-which-surfaces-speak-finnish-in-this-step), [D15](step-14-hardening/questions.md#d15-whose-language-the-events-or-the-persons)): the screens, the visitors' pages and the bot speak Finnish; organiser pages stay English, so a person's own choice reaches the visitors' pages only. The control center in Finnish ([fi-1280.png](step-14-hardening/fi-1280.png)) is not built. The sheet after them stays for the record.
+
+![The visitors' first page, Now, in Finnish](step-14-hardening/hubfi-390.png)
+
+![Picking a language: Follow the event, Suomi, English](step-14-hardening/lang-390.png)
+
 ![Finnish](step-14-hardening/11-language.svg)
 
 ### A simpler admin (organiser)
 Browser dialogs become in-page confirms and undo; the menu finds pages; settings grouped by task ([U12](step-14-hardening/questions.md#u12-which-pages-does-the-admin-simplification-pass-cover), [L9](step-14-hardening/questions.md#l9-undo-or-confirm), [L10](step-14-hardening/questions.md#l10-search-in-the-organiser-shell)).
 
+> **Plan, first part:** replaced by the drawings below ([L9](step-14-hardening/questions.md#l9-undo-or-confirm), [L10](step-14-hardening/questions.md#l10-search-in-the-organiser-shell)): undo for 10 seconds, a question on the page only for what can't be brought back, and finding pages and settings by name. The sheet after them stays for the record.
+
+![Done at once, with Undo for 10 seconds](step-14-hardening/undo-390.png)
+
+![A question on the page before deleting what can't be brought back](step-14-hardening/confirm-390.png)
+
+![Finding a page or a setting by name under More](step-14-hardening/find-390.png)
+
 ![A simpler admin](step-14-hardening/12-admin-simpler.svg)
 
 ### Shell themes (organiser)
 The same page in Dark, Light and high contrast, chosen per person ([L6](step-14-hardening/questions.md#l6-which-shell-themes), [L7](step-14-hardening/questions.md#l7-what-does-theme-in-the-roadmaps-step-14-mean)).
+
+> **Plan, first part:** replaced by the drawings below ([L6](step-14-hardening/questions.md#l6-which-shell-themes)): Dark, Light, high contrast and follow this device, each person's own choice; high contrast is a look of its own. The sheet after them stays for the record.
+
+![The control center in the Light look on a PC](step-14-hardening/light-1280.png)
+
+![Picking a look under Your account](step-14-hardening/look-390.png)
+
+![The Light look on a phone](step-14-hardening/light-390.png)
+
+![The high contrast look on a phone](step-14-hardening/hc-390.png)
 
 ![Shell themes](step-14-hardening/13-shell-themes.svg)
 
@@ -190,7 +290,7 @@ Each failure, what each person sees, and what the platform does ([E1](step-14-ha
 | File | What it shows | For whom |
 |---|---|---|
 | [01-directions.svg](step-14-hardening/01-directions.svg) | The three directions on the same evening | the session |
-| [02-readiness.svg](step-14-hardening/02-readiness.svg) | The Readiness page at 1280 px and on a phone: blockers, warnings, the platform part | organiser, crew, superadmin |
+| [02-readiness.svg](step-14-hardening/02-readiness.svg) | *Replaced by the plan's drawings.* The Readiness page at 1280 px and on a phone: blockers, warnings, the platform part | organiser, crew, superadmin |
 | [03-event-timeline.svg](step-14-hardening/03-event-timeline.svg) | What runs when, from T−14 days to T+1 | organiser, superadmin |
 | [04-platform-health.svg](step-14-hardening/04-platform-health.svg) | Health's Platform tab at 1280 px and on a phone | superadmin |
 | [05-backups-and-drills.svg](step-14-hardening/05-backups-and-drills.svg) | Backups, retention, drills, the emergency kit's check | superadmin |
@@ -199,12 +299,25 @@ Each failure, what each person sees, and what the platform does ([E1](step-14-ha
 | [08-watchdog.svg](step-14-hardening/08-watchdog.svg) | The watchdog's signals, alerts, the organiser's line, the status page | superadmin, organiser |
 | [09-releases.svg](step-14-hardening/09-releases.svg) | Releases: channel, tags, events' tested releases, the hold | superadmin, organiser |
 | [10-install-kit.svg](step-14-hardening/10-install-kit.svg) | Host check, wizard, the first page with restore | superadmin |
-| [11-language.svg](step-14-hardening/11-language.svg) | Language settings, Finnish pages and screen, coverage | organiser, attendees |
-| [12-admin-simpler.svg](step-14-hardening/12-admin-simpler.svg) | Confirm and undo, finding a page, settings by task | organiser |
-| [13-shell-themes.svg](step-14-hardening/13-shell-themes.svg) | Dark, Light and high contrast | organiser |
+| [11-language.svg](step-14-hardening/11-language.svg) | *Replaced by the plan's drawings.* Language settings, Finnish pages and screen, coverage | organiser, attendees |
+| [12-admin-simpler.svg](step-14-hardening/12-admin-simpler.svg) | *Replaced by the plan's drawings.* Confirm and undo, finding a page, settings by task | organiser |
+| [13-shell-themes.svg](step-14-hardening/13-shell-themes.svg) | *Replaced by the plan's drawings.* Dark, Light and high contrast | organiser |
 | [14-dependency-updates.svg](step-14-hardening/14-dependency-updates.svg) | The weekly PR, the audit check, the ignore file | maintainer, reviewer |
 | [15-reviewer-user.svg](step-14-hardening/15-reviewer-user.svg) | OS users and tokens before and after | maintainer |
 | [16-failure-modes.svg](step-14-hardening/16-failure-modes.svg) | Seven failures: who sees what, what happens | everyone |
+| [ready-1280.png](step-14-hardening/ready-1280.png) | Plan: the ready list on the control center at 1280 px (L1) | organiser, crew |
+| [ready-390.png](step-14-hardening/ready-390.png) | Plan: the ready list on a phone (L1) | organiser, crew |
+| [golive-390.png](step-14-hardening/golive-390.png) | Plan: going live with things left, one question (U4) | organiser |
+| [look-390.png](step-14-hardening/look-390.png) | Plan: picking a look under Your account (L6) | organiser |
+| [light-390.png](step-14-hardening/light-390.png) | Plan: the Light look on a phone (L6) | organiser |
+| [light-1280.png](step-14-hardening/light-1280.png) | Plan: the Light look at 1280 px (L6) | organiser |
+| [hc-390.png](step-14-hardening/hc-390.png) | Plan: the high contrast look (L6) | organiser |
+| [undo-390.png](step-14-hardening/undo-390.png) | Plan: done at once, with Undo (L9) | organiser |
+| [confirm-390.png](step-14-hardening/confirm-390.png) | Plan: a question on the page for what can't be brought back (L9) | organiser |
+| [find-390.png](step-14-hardening/find-390.png) | Plan: finding a page or a setting by name (L10) | organiser |
+| [hubfi-390.png](step-14-hardening/hubfi-390.png) | Plan: the visitors' first page in Finnish (D14) | attendees |
+| [lang-390.png](step-14-hardening/lang-390.png) | Plan: picking a language for the visitors' pages (D15) | attendees, organiser |
+| [fi-1280.png](step-14-hardening/fi-1280.png) | Plan: the control center in Finnish, not built (D14: organiser pages stay English) | the record |
 
 ## Port, drop or invent
 Each with its reason ([0020](../decisions/0020-best-of-old-freely-new.md)). The legacy has little code for this step and much experience; most of what it gives is rules and lessons.
@@ -255,6 +368,8 @@ Each with its reason ([0020](../decisions/0020-best-of-old-freely-new.md)). The 
 | Grouped weekly update PRs that follow the PR rules (D17) | 0015's open point closed |
 
 ## Proposed issue changes
+> **Plan, first part:** for the ready list, the looks, undo, finding a page, Finnish and dependency updates the issues are the plan's ([What is built now](#what-is-built-now)); the proposals below stay as written, for the record.
+
 The lead applies these after the session; the pack's author creates and edits no issues. The epic has no build issues yet, so all are new. Every contract item below is additive and ships with the code that uses it ([0029](../decisions/0029-additive-contracts-ship-with-consumers.md)). Risk follows [P5](step-14-hardening/questions.md#p5-risk-classes).
 
 ### Missing: the plan issue
