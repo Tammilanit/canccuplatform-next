@@ -12,11 +12,11 @@ const minutes = (...counts: Record<string, number>[]): Minute[] =>
   counts.map((c, i) => ({ at: T0 + i * MIN, counts: new Map(Object.entries(c)) }));
 
 /** Runs the minutes through `step` one by one, as the consumer does, and lists what happened. */
-function run(rule: SurgeRule, ms: Minute[]): string[] {
+function run(rule: SurgeRule, ms: Minute[], since = new Map<string, number>()): string[] {
   const out: string[] = [];
   let state: SurgeState = { surges: [] };
   ms.forEach((m, i) => {
-    const r = step(rule, ms.slice(0, i), m, state);
+    const r = step(rule, ms.slice(0, i), m, state, since);
     state = r.state;
     for (const s of r.started) out.push(`${i} start ${s.game_id} ${s.players}`);
     for (const s of r.ended) out.push(`${i} end ${s.game_id} ${s.players}`);
@@ -51,6 +51,26 @@ describe("the rising rule", () => {
     // Once counted in the window, its rise counts from there.
     expect(run(RULE, minutes({ b: 1 }, { a: 2, b: 1 }, { a: 4, b: 1 }))).toEqual(["2 start a 4"]);
     expect(run({ ...RULE, rise: 0 }, minutes({ b: 1 }, { a: 6, b: 1 }))).toEqual(["1 start a 6"]);
+  });
+
+  it("leaves a game's minutes before its un-ignore out of its rise (#1590)", () => {
+    // Un-ignored at minute 2 while 6 play: minutes 0 and 1 (ignored, so absent) are no ground.
+    const since = new Map([["a", T0 + 2 * MIN]]);
+    const ms = minutes({ b: 1 }, { b: 1 }, { a: 6, b: 1 }, { a: 6, b: 1 }, { a: 6, b: 1 });
+    expect(run(RULE, ms, since)).toEqual([]);
+    // A real rise after the un-ignore still counts, and other games keep all their minutes.
+    const rise = minutes({ b: 1 }, { b: 1 }, { a: 4, b: 1 }, { a: 4, b: 1 }, { a: 6, b: 4 });
+    expect(run(RULE, rise, since)).toEqual(["4 start a 6", "4 start b 4"]);
+  });
+
+  it("leaves out a game's minutes after its un-ignore that still miss it (#1590)", () => {
+    // The bot's copy of the entries lags: minute 1, counted after the un-ignore, still misses a.
+    const since = new Map([["a", T0 + MIN / 2]]);
+    const ms = minutes({ b: 1 }, { b: 1 }, { a: 9 }, { a: 9 }, { a: 9 });
+    expect(run(RULE, ms, since)).toEqual([]);
+    // From its first counted minute on, a real rise still counts.
+    const rise = minutes({ b: 1 }, { b: 1 }, { a: 4 }, { a: 6 });
+    expect(run(RULE, rise, since)).toEqual(["3 start a 6"]);
   });
 
   it("surge_rise +4 needs a rise of four", () => {
@@ -124,5 +144,29 @@ describe("replay (the 24-hour preview)", () => {
       { game_id: "b", started_at: T0 + 4 * MIN, ended_at: null, players: 9 },
     ]);
     expect(replay({ ...RULE, threshold: 10 }, ms)).toEqual([]);
+  });
+
+  it("leaves a game's minutes before its un-ignore out, as the live minute does", () => {
+    const ms = minutes({ b: 1 }, { b: 1 }, { a: 6, b: 1 }, { a: 6, b: 1 });
+    expect(replay(RULE, ms).map((s) => s.game_id)).toEqual(["a"]);
+    expect(replay(RULE, ms, new Map([["a", T0 + 2 * MIN]]))).toEqual([]);
+  });
+
+  it("keeps a surge from before the game was ignored and un-ignored (#1590)", () => {
+    // Surges at minute 1, ignored at minutes 5 and 6 (absent), un-ignored before minute 7.
+    const ms = minutes(
+      { a: 1 },
+      { a: 6 },
+      { a: 6 },
+      { a: 6 },
+      { a: 6 },
+      {},
+      {},
+      { a: 6 },
+      { a: 6 },
+    );
+    const surge = { game_id: "a", started_at: T0 + MIN, ended_at: T0 + 6 * MIN, players: 6 };
+    expect(replay(RULE, ms)).toEqual([surge]);
+    expect(replay(RULE, ms, new Map([["a", T0 + 7 * MIN]]))).toEqual([surge]);
   });
 });

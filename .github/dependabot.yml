@@ -1,0 +1,153 @@
+# Dependency updates (0015, #1609; docs/ci.md#dependency-updates). Dependabot, not Renovate: it is
+# built into GitHub, so it needs no app and no secret. Each ecosystem opens, on Mondays, one PR
+# with its minor and patch updates and one PR per major update of a dependency (across all its
+# folders, `group-by`); a security update comes at once, as its own PR, whenever an advisory has a
+# fix (Dependabot security updates, a repository setting). The limits add up to 5 open version
+# update PRs; security updates have GitHub's own limit. Every PR still needs green CI and the
+# independent review's pass (AGENTS.md, PR body: Dependabot's PRs). .github/scripts/dependabot.test.mjs
+# fails when a lock file, Python project, Dockerfile, Compose file or action is in no folder here.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - "/modules/games"
+      - "/modules/hello"
+      - "/modules/matches"
+      - "/modules/moments"
+      - "/modules/pizza"
+      - "/modules/screen"
+      - "/modules/theming"
+      - "/modules/tournament"
+      - "/packages/kit-ts"
+      - "/packages/tourney-core"
+      - "/packages/ui"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      npm-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      npm-major:
+        applies-to: version-updates
+        update-types: [major]
+        group-by: dependency-name
+
+  # PEP 621 pins in each pyproject.toml (`==`); the kit's `file:` reference is not a PyPI package.
+  - package-ecosystem: pip
+    directories:
+      - "/modules/admin"
+      - "/modules/agenda"
+      - "/modules/bot"
+      - "/modules/notify"
+      - "/modules/ops"
+      - "/modules/screen-render"
+      - "/modules/tenants"
+      - "/packages/kit-py"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      pip-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      pip-major:
+        applies-to: version-updates
+        update-types: [major]
+        group-by: dependency-name
+
+  # The base images, pinned by digest: Dependabot moves the tag and the digest together.
+  - package-ecosystem: docker
+    directories:
+      - "/modules/admin"
+      - "/modules/agenda"
+      - "/modules/bot"
+      - "/modules/games"
+      - "/modules/hello"
+      - "/modules/matches"
+      - "/modules/moments"
+      - "/modules/notify"
+      - "/modules/ops"
+      - "/modules/pizza"
+      - "/modules/screen"
+      - "/modules/screen-render"
+      - "/modules/tenants"
+      - "/modules/theming"
+      - "/modules/tournament"
+      - "/packages/kit-py"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      docker-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      docker-major:
+        applies-to: version-updates
+        update-types: [major]
+        group-by: dependency-name
+
+  # Postgres, Valkey and Caddy in the Compose files, pinned by digest as the base images are.
+  - package-ecosystem: docker-compose
+    directories:
+      - "/deploy"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      compose-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      compose-major:
+        applies-to: version-updates
+        update-types: [major]
+        group-by: dependency-name
+
+  # The workflows' and composite actions' `uses:`. A PR here changes .github/, so it is high risk
+  # and needs a maintainer's accept like any change to the gates (AGENTS.md, Merge rules).
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/check-module"
+      - "/.github/actions/demo-stack-up"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      actions-major:
+        applies-to: version-updates
+        update-types: [major]
+        group-by: dependency-name

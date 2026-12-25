@@ -1,7 +1,7 @@
 # Build context: the repo root (deploy/compose.yml sets it).
 # The render job (contracts/screen.md, "The PPTX render job"): LibreOffice and poppler behind a
 # Unix socket. Compose runs it with no network and no volume but the socket's (plan R3).
-FROM python:3.12-slim AS base
+FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS base
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 DEBIAN_FRONTEND=noninteractive
 # The platform-wide font set (plan R9): metric-compatible stand-ins for the Office fonts
 # (Liberation, Carlito, Caladea), Noto for most scripts and emoji, and common open families.

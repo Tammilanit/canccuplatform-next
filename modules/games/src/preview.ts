@@ -9,7 +9,7 @@ import { MODERATE, checkOn, crew } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { RISE_WINDOW_MS, replay } from "./surge-rule.js";
 import type { SurgeRule } from "./surge-rule.js";
-import { RISES, minuteOf, namesOf, riseName } from "./surges.js";
+import { RISES, minuteOf, namesOf, riseName, unignoredSince } from "./surges.js";
 
 const DAY_MS = 24 * 3600_000;
 type Q = Record<string, string | undefined>;
@@ -58,7 +58,9 @@ export function previewRoutes(app: FastifyInstance, deps: AppDeps): void {
         [new Date(from.getTime() - RISE_WINDOW_MS), to],
       );
       const minutes = (rows as { counted_at: Date; counts: Record<string, number> }[]).map(minuteOf); // prettier-ignore
-      const found = replay(rule, minutes).filter((s) => s.started_at >= from.getTime());
+      const ids = [...new Set(minutes.flatMap((m) => [...m.counts.keys()]))];
+      const since = await unignoredSince(c, ids, new Date(from.getTime() - RISE_WINDOW_MS));
+      const found = replay(rule, minutes, since).filter((s) => s.started_at >= from.getTime());
       // A game ignored since never surges: the preview leaves it out as the rule would.
       const { rows: active } = await c.query(
         `SELECT id FROM games_entries WHERE status = 'active' AND id = ANY($1)`,

@@ -27,7 +27,7 @@ export const runMatches = (
     ? run.matches.map((m) => [m.id, m])
     : run.matches.slice(0, 1).map((m) => [singleMatchId(s.id), m]);
 
-export const sessionName = (s: SessionRow): string =>
+export const sessionName = (s: Pick<SessionRow, "game_name" | "label">): string =>
   s.label === "" ? s.game_name : `${s.game_name} ${s.label}`;
 
 /** Sides not yet out (gap 4): before Lock the sides there will be, then those still playing. */

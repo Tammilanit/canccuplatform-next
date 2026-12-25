@@ -13,7 +13,7 @@ import { gameLinksOf } from "./game-links.js";
 import { playerCards } from "../player-card.js";
 import type { StandingRow } from "../points.js";
 import { mySessions } from "../routes-me.js";
-import { retryOwnScreens } from "../screen-register.js";
+import { retryOwnScreens, tellNotSent } from "../screen-register.js";
 import { mustSession } from "../store.js";
 import { isBracket, singleMatchId } from "../views.js";
 import type { SessionView } from "../views.js";
@@ -27,6 +27,7 @@ import { footageAsk } from "./footage-views.js";
 import { days } from "./my-sessions-view.js";
 import { playingMatch } from "./sample-shot.js";
 import { sendImage } from "./scoring.js";
+import { notSentNotice } from "./scoring-parts.js";
 import type { Mine } from "./my-sessions-view.js";
 
 type P = { Params: { session: string }; Querystring: { t?: string } };
@@ -43,6 +44,10 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
     // Score screens this player sent that matches has not taken yet (screen-register.ts).
     if (session !== null) await retryOwnScreens(deps, asPerson(request), session.userId);
     const zone = tenantOf(request).time_zone;
+    const notice = notSentNotice(
+      session === null ? [] : await tellNotSent(deps, session.userId),
+      zone,
+    );
     const [daysList, scoring, sample] = await deps.db.tenant(async (c) => {
       const list = await mySessions(c, session?.userId ?? "", zone, deps.now());
       // The dev sample link only where the sample route will find the player's match in play.
@@ -67,7 +72,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
       items.map((m) => m.session.game.id),
     );
     const names = new Map(items.map((m) => [m.session.id, m.session.name]));
-    const body =
+    const list =
       items.length === 0
         ? emptyState({
             icon: "flag",
@@ -98,7 +103,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
     return hubPage(request, reply, deps, {
       title: "My sessions",
       session,
-      body,
+      body: html`${notice}${list}`,
     });
   });
 
@@ -193,16 +198,20 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
     // Score screens this player sent that matches has not taken yet (screen-register.ts).
     if (session !== null) await retryOwnScreens(deps, asPerson(request), session.userId);
     const zone = tenantOf(request).time_zone;
+    const notice = notSentNotice(
+      session === null ? [] : await tellNotSent(deps, session.userId),
+      zone,
+    );
     const { t } = await chosen(deps, request);
     if (t === undefined)
       return hubPage(request, reply, deps, {
         title: "Champions",
         session,
-        body: emptyState({
+        body: html`${notice}${emptyState({
           icon: "flag",
           title: "No champions yet",
           text: "The final crowns them.",
-        }),
+        })}`,
       });
     const page = must(
       await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/champions`),
@@ -223,7 +232,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
     return hubPage(request, reply, deps, {
       title: `${t.name}: champions`,
       session,
-      body: championsView(data, zone),
+      body: html`${notice}${championsView(data, zone)}`,
     });
   });
 }

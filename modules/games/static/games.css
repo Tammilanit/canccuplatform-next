@@ -98,15 +98,6 @@
   border-radius: var(--lanstage-radius);
   object-fit: cover;
 }
-.games-thumb--letters {
-  font-variant-caps: all-small-caps;
-  display: grid;
-  place-items: center;
-  background: var(--lanstage-tint);
-  color: var(--lanstage-ink-primary);
-  font-size: var(--lanstage-text-sm);
-  font-weight: 700;
-}
 
 /* The follow star: one tap, gold, filled when followed, on a dark round so it reads on art. */
 .games-star {

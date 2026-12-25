@@ -239,13 +239,15 @@ export const FOOD_TOPIC = {
       "See who still owes you",
       "/pizza/hold/{data.order.id}/money",
     ),
+    // All food crew hear it, so it opens Food settings, which they all read; Integrations is an
+    // admin's page, linked from there for those with its right (#1586).
     personal(
       "pizza.reader.stopped",
       "data.user_ids",
       [eq("data.reason", "key_rejected")],
       "The AI reader stopped: its key was refused",
       "Receipts are typed by hand until an admin sets a new key",
-      "/pizza/integrations",
+      "/pizza/crew/settings",
     ),
     personal(
       "pizza.reader.stopped",
@@ -253,7 +255,7 @@ export const FOOD_TOPIC = {
       [eq("data.reason", "out_of_credit")],
       "The AI reader stopped: out of credit",
       "Add credit or raise the limit in the provider's Console; receipts are typed meanwhile",
-      "/pizza/integrations",
+      "/pizza/crew/settings",
     ),
   ],
 };
