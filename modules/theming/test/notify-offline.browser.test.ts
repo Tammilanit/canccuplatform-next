@@ -126,7 +126,12 @@ async function site(icons: "svg" | "png"): Promise<Site> {
     up: () => {
       online = true;
     },
-    close: () => new Promise((done) => server.close(() => done())),
+    close: () =>
+      new Promise((done) => {
+        server.close(() => {
+          done();
+        });
+      }),
   };
 }
 
@@ -187,7 +192,7 @@ describe("the app on the phone in a real browser", { timeout: 120_000 }, () => {
     browsers.webkit = await webkit.launch().catch(() => undefined);
   });
   afterAll(async () => {
-    await Promise.all(Object.values(browsers).map((b) => b?.close()));
+    for (const b of Object.values(browsers)) await b?.close();
   });
 
   for (const icons of ["svg", "png"] as const) {
@@ -232,7 +237,9 @@ describe("the app on the phone in a real browser", { timeout: 120_000 }, () => {
       const tab = await controlled(ctx, s.origin);
       const kept = () => tab.evaluate(async () => (await caches.open("lanstage-hub")).match("/").then((a) => a?.text() ?? "")); // prettier-ignore
       expect(await kept()).toContain('data-box="for-you"');
-      await tab.evaluate(() => localStorage.setItem("lanstage-alerts", JSON.stringify({ id: "s1", token: "t1", kind: "user" }))); // prettier-ignore
+      await tab.evaluate(() => {
+        localStorage.setItem("lanstage-alerts", JSON.stringify({ id: "s1", token: "t1", kind: "user" })); // prettier-ignore
+      });
       // Sign out from More, as the menu's form does.
       await tab.evaluate(() => document.querySelector<HTMLFormElement>('form[action="/admin/sign-out"]')?.requestSubmit()); // prettier-ignore
       await tab.waitForURL(`${s.origin}/admin/sign-in`);
