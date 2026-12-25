@@ -295,9 +295,14 @@ def screen_line(screen: dict[str, Any] | None) -> str | None:
     return None
 
 
+# The Screen's own English titles (modules/screen's compose): until the screens speak Finnish,
+# a reader of another language reads Notify's word for them; a title the crew gave stays (#1604).
+SCREEN_TITLES = {"food_status": "Food", "agenda_now": "Now and next"}
+
+
 def _say(view: Any, kind: Any) -> str | None:
     title = view.get("title") if isinstance(view, dict) else None
-    if isinstance(title, str) and title:
+    if isinstance(title, str) and title and SCREEN_TITLES.get(str(kind)) != title:
         return title
     return say(f"now.screen.{kind}") if kind in SCREEN_WORDS else None
 

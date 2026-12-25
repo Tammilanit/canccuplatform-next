@@ -143,6 +143,18 @@ async def test_a_member_sees_for_you_in_time_order_and_the_password_behind_a_tap
     assert full.sources.asked_lang == ["en", "en"]
 
 
+async def test_the_screens_own_words_read_in_the_readers_language(full: Env) -> None:
+    # #1604: "Food" is the Screen's built-in title for its food box, so a Finnish reader reads
+    # Notify's word; a title the crew gave a box ("Cup standings") stays as written.
+    food = {"widget": "food_status", "view": {"title": "Food"}}
+    hero = {**SCREEN["regions"][1], "widgets": [food]}
+    full.sources.screen = {**SCREEN, "regions": [SCREEN["regions"][0], hero]}
+    speak(full, "ev-a", "fi")
+    assert "Main hall · Ruoka" in text(await get(full, "/", "u_a"))
+    speak(full, "ev-a", "en")
+    assert "Main hall · Food" in text(await get(full, "/", "u_a"))
+
+
 async def test_for_you_asks_each_module_in_the_readers_language(full: Env) -> None:
     # #1604: the modules write their cards in the language Now speaks, the member's own.
     speak(full, "ev-a", "fi")

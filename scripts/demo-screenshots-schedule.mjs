@@ -11,6 +11,7 @@
 // shortcut, the offer on Now (on a PC: to your desktop), and Privacy's part for this browser. Then
 // Now, Schedule, the shortcut and Privacy in Finnish, and Language (#1601).
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
+import { asFinnishEvent } from "./demo-screenshots-finnish-event.mjs";
 import { seedNow } from "./demo-screenshots-now-seed.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 
@@ -47,13 +48,14 @@ const LISTED = [
   ["privacy-phone", "/notify/privacy", PHONE, null, ["What this browser has given us"]],
 ];
 /** The same pages in Finnish (#1601; drawings hubfi-390 and lang-390 of the step 14 brief), as a
- * visitor who chose it under More (its cookie), and Language itself in both languages. */
+ * visitor who chose it under More (its cookie), on the demo event made Finnish (#1604), and
+ * Language itself in both languages. */
 const FI = "lanstage_lang=fi";
 const MINE_FI = `${SESSION}; ${FI}`;
 LISTED.push(
-  ["now-fi-phone", NOW, PHONE, MINE_FI, ['<html lang="fi">', "Sinulle", "Seuraavaksi", "<span>Lisää</span>"]], // prettier-ignore
+  ["now-fi-phone", NOW, PHONE, MINE_FI, ['<html lang="fi">', "Sinulle", "Seuraavaksi", "<span>Lisää</span>", "Illallinen", "Palkintoarvonta lavalla", "Pääsali"]], // prettier-ignore
   ["now-guest-fi-phone", NOW, PHONE, FI, ['<html lang="fi">', "Seuraavaksi", "Pizzatilaus on auki"]], // prettier-ignore
-  ["schedule-fi-phone", "/notify/schedule", PHONE, MINE_FI, ['<html lang="fi">', "Seuratut", "+15 min"]], // prettier-ignore
+  ["schedule-fi-phone", "/notify/schedule", PHONE, MINE_FI, ['<html lang="fi">', "Seuratut", "+15 min", "Demo Game Cup, välierät", "Ruokailu"]], // prettier-ignore
   ["schedule-item-fi-phone", `/notify/schedule/${MOVED}`, PHONE, MINE_FI, ["Seuraat", "piti olla"]], // prettier-ignore
   ["app-shortcut-fi-phone", "/notify/app", PHONE, FI, ['<html lang="fi">', "Lisää pikakuvake"]],
   ["privacy-fi-phone", "/notify/privacy", PHONE, FI, ["Tietosuoja", "Mitä tämä selain on antanut meille"]], // prettier-ignore
@@ -113,7 +115,8 @@ export const ITEMS = [
   ["Board games corner", "activity", -150, 60, { location: "Lounge" }],
   ["Dinner", "meal", -30, 120, { location: "Café" }],
   ["Demo Game Cup, semis", "tournament", 90, 60, { location: "Stage", description: "Best of three. Watch it at the stage or on the main hall screen." }], // prettier-ignore
-  ["Cosplay walk", "activity", 105, 30, { location: "Stage" }],
+  // Cancelled, so the Finnish event cannot edit it: a name that reads the same and no place (#1604).
+  ["Cosplay", "activity", 105, 30, {}],
   ["Demo Game Cup, final", "tournament", 180, 60, { location: "Stage" }],
   ["Movie night", "activity", 240, 120, { location: "Lounge" }],
 ];
@@ -264,6 +267,29 @@ async function visits(browser, url) {
   }
 }
 
+
+/** The schedule group's shots in one look, in order. */
+async function takeSchedule({ shot, moved, query }, list) {
+  for (const [name, listed, viewport, cookie, words] of list) {
+    if (moved === undefined) break;
+    const path = listed.includes(MOVED) ? listed.replace(MOVED, moved.id) : listed.startsWith("/notify/schedule") ? listed + query : listed; // prettier-ignore
+    await shot(name, path, viewport, cookie, {
+      ready: async (page) => {
+        await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
+        // More's sheet open (more-390): the words beside its entries.
+        if (name.startsWith("now") && name.includes("-more")) {
+          await page.click('.lanstage-hubbar [data-hub="more"]');
+          await page.waitForSelector(".lanstage-hubmore:popover-open");
+        }
+        if (name.startsWith("now") && name.includes("-offer")) await offerShown(page, viewport === PHONE); // prettier-ignore
+        const html = await page.content();
+        for (const w of words) if (!html.includes(w)) throw new Error(`${name} does not show ${w}`);
+        if (name === "schedule-phone" || name === "now-phone") await readsAgain(page, name === "now-phone"); // prettier-ignore
+      },
+    });
+  }
+}
+
 export async function scheduleShots({ demo, shot, fail, browser, at }) {
   const made = [];
   let moved;
@@ -282,24 +308,11 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
       try {
         putBack = await wear(demo, preset);
         const mine = SHOTS.filter((s) => s[5] === preset);
-        for (const [name, listed, viewport, cookie, words] of mine) {
-          if (moved === undefined) break;
-          const path = listed.includes(MOVED) ? listed.replace(MOVED, moved.id) : listed.startsWith("/notify/schedule") ? listed + query : listed; // prettier-ignore
-          await shot(name, path, viewport, cookie, {
-            ready: async (page) => {
-              await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
-              // More's sheet open (more-390): the words beside its entries.
-              if (name.startsWith("now") && name.includes("-more")) {
-                await page.click('.lanstage-hubbar [data-hub="more"]');
-                await page.waitForSelector(".lanstage-hubmore:popover-open");
-              }
-              if (name.startsWith("now") && name.includes("-offer")) await offerShown(page, viewport === PHONE); // prettier-ignore
-              const html = await page.content();
-              for (const w of words) if (!html.includes(w)) throw new Error(`${name} does not show ${w}`);
-              if (name === "schedule-phone" || name === "now-phone") await readsAgain(page, name === "now-phone"); // prettier-ignore
-            },
-          });
-        }
+        const take = (list) => takeSchedule({ shot, moved, query }, list);
+        const finnish = (s) => (s[3] ?? "").includes(FI);
+        await take(mine.filter((s) => !finnish(s)));
+        // The Finnish shots on the demo event made Finnish (#1604).
+        await asFinnishEvent(demo, () => take(mine.filter(finnish)));
         const look = preset ? preset[0] : "the event's look";
         for (const path of WEIGHED) {
           const { first, second } = await visits(browser, at(path));
@@ -317,7 +330,9 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
     }
   } finally {
     await unseed().catch((err) => fail(`schedule: Now's seed: ${firstLine(err)}`));
-    for (const { id, title, revision } of made.splice(0)) {
+    for (const { id, title } of made.splice(0)) {
+      // The Finnish event's edits moved the revision on (demo-screenshots-finnish-event.mjs).
+      const { revision } = (await demo.call("GET", `/api/agenda/items/${id}`)).body ?? {};
       const gone = await demo.call("DELETE", `/api/agenda/items/${id}?revision=${revision}`);
       if (gone.status !== 204) fail(`schedule: removing ${title}: HTTP ${gone.status}`);
     }
