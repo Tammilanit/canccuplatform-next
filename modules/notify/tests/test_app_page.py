@@ -1,6 +1,7 @@
 """The app on the phone (#1559; U5 A, E3 A, D19 A, E1 A, E14 A, U12 A of the App track's plan):
-Add a shortcut under More, with the iPhone's steps; the offer on Now; which pages the worker may keep
-for offline use; what a closed or ended event says about alerts; and the guest's part of Privacy.
+Add a shortcut under More, with the iPhone's steps; the offer on Now; which pages the worker may
+keep for offline use; what a closed or ended event says about alerts; and the guest's part of
+Privacy.
 What the browser can do decides what shows (app.js, privacy.js): the server draws every state."""
 
 from __future__ import annotations
