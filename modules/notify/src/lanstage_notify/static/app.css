@@ -1,67 +1,70 @@
 /* Get the app (#1559; drawings ios-390 and more-390), with the iPhone's steps. The offer on Now
    has the alerts card's look (alerts.css). */
-.lanstage-app {
-  display: grid;
-  gap: 1rem;
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 1.25rem 1rem 6rem;
-}
-.lanstage-app__title {
-  margin: 0;
-  font-family: var(--lanstage-font-heading);
-  font-size: 1.75rem;
-  line-height: 1.2;
-}
-.lanstage-app__lead,
-.lanstage-app__text {
-  margin: 0;
-  color: var(--lanstage-ink-muted);
-  line-height: 1.45;
-}
-.lanstage-app__way {
-  display: grid;
-  gap: 0.75rem;
-  justify-items: start;
-}
-.lanstage-app__way[hidden] {
-  display: none;
-}
-.lanstage-app__steps {
-  display: grid;
-  gap: 0.75rem;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.lanstage-app__step {
-  display: grid;
-  grid-template-columns: 2.25rem 1fr auto;
-  gap: 1rem;
-  align-items: center;
-  padding: 1rem;
-  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
-  border-radius: var(--lanstage-radius);
-  background: var(--lanstage-color-surface);
-}
-.lanstage-app__num {
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  background: var(--lanstage-color-primary);
-  color: var(--lanstage-color-primary-text);
-  font-weight: 700;
-}
-.lanstage-app__what {
-  font-family: var(--lanstage-font-heading);
-  font-size: 1.125rem;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-.lanstage-app__step > .lanstage-i {
-  font-size: 1.5rem;
-  color: var(--lanstage-ink-muted);
+@layer lanstage-module {
+  .lanstage-app {
+    display: grid;
+    gap: 1rem;
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 6rem;
+  }
+  .lanstage-app__title {
+    margin: 0;
+    font-family: var(--lanstage-font-heading);
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+  .lanstage-app__lead,
+  .lanstage-app__text {
+    margin: 0;
+    color: var(--lanstage-ink-muted);
+    line-height: 1.45;
+  }
+  .lanstage-app__way {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+  }
+  .lanstage-app__way[hidden] {
+    display: none;
+  }
+  .lanstage-app__steps {
+    display: grid;
+    gap: 0.75rem;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lanstage-app__step {
+    display: grid;
+    /* lanstage-grid: fixed row — one step of ios-390: its number, its words, its icon */
+    grid-template-columns: 2.25rem 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-surface);
+  }
+  .lanstage-app__num {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--lanstage-color-primary);
+    color: var(--lanstage-color-primary-text);
+    font-weight: 700;
+  }
+  .lanstage-app__what {
+    font-family: var(--lanstage-font-heading);
+    font-size: 1.125rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .lanstage-app__step > .lanstage-i {
+    font-size: 1.5rem;
+    color: var(--lanstage-ink-muted);
+  }
 }

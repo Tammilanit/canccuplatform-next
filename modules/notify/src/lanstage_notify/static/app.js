@@ -51,7 +51,7 @@
     })();
     const card = document.querySelector("[data-alerts]");
     const later = Number(localStorage.getItem(LATER)) || 0;
-    const can = deferred !== null || (iphone() && window.isSecureContext);
+    const can = window.isSecureContext && (deferred !== null || iphone());
     offer.hidden = !(
       can &&
       !standalone() &&

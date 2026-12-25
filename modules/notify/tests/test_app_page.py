@@ -67,7 +67,9 @@ async def test_get_the_app_is_not_there_while_notifications_is_off(env: Env) -> 
 
 async def test_now_draws_the_offer_hidden_for_app_js(env: Env) -> None:
     html = (await get(env, "/")).text
-    offer = re.search(r'<section class="[^"]*lanstage-appoffer[^"]*"[^>]*>.*?</section>', html, re.S)
+    offer = re.search(
+        r'<section class="[^"]*lanstage-appoffer[^"]*"[^>]*>.*?</section>', html, re.S
+    )
     assert offer is not None
     assert "data-app-offer" in offer.group(0) and " hidden" in offer.group(0)
     assert 'href="/notify/app"' in offer.group(0) and "data-app-later" in offer.group(0)

@@ -240,37 +240,39 @@
 }
 
 /* Privacy's part for this browser (#1559, U12 A; app_views.browser_data, privacy.js). */
-.lanstage-browserdata {
-  display: grid;
-  gap: 0.75rem;
-  justify-items: start;
-  margin-top: 1.5rem;
-}
-.lanstage-browserdata[hidden],
-.lanstage-browserdata [hidden] {
-  display: none;
-}
-.lanstage-browserdata h2 {
-  margin: 0;
-  font-size: 1.125rem;
-}
-.lanstage-browserdata p {
-  margin: 0;
-}
+@layer lanstage-module {
+  .lanstage-browserdata {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    margin-top: 1.5rem;
+  }
+  .lanstage-browserdata[hidden],
+  .lanstage-browserdata [hidden] {
+    display: none;
+  }
+  .lanstage-browserdata h2 {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+  .lanstage-browserdata p {
+    margin: 0;
+  }
 
-/* The worker's mark on a kept page (sw.js): amber, as nothing is wrong with the page. */
-.lanstage-offline {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0 0 1rem;
-  padding: 0.875rem 1rem;
-  border: var(--lanstage-border-width) solid var(--lanstage-color-status-degraded);
-  border-radius: var(--lanstage-radius);
-  background: var(--lanstage-color-surface);
-}
-.lanstage-offline__title {
-  font-size: 1.0625rem;
-}
-.lanstage-offline__line {
-  color: var(--lanstage-ink-muted);
+  /* The worker's mark on a kept page (sw.js): amber, as nothing is wrong with the page. */
+  .lanstage-offline {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0 0 1rem;
+    padding: 0.875rem 1rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-color-status-degraded);
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-surface);
+  }
+  .lanstage-offline__title {
+    font-size: 1.0625rem;
+  }
+  .lanstage-offline__line {
+    color: var(--lanstage-ink-muted);
+  }
 }
