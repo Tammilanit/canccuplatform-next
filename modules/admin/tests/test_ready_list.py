@@ -8,7 +8,7 @@ from datetime import timedelta
 
 import pytest
 from conftest import PUBLIC, START, World, owner_and_member
-from fakes import check
+from fake_readiness import check
 from lanstage_kit.page_check import page_problems
 from lanstage_kit.readiness import parse_readiness
 from lanstage_kit.rights import Session
