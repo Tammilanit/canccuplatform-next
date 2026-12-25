@@ -1,0 +1,94 @@
+/**
+ * The fit check of an imported package (#1592; contracts/theming.md, The theme package): a draft
+ * a zip made is drawn by the Theme studio at the layout guard's sizes, which stores what its `cut`
+ * and `clipped` checks found for that draft version; Publish takes the draft only once the check
+ * of its version found nothing, and a refusal names each box and its size.
+ */
+import { describe, expect, it } from "vitest";
+import { draftFiles } from "./drafting.js";
+import type { DraftBody } from "./drafting.js";
+import { DATABASE_URL, code, send } from "./helpers.js";
+import { demoZip, putPackage } from "./packaging.js";
+
+type Fit = { state: "pending" | "passed" | "failed"; problems: unknown[] } | null;
+type Body = DraftBody & { fit_check: Fit };
+
+const CUT = {
+  check: "cut",
+  size: "2560 × 1440",
+  box: "Leaderboard",
+  detail: "its text is 812×120 in a box of 790×120",
+};
+
+describe.skipIf(!DATABASE_URL)("the fit check of an imported package", () => {
+  const d = draftFiles();
+  const imported = async (): Promise<Body> => {
+    const res = await putPackage(d.h, await demoZip("default"));
+    expect(res.statusCode).toBe(200);
+    return res.json<Body>();
+  };
+  const fit = (version: number, problems: unknown[]) =>
+    send(d.h, "PUT", "/api/theming/draft/fit", { draft_version: version, problems });
+  const publish = (version: number) =>
+    send(d.h, "POST", "/api/theming/draft/publish", { draft_version: version });
+
+  it("holds an imported draft from Publish until its version is checked", async () => {
+    const draft = await imported();
+    expect(draft.fit_check).toEqual({ state: "pending", problems: [] });
+    const res = await publish(draft.draft_version);
+    expect([res.statusCode, code(res)]).toEqual([409, "fit_check_needed"]);
+  });
+
+  it("refuses Publish while the check found cut text, naming the box and the size", async () => {
+    const draft = await imported();
+    const checked = await fit(draft.draft_version, [CUT]);
+    expect(checked.statusCode).toBe(200);
+    expect(checked.json<Body>()).toMatchObject({
+      draft_version: draft.draft_version,
+      fit_check: { state: "failed", problems: [CUT] },
+    });
+    const res = await publish(draft.draft_version);
+    expect([res.statusCode, code(res)]).toEqual([409, "fit_check_failed"]);
+    expect(res.json<{ message: string }>().message).toContain("Leaderboard at 2560 × 1440");
+  });
+
+  it("publishes once the check of this version found nothing", async () => {
+    const draft = await imported();
+    expect((await fit(draft.draft_version, [])).json<Body>().fit_check?.state).toBe("passed");
+    expect((await publish(draft.draft_version)).statusCode).toBe(201);
+  });
+
+  it("asks for the check again after a change to the draft", async () => {
+    const draft = await imported();
+    await fit(draft.draft_version, []);
+    const edited = await send(d.h, "PATCH", "/api/theming/draft/tokens", {
+      draft_version: draft.draft_version,
+      tokens: { motion: "calm" },
+    });
+    const body = edited.json<Body>();
+    expect(body.fit_check?.state).toBe("pending");
+    expect(code(await publish(body.draft_version))).toBe("fit_check_needed");
+  });
+
+  it("refuses a check of another version", async () => {
+    const draft = await imported();
+    const res = await fit(draft.draft_version + 1, []);
+    expect([res.statusCode, code(res)]).toEqual([409, "version_conflict"]);
+  });
+
+  it("asks nothing of a draft no zip made", async () => {
+    const draft = (await d.fresh()) as Body;
+    expect(draft.fit_check).toBeNull();
+    const res = await fit(draft.draft_version, []);
+    expect([res.statusCode, code(res)]).toEqual([409, "fit_check_not_needed"]);
+    expect((await publish(draft.draft_version)).statusCode).toBe(201);
+  });
+
+  it("refuses a problem that is not a cut or a clipped glow", async () => {
+    const draft = await imported();
+    for (const problems of [[{ ...CUT, check: "scale" }], [{ ...CUT, size: "" }], "none"]) {
+      const res = await fit(draft.draft_version, problems as unknown[]);
+      expect([res.statusCode, code(res)]).toEqual([400, "invalid_request"]);
+    }
+  });
+});

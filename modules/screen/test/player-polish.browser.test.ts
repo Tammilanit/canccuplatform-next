@@ -95,3 +95,47 @@ describe.skipIf(browser === undefined)("the polish", { timeout: 300_000 }, () =>
     });
   }
 });
+
+/**
+ * The polish's knobs (#1592; contracts/theming.md, Box looks): the theme's token CSS sets how
+ * strong the glow and the tint are; their low ends draw no glow and no tint, their high ends both
+ * stronger than the default look. Opaque boxes are the box opacity 1 (theming's token CSS).
+ */
+describe.skipIf(browser === undefined)("the polish's knobs", { timeout: 300_000 }, () => {
+  /** A computed colour's alpha: `rgba(r, g, b, a)`, `color(srgb r g b / a)`, else opaque. */
+  const alpha = (colour: string): number => {
+    const slash = /\/\s*([\d.]+)\s*\)$/.exec(colour);
+    if (slash !== null) return Number(slash[1]);
+    const parts = /^rgba\(([^)]*)\)$/.exec(colour)?.[1]?.split(",");
+    return parts === undefined ? 1 : Number(parts[3]);
+  };
+  const COLOUR = /(?:rgba?|color)\([^)]*\)/g;
+  /** The highest alpha among a computed shadow list's or gradient's colours (0 for none). */
+  const most = (value: string): number =>
+    Math.max(0, ...[...value.matchAll(COLOUR)].map((m) => alpha(m[0])));
+  const knobs = (vars: string) => `:root{${vars}}`;
+
+  for (const [name, css] of [
+    ["the default look", plainCss],
+    ["synthwave", synthwaveCss],
+  ] as const) {
+    it(`${name}: glow and tint off at their low end, stronger at their high end`, async () => {
+      const entry = VIEWS.stats();
+      const base = await lookOf(await css(), entry);
+      const off = await lookOf(
+        await css(knobs("--lanstage-polish-glow-strength:0;--lanstage-polish-tint-strength:0")),
+        entry,
+      );
+      const strong = await lookOf(
+        await css(knobs("--lanstage-polish-glow-strength:1.6;--lanstage-polish-tint-strength:2")),
+        entry,
+      );
+      expect(most(off.shadow), `no glow: ${off.shadow}`).toBe(0);
+      expect(most(off.heading), `no heading glow: ${off.heading}`).toBe(0);
+      expect(most(off.image), `no tint: ${off.image}`).toBe(0);
+      expect(most(strong.shadow)).toBeGreaterThan(most(base.shadow));
+      expect(most(strong.heading)).toBeGreaterThan(most(base.heading));
+      expect(most(strong.image)).toBeGreaterThan(most(base.image));
+    });
+  }
+});

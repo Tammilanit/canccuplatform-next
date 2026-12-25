@@ -259,7 +259,7 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
   });
 
   describe("the advanced page", () => {
-    it("offers every token as a control in words, the problems and the editor", async () => {
+    it("offers every token as a control in words and the problems, with no CSS editor", async () => {
       const draft = await t.fresh();
       const body = (await page("/theming/studio/advanced")).body;
       expect(body).toContain('data-action="tokens"');
@@ -274,7 +274,9 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
       for (const none of ["motion", "motion_style.speed", "motion_style.intensity"])
         expect(body).not.toContain(`name="${none}"`);
       expect(body).toContain("Glow and tracing border");
-      expect(body).toContain('class="lanstage-studio-editor__text"');
+      // No CSS editor (#1592): own CSS lives only in theme packages.
+      expect(body).not.toContain('class="lanstage-studio-editor__text"');
+      expect(body).not.toContain("Your CSS");
       expect(body).toContain('data-action="font-add"');
       expect(body).toContain(`data-draft-version="${draft.draft_version}"`);
       expect(body).toContain("Ready to publish");
@@ -298,16 +300,55 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
       expect((await page("/theming/studio/advanced")).body).toContain('data-action="simple"');
     });
 
-    it("opens the theme's CSS in the editor, and a new look for a box its layouts place", async () => {
+    it("shows a theme's own CSS read-only, with its export and Remove it, and opens no CSS editor", async () => {
       const res = await putPackage(t.h, await demoZip("terminal"), { session: "embedder" });
       expect(res.statusCode).toBe(200);
-      const body = (await page("/theming/studio/advanced")).body;
-      expect(body).toContain('data-path="css/theme.css"');
-      expect(body).toContain('data-listed="1"');
+      for (const path of ["/theming/studio/advanced", "/theming/studio/advanced?edit=css%2Ftheme.css"]) {
+        const body = (await page(path)).body;
+        expect(body, path).not.toContain('data-action="editor"');
+        expect(body, path).toContain('id="lanstage-studio-own-css"');
+        expect(body, path).toMatch(/<pre class="lanstage-studio-own-css__text"[^>]*>[^<]*\.lanstage-/);
+        expect(body, path).toContain('href="/api/theming/draft/package"');
+        expect(body, path).toContain('data-action="css-remove"');
+        expect(body, path).toContain('href="#lanstage-studio-own-css"');
+      }
+    });
+
+    it("still opens a new look for a box its layouts place in the template editor", async () => {
+      const res = await putPackage(t.h, await demoZip("terminal"), { session: "embedder" });
+      expect(res.statusCode).toBe(200);
       const fresh = (await page("/theming/studio/advanced?new=clock")).body;
       expect(fresh).toContain('data-path="templates/clock-look.mustache"');
       expect(fresh).toContain('data-widget="clock"');
       expect(fresh).not.toContain('data-listed="1"');
+    });
+
+    it("shows no own CSS part for a theme without CSS", async () => {
+      await t.fresh();
+      expect((await page("/theming/studio/advanced")).body).not.toContain("lanstage-studio-own-css");
+    });
+
+    it("holds Publish of an imported draft for its fit check, and names what the check found", async () => {
+      const res = await putPackage(t.h, await demoZip("default"));
+      const draft = res.json<{ draft_version: number }>();
+      const held = (await page("/theming/studio/advanced")).body;
+      expect(held).toContain('data-fit-check="pending"');
+      expect(held).toMatch(/<button[^>]*data-action="publish"[^>]*disabled/);
+      await send(t.h, "PUT", "/api/theming/draft/fit", {
+        draft_version: draft.draft_version,
+        problems: [{ check: "cut", size: "1080 × 1920", box: "Now on", detail: "its text is cut" }],
+      });
+      const failed = (await page("/theming/studio/advanced")).body;
+      expect(failed).toContain('data-fit-check="failed"');
+      expect(failed).toContain("Now on at 1080 × 1920");
+      expect(failed).toMatch(/<button[^>]*data-action="publish"[^>]*disabled/);
+      await send(t.h, "PUT", "/api/theming/draft/fit", {
+        draft_version: draft.draft_version,
+        problems: [],
+      });
+      const passed = (await page("/theming/studio/advanced")).body;
+      expect(passed).not.toContain("data-fit-check");
+      expect(passed).not.toMatch(/<button[^>]*data-action="publish"[^>]*disabled/);
     });
 
     it("asks for the brand kit before the way back to simple, which needs a brand", async () => {
