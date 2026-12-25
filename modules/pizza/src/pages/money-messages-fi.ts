@@ -70,7 +70,7 @@ export const MONEY_FI: Record<keyof typeof MONEY_EN, string> = {
   "money.paid": "Maksanut",
   "money.owes_you": "velkaa {amount}",
   "money.memo":
-    "Merkintä on sinun muistiinpanosi: sovellus ei siirrä rahaa. Kukin näkee vain oman merkintänsä.",
+    "Merkintä on sinun muistiinpanosi: nämä sivut eivät siirrä rahaa. Kukin näkee vain oman merkintänsä.",
   "money.mark": "Merkitse {name} maksaneeksi",
   "pad.title": "Kirjoita summa",
   "pad.paid_to": "maksettu: {pizzeria}",
@@ -123,7 +123,7 @@ export const MONEY_FI: Record<keyof typeof MONEY_EN, string> = {
   "mine.pay_to": "Maksa {name}: {amount}",
   "mine.copy": "Kopioi",
   "mine.marked": "{name} on merkinnyt maksusi",
-  "mine.no_app_money": "Sovellus ei ota rahaa: maksa itse henkilölle {name}.",
+  "mine.no_app_money": "Nämä sivut eivät ota rahaa: maksa itse henkilölle {name}.",
   "tab.record": "Kirjanpito",
   "record.whole": "Koko tapahtuma",
   "record.day_line": "{day} · {orders} · {pizzas}",

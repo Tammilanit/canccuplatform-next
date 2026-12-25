@@ -72,7 +72,7 @@ export const MONEY_EN = {
   "money.paid": "Paid",
   "money.owes_you": "owes you {amount}",
   "money.memo":
-    "A tick is your memo: no money moves through the app. Each person sees only their own mark.",
+    "A tick is your memo: no money moves through these pages. Each person sees only their own mark.",
   "money.mark": "Mark {name} paid",
   "pad.title": "Type the total",
   "pad.paid_to": "paid to {pizzeria}",
@@ -125,7 +125,7 @@ export const MONEY_EN = {
   "mine.pay_to": "Pay {name} {amount}",
   "mine.copy": "Copy",
   "mine.marked": "{name} has your payment marked",
-  "mine.no_app_money": "The app takes no money: pay {name} yourself.",
+  "mine.no_app_money": "These pages take no money: pay {name} yourself.",
   "tab.record": "Record",
   "record.whole": "Whole event",
   "record.day_line": "{day} · {orders} · {pizzas}",
