@@ -70,13 +70,31 @@ async def test_a_sign_in_records_two_factor_as_discord_reports_it(env: Env) -> N
         assert (await admin.post(path, json=record("u_a1", "1001"))).status_code == 200
         off = await admin.post(path, json=record("u_a1", "1001", mfa=False))
         assert off.json() == {"superadmin": True, "mfa_enabled": False}
-        # Someone who is no superadmin is recorded too, so a superadmin can add them later.
+        # Anyone on the tailnet may try: someone who is no superadmin leaves no row (#1589).
         other = await admin.post(path, json=record("u_b2", "2002"))
-        assert other.json() == {"superadmin": False, "mfa_enabled": True}
+        assert other.json() == {"superadmin": False, "mfa_enabled": False}
         assert (await admin.get("/internal/tenants/superadmins/u_nobody")).json() == {
             "superadmin": False,
             "mfa_enabled": False,
         }
+    async with env.db.platform() as conn:
+        assert await conn.fetchval("SELECT count(*) FROM users WHERE discord_id = '2002'") == 0
+
+
+async def test_a_removed_superadmin_who_signs_in_is_refused_and_left_as_is(env: Env) -> None:
+    async with env.db.platform() as conn:
+        await conn.execute(
+            "INSERT INTO users (id, discord_id, name, superadmin, mfa_enabled, audit_ref)"
+            " VALUES ('u_gone', '4004', 'Gone', false, true, 'aud_gone')"
+        )
+    async with env.module("admin") as admin:
+        answer = await admin.post(
+            "/internal/tenants/superadmins/sign-in", json=record("u_gone", "4004", mfa=False)
+        )
+    assert answer.json() == {"superadmin": False, "mfa_enabled": False}
+    async with env.db.platform() as conn:
+        row = await conn.fetchrow("SELECT name, superadmin, mfa_enabled FROM users")
+    assert (row["name"], row["superadmin"], row["mfa_enabled"]) == ("Gone", False, True)
 
 
 async def test_a_sign_in_record_is_checked(env: Env) -> None:
@@ -132,16 +150,26 @@ async def test_a_superadmin_lists_adds_and_removes_superadmins(env: Env) -> None
         again = await client.put("/api/tenants/superadmins/u_new", headers=sa)
         assert again.status_code == 200
 
+        # Without two-factor, or known to the platform but never signed in here: added, and a
+        # superadmin only once they sign in here with two-factor on (#1589).
         no_mfa = await client.put("/api/tenants/superadmins/u_nomfa", headers=sa)
-        assert (no_mfa.status_code, no_mfa.json()["error"]["code"]) == (409, "mfa_required")
-        # Known to the platform, but never signed in here: two-factor is unknown.
+        assert (no_mfa.status_code, no_mfa.json()) == (200, {"id": "u_nomfa", "name": "u_nomfa"})
         stranger = await client.put("/api/tenants/superadmins/u_stranger", headers=sa)
-        assert (stranger.status_code, stranger.json()["error"]["code"]) == (409, "mfa_required")
+        assert (stranger.status_code, stranger.json()) == (
+            200,
+            {"id": "u_stranger", "name": "Stranger"},
+        )
         unknown = await client.put("/api/tenants/superadmins/u_unknown", headers=sa)
         assert unknown.status_code == 404
 
         listed = await client.get("/api/tenants/superadmins", headers=sa)
-        assert [u["id"] for u in listed.json()["superadmins"]] == ["u_new", "u_super"]
+        # By name: "Stranger" before the ids the others are named by.
+        assert [u["id"] for u in listed.json()["superadmins"]] == [
+            "u_stranger",
+            "u_new",
+            "u_nomfa",
+            "u_super",
+        ]
 
         removed = await client.delete("/api/tenants/superadmins/u_new", headers=sa)
         assert removed.status_code == 204
@@ -150,9 +178,63 @@ async def test_a_superadmin_lists_adds_and_removes_superadmins(env: Env) -> None
     audit = await platform_audit(env)
     assert [(a, t) for a, t, _ in audit] == [
         ("tenants.superadmin.added", {"type": "user", "id": "u_new"}),
+        ("tenants.superadmin.added", {"type": "user", "id": "u_nomfa"}),
+        ("tenants.superadmin.added", {"type": "user", "id": "u_stranger"}),
         ("tenants.superadmin.removed", {"type": "user", "id": "u_new"}),
     ]
     assert all(actor["superadmin"] and actor["ref"] == "aud_u_super" for _, _, actor in audit)
+
+
+async def test_someone_added_before_two_factor_is_no_superadmin_until_they_sign_in_with_it(
+    env: Env,
+) -> None:
+    sa = await sign_in_superadmin(env)
+    env.users.users["u_stranger"] = AdminUser("u_stranger", "Stranger", "3003")
+    async with env.client(SUPERADMIN_HOST) as client:
+        assert (await client.put("/api/tenants/superadmins/u_stranger", headers=sa)).is_success
+    async with env.db.platform() as conn:
+        row = await conn.fetchrow(
+            "SELECT discord_id, mfa_enabled FROM users WHERE id = 'u_stranger'"
+        )
+    assert (row["discord_id"], row["mfa_enabled"]) == ("3003", False)
+    # Even with admin's word, the row's two-factor decides.
+    stranger = env.rights.sign_in("u_stranger", superadmin=True)
+    path = "/internal/tenants/superadmins/sign-in"
+    async with env.client(SUPERADMIN_HOST) as client:
+        refused = await client.get("/api/tenants/superadmins", headers=stranger)
+        assert (refused.status_code, refused.json()["error"]["code"]) == (403, "mfa_required")
+    async with env.module("admin") as admin:
+        flags = await admin.get("/internal/tenants/superadmins/u_stranger")
+        assert flags.json() == {"superadmin": True, "mfa_enabled": False}
+        without = await admin.post(path, json=record("u_stranger", "3003", mfa=False))
+        assert without.json() == {"superadmin": True, "mfa_enabled": False}
+        signed_in = await admin.post(path, json=record("u_stranger", "3003"))
+        assert signed_in.json() == {"superadmin": True, "mfa_enabled": True}
+    async with env.client(SUPERADMIN_HOST) as client:
+        assert (await client.get("/api/tenants/superadmins", headers=stranger)).status_code == 200
+
+
+async def test_adding_someone_whose_discord_id_has_a_row_under_another_id_flags_that_row(
+    env: Env,
+) -> None:
+    # A row an earlier sign-in left (before #1589 a refused one wrote one) under another id.
+    sa = await sign_in_superadmin(env)
+    async with env.db.platform() as conn:
+        await conn.execute(
+            "INSERT INTO users (id, discord_id, name, audit_ref)"
+            " VALUES ('u_old', '3003', 'Old', 'aud_old')"
+        )
+    env.users.users["u_stranger"] = AdminUser("u_stranger", "Stranger", "3003")
+    async with env.client(SUPERADMIN_HOST) as client:
+        assert (await client.put("/api/tenants/superadmins/u_stranger", headers=sa)).is_success
+    async with env.module("admin") as admin:
+        signed_in = await admin.post(
+            "/internal/tenants/superadmins/sign-in", json=record("u_stranger", "3003")
+        )
+    assert signed_in.json() == {"superadmin": True, "mfa_enabled": True}
+    async with env.db.platform() as conn:
+        ids = await conn.fetch("SELECT id FROM users WHERE discord_id = '3003'")
+    assert [r["id"] for r in ids] == ["u_stranger"]
 
 
 async def test_a_removed_superadmin_is_refused_with_a_still_cached_session(env: Env) -> None:
@@ -221,23 +303,18 @@ async def test_a_shell_id_an_event_names_as_admin_stays_and_the_sign_in_is_no_su
         assert await conn.fetchval("SELECT id FROM users WHERE discord_id = '1001'") == made
 
 
-async def test_a_first_sign_in_that_meets_another_at_once_still_answers(env: Env) -> None:
-    # Another sign-in of the same Discord account is inserting its row and has not committed:
-    # this one finds no row to lock, and its insert waits on that row's unique Discord id.
+async def test_two_first_sign_ins_of_a_shell_superadmin_at_once_both_answer(env: Env) -> None:
+    # Both lock the shell's row; the second finds it already adopted.
+    await seed.add_superadmin(env.db, "1001", "From the shell")
     path = "/internal/tenants/superadmins/sign-in"
     async with env.module("admin") as admin:
-        async with env.db.platform() as conn:
-            await conn.execute(
-                "INSERT INTO users (id, discord_id, name, audit_ref)"
-                " VALUES ('u_other', '1001', 'Other', 'aud_other')"
-            )
-            answer = asyncio.create_task(admin.post(path, json=record("u_a1", "1001")))
-            await asyncio.sleep(0.5)
-            assert not answer.done()
-        done = await answer
-    assert (done.status_code, done.json()) == (200, {"superadmin": False, "mfa_enabled": True})
+        both = await asyncio.gather(
+            admin.post(path, json=record("u_a1", "1001")),
+            admin.post(path, json=record("u_a1", "1001")),
+        )
+    assert [a.json() for a in both] == [{"superadmin": True, "mfa_enabled": True}] * 2
     async with env.db.platform() as conn:
-        assert await conn.fetchval("SELECT id FROM users WHERE discord_id = '1001'") == "u_a1"
+        assert [r["id"] for r in await conn.fetch("SELECT id FROM users")] == ["u_a1"]
 
 
 @pytest.mark.parametrize("discord_id", [" 1001", "1001\n", "someone", ""])
