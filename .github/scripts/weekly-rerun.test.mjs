@@ -21,6 +21,8 @@ const LISTED = new Map([
 // The views a FAIL line may name instead of a shot: a strip that failed as a whole.
 const isView = (name) => name === "claim-strip-esports-1920x1080";
 const base = { groups: GROUPS, select: "", listed: LISTED, isView };
+// A log whose pass ran to its end: the pass's last line counts its FAIL lines (#1588).
+const fin = (log) => `${log}demo-screenshots: ${(log.match(/^FAIL /gm) ?? []).length} failed\n`;
 
 test("failures: the name before the first ': ' of each FAIL line, once each", () => {
   const log = [
@@ -47,7 +49,7 @@ test("an attempt whose shots all passed is reused whole", () => {
 });
 
 test("a failed shot of a page group shoots that group again, and the shot's PNG is replaced", () => {
-  const out = plan({ ...base, status: "1", log: "FAIL admin-people: http://x: timeout\n" });
+  const out = plan({ ...base, status: "1", log: fin("FAIL admin-people: http://x: timeout\n") });
   assert.equal(out.mode, "some");
   assert.deepEqual(out.groups, ["admin"]);
   assert.deepEqual(out.pngs, ["admin-people"]);
@@ -59,7 +61,7 @@ test("a failed screen shot shoots only that shot, with the run's other screen op
     ...base,
     status: "1",
     select: "--themes esports,cozy-lan --strips --shots pulse-esports-1920x1080,pulse-cozy-1920x1080",
-    log: "FAIL pulse-cozy-1920x1080: too small\nFAIL pizza-menu: 502\n",
+    log: fin("FAIL pulse-cozy-1920x1080: too small\nFAIL pizza-menu: 502\n"),
   });
   assert.equal(out.mode, "some");
   assert.deepEqual(out.groups, ["screens", "pizza"]);
@@ -68,7 +70,7 @@ test("a failed screen shot shoots only that shot, with the run's other screen op
 });
 
 test("a failed screen view (no PNG of that name) shoots the view; its PNGs are overwritten", () => {
-  const out = plan({ ...base, status: "1", log: "FAIL claim-strip-esports-1920x1080: no frame\n" });
+  const out = plan({ ...base, status: "1", log: fin("FAIL claim-strip-esports-1920x1080: no frame\n") });
   assert.equal(out.mode, "some");
   assert.deepEqual(out.groups, ["screens"]);
   assert.equal(out.select, "--shots claim-strip-esports-1920x1080");
@@ -77,23 +79,23 @@ test("a failed screen view (no PNG of that name) shoots the view; its PNGs are o
 
 test("a failure named by its group shoots that group whole, with the shard's own choice", () => {
   const select = "--themes esports --shots pulse-esports-1920x1080";
-  const guard = plan({ ...base, status: "1", select, log: "FAIL guard esports: 2 problems\n" });
+  const guard = plan({ ...base, status: "1", select, log: fin("FAIL guard esports: 2 problems\n") });
   // The guard's themes and part, and the pages' --book, are in the shard's choice (#1550).
   assert.deepEqual([guard.mode, guard.groups, guard.select], ["some", ["guard"], select]);
   const screens = plan({
     ...base,
     status: "1",
     select,
-    log: "FAIL screens: page crashed\nFAIL pulse-esports-1920x1080: too small\n",
+    log: fin("FAIL screens: page crashed\nFAIL pulse-esports-1920x1080: too small\n"),
   });
   assert.deepEqual([screens.mode, screens.groups, screens.select], ["some", ["screens"], select]);
 });
 
 test("a failed screen shot of a screens half is shot again alone: --part would cut the named shots too", () => {
   const select = "--strips --book --part 2/2";
-  const out = plan({ ...base, groups: ["screens"], status: "1", select, log: "FAIL pulse-cozy-1920x1080: small\n" });
+  const out = plan({ ...base, groups: ["screens"], status: "1", select, log: fin("FAIL pulse-cozy-1920x1080: small\n") });
   assert.deepEqual([out.mode, out.groups, out.select], ["some", ["screens"], "--strips --book --shots pulse-cozy-1920x1080"]);
-  const guard = plan({ ...base, groups: ["guard"], status: "1", select, log: "FAIL guard esports x: y\n" });
+  const guard = plan({ ...base, groups: ["guard"], status: "1", select, log: fin("FAIL guard esports x: y\n") });
   assert.equal(guard.select, select, "a guard half runs its own half again");
 });
 
@@ -101,10 +103,10 @@ test("a guard line, which the guard and the fit sweep both print, shoots both of
   const groups = ["screens", "guard", "fit"];
   const listed = new Map(groups.map((g) => [g, new Set()]));
   for (const log of ["FAIL guard esports 1920x1080 pulse: 2 problems\n", "FAIL guard: expected to fail until #1\n"]) {
-    const out = plan({ ...base, groups, listed, status: "1", log });
+    const out = plan({ ...base, groups, listed, status: "1", log: fin(log) });
     assert.deepEqual([out.mode, out.groups], ["some", ["guard", "fit"]], log);
   }
-  const fitOnly = plan({ ...base, groups: ["fit"], listed, status: "1", log: "FAIL guard esports x: y\n" });
+  const fitOnly = plan({ ...base, groups: ["fit"], listed, status: "1", log: fin("FAIL guard esports x: y\n") });
   assert.deepEqual([fitOnly.mode, fitOnly.groups], ["some", ["fit"]]);
 });
 
@@ -117,12 +119,42 @@ test("a failure that names no shot, view or group, or an error line, shoots the 
     // Failed with nothing named: the stack, the smoke or the wrapper broke.
     "ok   admin-home.png x\n",
   ]) {
-    const out = plan({ ...base, status: "1", log });
+    const out = plan({ ...base, status: "1", log: fin(log) });
     assert.equal(out.mode, "full", log);
   }
   // A screen view counts only when the run took the screens.
-  const out = plan({ ...base, groups: ["admin"], status: "1", log: "FAIL claim-strip-esports-1920x1080: x\n" });
+  const out = plan({ ...base, groups: ["admin"], status: "1", log: fin("FAIL claim-strip-esports-1920x1080: x\n") });
   assert.equal(out.mode, "full");
+});
+
+test("a pass cut off after its FAIL lines, before its last line, shoots the whole choice again", () => {
+  for (const log of [
+    // the last pass stopped with no line of its own
+    "FAIL admin-people: timeout\n",
+    "ok   x\ndemo-screenshots-front: 1 views in /out/\nFAIL admin-people: timeout\n",
+    // a pass that died: the next pass's last line counts fewer FAIL lines than came before it
+    "FAIL admin-people: timeout\nTypeError: x is undefined\nok   pizza-menu.png x\ndemo-screenshots-front: 1 views in /out/\n",
+    "FAIL admin-people: timeout\nFAIL pizza-menu: 502\ndemo-screenshots: 1 failed\n",
+  ]) {
+    const out = plan({ ...base, status: "1", log });
+    assert.equal(out.mode, "full", log);
+    assert.match(out.why, /cut off/, log);
+  }
+});
+
+test("passes that each ran to their end are planned shot by shot", () => {
+  const log = [
+    "FAIL admin-people: timeout",
+    "demo-screenshots: 1 failed",
+    "ok   x",
+    "demo-screenshots-front: 1 views in /out/",
+    "FAIL pizza-menu: 502",
+    "demo-screenshots-games: 1 failed",
+    // the step's own line for a shot a rerun did not take again comes after every pass
+    "FAIL admin-home: not taken again on the rerun",
+  ].join("\n");
+  const out = plan({ ...base, status: "1", log });
+  assert.deepEqual([out.mode, out.groups, out.pngs], ["some", ["admin", "pizza"], ["admin-people", "pizza-menu", "admin-home"]]);
 });
 
 test("the CLI reads the record the step left, lists the shots with the wrapper's dry run and prints the plan", () => {
@@ -149,7 +181,7 @@ esac
     assert.match(run(["--groups", "admin,screens"]), /^mode=full$/m);
     execFileSync("mkdir", ["-p", shots]);
     writeFileSync(join(shots, "shots-run.status"), "1\n");
-    writeFileSync(join(shots, "shots-run.log"), "FAIL admin-people: timeout\nFAIL pulse-cozy-1920x1080: small\n");
+    writeFileSync(join(shots, "shots-run.log"), "FAIL admin-people: timeout\nFAIL pulse-cozy-1920x1080: small\ndemo-screenshots: 2 failed\n");
     const summary = join(dir, "summary.md");
     const out = run(["--groups", "admin,screens", "--select=--themes cozy-lan --part 1/2", "--summary", summary]);
     assert.match(out, /^mode=some$/m);
@@ -236,6 +268,34 @@ test("the screenshots step shoots its shard's groups with the shard's choice, on
       Object.assign(env, { RERUN_SELECT: "--shots pulse-cozy-1920x1080", RERUN_PNGS: "" });
       execFileSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], { cwd: dir, env, stdio: "pipe" });
       assert.equal(readFileSync(join(dir, "args"), "utf8").trim(), want, `${event} ${mode}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+test("a rerun's base whose step tag changed since the attempt before shoots the whole choice again", () => {
+  const script = stepScript("What the rerun shoots again");
+  for (const [side, before, want] of [
+    ["base", "step-3", "full"],
+    ["base", "step-4", "some"],
+    ["head", null, "some"],
+  ]) {
+    const dir = mkdtempSync(join(tmpdir(), "lanstage-weekly-tag-"));
+    try {
+      const bin = join(dir, "bin");
+      mkdirSync(bin);
+      mkdirSync(join(dir, "screenshots"));
+      if (before) writeFileSync(join(dir, "screenshots", "base-tag.txt"), `${before}\n`);
+      // `git show` hands over a planner that plans a partial rerun
+      writeFileSync(join(bin, "git"), `#!/usr/bin/env bash\necho 'console.log("mode=some")'\n`);
+      chmodSync(join(bin, "git"), 0o755);
+      const output = join(dir, "output");
+      const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: dir, GITHUB_OUTPUT: output };
+      Object.assign(env, { GITHUB_STEP_SUMMARY: join(dir, "summary"), GITHUB_SHA: "x", SIDE: side, TAG: "step-4" });
+      Object.assign(env, { SHARD_GROUPS: "admin", SHARD_SELECT: "" });
+      execFileSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], { cwd: dir, env, stdio: "pipe" });
+      assert.match(readFileSync(output, "utf8"), new RegExp(`^mode=${want}$`, "m"), `${side} ${before}`);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

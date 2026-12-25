@@ -65,7 +65,8 @@ S=$STUB; echo "curl $*" >> "$S/log"
 case "$*" in
   */issues*) data=; for a; do case "$a" in @*) data=$(cat "${a#@}") ;; esac; done
     cat > "$S/token.in"; printf '%s\n' "$data" >> "$S/issues" ;;
-  *) [ ! -e "$S/bad_$(cat "$S/live_hello")" ] || exit 22
+  *) [ ! -e "$S/health_kill" ] || { rm "$S/health_kill"; kill -TERM "$PPID"; exit 22; }
+     [ ! -e "$S/bad_$(cat "$S/live_hello")" ] || exit 22
      for a; do case "$a" in */api/*/health) m=${a%/health}; m=${m##*/}; [ ! -e "$S/down_$m" ] || exit 22 ;; esac; done
      echo '{"status":"ok"}' ;;
 esac
@@ -140,6 +141,8 @@ has "a failed deploy says it rolled back" "rolled back"
 issues "a failed deploy opens one issue" 1
 if grep -q '2222222' "$st/issues" && grep -q '"labels":\["module:deploy"\]' "$st/issues"; then pass "the issue names the commit and has the module:deploy label"; else bad "the issue names the commit and has the module:deploy label" "$(cat "$st/issues")"; fi
 if grep -q '## Goal.*## Acceptance criteria.*## Files likely involved.*## Out of scope' "$st/issues"; then pass "the issue has the standard body"; else bad "the issue has the standard body" "$(cat "$st/issues")"; fi
+if grep -q 'docker compose -f deploy/compose.yml logs' "$st/issues" && ! grep -q 'dc logs' "$st/issues"
+then pass "the issue names the compose logs command as the host has it"; else bad "the issue names the compose logs command as the host has it" "$(cat "$st/issues")"; fi
 logged "the issue goes to the repo's GitHub API" "curl .*api.github.com/repos/Example-Org/Example-Repo/issues"
 if grep -q test-token "$st/token.in" && ! grep -q test-token "$st/log"; then pass "the token goes to curl on stdin, not on its command line"; else bad "the token goes to curl on stdin, not on its command line" "$(cat "$st/log")"; fi
 notlogged "a failed deploy keeps the previous images" "image rm"

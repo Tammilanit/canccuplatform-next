@@ -58,8 +58,14 @@ esac
 
 test("a listing that fails at first is tried again", () => {
   const out = rerunStep(2, []);
-  // an empty list waits for a run to appear, so every try is used
-  assert.equal(out.calls, 30);
+  assert.equal(out.calls, 3);
+  assert.equal(out.status, 0);
+  assert.match(out.stdout, /No review-gate run for aaaaaaa yet/);
+});
+
+test("an empty list is not busy: no run yet is said at once, not after every try (#1588)", () => {
+  const out = rerunStep(0, []);
+  assert.equal(out.calls, 1);
   assert.equal(out.status, 0);
   assert.match(out.stdout, /No review-gate run for aaaaaaa yet/);
 });

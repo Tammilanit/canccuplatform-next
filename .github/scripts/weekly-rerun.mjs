@@ -5,7 +5,8 @@
 // code, written only when the step ran to its end); a rerun downloads that artifact, shoots only
 // what failed and keeps the rest. Anything it cannot place shoots the whole choice again, as a
 // first attempt does: a missing or unfinished record, an `error:` line (a seed, the wrapper), a
-// failure with no FAIL line, or a FAIL line that names no shot, screen view or group.
+// failure with no FAIL line, a pass cut off before its last line, or a FAIL line that names no
+// shot, screen view or group.
 // It knows the shots only through the checked-out wrapper's dry run, so the base leg runs it at the
 // step tag with the tag's own scripts (copied from this commit; it imports only Node).
 // Usage: node weekly-rerun.mjs --dir DIR --groups LIST [--select=FLAGS] [--wrapper PATH]
@@ -28,6 +29,29 @@ export const failures = (log) => [
   ...new Set([...log.matchAll(/^FAIL (.+?)(?::(?: |$)|$)/gm)].map(([, name]) => name.trim())),
 ];
 
+/**
+ * Whether every pass in a log that printed a FAIL line ran to its end (#1588). Each pass ends with
+ * its own `demo-screenshots[-x]: N failed` (or `N views in`) line, which counts the FAIL lines
+ * since the pass before; a pass cut off before it leaves FAIL lines that no such line counts, and
+ * the shots it never got to would be left out of a partial rerun. The step's own line for a shot a
+ * rerun did not take again comes after every pass and belongs to none.
+ */
+export function passesFinished(log) {
+  let open = 0;
+  for (const line of log.split("\n")) {
+    if (line.startsWith("FAIL ")) {
+      if (!line.endsWith(": not taken again on the rerun")) open++;
+      continue;
+    }
+    const end = /^demo-screenshots(?:-[\w-]+)?: (\d+) (failed|views in )/.exec(line);
+    if (end) {
+      if (open !== (end[2] === "failed" ? Number(end[1]) : 0)) return false;
+      open = 0;
+    }
+  }
+  return open === 0;
+}
+
 const words = (select) => select.split(/\s+/).filter(Boolean);
 // Named shots are taken whole: `--part` would cut them as it cuts a screens half (#1550).
 const withoutShots = (select) => select.replace(/(^|\s)--(shots|part) \S+/g, "").trim();
@@ -44,6 +68,7 @@ export function plan({ status, log, groups, select = "", listed, isView }) {
   if (/^error:/m.test(log)) return full("the attempt before failed outside its shots (an error: line)");
   const names = failures(log);
   if (names.length === 0) return full("the attempt before failed with no FAIL line");
+  if (!passesFinished(log)) return full("a pass of the attempt before was cut off after its FAIL lines");
   const whole = new Set();
   const screens = [];
   const pngs = [];
