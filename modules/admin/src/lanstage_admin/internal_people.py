@@ -43,15 +43,17 @@ def people_route(users: Users) -> Route:
     return Route("/internal/admin/people/with-role", with_role, methods=["GET"])
 
 
-def user_route(user_by_id: UserById) -> Route:
+def user_route(user_by_id: UserById, look_of: Callable[[str], Awaitable[str | None]]) -> Route:
     async def user(request: Request) -> Response:
         if request.state.service != "tenants":
             raise ServiceForbidden(f"module {request.state.service} may not read users")
         found = await user_by_id(request.path_params["user_id"])
         if found is None:
             raise KitError("no such user", status=404, code="not_found")
+        # The person's look (#1600) goes with them to the tenants module's UserInternal.
+        look = await look_of(found.id)
         return JSONResponse(
-            {"id": found.id, "name": found.name, "discord_user_id": found.discord_id}
+            {"id": found.id, "name": found.name, "discord_user_id": found.discord_id, "look": look}
         )
 
     return Route("/internal/admin/users/{user_id}", user, methods=["GET"])
@@ -61,4 +63,4 @@ def internal_routes(auth: Auth, resolver: TenantResolver) -> list[Route]:
     """Admin's internal paths about people: the role holders, a user, and the acting tokens when
     this stack mints them."""
     acting = [] if auth.acting is None else acting_routes(auth.acting, resolver)
-    return [people_route(auth.users), user_route(auth.user), *acting]
+    return [people_route(auth.users), user_route(auth.user, auth.looks.get), *acting]

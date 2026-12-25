@@ -35,11 +35,16 @@ DISCORD_ID = re.compile(r"[0-9]{1,20}")
 DEFAULT_PRIVACY = {"memories_opt_in": False}
 
 
+# The organiser pages' looks (#1600, contracts/tenants.md): admin keeps each person's with them.
+LOOKS = ("device", "dark", "light", "contrast")
+
+
 @dataclass(frozen=True)
 class AdminUser:
     id: str
     name: str
     discord_user_id: str
+    look: str | None = None
 
 
 class UserSource(Protocol):
@@ -73,8 +78,12 @@ class AdminUsers:
             ) from exc
         if not isinstance(body, dict):
             raise httpx.DecodingError("admin's user answer is not a user", request=response.request)
+        look = body.get("look")
         found = AdminUser(
-            str(body.get("id", "")), str(body.get("name", "")), str(body.get("discord_user_id", ""))
+            str(body.get("id", "")),
+            str(body.get("name", "")),
+            str(body.get("discord_user_id", "")),
+            look if look in LOOKS else None,
         )
         # A bind trusts this id, so an answer that is not one is an error, never a user.
         if found.id != user_id or DISCORD_ID.fullmatch(found.discord_user_id) is None:
@@ -99,6 +108,7 @@ async def user_internal(request: Request) -> Response:
             "name": found.name,
             "discord_user_id": found.discord_user_id,
             "privacy": DEFAULT_PRIVACY,
+            "look": found.look,
         }
     )
 

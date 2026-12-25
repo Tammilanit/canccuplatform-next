@@ -19,7 +19,10 @@ async def test_the_tenants_module_reads_a_users_name_and_discord_id(
     aino = (await ids(world))["Aino"]
     r = await world.internal.get(f"/internal/admin/users/{aino}", headers=signed("tenants"))
     assert r.status_code == 200
-    assert r.json() == {"id": aino, "name": "Aino", "discord_user_id": "2002"}
+    assert r.json() == {"id": aino, "name": "Aino", "discord_user_id": "2002", "look": None}
+    await world.auth.looks.set(aino, "light")
+    r = await world.internal.get(f"/internal/admin/users/{aino}", headers=signed("tenants"))
+    assert r.json()["look"] == "light"
 
 
 async def test_an_unknown_or_malformed_user_is_404(world: World) -> None:
