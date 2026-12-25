@@ -1,7 +1,8 @@
 // Where the demo fixture's run of show sits (#400): a day around now with one item running and one
 // delayed, on the event's date whatever the hour the run starts, and two items the next day, so the
 // day view's switch has two days. The day view sorts an item by the date of its start in the
-// event's zone, which for the demo event is Europe/Helsinki (#891), so the day is placed in it.
+// event's zone (#891), so the day is placed in it. On the CI stack that zone is one where the stack
+// starts at 14:xx (deploy/compose.ci.yml, #1577), so the squeeze below is for other stacks.
 
 const MIN = 60_000;
 const DAY = 24 * 60;

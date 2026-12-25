@@ -59,6 +59,16 @@ def test_reads_the_one_file_packages_ui_holds() -> None:
     assert ui_hub.hub_spec() == own
 
 
+def test_finds_the_file_from_a_copy_one_level_deeper(tmp_path: Path) -> None:
+    # mutmut runs the tests on a copy of the kit in packages/kit-py/mutants/.
+    want = tmp_path / "packages/ui/src/hub-bar.json"
+    want.parent.mkdir(parents=True)
+    want.write_text("{}", encoding="utf-8")
+    for kit in ("packages/kit-py", "packages/kit-py/mutants"):
+        here = tmp_path / kit / "src/lanstage_kit/ui_hub.py"
+        assert ui_hub.repo_file(here) == want
+
+
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_draws_each_case_as_packages_ui_does(case: dict[str, Any]) -> None:
     o = case["options"]
