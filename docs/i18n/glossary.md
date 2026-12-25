@@ -59,7 +59,22 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | sign-up | ilmoittautuminen | |
 | play | pelaa | the tab |
 | game | peli | "Kuuma peli" |
+| session (of the tournament) | kisa | "Omat kisat", "Liity kisaan" |
+| sign up, Ask to join, I can't make it | ilmoittaudu, Pyydä mukaan, En pääse | |
+| Remind me | Muistuta | |
+| champion, awards | mestari, palkinnot | |
+| game master | pelinjohtaja | |
+| score screen | tulosruutu | the screenshot a player sends |
+| Share a moment | Jaa hetki | a clip, photo or link: video, kuva, linkki |
+| season points, the cut | kauden pisteet, raja | |
+| Solo, Teams of N | Yksin, N hengen joukkueet | |
+| How to play | Pelin ohjeet | |
 | hot now | nyt kuumaa | the hot game's tag |
+| Games (the page), Main games, Most played here | Pelit, Pääpelit, Eniten pelattu täällä | |
+| playing now, players today | pelaa nyt, pelaajat tänään | |
+| store page, wiki page | kauppasivu, wikisivu | "Avaa Steam-kaupassa" |
+| Notes from the crew | Crew'n muistiinpanot | |
+| the event's LAN | tapahtuman lähiverkko | |
 
 ## Buttons and states
 
@@ -76,6 +91,8 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | Draft | Luonnos |
 | Live | Käynnissä |
 | Archived | Arkistoitu |
+| Search, Clear the search | Hae, Tyhjennä haku |
+| Done | Valmis |
 
 ## Times and numbers
 
