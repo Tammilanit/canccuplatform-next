@@ -41,7 +41,11 @@ type P = {
 };
 
 async function screenOf(c: SqlClient, id: string): Promise<ScreenRow> {
-  const { rows } = await c.query(`SELECT * FROM tournament_screens WHERE id = $1`, [id]);
+  // A `failed` screen has no file and was never sent (file-drops.ts): as gone as a deleted one.
+  const { rows } = await c.query(
+    `SELECT * FROM tournament_screens WHERE id = $1 AND state <> 'failed'`,
+    [id],
+  );
   const s = rows[0] as unknown as ScreenRow | undefined;
   if (s === undefined) throw notFound("score screen");
   return s;

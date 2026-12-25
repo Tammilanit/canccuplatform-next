@@ -9,11 +9,13 @@ import { KitError } from "@lanstage/kit";
 import { html } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import type { Decisions } from "../scoring-sheet.js";
+import { tellNotSent } from "../screen-register.js";
 import { back, crewCtx, crewPage, formText, isLead, must, PREFIX, sending, viaApi } from "./kit.js";
 import type { ApiAnswer } from "./kit.js";
 import { singleMatchId } from "../views.js";
 import { matchResults, publishedBody } from "./scoring-published.js";
 import type { ResultJson, VersionJson } from "./scoring-published.js";
+import { notSentNotice } from "./scoring-parts.js";
 import { scoringBody } from "./scoring-views.js";
 import type { FullSheet } from "./scoring-views.js";
 
@@ -151,6 +153,8 @@ export function scoringPages(app: FastifyInstance, deps: AppDeps): void {
       decisions: Decisions;
       match: { runner?: unknown };
     };
+    // After the API's GET, which took the viewer's own screens again first.
+    const notice = notSentNotice(await tellNotSent(deps, c.session.userId), c.zone);
     const sides = sheet.match.sides.map((s) => s.name);
     const title =
       sides.length === 2 ? `Score · ${sides.join(" vs ")}` : `Score · ${sheet.session.name}`;
@@ -180,12 +184,17 @@ export function scoringPages(app: FastifyInstance, deps: AppDeps): void {
         wide: true,
         crumb,
         description,
-        body: publishedBody(page(request), bracketRuns ? matchResults(sheet) : results, versions, {
-          lead: isLead(c),
-          sessionName: sheet.session.name,
-          correcting: (request.query as { correct?: string }).correct === "1",
-          bracketRuns,
-        }),
+        body: html`${notice}${publishedBody(
+          page(request),
+          bracketRuns ? matchResults(sheet) : results,
+          versions,
+          {
+            lead: isLead(c),
+            sessionName: sheet.session.name,
+            correcting: (request.query as { correct?: string }).correct === "1",
+            bracketRuns,
+          },
+        )}`,
       });
     }
     return crewPage(request, reply, deps, c, {
@@ -200,7 +209,7 @@ export function scoringPages(app: FastifyInstance, deps: AppDeps): void {
               ><b>${String(sheet.open)}</b> ${sheet.open === 1 ? "row needs" : "rows need"} you
               before Score ready</span
             >`,
-      body: scoringBody(page(request), sheet, c.zone),
+      body: html`${notice}${scoringBody(page(request), sheet, c.zone)}`,
     });
   });
 
