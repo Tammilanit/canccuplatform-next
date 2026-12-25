@@ -174,7 +174,9 @@ export const TROUBLE = [
     { ...AS_SUPERADMIN, ready: notifyIncident },
   ],
   ["pvb-plan-stack-health-390", "/admin/stack", PHONE, { ...AS_SUPERADMIN, touch: true }],
-  ["pvb-plan-stack-health-b-1280", "/admin/stack/alerts", DESK, AS_SUPERADMIN],
+  // The dialog's backdrop is fixed to the window: shot as tall as the page, it covers all of it
+  // (a full-page capture leaves it where the first window ended, #1591).
+  ["pvb-plan-stack-health-b-1280", "/admin/stack/alerts", DESK, { ...AS_SUPERADMIN, tall: true }],
   ["pvb-plan-stack-health-b-390", "/admin/stack/alerts", PHONE, { ...AS_SUPERADMIN, touch: true }],
   // Fixes (#1304, sheets 06 and 07): the restart dialog over Stack health, a part's last lines
   // (read through the ops sidecar from the CI stack's own containers, frame 07 B) and the Fixes
