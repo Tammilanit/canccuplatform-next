@@ -25,6 +25,7 @@ describe("the hub QR", () => {
     expect(view).toMatchObject({
       url: "https://demo.example/?zone=hall-b",
       label: "What's on now",
+      hub: true,
       empty: false,
     });
     expect(view.image_url).toMatch(/^data:image\/svg\+xml;base64,/);
@@ -35,8 +36,8 @@ describe("the hub QR", () => {
   });
 
   it("leaves every other QR as its path says", () => {
-    expect(viewOf("qr", { url: "/games/", label: "Games" }, facts("hall-b")).url).toBe(
-      "https://demo.example/games/",
-    );
+    const view = viewOf("qr", { url: "/games/", label: "Games" }, facts("hall-b"));
+    expect(view.url).toBe("https://demo.example/games/");
+    expect(view.hub).toBeUndefined();
   });
 });

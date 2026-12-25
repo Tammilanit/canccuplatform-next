@@ -12,15 +12,17 @@ export const at = (column: number, row: number, columns: number, rows: number): 
 });
 export const w = (...types: string[]): WidgetEntry[] => types.map((widget) => ({ widget }));
 
-/** The hub QR's mark: a `qr` entry with this path is the hub's code (parts.ts, isHubQr). */
+/** The hub QR's mark: a `qr` entry with this path is the hub's code (parts.ts). */
 export const HUB_QR_PATH = "/notify/";
 /**
  * What the hub QR opens and says (#1557, D5 A, L11 B): Now at the screen's own place, as
- * "What's on now", whatever an older zone stored as its label.
+ * "What's on now", whatever an older zone stored as its label. `hub` marks it for the player
+ * (isHubQr in player/src/turns.ts), which no longer can tell it by its url.
  */
 export const hubTarget = (origin: string, zoneKey: string | undefined) => ({
   url: `${origin}/${zoneKey ? `?zone=${encodeURIComponent(zoneKey)}` : ""}`,
   label: "What's on now",
+  hub: true,
 });
 
 // The hub QR is a widget of its own, so it stays on the venue rail when the venue has nothing to
