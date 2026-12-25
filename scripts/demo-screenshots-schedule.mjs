@@ -7,8 +7,8 @@
 // drawings' theme. Now opens on the main hall, as its screens' code leads there, with the crew's
 // message, an open order and a hot game seeded beside it (demo-screenshots-now-seed.mjs). The first visit of a guest is weighed too, of each page: at most 150 KB over
 // the wire, and the second at most 20 KB (O1). The app on the phone (#1559, drawings ios-390 and
-// more-390): Add a shortcut with the iPhone's steps, More's sheet with Add a shortcut, and Privacy's
-// part for this browser.
+// more-390; its words #1582): Add a shortcut, with the iPhone's steps too, More's sheet with Add a
+// shortcut, the offer on Now (on a PC: to your desktop), and Privacy's part for this browser.
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { seedNow } from "./demo-screenshots-now-seed.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
@@ -35,10 +35,14 @@ const LISTED = [
   // the session's pizza; then the crew's message, the order, the hot game and the big screen.
   ["now-phone", NOW, PHONE, SESSION, ['data-box="now"', "+15 min", 'data-box="for-you"', "Your pizza", ...SEEDED]], // prettier-ignore
   ["now-guest-phone", NOW, PHONE, null, ['data-box="next"', "Dinner", ...SEEDED]],
-  ["now-more-phone", NOW, PHONE, SESSION, ["lanstage-hubmore__state", "Crew only", "Order open", 'data-hub="app"']],
+  ["now-more-phone", NOW, PHONE, SESSION, ["lanstage-hubmore__state", "Crew only", "Order open", 'data-hub="app"', "Add a shortcut"]],
+  // The offer of the shortcut (#1559, #1582), shown as app.js shows it where the browser can
+  // install, which the shots' headless browser never says: its desk twin is the offer on a PC.
+  ["now-offer-phone", NOW, PHONE, null, ["Add Demo Event to your home screen", "Add Demo Event to your desktop"]],
   // The app on the phone (#1559): the steps an iPhone that asks for alerts gets (ios-390), asked
   // for by name, as the shot's browser is no iPhone; and Privacy's part for this browser.
   ["app-phone", "/notify/app?for=alerts&on=iphone", PHONE, null, ["Alerts on an iPhone", "Tap Turn on alerts"]],
+  ["app-shortcut-phone", "/notify/app", PHONE, null, ["Add a shortcut", "This is a web page, not an app from a store."]],
   ["privacy-phone", "/notify/privacy", PHONE, null, ["What this browser has given us"]],
 ];
 /** The pages a guest's first visit is weighed on. */
@@ -248,6 +252,13 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
               if (name.startsWith("now") && name.includes("-more")) {
                 await page.click('.lanstage-hubbar [data-hub="more"]');
                 await page.waitForSelector(".lanstage-hubmore:popover-open");
+              }
+              // In the alerts card's place, which it never shows beside (app.js).
+              if (name.startsWith("now") && name.includes("-offer")) {
+                await page.evaluate(() => {
+                  for (const card of document.querySelectorAll("[data-alerts]")) card.hidden = true;
+                  document.querySelector("[data-app-offer]").hidden = false;
+                });
               }
               const html = await page.content();
               for (const w of words) if (!html.includes(w)) throw new Error(`${name} does not show ${w}`);
