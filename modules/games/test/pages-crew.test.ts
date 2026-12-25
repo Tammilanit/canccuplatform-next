@@ -92,6 +92,16 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
       expect(r.body).toContain("games-hub");
     });
 
+    it("answers an unknown address with the not-found page, never raw JSON (#1590)", async () => {
+      for (const path of ["/crew/nope", "/crew/games/x/y/z"]) {
+        const r = await open(w, "admin", path);
+        expect(r.statusCode, path).toBe(404);
+        expect(r.headers["content-type"], path).toMatch(/^text\/html/);
+        expect(text(r), path).toContain("Not found");
+        expect(r.body, path).toContain('href="/games/crew"');
+      }
+    });
+
     it("answers Not found where Games are off", async () => {
       const r = await open(w, "admin", "/crew", "off.test");
       expect(r.statusCode).toBe(404);
