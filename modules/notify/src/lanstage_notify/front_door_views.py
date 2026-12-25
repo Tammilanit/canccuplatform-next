@@ -9,6 +9,8 @@ from typing import Any
 
 from lanstage_kit import ui
 
+from .language import say
+
 SECONDARY = "lanstage-button lanstage-button--secondary lanstage-button--lg lanstage-button--block"
 PRIMARY = "lanstage-button lanstage-button--primary lanstage-button--lg lanstage-button--block"
 
@@ -21,58 +23,45 @@ def _state(ico: str, title: str, text: str) -> str:
 
 
 def ended() -> str:
-    text = "Thanks for coming. Its pages stay open to read. Its alerts have stopped."
-    return _state("archive", "The event has ended", text)
+    return _state("archive", say("door.ended"), say("door.ended_text"))
 
 
 def not_open() -> str:
     return _state(
         "clock",
-        "Not open yet",
-        "The organisers are still preparing this event. Its page opens when they publish it.",
+        say("door.not_open"),
+        say("door.not_open_text"),
     )
 
 
 def draft_notice() -> str:
-    return ui.notice("info", "Draft", "Only the organisers see this event until it opens.")
+    return ui.notice("info", say("door.draft"), say("door.draft_text"))
 
 
 def closed(mode: str) -> str:
     """The info-page mode keeps this guest out (contracts/tenants.md, Info-page mode)."""
     if mode == "venue_only":
-        return _state(
-            "pin",
-            "Open at the venue",
-            "This event's page opens on the venue's Wi-Fi. Join it there, then open this page"
-            " again. Alerts you turned on here still arrive.",
-        )
-    return _state(
-        "lock",
-        "For members",
-        "This event's page is open to its members only. Alerts you turned on here are paused"
-        " until it opens again.",
-    )
+        return _state("pin", say("door.venue_only"), say("door.venue_only_text"))
+    return _state("lock", say("door.members"), say("door.members_text"))
 
 
 def no_event() -> str:
-    return _state(
-        "compass", "No event here", "There's no event at this address. Check the link you got."
-    )
+    return _state("compass", say("door.no_event"), say("door.no_event_text"))
 
 
 def failed() -> str:
-    again = f'<a class="{PRIMARY}" href="/">{ui.icon("refresh")}Try again</a>'
-    return _state("alert", "Couldn't load the event", "Try again in a moment.") + again
+    again = f'<a class="{PRIMARY}" href="/">{ui.icon("refresh")}{ui.esc(say("door.again"))}</a>'
+    return _state("alert", say("door.failed"), say("door.failed_text")) + again
 
 
 def urgent(items: list[dict[str, Any]]) -> str:
     """An urgent announcement's banner, full width above everything, until the crew lifts it."""
     rows = [
         '<section class="lanstage-front-door__urgent" role="alert">'
-        f'<p class="lanstage-overline">{ui.icon("alert")}Urgent</p>'
+        f'<p class="lanstage-overline">{ui.icon("alert")}{ui.esc(say("door.urgent"))}</p>'
         f"<h2>{ui.esc(a.get('title'))}</h2>"
         + (f"<p>{ui.esc(a.get('body'))}</p>" if a.get("body") else "")
-        + "<p><small>Stays here until the crew lifts it</small></p></section>"
+        + f"<p><small>{ui.esc(say('door.urgent_stays'))}</small></p></section>"
         for a in items
         if a.get("level") == "urgent"
     ]
@@ -81,9 +70,9 @@ def urgent(items: list[dict[str, Any]]) -> str:
 
 def crew(signed_in: bool) -> str:
     """The organisers' way in: admin sends a signed-out browser on to its sign-in."""
-    label = "Open admin" if signed_in else "Sign in"
+    label = ui.esc(say("door.open_admin" if signed_in else "door.sign_in"))
     return (
-        '<div class="lanstage-front-door__crew"><p class="lanstage-overline">Crew &amp; organisers'
-        "</p>"
+        '<div class="lanstage-front-door__crew"><p class="lanstage-overline">'
+        f"{ui.esc(say('door.crew'))}</p>"
         f'<a class="{SECONDARY}" href="/admin/">{ui.icon("lock")}{label}</a></div>'
     )

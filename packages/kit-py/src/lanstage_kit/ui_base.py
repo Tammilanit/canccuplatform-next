@@ -9,6 +9,7 @@ import html
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Literal, Protocol
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -129,15 +130,20 @@ def day_label(value: str | datetime, time_zone: str, lang: str = "en") -> str:
 
 
 DASH = "\u2013"  # en dash, between the days of a range
+KIT_TEXTS = i18n.Catalog.load(Path(__file__).resolve().parent / "i18n")
+"""The kit's own words on visitors' pages (the poster's badge, the Privacy tag), #1601."""
 
 
-def date_range(event: EventInfo) -> str:
-    """The event's days: "Sat 14 \u2013 Sun 15 Mar", or "" without dates."""
+def date_range(event: EventInfo, lang: str = "en") -> str:
+    """The event's days: "Sat 14 \u2013 Sun 15 Mar" ("la 14.3. \u2013 su 15.3."), or ""."""
     if not event.starts_at:
         return ""
     if not event.ends_at:
-        return day_label(event.starts_at, event.time_zone)
+        return day_label(event.starts_at, event.time_zone, lang)
     a, b = local_time(event.starts_at, event.time_zone), local_time(event.ends_at, event.time_zone)
+    if lang == "fi":
+        days = [i18n.day(a, event.time_zone, lang), i18n.day(b, event.time_zone, lang)]
+        return days[0] if a.date() == b.date() else f" {DASH} ".join(days)
     if a.date() == b.date():
         return f"{a:%a} {a.day} {a:%b}"
     if (a.year, a.month) == (b.year, b.month):
@@ -166,17 +172,19 @@ def event_clock(event: EventInfo, now: datetime | None = None) -> str:
     )
 
 
-def state_badge(event: EventInfo, now: datetime | None = None) -> str:
+def state_badge(event: EventInfo, now: datetime | None = None, lang: str = "en") -> str:
     """Live, Starts <day>, Archived or Draft, as a badge."""
     now = now or datetime.now().astimezone()
+    say = KIT_TEXTS.words(lang)
     if event.status == "archived":
-        return '<span class="lanstage-badge lanstage-badge--plain">Archived</span>'
+        return f'<span class="lanstage-badge lanstage-badge--plain">{say("poster.archived")}</span>'
     if _upcoming(event, now) and event.starts_at:
-        day = f"{local_time(event.starts_at, event.time_zone):%a}"
-        return f'<span class="lanstage-badge lanstage-badge--primary">Starts {day}</span>'
+        day = i18n.day(local_time(event.starts_at, event.time_zone), event.time_zone, lang)
+        starts = esc(say("poster.starts", day=day.split(" ")[0]))
+        return f'<span class="lanstage-badge lanstage-badge--primary">{starts}</span>'
     if event.status == "live":
-        return '<span class="lanstage-badge lanstage-badge--ok">Live</span>'
-    return '<span class="lanstage-badge">Draft</span>'
+        return f'<span class="lanstage-badge lanstage-badge--ok">{say("poster.live")}</span>'
+    return f'<span class="lanstage-badge">{say("poster.draft")}</span>'
 
 
 # Theming's one address for the event's logo, or its initials without one (contracts/theming.md,

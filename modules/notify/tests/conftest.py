@@ -190,6 +190,8 @@ class Env:
     """What `GET /api/tenants/current` adds for an event's poster, by hostname."""
     crew: FakeCrew = field(default_factory=FakeCrew)
     sources: FakeNowSources = field(default_factory=FakeNowSources)
+    event_settings: FakeSettings = field(default_factory=FakeSettings)
+    """Admin's own settings: `speak(env, "ev-a", "fi")` sets the event's language."""
 
     def client(self, host: str = "a.example.test") -> httpx.AsyncClient:
         return httpx.AsyncClient(
@@ -286,6 +288,7 @@ async def env() -> AsyncIterator[Env]:
     store = MemoryStreamStore()
     rights = FakeRights()
     settings = FakeSettings()
+    event_settings = FakeSettings()
     clock = [NOW]
     audit = FakeAudit()
     bus = Bus(store, "notify")
@@ -310,6 +313,7 @@ async def env() -> AsyncIterator[Env]:
         crew=crew,
         now_sources=sources,
         now=lambda: clock[0],
+        event_settings=event_settings,
     )
     # The tests' stack is a dev server's: the test-run cleanup's paths are on (dev_cleanup.py).
     identity = ServiceIdentity("notify", KEY)
@@ -331,8 +335,14 @@ async def env() -> AsyncIterator[Env]:
         events,
         crew,
         sources,
+        event_settings,
     )
     await db.close()
+
+
+def speak(env: Env, tenant: str, language: str) -> None:
+    """The event's language, as admin's own `language` setting holds it."""
+    env.event_settings.values.setdefault(tenant, {})["language"] = language
 
 
 def at(minutes: int) -> str:

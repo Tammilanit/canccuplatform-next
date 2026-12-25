@@ -135,3 +135,21 @@ def test_the_page_says_its_language() -> None:
     assert ui.time_label(SAT, "Europe/Helsinki", "fi") == "20.30"
     assert ui.day_label(SAT, "Europe/Helsinki", "fi") == "la 14.11."
     assert ui.day_label(SAT, "Europe/Helsinki") == "Sat 14 Nov"
+
+
+def test_the_front_door_speaks_the_pages_language() -> None:
+    from lanstage_kit import ui
+
+    event = ui.EventInfo(
+        name="Demo Event",
+        starts_at="2026-11-14T10:00:00Z",
+        ends_at="2026-11-15T14:00:00Z",
+        time_zone="Europe/Helsinki",
+        status="live",
+    )
+    fi = ui.front_page("Tervetuloa", "<p>x</p>", event=event, privacy="/p", lang="fi")
+    assert '<html lang="fi">' in fi
+    assert ">Tietosuoja</a>" in fi
+    assert "la 14.11. \u2013 su 15.11." in fi and ">Käynnissä<" in fi
+    en = ui.front_page("Welcome", "<p>x</p>", event=event, privacy="/p")
+    assert ">Privacy</a>" in en and "Sat 14 \u2013 Sun 15 Nov" in en and ">Live<" in en

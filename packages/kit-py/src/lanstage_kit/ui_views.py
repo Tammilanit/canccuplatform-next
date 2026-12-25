@@ -11,6 +11,7 @@ from typing import Literal
 
 from .errors import KitError
 from .ui_base import (
+    KIT_TEXTS,
     EventInfo,
     Viewer,
     date_range,
@@ -27,7 +28,7 @@ from .ui_base import (
 PLATFORM_NAME = "LANstage"
 
 
-def _event_poster(event: EventInfo, now: datetime | None) -> str:
+def _event_poster(event: EventInfo, now: datetime | None, lang: str = "en") -> str:
     """The event's poster: its logo, name, dates, venue and poster text."""
     name = event.name or ""
     about = (
@@ -44,7 +45,8 @@ def _event_poster(event: EventInfo, now: datetime | None) -> str:
     return (
         f'<div class="lanstage-poster">{logo(event, "lanstage-poster__logo")}'
         f'<div class="lanstage-poster__name{long}">{esc(name)}</div>'
-        f'<p class="lanstage-poster__meta">{esc(date_range(event))}{state_badge(event, now)}</p>'
+        f'<p class="lanstage-poster__meta">{esc(date_range(event, lang))}'
+        f"{state_badge(event, now, lang)}</p>"
         f"{venue}{about}</div>"
     )
 
@@ -79,26 +81,28 @@ def front_page(
     privacy: str | None = None,
     bar: str = "",
     poster: bool = True,
+    lang: str = "en",
 ) -> str:
     """A front door (sign-in, check-in): the event's poster, or the platform's, beside or above
     one card (HTML). `privacy` is where the Privacy tag leads: the safety element of pages that
     take the event's look, which must be the page's last child (packages/ui README, the safety
     elements). `bar` is the hub's menu (lanstage_kit.ui_hub), drawn above the page (HTML); a page
     with it draws no tag, as Privacy is under its More. `poster=False` leaves the poster out, for
-    a page whose menu already names the event: the card comes first."""
+    a page whose menu already names the event: the card comes first. `lang`: the page's language."""
     centre = " lanstage-front__card--center" if centred else ""
     front_card = f'<div class="lanstage-front__card{centre}">{card}</div>'
     tagged = bool(privacy) and not bar
     shown, cls = "", "lanstage-front lanstage-front--bare"
     if poster:
-        shown = _event_poster(event, now) if event else _platform_poster(surface)
+        shown = _event_poster(event, now, lang) if event else _platform_poster(surface)
         cls = "lanstage-front"
     if tagged:
         # The page keeps a free row at its foot, so the tag never covers the card.
         cls += " lanstage-front--privacy"
-    tag = f'<a class="lanstage-privacy-link" href="{esc(privacy)}">Privacy</a>' if tagged else ""
+    word = KIT_TEXTS.words(lang)("front.privacy")
+    tag = f'<a class="lanstage-privacy-link" href="{esc(privacy)}">{word}</a>' if tagged else ""
     body = f'{bar}<div class="{cls}">{shown}{front_card}</div>{tag}'
-    return document(title, body, event=event, css=css, surface=surface)
+    return document(title, body, event=event, css=css, surface=surface, lang=lang)
 
 
 _TITLES = {

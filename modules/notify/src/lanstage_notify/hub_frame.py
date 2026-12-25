@@ -17,6 +17,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from .access import session_of, tenant_of
+from .language import lang
 
 GZIP_FROM = 1400  # bytes: below one packet, compressing saves nothing on the wire (O1)
 
@@ -47,8 +48,9 @@ def hub_bar(
     event: ui.EventInfo | None,
     states: dict[str, str] | None = None,
 ) -> str:
-    """The menu for this page: `current` its entry, `back` its path as the browser has it, where
-    Sign in comes back to; `states` Now's words beside More's entries."""
+    """The menu for this page, in its language (language.speak): `current` its entry, `back` its
+    path as the browser has it, where Sign in comes back to; `states` Now's words beside More's
+    entries."""
     return ui.hub_bar(
         event_name=event.name if event is not None else None,
         current=current,
@@ -56,6 +58,8 @@ def hub_bar(
         viewer=session,
         sign_in=f"{SIGN_IN}?next={quote(back, safe='')}",
         spec=ui.hub_spec(HUB_BAR),
+        texts=ui.hub_texts(HUB_BAR),
+        lang=lang(),
         states=states,
     )
 
