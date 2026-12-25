@@ -114,7 +114,10 @@
       flex: none;
     }
 
+    /* Blocks, so each cut line ends in "…" (a body is a flex box elsewhere); the title whole up
+       to half the line, the body after it in what is left. */
     > .lanstage-widget__level > :is(.lanstage-widget__title, .lanstage-widget__body) {
+      display: block;
       flex: 0 1 auto;
       min-width: 0;
       margin: 0;
@@ -124,6 +127,11 @@
       overflow-clip-margin: 0.13em;
       text-overflow: ellipsis;
       font-size: var(--lanstage-type-band) !important;
+    }
+
+    > .lanstage-widget__level > .lanstage-widget__title {
+      flex-shrink: 0;
+      max-width: 50%;
     }
 
     > .lanstage-widget__level > .lanstage-widget__body {

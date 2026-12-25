@@ -61,6 +61,11 @@ async function strip(css: string) {
                 middle: (p.top + p.bottom) / 2,
                 inBand: p.top >= r.top - 1 && p.bottom <= r.bottom + 1 && p.right <= r.right + 1,
                 left: p.left,
+                whole: el.scrollWidth <= el.clientWidth + 1,
+                // A cut line ends in "…" only as a block's own line, never a flex box's text.
+                ellipsis:
+                  getComputedStyle(el).textOverflow === "ellipsis" &&
+                  getComputedStyle(el).display !== "flex",
               };
         };
         return { kicker: part("kicker"), title: part("title"), body: part("body") };
@@ -90,6 +95,9 @@ describe.skipIf(browser === undefined)("an Info in the Hero layout's one-row rai
       expect(Math.max(...middles) - Math.min(...middles), "their middles apart, px").toBeLessThan(6); // prettier-ignore
       expect(kicker?.left ?? 0).toBeLessThan(title?.left ?? 0);
       expect(title?.left ?? 0).toBeLessThan(body?.left ?? 0);
+      expect(title?.whole, "the title whole").toBe(true);
+      if (body?.whole === false) expect(body.ellipsis, "the cut body ends in …").toBe(true);
+      expect(body?.whole, "the long body cut where the line runs out").toBe(false);
       expect(problems, "the band's text, as the screen shots judge it").toEqual([]);
     });
 });
