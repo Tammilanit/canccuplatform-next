@@ -21,9 +21,12 @@ import { championsView } from "./champions-view.js";
 import { correctionsNote } from "./corrections-view.js";
 import type { Champions } from "./champions-view.js";
 import { chosen } from "./crew.js";
-import { PREFIX, asPerson, back, hubPage, must, sending, viaApi } from "./kit.js";
+import { PREFIX, asPerson, back, must, sending, viaApi } from "./kit.js";
+import { hubPage } from "./hub-page.js";
+import { refusalIn, wordsFor } from "./messages.js";
+import type { MessageKey, Translate } from "./messages.js";
 import { scoringNow } from "./footage.js";
-import { footageAsk } from "./footage-views.js";
+import { footageAsk } from "./share-views.js";
 import { days } from "./my-sessions-view.js";
 import { playingMatch } from "./sample-shot.js";
 import { sendImage } from "./scoring.js";
@@ -32,21 +35,24 @@ import type { Mine } from "./my-sessions-view.js";
 
 type P = { Params: { session: string }; Querystring: { t?: string } };
 
-const signIn = html`<a
-  class="lanstage-button lanstage-button--primary"
-  href="${SIGN_IN}?next=${encodeURIComponent(PREFIX)}"
-  >Sign in with Discord to play</a
->`;
+const signIn = (t: Translate) =>
+  html`<a
+    class="lanstage-button lanstage-button--primary"
+    href="${SIGN_IN}?next=${encodeURIComponent(PREFIX)}"
+    >${t("hub.sign_in_to_play")}</a
+  >`;
 
 export function hubPages(app: FastifyInstance, deps: AppDeps): void {
   app.get("/", async (request, reply) => {
     const session = await maybeSignedIn(deps, request);
+    const t = await wordsFor(deps, request);
     // Score screens this player sent that matches has not taken yet (screen-register.ts).
     if (session !== null) await retryOwnScreens(deps, asPerson(request), session.userId);
     const zone = tenantOf(request).time_zone;
     const notice = notSentNotice(
       session === null ? [] : await tellNotSent(deps, session.userId),
       zone,
+      t,
     );
     const [daysList, scoring, sample] = await deps.db.tenant(async (c) => {
       const list = await mySessions(c, session?.userId ?? "", zone, deps.now());
@@ -76,33 +82,29 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
       items.length === 0
         ? emptyState({
             icon: "flag",
-            title: "No sessions yet",
-            text: "The tournament's sessions show here once the crew adds them.",
+            title: t("hub.empty_title"),
+            text: t("hub.empty_text"),
           })
-        : html`${footageAsk(scoring)}
-            <p class="trn-hint">
-              Tick a session to join it, untick to leave. Each tick saves at once.
-            </p>
+        : html`${footageAsk(scoring, t)}
+            <p class="trn-hint">${t("hub.hint")}</p>
             ${
               session === null
                 ? html`<div class="trn-signin">
-                    <p>
-                      Only members of the event's Discord server play: sign in with Discord to take
-                      a place.
-                    </p>
-                    ${signIn}
+                    <p>${t("hub.members_only")}</p>
+                    ${signIn(t)}
                   </div>`
                 : ""
             }
-            ${days(daysList, zone, names, session !== null, sample, links)}
+            ${days(daysList, { zone, names, signedIn: session !== null, sample, links, t })}
             <p class="trn-links">
-              <a href="${PREFIX}standings">Standings</a> ·
-              <a href="${PREFIX}footage">Share a moment</a> ·
-              <a href="${PREFIX}champions">Champions</a>
+              <a href="${PREFIX}standings">${t("hub.standings")}</a> ·
+              <a href="${PREFIX}footage">${t("hub.share")}</a> ·
+              <a href="${PREFIX}champions">${t("hub.champions")}</a>
             </p>`;
     return hubPage(request, reply, deps, {
-      title: "My sessions",
+      title: t("hub.title"),
       session,
+      t,
       body: html`${notice}${list}`,
     });
   });
@@ -111,35 +113,29 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
   const tap = (
     path: string,
     api: (id: string) => [string, "PUT" | "POST" | "DELETE", Record<string, unknown> | undefined],
-    done: string,
+    done: MessageKey,
   ) => {
     app.post<P>(`/sessions/:session/${path}`, async (request: FastifyRequest<P>, reply) => {
       const [url, method, body] = api(request.params.session);
       const a = await viaApi(app, request, method, url, body);
       if (a.status === 401 || a.status === 403)
         return reply.redirect(`${SIGN_IN}?next=${encodeURIComponent(PREFIX)}`, 303);
-      return back(reply, "", a, done);
+      const t = await wordsFor(deps, request);
+      return back(reply, "", refusalIn(t, a), t(done));
     });
   };
   const s = (id: string) => `/api/tournament/sessions/${id}`;
-  tap("join", (id) => [`${s(id)}/registration/me`, "PUT", { registered: true }], "You are in.");
-  tap(
-    "leave",
-    (id) => [`${s(id)}/registration/me`, "PUT", { registered: false }],
-    "Done: the crew sees it.",
-  );
-  tap(
-    "remind",
-    (id) => [`${s(id)}/interest/me`, "PUT", {}],
-    "We remind you before sign-up closes.",
-  );
-  tap("forget", (id) => [`${s(id)}/interest/me`, "DELETE", undefined], "No reminder.");
-  tap("ask", (id) => [`${s(id)}/join-requests`, "POST", {}], "The crew sees your ask.");
+  tap("join", (id) => [`${s(id)}/registration/me`, "PUT", { registered: true }], "done.join");
+  tap("leave", (id) => [`${s(id)}/registration/me`, "PUT", { registered: false }], "done.leave");
+  tap("remind", (id) => [`${s(id)}/interest/me`, "PUT", {}], "done.remind");
+  tap("forget", (id) => [`${s(id)}/interest/me`, "DELETE", undefined], "done.forget");
+  tap("ask", (id) => [`${s(id)}/join-requests`, "POST", {}], "done.ask");
 
   // A player's score screen (D26 B): a draft in the game master's queue for their current match.
   app.post<P>("/sessions/:session/screen", async (request: FastifyRequest<P>, reply) => {
     const me = await maybeSignedIn(deps, request);
     if (me === null) return reply.redirect(`${SIGN_IN}?next=${encodeURIComponent(PREFIX)}`, 303);
+    const t = await wordsFor(deps, request);
     const l = await deps.db.tenant((c) => mustSession(c, request.params.session));
     const mine = playingMatch(l, me.userId);
     const match = isBracket(l.s) ? (mine?.id ?? "") : singleMatchId(l.s.id);
@@ -147,15 +143,15 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
       app,
       request,
       `${s(l.s.id)}/matches/${encodeURIComponent(match)}/score-screens?as=player`,
+      t("screen.no_file"),
     );
-    const done = sending(a)
-      ? "Sending… the game master sees it once it is through."
-      : "Sent. The game master checks it before it counts.";
-    return back(reply, "", a, done);
+    const done = t(sending(a) ? "done.screen_sending" : "done.screen_sent");
+    return back(reply, "", refusalIn(t, a), done);
   });
 
   app.get<P>("/standings", async (request, reply) => {
     const session = await maybeSignedIn(deps, request);
+    const w = await wordsFor(deps, request);
     const { t } = await chosen(deps, request);
     const answer =
       t === undefined
@@ -163,54 +159,60 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
         : must(await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/standings`));
     const rows = answer.standings as StandingRow[];
     const cut = t?.settings.final_size ?? 0;
+    const me = (r: StandingRow) => r.person.user_id === session?.userId;
     return hubPage(request, reply, deps, {
-      title: t === undefined ? "Standings" : `${t.name}: standings`,
+      title: t === undefined ? w("hub.standings") : w("standings.title", { tournament: t.name }),
       session,
+      t: w,
       body:
         rows.length === 0
           ? emptyState({
               icon: "flag",
-              title: "No points yet",
-              text: "Each finished session gives its players points; the standings fill in from the first.",
+              title: w("standings.empty_title"),
+              text: w("standings.empty_text"),
             })
-          : html`<p class="trn-hint">Top ${String(cut)} play the final.</p>
+          : html`<p class="trn-hint">${w("standings.top", { n: cut })}</p>
               <ol class="trn-ranking trn-standing">
                 ${rows.map(
                   (
                     r,
                     i,
-                  ) => html`${i === cut ? html`<li class="trn-cut-line">the cut</li>` : ""}<li${r.person.user_id === session?.userId ? html` class="trn-me"` : ""}>
+                  ) => html`${i === cut ? html`<li class="trn-cut-line">${w("standings.cut")}</li>` : ""}<li${me(r) ? html` class="trn-me"` : ""}>
                     <span class="trn-ranking__place">${String(r.rank)}${r.tied ? "=" : ""}</span
-                    ><span class="trn-ranking__name">${r.person.name}${r.person.user_id === session?.userId ? " (you)" : ""}</span
+                    ><span class="trn-ranking__name">${me(r) ? w("standings.you", { name: r.person.name }) : r.person.name}</span
                     ><b>${String(r.points)}</b>
                   </li>`,
                 )}
               </ol>
-              ${correctionsNote(answer.corrections)}
+              ${correctionsNote(answer.corrections, w)}
               <p class="trn-links">
-                <a href="${PREFIX}">My sessions</a> · <a href="${PREFIX}champions">Champions</a>
+                <a href="${PREFIX}">${w("hub.title")}</a> ·
+                <a href="${PREFIX}champions">${w("hub.champions")}</a>
               </p>`,
     });
   });
 
   app.get<P>("/champions", async (request, reply) => {
     const session = await maybeSignedIn(deps, request);
+    const w = await wordsFor(deps, request);
     // Score screens this player sent that matches has not taken yet (screen-register.ts).
     if (session !== null) await retryOwnScreens(deps, asPerson(request), session.userId);
     const zone = tenantOf(request).time_zone;
     const notice = notSentNotice(
       session === null ? [] : await tellNotSent(deps, session.userId),
       zone,
+      w,
     );
     const { t } = await chosen(deps, request);
     if (t === undefined)
       return hubPage(request, reply, deps, {
-        title: "Champions",
+        title: w("hub.champions"),
         session,
+        t: w,
         body: html`${notice}${emptyState({
           icon: "flag",
-          title: "No champions yet",
-          text: "The final crowns them.",
+          title: w("champions.none_title"),
+          text: w("champions.none_text"),
         })}`,
       });
     const page = must(
@@ -230,9 +232,10 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
       })),
     };
     return hubPage(request, reply, deps, {
-      title: `${t.name}: champions`,
+      title: w("champions.title", { tournament: t.name }),
       session,
-      body: html`${notice}${championsView(data, zone)}`,
+      t: w,
+      body: html`${notice}${championsView(data, zone, w)}`,
     });
   });
 }

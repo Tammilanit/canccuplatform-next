@@ -8,6 +8,7 @@ import {
   RightsChecker,
   SecretBox,
   ServiceIdentity,
+  SettingsClient,
   TenantResolver,
   ValkeyStreamStore,
   checkLoginRole,
@@ -146,7 +147,10 @@ async function main(): Promise<void> {
     ].filter((h): h is string => !!h),
     ...(process.env.LANSTAGE_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
-  const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
+  const admin = new AdminClient(config.adminUrl);
+  const rights = new RightsChecker(admin, { service });
+  // Admin's own settings hold the event's language, the one module's settings another may read.
+  const adminSettings = new SettingsClient(admin, "admin", { service });
   const db = poolDb(pool);
   const outbox = new Outbox(new Bus(store, config.module, log), db, { log });
   const now = () => new Date();
@@ -176,6 +180,11 @@ async function main(): Promise<void> {
     audit: tenantsAudit(tenantsUrl, service),
     codec: ffmpeg,
     fetchLink,
+    language: (tenant: string) =>
+      withTenant(tenant, async () => {
+        await adminSettings.ensure();
+        return String(adminSettings.get("language", "en"));
+      }),
     health: createHealth({
       module: config.module,
       version: config.version,
@@ -188,6 +197,7 @@ async function main(): Promise<void> {
   });
   // The runs of the sessions report on each event's own matches stream (design section 12).
   listener.subscribeTenants(["matches"], (event) => handleMatchesEvent(deps, event));
+  listener.subscribeTenants(["admin"], (event) => adminSettings.handleEvent(event));
   // The bot's answers to the runs' moves: who was not in voice at Announce (where-to-go.ts).
   listener.subscribeTenants(["bot"], (event) => handleBotEvent(deps, event));
 

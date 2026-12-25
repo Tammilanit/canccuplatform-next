@@ -11,6 +11,8 @@ import type { AppDeps } from "./http.js";
 import { loadSession } from "./store.js";
 import type { Loaded } from "./store.js";
 import type { RunMatch, RunView } from "./types.js";
+import { languageOf, translator } from "./pages/messages.js";
+import type { Translate } from "./pages/messages.js";
 import { timingOf } from "./timings.js";
 import { isBracket, sessionName, singleMatchId } from "./views.js";
 
@@ -108,27 +110,31 @@ const PLAY = "/notify/play";
 
 /**
  * The hub's For you cards (#1557, D18 B; contracts/README.md, Your own things): each session the
- * caller is signed up to, as its match once anything is known of it, at the session's start.
+ * caller is signed up to, as its match once anything is known of it, at the session's start, in
+ * the reader's language (#1604). Names (sessions, teams, rooms) are never translated.
  */
-function cardOf(l: Loaded, userId: string) {
+function cardOf(l: Loaded, userId: string, t: Translate) {
   const at = new Date(l.s.starts_at).toISOString();
   const item = itemOf(l, userId);
   // A played match (a player out of a bracket that still runs) is no longer to come: the
   // session's card stands in, so neither For you nor More's Play speaks of a match.
   if (item === null || item.match.state === "done")
-    return { key: `session:${l.s.id}`, at, title: "You're signed up", text: sessionName(l.s), url: PLAY }; // prettier-ignore
+    return { key: `session:${l.s.id}`, at, title: t("summary.signed_up"), text: sessionName(l.s), url: PLAY }; // prettier-ignore
   const against = item.opponents.map((o) => o.name).join(" & ");
-  const who = against === "" ? item.session.name : `${item.team?.name ?? "You"} vs ${against}`;
+  const who =
+    against === ""
+      ? item.session.name
+      : t("summary.versus", { team: item.team?.name ?? t("summary.you"), opponents: against });
   return {
     key: `match:${item.match.id}`,
     at,
-    title: item.urgent ? "Your match is called" : "Your match",
+    title: t(item.urgent ? "summary.called" : "summary.match"),
     text: [who, item.room?.name].filter(Boolean).join(" · "),
     url: PLAY,
   };
 }
 
-export async function mySummary(c: SqlClient, userId: string, now: Date) {
+export async function mySummary(c: SqlClient, userId: string, now: Date, t: Translate) {
   const all = await upcoming(c);
   const mine = all.filter((l) => l.registrations.some((r) => r.user_id === userId));
   const open = all.filter(
@@ -161,7 +167,7 @@ export async function mySummary(c: SqlClient, userId: string, now: Date) {
             room: urgent.room?.name ?? null,
           },
     registered_count: mine.length,
-    cards: mine.slice(0, 3).map((l) => cardOf(l, userId)),
+    cards: mine.slice(0, 3).map((l) => cardOf(l, userId, t)),
     open_count: open.length,
     // A close already passed is not soon: the status follows only at the schedule's tick (#1253).
     closing_soon_count: open.filter(
@@ -178,8 +184,10 @@ export function playRoutes(app: FastifyInstance, deps: AppDeps): void {
     const session = await member(deps, request, "/tournament/");
     return { matches: await deps.db.tenant((c) => myMatches(c, session.userId)) };
   });
-  app.get("/api/tournament/me/summary", async (request) => {
+  // In the language the hub asks for (`lang`, #1604), else the person's own, else the event's.
+  app.get<{ Querystring: { lang?: string } }>("/api/tournament/me/summary", async (request) => {
     const session = await member(deps, request, "/tournament/");
-    return deps.db.tenant((c) => mySummary(c, session.userId, deps.now()));
+    const t = translator(await languageOf(deps, request, request.query.lang));
+    return deps.db.tenant((c) => mySummary(c, session.userId, deps.now(), t));
   });
 }

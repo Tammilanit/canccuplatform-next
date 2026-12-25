@@ -156,6 +156,8 @@ export interface World {
   /** ffmpeg's stand-in, and what each link's host answers (fake-footage.ts). */
   codec: FakeCodec;
   links: Map<string, { type: string; body: Buffer }>;
+  /** The event's language, as admin's `language` setting holds it (#1604). */
+  language: string;
   /** A person's call on an event's hostname (`who` is a session id, or null). */
   call(
     who: string | null,
@@ -193,6 +195,7 @@ export async function world(pool: pg.Pool): Promise<World> {
     catalogueAsked: [],
     gameLinks: new Map(),
     linksAsked: [],
+    language: "en",
   } as unknown as World;
   const games: Games = {
     catalogue: (tenant) => {
@@ -257,6 +260,7 @@ export async function world(pool: pg.Pool): Promise<World> {
     readerFor: reader.for,
     codec,
     fetchLink: fakeFetcher(links),
+    language: () => Promise.resolve(w.language),
     audit: (entry) => {
       audits.push(entry);
       return Promise.resolve();
@@ -306,6 +310,7 @@ export async function world(pool: pg.Pool): Promise<World> {
     | "catalogueAsked"
     | "gameLinks"
     | "linksAsked"
+    | "language"
   >);
 }
 

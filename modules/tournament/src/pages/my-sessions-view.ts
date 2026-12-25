@@ -4,13 +4,16 @@
  * its state in words (You are in, Closed, Full, Open again until …) and what else can be done. A PC
  * shows the days side by side; a phone one list with sticky day headings and a jump bar.
  */
-import { dayLabel, html, icon, timeLabel } from "@lanstage/ui";
+import { clock, day } from "@lanstage/kit";
+import { html, icon } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import { SIGN_IN } from "../http.js";
 import type { GameLinks } from "../games.js";
 import type { SessionView } from "../views.js";
 import { gameLinksView } from "./game-links-view.js";
 import { PREFIX, form, formKey } from "./kit.js";
+import { english } from "./messages.js";
+import type { Translate } from "./messages.js";
 
 export interface Mine {
   session: SessionView;
@@ -26,12 +29,29 @@ export interface Mine {
  * The session's instructions page (D23 A), or nothing. It is another site: a new tab, with no
  * referrer and no hold on this page (`noopener`). The API keeps only https links (validate.ts).
  */
-export const howToPlay = (url: string | null, cls: string): Html | string =>
+export const howToPlay = (
+  url: string | null,
+  cls: string,
+  t: Translate = english,
+): Html | string =>
   url === null
     ? ""
     : html`<a href="${url}" target="_blank" rel="noopener noreferrer" class="${cls}"
-        >${icon("info")}How to play</a
+        >${icon("info")}${t("mine.how_to_play")}</a
       >`;
+
+/** What a row needs beyond its session: the reader's words and zone, and the page's knowledge. */
+export interface RowContext {
+  zone: string;
+  t: Translate;
+  names: Map<string, string>;
+  signedIn: boolean;
+  sample: ReadonlySet<string>;
+  links?: ReadonlyMap<string, GameLinks> | undefined;
+}
+
+const timeOf = (iso: string, o: { zone: string; t: Translate }) =>
+  clock(new Date(iso), o.zone, o.t.lang);
 
 const tickButton = (label: string, on: boolean, disabled: boolean): Html =>
   html`<button
@@ -47,11 +67,8 @@ const textButton = (label: string): Html =>
   html`<button class="lanstage-button lanstage-button--secondary" type="submit">${label}</button>`;
 
 /** The tick (or its stand-in), the words beside it and any second action. */
-function control(
-  m: Mine,
-  zone: string,
-  signedIn: boolean,
-): { tick: Html; state: string; more: Html | string } {
+function control(m: Mine, o: RowContext): { tick: Html; state: string; more: Html | string } {
+  const { t, signedIn } = o;
   const s = m.session;
   const base = `sessions/${s.id}`;
   const open = s.status === "registration_open";
@@ -62,93 +79,100 @@ function control(
   const signInTick = html`<a
     class="trn-tick"
     href="${SIGN_IN}?next=${encodeURIComponent(PREFIX)}"
-    aria-label="Sign in to join ${s.name}"
+    aria-label="${t("mine.sign_in_join", { name: s.name })}"
   ></a>`;
   const off = (why: string): Html =>
     form(`${base}/join`, tickButton(`${s.name}: ${why}`, false, true), "trn-tickform");
+  const again = () =>
+    t("mine.open_again", { time: timeOf(s.registration_reopened_until as string, o) });
   if (m.registered && m.state === "cant_make_it")
     return {
-      tick: off("you told the crew you can't make it"),
-      state: "You told the crew you can't make it",
-      more: form(`${base}/join`, textButton("I can make it after all"), "trn-press"),
+      tick: off(t("mine.why_cant")),
+      state: t("mine.cant"),
+      more: form(`${base}/join`, textButton(t("mine.can_after_all")), "trn-press"),
     };
+  const inTick = (disabled: boolean) =>
+    tickButton(disabled ? `${s.name}: ${t("mine.why_in")}` : t("mine.leave", { name: s.name }), true, disabled); // prettier-ignore
   if (m.registered && open)
     return {
-      tick: form(`${base}/leave`, tickButton(`Leave ${s.name}`, true, false), "trn-tickform"),
-      state: reopened
-        ? `You are in · open again until ${timeLabel(s.registration_reopened_until as string, zone)}`
-        : "You are in",
+      tick: form(`${base}/leave`, inTick(false), "trn-tickform"),
+      state: reopened ? `${t("mine.in")} · ${again()}` : t("mine.in"),
       more: "",
     };
   if (m.registered && closed)
     return {
-      tick: form(`${base}/leave`, tickButton(`${s.name}: you are in`, true, true), "trn-tickform"),
-      state: "You are in",
-      more: html`${form(`${base}/leave`, textButton("I can't make it"), "trn-press")}
-        <p class="trn-hint">After the close, leaving asks the crew.</p>`,
+      tick: form(`${base}/leave`, inTick(true), "trn-tickform"),
+      state: t("mine.in"),
+      more: html`${form(`${base}/leave`, textButton(t("mine.cant_make_it")), "trn-press")}
+        <p class="trn-hint">${t("mine.leave_asks")}</p>`,
     };
   if (m.registered)
     return {
-      tick: form(`${base}/leave`, tickButton(`${s.name}: you are in`, true, true), "trn-tickform"),
-      state:
+      tick: form(`${base}/leave`, inTick(true), "trn-tickform"),
+      state: t(
         s.status === "finished"
-          ? "You played"
+          ? "mine.played"
           : s.status === "cancelled"
-            ? "Cancelled"
-            : "You play",
+            ? "mine.cancelled"
+            : "mine.play",
+      ),
       more: "",
     };
   if (s.is_final)
-    return {
-      tick: off("only the finalists play"),
-      state: "The final's players are the finalists",
-      more: "",
-    };
+    return { tick: off(t("mine.why_final")), state: t("mine.final_players"), more: "" };
   if (open && !full) {
-    const places =
-      left === null ? "Open" : `Open · ${String(left)} ${left === 1 ? "place" : "places"} left`;
+    const places = left === null ? t("mine.open") : t("mine.places_left", { n: left });
     return {
       tick: signedIn
-        ? form(`${base}/join`, tickButton(`Join ${s.name}`, false, false), "trn-tickform")
+        ? form(
+            `${base}/join`,
+            tickButton(t("mine.join", { name: s.name }), false, false),
+            "trn-tickform",
+          )
         : signInTick,
-      state: reopened
-        ? `${places} · open again until ${timeLabel(s.registration_reopened_until as string, zone)}`
-        : places,
+      state: reopened ? `${places} · ${again()}` : places,
       more: "",
     };
   }
-  if (open && full) return { tick: off("full"), state: "Full", more: "" };
+  if (open && full) return { tick: off(t("mine.why_full")), state: t("mine.full"), more: "" };
   if (closed)
     return {
-      tick: off("sign-up closed"),
-      state: "Closed",
+      tick: off(t("mine.why_closed")),
+      state: t("mine.closed"),
       more: !signedIn
         ? ""
         : m.join_request === "pending"
-          ? html`<p class="trn-hint">You asked to join; the crew answers.</p>`
-          : form(`${base}/ask`, textButton("Ask to join"), "trn-press"),
+          ? html`<p class="trn-hint">${t("mine.asked")}</p>`
+          : form(`${base}/ask`, textButton(t("mine.ask")), "trn-press"),
     };
   if (s.status === "scheduled")
     return {
-      tick: off("sign-up is not open yet"),
-      state: `Opens ${timeLabel(s.registration_opens_at ?? s.registration_closes_at, zone)}`,
+      tick: off(t("mine.why_not_yet")),
+      state: t("mine.opens", {
+        time: timeOf(s.registration_opens_at ?? s.registration_closes_at, o),
+      }),
       more: !signedIn
         ? ""
         : form(
             `${base}/${m.interest ? "forget" : "remind"}`,
-            textButton(m.interest ? "Don't remind me" : "Remind me"),
+            textButton(t(m.interest ? "mine.forget" : "mine.remind")),
             "trn-press",
           ),
     };
   return {
-    tick: off("not open"),
-    state:
-      s.status === "cancelled" ? "Cancelled" : s.status === "finished" ? "Finished" : "Playing now",
+    tick: off(t("mine.why_not_open")),
+    state: t(
+      s.status === "cancelled"
+        ? "mine.cancelled"
+        : s.status === "finished"
+          ? "mine.finished"
+          : "mine.playing_now",
+    ),
     more: "",
   };
 }
 
-/** The dev reader's sample of the player's match (pages/sample-shot.ts), dev servers only. */
+/** The dev reader's sample (English: dev servers only) of the player's match (pages/sample-shot.ts), dev servers only. */
 const sampleLink = (session: string): Html =>
   html`<p class="trn-hint">
     Dev:
@@ -158,7 +182,7 @@ const sampleLink = (session: string): Html =>
   </p>`;
 
 /** A player's score screen while they play (D26 B): it counts only when the game master adds it. */
-const screenForm = (session: string, sample: boolean): Html =>
+const screenForm = (session: string, sample: boolean, t: Translate): Html =>
   html`<form
     method="post"
     action="${PREFIX}sessions/${session}/screen"
@@ -173,68 +197,58 @@ const screenForm = (session: string, sample: boolean): Html =>
         name="screen"
         accept="image/jpeg,image/png,image/webp"
         required
-      />Send the score screen</label
+      />${t("mine.send_screen")}</label
     ><button class="lanstage-button lanstage-button--secondary" type="submit" data-js-hide>
-      Send
+      ${t("mine.send")}
     </button>
-    <p class="trn-hint">The game master checks it; it counts only when they add it.</p>
+    <p class="trn-hint">${t("mine.screen_hint")}</p>
     ${sample ? sampleLink(session) : ""}
   </form>`;
 
-export function row(
-  m: Mine,
-  zone: string,
-  names: Map<string, string>,
-  signedIn: boolean,
-  sample: ReadonlySet<string>,
-  links?: ReadonlyMap<string, GameLinks>,
-): Html {
+export function row(m: Mine, o: RowContext): Html {
+  const { t } = o;
   const s = m.session;
-  const c = control(m, zone, signedIn);
+  const c = control(m, o);
   const closes = s.registration_reopened_until ?? s.registration_closes_at;
   const open = s.status === "registration_open";
-  const kind = s.settings.team_size > 1 ? `Teams of ${String(s.settings.team_size)}` : "Solo";
+  const kind =
+    s.settings.team_size > 1 ? t("mine.teams_of", { n: s.settings.team_size }) : t("mine.solo");
   const meta = [
     kind,
-    s.places === null ? null : `${String(s.places)} ${s.places === 1 ? "place" : "places"}`,
-    open ? `closes ${timeLabel(closes, zone)}` : null,
-    s.registered_count === 0 ? null : `${String(s.registered_count)} signed up`,
+    s.places === null ? null : t("mine.places", { n: s.places }),
+    open ? t("mine.closes", { time: timeOf(closes, o) }) : null,
+    s.registered_count === 0 ? null : t("mine.signed_up", { n: s.registered_count }),
   ].filter((x) => x !== null);
   const overlap =
     m.registered && m.overlaps.length > 0
       ? html`<p class="trn-warn">
-          ${icon("warn")} At the same time as
-          ${m.overlaps.map((id) => names.get(id) ?? "another session").join(", ")}
+          ${icon("warn")}
+          ${t("mine.overlap", { names: m.overlaps.map((id) => o.names.get(id) ?? t("mine.another")).join(", ") })}
         </p>`
       : "";
+  const tag = (on: boolean, words: string) =>
+    html` <span class="trn-tag${on ? " trn-tag--on" : ""}">${words}</span>`;
   return html`<li class="trn-row${m.registered ? " trn-row--in" : ""}">
-    <span class="trn-row__time">${timeLabel(s.starts_at, zone)}</span>
+    <span class="trn-row__time">${timeOf(s.starts_at, o)}</span>
     <div class="trn-row__body">
       <p class="trn-row__name">
-        ${s.name}${s.is_final ? html` <span class="trn-tag">final</span>` : ""}${m.closing_soon ? html` <span class="trn-tag trn-tag--on">${s.last_call ? "Last call" : "Closing soon"}</span>` : ""}
+        ${s.name}${s.is_final ? tag(false, t("mine.final_tag")) : ""}${m.closing_soon ? tag(true, t(s.last_call ? "mine.last_call" : "mine.closing_soon")) : ""}
       </p>
       <p class="trn-row__meta">${meta.join(" · ")}</p>
-      ${s.instructions_url === null ? "" : html`<p>${howToPlay(s.instructions_url, "trn-row__how")}</p>`}
-      ${s.game.id === null ? "" : gameLinksView(links?.get(s.game.id))}
+      ${s.instructions_url === null ? "" : html`<p>${howToPlay(s.instructions_url, "trn-row__how", t)}</p>`}
+      ${s.game.id === null ? "" : gameLinksView(o.links?.get(s.game.id), t)}
       <p class="trn-row__state">${c.state}</p>
-      ${m.registered && s.settings.team_size > 1 ? html`<p class="trn-hint">Solo: the crew places you in a team. Ticked as a solo player; a group makes a team.</p>` : ""}
-      ${overlap}${c.more}${m.registered && s.status === "running" ? screenForm(s.id, sample.has(s.id)) : ""}
+      ${m.registered && s.settings.team_size > 1 ? html`<p class="trn-hint">${t("mine.solo_team")}</p>` : ""}
+      ${overlap}${c.more}${m.registered && s.status === "running" ? screenForm(s.id, o.sample.has(s.id), t) : ""}
     </div>
     ${c.tick}
   </li>`;
 }
 
-export function days(
-  list: { date: string; sessions: unknown[] }[],
-  zone: string,
-  names: Map<string, string>,
-  signedIn: boolean,
-  sample: ReadonlySet<string>,
-  links?: ReadonlyMap<string, GameLinks>,
-): Html {
+export function days(list: { date: string; sessions: unknown[] }[], o: RowContext): Html {
   const label = (d: { date: string; sessions: unknown[] }) =>
-    dayLabel((d.sessions as Mine[])[0]?.session.starts_at ?? `${d.date}T12:00:00Z`, zone);
-  return html`<nav class="trn-jump" aria-label="Days">
+    day(new Date((d.sessions as Mine[])[0]?.session.starts_at ?? `${d.date}T12:00:00Z`), o.zone, o.t.lang); // prettier-ignore
+  return html`<nav class="trn-jump" aria-label="${o.t("mine.days")}">
       ${list.map((d) => html`<a class="trn-chipbtn" href="#day-${d.date}">${label(d)}</a>`)}
     </nav>
     <div class="trn-days">
@@ -243,7 +257,7 @@ export function days(
           html`<section class="trn-day" id="day-${d.date}">
             <h2 class="trn-day__title">${label(d)}</h2>
             <ul class="trn-rows">
-              ${(d.sessions as Mine[]).map((m) => row(m, zone, names, signedIn, sample, links))}
+              ${(d.sessions as Mine[]).map((m) => row(m, o))}
             </ul>
           </section>`,
       )}

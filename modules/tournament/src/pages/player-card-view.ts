@@ -6,9 +6,8 @@
 import { html } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { PlayerCard } from "../player-card.js";
-
-const ORDINAL = ["", "1st", "2nd", "3rd"];
-export const place = (n: number) => ORDINAL[n] ?? `${String(n)}th`;
+import { english, placeIn } from "./messages.js";
+import type { Translate } from "./messages.js";
 
 /** The band colours come from the theme's palette, one per finalist, so a row of cards is lively in any theme. */
 const ACCENTS = 4;
@@ -27,7 +26,7 @@ function picture(card: PlayerCard, photoUrl: string | null): Html {
     : html`<img class="trn-pcard__photo" src="${photoUrl}" alt="${card.name}" />`;
 }
 
-function info(card: PlayerCard): Html {
+function info(card: PlayerCard, t: Translate): Html {
   return html`<h3 class="trn-pcard__name">${card.name}</h3>
     ${card.motto === undefined || card.motto === "" ? "" : html`<p class="trn-pcard__motto">“${card.motto}”</p>`}
     ${
@@ -40,13 +39,13 @@ function info(card: PlayerCard): Html {
     <div class="trn-pcard__foot">
       <p class="trn-pcard__points">
         <strong class="trn-pcard__big">${String(card.points)}</strong>
-        <span>season points</span>
+        <span>${t("card.points")}</span>
       </p>
       ${
         card.best === null
           ? ""
           : html`<p class="trn-pcard__best">
-              <strong class="trn-pcard__place">${place(card.best.place)}</strong>
+              <strong class="trn-pcard__place">${placeIn(card.best.place, t.lang)}</strong>
               <span>${card.best.session}</span>
             </p>`
       }
@@ -57,13 +56,14 @@ export function playerCardView(
   card: PlayerCard,
   photoUrl: string | null,
   o: CardOptions = {},
+  t: Translate = english,
 ): Html {
   if (o.hero !== undefined) {
     return html`<article class="trn-pcard trn-pcard--hero" aria-label="${card.name}">
       <div class="trn-pcard__pic">${picture(card, photoUrl)}</div>
       <div class="trn-pcard__info">
         <p class="trn-hero__kicker">${o.hero.kicker}</p>
-        ${info(card)}${o.hero.after}
+        ${info(card, t)}${o.hero.after}
       </div>
     </article>`;
   }
@@ -71,6 +71,6 @@ export function playerCardView(
   return html`<article class="${accent}" aria-label="${card.name}">
     <header class="trn-pcard__band"><span class="trn-pcard__full">${card.name}</span></header>
     <div class="trn-pcard__pic">${picture(card, photoUrl)}</div>
-    <div class="trn-pcard__info">${info(card)}</div>
+    <div class="trn-pcard__info">${info(card, t)}</div>
   </article>`;
 }

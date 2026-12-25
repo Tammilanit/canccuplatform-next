@@ -13,10 +13,13 @@ import { receive } from "../footage-files.js";
 import { STATES, exportSize, mineOf, queueOf, settingsOf } from "../footage.js";
 import type { State } from "../footage.js";
 import { SIGN_IN, checkWritable, maybeSignedIn, member, tenantOf } from "../http.js";
-import { PREFIX, back, crewCtx, crewPage, hubPage, isLead, viaApi } from "./kit.js";
+import { PREFIX, back, crewCtx, crewPage, isLead, viaApi } from "./kit.js";
 import type { ApiAnswer } from "./kit.js";
-import { organiserView, queueView, shareView } from "./footage-views.js";
-import type { SessionPick } from "./footage-views.js";
+import { organiserView, queueView } from "./footage-views.js";
+import { hubPage } from "./hub-page.js";
+import { refusalIn, wordsFor } from "./messages.js";
+import { shareView } from "./share-views.js";
+import type { SessionPick } from "./share-views.js";
 import type { AppDeps } from "../http.js";
 
 type Q = { Querystring: { session?: string; state?: string }; Params: { id: string } };
@@ -93,10 +96,12 @@ export function footagePages(app: FastifyInstance, deps: AppDeps): void {
         settings: await settingsOf(c),
       };
     });
+    const t = await wordsFor(deps, request);
     return hubPage(request, reply, deps, {
-      title: "Share a moment",
+      title: t("hub.share"),
       session: me,
-      body: shareView({ ...data, zone: tenantOf(request).time_zone }),
+      t,
+      body: shareView({ ...data, zone: tenantOf(request).time_zone, t }),
     });
   });
 
@@ -129,7 +134,8 @@ export function footagePages(app: FastifyInstance, deps: AppDeps): void {
       answer = { status: err.status, body: { error: { message: err.message } } };
     }
     const path = `footage?session=${encodeURIComponent(session)}`;
-    return back(reply, path, answer, "Sent to the crew. They check it first.");
+    const t = await wordsFor(deps, request);
+    return back(reply, path, refusalIn(t, answer), t("done.footage"));
   });
 
   app.get<Q>("/crew/footage", async (request, reply) => {
