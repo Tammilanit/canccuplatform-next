@@ -93,7 +93,8 @@ def test_a_one_word_plural_form_is_no_placeholder() -> None:
     # #1604: `{none}` is a plural form, not a value; Finnish's two words there are as right.
     en = "{n, plural, =0 {none} one {# seat} other {# seats}} for {who}"
     assert i18n.placeholders(en) == {"n", "who"}
-    assert i18n.placeholders("{n, plural, =0 {ei yhtään} one {# paikka} other {# paikkaa}} {who}") == {"n", "who"}  # fmt: skip
+    fi = "{n, plural, =0 {ei yhtään} one {# paikka} other {# paikkaa}} {who}"
+    assert i18n.placeholders(fi) == {"n", "who"}
     assert i18n.placeholders("{n, plural, one {{who} and # more} other {x}}") == {"n", "who"}
     assert i18n.placeholders("{päivä}") == set()  # a name is ASCII in both kits
 
