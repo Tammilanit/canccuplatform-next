@@ -250,7 +250,8 @@ describe.skipIf(!DATABASE_URL)("Food settings", () => {
   it("links Integrations beside the AI reader for those with its right, not for the rest of the crew (#1586)", async () => {
     await form(w, "organiser", "/integrations/key", { api_key: "sk-ant-demo-key-0000wxyz" });
     // Beside the reader's fields: the admin menu's own Integrations link is not this one.
-    const link = /<a[^>]*href="\/pizza\/integrations"[^>]*>\s*Set or replace the key in Integrations\s*<\/a>/;
+    const link =
+      /<a[^>]*href="\/pizza\/integrations"[^>]*>\s*Set or replace the key in Integrations\s*<\/a>/;
     expect((await view(w, "organiser", "/crew/settings")).body).toMatch(link);
     for (const who of ["crew", "lead"]) {
       const r = await view(w, who, "/crew/settings");
