@@ -32,9 +32,12 @@ async function render(width: number, height: number, platform: boolean): Promise
 /** The gap between the poster's foot and the card's top, in CSS pixels. */
 async function gap(page: Page): Promise<number> {
   return page.evaluate(() => {
-    const poster = document.querySelector(".lanstage-poster")!.getBoundingClientRect();
-    const card = document.querySelector(".lanstage-front__card")!.getBoundingClientRect();
-    return card.top - poster.bottom;
+    const box = (selector: string): DOMRect => {
+      const found = document.querySelector(selector);
+      if (found === null) throw new Error(`no ${selector} on the page`);
+      return found.getBoundingClientRect();
+    };
+    return box(".lanstage-front__card").top - box(".lanstage-poster").bottom;
   });
 }
 

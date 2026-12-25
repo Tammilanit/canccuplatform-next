@@ -87,8 +87,7 @@ class AuthStore(Protocol):
         new_id: str | None = None,
     ) -> User:
         """Signing in: also marks them here now, and brings back someone the owner removed.
-        `new_id` is the id a new row gets (by default a fresh one); a known account keeps its own.
-        """
+        A new row gets `new_id` (else a fresh id); a known account keeps its own."""
 
     async def claim_owner(
         self, discord_id: str, name: str, code_hash: str, now: datetime, handle: str | None = None
