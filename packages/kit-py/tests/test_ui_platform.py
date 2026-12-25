@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from lanstage_kit.ui import shell_page
+from lanstage_kit.ui import front_page, shell_page
 
 NOW = datetime(2026, 11, 10, 21, 40, tzinfo=UTC)
 
@@ -95,3 +95,15 @@ def test_an_events_header_has_the_superadmins_place_for_a_superadmin_only() -> N
     plain.superadmin = False
     assert "lanstage-header__pill" not in event_page(plain, stack)
     assert "lanstage-header__pill" not in event_page(EventAdmin(), None)
+
+
+def test_the_superadmin_hostnames_front_door_says_what_it_is_for() -> None:
+    """#1589: the platform's sign-in names platform administration, not the event's crew, and is
+    marked so its card follows the name on a phone (ui.css, `lanstage-front--platform`)."""
+    page = front_page("Superadmin sign-in", "<h1>Superadmin sign-in</h1>", platform=True)
+    assert '<p class="lanstage-poster__meta">Platform administration</p>' in page
+    assert "Organisers and crew" not in page
+    assert '<div class="lanstage-front lanstage-front--platform">' in page
+    organisers = front_page("Sign in", "<h1>Sign in</h1>")
+    assert "Organisers and crew sign in here" in organisers
+    assert "lanstage-front--platform" not in organisers
