@@ -6,13 +6,17 @@
 // with More's sheet open, at phone and desk width, in the default look and in Synthwave, the
 // drawings' theme. Now opens on the main hall, as its screens' code leads there, with the crew's
 // message, an open order and a hot game seeded beside it (demo-screenshots-now-seed.mjs). The first visit of a guest is weighed too, of each page: at most 150 KB over
-// the wire (O1).
+// the wire, and the second at most 20 KB (O1). The app on the phone (#1559, drawings ios-390 and
+// more-390): Get the app with the iPhone's steps, More's sheet with Get the app, and Privacy's
+// part for this browser.
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { seedNow } from "./demo-screenshots-now-seed.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 
 /** O1 of the App track's plan: the first visit of a hub page, everything it loads, compressed. */
 export const FIRST_VISIT_MAX = 150 * 1024;
+/** O1 again: the same page opened again in the same browser. */
+export const SECOND_VISIT_MAX = 20 * 1024;
 const MOVED = "<the moved item>";
 export const LOOKS = [
   ["", null],
@@ -31,13 +35,17 @@ const LISTED = [
   // the session's pizza; then the crew's message, the order, the hot game and the big screen.
   ["now-phone", NOW, PHONE, SESSION, ['data-box="now"', "+15 min", 'data-box="for-you"', "Your pizza", ...SEEDED]], // prettier-ignore
   ["now-guest-phone", NOW, PHONE, null, ['data-box="next"', "Dinner", ...SEEDED]],
-  ["now-more-phone", NOW, PHONE, SESSION, ["lanstage-hubmore__state", "Crew only", "Order open"]],
+  ["now-more-phone", NOW, PHONE, SESSION, ["lanstage-hubmore__state", "Crew only", "Order open", 'data-hub="app"']],
+  // The app on the phone (#1559): the steps an iPhone that asks for alerts gets (ios-390), asked
+  // for by name, as the shot's browser is no iPhone; and Privacy's part for this browser.
+  ["app-phone", "/notify/app?for=alerts&on=iphone", PHONE, null, ["Alerts on an iPhone", "Tap Turn on alerts"]],
+  ["privacy-phone", "/notify/privacy", PHONE, null, ["What this browser has given us"]],
 ];
 /** The pages a guest's first visit is weighed on. */
 const WEIGHED = ["/notify/schedule", "/"];
 export const SHOTS = LOOKS.flatMap(([look, preset]) =>
   LISTED.flatMap((s) => [s, [s[0].replace(/-phone$/, ""), s[1], DESK, ...s.slice(3)]]).map(
-    ([name, ...rest]) => [name.replace(/^(schedule|now)/, `$1${look}`), ...rest, preset],
+    ([name, ...rest]) => [name.replace(/^(schedule|now|app|privacy)/, `$1${look}`), ...rest, preset],
   ),
 );
 
@@ -46,7 +54,7 @@ export function scheduleListed(at) {
     ([name, path, { width, height }]) => `  ${name}.png  ${at(path)}  (${width}×${height})`,
   );
   for (const path of WEIGHED)
-    lines.push(`  (no PNG)  ${at(path)}  a guest's first visit, at most ${FIRST_VISIT_MAX} bytes`);
+    lines.push(`  (no PNG)  ${at(path)}  a guest's first visit, at most ${FIRST_VISIT_MAX} bytes, the second ${SECOND_VISIT_MAX}`); // prettier-ignore
   return lines;
 }
 
@@ -148,24 +156,35 @@ export async function wear(demo, preset) {
 }
 
 /**
- * A guest's first visit in a fresh browser: every answer's bytes as they came over the wire,
- * headers included, once the page and what it loads have settled.
+ * A guest's first visit in a fresh browser, then the second in the same one: every answer's bytes
+ * as they came over the wire, headers included, once the page and what it loads have settled. The
+ * context's answers count the hostname's worker's own (#1559); an answer the worker gave the page
+ * is counted once, as the worker's.
  */
-async function firstVisit(browser, url) {
+async function visits(browser, url) {
   const context = await browser.newContext({ viewport: PHONE });
   try {
-    const page = await context.newPage();
-    const answers = [];
-    page.on("requestfinished", (request) => answers.push(request));
-    const res = await page.goto(url);
-    if (res?.status() !== 200) throw new Error(`answered HTTP ${res?.status()}`);
-    await page.waitForLoadState("networkidle", { timeout: 10_000 });
-    let bytes = 0;
-    for (const request of answers) {
-      const sizes = await request.sizes();
-      bytes += sizes.responseBodySize + sizes.responseHeadersSize;
-    }
-    return { bytes, files: answers.length };
+    let answers = [];
+    context.on("requestfinished", (request) => answers.push(request));
+    const weigh = async () => {
+      const page = await context.newPage();
+      const res = await page.goto(url);
+      if (res?.status() !== 200) throw new Error(`answered HTTP ${res?.status()}`);
+      await page.waitForLoadState("networkidle", { timeout: 10_000 });
+      await page.waitForTimeout(500); // the worker's install, after the load
+      let bytes = 0;
+      const files = answers.splice(0);
+      for (const request of files) {
+        if ((await request.response())?.fromServiceWorker()) continue;
+        const sizes = await request.sizes();
+        bytes += sizes.responseBodySize + sizes.responseHeadersSize;
+      }
+      await page.close();
+      return { bytes, files: files.length };
+    };
+    const first = await weigh();
+    answers = [];
+    return { first, second: await weigh() };
   } finally {
     await context.close();
   }
@@ -191,7 +210,7 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
         const mine = SHOTS.filter((s) => s[5] === preset);
         for (const [name, listed, viewport, cookie, words] of mine) {
           if (moved === undefined) break;
-          const path = listed.includes(MOVED) ? listed.replace(MOVED, moved.id) : listed === NOW ? listed : listed + query; // prettier-ignore
+          const path = listed.includes(MOVED) ? listed.replace(MOVED, moved.id) : listed.startsWith("/notify/schedule") ? listed + query : listed; // prettier-ignore
           await shot(name, path, viewport, cookie, {
             ready: async (page) => {
               await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
@@ -208,10 +227,12 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
         }
         const look = preset ? preset[0] : "the event's look";
         for (const path of WEIGHED) {
-          const weighed = await firstVisit(browser, at(path));
-          if (weighed.bytes > FIRST_VISIT_MAX)
-            fail(`${path}: a first visit in ${look} is ${weighed.bytes} bytes over ${weighed.files} files, over ${FIRST_VISIT_MAX}`); // prettier-ignore
-          else console.log(`ok   ${path}: a first visit in ${look} is ${weighed.bytes} bytes over ${weighed.files} files`); // prettier-ignore
+          const { first, second } = await visits(browser, at(path));
+          for (const [which, weighed, max] of [["first", first, FIRST_VISIT_MAX], ["second", second, SECOND_VISIT_MAX]]) { // prettier-ignore
+            if (weighed.bytes > max)
+              fail(`${path}: a ${which} visit in ${look} is ${weighed.bytes} bytes over ${weighed.files} files, over ${max}`); // prettier-ignore
+            else console.log(`ok   ${path}: a ${which} visit in ${look} is ${weighed.bytes} bytes over ${weighed.files} files`); // prettier-ignore
+          }
         }
       } catch (err) {
         fail(`schedule${preset ? ` in ${preset[0]}` : ""}: ${firstLine(err)}`);
