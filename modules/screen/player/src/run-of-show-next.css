@@ -238,10 +238,14 @@
 
   /* One item left (#1587): the even spread above left two empty bands around the lone card. The
      card fills the box, as a lone game does (sparse-lists.css), its lines centred in it: the time
-     at the display step, the title at the number step, how long until it and the delay at title. */
+     at the display step, the title at the number step, how long until it and the delay at title.
+     Only where they fit (agenda-fit.ts, growAgenda's `data-rows-lone`): a rail keeps the grown
+     rows' steps. */
   .lanstage-layout:not(.lanstage-layout--ambient)
     > .lanstage-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
-    > .lanstage-widget.lanstage-widget--agenda_now[data-rows-grown]:has(> .lanstage-widget__pages)
+    > .lanstage-widget.lanstage-widget--agenda_now[data-rows-grown][data-rows-lone]:has(
+      > .lanstage-widget__pages
+    )
     > .lanstage-widget__body
     > .lanstage-widget__row.lanstage-widget__row--card:only-child {
     flex: 1 1 auto;
