@@ -162,16 +162,45 @@ describe.skipIf(browser === undefined)("Health and Stack health (#1591)", () => 
   });
 
   it('reads "2 min" with no gap on a phone (plan-alert-settings B)', async () => {
+    // The digit is drawn inside the number field (where Chromium also keeps its spin button), so
+    // the gap is measured in pixels: the digit's last inked column to the unit's first.
     const page = await render(390, STEPPER);
-    const gap = await page.evaluate(() => {
-      const unit = document.getElementById("unit") as Element;
-      const range = document.createRange();
-      range.selectNodeContents(unit.firstChild as Node);
-      const number = (document.getElementById("number") as Element).getBoundingClientRect();
-      return range.getBoundingClientRect().left - number.right;
+    const b = await boxes(page, ["number", "unit"]);
+    const shot = await page.screenshot({
+      clip: {
+        x: b.number.left,
+        y: b.number.top,
+        width: b.unit.right - b.number.left,
+        height: b.number.bottom - b.number.top,
+      },
     });
+    const inked = await page.evaluate(async (png) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${png}`;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const g = canvas.getContext("2d") as CanvasRenderingContext2D;
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, img.width, img.height).data;
+      const away = (i: number) =>
+        Math.abs((d[i] ?? 0) - (d[0] ?? 0)) +
+        Math.abs((d[i + 1] ?? 0) - (d[1] ?? 0)) +
+        Math.abs((d[i + 2] ?? 0) - (d[2] ?? 0));
+      const columns: number[] = [];
+      for (let x = 0; x < img.width; x++)
+        for (let y = 0; y < img.height; y++)
+          if (away((y * img.width + x) * 4) > 90) {
+            columns.push(x);
+            break;
+          }
+      return columns;
+    }, shot.toString("base64"));
     await page.close();
-    expect(gap).toBeGreaterThanOrEqual(0);
-    expect(gap).toBeLessThanOrEqual(6);
+    const edge = b.number.right - b.number.left;
+    const digit = Math.max(...inked.filter((x) => x < edge));
+    const unit = Math.min(...inked.filter((x) => x >= edge));
+    expect(unit - digit).toBeLessThanOrEqual(9);
   });
 });

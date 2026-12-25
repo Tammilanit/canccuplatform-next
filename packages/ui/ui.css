@@ -2141,6 +2141,16 @@
     background: transparent;
     text-align: end;
   }
+  /* Less and More step it, so the browser's spin button goes; it kept room inside the field and
+     set the number apart from its unit. */
+  .lanstage-kind__after .lanstage-input {
+    appearance: textfield;
+  }
+  .lanstage-kind__after .lanstage-input::-webkit-inner-spin-button,
+  .lanstage-kind__after .lanstage-input::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+  }
   .lanstage-kind__after .lanstage-inputgroup__add {
     padding-inline: 0.25rem 0.75rem;
     border: 0;
@@ -2407,6 +2417,7 @@
       background: transparent;
     }
     .lanstage-kind__after .lanstage-inputgroup__add {
+      gap: 0.25rem;
       padding-inline: 0.25rem 0;
     }
   }
