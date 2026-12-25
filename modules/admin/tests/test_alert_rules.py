@@ -309,7 +309,9 @@ class TestStorms:
         desk.see("screen:a", None)
         assert desk.tick(1) == ["admin.alert.recovered (kept)"]
 
-    def test_recovered_and_joined_inside_deploy_grace_are_kept(self) -> None:
+    def test_a_told_recovery_inside_deploy_grace_is_delivered_a_join_is_kept(self) -> None:
+        """#1591: a part told down that comes back with a new version says it is back; grace
+        holds only what it would say while the new version settles."""
         desk = Desk()
         desk.see("part:screen", "part_down")
         desk.see("part:agenda", "part_down")
@@ -318,7 +320,27 @@ class TestStorms:
         desk.grace["part:agenda"] = desk.now + timedelta(minutes=3)
         desk.see("part:screen", None)
         desk.facts["part:agenda"] = replace(desk.facts["part:agenda"], folded_into="cause:x")
-        assert desk.tick(1) == ["admin.alert.recovered (kept)", "admin.alert.changed (kept)"]
+        assert desk.tick(1) == ["admin.alert.recovered", "admin.alert.changed (kept)"]
+
+    def test_a_told_recovery_inside_deploy_grace_still_keeps_to_the_window(self) -> None:
+        desk = Desk()
+        desk.see("part:screen", "part_down")
+        assert desk.tick() == ["admin.alert.opened"]
+        desk.grace["part:screen"] = desk.now + timedelta(minutes=3)
+        desk.in_window = False
+        desk.see("part:screen", None)
+        assert desk.tick(1) == ["admin.alert.recovered (kept)"]
+
+    def test_a_told_recovery_inside_deploy_grace_still_keeps_to_a_mute(self) -> None:
+        desk = Desk()
+        desk.see("part:screen", "part_down")
+        assert desk.tick() == ["admin.alert.opened"]
+        until = desk.now + timedelta(hours=1)
+        desk.open["part:screen"] = replace(desk.open["part:screen"], muted_until=until)
+        desk.mutes["part:screen"] = Mute(until, "u_1", None)
+        desk.grace["part:screen"] = desk.now + timedelta(minutes=3)
+        desk.see("part:screen", None)
+        assert desk.tick(1) == ["admin.alert.recovered (kept)"]
 
     def test_deploy_grace_holds_the_message_until_it_ends(self) -> None:
         """E5: a part answering with a new version waits three minutes before alerting."""

@@ -160,6 +160,19 @@ async def test_one_cause_for_many_parts_and_deploy_grace() -> None:
     assert new.said(PLATFORM) == ["admin.alert.opened (kept)"]  # a new version: 3 min grace
 
 
+async def test_a_part_told_down_that_returns_with_a_new_version_is_back() -> None:
+    """#1591: the new version starts deploy grace, which must not swallow the "is back"."""
+    desk = Desk()
+    desk.live()
+    for _ in range(3):
+        await desk.check(Part("screen", "down", "v1"))
+    assert desk.said(PLATFORM) == ["admin.alert.opened"]
+    for _ in range(3):
+        await desk.check(Part("screen", "ok", "v2"))
+    await desk.check(Part("screen", "ok", "v2"), minutes=0.5)
+    assert desk.said(PLATFORM) == ["admin.alert.opened", "admin.alert.recovered"]
+
+
 async def test_a_dark_screen_of_a_live_event_and_its_recovery() -> None:
     desk = Desk()
     desk.live()
