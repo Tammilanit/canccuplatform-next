@@ -235,11 +235,11 @@ The `food` registration in full, as the pizza module sends it (step 5, D12; [piz
   {"event": "pizza.reader.stopped", "part": "personal", "recipients": {"user_field": "data.user_ids"},
    "where": [{"field": "data.reason", "op": "eq", "value": "key_rejected"}],
    "title": "The AI reader stopped: its key was refused", "body": "Receipts are typed by hand until an admin sets a new key",
-   "url": "/pizza/integrations"},
+   "url": "/pizza/crew/settings"},
   {"event": "pizza.reader.stopped", "part": "personal", "recipients": {"user_field": "data.user_ids"},
    "where": [{"field": "data.reason", "op": "eq", "value": "out_of_credit"}],
    "title": "The AI reader stopped: out of credit", "body": "Add credit or raise the limit in the provider's Console; receipts are typed meanwhile",
-   "url": "/pizza/integrations"}]}
+   "url": "/pizza/crew/settings"}]}
 ```
 
 The `tournament` registration in full, as the tournament module sends it (D11, #948; [tournament.md](tournament.md#events-version-1)). Its pages are the tournament's My sessions (`/tournament/`) and the hub's Play tab (`/notify/play`). The last call's two triggers carry `audience` in `dedupe_by`, so its event-wide and personal notifications are kept apart; where to go is urgent, one text for a team and one for a solo player:

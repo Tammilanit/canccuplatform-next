@@ -241,7 +241,7 @@ order_id,ordered_at,pizzeria,payer_nick,order_total,settle_to,nick,discord_id,un
 ## Feature flags
 `pizza.enabled` (Food at this event, default `true`; declared in [flags.yaml](flags.yaml)). Off, Food's pages answer "not at this event" and [the scheduler](#the-scheduler) takes no step and sends no reminder for the event's orders; its orders, pizzerias, menus and money stay as they are, and switching it on again finds them so.
 ## Settings
-Saved through admin's settings API with `admin.settings.write` or `pizza.settings.write` ([admin.md](admin.md#settings)); Food → Settings shows them read-only to the rest of Food's crew (#746); the module follows `admin.settings.changed`.
+Saved through admin's settings API with `admin.settings.write` or `pizza.settings.write` ([admin.md](admin.md#settings)); Food → Settings shows them read-only to the rest of Food's crew (#746), and its AI reader part links Admin → Integrations for those with `admin.integrations.write`: the page `pizza.reader.stopped` opens, as every food crew member may read it (#1586); the module follows `admin.settings.changed`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
