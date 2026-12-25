@@ -70,6 +70,9 @@
   .lanstage-region--_overlay .lanstage-widget__title {
     flex-basis: 100%;
     font-weight: 700;
+    /* The band's text over all: a theme that colours every box's heading in the primary (Synthwave)
+       drew it in the band's own colour, 1:1 (#1585). */
+    color: inherit !important;
   }
 
   .lanstage-region--_overlay .lanstage-widget__big,
@@ -79,13 +82,15 @@
   }
 
   /* A pizza rule put in the band: food.css's muted note and lead label ("Order closes at"), sized
-     for a box, would read small and grey on the band's colour, so they take the band's words as
-     the rest of the line does. */
+     for a box, would read small and grey on the band's colour, and the pizzeria in the box's text
+     colour, so they take the band's words as the rest of the line does. */
   .lanstage-region--_overlay
     > .lanstage-widget--food_status
     .lanstage-widget__row
     .lanstage-widget__detail,
-  .lanstage-region--_overlay > .lanstage-widget--food_status .lanstage-widget__label {
+  .lanstage-region--_overlay
+    > .lanstage-widget--food_status
+    :is(.lanstage-widget__label, .lanstage-widget__name) {
     font-size: calc(4.4 * var(--lanstage-u));
     color: inherit;
   }

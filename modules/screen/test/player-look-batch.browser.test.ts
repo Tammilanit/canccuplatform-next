@@ -99,6 +99,23 @@ describe.skipIf(browser === undefined)("the screen-look follow-ups", { timeout: 
     expect(got.size).toBeCloseTo(4.4, 1);
   });
 
+  it("a pizza rule in the overlay band draws its heading and pizzeria in the band's colour, in Synthwave too (#1585)", async () => {
+    const food = VIEWS.food() as { view: Record<string, unknown> };
+    for (const css of ["", await synthwaveCss()]) {
+      const got = await inBox("Pulse hero", { entry: VIEWS.countdown() }, (page) =>
+        page.$eval(".lanstage-region--_overlay > .lanstage-widget--food_status", (w) => {
+          const colour = (s: string) => {
+            const el = w.querySelector(s);
+            return el === null ? null : getComputedStyle(el).color;
+          };
+          return { band: getComputedStyle(w).color, title: colour(".lanstage-widget__title"), name: colour(".lanstage-widget__name") }; // prettier-ignore
+        }),
+      css, bandWith(food.view)); // prettier-ignore
+      expect(got.title).toBe(got.band);
+      expect(got.name).toBe(got.band);
+    }
+  });
+
   it("a theme's food template that prints a status in __meta outside a row keeps it", async () => {
     const shown = await inBox("Pulse rail", { entry: VIEWS.food() }, (page) =>
       page.$eval(".lanstage-region--rail > .lanstage-widget--food_status", (w) => {
