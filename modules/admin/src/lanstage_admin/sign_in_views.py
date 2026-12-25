@@ -94,19 +94,6 @@ def platform_sign_in_card(*, ready: bool, warning: str = "", hidden: str = "") -
     )
 
 
-def platform_signed_in_card(user_name: str) -> str:
-    """Signed in on the platform: who, and a way out. The platform's pages (Stack health) come
-    with their own issues and link from here."""
-    return (
-        PLATFORM
-        + "<h1>Signed in</h1>"
-        + f"<p>You're signed in as {esc(user_name)}, a superadmin of this platform.</p>"
-        + sign_out_form(
-            "Sign out", "lanstage-button lanstage-button--secondary lanstage-button--block"
-        )
-    )
-
-
 def no_role_card(user_name: str, event_name: str | None) -> str:
     """Signed in, but no role: who you are, who can help, and a way to check."""
     event = esc(event_name) if event_name else "this event"

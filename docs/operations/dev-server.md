@@ -79,10 +79,24 @@ Browsers allow Web Push (service workers) only in a secure context, and keep the
 
 ## Superadmin over Tailscale
 The superadmin pages and paths (Stack health and the rest of step 10's platform parts) answer on the superadmin hostname, which admin serves only to the tailnet and where a superadmin signs in with Discord straight away, with no central sign-in host (#1301, [contracts/admin.md](../../contracts/admin.md), Session and rights). What the product owner sets up, once; the lead never edits `deploy/.env`, the host or the portal:
-1. **A second tailnet name** for the host, other than `<dev host>` (which is the demo event's), that sends https to Caddy's front `127.0.0.1:8480`, as [HTTPS](#https) does for `<dev host>`. Put it in `deploy/.env` as `LANSTAGE_SUPERADMIN_HOSTNAME=<name>.<tailnet>.ts.net`, never in `LANSTAGE_DEV_HOSTNAMES`.
-2. **Discord:** in the Discord application's OAuth2 settings, add the redirect `https://<superadmin hostname>/admin/sign-in/callback` beside the existing one.
+1. **A second tailnet name** for the host, other than `<dev host>` (which is the demo event's), that sends https to Caddy's front `127.0.0.1:8480`, as [HTTPS](#https) does for `<dev host>`. The host's own tailscaled has one name, so the second comes from a `tailscale/tailscale` sidecar container: on the host's network (`--network host`), in userspace (`TS_USERSPACE=true`), with a socket and a UDP port of its own beside the host's tailscaled (`TS_SOCKET=/tmp/tailscaled-superadmin.sock`, `TS_TAILSCALED_EXTRA_ARGS=--port=41642`), and a serve config that proxies its name's https to the front:
+   ```
+   sudo mkdir -p /var/lib/tailscale-superadmin /etc/tailscale-superadmin
+   sudo tee /etc/tailscale-superadmin/serve.json >/dev/null <<'JSON'
+   {"TCP": {"443": {"HTTPS": true}},
+    "Web": {"${TS_CERT_DOMAIN}:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8480"}}}}}
+   JSON
+   docker run -d --name tailscale-superadmin --restart unless-stopped --network host \
+     -e TS_AUTHKEY=<auth key> -e TS_HOSTNAME=<name> -e TS_USERSPACE=true \
+     -e TS_SOCKET=/tmp/tailscaled-superadmin.sock -e TS_TAILSCALED_EXTRA_ARGS=--port=41642 \
+     -e TS_STATE_DIR=/var/lib/tailscale -e TS_SERVE_CONFIG=/config/serve.json \
+     -v /var/lib/tailscale-superadmin:/var/lib/tailscale -v /etc/tailscale-superadmin:/config \
+     tailscale/tailscale
+   ```
+   The auth key is a one-off key from the tailnet's admin console (Settings, Keys); `${TS_CERT_DOMAIN}` stays as written, the container fills in its own name. Put that name in `deploy/.env` as `LANSTAGE_SUPERADMIN_HOSTNAME=<name>.<tailnet>.ts.net`, never in `LANSTAGE_DEV_HOSTNAMES`.
+2. **Discord:** the redirects go on the application LANstage signs in with, the one whose id is `LANSTAGE_DISCORD_CLIENT_ID` in `deploy/.env`. In its OAuth2 settings, add `https://<superadmin hostname>/admin/sign-in/callback`, so it lists three: the two sign-in ones (`https://<dev host>/admin/sign-in/callback` and this one) and the bot's install callback (`https://<dev host>/api/bot/install/callback`).
 3. **Deploy** (`sudo systemctl start lanstage-deploy`), then **the first superadmin** from a shell on the VM, with your Discord id (Discord's developer mode, Copy User ID): `docker compose -f deploy/compose.yml exec tenants python -m lanstage_tenants superadmin add --discord-id <id> --name <name>`.
-4. **Sign in:** turn on two-factor in Discord (User Settings, My Account), open `https://<superadmin hostname>/admin/sign-in` over Tailscale and continue with Discord. Without two-factor, or as someone who is not a superadmin, the page says so and makes no session. Further superadmins are added with `PUT /api/tenants/superadmins/{user_id}` once they have signed in there once.
+4. **Sign in:** turn on two-factor in Discord (User Settings, My Account), open `https://<superadmin hostname>/admin/sign-in` over Tailscale and continue with Discord: signed in, the page goes on to Stack health, whose menu holds Sign out. Without two-factor, or as someone who is not a superadmin, the page says so and makes no session. Further superadmins are added with `PUT /api/tenants/superadmins/{user_id}` once they have signed in there once.
 
 **Check it:** from an address off the tailnet the hostname answers 403 `not_on_tailnet`; signed in, `https://<superadmin hostname>/api/admin/session` says `"superadmin": true`, and the same browser on `https://<dev host>/admin/` is not signed in by that session.
 

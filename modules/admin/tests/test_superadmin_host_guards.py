@@ -57,8 +57,9 @@ async def test_a_signed_in_superadmin_goes_on_only_to_a_page_the_hostname_serves
     async with on_super(world, session) as browser:
         on = await browser.get("/admin/sign-in", params={"next": "/admin/stack"})
         assert (on.status_code, on.headers["location"]) == (303, "/admin/stack")
-        kept = await browser.get("/admin/sign-in", params={"next": "/admin/people"})
-        assert kept.status_code == 200 and "Olli" in kept.text
+        # A next the hostname does not serve is dropped: on to Stack health (#1589).
+        dropped = await browser.get("/admin/sign-in", params={"next": "/admin/people"})
+        assert (dropped.status_code, dropped.headers["location"]) == (303, "/admin/stack")
 
 
 async def test_the_round_trip_on_the_superadmin_hostname_keeps_only_a_served_next(
@@ -70,7 +71,7 @@ async def test_the_round_trip_on_the_superadmin_hostname_keeps_only_a_served_nex
         assert "/admin/people" not in card.text
         browser.post = _with_next(browser, "/admin/people")  # type: ignore[method-assign]
         answer = await platform_sign_in(world, browser, "9001")
-        assert (answer.status_code, answer.headers["location"]) == (303, "/admin/sign-in")
+        assert (answer.status_code, answer.headers["location"]) == (303, "/admin/stack")
     async with on_super(world) as browser:
         browser.post = _with_next(browser, "/admin/fixes")  # type: ignore[method-assign]
         answer = await platform_sign_in(world, browser, "9001")
@@ -94,7 +95,7 @@ async def _stored_flow(world: World, back: str) -> tuple[str, str]:
 
 
 @pytest.mark.parametrize(
-    ("back", "to"), [("/admin/people", "/admin/sign-in"), ("/admin/fixes", "/admin/fixes")]
+    ("back", "to"), [("/admin/people", "/admin/stack"), ("/admin/fixes", "/admin/fixes")]
 )
 async def test_the_callback_checks_a_stored_next_again(world: World, back: str, to: str) -> None:
     world.superadmins.flagged.add("9001")
