@@ -60,7 +60,7 @@ rights = RightsChecker(admin, service=service)
 
 async def on_admin_event(event):
     await settings.handle_event(event)
-    await rights.handle_event(event)  # drops the cache on admin.rights.changed
+    await rights.handle_event(event)  # drops the cache on admin.rights.changed, admin.look.changed
 
 
 subscription = bus.subscribe(["admin"], on_admin_event)
