@@ -24,7 +24,7 @@ describe("the food topic", () => {
     expect(FOOD_TOPIC).toEqual(contractBlock());
   });
 
-  it("tells the crew when the AI reader stops, one text for each reason (#789 item 11)", () => {
+  it("tells the crew when the AI reader stops, one text for each reason, on a page all food crew read (#789 item 11, #1586)", () => {
     const stopped = FOOD_TOPIC.triggers.filter((t) => t.event === "pizza.reader.stopped");
     const shape = (t: (typeof stopped)[number]) =>
       "recipients" in t ? [t.part, t.recipients, t.where, t.url] : [t.part];
@@ -33,13 +33,13 @@ describe("the food topic", () => {
         "personal",
         { user_field: "data.user_ids" },
         [{ field: "data.reason", op: "eq", value: "key_rejected" }],
-        "/pizza/integrations",
+        "/pizza/crew/settings",
       ],
       [
         "personal",
         { user_field: "data.user_ids" },
         [{ field: "data.reason", op: "eq", value: "out_of_credit" }],
-        "/pizza/integrations",
+        "/pizza/crew/settings",
       ],
     ]);
   });
