@@ -191,7 +191,7 @@ describe.skipIf(browser === undefined)("Now in every demo theme", { timeout: 300
     ["390", PHONE],
     ["1280", DESK],
   ] as const) {
-    it(`draws the progress bar as drawn at ${width} px: thick, accent to primary, on a quiet track`, async () => {
+    it(`draws the progress bar as drawn at ${width} px: 6 px, accent to primary, on a quiet track`, async () => {
       for (const theme of NAMES) {
         const tab = await open(viewport, theme, "now-member");
         try {
@@ -204,7 +204,7 @@ describe.skipIf(browser === undefined)("Now in every demo theme", { timeout: 300
             const r = el.getBoundingClientRect();
             return { x: r.x, y: r.y - 4, width: r.width, height: r.height + 4 };
           });
-          expect(box.height - 4, at).toBeGreaterThanOrEqual(11);
+          expect(box.height - 4, at).toBeCloseTo(6, 0);
           const png = await tab.screenshot({ clip: box });
           const seen = await tab.evaluate(
             async ([b64, gap]) => {
@@ -244,6 +244,20 @@ describe.skipIf(browser === undefined)("Now in every demo theme", { timeout: 300
         } finally {
           await tab.close();
         }
+      }
+    });
+
+    it(`says HOT NOW on the hot game's badge at ${width} px, to the eye only`, async () => {
+      const tab = await open(viewport, NAMES[0] as string, "now-member");
+      try {
+        const mark = await tab.evaluate(() => {
+          const el = document.querySelector<HTMLElement>(".lanstage-now__hotmark");
+          return { seen: el?.innerText, text: el?.textContent };
+        });
+        // Upper case by CSS, so a screen reader still reads the words as written.
+        expect(mark).toEqual({ seen: "HOT NOW", text: "Hot now" });
+      } finally {
+        await tab.close();
       }
     });
 
