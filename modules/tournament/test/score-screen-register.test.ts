@@ -98,11 +98,13 @@ describe.skipIf(!DATABASE_URL)("a score screen's upload and its registration wit
       (await w.call("mika", "GET", `/api/tournament/score-screens/${id}/image`)).statusCode,
     ).toBe(404);
     // Kept for its uploader's next page to say so (#1586), out of the match's screens.
-    const kept = await pool.query(`SELECT state, bytes FROM tournament_screens WHERE id = $1`, [id]);
+    const kept = await pool.query(`SELECT state, bytes FROM tournament_screens WHERE id = $1`, [
+      id,
+    ]);
     expect(kept.rows).toEqual([{ state: "failed", bytes: 0 }]);
     w.matches.crewDown = false;
     const sheet = await w.call("sanna", "GET", `${heat.base}/scoring`);
-    expect((sheet.json() as { screens: unknown[] }).screens).toEqual([]);
+    expect(sheet.json<{ screens: unknown[] }>().screens).toEqual([]);
   });
 
   test("a crew screen matches already has outlives the sweep; the uploader's next page ends it saved", async () => {
