@@ -22,6 +22,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, Response
 from starlette.routing import Route
 
+from . import app_views
 from . import checkin_views as views
 from .access import client_ip, session_of, tenant_ctx, tenant_of
 from .checkin import (
@@ -267,9 +268,9 @@ async def privacy(request: Request) -> Response:
         '<p class="lanstage-small lanstage-muted">Checking in is optional.</p>'
         f"{FROM_DISCORD}"
     )
-    card = views.card("lock", "Privacy", text, more, foot="")
+    card = views.card("lock", "Privacy", text, more + app_views.browser_data(), foot="")
     menu = ("privacy", PRIVACY, await viewer(request))
-    return await _page(request, "Privacy", card, menu=menu)
+    return await _page(request, "Privacy", card + app_views.PRIVACY_SCRIPT, menu=menu)
 
 
 ROUTES = [

@@ -59,13 +59,25 @@ def hub_bar(
     )
 
 
-def respond(request: Request, html: str, status: int, tag: str | None) -> Response:
-    """The page, or 304 when the browser holds this very answer; gzipped when it may be."""
+OFFLINE = "x-lanstage-offline"
+"""The header that lets the hostname's worker keep a copy of the page for offline use (static/sw.js,
+D19 A, E1 A): only on Now, the schedule and the news as their reader may see them. A page that
+tells the visitor the event is closed to them goes without it, and the worker then drops its copy,
+so the installed app says so offline too (E14 A)."""
+
+
+def respond(
+    request: Request, html: str, status: int, tag: str | None, *, keep: bool = False
+) -> Response:
+    """The page, or 304 when the browser holds this very answer; gzipped when it may be. `keep`:
+    the worker may keep it for offline use (OFFLINE)."""
     headers = {
         # The person's own stars and what runs now: revalidated each time, never shared.
         "cache-control": "private, no-cache",
         "vary": "cookie, accept-encoding",
     }
+    if keep:
+        headers[OFFLINE] = "keep"
     if tag is not None:
         headers["etag"] = tag
         if request.headers.get("if-none-match") == tag:

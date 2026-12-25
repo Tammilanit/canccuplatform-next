@@ -29,7 +29,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, Response
 from starlette.routing import Route
 
-from . import alerts_views, delivery, me_summary, news_views, quiet
+from . import alerts_views, app_views, delivery, me_summary, news_views, quiet
 from . import front_door_views as door
 from . import now_views as views
 from .access import client_ip, is_member, tenant_of
@@ -156,7 +156,8 @@ async def _alerts(request: Request, ctx: TenantContext, session: Session | None)
     box = alerts_views.box("now", event_name=name, signed_in=session is not None, topics=topics)
     cap = await delivery.hourly_cap(d)
     sheet = alerts_views.sheet(event_name=name, cap=cap, quiet=quiet_hours is not None)
-    return box, sheet + alerts_views.SCRIPT
+    # The offer to get the app (U5 A, #1559) sits where the card does, and never beside it.
+    return box + app_views.offer(name), sheet + alerts_views.SCRIPT + app_views.SCRIPT
 
 
 async def show(request: Request) -> Response:
@@ -188,7 +189,7 @@ async def show(request: Request) -> Response:
     tag = 'W/"' + hashlib.sha256(drawn.encode()).hexdigest()[:32] + '"'
     main = f'<main class="lanstage-now" data-etag="{escape(tag)}">{lead}{content}</main>'
     doc = ui.document("Now", f"{bar}{main}{sheet}{SCRIPT}", event=event, css=STYLES, surface="hub")
-    response = respond(request, doc, 200, tag)
+    response = respond(request, doc, 200, tag, keep=True)
     if named and zone is not None:
         response.set_cookie(
             ZONE_COOKIE, zone, max_age=KEEP_ZONE, path="/", samesite="lax", httponly=True

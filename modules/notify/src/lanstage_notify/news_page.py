@@ -24,7 +24,7 @@ from . import news_views as views
 from . import quiet as quiet_mod
 from .access import client_ip, is_member, tenant_ctx, tenant_of
 from .deps import Deps, deps
-from .hub_frame import hub_bar, viewer
+from .hub_frame import OFFLINE, hub_bar, viewer
 from .subscriptions import by_token, offered, switches
 from .web import BASE, CSS, event_of
 
@@ -136,11 +136,15 @@ async def show(request: Request) -> Response:
     doc = ui.document("News", body + alerts_views.SCRIPT, event=event, css=STYLES, surface="hub")
     host = (request.url.hostname or "").lower()
     headers = {
-        # The person's own news and this browser's switches: never kept or shared.
+        # The person's own news and this browser's switches: never in the HTTP cache or a shared
+        # one. Only the worker keeps the page as its reader last saw it, to read offline, and
+        # signing out deletes that copy (static/sw.js).
         "cache-control": "no-store",
         "vary": "cookie, authorization",
         "content-security-policy": event_page_csp(new_nonce(), host, page="sign_in"),
     }
+    if menu:
+        headers[OFFLINE] = "keep"
     return Response(doc, media_type="text/html", headers=headers)
 
 

@@ -62,7 +62,26 @@ importScripts("/admin/static/sw.js");
     return self.registration.showNotification(title, options);
   }
 
-  self.addEventListener("push", (event) => event.waitUntil(show(event.data)));
+  // The number on the app's icon (L4 A): the pages count the unread news and keep it here
+  // (bell.js); a push adds one until a page counts again.
+  const BADGE = "/notify/badge";
+
+  async function badge() {
+    if (!("setAppBadge" in self.navigator)) return;
+    const cache = await caches.open(TEXTS_CACHE);
+    let n = 0;
+    try {
+      n = Number((await (await cache.match(BADGE))?.json())?.n) || 0;
+    } catch {
+      n = 0;
+    }
+    await cache.put(BADGE, Response.json({ n: n + 1 }));
+    await self.navigator.setAppBadge(n + 1);
+  }
+
+  self.addEventListener("push", (event) =>
+    event.waitUntil(Promise.all([show(event.data), badge().catch(() => undefined)])),
+  );
 
   // The page keeps this browser's subscription here too (alerts.js): the worker cannot read the
   // page's own storage, and a rotation can come while no page is open.
@@ -142,5 +161,98 @@ importScripts("/admin/static/sw.js");
       return self.clients.openWindow(url);
     };
     event.waitUntil(open());
+  });
+
+  // Offline (D19 A, E1 A of the App track's plan, #1559): Now, the schedule and the news as this
+  // browser last saw them, with what they load, marked with the time they were seen. Only answers
+  // the server marks `x-lanstage-offline: keep` are kept (hub_frame.OFFLINE); an answer without
+  // it (the event is closed to this reader, E14 A) drops the copy. The network always comes
+  // first, and nothing else is ever answered from here. Signing out deletes this cache, as it
+  // holds a person's own page (admin's Clear-Site-Data "storage").
+  const HUB = "lanstage-hub";
+  const KEPT_PAGES = ["/", "/notify/schedule", "/notify/news"];
+  // What those pages load: Notify's files, the event's look and fonts, its logo. Admin's worker
+  // keeps its own files (ASSETS there), which this must not answer too.
+  const LOADS = /^\/(notify\/static\/|theming\/(current\/tokens\.css$|logo$|fonts\/|a\/))/;
+  const SEEN_AT = "x-lanstage-seen-at";
+
+  const pathOfUrl = (url) => {
+    try {
+      return new URL(url).pathname;
+    } catch {
+      return "";
+    }
+  };
+
+  async function keep(path, answer) {
+    const cache = await caches.open(HUB);
+    if (answer.headers.get("x-lanstage-offline") !== "keep") return cache.delete(path);
+    const headers = { "content-type": "text/html; charset=utf-8", [SEEN_AT]: String(Date.now()) };
+    await cache.put(path, new Response(await answer.text(), { headers }));
+  }
+
+  /** The kept page with the mark of 17-states.svg first in its <main>, in this device's time. */
+  function marked(html, seenAt) {
+    const time = new Intl.DateTimeFormat(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(seenAt));
+    const mark =
+      '<div class="lanstage-offline" role="status">' +
+      `<b class="lanstage-offline__title">Offline, showing ${time}</b>` +
+      '<span class="lanstage-offline__line">Alerts and check-in need the network.</span></div>';
+    return html.replace(/<main\b[^>]*>/, (open) => open + mark);
+  }
+
+  async function offline(path) {
+    const kept = await (await caches.open(HUB)).match(path);
+    if (!kept) return Response.error();
+    const seenAt = Number(kept.headers.get(SEEN_AT)) || Date.now();
+    const headers = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" };
+    return new Response(marked(await kept.text(), seenAt), { headers });
+  }
+
+  function page(event, path) {
+    return fetch(event.request).then(
+      (answer) => {
+        if (answer.ok) event.waitUntil(keep(path, answer.clone()).catch(() => undefined));
+        return answer;
+      },
+      () => offline(path),
+    );
+  }
+
+  /** A file a kept page loads, or a stylesheet of those loads (its fonts). */
+  function load(event, path) {
+    return fetch(event.request).then(
+      (answer) => {
+        if (answer.ok) {
+          const copy = answer.clone();
+          event.waitUntil(
+            caches
+              .open(HUB)
+              .then((cache) => cache.put(path, copy))
+              .catch(() => undefined),
+          );
+        }
+        return answer;
+      },
+      async () => (await (await caches.open(HUB)).match(path)) || Response.error(),
+    );
+  }
+
+  self.addEventListener("fetch", (event) => {
+    const request = event.request;
+    if (request.method !== "GET") return;
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) return;
+    if (request.mode === "navigate") {
+      if (KEPT_PAGES.includes(url.pathname)) event.respondWith(page(event, url.pathname));
+      return;
+    }
+    if (url.search !== "" || !LOADS.test(url.pathname)) return;
+    const from = pathOfUrl(request.referrer);
+    if (KEPT_PAGES.includes(from) || LOADS.test(from)) event.respondWith(load(event, url.pathname));
   });
 }

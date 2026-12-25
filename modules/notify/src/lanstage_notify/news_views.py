@@ -161,7 +161,8 @@ def _prefs(seen: Seen) -> str:
         f'<p class="lanstage-news__line">{esc(seen.line)}</p>'
         '<button class="lanstage-news__stop" type="button" data-alerts-stop hidden>'
         f"Turn off alerts on this device</button>{_devices(seen)}{_discord(seen)}"
-        "</section>"
+        '<p class="lanstage-news__line"><a href="/notify/privacy#browser">What this browser has'
+        " given us</a></p></section>"
     )
 
 

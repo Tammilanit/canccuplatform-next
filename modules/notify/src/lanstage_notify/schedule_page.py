@@ -134,7 +134,7 @@ async def _show(request: Request, item_id: str | None) -> Response:
     body = f"{bar}{main}{content}</main>{SCRIPT}"
     title = "Schedule"
     doc = ui.document(title, body, event=event, css=STYLES, surface="hub")
-    return respond(request, doc, status, tag)
+    return respond(request, doc, status, tag, keep=menu and status == 200)
 
 
 async def schedule(request: Request) -> Response:

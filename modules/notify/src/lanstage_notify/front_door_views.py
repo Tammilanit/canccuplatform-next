@@ -21,7 +21,7 @@ def _state(ico: str, title: str, text: str) -> str:
 
 
 def ended() -> str:
-    text = "Thanks for coming. Its pages stay open to read."
+    text = "Thanks for coming. Its pages stay open to read. Its alerts have stopped."
     return _state("archive", "The event has ended", text)
 
 
@@ -44,9 +44,14 @@ def closed(mode: str) -> str:
             "pin",
             "Open at the venue",
             "This event's page opens on the venue's Wi-Fi. Join it there, then open this page"
-            " again.",
+            " again. Alerts you turned on here still arrive.",
         )
-    return _state("lock", "For members", "This event's page is open to its members only.")
+    return _state(
+        "lock",
+        "For members",
+        "This event's page is open to its members only. Alerts you turned on here are paused"
+        " until it opens again.",
+    )
 
 
 def no_event() -> str:

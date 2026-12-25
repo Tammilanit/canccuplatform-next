@@ -4,6 +4,8 @@
  * (packages/ui's hubBar): the bell counts the news this browser has not read on any page, Games,
  * Food and Play as Now, read with this browser's subscription token or the session; a guest
  * without alerts asks nothing, and neither does the bell page itself, which marks what is new.
+ * The count goes on the installed app's icon too, and the menu's script registers the hostname's
+ * one worker and hides Get the app where nothing can be installed (#1559; L4 A, E15 A).
  */
 import { readFile } from "node:fs/promises";
 import { hubBar } from "@lanstage/ui";
@@ -22,6 +24,7 @@ interface Options {
   signedIn?: boolean;
   token?: boolean;
   news?: string[];
+  origin?: string;
 }
 
 /** The page and every authorization header its inbox reads carried ("" for none). */
@@ -35,7 +38,8 @@ async function open(o: Options = {}): Promise<{ tab: Page; ctx: BrowserContext; 
     session: o.signedIn ? { rights: new Set() } : null,
     signIn: "/admin/sign-in",
   });
-  await ctx.route("http://localhost/**", async (route) => {
+  const origin = o.origin ?? "http://localhost";
+  await ctx.route(`${origin}/**`, async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === "/") {
       return route.fulfill({
@@ -56,6 +60,17 @@ async function open(o: Options = {}): Promise<{ tab: Page; ctx: BrowserContext; 
   await ctx.addInitScript(
     ({ token, seen }) => {
       localStorage.setItem("lanstage-news-seen", seen);
+      // The browser's parts a test cannot drive: the icon's number and the worker.
+      const w = window as unknown as { badges: number[]; workers: unknown[] };
+      w.badges = [];
+      w.workers = [];
+      Object.assign(navigator, {
+        setAppBadge: (n: number) => Promise.resolve(void w.badges.push(n)),
+        clearAppBadge: () => Promise.resolve(void w.badges.push(0)),
+      });
+      Object.defineProperty(navigator, "serviceWorker", {
+        value: { register: (...args: unknown[]) => Promise.resolve(void w.workers.push(args)) },
+      });
       if (token) {
         localStorage.setItem("lanstage-alerts", JSON.stringify({ id: "s1", token: "t1", kind: "guest" })); // prettier-ignore
       }
@@ -63,10 +78,18 @@ async function open(o: Options = {}): Promise<{ tab: Page; ctx: BrowserContext; 
     { token: o.token ?? false, seen: SEEN },
   );
   const tab = await ctx.newPage();
-  await tab.goto("http://localhost/");
+  await tab.goto(`${origin}/`);
   return { tab, ctx, reads };
 }
 
+const badges = (tab: Page) => tab.evaluate(() => (window as unknown as { badges: number[] }).badges); // prettier-ignore
+const workers = (tab: Page) => tab.evaluate(() => (window as unknown as { workers: unknown[] }).workers); // prettier-ignore
+/** The number the worker adds a push to (sw.js). */
+const kept = (tab: Page) =>
+  tab.evaluate(async () => {
+    const answer = await (await caches.open("lanstage-alerts")).match("/notify/badge");
+    return answer ? ((await answer.json()) as unknown) : null;
+  });
 const badge = (tab: Page) => tab.locator(".lanstage-hubbell__count");
 const label = (tab: Page) => tab.locator(".lanstage-hubbell").getAttribute("aria-label");
 
@@ -119,6 +142,41 @@ describe.skipIf(browser === undefined)("Notify's bell.js", { timeout: 60_000 }, 
       expect(await label(read.tab)).toBe("News");
     } finally {
       await read.ctx.close();
+    }
+  });
+
+  it("puts the count on the app's icon and keeps it for the worker; the bell page clears both", async () => {
+    const { tab, ctx } = await open({ current: "now", token: true });
+    try {
+      await expect.poll(() => badges(tab)).toEqual([2]);
+      expect(await kept(tab)).toEqual({ n: 2 });
+    } finally {
+      await ctx.close();
+    }
+    const bell = await open({ current: "news", token: true });
+    try {
+      await expect.poll(() => badges(bell.tab)).toEqual([0]);
+      expect(await kept(bell.tab)).toEqual({ n: 0 });
+    } finally {
+      await bell.ctx.close();
+    }
+  });
+
+  it("registers the hostname's one worker, and offers the app only where it can be installed", async () => {
+    const { tab, ctx } = await open({ current: "games" });
+    try {
+      await expect.poll(() => workers(tab)).toEqual([["/notify/sw.js", { scope: "/" }]]);
+      expect(await tab.locator('.lanstage-hubmore__item[data-hub="app"]').getAttribute("hidden")).toBeNull(); // prettier-ignore
+    } finally {
+      await ctx.close();
+    }
+    // Plain http, as the IP-mode stack serves: no worker, no install (E15 A).
+    const plain = await open({ current: "games", origin: "http://demo.test" });
+    try {
+      await expect.poll(() => plain.tab.locator('.lanstage-hubmore__item[data-hub="app"]').getAttribute("hidden")).toBe(""); // prettier-ignore
+      expect(await workers(plain.tab)).toEqual([]);
+    } finally {
+      await plain.ctx.close();
     }
   });
 });
