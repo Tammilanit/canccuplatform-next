@@ -60,8 +60,9 @@ async function open(viewport: typeof PHONE, theme: string, page: string): Promis
   );
   // As alerts.js shows them: the card, the dots of news after the last visit, the question.
   // A member's browser has alerts on: no card, and the way to turn them off.
-  const shown =
-    page.startsWith("news-member") ? "[data-alerts-stop], .lanstage-news__dot" : "[data-alerts]";
+  const shown = page.startsWith("news-member")
+    ? "[data-alerts-stop], .lanstage-news__dot"
+    : "[data-alerts]";
   await tab.evaluate((sel) => {
     for (const e of document.querySelectorAll(sel)) e.removeAttribute("hidden");
     document.querySelector<HTMLDialogElement>("[data-alerts-sheet]")?.showModal();
