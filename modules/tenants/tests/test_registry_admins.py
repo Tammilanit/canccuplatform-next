@@ -51,7 +51,7 @@ async def test_someone_admin_knows_without_a_row_becomes_the_first_admin(env: En
         "mfa_enabled": False,
     }
     assert await written(env) == (["alpha"], ["u_org"], ["u_org"])
-    assert ("lanstage:events:alpha", "tenants.admin.added") in env.events()
+    assert ("t:alpha:events:tenants", "tenants.admin.added") in env.events()
 
     # The role alone opens the event's admin paths: the session holds no right of its own.
     async with env.db.tenant("alpha") as conn:

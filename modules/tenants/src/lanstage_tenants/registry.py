@@ -5,8 +5,12 @@ Every path here answers 404 on any hostname but the superadmin's (Caller.superad
 
 from __future__ import annotations
 
+import secrets
 from typing import Any
 
+import asyncpg
+import httpx
+from lanstage_kit import KitError
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
@@ -14,6 +18,7 @@ from starlette.routing import Route
 from . import audit, core, event_storage, model
 from .deps import Deps, deps
 from .model import bad_request, body_of, conflict, not_found
+from .users import USER_ID, AdminUser
 
 DEFAULT_QUOTA = 2_147_483_648
 """2 GiB, as the column's default (migrations/002_storage.sql)."""
@@ -25,6 +30,57 @@ async def _registry_tenant(d: Deps, tid: str) -> dict[str, Any]:
         result = await core.full_tenant(conn, tid)
         result["storage"] = event_storage.read_shape(await event_storage.current_row(conn))
     return result
+
+
+async def _first_admins(d: Deps, raw: object) -> list[tuple[str, AdminUser | None]]:
+    """Each first admin, with admin's word for anyone this module has no row of yet (#1616).
+    Asked before anything is written, so an id admin does not know makes no event."""
+    if not isinstance(raw, list) or not all(isinstance(a, str) for a in raw):
+        raise bad_request("admin_user_ids: a list of user ids")
+    async with d.db.platform() as conn:
+        rows = await conn.fetch("SELECT id FROM users WHERE id = ANY($1::text[])", raw)
+    have = {r["id"] for r in rows}
+    named: list[tuple[str, AdminUser | None]] = []
+    for user_id in dict.fromkeys(raw):
+        if user_id in have:
+            named.append((user_id, None))
+            continue
+        if USER_ID.fullmatch(user_id) is None:  # it goes into admin's URL as a path segment
+            raise not_found()
+        try:
+            known = await d.users.get(user_id)
+        except httpx.HTTPError as exc:
+            raise KitError("users are unavailable", status=503, code="unavailable") from exc
+        if known is None:
+            raise not_found()
+        named.append((user_id, known))
+    return named
+
+
+async def _user_row(conn: Any, known: AdminUser) -> None:
+    """A row by their Discord id, as `add_superadmin` makes one: no superadmin flag and two-factor
+    unknown, so it opens nothing on the superadmin hostname, only the event-admin role."""
+    await conn.execute(
+        "INSERT INTO users (id, discord_id, name, audit_ref) VALUES ($1, $2, $3, $4)"
+        " ON CONFLICT DO NOTHING",
+        known.id,
+        known.discord_user_id,
+        known.name,
+        "aud_" + secrets.token_hex(12),
+    )
+    if await conn.fetchval("SELECT 1 FROM users WHERE id = $1", known.id):
+        return
+    # Their Discord id's row under another id (the shell's, before they sign in on the
+    # superadmin hostname) is theirs: it takes their id, as that sign-in would. The role is read
+    # by the session's id, so naming the row's old id would open nothing to them.
+    try:
+        async with conn.transaction():  # a savepoint: the refusal below rolls back the event
+            await conn.execute(
+                "UPDATE users SET id = $1 WHERE discord_id = $2", known.id, known.discord_user_id
+            )
+    except (asyncpg.UniqueViolationError, asyncpg.ForeignKeyViolationError) as exc:
+        # Another event names the old id as its admin: the row keeps it, and so does that event.
+        raise conflict("user_conflict", "this person's row is another event's admin") from exc
 
 
 async def list_tenants(request: Request) -> Response:
@@ -54,9 +110,7 @@ async def create_tenant(request: Request) -> Response:
     quota = model.check_storage_bytes(
         body.get("storage_quota_bytes", DEFAULT_QUOTA), "storage_quota_bytes"
     )
-    admins = body.get("admin_user_ids", [])
-    if not isinstance(admins, list) or not all(isinstance(a, str) for a in admins):
-        raise bad_request("admin_user_ids: a list of user ids")
+    admins = await _first_admins(d, body.get("admin_user_ids", []))
     outbox = core.Outbox()
     async with d.db.tenant(tid) as conn:
         # Ids are never reused, so held hostnames and old links never reach a new event.
@@ -87,8 +141,10 @@ async def create_tenant(request: Request) -> Response:
             {"name": name},
         )
         outbox.platform("tenants.tenant.created", {"tenant_id": tid, "status": "draft"})
-        for user_id in admins:
-            if not await conn.fetchval("SELECT 1 FROM users WHERE id = $1", user_id):
+        for user_id, known in admins:
+            if known is not None:
+                await _user_row(conn, known)
+            elif not await conn.fetchval("SELECT 1 FROM users WHERE id = $1", user_id):
                 raise not_found()
             await conn.execute(
                 "INSERT INTO event_admins (user_id) VALUES ($1) ON CONFLICT DO NOTHING", user_id
