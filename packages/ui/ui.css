@@ -42,6 +42,57 @@
     --lanstage-color-status-degraded: #ffc94d;
     --lanstage-color-status-down: #ff6b7d;
   }
+  /* The person's own look (#1600, src/looks.ts holds the same values): the shell writes it on the
+     root before the first paint. Dark is the defaults above; theming's admin tokens repeat these
+     with the event's colours on top where they stay readable, and the console wears them too. */
+  :root[data-lanstage-look="light"],
+  [data-lanstage-look="light"] .lanstage-surface--platform {
+    --lanstage-color-background: #f4f6fb;
+    --lanstage-color-surface: #ffffff;
+    --lanstage-color-border: #d3d9ea;
+    --lanstage-color-text: #161b33;
+    --lanstage-color-text-muted: #525c80;
+    --lanstage-color-primary: #0b7285;
+    --lanstage-color-primary-text: #ffffff;
+    --lanstage-color-accent: #7c3aed;
+    --lanstage-color-status-ok: #157a4b;
+    --lanstage-color-status-degraded: #975700;
+    --lanstage-color-status-down: #c2253b;
+    color-scheme: light;
+  }
+  :root[data-lanstage-look="contrast"],
+  [data-lanstage-look="contrast"] .lanstage-surface--platform {
+    --lanstage-color-background: #ffffff;
+    --lanstage-color-surface: #ffffff;
+    --lanstage-color-border: #000000;
+    --lanstage-color-text: #000000;
+    --lanstage-color-text-muted: #262626;
+    --lanstage-color-primary: #003a9b;
+    --lanstage-color-primary-text: #ffffff;
+    --lanstage-color-accent: #5b2192;
+    --lanstage-color-status-ok: #00572e;
+    --lanstage-color-status-degraded: #7a3f00;
+    --lanstage-color-status-down: #9b0018;
+    --lanstage-border-width: 2px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: light) {
+    :root[data-lanstage-look="device"],
+    [data-lanstage-look="device"] .lanstage-surface--platform {
+      --lanstage-color-background: #f4f6fb;
+      --lanstage-color-surface: #ffffff;
+      --lanstage-color-border: #d3d9ea;
+      --lanstage-color-text: #161b33;
+      --lanstage-color-text-muted: #525c80;
+      --lanstage-color-primary: #0b7285;
+      --lanstage-color-primary-text: #ffffff;
+      --lanstage-color-accent: #7c3aed;
+      --lanstage-color-status-ok: #157a4b;
+      --lanstage-color-status-degraded: #975700;
+      --lanstage-color-status-down: #c2253b;
+      color-scheme: light;
+    }
+  }
 
   /* Derived values, not tokens: an event's tokens restyle them all at once. A colour used as text
      (an "ink") is mixed toward the text colour, which every theme already keeps readable on its
@@ -2779,7 +2830,9 @@
     font-weight: 650;
     line-height: 1.4;
     white-space: nowrap;
-    color: var(--lanstage-k);
+    /* A step further toward the text than the ink: on its own tint the default theme's primary
+       ink read 4.2:1, under the organiser pages' contrast check (#1600). */
+    color: color-mix(in oklab, var(--lanstage-k) 80%, var(--lanstage-color-text));
     background: color-mix(in oklab, var(--lanstage-b) 18%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lanstage-b) 40%, transparent);
   }
