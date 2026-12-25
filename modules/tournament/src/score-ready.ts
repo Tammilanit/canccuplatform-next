@@ -102,15 +102,22 @@ export async function scoreReady(
   }
 }
 
+// Matches just failed the call, so its first re-read may fail as well: a few reads, each after a
+// longer wait, before the sheet is taken back (about 1.75 s at most, inside the request).
+const REREAD_WAITS_MS = [0, 250, 500, 1000];
+
 /**
  * Whether matches scored the match although the call failed: a timeout or a 5xx may come after
  * matches took the step, and taking the sheet back then would leave the settlement without it.
- * A refusal (4xx) changed nothing; a run that cannot be read is taken as not scored.
+ * A refusal (4xx) changed nothing; a run that cannot be read after every wait is taken as not
+ * scored.
  */
 async function tookIt(deps: AppDeps, tenant: string, ctx: MatchCtx, err: unknown) {
   if (err instanceof KitError && err.status < 500) return false;
-  return deps.matches
-    .run(tenant, ctx.run.id)
-    .then((run) => run.matches.find((m) => m.id === ctx.m.id)?.state === "scored")
-    .catch(() => false);
+  for (const wait of REREAD_WAITS_MS) {
+    if (wait > 0) await new Promise<void>((r) => setTimeout(r, wait));
+    const run = await deps.matches.run(tenant, ctx.run.id).catch(() => null);
+    if (run !== null) return run.matches.find((m) => m.id === ctx.m.id)?.state === "scored";
+  }
+  return false;
 }
