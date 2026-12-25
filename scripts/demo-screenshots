@@ -36,7 +36,7 @@ cd "$(dirname "$0")/.." || exit 2
 
 # The version of the browser tests (playwright-core in modules/theming/package.json and their
 # image in modules/theming/README.md); bump them together.
-PLAYWRIGHT=1.64.1
+PLAYWRIGHT=1.66.1
 IMAGE=mcr.microsoft.com/playwright:v$PLAYWRIGHT-noble
 STACK=modules/screen/test/stack
 

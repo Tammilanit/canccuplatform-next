@@ -63,7 +63,7 @@ describe.skipIf(!DATABASE_URL)("a living zone", () => {
     }) as unknown as ComposeDeps;
   const compose = async (at: number, preview?: object) => {
     h.clock.now = at;
-    const z = await withTenant("alpha", () => composeZone(deps(), context("alpha"), "alpha.test", "main", undefined, true, preview as never)); // prettier-ignore
+    const z = await withTenant("alpha", () => composeZone(deps(), context("alpha"), "alpha.test", "main", undefined, true, preview)); // prettier-ignore
     if (z === null) throw new Error("no zone");
     return { landscape: z.views.landscape.layout.id, portrait: z.views.portrait.layout.id, shape: z.display.shape as Record<string, unknown>, next: z.nextChangeAt }; // prettier-ignore
   };
