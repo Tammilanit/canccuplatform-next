@@ -117,7 +117,7 @@ function menuNav(viewer: Viewer, current: string | undefined, event: EventInfo |
   );
   const about = [event ? dateRange(event) : "", event?.venue ?? ""].filter(Boolean).join(" · ");
   const sheet = html`<div class="lanstage-menu__sheet"><p class="lanstage-menu__title">More</p><button class="lanstage-button lanstage-button--ghost" type="button" popovertarget="lanstage-menu" popovertargetaction="hide">${icon("close")}Close</button>${about ? html`<p class="lanstage-menu__about">${about}</p>` : ""}</div>`;
-  return html`<nav class="lanstage-menu" id="lanstage-menu" popover aria-label="Event">${sheet}${groups}<div class="lanstage-menu__foot"><div class="lanstage-user"><span class="lanstage-avatar" aria-hidden="true">${initials(viewer.userName)}</span>${viewer.userName}</div>${signOutForm("Sign out", "lanstage-button lanstage-button--ghost")}</div></nav>`;
+  return html`<nav class="lanstage-menu" id="lanstage-menu" popover aria-label="Event">${sheet}${groups}<div class="lanstage-menu__foot"><a class="lanstage-user" href="${menu.account}"><span class="lanstage-avatar" aria-hidden="true">${initials(viewer.userName)}</span>${viewer.userName}</a>${signOutForm("Sign out", "lanstage-button lanstage-button--ghost")}</div></nav>`;
 }
 
 function tabbar(

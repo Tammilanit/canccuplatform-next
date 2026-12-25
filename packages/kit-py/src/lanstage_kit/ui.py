@@ -129,10 +129,16 @@ def _menu(
     )
 
 
-def _foot(viewer: Viewer) -> str:
+def _foot(viewer: Viewer, *, account: bool = True) -> str:
+    """The person and Sign out; the name leads to Your account (#1600), which the superadmin
+    hostname does not serve, so the console's names no link."""
+    mark = (
+        f'<span class="lanstage-avatar" aria-hidden="true">{esc(initials(viewer.user_name))}</span>'
+    )
     user = (
-        f'<div class="lanstage-user"><span class="lanstage-avatar" aria-hidden="true">'
-        f"{esc(initials(viewer.user_name))}</span>{esc(viewer.user_name)}</div>"
+        f'<a class="lanstage-user" href="{MENU["account"]}">{mark}{esc(viewer.user_name)}</a>'
+        if account
+        else f'<div class="lanstage-user">{mark}{esc(viewer.user_name)}</div>'
     )
     return user + sign_out_form("Sign out", "lanstage-button lanstage-button--ghost")
 
@@ -261,7 +267,7 @@ def shell_page(
     if session is None:
         shell = f'<div class="lanstage-shell lanstage-shell--bare">{top}{main}</div>'
     elif platform:
-        nav, bar = platform_menu(here, _foot(session)), platform_bar(here)
+        nav, bar = platform_menu(here, _foot(session, account=False)), platform_bar(here)
         shell = f'<div class="lanstage-shell">{top}{nav}{main}{bar}</div>{SHELL_SCRIPT}'
     else:
         nav, bar = _menu(session, here, event, menu_notes or {}), _tabbar(session, here, event)

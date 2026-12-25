@@ -26,6 +26,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from . import profile as prof
+from .account_pages import account_routes
 from .alert_api import alert_routes, guard_settings
 from .alert_engine import AlertEngine, NoOthers
 from .alert_pages import alert_pages
@@ -338,6 +339,7 @@ def create_app(
             *profile_routes(service, auth, need, zone, guard, theming_api),
             *auth_routes(auth, authorize, on_event, viewer),
             *people_routes(auth, need, on_event),
+            *account_routes(auth, read_session, on_event),
             *event_routes(
                 need,
                 tenants_api,

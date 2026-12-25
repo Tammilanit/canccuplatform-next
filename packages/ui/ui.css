@@ -437,6 +437,10 @@
   .lanstage-menu__foot .lanstage-button {
     justify-content: flex-start;
   }
+  :where(.lanstage-page) a.lanstage-user {
+    color: inherit;
+    text-decoration: none;
+  }
   .lanstage-user {
     display: flex;
     align-items: center;

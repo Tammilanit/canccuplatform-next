@@ -25,6 +25,7 @@ from .acting import Acting
 from .auth_db import AuthStore, Flow, Person, User, new_user_id
 from .dev_sign_in_db import DevStore
 from .discord import Discord, DiscordFailed, DiscordUser
+from .look_db import LookStore, MemoryLookStore
 from .roles import ROLE_RIGHTS
 from .urls import normalize_public_url, safe_return_path
 
@@ -95,8 +96,11 @@ class Auth:
         acting: Acting | None = None,
         dev: DevStore | None = None,
         platform: Platform | None = None,
+        looks: LookStore | None = None,
     ) -> None:
         self.store = store
+        self.looks = looks or MemoryLookStore()
+        """Each person's own look (look_db.py, #1600)."""
         self.acting = acting
         """The acting tokens of commands in Discord (acting.py)."""
         self.dev = dev
@@ -290,13 +294,16 @@ class Auth:
             await self.store.touch_session(id_hash, now)
             last_seen = now
         expires = min(row.expires_at, last_seen + IDLE)
+        look = await self.looks.get(row.user.id)
         if row.platform:
             # Bound to the platform: no event's rights, and the superadmin's word for every kit.
-            return Session(row.user.id, row.user.name, frozenset(), expires, superadmin=True)
+            return Session(
+                row.user.id, row.user.name, frozenset(), expires, superadmin=True, look=look
+            )
         rights = ROLE_RIGHTS.get(row.role or "", frozenset())
         if self.dev is not None:
             rights |= await self.dev.rights(row.user.id)
-        return Session(row.user.id, row.user.name, rights, expires)
+        return Session(row.user.id, row.user.name, rights, expires, look=look)
 
     async def session_body(
         self, session_id: str | None, *, platform: bool | None = None
@@ -308,6 +315,7 @@ class Auth:
             "rights": sorted(s.rights),
             "expires_at": _iso(s.expires_at),
             "superadmin": s.superadmin,
+            "look": s.look,
         }
 
     async def sign_out(self, session_id: str | None) -> None:

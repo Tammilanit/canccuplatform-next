@@ -57,6 +57,7 @@ from .fix_db import PgFixStore
 from .fix_engine import FixEngine
 from .forget import Forget, every_event
 from .health import HealthWatch
+from .look_db import PgLookStore
 from .parts_api import PARTS, WAIT_S, PartsApi
 from .platform_sign_in import Platform, TenantsSuperadmins
 from .profile import make_validator
@@ -300,6 +301,7 @@ async def serve() -> None:
         acting=Acting(PgActingStore(store.pool), bot_admin_key, lambda: datetime.now(UTC)),
         dev=dev_store,
         platform=platform(identity),
+        looks=PgLookStore(store.pool),
     )
     await auth.issue_first_run_code()
     contracts = Path(os.environ.get("LANSTAGE_CONTRACTS_DIR", "/repo/contracts"))
