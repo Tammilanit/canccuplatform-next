@@ -87,8 +87,7 @@ export function derivePattern(example: string, name: string): string | null {
     const end = at + target.length - 1;
     // A match must cover whole characters as the address writes them, never half an escape.
     if ((at > 0 && from[at - 1] === from[at]) || to[end + 1] === to[end]) continue;
-    const pattern =
-      url.origin + rest.slice(0, from[at]) + PLACEHOLDER + rest.slice(to[end] as number);
+    const pattern = url.origin + rest.slice(0, from[at]) + PLACEHOLDER + rest.slice(to[end]);
     if (sameAddress(wikiLink(pattern, name), url.href)) return pattern;
   }
   return null;
