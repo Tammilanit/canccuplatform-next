@@ -1911,6 +1911,14 @@
     .lanstage-ready__fix {
       margin-inline-start: 1.5rem;
     }
+    /* Go live stays beside the title, the doors' line goes under both (drawing ready-390). */
+    .lanstage-ready__head {
+      display: contents;
+    }
+    .lanstage-ready__doors {
+      order: 1;
+      flex-basis: 100%;
+    }
     .lanstage-home-cards {
       /* lanstage-grid: fixed row — the two cards stacked on a phone */
       grid-template-columns: minmax(0, 1fr);
