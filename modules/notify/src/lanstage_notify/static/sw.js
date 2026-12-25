@@ -49,10 +49,13 @@ importScripts("/admin/static/sw.js");
     const found = await details(payload.id);
     const words = await texts();
     const topic = (words.topics ?? {})[payload.topic];
-    const title = found?.title || words.event || "News";
-    const body = found
-      ? found.body || ""
-      : `${topic ? `${topic}: news` : "News"} for you. Open it to read more.`;
+    // The page's words, in its language, as alerts.js kept them (#1601); English without them.
+    const say = words.say ?? {};
+    const title = found?.title || words.event || say.news || "News";
+    const fallback = topic
+      ? (say.topic_news ?? "{topic}: news for you. Open it to read more.").replace("{topic}", topic)
+      : (say.news_for_you ?? "News for you. Open it to read more.");
+    const body = found ? found.body || "" : fallback;
     const options = {
       body,
       tag: typeof payload.id === "string" ? payload.id : undefined,

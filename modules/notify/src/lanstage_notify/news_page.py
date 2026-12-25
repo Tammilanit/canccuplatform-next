@@ -25,6 +25,7 @@ from . import quiet as quiet_mod
 from .access import client_ip, is_member, tenant_ctx, tenant_of
 from .deps import Deps, deps
 from .hub_frame import OFFLINE, Frame, hub_bar, viewer
+from .language import lang, say, speak
 from .subscriptions import by_token, offered, switches
 from .web import BASE, CSS, event_of
 
@@ -53,7 +54,7 @@ async def _marks(conn: Any, ids: list[str], sub: Any, user: str | None) -> dict[
     order = list(views.MARKS)
     out: dict[str, str] = {}
     for r in sorted(rows, key=lambda r: order.index(r["status"])):
-        out.setdefault(r["notification_id"], views.MARKS[r["status"]])
+        out.setdefault(r["notification_id"], say(f"news.mark.{r['status']}"))
     return out
 
 
@@ -121,7 +122,7 @@ async def _content(
     if not _visible(request, ctx, member):
         return door.closed(ctx["info_page_mode"]), "closed"
     if ctx["status"] == "archived":
-        return ui.notice("info", "The event has ended", "Its news and alerts are gone."), "menu"
+        return ui.notice("info", say("now.ended"), say("news.ended_text")), "menu"
     lead = door.draft_notice() if ctx["status"] == "draft" else ""
     return lead + views.page(await seen(request, deps(request), ctx, session, name)), "menu"
 
@@ -129,12 +130,14 @@ async def _content(
 async def show(request: Request) -> Response:
     ctx = tenant_of(request)
     session = await viewer(request)
+    await speak(request, session)
     event = await event_of(request)
     content, frame = await _content(request, ctx, session, (event.name if event else "") or "")
     menu = frame == "menu"
     bar = hub_bar(request, current="news", back=views.PATH, session=session, event=event)
     body = f'{bar if menu else ""}<main class="lanstage-news-page">{content}</main>'
-    doc = ui.document("News", body + alerts_views.SCRIPT, event=event, css=STYLES, surface="hub")
+    page = body + alerts_views.SCRIPT
+    doc = ui.document(say("news.title"), page, event=event, css=STYLES, surface="hub", lang=lang())
     host = (request.url.hostname or "").lower()
     headers = {
         # The person's own news and this browser's switches: never in the HTTP cache or a shared

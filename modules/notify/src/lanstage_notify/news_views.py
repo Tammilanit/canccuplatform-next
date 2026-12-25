@@ -17,18 +17,14 @@ from lanstage_kit import ui
 from lanstage_kit.ui import esc
 
 from . import alerts_views
+from .language import clock, lang, say
 
 PATH = "/notify/news"
 OWN = "own"
 # The page's words for the built-in topics, as the drawings put them; any other topic with an
 # event-wide part (a custom one, a new module's) shows its own title and description.
-WORDS = {
-    "schedule": ("Schedule", "Delays, cancellations, starting soon"),
-    "announcements": ("From the crew", "Announcements"),
-    OWN: ("Your own things", "Your match, your pizza, what you follow"),
-    "food": ("Food", "When a new order opens"),
-    "tournament": ("Tournament", "When a sign-up opens"),
-}
+WORDS = ("schedule", "announcements", OWN, "food", "tournament")
+"""Their names and lines are news.topic.<key> and news.topic.<key>_text."""
 ICONS = {
     "schedule": "calendar",
     "announcements": "chat",
@@ -38,8 +34,9 @@ ICONS = {
     "play": "gamepad",
     "crew_test": "megaphone",
 }
-MARKS = {"held": "Held: quiet hours", "capped": "Not pushed: limit", "skipped": "Not pushed"}
-DEVICES = {"phone": "Phone", "pc": "Computer"}
+MARKS = ("held", "capped", "skipped")
+"""Why a notification was not pushed: news.mark.<status>."""
+DEVICES = ("phone", "pc")
 _ids = itertools.count(1).__next__
 
 
@@ -74,7 +71,12 @@ class Seen:
 
 
 def _time(at: datetime, zone: str) -> str:
-    return at.astimezone(ZoneInfo(zone)).strftime("%H:%M")
+    return clock(at, zone)
+
+
+def topic_words(key: str) -> tuple[str, str]:
+    """A built-in topic's name and line on this page, as the drawings put them."""
+    return say(f"news.topic.{key}"), say(f"news.topic.{key}_text")
 
 
 def _item(row: Any, mark: str | None, zone: str) -> str:
@@ -99,16 +101,11 @@ def _item(row: Any, mark: str | None, zone: str) -> str:
 
 def _feed(seen: Seen) -> str:
     rows = "".join(_item(r, seen.marks.get(r["id"]), seen.zone) for r in seen.news)
-    empty = (
-        ""
-        if rows
-        else '<p class="lanstage-news__empty">No news yet. What the crew and the schedule tell'
-        " everyone shows here.</p>"
-    )
+    empty = "" if rows else f'<p class="lanstage-news__empty">{esc(say("news.empty"))}</p>'
     listed = f'<ul class="lanstage-news__rows" data-news>{rows}</ul>' if rows else ""
     return (
         '<section class="lanstage-news__feed" aria-labelledby="lanstage-news-feed">'
-        '<h2 class="lanstage-news__head" id="lanstage-news-feed">News</h2>'
+        f'<h2 class="lanstage-news__head" id="lanstage-news-feed">{esc(say("news.title"))}</h2>'
         f"{listed}{empty}</section>"
     )
 
@@ -129,7 +126,7 @@ def _switch(g: Group, channel: str, on: bool, *, disabled: bool, extra: str = ""
 
 def _sign_in() -> str:
     href = f"/admin/sign-in?next={quote(PATH, safe='')}"
-    return f'<a class="lanstage-news__signin" href="{esc(href)}">Sign in</a>'
+    return f'<a class="lanstage-news__signin" href="{esc(href)}">{esc(say("door.sign_in"))}</a>'
 
 
 def _prefs(seen: Seen) -> str:
@@ -156,13 +153,14 @@ def _prefs(seen: Seen) -> str:
     )
     return (
         '<section class="lanstage-news__prefs" aria-labelledby="lanstage-news-prefs">'
-        '<h2 class="lanstage-news__head" id="lanstage-news-prefs">What we tell you about</h2>'
+        '<h2 class="lanstage-news__head" id="lanstage-news-prefs">'
+        f"{esc(say('news.prefs'))}</h2>"
         f'{card}<ul class="lanstage-news__rows" data-switches{sub}>{"".join(rows)}</ul>'
         f'<p class="lanstage-news__line">{esc(seen.line)}</p>'
         '<button class="lanstage-news__stop" type="button" data-alerts-stop hidden>'
-        f"Turn off alerts on this device</button>{_devices(seen)}{_discord(seen)}"
-        '<p class="lanstage-news__line"><a href="/notify/privacy#browser">What this browser has'
-        " given us</a></p></section>"
+        f"{esc(say('news.stop'))}</button>{_devices(seen)}{_discord(seen)}"
+        '<p class="lanstage-news__line"><a href="/notify/privacy#browser">'
+        f"{esc(say('news.browser_privacy'))}</a></p></section>"
     )
 
 
@@ -172,20 +170,24 @@ def _devices(seen: Seen) -> str:
     rows = []
     for d in seen.devices:
         here = d["id"] == seen.subscription
-        name = DEVICES.get(d["device"] or "", "Device")
-        since = d["created_at"].astimezone(ZoneInfo(seen.zone)).strftime("%-d %b")
-        mine = " · This device" if here else ""
+        kind = d["device"] if d["device"] in DEVICES else "other"
+        name = say(f"news.device.{kind}")
+        at = d["created_at"].astimezone(ZoneInfo(seen.zone))
+        since = f"{at.day}.{at.month}." if lang() == "fi" else at.strftime("%-d %b")
+        mine = " · " + say("news.this_device") if here else ""
         action = f"{PATH}/devices/{quote(d['id'], safe='')}/remove"
         rows.append(
             f'<li class="lanstage-news__device" data-device="{esc(d["id"])}">'
             f"{ui.icon('monitor' if d['device'] == 'pc' else 'bell')}"
             f'<span class="lanstage-news__text"><span class="lanstage-news__title">{esc(name)}'
-            f'</span><span class="lanstage-news__body">Since {esc(since)}{mine}</span></span>'
+            f'</span><span class="lanstage-news__body">{esc(say("news.since", day=since))}'
+            f"{esc(mine)}</span></span>"
             f'<form method="post" action="{esc(action)}"><button class="lanstage-button'
-            ' lanstage-button--secondary" type="submit">Remove</button></form></li>'
+            f' lanstage-button--secondary" type="submit">{esc(say("news.remove"))}</button>'
+            "</form></li>"
         )
     return (
-        '<h2 class="lanstage-news__head">Devices that get your alerts</h2>'
+        f'<h2 class="lanstage-news__head">{esc(say("news.devices"))}</h2>'
         f'<ul class="lanstage-news__rows">{"".join(rows)}</ul>'
     )
 
@@ -199,14 +201,14 @@ def _discord(seen: Seen) -> str:
     fallback = " checked" if seen.dm_fallback else ""
     rows.append(
         f'<li class="lanstage-news__switch"><label class="lanstage-news__label" for="{fid}">'
-        '<span class="lanstage-news__name">When no device gets it</span>'
-        '<span class="lanstage-news__desc">Your own alerts come as a message instead</span>'
+        f'<span class="lanstage-news__name">{esc(say("news.fallback"))}</span>'
+        f'<span class="lanstage-news__desc">{esc(say("news.fallback_text"))}</span>'
         f'</label><input class="lanstage-switch" type="checkbox" role="switch" id="{fid}"'
         f" data-dm-fallback{fallback}></li>"
     )
     return (
-        '<h2 class="lanstage-news__head">Discord messages</h2>'
-        '<p class="lanstage-news__line">The event\'s Discord bot sends these to you too.</p>'
+        f'<h2 class="lanstage-news__head">{esc(say("news.discord"))}</h2>'
+        f'<p class="lanstage-news__line">{esc(say("news.discord_text"))}</p>'
         f'<ul class="lanstage-news__rows" data-discord>{"".join(rows)}</ul>'
     )
 
@@ -228,17 +230,17 @@ def page(seen: Seen) -> str:
 def off() -> str:
     return ui.notice(
         "info",
-        "Notifications are not on at this event",
-        "The crew has switched them off. The schedule and the news on screens still work.",
+        say("news.off"),
+        say("news.off_text"),
     )
 
 
 def line(cap: int, quiet: tuple[datetime, datetime] | None, zone: str) -> str:
     """How many can come, and when it is quiet (U6 A)."""
-    text = f"At most {cap} an hour."
+    text = say("news.cap", n=cap)
     if quiet is not None:
         start, end = (_time(t, zone) for t in quiet)
-        text += f" From {start} to {end} only urgent ones come through."
+        text += " " + say("news.quiet", start=start, end=end)
     return text
 
 
@@ -257,11 +259,13 @@ def groups(found: dict[str, Any], prefs: dict[str, Any], dm: Any) -> list[Group]
             own.append(key)
         if "event" in parts:
             reg = v["topic_type"]
-            name, text = WORDS.get(key, (reg["title"], reg.get("description", "")))
+            name, text = (
+                topic_words(key) if key in WORDS else (reg["title"], reg.get("description", ""))
+            )
             push = bool(prefs.get(key, {}).get("event"))
             out.append(Group(key, name, text, (key,), "event", push, _dm(dm, v, key, "event")))
     if own:
-        name, text = WORDS[OWN]
+        name, text = topic_words(OWN)
         push = any(prefs.get(k, {}).get("personal") for k in own)
         dms = [_dm(dm, found[k], k, "personal") for k in own]
         on = None if all(x is None for x in dms) else any(bool(x) for x in dms)

@@ -28,6 +28,7 @@ from .access import client_ip, is_member, tenant_ctx, tenant_of
 from .config import configured, settings_ready
 from .deps import deps
 from .hub_frame import Frame, Offline, hub_bar, respond, viewer
+from .language import lang, say, speak
 from .web import BASE, CSS, event_of
 
 TOPIC = "schedule"
@@ -110,13 +111,14 @@ async def _content(
     if ctx["status"] == "draft":
         lead.append(door.draft_notice())
     if ctx["status"] == "archived":
-        lead.append(ui.notice("info", "The event has ended", "Its schedule stays here to read."))
+        lead.append(ui.notice("info", say("now.ended"), say("schedule.ended_text")))
     return "".join(lead) + body, status, "menu"
 
 
 async def _show(request: Request, item_id: str | None) -> Response:
     ctx = tenant_of(request)
     session = await viewer(request)
+    await speak(request, session)
     content, status, frame = await _content(request, ctx, session, item_id)
     menu = frame == "menu"
     event = await event_of(request)
@@ -133,8 +135,8 @@ async def _show(request: Request, item_id: str | None) -> Response:
     tag = 'W/"' + hashlib.sha256((bar + content).encode()).hexdigest()[:32] + '"'
     main = f'<main class="lanstage-sched-page" data-etag="{escape(tag)}">'
     body = f"{bar}{main}{content}</main>{SCRIPT}"
-    title = "Schedule"
-    doc = ui.document(title, body, event=event, css=STYLES, surface="hub")
+    title = say("schedule.title")
+    doc = ui.document(title, body, event=event, css=STYLES, surface="hub", lang=lang())
     offline: Offline | None = "keep" if menu and status == 200 else None
     return respond(request, doc, status, tag, offline="closed" if frame == "closed" else offline)
 
