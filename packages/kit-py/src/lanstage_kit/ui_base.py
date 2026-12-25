@@ -12,6 +12,7 @@ from datetime import datetime
 from typing import Any, Literal, Protocol
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from . import i18n
 from .access import parse_time
 from .ui_menu import MENU as MENU
 
@@ -107,7 +108,7 @@ def icon(name: str) -> str:
     return f'<span class="lanstage-i lanstage-i--{esc(name)}" aria-hidden="true"></span>'
 
 
-# The event's language decides the format (UX audit B5); English is the only one until step 10.
+# The page's language decides the format (UX audit B5, #1601): lanstage_kit.i18n holds them.
 def local_time(value: str | datetime, time_zone: str) -> datetime:
     """`value` in the event's time zone; a zone this host doesn't know reads as UTC, not a 500."""
     try:
@@ -117,15 +118,14 @@ def local_time(value: str | datetime, time_zone: str) -> datetime:
     return (value if isinstance(value, datetime) else parse_time(value)).astimezone(zone)
 
 
-def time_label(value: str | datetime, time_zone: str) -> str:
-    """ "18:42", in the event's time zone."""
-    return local_time(value, time_zone).strftime("%H:%M")
+def time_label(value: str | datetime, time_zone: str, lang: str = "en") -> str:
+    """ "18:42" ("18.42" in Finnish), in the event's time zone."""
+    return i18n.clock(local_time(value, time_zone), time_zone, lang)
 
 
-def day_label(value: str | datetime, time_zone: str) -> str:
-    """ "Sat 14 Mar", in the event's time zone."""
-    moment = local_time(value, time_zone)
-    return f"{moment:%a} {moment.day} {moment:%b}"
+def day_label(value: str | datetime, time_zone: str, lang: str = "en") -> str:
+    """ "Sat 14 Mar" ("la 14.3." in Finnish), in the event's time zone."""
+    return i18n.day(local_time(value, time_zone), time_zone, lang)
 
 
 DASH = "\u2013"  # en dash, between the days of a range
@@ -235,8 +235,10 @@ def document(
     event: EventInfo | None = None,
     css: Iterable[str] = (),
     surface: Literal["admin", "hub", "platform"] = "admin",
+    lang: str = "en",
 ) -> str:
-    """The HTML document around a shell or front page; `css` are the stylesheets, ui.css first.
+    """The HTML document around a shell or front page; `css` are the stylesheets, ui.css first,
+    `lang` the language its words are in (organiser pages stay English, #1601).
 
     The event's look follows ui.css from theming's stable address (contracts/theming.md, The
     current tokens, for pages): organiser pages take the admin tokens, which fall back to the
@@ -253,7 +255,7 @@ def document(
         # The event's app (contracts/theming.md, The phone hub): what a phone installs from here.
         links += f'<link rel="manifest" href="{MANIFEST}">'
     return (
-        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        f'<!doctype html><html lang="{esc(lang)}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{esc(full)}</title>{links}</head>"
         f'<body class="lanstage-page lanstage-surface lanstage-surface--{surface}">{body}</body>'
