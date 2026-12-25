@@ -124,7 +124,9 @@ async def test_an_ended_event_says_its_alerts_stopped(env: Env) -> None:
 
 async def test_privacy_has_this_browser_s_part_for_privacy_js(env: Env) -> None:
     html = (await get(env, "/privacy")).text
-    part = re.search(r'<section class="lanstage-browserdata" id="browser".*?</section>', html, re.S)
+    part = re.search(
+        r'<section class="[^"]*lanstage-browserdata" id="browser".*?</section>', html, re.S
+    )
     assert part is not None
     assert "What this browser has given us" in part.group(0)
     assert "data-browser-delete" in part.group(0)
@@ -148,7 +150,7 @@ out in each demo theme: rewrite them with LANSTAGE_WRITE_FIXTURES=1 when the vie
         (
             "privacy-browser.html",
             "/privacy",
-            r'<section class="lanstage-browserdata".*?</section>',
+            r'<section class="[^"]*lanstage-browserdata".*?</section>',
         ),
     ],
 )

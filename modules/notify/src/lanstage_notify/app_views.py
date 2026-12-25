@@ -108,7 +108,8 @@ def browser_data() -> str:
     """What this browser has given the event, and one button that deletes it (U12 A): drawn
     hidden, privacy.js fills it from what the browser holds and shows it."""
     return (
-        '<section class="lanstage-browserdata" id="browser" data-browser-privacy hidden>'
+        '<section class="lanstage-privacy__part lanstage-browserdata" id="browser"'
+        " data-browser-privacy hidden>"
         "<h2>What this browser has given us</h2>"
         "<p data-browser-none>Nothing: alerts are off in this browser, so the event keeps"
         " nothing from it.</p>"

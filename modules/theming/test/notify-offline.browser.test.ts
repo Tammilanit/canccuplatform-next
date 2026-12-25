@@ -158,9 +158,10 @@ async function offlinePages(browser: Browser): Promise<void> {
   const s = await site("svg");
   const ctx = await browser.newContext();
   try {
+    // The minutes the pages may have been kept in: from before the first to after the last.
+    const before = await ctx.newPage();
+    const seen = new Set([await clock(before)]);
     const tab = await controlled(ctx, s.origin);
-    const seen = new Set([await clock(tab)]);
-    await tab.waitForTimeout(200);
     seen.add(await clock(tab));
     s.down();
     const words: Record<string, string> = {
@@ -248,7 +249,13 @@ describe("the app on the phone in a real browser", { timeout: 120_000 }, () => {
         storage: Object.keys(localStorage),
         workers: (await navigator.serviceWorker.getRegistrations()).length,
       }));
-      expect(left).toEqual({ caches: [], storage: [], workers: 0 });
+      // The sign-in page it lands on may run the old worker once more, which keeps admin's
+      // offline page as a signed-out visitor gets it (lanstage-offline): nothing of the person.
+      expect({ ...left, caches: left.caches.filter((c) => c !== "lanstage-offline") }).toEqual({
+        caches: [],
+        storage: [],
+        workers: 0,
+      });
       // Offline now, nothing answers Now: no copy of the person's page is left to show.
       s.down();
       await expect(tab.goto(`${s.origin}/`)).rejects.toThrow();

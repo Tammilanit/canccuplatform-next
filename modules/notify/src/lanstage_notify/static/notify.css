@@ -245,15 +245,10 @@
     display: grid;
     gap: 0.75rem;
     justify-items: start;
-    margin-top: 1.5rem;
   }
   .lanstage-browserdata[hidden],
   .lanstage-browserdata [hidden] {
     display: none;
-  }
-  .lanstage-browserdata h2 {
-    margin: 0;
-    font-size: 1.125rem;
   }
   .lanstage-browserdata p {
     margin: 0;
