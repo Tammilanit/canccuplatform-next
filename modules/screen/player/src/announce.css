@@ -327,7 +327,7 @@
 
   /*
    * Urgent and the emergency (D1, D6; sheet 5): a huge title, the instruction, no decoration; the
-   * instruction band along the bottom in the ticker's place, on every layout.
+   * band in the ticker's place at full screen only, on every layout; in a box, none (#1587).
    */
   /* prettier-ignore */
   .lanstage-region--_full

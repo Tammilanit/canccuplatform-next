@@ -331,6 +331,8 @@ export async function contentFacts(
   // The hot game names its players from its Playing now row (`names`); a game's milestone counts
   // its players (#1497), so a zone with the card reads Playing now too, without drawing it.
   const drawsPlaying = used.has("now_playing") || used.has("hot_game");
+  // Any box's handoff may name a games page (contracts/screen.md, QR handoff), not only Playing now's.
+  if (ctx.flags["games.enabled"] === false) facts.gamesOff = true;
   const gameMarks = marks && kinds.has("game") && bot.late.presence === undefined;
   let playing: Record<string, unknown> | null = null;
   if (drawsPlaying || gameMarks) {

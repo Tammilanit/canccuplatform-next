@@ -91,6 +91,8 @@ function qrFor(type: string, props: Props, facts: ZoneFacts): Qr | null {
     target = { path: setting, label: typeof props.qr_label === "string" ? props.qr_label : "" };
   }
   if (target === undefined) return null;
+  // Off, the games pages say "Games are not at this event" (#1587): a code there leads nowhere.
+  if (facts.gamesOff === true && /^\/games(\/|$)/.test(target.path)) return null;
   const url = facts.origin + target.path;
   return { url, label: target.label, image_url: qrImage(url) };
 }
