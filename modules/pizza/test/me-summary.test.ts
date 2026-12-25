@@ -1,6 +1,7 @@
 /** The caller's own pizza as For you's cards on the hub's Now (#1557, D18 B; contracts/README.md, Your own things). */
 import { describe, expect, it } from "vitest";
 import { summaryCards } from "../src/me-summary.js";
+import { translator } from "../src/pages/messages.js";
 import type { OrderView } from "../src/pages/order-view.js";
 
 const NOW = new Date("2026-11-20T17:00:00Z");
@@ -47,5 +48,16 @@ describe("the caller's pizza as cards", () => {
       order({ state: state as OrderView["state"] }),
     );
     expect(summaryCards([...gone, order({ stale: true })], NOW)).toEqual([]);
+  });
+
+  it("speaks the reader's language (#1604, drawing hubfi-390)", () => {
+    const placed = order({ state: "placed", placed_at: "2026-11-20T16:40:00.000Z", estimate_at: "2026-11-20T17:15:00.000Z" }); // prettier-ignore
+    const here = order({ state: "arrived", arrived_at: "2026-11-20T16:55:00.000Z", pickup: "Aula" });
+    const fi = summaryCards([order({}), placed, here], NOW, translator("fi"));
+    expect(fi.map((c) => [c.title, c.text])).toEqual([
+      ["Pizzatilauksesi", "Auki · sulkeutuu silloin"],
+      ["Pizzasi", "Matkalla, noin 15 min"],
+      ["Pizzasi on täällä", "Nouda: Aula"],
+    ]);
   });
 });

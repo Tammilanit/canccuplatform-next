@@ -715,5 +715,15 @@
   "settings.cancel": "Discard",
   "settings.save": "Save changes",
   "settings.conflict": "Someone saved meanwhile: here are their settings. Make your change again.",
-  "settings.failed": "Saving did not work. Try again."
+  "settings.failed": "Saving did not work. Try again.",
+  "summary.order": "Your pizza order",
+  "summary.open": "Open · closes then",
+  "summary.pizza": "Your pizza",
+  "summary.closed": "Closed · being called in",
+  "summary.on_the_way": "On the way",
+  "summary.about": "On the way, about {n} min",
+  "summary.late": "On the way, running late",
+  "summary.here": "Your pizza is here",
+  "summary.collect_at": "Collect at {pickup}",
+  "summary.collect": "Collect it"
 }

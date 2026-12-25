@@ -216,6 +216,9 @@ describe.skipIf(!DATABASE_URL)("the caller's own things for the hub's Now (#1557
     const id = json(await open(w, "anni", pz)).id as string;
     const r = json(await w.call("anni", "GET", "/api/pizza/me/summary"));
     expect(r.cards).toEqual([expect.objectContaining({ key: `order:${id}`, title: "Your pizza order" })]); // prettier-ignore
+    // The hub asks in the language it speaks to the person (#1604).
+    const fi = json(await w.call("anni", "GET", "/api/pizza/me/summary?lang=fi"));
+    expect(fi.cards).toEqual([expect.objectContaining({ title: "Pizzatilauksesi" })]);
     expect(json(await w.call("pena", "GET", "/api/pizza/me/summary")).cards).toEqual([]);
     expect((await w.call(null, "GET", "/api/pizza/me/summary")).statusCode).toBe(401);
   });

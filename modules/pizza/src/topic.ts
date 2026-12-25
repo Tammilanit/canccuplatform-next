@@ -21,6 +21,7 @@ function personal(
   title: string,
   body: string,
   url: string,
+  fi?: { title: string; body: string },
 ) {
   return {
     event,
@@ -29,6 +30,7 @@ function personal(
     ...(where.length > 0 ? { where } : {}),
     title,
     body,
+    ...(fi === undefined ? {} : { fi }),
     url,
   };
 }
@@ -58,6 +60,10 @@ export const FOOD_TOPIC = {
       audience: { value: "public" },
       title: "Pizza order open: {data.order.pizzeria.name}",
       body: "Order {data.order.seq} closes at {data.order.closes_at|time}",
+      fi: {
+        title: "Pizzatilaus auki: {data.order.pizzeria.name}",
+        body: "Tilaus {data.order.seq} sulkeutuu klo {data.order.closes_at|time}",
+      },
       url: "/pizza/orders/{data.order.id}",
       expires_at: "data.order.closes_at",
     },
@@ -67,6 +73,10 @@ export const FOOD_TOPIC = {
       audience: { value: "public" },
       title: "Order {data.order.seq} is closing at {data.closes_at|time}",
       body: "Last call: add your pizza now",
+      fi: {
+        title: "Tilaus {data.order.seq} sulkeutuu klo {data.closes_at|time}",
+        body: "Viimeinen kutsu: lisää pizzasi nyt",
+      },
       url: "/pizza/orders/{data.order.id}/add",
       expires_at: "data.closes_at",
     },
@@ -76,6 +86,10 @@ export const FOOD_TOPIC = {
       audience: { value: "public" },
       title: "Order {data.order.seq} closed",
       body: "{data.order.pizzeria.name}: {data.order.pizza_count} pizzas",
+      fi: {
+        title: "Tilaus {data.order.seq} suljettu",
+        body: "{data.order.pizzeria.name}: {data.order.pizza_count} pizzaa",
+      },
       url: "/pizza/orders/{data.order.id}",
       expires_after_minutes: 60,
     },
@@ -86,6 +100,7 @@ export const FOOD_TOPIC = {
       "Pizza is here: order {data.order.seq}",
       "Collect at {data.order.pickup}",
       "/pizza/orders/{data.order.id}",
+      { title: "Pizza on täällä: tilaus {data.order.seq}", body: "Nouda: {data.order.pickup}" },
     ),
     personal(
       "pizza.order.arrived",
@@ -94,6 +109,10 @@ export const FOOD_TOPIC = {
       "Pizza is here: order {data.order.seq}",
       "{data.order.pizzeria.name}: come and get it",
       "/pizza/orders/{data.order.id}",
+      {
+        title: "Pizza on täällä: tilaus {data.order.seq}",
+        body: "{data.order.pizzeria.name}: tule noutamaan",
+      },
     ),
     personal(
       "pizza.order.cancelled",
@@ -102,6 +121,10 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq} was cancelled",
       "{data.order.pizzeria.name}: your pizza was not ordered",
       "/pizza/orders/{data.order.id}",
+      {
+        title: "Tilaus {data.order.seq} peruttiin",
+        body: "{data.order.pizzeria.name}: pizzaasi ei tilattu",
+      },
     ),
     personal(
       "pizza.order.placed",
@@ -110,6 +133,10 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq} is called in",
       "{data.order.pizzeria.name}: expected at {data.order.estimate_at|time}",
       "/pizza/orders/{data.order.id}",
+      {
+        title: "Tilaus {data.order.seq} on soitettu",
+        body: "{data.order.pizzeria.name}: odotetaan klo {data.order.estimate_at|time}",
+      },
     ),
     personal(
       "pizza.order.placed",
@@ -118,6 +145,10 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq} is called in",
       "{data.order.pizzeria.name}: you will hear when it is here",
       "/pizza/orders/{data.order.id}",
+      {
+        title: "Tilaus {data.order.seq} on soitettu",
+        body: "{data.order.pizzeria.name}: kerromme, kun se on täällä",
+      },
     ),
     personal(
       "pizza.item.changed",
@@ -126,6 +157,10 @@ export const FOOD_TOPIC = {
       "Your pizza in order {data.order_seq} was changed",
       "The holder or the crew changed it: check it here",
       "/pizza/orders/{data.order_id}",
+      {
+        title: "Pizzaasi tilauksessa {data.order_seq} muutettiin",
+        body: "Vastuuhenkilö tai crew muutti sitä: tarkista se tästä",
+      },
     ),
     personal(
       "pizza.item.removed",
@@ -134,6 +169,10 @@ export const FOOD_TOPIC = {
       "Your pizza was taken out of order {data.order_seq}",
       "The holder or the crew removed it",
       "/pizza/orders/{data.order_id}",
+      {
+        title: "Pizzasi poistettiin tilauksesta {data.order_seq}",
+        body: "Vastuuhenkilö tai crew poisti sen",
+      },
     ),
     personal(
       "pizza.reminder.triggered",
@@ -142,6 +181,10 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq} is past its close time",
       "Close it and call it in, or move the time",
       "/pizza/hold/{data.order.id}",
+      {
+        title: "Tilaus {data.order.seq} on yli sulkemisajan",
+        body: "Sulje ja soita se, tai siirrä aikaa",
+      },
     ),
     personal(
       "pizza.reminder.triggered",
@@ -150,6 +193,10 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq} is not called in yet",
       "Closed {data.minutes} min ago: call {data.order.pizzeria.name}",
       "/pizza/hold/{data.order.id}",
+      {
+        title: "Tilausta {data.order.seq} ei ole vielä soitettu",
+        body: "Suljettu {data.minutes} min sitten: soita pizzeriaan {data.order.pizzeria.name}",
+      },
     ),
     personal(
       "pizza.reminder.triggered",
@@ -158,6 +205,7 @@ export const FOOD_TOPIC = {
       "Has order {data.order.seq} arrived?",
       "Mark it here when it comes",
       "/pizza/hold/{data.order.id}",
+      { title: "Onko tilaus {data.order.seq} perillä?", body: "Merkitse se tähän, kun se tulee" },
     ),
     personal(
       "pizza.reminder.triggered",
@@ -166,6 +214,10 @@ export const FOOD_TOPIC = {
       "Nobody holds order {data.order.seq}",
       "Take it over and call it in",
       "/pizza/hold/{data.order.id}",
+      {
+        title: "Tilauksella {data.order.seq} ei ole vastuuhenkilöä",
+        body: "Ota se vastuullesi ja soita se",
+      },
     ),
     personal(
       "pizza.reminder.triggered",
@@ -174,6 +226,7 @@ export const FOOD_TOPIC = {
       "Your pizza is waiting",
       "Order {data.order.seq} is here: come and get it",
       "/pizza/orders/{data.order.id}",
+      { title: "Pizzasi odottaa", body: "Tilaus {data.order.seq} on täällä: tule noutamaan" },
     ),
     personal(
       "pizza.share.ready",
@@ -182,6 +235,10 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq}: pay {data.payer.name} your share",
       "Your amount and how to pay are on your order",
       "/pizza/orders/{data.order.id}",
+      {
+        title: "Tilaus {data.order.seq}: maksa osuutesi henkilölle {data.payer.name}",
+        body: "Summasi ja maksutapa ovat tilauksessasi",
+      },
     ),
     personal(
       "pizza.share.ready",
@@ -190,6 +247,10 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq}: your share is ready",
       "Paid to the organiser after the event: your amount is on your order",
       "/pizza/orders/{data.order.id}",
+      {
+        title: "Tilaus {data.order.seq}: osuutesi on valmis",
+        body: "Maksetaan järjestäjälle tapahtuman jälkeen: summasi on tilauksessasi",
+      },
     ),
     personal(
       "pizza.share.changed",
@@ -198,6 +259,7 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq}: your share changed",
       "See your new amount on your order",
       "/pizza/orders/{data.order.id}",
+      { title: "Tilaus {data.order.seq}: osuutesi muuttui", body: "Uusi summasi on tilauksessasi" },
     ),
     personal(
       "pizza.share.changed",
@@ -206,6 +268,10 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq}: pay {data.payer.name}",
       "How to pay changed: the details are on your order",
       "/pizza/orders/{data.order.id}",
+      {
+        title: "Tilaus {data.order.seq}: maksa henkilölle {data.payer.name}",
+        body: "Maksutapa muuttui: tiedot ovat tilauksessasi",
+      },
     ),
     personal(
       "pizza.share.changed",
@@ -214,6 +280,10 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq}: pay the organiser",
       "Your share is paid to the organiser after the event",
       "/pizza/orders/{data.order.id}",
+      {
+        title: "Tilaus {data.order.seq}: maksa järjestäjälle",
+        body: "Osuutesi maksetaan järjestäjälle tapahtuman jälkeen",
+      },
     ),
     personal(
       "pizza.share.paid",
@@ -222,6 +292,10 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq}: marked paid",
       "{data.payer.name} has your payment marked",
       "/pizza/orders/{data.order.id}",
+      {
+        title: "Tilaus {data.order.seq}: merkitty maksetuksi",
+        body: "{data.payer.name} merkitsi maksusi",
+      },
     ),
     personal(
       "pizza.reminder.triggered",
@@ -230,6 +304,10 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq}: not marked paid yet",
       "Your share and how to pay are on your order",
       "/pizza/orders/{data.order.id}",
+      {
+        title: "Tilaus {data.order.seq}: ei vielä merkitty maksetuksi",
+        body: "Osuutesi ja maksutapa ovat tilauksessasi",
+      },
     ),
     personal(
       "pizza.reminder.triggered",
@@ -238,6 +316,10 @@ export const FOOD_TOPIC = {
       "Order {data.order.seq}: {data.count} not marked paid",
       "See who still owes you",
       "/pizza/hold/{data.order.id}/money",
+      {
+        title: "Tilaus {data.order.seq}: {data.count} merkitsemättä maksetuksi",
+        body: "Katso, kuka on vielä velkaa",
+      },
     ),
     // All food crew hear it, so it opens Food settings, which they all read; Integrations is an
     // admin's page, linked from there for those with its right (#1586).

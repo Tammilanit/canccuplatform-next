@@ -3,13 +3,14 @@
  * caller's own: their orders (D14) and the privacy export and delete (contracts/README.md).
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { NotSignedIn } from "@lanstage/kit";
+import { NotSignedIn, choiceOf } from "@lanstage/kit";
 import type { SqlClient, TenantContext } from "@lanstage/kit";
 import { buildExport, exportId } from "./export-csv.js";
 import type { ExportOrder } from "./export-csv.js";
 import { tenantOf, whoIs } from "./http.js";
 import type { AppDeps } from "./http.js";
 import { summaryCards } from "./me-summary.js";
+import { pageLanguageOf, translator } from "./pages/messages.js";
 import type { OrderView } from "./pages/order-view.js";
 import { amounts } from "./money.js";
 import { NO_FACTS, authorize } from "./policy.js";
@@ -173,9 +174,14 @@ export function recordRoutes(app: FastifyInstance, deps: AppDeps): void {
   };
   app.get("/api/pizza/me/orders", async (request) => ({ orders: await myOrders(request) }));
   // The views are the orders as the API answers them, which is what the pages' OrderView reads.
-  app.get("/api/pizza/me/summary", async (request) => ({
-    cards: summaryCards((await myOrders(request)) as unknown as OrderView[], deps.now()),
-  }));
+  // In the language the hub asks for (`lang`, #1604), else the person's own, else the event's.
+  app.get<{ Querystring: { lang?: string } }>("/api/pizza/me/summary", async (request) => {
+    const orders = (await myOrders(request)) as unknown as OrderView[];
+    const asked = choiceOf(request.query.lang);
+    const tenant = tenantOf(request).tenant_id;
+    const lang = asked ?? (await pageLanguageOf(() => deps.language(tenant), request.headers.cookie));
+    return { cards: summaryCards(orders, deps.now(), translator(lang)) };
+  });
 
   app.get("/api/pizza/me/export", async (request) => {
     const { caller } = await whoIs(deps, request);

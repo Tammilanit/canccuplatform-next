@@ -43,6 +43,13 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | food | ruoka | |
 | order (food) | tilaus | "Pizzatilaus on auki" |
 | to join an order | mukaan | the button: Mukaan |
+| holder (of an order) | vastuuhenkilö | never "hoitaja" or "tilaaja" |
+| to call an order in, called in | soittaa (pizzeriaan), soitettu | never "tilattu": every order is "tilaus" |
+| last call | viimeinen kutsu | |
+| to collect, pickup | noutaa, nouto | "Nouda: Aula" |
+| arrived | perillä | "Pizza on täällä" for the person waiting |
+| share, even shares | osuus, tasajako | |
+| the app (did it by itself) | järjestelmä | "sovellus" is never used |
 | tournament | turnaus | |
 | match | ottelu | |
 | team | joukkue | |
