@@ -20,6 +20,8 @@ const rotated = (endpoint) => ({
   toJSON: () => ({ endpoint, keys: { p256dh: "P", auth: "A" } }),
 });
 let network = async () => new Response("", { status: 404 });
+// The pages open in the browser (admin's install keeps its offline page only for an organiser's).
+let windows = [];
 
 function store(name) {
   if (!stores.has(name)) stores.set(name, new Map());
@@ -35,7 +37,7 @@ const scope = {
   skipWaiting() {},
   clients: {
     claim: async () => undefined,
-    matchAll: async () => [],
+    matchAll: async () => windows,
     openWindow: async (url) => void opened.push(url),
   },
   registration: {
@@ -200,6 +202,7 @@ assert.deepEqual(sent, [], "nothing kept to move");
 
 // Admin's part: installed, then offline, an organiser page answers with the offline page.
 network = async (url) => new Response(`page ${url.pathname}`, { status: 200 });
+windows = [{ url: `${ORIGIN}/agenda/` }];
 await fire("install", {});
 network = async () => {
   throw new TypeError("offline");
