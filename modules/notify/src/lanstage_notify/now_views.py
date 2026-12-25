@@ -246,20 +246,23 @@ def _wifi(seen: Seen) -> str:
     if network is None:
         return ""
     password = network.get("password")
-    if seen.viewer == "guest":
+    # The tenants module stores every network with its password field, null when there is none,
+    # and a guest's venue info lists its public networks whole: saying there is none to everyone
+    # tells a guest nothing their own answer does not.
+    if not password:
+        word = _line("No password")
+    elif seen.viewer == "guest":
         word = (
             f'<a class="lanstage-now__line" href="{ui.esc(seen.sign_in)}">'
             "Sign in to see the password</a>"
         )
     elif seen.viewer == "outsider":
         word = _line("The password is for members")
-    elif password:
+    else:
         word = (
             '<details class="lanstage-now__reveal"><summary>Password: tap to show</summary>'
             f"<code>{ui.esc(password)}</code></details>"
         )
-    else:
-        word = _line("No password")
     return (
         f'<div class="lanstage-now__row">{ui.icon("wifi")}<div class="lanstage-now__what">'
         f'<b class="lanstage-now__name">{ui.esc(network["ssid"])}</b>{word}</div></div>'

@@ -159,6 +159,24 @@ async def test_a_person_the_membership_seam_says_no_to_gets_no_for_you_and_no_pa
     assert "pizza-1234" not in t and "The password is for members" in t
 
 
+async def test_a_network_without_a_password_says_so_to_everyone(
+    full: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A guest's venue info lists its public networks whole, the password field null when there
+    # is none (contracts/tenants.md), so saying so tells a guest nothing more.
+    for none in (None, ""):
+        full.hub.wifi = [{"ssid": "demo-open", "password": none, "visibility": "public"}]
+        guest = text(await get(full))
+        member = text(await get(full, "/", "u_a"))
+        with monkeypatch.context() as m:
+            m.setattr(front_door, "is_member", lambda user_id: False)
+            outsider = text(await get(full, "/", "u_a"))
+        for who, t in (("guest", guest), ("member", member), ("outsider", outsider)):
+            assert "demo-open" in t and "No password" in t, (who, none)
+            assert "Sign in to see the password" not in t, (who, none)
+            assert "The password is for members" not in t and "tap to show" not in t, (who, none)
+
+
 def _quiet_venue(e: Env) -> None:
     e.hub.wifi = []
     e.sources.screen = None
