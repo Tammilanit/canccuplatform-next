@@ -5,12 +5,29 @@
 -- take pushes. scripts/demo-screenshots-control.mjs adds the run of show through the agenda's API.
 -- Run by scripts/demo-screenshots as the database superuser after Health's pass, and again with
 -- `-v undo=1` after the control pass, so the trouble pass's shots see none of it. Superuser
--- writes bypass RLS, so `tenant_id` is given. No row starts anything: the orders have no due
--- step, the screens send no event and the phones are never sent a push (the endpoints are not
+-- writes bypass RLS, so `tenant_id` is given. Pizza's scheduler writes the orders' due steps
+-- (`pizza_due`) on its next tick, but none falls due during the pass, which takes seconds: the
+-- first, the last call of the order closing in 18 minutes, comes 13 minutes after the seed at
+-- Food's default times (modules/pizza/test/shots-seed.test.ts). Nothing else starts anything
+-- either: the screens send no event and the phones are never sent a push (the endpoints are not
 -- real, and no agenda item of the pass announces anything).
 \if :{?undo}
 BEGIN;
 DELETE FROM devices WHERE id LIKE 'demo-cc-%';
+-- The scheduler's plan lock (modules/pizza/src/scheduler.ts, `plan`) waits for a plan that has
+-- begun and keeps the next one from writing rows of the orders until they are gone; the orders'
+-- own locks hold off anything else that writes to them. Then every table that points at an order.
+DO $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('demo:pizza-due'));
+  PERFORM 1 FROM pizza_orders WHERE tenant_id = 'demo' AND id LIKE 'cc-o-%' FOR UPDATE;
+END
+$$;
+DELETE FROM pizza_due WHERE tenant_id = 'demo' AND order_id LIKE 'cc-o-%';
+DELETE FROM pizza_order_log WHERE tenant_id = 'demo' AND order_id LIKE 'cc-o-%';
+DELETE FROM pizza_items WHERE tenant_id = 'demo' AND order_id LIKE 'cc-o-%';
+DELETE FROM pizza_receipts WHERE tenant_id = 'demo' AND order_id LIKE 'cc-o-%';
+DELETE FROM pizza_paid WHERE tenant_id = 'demo' AND order_id LIKE 'cc-o-%';
 DELETE FROM pizza_orders WHERE tenant_id = 'demo' AND id LIKE 'cc-o-%';
 DELETE FROM pizza_pizzerias WHERE tenant_id = 'demo' AND id LIKE 'cc-pz-%';
 DELETE FROM notify_check_ins WHERE tenant_id = 'demo' AND id LIKE 'cc-ci-%';

@@ -59,17 +59,21 @@ retireplaceholder() {
 }
 # fillsecrets FILE: fill the empty or missing secrets in FILE and list their names in $filled
 # (with --dry-run only that). Uses the caller's $dry, step and die.
+SECRETS=(LANSTAGE_SECRETS_KEY:newsecretskey LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY:newvapidkey
+  LANSTAGE_BOT_ADMIN_KEY:newbotadminkey LANSTAGE_SERVICE_KEY:newservicekey)
 fillsecrets() {
   local s
   filled=()
-  for s in LANSTAGE_SECRETS_KEY:newsecretskey LANSTAGE_NOTIFY_VAPID_PRIVATE_KEY:newvapidkey \
-    LANSTAGE_BOT_ADMIN_KEY:newbotadminkey LANSTAGE_SERVICE_KEY:newservicekey; do fillsecret "$1" "${s%%:*}" "${s#*:}"; done
+  for s in "${SECRETS[@]}"; do fillsecret "$1" "${s%%:*}" "${s#*:}"; done
   if [[ " ${filled[*]} " == *" LANSTAGE_SECRETS_KEY "* ]]; then retireplaceholder "$1"; fi
 }
+# missingsecrets FILE: the names of the secrets fillsecrets would fill in FILE, one per line
+missingsecrets() { local s; for s in "${SECRETS[@]}"; do secretset "$1" "${s%%:*}" || echo "${s%%:*}"; done; }
+secretset() { [ -e "$1" ] && grep -qE "^$2=.+" "$1"; }  # <file> <name>
 # shellcheck disable=SC2154  # $dry is the caller's
 fillsecret() {  # <file> <name> <generator>
   local v
-  [ -e "$1" ] && grep -qE "^$2=.+" "$1" && return 0
+  secretset "$1" "$2" && return 0
   step "generate $2 in $1"
   filled+=("$2")
   [ "$dry" = 1 ] && return 0
