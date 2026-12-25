@@ -136,7 +136,7 @@ export async function organiserPage(
         href="${PREFIX}static/reads.css"
       />`,
     event: await eventOf(request, deps),
-    session: { userName: c.session.userName, rights: c.session.rights },
+    session: { userName: c.session.userName, rights: c.session.rights, look: c.session.look },
     current: o.current ?? "food",
     description: o.description,
     ...(o.crumb === undefined ? {} : { crumb: o.crumb }),
@@ -176,7 +176,7 @@ export function pageErrors(scope: FastifyInstance, deps: AppDeps): void {
       event: await eventOf(request, deps),
       ...(session === null
         ? {}
-        : { session: { userName: session.userName, rights: session.rights } }),
+        : { session: { userName: session.userName, rights: session.rights, look: session.look } }),
       plain: true,
       description: "",
       body: errorView(pageErr, {

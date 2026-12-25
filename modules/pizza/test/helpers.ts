@@ -105,6 +105,7 @@ export const TENANTS: Record<string, TenantContext> = {
 const PEOPLE = ["pena", "anni", "mikko", "tero", "outsider"];
 const RIGHTS: Record<string, string[]> = {
   crew: [MANAGE],
+  lightcrew: [MANAGE],
   opener: [OPEN],
   menus: [MENU_WRITE],
   treasurer: [RECORD_READ],
@@ -154,6 +155,8 @@ function fakeAdmin(_url: string | URL | Request, init?: RequestInit): Promise<Re
       rights: RIGHTS[id] ?? [],
       superadmin: false,
       expires_at: new Date(Date.now() + 3600_000).toISOString(),
+      // One person who picked their own look (#1600); everyone else has none.
+      look: id === "lightcrew" ? "light" : null,
     }),
   );
 }

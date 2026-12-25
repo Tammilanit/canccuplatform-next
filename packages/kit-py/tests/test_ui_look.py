@@ -66,3 +66,10 @@ def test_nobodys_pages_change_before_they_choose() -> None:
     for session in (Viewer(), Viewer("bogus"), None):
         doc = shell_page("Run of show", "<p>b</p>", session=session, description_html="x")
         assert '<html lang="en">' in doc
+
+
+def test_the_hubs_surface_never_takes_a_look() -> None:
+    from lanstage_kit.ui import document
+
+    assert '<html lang="en">' in document("Now", "<p>b</p>", surface="hub", look="light")
+    assert 'data-lanstage-look="light"' in document("Run of show", "<p>b</p>", look="light")

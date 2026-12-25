@@ -161,7 +161,7 @@ function document(title: string, o: DocumentOptions, body: Slot): Html {
   const style = raw(themeStyle(o.profile, o.nonce));
   const full = o.event?.name ? `${title} · ${o.event.name}` : title;
   return html`<!doctype html>
-<html${attrs({ lang: "en", "data-lanstage-look": o.look ?? undefined })}>
+<html${attrs({ lang: "en", "data-lanstage-look": (o.surface ?? "admin") === "admin" ? (o.look ?? undefined) : undefined })}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

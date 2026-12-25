@@ -115,3 +115,18 @@ describe("the shell carries the person's look (#1600)", () => {
     expect(bare).toContain('<html lang="en">');
   });
 });
+
+describe("the visitors' pages keep the event's theme (#1600)", () => {
+  it("a page on the hub's surface never carries a look, even with a session that has one", () => {
+    const hub = String(
+      shellPage({
+        title: "Food",
+        description: "Order food.",
+        body: html`<p>Menu</p>`,
+        surface: "hub",
+        session: { userName: "Demo Organiser", rights: new Set(), look: "light" },
+      }),
+    );
+    expect(hub).toContain('<html lang="en">');
+  });
+});

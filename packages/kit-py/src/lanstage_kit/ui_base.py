@@ -248,7 +248,8 @@ def document(
     full = f"{title} · {event.name}" if event and event.name else title
     # The person's look (#1600), on the root so ui.css and the event's tokens apply it before the
     # first paint; only the four known ones, never anything else into the attribute.
-    root = f' data-lanstage-look="{look}"' if look in LOOKS else ""
+    # The visitors' pages keep the event's theme: no look on the hub's surface.
+    root = f' data-lanstage-look="{look}"' if look in LOOKS and surface != "hub" else ""
     tokens = "admin-tokens.css" if surface == "admin" else "tokens.css"
     hrefs = list(css)
     if surface != "platform":

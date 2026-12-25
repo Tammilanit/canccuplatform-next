@@ -179,7 +179,7 @@ export async function crewPage(
       /><link rel="stylesheet" href="${PREFIX}static/footage.css" />
       <script src="${PREFIX}static/tournament.js" defer></script>`,
     event: await eventOf(request, deps),
-    session: { userName: c.session.userName, rights: c.session.rights },
+    session: { userName: c.session.userName, rights: c.session.rights, look: c.session.look },
     current: "tournament",
     description: o.description,
     ...(o.crumb === undefined ? {} : { crumb: o.crumb }),
@@ -266,7 +266,9 @@ export function pageErrors(scope: FastifyInstance, deps: AppDeps): void {
       : { status: 500, code: "internal", message: "" };
     const session = await maybeSignedIn(deps, request).catch(() => null);
     const viewer =
-      session === null ? undefined : { userName: session.userName, rights: session.rights };
+      session === null
+        ? undefined
+        : { userName: session.userName, rights: session.rights, look: session.look };
     const nonce = newNonce();
     const doc = shellPage({
       title: errorTitle(pageErr),
