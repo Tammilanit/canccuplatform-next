@@ -36,7 +36,7 @@
   "more": [
     {
       "id": "app",
-      "label": { "en": "Get the app", "fi": "Hae sovellus" },
+      "label": { "en": "Add a shortcut", "fi": "Lisää pikakuvake" },
       "href": "/notify/app",
       "icon": "download",
       "module": "notify"

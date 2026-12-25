@@ -7,7 +7,7 @@
 // drawings' theme. Now opens on the main hall, as its screens' code leads there, with the crew's
 // message, an open order and a hot game seeded beside it (demo-screenshots-now-seed.mjs). The first visit of a guest is weighed too, of each page: at most 150 KB over
 // the wire, and the second at most 20 KB (O1). The app on the phone (#1559, drawings ios-390 and
-// more-390): Get the app with the iPhone's steps, More's sheet with Get the app, and Privacy's
+// more-390): Add a shortcut with the iPhone's steps, More's sheet with Add a shortcut, and Privacy's
 // part for this browser.
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { seedNow } from "./demo-screenshots-now-seed.mjs";

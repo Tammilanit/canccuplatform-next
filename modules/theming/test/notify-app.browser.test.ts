@@ -3,7 +3,7 @@
  * Notify's app.js and privacy.js (#1559; U5 A, E3 A, E15 A, U12 A of the App track's plan) in
  * Chromium, on the parts as Notify draws them (tests/fixtures/app-*.html, privacy-browser.html),
  * served from `localhost`, which browsers count as secure. The browser's install prompt, its
- * worker and push service are stand-ins: Get the app shows the one way that fits; Now offers the
+ * worker and push service are stand-ins: Add a shortcut shows the one way that fits; Now offers the
  * app after alerts are on or on a second visit, never on http, in the app or beside the alerts
  * card, and "Not now" keeps it away; Privacy's part deletes the subscription at the event and
  * everything this browser keeps.

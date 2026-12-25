@@ -1,4 +1,4 @@
-"""Get the app: `/notify/app` (Caddy strips `/notify`; #1559, U5 A and E3 A of the App track's
+"""Add a shortcut: `/notify/app` (Caddy strips `/notify`; #1559, U5 A and E3 A of the App track's
 plan), under More, and where an iPhone that asks for alerts is sent first (`?for=alerts`). It
 shows nobody's data, only the event's name, and follows the info-page mode and the event's
 status as the bell page does."""
@@ -44,7 +44,7 @@ async def show(request: Request) -> Response:
             content, menu = f'<main class="lanstage-app">{closed}</main>', False
     bar = hub_bar(request, current="app", back=views.PATH, session=session, event=event)
     body = f"{bar if menu else ''}{content}"
-    doc = kit_ui.document("Get the app", body, event=event, css=STYLES, surface="hub")
+    doc = kit_ui.document(views.TITLE, body, event=event, css=STYLES, surface="hub")
     host = (request.url.hostname or "").lower()
     headers = {
         "cache-control": "private, no-cache",

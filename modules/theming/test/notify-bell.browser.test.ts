@@ -5,7 +5,7 @@
  * Food and Play as Now, read with this browser's subscription token or the session; a guest
  * without alerts asks nothing, and neither does the bell page itself, which marks what is new.
  * The count goes on the installed app's icon too, and the menu's script registers the hostname's
- * one worker and hides Get the app where nothing can be installed (#1559; L4 A, E15 A).
+ * one worker and hides Add a shortcut where nothing can be installed (#1559; L4 A, E15 A).
  */
 import { readFile } from "node:fs/promises";
 import { hubBar } from "@lanstage/ui";

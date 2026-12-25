@@ -2,7 +2,7 @@
 /**
  * The app on the phone's views (#1559; drawings ios-390 and more-390, the offline mark of
  * 17-states.svg) in each demo theme, as theming publishes them, in Chromium at 390 and 1280 px:
- * the iPhone's steps on Get the app, the offer on Now, Privacy's part for this browser and a page
+ * the iPhone's steps on Add a shortcut, the offer on Now, Privacy's part for this browser and a page
  * kept for offline use with its mark, as Notify draws them (its tests keep the fixtures equal to
  * the pages) with ui.css and Notify's sheets, shown as app.js, privacy.js and sw.js show them.
  * Nothing pushed sideways, every title whole, each step's number, words and icon inside its row,

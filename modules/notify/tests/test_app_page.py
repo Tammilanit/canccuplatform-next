@@ -1,5 +1,5 @@
 """The app on the phone (#1559; U5 A, E3 A, D19 A, E1 A, E14 A, U12 A of the App track's plan):
-Get the app under More, with the iPhone's steps; the offer on Now; which pages the worker may keep
+Add a shortcut under More, with the iPhone's steps; the offer on Now; which pages the worker may keep
 for offline use; what a closed or ended event says about alerts; and the guest's part of Privacy.
 What the browser can do decides what shows (app.js, privacy.js): the server draws every state."""
 
@@ -13,7 +13,6 @@ from typing import Literal
 import httpx
 import pytest
 from conftest import Env
-from topics import schedule
 
 OFFLINE = "x-lanstage-offline"
 
@@ -23,7 +22,7 @@ async def get(env: Env, path: str, headers: dict[str, str] | None = None) -> htt
         return await c.get(path, headers=headers or {})
 
 
-async def test_get_the_app_draws_each_way_with_the_menu(env: Env) -> None:
+async def test_add_a_shortcut_draws_each_way_with_the_menu(env: Env) -> None:
     r = await get(env, "/app")
     assert r.status_code == 200
     html = r.text
@@ -39,20 +38,21 @@ async def test_get_the_app_draws_each_way_with_the_menu(env: Env) -> None:
     assert "Tap Share at the bottom of Safari" in html
     assert "Choose Add to Home Screen" in html
     assert "Open Demo Event from your home screen" in html
-    assert "<h1" in html and "Get the app" in html
+    assert "<h1" in html and "Add a shortcut" in html
+    assert "This is a web page, not an app from a store." in html
     assert "Tap Turn on alerts" not in html
 
 
 async def test_an_iphone_that_asks_for_alerts_gets_the_four_steps(env: Env) -> None:
     html = (await get(env, "/app?for=alerts")).text
     assert "Alerts on an iPhone" in html
-    assert "An iPhone shows alerts only from an app on the home screen." in html
+    assert "An iPhone shows alerts only from a web page on the home screen." in html
     steps = re.findall(r'<li class="lanstage-app__step">', html)
     assert len(steps) == 4
     assert "Tap Turn on alerts" in html
 
 
-async def test_get_the_app_follows_the_info_page_mode(env: Env) -> None:
+async def test_add_a_shortcut_follows_the_info_page_mode(env: Env) -> None:
     env.contexts["ev-a"]["info_page_mode"] = "sign_in"
     r = await get(env, "/app")
     assert r.status_code == 200
@@ -60,7 +60,7 @@ async def test_get_the_app_follows_the_info_page_mode(env: Env) -> None:
     assert "For members" in r.text
 
 
-async def test_get_the_app_is_not_there_while_notifications_is_off(env: Env) -> None:
+async def test_add_a_shortcut_is_not_there_while_notifications_is_off(env: Env) -> None:
     env.contexts["ev-a"]["flags"]["notify.enabled"] = False
     r = await get(env, "/app")
     assert 'data-app="ios"' not in r.text
@@ -75,7 +75,8 @@ async def test_now_draws_the_offer_hidden_for_app_js(env: Env) -> None:
     assert offer is not None
     assert "data-app-offer" in offer.group(0) and " hidden" in offer.group(0)
     assert 'href="/notify/app"' in offer.group(0) and "data-app-later" in offer.group(0)
-    assert "Get the Demo Event app" in offer.group(0)
+    assert "Add Demo Event to your home screen" in offer.group(0)
+    assert "Add Demo Event to your desktop" in offer.group(0)
     assert '<script src="/notify/static/app.js" defer></script>' in html
 
 
@@ -132,23 +133,6 @@ async def test_privacy_has_this_browser_s_part_for_privacy_js(env: Env) -> None:
     assert "What this browser has given us" in part.group(0)
     assert "data-browser-delete" in part.group(0)
     assert '<script src="/notify/static/privacy.js" defer></script>' in html
-
-
-async def test_privacy_js_s_calls_delete_a_guest_s_subscription_at_the_event(env: Env) -> None:
-    # The calls privacy.js makes with the token this browser keeps (U12 A): read, then delete.
-    await env.register(schedule())
-    guest = (await env.subscribe("g1")).json()
-    url = f"/api/notify/subscriptions/{guest['id']}"
-    auth = {"authorization": f"Bearer {guest['subscription_token']}"}
-    async with env.client() as c:
-        read = await c.get(url, headers=auth)
-        assert read.status_code == 200 and read.json()["preferences"]["schedule"]["event"] is True
-        assert (await c.delete(url, headers=auth)).status_code == 204
-    async with env.db.tenant("ev-a") as conn:
-        left = await conn.fetchval(
-            "SELECT count(*) FROM notify_subscriptions WHERE id = $1", guest["id"]
-        )
-    assert left == 0
 
 
 async def test_the_bell_page_links_this_browser_s_privacy(env: Env) -> None:

@@ -54,7 +54,7 @@ describe("the hub's menu", () => {
 
   it("offers the app under More while Notifications runs, which serves its page (#1559)", () => {
     expect(draw()).toMatch(
-      /<a class="lanstage-hubmore__item" href="\/notify\/app" data-hub="app">.*?<span>Get the app<\/span><\/a>/,
+      /<a class="lanstage-hubmore__item" href="\/notify\/app" data-hub="app">.*?<span>Add a shortcut<\/span><\/a>/,
     );
     expect(ids(draw({ flags: { "notify.enabled": false } })).sheet).not.toContain("app");
   });
