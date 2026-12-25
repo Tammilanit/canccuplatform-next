@@ -111,7 +111,8 @@ network = async () => {
   throw new TypeError("Failed to fetch");
 };
 const offlineNow = await (await fetched("/")).text();
-assert.match(offlineNow, /<main class="lanstage-now" data-etag="W\/1"><div class="lanstage-offline" role="status">/); // prettier-ignore
+// Without the page's tag, so live.js's first read online is no 304 that leaves the mark up.
+assert.match(offlineNow, /<main class="lanstage-now"><div class="lanstage-offline" role="status">/); // prettier-ignore
 assert.match(offlineNow, /Offline, showing 18:40/);
 assert.match(offlineNow, /Alerts and check-in need the network\./);
 assert.match(offlineNow, /Dinner/);

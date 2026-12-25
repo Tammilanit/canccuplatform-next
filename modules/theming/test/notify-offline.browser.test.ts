@@ -4,9 +4,9 @@
  * `localhost`, which browsers count as secure, with Notify's real worker (sw.js, which imports
  * admin's) and menu script (bell.js) served by a small server: the event's manifest is valid and
  * the app installable, in Chromium; Now, the schedule and the news open without a network as last
- * seen, marked with their time, in Chromium and in WebKit where it starts; and signing out leaves
- * nothing personal behind (admin's Clear-Site-Data). The pages are Notify's own fixtures, which
- * its tests keep equal to the pages.
+ * seen, marked with their time, in Chromium and in WebKit where it starts, and the mark goes at the
+ * first read once the network is back; and signing out leaves nothing personal behind (admin's
+ * Clear-Site-Data). The pages are Notify's own fixtures, which its tests keep equal to the pages.
  */
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -29,6 +29,7 @@ const UI_CSS = await readFile(new URL("../node_modules/@lanstage/ui/ui.css", imp
 const FILES: Record<string, [string, string]> = {
   "/notify/sw.js": ["text/javascript", await read(NOTIFY, "src/lanstage_notify/static/sw.js")],
   "/notify/static/bell.js": ["text/javascript", await read(NOTIFY, "src/lanstage_notify/static/bell.js")], // prettier-ignore
+  "/notify/static/live.js": ["text/javascript", await read(NOTIFY, "src/lanstage_notify/static/live.js")], // prettier-ignore
   "/notify/static/notify.css": ["text/css", await read(NOTIFY, "src/lanstage_notify/static/notify.css")], // prettier-ignore
   "/notify/static/ui.css": ["text/css", UI_CSS],
   "/admin/static/sw.js": ["text/javascript", await read(ADMIN, "src/lanstage_admin/static/sw.js")],
@@ -46,10 +47,15 @@ const PAGES: Record<string, [string, string]> = {
 const MEMBER = await read(NOTIFY, "tests/fixtures/now-member.html");
 const SESSION = "lanstage_session=member";
 
-/** The pages as Notify draws them: the menu, the page's <main>, the manifest and the menu's script. */
+/** The tag of a page's answer, which Now and Schedule also carry on their <main> for live.js. */
+const etag = (path: string, signedIn: boolean) => `"${path}:${signedIn ? "member" : "guest"}"`;
+
+/** The pages as Notify draws them: the menu, the page's <main> with its tag, the manifest and the
+ * scripts. */
 async function page(path: string, signedIn: boolean): Promise<string> {
   const [title, fixture] = PAGES[path] ?? ["", ""];
-  const main = path === "/" && signedIn ? MEMBER : await read(NOTIFY, `tests/fixtures/${fixture}`);
+  const drawn = path === "/" && signedIn ? MEMBER : await read(NOTIFY, `tests/fixtures/${fixture}`);
+  const main = drawn.replace(/<main class="(lanstage-now|lanstage-sched-page)"/, (open) => `${open} data-etag='${etag(path, signedIn)}'`); // prettier-ignore
   const bar = hubBar({
     event: { name: "Demo Event" },
     current: title === "Now" ? "now" : title === "News" ? "news" : "schedule",
@@ -57,7 +63,7 @@ async function page(path: string, signedIn: boolean): Promise<string> {
     session: signedIn ? { rights: new Set() } : null,
     signIn: "/admin/sign-in",
   });
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title><link rel="stylesheet" href="/notify/static/ui.css"><link rel="stylesheet" href="/notify/static/notify.css"><link rel="manifest" href="/theming/manifest.webmanifest"></head><body class="lanstage-page lanstage-surface lanstage-surface--hub">${String(bar)}${main}</body></html>`; // prettier-ignore
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title><link rel="stylesheet" href="/notify/static/ui.css"><link rel="stylesheet" href="/notify/static/notify.css"><link rel="manifest" href="/theming/manifest.webmanifest"></head><body class="lanstage-page lanstage-surface lanstage-surface--hub">${String(bar)}${main}<script src="/notify/static/live.js" defer></script></body></html>`; // prettier-ignore
 }
 
 interface Site {
@@ -90,7 +96,12 @@ async function site(icons: "svg" | "png"): Promise<Site> {
       return void res.end();
     }
     if (url.pathname in PAGES) {
-      const headers = { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-cache", "x-lanstage-offline": "keep" }; // prettier-ignore
+      const tag = etag(url.pathname, signedIn);
+      if (req.headers["if-none-match"] === tag) {
+        res.writeHead(304, { etag: tag });
+        return void res.end();
+      }
+      const headers = { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-cache", "x-lanstage-offline": "keep", etag: tag }; // prettier-ignore
       res.writeHead(200, headers);
       return void res.end(await page(url.pathname, signedIn));
     }
@@ -228,6 +239,36 @@ describe("the app on the phone in a real browser", { timeout: 120_000 }, () => {
       await offlinePages(browser);
     });
   }
+
+  it("drops the mark at the first read once the network is back, the page unchanged (Chromium)", async (t) => {
+    const browser = browsers.chromium;
+    if (browser === undefined) return t.skip();
+    const s = await site("svg");
+    const ctx = await browser.newContext();
+    try {
+      const tab = await controlled(ctx, s.origin);
+      for (const [path, word] of [
+        ["/", "[data-box=next]"],
+        ["/notify/schedule", ".lanstage-sched"],
+      ] as const) {
+        s.down();
+        await tab.goto(`${s.origin}${path}`);
+        await expect
+          .poll(() => tab.locator(".lanstage-offline").count(), { message: path })
+          .toBe(1);
+        s.up();
+        // live.js reads the page again when it is shown, as when the phone is picked up again.
+        await tab.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+        await expect
+          .poll(() => tab.locator(".lanstage-offline").count(), { message: path })
+          .toBe(0);
+        expect(await tab.locator(word).count(), path).toBeGreaterThan(0);
+      }
+    } finally {
+      await ctx.close();
+      await s.close();
+    }
+  });
 
   it("leaves nothing personal behind once signed out (Chromium)", async (t) => {
     const browser = browsers.chromium;
