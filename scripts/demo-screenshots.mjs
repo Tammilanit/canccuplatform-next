@@ -109,6 +109,7 @@ import {
 } from "./demo-screenshots-theming.mjs";
 import { PRESET_LOOKS, presetsListed } from "./demo-screenshots-presets.mjs";
 import { LOOK_SHOTS, lookShots, looksListed } from "./demo-screenshots-looks.mjs";
+import { shellLookShots, shellLooksListed } from "./demo-screenshots-shell-looks.mjs";
 import { CHIP_SHOTS, STILL_SHOTS, chipsListed } from "./demo-screenshots-chips.mjs";
 
 const { values: opts } = parseArgs({
@@ -186,6 +187,7 @@ if (opts["dry-run"]) {
     ...themingListed(at),
     ...presetsListed(at),
     ...looksListed(at),
+    ...shellLooksListed(at, want),
     ...chipsListed(at),
     ...agendaListed(at),
     ...(want("moments")
@@ -376,6 +378,8 @@ try {
   if (want("pizza")) await pizzaShots(run);
   if (want("tournament")) await tournamentShots(run);
   if (want("notify")) await notifyShots({ ...run, browser });
+  // The organiser pages in each look (#1600), last: the orders and the run of show are there.
+  await shellLookShots({ ...run, want });
 } finally {
   await releaseStories();
   await browser.close();

@@ -38,8 +38,10 @@
 #   lanstage_session=demo-crew and demo-tournament-crew hold the screen_crew and tournament_crew
 #   presets' rights (modules/admin/src/lanstage_admin/presets.py), so the screenshots show /admin
 #   as the crew desk, whole and for one part (#744); demo-food-crew is Sami, who runs the run of
-#   show and Food, the crew member of the crew desk's frame (sheet 03). Any other cookie
-#   is 401 not_signed_in. Every other path goes on to admin, so the modules still read their
+#   show and Food, the crew member of the crew desk's frame (sheet 03). The cookies
+#   lanstage_session=demo-light and demo-contrast hold demo-ci's rights (keep the two lists equal)
+#   and answer the look the cookie names, so the screenshots show the organiser pages in each look
+#   (#1600). Any other cookie is 401 not_signed_in. Every other path goes on to admin, so the modules still read their
 #   settings there. Anyone who can reach Caddy can send that cookie, which is why this file is
 #   for CI only.
 services:
@@ -160,6 +162,14 @@ services:
         	handle @demo {
         		header Content-Type application/json
         		respond `{"user": {"id": "demo-ci", "name": "Demo CI"}, "rights": ["admin.settings.read", "admin.settings.write", "admin.profile.read", "admin.profile.write", "admin.rights.write", "admin.health.read", "admin.alerts.ack", "admin.alerts.mute", "admin.alerts.write", "screen.content.read", "screen.content.write", "screen.devices.read", "screen.devices.pair", "screen.devices.write", "screen.push.write", "screen.ticker.write", "screen.zones.write", "screen.bundle.write", "theming.theme.write", "theming.embeds.write", "theming.sync.write", "agenda.items.write", "agenda.crew.read", "notify.topics.write", "notify.stats.read", "notify.checkin.display", "moments.read", "moments.announce", "moments.take", "moments.scenes.take", "moments.emergency", "moments.settings.write", "pizza.order.open", "pizza.order.manage", "pizza.menu.write", "pizza.record.read", "admin.integrations.write", "bot.connection.read", "tenants.event.write", "matches.run.read", "matches.run.manage", "tournament.settings.write", "tournament.crew.manage", "games.catalogue.moderate", "games.ignore.write", "games.notes.write"], "expires_at": "2099-01-01T00:00:00Z"}` 200
+        	}
+        	@look {
+        		path /api/admin/session
+        		header_regexp look Cookie (^|;\s*)lanstage_session=demo-(light|contrast)(;|$$)
+        	}
+        	handle @look {
+        		header Content-Type application/json
+        		respond `{"user": {"id": "demo-ci", "name": "Demo CI"}, "rights": ["admin.settings.read", "admin.settings.write", "admin.profile.read", "admin.profile.write", "admin.rights.write", "admin.health.read", "admin.alerts.ack", "admin.alerts.mute", "admin.alerts.write", "screen.content.read", "screen.content.write", "screen.devices.read", "screen.devices.pair", "screen.devices.write", "screen.push.write", "screen.ticker.write", "screen.zones.write", "screen.bundle.write", "theming.theme.write", "theming.embeds.write", "theming.sync.write", "agenda.items.write", "agenda.crew.read", "notify.topics.write", "notify.stats.read", "notify.checkin.display", "moments.read", "moments.announce", "moments.take", "moments.scenes.take", "moments.emergency", "moments.settings.write", "pizza.order.open", "pizza.order.manage", "pizza.menu.write", "pizza.record.read", "admin.integrations.write", "bot.connection.read", "tenants.event.write", "matches.run.read", "matches.run.manage", "tournament.settings.write", "tournament.crew.manage", "games.catalogue.moderate", "games.ignore.write", "games.notes.write"], "expires_at": "2099-01-01T00:00:00Z", "look": "{re.look.2}"}` 200
         	}
         	@event_admin {
         		path /api/admin/session

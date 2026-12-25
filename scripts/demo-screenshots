@@ -120,7 +120,7 @@ cp scripts/demo-screenshots*.mjs "$work/scripts/" \
 # The layout guard the screens' guard run evaluates in each page (#1007), the Theme studio's too,
 # and its line checks (the chart's axis, the header's centre line; #1102, #1107).
 mkdir -p "$work/packages/ui/src" \
-  && cp packages/ui/src/layout-guard.ts packages/ui/src/layout-guard-lines.ts "$work/packages/ui/src/" || exit 2
+  && cp packages/ui/src/layout-guard.ts packages/ui/src/layout-guard-lines.ts packages/ui/src/contrast-check.ts "$work/packages/ui/src/" || exit 2
 # The graphs handed to the page take their scale and hours from the server's own rule (#527), the
 # coming hours their columns and lanes (#785), and "Today in numbers" its day (#985); timeline.ts
 # imports only types.

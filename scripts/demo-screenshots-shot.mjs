@@ -97,6 +97,7 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
       inTier = false,
       host,
       after,
+      judge,
     } = {},
   ) {
     if (!book && !inTier && bookOnly(viewport)) return fail(outsideBook(name, viewport));
@@ -161,6 +162,8 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
           fullPage: fullPage && !tall,
         });
       if (readable) await judged(page);
+      // A list's own check of the drawn page (the organiser looks' contrast, #1600).
+      if (judge) await judge(page);
       ok(`${name}.png  ${url}`);
     } catch (err) {
       fail(`${name}: ${url}: ${firstLine(err)}`);
