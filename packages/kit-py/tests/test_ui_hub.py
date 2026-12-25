@@ -158,3 +158,11 @@ def test_a_front_page_without_its_poster_starts_with_the_card() -> None:
     assert "lanstage-poster" not in doc
     front = '<div class="lanstage-front lanstage-front--bare"><div class="lanstage-front__card">'
     assert f"{front}<p>card</p></div></div></body></html>" in doc
+
+
+def test_hub_pages_link_the_event_s_app_and_organiser_pages_do_not() -> None:
+    # contracts/theming.md, The phone hub (#1559): the hub's pages are what a phone installs.
+    hub = ui.front_page("Now", "", css=["/ui/ui.css"], surface="hub")
+    assert '<link rel="manifest" href="/theming/manifest.webmanifest">' in hub
+    admin = ui.shell_page("Settings", "<p>x</p>", description_html="d", css=["/ui/ui.css"])
+    assert 'rel="manifest"' not in admin
