@@ -19,8 +19,9 @@ export const wikiLink = (pattern: string, name: string): string =>
 
 /**
  * An address part percent-decoded, with where each decoded UTF-16 unit starts and ends in the
- * part, so a match in the decoded text maps back to the address as it is written. An escape that
- * is no whole UTF-8 character stays as it is.
+ * part, so a match in the decoded text maps back to the address as it is written. Each character
+ * is decoded on its own (#1590), so a name right after another escape (`Games%3A%C3%9C…`) starts
+ * on its own escapes. An escape that is no whole UTF-8 character stays as it is.
  */
 function decoded(part: string): { text: string; from: number[]; to: number[] } {
   let text = "";
@@ -34,26 +35,32 @@ function decoded(part: string): { text: string; from: number[]; to: number[] } {
     text += chars;
   };
   for (let i = 0; i < part.length;) {
-    const run = /^(?:%[0-9A-Fa-f]{2}){1,4}/.exec(part.slice(i))?.[0] ?? "";
-    let n = run.length;
-    // The longest run of escapes from here that is whole characters.
-    for (; n > 0; n -= 3) {
-      try {
-        push(decodeURIComponent(run.slice(0, n)), i, i + n);
-        break;
-      } catch {
-        /* not whole characters yet: try one escape fewer */
-      }
-    }
+    const n = 3 * utf8Length(part, i);
     if (n > 0) {
-      i += n;
-      continue;
+      try {
+        push(decodeURIComponent(part.slice(i, i + n)), i, i + n);
+        i += n;
+        continue;
+      } catch {
+        /* no whole UTF-8 character: kept as written below */
+      }
     }
     const ch = String.fromCodePoint(part.codePointAt(i) as number);
     push(ch, i, i + ch.length);
     i += ch.length;
   }
   return { text, from, to };
+}
+
+/** The escapes one UTF-8 character takes from its lead escape at `i`; 0 when none is there. */
+function utf8Length(part: string, i: number): number {
+  const m = /^%([0-9A-Fa-f]{2})/.exec(part.slice(i, i + 3));
+  if (m === null) return 0;
+  const lead = parseInt(m[1] as string, 16);
+  if (lead < 0x80) return 1;
+  if (lead >= 0xf0) return 4;
+  if (lead >= 0xe0) return 3;
+  return 2;
 }
 
 const decodedHref = (href: string): string => decoded(href).text;

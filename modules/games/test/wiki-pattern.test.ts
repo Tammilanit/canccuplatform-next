@@ -39,6 +39,8 @@ describe("the wiki pattern", () => {
     expect(derivePattern("https://wiki.example.org/wiki/Racing_League%3A_Turbo", "Racing League: Turbo")).toBe(pattern); // prettier-ignore
     expect(derivePattern("https://wiki.example.org/wiki/Pilots,_Space", "Pilots, Space")).toBe(pattern); // prettier-ignore
     expect(derivePattern("https://wiki.example.org/wiki/%C3%9Cber_Kart", "über Kart")).toBe(pattern); // prettier-ignore
+    // A name right after another escape (an encoded namespace colon) is found as well.
+    expect(derivePattern("https://wiki.example.org/wiki/Games%3A%C3%9Cber_Kart", "über Kart")).toBe("https://wiki.example.org/wiki/Games%3A{Game_Name}"); // prettier-ignore
     expect(
       derivePattern(
         "https://wiki.example.org/index.php?title=Racing_League:_Turbo&x=1",
