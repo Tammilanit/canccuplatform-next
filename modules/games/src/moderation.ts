@@ -147,8 +147,8 @@ export async function unignore(w: Change, id: string): Promise<Game> {
   if (e.status === "active") return gameView(e);
   await w.c.query(
     `UPDATE games_entries SET status = 'active', ignored_at = NULL, ignored_by = NULL,
-       ignored_by_name = NULL, revision = revision + 1 WHERE id = $1`,
-    [id],
+       ignored_by_name = NULL, unignored_at = $2, revision = revision + 1 WHERE id = $1`,
+    [id, w.now],
   );
   const v = await w.version();
   await w.audit("games.game.unignored", id, { status: { old: "hidden", new: "active" } });
