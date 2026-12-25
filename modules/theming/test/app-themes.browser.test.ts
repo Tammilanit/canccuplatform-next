@@ -41,7 +41,10 @@ const mark = (lang: "en" | "fi") =>
 const card = (main: string, inner: string) =>
   `<main class="${main}"><div class="lanstage-front"><div class="lanstage-front__card">${inner}</div></div></main>`; // prettier-ignore
 const VIEWS: Record<string, () => Promise<string>> = {};
-for (const [lang, end] of [["en", ""], ["fi", "-fi"]] as const) {
+for (const [lang, end] of [
+  ["en", ""],
+  ["fi", "-fi"],
+] as const) {
   VIEWS[`steps${end}`] = () => fixture(`app-page${end}.html`);
   VIEWS[`offer${end}`] = async () => card("lanstage-now", await fixture(`app-offer${end}.html`));
   VIEWS[`privacy${end}`] = async () => card("lanstage-front", await fixture(`privacy-browser${end}.html`)); // prettier-ignore
