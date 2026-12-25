@@ -105,6 +105,8 @@ The body starts with one `Closes #<n>` line per issue it closes, and no `Closes`
 - `Revert:` `plain revert`, or the extra step a revert needs.
 - Any `Follow-up:` and `Roadmap note:` lines.
 
+**Dependabot's PRs** (author `dependabot[bot]`, from `.github/dependabot.yml`) are the one exemption: the bot writes its own body, so they carry none of these lines and close no issue ([docs/ci.md](docs/ci.md#dependency-updates)). The reviewer sets their risk by the Merge rules in the verdict comment: normal for a dependency or base image update, high when it changes `.github/` (the actions). Everything else holds: CI green and the independent review's `pass` (`manual` when high); nothing merges by itself.
+
 ## Run and test
 - **Whole platform:** `docker compose -f deploy/compose.yml up -d` starts Postgres, Valkey, Caddy (IP mode, plain http on port 80) and the modules; `http://<host-ip>/api/hello/health` answers when it is up. Caddy routes machine endpoints under `/api/<module>/` and module pages under `/<module>/`, stripping the prefix. The dev server's deploy ([setup/README.md](setup/README.md)) and CI's stack ([docs/ci.md](docs/ci.md#demo-stack)) seed the demo event (`events/demo/`).
 - **Per module:** each module's README names its check command (lint, types, unit tests). CI runs the same commands. A module's checks against the running stack go in its `ci/stack-smoke.sh` (and the fresh secrets they need in its `ci/stack-env.sh`); never edit `.github/workflows/ci.yml` for a module check ([docs/ci.md](docs/ci.md#compose)).

@@ -1,4 +1,4 @@
-# Known holes the dependency audit lets through (0015, #1609; docs/ci.md#audit-dependencies).
+# Known holes the dependency audit lets through (0015, #1609; docs/ci.md#dependency-updates).
 # scripts/audit-deps.mjs reads it on every pull request that changes a lock file or a Python
 # project, and in the weekly run. Each entry is an advisory with no fix we can take yet:
 #

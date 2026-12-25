@@ -48,7 +48,7 @@ printf '%s\n' "${EVENT_NAME_TERMS:-}" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[
 
 if [ ! -s "$terms" ]; then
   if [ "${EVENT_NAMES_SKIP_IF_MISSING:-0}" = 1 ]; then
-    echo "::warning::EVENT_NAME_TERMS not available (fork PR); no-event-names check skipped"; exit 0
+    echo "::warning::EVENT_NAME_TERMS not available (fork or Dependabot PR); no-event-names check skipped"; exit 0
   fi
   echo "error: EVENT_NAME_TERMS is empty; set the secret (see docs/ci.md)" >&2; exit 2
 fi

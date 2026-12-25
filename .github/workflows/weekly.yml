@@ -4,8 +4,9 @@ name: Weekly
 # push. Each part is a job; each failed part files one `regression` issue (the report job), or
 # comments on the one still open. A pull request that changes this run or its scripts runs a
 # short form of it, to show every part works: a day of soak, one file mutated, and findings of
-# the audit and the accessibility check reported without failing; it files nothing. Its screens
-# and screen-diff run only when it changes the comparison itself (the scope job, #861).
+# the audit, the image scan and the accessibility check reported without failing; it files
+# nothing. Its screens and screen-diff run only when it changes the comparison itself (the scope
+# job, #861).
 on:
   schedule:
     - cron: "43 3 * * 0"
@@ -393,7 +394,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-  # Known vulnerabilities in every lock file and Python project, high and critical only for npm.
+  # Known vulnerabilities in every lock file and Python project, high and critical only for npm,
+  # less what audit-ignore.yaml holds (scripts/audit-deps.mjs, the same rules as a PR's audit).
   audit:
     name: audit
     runs-on: ubuntu-latest
@@ -406,30 +408,64 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: npm audit of every package-lock.json
-        continue-on-error: ${{ github.event_name == 'pull_request' }}
-        run: |
-          bad=0
-          for lock in $(git ls-files '*package-lock.json'); do
-            dir=$(dirname "$lock")
-            echo "::group::$dir"
-            (cd "$dir" && npm audit --audit-level=high) || { echo "FAIL npm audit $dir"; bad=1; }
-            echo "::endgroup::"
-          done
-          exit "$bad"
-      - name: pip-audit of every Python project
-        if: always()
+      - name: npm audit of every package-lock.json, pip-audit of every Python project
         continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: |
           pip install --quiet pip-audit==2.10.1
+          node scripts/audit-deps.mjs --all
+
+  # The release images as they are pushed (the module's `dev` tag, main's newest), with Trivy:
+  # fixed high and critical holes in their OS and language packages. It only reports: the failed
+  # job is a `regression: weekly: image-scan` issue, no gate (#1609). Unfixed ones are left out,
+  # as nobody can act on them; a PR's audit and Dependabot's base image updates take the rest.
+  # Trivy is pinned by digest (its Docker Hub tags were hijacked in March 2026, CVE-2026-33634)
+  # and sees only each image saved to a file: no Docker socket, no registry login.
+  image-scan:
+    name: image-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    env:
+      TRIVY: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: modules
+      - name: Log in to the registry, read only
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Trivy on every module's release image
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
+        env:
+          REPO: ${{ github.repository }}
+        run: |
           bad=0
-          for project in $(git ls-files '*pyproject.toml'); do
-            dir=$(dirname "$project")
-            echo "::group::$dir"
-            pip-audit "$dir" || { echo "FAIL pip-audit $dir"; bad=1; }
+          mkdir -p image-scan
+          for file in $(git ls-files 'modules/*/Dockerfile'); do
+            module=$(basename "$(dirname "$file")")
+            image="ghcr.io/${REPO,,}/$module:dev"
+            echo "::group::$module"
+            if ! docker pull -q "$image"; then echo "FAIL image-scan $module: cannot pull $image"; bad=1; echo "::endgroup::"; continue; fi
+            docker save -o "$RUNNER_TEMP/image.tar" "$image"
+            docker run --rm -v "$RUNNER_TEMP/image.tar:/image.tar:ro" -v trivy-cache:/root/.cache "$TRIVY" image \
+              --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --input /image.tar | tee "image-scan/$module.txt" \
+              || { echo "FAIL image-scan $module"; bad=1; }
+            rm -f "$RUNNER_TEMP/image.tar"
+            docker rmi -f "$image" > /dev/null
             echo "::endgroup::"
           done
           exit "$bad"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-scan
+          path: image-scan/
+          if-no-files-found: warn
+          retention-days: 90
 
   # The kit is what every module builds on, so its tests are the ones mutation testing weighs. Its
   # tests need Postgres and Valkey as in its CI leg (.github/actions/check-module); one mutant at
@@ -534,7 +570,7 @@ jobs:
 
   report:
     name: report
-    needs: [scope, soak, upgrade, screens, screen-diff, a11y, audit, mutation-ts, mutation-py, mutation-score]
+    needs: [scope, soak, upgrade, screens, screen-diff, a11y, audit, image-scan, mutation-ts, mutation-py, mutation-score]
     if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
