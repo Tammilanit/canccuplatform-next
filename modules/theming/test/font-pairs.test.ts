@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FONTS_DIR, FONT_PAIRS, pairFonts, pairFontFaces } from "../src/font-pairs.js";
 import { draftFiles } from "./drafting.js";
-import { demoFiles, putPackage } from "./packaging.js";
+import { demoFiles, putChecked } from "./packaging.js";
 import { packageZip } from "./zips.js";
 import { DATABASE_URL, get, send } from "./helpers.js";
 
@@ -127,7 +127,7 @@ describe.skipIf(!DATABASE_URL)("the font pairs over HTTP", () => {
     files["theme.yaml"] = Buffer.from(
       yaml.replace(/\nbrand:\n/, "\nbrand:\n  font_pair: newer-pair\n"),
     );
-    const up = await putPackage(t.h, packageZip(files));
+    const up = await putChecked(t.h, packageZip(files));
     expect(up.statusCode).toBe(200);
     const draft = up.json<Draft>();
     expect(draft.problems).toContainEqual(

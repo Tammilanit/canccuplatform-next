@@ -49,7 +49,9 @@ describe.skipIf(!DATABASE_URL)("the fit check of an imported package", () => {
     });
     const res = await publish(draft.draft_version);
     expect([res.statusCode, code(res)]).toEqual([409, "fit_check_failed"]);
-    expect(res.json<{ message: string }>().message).toContain("Leaderboard at 2560 × 1440");
+    expect(res.json<{ error: { message: string } }>().error.message).toContain(
+      "Leaderboard at 2560 × 1440",
+    );
   });
 
   it("publishes once the check of this version found nothing", async () => {
@@ -82,6 +84,26 @@ describe.skipIf(!DATABASE_URL)("the fit check of an imported package", () => {
     const res = await fit(draft.draft_version, []);
     expect([res.statusCode, code(res)]).toEqual([409, "fit_check_not_needed"]);
     expect((await publish(draft.draft_version)).statusCode).toBe(201);
+  });
+
+  it("checks a saved preset with CSS of its own again, and asks nothing of a platform preset", async () => {
+    const terminal = await putPackage(d.h, await demoZip("terminal"), { session: "embedder" });
+    const version = terminal.json<Body>().draft_version;
+    await fit(version, []);
+    const saved = await send(d.h, "POST", "/api/theming/presets", { name: "Green" });
+    const id = saved.json<{ id: string }>().id;
+    const apply = (body: Record<string, unknown>) =>
+      send(d.h, "PUT", "/api/theming/draft/preset", body, { session: "embedder" });
+    const mine = await apply({ preset: id, draft_version: version });
+    expect(mine.statusCode).toBe(200);
+    expect(mine.json<Body>().fit_check?.state).toBe("pending");
+    const platform = await apply({
+      preset: "level-up",
+      scheme: "sunset",
+      draft_version: mine.json<Body>().draft_version,
+    });
+    expect(platform.statusCode).toBe(200);
+    expect(platform.json<Body>().fit_check).toBeNull();
   });
 
   it("refuses a problem that is not a cut or a clipped glow", async () => {

@@ -32,7 +32,9 @@ describe("the polish's token CSS", () => {
 
   it("makes the boxes fully opaque when they are opaque, whatever the brand's box opacity", () => {
     expect(css({ boxes: "opaque" }, 0.6)).toContain("  --lanstage-box-opacity: 1;\n");
-    expect(css({ boxes: "see_through" }, 0.6)).toContain("  --lanstage-box-opacity: 0.6");
+    // See-through keeps the brand's opacity, as raised for the colours.
+    expect(css({ boxes: "see_through" }, 0.6)).toBe(css(undefined, 0.6));
+    expect(css(undefined, 0.6)).not.toContain("  --lanstage-box-opacity: 1;\n");
   });
 
   it("is kept by a revision's tokens when set, and absent when not", () => {

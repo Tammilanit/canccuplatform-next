@@ -33,7 +33,8 @@
       if (out !== null) out.textContent = `${el.value} px`;
       return { [el.dataset.var]: `${el.value}${el.dataset.unit ?? ""}` };
     }
-    return { [el.dataset.var]: el.value };
+    // A knob's chip stands for its token CSS value (the polish's strengths, #1592).
+    return { [el.dataset.var]: el.dataset.css ?? el.value };
   }
   function onEdit(event) {
     const vars = varsOf(event.target);
@@ -236,6 +237,13 @@
   }
   saveFile.live = true;
 
+  /** A theme's own CSS goes (#1592): theme.yaml names none, then its files go from the draft. */
+  async function removeCss(form) {
+    let v = (await parts(draftVersion(), { css: [] })).draft_version;
+    for (const path of JSON.parse(form.dataset.paths ?? "[]")) v = await removeFile(path, v);
+    throw new Reload();
+  }
+
   window.lanstageStudioActions = {
     tokens: saveTokens,
     "font-add": addFont,
@@ -245,6 +253,7 @@
     "backdrop-video-off": videoOff,
     look: useLook,
     editor: saveFile,
+    "css-remove": removeCss,
   };
 
   // A box look is chosen, not typed: the choice is the save.

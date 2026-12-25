@@ -8,7 +8,7 @@ import { stringify } from "yaml";
 import { DATABASE_URL, code, send } from "./helpers.js";
 import { draftFiles, png } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
-import { putPackage } from "./packaging.js";
+import { putChecked } from "./packaging.js";
 import { packageZip } from "./zips.js";
 
 interface Problem {
@@ -35,7 +35,7 @@ describe.skipIf(!DATABASE_URL)("readability warnings", () => {
   const d = draftFiles();
 
   it("lists text_small per selector, with rem against the root size another file sets", async () => {
-    const res = await putPackage(
+    const res = await putChecked(
       d.h,
       packageZip({
         "theme.yaml": theme(["css/base.css", "css/cards.css"]),
@@ -65,7 +65,7 @@ describe.skipIf(!DATABASE_URL)("readability warnings", () => {
   });
 
   it("returns text_small and contrast_low with the errors on a refused publish, and publishes past them", async () => {
-    const res = await putPackage(
+    const res = await putChecked(
       d.h,
       packageZip({
         "theme.yaml": theme(["css/theme.css"]),
@@ -87,6 +87,11 @@ describe.skipIf(!DATABASE_URL)("readability warnings", () => {
     const ready = fixed.json<DraftBody>();
     expect(warnings(ready, "text_small")).toHaveLength(1);
     expect(warnings(ready, "contrast_low").length).toBeGreaterThan(0);
+    // The change asks for a new fit check (#1592); this one found nothing.
+    await send(d.h, "PUT", "/api/theming/draft/fit", {
+      draft_version: ready.draft_version,
+      problems: [],
+    });
     const published = await send(d.h, "POST", "/api/theming/draft/publish", {
       draft_version: ready.draft_version,
     });
@@ -94,7 +99,7 @@ describe.skipIf(!DATABASE_URL)("readability warnings", () => {
   });
 
   it("keeps a revision's font sizes, so a draft made from it warns the same", async () => {
-    const res = await putPackage(
+    const res = await putChecked(
       d.h,
       packageZip({
         "theme.yaml": theme(["css/theme.css"]),

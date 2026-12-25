@@ -1023,6 +1023,22 @@ components:
             pack:
               type: string
               enum: [standard, broadcast, arcade]
+        polish:
+          description: |
+            The theme's `polish` token as set (contracts/theming.md, Box looks): only the knobs the theme sets, the
+            others left out (and the whole token absent when it sets none). The token CSS carries it; a reader takes
+            each missing knob's default.
+          type: object
+          properties:
+            glow:
+              type: string
+              enum: [none, soft, normal, strong]
+            tint:
+              type: string
+              enum: [none, soft, normal, strong]
+            boxes:
+              type: string
+              enum: [see_through, opaque]
     TokensEdit:
       type: object
       additionalProperties: false
@@ -1144,6 +1160,19 @@ components:
                       enum: [glow_and_trace, glow, trace, null]
                     pack:
                       enum: [standard, broadcast, arcade, null]
+                - type: "null"
+            polish:
+              description: The screen boxes' polish (contracts/theming.md, Box looks). Setting it never makes the theme advanced. A `null` field goes back to its default; `null` for the whole resets every knob.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  properties:
+                    glow:
+                      enum: [none, soft, normal, strong, null]
+                    tint:
+                      enum: [none, soft, normal, strong, null]
+                    boxes:
+                      enum: [see_through, opaque, null]
                 - type: "null"
     BrandInput:
       type: object

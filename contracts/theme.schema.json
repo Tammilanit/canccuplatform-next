@@ -314,6 +314,16 @@
             "spotlight": { "enum": ["glow_and_trace", "glow", "trace"], "default": "glow_and_trace" },
             "pack": { "enum": ["standard", "broadcast", "arcade"], "default": "standard" }
           }
+        },
+        "polish": {
+          "description": "The screen boxes' polish, the platform's box look (contracts/theming.md, Box looks): how strong their glow and their tint of the primary and the accent are, and whether they are opaque or let the background show through at the brand's box opacity.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "glow": { "enum": ["none", "soft", "normal", "strong"], "default": "normal" },
+            "tint": { "enum": ["none", "soft", "normal", "strong"], "default": "normal" },
+            "boxes": { "enum": ["see_through", "opaque"], "default": "see_through" }
+          }
         }
       }
     },

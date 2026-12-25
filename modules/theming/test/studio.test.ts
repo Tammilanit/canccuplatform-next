@@ -232,6 +232,8 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
     it("no longer holds Publish once the same CSS is published", async () => {
       let res = await putPackage(t.h, await demoZip("terminal"), { session: "embedder" });
       const version = res.json<DraftBody>().draft_version;
+      // An imported package publishes once the studio's fit check of it found nothing (#1592).
+      await send(t.h, "PUT", "/api/theming/draft/fit", { draft_version: version, problems: [] });
       res = await send(
         t.h,
         "POST",
@@ -303,11 +305,16 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
     it("shows a theme's own CSS read-only, with its export and Remove it, and opens no CSS editor", async () => {
       const res = await putPackage(t.h, await demoZip("terminal"), { session: "embedder" });
       expect(res.statusCode).toBe(200);
-      for (const path of ["/theming/studio/advanced", "/theming/studio/advanced?edit=css%2Ftheme.css"]) {
+      for (const path of [
+        "/theming/studio/advanced",
+        "/theming/studio/advanced?edit=css%2Ftheme.css",
+      ]) {
         const body = (await page(path)).body;
         expect(body, path).not.toContain('data-action="editor"');
         expect(body, path).toContain('id="lanstage-studio-own-css"');
-        expect(body, path).toMatch(/<pre class="lanstage-studio-own-css__text"[^>]*>[^<]*\.lanstage-/);
+        expect(body, path).toMatch(
+          /<pre class="lanstage-studio-own-css__text"[^>]*>[^<]*\.lanstage-/,
+        );
         expect(body, path).toContain('href="/api/theming/draft/package"');
         expect(body, path).toContain('data-action="css-remove"');
         expect(body, path).toContain('href="#lanstage-studio-own-css"');
@@ -325,7 +332,9 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
 
     it("shows no own CSS part for a theme without CSS", async () => {
       await t.fresh();
-      expect((await page("/theming/studio/advanced")).body).not.toContain("lanstage-studio-own-css");
+      expect((await page("/theming/studio/advanced")).body).not.toContain(
+        "lanstage-studio-own-css",
+      );
     });
 
     it("holds Publish of an imported draft for its fit check, and names what the check found", async () => {

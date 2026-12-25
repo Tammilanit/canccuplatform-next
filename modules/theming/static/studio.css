@@ -279,3 +279,20 @@
 .lanstage-studio:not([data-own-work="1"]) .lanstage-studio-own-note {
   display: none;
 }
+
+/*
+ * The fit check's frames (#1592, studio-fit.js): each lays the screen out at its full size, drawn
+ * scaled to almost nothing and see-through inside the viewport, since a frame scrolled out of
+ * sight may stop drawing.
+ */
+.lanstage-studio-fit-frame {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.01);
+  transform-origin: 0 0;
+}

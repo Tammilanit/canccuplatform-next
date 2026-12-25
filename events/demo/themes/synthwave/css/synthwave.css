@@ -101,12 +101,13 @@
 }
 
 /* Neon edges: a static glow in the primary colour around a box that lets the sun and the grid
-   show through at its opacity (D11); the contrast rule checks the text over the sun's colours. */
+   show through at its opacity (D11); the contrast rule checks the text over the sun's colours.
+   The glow follows the polish's glow knob (#1592; contracts/theming.md, Box looks). */
 .lanstage-surface--screen .lanstage-widget {
   border: 2px solid color-mix(in srgb, var(--lanstage-color-primary) 75%, transparent);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--lanstage-color-primary) 30%, transparent),
-    0 0 28px color-mix(in srgb, var(--lanstage-color-primary) 35%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--lanstage-color-primary) calc(30% * var(--lanstage-polish-glow-strength, 1)), transparent),
+    0 0 28px color-mix(in srgb, var(--lanstage-color-primary) calc(35% * var(--lanstage-polish-glow-strength, 1)), transparent);
 }
 
 /* Every box's heading in the heading face, the Info box's label too (#1023): the screen draws all
@@ -122,7 +123,7 @@
   /* In the overlay band, whose ground is the primary, the band's text colour (#1585). */
   color: var(--lanstage-band-text, var(--lanstage-color-primary));
   text-shadow: 0 0 14px
-    color-mix(in srgb, var(--lanstage-band-text, var(--lanstage-color-primary)) 55%, transparent);
+    color-mix(in srgb, var(--lanstage-band-text, var(--lanstage-color-primary)) calc(55% * var(--lanstage-polish-glow-strength, 1)), transparent);
 }
 
 /* The announcement (#780): a big neon frame, the headline in the heading face with a glow. Its

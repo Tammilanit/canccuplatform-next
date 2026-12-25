@@ -10,7 +10,7 @@ import { tenantFile, withTenant } from "@lanstage/kit";
 import { DATABASE_URL, caller, code, get, send } from "./helpers.js";
 import { draftFiles, png } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
-import { putPackage } from "./packaging.js";
+import { putChecked } from "./packaging.js";
 import { packageZip } from "./zips.js";
 
 interface Problem {
@@ -65,7 +65,7 @@ describe.skipIf(!DATABASE_URL)("CSS and templates", () => {
   );
 
   it("holds a hostile file of a package as its problem, the rest stored", async () => {
-    const res = await putPackage(
+    const res = await putChecked(
       d.h,
       packageZip({
         "theme.yaml": manifest({ css: ["css/bad.css", "css/good.css"] }),
@@ -144,7 +144,7 @@ describe.skipIf(!DATABASE_URL)("CSS and templates", () => {
     templates: unknown[];
     revision: number;
   }> {
-    const put = await putPackage(
+    const put = await putChecked(
       d.h,
       packageZip({
         "theme.yaml": manifest({

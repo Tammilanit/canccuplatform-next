@@ -15,6 +15,7 @@ import { draftCssRoutes, eventOf, htmlHeaders, previewRoutes } from "./studio-pr
 import type { StudioDeps } from "./studio-preview.js";
 import { advancedView } from "./studio-advanced.js";
 import { historyView } from "./studio-history.js";
+import { ownCssOf } from "./studio-own-css.js";
 import { editingOf } from "./studio-widgets.js";
 import { backdropImage } from "./backdrop.js";
 import { depthFrame, discardView, previewColumn } from "./studio-column.js";
@@ -88,6 +89,7 @@ async function studioPage(
       <script src="${STUDIO}static/studio-live.js" defer></script>
       <script src="${STUDIO}static/studio-previews.js" defer></script>
       <script src="${STUDIO}static/studio-guard.js" type="module"></script>
+      <script src="${STUDIO}static/studio-fit.js" type="module"></script>
       <script src="${STUDIO}static/studio-screen.js" defer></script>
       <script src="${STUDIO}static/studio-advanced.js" defer></script>
       <script src="${STUDIO}static/studio-editor.js" defer></script>
@@ -165,6 +167,7 @@ const STATIC_TYPES: Record<string, string> = {
   "studio-form.js": "text/javascript; charset=utf-8",
   "preview-live.js": "text/javascript; charset=utf-8",
   "studio-guard.js": "text/javascript; charset=utf-8",
+  "studio-fit.js": "text/javascript; charset=utf-8",
   "layout-guard.js": "text/javascript; charset=utf-8",
   "pairs.css": "text/css; charset=utf-8",
 };
@@ -309,6 +312,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
             own: await ownWork(c, state.draft.manifest),
             editing: await editingOf(c, deps.files, state.draft, request.query),
             pictureUrl: await draftFileUrl(c, backdropImage(state.draft.manifest)),
+            ownCss: await ownCssOf(c, deps.files, state.draft),
           };
         });
         if (page === undefined) return starting(request, reply, "advanced");
