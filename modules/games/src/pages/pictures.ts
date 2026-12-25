@@ -3,10 +3,11 @@
  * icon in a list's row, the large picture as the ground of the hot card, a game's cover and the
  * cards of "More games people play here". A large picture is drawn only where it holds up (at most
  * 1.5 times its width); otherwise the ground is the game's generated art with the icon on it at
- * its real size, never upscaled. The letters stand in only for a game with no art at all.
+ * its real size, never upscaled. A game with no art at all wears its generated art everywhere, in
+ * a list's row as on its card (#1590, the product owner's choice), never letters.
  */
 import { fitsWidth } from "@lanstage/kit/art";
-import { html, initials } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { Game } from "../model.js";
 
@@ -38,15 +39,13 @@ export function gameArt(name: string): string {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
 
-/** A list's square: the icon, else the large picture cropped, else the name's letters. */
+/** A list's square: the icon, else the large picture cropped, else the generated art cropped. */
 export function thumb(g: Game): Html {
-  const pic = g.art.icon ?? g.art.cover;
-  return pic === null
-    ? html`<span class="games-thumb games-thumb--letters" aria-hidden="true"
-        >${initials(g.name)}</span
-      >`
-    : html`<img class="games-thumb" src="${pic.url}" alt="" />`;
+  return html`<img class="games-thumb" src="${squareOf(g)}" alt="" />`;
 }
+
+/** A list's picture of a game: the art order's icon, else its large picture, else the generated art. */
+export const squareOf = (g: Game): string => (g.art.icon ?? g.art.cover)?.url ?? gameArt(g.name);
 
 /**
  * A ground drawn `width` px wide at most: the large picture where it holds up, else the generated

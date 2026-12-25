@@ -23,16 +23,6 @@
     border-radius: var(--lanstage-radius);
     object-fit: cover;
   }
-  .gms-icon--none {
-    display: inline-grid;
-    place-items: center;
-    background: var(--lanstage-tint, var(--lanstage-color-border));
-    color: var(--lanstage-ink-muted);
-    font-weight: 700;
-  }
-  .gms-icon--none::before {
-    content: attr(data-initial);
-  }
   .gms-place {
     flex: none;
     min-width: 1.5rem;
