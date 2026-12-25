@@ -14,7 +14,7 @@ import { LONG_GAME_NAME, withPops } from "./stack/handed-pops.mjs";
 
 interface State {
   time: string;
-  regions: unknown[];
+  regions: { role?: string | null; claim: unknown; widgets: { widget: string; view?: unknown }[] }[]; // prettier-ignore
 }
 const ZONES = JSON.parse(
   await readFile(new URL("fixtures/pulse-states.json", import.meta.url), "utf8"),
