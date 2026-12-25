@@ -109,17 +109,26 @@ async function listQuery(demo, moved) {
 
 /**
  * D6 A: shown again, the page reads itself again, and every read of an unchanged schedule is a
- * 304, the first after the load too (the page carries its answer's ETag). Then the page is as it was.
+ * 304, the first after the load too: the page carries its answer's ETag, and the first read sends
+ * it. Then the page is as it was. Now's "On the big screen" line follows the screen's turns
+ * (now_views.screen_line), so on Now (`turns`) a turn between two reads may make one a 200; the
+ * reads then go on until two in a row are 304s.
  */
-async function readsAgain(page) {
+export async function readsAgain(page, turns = false) {
   const path = new URL(page.url()).pathname;
+  const drawn = await page.locator("main[data-etag]").first().getAttribute("data-etag");
   const reads = [];
-  for (let i = 0; i < 2; i++) {
+  const settled = () => reads.length >= 2 && reads.slice(-2).every((r) => r.status === 304);
+  while (!settled() && reads.length < (turns ? 4 : 2)) {
     const answer = page.waitForResponse((r) => new URL(r.url()).pathname === path && r.request().method() === "GET", { timeout: 5000 }); // prettier-ignore
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    reads.push((await answer).status());
+    const res = await answer;
+    reads.push({ status: res.status(), sent: res.request().headers()["if-none-match"] });
   }
-  if (reads.some((s) => s !== 304)) throw new Error(`read again: answered ${reads.join(", then ")}, not 304`);
+  const said = reads.map((r) => r.status).join(", then ");
+  if (reads[0].sent !== drawn) throw new Error(`read again: sent ${reads[0].sent}, not the page's tag ${drawn}`); // prettier-ignore
+  if (!settled() || reads.some((r) => r.status !== 304 && r.status !== 200) || reads.filter((r) => r.status === 200).length > 1) // prettier-ignore
+    throw new Error(`read again: answered ${said}, not 304${turns ? " after at most one turn" : ""}`);
 }
 
 /** Publishes the draft; answers the new current revision. */
@@ -155,6 +164,32 @@ export async function wear(demo, preset) {
   };
 }
 
+/** How long an answer's sizes may take before its own headers stand in (wireBytes). */
+const SIZES_WAIT_MS = 5000;
+
+/**
+ * One answer's bytes over the wire, headers included; 0 for one the worker gave the page, as its
+ * own fetch is counted. Playwright's sizes() waits, with no timeout, for the raw headers Chromium
+ * sends aside, and for a worker's own fetch, which has no page to close, they may never come: a
+ * run hung there for ten minutes. After SIZES_WAIT_MS the answer's content-length and headers as
+ * the browser gave them stand in.
+ */
+export async function wireBytes(request) {
+  let timer;
+  const late = new Promise((resolve) => (timer = setTimeout(resolve, SIZES_WAIT_MS, null)));
+  try {
+    const response = await Promise.race([request.response().catch(() => null), late]);
+    if (!response || response.fromServiceWorker()) return 0;
+    const sizes = await Promise.race([request.sizes().catch(() => null), late]);
+    if (sizes) return sizes.responseBodySize + sizes.responseHeadersSize;
+    const headers = Object.entries(response.headers());
+    const head = headers.reduce((n, [name, value]) => n + name.length + value.length + 4, 0);
+    return head + (Number(response.headers()["content-length"]) || 0);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * A guest's first visit in a fresh browser, then the second in the same one: every answer's bytes
  * as they came over the wire, headers included, once the page and what it loads have settled. The
@@ -172,13 +207,8 @@ async function visits(browser, url) {
       if (res?.status() !== 200) throw new Error(`answered HTTP ${res?.status()}`);
       await page.waitForLoadState("networkidle", { timeout: 10_000 });
       await page.waitForTimeout(500); // the worker's install, after the load
-      let bytes = 0;
       const files = answers.splice(0);
-      for (const request of files) {
-        if ((await request.response())?.fromServiceWorker()) continue;
-        const sizes = await request.sizes();
-        bytes += sizes.responseBodySize + sizes.responseHeadersSize;
-      }
+      const bytes = (await Promise.all(files.map(wireBytes))).reduce((a, b) => a + b, 0);
       await page.close();
       return { bytes, files: files.length };
     };
@@ -221,7 +251,7 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
               }
               const html = await page.content();
               for (const w of words) if (!html.includes(w)) throw new Error(`${name} does not show ${w}`);
-              if (name === "schedule-phone" || name === "now-phone") await readsAgain(page);
+              if (name === "schedule-phone" || name === "now-phone") await readsAgain(page, name === "now-phone"); // prettier-ignore
             },
           });
         }
