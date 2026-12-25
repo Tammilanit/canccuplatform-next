@@ -13,9 +13,9 @@ import logging
 from datetime import datetime
 from typing import Any
 
-from lanstage_kit import Event
+from lanstage_kit import Event, i18n
 
-from . import people
+from . import inbox, language, people
 from .access import is_member
 from .deps import Deps
 
@@ -135,8 +135,18 @@ async def request(d: Deps, conn: Any, jobs: list[Any], ids: dict[str, Any]) -> l
     """`notify.dm.requested` for each claimed DM row, through the outbox in the caller's
     transaction; returns each row's status: `pending` again after a failed read."""
     done = []
+    # Each in the person's own language, else the event's (#1601), as their pages are.
+    event = await language.event_language(d)
+    own = {
+        r["user_id"]: r["language"]
+        for r in await conn.fetch(
+            "SELECT user_id, language FROM notify_people WHERE user_id = ANY($1::text[])",
+            [row["recipient"].removeprefix("user:") for row in jobs],
+        )
+    }
     for row in jobs:
         user = row["recipient"].removeprefix("user:")
+        title, body = inbox.words(row, i18n.page_language(event, own=own.get(user)))
         discord = ids.get(user)
         if discord is UNREAD:
             done.append((row["id"], "pending"))  # the sender loop tries again
@@ -149,8 +159,8 @@ async def request(d: Deps, conn: Any, jobs: list[Any], ids: dict[str, Any]) -> l
             "discord_user_id": discord,
             "notification_id": row["notification_id"],
             "topic": row["topic"],
-            "title": row["title"],
-            "body": row["body"],
+            "title": title,
+            "body": body,
             "url": row["url"],
             "urgent": row["urgent"],
             "reason": row["reason"],

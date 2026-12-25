@@ -8,6 +8,7 @@ import re
 
 import httpx
 from conftest import Env, speak
+from topics import reminder, schedule
 
 from lanstage_notify.language import TEXTS
 
@@ -105,3 +106,62 @@ async def test_every_english_text_has_a_finnish_one() -> None:
     """The coverage check (D16 A) for Notify's covered pages: a new English text cannot merge
     without its Finnish one. The pages not covered yet are listed in docs/i18n/README.md."""
     assert TEXTS.problems("fi") == []
+
+
+async def note_as(env: Env, headers: dict[str, str]) -> dict[str, object]:
+    async with env.client() as c:
+        [found] = (await c.get("/api/notify/inbox", headers=headers)).json()["notifications"]
+        one = await c.get(f"/api/notify/notifications/{found['id']}", headers=headers)
+    assert one.json() == found
+    result: dict[str, object] = found
+    return result
+
+
+async def test_a_push_comes_in_the_members_language(env: Env) -> None:
+    """The worker shows a push from its details, read with the browser's cookies (sw.js): a
+    member who chose Finnish reads the trigger's Finnish words, anyone else the event's."""
+    await env.register(schedule())
+    env.contexts["ev-a"]["time_zone"] = "Europe/Helsinki"
+    anni, pena = env.rights.sign_in("anni"), env.rights.sign_in("pena")
+    await choose(env, "fi", anni)
+    await env.emit("ev-a", "agenda.reminder.triggered", reminder())
+    fi = await note_as(env, anni)
+    assert (fi["title"], fi["body"]) == ("Dinner klo 20.00", "Alkaa 10 min päästä")
+    en = await note_as(env, pena)
+    assert (en["title"], en["body"]) == ("Dinner at 20:00", "Starts in 10 min")
+    # The event speaks Finnish: so does everyone who chose nothing, and the bell page.
+    speak(env, "ev-a", "fi")
+    assert (await note_as(env, pena))["title"] == "Dinner klo 20.00"
+    assert "Dinner klo 20.00" in (await page(env, "/news", pena)).text
+
+
+async def test_a_trigger_without_finnish_reads_as_written(env: Env) -> None:
+    registration = schedule()
+    for trigger in registration["triggers"]:
+        trigger.pop("fi", None)
+    await env.register(registration)
+    speak(env, "ev-a", "fi")
+    await env.emit("ev-a", "agenda.reminder.triggered", reminder())
+    note = await note_as(env, env.rights.sign_in("anni"))
+    assert str(note["title"]).startswith("Dinner at ")
+
+
+async def test_a_registration_with_half_a_translation_is_refused(env: Env) -> None:
+    registration = schedule()
+    registration["triggers"][0]["fi"] = {"title": "Vain otsikko"}
+    r = await env.register(registration)
+    assert r.status_code == 400
+    assert "triggers[0].fi" in r.text
+
+
+async def test_the_members_language_is_theirs_to_read_and_set(env: Env) -> None:
+    anni = env.rights.sign_in("anni")
+    async with env.client() as c:
+        assert (await c.get("/api/notify/me", headers=anni)).json()["language"] is None
+        r = await c.patch("/api/notify/me", json={"language": "fi"}, headers=anni)
+        assert r.json()["language"] == "fi"
+        refused = await c.patch("/api/notify/me", json={"language": "sv"}, headers=anni)
+        assert refused.status_code == 400
+        export = (await c.get("/api/notify/me/export", headers=anni)).json()
+    assert export["me"]["language"] == "fi"
+    assert await stored(env, "anni") == "fi"

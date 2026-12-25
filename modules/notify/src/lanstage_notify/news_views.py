@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 from lanstage_kit import ui
 from lanstage_kit.ui import esc
 
-from . import alerts_views
+from . import alerts_views, inbox
 from .language import clock, lang, say
 
 PATH = "/notify/news"
@@ -81,11 +81,12 @@ def topic_words(key: str) -> tuple[str, str]:
 
 def _item(row: Any, mark: str | None, zone: str) -> str:
     at = row["created_at"]
-    body = f'<span class="lanstage-news__body">{esc(row["body"])}</span>' if row["body"] else ""
+    title, said = inbox.words(row, lang())
+    body = f'<span class="lanstage-news__body">{esc(said)}</span>' if said else ""
     tag = f'<span class="lanstage-news__mark">{esc(mark)}</span>' if mark else ""
     inner = (
         f'{ui.icon(ICONS.get(row["topic"], "bell"))}<span class="lanstage-news__text">'
-        f'<span class="lanstage-news__title">{esc(row["title"])}</span>{body}{tag}</span>'
+        f'<span class="lanstage-news__title">{esc(title)}</span>{body}{tag}</span>'
         f'<span class="lanstage-news__when"><time datetime="{esc(at.isoformat())}">'
         f'{_time(at, zone)}</time><span class="lanstage-news__dot" hidden></span></span>'
     )
