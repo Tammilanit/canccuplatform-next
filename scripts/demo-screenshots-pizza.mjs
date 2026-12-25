@@ -62,7 +62,7 @@ const RECEIPT_PNG = Buffer.from(
  * address here), each write with a fresh `Idempotency-Key`; a string body is the menu CSV, a
  * Buffer a PNG photo.
  */
-function api(method, path, body, cookie = SESSION) {
+export function api(method, path, body, cookie = SESSION) {
   return new Promise((resolve, reject) => {
     const csv = typeof body === "string";
     const png = Buffer.isBuffer(body);
@@ -106,7 +106,7 @@ function api(method, path, body, cookie = SESSION) {
 }
 
 /** The demo pizzerias, imported unless the event profile brought them. */
-async function pizzerias() {
+export async function pizzerias() {
   const listed = expect(await api("GET", "/api/pizza/pizzerias"), 200, "pizzerias");
   if (!listed.body.pizzerias.some((p) => p.name === "Demo Pizzeria")) {
     expect(
@@ -123,7 +123,7 @@ async function pizzerias() {
  * Ordering on: the demo profile has it off (events/demo/profile.yaml). Pizza follows admin's
  * settings.changed event, so the first order may still meet the old setting for a moment.
  */
-async function orderingOpen() {
+export async function orderingOpen() {
   const now = expect(
     await api("GET", "/api/admin/settings/pizza"),
     200,
@@ -165,7 +165,7 @@ async function readerOn() {
   );
 }
 
-async function openOrder(body) {
+export async function openOrder(body) {
   for (let tries = 1; ; tries++) {
     const res = await api("POST", "/api/pizza/orders", body);
     const closed = res.status === 403 && res.body?.error?.code === "ordering_closed";

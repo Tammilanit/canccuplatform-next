@@ -4,9 +4,11 @@
 // one cancelled, two still ahead), two of them followed by the CI session; then the list and the
 // moved item's page for a member and the list for a guest, and Now for a member, for a guest and
 // with More's sheet open, at phone and desk width, in the default look and in Synthwave, the
-// drawings' theme. The first visit of a guest is weighed too, of each page: at most 150 KB over
+// drawings' theme. Now opens on the main hall, as its screens' code leads there, with the crew's
+// message, an open order and a hot game seeded beside it (demo-screenshots-now-seed.mjs). The first visit of a guest is weighed too, of each page: at most 150 KB over
 // the wire (O1).
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
+import { seedNow } from "./demo-screenshots-now-seed.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 
 /** O1 of the App track's plan: the first visit of a hub page, everything it loads, compressed. */
@@ -16,15 +18,20 @@ export const LOOKS = [
   ["", null],
   ["-synthwave", ["synthwave", "sunset"]],
 ];
+/** Now as the main hall's screen code opens it. */
+const NOW = "/?zone=main";
+/** What the seed adds to Now, for a member and a guest alike. */
+const SEEDED = ['data-box="message"', 'data-box="pizza"', 'data-box="hot"', "On the big screen"];
 /** [name, path, viewport, cookie, the words the page must show]; a phone shot gets its desk twin. */
 const LISTED = [
   ["schedule-phone", "/notify/schedule", PHONE, SESSION, ["+15 min", 'aria-pressed="true"']],
   ["schedule-item-phone", `/notify/schedule/${MOVED}`, PHONE, SESSION, ["Following"]],
   ["schedule-guest-phone", "/notify/schedule", PHONE, null, ["/admin/sign-in?next="]],
-  // Now (#1557): what runs now and the moved semis next; For you holds the followed items.
-  ["now-phone", "/", PHONE, SESSION, ['data-box="now"', "+15 min", 'data-box="for-you"']],
-  ["now-guest-phone", "/", PHONE, null, ['data-box="next"', "Dinner"]],
-  ["now-more-phone", "/", PHONE, SESSION, ["lanstage-hubmore__state", "Crew only"]],
+  // Now (#1557): what runs now and the moved semis next; For you holds the followed items and
+  // the session's pizza; then the crew's message, the order, the hot game and the big screen.
+  ["now-phone", NOW, PHONE, SESSION, ['data-box="now"', "+15 min", 'data-box="for-you"', "Your pizza", ...SEEDED]], // prettier-ignore
+  ["now-guest-phone", NOW, PHONE, null, ['data-box="next"', "Dinner", ...SEEDED]],
+  ["now-more-phone", NOW, PHONE, SESSION, ["lanstage-hubmore__state", "Crew only", "Order open"]],
 ];
 /** The pages a guest's first visit is weighed on. */
 const WEIGHED = ["/notify/schedule", "/"];
@@ -163,9 +170,11 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
   const made = [];
   let moved;
   let query = "";
+  let unseed = async () => undefined;
   try {
     moved = await makeItems(demo, made);
     query = await listQuery(demo, moved);
+    unseed = await seedNow(demo);
   } catch (err) {
     fail(`schedule: the items for the shots: ${firstLine(err)}`);
   }
@@ -177,7 +186,7 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
         const mine = SHOTS.filter((s) => s[5] === preset);
         for (const [name, listed, viewport, cookie, words] of mine) {
           if (moved === undefined) break;
-          const path = listed.includes(MOVED) ? listed.replace(MOVED, moved.id) : listed + query;
+          const path = listed.includes(MOVED) ? listed.replace(MOVED, moved.id) : listed === NOW ? listed : listed + query; // prettier-ignore
           await shot(name, path, viewport, cookie, {
             ready: async (page) => {
               await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
@@ -206,6 +215,7 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
       }
     }
   } finally {
+    await unseed().catch((err) => fail(`schedule: Now's seed: ${firstLine(err)}`));
     for (const { id, title, revision } of made.splice(0)) {
       const gone = await demo.call("DELETE", `/api/agenda/items/${id}?revision=${revision}`);
       if (gone.status !== 204) fail(`schedule: removing ${title}: HTTP ${gone.status}`);
