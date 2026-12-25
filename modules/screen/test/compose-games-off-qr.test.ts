@@ -1,7 +1,8 @@
 /**
- * Playing now while Games is off (#1587; contracts/screen.md, QR handoff): its QR opened the games
- * page, which says "Games are not at this event". With `games.enabled` off no handoff leads there;
- * the box still draws the bot's games, which do not come from the games module.
+ * A games page's QR while Games is off (#1587; contracts/screen.md, QR handoff): Playing now's
+ * opened the games page, which says "Games are not at this event". With `games.enabled` off no
+ * handoff leads there, from any box; Playing now still draws the bot's games, which do not come
+ * from the games module.
  */
 import { withTenant } from "@lanstage/kit";
 import type { TenantContext } from "@lanstage/kit";
@@ -28,21 +29,27 @@ const base: ZoneFacts = {
   eventName: "Demo Event",
   logoUrl: null,
   agenda: { current: [], next: [] },
-  venue: null,
+  venue: {
+    wifi: [{ ssid: "Demo-Guest", password: "pizza-time", note: null, visibility: "public" }],
+    floor_plan: null,
+  },
   ticker: { text: null, until: null, source: null },
 };
 
-/** Playing now as a zone composes it, with the event's flags. */
-async function nowPlaying(flags: Record<string, unknown>, props: Props) {
+/** A widget as a zone that draws only it composes it, with the event's flags. */
+async function composed(type: string, flags: Record<string, unknown>, props: Props) {
   const ctx = { tenant_id: "alpha", flags, time_zone: "UTC" } as unknown as TenantContext;
   const deps = {
     kv: new MemoryKv(() => T0),
     sources: { ...noSources, botPlaying: () => Promise.resolve(playing) },
   } as unknown as ContentDeps;
-  const used = new Set(["now_playing"]);
+  const used = new Set([type]);
   const { facts } = await withTenant("alpha", () => contentFacts(deps, ctx, "main", used, [], T0, true)); // prettier-ignore
-  return viewOf("now_playing", props, { ...base, ...facts });
+  return viewOf(type, props, { ...base, ...facts });
 }
+
+const nowPlaying = (flags: Record<string, unknown>, props: Props) =>
+  composed("now_playing", flags, props);
 
 describe("Playing now's QR", () => {
   it("opens the games page while Games is on", async () => {
@@ -62,5 +69,16 @@ describe("Playing now's QR", () => {
     // Another page is not the games module's, and stays.
     const other = await nowPlaying({ "games.enabled": false }, { qr: "/notify/schedule", qr_label: "Schedule" }); // prettier-ignore
     expect(other.qr).toMatchObject({ url: "https://demo.example/notify/schedule" });
+  });
+});
+
+describe("another widget's QR to a games page", () => {
+  it("is dropped while Games is off, in a zone without Playing now", async () => {
+    const props = { qr: "/games/", qr_label: "Games" };
+    const on = await composed("venue_info", {}, props);
+    expect(on.qr).toMatchObject({ url: "https://demo.example/games/" });
+    const off = await composed("venue_info", { "games.enabled": false }, props);
+    expect(off.empty).toBe(false);
+    expect(off.qr).toBeNull();
   });
 });
