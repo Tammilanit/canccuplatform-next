@@ -9,7 +9,7 @@ import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { DESK, PHONE } from "./demo-screenshots-shot.mjs";
 import { presetShots } from "./demo-screenshots-presets.mjs";
 import { chipShots } from "./demo-screenshots-chips.mjs";
-import { knobShots } from "./demo-screenshots-knobs.mjs";
+import { KNOB_SHOTS, knobShots, knobsListed } from "./demo-screenshots-knobs.mjs";
 
 const SCREEN_PREVIEW = "iframe[data-screen-preview]";
 // The synthetic black mark on transparent (docs/plans/issue-784.md D20).
@@ -158,6 +158,9 @@ export const PLATES = PRESETS.flatMap((preset) =>
   ),
 );
 
+/** The group's shot lists that demo-screenshots.mjs files under `theming`, the knobs' too (#1592). */
+export const THEMING_SHOTS = [STUDIO, DRAFT, LIGHT, PLATES, KNOB_SHOTS];
+
 /** The dry run's lines of the brand kit. */
 export function themingListed(at) {
   const lines = [];
@@ -178,7 +181,7 @@ export function themingListed(at) {
   for (const [name, { width, height }, o] of PLATES) {
     lines.push(`  ${name}.png  ${at(o.path)}  (${width}×${height}, ${o.preset}, the black logo)`);
   }
-  return lines;
+  return [...lines, ...knobsListed(at)];
 }
 
 /** The brand kit with no draft. */
