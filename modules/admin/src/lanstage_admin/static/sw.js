@@ -39,8 +39,24 @@ async function cached(path) {
   return (await (await caches.open(CACHE)).match(path)) || Response.error();
 }
 
+// Whether an organiser page registered the worker. Every hub page registers it too (Notify's
+// bell.js, #1559), and a guest's phone must not fetch the organisers' offline page and its
+// stylesheet (O1 of the App track's plan): the first organiser page this worker answers keeps
+// them instead (fetchedAt is 0 until then).
+async function forOrganiser() {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  return windows.some((w) => {
+    const path = new URL(w.url).pathname;
+    return ORGANISER_PAGES.some((prefix) => path.startsWith(prefix));
+  });
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(refresh().catch(() => undefined));
+  event.waitUntil(
+    forOrganiser()
+      .then((yes) => (yes ? refresh() : undefined))
+      .catch(() => undefined),
+  );
   self.skipWaiting();
 });
 

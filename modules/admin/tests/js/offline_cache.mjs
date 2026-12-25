@@ -1,6 +1,7 @@
 // Runs sw.js against a stand-in worker scope (test_shell_scripts.py): on a phone that had an older
 // worker, whose cache has another name, offline answers come from this worker's own cache, and
-// activating drops the older one.
+// activating drops the older one. Registered by a hub page alone, it fetches nothing for the
+// organisers' offline page: a guest's phone never pays for it (#1559, O1 of the App track's plan).
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
@@ -31,15 +32,19 @@ globalThis.caches = {
     return undefined;
   },
 };
+// The pages that registered the worker, which it installs for.
+let windows = [{ url: `${ORIGIN}/` }];
 globalThis.self = {
   location: { origin: ORIGIN },
-  clients: { claim: async () => undefined },
+  clients: { claim: async () => undefined, matchAll: async () => windows },
   skipWaiting() {},
   addEventListener: (name, listener) => (listeners[name] = listener),
 };
 let online = true;
+const fetched = [];
 globalThis.fetch = async (url) => {
   if (!online) throw new TypeError("offline");
+  fetched.push(url);
   return new Response(`now ${url}`, { status: 200 });
 };
 
@@ -60,7 +65,13 @@ await store("older-offline").put("/admin/offline", new Response("old offline pag
 // Another worker's cache on the same origin, which this one never touches.
 await store("lanstage-screen-shell").put("/screen/b/x", new Response("a screen's loader"));
 await import(pathToFileURL(swJs).href);
+// A hub page (Now) registered it: nothing of the organisers' is fetched.
 await fire("install");
+assert.deepEqual(fetched, [], "a guest's install fetches nothing");
+// An organiser page registered it: the offline page and what it links are kept at once.
+windows = [{ url: `${ORIGIN}/` }, { url: `${ORIGIN}/agenda/items` }];
+await fire("install");
+assert.ok(fetched.includes("/admin/offline"), "an organiser's install keeps the offline page");
 
 // Before it activates (or should the older cache outlive it): its own copy still answers.
 online = false;

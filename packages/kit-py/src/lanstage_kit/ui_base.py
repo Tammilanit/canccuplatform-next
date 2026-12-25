@@ -225,6 +225,9 @@ def sign_out_form(label: str, cls: str) -> str:
     )
 
 
+MANIFEST = "/theming/manifest.webmanifest"
+
+
 def document(
     title: str,
     body: str,
@@ -246,6 +249,9 @@ def document(
     if surface != "platform":
         hrefs[1:1] = [f"/theming/current/{tokens}"]
     links = "".join(f'<link rel="stylesheet" href="{esc(href)}">' for href in hrefs)
+    if surface == "hub":
+        # The event's app (contracts/theming.md, The phone hub): what a phone installs from here.
+        links += f'<link rel="manifest" href="{MANIFEST}">'
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'

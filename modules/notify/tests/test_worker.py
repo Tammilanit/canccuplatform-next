@@ -4,6 +4,7 @@ scope `/`, it imports admin's offline part, and its push part runs under node ag
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -24,6 +25,20 @@ def test_a_push_shows_its_words_and_admin_s_offline_page_still_works() -> None:
         text=True,
         timeout=30,
         check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "ok"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_three_pages_open_offline_as_last_seen() -> None:
+    done = subprocess.run(
+        ["node", HERE / "js/offline.mjs", NOTIFY_SW, ADMIN_SW],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+        env={**os.environ, "TZ": "UTC"},
     )
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == "ok"

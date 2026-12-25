@@ -18,6 +18,7 @@ from starlette.responses import JSONResponse, RedirectResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from . import (
+    app_page,
     checkin,
     checkin_page,
     config,
@@ -77,6 +78,7 @@ def create_app(
         + play_page.ROUTES
         + schedule_page.ROUTES
         + news_page.ROUTES
+        + app_page.ROUTES
         + front_door.ROUTES
     )
     api = (

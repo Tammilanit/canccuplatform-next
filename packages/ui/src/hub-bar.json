@@ -35,6 +35,13 @@
   ],
   "more": [
     {
+      "id": "app",
+      "label": { "en": "Get the app", "fi": "Hae sovellus" },
+      "href": "/notify/app",
+      "icon": "download",
+      "module": "notify"
+    },
+    {
       "id": "privacy",
       "label": { "en": "Privacy", "fi": "Tietosuoja" },
       "href": "/notify/privacy",

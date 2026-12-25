@@ -70,6 +70,9 @@
     // The alerts card stays the one alerts.js set up and showed in the state that fits (#1558).
     const ask = now.querySelector("[data-alerts]");
     if (ask) fresh.querySelector("[data-alerts]")?.replaceWith(ask);
+    // So does the offer of the app, as app.js showed it and listens to its buttons (#1559).
+    const offer = now.querySelector("[data-app-offer]");
+    if (offer) fresh.querySelector("[data-app-offer]")?.replaceWith(offer);
     head(next);
     now.replaceWith(fresh);
     if (focused !== null) find(fresh, focused, FOCUSABLE)?.focus({ preventScroll: true });

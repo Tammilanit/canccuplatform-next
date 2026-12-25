@@ -300,7 +300,7 @@ describe.skipIf(browser === undefined)("Notify's alerts.js", { timeout: 60_000 }
     const cases: [Options, string, string][] = [
       [{ origin: "http://lan.test" }, "insecure", "over https"],
       [{ agent: DISCORD }, "inapp", "Open in browser"],
-      [{ agent: IPHONE }, "ios", "Add to Home Screen"],
+      [{ agent: IPHONE }, "ios", "from the home screen"],
     ];
     for (const [o, state, words] of cases) {
       const { tab, ctx } = await open(o);
@@ -308,11 +308,28 @@ describe.skipIf(browser === undefined)("Notify's alerts.js", { timeout: 60_000 }
         await expect.poll(() => card(tab).getAttribute("data-state")).toBe(state);
         expect(await card(tab).isVisible()).toBe(true);
         expect(await card(tab).textContent()).toContain(words);
-        expect(await tab.locator("[data-alerts-on]").isVisible()).toBe(false);
+        // Only an iPhone has a way on: the steps for its home screen (E3 A, #1559).
+        expect(await tab.locator("[data-alerts-on]").isVisible()).toBe(state === "ios");
         expect(await tab.locator("[data-alerts-copy]").isVisible()).toBe(state === "inapp");
       } finally {
         await ctx.close();
       }
+    }
+  });
+
+  it("sends an iPhone that asks for alerts to the steps for its home screen first (#1559, E3 A)", async () => {
+    const { tab, ctx, seen } = await open({ agent: IPHONE });
+    try {
+      await expect.poll(() => card(tab).getAttribute("data-state")).toBe("ios");
+      await ctx.route("http://localhost/notify/app**", (route) =>
+        route.fulfill({ contentType: "text/html", body: "<main>steps</main>" }),
+      );
+      await tab.locator("[data-alerts-on]").click();
+      await tab.waitForURL("http://localhost/notify/app?for=alerts");
+      // Neither our question nor the browser's: an iPhone off the home screen cannot say yes.
+      expect(seen.filter((s) => s.path.startsWith("/api/notify/subscriptions"))).toEqual([]);
+    } finally {
+      await ctx.close();
     }
   });
 });

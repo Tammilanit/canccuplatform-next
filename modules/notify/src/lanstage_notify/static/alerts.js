@@ -14,6 +14,7 @@
   const TEXTS = "/notify/alerts-texts";
   const KEPT = "/notify/alerts-subscription";
   const WORKER = "/notify/sw.js";
+  const STEPS = "/notify/app?for=alerts"; // the iPhone's steps for the home screen (app_views.py)
   const WORDS = {
     insecure: [
       "Alerts need the event's secure address",
@@ -23,10 +24,7 @@
       "Open this page in your browser",
       "Discord's own browser cannot show alerts. Tap ⋯ and Open in browser, or copy the link.",
     ],
-    ios: [
-      "Put this page on your home screen",
-      "On an iPhone, alerts work from the home screen: tap Share, then Add to Home Screen, and open it from there.",
-    ],
+    ios: ["Know when plans change", "An iPhone shows alerts only from the home screen."],
     unsupported: ["This browser cannot show alerts", "Another browser on this device can."],
     blocked: [
       "Alerts are blocked in this browser",
@@ -107,7 +105,8 @@
       $(card, "[data-alerts-line]").textContent = line;
     }
     card.dataset.state = now;
-    show("[data-alerts-on]", now === "off");
+    // An iPhone off the home screen goes to the steps for it first (E3 A, #1559).
+    show("[data-alerts-on]", now === "off" || now === "ios");
     show("[data-alerts-copy]", now === "inapp");
     show("[data-alerts-later]", where === "now" && now !== "off");
     const stop = document.querySelector("[data-alerts-stop]");
@@ -206,7 +205,10 @@
 
   function wire(card) {
     const sheet = document.querySelector("[data-alerts-sheet]");
-    $(card, "[data-alerts-on]").addEventListener("click", () => sheet.showModal());
+    $(card, "[data-alerts-on]").addEventListener("click", () => {
+      if (state() === "ios") location.assign(STEPS);
+      else sheet.showModal();
+    });
     document.querySelector("[data-alerts-stop]")?.addEventListener("click", () => turnOff(card));
     $(card, "[data-alerts-later]").addEventListener("click", () => {
       localStorage.setItem(LATER, today());

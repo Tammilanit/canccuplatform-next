@@ -39,7 +39,7 @@ describe("the hub's menu", () => {
     const doc = draw();
     expect(ids(doc)).toEqual({
       tabs: ["now", "schedule", "games", "food", "play", "more"],
-      sheet: ["food", "play", "privacy", "sign_in"],
+      sheet: ["food", "play", "app", "privacy", "sign_in"],
     });
     // A phone hides the wide tabs, a PC the sheet's copies (ui.css).
     expect(doc).toMatch(
@@ -50,6 +50,13 @@ describe("the hub's menu", () => {
     );
     expect(doc).toContain('<a class="lanstage-hubhead__event" href="/">');
     expect(doc).toContain(">Demo Event</span>");
+  });
+
+  it("offers the app under More while Notifications runs, which serves its page (#1559)", () => {
+    expect(draw()).toMatch(
+      /<a class="lanstage-hubmore__item" href="\/notify\/app" data-hub="app">.*?<span>Get the app<\/span><\/a>/,
+    );
+    expect(ids(draw({ flags: { "notify.enabled": false } })).sheet).not.toContain("app");
   });
 
   it("marks the page you are on, and More when the page sits in its sheet on a phone", () => {

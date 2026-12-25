@@ -4,8 +4,8 @@
  * page as it was and only moves the progress bar (its minute is no part of the tag); a changed
  * answer swaps the page, marks only the box whose words changed, keeps an opened Wi-Fi password
  * open with the focus on it, and brings More's states along; the alerts card and the bell's count,
- * which alerts.js set up (#1558), stay as they were. The page is Notify's `now-member`
- * fixture under a small hub head, served by a small server here.
+ * which alerts.js set up (#1558), and the offer of the app app.js showed (#1559), stay as they
+ * were. The page is Notify's `now-member` fixture under a small hub head, served by a small server here.
  */
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -141,6 +141,32 @@ describe.skipIf(browser === undefined)("Now read again", () => {
       });
       expect(card).toEqual({ count: 1, set: true, hidden: false });
       expect(await tab.locator(".lanstage-hubbell__count").textContent()).toBe("2");
+    } finally {
+      await tab.close();
+      site.close();
+    }
+  });
+
+  it("a changed answer keeps the offer of the app as app.js showed it (#1559)", async () => {
+    if (browser === undefined) throw new Error("the suite runs only with a browser");
+    const site = await serve([page(NOW.replace("Pizza is here!", "Semis start now"))]);
+    const tab = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+      await tab.goto(site.origin, { waitUntil: "load" });
+      // What app.js does on a second visit: shows the offer, its buttons listened to.
+      await tab.evaluate(() => {
+        const offer = document.querySelector("[data-app-offer]") as HTMLElement & { set?: boolean };
+        offer.hidden = false;
+        offer.set = true;
+      });
+      await tab.evaluate(reread);
+      await tab.getByText("Semis start now").waitFor({ timeout: 5000 });
+      const offer = await tab.evaluate(() => {
+        const found = document.querySelectorAll("[data-app-offer]");
+        const el = found[0] as HTMLElement & { set?: boolean };
+        return { count: found.length, set: el.set, hidden: el.hidden };
+      });
+      expect(offer).toEqual({ count: 1, set: true, hidden: false });
     } finally {
       await tab.close();
       site.close();

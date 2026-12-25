@@ -283,6 +283,9 @@ _STATIC_TYPES = {
     "alerts.css": "text/css",
     "alerts.js": "text/javascript",
     "bell.js": "text/javascript",
+    "app.js": "text/javascript",
+    "app.css": "text/css",
+    "privacy.js": "text/javascript",
 }
 
 

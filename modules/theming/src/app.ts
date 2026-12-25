@@ -16,6 +16,7 @@ import type {
   TenantResolver,
 } from "@lanstage/kit";
 import { install, installServiceIdentity, installTenancy } from "@lanstage/kit/fastify";
+import { appManifestRoutes } from "./app-manifest.js";
 import type { Audit } from "./audit.js";
 import type { Db } from "./db.js";
 import { brandRoutes } from "./brand-routes.js";
@@ -105,6 +106,7 @@ export function buildApp(deps: ThemingDeps): FastifyInstance {
     installTenancy(event, deps.tenants);
     themeRoutes(event, deps);
     logoRoutes(event, deps);
+    appManifestRoutes(event, deps);
     fontPairRoutes(event);
     keyRoutes(event, deps);
     draftRoutes(event, deps);
