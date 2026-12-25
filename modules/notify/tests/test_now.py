@@ -303,7 +303,7 @@ async def test_the_place_comes_from_the_screens_code_and_is_remembered(full: Env
 async def test_a_zone_key_the_agenda_does_not_take_reads_the_whole_event(full: Env) -> None:
     # Screen's zone keys may hold a hyphen, the agenda's not (contracts/agenda.md): asked with
     # one, the agenda would answer 400 and Now would lose its Now and Next.
-    full.sources.screen = {**full.sources.screen, "zone": {"key": "main-hall", "name": "Hall"}}
+    full.sources.screen = {**SCREEN, "zone": {"key": "main-hall", "name": "Hall"}}
     r = await get(full, "/?zone=main-hall")
     assert full.hub.now_zones == [None]
     assert boxes(r)[:2] == ["now", "next"]
