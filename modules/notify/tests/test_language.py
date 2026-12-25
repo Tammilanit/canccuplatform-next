@@ -4,9 +4,12 @@ member's with the person, and the coverage of Notify's texts."""
 
 from __future__ import annotations
 
+import os
 import re
+from pathlib import Path
 
 import httpx
+import pytest
 from conftest import Env, speak
 from topics import reminder, schedule
 
@@ -165,3 +168,22 @@ async def test_the_members_language_is_theirs_to_read_and_set(env: Env) -> None:
         export = (await c.get("/api/notify/me/export", headers=anni)).json()
     assert export["me"]["language"] == "fi"
     assert await stored(env, "anni") == "fi"
+
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+"""The Language page as drawn here, which theming's app-themes.browser.test.ts lays out in each
+demo theme: rewrite them with LANSTAGE_WRITE_FIXTURES=1 when the view changes."""
+
+
+@pytest.mark.parametrize(("lang", "name"), [("en", "language.html"), ("fi", "language-fi.html")])
+async def test_the_fixtures_are_the_language_page_as_drawn(env: Env, lang: str, name: str) -> None:
+    speak(env, "ev-a", lang)
+    # Just saved: the notice is on the page too, so the fit checks see every part of it.
+    found = re.search(
+        r'<main class="lanstage-language">.*</main>', (await page(env, "/language?saved=1")).text
+    )
+    assert found is not None
+    drawn = found.group(0) + "\n"
+    if os.environ.get("LANSTAGE_WRITE_FIXTURES") == "1":
+        (FIXTURES / name).write_text(drawn, encoding="utf-8")
+    assert (FIXTURES / name).read_text(encoding="utf-8") == drawn
