@@ -160,7 +160,7 @@ pull_failed() {
 }
 
 declare -A new old
-modules=(); current=; target=; key=; caddy=0
+modules=(); current=; target=; key=; caddy=0; keepmarks=0
 pending=$state/pending
 
 # nets CID: the networks a container is on, space-separated (`none` for network mode none)
@@ -174,7 +174,9 @@ switch() {
   local force=()
   [ -e "$recreate" ] && force=(--force-recreate)
   dc up -d --wait --no-build --remove-orphans "${force[@]}" || { say "the stack did not become healthy"; return 1; }
-  rm -f "$recreate" "$bringup"
+  # A deploy's pending file brings an interrupted run back here; a bring-up after a fill has none,
+  # so its marks stay until deployed() has seen health pass.
+  [ "$keepmarks" = 1 ] || rm -f "$recreate" "$bringup"
   # Recreate caddy before any health check whenever the Caddyfile it runs is not the checkout's:
   # the two commits differ in it, or an earlier change never reached it.
   if [ "$caddy" = 1 ] || ! dc exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - deploy/Caddyfile; then
@@ -244,7 +246,7 @@ dev_seed() {
 
 # deployed: the switch to $target is healthy
 deployed() {
-  rm -f "$state/failed" "$pending"
+  rm -f "$state/failed" "$pending" "$recreate" "$bringup"
   local m
   for m in "${modules[@]}"; do
     if [ -n "${old[$m]}" ] && [ "${old[$m]}" != "${new[$m]}" ]; then docker image rm "${old[$m]}" >/dev/null 2>&1 || true; fi
@@ -370,9 +372,7 @@ if [ "$changed" = 0 ]; then
   fwcheck
   # Only a filled secret brings the stack up: the version that runs is the one to keep, so a
   # failure is no deploy to roll back, hold or report. The marks stay for the next run.
-  marks=(); for f in "$recreate" "$bringup"; do [ -e "$f" ] && marks+=("$f"); done
-  say "bringing the stack up at ${target:0:7} after a filled secret"; if switch; then deployed; fi
-  touch "${marks[@]}" || echo "warning: cannot write ${marks[*]}" >&2
+  keepmarks=1; say "bringing the stack up at ${target:0:7} after a filled secret"; if switch; then deployed; fi
   fail_msg="the stack did not become healthy after a filled secret at ${target:0:7}; the next run brings it up again (on the host: journalctl -u lanstage-deploy and docker compose -f deploy/compose.yml logs)"
   echo "error: $fail_msg" >&2; exit 1
 fi

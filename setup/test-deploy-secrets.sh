@@ -101,6 +101,16 @@ for why in up health; do
   logged "the run after a failed bring-up brings the stack up again ($why)" "remove-orphans$"
   has "the run after a failed bring-up is healthy ($why)" "health ok"
 done
+# A bring-up after a fill keeps its mark until health passes: a run killed during the health check
+# (a reboot, a stop, the unit's timeout) leaves it, so the next run brings the stack up and checks
+# health again instead of calling an unchecked stack up to date (#1588).
+fresh; uptodate LANSTAGE_BOT_ADMIN_KEY; touch "$st/health_kill"
+dep "an up-to-date deploy killed during its health check after a fill" 143
+if [ -e "$st/state/bringup" ]; then pass "a bring-up killed during its health check keeps its mark"; else bad "a bring-up killed during its health check keeps its mark" "$(ls "$st/state")"; fi
+: > "$st/log"; dep "the run after a bring-up killed during its health check" 0
+logged "that run brings the stack up again" "remove-orphans$"
+has "that run checks health" "health ok"
+if [ ! -e "$st/state/bringup" ]; then pass "a healthy bring-up after a fill clears its mark"; else bad "a healthy bring-up after a fill clears its mark" "$(ls "$st/state")"; fi
 # The mark is written before the env file changes, so a run that dies between the two never leaves
 # a filled secret the stack does not run with (#1588).
 for n in LANSTAGE_BOT_ADMIN_KEY LANSTAGE_SERVICE_KEY; do

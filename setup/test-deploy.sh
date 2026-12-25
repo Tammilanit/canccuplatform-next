@@ -65,7 +65,8 @@ S=$STUB; echo "curl $*" >> "$S/log"
 case "$*" in
   */issues*) data=; for a; do case "$a" in @*) data=$(cat "${a#@}") ;; esac; done
     cat > "$S/token.in"; printf '%s\n' "$data" >> "$S/issues" ;;
-  *) [ ! -e "$S/bad_$(cat "$S/live_hello")" ] || exit 22
+  *) [ ! -e "$S/health_kill" ] || { rm "$S/health_kill"; kill -TERM "$PPID"; exit 22; }
+     [ ! -e "$S/bad_$(cat "$S/live_hello")" ] || exit 22
      for a; do case "$a" in */api/*/health) m=${a%/health}; m=${m##*/}; [ ! -e "$S/down_$m" ] || exit 22 ;; esac; done
      echo '{"status":"ok"}' ;;
 esac
