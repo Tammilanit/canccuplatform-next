@@ -10,6 +10,7 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | Now (the first page) | Nyt | |
 | schedule (the visitors' page) | ohjelma | the tab is Ohjelma |
 | run of show (the organisers' tool) | ajo-ohjelma | organiser pages stay English; for the screens and messages |
+| the schedule's starter kinds | Ovet, Seremonia, Turnaus, Ruokailu, Hiljaiset tunnit, Aktiviteetti, Muu | Doors, Ceremony, Tournament, Meal, Quiet hours, Activity, Other; a kind the organisers named stays as written |
 | item (of the schedule) | ohjelmanumero | "Tätä ohjelmanumeroa ei pidetä" |
 | zone | alue | the hall's name is the zone's own ("Pääsali") |
 | screen, the big screen | näyttö, iso näyttö | "Isolla näytöllä" |

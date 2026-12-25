@@ -251,5 +251,12 @@
   "privacy.photos_text": "Botti näkee #photos-kanavalle lähetetyn kuvan vain, kun crew valitsee sen näytölle; se ei koskaan lue viestejä.",
   "now.card_on": "Nyt menossa",
   "offline.title": "Ei verkkoa, tilanne klo {time}",
-  "offline.line": "Ilmoitukset ja paikalle ilmoittautuminen tarvitsevat verkon."
+  "offline.line": "Ilmoitukset ja paikalle ilmoittautuminen tarvitsevat verkon.",
+  "kind.doors": "Ovet",
+  "kind.ceremony": "Seremonia",
+  "kind.tournament": "Turnaus",
+  "kind.meal": "Ruokailu",
+  "kind.quiet_hours": "Hiljaiset tunnit",
+  "kind.activity": "Aktiviteetti",
+  "kind.other": "Muu"
 }
