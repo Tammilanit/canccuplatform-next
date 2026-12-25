@@ -99,12 +99,33 @@ importScripts("/admin/static/sw.js");
         userVisibleOnly: true,
         applicationServerKey: await serverKey(event.oldSubscription),
       }));
-    await fetch(`/api/notify/subscriptions/${encodeURIComponent(sub.id)}`, {
+    const moved = await fetch(`/api/notify/subscriptions/${encodeURIComponent(sub.id)}`, {
       method: "PATCH",
       credentials: "same-origin",
       headers: { "content-type": "application/json", authorization: `Bearer ${sub.token}` },
       body: JSON.stringify({ push: push.toJSON() }),
     });
+    if (moved.status === 404) await anew(sub, push);
+  }
+
+  // The old one is gone at the event: an alert to the expired endpoint got 404 or 410 before the
+  // browser said it rotated, and Notify dropped the row. This browser subscribes anew (a session
+  // makes it the member's; the page's claim does on the next signed-in visit), and alerts.js takes
+  // the new id and token over from the one it replaces, the first the page may still hold. When
+  // the event refuses, the page learns its alerts are off.
+  async function anew(sub, push) {
+    const replaces = sub.replaces ?? sub.id;
+    const made = await fetch("/api/notify/subscriptions", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ push: push.toJSON() }),
+    });
+    const fresh = made.ok ? await made.json() : null;
+    const value = fresh
+      ? { id: fresh.id, token: fresh.subscription_token, kind: fresh.kind, replaces }
+      : { gone: replaces };
+    await (await caches.open(TEXTS_CACHE)).put(KEPT, Response.json(value));
   }
 
   self.addEventListener("pushsubscriptionchange", (event) =>

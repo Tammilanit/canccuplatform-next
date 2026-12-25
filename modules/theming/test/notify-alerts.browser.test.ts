@@ -261,6 +261,40 @@ describe.skipIf(browser === undefined)("Notify's alerts.js", { timeout: 60_000 }
     }
   });
 
+  it("takes over the subscription the worker made anew at a rotation, or goes off when it could not (#1578)", async () => {
+    // prettier-ignore
+    const guest = { id: "s_old", token: "t_old", kind: "guest" };
+    const { tab, ctx, seen } = await open({ signedIn: true, permission: "granted", held: { ...guest, kind: "user" } }); // prettier-ignore
+    const put = (value: object) =>
+      tab.evaluate(async (v) => {
+        const cache = await caches.open("lanstage-alerts");
+        await cache.put("/notify/alerts-subscription", Response.json(v));
+      }, value);
+    try {
+      await expect.poll(() => kept(tab)).toEqual({ id: "s_old", token: "t_old" });
+      // The worker subscribed anew without a session: a guest's, which signing in claims.
+      await put({ id: "s_w", token: "t_w", kind: "guest", replaces: "s_old" });
+      await tab.reload();
+      await expect.poll(() => held(tab)).toBe('{"id":"s_w","token":"t_w","kind":"user"}');
+      const claim = seen.find((s) => s.path === "/api/notify/subscriptions/s_w/claim");
+      expect(claim?.auth).toBe("Bearer t_w");
+      await expect.poll(() => kept(tab)).toEqual({ id: "s_w", token: "t_w" });
+      // An entry that replaces another subscription is not this page's to take.
+      await put({ id: "s_x", token: "t_x", kind: "guest", replaces: "s_other" });
+      await tab.reload();
+      await tab.waitForTimeout(200);
+      expect(JSON.parse((await held(tab)) ?? "null")).toMatchObject({ id: "s_old" });
+      // The event refused the new one: alerts are off here, and the card asks again.
+      await put({ gone: "s_old" });
+      await tab.reload();
+      await expect.poll(() => held(tab)).toBeNull();
+      await expect.poll(() => card(tab).getAttribute("data-state")).toBe("off");
+      expect(await card(tab).isVisible()).toBe(true);
+    } finally {
+      await ctx.close();
+    }
+  });
+
   it("says why alerts cannot be turned on: plain http, Discord's browser, an iPhone off the home screen", async () => {
     // prettier-ignore
     const cases: [Options, string, string][] = [

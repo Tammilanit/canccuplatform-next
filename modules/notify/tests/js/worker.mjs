@@ -155,6 +155,49 @@ await change({});
 assert.deepEqual(plain(subscribed.pop()), { userVisibleOnly: true, applicationServerKey: "KEY" });
 assert.equal(JSON.parse(sent.pop().body).push.endpoint, "https://push.example.test/again");
 
+// The old subscription is gone at the event (an alert to the expired endpoint got 404 or 410, and
+// Notify dropped it): the worker subscribes this browser anew, with the session if there is one,
+// and keeps the new id and token with the one they replace, for the page to take over.
+network = async (url, init) => {
+  sent.push({ path: url.pathname, method: init?.method, headers: init?.headers, body: init?.body });
+  if (url.pathname === "/api/notify/subscriptions") {
+    return Response.json({ id: "s2", subscription_token: "t2", kind: "user" }, { status: 201 });
+  }
+  return Response.json({ error: { code: "not_found" } }, { status: 404 });
+};
+const keptNow = async () =>
+  (await store("lanstage-alerts").match("/notify/alerts-subscription"))?.json();
+sent.length = 0;
+await change({ newSubscription: rotated("https://push.example.test/newer") });
+assert.deepEqual(
+  sent.map((s) => [s.method, s.path]),
+  [
+    ["PATCH", "/api/notify/subscriptions/s1"],
+    ["POST", "/api/notify/subscriptions"],
+  ],
+);
+const made = sent.pop();
+assert.equal(made.headers.authorization, undefined, "the old token names nothing now");
+assert.deepEqual(JSON.parse(made.body), {
+  push: { endpoint: "https://push.example.test/newer", keys: { p256dh: "P", auth: "A" } },
+});
+assert.deepEqual(await keptNow(), { id: "s2", token: "t2", kind: "user", replaces: "s1" });
+
+// Gone again before a page opened: the new one replaces the subscription the page still holds.
+sent.length = 0;
+await change({ newSubscription: rotated("https://push.example.test/newest") });
+assert.equal(sent[0].headers.authorization, "Bearer t2");
+assert.deepEqual(await keptNow(), { id: "s2", token: "t2", kind: "user", replaces: "s1" });
+
+// The event refuses the new one (off-site under venue_only, say): the page learns its alerts
+// are off.
+network = async (url) => Response.json({}, { status: url.pathname.endsWith("/s2") ? 404 : 403 });
+await change({ newSubscription: rotated("https://push.example.test/off") });
+assert.deepEqual(await keptNow(), { gone: "s1" });
+sent.length = 0;
+await change({ newSubscription: rotated("https://push.example.test/off2") });
+assert.deepEqual(sent, [], "nothing kept to move");
+
 // Admin's part: installed, then offline, an organiser page answers with the offline page.
 network = async (url) => new Response(`page ${url.pathname}`, { status: 200 });
 await fire("install", {});

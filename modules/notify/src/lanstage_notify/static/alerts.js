@@ -67,6 +67,18 @@
       )
       .catch(() => undefined);
   }
+  // The worker subscribed this browser anew when its subscription was gone at a rotation (sw.js,
+  // anew): take the new one over from the one this page holds, or go off when the event refused.
+  async function adopt() {
+    const sub = held.get();
+    if (!sub || !("caches" in window)) return;
+    const answer = await (await caches.open(TEXTS_CACHE)).match(KEPT);
+    const value = answer ? await answer.json() : null;
+    if (value?.gone === sub.id) held.drop();
+    else if (value?.replaces === sub.id && typeof value.token === "string") {
+      held.set({ id: value.id, token: value.token, kind: value.kind === "user" ? "user" : "guest" });
+    }
+  }
   const today = () => new Date().toISOString().slice(0, 10);
   const bearer = (sub) => ({ authorization: `Bearer ${sub.token}` });
 
@@ -290,9 +302,11 @@
     }
     if (document.querySelector("[data-news]")) unread();
     if (!first) return;
-    // Alerts turned on before the worker read the subscription here.
-    if (held.get()) keep(held.get());
     (async () => {
+      await adopt().catch(() => undefined);
+      if (card) render(card);
+      // Alerts turned on before the worker read the subscription here.
+      if (held.get()) keep(held.get());
       const claimed = card ? await claim(card) : false;
       // The bell's count is bell.js's, which the menu loads on every page.
       if (document.querySelector("main.lanstage-news-page") && (held.get() || claimed)) {
