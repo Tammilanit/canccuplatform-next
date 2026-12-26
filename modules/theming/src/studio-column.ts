@@ -140,7 +140,7 @@ function fitNotice(state: StudioState): Html | string {
     return html`<div class="lanstage-notice lanstage-notice--info lanstage-studio-fit" role="status" data-fit-check="pending" ${attrs({ "data-fit-version": d.draft_version })}>${icon("info")}<div class="lanstage-notice__body"><p class="lanstage-notice__title">Checking the imported theme</p><p class="lanstage-small" data-fit-say>Its text and glows on the screens at ${FIT_SIZES}. Publish waits for the check; keep this page open.</p></div></div>`;
   }
   // prettier-ignore
-  return html`<div class="lanstage-notice lanstage-notice--error lanstage-studio-fit" role="status" data-fit-check="failed">${icon("warn")}<div class="lanstage-notice__body"><p class="lanstage-notice__title">The imported theme cuts text or glows</p><ul class="lanstage-studio-problems">${fit.problems.map((p) => html`<li>${fitLine(p)}</li>`)}</ul><p class="lanstage-small">It can't be published like this. Fix it in the package, then import the package again.</p></div></div>`;
+  return html`<div class="lanstage-notice lanstage-notice--down lanstage-studio-fit" role="status" data-fit-check="failed">${icon("warn")}<div class="lanstage-notice__body"><p class="lanstage-notice__title">The imported theme cuts text or glows</p><ul class="lanstage-studio-problems">${fit.problems.map((p) => html`<li>${fitLine(p)}</li>`)}</ul><p class="lanstage-small">It can't be published like this. Fix it in the package, then import the package again.</p></div></div>`;
 }
 
 export function previewColumn(state: StudioState): Html {

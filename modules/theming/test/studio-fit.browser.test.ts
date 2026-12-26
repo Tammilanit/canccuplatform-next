@@ -77,6 +77,9 @@ describe.skipIf(browser === undefined)(
       await expect
         .poll(() => page.locator('[data-fit-check="failed"]').count(), { timeout: 60_000 })
         .toBe(1);
+      expect(await page.locator('[data-fit-check="failed"]').getAttribute("class")).toContain(
+        "lanstage-notice--down",
+      );
       const lines = await page.locator('[data-fit-check="failed"] li').allTextContents();
       expect(lines.length).toBeGreaterThan(0);
       expect(lines.every((l) => l.startsWith("Top games at 1080 × 1920: "))).toBe(true);
@@ -93,6 +96,25 @@ describe.skipIf(browser === undefined)(
       await expect.poll(() => publish(page).isDisabled()).toBe(false);
       expect(await fitOf()).toEqual({ state: "passed", problems: [] });
     });
+
+    for (const [status, says] of [
+      [500, "The check could not be saved. Reload the page to check again."],
+      // Another version meanwhile: its own redraw starts its own check, so nothing is said.
+      [409, "Checking its text and glows"],
+    ] as const)
+      it(`says ${status === 409 ? "nothing new" : "so"} when the check's save answers ${status}`, async () => {
+        await importPackage();
+        const page = await open("fits");
+        let saves = 0;
+        await page.route("**/api/theming/draft/fit", (r) => {
+          saves += 1;
+          return r.fulfill({ status, json: { error: { code: "x", message: "x" } } });
+        });
+        await expect.poll(() => saves, { timeout: 60_000 }).toBe(1);
+        const said = page.locator('[data-fit-check="pending"] [data-fit-say]');
+        await expect.poll(() => said.textContent()).toContain(says);
+        expect(await publish(page).isDisabled()).toBe(true);
+      });
 
     for (const zone of ["no-layout", "never-still"] as const)
       it(`counts a page ${zone === "no-layout" ? "without a layout" : "never seen still"} as not checked, and stores nothing`, async () => {

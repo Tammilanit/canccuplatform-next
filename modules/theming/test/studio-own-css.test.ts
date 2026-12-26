@@ -46,7 +46,9 @@ describe.skipIf(!DATABASE_URL)("the Advanced page's own CSS and fit check", () =
       problems: [{ check: "cut", size: "1080 × 1920", box: "Now on", detail: "its text is cut" }],
     });
     const failed = (await page("/theming/studio/advanced")).body;
-    expect(failed).toContain('data-fit-check="failed"');
+    expect(failed).toMatch(
+      /class="lanstage-notice lanstage-notice--down [^"]*"[^>]*data-fit-check="failed"/,
+    );
     expect(failed).toContain("Now on at 1080 × 1920");
     expect(failed).toMatch(/<button[^>]*data-action="publish"[^>]*disabled/);
     await send(t.h, "PUT", "/api/theming/draft/fit", {

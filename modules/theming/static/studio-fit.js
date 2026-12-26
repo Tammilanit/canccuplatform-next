@@ -108,13 +108,16 @@ async function look(frame, size) {
       found.set(`${p.check} ${p.box} ${p.element}`, {
         check: p.check,
         size: sizeOf(size),
-        box: p.name.slice(0, 80),
-        detail: `${p.element}: ${p.detail}`.slice(0, 200),
+        box: cut(p.name, 80),
+        detail: cut(`${p.element}: ${p.detail}`, 200),
       });
     }
   }
   return still === 0 ? undefined : [...found.values()];
 }
+
+/** At most `n` code points, so the cut never halves an emoji. */
+const cut = (text, n) => Array.from(text).slice(0, n).join("");
 
 function say(words) {
   const el = document.querySelector('[data-fit-check="pending"] [data-fit-say]');
@@ -155,7 +158,11 @@ async function check(version) {
     body: JSON.stringify({ draft_version: version, problems: problems.slice(0, 50) }),
   }).catch(() => undefined);
   // Another version meanwhile: its own redraw starts its own check.
-  if (res?.ok !== true) return;
+  if (res?.status === 409) return;
+  if (res?.ok !== true) {
+    say("The check could not be saved. Reload the page to check again.");
+    return;
+  }
   const draft = await res.json();
   showResult(draft.fit_check);
 }
@@ -168,7 +175,7 @@ function showResult(fit) {
     notice.remove();
   } else {
     notice.dataset.fitCheck = "failed";
-    notice.classList.replace("lanstage-notice--info", "lanstage-notice--error");
+    notice.classList.replace("lanstage-notice--info", "lanstage-notice--down");
     notice.querySelector(".lanstage-notice__title").textContent =
       "The imported theme cuts text or glows";
     const list = document.createElement("ul");
