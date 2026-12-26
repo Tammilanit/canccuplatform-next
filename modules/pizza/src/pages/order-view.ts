@@ -1,4 +1,5 @@
 /** An order as the Food pages read it from the API, and what the holder's and crew's views share. */
+import { clock } from "@lanstage/kit";
 import { html, timeLabel } from "@lanstage/ui";
 import type { Html, Slot } from "@lanstage/ui";
 import { PREFIX, formKey } from "./kit.js";
@@ -80,7 +81,11 @@ export interface OrderView {
 }
 
 export const base = (o: OrderView) => `${PREFIX}hold/${o.id}`;
-export const time = (c: Pick<PageCtx, "zone">, iso: string | null | undefined) =>
+/** A time in words, in the page's language: "19.00" in Finnish, "19:00" in English. */
+export const time = (c: Pick<PageCtx, "zone" | "lang">, iso: string | null | undefined) =>
+  iso === null || iso === undefined ? "" : clock(new Date(iso), c.zone, c.lang);
+/** A time in a form field: always "19:00", the form the edit route parses back. */
+export const fieldTime = (c: Pick<PageCtx, "zone">, iso: string | null | undefined) =>
   iso === null || iso === undefined ? "" : timeLabel(iso, c.zone);
 
 /** A notice from the address (`?error=`), after a form. */

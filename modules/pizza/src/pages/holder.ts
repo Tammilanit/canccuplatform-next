@@ -4,13 +4,14 @@
  * form is the API's own step.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { html, timeLabel } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import type { Summary } from "../summary.js";
 import { nextLocalTime } from "../time.js";
 import { cancelView, handOutView, overView } from "./handout-views.js";
 import { calledInView, callView, checklistView, hereView, notHeldView } from "./holder-views.js";
 import type { MoneyView } from "./money-format.js";
+import { time } from "./order-view.js";
 import type { OrderView } from "./order-view.js";
 import { back, formText, must, attendeeCtx, viaApi } from "./kit.js";
 import { hubPage } from "./hub-page.js";
@@ -57,9 +58,9 @@ export function holderPages(app: FastifyInstance, deps: AppDeps): void {
         body: notHeldView(c, o, request.query.error),
       });
     const s = await deps.settings(c.tenant);
-    const lastCall = timeLabel(
+    const lastCall = time(
+      c,
       new Date(new Date(o.closes_at).getTime() - s.last_call_minutes * 60_000).toISOString(),
-      c.zone,
     );
     return hubPage(request, reply, deps, c, {
       title,

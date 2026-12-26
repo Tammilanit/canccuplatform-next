@@ -188,6 +188,10 @@ describe.skipIf(!DATABASE_URL)("the holder's pages", () => {
     expect(r.body).toContain('<html lang="fi">');
     expect(r.body).toContain("Tilauksesi 1");
     expect(r.body).toContain("Sulje tilaus nyt");
+    // The words write the time the Finnish way; the form's fields keep the form they are parsed in.
+    expect(r.body).toContain("Viimeinen kutsu 18.55");
+    expect(r.body).toMatch(/name="closes_was" value="19:00"/);
+    expect(r.body).toMatch(/name="closes"\s+value="19:00"/);
   });
 
   it("speaks the person's own language over the event's, an attendee page (#1601)", async () => {

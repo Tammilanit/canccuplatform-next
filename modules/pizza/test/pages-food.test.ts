@@ -204,6 +204,9 @@ describe.skipIf(!DATABASE_URL)("the Food page", () => {
     expect(r.body).toContain('lang="fi"');
     expect(r.body).toContain("Avoimet tilaukset");
     expect(r.body).toContain("Tilaus 1 · Demo Pizzeria");
+    // Finnish writes its times with a dot, as the other visitors' pages do.
+    expect(r.body).toContain("Sulkeutuu 19.00");
+    expect(r.body).not.toContain("19:00");
   });
 
   it("speaks the browser's own language over the event's (#1601, D15 A)", async () => {
