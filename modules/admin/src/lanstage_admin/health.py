@@ -157,3 +157,9 @@ class HealthWatch:
             except Exception:
                 log.exception("health check failed")
             await asyncio.sleep(EVERY_SECONDS)
+
+
+def parse_targets(raw: str) -> dict[str, str]:
+    """`LANSTAGE_HEALTH_TARGETS`: `hello=http://hello:8080/health,...` -> {module: url}."""
+    pairs = (item.split("=", 1) for item in raw.split(",") if item.strip())
+    return {name.strip(): url.strip() for name, url in pairs}

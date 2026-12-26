@@ -151,7 +151,7 @@ export async function organiserPage(
         href="${PREFIX}static/reads.css"
       />`,
     event: await eventOf(request, deps),
-    session: { userName: c.session.userName, rights: c.session.rights },
+    session: { userName: c.session.userName, rights: c.session.rights, look: c.session.look },
     current: o.current ?? "food",
     description: o.description,
     ...(o.crumb === undefined ? {} : { crumb: o.crumb }),

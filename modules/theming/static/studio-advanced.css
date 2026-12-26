@@ -57,7 +57,8 @@ a.lanstage-studio-segment {
   height: 2.75rem;
   padding: 0.125rem;
   background: var(--lanstage-color-surface);
-  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  /* A field's edge, which reads at 3:1 in every look (#1600); the card's border does not. */
+  border: var(--lanstage-border-width) solid var(--lanstage-line-field);
   border-radius: calc(var(--lanstage-radius) - 0.125rem);
   cursor: pointer;
 }

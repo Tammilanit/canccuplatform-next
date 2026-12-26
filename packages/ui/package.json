@@ -20,6 +20,10 @@
       "types": "./dist/layout-guard-lines.d.ts",
       "default": "./dist/layout-guard-lines.js"
     },
+    "./contrast-check.js": {
+      "types": "./dist/contrast-check.d.ts",
+      "default": "./dist/contrast-check.js"
+    },
     "./ui.css": "./ui.css"
   },
   "files": [

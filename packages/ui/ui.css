@@ -42,6 +42,57 @@
     --lanstage-color-status-degraded: #ffc94d;
     --lanstage-color-status-down: #ff6b7d;
   }
+  /* The person's own look (#1600, src/looks.ts holds the same values): the shell writes it on the
+     root before the first paint. Dark is the defaults above; theming's admin tokens repeat these
+     with the event's colours on top where they stay readable, and the console wears them too. */
+  :root[data-lanstage-look="light"],
+  [data-lanstage-look="light"] .lanstage-surface--platform {
+    --lanstage-color-background: #f4f6fb;
+    --lanstage-color-surface: #ffffff;
+    --lanstage-color-border: #d3d9ea;
+    --lanstage-color-text: #161b33;
+    --lanstage-color-text-muted: #525c80;
+    --lanstage-color-primary: #0b7285;
+    --lanstage-color-primary-text: #ffffff;
+    --lanstage-color-accent: #7c3aed;
+    --lanstage-color-status-ok: #157a4b;
+    --lanstage-color-status-degraded: #975700;
+    --lanstage-color-status-down: #c2253b;
+    color-scheme: light;
+  }
+  :root[data-lanstage-look="contrast"],
+  [data-lanstage-look="contrast"] .lanstage-surface--platform {
+    --lanstage-color-background: #ffffff;
+    --lanstage-color-surface: #ffffff;
+    --lanstage-color-border: #000000;
+    --lanstage-color-text: #000000;
+    --lanstage-color-text-muted: #262626;
+    --lanstage-color-primary: #003a9b;
+    --lanstage-color-primary-text: #ffffff;
+    --lanstage-color-accent: #5b2192;
+    --lanstage-color-status-ok: #00572e;
+    --lanstage-color-status-degraded: #7a3f00;
+    --lanstage-color-status-down: #9b0018;
+    --lanstage-border-width: 2px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: light) {
+    :root[data-lanstage-look="device"],
+    [data-lanstage-look="device"] .lanstage-surface--platform {
+      --lanstage-color-background: #f4f6fb;
+      --lanstage-color-surface: #ffffff;
+      --lanstage-color-border: #d3d9ea;
+      --lanstage-color-text: #161b33;
+      --lanstage-color-text-muted: #525c80;
+      --lanstage-color-primary: #0b7285;
+      --lanstage-color-primary-text: #ffffff;
+      --lanstage-color-accent: #7c3aed;
+      --lanstage-color-status-ok: #157a4b;
+      --lanstage-color-status-degraded: #975700;
+      --lanstage-color-status-down: #c2253b;
+      color-scheme: light;
+    }
+  }
 
   /* Derived values, not tokens: an event's tokens restyle them all at once. A colour used as text
      (an "ink") is mixed toward the text colour, which every theme already keeps readable on its
@@ -385,6 +436,10 @@
   }
   .lanstage-menu__foot .lanstage-button {
     justify-content: flex-start;
+  }
+  :where(.lanstage-page) a.lanstage-user {
+    color: inherit;
+    text-decoration: none;
   }
   .lanstage-user {
     display: flex;
@@ -1097,6 +1152,44 @@
     color: var(--lanstage-ink-muted);
     font-size: var(--lanstage-text-sm);
   }
+  /* A row that picks one of a few (the Look page, look-390): a button, so one tap keeps the
+     choice with no script; its dot says which is picked (aria-pressed). */
+  .lanstage-pick {
+    width: 100%;
+    margin: 0;
+    border-inline: 0;
+    border-bottom: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .lanstage-pick:hover {
+    background: var(--lanstage-tint);
+  }
+  .lanstage-pick:focus-visible {
+    outline: 2px solid var(--lanstage-ink-primary);
+    outline-offset: -2px;
+  }
+  .lanstage-pick .lanstage-list__meta {
+    display: block;
+  }
+  .lanstage-pick__dot {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    border: 2px solid var(--lanstage-ink-muted);
+    border-radius: 50%;
+  }
+  .lanstage-pick[aria-pressed="true"] .lanstage-pick__dot {
+    border-color: var(--lanstage-color-primary);
+    background: radial-gradient(
+      circle,
+      var(--lanstage-on-primary) 0 30%,
+      var(--lanstage-color-primary) 33%
+    );
+  }
   /* A row's actions, under its lines (the Event profile's copies, sheet 09). */
   .lanstage-list__actions {
     margin-top: 0.625rem;
@@ -1577,6 +1670,16 @@
     border-radius: 999px;
     background: var(--lanstage-ink-ok);
   }
+  /* High contrast's border is its text colour, so a border-coloured track would hide the near-black
+     fill (1.6:1, #1600): the track takes the ground, with an edge where the bar ends. */
+  [data-lanstage-look="contrast"] .lanstage-nownext__bar {
+    outline: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    background: var(--lanstage-color-surface);
+  }
+  /* A rule of its own: Firefox drops a whole selector list that names a pseudo-element it lacks. */
+  [data-lanstage-look="contrast"] .lanstage-nownext__bar::-webkit-progress-bar {
+    background: var(--lanstage-color-surface);
+  }
   .lanstage-nownext__list {
     display: grid;
     gap: 0.375rem;
@@ -1625,8 +1728,7 @@
   .lanstage-ready > .lanstage-section-head > span {
     font-variant-numeric: tabular-nums;
   }
-  .lanstage-ready__bar,
-  .lanstage-ready__bar::-webkit-progress-bar {
+  .lanstage-ready__bar {
     display: block;
     width: 100%;
     height: 0.375rem;
@@ -1635,6 +1737,11 @@
     background: var(--lanstage-color-border);
     appearance: none;
   }
+  /* A rule of its own: Firefox drops a whole selector list that names a pseudo-element it lacks. */
+  .lanstage-ready__bar::-webkit-progress-bar {
+    border-radius: 999px;
+    background: var(--lanstage-color-border);
+  }
   .lanstage-ready__bar::-webkit-progress-value {
     border-radius: 999px;
     background: var(--lanstage-ink-ok);
@@ -1642,6 +1749,14 @@
   .lanstage-ready__bar::-moz-progress-bar {
     border-radius: 999px;
     background: var(--lanstage-ink-ok);
+  }
+  /* High contrast: the track takes the ground with an edge, as the run of show's bar does. */
+  [data-lanstage-look="contrast"] .lanstage-ready__bar {
+    outline: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    background: var(--lanstage-color-surface);
+  }
+  [data-lanstage-look="contrast"] .lanstage-ready__bar::-webkit-progress-bar {
+    background: var(--lanstage-color-surface);
   }
   .lanstage-ready__list {
     margin: 0;
@@ -3026,7 +3141,9 @@
     font-weight: 650;
     line-height: 1.4;
     white-space: nowrap;
-    color: var(--lanstage-k);
+    /* A step further toward the text than the ink: on its own tint the default theme's primary
+       ink read 4.2:1, under the organiser pages' contrast check (#1600). */
+    color: color-mix(in oklab, var(--lanstage-k) 80%, var(--lanstage-color-text));
     background: color-mix(in oklab, var(--lanstage-b) 18%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lanstage-b) 40%, transparent);
   }

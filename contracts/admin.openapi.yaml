@@ -417,6 +417,8 @@ paths:
                     type: string
                     pattern: "^[0-9]{1,20}$"
                     description: The Discord account the person signed in with.
+                  look:
+                    $ref: "#/components/schemas/Look"
         "401":
           $ref: "#/components/responses/ServiceUnauthenticated"
         "403":
@@ -1210,6 +1212,16 @@ components:
             Sign-in identities). Every other session is false, also a superadmin's on a tenant's hostname, with
             or without a support window. A missing field counts as false. Modules check it through the kit, and
             still answer superadmin paths only on the superadmin hostname.
+        look:
+          $ref: "#/components/schemas/Look"
+    Look:
+      type: [string, "null"]
+      enum: [device, dark, light, contrast, null]
+      description: |
+        The person's own look for organiser pages (#1600, contracts/admin.md, Your account): `device` follows
+        the device's light or dark, `contrast` is high contrast; null until they pick one, and their pages stay
+        as they were. The same in every session they hold, at every event. A kit treats a value it does not know
+        as null.
     DevRunId:
       type: string
       pattern: "^[a-z0-9]{1,24}$"

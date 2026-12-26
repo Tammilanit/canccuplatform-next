@@ -144,7 +144,7 @@ export async function gamesPage(
       <link rel="stylesheet" href="${PREFIX}static/games-hot.css" />
       <script src="${PREFIX}static/games.js" defer></script>`,
     event: await eventOf(request, deps),
-    session: { userName: c.session.userName, rights: c.session.rights },
+    session: { userName: c.session.userName, rights: c.session.rights, look: c.session.look },
     current: "games",
     description: o.description,
     width: o.narrow === true ? "narrow" : "wide",
@@ -194,7 +194,9 @@ export function pageErrors(scope: FastifyInstance, deps: AppDeps): void {
     else deps.log.error({ err }, "a games page failed");
     const session = await caller(deps, request).catch(() => null);
     const viewer =
-      session === null ? undefined : { userName: session.userName, rights: session.rights };
+      session === null
+        ? undefined
+        : { userName: session.userName, rights: session.rights, look: session.look };
     const nonce = newNonce();
     const doc = shellPage({
       title: errorTitle(pageErr),
