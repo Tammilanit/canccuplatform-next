@@ -130,7 +130,7 @@ describe("the evening's stories in a Finnish event", () => {
     const recap = story("session_recap", "fi");
     expect(recap.title).toBe("Kooste");
     expect(recap.podium.map((p: any) => p.place)).toEqual(["1.", "2.", "3."]);
-    expect(recap.stat.text).toBe("Eniten tappoja: Nova · 24");
+    expect(recap.stat.text).toBe("Tapot: Nova · 24");
     expect(recap.awards).toEqual([{ text: "MVP · Nova +2" }]);
     const moments = story("best_moments", "fi");
     expect(moments.title).toBe("Parhaat hetket");

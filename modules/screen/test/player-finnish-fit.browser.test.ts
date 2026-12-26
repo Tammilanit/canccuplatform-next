@@ -126,7 +126,13 @@ const withChips = (state: State): void => {
     for (const w of r.widgets) if (w.widget === "clock") w.view = { ...w.view, chips: CHIPS_FI };
 };
 
-type View = Holds & { edit?: (state: State) => void };
+/**
+ * The boxes a view is judged in. The evening's stories in the Pulse's hero and rail, where the
+ * stack's English shots hold them whole (test/stack/handed-show.mjs): in the Dashboard's boxes
+ * they run out in English too, a matter of the layout, not the language (#1648, Follow-up).
+ */
+type View = Holds & { edit?: (state: State) => void; boxes?: Box[] };
+const PULSE: Box[] = ["Pulse hero", "Pulse rail"];
 
 const VIEWS_FI: Record<string, () => View> = {
   countdown: () => ({ entry: VIEWS.countdown() }),
@@ -155,7 +161,7 @@ const VIEWS_FI: Record<string, () => View> = {
   leaderboard: () => composed("leaderboard"),
   bracket: () => composed("bracket"),
   // The evening's stories in Finnish (#1648).
-  ...Object.fromEntries(["player_spotlight", "stat_highlight", "rivalry", "climber", "session_recap", "best_moments"].map((t) => [t, () => composed(t)])), // prettier-ignore
+  ...Object.fromEntries(["player_spotlight", "stat_highlight", "rivalry", "climber", "session_recap", "best_moments"].map((t) => [t, () => ({ ...composed(t), boxes: PULSE })])), // prettier-ignore
 };
 
 /** Whether a heading's words and the text beside it on its line (top games' window) overlap. */
@@ -201,7 +207,7 @@ describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_
     const css = await lookOf(theme);
     const found: string[] = [];
     for (const [name, holds] of Object.entries(VIEWS_FI))
-      for (const box of BOX_LIST) {
+      for (const box of holds().boxes ?? BOX_LIST) {
         const view = holds();
         const f = await inBox(
           box,

@@ -87,7 +87,7 @@ export const STORIES_FI = {
     ...STORIES.session_recap,
     title: "Kooste",
     podium: STORIES.session_recap.podium.map((p, i) => ({ ...p, place: `${String(i + 1)}.` })),
-    stat: { text: "Eniten tappoja: Nova · 24" },
+    stat: { text: "Tapot: Nova · 24" },
   },
   best_moments: {
     ...STORIES.best_moments,
