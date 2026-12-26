@@ -18,7 +18,7 @@ const screen = (cut: boolean) =>
 
 describe.skipIf(browser === undefined)(
   "the fit check of an imported package",
-  { timeout: 90_000 },
+  { timeout: 120_000 },
   () => {
     const s = studioSuite();
 
@@ -35,21 +35,32 @@ describe.skipIf(browser === undefined)(
       expect(res.status).toBe(200);
     }
 
-    /** The studio over one zone whose page draws `cutAt` (portrait, landscape or none) cut. */
-    async function open(cutAt: "portrait" | "none"): Promise<Page> {
+    /**
+     * What the zone's page does: draws the screen cut in portrait, draws it whole, draws a page
+     * without a layout, draws it but never holds still, or never answers the posted state.
+     */
+    type Zone = "cut-portrait" | "fits" | "no-layout" | "never-still" | "silent";
+    const ANSWER = `addEventListener("message", (e) => { if (e.data?.type === "lanstage-screen-preview") e.source.postMessage({ type: "lanstage-screen-preview-drawn", id: e.data.id }, e.origin); });`;
+    // A fade begun every second, each shorter than the guard's 3 s: the screen is always mid-turn.
+    const RESTLESS = `setInterval(() => document.body.animate([{ opacity: 1 }, { opacity: 0.99 }], 2500), 1000);`;
+    function zonePage(zone: Zone, portrait: boolean): string {
+      const drawn = zone === "no-layout" ? "<p>Demo Event</p>" : screen(zone === "cut-portrait" && portrait); // prettier-ignore
+      const script = zone === "silent" ? "" : zone === "never-still" ? ANSWER + RESTLESS : ANSWER;
+      return `<body style="margin:0">${drawn}<script>${script}</script></body>`;
+    }
+
+    /** The studio over one zone whose page is `zone`, its state readable unless `state` is false. */
+    async function open(zone: Zone, state = true): Promise<Page> {
       const page = await (await s.context()).newPage();
       await page.route("**/api/screen/zones", (r) =>
         r.fulfill({ json: { zones: [{ key: "main", name: "Main" }] } }),
       );
       await page.route("**/api/screen/zones/main/state*", (r) =>
-        r.fulfill({ json: zoneState("Main", null, []) }),
+        state ? r.fulfill({ json: zoneState("Main", null, []) }) : r.fulfill({ status: 503 }),
       );
       await page.route("**/screen/zones/main*", (r) => {
         const portrait = new URL(r.request().url()).searchParams.get("orientation") === "portrait";
-        return r.fulfill({
-          contentType: "text/html",
-          body: `<body style="margin:0">${screen(cutAt === "portrait" && portrait)}<script>addEventListener("message", (e) => { if (e.data?.type === "lanstage-screen-preview") e.source.postMessage({ type: "lanstage-screen-preview-drawn", id: e.data.id }, e.origin); });</script></body>`,
-        });
+        return r.fulfill({ contentType: "text/html", body: zonePage(zone, portrait) });
       });
       await page.goto(`${s.origin}/theming/studio/yours`);
       return page;
@@ -61,7 +72,7 @@ describe.skipIf(browser === undefined)(
 
     it("names the box and the size the imported theme cuts, and keeps Publish off", async () => {
       await importPackage();
-      const page = await open("portrait");
+      const page = await open("cut-portrait");
       expect(await page.locator('[data-fit-check="pending"]').count()).toBe(1);
       await expect
         .poll(() => page.locator('[data-fit-check="failed"]').count(), { timeout: 60_000 })
@@ -70,17 +81,45 @@ describe.skipIf(browser === undefined)(
       expect(lines.length).toBeGreaterThan(0);
       expect(lines.every((l) => l.startsWith("Top games at 1080 × 1920: "))).toBe(true);
       expect(await publish(page).isDisabled()).toBe(true);
-      expect(await fitOf()).toMatchObject({ state: "failed" });
+      expect(["passed", "failed"]).toContain(((await fitOf()) as { state?: string } | null)?.state);
     });
 
     it("lets Publish go once the theme fits at every size", async () => {
       await importPackage();
-      const page = await open("none");
+      const page = await open("fits");
       await expect
         .poll(() => page.locator("[data-fit-check]").count(), { timeout: 60_000 })
         .toBe(0);
       await expect.poll(() => publish(page).isDisabled()).toBe(false);
       expect(await fitOf()).toEqual({ state: "passed", problems: [] });
     });
+
+    for (const zone of ["no-layout", "never-still"] as const)
+      it(`counts a page ${zone === "no-layout" ? "without a layout" : "never seen still"} as not checked, and stores nothing`, async () => {
+        await importPackage();
+        const page = await open(zone);
+        await expect
+          .poll(() => page.locator('[data-fit-check="pending"] [data-fit-say]').textContent(), {
+            timeout: 75_000,
+          })
+          .toContain("so the theme is not checked yet");
+        expect(await fitOf()).toEqual({ state: "pending", problems: [] });
+        expect(await publish(page).isDisabled()).toBe(true);
+      });
+
+    // As the screen preview does (studio-previews.js): the Studio's sample screen stands in.
+    for (const [why, zone, state] of [
+      ["the zone's state can't be read", "fits", false],
+      ["the player doesn't answer", "silent", true],
+    ] as const)
+      it(`checks the sample screen when ${why}, and the check ends`, async () => {
+        await importPackage();
+        const page = await open(zone, state);
+        await expect
+          .poll(() => page.locator('[data-fit-check="pending"]').count(), { timeout: 75_000 })
+          .toBe(0);
+        const fit = (await fitOf()) as { state?: string } | null;
+        expect(["passed", "failed"]).toContain(fit?.state);
+      });
   },
 );

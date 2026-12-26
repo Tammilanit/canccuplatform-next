@@ -63,18 +63,23 @@ const drawnBy = (frame, id) =>
     window.addEventListener("message", onMessage);
   });
 
-/** The draft drawn in `frame` at `size`: the zone's real player, else the Studio's sample. */
+/*
+ * The draft drawn in `frame` at `size`: the zone's real player, else the Studio's sample, as the
+ * screen preview falls back to it (studio-previews.js) where the zone's state can't be read or the
+ * player doesn't answer; without the sample the check would never end and Publish never come.
+ */
 async function draw(frame, size, zone) {
-  const portrait = size[1] > size[0];
-  if (zone === undefined) {
-    await loaded(frame, screenFrame.dataset.fallbackSrc);
-    return true;
-  }
-  const q = portrait ? "?orientation=portrait" : "";
-  await loaded(frame, `/screen/zones/${zone}${q}`);
+  if (zone !== undefined && (await drawZone(frame, size, zone))) return;
+  await loaded(frame, screenFrame.dataset.fallbackSrc);
+}
+
+/** Whether the zone's player drew the draft in `frame` at `size`. */
+async function drawZone(frame, size, zone) {
+  const q = size[1] > size[0] ? "?orientation=portrait" : "";
   const state = await preview.readJson(`/api/screen/zones/${zone}/state${q}`);
-  const drafted = state === undefined ? undefined : preview.withDraft(state);
+  const drafted = Array.isArray(state?.regions) ? preview.withDraft(state) : undefined;
   if (drafted === undefined) return false;
+  await loaded(frame, `/screen/zones/${zone}${q}`);
   const id = `fit-${sizeOf(size)}`;
   const drawn = drawnBy(frame, id);
   frame.contentWindow.postMessage(
@@ -84,15 +89,19 @@ async function draw(frame, size, zone) {
   return drawn;
 }
 
-/** What the guard's cut and clipped checks find in `frame` over a few of its boxes' turns. */
+/*
+ * What the guard's cut and clipped checks find in `frame` over a few of its boxes' turns; undefined
+ * when no look saw a still screen with a layout, which checked nothing and so passes nothing.
+ */
 async function look(frame, size) {
   const doc = frame.contentDocument;
   await doc?.fonts.ready;
   const found = new Map();
-  for (let i = 0, still = 0; still < LOOKS && i < LOOKS * 4; i += 1) {
+  let still = 0;
+  for (let i = 0; still < LOOKS && i < LOOKS * 4; i += 1) {
     await sleep(EVERY_MS);
     // Mid-turn, two widgets lie over each other: only a still screen is looked at.
-    if (doc === null || !screenStill(doc)) continue;
+    if (doc?.querySelector(".lanstage-layout") == null || !screenStill(doc)) continue;
     still += 1;
     for (const p of layoutProblems(doc)) {
       if (!CHECKS.has(p.check)) continue;
@@ -104,7 +113,7 @@ async function look(frame, size) {
       });
     }
   }
-  return [...found.values()];
+  return still === 0 ? undefined : [...found.values()];
 }
 
 function say(words) {
@@ -123,7 +132,7 @@ async function check(version) {
     SIZES.map(async (size) => {
       const frame = frameAt(size);
       try {
-        if (!(await draw(frame, size, zone === "" ? undefined : zone))) return undefined;
+        await draw(frame, size, zone === "" ? undefined : zone);
         return await look(frame, size);
       } finally {
         frame.remove();
