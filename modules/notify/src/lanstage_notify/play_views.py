@@ -6,59 +6,58 @@ picks the state."""
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from lanstage_kit import ui
 
 from .checkin_views import discord_form
+from .language import clock, say
 
 MY_SESSIONS = "/tournament/"
 SECONDARY = "lanstage-button lanstage-button--secondary lanstage-button--lg lanstage-button--block"
-STATES = {
-    "waiting": "Teams made",
-    "called": "Called",
-    "playing": "Playing",
-    "scoring": "Scoring",
-    "done": "Played",
-}
+STATES = ("waiting", "called", "playing", "scoring", "done")
 
 
 def _head(text: str) -> str:
     return (
-        f'<span class="lanstage-task__icon">{ui.icon("flag")}</span><h1>Play</h1>'
+        f'<span class="lanstage-task__icon">{ui.icon("flag")}</span>'
+        f"<h1>{ui.esc(say('play.title'))}</h1>"
         f'<p class="lanstage-muted">{ui.esc(text)}</p>'
     )
 
 
-def _sessions_link(label: str = "Open My sessions") -> str:
+def _sessions_link(key: str = "play.open_sessions") -> str:
+    label = ui.esc(say(key))
     return f'<a class="{SECONDARY}" href="{MY_SESSIONS}">{ui.icon("calendar")}{label}</a>'
 
 
 def signed_out() -> str:
     return (
-        _head("Sign in with Discord to see your matches, your team and where to go.")
-        + discord_form("/notify/play", "Continue with Discord")
-        + _sessions_link("See the sessions")
+        _head(say("play.sign_in"))
+        + discord_form("/notify/play", say("checkin.discord"))
+        + _sessions_link("play.see_sessions")
     )
 
 
 def not_a_member() -> str:
     return (
-        _head("Join the event first: playing is for its members.")
+        _head(say("play.join_first"))
         + '<a class="lanstage-button lanstage-button--primary lanstage-button--lg '
         'lanstage-button--block"'
-        ' href="/notify/join">Join the event</a>' + _sessions_link("See the sessions")
+        f' href="/notify/join">{ui.esc(say("schedule.join"))}</a>'
+        + _sessions_link("play.see_sessions")
     )
 
 
 def off() -> str:
-    return _head("The tournament is not on at this event.")
+    return _head(say("play.off"))
 
 
 def down() -> str:
     return (
-        _head("Your matches, your team and where to go.")
-        + ui.notice("down", "Couldn't load your matches", "Try again in a moment.")
+        _head(say("play.lead"))
+        + ui.notice("down", say("play.down"), say("door.failed_text"))
         + _sessions_link()
     )
 
@@ -74,14 +73,16 @@ def where_to_go(go: dict[str, Any] | None) -> str:
     room = go.get("room")
     # A match with no room asked for (a solo heat at the venue) is on now, not somewhere to go.
     over, head = (
-        ("Where to go now", f"Go to {room} now") if room else ("On now", "Your match is on now")
+        (say("play.where_to_go"), say("play.go_to", room=room))
+        if room
+        else (say("play.on_now"), say("play.match_on"))
     )
     parts = [p for p in (go.get("team"), go.get("match_label"), go.get("session_name")) if p]
     line = " · ".join(str(p) for p in parts)
-    lead = f"You play for {line}" if go.get("team") else line
+    lead = say("play.you_play_for", line=line) if go.get("team") else line
     return (
         '<section class="lanstage-play__urgent" role="alert">'
-        f'<p class="lanstage-overline">{ui.icon("alert")}{over}</p>'
+        f'<p class="lanstage-overline">{ui.icon("alert")}{ui.esc(over)}</p>'
         f"<h2>{ui.esc(head)}</h2><p>{ui.esc(lead)}</p></section>"
     )
 
@@ -98,7 +99,7 @@ def _how_to_play(session: dict[str, Any]) -> str:
         return ""
     return (
         f'<li>{ui.icon("info")}<a href="{ui.esc(url)}" target="_blank"'
-        ' rel="noopener noreferrer">How to play</a></li>'
+        f' rel="noopener noreferrer">{ui.esc(say("play.how_to_play"))}</a></li>'
     )
 
 
@@ -106,18 +107,19 @@ def _match(m: dict[str, Any]) -> str:
     match, team, room = m.get("match") or {}, m.get("team"), m.get("room")
     rows = []
     if team:
-        mates = team.get("mates") or []
-        with_ = f" · With {_names(mates)}" if mates else ""
-        rows.append(_fact("users", f"{team.get('name')}{with_}"))
+        mates, name = team.get("mates") or [], str(team.get("name"))
+        named = say("play.team_with", team=name, mates=_names(mates)) if mates else name
+        rows.append(_fact("users", named))
     if room:
-        rows.append(_fact("pin", f"Room: {room.get('name')}"))
+        rows.append(_fact("pin", say("play.room", room=room.get("name"))))
     if m.get("opponents"):
-        rows.append(_fact("flag", f"Against {_names(m['opponents'])}"))
+        rows.append(_fact("flag", say("play.against", names=_names(m["opponents"]))))
     rows.append(_how_to_play(m.get("session") or {}))
-    state = STATES.get(str(match.get("state")), "")
-    if match.get("state") == "waiting" and not team:
+    known = str(match.get("state"))
+    state = say(f"play.state.{known}") if known in STATES else ""
+    if known == "waiting" and not team:
         # Only the lobby is open: no teams yet, whatever "waiting" says (#1253).
-        state = "Lobby open" if room else "Waiting"
+        state = say("play.state.lobby" if room else "play.state.no_lobby")
     urgent = " lanstage-play__match--urgent" if m.get("urgent") else ""
     return (
         f'<article class="lanstage-play__match{urgent}">'
@@ -132,18 +134,18 @@ def matches(items: list[dict[str, Any]]) -> str:
     body = (
         "".join(_match(m) for m in items)
         if items
-        else '<p class="lanstage-muted">No matches yet: your team and room show here once the'
-        " game master makes the teams.</p>"
+        else f'<p class="lanstage-muted">{ui.esc(say("play.no_matches"))}</p>'
     )
+    title = ui.esc(say("play.my_matches"))
     return (
-        '<section class="lanstage-play__section" aria-label="My matches">'
-        f"<h2>My matches</h2>{body}</section>"
+        f'<section class="lanstage-play__section" aria-label="{title}">'
+        f"<h2>{title}</h2>{body}</section>"
     )
 
 
 def _when(iso: str, zone: str) -> str:
     try:
-        return ui.local_time(iso, zone).strftime("%H:%M")
+        return clock(datetime.fromisoformat(iso.replace("Z", "+00:00")), zone)
     except (TypeError, ValueError):
         return ""
 
@@ -158,7 +160,7 @@ def sessions(days: list[dict[str, Any]], summary: dict[str, Any], zone: str) -> 
             if s.get("status") in ("finished", "cancelled"):
                 continue
             soon = (
-                '<small class="lanstage-play__soon">Sign-up closes soon</small>'
+                f'<small class="lanstage-play__soon">{ui.esc(say("play.closes_soon"))}</small>'
                 if item.get("closing_soon")
                 else ""
             )
@@ -172,17 +174,20 @@ def sessions(days: list[dict[str, Any]], summary: dict[str, Any], zone: str) -> 
                 mine.append(row)
             elif s.get("status") == "registration_open":
                 open_.append(row)
-    lead = "".join(mine) if mine else '<p class="lanstage-muted">You are in no session yet.</p>'
+    none = f'<p class="lanstage-muted">{ui.esc(say("play.no_session"))}</p>'
+    lead = "".join(mine) if mine else none
     more = (
-        f'<p class="lanstage-overline">Sign-up open · {len(open_)}</p>' + "".join(open_)
+        f'<p class="lanstage-overline">{ui.esc(say("play.open_count", n=len(open_)))}</p>'
+        + "".join(open_)
         if open_
         else ""
     )
     count = int(summary.get("open_count") or 0)
-    tail = _sessions_link("Find a session" if not mine and count else "Open My sessions")
+    tail = _sessions_link("play.find_session" if not mine and count else "play.open_sessions")
+    title = ui.esc(say("play.my_sessions"))
     return (
-        '<section class="lanstage-play__section" aria-label="My next sessions">'
-        f"<h2>My next sessions</h2>{lead}{more}{tail}</section>"
+        f'<section class="lanstage-play__section" aria-label="{title}">'
+        f"<h2>{title}</h2>{lead}{more}{tail}</section>"
     )
 
 
@@ -193,7 +198,7 @@ def page(read: dict[str, Any], zone: str) -> str:
         '<div class="lanstage-play">'
         + where_to_go(summary.get("where_to_go"))
         + '<div class="lanstage-play__head">'
-        + _head("Your matches, your team and where to go.")
+        + _head(say("play.lead"))
         + "</div>"
         + '<div class="lanstage-play__cols">'
         + matches(read.get("matches") or [])
