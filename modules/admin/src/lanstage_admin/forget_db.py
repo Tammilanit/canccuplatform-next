@@ -54,6 +54,8 @@ EVENT_DOCUMENTS = (
     ("admin_alert_deliveries", "data"),
     ("admin_fixes", "body"),
     ("admin_fix_tracks", "body"),
+    # A reminder names what is left, never a person; listed so the guard holds every document.
+    ("admin_ready_reminders", "event"),
 )
 PLATFORM_DOCUMENTS = (
     ("admin_platform_incidents", "body"),
