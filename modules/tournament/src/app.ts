@@ -18,6 +18,7 @@ import { scoringRoutes } from "./routes-scoring.js";
 import { screenRoutes } from "./routes-screens.js";
 import { screenFeedRoutes } from "./screen-feed.js";
 import { adminStatusRoutes } from "./admin-status.js";
+import { readinessRoutes } from "./readiness.js";
 import { sessionRoutes } from "./routes-sessions.js";
 import { tournamentRoutes } from "./routes-tournaments.js";
 
@@ -69,6 +70,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   // The venue screen's read: a module's call, outside the event's hostname (screen-feed.ts).
   screenFeedRoutes(app, deps);
   adminStatusRoutes(app, deps);
+  readinessRoutes(app, deps);
   // The bot's footage from Discord: a module's call too (routes-footage.ts).
   footageBotRoutes(app, deps);
   return app;

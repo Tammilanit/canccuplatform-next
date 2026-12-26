@@ -7,6 +7,7 @@ import { artRoutes } from "./art.js";
 import { routes } from "./routes.js";
 import { linkRoutes } from "./routes-links.js";
 import { internalRoutes } from "./routes-internal.js";
+import { readinessRoutes } from "./readiness.js";
 import { pageRoutes } from "./pages/index.js";
 
 export function buildApp(deps: AppDeps): FastifyInstance {
@@ -26,6 +27,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   void app.register((internal, _opts, done) => {
     installServiceIdentity(internal, deps.service);
     internalRoutes(internal, deps);
+    readinessRoutes(internal, deps);
     done();
   });
   void app.register((event, _opts, done) => {

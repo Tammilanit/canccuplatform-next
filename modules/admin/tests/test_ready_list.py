@@ -16,7 +16,12 @@ from lanstage_kit.rights import Session
 from lanstage_admin.ready_list import doors_line, go_live_question, ready_section
 from lanstage_admin.ready_reads import Readiness, crew_check
 
-CHECK_PATHS = {"screen", "agenda", "theming", "bot", "tenants"}
+CHECK_PATHS = {"screen", "agenda", "theming", "bot", "tenants"} | {
+    "pizza",
+    "tournament",
+    "games",
+    "moments",
+}
 ORIGIN = {"origin": PUBLIC}
 
 
@@ -52,8 +57,8 @@ async def test_a_draft_shows_what_is_left_worst_first(
     assert r.status_code == 200
     main = r.text.split("<main")[1]
     assert "Before the doors open" in main
-    # Five ready of the parts' eight checks and admin's own crew check: nobody else has a role.
-    assert "5 of 9 ready" in main
+    # 12 ready of the parts' 15 checks and admin's own crew check: nobody else has a role.
+    assert "12 of 16 ready" in main
     at = [
         main.index(f'data-check="{c}"')
         for c in ("bot.discord", "screen.zones", "agenda.ends", "admin.crew")
@@ -63,8 +68,8 @@ async def test_a_draft_shows_what_is_left_worst_first(
     assert 'href="/fix/bot.discord">Fix Discord</a>' in main
     assert "Why Discord matters." in main
     # What is ready, folded into one row that opens without JavaScript.
-    assert "<details>" in main and "5 things are ready" in main
-    assert "Run of show, theme, bot&#x27;s channels, Wi-Fi and doors&#x27; time" in main
+    assert "<details>" in main and "12 things are ready" in main
+    assert "Run of show, theme, bot&#x27;s channels, Wi-Fi, doors&#x27; time, pizzeria and" in main
     assert asked(world) == CHECK_PATHS
     assert page_problems(r.text) == []
 
@@ -87,7 +92,7 @@ async def test_everything_ready_is_one_calm_line(
     r = await world.browser(owner).get("/admin/")
     main = r.text.split("<main")[1]
     assert "Everything is ready for the doors." in main
-    assert "of 9 ready" not in main and "<details>" not in main
+    assert "of 16 ready" not in main and "<details>" not in main
 
 
 async def give_the_member_a_role(world: World) -> None:
@@ -111,7 +116,7 @@ async def test_a_part_that_does_not_answer_is_left_out_and_said(
     assert "Before the doors open" in main  # the rest still draws
 
 
-@pytest.mark.parametrize("part", ["screen", "bot"])
+@pytest.mark.parametrize("part", ["screen", "bot", "pizza", "tournament", "games", "moments"])
 async def test_a_part_switched_off_is_not_asked(
     world: World, caplog: pytest.LogCaptureFixture, part: str
 ) -> None:
@@ -121,6 +126,21 @@ async def test_a_part_switched_off_is_not_asked(
     r = await world.browser(owner).get("/admin/")
     assert part not in asked(world)
     assert "(switched off)" in r.text.split("<main")[1]
+
+
+async def test_a_food_and_a_tournament_row(world: World, caplog: pytest.LogCaptureFixture) -> None:
+    """#1602's shot: a pizzeria without its menu and a session whose start has passed."""
+    owner = await draft_owner(world, caplog)
+    await give_the_member_a_role(world)
+    r = world.parts.readiness
+    r["pizza"][1] = check("pizza.menu", "food menu", ready=False, read="pizza.menu.write")
+    r["tournament"][1] = check(
+        "tournament.times", "tournament times", ready=False, read="tournament.crew.manage"
+    )
+    main = (await world.browser(owner).get("/admin/")).text.split("<main")[1]
+    assert "14 of 16 ready" in main
+    assert 'data-check="pizza.menu"' in main and 'data-check="tournament.times"' in main
+    assert 'href="/fix/pizza.menu">Fix food menu</a>' in main
 
 
 def test_a_part_answering_nonsense_reads_as_no_answer() -> None:

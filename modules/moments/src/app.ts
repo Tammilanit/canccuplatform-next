@@ -5,6 +5,7 @@ import { install, installServiceIdentity, installTenancy } from "@lanstage/kit/f
 import type { AppDeps } from "./http.js";
 import { devRoutes } from "./dev-cleanup.js";
 import { adminStatusRoutes } from "./admin-status.js";
+import { readinessRoutes } from "./story/readiness.js";
 import { internalRoutes, venueRoutes } from "./module-routes.js";
 import { announceRoutes } from "./announce/routes.js";
 import { cueRoutes, packRoutes } from "./cues/routes.js";
@@ -37,6 +38,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     installServiceIdentity(internal, deps.service);
     internalRoutes(internal, deps);
     adminStatusRoutes(internal, deps);
+    readinessRoutes(internal, deps);
     devRoutes(internal, deps);
     done();
   });

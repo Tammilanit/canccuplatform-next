@@ -20,6 +20,9 @@ from lanstage_kit.alert_message import merge
 from .deps import Deps
 
 PREFIX = "admin.alert."
+READY = "admin.ready.reminded"
+"""A reminder before the doors open (#1602): one message of its own, kept as its own post."""
+READY_KEY = "ready:"
 SEEN = 50
 """Event ids kept per incident: the bus delivers at least once, and a repeat is dropped."""
 STALE = timedelta(hours=1)
@@ -83,10 +86,40 @@ def stale(item: dict[str, Any], now: datetime) -> bool:
     return not isinstance(queued, str) or now - datetime.fromisoformat(queued) > STALE
 
 
+def is_ready(post: Post) -> bool:
+    return post.incident_id.startswith(READY_KEY)
+
+
+async def _record_ready(d: Deps, event: Event) -> None:
+    """A reminder is a post of its own, keyed by its event, so a repeat finds it and is dropped;
+    with no alert channel nothing is kept, as old news is no reminder."""
+    if event.tenant is None:
+        return
+    now = d.now()
+    item = {"event_id": event.id, "type": event.type, "data": event.data}
+    item["queued_at"] = now.isoformat()
+    async with connection(d, event.tenant) as conn:
+        if not await _shown_here(conn, event.tenant):
+            return
+        await conn.execute(
+            "INSERT INTO bot_alert_posts (incident_id, view, pending, seen, updated_at)"
+            " VALUES ($1, $2::jsonb, $3::jsonb, $4::jsonb, $5) ON CONFLICT DO NOTHING",
+            READY_KEY + event.id,
+            json.dumps({"ready": True, "closed": now.isoformat()}),
+            json.dumps([item]),
+            json.dumps([event.id]),
+            now,
+        )
+
+
 async def record(d: Deps, event: Event) -> None:
     """Fold one `admin.alert.*` event into its incident, queued when the audience has an alert
     channel; drop a repeated one. The view is kept either way, so a channel picked mid-incident
-    shows the whole incident with its next event."""
+    shows the whole incident with its next event. A reminder before the doors open is a post of
+    its own (#1602)."""
+    if event.type == READY:
+        await _record_ready(d, event)
+        return
     if not event.type.startswith(PREFIX) or not event.data.get("deliver"):
         return
     incident = str(event.data.get("id") or "")

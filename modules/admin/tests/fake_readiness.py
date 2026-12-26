@@ -43,4 +43,16 @@ def ready_everywhere() -> dict[str, list[dict[str, object]]]:
             check("tenants.wifi", "Wi-Fi", read="tenants.venue_info.write"),
             check("tenants.doors", "doors' time", read="tenants.event.write"),
         ],
+        # #1602: Food, the tournament, Games and Moments.
+        "pizza": [
+            check("pizza.pizzerias", "pizzeria", read="pizza.menu.write"),
+            check("pizza.menu", "food menu", read="pizza.menu.write"),
+            check("pizza.crew", "food crew", read="pizza.order.manage"),
+        ],
+        "tournament": [
+            check("tournament.games", "tournament games", read="tournament.crew.manage"),
+            check("tournament.times", "tournament times", read="tournament.crew.manage"),
+        ],
+        "games": [check("games.reader", "who plays what", read="games.catalogue.moderate")],
+        "moments": [check("moments.stories", "stories", read="moments.read")],
     }

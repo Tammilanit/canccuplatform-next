@@ -23,6 +23,7 @@ EVENT_TABLES = (
     "admin_tenant_settings_changes",
     "admin_tenant_profile_history",
     "admin_acting_tokens",
+    "admin_ready_reminders",
 )
 
 # Who did something. The row stays without them (migrations/014_forget.sql): a history line
@@ -53,6 +54,8 @@ EVENT_DOCUMENTS = (
     ("admin_alert_deliveries", "data"),
     ("admin_fixes", "body"),
     ("admin_fix_tracks", "body"),
+    # A reminder names what is left, never a person; listed so the guard holds every document.
+    ("admin_ready_reminders", "event"),
 )
 PLATFORM_DOCUMENTS = (
     ("admin_platform_incidents", "body"),

@@ -129,7 +129,7 @@ async def test_the_live_events_list_names_only_live_events(env: Env) -> None:
         )
     async with env.module("admin") as c:
         live = await c.get("/internal/tenants/tenants", params={"status": "live"})
-        other = await c.get("/internal/tenants/tenants", params={"status": "draft"})
+        other = await c.get("/internal/tenants/tenants", params={"status": "soon"})
     assert live.status_code == 200
     assert [(t["tenant_id"], t["ends_at"]) for t in live.json()["tenants"]] == [
         ("live-one", "2026-06-07T18:00:00+00:00")
@@ -145,3 +145,22 @@ async def test_the_live_events_list_names_only_live_events(env: Env) -> None:
         assert (
             await c.get("/internal/tenants/tenants", params={"status": "live"})
         ).status_code == 401
+
+
+async def test_the_draft_events_list_names_their_doors_and_zone(env: Env) -> None:
+    """Admin's reminders before the doors open (#1602): the draft events, each with its doors'
+    time and its time zone."""
+    for tid, status in (("draft-one", "draft"), ("live-one", "live")):
+        await make_tenant(env.db, tid, f"{tid}.example.org", status=status)
+    async with env.db.platform() as conn:
+        await conn.execute(
+            "UPDATE tenants SET starts_at = '2026-06-06T12:00:00Z', time_zone = 'Europe/Helsinki'"
+            " WHERE id = 'draft-one'"
+        )
+    async with env.module("admin") as c:
+        drafts = await c.get("/internal/tenants/tenants", params={"status": "draft"})
+    assert drafts.status_code == 200
+    [only] = drafts.json()["tenants"]
+    assert only["tenant_id"] == "draft-one"
+    assert only["starts_at"] == "2026-06-06T12:00:00+00:00"
+    assert only["time_zone"] == "Europe/Helsinki"

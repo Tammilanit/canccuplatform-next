@@ -112,6 +112,12 @@ async def seed_event(conn: Any, tenant: str, person: str) -> None:
         person,
         T0,
     )
+    await conn.execute(
+        "INSERT INTO admin_ready_reminders (tenant_id, doors_at, reminder, due_at, event)"
+        " VALUES ($1, $2, 'week', $2, '{}')",
+        tenant,
+        T0,
+    )
 
 
 async def seed_person(conn: Any, person: str, granted_by: str | None) -> None:
