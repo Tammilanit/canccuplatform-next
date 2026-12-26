@@ -56,6 +56,8 @@ export interface MomentRequest {
   actor?: Actor | null;
   /** The cue its start plays: a picture on its box and a sound on its zones; an edit never does. */
   cue?: string | null;
+  /** True: its cue gives its box the picture only, never the sound (On the way, #1613). */
+  silent?: boolean;
   /** A storyboard round's steps (D9). */
   steps?: Record<string, unknown>[] | null;
   /** `type:source id` (WD1): refused while another live moment shows the same happening. */
@@ -215,7 +217,7 @@ export class Engine {
     await insertMoment(c, moment);
     await this.history(c, moment, now, { action: "started", actor: r.actor ?? null });
     await this.show(c, moment, r.actor ?? null, "cleared", now);
-    if (r.cue != null) await this.cues?.started(c, moment, r.cue, now, r.source_starts_at ?? null);
+    if (r.cue != null && r.silent !== true) await this.cues?.started(c, moment, r.cue, now, r.source_starts_at ?? null);
     return { status: "started", moment };
   }
 

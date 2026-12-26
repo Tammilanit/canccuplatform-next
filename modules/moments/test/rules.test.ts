@@ -224,7 +224,9 @@ run("the built-in rules", () => {
     await w.tx("demo", (c) =>
       c.query(`INSERT INTO moments_zones (zone_key) VALUES ('main') ON CONFLICT DO NOTHING`),
     );
+    // On the way is silent; the arrival sounds the pizza rule's cue (#1613).
     await deliver(FIXTURES.placed());
+    await deliver(FIXTURES.arrived());
     // After the pizza's sound: one sound at a time on a zone.
     w.now = w.at(10);
     await deliver({

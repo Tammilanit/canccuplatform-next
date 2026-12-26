@@ -87,7 +87,7 @@ export async function pizzaMoments(
   if (!s.enabled) return;
   // How long on the way stays after its estimate, should the arrival come late (#1485).
   const late = (s.late_minutes ?? PIZZA_LATE.default) * 60;
-  const show = (stage: Stage, ttl: number, cue: string | null) =>
+  const show = (stage: Stage, ttl: number, cue: string | null, silent = false) =>
     engine.request(
       c,
       {
@@ -106,6 +106,7 @@ export async function pizzaMoments(
         dedupe_key: `${STAGES[stage].key}:${id}`,
         binding: null,
         cue,
+        silent,
         happening: `${e.type}:${id}`,
       },
       now,
@@ -125,7 +126,10 @@ export async function pizzaMoments(
     await show(
       "on_the_way",
       ttlUntil(o.estimate_at, now, s.ttl_seconds, late),
+      // The rule's cue sounds at the arrival (Pizza is here, once per order); On the way shows
+      // only its picture (#1613, the product owner's answer of 2026-12-25).
       e.type === "pizza.order.placed" ? s.cue : null,
+      true,
     );
   else if (e.type === "pizza.order.changed") {
     // A new close or estimate, in place: only for the stage that runs, never a new one. An open
