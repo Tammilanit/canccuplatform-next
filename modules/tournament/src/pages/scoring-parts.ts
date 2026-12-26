@@ -4,10 +4,13 @@
  * suggestions with their grounds and the live standings preview. Every control is a plain form
  * posting one operation to the page; nothing here counts until Score ready.
  */
+import { clock } from "@lanstage/kit";
 import { attrs, html, notice } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { NotSent } from "../screen-register.js";
 import { PREFIX, form } from "./kit.js";
+import { english } from "./messages.js";
+import type { Translate } from "./messages.js";
 
 export interface ScreenJson {
   id: string;
@@ -145,21 +148,16 @@ export function screensCard(base: string, sheet: SheetJson): Html {
   </section>`;
 }
 
-/** The viewer's score screens that never reached matches (#1586), on their next page only. */
-export function notSentNotice(list: NotSent[], zone: string): Html | "" {
+/** The viewer's score screens that never reached matches (#1586), on their next page only: the
+ * player's in their own words on the hub, the crew's in English on the scoring page. */
+export function notSentNotice(list: NotSent[], zone: string, t: Translate = english): Html | "" {
   if (list.length === 0) return "";
-  const at = new Intl.DateTimeFormat("en-GB", {
-    timeZone: zone,
-    hour: "2-digit",
-    minute: "2-digit",
-  });
   return notice({
     kind: "warn",
-    title: "Not sent, send it again",
+    title: t("notice.not_sent"),
     text: list.map(
       (n) =>
-        html`Your score screen for ${n.session}, sent at ${at.format(n.sent_at)}, did not get
-        through. `,
+        html`${t("notice.not_sent_text", { session: n.session, time: clock(n.sent_at, zone, t.lang) })} `,
     ),
   });
 }

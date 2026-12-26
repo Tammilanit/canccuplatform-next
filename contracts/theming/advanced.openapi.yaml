@@ -112,3 +112,44 @@
         $ref: "../theming.openapi.yaml#/components/responses/NotFound"
       "409":
         $ref: "../theming.openapi.yaml#/components/responses/Conflict"
+/api/theming/draft/fit:
+  put:
+    tags: [draft]
+    operationId: putDraftFitCheck
+    summary: Store the fit check of an imported package (additive, #1592)
+    description: |
+      Needs right `theming.theme.write`. What the Theme studio's layout guard found when it drew the draft at the guard
+      run's sizes: its `cut` and `clipped` problems (contracts/theming.md, The theme package, Fit check). Changes no
+      draft version; answers the draft, whose `fit_check` is then `passed` or `failed`. 409 `version_conflict` for
+      another version, 409 `fit_check_not_needed` for a draft whose `fit_check` is null, 404 `no_draft` without a
+      draft.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [draft_version, problems]
+            properties:
+              draft_version:
+                type: integer
+                minimum: 1
+              problems:
+                type: array
+                maxItems: 50
+                items:
+                  $ref: "../theming.openapi.yaml#/components/schemas/FitProblem"
+    responses:
+      "200":
+        $ref: "../theming.openapi.yaml#/components/responses/DraftOk"
+      "400":
+        $ref: "../theming.openapi.yaml#/components/responses/BadRequest"
+      "401":
+        $ref: "../theming.openapi.yaml#/components/responses/Unauthorized"
+      "403":
+        $ref: "../theming.openapi.yaml#/components/responses/Forbidden"
+      "404":
+        $ref: "../theming.openapi.yaml#/components/responses/NotFound"
+      "409":
+        $ref: "../theming.openapi.yaml#/components/responses/Conflict"

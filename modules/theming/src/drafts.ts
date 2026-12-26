@@ -6,6 +6,8 @@ import { generateColors } from "./brand.js";
 import type { Brand } from "./brand.js";
 import { checkManifest, isObject } from "./checks.js";
 import type { Manifest, Problem } from "./checks.js";
+import { fitState } from "./fit-check.js";
+import type { FitRecord } from "./fit-check.js";
 import type { FileStore } from "./files.js";
 import { draftExists, noDraft, notFound, versionConflict } from "./http.js";
 import { logoAdvice, logoProblems } from "./logo-plate.js";
@@ -24,6 +26,8 @@ export interface DraftRow {
   files: { path: string; bytes: number }[];
   updated_at: Date;
   updated_by: string | null;
+  /** An imported package's fit check (fit-check.ts); null (or absent) when the draft needs none. */
+  fit_check?: FitRecord | null;
 }
 
 /** The Draft of contracts/theming.openapi.yaml. */
@@ -37,10 +41,11 @@ export function draftBody(row: DraftRow): Record<string, unknown> {
     problems: row.problems,
     updated_at: row.updated_at.toISOString(),
     updated_by: row.updated_by,
+    fit_check: fitState(row),
   };
 }
 
-const COLUMNS = `draft_version, created_from, manifest, problems, updated_at, updated_by,
+const COLUMNS = `draft_version, created_from, manifest, problems, updated_at, updated_by, fit_check,
   (SELECT coalesce(jsonb_agg(jsonb_build_object('path', path, 'bytes', bytes) ORDER BY path), '[]')
      FROM (SELECT path, bytes FROM theming_package_files WHERE owner = 'draft' AND file IS NOT NULL
            UNION ALL SELECT 'embeds/' || embed || '/' || path, bytes FROM theming_embed_files

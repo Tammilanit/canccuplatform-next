@@ -10,7 +10,7 @@ import type { AppDeps } from "../http.js";
 import { OPEN } from "../policy.js";
 import { nextLocalTime } from "../time.js";
 import { pageLanguageOf, translator } from "./messages.js";
-import { back, formText, must, pageCtx, refusal, viaApi } from "./kit.js";
+import { back, formText, inWords, must, pageCtx, refusal, viaApi } from "./kit.js";
 import { hubPage } from "./hub-page.js";
 import { foodView, isOpen, orderHref, startView } from "./food-views.js";
 import type { FoodCtx, PizzeriaChoice } from "./food-views.js";
@@ -159,7 +159,7 @@ export function foodPages(app: FastifyInstance, deps: AppDeps): void {
       closes_at: closes,
       ...(note === null ? {} : { note }),
     });
-    if (a.status >= 400) return back(reply, "start", a);
+    if (a.status >= 400) return back(reply, "start", await inWords(deps, request, a));
     return reply.redirect(`${orderHref(a.body as { id: string })}?opened=1`, 303);
   });
 
@@ -264,7 +264,7 @@ export function foodPages(app: FastifyInstance, deps: AppDeps): void {
     }
     const tab = kind === "custom" ? "own" : kind === "text" ? "other" : "menu";
     return reply.redirect(
-      `/pizza/orders/${id}/add?tab=${tab}${edit === null ? "" : `&edit=${encodeURIComponent(edit)}`}&error=${encodeURIComponent(refusal(a))}`,
+      `/pizza/orders/${id}/add?tab=${tab}${edit === null ? "" : `&edit=${encodeURIComponent(edit)}`}&error=${encodeURIComponent(refusal(await inWords(deps, request, a)))}`,
       303,
     );
   });
@@ -276,7 +276,7 @@ export function foodPages(app: FastifyInstance, deps: AppDeps): void {
       "DELETE",
       `/api/pizza/items/${encodeURIComponent(request.params.id)}`,
     );
-    return back(reply, `orders/${encodeURIComponent(orderId)}`, a);
+    return back(reply, `orders/${encodeURIComponent(orderId)}`, await inWords(deps, request, a));
   });
 
   app.post<{ Params: Params }>("/orders/:id/got-mine", async (request, reply) => {
@@ -290,7 +290,7 @@ export function foodPages(app: FastifyInstance, deps: AppDeps): void {
         { handed_out: true },
         n,
       );
-      if (a.status >= 400) return back(reply, `orders/${o.id}`, a);
+      if (a.status >= 400) return back(reply, `orders/${o.id}`, await inWords(deps, request, a));
     }
     return back(reply, `orders/${o.id}`);
   });
@@ -308,8 +308,10 @@ export function foodPages(app: FastifyInstance, deps: AppDeps): void {
         {},
       );
       if (step === "claim")
-        return a.status >= 400 ? back(reply, `orders/${id}`, a) : back(reply, `hold/${id}`);
-      return back(reply, "", a);
+        return a.status >= 400
+          ? back(reply, `orders/${id}`, await inWords(deps, request, a))
+          : back(reply, `hold/${id}`);
+      return back(reply, "", await inWords(deps, request, a));
     },
   );
 }

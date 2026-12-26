@@ -108,6 +108,8 @@ async function main(): Promise<void> {
   });
   const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
   const settings = new SettingsClient(new AdminClient(config.adminUrl), config.module, { service });
+  // Admin's own settings hold the event's language, the one module's settings another may read.
+  const adminSettings = new SettingsClient(new AdminClient(config.adminUrl), "admin", { service });
   const db = poolDb(pool);
   const outbox = new Outbox(new Bus(store, config.module, log), db, { log });
   const now = () => new Date();
@@ -146,6 +148,11 @@ async function main(): Promise<void> {
         await settings.ensure();
         return ruleOf((key, fallback) => settings.get(key, fallback));
       }),
+    language: (tenant: string) =>
+      withTenant(tenant, async () => {
+        await adminSettings.ensure();
+        return String(adminSettings.get("language", "en"));
+      }),
     log,
     now,
     health: createHealth({
@@ -162,8 +169,10 @@ async function main(): Promise<void> {
   });
   listener.subscribeTenants(["tenants", "bot", "admin"], async (event) => {
     if (event.source === "bot") await handleBotEvent(deps, event);
-    else if (event.source === "admin") await settings.handleEvent(event);
-    else await handleTenantEvent(deps, event);
+    else if (event.source === "admin") {
+      await settings.handleEvent(event);
+      await adminSettings.handleEvent(event);
+    } else await handleTenantEvent(deps, event);
   });
 
   const app = buildApp(deps);

@@ -7,16 +7,16 @@
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { KitError, NotSignedIn, eventPageCsp, newNonce } from "@lanstage/kit";
 import type { Session } from "@lanstage/kit";
-import { errorTitle, errorView, html, shellPage } from "@lanstage/ui";
+import { html, shellPage } from "@lanstage/ui";
 import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
 import { tenantOf, whoIs } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { settingsRead } from "./settings-access.js";
 import { MANAGE, MENU_WRITE, RECORD_READ } from "../policy.js";
-import { pageLanguageOf, translator } from "./messages.js";
+import { isKey, pageLanguageOf, translator } from "./messages.js";
 import type { Translate } from "./messages.js";
 
 export const SIGN_IN = "/admin/sign-in";
@@ -170,43 +170,6 @@ export async function organiserPage(
   return send(request, reply, doc, { status: o.status ?? 200, page: "admin", nonce });
 }
 
-/** Pages answer pages: sign in when signed out, and a refusal in words. */
-export function pageErrors(scope: FastifyInstance, deps: AppDeps): void {
-  scope.setErrorHandler(async (err: FastifyError, request, reply) => {
-    const back = `${PREFIX}${request.url.replace(/^\//, "")}`;
-    if (err instanceof NotSignedIn)
-      return reply.redirect(`${SIGN_IN}?next=${encodeURIComponent(back)}`, 303);
-    const known = err instanceof KitError;
-    if (known) deps.log.info({ code: err.code, msg: err.message }, "a Food page was refused");
-    else deps.log.error({ err }, "a Food page failed");
-    const pageErr = known
-      ? { status: err.status, code: err.code, message: err.message }
-      : { status: 500, code: "internal", message: "" };
-    const { session } = await whoIs(deps, request).catch(() => ({ session: null }));
-    const nonce = newNonce();
-    const doc = shellPage({
-      title: errorTitle(pageErr),
-      nonce,
-      cssHref: `${PREFIX}static/ui.css`,
-      event: await eventOf(request, deps),
-      ...(session === null
-        ? {}
-        : { session: { userName: session.userName, rights: session.rights, look: session.look } }),
-      plain: true,
-      description: "",
-      body: errorView(pageErr, {
-        ...(session === null
-          ? {}
-          : { session: { userName: session.userName, rights: session.rights } }),
-        page: "Food",
-        ...(request.method === "GET" ? { retry: back } : {}),
-        back: { href: `${PREFIX}crew`, label: "Back to Food" },
-      }),
-    });
-    return send(request, reply, doc, { status: pageErr.status, page: "admin", nonce });
-  });
-}
-
 const TYPES: Record<string, string> = {
   "ui.css": "text/css; charset=utf-8",
   "pizza.css": "text/css; charset=utf-8",
@@ -323,6 +286,33 @@ export const refusal = (a: ApiAnswer): string =>
     /`/g,
     "",
   );
+
+/**
+ * An API refusal in the visitor's words (#1604): the API speaks English, so a page in another
+ * language says it by the refusal's code, or in general words for a code it has no text for.
+ */
+export function refusalIn(t: Translate, a: ApiAnswer): ApiAnswer {
+  if (t.lang === "en" || a.status < 400) return a;
+  const e = (a.body.error ?? {}) as { code?: string };
+  const key = `refusal.${e.code ?? ""}`;
+  const message = isKey(key) ? t(key) : t("error.failed_text");
+  return { ...a, body: { ...a.body, error: { ...e, message } } };
+}
+
+/** A visitor's form's answer, its refusal in their language (their own, else the event's). */
+export async function inWords(
+  deps: AppDeps,
+  request: FastifyRequest,
+  a: ApiAnswer,
+): Promise<ApiAnswer> {
+  return a.status < 400 ? a : refusalIn(await visitorWords(deps, request), a);
+}
+
+/** A visitor's words: their own language, else the event's. */
+export async function visitorWords(deps: AppDeps, request: FastifyRequest): Promise<Translate> {
+  const tenant = tenantOf(request).tenant_id;
+  return translator(await pageLanguageOf(() => deps.language(tenant), request.headers.cookie));
+}
 
 /** Back to a page after a form, with a notice for it to show (`?done=` or `?error=`). */
 export function back(reply: FastifyReply, path: string, a?: ApiAnswer): FastifyReply {

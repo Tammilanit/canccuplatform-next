@@ -6,8 +6,10 @@
  * no control: the zone sets the level in Screen settings, and the hype curve covers the rest (D22).
  */
 import { cssVar } from "@lanstage/ui";
+import { POLISH } from "./tokens.js";
 
-export type ControlGroup = "colours" | "type" | "shapes" | "screen" | "motion";
+/** `polish` is no group of its own: its knobs sit in Box looks (#1592). */
+export type ControlGroup = "colours" | "type" | "shapes" | "screen" | "motion" | "polish";
 
 export interface Control {
   group: ControlGroup;
@@ -24,6 +26,8 @@ export interface Control {
   step?: number;
   /** A chip row's values and their words. */
   options?: [string, string][];
+  /** What a chip stands for in the live preview, when not its value: the token CSS's value. */
+  live?: Record<string, string>;
   /**
    * The custom property the live preview sets in the frames. The motion style has no token CSS of
    * its own (the player applies it as classes from the saved draft), so its two are the preview's.
@@ -220,6 +224,43 @@ export const ADVANCED_CONTROLS: readonly Control[] = [
       ["trace", "Tracing border"],
     ],
     cssVar: "--lanstage-motion-spotlight",
+  },
+  ...(["glow", "tint"] as const).map((knob): Control => ({
+    group: "polish",
+    token: `polish.${knob}`,
+    label: knob === "glow" ? "Glow" : "Tint",
+    what:
+      knob === "glow"
+        ? "The soft light around the boxes and their headings"
+        : "The wash of your two colours across each box",
+    hint:
+      knob === "glow"
+        ? "How strongly the boxes, their headings, big numbers and bars glow in your colours. None draws no glow at all."
+        : "How strongly each box is tinted with your primary colour at the top and your accent at the bottom. None leaves the plain box colour.",
+    control: "chips",
+    options: [
+      ["none", "None"],
+      ["soft", "Soft"],
+      ["normal", "Normal"],
+      ["strong", "Strong"],
+    ],
+    live: Object.fromEntries(Object.entries(POLISH[knob]).map(([k, v]) => [k, String(v)])),
+    cssVar: `--lanstage-polish-${knob}-strength`,
+  })),
+  {
+    group: "polish",
+    token: "polish.boxes",
+    label: "Boxes",
+    what: "Whether the background shows through the boxes",
+    hint: "See-through lets the background show through each box as much as Make it yours sets, never so much that text gets hard to read. Opaque boxes hide it.",
+    control: "chips",
+    options: [
+      ["see_through", "See-through"],
+      ["opaque", "Opaque"],
+    ],
+    // See-through's value is the draft's own box opacity, which the page fills in.
+    live: { opaque: "1" },
+    cssVar: "--lanstage-box-opacity",
   },
 ];
 

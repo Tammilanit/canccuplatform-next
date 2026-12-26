@@ -59,6 +59,8 @@ Need = Callable[[Request, str], Awaitable[Session]]
 PlatformSession = Callable[[Request], Awaitable[Session]]
 Names = Callable[[Iterable[str]], Awaitable[dict[str, str]]]
 SCRIPT = f'<script src="{BASE}/static/health.js" defer></script>'
+# The page rule wants a line under the title (decision 8); "Last check" sits by Check now.
+NOW_SAYS = "What needs the crew now, and how each of this event's parts is."
 
 
 def people(incidents: Iterable[Incident], more: Iterable[str] = ()) -> set[str]:
@@ -79,12 +81,11 @@ async def delivery_of(
 
 
 def last_check(last: datetime | None, zone: str) -> str:
-    """ "Last check HH:MM:SS · every 10 s" (sheet 02), as the page's line under its title: the
-    page rule wants one (decision 8), and this is the line the sheet draws by Check now."""
+    """ "Last check HH:MM:SS / every 10 s" beside Check now, as frame 02 draws it (#1591)."""
     said = f"Last check {_local(last, zone):%H:%M:%S}" if last else "The first check is running"
     return (
-        '<span class="lanstage-hide-phone" data-lanstage-live="last-check">'
-        f"{said} · every {EVERY_SECONDS} s</span>"
+        '<span class="lanstage-last-check lanstage-hide-phone" data-lanstage-live="last-check">'
+        f"<span>{said}</span><span>every {EVERY_SECONDS} s</span></span>"
     )
 
 
@@ -178,8 +179,8 @@ def alert_pages(
             band + health_tabs("now") + rest + live + SCRIPT,
             session=session,
             current="health",
-            description_html=said,
-            actions=check_now(base),
+            description_html=NOW_SAYS,
+            actions=said + check_now(base),
         )
 
     async def live_page(request: Request) -> Response:

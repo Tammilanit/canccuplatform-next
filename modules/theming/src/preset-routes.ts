@@ -12,6 +12,8 @@ import type { Manifest } from "./checks.js";
 import type { DraftDeps } from "./draft-routes.js";
 import { draftBody, loadDraft } from "./drafts.js";
 import type { FileStore } from "./files.js";
+import { PENDING, ownCode } from "./fit-check.js";
+import type { FitRecord } from "./fit-check.js";
 import { WRITE, assertWritable, invalidRequest, needs, notFound } from "./http.js";
 import { replaceDraft } from "./package-routes.js";
 import { MINE, listMine, mineFiles, mineNumber } from "./my-presets.js";
@@ -89,6 +91,8 @@ interface Source {
   files: Map<string, Buffer>;
   manifest: Manifest;
   apply: (kept: Kept) => Manifest;
+  /** The fit check the applied draft waits for (fit-check.ts), null for none. */
+  fit: FitRecord | null;
 }
 
 async function sourceOf(deps: DraftDeps, input: Apply): Promise<Source> {
@@ -100,6 +104,8 @@ async function sourceOf(deps: DraftDeps, input: Apply): Promise<Source> {
       files: saved.files,
       manifest: saved.manifest,
       apply: (kept) => mineManifest(saved.manifest, input.preset, kept),
+      // Saved from a draft, it may hold an imported package's CSS or templates: checked again.
+      fit: ownCode(saved.manifest) ? PENDING : null,
     };
   }
   const preset = PRESETS.get(input.preset);
@@ -109,6 +115,8 @@ async function sourceOf(deps: DraftDeps, input: Apply): Promise<Source> {
     files: await presetFiles(preset),
     manifest: preset.manifest,
     apply: (kept) => presetManifest(preset, scheme, kept),
+    // The platform's presets pass CI's guard run.
+    fit: null,
   };
 }
 
@@ -150,6 +158,6 @@ export function presetRoutes(app: FastifyInstance, deps: DraftDeps & { audit: Au
     for (const [path, bytes] of pictures) files.set(path, bytes);
     const manifest = source.apply(kept);
     files.set("theme.yaml", Buffer.from(stringify(manifest, { aliasDuplicateObjects: false })));
-    return draftBody(await replaceDraft(deps, request, files, input.draft_version));
+    return draftBody(await replaceDraft(deps, request, files, input.draft_version, source.fit));
   });
 }

@@ -9,10 +9,10 @@
 import { attrs, html } from "@lanstage/ui";
 import { timeoutFor } from "../reader.js";
 import type { Html } from "@lanstage/ui";
-import { backTo, formKey } from "./kit.js";
+import { backTo, formKey, refusalIn } from "./kit.js";
 import { settingsWrite } from "./settings-access.js";
 import type { ApiAnswer, PageCtx } from "./kit.js";
-import type { MessageKey } from "./messages.js";
+import type { MessageKey, Translate } from "./messages.js";
 
 const CASES = [
   "reader_off",
@@ -66,15 +66,17 @@ export function progressAttrs(c: PageCtx): Record<string, string> {
 /**
  * Where a failed API answer sends the page: back to `path` with the case and what Try again needs,
  * when it is a read failure the page knows; any other refusal (the order moved on, the event was
- * archived, no right) in the API's own words, since "Try again" would only fail the same way.
+ * archived, no right) in the visitor's words (`t`), since "Try again" would only fail the same way.
  */
 export function failedTo(
   path: string,
   a: ApiAnswer,
   o: { receipt?: string; tries?: number } = {},
+  t?: Translate,
 ): string {
   const q = failureQuery(a, o);
-  return q === null ? backTo(path, a) : backTo(`${path}?${q}`);
+  if (q !== null) return backTo(`${path}?${q}`);
+  return backTo(path, t === undefined ? a : refusalIn(t, a));
 }
 
 function failureQuery(a: ApiAnswer, o: { receipt?: string; tries?: number }): string | null {

@@ -15,7 +15,7 @@ from .items import now_and_next, render
 from .kinds import not_found
 
 
-async def _known_event(request: Request) -> str:
+async def known_event(request: Request) -> str:
     """The `tenant_id` the calling module's kit set, once the tenants module knows it, in any
     status."""
     tenant_id = request.query_params.get("tenant_id", "")
@@ -29,7 +29,7 @@ async def _known_event(request: Request) -> str:
 async def all_items(request: Request) -> Response:
     """Every item of the event, crew and cancelled ones too: a module keeping its own copy reads
     it again after an `agenda_version` jump or a clone, whose items no event carries."""
-    tenant_id = await _known_event(request)
+    tenant_id = await known_event(request)
     d = deps(request)
     with tenant_scope(tenant_id):
         channels = await read_channels(d)
@@ -53,7 +53,7 @@ async def screen_now(request: Request) -> Response:
     caller = request.state.service
     if caller not in NOW_READERS:
         raise ServiceForbidden(f"module {caller} may not read the screens' now and next")
-    tenant_id = await _known_event(request)
+    tenant_id = await known_event(request)
     zone = request.query_params.get("zone")
     with tenant_scope(tenant_id):
         body = await now_and_next(deps(request), frozenset({"public"}), zone)

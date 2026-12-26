@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
+from fake_readiness import ready_everywhere
 from lanstage_kit import KitError, ServiceIdentity
 
 from lanstage_admin.alert_clients import LiveEvent
@@ -23,6 +24,7 @@ class FakeTenants:
 
     admin_access: str = "internet"
     screen_access: str = "internet"
+    status: str = "live"
     revision: int = 3
     full: bool = True
     refuse: tuple[int, str] | None = None
@@ -69,7 +71,7 @@ class FakeTenants:
     )
 
     def body(self) -> dict[str, object]:
-        body: dict[str, object] = {"id": "demo", "status": "live"} | {
+        body: dict[str, object] = {"id": "demo", "status": self.status} | {
             k: v
             for k, v in self.event.items()
             if k not in ("contact_user_id", "presence_delete_at", "series_id")
@@ -150,6 +152,11 @@ class FakeTenants:
             self.venue_info["floor_plan"] = {"content_type": "image/png", "updated_at": "x"}
             return httpx.Response(200, json=self.venue_info)
         body = json.loads(request.content)
+        if path == "/api/tenants/current/status":
+            if body["revision"] != self.revision:
+                return conflict
+            self.status, self.revision = body["status"], self.revision + 1
+            return httpx.Response(200, json=self.body())
         if path.endswith("/storage/target/test"):
             return httpx.Response(200, json=self.tested)
         if path.endswith("/storage/target"):
@@ -357,6 +364,7 @@ class FakeParts:
     )
     down: set[str] = field(default_factory=set)
     seen: list[httpx.Request] = field(default_factory=list)
+    readiness: dict[str, list[dict[str, object]]] = field(default_factory=ready_everywhere)
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.seen.append(request)
@@ -368,4 +376,6 @@ class FakeParts:
             return httpx.Response(200, json={"agenda_version": 7, "items": self.items})
         if path == f"/internal/{module}/status" and module in self.status:
             return httpx.Response(200, json=self.status[module])
+        if path == f"/internal/{module}/readiness" and module in self.readiness:
+            return httpx.Response(200, json={"checks": self.readiness[module]})
         return httpx.Response(404, json={"error": {"code": "not_found", "message": path}})

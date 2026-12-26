@@ -94,9 +94,17 @@ const builtIns = (hero: number): Layout[] => [
   ]),
   // The quiet layout of large type for the night: its boxes keep their lists (#923 D5).
   // Its `online` box is one line, "N still online" (layouts.css), and waits for the bot's counts.
+  // The big box takes turns between the clock and a live slideshow (#1613); with none, the
+  // playlist is empty and skipped, so the clock stays alone.
   landscape("ambient", "Ambient", [
     { id: "header", area: at(1, 1, 12, 1), widgets: w("logo") },
-    { id: "hero", area: at(2, 3, 10, 6), widgets: w("clock"), pool: false },
+    {
+      id: "hero",
+      area: at(2, 3, 10, 6),
+      rotate_seconds: hero,
+      widgets: w("clock", "playlist"),
+      pool: false,
+    },
     { id: "rail", area: at(2, 9, 10, 2), widgets: w("agenda_now"), pool: false },
     { id: "online", area: at(2, 11, 10, 1), widgets: w("stats"), pool: false },
   ]),

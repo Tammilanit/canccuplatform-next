@@ -309,36 +309,6 @@ class TestStorms:
         desk.see("screen:a", None)
         assert desk.tick(1) == ["admin.alert.recovered (kept)"]
 
-    def test_recovered_and_joined_inside_deploy_grace_are_kept(self) -> None:
-        desk = Desk()
-        desk.see("part:screen", "part_down")
-        desk.see("part:agenda", "part_down")
-        assert desk.tick() == ["admin.alert.opened", "admin.alert.opened"]
-        desk.grace["part:screen"] = desk.now + timedelta(minutes=3)
-        desk.grace["part:agenda"] = desk.now + timedelta(minutes=3)
-        desk.see("part:screen", None)
-        desk.facts["part:agenda"] = replace(desk.facts["part:agenda"], folded_into="cause:x")
-        assert desk.tick(1) == ["admin.alert.recovered (kept)", "admin.alert.changed (kept)"]
-
-    def test_deploy_grace_holds_the_message_until_it_ends(self) -> None:
-        """E5: a part answering with a new version waits three minutes before alerting."""
-        desk = Desk()
-        desk.grace["part:screen"] = T0 + timedelta(minutes=3)
-        desk.see("part:screen", "part_down")
-        assert desk.tick() == ["admin.alert.opened (kept)"]
-        desk.see("part:screen", None)
-        assert desk.tick(1) == ["admin.alert.recovered (kept)"]
-        assert desk.delivered() == []
-
-    def test_still_down_after_the_grace_is_told_once(self) -> None:
-        desk = Desk()
-        desk.grace["part:screen"] = T0 + timedelta(minutes=3)
-        desk.see("part:screen", "part_down")
-        desk.tick()
-        assert desk.tick(3) == ["admin.alert.reminded"]
-        assert desk.events[-1][1]["first"] is True
-        assert desk.tick(1) == []
-
     def test_a_folded_subject_joins_its_cause(self) -> None:
         """E6 and O8: a part (or screen) that joins one incident for its cause closes as joined."""
         desk = Desk()

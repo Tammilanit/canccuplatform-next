@@ -8,7 +8,8 @@ import { TOURNEY_HERO_CHECKS, TOURNEY_HERO_DRAWN } from "./handed-tourney-hero.m
 import { FRAME_CHECKS } from "./redesign-frames.mjs";
 import { PVB_CHECKS, PVB_DRAWN, PVB_RAIL_HELD } from "./pvb-shots.mjs";
 import { REDESIGN_CHECKS } from "./redesign-shots.mjs";
-import { VIEW as RUN_OF_SHOW_VIEW, runOfShowFilled } from "./hero-run-of-show.mjs";
+import { LONE_VIEWS, VIEW as RUN_OF_SHOW_VIEW, runOfShowFilled } from "./hero-run-of-show.mjs";
+import { VIEW as AMBIENT_SLIDE, slideWhole } from "./ambient-slide.mjs";
 
 /** Views whose rail is held or hidden: no wait for it to fill (a takeover hides it, #983). */
 export const RAIL_HELD = [...POPS_HELD, ...TOURNEY_VIEWS, ...SHOW_VIEWS, ...PVB_RAIL_HELD];
@@ -27,6 +28,8 @@ export const EXTRA_CHECKS = {
   ...FRAME_CHECKS,
   ...PVB_CHECKS,
   [RUN_OF_SHOW_VIEW]: runOfShowFilled,
+  ...Object.fromEntries(Object.keys(LONE_VIEWS).map((view) => [view, runOfShowFilled])),
+  [AMBIENT_SLIDE]: slideWhole,
 };
 
 export const withExtra = (view) =>

@@ -12,6 +12,7 @@ import type {
 import type { Audit } from "./audit.js";
 import { hasError } from "./checks.js";
 import type { Manifest } from "./checks.js";
+import { assertFits } from "./fit-check.js";
 import { StyleError } from "./css.js";
 import type { Db } from "./db.js";
 import { draftProblems, loadDraft, lockDraft, removeDraft } from "./drafts.js";
@@ -190,6 +191,8 @@ export function revisionRoutes(app: FastifyInstance, deps: RevisionDeps): void {
         // Checked again: the stored problems may come from an older module version.
         const problems = await draftProblems(c, deps.files, draft.manifest);
         if (hasError(problems)) throw new Invalid(problems);
+        // After the errors: a draft that can never be published is not sent to the fit check.
+        assertFits(draft);
         const current = await lockHistory(c);
         const p = await writeRevision(c, deps.files, current, {
           ...base,

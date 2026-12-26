@@ -13,6 +13,7 @@ import { mkdirSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { deflateSync, crc32 } from "node:zlib";
 import { DEMO_HOST, SCREEN, SESSION } from "../modules/screen/test/stack/client.mjs";
+import { KART_NOTE, RACING_NOTE } from "./demo-screenshots-finnish-event.mjs";
 import { GROUPS, pickGroups } from "./demo-screenshots-groups.mjs";
 import { api, putPhoto } from "./demo-screenshots-tournament-http.mjs";
 import { DESK, PHONE, firstLine, shooter } from "./demo-screenshots-shot.mjs";
@@ -123,11 +124,9 @@ async function seed() {
     const status = await putPhoto(null, null, artPng(hue), { path: `/api/games/catalogue/${id}/cover` });
     if (status >= 400) throw new Error(`${id}'s art: HTTP ${status}`);
   }
-  await must("a note", api("PUT", `/api/games/catalogue/${RACING}/note`, {
-    note: "Server: racing.example.org:27015\nPassword: ask at the info desk\n\nRound 1 starts on the hour.",
-  }));
+  await must("a note", api("PUT", `/api/games/catalogue/${RACING}/note`, { note: RACING_NOTE.en }));
   // A game entered by its note: Most played here ranks it by its hours, after the main games.
-  await must("Kart Party's note", api("PUT", `/api/games/catalogue/${KART}/note`, { note: "Bring a controller." }));
+  await must("Kart Party's note", api("PUT", `/api/games/catalogue/${KART}/note`, { note: KART_NOTE.en }));
   const wiki = await must("the wiki read", api("GET", "/api/games/wiki"));
   await must("the wiki", api("PUT", "/api/games/wiki", {
     revision: wiki.revision,

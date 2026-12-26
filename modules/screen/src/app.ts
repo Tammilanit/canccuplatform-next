@@ -68,6 +68,7 @@ import { tickerRoutes } from "./ticker/routes.js";
 import { zoneRoutes } from "./zones.js";
 import { devRoutes } from "./dev-cleanup.js";
 import { internalRoutes } from "./internal-routes.js";
+import { readinessRoutes } from "./readiness.js";
 import { ArtCache } from "./stage/art.js";
 import { artRoutes } from "./stage/routes.js";
 
@@ -300,12 +301,14 @@ export function buildApp(deps: ScreenDeps): FastifyInstance {
     },
   });
   if (deps.service !== undefined) devRoutes(app, deps);
-  if (deps.service !== undefined)
+  if (deps.service !== undefined) {
     internalRoutes(app, {
       ...compose,
       filesRoot: deps.filesRoot ?? FILES_ROOT,
       files: deps.files,
     });
+    readinessRoutes(app, compose);
+  }
   zoneViewRoutes(app, {
     ...push,
     rights: deps.rights,

@@ -439,6 +439,8 @@ paths:
     $ref: "theming/advanced.openapi.yaml#/~1api~1theming~1draft~1check"
   /api/theming/draft/parts:
     $ref: "theming/advanced.openapi.yaml#/~1api~1theming~1draft~1parts"
+  /api/theming/draft/fit:
+    $ref: "theming/advanced.openapi.yaml#/~1api~1theming~1draft~1fit"
   /api/theming/draft/preview-key:
     $ref: "theming/preview.openapi.yaml#/~1api~1theming~1draft~1preview-key"
   /internal/theming/previews/{preview_key}:
@@ -450,8 +452,10 @@ paths:
       summary: Publish the draft
       description: |
         Needs right `theming.theme.write`, and `theming.embeds.write` when the embeds differ from the current
-        revision's. 422 `theme_invalid` with the problems when the draft has an error. Otherwise it becomes the
-        next revision and the draft is removed. Emits `theming.theme.published`; audited.
+        revision's. 422 `theme_invalid` with the problems when the draft has an error. An imported package's draft
+        (`fit_check` not null) is 409 `fit_check_needed` until its fit check is in and 409 `fit_check_failed`
+        while the last one found problems (contracts/theming.md, The theme package, Fit check). Otherwise it
+        becomes the next revision and the draft is removed. Emits `theming.theme.published`; audited.
       requestBody:
         required: true
         content:
@@ -1023,6 +1027,22 @@ components:
             pack:
               type: string
               enum: [standard, broadcast, arcade]
+        polish:
+          description: |
+            The theme's `polish` token as set (contracts/theming.md, Box looks): only the knobs the theme sets, the
+            others left out (and the whole token absent when it sets none). The token CSS carries it; a reader takes
+            each missing knob's default.
+          type: object
+          properties:
+            glow:
+              type: string
+              enum: [none, soft, normal, strong]
+            tint:
+              type: string
+              enum: [none, soft, normal, strong]
+            boxes:
+              type: string
+              enum: [see_through, opaque]
     TokensEdit:
       type: object
       additionalProperties: false
@@ -1145,6 +1165,19 @@ components:
                     pack:
                       enum: [standard, broadcast, arcade, null]
                 - type: "null"
+            polish:
+              description: The screen boxes' polish (contracts/theming.md, Box looks). Setting it never makes the theme advanced. A `null` field goes back to its default; `null` for the whole resets every knob.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  properties:
+                    glow:
+                      enum: [none, soft, normal, strong, null]
+                    tint:
+                      enum: [none, soft, normal, strong, null]
+                    boxes:
+                      enum: [see_through, opaque, null]
+                - type: "null"
     BrandInput:
       type: object
       additionalProperties: false
@@ -1242,6 +1275,44 @@ components:
           format: date-time
         updated_by:
           $ref: "#/components/schemas/UserId"
+        fit_check:
+          description: |
+            Additive (#1592): an imported package's fit check (contracts/theming.md, The theme package, Fit check);
+            null for a draft that needs none.
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [state, problems]
+              properties:
+                state:
+                  type: string
+                  enum: [pending, passed, failed]
+                problems:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/FitProblem"
+    FitProblem:
+      description: Cut text or a clipped glow the Theme studio's layout guard found (#1592).
+      type: object
+      additionalProperties: false
+      required: [check, size, box, detail]
+      properties:
+        check:
+          type: string
+          enum: [cut, clipped]
+        size:
+          description: The screen size it was drawn at, as `1920 × 1080`.
+          type: string
+          pattern: "^[0-9]{3,4} × [0-9]{3,4}$"
+        box:
+          description: The box as a person reads it.
+          type: string
+          minLength: 1
+          maxLength: 80
+        detail:
+          type: string
+          minLength: 1
+          maxLength: 200
     ClonedFrom:
       type: object
       required: [tenant_id, revision]

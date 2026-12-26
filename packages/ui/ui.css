@@ -1718,6 +1718,124 @@
   .lanstage-needs > li:not(.lanstage-list__row) {
     padding: 0.75rem 1.25rem;
   }
+  /* Before the doors open (#1599, drawings ready-1280 and golive-390): what is left with its fix
+     at the row's end, what is ready folded into a row that opens, and the go-live question. */
+  .lanstage-ready {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .lanstage-ready > .lanstage-section-head > span {
+    font-variant-numeric: tabular-nums;
+  }
+  .lanstage-ready__bar,
+  .lanstage-ready__bar::-webkit-progress-bar {
+    display: block;
+    width: 100%;
+    height: 0.375rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--lanstage-color-border);
+    appearance: none;
+  }
+  .lanstage-ready__bar::-webkit-progress-value {
+    border-radius: 999px;
+    background: var(--lanstage-ink-ok);
+  }
+  .lanstage-ready__bar::-moz-progress-bar {
+    border-radius: 999px;
+    background: var(--lanstage-ink-ok);
+  }
+  .lanstage-ready__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lanstage-ready__fix {
+    flex: none;
+    margin-inline-start: auto;
+  }
+  .lanstage-ready__done {
+    border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  }
+  .lanstage-ready__done:first-child {
+    border-top: 0;
+  }
+  .lanstage-ready__done summary {
+    border-top: 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  .lanstage-ready__done summary::-webkit-details-marker {
+    display: none;
+  }
+  .lanstage-ready__done summary::after {
+    content: "\25BE";
+    margin-inline-start: auto;
+    color: var(--lanstage-ink-muted);
+  }
+  .lanstage-ready__done details[open] summary::after {
+    content: "\25B4";
+  }
+  .lanstage-ready__names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 1.25rem;
+    margin: 0;
+    padding: 0 1.25rem 1rem 3.375rem;
+    list-style: none;
+    color: var(--lanstage-ink-muted);
+  }
+  .lanstage-ready__ok {
+    display: inline-flex;
+    flex: none;
+    color: var(--lanstage-ink-ok);
+  }
+  .lanstage-ready__calm {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+  }
+  .lanstage-ready__head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .lanstage-ready__head > p,
+  .lanstage-ready__go {
+    margin: 0;
+  }
+  .lanstage-ready__ask {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    border-color: var(--lanstage-ink-degraded);
+  }
+  .lanstage-ready__ask > h2 {
+    margin: 0;
+  }
+  .lanstage-ready__asklist {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lanstage-ready__asked {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+  }
+  .lanstage-ready__ask > p {
+    margin: 0;
+  }
+  .lanstage-ready__answer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
   /* The parts as tiles in `.lanstage-grid--small` (two by two on a phone): the name with its
      dot, one large number, one line. */
   :where(.lanstage-page) a.lanstage-tile {
@@ -1886,6 +2004,24 @@
     .lanstage-needs__row > .lanstage-button {
       margin-inline-start: auto;
     }
+    /* The fix goes under the words, lined up with them (drawing ready-390). */
+    .lanstage-ready__row {
+      flex-wrap: wrap;
+    }
+    .lanstage-ready__row > .lanstage-list__main {
+      flex: 1 1 calc(100% - 1.5rem);
+    }
+    .lanstage-ready__fix {
+      margin-inline-start: 1.5rem;
+    }
+    /* Go live stays beside the title, the doors' line goes under both (drawing ready-390). */
+    .lanstage-ready__head {
+      display: contents;
+    }
+    .lanstage-ready__doors {
+      order: 1;
+      flex-basis: 100%;
+    }
     .lanstage-home-cards {
       /* lanstage-grid: fixed row — the two cards stacked on a phone */
       grid-template-columns: minmax(0, 1fr);
@@ -1996,11 +2132,29 @@
     text-align: end;
     white-space: nowrap;
   }
-  :where(.lanstage-page) a.lanstage-row-way {
+  :where(.lanstage-page) :is(a, button).lanstage-row-way {
     color: var(--lanstage-ink-primary);
     font-size: var(--lanstage-text-sm);
     font-weight: 600;
     text-decoration: none;
+  }
+  /* A POST drawn as a row's way: frame 02's Unmute is a link in the accent, not a button. */
+  :where(.lanstage-page) button.lanstage-row-way {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+  }
+  /* "Last check … / every 10 s" beside Check now, two quiet lines (frame 02 A); :where keeps
+     lanstage-hide-phone's display winning on a phone. */
+  :where(.lanstage-last-check) {
+    display: grid;
+    justify-items: end;
+    color: var(--lanstage-ink-muted);
+    font-size: var(--lanstage-text-sm);
+    line-height: 1.35;
   }
   .lanstage-panel-rows {
     display: grid;
@@ -2104,6 +2258,31 @@
     max-height: 100%;
     overflow: auto;
   }
+  /* A day picked by date (plan-stack-health B): with alerts-until.js the day reads in words
+     ("Tue 17 Nov, end of day") over the browser's own field, which stays the control on top. */
+  .lanstage-day-pick__box {
+    position: relative;
+    display: block;
+  }
+  .lanstage-day-pick__shown {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .lanstage-day-pick__shown[hidden] {
+    display: none;
+  }
+  .lanstage-day-pick--on .lanstage-day-pick__box > input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .lanstage-day-pick--on .lanstage-day-pick__box:focus-within > .lanstage-day-pick__shown {
+    border-color: var(--lanstage-ink-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lanstage-ink-primary) 30%, transparent);
+  }
   .lanstage-history-filters {
     margin: 0 0 0.75rem;
   }
@@ -2170,9 +2349,52 @@
     color: var(--lanstage-ink-muted);
     font-size: var(--lanstage-text-sm);
   }
+  /* plan-alert-settings A: Less, the number with its unit, and More as one joined control. */
+  .lanstage-kind__after .lanstage-stepper {
+    gap: 0;
+    width: max-content;
+    border: var(--lanstage-border-width) solid var(--lanstage-line-field);
+    border-radius: var(--lanstage-radius);
+    background: color-mix(
+      in srgb,
+      var(--lanstage-color-background) 70%,
+      var(--lanstage-color-surface)
+    );
+  }
+  .lanstage-kind__after .lanstage-stepper__button {
+    width: 2.5rem;
+    min-height: 2.5rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .lanstage-kind__after .lanstage-inputgroup {
+    border-inline: var(--lanstage-border-width) solid var(--lanstage-line-field);
+  }
   .lanstage-kind__after .lanstage-input {
-    width: 4rem;
-    text-align: center;
+    width: 3rem;
+    min-height: 2.5rem;
+    padding-inline: 0.75rem 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    text-align: end;
+  }
+  /* Less and More step it, so the browser's spin button goes; it kept room inside the field and
+     set the number apart from its unit. */
+  .lanstage-kind__after .lanstage-input {
+    appearance: textfield;
+  }
+  .lanstage-kind__after .lanstage-input::-webkit-inner-spin-button,
+  .lanstage-kind__after .lanstage-input::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+  }
+  .lanstage-kind__after .lanstage-inputgroup__add {
+    padding-inline: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
   .lanstage-window {
     display: flex;
@@ -2381,8 +2603,24 @@
     .lanstage-stats.lanstage-hide-phone {
       display: none;
     }
+    /* Frame 03 B: what to check, then what happened, then what still works. */
+    .lanstage-incident-page {
+      display: grid;
+    }
+    .lanstage-incident-page > .lanstage-stack {
+      display: contents;
+    }
     .lanstage-incident-page > :first-child {
       order: 2;
+    }
+    .lanstage-incident-page > .lanstage-stack > :last-child {
+      order: 3;
+    }
+    /* Frame 02 B: the parts' chips line up at the right edge; the names take the rest. */
+    .lanstage-parts__chip {
+      width: 1%;
+      white-space: nowrap;
+      text-align: end;
     }
     .lanstage-sheet-backdrop {
       place-items: end stretch;
@@ -2411,6 +2649,15 @@
       width: 2.5rem;
       padding-inline: 0;
       text-align: end;
+    }
+    /* "2 min ›" reads as one: no field around it, and only a space before the unit. */
+    .lanstage-kind__after .lanstage-stepper {
+      border: 0;
+      background: transparent;
+    }
+    .lanstage-kind__after .lanstage-inputgroup__add {
+      gap: 0.25rem;
+      padding-inline: 0.25rem 0;
     }
   }
   .lanstage-inline-form {
@@ -3001,7 +3248,12 @@
     display: grid;
   }
   /* The dialog's gap spaces its lines; their own margins would double it (sheet 09 C). */
-  .lanstage-dialog > p {
+  .lanstage-dialog > p,
+  .lanstage-dialog .lanstage-field > p {
+    margin: 0;
+  }
+  /* A field in a dialog is spaced by that gap too, not its form margin as well (#1591). */
+  .lanstage-dialog > .lanstage-field {
     margin: 0;
   }
   /* What a step replaces, one bordered row per part: its name, and below it what changes. */

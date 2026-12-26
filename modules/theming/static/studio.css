@@ -56,6 +56,18 @@
   text-underline-offset: 0.2em;
   cursor: pointer;
 }
+/* A theme's own CSS, read-only (#1592): its long lines wrap inside the controls column, never
+   under the preview or past a phone's edge. */
+#lanstage-studio-own-css,
+.lanstage-studio-own-css__file {
+  min-width: 0;
+}
+.lanstage-studio-own-css__text {
+  max-width: 100%;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .lanstage-studio-advanced-note {
   margin: 0 0 var(--lanstage-gap);
   color: var(--lanstage-ink-muted);
@@ -278,4 +290,21 @@
 /* Shown only while the draft holds the organiser's own CSS, fonts, templates or embeds. */
 .lanstage-studio:not([data-own-work="1"]) .lanstage-studio-own-note {
   display: none;
+}
+
+/*
+ * The fit check's frames (#1592, studio-fit.js): each lays the screen out at its full size, drawn
+ * scaled to almost nothing and see-through inside the viewport, since a frame scrolled out of
+ * sight may stop drawing.
+ */
+.lanstage-studio-fit-frame {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.01);
+  transform-origin: 0 0;
 }

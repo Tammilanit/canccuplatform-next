@@ -105,7 +105,8 @@ def words(
     if kind == "screen_stuck":
         return Words(
             f"{name} shows nothing",
-            "It is online and checks in; it draws nothing.",
+            # The card's first line already says it is online and draws nothing (#1591).
+            "It still checks in, so a reload from Devices reaches it.",
             ("Reload it from Devices.", "If it stays blank, restart the screen's browser."),
         )
     if kind == "bot_offline":

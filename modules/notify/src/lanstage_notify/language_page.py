@@ -13,15 +13,14 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
 
-from .access import is_member, tenant_ctx, writable
+from .access import is_member, tenant_ctx
 from .deps import deps
 from .hub_frame import hub_bar, respond, viewer
-from .language import event_language, lang, own_choice, say, speak
+from .language import event_language, keep_cookie, lang, own_choice, say, speak
 from .web import BASE, CSS, event_of
 
 PATH = "/notify/language"
 STYLES = (*CSS, f"{BASE}/static/language.css")
-YEAR = 365 * 24 * 3600
 NAMES = {"fi": "Suomi", "en": "English"}
 """Each language in its own words, as language pickers write them."""
 
@@ -80,8 +79,8 @@ async def choose(request: Request) -> Response:
         raise KitError("language: follow, en or fi", status=400, code="validation_failed")
     chosen = i18n.choice_of(value)
     session = await viewer(request)
-    if session is not None:
-        writable(await tenant_ctx(request))
+    # An archived event is read-only: its people keep no new choice, but the browser still does.
+    if session is not None and (await tenant_ctx(request))["status"] != "archived":
         async with deps(request).db.tenant() as conn:
             await conn.execute(
                 "INSERT INTO notify_people (user_id, language) VALUES ($1, $2)"
@@ -90,10 +89,7 @@ async def choose(request: Request) -> Response:
                 chosen,
             )
     answer = RedirectResponse(f"{PATH}?saved=1", status_code=303)
-    if chosen is None:
-        answer.delete_cookie(i18n.COOKIE, path="/", samesite="lax")
-    else:
-        answer.set_cookie(i18n.COOKIE, chosen, max_age=YEAR, path="/", samesite="lax")
+    keep_cookie(answer, chosen)
     return answer
 
 

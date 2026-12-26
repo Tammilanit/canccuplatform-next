@@ -5,7 +5,7 @@
  * reduced motion); an edit restarts nothing; a withdrawn full screen gives the screen back at once.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { animateAnnouncements, beatAt, postedText } from "../src/announce-motion.js";
+import { animateAnnouncements, beatAt, FirstShown, postedText } from "../src/announce-motion.js";
 import type { ClaimState } from "../src/claims.js";
 import type { Level } from "../src/motion.js";
 import { Screen } from "../src/screen.js";
@@ -80,6 +80,24 @@ describe("an announcement's motion on the screen", () => {
     animateAnnouncements(root, at(1.5), "party");
     expect(root.dataset.breakin).toBeUndefined();
     expect(has(box, "entering")).toBe(true);
+  });
+
+  // #1613 (from #1615): a card first shown late counts its entrance from when it was shown; a
+  // clock that then moves back must not leave that time ahead of it, holding the entrance and
+  // the dimmed screen until the clock catches up.
+  it("lets a late card's entrance end when the clock moves back, and dims nothing then", () => {
+    const shown = new FirstShown();
+    animateAnnouncements(document.createElement("main"), at(0), "party", shown);
+    const { root, box } = mount("important");
+    box.dataset.lanstageClaim = "ov_1";
+    animateAnnouncements(root, at(60), "party", shown);
+    expect(has(box, "entering")).toBe(true);
+    animateAnnouncements(root, at(63), "party", shown);
+    expect(has(box, "entering")).toBe(false);
+    animateAnnouncements(root, at(30), "party", shown);
+    animateAnnouncements(root, at(33), "party", shown);
+    expect(has(box, "entering")).toBe(false);
+    expect(root.dataset.breakin).toBeUndefined();
   });
 
   it("moves nothing at `none`: no motion class, no particles, the second line kept in place", () => {

@@ -313,7 +313,7 @@ def create_app(
             Route("/api/admin/profile", put_profile, methods=["PUT"]),
             Route("/api/admin/health/note", health_note, methods=["GET"]),
             Route("/api/admin/rights/presets", rights_presets, methods=["GET"]),
-            *home_routes(read_session, tenants_api, parts_api, alerts),
+            *home_routes(read_session, tenants_api, parts_api, alerts, auth.users),
             *alert_routes(alerts, service, need, platform_session, event_time_zone),
             *webhook_routes(alerts, need),
             *delivery_routes(alerts),

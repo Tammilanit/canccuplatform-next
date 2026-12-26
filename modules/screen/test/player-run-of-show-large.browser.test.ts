@@ -133,6 +133,34 @@ describe.skipIf(browser === undefined)(
       expect(f.problems, "the screen's text, as the screen shots judge it").toEqual([]);
     });
 
+    // #1613 (the lead's look at PR #1626's shots): the lone card's title was small in a mostly
+    // empty card. It takes the largest step it fits whole at, in two lines at most, never under
+    // the time's; "in …" and the delay a step under it.
+    const lone = (name: string) => ({
+      ...DAY,
+      items: [row(1, name, 71, "delayed", 15)],
+      later: [],
+    });
+    const LONG = "Demo Game Cup grand final, best of three, on the main stage";
+    const lines = (f: { parts: { top: number }[] }) => new Set(f.parts.map((p) => Math.round(p.top))).size; // prettier-ignore
+    for (const [what, name, least] of [
+      ["a short title at the display step", "Demo Game Cup, semis", 16],
+      ["a long title as large as it fits", LONG, 8],
+    ] as const) {
+      it(`gives the lone card in the Hero layout's hero ${what}, as large as its time`, async () => {
+        const f = await nextPage("Pulse hero", heroLayout, lone(name));
+        const size = (part: string) => Math.max(...partsOf(f, part).map((p) => p.size)) / f.unit;
+        expect(size("name"), "the title, in units").toBeGreaterThanOrEqual(least);
+        expect(size("name"), "the title against the time").toBeGreaterThanOrEqual(size("starts"));
+        expect(lines({ parts: partsOf(f, "name") }), "the title's lines").toBeLessThanOrEqual(2);
+        expect(size("in"), "how long until it, a step under the title").toBeLessThan(size("name"));
+        expect(size("delay"), "the delay, as large as how long until it").toBe(size("in"));
+        expect(f.emptyDown, "the widest empty band down (#980: a quarter)").toBeLessThanOrEqual(0.25); // prettier-ignore
+        expect(f.whole, "every part inside the box").toBe(true);
+        expect(f.problems, "the screen's text, as the screen shots judge it").toEqual([]);
+      });
+    }
+
     it("keeps its footer clear of the turning hero's bar and dots", async () => {
       const f = await nextPage("Pulse hero", heroLayout);
       expect(f.rotation, "the hero's rotation marks").not.toBeNull();
@@ -163,9 +191,23 @@ describe.skipIf(browser === undefined)(
       expect(f.whole, "every part inside the box").toBe(true);
     });
 
-    // The lone card's larger steps (#1587) are for a box with room for them: in a rail they cut
-    // its title, which used to drop the grown rows too, back to small lines over an empty band.
-    it("grows a rail with one next item, without the hero's larger steps", async () => {
+    // #1613 (from #1615): a long title left the rail ungrown, its name cut at the meta step over
+    // an empty band of 0.38.
+    it("grows a rail with one next item of a long title, uncut", async () => {
+      const f = await nextPage("Pulse rail", undefined, lone(LONG));
+      expect(f.emptyDown, "the widest empty band down (#980: a quarter)").toBeLessThanOrEqual(0.25);
+      const names = partsOf(f, "name").map((p) => p.size / f.unit);
+      expect(Math.min(...names), "the name, in units: past the rail's meta step").toBeGreaterThan(
+        3.4,
+      );
+      expect(f.whole, "every part inside the box").toBe(true);
+      expect(f.problems, "the screen's text, as the screen shots judge it").toEqual([]);
+    });
+
+    // The lone card's steps (#1587, #1613) are taken only where they fit: in a rail the hero's
+    // largest cut its title, which used to drop the grown rows too, back to small lines over an
+    // empty band.
+    it("grows a rail with one next item, at a step it fits whole", async () => {
       const f = await nextPage("Pulse rail", undefined, { ...DAY, items: DAY.items.slice(1), later: [] }); // prettier-ignore
       expect(f.emptyDown, "the widest empty band down (#980: a quarter)").toBeLessThanOrEqual(0.25);
       const names = partsOf(f, "name").map((p) => p.size / f.unit);

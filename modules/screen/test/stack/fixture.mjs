@@ -140,6 +140,15 @@ export async function publishTheme(demo, theme) {
     200,
     `the ${theme} package as the draft`,
   );
+  // An imported package waits for the Theme studio's fit check (theming.md, The theme package,
+  // #1592); a shipped theme's is this run's own guard (guard.mjs), so the import counts as checked.
+  expect(
+    await demo.call("PUT", "/api/theming/draft/fit", {
+      body: { draft_version: put.body.draft_version, problems: [] },
+    }),
+    200,
+    `the ${theme} package's fit check`,
+  );
   expect(
     await demo.call("POST", "/api/theming/draft/publish", {
       body: { draft_version: put.body.draft_version },

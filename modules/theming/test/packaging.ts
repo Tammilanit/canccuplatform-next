@@ -40,3 +40,28 @@ export function putPackage(
     payload: zip,
   });
 }
+
+/**
+ * `putPackage`, then a clean fit check of the version it made (#1592): for tests that publish an
+ * imported package and are not about its check. Answers the upload's response.
+ */
+export async function putChecked(
+  h: Harness,
+  zip: Buffer,
+  opts: { version?: number; session?: string; host?: string } = {},
+): Promise<LightMyRequestResponse> {
+  const res = await putPackage(h, zip, opts);
+  if (res.statusCode !== 200) return res;
+  const fit = await h.app.inject({
+    method: "PUT",
+    url: "/api/theming/draft/fit",
+    headers: {
+      host: opts.host ?? "alpha.test",
+      "x-forwarded-for": VENUE_IP,
+      cookie: `lanstage_session=${opts.session ?? "admin"}`,
+    },
+    payload: { draft_version: res.json<{ draft_version: number }>().draft_version, problems: [] },
+  });
+  if (fit.statusCode !== 200) throw new Error(`fit check refused: ${fit.body}`);
+  return res;
+}

@@ -84,6 +84,7 @@
   "schedule.days": "Days",
   "schedule.all": "All",
   "schedule.followed": "Followed",
+  "schedule.followed_one": "Followed",
   "schedule.show": "Show",
   "schedule.none_followed": "Nothing followed on this day",
   "schedule.none_followed_text": "Tap the star on an item to follow it. We tell you before it starts.",
@@ -250,5 +251,12 @@
   "privacy.photos_text": "The bot sees a picture posted in #photos only when the crew picks it for the screen; it never reads messages.",
   "now.card_on": "On now",
   "offline.title": "Offline, showing {time}",
-  "offline.line": "Alerts and check-in need the network."
+  "offline.line": "Alerts and check-in need the network.",
+  "kind.doors": "Doors",
+  "kind.ceremony": "Ceremony",
+  "kind.tournament": "Tournament",
+  "kind.meal": "Meal",
+  "kind.quiet_hours": "Quiet hours",
+  "kind.activity": "Activity",
+  "kind.other": "Other"
 }

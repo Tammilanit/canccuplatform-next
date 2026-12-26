@@ -22,12 +22,14 @@ import type { Db } from "./db.js";
 import { brandRoutes } from "./brand-routes.js";
 import { checkRoutes } from "./check-routes.js";
 import { draftRoutes } from "./draft-routes.js";
+import { fitRoutes } from "./fit-check.js";
 import { fileRoutes } from "./file-routes.js";
 import type { FileStore } from "./files.js";
 import { myPresetRoutes } from "./my-presets.js";
 import { presetRoutes } from "./preset-routes.js";
 import { packageRoutes } from "./package-routes.js";
 import { internalPreviewRoutes, keyRoutes } from "./preview.js";
+import { readinessRoutes } from "./readiness.js";
 import { internalRoutes, revisionRoutes } from "./revision-routes.js";
 import { fontPairRoutes } from "./font-pairs.js";
 import { logoRoutes } from "./logo.js";
@@ -99,6 +101,7 @@ export function buildApp(deps: ThemingDeps): FastifyInstance {
   void app.register((internal, _opts, done) => {
     installServiceIdentity(internal, deps.service);
     internalRoutes(internal, deps);
+    readinessRoutes(internal, deps);
     internalPreviewRoutes(internal, deps);
     done();
   });
@@ -110,6 +113,7 @@ export function buildApp(deps: ThemingDeps): FastifyInstance {
     fontPairRoutes(event);
     keyRoutes(event, deps);
     draftRoutes(event, deps);
+    fitRoutes(event, deps);
     checkRoutes(event, deps);
     brandRoutes(event, deps);
     fileRoutes(event, deps);

@@ -5,6 +5,10 @@
  * draws its own boxes, headings or bars keeps them (`lanstage-theme` comes after).
  *
  * Sizes are in the box's unit: r2-style.md gives them in px at 1920 × 1080, where 1u is 9.84 px.
+ *
+ * The polish is the platform's box look, with knobs (#1592; contracts/theming.md, Box looks): the
+ * theme's token CSS sets `--lanstage-polish-glow-strength` and `--lanstage-polish-tint-strength`,
+ * factors of the alphas below (0 draws none), and opaque boxes as the box opacity 1.
  */
 @layer lanstage-base {
   /* Boxes: a 135° fill of the surface tinted towards the primary, at the theme's box opacity so
@@ -18,15 +22,32 @@
          bottom right. */
       background-image: linear-gradient(
         135deg,
-        color-mix(in srgb, var(--lanstage-color-primary) 12%, transparent),
+        color-mix(
+          in srgb,
+          var(--lanstage-color-primary) calc(12% * var(--lanstage-polish-tint-strength, 1)),
+          transparent
+        ),
         transparent 55%,
-        color-mix(in srgb, var(--lanstage-color-accent) 7%, transparent)
+        color-mix(
+          in srgb,
+          var(--lanstage-color-accent) calc(7% * var(--lanstage-polish-tint-strength, 1)),
+          transparent
+        )
       );
       border-color: color-mix(in srgb, var(--lanstage-polish-glow) 75%, transparent);
       box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--lanstage-polish-glow) 30%, transparent),
+        0 0 0 1px
+          color-mix(
+            in srgb,
+            var(--lanstage-polish-glow) calc(30% * var(--lanstage-polish-glow-strength, 1)),
+            transparent
+          ),
         0 0 calc(2.85 * var(--lanstage-u))
-          color-mix(in srgb, var(--lanstage-polish-glow) 35%, transparent);
+          color-mix(
+            in srgb,
+            var(--lanstage-polish-glow) calc(35% * var(--lanstage-polish-glow-strength, 1)),
+            transparent
+          );
     }
 
     /* The tournament's phase is framed as the layout's boxes are (#1069; tourney.css draws its
@@ -35,9 +56,18 @@
     .lanstage-region > .lanstage-widget.lanstage-widget--tournament.lanstage-is-claim {
       border-color: color-mix(in srgb, var(--lanstage-polish-glow) 75%, transparent);
       box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--lanstage-polish-glow) 30%, transparent),
+        0 0 0 1px
+          color-mix(
+            in srgb,
+            var(--lanstage-polish-glow) calc(30% * var(--lanstage-polish-glow-strength, 1)),
+            transparent
+          ),
         0 0 calc(2.85 * var(--lanstage-u))
-          color-mix(in srgb, var(--lanstage-polish-glow) 35%, transparent);
+          color-mix(
+            in srgb,
+            var(--lanstage-polish-glow) calc(35% * var(--lanstage-polish-glow-strength, 1)),
+            transparent
+          );
     }
 
     /* An announcement's box in the warn colour, as a peak frame's (r2-style.md, role colours). */
@@ -53,12 +83,20 @@
         .lanstage-widget__kicker
       ) {
       text-shadow: 0 0 calc(1.4 * var(--lanstage-u))
-        color-mix(in srgb, currentColor 55%, transparent);
+        color-mix(
+          in srgb,
+          currentColor calc(55% * var(--lanstage-polish-glow-strength, 1)),
+          transparent
+        );
     }
 
     .lanstage-widget__big {
       text-shadow: 0 0 calc(2.6 * var(--lanstage-u))
-        color-mix(in srgb, currentColor 50%, transparent);
+        color-mix(
+          in srgb,
+          currentColor calc(50% * var(--lanstage-polish-glow-strength, 1)),
+          transparent
+        );
     }
 
     /* Bars are never solid: a gradient from the primary to the accent, rounded to half their
@@ -71,7 +109,11 @@
       );
       border-radius: 99em;
       box-shadow: 0 0 calc(1.2 * var(--lanstage-u))
-        color-mix(in srgb, var(--lanstage-color-primary) 55%, transparent);
+        color-mix(
+          in srgb,
+          var(--lanstage-color-primary) calc(55% * var(--lanstage-polish-glow-strength, 1)),
+          transparent
+        );
     }
   }
 }

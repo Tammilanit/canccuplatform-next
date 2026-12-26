@@ -1,7 +1,7 @@
 /**
  * Advanced's editor and box looks (plan issue-784 D15, D16): a new look's name fits the schema's
- * 32 characters whatever the box type's length, so its upload and its PATCH agree, and the editor
- * keeps a file's leading empty line.
+ * 32 characters whatever the box type's length, so its upload and its PATCH agree, the editor
+ * keeps a file's leading empty line, and it never opens a CSS file (#1592).
  */
 import type { SqlClient } from "@lanstage/kit";
 import { describe, expect, it } from "vitest";
@@ -51,6 +51,7 @@ const NO_FILES = {} as FileStore;
 describe("a new box look", () => {
   it("gets a name within the schema's 32 characters for a long box type", async () => {
     const e = await editingOf(NO_DB, NO_FILES, draftWith(), { new: LONG });
+    if (e === undefined) throw new Error("no new look");
     expect(e.name).toMatch(/^[a-z][a-z0-9_-]{0,31}$/);
     const body = {
       draft_version: 3,
@@ -61,14 +62,21 @@ describe("a new box look", () => {
 
   it("gets another name that fits when the first is taken", async () => {
     const first = await editingOf(NO_DB, NO_FILES, draftWith(), { new: LONG });
+    if (first === undefined) throw new Error("no new look");
     const taken = { [first.name ?? ""]: { widget: LONG, file: first.path } };
     const second = await editingOf(NO_DB, NO_FILES, draftWith(taken), { new: LONG });
-    expect(second.name).not.toBe(first.name);
-    expect(second.name).toMatch(/^[a-z][a-z0-9_-]{0,31}$/);
+    expect(second?.name).not.toBe(first.name);
+    expect(second?.name).toMatch(/^[a-z][a-z0-9_-]{0,31}$/);
   });
 });
 
 describe("the editor", () => {
+  it("opens no CSS file and nothing at all unless a look is asked for (#1592)", async () => {
+    const d = { ...draftWith(), manifest: { ...draftWith().manifest, css: ["css/theme.css"] } };
+    expect(await editingOf(NO_DB, NO_FILES, d, { edit: "css/theme.css" })).toBeUndefined();
+    expect(await editingOf(NO_DB, NO_FILES, d, {})).toBeUndefined();
+  });
+
   it("keeps a file's leading empty line", () => {
     const page = editorView(draftWith(), {
       path: "css/theme.css",

@@ -19,7 +19,7 @@ from starlette.routing import Route
 
 from . import mirror
 from .deps import deps
-from .internal import _known_event
+from .internal import known_event
 from .model import invalid
 
 # Each kind of row of the run's items, by the item ids ($1) and the session ids ($2).
@@ -78,7 +78,7 @@ async def _rows(conn: Any, items: list[str], sessions: list[str], drop: bool) ->
 
 async def cleanup(request: Request) -> Response:
     tournament, sessions, known = _scope(request, await request.json())
-    tenant_id = await _known_event(request)
+    tenant_id = await known_event(request)
     d = deps(request)
     with tenant_scope(tenant_id):
         async with d.db.tenant() as conn:
@@ -107,7 +107,7 @@ async def cleanup(request: Request) -> Response:
 
 async def residue(request: Request) -> Response:
     tournament, sessions, known = _scope(request, await request.json())
-    tenant_id = await _known_event(request)
+    tenant_id = await known_event(request)
     d = deps(request)
     with tenant_scope(tenant_id):
         async with d.db.tenant() as conn:

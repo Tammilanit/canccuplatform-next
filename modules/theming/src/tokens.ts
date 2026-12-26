@@ -34,19 +34,39 @@ export type { MotionStyle };
 const SPEED_FACTOR = { slower: 1.4, normal: 1, faster: 0.75 } as const;
 const INTENSITY_FACTOR = { subtle: 0.6, normal: 1, strong: 1.4 } as const;
 
-/** A theme's tokens as revisions keep them: every token filled in, plus `motion` and `motion_style` when set. */
-export type ThemeTokens = Tokens & { motion?: string; motion_style?: Partial<MotionStyle> };
+/**
+ * The polish's knobs (#1592; contracts/theming.md, Box looks), each step a factor of the default
+ * look's alphas in the player's polish.css: `none` draws no glow or tint at all.
+ */
+export const POLISH = {
+  glow: { none: 0, soft: 0.5, normal: 1, strong: 1.6 },
+  tint: { none: 0, soft: 0.5, normal: 1, strong: 2 },
+  boxes: { see_through: "see_through", opaque: "opaque" },
+} as const;
+export type Polish = { [K in keyof typeof POLISH]?: keyof (typeof POLISH)[K] };
+
+/**
+ * A theme's tokens as revisions keep them: every token filled in, plus `motion`, `motion_style`
+ * and `polish` when set.
+ */
+export type ThemeTokens = Tokens & {
+  motion?: string;
+  motion_style?: Partial<MotionStyle>;
+  polish?: Polish;
+};
 
 export function themeTokens(given: unknown): ThemeTokens {
   const g = (typeof given === "object" && given !== null ? given : {}) as PartialTokens & {
     motion?: unknown;
     motion_style?: unknown;
+    polish?: unknown;
   };
   const tokens: ThemeTokens = fillTokens(g);
   if (typeof g.motion === "string") tokens.motion = g.motion;
   if (typeof g.motion_style === "object" && g.motion_style !== null) {
     tokens.motion_style = g.motion_style;
   }
+  if (isObject(g.polish)) tokens.polish = g.polish;
   return tokens;
 }
 
@@ -121,7 +141,7 @@ export function fontValue(token: string, family: string): string {
  * opacity is raised to what the colours allow, so text on a screen's box reads over any ground.
  */
 export function tokensCss(
-  tokens: Tokens & { motion_style?: unknown },
+  tokens: Tokens & { motion_style?: unknown; polish?: unknown },
   fontFaces: readonly string[] = [],
   extraVars: Readonly<Record<string, string>> = {},
   boxOpacity?: number,
@@ -153,8 +173,26 @@ export function schemeOf(background: string | undefined): "dark" | "light" {
   return background !== undefined && oklch(background.slice(0, 7))[0] >= 0.6 ? "light" : "dark";
 }
 
+/**
+ * The polish's custom properties, only for the knobs a theme sets: a theme without them keeps
+ * exactly its token CSS, and the player's polish.css takes 1 for a missing factor. Opaque boxes
+ * override the box opacity the brand asks for.
+ */
+function polishVars(polish: unknown): Record<string, string> {
+  if (!isObject(polish)) return {};
+  const vars: Record<string, string> = {};
+  for (const knob of ["glow", "tint"] as const) {
+    const steps: Record<string, number> = POLISH[knob];
+    const step = polish[knob];
+    if (typeof step === "string" && Object.hasOwn(steps, step))
+      vars[`--lanstage-polish-${knob}-strength`] = String(steps[step]);
+  }
+  if (polish.boxes === "opaque") vars["--lanstage-box-opacity"] = "1";
+  return vars;
+}
+
 function tokenVars(
-  tokens: Tokens & { motion_style?: unknown },
+  tokens: Tokens & { motion_style?: unknown; polish?: unknown },
   extraVars: Readonly<Record<string, string>>,
   boxOpacity: number | undefined,
 ): Record<string, string> {
@@ -168,6 +206,7 @@ function tokenVars(
     "--lanstage-motion-speed": String(SPEED_FACTOR[style.speed]),
     "--lanstage-motion-intensity": String(INTENSITY_FACTOR[style.intensity]),
     "--lanstage-box-opacity": String(boxOpacityFor(tokens.colors, boxOpacity)),
+    ...polishVars(tokens.polish),
     ...extraVars,
   };
 }

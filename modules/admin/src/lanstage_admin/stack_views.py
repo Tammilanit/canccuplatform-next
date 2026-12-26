@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 
-from lanstage_kit.ui import day_label, esc, status_chip
+from lanstage_kit.ui import day_label, esc, icon, status_chip
 
 from .alert_rules import Incident
 from .alert_views import STACK, incident_card
@@ -125,7 +125,8 @@ def alerts_row(until: str | None, live: int) -> str:
     else:
         said = "Sent while an event is live. No event is live now."
     return (
-        '<div class="lanstage-band" data-lanstage-live="band"><section class="lanstage-card">'
+        # Its own row: alone in a band it stopped at two thirds of the page (#1591).
+        '<div data-lanstage-live="band"><section class="lanstage-card">'
         '<h2 class="lanstage-card__title lanstage-hide-phone">Platform alerts</h2>'
         f'<a class="lanstage-switch-row" href="{STACK}/alerts" role="switch" '
         f'aria-checked="{"true" if on else "false"}"><span class="lanstage-switch-look'
@@ -141,6 +142,7 @@ def alerts_dialog(today: date, until: str | None, not_sent: list[Incident]) -> s
     day it ends: the day set, else the picked chip's (7 days); health.js keeps it on the chip
     picked, and `alerts_until_shown` lets a chip picked without the script win (until_choice)."""
     shown = until or (today + timedelta(days=7)).isoformat()
+    ends = f"{day_label(shown, 'UTC')}, end of day"
     days = [(today + timedelta(days=n)).isoformat() for n in (1, 3, 7, 14)]
     chips = "".join(
         f'<label class="lanstage-chip"><input type="radio" name="alerts_until" value="{day}"'
@@ -170,14 +172,20 @@ def alerts_dialog(today: date, until: str | None, not_sent: list[Incident]) -> s
         '<h2 class="lanstage-card__title" id="lanstage-until-title">Alerts on until …</h2>'
         '<p class="lanstage-card__desc">Platform alerts are sent until the end of the day you '
         "pick, even with no event live. Then this turns off by itself.</p>"
-        '<p class="lanstage-field__label">Until</p>'
-        f'<div class="lanstage-chips" role="radiogroup" aria-label="Until">{chips}</div>'
-        '<label class="lanstage-field"><span class="lanstage-field__label">Or a day</span>'
-        '<input class="lanstage-input" type="date" name="alerts_until_day" '
-        f'value="{shown}" min="{today.isoformat()}"'
-        f' max="{(today + timedelta(days=14)).isoformat()}"></label>'
-        f'<input type="hidden" name="alerts_until_shown" value="{shown}">'
-        f'<p class="lanstage-muted lanstage-small">At most 14 days ahead.</p>{waiting}'
+        '<div class="lanstage-field"><p class="lanstage-field__label" id="lanstage-until-chips">'
+        'Until</p><div class="lanstage-chips" role="radiogroup" '
+        f'aria-labelledby="lanstage-until-chips">{chips}</div></div>'
+        # The day in the product's words over the browser's own picker (alerts-until.js shows
+        # it; without the script the plain date field stays).
+        '<div class="lanstage-field lanstage-day-pick"><label class="lanstage-field__label" '
+        'for="lanstage-until-day">Or a day</label><span class="lanstage-day-pick__box">'
+        '<input class="lanstage-input" id="lanstage-until-day" type="date" '
+        f'name="alerts_until_day" value="{shown}" min="{today.isoformat()}"'
+        f' max="{(today + timedelta(days=14)).isoformat()}">'
+        '<span class="lanstage-input lanstage-day-pick__shown" aria-hidden="true" hidden>'
+        f"<span data-lanstage-day-shown>{esc(ends)}</span>{icon('calendar')}</span></span>"
+        '<p class="lanstage-field__hint lanstage-muted lanstage-small">At most 14 days ahead.'
+        f'</p></div><input type="hidden" name="alerts_until_shown" value="{shown}">{waiting}'
         '<p class="lanstage-muted lanstage-small">Saved to the audit log with your name and the '
         "day it ends.</p>"
         '<div class="lanstage-dialog__actions">'

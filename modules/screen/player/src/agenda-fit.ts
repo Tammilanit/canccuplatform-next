@@ -46,12 +46,36 @@ function onDay(rows: readonly HTMLElement[], folded: ReadonlySet<HTMLElement>): 
 const ROOM = 0.25;
 
 /**
+ * The lone card's steps (#1613), largest first, each with the most lines its title may take: its
+ * title and time at that step, "in …" and the delay a step under (run-of-show-next.css). The two
+ * largest are the Hero layout's hero's, where a title in more than two lines would crowd the card;
+ * a rail tries the smaller ones, where a long title still reads whole.
+ */
+const LONE: readonly (readonly [string, number])[] = [
+  ["display", 2],
+  ["number", 2],
+  ["title", Infinity],
+  ["band", Infinity],
+  ["row", Infinity],
+];
+
+/** The lines `el`'s text takes as drawn. */
+function linesOf(el: Element | null): number {
+  if (el === null) return 0;
+  const range = el.ownerDocument.createRange();
+  range.selectNodeContents(el);
+  return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size; // prettier-ignore
+}
+
+/**
  * A run of show with both pages and over a quarter of its box free under its rows (the Hero
  * layout's 12 × 10 hero, which the pool deals it, #1439) draws at the type scale's agenda sizes,
  * its rows sharing the box (run-of-show-next.css), as sparse lists grow (rows-grow.ts, #980). Kept
  * only while every row still fits and no title that was whole is cut. A rail its rows fill keeps
- * frame 10b's small lines, its room is less; a rail with one row grows too. A lone card then
- * tries larger steps still (`data-rows-lone`), on the same terms.
+ * frame 10b's small lines, its room is less; a rail with one row grows too. A lone card fills the
+ * box instead (`data-rows-lone`), at the largest of its steps (LONE) where it fits on the same
+ * terms, so a long title in a rail grows too, whole, where the grown rows' steps overflowed it
+ * (#1613); with none, the grown rows as before.
  */
 function growAgenda(box: HTMLElement, list: HTMLElement | null): void {
   const pages = box.querySelector(":scope > .lanstage-widget__pages");
@@ -66,16 +90,15 @@ function growAgenda(box: HTMLElement, list: HTMLElement | null): void {
     !overflows(box) && !cut().some((name) => !before.has(name));
   const small = new Set(cut());
   box.dataset.rowsGrown = "";
-  if (!fits(small)) {
-    delete box.dataset.rowsGrown;
-    return;
+  const lone = list.querySelector(`:scope > .${CARD}:only-child .lanstage-widget__name`);
+  if (lone !== null) {
+    for (const [step, most] of LONE) {
+      box.dataset.rowsLone = step;
+      if (fits(small) && linesOf(lone) <= most) return;
+    }
+    delete box.dataset.rowsLone;
   }
-  // A lone card's larger steps (run-of-show-next.css, #1587) are a further step, tried only on the
-  // grown rows and dropped alone: a rail has no room for them, but keeps its grown rows.
-  if (list.querySelector(`:scope > .${CARD}:only-child`) === null) return;
-  const grown = new Set(cut());
-  box.dataset.rowsLone = "";
-  if (!fits(grown)) delete box.dataset.rowsLone;
+  if (!fits(small)) delete box.dataset.rowsGrown;
 }
 
 /**

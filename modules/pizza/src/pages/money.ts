@@ -7,7 +7,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { AppDeps } from "../http.js";
 import { MANAGE } from "../policy.js";
 import { readerAvailable } from "../reader-key.js";
-import { back, backTo, formText, must, attendeeCtx, viaApi } from "./kit.js";
+import { back, backTo, formText, inWords, must, attendeeCtx, viaApi, visitorWords } from "./kit.js";
 import { hubPage } from "./hub-page.js";
 import type { ApiAnswer, PageCtx } from "./kit.js";
 import { parseEuro } from "./money-format.js";
@@ -166,8 +166,13 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
       `/api/pizza/orders/${encodeURIComponent(request.params.id)}/money`,
       body,
     );
-  const done = (reply: FastifyReply, id: string, a: ApiAnswer, failed = `hold/${id}/money`) =>
-    back(reply, a.status >= 400 ? failed : `hold/${id}/money`, a);
+  const done = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+    id: string,
+    a: ApiAnswer,
+    failed = `hold/${id}/money`,
+  ) => back(reply, a.status >= 400 ? failed : `hold/${id}/money`, await inWords(deps, request, a));
 
   app.post<{ Params: Params }>("/hold/:id/money/total", async (request, reply) => {
     const { id } = request.params;
@@ -180,6 +185,7 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
       );
     }
     return done(
+      request,
       reply,
       id,
       await moneyWrite(request, { total_cents: total }),
@@ -202,13 +208,18 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
       now.status === 200 &&
       (now.body.split === split || (now.body.split === null && now.body.split_effective === split))
     )
-      return done(reply, request.params.id, now);
-    return done(reply, request.params.id, await moneyWrite(request, { split }));
+      return done(request, reply, request.params.id, now);
+    return done(request, reply, request.params.id, await moneyWrite(request, { split }));
   });
 
   app.post<{ Params: Params }>("/hold/:id/money/settle", async (request, reply) => {
     const settle = formText(request, "settle_to");
-    return done(reply, request.params.id, await moneyWrite(request, { settle_to: settle }));
+    return done(
+      request,
+      reply,
+      request.params.id,
+      await moneyWrite(request, { settle_to: settle }),
+    );
   });
 
   app.post<{ Params: Params }>("/hold/:id/money/price", async (request, reply) => {
@@ -231,7 +242,7 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
         price_cents: price,
       },
     );
-    return done(reply, id, a);
+    return done(request, reply, id, a);
   });
 
   app.post<{ Params: Params }>("/hold/:id/money/pay-with", async (request, reply) => {
@@ -239,7 +250,7 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
       mobilepay: formText(request, "mobilepay"),
       iban: formText(request, "iban"),
     });
-    return done(reply, request.params.id, a);
+    return done(request, reply, request.params.id, a);
   });
 
   app.post<{ Params: Params }>("/hold/:id/paid", async (request, reply) => {
@@ -257,7 +268,7 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
     return back(
       reply,
       formText(request, "back") === "money" ? `hold/${id}/money` : `hold/${id}/hand-out`,
-      a,
+      await inWords(deps, request, a),
     );
   });
 
@@ -279,7 +290,14 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
       1 + tries,
     );
     if (read.status >= 400)
-      return steps.go(failedTo(`hold/${id}/money/scan`, read, { receipt, tries }));
+      return steps.go(
+        failedTo(
+          `hold/${id}/money/scan`,
+          read,
+          { receipt, tries },
+          await visitorWords(deps, request),
+        ),
+      );
     steps.phase({ phase: "checking" });
     return steps.go(`/pizza/hold/${id}/money/check?receipt=${encodeURIComponent(receipt)}`);
   };
@@ -321,7 +339,10 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
         photo,
         0,
       );
-      if (added.status >= 400) return steps.go(failedTo(`hold/${id}/money/scan`, added));
+      if (added.status >= 400)
+        return steps.go(
+          failedTo(`hold/${id}/money/scan`, added, {}, await visitorWords(deps, request)),
+        );
       const c = await attendeeCtx(deps, request);
       if (!(await readerAvailable(deps, c.tenant)))
         return steps.go(backTo(`hold/${id}/money/total`));
@@ -363,6 +384,7 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
     }
     const a = await moneyWrite(request, { total_cents: total, receipt_id: receipt, prices });
     return done(
+      request,
       reply,
       id,
       a,

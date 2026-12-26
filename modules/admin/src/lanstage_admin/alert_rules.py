@@ -9,9 +9,10 @@ changing", said once (E4); a part answering with a new version waits three minut
 subject folded into a cause or a zone closes as joined (E6, O8).
 
 Delivery is the bot's (the next ticket): every event says whether to `deliver` it, which is the
-alert window (alert_window.py), no mute and no deploy grace. Outside it an incident is kept and
-marked not sent; when it may be delivered later while still open, one reminder with `first` is its
-one message, never one per missed reminder; one that opened and closed outside sends nothing.
+alert window (alert_window.py), no mute and no deploy grace (a told incident's recovery
+ignores the grace). Outside it an incident is kept and marked not sent; when it may be delivered
+later while still open, one reminder with `first` is its one message, never one per missed
+reminder; one that opened and closed outside sends nothing.
 """
 
 from __future__ import annotations
@@ -157,13 +158,13 @@ def event_data(inc: Incident, in_window: bool, deliver: bool, **extra: Any) -> d
     } | extra
 
 
-def _deliverable(inc: Incident, ctx: Context) -> bool:
-    graced = ctx.grace.get(inc.subject)
+def _deliverable(inc: Incident, ctx: Context, *, graced: bool = True) -> bool:
+    until = ctx.grace.get(inc.subject) if graced else None
     return (
         ctx.in_window
         and inc.subject not in ctx.mutes
         and inc.muted_until is None
-        and (graced is None or ctx.now >= graced)
+        and (until is None or ctx.now >= until)
     )
 
 
@@ -230,7 +231,10 @@ def _advance(inc: Incident, fact: Fact | None, ctx: Context, timing: Timing) -> 
     if ok:
         if fact is None or _held(fact, ctx, timing.recover_s) or inc.keeps_changing:
             seconds = int((now - inc.opened_at).total_seconds())
-            deliver = inc.told_at is not None and _deliverable(inc, ctx)
+            # A part told down comes back with a new version more often than not, and that
+            # starts its grace: the grace must not keep its "is back", or the post goes on
+            # saying it is down (#1591). The window and a mute still hold it.
+            deliver = inc.told_at is not None and _deliverable(inc, ctx, graced=False)
             inc = _close(inc, ctx, "recovered")
             data = event_data(inc, ctx.in_window, deliver, down_seconds=seconds)
             data["title"] = inc.back_title()

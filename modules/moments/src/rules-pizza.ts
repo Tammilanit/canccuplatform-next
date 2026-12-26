@@ -87,7 +87,7 @@ export async function pizzaMoments(
   if (!s.enabled) return;
   // How long on the way stays after its estimate, should the arrival come late (#1485).
   const late = (s.late_minutes ?? PIZZA_LATE.default) * 60;
-  const show = (stage: Stage, ttl: number, cue: string | null) =>
+  const show = (stage: Stage, ttl: number, cue: string | null, silent = false) =>
     engine.request(
       c,
       {
@@ -106,6 +106,7 @@ export async function pizzaMoments(
         dedupe_key: `${STAGES[stage].key}:${id}`,
         binding: null,
         cue,
+        silent,
         happening: `${e.type}:${id}`,
       },
       now,
@@ -125,7 +126,10 @@ export async function pizzaMoments(
     await show(
       "on_the_way",
       ttlUntil(o.estimate_at, now, s.ttl_seconds, late),
+      // The rule's cue sounds at the arrival (Pizza is here, once per order); On the way shows
+      // only its picture (#1613, the product owner's answer of 2026-12-25).
       e.type === "pizza.order.placed" ? s.cue : null,
+      true,
     );
   else if (e.type === "pizza.order.changed") {
     // A new close or estimate, in place: only for the stage that runs, never a new one. An open
@@ -174,8 +178,17 @@ async function pizzaIsHere(
     if (m !== null) await engine.end(c, m, "source_ended", null, now);
     return;
   }
-  // 0 minutes: straight to the food box, which shows the arrival itself.
-  if (e.type !== "pizza.order.arrived" || !s.enabled || fullMinutes <= 0) return;
+  if (e.type !== "pizza.order.arrived" || !s.enabled) return;
+  if (fullMinutes <= 0) {
+    // 0 minutes: straight to the food box, which shows the arrival itself; the rule's cue still
+    // sounds (#1613), the order its source, so an arrival again after an undo stays silent. Every
+    // container gets the event: one decides it, so the desk's log has one line per zone (#657).
+    if (s.cue != null && (await engine.sound?.claim(e.id))) {
+      const t = { cue: s.cue, zones: s.zones, key: `${key}:${e.id}`, source: id };
+      await engine.fireCue(c, t, now);
+    }
+    return;
+  }
   const hold = Math.round(fullMinutes * 60);
   const people = Array.isArray(e.data.people) ? (e.data.people as unknown[]) : [];
   const names = people.flatMap((p) => (str(obj(p).name) === null ? [] : [{ name: str(obj(p).name) }])); // prettier-ignore

@@ -32,6 +32,12 @@ describe.skipIf(browser === undefined)("the Studio in Chromium", { timeout: 30_0
       body: new Uint8Array(await demoZip("terminal")),
     });
     expect(res.status).toBe(200);
+    // Not about the import's fit check (#1592, studio-fit.browser.test.ts): it found nothing.
+    const fit = await api("PUT", "/api/theming/draft/fit", {
+      draft_version: ((await res.json()) as { draft_version: number }).draft_version,
+      problems: [],
+    });
+    expect(fit.status).toBe(200);
     const held: Route[] = [];
     const page = await (await context()).newPage();
     await page.route("**/theming/studio/preview/**", (route) => {
