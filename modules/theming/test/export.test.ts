@@ -9,7 +9,7 @@ import { readPackage } from "../src/zip.js";
 import { DATABASE_URL, code, get, send } from "./helpers.js";
 import { draftFiles, png } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
-import { demoFiles, putPackage } from "./packaging.js";
+import { demoFiles, putChecked } from "./packaging.js";
 import { packageZip } from "./zips.js";
 
 describe.skipIf(!DATABASE_URL)("GET /api/theming/revisions/{revision}/package", () => {
@@ -18,7 +18,7 @@ describe.skipIf(!DATABASE_URL)("GET /api/theming/revisions/{revision}/package", 
   /** The level-up demo, whole: CSS, templates, fonts, images, an embed and every layout. */
   async function publishDemo(host = "alpha.test"): Promise<Record<string, Buffer>> {
     const files = await demoFiles("level-up");
-    const put = await putPackage(d.h, packageZip(files), { session: "embedder", host });
+    const put = await putChecked(d.h, packageZip(files), { session: "embedder", host });
     expect(put.json<DraftBody>().problems.filter((p) => p.severity === "error")).toEqual([]);
     const published = await send(
       d.h,
@@ -51,7 +51,7 @@ describe.skipIf(!DATABASE_URL)("GET /api/theming/revisions/{revision}/package", 
     expect(manifest).toEqual(revision.json<{ manifest: unknown }>().manifest);
 
     // Into another event: the same manifest and paths, no problem.
-    const upload = await putPackage(d.h, res.rawPayload, {
+    const upload = await putChecked(d.h, res.rawPayload, {
       session: "embedder",
       host: "beta.test",
     });
@@ -130,7 +130,7 @@ describe.skipIf(!DATABASE_URL)("GET /api/theming/draft/package", () => {
     expect(res.headers["content-disposition"]).toBe('attachment; filename="theme-draft.zip"');
     expect(res.headers["cache-control"]).toBe("no-store");
 
-    const upload = await putPackage(d.h, res.rawPayload, {
+    const upload = await putChecked(d.h, res.rawPayload, {
       session: "embedder",
       host: "beta.test",
     });

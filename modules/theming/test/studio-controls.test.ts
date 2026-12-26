@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { COLOR_TOKENS, FONT_TOKENS, MOTION_STYLE, SIZE_TOKENS } from "@lanstage/ui";
 import { ADVANCED_CONTROLS } from "../src/studio-controls.js";
+import { POLISH } from "../src/tokens.js";
 
 const tokensOf = (group: string, names: object): string[] =>
   Object.keys(names).map((name) => `${group}.${name}`);
@@ -22,6 +23,8 @@ describe("ADVANCED_CONTROLS", () => {
       ...tokensOf("motion_style", MOTION_STYLE).filter(
         (t) => t !== "motion_style.speed" && t !== "motion_style.intensity",
       ),
+      // The polish's knobs (#1592), in Box looks.
+      ...tokensOf("polish", POLISH),
     ];
     expect([...controlled].sort()).toEqual([...wanted].sort());
     expect(new Set(controlled).size).toBe(controlled.length);

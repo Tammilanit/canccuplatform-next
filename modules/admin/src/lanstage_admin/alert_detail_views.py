@@ -14,9 +14,19 @@ from .alert_rules import Incident
 from .alert_views import HEALTH, age, badge, link_button, post, span, told_line
 from .fix_views import incident_fixes
 from .health_view import DEVICES, DISCORD
+from .pages import BASE
 
 MUTES = (("15m", "15 min"), ("1h", "1 hour"), ("until_0600", "Until 06:00"))
 END_MUTE = ("event_end", "Until the event ends")
+# What the sheet's button says for each choice (frame 03 C: "Mute for 1 hour").
+MUTE_SAYS = {
+    "15m": "Mute for 15 min",
+    "1h": "Mute for 1 hour",
+    "until_0600": "Mute until 06:00",
+    "event_end": "Mute until the event ends",
+}
+MUTE_SCRIPT = f'<script src="{BASE}/static/mute-for.js" defer></script>'
+
 # Each timeline entry in words (sheet 03 callout 2): what happened, and what it means.
 SEEN = {
     "opened": ("Incident opened", "Confirmed after the kind's wait."),
@@ -157,7 +167,8 @@ def mute_sheet(inc: Incident, href: str, until_1h: str, event_end: bool) -> str:
     `until_1h` is when the default (1 hour) ends, in the event's time."""
     choices = (*MUTES, END_MUTE) if event_end else MUTES
     chips = "".join(
-        f'<label class="lanstage-chip"><input type="radio" name="for" value="{k}"'
+        f'<label class="lanstage-chip"><input type="radio" name="for" value="{k}" '
+        f'data-lanstage-says="{esc(MUTE_SAYS[k])}"'
         + (" checked" if k == "1h" else "")
         + f">{esc(v)}</label>"
         for k, v in choices
@@ -179,7 +190,7 @@ def mute_sheet(inc: Incident, href: str, until_1h: str, event_end: bool) -> str:
         '<div class="lanstage-dialog__actions">'
         '<a class="lanstage-button lanstage-button--secondary"'
         f' href="{esc(href)}">Cancel</a><button class="lanstage-button lanstage-button--primary" '
-        'type="submit">Mute</button></div></form></div>'
+        f'type="submit">{MUTE_SAYS["1h"]}</button></div></form></div>{MUTE_SCRIPT}'
     )
 
 

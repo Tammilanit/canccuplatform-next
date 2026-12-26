@@ -91,7 +91,8 @@ function simpleLayouts(layouts: unknown): unknown {
 
 /**
  * The simple-mode manifest: no CSS, fonts, templates or embeds, no font or size tokens, the
- * colours generated from `brand`; images, layouts, `motion` and `motion_style` kept.
+ * colours generated from `brand`; images, layouts, `motion`, `motion_style` and `polish` kept: none
+ * of them makes a theme advanced (contracts/theming.md, Advanced mode).
  */
 function simpleManifest(manifest: Manifest, brand: Brand): Manifest {
   const out: Manifest = Object.fromEntries(
@@ -101,7 +102,7 @@ function simpleManifest(manifest: Manifest, brand: Brand): Manifest {
   if (out.layouts !== undefined) out.layouts = simpleLayouts(out.layouts);
   const tokens = isObject(manifest.tokens) ? manifest.tokens : {};
   out.tokens = Object.fromEntries(
-    (["motion", "motion_style"] as const)
+    (["motion", "motion_style", "polish"] as const)
       .filter((k) => tokens[k] !== undefined)
       .map((k) => [k, tokens[k]]),
   );

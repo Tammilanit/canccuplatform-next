@@ -6,7 +6,7 @@ import { pageProblems } from "@lanstage/ui";
 import { draftFiles, png } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
 import { DATABASE_URL, OUTSIDE_IP, get, send } from "./helpers.js";
-import { demoZip, putPackage } from "./packaging.js";
+import { demoZip, putChecked, putPackage } from "./packaging.js";
 
 describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
   const t = draftFiles();
@@ -230,7 +230,7 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
     });
 
     it("no longer holds Publish once the same CSS is published", async () => {
-      let res = await putPackage(t.h, await demoZip("terminal"), { session: "embedder" });
+      let res = await putChecked(t.h, await demoZip("terminal"), { session: "embedder" });
       const version = res.json<DraftBody>().draft_version;
       res = await send(
         t.h,
@@ -259,7 +259,7 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
   });
 
   describe("the advanced page", () => {
-    it("offers every token as a control in words, the problems and the editor", async () => {
+    it("offers every token as a control in words and the problems, with no CSS editor", async () => {
       const draft = await t.fresh();
       const body = (await page("/theming/studio/advanced")).body;
       expect(body).toContain('data-action="tokens"');
@@ -274,7 +274,9 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
       for (const none of ["motion", "motion_style.speed", "motion_style.intensity"])
         expect(body).not.toContain(`name="${none}"`);
       expect(body).toContain("Glow and tracing border");
-      expect(body).toContain('class="lanstage-studio-editor__text"');
+      // No CSS editor (#1592): own CSS lives only in theme packages.
+      expect(body).not.toContain('class="lanstage-studio-editor__text"');
+      expect(body).not.toContain("Your CSS");
       expect(body).toContain('data-action="font-add"');
       expect(body).toContain(`data-draft-version="${draft.draft_version}"`);
       expect(body).toContain("Ready to publish");
@@ -298,12 +300,9 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
       expect((await page("/theming/studio/advanced")).body).toContain('data-action="simple"');
     });
 
-    it("opens the theme's CSS in the editor, and a new look for a box its layouts place", async () => {
+    it("still opens a new look for a box its layouts place in the template editor", async () => {
       const res = await putPackage(t.h, await demoZip("terminal"), { session: "embedder" });
       expect(res.statusCode).toBe(200);
-      const body = (await page("/theming/studio/advanced")).body;
-      expect(body).toContain('data-path="css/theme.css"');
-      expect(body).toContain('data-listed="1"');
       const fresh = (await page("/theming/studio/advanced?new=clock")).body;
       expect(fresh).toContain('data-path="templates/clock-look.mustache"');
       expect(fresh).toContain('data-widget="clock"');

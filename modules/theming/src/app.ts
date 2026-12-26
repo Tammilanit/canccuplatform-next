@@ -22,6 +22,7 @@ import type { Db } from "./db.js";
 import { brandRoutes } from "./brand-routes.js";
 import { checkRoutes } from "./check-routes.js";
 import { draftRoutes } from "./draft-routes.js";
+import { fitRoutes } from "./fit-check.js";
 import { fileRoutes } from "./file-routes.js";
 import type { FileStore } from "./files.js";
 import { myPresetRoutes } from "./my-presets.js";
@@ -110,6 +111,7 @@ export function buildApp(deps: ThemingDeps): FastifyInstance {
     fontPairRoutes(event);
     keyRoutes(event, deps);
     draftRoutes(event, deps);
+    fitRoutes(event, deps);
     checkRoutes(event, deps);
     brandRoutes(event, deps);
     fileRoutes(event, deps);

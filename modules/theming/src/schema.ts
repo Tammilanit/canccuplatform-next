@@ -40,6 +40,21 @@ function tokensEditSchema(): object {
       ]),
     ),
   });
+  const choices = (group: Group | undefined): object => ({
+    oneOf: [
+      {
+        type: "object",
+        additionalProperties: false,
+        properties: Object.fromEntries(
+          Object.entries(group?.properties ?? {}).map(([name, value]) => [
+            name,
+            { enum: [...((value as Group).enum ?? []), null] },
+          ]),
+        ),
+      },
+      { type: "null" },
+    ],
+  });
   return {
     type: "object",
     additionalProperties: false,
@@ -55,21 +70,8 @@ function tokensEditSchema(): object {
           sizes: nullable(groups.sizes ?? {}),
           motion: { enum: [...(groups.motion?.enum ?? []), null] },
           // contracts/theming.openapi.yaml, TokensEdit: the object or null; a null field is its default.
-          motion_style: {
-            oneOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                properties: Object.fromEntries(
-                  Object.entries(groups.motion_style?.properties ?? {}).map(([name, value]) => [
-                    name,
-                    { enum: [...((value as Group).enum ?? []), null] },
-                  ]),
-                ),
-              },
-              { type: "null" },
-            ],
-          },
+          motion_style: choices(groups.motion_style),
+          polish: choices(groups.polish),
         },
       },
     },
@@ -169,6 +171,7 @@ export interface TokensEdit {
     sizes?: Record<string, TokenValue>;
     motion?: TokenValue;
     motion_style?: Record<string, TokenValue> | null;
+    polish?: Record<string, TokenValue> | null;
   };
 }
 

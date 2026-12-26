@@ -98,15 +98,7 @@ import {
 // prettier-ignore
 import { bookOnly, cookieOn, firstLine, sequencer, shooter } from "./demo-screenshots-shot.mjs";
 import { guardListed, guardRun } from "../modules/screen/test/stack/guard.mjs";
-import {
-  DRAFT,
-  LIGHT,
-  PLATES,
-  STUDIO,
-  brandKitShots,
-  draftShots,
-  themingListed,
-} from "./demo-screenshots-theming.mjs";
+import { THEMING_SHOTS, brandKitShots, draftShots, themingListed } from "./demo-screenshots-theming.mjs";
 import { PRESET_LOOKS, presetsListed } from "./demo-screenshots-presets.mjs";
 import { LOOK_SHOTS, lookShots, looksListed } from "./demo-screenshots-looks.mjs";
 import { CHIP_SHOTS, STILL_SHOTS, chipsListed } from "./demo-screenshots-chips.mjs";
@@ -158,7 +150,7 @@ only(AGENDA_DOWN, ([, path]) => groupOf(path));
 only(PAGES, ([, path]) => groupOf(path === CHECK_IN ? "/notify/" : path));
 only(SETTINGS_STATES, () => "admin");
 only(OTHERS, ([, path]) => groupOf(path));
-for (const list of [STUDIO, DRAFT, LIGHT, PLATES, PRESET_LOOKS, LOOK_SHOTS, CHIP_SHOTS, STILL_SHOTS])
+for (const list of [...THEMING_SHOTS, PRESET_LOOKS, LOOK_SHOTS, CHIP_SHOTS, STILL_SHOTS])
   only(list, () => "theming");
 for (const list of [DAY_VIEW, ITEM_PAGES, CANCELLED])
   only(list, () => "agenda");

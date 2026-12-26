@@ -86,7 +86,7 @@ const LISTED = [
   ["pvb-health-02-390", "/admin/health-view", PHONE, NOW],
   ["pvb-health-03a-1280", INCIDENT, DESK, says("What happened", "What to check")],
   ["pvb-health-03b-390", INCIDENT, PHONE, says("What to check")],
-  ["pvb-health-03c-1280", `${INCIDENT}/mute`, DESK, says("Mute Main hall screen 2", "never for ever")],
+  ["pvb-health-03c-1280", `${INCIDENT}/mute`, DESK, says("Mute Main hall screen 2", "never for ever", "Mute for 1 hour")],
   ["pvb-health-03c-390", `${INCIDENT}/mute`, PHONE, says("Until the event ends")],
   ["pvb-health-03d-1280", "/admin/health-view/history", DESK, says("incidents today", "Kept for")],
   ["pvb-health-03d-390", "/admin/health-view/history", PHONE, says("incidents today")],
