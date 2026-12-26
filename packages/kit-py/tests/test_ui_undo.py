@@ -8,9 +8,17 @@ import pytest
 
 from lanstage_kit.ui_undo import ask_attrs, undo_attrs, undo_bar
 
-CASES = json.loads(
-    (Path(__file__).resolve().parents[2] / "ui/test/undo-cases.json").read_text(encoding="utf-8")
-)
+
+def _cases() -> Path:
+    # mutmut runs the tests from a copy (mutants/), one level deeper, so walk up, not a fixed depth.
+    for parent in Path(__file__).resolve().parents:
+        found = parent / "ui" / "test" / "undo-cases.json"
+        if found.exists():
+            return found
+    raise FileNotFoundError("ui/test/undo-cases.json not found above the test")
+
+
+CASES = json.loads(_cases().read_text(encoding="utf-8"))
 
 
 def same(markup: str) -> str:
