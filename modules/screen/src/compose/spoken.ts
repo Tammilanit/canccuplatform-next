@@ -30,15 +30,28 @@ export function removedIn<T>(v: T, lang: Language = "en"): T {
   return walk(v) as T;
 }
 
+/** A claim's or a step's content with a winner card's word after its points, one or many. */
+function withPointsWord(template: string, content: Record<string, unknown>, lang: Language) {
+  const points = content.points;
+  return template === "winner_card" && typeof points === "number"
+    ? { ...content, points_word: words(lang)("winner.points_n", { n: points }) }
+    : content;
+}
+
 /**
  * A claim as the screen shows it in `lang`: a removed player's name said, and a winner card's
- * word after its points, one or many (Moments sends the number alone).
+ * word after its points, one or many (Moments sends the number alone). A storyboard's steps
+ * replace the claim's content while they run (contracts/screen.md), so they get the same.
  */
 export function spokenClaim(o: Override, lang: Language = "en"): Override {
-  const points = o.content.points;
-  const content =
-    o.template === "winner_card" && typeof points === "number"
-      ? { ...o.content, points_word: words(lang)("winner.points_n", { n: points }) }
-      : o.content;
-  return lang === "en" && content === o.content ? o : { ...o, content: removedIn(content, lang) };
+  const content = withPointsWord(o.template, o.content, lang);
+  let changed = content !== o.content;
+  const steps = o.steps?.map((s) => {
+    const c = withPointsWord(s.template, s.content, lang);
+    if (c === s.content && lang === "en") return s;
+    changed = true;
+    return { ...s, content: removedIn(c, lang) };
+  });
+  if (lang === "en" && !changed) return o;
+  return { ...o, content: removedIn(content, lang), steps: steps ?? o.steps };
 }

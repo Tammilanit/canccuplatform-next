@@ -30,6 +30,19 @@ describe("a removed player on a Finnish screen", () => {
     expect(spokenClaim(called, "fi").content).toEqual({ label: "Final", teams: [{ name: "Nova" }, { name: "Poistettu pelaaja" }] }); // prettier-ignore
   });
 
+  it("is said in a storyboard claim's steps, and a winner card step gets its points word", () => {
+    const steps = [
+      { template: "match_called", content: { label: "Final", teams: "Nova · Removed player" }, duration_ms: 4000 },
+      { template: "winner_card", content: { name: "Removed player", initial: "R", points: 1 }, duration_ms: 6000 },
+    ]; // prettier-ignore
+    const story = { ...claim("match_called", { label: "Final" }), steps } as Override;
+    const shown = spokenClaim(story, "fi").steps;
+    expect(shown?.[0]).toEqual({ ...steps[0], content: { label: "Final", teams: "Nova · Poistettu pelaaja" } }); // prettier-ignore
+    expect(shown?.[1]?.content).toEqual({ name: "Poistettu pelaaja", initial: "P", points: 1, points_word: "piste" }); // prettier-ignore
+    expect(spokenClaim(story, "en").steps?.[1]?.content.points_word).toBe("point");
+    expect(spokenClaim(story, "en").steps?.[0]).toBe(steps[0]);
+  });
+
   it("stays as it is on an English screen, nothing copied", () => {
     expect(removedIn(FEED, "en")).toBe(FEED);
     const called = claim("match_called", { teams: [{ name: "Removed player" }] });
