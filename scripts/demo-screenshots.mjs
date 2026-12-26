@@ -217,7 +217,8 @@ if (opts["dry-run"]) {
   for (const [list, how] of studioLists)
     for (const [name, path, { width, height }] of studio(list))
       lines.push(`  ${name}.png  ${at(path)}  (${width}×${height}, ${how})`);
-  console.log(lines.join("\n"));
+  // An exit right after console.log cuts a pipe's output at 64 KB, so wait for the write first.
+  await new Promise((done) => process.stdout.write(`${lines.join("\n")}\n`, done));
   process.exit(0);
 }
 
