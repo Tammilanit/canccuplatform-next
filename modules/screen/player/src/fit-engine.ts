@@ -24,6 +24,7 @@ import { fitWho } from "./who-fit.js";
 import { fitArt } from "./art-fit.js";
 import { turnHot } from "./hot-fit.js";
 import { pageMs } from "./times.js";
+import { moreRows } from "./fold-words.js";
 
 /** A page is held 8 s (the PO's rq2), at the event's pace (times.ts). */
 export const PAGE_MS = 8000;
@@ -178,7 +179,7 @@ function apply(box: HTMLElement, list: HTMLElement, rows: HTMLElement[], plan: C
     const more = box.ownerDocument.createElement("li");
     more.className = `${ROW} ${MORE}`;
     more.dataset.fitPage = String(plan.pages - 1);
-    more.textContent = `+${String(plan.more)} more`;
+    more.textContent = moreRows(plan.more);
     more.toggleAttribute(AWAY, plan.pages > 1);
     list.append(more);
   }

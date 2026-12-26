@@ -6,6 +6,7 @@
  */
 import type { Layout, Region } from "./state.js";
 import { pageMs } from "./times.js";
+import { language, say } from "./words.js";
 
 type Row = Record<string, unknown>;
 
@@ -61,7 +62,9 @@ export function nextOnly(
       : view;
   const next = Object.fromEntries(Object.entries(view).filter(([key]) => !PAGED.has(key)));
   const items = Array.isArray(view.items) ? (view.items as { state?: unknown }[]) : [];
-  return items.some((i) => i.state === "now") ? next : { ...next, heading: "Coming next" };
+  return items.some((i) => i.state === "now")
+    ? next
+    : { ...next, heading: say("agenda.coming_next") };
 }
 
 /**
@@ -74,16 +77,16 @@ function cardMs(view: Record<string, unknown>, nowMs: number): number {
   return starts.filter((ms) => !Number.isNaN(ms)).at(-1) ?? nowMs;
 }
 
-/** The calendar day of `ms` in the zone, and its weekday's name. */
+/** The calendar day of `ms` in the zone, and its weekday's name in the screen's language. */
 function dayOf(ms: number, timeZone?: string): { date: string; name: string } {
-  const format = (options: Intl.DateTimeFormatOptions) => {
+  const format = (options: Intl.DateTimeFormatOptions, locale = "en-GB") => {
     try {
-      return new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(ms);
+      return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(ms);
     } catch {
-      return new Intl.DateTimeFormat("en-GB", options).format(ms);
+      return new Intl.DateTimeFormat(locale, options).format(ms);
     }
   };
-  return { date: format({ dateStyle: "short" }), name: format({ weekday: "long" }) };
+  return { date: format({ dateStyle: "short" }), name: format({ weekday: "long" }, language()) };
 }
 
 /**

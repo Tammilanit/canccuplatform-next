@@ -207,6 +207,19 @@ describe("the platform's words in a template (#1606)", () => {
     expect(text()).toBe("Tunnista|Ei aluetta");
   });
 
+  // A word is no value: a label that is only words keys no motion, and one beside a value keeps
+  // the value's key, so a language change neither rolls nor flashes anything (motion.ts).
+  it("keys a motion by the view's fields only, never by the words", () => {
+    const nodes: TreeNode[] = [
+      { element: "p", attrs: {}, children: [{ field: "say.frame.identify" }] },
+      { element: "b", attrs: {}, children: [{ field: "n" }, { text: " " }, { field: "say.frame.no_zone" }] },
+    ]; // prettier-ignore
+    const box = document.createElement("div");
+    box.append(...renderTree(nodes, { n: 3 }));
+    const keys = [...box.querySelectorAll("[data-motion-key]")].map((el) => el.getAttribute("data-motion-key")); // prettier-ignore
+    expect(keys).toEqual(["n"]);
+  });
+
   it("lets a view's own field named say win, as Mustache's innermost scope does", () => {
     const text = renderTree([{ field: "say" }], { say: "own" })
       .map((n) => n.textContent)

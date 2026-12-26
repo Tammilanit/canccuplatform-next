@@ -7,6 +7,7 @@
  */
 import { measureEpoch } from "./fit.js";
 import { clampNames, overflows } from "./rows-fit.js";
+import { moreOnDay, moreRows } from "./fold-words.js";
 
 const ROW = "lanstage-widget__row";
 const OFF = "lanstage-widget__row--off";
@@ -27,11 +28,11 @@ const nextOf = (rows: readonly HTMLElement[]): HTMLElement | undefined =>
   rows.find((r) => r.classList.contains(`${ROW}--next`) || r.classList.contains(`${ROW}--delayed`));
 
 /**
- * " on Saturday" when every row folded away is on the one day a heading named (run-of-show.ts,
- * `day_heading`; frame r2-10c, "+4 more on Saturday"), else nothing. A row is on the day of the
+ * The one day a heading named when every row folded away is on it (run-of-show.ts,
+ * `day_heading`; frame r2-10c, "+4 more on Saturday"), else null. A row is on the day of the
  * last heading above it; one above every heading, on none.
  */
-function onDay(rows: readonly HTMLElement[], folded: ReadonlySet<HTMLElement>): string {
+function onDay(rows: readonly HTMLElement[], folded: ReadonlySet<HTMLElement>): string | null {
   let day = "";
   const days = new Set<string>();
   for (const row of rows) {
@@ -39,7 +40,7 @@ function onDay(rows: readonly HTMLElement[], folded: ReadonlySet<HTMLElement>): 
     if (folded.has(row)) days.add(day);
   }
   const [only] = days;
-  return days.size === 1 && only ? ` on ${only}` : "";
+  return days.size === 1 && only ? only : null;
 }
 
 /** The widest empty band a box may leave down it (#980; test/stack/clear.mjs, `fillLimit`). */
@@ -153,8 +154,9 @@ export function fitAgendaRows(root: ParentNode): void {
         line.more.className = `${ROW} ${MORE}`;
         list.append(line.more);
       }
-      line.count = `+${String(folded.size)} more`;
-      line.more.textContent = `${line.count}${onDay(rows, folded)}`;
+      line.count = moreRows(folded.size);
+      const day = onDay(rows, folded);
+      line.more.textContent = day === null ? line.count : moreOnDay(line.count, day);
     };
     say();
     for (const row of order) {

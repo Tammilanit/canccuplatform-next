@@ -9,6 +9,7 @@ import { DEFAULT_TEMPLATES } from "../src/templates.js";
 import { hoursPage, nextOnly } from "../src/run-of-show.js";
 import { renderTree } from "../src/tree.js";
 import { turnShown } from "../src/turns.js";
+import { setLanguage } from "../src/words.js";
 import { screenState } from "./fake.js";
 
 const HOURS = { title: "Run of show", items: [], page: "Hours", pages: [] };
@@ -140,6 +141,15 @@ describe("the run of show in a box too small for Hours", () => {
     );
   });
 
+  it("says its heading in the event's language (#1606)", () => {
+    setLanguage("fi");
+    try {
+      expect(nextOnly(box(3, 12), paged("next"), layout).heading).toBe("Tulossa");
+    } finally {
+      setLanguage("en");
+    }
+  });
+
   it("leaves a view with no Hours page as compose sent it", () => {
     const plain = {
       title: "Now and next",
@@ -167,6 +177,17 @@ describe("the run of show across midnight", () => {
     const view = nextOnly(rail(10), { ...NEXT, later }, LAYOUT, now, "UTC");
     const day = view.day as { name: string; day_heading?: string }[];
     expect(day.map((r) => r.day_heading ?? null)).toEqual([null, "Sunday", null]);
+  });
+
+  it("says the heading and the weekday in the event's language (#1606)", () => {
+    setLanguage("fi");
+    try {
+      const view = nextOnly(rail(10), { ...NEXT, later }, LAYOUT, now, "UTC");
+      const day = view.day as { day_heading?: string }[];
+      expect(day.map((r) => r.day_heading ?? null)).toEqual([null, "sunnuntai", null]);
+    } finally {
+      setLanguage("en");
+    }
   });
 
   // The review of #1088: the day started from today's date, so a card already past midnight left

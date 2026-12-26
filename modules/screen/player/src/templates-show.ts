@@ -5,7 +5,7 @@
  * the server's clock (tourney-motion.ts), as the finalist intro does; show.css lays them out.
  */
 import type { TreeNode } from "./tree.js";
-import { el, f, img, not, sec, t } from "./tree-build.js";
+import { el, f, img, not, sec, t, w } from "./tree-build.js";
 
 const avatar = (field = "initial") =>
   el("span", "show-avatar", [f(field)], { "aria-hidden": [t("true")] });
@@ -26,7 +26,11 @@ const SPOT: TreeNode[] = [
     el("div", "show-spot-lines", [
       el("p", "tourney-name", [f("name")]),
       el("ul", "tourney-badges", [sec("badges", el("li", null, [f("text")]))]),
-      el("p", "tourney-points", [el("strong", null, [f("points")]), t(" season points")]),
+      el("p", "tourney-points", [
+        el("strong", null, [f("points")]),
+        t(" "),
+        w("tourney.season_points"),
+      ]),
     ]),
   ]),
 ];

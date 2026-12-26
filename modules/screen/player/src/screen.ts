@@ -46,7 +46,7 @@ import { turnFoodViews } from "./food-views.js";
 import { setTimes } from "./times.js";
 import { fxFrame, syncEffects } from "./fx.js";
 import { language, speak } from "./words.js";
-import { keptBy, layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
+import { KEPT_LAYER, keptBy, layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
 
 export interface ScreenHost {
   /** This device's clock corrected to the server's. */
@@ -395,8 +395,5 @@ export class Screen {
     return el;
   }
 }
-
-/** The layer of the regions a takeover keeps drawn above it (contracts/screen.md). */
-const KEPT_LAYER = 12;
 
 /** What a takeover leaves drawn: the ticker (#780), the header (#948), neither (""). */

@@ -10,6 +10,7 @@ import { shownAt } from "./rotation.js";
 import type { Region, ScreenState } from "./state.js";
 import { liveView } from "./widget.js";
 import { times } from "./times.js";
+import { say } from "./words.js";
 
 export interface LowerThird {
   kind: "food_open" | "food_placed" | "next";
@@ -56,9 +57,9 @@ function food(state: ScreenState): LowerThird | null {
   const join = isObject(view.join) ? str(view.join.image_url) : null;
   const base = { text: str(first.pizzeria_name) ?? "", countdown_at: str(view.countdown_at) };
   if (first.state === "open")
-    return { kind: "food_open", title: "Pizza order open", ...base, qr_image_url: join };
+    return { kind: "food_open", title: say("food.lower_open"), ...base, qr_image_url: join };
   if (first.state === "placed")
-    return { kind: "food_placed", title: "Pizza on the way", ...base, qr_image_url: null };
+    return { kind: "food_placed", title: say("food.lower_placed"), ...base, qr_image_url: null };
   return null;
 }
 
@@ -81,7 +82,7 @@ function next(state: ScreenState, nowMs: number): LowerThird | null {
     return null;
   return {
     kind: "next",
-    title: `Next: ${str(row.name) ?? ""}`,
+    title: say("lower.next", { name: str(row.name) ?? "" }),
     text: str(row.starts_text) ?? "",
     countdown_at: str(row.starts_at),
     qr_image_url: null,

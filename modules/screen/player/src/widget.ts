@@ -17,6 +17,8 @@ import { templateFor } from "./templates.js";
 import { renderTree } from "./tree.js";
 import { setGlide } from "./glide.js";
 import { drawFootage } from "./tourney-footage.js";
+import { clockText, dateText } from "./frames.js";
+import { say } from "./words.js";
 
 export type View = Record<string, unknown>;
 
@@ -185,14 +187,6 @@ export function identity(type: string, view: View): string {
   return "";
 }
 
-function format(ms: number, timeZone: string, options: Intl.DateTimeFormatOptions): string {
-  try {
-    return new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(ms);
-  } catch {
-    return new Intl.DateTimeFormat("en-GB", options).format(ms);
-  }
-}
-
 /**
  * The view as it stands at `nowMs`: the clock's fields as the server builds them
  * (src/compose/widgets.ts), and the playlist's item, which moves on to `next_item` by itself. The
@@ -204,9 +198,13 @@ export function liveView(type: string, view: View, nowMs: number, timeZone: stri
   if (type === "hot_game") {
     const since = typeof view.since === "string" ? Date.parse(view.since) : NaN;
     if (Number.isNaN(since)) return view;
-    const at = format(since, timeZone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    const at = clockText(since, timeZone);
     // Who plays, where the view names them: five avatars, the first nicks and "+N" (r6-01).
-    return { ...withWho(view, HOT_AVATARS), since_text: at, since_line: `Surging since ${at}` };
+    return {
+      ...withWho(view, HOT_AVATARS),
+      since_text: at,
+      since_line: say("hot.since", { time: at }),
+    };
   }
   if (type === "now_playing") return withPlayers(view);
   if (type === "playlist") {
@@ -225,20 +223,20 @@ export function liveView(type: string, view: View, nowMs: number, timeZone: stri
   return type === "clock" ? clockFields(view, nowMs, timeZone) : view;
 }
 
-/** "6 min ago" from the view's `at`, whole minutes; "just now" in the first. */
+/** "6 min ago" from the view's `at`, in whole minutes, in the screen's language; "just now" first. */
 function withAgo(view: View, nowMs: number): View {
   const at = typeof view.at === "string" ? Date.parse(view.at) : NaN;
   if (!Number.isFinite(at)) return view;
   const min = Math.max(0, Math.floor((nowMs - at) / 60_000));
-  return { ...view, ago_text: min === 0 ? "just now" : `${String(min)} min ago` };
+  return { ...view, ago_text: min === 0 ? say("food.ago_now") : say("food.ago", { n: min }) };
 }
 
 const clockFields = (view: View, nowMs: number, timeZone: string): View => ({
   ...view,
   // To the minute, as the text shows it: else the clock redraws every second for nothing.
   iso: new Date(Math.floor(nowMs / 60_000) * 60_000).toISOString(),
-  time: format(nowMs, timeZone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
-  date: format(nowMs, timeZone, { weekday: "short", day: "numeric", month: "short" }),
+  time: clockText(nowMs, timeZone),
+  date: dateText(nowMs, timeZone),
 });
 
 /** Widgets the device keeps current itself, also offline: they never dim (mockup 16). */
@@ -349,13 +347,13 @@ export function fillCountdowns(root: ParentNode, nowMs: number): void {
     // Once it has started the chip goes, also offline, rather than say "in 1 min" until a new state.
     if (el.classList.contains("lanstage-widget__chip-time")) {
       setHidden(el.closest<HTMLElement>(".lanstage-widget__chip"), left <= 0);
-      setText(el, left <= 0 ? "" : chipText(left));
+      setText(el, left <= 0 ? "" : say("countdown.chip_left", { left: chipText(left) }));
       continue;
     }
     // The run of show's next item says how long until it starts, in words, and stays silent once
     // it has (the server's next push moves on to the following item).
     if (el.classList.contains("lanstage-widget__in")) {
-      setText(el, left <= 0 ? "" : `in ${chipText(left)}`);
+      setText(el, left <= 0 ? "" : say("agenda.in", { left: chipText(left) }));
       continue;
     }
     // The window's "Starts 23:00 · in 04:47" keeps its time and drops the countdown once it passes.
