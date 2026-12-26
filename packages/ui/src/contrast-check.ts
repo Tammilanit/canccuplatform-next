@@ -2,12 +2,12 @@
 /**
  * The organiser pages' contrast check (#1600), run in the browser on a rendered page: every text
  * against what it sits on, at `text`:1 (WCAG 2.2: 4.5, or 7 in high contrast; large text a step
- * lower, 3 or 4.5), and every control's edge, its border or else its own fill, at 3:1 against the
- * ground around it. packages/ui's browser test runs it on the shell's parts in each look, and the
- * demo stack's shots of organiser pages in each look evaluate it in the page. It closes over
- * nothing, since Playwright sends a function's text alone. A text over a picture or a gradient
- * has no one ground to measure and is left out, as is a disabled control (WCAG exempts it) and a
- * progress or meter's fallback text.
+ * lower, 3 or 4.5), and every control's edge, its border or else its own fill (a slider's accent
+ * colour), at 3:1 against the ground around it. packages/ui's browser test runs it on the shell's
+ * parts in each look, and the demo stack's shots of organiser pages in each look evaluate it in
+ * the page. It closes over nothing, since Playwright sends a function's text alone. A text over a
+ * picture or a gradient has no one ground to measure and is left out, as is a disabled control
+ * (WCAG exempts it) and a progress or meter's fallback text.
  */
 export function contrastProblems(text: number, doc: Document = document): string[] {
   const canvas = doc.createElement("canvas");
@@ -95,6 +95,16 @@ export function contrastProblems(text: number, doc: Document = document): string
     const around = ground(e.parentElement);
     if (around === null) continue;
     const s = view.getComputedStyle(e);
+    // A slider's box is not what shows: the browser draws its thumb and filled track in the
+    // accent colour, which then is its edge.
+    if (e.matches("input[type=range]")) {
+      if (s.accentColor === "auto") problems.push(`${name(e)}: no accent colour to see it by`);
+      else {
+        const seen = ratio(over(rgba(s.accentColor), around), around);
+        if (seen < 2.995) problems.push(`${name(e)}: accent ${seen.toFixed(2)}:1, under 3:1`);
+      }
+      continue;
+    }
     const fill = over(rgba(s.backgroundColor), around);
     if (ratio(fill, around) >= 3) continue;
     const width = parseFloat(s.borderTopWidth);

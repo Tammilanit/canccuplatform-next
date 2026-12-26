@@ -175,4 +175,20 @@ describe.skipIf(browser === undefined)("the shell's parts in each look", () => {
       await page.close();
     }
   });
+
+  it("the check judges a slider by its accent colour, the thumb's and the filled track's", async () => {
+    if (browser === undefined) return;
+    const page = await browser.newPage();
+    try {
+      await page.setContent(
+        `<body style="background:#fff"><input class="reads" type="range" style="accent-color:#1d4ed8"><input class="faint" type="range" style="accent-color:#ddd"><input class="unset" type="range"></body>`,
+      );
+      const found = await page.evaluate(contrastProblems, 4.5);
+      expect(found).toHaveLength(2);
+      expect(found[0]).toMatch(/^input\.faint.*accent 1\.\d\d:1, under 3:1/);
+      expect(found[1]).toMatch(/^input\.unset.*no accent colour/);
+    } finally {
+      await page.close();
+    }
+  });
 });
