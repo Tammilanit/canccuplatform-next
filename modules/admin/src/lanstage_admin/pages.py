@@ -37,7 +37,9 @@ UI_CSS = Path(
 )
 # The organiser pages' undo bar and question (#1603), found as ui.css is; admin serves it to all.
 UI_UNDO_JS = Path(
-    os.environ.get("LANSTAGE_UI_UNDO_JS", Path(__file__).resolve().parents[4] / "packages/ui/undo.js")
+    os.environ.get(
+        "LANSTAGE_UI_UNDO_JS", Path(__file__).resolve().parents[4] / "packages/ui/undo.js"
+    )
 )
 # Parts of the platform by name, not id (UX audit A2); Health keeps the id in its log column.
 PART_NAMES = {
