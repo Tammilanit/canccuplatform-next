@@ -2,6 +2,7 @@
 // pizza.mjs, and Now's seed, scripts/demo-screenshots-now-seed.mjs): calls as the CI session,
 // ordering on, and opening an order.
 import { randomBytes } from "node:crypto";
+import { writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import {
   DEMO_HOST,
@@ -10,8 +11,6 @@ import {
   expect,
 } from "../modules/screen/test/stack/client.mjs";
 
-// The platform's hostname and its superadmin (deploy/compose.ci.yml), who may read a part's log.
-const SUPERADMIN = { host: "superadmin.localhost", cookie: "lanstage_session=demo-superadmin" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -67,37 +66,32 @@ export function api(method, path, body, cookie = SESSION, host = DEMO_HOST) {
 export const startOffered = (page) =>
   page.status === 200 && typeof page.body === "string" && page.body.includes('href="/pizza/start"');
 
-/** Pizza's last log lines, through admin's platform API (contracts/admin.md, ops's logs). */
-async function pizzaLog() {
-  const r = await api("GET", "/api/admin/platform/parts/pizza/logs", undefined, SUPERADMIN.cookie, SUPERADMIN.host); // prettier-ignore
-  if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
-  return r.body.lines;
+/**
+ * Tells scripts/demo-screenshots that Pizza never took ordering on: it then prints Pizza's log
+ * (docker compose logs) after the pass. The wrapper, not this script, reads it, because the main
+ * pass runs before any superadmin session exists on a fresh stack (#1647). Without the wrapper's
+ * file (a script run by hand) nothing is flagged.
+ */
+export async function flagLate(file = process.env.LANSTAGE_PIZZA_LATE) {
+  if (file) await writeFile(file, "pizza\n");
 }
 
 /**
  * Waits until Pizza holds ordering on. Pizza learns it from admin's settings.changed event: an
  * order opened before then is refused, and the Now shots failed whole when it came late (#1642).
- * When it does not come, Pizza's log goes into the run's output to say why.
  */
 export async function waitForOrdering({
   seconds = 30,
   holds = async () => startOffered(await api("GET", "/pizza/")),
-  lines = pizzaLog,
   pause = sleep,
-  print = console.log,
+  flag = flagLate,
 } = {}) {
   for (let i = 0; i < seconds; i++) {
     if (await holds()) return;
     await pause(1000);
   }
-  try {
-    const log = await lines();
-    print("Pizza's last log lines:");
-    for (const { at, text } of log) print(`  ${at} ${text}`);
-  } catch (err) {
-    print(`Pizza's log could not be read: ${err.message}`);
-  }
-  throw new Error(`Pizza did not take ordering on within ${seconds} s (its log is above)`);
+  await flag();
+  throw new Error(`Pizza did not take ordering on within ${seconds} s (its log follows the pass)`);
 }
 
 /** Ordering on in admin (the demo profile has it off, events/demo/profile.yaml), and in Pizza. */
