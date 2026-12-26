@@ -8,7 +8,7 @@ import type { TourneyFeed } from "./tourney.js";
 import type { ZoneFacts } from "./widgets.js";
 import { qrImage, textOf } from "./widgets.js";
 import { WINDOW, windowHead, windowOwn } from "./tourney-window.js";
-import { placeIn } from "./tourney-words.js";
+import { matchName, placeIn } from "./tourney-words.js";
 import { revealOwn } from "./tourney-reveal.js";
 import { words } from "./words.js";
 import type { Say, ScreenKey } from "./words.js";
@@ -44,7 +44,8 @@ export function rounds(matches: Data[], say: Say = words()): Data[] {
     const won = (t: Data) => (winner == null ? "open" : t.name === winner ? "won" : "lost");
     const teams = list(m.teams).map((t) => ({ ...t, won: won(t) }));
     const n = typeof m.round === "number" ? m.round : 1;
-    by.set(n, [...(by.get(n) ?? []), { ...m, teams }]);
+    // The match by its round and number in the screen's language (#1606), else the run's label.
+    by.set(n, [...(by.get(n) ?? []), { ...m, label: matchName(m, say), teams }]);
   }
   return [...by].map(([number, ms]) => ({
     number,

@@ -7,7 +7,7 @@
  * cannot compare, count or format, so every word, column and mark comes ready here.
  */
 import type { ZoneFacts } from "./widgets.js";
-import { placeIn, whenText } from "./tourney-words.js";
+import { onwardName, placeIn, spotOf, whenText } from "./tourney-words.js";
 import { words } from "./words.js";
 import type { Say, ScreenKey } from "./words.js";
 
@@ -47,6 +47,12 @@ export function bleedUntil(fields: Data, since: unknown): number | null {
 const kicker = (session: Data, ...what: (string | null)[]) =>
   [str(session.name) ?? "", ...what].filter((w) => w !== null).join(" · ");
 
+/** The match's round and number in the screen's language from the read's parts, else its English. */
+function matchOf(fields: Data, say: Say): { round: string | null; match: string | null } {
+  const at = spotOf(fields, say);
+  return at.round === null ? { round: str(fields.round_name), match: str(fields.match_name) } : at;
+}
+
 const lineOf = (lead: string | null, strong: string, to: string | null, tail: string | null) =>
   strong === "" && to === null && tail === null ? null : { lead, strong, to, tail };
 
@@ -61,19 +67,24 @@ function winner(fields: Data, session: Data, say: Say): Data | null {
   const members = list(top.members);
   const others = results.slice(1);
   const score = (fields.score ?? null) as Data | null;
-  const where = str(fields.advances_to);
-  const drops = str(fields.drops_to);
+  // Where it goes and who drops in the screen's language from the read's parts (#1606), else
+  // the read's English.
+  const where = onwardName(fields.advances_side, fields.advances_place, say) ?? str(fields.advances_to); // prettier-ignore
+  const lower = fields.drops_to_lower === true;
+  const drops = lower ? null : str(fields.drops_to);
   const team = members.length > 0 || (num(session.team_size) ?? 1) > 1;
   // A solo two-sided match that sends its winner on (a 1v1 bracket's) reads like a team's: where
   // it goes and who drops; its name is the slam's, so the line's bold part stays empty.
-  const onward = !team && results.length === 2 && (where !== null || drops !== null);
+  const onward = !team && results.length === 2 && (where !== null || drops !== null || lower);
   const named = others
     .slice(0, 2)
     .map((r) => `${placeIn(num(r.rank) ?? 0, say.lang)} ${String(r.name)}`);
   const rest = others.length - named.length;
+  const at = matchOf(fields, say);
+  const dropped = others[0] === undefined ? null : lower ? say("tourney.reveal.drops_lower", { name: String(others[0].name) }) : drops === null ? null : say("tourney.reveal.drops", { name: String(others[0].name), where: drops }); // prettier-ignore
   return {
     // A bracket's match by its round and number (08t1), else the session's result (08s1).
-    kicker: str(fields.match_name) ?? str(fields.round_name) ? kicker(session, str(fields.round_name), str(fields.match_name)) : kicker(session, say("tourney.reveal.result")), // prettier-ignore
+    kicker: at.match ?? at.round ? kicker(session, at.round, at.match) : kicker(session, say("tourney.reveal.result")), // prettier-ignore
     name: top.name,
     initial: initial(top.name),
     team: team ? true : null,
@@ -86,7 +97,7 @@ function winner(fields: Data, session: Data, say: Say): Data | null {
     // In parts the look colours: "Nova · Juno" "→ upper semi-final" "· Team Charlie drops to
     // the lower bracket" (08t1), or "then" "2nd Pike · 3rd Kestrel" "· and 5 who took part" (08s1).
     line: team || onward
-      ? lineOf(null, members.map((m) => String(m.name)).join(" · "), where === null ? null : `→ ${where}`, drops === null || others[0] === undefined ? null : say("tourney.reveal.drops", { name: String(others[0].name), where: drops })) // prettier-ignore
+      ? lineOf(null, members.map((m) => String(m.name)).join(" · "), where === null ? null : `→ ${where}`, dropped) // prettier-ignore
       : named.length === 0 ? null : lineOf(say("tourney.reveal.then"), named.join(" · "), null, rest > 0 ? say("tourney.reveal.rest", { n: rest }) : null), // prettier-ignore
   };
 }
@@ -119,6 +130,13 @@ function podium(fields: Data, say: Say): Data | null {
   };
 }
 
+/** An award's stat in the screen's language from the read's kind and value (#1606), "24 tappoa". */
+function statText(a: Data, say: Say): string | null {
+  const n = num(a.stat_value);
+  if (n === null) return null;
+  return a.stat_kind === "kills" ? say("tourney.reveal.award_stat.kills", { n }) : a.stat_kind === "score" ? say("tourney.reveal.award_stat.score", { n }) : null; // prettier-ignore
+}
+
 /** An award as the frames draw it: its name, icon, who, the points and the reason's one line. */
 function award(a: Data, say: Say): Data {
   const points = num(a.points) ?? 0;
@@ -131,14 +149,15 @@ function award(a: Data, say: Say): Data {
     name: a.name,
     initial: initial(a.name),
     points_text: say("tourney.reveal.points", { n: points }),
-    reason: str(a.reason) ?? str(a.stat),
+    reason: str(a.reason) ?? statText(a, say) ?? str(a.stat),
   };
 }
 
 /** The awards: one big (r2-08a), or up to three cards a frame (r2-08b). */
 function awardFrames(fields: Data, session: Data, say: Say): Data[] {
   const all = list(fields.awards).map((a) => award(a, say));
-  const match = str(fields.match_name) ?? str(fields.round_name);
+  const at = matchOf(fields, say);
+  const match = at.match ?? at.round;
   if (all.length === 1) return [{ kicker: kicker(session, match, say("tourney.reveal.award")), one: all[0], cards: null }]; // prettier-ignore
   const frames: Data[] = [];
   for (let i = 0; i < all.length; i += CARDS)
@@ -286,10 +305,11 @@ function movesAcross(rows: Data[], size: number, say: Say): { row: Data; text: s
  * match 1 · Juno's MVP point", 08t3), else when the final is (r3-08s4).
  */
 function subOf(fields: Data, session: Data, board: Data, say: Say): string {
-  const match = str(fields.match_name) ?? str(fields.round_name);
+  const at = matchOf(fields, say);
+  const match = at.match ?? at.round;
   const given = list(fields.awards);
   const one = match !== null && given.length === 1 ? given[0] : undefined;
-  // English says "after match 1"; Finnish names the match as the crew wrote it.
+  // English says "after match 1"; Finnish keeps the name's capital: "tilanne: Ottelu 1".
   const named = match === null ? null : say.lang === "en" ? match.toLowerCase() : match;
   const after = say("tourney.reveal.after", { what: named ?? str(session.name) ?? say("tourney.reveal.the_session") }); // prettier-ignore
   const tail = one !== undefined ? say(num(one.points) === 1 ? "tourney.reveal.award_point" : "tourney.reveal.award_points", { name: String(one.name), award: String(one.award) }) : str(board.final_text); // prettier-ignore
@@ -324,7 +344,7 @@ function recapView(fields: Data, session: Data, say: Say): Data | null {
     awards: list(fields.awards)
       .slice(0, 2)
       .map((a) => award(a, say)),
-    stat: stat === null ? null : { label: stat.label, name: stat.name, value: stat.value },
+    stat: stat === null ? null : { label: stat.kind === "kills" || stat.kind === "score" ? say(`tourney.reveal.stat.${stat.kind}`) : stat.label, name: stat.name, value: stat.value }, // prettier-ignore
     clip:
       clip === null
         ? null

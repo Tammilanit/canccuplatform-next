@@ -68,7 +68,6 @@ export const FINNISH = new Map([
   ["Grand final on stage tonight", "Suurfinaali lavalla tänä iltana"],
   ["Lobby", "Aula"],
   ["Lobby 2", "Aula 2"],
-  ["Match 3", "Ottelu 3"],
   ["Collect at the café", "Noutopiste: Kahvila"],
 ]);
 

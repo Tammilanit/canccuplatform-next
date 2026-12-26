@@ -16,6 +16,7 @@ import type { ZoneFacts } from "./widgets.js";
 import { textOf } from "./widgets.js";
 import { showFields } from "./show.js";
 import { cardOf, phaseView, rounds } from "./tourney-phase.js";
+import { matchName } from "./tourney-words.js";
 import { WINDOW } from "./tourney-window.js";
 import { bleedUntil } from "./tourney-reveal.js";
 import { arcStage, DEFAULT_HOLDS, drainView } from "./arc.js";
@@ -308,7 +309,10 @@ export function tourneyFields(
   switch (type) {
     case "bracket": {
       const b = partOf(facts, props, "bracket");
-      return b === null ? null : { ...b, columns: rounds(list(b.matches), words(facts.lang)) };
+      if (b === null) return null;
+      const say = words(facts.lang);
+      // Each match by its round and number in the screen's language (#1606), else the run's label.
+      return { ...b, matches: list(b.matches).map((m) => ({ ...m, label: matchName(m, say) })), columns: rounds(list(b.matches), say) }; // prettier-ignore
     }
     case "leaderboard":
       return standingsView(partOf(facts, props, "leaderboard"), facts);

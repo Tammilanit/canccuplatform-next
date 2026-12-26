@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { ZoneFacts } from "../src/compose/widgets.js";
 import { tourneyClaim } from "../src/compose/tourney.js";
 import { place } from "../src/compose/tourney-window.js";
-import { placeIn } from "../src/compose/tourney-words.js";
+import { matchName, placeIn, stageName } from "../src/compose/tourney-words.js";
 import { boardView, revealOwn } from "../src/compose/tourney-reveal.js";
 import { progressView } from "../src/compose/tourney-boxes.js";
 import { words } from "../src/compose/words.js";
@@ -263,5 +263,105 @@ describe("the reveal in Finnish", () => {
     const recap = own.pages[0].recap;
     expect(recap).toMatchObject({ over_text: "Demo Game Cup · kisa 3/6", clip: { by: "Paras video · ilman ääntä · lähetti Juno" } }); // prettier-ignore
     expect(own.pages[1].board.cup).toBe("Demo Game Cup");
+  });
+});
+
+// A bracket's rounds, matches and onward spots come as parts beside the tournament's English
+// names (contracts/tournament.md): the screen words them in its language, one word per thing as
+// the tournament's own pages and docs/i18n/glossary.md have them.
+describe("a bracket's spots in Finnish", () => {
+  const BRACKET_SESSION = { ...SESSION, template: "double_elimination" };
+  const PARTS = { round_side: "upper", round_place: "semi-final", match_number: 2 };
+  const ENGLISH = { label: "Round 2 · 2", round_name: "Upper semi-final", match_name: "Match 2" };
+  const since = NOW.toISOString();
+  const REVEAL = {
+    sequence: [{ frame: "winner", seconds: 6 }, { frame: "awards", seconds: 6 }, { frame: "standings", seconds: 10 }], // prettier-ignore
+    results: [{ rank: 1, name: "Nova", points: null, points_placing: null, members: [] }, { rank: 2, name: "Pike", points: null, points_placing: null, members: [] }], // prettier-ignore
+    awards: [{ name: "Nova", award: "MVP", points: 1, icon: "star", reason: null, stat: "24 kills", stat_kind: "kills", stat_value: 24 }], // prettier-ignore
+    score: { winner: 2, other: 1 },
+    ...ENGLISH,
+    advances_to: "upper final",
+    drops_to: "the lower bracket",
+    ...PARTS,
+    advances_side: "upper",
+    advances_place: "final",
+    drops_to_lower: true,
+    standings: { final_size: 2, final_at: null, tie: null, more: 0, rows: [{ rank: 1, name: "Nova", points: 3, before: 1, gained: 0, awards: [] }] }, // prettier-ignore
+    recap: null,
+  };
+  const frames = (fields: Record<string, unknown>, lang: "fi" | "en" = "fi") => {
+    const all = revealOwn(fields, BRACKET_SESSION, since, facts({ lang })).frames as any[];
+    return (kind: string) => all.find((f) => f.kind === kind)?.[kind];
+  };
+
+  it("says a 1v1 bracket match's round, number, where its winner goes and who drops", () => {
+    const fi = frames(REVEAL);
+    expect(fi("winner").kicker).toBe("Demo Game Warm-up · Yläkaavion välierä · Ottelu 2");
+    expect(fi("winner").line).toEqual({ lead: null, strong: "", to: "→ yläkaavion finaali", tail: "· Pike putoaa alakaavioon" }); // prettier-ignore
+    expect(fi("awards")).toMatchObject({ kicker: "Demo Game Warm-up · Ottelu 2 · palkinto", one: { reason: "24 tappoa" } }); // prettier-ignore
+    expect(fi("standings").sub).toBe("tilanne: Ottelu 2 · Nova: MVP-piste");
+    const en = frames(REVEAL, "en");
+    expect(en("winner").kicker).toBe("Demo Game Warm-up · Upper semi-final · Match 2");
+    expect(en("winner").line).toEqual({ lead: null, strong: "", to: "→ upper final", tail: "· Pike drops to the lower bracket" }); // prettier-ignore
+    expect(en("awards").one.reason).toBe("24 kills");
+    expect(en("standings").sub).toBe("after match 2 · Nova's MVP point");
+  });
+
+  it("says the final as the final, the lone round's match by its round, and the third place", () => {
+    const toFinal = { ...REVEAL, round_place: "final", match_number: null, advances_side: "final", advances_place: "final", drops_to_lower: true }; // prettier-ignore
+    expect(frames(toFinal)("winner")).toMatchObject({ kicker: "Demo Game Warm-up · Yläkaavion finaali", line: { to: "→ finaali" } }); // prettier-ignore
+    expect(frames(toFinal, "en")("winner").line.to).toBe("→ the final");
+    const single = { ...REVEAL, round_side: "single", round_place: 1, match_number: 3, advances_side: "single", advances_place: "semi-final", drops_to_lower: false, drops_to: null }; // prettier-ignore
+    expect(frames(single)("winner")).toMatchObject({ kicker: "Demo Game Warm-up · Kierros 1 · Ottelu 3", line: { to: "→ välierä", tail: null } }); // prettier-ignore
+    expect(frames(single, "en")("winner").line.to).toBe("→ the semi-final");
+    const third = { ...REVEAL, round_side: "third", round_place: "final", match_number: null, advances_side: null, advances_place: null, drops_to_lower: false, advances_to: null, drops_to: null }; // prettier-ignore
+    expect(frames(third)("winner").kicker).toBe("Demo Game Warm-up · Pronssiottelu");
+    expect(frames(third)("standings").sub).toBe("tilanne: Pronssiottelu · Nova: MVP-piste");
+  });
+
+  it("names every spot the tournament sends, as the tournament's English names them", () => {
+    const spots: [string, unknown, string, string][] = [
+      ["single", 2, "Kierros 2", "Round 2"],
+      ["single", "semi-final", "Välierä", "Semi-final"],
+      ["single", "final", "Finaali", "Final"],
+      ["upper", 1, "Yläkaavion kierros 1", "Upper round 1"],
+      ["upper", "semi-final", "Yläkaavion välierä", "Upper semi-final"],
+      ["upper", "final", "Yläkaavion finaali", "Upper final"],
+      ["lower", 3, "Alakaavion kierros 3", "Lower round 3"],
+      ["lower", "final", "Alakaavion finaali", "Lower final"],
+      ["third", "final", "Pronssiottelu", "Third place"],
+      ["final", "final", "Suurfinaali", "Grand final"],
+      ["final", "second", "Uusintafinaali", "Second final"],
+    ];
+    for (const [side, place, fi, en] of spots) {
+      expect([stageName(side, place, words("fi")), stageName(side, place, words("en"))]).toEqual([fi, en]); // prettier-ignore
+    }
+    expect(stageName(null, null, words("fi"))).toBeNull();
+    expect(matchName({ label: "Round 2 · 2", ...PARTS }, words("fi"))).toBe("Yläkaavion välierä · Ottelu 2"); // prettier-ignore
+    expect(matchName({ label: "Grand final", round_side: "final", round_place: "final", match_number: null }, words("fi"))).toBe("Suurfinaali"); // prettier-ignore
+    // A read without the parts (an older tournament, or a match its format lacks) keeps its label.
+    expect(matchName({ label: "Round 2 · 2" }, words("fi"))).toBe("Round 2 · 2");
+  });
+
+  it("names the matches in the live bracket, the scoring list, a called match and Next up", () => {
+    const match = { ...ENGLISH, ...PARTS, round: 2, state: "scored", live: false, winner: "Nova", teams: [{ name: "Nova" }, { name: "Pike" }], sides: [{ name: "Nova" }, { name: "Pike" }] }; // prettier-ignore
+    const live = content("live", { mode: "bracket", round: 2, rounds: 3, matches: [match], final: null, next_up: [], points: POINTS }, BRACKET_SESSION).live; // prettier-ignore
+    expect(live.columns[0].matches[0].label).toBe("Yläkaavion välierä · Ottelu 2");
+    const scoring = content("scoring", { match: null, matches: [match], standings: null }, BRACKET_SESSION); // prettier-ignore
+    expect(scoring.scoring.states[0].label).toBe("Yläkaavion välierä · Ottelu 2");
+    const called = content("live", { mode: "bracket", round: 2, rounds: 3, matches: [], called: [{ ...match, teams: [{ name: "Nova", room: null, members: [] }] }], next_up: [], points: POINTS }, BRACKET_SESSION); // prettier-ignore
+    expect(called.live.breaking.frames[0].matches[0].label).toBe("Yläkaavion välierä · Ottelu 2");
+    const row = { at: "2026-12-11T21:30:00Z", approx: true, title: "Round 2 · 2", line: "Nova vs Pike", where: "Demo Game Warm-up", note: "this session", kind: "match", ...PARTS }; // prettier-ignore
+    const next = content("live", { mode: "match", now_playing: null, race: null, next_up: [row], points: POINTS }, BRACKET_SESSION); // prettier-ignore
+    const rows = next.live.cycle.find((p: any) => p.next !== undefined).next.rows;
+    expect(rows[0]).toMatchObject({ title: "Yläkaavion välierä · Ottelu 2", note: "tämä kisa" });
+  });
+
+  it("says the recap's best stat in the screen's language", () => {
+    const recap = { ...REVEAL, sequence: [], results: [...REVEAL.results, { rank: 3, name: "Juno", points: 1, points_placing: 1, members: [] }], recap: { stat: { label: "Most kills", kind: "kills", name: "Nova", value: 24 }, clip: null } }; // prettier-ignore
+    const own = revealOwn(recap, BRACKET_SESSION, since, facts()) as any;
+    expect(own.pages[0].recap.stat).toEqual({ label: "Eniten tappoja", name: "Nova", value: 24 });
+    const en = revealOwn(recap, BRACKET_SESSION, since, facts({ lang: "en" })) as any;
+    expect(en.pages[0].recap.stat.label).toBe("Most kills");
   });
 });

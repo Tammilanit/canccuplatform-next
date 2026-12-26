@@ -47,6 +47,11 @@ describe("a handed state said in Finnish", () => {
     expect(sayFinnish({ name: "Lobby", body: "Order 7 · Collect at the café" })).toEqual({ name: "Aula", body: "Tilaus 7 · Noutopiste: Kahvila" }); // prettier-ignore
   });
 
+  // A bracket match's name is Screen's own (tourney-words.ts, matchName), not the demo event's.
+  it("says a bracket match's round and number from Screen's catalog", () => {
+    expect(["Round 2 · Match 3", "Upper semi-final", "Grand final"].map(sayFinnish)).toEqual(["Kierros 2 · Ottelu 3", "Yläkaavion välierä", "Suurfinaali"]); // prettier-ignore
+  });
+
   it("leaves the layout as it is: its aspect is no time", () => {
     const state = { layout: { aspect: "9:16", name: "Order 7" }, time_text: "20:30" };
     expect(sayFinnish(state)).toEqual({ layout: { aspect: "9:16", name: "Order 7" }, time_text: "20.30" }); // prettier-ignore

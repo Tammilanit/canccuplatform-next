@@ -7,7 +7,14 @@
  */
 import type { ZoneFacts } from "./widgets.js";
 import { textOf } from "./widgets.js";
-import { formatOf, placeIn, pointsText, standingText, whenText } from "./tourney-words.js";
+import {
+  formatOf,
+  matchName,
+  placeIn,
+  pointsText,
+  standingText,
+  whenText,
+} from "./tourney-words.js";
 import { words } from "./words.js";
 import type { Say } from "./words.js";
 
@@ -164,7 +171,7 @@ function called(matches: Data[], session: Data, starts: string | null, facts: Zo
   const game = str((session.game as Data | undefined)?.name) ?? say("tourney.steps.the_game");
   const join = str(session.how_to_join);
   const ahead = starts !== null && Date.parse(starts) > facts.now.getTime();
-  const all = matches.map((m) => ({ ...m, teams: coloured(list(m.teams), say) }));
+  const all = matches.map((m) => ({ ...m, label: matchName(m, say), teams: coloured(list(m.teams), say) })); // prettier-ignore
   const frames: Data[] = [];
   for (let i = 0; i < all.length; i += PER_FRAME) frames.push({ matches: all.slice(i, i + PER_FRAME) }); // prettier-ignore
   return {
@@ -278,7 +285,7 @@ function topWith(fields: Data, players: Data[], say: Say): string | null {
  * match's line is its sides' names, and a row without a kind keeps the read's English.
  */
 function nextWords(r: Data, say: Say): Data {
-  if (r.kind === "match") return { note: say("tourney.next.note.match") };
+  if (r.kind === "match") return { note: say("tourney.next.note.match"), title: matchName({ ...r, label: r.title }, say) }; // prettier-ignore
   if (r.kind === "session") {
     const [n, places] = [num(r.signed) ?? 0, num(r.places)];
     return { note: say("tourney.next.note.session"), line: places === null ? say("tourney.next.signed", { n }) : say("tourney.next.signed_of", { n, places }) }; // prettier-ignore
@@ -334,7 +341,7 @@ function live(fields: Data, own: Data, facts: ZoneFacts, session: Data): Data {
 function scoring(fields: Data, say: Say): Data {
   return {
     states: list(fields.matches).map((m) => ({
-      label: m.label,
+      label: matchName(m, say),
       text: list(m.sides)
         .map((s) => String(s.name))
         .join(" vs "),

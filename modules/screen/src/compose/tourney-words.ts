@@ -70,3 +70,40 @@ export function standingText(
   if (rank === null || points === null) return typeof p.standing === "string" ? p.standing : null;
   return say(key, { place: placeIn(rank, say.lang), n: points });
 }
+
+/**
+ * A bracket spot's name in the screen's language from the read's parts (#1606): its bracket
+ * (`single`, `upper`, `lower`, `third`, `final`) and its place in it ("final", "semi-final", a
+ * round number, or the final's "second"); null without them, so the read's English stands.
+ */
+export function stageName(side: unknown, place: unknown, say: Say): string | null {
+  if (side === "third") return say("tourney.stage.third");
+  if (side === "final") return say(place === "second" ? "tourney.stage.second_final" : "tourney.stage.grand_final"); // prettier-ignore
+  if (side !== "single" && side !== "upper" && side !== "lower") return null;
+  if (typeof place === "number") return side === "single" ? say("tourney.round", { n: place }) : say(`tourney.stage.${side}`, { n: place }); // prettier-ignore
+  if (place === "final") return say(side === "single" ? "tourney.stage.final" : `tourney.stage.${side}_final`); // prettier-ignore
+  // A lower bracket has no semi-final: its rounds pair winners with the upper's losers.
+  if (place === "semi-final" && side !== "lower") return say(side === "single" ? "tourney.stage.semi" : "tourney.stage.upper_semi"); // prettier-ignore
+  return null;
+}
+
+/** Where a winner goes on, after the reveal's "→": "the final", "upper semi-final"; null without parts. */
+export function onwardName(side: unknown, place: unknown, say: Say): string | null {
+  if ((side === "single" || side === "final") && place === "final") return say("tourney.stage.to_final"); // prettier-ignore
+  if (side === "single" && place === "semi-final") return say("tourney.stage.to_semi");
+  const name = stageName(side, place, say);
+  return name === null ? null : `${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+}
+
+/** A match's round and number from the read's parts, "Ottelu 2"; null round without the parts. */
+export function spotOf(m: Data, say: Say): { round: string | null; match: string | null } {
+  const round = stageName(m.round_side, m.round_place, say);
+  const n = num(m.match_number);
+  return { round, match: round === null || n === null ? null : say("tourney.match", { n }) };
+}
+
+/** A bracket match's name, "Upper semi-final · Match 2", from its parts; else the read's `label`. */
+export function matchName(m: Data, say: Say): unknown {
+  const { round, match } = spotOf(m, say);
+  return round === null ? m.label : match === null ? round : `${round} · ${match}`;
+}
