@@ -6,7 +6,8 @@ the way the crew alerts go (`admin.ready.reminded`, which the bot posts in the `
 Nothing is sent when all is ready, for an event that is not a draft, or while the bot is not
 connected (its own `bot.discord` check). Each reminder is kept per doors' time before it is sent,
 so moving the doors makes new ones and a restart or a second container never sends one twice; a
-send the bus refused goes again with the same id on a later round. One more than an hour late is
+send the bus refused goes again with the same id on a later round, while its doors' time is
+still the event's and something is still left. One more than an hour late is
 dropped: old news is no reminder. The round runs under the alert engine's lease (main.py).
 """
 
@@ -158,8 +159,7 @@ class ReadyReminders:
                 log.exception("the reminders of %s failed this round", draft.tenant_id)
 
     async def _event(self, draft: Draft, now: datetime) -> None:
-        for kept in await self.store.unsent(draft.tenant_id, now - LATE):
-            await self._send(draft.tenant_id, kept, now)
+        await self._retry(draft, now)
         if draft.doors_at is None:
             return
         for which, due in due_times(draft.doors_at, draft.time_zone).items():
@@ -180,6 +180,24 @@ class ReadyReminders:
             kept = Kept(draft.doors_at, which, due, json.loads(event.to_json()))
             if await self.store.keep(draft.tenant_id, kept):
                 await self._send(draft.tenant_id, kept, now)
+
+    async def _retry(self, draft: Draft, now: datetime) -> None:
+        """Sends again what the bus refused, but only while it is still true: a kept reminder
+        names the doors' time and the list of its day. Doors that moved or were cleared, or an
+        event that became ready meanwhile, make it old news, so it is marked done unsent (the
+        new doors get their own)."""
+        unsent = await self.store.unsent(draft.tenant_id, now - LATE)
+        if not unsent:
+            return
+        current = [k for k in unsent if k.doors_at == draft.doors_at]
+        readiness = await self.readiness(draft.tenant_id) if current else None
+        for kept in unsent:
+            if kept in current and readiness is not None and readiness.left():
+                if _bot_connected(readiness):
+                    await self._send(draft.tenant_id, kept, now)
+                # Else kept for a later round within the hour, like a new one.
+                continue
+            await self.store.sent(draft.tenant_id, kept.doors_at, kept.reminder, now)
 
     async def _send(self, tenant: str, kept: Kept, now: datetime) -> None:
         if now > kept.due_at + LATE:

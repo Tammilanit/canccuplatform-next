@@ -211,3 +211,36 @@ async def test_the_drafts_come_from_tenants_and_none_while_it_is_away() -> None:
     assert asked == ["draft"]
     answer.clear()
     assert await others.drafts() == []
+
+
+async def test_a_refused_send_is_not_retried_for_doors_that_moved_or_were_cleared() -> None:
+    w = World()
+    w.bus.down = True
+    assert await w.at(datetime(2026, 11, 14, 8, 0, tzinfo=UTC)) == []
+    w.bus.down = False
+    # The doors move an hour later: the old "in 2 hours, at 12:00" is old news, never sent.
+    moved = DOORS + timedelta(hours=1)
+    w.drafts = [Draft("demo", moved, ZONE)]
+    assert await w.at(datetime(2026, 11, 14, 8, 30, tzinfo=UTC)) == []
+    assert await w.store.unsent("demo", w.now - timedelta(hours=1)) == []
+    # The new doors' time gets its own reminder.
+    assert await w.at(datetime(2026, 11, 14, 9, 0, tzinfo=UTC)) == ["hours"]
+    assert w.bus.sent[-1].data["doors_at"] == moved.isoformat()
+
+    w2 = World()
+    w2.bus.down = True
+    await w2.at(datetime(2026, 11, 14, 8, 0, tzinfo=UTC))
+    w2.bus.down = False
+    w2.drafts = [Draft("demo", None, ZONE)]
+    assert await w2.at(datetime(2026, 11, 14, 8, 30, tzinfo=UTC)) == []
+    assert await w2.store.unsent("demo", w2.now - timedelta(hours=1)) == []
+
+
+async def test_a_refused_send_is_not_retried_once_everything_is_ready() -> None:
+    w = World()
+    w.bus.down = True
+    assert await w.at(datetime(2026, 11, 14, 8, 0, tzinfo=UTC)) == []
+    w.bus.down = False
+    w.ready = readiness(left=())
+    assert await w.at(datetime(2026, 11, 14, 8, 30, tzinfo=UTC)) == []
+    assert await w.store.unsent("demo", w.now - timedelta(hours=1)) == []
