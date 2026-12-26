@@ -18,10 +18,17 @@
     font-weight: 800;
     letter-spacing: 0.04em;
     line-height: 1.3;
-    /* A line of its own while there is room; between its words where its column is narrow, as
-       beside a long Finnish label ("+12 10 / minuutissa" beside "puhehuoneissa", #1606, E14). */
+    white-space: nowrap;
+  }
+
+  /* Finnish only: between its words where its column is narrow, so a long label beside it keeps
+     its room ("+12 10 / minuutissa" beside "puhehuoneissa", #1606, E14). An English mark wrapped
+     there grew a line and pushed "checked in" out of the 9:16 Six boxes' Right now; one line, its
+     column widens to it as before. */
+  :lang(fi) .lanstage-widget__live-mark {
     max-width: 100%;
     text-align: center;
+    white-space: normal;
   }
 
   /*

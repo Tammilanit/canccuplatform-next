@@ -12,8 +12,12 @@ import { bundle, draw, entrancesDone, launch, screenPage, tick } from "./player-
 const STATES = JSON.parse(
   await readFile(new URL("fixtures/pulse-states.json", import.meta.url), "utf8"),
 ) as {
-  landscape: { time: string; regions: { id: string; order: number[]; widgets: unknown[] }[] };
+  landscape: State;
+  portrait: State;
 };
+type State = { time: string; regions: { id: string; area: unknown; order: number[]; widgets: unknown[] }[] }; // prettier-ignore
+/** The 9:16 Six boxes' Right now (layouts-living.ts, dashboard_portrait): half the width, 3 rows of 16. */
+const SIX_RIGHT_NOW = { column: 4, row: 10, columns: 3, rows: 3 };
 
 const browser = await launch();
 const code = browser === undefined ? undefined : await bundle();
@@ -38,14 +42,17 @@ async function measure(
   view: Record<string, unknown>,
   region: string,
   holder: string,
+  portrait = false,
 ) {
   if (browser === undefined || code === undefined) throw new Error("no browser");
-  const state = structuredClone(STATES.landscape);
+  const state = structuredClone(portrait ? STATES.portrait : STATES.landscape);
   const box = state.regions.find((r) => r.id === region);
   if (box === undefined) throw new Error(`the fixture has no ${region}`);
+  if (portrait) box.area = SIX_RIGHT_NOW;
   box.order = [0];
   box.widgets = [{ widget: type, template: null, embed: null, dwell_seconds: 45, view: { qr: null, empty: false, ...view } }]; // prettier-ignore
-  const page = await screenPage(browser, code, [1920, 1080], Date.parse(state.time), "");
+  const size: [number, number] = portrait ? [1080, 1920] : [1920, 1080];
+  const page = await screenPage(browser, code, size, Date.parse(state.time), "");
   try {
     await draw(page, state);
     await tick(page, 0);
@@ -67,6 +74,7 @@ async function measure(
           size: parseFloat(style.fontSize),
           shown: style.display !== "none" && style.visibility !== "hidden" && a.width > 0,
           inside: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom,
+          lines: Math.round(a.height / parseFloat(style.lineHeight)),
           // The row or stat it marks: the first one, the busiest room, the online count.
           first: mark.closest(holder) === el.querySelector(holder),
           peakShown,
@@ -97,6 +105,15 @@ describe.skipIf(browser === undefined)("the live marks in Chromium", () => {
       const calm = { ...STATS, rush: undefined };
       expect(await measure("stats", calm, region, holder)).toMatchObject({ peakShown: true });
     });
+
+  // In English the rush keeps one line and its column widens to it: wrapped, it grew a line and
+  // pushed "checked in" out of the guard's 9:16 Six boxes (#1606). Only Finnish wraps it (live-marks.css).
+  it("keeps the English rush on one line in the 9:16 Six boxes' Right now", async () => {
+    // The guard's numbers (handed.mjs, withShapeStats): a peak under in voice and the checked-in count.
+    const six = { ...STATS, online: 218, online_trend: "up", in_voice_peak: { count: 64, at: "x", time_text: "23:00" }, checked_in: 164 }; // prettier-ignore
+    const m = await measure("stats", six, "right_now", ".lanstage-widget__stat", true);
+    expect(m).toMatchObject({ lines: 1, inside: true });
+  });
 
   it("draws no mark without one", async () => {
     const calm = { ...STATS, rush: undefined };
