@@ -127,16 +127,17 @@
 }
 
 /* The announcement (#780): a big neon frame, the headline in the heading face with a glow. Its
-   size and floors across a hall stay the platform's, as in the other presets. */
+   size and floors across a hall stay the platform's, as in the other presets. This glow, the big
+   numbers' and the ticker's follow the glow knob too: None draws no glow at all (#1592). */
 .lanstage-surface--screen .lanstage-widget--announcement {
   border-width: 3px;
   box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--lanstage-color-primary) 35%, transparent),
-    0 0 64px color-mix(in srgb, var(--lanstage-color-primary) 45%, transparent);
+    0 0 0 2px color-mix(in srgb, var(--lanstage-color-primary) calc(35% * var(--lanstage-polish-glow-strength, 1)), transparent),
+    0 0 64px color-mix(in srgb, var(--lanstage-color-primary) calc(45% * var(--lanstage-polish-glow-strength, 1)), transparent);
 }
 .lanstage-surface--screen .lanstage-widget--announcement .lanstage-widget__title {
   font-family: var(--lanstage-font-heading);
-  text-shadow: 0 0 24px color-mix(in srgb, var(--lanstage-color-accent) 55%, transparent);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--lanstage-color-accent) calc(55% * var(--lanstage-polish-glow-strength, 1)), transparent);
 }
 
 /* Big numbers in the heading face, with the glow of the sun's two colours. */
@@ -144,7 +145,7 @@
 .lanstage-surface--screen .lanstage-widget--clock {
   font-family: var(--lanstage-font-heading);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 18px color-mix(in srgb, var(--lanstage-color-accent) 45%, transparent);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--lanstage-color-accent) calc(45% * var(--lanstage-polish-glow-strength, 1)), transparent);
 }
 
 /* Titillium's text reaches past its line boxes, so a statistic wrapped to a second row of a
@@ -156,7 +157,7 @@
 
 .lanstage-surface--screen .lanstage-widget--ticker {
   border-width: 2px 0 0;
-  box-shadow: 0 -6px 24px color-mix(in srgb, var(--lanstage-color-accent) 30%, transparent);
+  box-shadow: 0 -6px 24px color-mix(in srgb, var(--lanstage-color-accent) calc(30% * var(--lanstage-polish-glow-strength, 1)), transparent);
 }
 
 /* A milestone's full screen as its frame (#1240, r5-03): the number in the sun's cyan with its

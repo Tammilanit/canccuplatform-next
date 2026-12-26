@@ -7,7 +7,7 @@
  * stay opaque.
  */
 import { afterAll, describe, expect, it } from "vitest";
-import { VIEWS, inBox, poolEntry, start, stop } from "./box-fill-kit.js";
+import { VIEWS, entry, inBox, poolEntry, start, stop } from "./box-fill-kit.js";
 import { plainCss, presetCss, synthwaveCss } from "./player-browser.js";
 
 const browser = await start();
@@ -138,4 +138,39 @@ describe.skipIf(browser === undefined)("the polish's knobs", { timeout: 300_000 
       expect(most(strong.image)).toBeGreaterThan(most(base.image));
     });
   }
+
+  /**
+   * Synthwave's own glows (synthwave.css): the announcement's frame and headline, the big numbers
+   * (the header's clock; the countdown shares its rule) and the ticker's edge.
+   */
+  const glowsOf = (css: string) =>
+    inBox(
+      "Dashboard box",
+      { entry: entry("announcement", { title: "Doors open", body: "Bring your ticket.", level: "info" }) }, // prettier-ignore
+      (page) =>
+        page.evaluate(() => {
+          const style = (selector: string, prop: "boxShadow" | "textShadow") => {
+            const el = document.querySelector<HTMLElement>(selector);
+            if (el === null) throw new Error(`no ${selector}`);
+            return getComputedStyle(el)[prop];
+          };
+          const box = ".lanstage-region--right_now > .lanstage-widget--announcement";
+          return {
+            "announcement frame": style(box, "boxShadow"),
+            "announcement headline": style(`${box} .lanstage-widget__title`, "textShadow"),
+            clock: style(".lanstage-widget--clock", "textShadow"),
+            ticker: style(".lanstage-widget--ticker", "boxShadow"),
+          };
+        }),
+      css,
+    );
+
+  it("synthwave: Glow None leaves no glow on the announcement, the big numbers or the ticker", async () => {
+    const base = await glowsOf(await synthwaveCss());
+    const none = await glowsOf(await synthwaveCss(knobs("--lanstage-polish-glow-strength:0")));
+    for (const [part, shadow] of Object.entries(base))
+      expect(most(shadow), `${part} glows by default: ${shadow}`).toBeGreaterThan(0);
+    for (const [part, shadow] of Object.entries(none))
+      expect(most(shadow), `${part} at Glow None: ${shadow}`).toBe(0);
+  });
 });
