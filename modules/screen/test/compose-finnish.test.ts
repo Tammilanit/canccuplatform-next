@@ -138,7 +138,7 @@ describe("the coming hours in Finnish", () => {
       time,
       say: fi,
     });
-    expect(line).toMatchObject({ title: "Ajo-ohjelma" });
+    expect(line).toMatchObject({ title: "Ohjelma" });
     expect(String(line?.subtitle)).toMatch(/^(Seuraavat \d+ tuntia|Tänään keskiyöhön asti)$/);
     expect((line?.marks as { label: string }[])[0]?.label).toBe("Pizzatilaus sulkeutuu");
   });

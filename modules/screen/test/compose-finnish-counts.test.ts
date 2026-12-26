@@ -51,7 +51,7 @@ describe("the graphs in Finnish", () => {
     expect(ticks.every((t) => /^\d{2}\.\d{2}$/.test(t))).toBe(true);
     const day = graphSettings({ metric: "online", window: "event", type: "hour_by_day" });
     const d = botGraphFields(day, hours(30), 168, "Europe/Helsinki", NOW, 177, "fi");
-    expect(d?.label).toBe("Linjoilla · tunneittain päivittäin");
+    expect(d?.label).toBe("Online · tunneittain päivittäin");
     expect(String(d?.meta)).toMatch(/^vilkkain (ma|ti|ke|to|pe|la|su) \d{2}\.\d{2}$/);
     expect((d?.days as { day_text: string }[]).map((x) => x.day_text)).toContain("pe");
   });
@@ -92,18 +92,18 @@ describe("the milestone in Finnish", () => {
 
   it("says the card in its box and its full screen", () => {
     const later = facts({ now: new Date(NOW + 120_000), milestone: card() });
-    expect(viewOf("milestone", {}, later)).toMatchObject({ value_text: "1\u00a0000", label: "linjoilla", text: "1\u00a0000 linjoilla", reached_text: "saavutettu klo 23.07" }); // prettier-ignore
+    expect(viewOf("milestone", {}, later)).toMatchObject({ value_text: "1\u00a0000", label: "online", text: "1\u00a0000 online", reached_text: "saavutettu klo 23.07" }); // prettier-ignore
     const m = card({ since: "2026-12-11T14:00:00Z", top_game: { name: "Demo Game", hours: 1412 } });
     const claim = milestoneClaim(facts({ now: new Date(NOW + 5000), milestone: m, stats: { online: 218 } })); // prettier-ignore
     expect(claim?.content).toMatchObject({
-      label: "linjoilla",
+      label: "online",
       full: {
         kicker: "Uusi ennätys",
-        label: "linjoilla yhtä aikaa",
+        label: "online yhtä aikaa",
         reached_text: "ovet avattiin pe klo 16.00 · saavutettu klo 23.07",
         tiles: [
           { value: "1\u00a0412 h", label: "Demo Game, eniten" },
-          { value: "218", label: "linjoilla nyt" },
+          { value: "218", label: "online nyt" },
           { value: "1\u00a0500", label: "seuraava tavoite" },
         ],
       },

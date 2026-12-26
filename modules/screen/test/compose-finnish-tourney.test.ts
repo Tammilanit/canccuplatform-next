@@ -12,6 +12,7 @@ import { place } from "../src/compose/tourney-window.js";
 import { placeIn } from "../src/compose/tourney-words.js";
 import { boardView, revealOwn } from "../src/compose/tourney-reveal.js";
 import { progressView } from "../src/compose/tourney-boxes.js";
+import { words } from "../src/compose/words.js";
 
 const NOW = new Date("2026-12-11T20:55:11Z");
 const SESSION: Record<string, unknown> = {
@@ -60,7 +61,7 @@ describe("the tournament's window in Finnish", () => {
 
   it("heads the last call and says its places, who is in, the points and the QR", () => {
     const c = content("last_call", { closes_at: "2026-12-11T20:58:00Z", registered_count: 9, places: 16, already_in: [{ name: "Nova" }], points: POINTS, join_path: "/tournament/" }); // prettier-ignore
-    expect(c).toMatchObject({ kicker: "Viimeinen kutsu", over_text: "Demo Game Cup · Osa 3/6 · Yksinpelierä", heading: "Demo Game Warm-up" }); // prettier-ignore
+    expect(c).toMatchObject({ kicker: "Viimeinen tilaisuus", over_text: "Demo Game Cup · Kisa 3/6 · Yksinpelierä", heading: "Demo Game Warm-up" }); // prettier-ignore
     expect(c.last_call).toMatchObject({ line: "Yksinpelierä · enintään 16 pelaajaa · alkaa klo 23.00", closes_text: "22.58", left_text: "7/16 paikkaa jäljellä", points_text: "1. 3 · 2. 2 · osallistuminen 1" }); // prettier-ignore
     expect(c.qr).toMatchObject({ label: "Skannaa ja ilmoittaudu", hub: "Pelaa" });
   });
@@ -71,8 +72,8 @@ describe("the tournament's window in Finnish", () => {
     expect(c.head_when).toEqual({ label: "Alkaa", text: "23.24", at: "2026-12-11T21:24:00Z" });
     expect(c.called.steps).toMatchObject([
       { text: "Liity joukkueesi puhekanavalle", hint: "kanava näkyy ottelukortissasi" },
-      { text: "Avaa Demo Game", hint: "säännöt hubissa" },
-      { text: "Ole lobbyssa klo 23.24 mennessä", hint: "crew aloittaa ottelun" },
+      { text: "Avaa Demo Game", hint: "säännöt tapahtuman sivuilla" },
+      { text: "Ole lobbyssa klo 23.24 mennessä", hint: "tapahtuman tiimi aloittaa ottelun" },
     ]);
     const teams = content("teams", { teams: [], first_match_at: "2026-12-11T21:20:00Z" });
     expect(teams.head_when).toMatchObject({ label: "Ensimmäinen ottelu", text: "23.20" });
@@ -86,14 +87,32 @@ describe("the tournament's window in Finnish", () => {
     const pages = c.cycle.map((p: any) => p.footer);
     expect(pages).toEqual([
       "1 / 3 · Pelataan nyt",
-      "2 / 3 · Kisa finaaliin",
+      "2 / 3 · Taistelu finaalipaikoista",
       "3 / 3 · Seuraavaksi",
     ]);
     const [playing, standing, next] = c.cycle;
     expect(playing.now).toMatchObject({ over_text: "Demo Game Cup · Yksinpelierä · 1 mukana", ends_text: "noin 15 min · päättyy ≈ 23.05", stake_text: "1. +3 · 2. +2 · osallistuminen +1" }); // prettier-ignore
-    expect(standing.race).toMatchObject({ cut_label: "Raja · 4 parasta", over_text: "Demo Game Cup · 2/6 osan jälkeen · 4 parasta pelaa finaalissa" }); // prettier-ignore
-    expect(standing.race.tip).toMatchObject({ points_text: "2 pistettä", goal: "4. sijalle", left_text: "4 osaa jäljellä" }); // prettier-ignore
+    expect(standing.race).toMatchObject({ cut_label: "Finaaliraja · 4 parasta", over_text: "Demo Game Cup · 2/6 kisan jälkeen · 4 parasta pelaa finaalissa" }); // prettier-ignore
+    expect(standing.race.tip).toMatchObject({ points_text: "2 pistettä", goal: "4. sijalle", left_text: "4 kisaa jäljellä" }); // prettier-ignore
     expect(next.next.over_text).toBe("Demo Game Cup tänään");
+  });
+
+  it("says the final's best of with its number, as Finnish words it", () => {
+    const finalOf = (best_of: number, lang: "fi" | "en" = "fi") => {
+      const matches = [{ label: "Final", round: 2, state: "waiting", live: false, winner: null, teams: [] }]; // prettier-ignore
+      const phase = { kind: "live", hype: "live", purpose: "tournament_session", session: SESSION, since: null, mode: "bracket", round: 1, rounds: 2, matches, final: { best_of, at: "2026-12-11T22:00:00Z" } }; // prettier-ignore
+      const tourney = { phase, bracket: null, leaderboard: null, progress: null, finalists: null, changes_at: null }; // prettier-ignore
+      return (tourneyClaim(facts({ tourney, lang }))?.content as any).live.final
+        .best_of_text as string;
+    };
+    expect([1, 3, 5, 7, 9].map((n) => finalOf(n))).toEqual(["yksi erä", "paras kolmesta", "paras viidestä", "paras seitsemästä", "paras 9:stä"]); // prettier-ignore
+    expect([1, 3].map((n) => finalOf(n, "en"))).toEqual(["best of 1", "best of 3"]);
+  });
+
+  it("tells the last call's final stretch from its start by its kicker", () => {
+    const say = words("fi");
+    expect(say("tourney.kicker.last_call")).toBe("Viimeinen tilaisuus");
+    expect(say("tourney.last_chance")).toBe("Ehdit vielä mukaan");
   });
 
   it("writes Next up's notes and lines from each row's kind and counts", () => {
@@ -111,9 +130,9 @@ describe("the tournament's window in Finnish", () => {
       return c.live.cycle.find((p: any) => p.next !== undefined).next.rows.map((r: any) => [r.note, r.line]); // prettier-ignore
     };
     expect(rowsIn("fi")).toEqual([
-      ["tämä osa", "Team Delta vs Winner M1"],
-      ["seuraava osa", "12/16 ilmoittautunut"],
-      ["seuraava osa", "3 ilmoittautunut"],
+      ["tämä kisa", "Team Delta vs Winner M1"],
+      ["seuraava kisa", "12/16 ilmoittautunut"],
+      ["seuraava kisa", "3 ilmoittautunut"],
       ["finaali", "turnauksen 8 parasta"],
     ]);
     expect(rowsIn("en")).toEqual(next_up.map((r) => [r.note, r.line]));
@@ -216,7 +235,7 @@ describe("the reveal in Finnish", () => {
     expect(board.final_text).toBe("2 parasta pelaa finaalissa la 00.00");
     const frames = revealOwn({ ...REVEAL, awards: [] }, SESSION, since, facts()).frames as any[];
     const standings = frames.find((f) => f.kind === "standings")?.standings;
-    expect(standings.callout.text).toBe("Nova nousee kärkeen · Pike nousee 2 parhaan joukkoon · Juno putoaa rajan alle"); // prettier-ignore
+    expect(standings.callout.text).toBe("Nova nousee kärkeen · Pike nousee 2 parhaan joukkoon · Juno putoaa finaalirajan alle"); // prettier-ignore
     expect(standings.sub).toBe("tilanne: Demo Game Warm-up · 2 parasta pelaa finaalissa la 00.00");
   });
 
@@ -229,7 +248,7 @@ describe("the reveal in Finnish", () => {
     expect(callout("ahead on wins", "wins")).toContain(
       "tasan: Juno, 12 pistettä, edellä voitoissa",
     );
-    expect(callout("ahead on sessions played", "played")).toContain(", edellä pelatuissa osissa");
+    expect(callout("ahead on sessions played", "played")).toContain(", edellä pelatuissa kisoissa");
     expect(callout("ahead on the tie-break game", "tie_break")).toContain(", edellä ratkaisupelissä"); // prettier-ignore
     expect(callout("level: the tie-break game decides", "undecided")).toContain("12 pistettä: ratkaisupeli ratkaisee"); // prettier-ignore
     expect(callout("ahead on wins", "wins", "en")).toContain(
@@ -242,7 +261,7 @@ describe("the reveal in Finnish", () => {
     const later = facts({ now: new Date(NOW.getTime() + 60_000) });
     const own = revealOwn(REVEAL, SESSION, since, later) as any;
     const recap = own.pages[0].recap;
-    expect(recap).toMatchObject({ over_text: "Demo Game Cup · osa 3/6", clip: { by: "Paras video · ilman ääntä · lähetti Juno" } }); // prettier-ignore
+    expect(recap).toMatchObject({ over_text: "Demo Game Cup · kisa 3/6", clip: { by: "Paras video · ilman ääntä · lähetti Juno" } }); // prettier-ignore
     expect(own.pages[1].board.cup).toBe("Demo Game Cup");
   });
 });

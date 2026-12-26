@@ -66,7 +66,9 @@ function bracket(fields: Data, facts: ZoneFacts): Data {
     const last = columns.find((c) => c.number === count);
     columns = columns.filter((c) => c.number !== count);
     const at = typeof given.at === "string" ? textOf(given.at, facts) : null;
-    final = { ...given, at_text: at, teams: list(list(last?.matches)[0]?.teams) };
+    // The number is in the text: Finnish words it ("paras kolmesta"), it cannot follow a label.
+    const best = typeof given.best_of === "number" ? say("window.best_of", { n: given.best_of }) : null; // prettier-ignore
+    final = { ...given, best_of_text: best, at_text: at, teams: list(list(last?.matches)[0]?.teams) }; // prettier-ignore
   }
   return {
     bracket: true,

@@ -188,7 +188,7 @@ const BRACKET_PAGE: TreeNode = el("div", "tourney-rounds", [
     el("div", "tourney-final", [
       el("p", "tourney-final-name", [w("window.final")]),
       sec("teams", el("p", "tourney-final-team", [f("name")])),
-      el("p", "tourney-final-line", [w("window.best_of"), t(" "), f("best_of"), sec("at_text", t(" · "), f("at_text"))]), // prettier-ignore
+      el("p", "tourney-final-line", [f("best_of_text"), sec("at_text", t(" · "), f("at_text"))]), // prettier-ignore
     ]),
   ),
 ]);

@@ -20,9 +20,9 @@ describe("a handed state said in Finnish", () => {
     };
     expect(sayFinnish(state)).toEqual({
       view: {
-        kicker: "Viimeinen kutsu",
+        kicker: "Viimeinen tilaisuus",
         qr: { label: "Skannaa ja ilmoittaudu", hub: "Pelaa" },
-        cut_label: "Raja · 4 parasta",
+        cut_label: "Finaaliraja · 4 parasta",
         callout: "Player Nine tarvitsee 1 pisteen 4. sijalle",
         status_text: "Auki · sulkeutuu klo 18.30 · 12 pizzaa",
         rows: ["+ 3 muuta", "Player Nine"],
@@ -33,8 +33,10 @@ describe("a handed state said in Finnish", () => {
 
   it("says the most specific text, and a joined text part by part", () => {
     expect(sayFinnish({ lead: "Order closes at", seq: "Order 7" })).toEqual({ lead: "Tilaus sulkeutuu klo", seq: "Tilaus 7" }); // prettier-ignore
-    expect(sayFinnish({ label: "Online · 24 h", page: "Now playing" })).toEqual({ label: "Linjoilla · 24 h", page: "Pelataan nyt" }); // prettier-ignore
+    expect(sayFinnish({ label: "Online · 24 h", page: "Now playing" })).toEqual({ label: "Online · 24 h", page: "Pelataan nyt" }); // prettier-ignore
     expect(sayFinnish("Demo Game Cup · Solo heat · 8 racing")).toBe("Demo Game Cup · Yksinpelierä · 8 mukana"); // prettier-ignore
+    // A plural with a form for one number ("=3") and only an "other" in English: the final's best of.
+    expect(["best of 1", "best of 3", "best of 9"].map(sayFinnish)).toEqual(["yksi erä", "paras kolmesta", "paras 9:stä"]); // prettier-ignore
     // A player's cup standing and the points at stake, as tourney-words.ts says them in Finnish.
     expect(sayFinnish({ team: "3rd · 13 pts", heat: "cup 1st · 1 pt" })).toEqual({ team: "3. · 13 p", heat: "turnauksessa 1. · 1 p" }); // prettier-ignore
     expect(sayFinnish("1st +3 · 2nd +2 · took part +1")).toBe("1. +3 · 2. +2 · osallistuminen +1");

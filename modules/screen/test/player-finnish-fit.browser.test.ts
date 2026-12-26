@@ -134,7 +134,7 @@ describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_
   });
 
   // A face wider than the one pinned here (CI's system-ui, a hall PC's): the heading's letters
-  // spaced out stand in for it, so "Kärkipelit" leaves no room for "viimeiset 96 h" on its line.
+  // spaced out stand in for it, so "Suosituimmat pelit" leaves no room for "viimeiset 96 h" on its line.
   it("drops Top games' window under its heading when the heading leaves it no room", async () => {
     const css = await lookOf("default");
     const wide = `${css}.lanstage-widget--top_games>.lanstage-widget__title{letter-spacing:0.9em}`;

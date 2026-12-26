@@ -334,7 +334,7 @@
   "venue.password_on_hub": "Password on the hub",
   "window.already_in": "Already in",
   "window.at_stake": "At stake:",
-  "window.best_of": "best of",
+  "window.best_of": "{n, plural, one {best of #} other {best of #}}",
   "window.final": "The final",
   "window.heat_time": "Heat time",
   "window.here": "here",

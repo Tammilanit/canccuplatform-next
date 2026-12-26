@@ -68,11 +68,11 @@ describe("the default templates in Finnish (#1606)", () => {
     const stats = draw("stats", { online: 42, online_peak: { count: 50, time_text: "19.40" }, in_voice: 7, checked_in: 30 }); // prettier-ignore
     for (const text of [
       "Juuri nyt",
-      "linjoilla",
+      "online",
       "huippu 50 · 19.40",
-      "puhehuoneissa",
+      "puhekanavilla",
       "paikalla",
-      "42 vielä linjoilla",
+      "42 vielä online",
     ])
       // prettier-ignore
       expect(stats).toContain(text);
@@ -80,7 +80,7 @@ describe("the default templates in Finnish (#1606)", () => {
     for (const text of [
       "Lauantai, tähän asti",
       "pelatut tunnit",
-      "eniten linjoilla klo 19.40",
+      "eniten online klo 19.40",
       "jaetut kuvat",
     ])
       // prettier-ignore
@@ -97,7 +97,7 @@ describe("the default templates in Finnish (#1606)", () => {
     expect(draw("leaderboard", { title: "x", corrected: true, from_crew: true })).toContain(
       "korjattu",
     );
-    expect(draw("leaderboard", { title: "x", from_crew: true })).toContain("Crew'lta");
+    expect(draw("leaderboard", { title: "x", from_crew: true })).toContain("Tapahtuman tiimiltä");
     expect(draw("match_called", { label: "x" })).toContain("Ottelukutsu");
   });
 
@@ -105,18 +105,18 @@ describe("the default templates in Finnish (#1606)", () => {
     setLanguage("fi");
     const hot = draw("hot_game", { players: 12, rise: { by: "+4", from: 8, at_text: "19.20" }, follow: { label: "x" } }); // prettier-ignore
     for (const text of [
-      "Kuuma nyt",
+      "Suosittu juuri nyt",
       "pelaa juuri nyt",
       "aiemmin 8 klo 19.20",
-      "ilmoitus, kun se kuumenee",
+      "ilmoitus, kun siitä tulee suosittu",
     ])
       // prettier-ignore
       expect(hot).toContain(text);
     expect(draw("now_playing", { games: [] })).toContain("Kukaan ei pelaa juuri nyt");
     const playing = draw("now_playing", { games: [{ name: "Shakki", players: 3 }], others: { players: 4 } }); // prettier-ignore
     for (const text of ["Pelataan nyt", "3pelaa", "Muut pelit"]) expect(playing).toContain(text);
-    expect(draw("top_games", { window_hours: 6, games: [] })).toContain("Kärkipelitviimeiset 6 h"); // prettier-ignore
-    expect(draw("voice_rooms", { rooms: [{ name: "Lobby", busy: true, member_count: 9 }] })).toContain("Puhehuoneet"); // prettier-ignore
+    expect(draw("top_games", { window_hours: 6, games: [] })).toContain("Suosituimmat pelitviimeiset 6 h"); // prettier-ignore
+    expect(draw("voice_rooms", { rooms: [{ name: "Lobby", busy: true, member_count: 9 }] })).toContain("Puhekanavat"); // prettier-ignore
   });
 });
 

@@ -13,7 +13,21 @@ import {
 import { expect } from "./client.mjs";
 import { FINNISH_VIEWS, finnishName } from "./finnish-views.mjs";
 
-/** A catalog text's parts: text, `{name}`, or `{name, plural, one {…} other {…}}`. */
+/** A plural's forms by name (`one`, `other`, `=3`), each its text: `one {…} =3 {…} other {…}`. */
+function formsOf(body) {
+  const forms = {};
+  const at = /\s*(=\d+|one|other)\s*\{/y;
+  for (let m = at.exec(body); m; m = at.exec(body)) {
+    let depth = 1;
+    let j = at.lastIndex;
+    for (; j < body.length && depth > 0; j++) depth += body[j] === "{" ? 1 : body[j] === "}" ? -1 : 0; // prettier-ignore
+    forms[m[1]] = body.slice(at.lastIndex, j - 1);
+    at.lastIndex = j;
+  }
+  return forms;
+}
+
+/** A catalog text's parts: text, `{name}`, or `{name, plural, …}` with its forms. */
 function parts(text) {
   const out = [];
   let i = 0;
@@ -31,8 +45,8 @@ function parts(text) {
       if (text[j] === "}" && --depth === 0) break;
     }
     const inner = text.slice(i + 1, j);
-    const m = /^(\w+), plural, one \{(.*)\} other \{(.*)\}$/.exec(inner);
-    out.push(m ? { name: m[1], one: m[2], other: m[3] } : { name: inner.trim() });
+    const m = /^(\w+), plural,(.*)$/s.exec(inner);
+    out.push(m ? { name: m[1], forms: formsOf(m[2]) } : { name: inner.trim() });
     i = j + 1;
   }
   return out;
@@ -46,14 +60,18 @@ function pattern(en) {
   let source = "";
   for (const p of parts(en)) {
     if (p.text !== undefined) source += escape(p.text);
-    else if (p.one === undefined) {
+    else if (p.forms === undefined) {
       groups.push([p.name]);
       // A field never spans " · ": a joined text is said part by part (sayText).
       source += "((?:(?! · ).)+?)";
     } else {
-      // Each form has its own number group; the field is whichever matched.
-      const form = (f) => escape(f).replace("#", () => (groups.push([p.name]), "(\\d+)"));
-      source += `(?:${form(p.one)}|${form(p.other)})`;
+      // Each form has its own number group; the field is whichever matched. A form for one
+      // number ("=1 {yksi erä}") has none: its group is that number, said as a text.
+      const form = ([k, f]) =>
+        k.startsWith("=")
+          ? (groups.push([p.name, k.slice(1)]), `(${escape(f.replace("#", k.slice(1)))})`)
+          : escape(f).replace("#", () => (groups.push([p.name]), "(\\d+)"));
+      source += `(?:${Object.entries(p.forms).map(form).join("|")})`;
     }
   }
   return { re: new RegExp(`^${source}$`), groups };
@@ -68,14 +86,15 @@ function fill(fi, values) {
     .map((p) => {
       if (p.text !== undefined) return p.text;
       const v = values[p.name] ?? "";
-      if (p.one === undefined) return finnishValue(v);
-      return (Number(v) === 1 ? p.one : p.other).replace("#", v);
+      if (p.forms === undefined) return finnishValue(v);
+      const f = p.forms[`=${v}`] ?? (Number(v) === 1 ? p.forms.one : undefined) ?? p.forms.other;
+      return (f ?? "").replace("#", v);
     })
     .join("");
 }
 
 // A plural form's words count too: "+3 cup points" is all plural, and its number pins it down.
-const ownLetters = (en) => (parts(en).map((p) => p.text ?? p.other ?? "").join("").match(/\p{L}/gu) ?? []).length; // prettier-ignore
+const ownLetters = (en) => (parts(en).map((p) => p.text ?? p.forms?.other ?? "").join("").match(/\p{L}/gu) ?? []).length; // prettier-ignore
 
 // A text with fewer letters of its own than this ("{head} and {tail}") would also match a name.
 const OWN_LETTERS = 4;
@@ -101,7 +120,7 @@ function sayText(text) {
     const m = re.exec(text);
     if (!m) continue;
     const values = {};
-    groups.forEach(([name], i) => (values[name] ??= m[i + 1]));
+    groups.forEach(([name, number], i) => m[i + 1] !== undefined && (values[name] ??= number ?? m[i + 1])); // prettier-ignore
     return fill(fi, values);
   }
   // A place first, alone or before a name ("1st", "2nd Nova"), as Finnish writes it: "1.".
