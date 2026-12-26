@@ -56,6 +56,18 @@
   text-underline-offset: 0.2em;
   cursor: pointer;
 }
+/* A theme's own CSS, read-only (#1592): its long lines wrap inside the controls column, never
+   under the preview or past a phone's edge. */
+#lanstage-studio-own-css,
+.lanstage-studio-own-css__file {
+  min-width: 0;
+}
+.lanstage-studio-own-css__text {
+  max-width: 100%;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .lanstage-studio-advanced-note {
   margin: 0 0 var(--lanstage-gap);
   color: var(--lanstage-ink-muted);

@@ -2,8 +2,8 @@
 /**
  * Advanced in Chromium (plan issue-784 D14–D16, pack sheet 4): every control of the table moves
  * the screen frame before its save answers (the polish's knobs too, #1592), the box look editor
- * marks a refused line as it is typed, a theme's own CSS goes with Remove it, a box look reaches
- * the screen frame, and the hub page frame is as tall as its page.
+ * marks a refused line as it is typed, a theme's own CSS stays in its column and goes with Remove
+ * it, a box look reaches the screen frame, and the hub page frame is as tall as its page.
  */
 import type { Frame, Page } from "playwright-core";
 import { describe, expect, it } from "vitest";
@@ -275,6 +275,31 @@ describe.skipIf(browser === undefined)("Advanced in Chromium", { timeout: 60_000
     expect(after.manifest.css ?? []).toEqual([]);
     expect(after.files?.map((f) => f.path).filter((p) => p.startsWith("css/"))).toEqual([]);
     expect(await page.locator("#lanstage-studio-own-css").count()).toBe(0);
+  });
+
+  it("keeps an opened own CSS file inside the controls column on a phone and a desktop", async () => {
+    await levelUp();
+    const page = await open("/theming/studio/advanced");
+    await page
+      .locator("#lanstage-studio-own-css .lanstage-studio-own-css__file > summary")
+      .first()
+      .click();
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const edges = await page.locator("#lanstage-studio-own-css").evaluate((section) => {
+        const right = (el: Element | null) => el?.getBoundingClientRect().right ?? Infinity;
+        const column = section.closest(".lanstage-studio-controls");
+        return {
+          column: right(column),
+          section: right(section),
+          widest: Math.max(...[...section.querySelectorAll("*")].map(right)),
+          page: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+      expect(edges.section, `${width} px`).toBeLessThanOrEqual(edges.column + 0.5);
+      expect(edges.widest, `${width} px`).toBeLessThanOrEqual(edges.column + 0.5);
+      expect(edges.page, `${width} px`).toBeLessThanOrEqual(0);
+    }
   });
 
   it("gives the screen frame the countdown's new look", async () => {
