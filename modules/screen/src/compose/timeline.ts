@@ -7,16 +7,24 @@
 import type { FoodOrder } from "./food.js";
 import type { AgendaItem } from "./widgets.js";
 import type { Say } from "./words.js";
-// The stack's shot scripts load this file in plain Node, which resolves no kit and no `.js` twin of
-// a `.ts` file: only type imports from the compose code, and English straight from the catalog.
-import EN from "../i18n/en.json" with { type: "json" };
 
 const HOUR_MS = 3600_000;
 
-/** The default: the catalog's English, its `{name}` fields filled (the timeline's texts have no plurals). */
+/**
+ * The texts when no `say` is given, the catalog's English (test/compose-timeline.test.ts holds them
+ * equal). The stack's shot scripts load this file alone in plain Node (scripts/demo-screenshots),
+ * which resolves no kit, no catalog and no `.js` twin of a `.ts` file: it imports only types.
+ */
+export const TIMELINE_ENGLISH = {
+  "timeline.mark.food_closes": "Pizza order closes",
+  "timeline.next_hours": "The next {n} hours",
+  "timeline.title": "Run of show",
+  "timeline.to_midnight": "Tonight from now to midnight",
+} as const;
+
 const english = Object.assign(
-  (key: keyof typeof EN, values: Record<string, unknown> = {}) =>
-    EN[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name])),
+  (key: keyof typeof TIMELINE_ENGLISH, values: Record<string, unknown> = {}) =>
+    TIMELINE_ENGLISH[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name])),
   { lang: "en" as const },
 ) as Say;
 
