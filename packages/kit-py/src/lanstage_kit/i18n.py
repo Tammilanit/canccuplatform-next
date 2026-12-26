@@ -78,7 +78,9 @@ def number(value: float, lang: str) -> str:
     return text
 
 
-PLURAL = re.compile(r"\{(\w+), plural,")
+# Names are ASCII in both kits: Python's \w matches ä and JavaScript's does not.
+PLURAL = re.compile(r"\{([A-Za-z0-9_]+), plural,")
+VALUE = re.compile(r"\{([A-Za-z0-9_]+)\}")
 FORM = re.compile(r"\s*(=\d+|zero|one|two|few|many|other)\s*\{")
 
 
@@ -119,11 +121,27 @@ def render(message: str, values: Mapping[str, Any], lang: str) -> str:
         at = end + 1
     out.append(message[at:])
     text = "".join(out)
-    return re.sub(r"\{(\w+)\}", lambda m: str(values.get(m.group(1), m.group(0))), text)
+    return VALUE.sub(lambda m: str(values.get(m.group(1), m.group(0))), text)
 
 
 def placeholders(message: str) -> set[str]:
-    return set(re.findall(r"\{(\w+)[,}]", message))
+    """The values `message` takes: each plural's number and every `{name}`, inside its forms too.
+    A form itself (`=0 {none}`) is text, so one word there is no placeholder (#1604)."""
+    found: set[str] = set()
+    rest = []
+    at = 0
+    while (m := PLURAL.search(message, at)) is not None:
+        rest.append(message[at : m.start()])
+        found.add(m.group(1))
+        end = _closing(message, m.end())
+        body, inner = message[m.end() : end], 0
+        while (f := FORM.match(body, inner)) is not None:
+            close = _closing(body, f.end())
+            found |= placeholders(body[f.end() : close])
+            inner = close + 1
+        at = end + 1
+    rest.append(message[at:])
+    return found | set(VALUE.findall("".join(rest)))
 
 
 @dataclass(frozen=True)

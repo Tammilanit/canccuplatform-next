@@ -140,6 +140,51 @@ async def test_a_member_sees_for_you_in_time_order_and_the_password_behind_a_tap
     assert "<summary>Password: tap to show</summary>" in t and "pizza-1234" in t
     cookie = "lanstage_session=u_a"
     assert sorted(full.sources.asked_cards) == [("pizza", cookie), ("tournament", cookie)]
+    assert full.sources.asked_lang == ["en", "en"]
+
+
+async def test_the_screens_own_words_read_in_the_readers_language(full: Env) -> None:
+    # #1604: "Food" is the Screen's built-in title for its food box, so a Finnish reader reads
+    # Notify's word; a title the crew gave a box ("Cup standings") stays as written.
+    header = {"id": "header", "role": "header", "order": [0], "claim": None, "widgets": []}
+    food = {"widget": "food_status", "view": {"title": "Food"}}
+    hero = {"id": "hero", "role": "hero", "order": [0], "claim": None, "widgets": [food]}
+    full.sources.screen = {"zone": {"key": "main", "name": "Main hall"}, "regions": [header, hero]}
+    speak(full, "ev-a", "fi")
+    assert "Main hall · Ruoka" in text(await get(full, "/", "u_a"))
+    speak(full, "ev-a", "en")
+    assert "Main hall · Food" in text(await get(full, "/", "u_a"))
+
+
+async def test_foods_claim_on_the_big_screen_reads_in_the_readers_language(full: Env) -> None:
+    # #1604: what the Screen really sends while an order is on: Moments' pizza moment as the
+    # hero's claim (template `pizza_placed`), its content the food box's view (screen's
+    # food-view.ts, foodClaim), or Moments' own stage title where the box has no such order.
+    header = {"id": "header", "role": "header", "order": [0], "claim": None, "widgets": []}
+    for content in (
+        {"title": "Food", "state": "placed", "seq": 1, "pizzeria_name": "Demo Pizzeria"},
+        {"title": "On the way", "stage": "on_the_way", "seq": 1},
+    ):
+        claim = {"id": "ov_1", "template": "pizza_placed", "content": content, "steps": None}
+        hero = {"id": "hero", "role": "hero", "order": [], "claim": claim, "widgets": []}
+        full.sources.screen = {
+            "zone": {"key": "main", "name": "Pääsali"},
+            "regions": [header, hero],
+        }
+        speak(full, "ev-a", "fi")
+        page = text(await get(full, "/", "u_a"))
+        assert "Pääsali · Ruoka" in page
+        assert "Pääsali · Food" not in page and "Pääsali · On the way" not in page
+        speak(full, "ev-a", "en")
+        assert "Pääsali · Food" in text(await get(full, "/", "u_a"))
+
+
+async def test_for_you_asks_each_module_in_the_readers_language(full: Env) -> None:
+    # #1604: the modules write their cards in the language Now speaks, the member's own.
+    speak(full, "ev-a", "fi")
+    r = await get(full, "/", "u_a")
+    assert '<html lang="fi">' in text(r)
+    assert full.sources.asked_lang == ["fi", "fi"]
 
 
 async def test_for_you_is_hidden_when_nobody_has_anything_for_this_person(full: Env) -> None:

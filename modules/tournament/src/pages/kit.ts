@@ -7,23 +7,15 @@
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { KitError, NotSignedIn, checkAdminAccess, eventPageCsp, newNonce } from "@lanstage/kit";
 import type { Session } from "@lanstage/kit";
-import {
-  HUB_MANIFEST,
-  attrs,
-  errorTitle,
-  errorView,
-  html,
-  hubBar,
-  icon,
-  shellPage,
-} from "@lanstage/ui";
+import { attrs, html, shellPage } from "@lanstage/ui";
 import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
-import { CREW, SETTINGS, SIGN_IN, maybeSignedIn, tenantOf } from "../http.js";
+import { CREW, SETTINGS, maybeSignedIn, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
 import type { AsPerson } from "../matches-client.js";
+import { notices } from "./notices.js";
 
 /** Caddy strips this prefix (handle_path), so the module's own paths start at `/`. */
 export const PREFIX = "/tournament/";
@@ -111,7 +103,7 @@ export async function eventOf(
   };
 }
 
-function send(
+export function send(
   request: FastifyRequest,
   reply: FastifyReply,
   doc: Html,
@@ -189,102 +181,6 @@ export async function crewPage(
     body: html`${notices(request)}${o.body}`,
   });
   return send(request, reply, doc, { status: o.status ?? 200, page: "admin", nonce });
-}
-
-/** The player's page in the hub's look (the event's theme), for a phone and a desktop, under the
- * hub's one menu (#1555) with Play marked: these are the pages Play leads to. */
-export async function hubPage(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  deps: AppDeps,
-  o: { title: string; body: Slot; session: Session | null; status?: number },
-): Promise<FastifyReply> {
-  const nonce = newNonce();
-  const event = await eventOf(request, deps);
-  const doc = html`<!doctype html>
-    <html lang="en">
-      <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>${o.title}</title>
-        <link rel="stylesheet" href="${PREFIX}static/ui.css" />
-        <link rel="stylesheet" href="/theming/current/tokens.css" />
-        <link rel="stylesheet" href="${PREFIX}static/tournament.css" />
-        <link rel="stylesheet" href="${PREFIX}static/card.css" />
-        <link rel="stylesheet" href="${PREFIX}static/hub.css" />
-        <link rel="stylesheet" href="${PREFIX}static/footage.css" />
-        <link rel="manifest" href="${HUB_MANIFEST}" />
-        <script src="${PREFIX}static/tournament.js" defer></script>
-      </head>
-      <body class="lanstage-page lanstage-surface lanstage-surface--hub trn-hub">
-        ${hubBar({
-          event,
-          current: "play",
-          flags: request.tenant?.flags,
-          session: o.session,
-          signIn: `${SIGN_IN}?next=${encodeURIComponent(`${PREFIX}${request.url.replace(/^\//, "")}`)}`,
-        })}
-        <main class="trn-hub__main">
-          <h1 class="trn-hub__title">${o.title}</h1>
-          ${notices(request)}${o.body}
-        </main>
-      </body>
-    </html>`;
-  return send(request, reply, doc, { status: o.status ?? 200, page: "surface", nonce });
-}
-
-/** `?done=` and `?error=` from a form's redirect, as a notice at the top. */
-function notices(request: FastifyRequest): Slot {
-  const q = request.query as { done?: string; error?: string };
-  if (typeof q.error === "string" && q.error !== "")
-    return html`<div class="lanstage-notice lanstage-notice--down" role="alert">
-      ${icon("alert")}
-      <div class="lanstage-notice__body">
-        <p class="lanstage-notice__title">That did not work</p>
-        <p>${q.error}</p>
-      </div>
-    </div>`;
-  if (typeof q.done === "string" && q.done !== "")
-    return html`<div class="lanstage-notice lanstage-notice--ok" role="status">
-      ${icon("check-circle")}
-      <div class="lanstage-notice__body"><p class="lanstage-notice__title">${q.done}</p></div>
-    </div>`;
-  return "";
-}
-
-/** Pages answer pages: sign in when signed out, and a refusal in words. */
-export function pageErrors(scope: FastifyInstance, deps: AppDeps): void {
-  scope.setErrorHandler(async (err: FastifyError, request, reply) => {
-    const back = `${PREFIX}${request.url.replace(/^\//, "")}`;
-    if (err instanceof NotSignedIn)
-      return reply.redirect(`${SIGN_IN}?next=${encodeURIComponent(back)}`, 303);
-    const known = err instanceof KitError;
-    if (known) deps.log.info({ code: err.code, msg: err.message }, "a tournament page was refused");
-    else deps.log.error({ err }, "a tournament page failed");
-    const pageErr = known
-      ? { status: err.status, code: err.code, message: err.message }
-      : { status: 500, code: "internal", message: "" };
-    const session = await maybeSignedIn(deps, request).catch(() => null);
-    const viewer =
-      session === null ? undefined : { userName: session.userName, rights: session.rights };
-    const nonce = newNonce();
-    const doc = shellPage({
-      title: errorTitle(pageErr),
-      nonce,
-      cssHref: `${PREFIX}static/ui.css`,
-      event: await eventOf(request, deps),
-      ...(viewer === undefined ? {} : { session: viewer }),
-      plain: true,
-      description: "",
-      body: errorView(pageErr, {
-        ...(viewer === undefined ? {} : { session: viewer }),
-        page: "Tournament",
-        ...(request.method === "GET" ? { retry: back } : {}),
-        back: { href: `${PREFIX}crew`, label: "Back to the tournament" },
-      }),
-    });
-    return send(request, reply, doc, { status: pageErr.status, page: "admin", nonce });
-  });
 }
 
 const CSS = ["ui", "tournament", "card", "hub", "desk", "teams", "setup", "settings", "format", "scoring", "footage"]; // prettier-ignore

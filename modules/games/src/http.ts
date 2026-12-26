@@ -79,6 +79,8 @@ export interface AppDeps {
   members: (tenant: string, session: Session) => Promise<boolean>;
   /** The event's surge rule from admin's settings; rejects while they cannot be read. */
   surgeRule: (tenant: string) => Promise<SurgeRule>;
+  /** The event's language, admin's own `language` setting; rejects while it cannot be read. */
+  language: (tenant: string) => Promise<string>;
   health: Health;
   log: Logger;
   now: () => Date;

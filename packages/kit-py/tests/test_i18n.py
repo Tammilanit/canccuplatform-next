@@ -89,6 +89,16 @@ def test_problems_name_a_placeholder_that_differs(tmp_path: Path) -> None:
     assert any("a.d" in p for p in said)
 
 
+def test_a_one_word_plural_form_is_no_placeholder() -> None:
+    # #1604: `{none}` is a plural form, not a value; Finnish's two words there are as right.
+    en = "{n, plural, =0 {none} one {# seat} other {# seats}} for {who}"
+    assert i18n.placeholders(en) == {"n", "who"}
+    fi = "{n, plural, =0 {ei yhtään} one {# paikka} other {# paikkaa}} {who}"
+    assert i18n.placeholders(fi) == {"n", "who"}
+    assert i18n.placeholders("{n, plural, one {{who} and # more} other {x}}") == {"n", "who"}
+    assert i18n.placeholders("{päivä}") == set()  # a name is ASCII in both kits
+
+
 SAT = datetime(2026, 11, 14, 18, 30, tzinfo=UTC)  # 20.30 in Helsinki
 
 

@@ -4,15 +4,16 @@
  * form is the API's own step.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { html, timeLabel } from "@lanstage/ui";
+import { html } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import type { Summary } from "../summary.js";
 import { nextLocalTime } from "../time.js";
 import { cancelView, handOutView, overView } from "./handout-views.js";
 import { calledInView, callView, checklistView, hereView, notHeldView } from "./holder-views.js";
 import type { MoneyView } from "./money-format.js";
+import { time } from "./order-view.js";
 import type { OrderView } from "./order-view.js";
-import { back, formText, must, attendeeCtx, viaApi } from "./kit.js";
+import { back, formText, inWords, must, attendeeCtx, viaApi } from "./kit.js";
 import { hubPage } from "./hub-page.js";
 import type { PageCtx } from "./kit.js";
 
@@ -57,9 +58,9 @@ export function holderPages(app: FastifyInstance, deps: AppDeps): void {
         body: notHeldView(c, o, request.query.error),
       });
     const s = await deps.settings(c.tenant);
-    const lastCall = timeLabel(
+    const lastCall = time(
+      c,
       new Date(new Date(o.closes_at).getTime() - s.last_call_minutes * 60_000).toISOString(),
-      c.zone,
     );
     return hubPage(request, reply, deps, c, {
       title,
@@ -191,7 +192,7 @@ export function holderPages(app: FastifyInstance, deps: AppDeps): void {
             : step === "done"
               ? `hold/${id}/hand-out`
               : `hold/${id}`,
-          a,
+          await inWords(deps, request, a),
         );
       return back(reply, step === "close" ? `hold/${id}/call` : `hold/${id}`);
     },
@@ -205,7 +206,9 @@ export function holderPages(app: FastifyInstance, deps: AppDeps): void {
       ...(minutes === null ? {} : { estimate_minutes: Number(minutes) }),
       ...(payer === null ? {} : { payer_user_id: payer }),
     });
-    return a.status >= 400 ? back(reply, `hold/${id}/called-in`, a) : back(reply, `hold/${id}`);
+    return a.status >= 400
+      ? back(reply, `hold/${id}/called-in`, await inWords(deps, request, a))
+      : back(reply, `hold/${id}`);
   });
 
   app.post<{ Params: Params }>("/hold/:id/here", async (request, reply) => {
@@ -218,19 +221,21 @@ export function holderPages(app: FastifyInstance, deps: AppDeps): void {
       `/api/pizza/orders/${id}/arrive`,
       pickup === null ? {} : { pickup },
     );
-    return a.status >= 400 ? back(reply, `hold/${id}/here`, a) : back(reply, `hold/${id}/hand-out`);
+    return a.status >= 400
+      ? back(reply, `hold/${id}/here`, await inWords(deps, request, a))
+      : back(reply, `hold/${id}/hand-out`);
   });
 
   app.post<{ Params: Params }>("/hold/:id/hand-out", async (request, reply) => {
     const { id } = request.params;
     const a = await viaApi(app, request, "POST", `/api/pizza/orders/${id}/hand-out`, {});
-    return back(reply, `hold/${id}/hand-out`, a);
+    return back(reply, `hold/${id}/hand-out`, await inWords(deps, request, a));
   });
 
   app.post<{ Params: Params }>("/hold/:id/nudge", async (request, reply) => {
     const { id } = request.params;
     const a = await viaApi(app, request, "POST", `/api/pizza/orders/${id}/nudge`, {});
-    return back(reply, `hold/${id}/hand-out`, a);
+    return back(reply, `hold/${id}/hand-out`, await inWords(deps, request, a));
   });
 
   /** A person's tick: each of their pizzas, one API call each (the last one may make it done). */
@@ -249,7 +254,8 @@ export function holderPages(app: FastifyInstance, deps: AppDeps): void {
         { handed_out: handed },
         n,
       );
-      if (a.status >= 400) return back(reply, `hold/${id}/hand-out`, a);
+      if (a.status >= 400)
+        return back(reply, `hold/${id}/hand-out`, await inWords(deps, request, a));
     }
     return back(reply, `hold/${id}/hand-out`);
   });
@@ -268,7 +274,7 @@ export function holderPages(app: FastifyInstance, deps: AppDeps): void {
       ...(closes === null ? {} : { closes_at: closes }),
       note: formText(request, "note"),
     });
-    return back(reply, `hold/${id}`, a);
+    return back(reply, `hold/${id}`, await inWords(deps, request, a));
   });
 }
 

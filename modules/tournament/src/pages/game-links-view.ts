@@ -6,15 +6,22 @@
 import { html, noteHtml } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { GameLinks } from "../games.js";
+import { english } from "./messages.js";
+import type { Translate } from "./messages.js";
 
 const out = (href: string, label: string): Html =>
   html`<a href="${href}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
 
-export function gameLinksView(l: GameLinks | undefined | null): Html | string {
+export function gameLinksView(
+  l: GameLinks | undefined | null,
+  t: Translate = english,
+): Html | string {
   if (l === undefined || l === null) return "";
   const links = [
-    l.store === null ? null : out(l.store.url, "Store page"),
-    l.wiki === null ? null : out(l.wiki.url, l.wiki.source === "main" ? "Our wiki" : "Wiki page"),
+    l.store === null ? null : out(l.store.url, t("links.store")),
+    l.wiki === null
+      ? null
+      : out(l.wiki.url, t(l.wiki.source === "main" ? "links.our_wiki" : "links.wiki")),
   ].filter((x) => x !== null);
   if (links.length === 0 && l.note === null) return "";
   return html`<div class="trn-game-links">
@@ -23,7 +30,7 @@ export function gameLinksView(l: GameLinks | undefined | null): Html | string {
         ? ""
         : html`<p class="trn-game-links__row">
             ${links.map((a, i) => html`${i > 0 ? " · " : ""}${a}`)}${
-              l.wiki?.lan === true ? html` <small>(opens on the event's LAN)</small>` : ""
+              l.wiki?.lan === true ? html` <small>${t("links.lan")}</small>` : ""
             }
           </p>`
     }
@@ -31,7 +38,7 @@ export function gameLinksView(l: GameLinks | undefined | null): Html | string {
       l.note === null
         ? ""
         : html`<details class="trn-game-notes">
-            <summary>Notes from the crew</summary>
+            <summary>${t("links.notes")}</summary>
             <div class="trn-game-notes__body">${noteHtml(l.note)}</div>
           </details>`
     }

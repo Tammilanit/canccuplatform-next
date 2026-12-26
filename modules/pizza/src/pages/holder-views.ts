@@ -10,7 +10,7 @@ import type { Summary } from "../summary.js";
 import { pizzaChip } from "./crew-views.js";
 import { formKey } from "./kit.js";
 import type { PageCtx } from "./kit.js";
-import { base, counts, flash, post, time } from "./order-view.js";
+import { base, counts, fieldTime, flash, post, time } from "./order-view.js";
 import type { OrderView } from "./order-view.js";
 
 /** The checklist's steps: done, the current one, or still to come. */
@@ -133,14 +133,14 @@ function editForm(c: PageCtx, o: OrderView): Html {
     <summary>${c.t("edit.title")}</summary>
     <form method="post" action="${base(o)}/edit" class="pizza-form">
       ${formKey()}
-      <input type="hidden" name="closes_was" value="${time(c, o.closes_at)}" />
+      <input type="hidden" name="closes_was" value="${fieldTime(c, o.closes_at)}" />
       <label class="lanstage-field"
         ><span class="lanstage-field__label">${c.t("edit.closes")}</span
         ><input
           class="lanstage-input"
           type="time"
           name="closes"
-          value="${time(c, o.closes_at)}"
+          value="${fieldTime(c, o.closes_at)}"
           required
       /></label>
       <label class="lanstage-field"

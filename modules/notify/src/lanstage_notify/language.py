@@ -21,13 +21,18 @@ from typing import Any
 from lanstage_kit import i18n
 from lanstage_kit.rights import Session
 from lanstage_kit.tenant import NoTenant
+from starlette.datastructures import MutableHeaders
 from starlette.requests import Request
+from starlette.responses import Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .deps import Deps, deps
 
 TEXTS = i18n.Catalog.load(Path(__file__).resolve().parent / "i18n")
 ENGLISH = TEXTS.words("en")
 _now: ContextVar[i18n.Words | None] = ContextVar("lanstage_notify_words", default=None)
+YEAR = 365 * 24 * 3600
+_KEEP = "lanstage_lang_keep"
 
 
 def _words() -> i18n.Words:
@@ -87,12 +92,52 @@ async def own_choice(request: Request, session: Session | None) -> str | None:
     """The person's own choice: a member's stored one, else this browser's; None: the event's."""
     if session is not None:
         try:
-            stored = await stored_choice(deps(request), session.user_id)
+            # An archived event keeps no new choice (language_page.choose), only the browser does:
+            # a stored one would win it back there.
+            ctx = getattr(request.state, "tenant", None)
+            archived = ctx is not None and ctx["status"] == "archived"
+            stored = None if archived else await stored_choice(deps(request), session.user_id)
         except NoTenant:  # an error page before the event is known: the browser's, or none
             stored = None
         if stored is not None:
+            if stored != browser_choice(request):
+                setattr(request.state, _KEEP, stored)
             return stored
     return browser_choice(request)
+
+
+def keep_cookie(response: Response, chosen: str | None) -> None:
+    """The browser keeps `chosen` (None forgets it), on every path: each module's pages read it."""
+    if chosen is None:
+        response.delete_cookie(i18n.COOKIE, path="/", samesite="lax")
+    else:
+        response.set_cookie(i18n.COOKIE, chosen, max_age=YEAR, path="/", samesite="lax")
+
+
+class KeepChoice:
+    """Hands a member's stored choice to a browser whose cookie says otherwise (#1604): the other
+    modules' pages read only the cookie, so on a second device they follow the person's choice
+    from the first Notify answer on, as contracts/notify.md promises."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def sending(message: Message) -> None:
+            chosen = scope.get("state", {}).get(_KEEP)
+            if message["type"] == "http.response.start" and chosen is not None:
+                headers = MutableHeaders(scope=message)
+                if not any(v.startswith(f"{i18n.COOKIE}=") for v in headers.getlist("set-cookie")):
+                    holder = Response()
+                    keep_cookie(holder, chosen)
+                    headers.append("set-cookie", holder.headers["set-cookie"])
+            await send(message)
+
+        await self.app(scope, receive, sending)
 
 
 async def speak(request: Request, session: Session | None) -> i18n.Words:

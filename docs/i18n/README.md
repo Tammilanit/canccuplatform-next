@@ -3,7 +3,7 @@
 English and Finnish (#1601; D13 A, D15 A, D16 A, E13 A of [the step 14 brief](../briefs/step-14-hardening.md)). Organiser pages stay English (the product owner, 2026-12-25).
 
 ## Where the texts are
-Each module and package keeps its texts in one JSON file per language, `i18n/en.json` and `i18n/fi.json` in its source folder (`modules/notify/src/lanstage_notify/i18n/`, `modules/pizza/src/i18n/`, `packages/ui/src/i18n/`, `packages/kit-py/src/lanstage_kit/i18n/`). Keys are by page (`now.title`, `schedule.follow`). A text is plain text with `{name}` for a value, or an ICU plural: `{n, plural, =0 {none} one {# seat} other {# seats}}`.
+Each module and package keeps its texts in one JSON file per language, `i18n/en.json` and `i18n/fi.json` in its source folder (`modules/notify/src/lanstage_notify/i18n/`, `modules/pizza/src/i18n/`, `modules/games/src/i18n/`, `modules/tournament/src/i18n/`, `packages/ui/src/i18n/`, `packages/kit-py/src/lanstage_kit/i18n/`). Keys are by page (`now.title`, `schedule.follow`). A text is plain text with `{name}` for a value, or an ICU plural: `{n, plural, =0 {none} one {# seat} other {# seats}}`.
 
 One small helper in each kit reads them: `lanstage_kit.i18n` (`Catalog.load(folder).words(lang)("now.title")`) and `@lanstage/kit`'s `catalog(name, {en, fi}).words(lang)`. They also format times (`20.30`, `20:30`), days (`la 14.11.`, `Sat 14 Nov`) and numbers (`1 234,5`, `1,234.5`) by language. A Finnish text that is missing reads in English, logged once, never as its key.
 
