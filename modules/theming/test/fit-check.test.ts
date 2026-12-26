@@ -5,10 +5,12 @@
  * found nothing, and a refusal names each box and its size.
  */
 import { describe, expect, it } from "vitest";
+import { stringify } from "yaml";
 import { draftFiles } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
 import { DATABASE_URL, code, send } from "./helpers.js";
 import { demoZip, putPackage } from "./packaging.js";
+import { packageZip } from "./zips.js";
 
 type Fit = { state: "pending" | "passed" | "failed"; problems: unknown[] } | null;
 type Body = DraftBody & { fit_check: Fit };
@@ -75,6 +77,40 @@ describe.skipIf(!DATABASE_URL)("the fit check of an imported package", () => {
     const again = (await calm(changed.draft_version)).json<Body>();
     expect(again.fit_check?.state).toBe("passed");
     expect((await publish(again.draft_version)).statusCode).toBe(201);
+  });
+
+  it("stores a problem whose text was cut through an emoji", async () => {
+    const draft = await imported();
+    // The guard and the studio cut by UTF-16 units: half of 🎮 can be the last unit.
+    const half = "🎮".slice(0, 1);
+    const res = await fit(draft.draft_version, [
+      { ...CUT, box: `Top games ${half}`, detail: `name: Demo ${half}` },
+    ]);
+    expect(res.statusCode).toBe(200);
+    const stored = res.json<Body>().fit_check;
+    expect(stored?.state).toBe("failed");
+    expect(stored?.problems).toEqual([
+      { ...CUT, box: "Top games \uFFFD", detail: "name: Demo \uFFFD" },
+    ]);
+  });
+
+  it("answers an unchecked import with an error by its problems, not by the check", async () => {
+    const res = await putPackage(
+      d.h,
+      packageZip({
+        "theme.yaml": stringify({ schema_version: 1, name: "Broken", css: ["css/theme.css"] }),
+        // An image the package does not hold: css_forbidden, an error.
+        "css/theme.css": ".t-a { background: url(images/bg.png); }",
+      }),
+    );
+    expect(res.statusCode).toBe(200);
+    const draft = res.json<Body>();
+    expect(draft.fit_check?.state).toBe("pending");
+    const refused = await publish(draft.draft_version);
+    expect([refused.statusCode, code(refused)]).toEqual([422, "theme_invalid"]);
+    expect(refused.json<{ error: { problems: unknown[] } }>().error.problems).toContainEqual(
+      expect.objectContaining({ severity: "error", code: "css_forbidden" }),
+    );
   });
 
   it("refuses a check of another version", async () => {

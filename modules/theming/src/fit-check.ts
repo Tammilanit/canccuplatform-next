@@ -110,6 +110,12 @@ const fitBodyCheck = new Ajv2020({ allErrors: true }).compile<FitBody>({
   },
 });
 
+/**
+ * `String.prototype.toWellFormed` (ES2024, past this module's lib): a text the guard cut by UTF-16
+ * units can end in half an emoji, which jsonb refuses. With `u`, only a lone surrogate matches.
+ */
+const wellFormed = (text: string): string => text.replace(/\p{Surrogate}/gu, "\uFFFD");
+
 export function fitRoutes(app: FastifyInstance, deps: DraftDeps): void {
   app.put("/api/theming/draft/fit", { preHandler: needs(deps.rights, WRITE) }, async (request) => {
     assertWritable(request);
@@ -123,7 +129,12 @@ export function fitRoutes(app: FastifyInstance, deps: DraftDeps): void {
       if (fitState(draft) === null) {
         throw conflict("fit_check_not_needed", "Only an imported theme is checked.");
       }
-      const record: FitRecord = { version: draft.draft_version, problems: body.problems };
+      const problems = body.problems.map((p) => ({
+        ...p,
+        box: wellFormed(p.box),
+        detail: wellFormed(p.detail),
+      }));
+      const record: FitRecord = { version: draft.draft_version, problems };
       // Not through editDraft: the check changes no content, so the version stays the one checked.
       await c.query(`UPDATE theming_drafts SET fit_check = $1`, [JSON.stringify(record)]);
       return (await loadDraft(c)) as DraftRow;
