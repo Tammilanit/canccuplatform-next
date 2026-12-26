@@ -7,7 +7,7 @@
  * platform's and is copied when turned on. Built-ins by catalogue number, the event's own A to Z.
  */
 import type { Html } from "@lanstage/ui";
-import { html, statusChip } from "@lanstage/ui";
+import { attrs, html, statusChip, undoAttrs } from "@lanstage/ui";
 import { PREFIX, formKey } from "../page-kit.js";
 import type { Story } from "./model.js";
 import { roundsShort, soundShort, statusOf, triggerShort } from "./picker.js";
@@ -23,8 +23,18 @@ interface Row {
   copied: boolean;
 }
 
+// A reset waits 10 s with Undo in the shell's undo bar (#1603): only then is the copy replaced.
+const resetUndo = (action: string, label: string) =>
+  action.endsWith("reset")
+    ? attrs(
+        undoAttrs(
+          label === "Reset to default" ? "Reset to default" : "Every storyboard reset to default",
+        ),
+      )
+    : "";
+
 const post = (action: string, revision: number, label: string, kind = "ghost") =>
-  html`<form method="post" action="${PREFIX}storyboards/${action}">
+  html`<form method="post" action="${PREFIX}storyboards/${action}" ${resetUndo(action, label)}>
     ${formKey()}<input type="hidden" name="revision" value="${String(revision)}" /><button
       class="lanstage-button lanstage-button--${kind} lanstage-button--sm"
       type="submit"
@@ -35,7 +45,7 @@ const post = (action: string, revision: number, label: string, kind = "ghost") =
 
 /** One action of a card's ⋯ menu. */
 const item = (action: string, revision: number, label: string) =>
-  html`<form method="post" action="${PREFIX}storyboards/${action}">
+  html`<form method="post" action="${PREFIX}storyboards/${action}" ${resetUndo(action, label)}>
     ${formKey()}<input type="hidden" name="revision" value="${String(revision)}" /><button
       class="moments-menu__item"
       type="submit"

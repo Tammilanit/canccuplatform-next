@@ -65,6 +65,7 @@
       : "it was changed meanwhile. Reload the page to see it.";
   }
 
+  /** Sends a request; answers its response when it was done, otherwise null, said in a note. */
   async function go(request, keepalive) {
     let response;
     try {
@@ -78,11 +79,11 @@
     } catch {
       response = null;
     }
-    if (response !== null && response.ok) return true;
+    if (response !== null && response.ok) return response;
     note(
       `Couldn't do that: ${response === null ? "the connection failed." : await messageOf(response)}`,
     );
-    return false;
+    return null;
   }
 
   function stop(bar) {
@@ -97,10 +98,15 @@
     stop(bar);
     drop(bar.el);
     // A page with requests of its own (the bot's) passes a function, which tells its own outcome.
-    if (typeof bar.send === "function") await bar.send(keepalive);
-    else if (bar.send && !(await go(bar.send, keepalive))) shown(bar.hide, true);
-    // The page of a thing that is gone goes on to `next` once its removal went out.
-    else if (bar.next && !keepalive) location.assign(bar.next);
+    if (typeof bar.send === "function") return void (await bar.send(keepalive));
+    if (!bar.send) return;
+    const response = await go(bar.send, keepalive);
+    if (response === null) return shown(bar.hide, true);
+    if (keepalive) return;
+    // The page of a gone thing goes on to `next`; a form's request goes where the server sent it
+    // (the page drawn again with fresh revisions), as the form itself would have.
+    if (bar.next) location.assign(bar.next);
+    else if (bar.send.follow && response.redirected) location.assign(response.url);
   }
 
   async function undo(bar) {
@@ -230,6 +236,7 @@
         "post"
       ).toUpperCase(),
       body: multipart ? data : new URLSearchParams(data),
+      follow: true,
     };
   }
 

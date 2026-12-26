@@ -213,7 +213,10 @@ function stepForm(s: StoryStep, i: number, o: Builder): Html {
           Later
         </button>
       </span>
-      ${change(p("remove"), "yes", "Remove step")}
+      ${change(p("remove"), "yes", "Remove step", undefined, {
+        text: `Step ${String(i + 1)} removed`,
+        hide: `li:has(> [data-step="${String(i)}"]), [data-step-form="${String(i)}"]`,
+      })}
     </div>
     <div class="lanstage-field moments-field--wide">
       <span class="lanstage-field__label">Shows</span>
