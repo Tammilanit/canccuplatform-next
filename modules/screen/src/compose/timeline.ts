@@ -6,10 +6,20 @@
  */
 import type { FoodOrder } from "./food.js";
 import type { AgendaItem } from "./widgets.js";
-import { words } from "./words.js";
 import type { Say } from "./words.js";
+// The stack's shot scripts load this file in plain Node, which resolves no kit and no `.js` twin of
+// a `.ts` file: only type imports from the compose code, and English straight from the catalog.
+import EN from "../i18n/en.json" with { type: "json" };
 
 const HOUR_MS = 3600_000;
+
+/** The default: the catalog's English, its `{name}` fields filled (the timeline's texts have no plurals). */
+const english = Object.assign(
+  (key: keyof typeof EN, values: Record<string, unknown> = {}) =>
+    EN[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name])),
+  { lang: "en" as const },
+) as Say;
+
 const MIN_HOURS = 3;
 const MAX_HOURS = 6;
 /** The line's columns, ten minutes each: a template cannot compute, so places travel as classes. */
@@ -114,7 +124,7 @@ export function timelineFields(
     say?: Say;
   },
 ): Record<string, unknown> | null {
-  const say = o.say ?? words();
+  const say = o.say ?? english;
   const from = windowFrom(o.nowMs, o.timeZone);
   const toMidnight = 24 - localClock(o.nowMs, o.timeZone).hour;
   const lineUnits = Math.max(LABEL_UNITS, o.unitsWide - PADDING_UNITS);
