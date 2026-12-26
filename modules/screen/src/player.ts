@@ -15,6 +15,8 @@ import type { Logger } from "@lanstage/kit";
 import { allowedOrigins, YOUTUBE_ORIGIN } from "./assets/links.js";
 import type { Db } from "./db.js";
 import type { Settings } from "./health.js";
+import type { Language } from "@lanstage/kit/i18n";
+import { eventLanguage } from "./language.js";
 import { notFound } from "./http.js";
 import { BUNDLE_FILES, heldBundle } from "./pins/bundles.js";
 import type { BundleStore } from "./pins/bundles.js";
@@ -29,6 +31,8 @@ export interface PlayerDeps {
   bundles: BundleStore;
   playerDir?: string;
   settings: Settings;
+  /** Admin's own settings, for the event's language (#1606); English without them. */
+  adminSettings?: Settings;
   log?: Logger;
 }
 
@@ -62,13 +66,13 @@ function pageAttrs(page: Page): string {
   return ` data-page="${page.page}"${zone}`;
 }
 
-function loaderHtml(version: string, page: Page): string {
+function loaderHtml(version: string, page: Page, lang: Language): string {
   // Escaped, not refused: an odd LANSTAGE_VERSION then breaks no other route, and the page still loads.
   const safe = escapeHtml(version);
   const base = `/screen/b/${escapeHtml(encodeURIComponent(version))}`;
   return [
     "<!doctype html>",
-    '<html lang="en">',
+    `<html lang="${lang}">`,
     "<head>",
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -138,17 +142,33 @@ export function playerRoutes(app: FastifyInstance, deps: PlayerDeps): void {
   };
 
   app.get("/screen/", async (request, reply) =>
-    sendPage(request, reply, loaderHtml(await versionFor(), { page: "kiosk" })),
+    sendPage(
+      request,
+      reply,
+      loaderHtml(await versionFor(), { page: "kiosk" }, await eventLanguage(deps.adminSettings)),
+    ),
   );
   app.get("/screen/check", async (request, reply) =>
-    sendPage(request, reply, loaderHtml(await versionFor(), { page: "check" })),
+    sendPage(
+      request,
+      reply,
+      loaderHtml(await versionFor(), { page: "check" }, await eventLanguage(deps.adminSettings)),
+    ),
   );
   // The page asks for the zone itself, with the person's session: an unknown key or a missing
   // right is the API's answer there, so this page holds nothing but the key.
   app.get<{ Params: { zone_key: string } }>("/screen/zones/:zone_key", async (request, reply) => {
     const zone = request.params.zone_key;
     if (!ZONE_KEY_RE.test(zone)) throw notFound();
-    return sendPage(request, reply, loaderHtml(await versionFor(), { page: "zone", zone }));
+    return sendPage(
+      request,
+      reply,
+      loaderHtml(
+        await versionFor(),
+        { page: "zone", zone },
+        await eventLanguage(deps.adminSettings),
+      ),
+    );
   });
 
   // At a fixed address the browser checks for updates on each load; the page registers it with

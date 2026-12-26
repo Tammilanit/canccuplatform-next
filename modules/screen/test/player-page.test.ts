@@ -55,6 +55,15 @@ describe.skipIf(!DATABASE_URL)("the /screen/ page and its bundle", () => {
     h.settings.alpha = {};
   });
 
+  it("says the event's language in <html lang>, so the frames before any state speak it (#1606)", async () => {
+    expect((await call(h, "GET", "/screen/")).body).toContain('<html lang="en">');
+    h.adminSettings.alpha = { language: "fi" };
+    expect((await call(h, "GET", "/screen/")).body).toContain('<html lang="fi">');
+    h.adminSettings.alpha = { language: "xx" };
+    expect((await call(h, "GET", "/screen/")).body).toContain('<html lang="en">');
+    h.adminSettings.alpha = {};
+  });
+
   it("serves the page to a host written with a trailing dot", async () => {
     const res = await call(h, "GET", "/screen/", { host: "alpha.test." });
     expect(res.statusCode).toBe(200);

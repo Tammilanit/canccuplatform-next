@@ -145,8 +145,15 @@ async function main(): Promise<void> {
     onChange: () => built.hub?.settingsChanged(requireTenant()),
   });
   // Admin's own settings hold the event's language, the one other module's settings screen reads
-  // (contracts/admin.md, #394), so Studio's pages follow it.
-  const adminSettings = new SettingsClient(admin, "admin", { service });
+  // (contracts/admin.md, #394): Studio's pages follow it, and the screens, whose zones are
+  // composed again in the new language at once (#1606).
+  const adminSettings = new SettingsClient(admin, "admin", {
+    service,
+    onChange: (keys) => {
+      if (keys.length === 0 || keys.includes("language"))
+        built.hub?.settingsChanged(requireTenant());
+    },
+  });
   const db = poolDb(pool);
   const seed = seedMainZone(db, bus);
   // One loop for both sources, so neither waits behind the other's blocking read.
