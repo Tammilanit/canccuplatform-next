@@ -157,9 +157,7 @@ function menu(r: Row, can: Can): Slot {
     items.push(html`<a class="gms-menu__item" href="${gamePath(g.id, "/merge")}">Merge</a>`);
   if (can.ignore)
     items.push(
-      html`<a class="gms-menu__item gms-menu__item--danger" href="${gamePath(g.id, "/ignore")}"
-        >Ignore</a
-      >`,
+      press(gamePath(g.id, "/ignore"), "Ignore", { cls: "gms-menu__item gms-menu__item--danger" }),
     );
   if (items.length === 0) return "";
   return html`<details class="gms-menu">
@@ -247,17 +245,7 @@ export function ignoredCard(
               </li>`,
           )}
         </ul>`;
-  const found = results(
-    hits,
-    q,
-    (g) =>
-      html`<a
-        class="lanstage-button lanstage-button--secondary lanstage-button--sm"
-        href="${gamePath(g.id, "/ignore")}"
-        >Ignore</a
-      >`,
-    hereLine,
-  );
+  const found = results(hits, q, (g) => press(gamePath(g.id, "/ignore"), "Ignore"), hereLine);
   return html`<section class="lanstage-card gms-panel" aria-labelledby="gms-ignored-title">
     <h2 class="lanstage-card__title" id="gms-ignored-title">Ignored</h2>
     <p class="lanstage-card__desc">
@@ -265,20 +253,5 @@ export function ignoredCard(
       hours.
     </p>
     ${list}${searchForm("ignore_q", "Ignore a game", q)}${found}
-  </section>`;
-}
-
-/** The ask before an ignore (the pack's sheet 06, "Hide" there is Ignore). */
-export function ignoreDialog(g: Game): Html {
-  return html`<section class="lanstage-card lanstage-dialog" aria-labelledby="gms-ask">
-    <h2 class="lanstage-card__title" id="gms-ask">Ignore ${g.name}?</h2>
-    <p>
-      It leaves every count, list and screen, never gets hot, and doesn't come back when people play
-      it. Followers keep their follow if you un-ignore it.
-    </p>
-    <div class="lanstage-dialog__actions">
-      <a class="lanstage-button lanstage-button--ghost" href="${CREW}">Cancel</a>
-      ${press(gamePath(g.id, "/ignore"), "Ignore", { cls: "lanstage-button lanstage-button--danger" })}
-    </div>
   </section>`;
 }

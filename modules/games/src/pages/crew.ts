@@ -4,19 +4,19 @@
  * the right, writes the audit entry and sends the events.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { html } from "@lanstage/ui";
+import { html, undoBar } from "@lanstage/ui";
+import type { Html } from "@lanstage/ui";
 import { oneGame } from "../catalogue.js";
 import type { AppDeps } from "../http.js";
 import type { Game } from "../model.js";
 import { found, ignored, played } from "./crew-data.js";
 import type { Played } from "./crew-data.js";
-import { back, formText, gamesPage, missingRight, pageCtx, viaApi } from "./crew-kit.js";
-import { ignoreDialog, ignoredCard, mainGamesCard, mostPlayedCard } from "./crew-views.js";
+import { PREFIX, back, formText, gamesPage, missingRight, pageCtx, viaApi } from "./crew-kit.js";
+import { ignoredCard, mainGamesCard, mostPlayedCard } from "./crew-views.js";
 import { readWiki, wikiCard, wikiUnread } from "./wiki-panel.js";
 import type { WikiOut } from "./wiki-panel.js";
-import { gameOf } from "./game.js";
 
-type Q = { add_q?: string; ignore_q?: string; all?: string; advanced?: string };
+type Q = { add_q?: string; ignore_q?: string; all?: string; advanced?: string; ignored?: string };
 type IdParams = { Params: { game_id: string } };
 
 /** The games the Wiki panel offers as its example's game, the current one first kept. */
@@ -46,6 +46,14 @@ export function reordered(list: string[], op: string, id: string, order: string)
     return same ? next : null;
   }
   return null;
+}
+
+/** Undo for the game just ignored (#1603): un-ignoring is its way back, as the list's button is. */
+function undoIgnore(gone: { id: string; name: string }[], id: string | undefined): Html | string {
+  const g = id === undefined ? undefined : gone.find((r) => r.id === id);
+  if (g === undefined) return "";
+  const url = `${PREFIX}crew/games/${encodeURIComponent(g.id)}/unignore`;
+  return undoBar({ text: `${g.name} ignored`, url, strip: "ignored", reload: true });
 }
 
 export function crewPages(app: FastifyInstance, deps: AppDeps): void {
@@ -90,7 +98,7 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
       description: "What people play on the event's Discord. Only games Discord knows are counted.",
       tab: "games",
       body: html`<div class="lanstage-band gms-band">${panels}</div>
-        ${wikiPanel}`,
+        ${wikiPanel}${undoIgnore(gone, q.ignored)}`,
     });
   });
 
@@ -108,25 +116,14 @@ export function crewPages(app: FastifyInstance, deps: AppDeps): void {
     return back(reply, "crew", a);
   });
 
-  app.get<IdParams>("/crew/games/:game_id/ignore", async (request, reply) => {
-    const c = await pageCtx(deps, request);
-    if (!c.can.ignore) throw missingRight();
-    const g = await gameOf(deps, request.params.game_id);
-    return gamesPage(request, reply, deps, c, {
-      title: `Ignore ${g.name}`,
-      description: "Not a game at this event: leave it out of every count, list and screen.",
-      crumb: { href: "/games/crew", label: "Games" },
-      narrow: true,
-      body: ignoreDialog(g),
-    });
-  });
-
   const ignoreAction = (on: boolean) => async (request: FastifyRequest<IdParams>, reply: Parameters<typeof back>[0]) => {
     const c = await pageCtx(deps, request);
     if (!c.can.ignore) throw missingRight();
     const url = `/api/games/catalogue/${encodeURIComponent(request.params.game_id)}/ignored`;
     const a = await viaApi(app, request, on ? "PUT" : "DELETE", url);
-    return back(reply, "crew", a, on ? "Ignored." : "Back on the list.");
+    // An ignore acts at once; the page it lands on offers Undo, which un-ignores (#1603).
+    const path = on ? `crew?ignored=${encodeURIComponent(request.params.game_id)}` : "crew";
+    return back(reply, path, a, on ? undefined : "Back on the list.");
   }; // prettier-ignore
   app.post<IdParams>("/crew/games/:game_id/ignore", ignoreAction(true));
   app.post<IdParams>("/crew/games/:game_id/unignore", ignoreAction(false));

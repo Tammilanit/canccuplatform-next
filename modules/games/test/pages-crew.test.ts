@@ -274,13 +274,17 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
   });
 
   describe("Ignore", () => {
-    it("asks first, then ignores; Ignored says who and when, and Un-ignore brings it back", async () => {
-      const ask = await open(w, "crew", `/crew/games/${PAINTER}/ignore`);
-      expect(ask.statusCode).toBe(200);
-      expect(text(ask)).toContain("Ignore Pixel Painter?");
+    it("ignores at once with Undo (#1603); Ignored says who and when, and Un-ignore brings it back", async () => {
       const r = await post(w, "crew", `/crew/games/${PAINTER}/ignore`);
       expect(r.statusCode).toBe(303);
+      expect(r.headers.location).toBe(`/games/crew?ignored=${PAINTER}`);
       expect(w.audit.map((a) => a.action)).toContain("games.game.ignored");
+      // The page it lands on offers Undo, whose way back is the un-ignore.
+      const landed = (await open(w, "admin", `/crew?ignored=${PAINTER}`)).body;
+      expect(landed).toContain(
+        `<div hidden data-lanstage-undo-bar data-undo-back="/games/crew/games/${PAINTER}/unignore" data-undo-method="POST" data-undo-strip="ignored" data-undo-reload>Pixel Painter ignored</div>`,
+      );
+      expect((await open(w, "admin", "/crew")).body).not.toContain("data-lanstage-undo-bar");
       const t = text(await open(w, "admin", "/crew"));
       // T0 is Friday 18:00 in Helsinki.
       expect(t).toMatch(/Pixel Painter Ignored by crew · Fri 18:00/);
