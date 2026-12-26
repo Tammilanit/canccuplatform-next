@@ -6,10 +6,11 @@
  * box they land in and in all eight presets, judged by the screen shots' checks: nothing cut,
  * small or faint, and nothing out of its box.
  */
+import { readdir } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
-import { BOXES, VIEWS, entry, inBox, measure, start, stop } from "./box-fill-kit.js";
+import { BOXES, VIEWS, claim, entry, inBox, measure, start, stop } from "./box-fill-kit.js";
 import type { Box, Holds, State } from "./box-fill-kit.js";
-import { presetCss } from "./player-browser.js";
+import { presetCss, synthwaveCss } from "./player-browser.js";
 import { collectSamples, judgePage } from "./stack/readability.mjs";
 import { words } from "../src/compose/words.js";
 
@@ -19,6 +20,14 @@ afterAll(stop);
 const fi = words("fi");
 const THEMES = ["default", "daylight", "cozy-lan", "esports", "level-up", "synthwave", "arcade", "terminal"]; // prettier-ignore
 const BOX_LIST: Box[] = ["Pulse hero", "Pulse rail", "Dashboard hero", "Dashboard box"];
+
+/** A preset as a screen gets it: its colours and its own CSS; Synthwave with its display face too. */
+async function lookOf(theme: string): Promise<string> {
+  if (theme === "synthwave") return synthwaveCss();
+  const dir = new URL(`../../../events/demo/themes/${theme}/css/`, import.meta.url);
+  const files = await readdir(dir).catch(() => [] as string[]);
+  return presetCss(theme, files.filter((f) => f.endsWith(".css")).sort());
+}
 
 /** The food box as compose says it in Finnish (src/compose/food.ts). */
 const food = (): Holds => ({
@@ -57,7 +66,7 @@ const inFinnish = (state: State): void => {
 
 describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_000 }, () => {
   it.each(THEMES)("never cut a Finnish word in %s", async (theme) => {
-    const css = await presetCss(theme);
+    const css = await lookOf(theme);
     const found: string[] = [];
     for (const [name, holds] of Object.entries(VIEWS_FI))
       for (const box of BOX_LIST) {
@@ -76,6 +85,29 @@ describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_
         if (!f.whole) found.push(`${name} in ${box}: runs out of its box`);
         for (const p of f.problems) found.push(`${name} in ${box}: ${p}`);
       }
+    expect(found).toEqual([]);
+  });
+
+  // One long compound word, as Finnish writes them (the demo event's crew message in Finnish,
+  // scripts/demo-screenshots-finnish-event.mjs): wider than a rail card in a wide display font.
+  it.each(THEMES)("steps a long Finnish word down inside a rail card in %s", async (theme) => {
+    const css = await lookOf(theme);
+    const card = claim("rail", "announcement", { title: "Palkintoarvonta lavalla", body: "Ota arpasi mukaan", level: "info" }); // prettier-ignore
+    const found: string[] = [];
+    for (const box of ["Pulse rail", "Dashboard box"] as Box[]) {
+      const f = await inBox(
+        box,
+        { claim: card },
+        async (page) => ({
+          ...(await measure(page, BOXES[box].id)),
+          problems: judgePage(await page.evaluate(collectSamples)),
+        }),
+        css,
+        inFinnish,
+      );
+      if (!f.whole) found.push(`${box}: runs out of its box`);
+      for (const p of f.problems) found.push(`${box}: ${p}`);
+    }
     expect(found).toEqual([]);
   });
 });
