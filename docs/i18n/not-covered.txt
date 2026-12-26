@@ -5,9 +5,7 @@
 games       /games/ and below: Games
 tournament  /tournament/ and below: My sessions, standings, champions, sharing a moment
 notify      /notify/play: Play (the tournament's reads)
-screen      the screens: every widget's words (they follow the event's language)
 bot         the bot's messages in Discord: both languages in code (texts.py), not a catalog yet
 pizza       Food's topic templates (pushes) and Now's "Your pizza" card
 tournament  the tournament's topic templates (pushes) and Now's "Your match" card
-moments     the crew's announcements' fixed words
 admin       /admin/sign-in: the sign-in page itself (Notify's ways to it are covered)

@@ -52,6 +52,32 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | sign-up | ilmoittautuminen | |
 | play | pelaa | the tab |
 | game | peli | "Kuuma peli" |
+| round | kierros | |
+| champion | mestari | |
+| finalist | finalisti | |
+| best of 3 | eriä enintään 3 | |
+| points, season points | pisteet, kauden pisteet | |
+| last call | viimeinen kutsu | Food's word too |
+| pickup | nouto, noutopiste | "Noutopiste: Sisäänkäynti" |
+
+## The screens
+
+| English | Finnish | Notes |
+|---|---|---|
+| Now, Next | Nyt, Seuraavaksi | |
+| coming next | tulossa | |
+| online (people) | linjoilla | "eniten linjoilla klo 19.40" |
+| in voice | puhehuoneissa | |
+| checked in | paikalla | |
+| milestone, record | merkkipaalu, ennätys | |
+| moment | hetki | |
+| photo wall | kuvaseinä | |
+| prize draw, group photo | arvonta, ryhmäkuva | |
+| premiere | ensi-ilta | |
+| lost and found, info desk | löytötavara, infopiste | |
+| floor plan | pohjapiirros | |
+| offline since | offline klo … alkaen | |
+| in 12 min, 3 min ago | 12 min päästä, 3 min sitten | a countdown's lead: "Alkuun 12:34" |
 
 ## Buttons and states
 
