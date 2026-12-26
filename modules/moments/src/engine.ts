@@ -24,7 +24,8 @@ import {
   writeHistory,
 } from "./store.js";
 import type { Actor, Binding, Kind, MomentRow, Origin, Qr, Source } from "./store.js";
-import type { CueTrigger, Cues, ZoneOutcome } from "./cues/service.js";
+import type { Cues } from "./cues/service.js";
+import type { CueTrigger, ZoneOutcome } from "./cues/trigger.js";
 import { playedAt } from "./air-store.js";
 
 export const DEFAULT_TTL_SECONDS = 120;

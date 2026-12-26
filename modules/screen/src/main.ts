@@ -137,7 +137,6 @@ async function main(): Promise<void> {
   const rights = new RightsChecker(admin, { service });
   // Set once the app is built: a settings change before then has no stream here to redraw.
   const built: { hub?: PushHub } = {};
-  // admin.settings.changed comes on the event's own stream; its own connection.
   const adminStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
   const { settings, adminSettings } = followSettings({
     admin,
