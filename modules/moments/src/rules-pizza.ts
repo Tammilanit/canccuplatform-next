@@ -178,8 +178,17 @@ async function pizzaIsHere(
     if (m !== null) await engine.end(c, m, "source_ended", null, now);
     return;
   }
-  // 0 minutes: straight to the food box, which shows the arrival itself.
-  if (e.type !== "pizza.order.arrived" || !s.enabled || fullMinutes <= 0) return;
+  if (e.type !== "pizza.order.arrived" || !s.enabled) return;
+  if (fullMinutes <= 0) {
+    // 0 minutes: straight to the food box, which shows the arrival itself; the rule's cue still
+    // sounds (#1613), the order its source, so an arrival again after an undo stays silent. Every
+    // container gets the event: one decides it, so the desk's log has one line per zone (#657).
+    if (s.cue != null && (await engine.sound?.claim(e.id))) {
+      const t = { cue: s.cue, zones: s.zones, key: `${key}:${e.id}`, source: id };
+      await engine.fireCue(c, t, now);
+    }
+    return;
+  }
   const hold = Math.round(fullMinutes * 60);
   const people = Array.isArray(e.data.people) ? (e.data.people as unknown[]) : [];
   const names = people.flatMap((p) => (str(obj(p).name) === null ? [] : [{ name: str(obj(p).name) }])); // prettier-ignore

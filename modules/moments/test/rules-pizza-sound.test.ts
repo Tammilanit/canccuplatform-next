@@ -46,10 +46,17 @@ afterAll(async () => {
   await pool?.end();
 });
 
-const deliver = (e: Event) =>
+/** Screen's `food_full_minutes`: 5 by default, 0 for no full screen at all. */
+const deliver = (e: Event, fullMinutes = 5) =>
   w.tx("demo", async () => {
     await handleTenantEvent(
-      { db: w.db, engine: w.engine, flush: () => w.outbox.flush(), now: () => w.now },
+      {
+        db: w.db,
+        engine: w.engine,
+        flush: () => w.outbox.flush(),
+        now: () => w.now,
+        foodFullMinutes: () => Promise.resolve(fullMinutes),
+      },
       e,
     );
   });
@@ -108,3 +115,19 @@ run("an event's own cue for the rule sounds at the arrival", async () => {
   await deliver(arrived());
   expect(played()).toEqual(["pizza.open"]);
 });
+
+run(
+  "with no full screen (food_full_minutes 0) the arrival still sounds, once per order",
+  async () => {
+    await deliver(placed(), 0);
+    minuteOn();
+    await deliver(arrived(), 0);
+    expect(started("Pizza is here")).toEqual([]);
+    expect(played()).toEqual(["pizza.placed"]);
+    minuteOn();
+    await deliver(backToPlaced(), 0);
+    minuteOn();
+    await deliver(arrived(), 0);
+    expect(played()).toEqual(["pizza.placed"]);
+  },
+);
