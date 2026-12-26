@@ -15,6 +15,7 @@ describe("a handed state said in Finnish", () => {
         callout: "Player Nine needs 1 point to take 4th",
         status_text: "Open · closes 18:30 · 12 pizzas",
         rows: ["+ 3 more", "Player Nine"],
+        time_text: "23:00",
       },
     };
     expect(sayFinnish(state)).toEqual({
@@ -25,6 +26,7 @@ describe("a handed state said in Finnish", () => {
         callout: "Player Nine tarvitsee 1 pisteen 4. sijalle",
         status_text: "Auki · sulkeutuu klo 18.30 · 12 pizzaa",
         rows: ["+ 3 muuta", "Player Nine"],
+        time_text: "23.00",
       },
     });
   });

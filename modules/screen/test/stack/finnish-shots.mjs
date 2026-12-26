@@ -86,6 +86,8 @@ const PHRASES = Object.entries(EN)
   .map(([key, en]) => ({ ...pattern(en), fi: FI[key] }));
 
 function sayText(text) {
+  // A time alone (a peak's, an axis label) as a Finnish event writes it.
+  if (/^\d{1,2}:\d{2}$/.test(text)) return finnishValue(text);
   for (const { re, groups, fi } of PHRASES) {
     const m = re.exec(text);
     if (!m) continue;
