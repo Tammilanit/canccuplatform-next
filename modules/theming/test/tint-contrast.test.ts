@@ -39,5 +39,4 @@ describe("the polish's tint in the readability check", () => {
     expect(tintContrastFailures(colors, 0.9, 1)).toEqual([]);
     expect(tintContrastFailures(colors, 0.9, 2)).toContain("text_muted on a box's primary tint");
   });
-
 });

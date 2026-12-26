@@ -32,7 +32,12 @@ function mount() {
   const label = box.querySelector<HTMLElement>(".lanstage-widget__label") as HTMLElement;
   const tile = box.querySelector<HTMLElement>("li") as HTMLElement;
   const name = box.querySelector<HTMLElement>("strong") as HTMLElement;
-  for (const [el, h] of [[box, 1000], [label, 100], [tile, 300], [name, 100]] as const) {
+  for (const [el, h] of [
+    [box, 1000],
+    [label, 100],
+    [tile, 300],
+    [name, 100],
+  ] as const) {
     Object.defineProperty(el, "clientHeight", { value: h, configurable: true });
     Object.defineProperty(el, "clientWidth", { value: 1000, configurable: true });
     Object.defineProperty(el, "offsetHeight", { value: h, configurable: true });

@@ -101,7 +101,9 @@ function boxesOver(colors: Readonly<Record<string, string>>, opacity: number): [
     grounds.push(["light media", over(background, "#ffffff", MEDIA_SCRIM)]);
     grounds.push(["dark media", over(background, "#000000", MEDIA_SCRIM)]);
   }
-  return grounds.flatMap(([name, g]) => (g === undefined ? [] : [[name, over(surface, g, opacity)]]));
+  return grounds.flatMap(([name, g]) =>
+    g === undefined ? [] : [[name, over(surface, g, opacity)]],
+  );
 }
 
 /** The box text tokens that break their rule on `box`. */
