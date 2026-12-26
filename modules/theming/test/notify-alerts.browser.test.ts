@@ -84,7 +84,7 @@ async function open(o: Options = {}): Promise<{ tab: Page; ctx: BrowserContext; 
     ({ permission, answer, pushed, held, slowPut }) => {
       const w = window as unknown as Record<string, unknown>;
       if (slowPut) {
-        const put = Cache.prototype.put;
+        const put = Object.getOwnPropertyDescriptor(Cache.prototype, "put")?.value as Cache["put"];
         Cache.prototype.put = async function (this: Cache, ...args: Parameters<Cache["put"]>) {
           await new Promise((r) => setTimeout(r, slowPut));
           return put.apply(this, args);
