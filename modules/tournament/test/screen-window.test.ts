@@ -23,6 +23,7 @@ import {
   moveOf,
   nextUp,
   phaseSince,
+  playerOf,
   standingOf,
   voiceOf,
 } from "../src/screen-window.js";
@@ -57,6 +58,13 @@ describe("the window's pure parts", () => {
     // Past 3rd: 11th to 13th, then 21st, 22nd, 23rd.
     const far = [11, 12, 13, 21, 22, 23, 24, 101, 111].map((n) => row(n, `P${String(n)}`, 1));
     expect(far.map((r) => standingOf(far, r.person)?.text.split(" ")[0])).toEqual(["11th", "12th", "13th", "21st", "22nd", "23rd", "24th", "101st", "111th"]); // prettier-ignore
+  });
+
+  test("a player carries the standing's rank and points, so a screen writes it in its own language", () => {
+    const l = { s: { lobby_roster: null, not_in_voice: [], run: null } } as unknown as Loaded;
+    const player = playerOf(l, STANDINGS);
+    expect(player(person("Kestrel"))).toEqual({ name: "Kestrel", standing: "3rd · 13 pts", standing_rank: 3, standing_points: 13, voice: null }); // prettier-ignore
+    expect(player(person("Pike"))).toEqual({ name: "Pike", standing: null, standing_rank: null, standing_points: null, voice: null }); // prettier-ignore
   });
 
   test("a move since the last session: up, down, or nothing at all", () => {

@@ -270,12 +270,20 @@ export function raceRows(season: WindowSeason) {
   return { final_size: season.finalSize, cut_points: cut, rows };
 }
 
-/** A player as the teams and the heat draw them: the nick, the cup standing, the voice disc. */
-export const playerOf = (l: Loaded, standings: StandingRow[]) => (who: Person) => ({
-  name: who.name,
-  standing: standingOf(standings, who)?.text ?? null,
-  voice: voiceOf(l, who.name),
-});
+/**
+ * A player as the teams and the heat draw them: the nick, the cup standing, the voice disc. The
+ * standing's rank and points beside its English text let a screen write it in its event's language.
+ */
+export const playerOf = (l: Loaded, standings: StandingRow[]) => (who: Person) => {
+  const s = standingOf(standings, who);
+  return {
+    name: who.name,
+    standing: s?.text ?? null,
+    standing_rank: s?.rank ?? null,
+    standing_points: s?.points ?? null,
+    voice: voiceOf(l, who.name),
+  };
+};
 
 /** A bracket's matches called and not started yet: they break into the live cycle at once. */
 function calledMatches(l: Loaded, run: RunView) {
