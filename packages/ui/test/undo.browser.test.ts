@@ -34,7 +34,7 @@ async function open(
   const sent: string[] = [];
   await page.route("http://demo.test/**", async (route) => {
     const r = route.request();
-    if (r.url() === "http://demo.test/") {
+    if (r.method() === "GET" && new URL(r.url()).pathname === "/") {
       return route.fulfill({
         contentType: "text/html",
         body: `<!doctype html><html data-lanstage-look="${look}"><head><meta charset="utf-8"><style>${css}</style></head><body class="lanstage-page">${body}<script>${script}</script></body></html>`,
@@ -156,6 +156,7 @@ describe.skipIf(browser === undefined)("undo bar and in-page question (#1603)", 
   });
 
   it("draws the page again after Undo when the server-drawn bar asks (Games' ignore)", async () => {
+    // The bar as Games' crew page draws it after an ignore (games pages-crew.test.ts holds it).
     const bar = undoBar({
       text: "Pixel Painter ignored",
       url: "/games/crew/games/g1/unignore",
@@ -163,6 +164,8 @@ describe.skipIf(browser === undefined)("undo bar and in-page question (#1603)", 
       reload: true,
     });
     const { page, sent } = await open("dark", 200, `<main><h1>Games</h1>${String(bar)}</main>`);
+    await page.goto("http://demo.test/?ignored=g1");
+    expect(page.url()).toBe("http://demo.test/");
     const reloaded = page.waitForRequest("http://demo.test/", { timeout: 5000 });
     await page.click(".lanstage-undo__button");
     await expect.poll(() => sent).toEqual(["POST /games/crew/games/g1/unignore"]);
