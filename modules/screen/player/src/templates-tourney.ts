@@ -28,7 +28,8 @@ const CARD: TreeNode[] = [
   ]),
   el("p", "tourney-name", [f("name")]),
   el("ul", "tourney-badges", [sec("badges", el("li", null, [f("text")]))]),
-  el("p", "tourney-points", [count("points"), t(" "), f("points_word")]),
+  // The word one or many from compose (#1648); a card without it, the catalog's.
+  el("p", "tourney-points", [count("points"), t(" "), sec("points_word", f("points_word")), not("points_word", w("tourney.season_points"))]), // prettier-ignore
   sec(
     "best",
     el("p", "tourney-best", [w("tourney.best"), t(" "), f("place"), t(" · "), f("session")]),

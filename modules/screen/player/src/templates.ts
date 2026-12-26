@@ -174,8 +174,9 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     el("p", "when", [
       sec("starts_text", el("span", "starts", [f("starts_text")])),
       sec("location", el("span", "where", [f("location")])),
-      sec("teams_left", el("span", "teams", [f("teams_left"), t(" "), f("teams_left_word")])),
-      sec("players", el("span", "teams", [f("players"), t(" "), f("players_word")])),
+      // The word one or many from compose (#1648); a view without it, the catalog's.
+      sec("teams_left", el("span", "teams", [f("teams_left"), t(" "), sec("teams_left_word", f("teams_left_word")), not("teams_left_word", w("countdown.teams_left"))])), // prettier-ignore
+      sec("players", el("span", "teams", [f("players"), t(" "), sec("players_word", f("players_word")), not("players_word", w("countdown.players"))])), // prettier-ignore
       sec(
         "delay_minutes",
         el("span", null, [t("+"), f("delay_minutes"), t(" min")], {

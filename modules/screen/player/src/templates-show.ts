@@ -26,7 +26,7 @@ const SPOT: TreeNode[] = [
     el("div", "show-spot-lines", [
       el("p", "tourney-name", [f("name")]),
       el("ul", "tourney-badges", [sec("badges", el("li", null, [f("text")]))]),
-      el("p", "tourney-points", [el("strong", null, [f("points")]), t(" "), f("points_word")]),
+      el("p", "tourney-points", [el("strong", null, [f("points")]), t(" "), sec("points_word", f("points_word")), not("points_word", w("tourney.season_points"))]), // prettier-ignore
     ]),
   ]),
 ];
