@@ -34,6 +34,7 @@ from .alert_posts import Post, Scope
 from .deps import Deps
 from .framework import Unreachable
 from .guard import guarded
+from .ready_message import ready_embed
 from .rest import RestError
 from .router import Directory
 
@@ -150,6 +151,9 @@ class AlertSender:
         if channel is None:
             return  # no alert channel: admin's webhook carries them
         for post in posts:
+            if alert_posts.is_ready(post):
+                await self._show_ready(scope, ctx, post, channel)
+                continue
             for item in list(post.pending):
                 event_id = item["event_id"]
                 if alert_posts.stale(item, self._d.now()):
@@ -169,6 +173,29 @@ class AlertSender:
                     await self._release(scope, event_id)
                     message_id = post.message_id if post.channel_id == channel else None
                 await alert_posts.shown(self._d, scope, post, event_id, channel, message_id)
+
+    async def _show_ready(
+        self, scope: Scope, ctx: TenantContext | None, post: Post, channel: str
+    ) -> None:
+        """A reminder before the doors open (#1602): one new message, never claimed (admin keeps
+        no delivery of it and no webhook carries it), pinging nobody. One that waited past the
+        hour, or that Discord refuses for good, is dropped: old news is no reminder."""
+        for item in list(post.pending):
+            message_id = None
+            if not alert_posts.stale(item, self._d.now()):
+                body: dict[str, Any] = {"embeds": [ready_embed(item.get("data") or {})]}
+                host = None if ctx is None else ctx["primary_hostname"]
+                if host is not None and self._d.hosts is not None:
+                    link = self._d.hosts.event_url(host, "/admin/")
+                    button = {"type": 2, "style": 5, "label": "Open the control center"}
+                    body["components"] = [{"type": 1, "components": [button | {"url": link}]}]
+                path = f"/channels/{channel}/messages"
+                try:
+                    posted = await self._send(scope, "POST", path, guarded(body))
+                    message_id = str(posted["id"])
+                except RestError as exc:
+                    log.warning("Discord refused a reminder (%s); it is dropped", exc.status)
+            await alert_posts.shown(self._d, scope, post, item["event_id"], channel, message_id)
 
     async def _release(self, scope: Scope, event_id: str) -> None:
         assert self._admin is not None
