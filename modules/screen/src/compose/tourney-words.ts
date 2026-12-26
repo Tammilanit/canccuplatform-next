@@ -7,7 +7,7 @@ import type { Language } from "@lanstage/kit/i18n";
 import type { ZoneFacts } from "./widgets.js";
 import { textOf } from "./widgets.js";
 import { weekday, words } from "./words.js";
-import type { Say } from "./words.js";
+import type { Say, ScreenKey } from "./words.js";
 
 type Data = Record<string, unknown>;
 const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
@@ -61,7 +61,11 @@ export function pointsText(v: unknown, sign = "", say: Say = words()): string | 
  * A player's cup standing in the screen's language, "3rd · 13 pts" (`key` the heat page's "cup
  * 3rd · 13 pts"), from the read's `standing_rank` and `standing_points`; else the read's own text.
  */
-export function standingText(p: Data, say: Say, key = "tourney.standing"): string | null {
+export function standingText(
+  p: Data,
+  say: Say,
+  key: ScreenKey = "tourney.standing",
+): string | null {
   const [rank, points] = [num(p.standing_rank), num(p.standing_points)];
   if (rank === null || points === null) return typeof p.standing === "string" ? p.standing : null;
   return say(key, { place: placeIn(rank, say.lang), n: points });
