@@ -248,7 +248,8 @@ const EN = {
   "zone.reload": "Reload",
   "zone.delete": "Delete zone",
   "zone.delete_ask": "Delete the zone {zone}?",
-  "zone.delete_follows": "No screen or schedule window uses it now.",
+  "zone.delete_follows":
+    "Screens and schedule windows that use it must move to another zone first.",
   "zone.delete_loss": "Its regions and settings are deleted. This can't be undone.",
   "zone.delete_act": "Delete {zone}",
 

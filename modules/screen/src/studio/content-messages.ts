@@ -81,7 +81,7 @@ export const CONTENT_EN = {
   "asset.reverted": "Replace undone.",
   "asset.delete": "Delete",
   "asset.delete_ask": "Delete {asset}?",
-  "asset.delete_follows": "No playlist or break uses it now.",
+  "asset.delete_follows": "Playlists and pushes that play it must drop it first.",
   "asset.delete_loss": "Its files are deleted. This can't be undone.",
   "asset.delete_act": "Delete it",
   "asset.deleted": "Asset deleted.",
