@@ -73,10 +73,11 @@ export function standingText(
 
 /**
  * A bracket spot's name in the screen's language from the read's parts (#1606): its bracket
- * (`single`, `upper`, `lower`, `third`, `final`) and its place in it ("final", "semi-final", a
+ * (`single`, `upper`, `lower`, `third`, `final`, or a heat's `heat`) and its place in it ("final", "semi-final", a
  * round number, or the final's "second"); null without them, so the read's English stands.
  */
 export function stageName(side: unknown, place: unknown, say: Say): string | null {
+  if (side === "heat") return say("tourney.stage.heat");
   if (side === "third") return say("tourney.stage.third");
   if (side === "final") return say(place === "second" ? "tourney.stage.second_final" : "tourney.stage.grand_final"); // prettier-ignore
   if (side !== "single" && side !== "upper" && side !== "lower") return null;

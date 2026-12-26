@@ -320,7 +320,11 @@ export function tourneyFields(
       return progressView(partOf(facts, props, "progress"), facts);
     case "finalist_cards": {
       const f = partOf(facts, props, "finalists");
-      return f === null ? null : { ...f, cards: list(f.cards).map(cardOf) };
+      if (f === null) return null;
+      const say = words(facts.lang);
+      // The head by its kind in the screen's language (#1606), else the read's own title.
+      const title = f.title_kind === "finalists" ? say("tourney.finalists.title") : f.title;
+      return { ...f, title, cards: list(f.cards).map((c) => cardOf(c, say)) };
     }
     default:
       return showFields(type, facts.tourney ?? null);

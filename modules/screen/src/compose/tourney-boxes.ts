@@ -45,10 +45,15 @@ export function partOf(facts: ZoneFacts, props: Props, part: Part): Data | null 
 
 const correctedUntil = (lb: Data | null): number => msOf(lb?.corrected_at) + CORRECTED_MS;
 
-/** The standings, "corrected" for a minute after a correction, quietly (no story, no sound). */
+/**
+ * The standings, "corrected" for a minute after a correction, quietly (no story, no sound), headed
+ * with the cup's name in the screen's language (#1606); a read without the name keeps its title.
+ */
 export function standingsView(lb: Data | null, facts: ZoneFacts): Data | null {
   if (lb === null) return null;
-  const rest = { ...lb };
+  const cup = str(lb.cup);
+  const rest: Data = { ...lb };
+  if (cup !== null) rest.title = words(facts.lang)("tourney.standings.title", { cup });
   delete rest.corrected_at;
   return facts.now.getTime() < correctedUntil(lb) ? { ...rest, corrected: true } : rest;
 }

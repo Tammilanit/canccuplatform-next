@@ -29,10 +29,30 @@ const initial = (name: unknown) =>
 /** The teams' colours, in turn (sheet plan-screen-phases, 2): cyan, pink, gold, green. */
 const colored = (teams: Data[]) => teams.map((t, i) => ({ ...t, color: (i % 4) + 1 }));
 
-/** A card's badges as a screen draws them: one row, so the first three (sheet 08). */
-export const cardOf = (c: unknown): Data => {
+/** A badge in the screen's language from its kind and count (#1606); else the read's own text. */
+function badgeText(b: Data, say: Say): unknown {
+  const n = typeof b.n === "number" ? b.n : null;
+  if (b.kind === "first_win") return say("tourney.badge.first_win");
+  if (b.kind === "streak" && n !== null) return say("tourney.badge.streak", { n });
+  if (b.kind === "podium" && n !== null) return n > 1 ? say("tourney.badge.podiums", { n }) : say("tourney.badge.podium"); // prettier-ignore
+  return b.text;
+}
+
+/**
+ * A card as a screen draws it: its badges in one row, so the first three (sheet 08), and they and
+ * its best place in the screen's language from the read's parts (#1606).
+ */
+export const cardOf = (c: unknown, say: Say = words()): Data => {
   const card = (c ?? {}) as Data;
-  return { ...card, badges: list(card.badges).slice(0, 3) };
+  const best = card.best == null ? card.best : (card.best as Data);
+  const rank = typeof best?.rank === "number" ? best.rank : null;
+  return {
+    ...card,
+    badges: list(card.badges)
+      .slice(0, 3)
+      .map((b) => ({ ...b, text: badgeText(b, say) })),
+    ...(best != null && rank !== null ? { best: { ...best, place: placeIn(rank, say.lang) } } : {}),
+  };
 };
 
 /** A bracket's matches by round, a column each, the winner marked (a template cannot compare). */
@@ -214,7 +234,7 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
     const cards = list(fields.cards);
     const names = cards.map((c) => String(c.name));
     own.cards = cards.map((c, i) => ({
-      ...cardOf(c),
+      ...cardOf(c, say),
       index: i + 1,
       of: cards.length,
       next: i + 1 < names.length ? names.slice(i + 1).join(", ") : null,
@@ -224,7 +244,7 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
   }
   if (kind === "champion" && fields.card != null) {
     // The Winner photo the crew took wins over the card's own; the template reads the card's.
-    const card = cardOf(fields.card);
+    const card = cardOf(fields.card, say);
     own.card = { ...card, photo_url: fields.photo_url ?? card.photo_url ?? null };
     Object.assign(own, championLines(fields, session, card, say));
   }

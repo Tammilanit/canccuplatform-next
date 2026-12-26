@@ -30,5 +30,6 @@ export function showFields(type: string, feed: TourneyFeed | null): Data | null 
   if (part === null) return null;
   if (type !== "player_spotlight") return part;
   const cards = Array.isArray(part.cards) ? (part.cards as unknown[]) : [];
-  return { ...part, cards: cards.map(cardOf) };
+  // The evening's stories keep the tournament's English for now (#1648).
+  return { ...part, cards: cards.map((c) => cardOf(c)) };
 }
