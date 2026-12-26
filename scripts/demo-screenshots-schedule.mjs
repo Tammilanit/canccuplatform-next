@@ -11,7 +11,7 @@
 // shortcut, the offer on Now (on a PC: to your desktop), and Privacy's part for this browser. Then
 // Now, Schedule, the shortcut and Privacy in Finnish, and Language (#1601).
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
-import { asFinnishEvent } from "./demo-screenshots-finnish-event.mjs";
+import { FINNISH, asFinnishEvent } from "./demo-screenshots-finnish-event.mjs";
 import { seedNow } from "./demo-screenshots-now-seed.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 
@@ -115,7 +115,7 @@ export const ITEMS = [
   ["Board games corner", "activity", -150, 60, { location: "Lounge" }],
   ["Dinner", "meal", -30, 120, { location: "Café" }],
   ["Demo Game Cup, semis", "tournament", 90, 60, { location: "Stage", description: "Best of three. Watch it at the stage or on the main hall screen." }], // prettier-ignore
-  // Cancelled, so the Finnish event cannot edit it: a name that reads the same and no place (#1604).
+  // Cancelled, so the Finnish event cannot edit it: its Finnish twin stands in for the Finnish shots.
   ["Cosplay", "activity", 105, 30, {}],
   ["Demo Game Cup, final", "tournament", 180, 60, { location: "Stage" }],
   ["Movie night", "activity", 240, 120, { location: "Lounge" }],
@@ -142,6 +142,32 @@ async function makeItems(demo, made) {
     if (r.status !== 201 && r.status !== 200) throw new Error(`following ${item.title}: HTTP ${r.status}`);
   }
   return moved;
+}
+
+/**
+ * The cancelled item as `title` (#1604): cancelling is final, so the one there is removed and
+ * `title` is added and cancelled in its place, at the same times; `walk` then names the new one,
+ * which the run removes at its end.
+ */
+async function cancelledAs(demo, walk, title) {
+  const { revision } = expect(await demo.call("GET", `/api/agenda/items/${walk.id}`), 200, "the cancelled item").body; // prettier-ignore
+  expect(await demo.call("DELETE", `/api/agenda/items/${walk.id}?revision=${revision}`), 204, `removing ${walk.title}`); // prettier-ignore
+  const body = { title, kind: walk.kind, starts_at: walk.starts_at, ends_at: walk.ends_at, visibility: "public" }; // prettier-ignore
+  const added = expect(await demo.call("POST", "/api/agenda/items", { body }), 201, `adding ${title}`).body; // prettier-ignore
+  const cancel = await demo.call("POST", `/api/agenda/items/${added.id}/cancel`, { body: { revision: added.revision } }); // prettier-ignore
+  Object.assign(walk, added, { revision: expect(cancel, 200, `cancelling ${title}`).body.revision });
+}
+
+/** `fn` with the cancelled item in Finnish, put back in English after, also when `fn` throws. */
+async function withFinnishWalk(demo, walk, fn) {
+  if (walk === undefined) return fn();
+  const english = walk.title;
+  await cancelledAs(demo, walk, FINNISH.get(english) ?? english);
+  try {
+    return await fn();
+  } finally {
+    await cancelledAs(demo, walk, english);
+  }
 }
 
 /** The list shows one local day. From about 22:15 in the event's zone the semis, 105 minutes on,
@@ -312,7 +338,7 @@ export async function scheduleShots({ demo, shot, fail, browser, at }) {
         const finnish = (s) => (s[3] ?? "").includes(FI);
         await take(mine.filter((s) => !finnish(s)));
         // The Finnish shots on the demo event made Finnish (#1604).
-        await asFinnishEvent(demo, () => take(mine.filter(finnish)));
+        await asFinnishEvent(demo, () => withFinnishWalk(demo, made[3], () => take(mine.filter(finnish)))); // prettier-ignore
         const look = preset ? preset[0] : "the event's look";
         for (const path of WEIGHED) {
           const { first, second } = await visits(browser, at(path));

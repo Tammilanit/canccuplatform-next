@@ -58,9 +58,9 @@ export const SHOTS = LISTED.flatMap((s) => [s, [s[0].replace(/-phone$/, ""), s[1
 /** The visitors' pages in both languages and looks (#1604): [name, path, cookie, Finnish words]. */
 const LANGUAGES = [
   ["tournament-my-sessions", "/tournament/", PLAYERS[0], ["Omat kisat"]],
-  ["tournament-standings", "/tournament/standings", GUEST, ["tilanne"]],
-  ["tournament-champions", "/tournament/champions", GUEST, ["mestarit"]],
-  ["tournament-footage", `/tournament/footage?session=${CLIPS}`, PLAYERS[0], ["Jaa hetki"]],
+  ["tournament-standings", "/tournament/standings", GUEST, ["Turnaus", "tilanne"]],
+  ["tournament-champions", "/tournament/champions", GUEST, ["mestarit", "Palkintopalli"]],
+  ["tournament-footage", `/tournament/footage?session=${CLIPS}`, PLAYERS[0], ["Jaa hetki", "Liian epätarkka"]],
 ];
 
 export function tournamentListed(at) {
@@ -286,11 +286,13 @@ async function seed() {
   await play(final.run_id);
   await finished(final.id);
   // A correction after publishing, with its reason (D7): the result's page and the leaderboards show it.
+  // A correction stays and cannot be edited, so the Finnish shots (#1604) would show an English
+  // reason: it says the new places by the players' names alone, which read the same in both.
   const placed = expect(await api("GET", `/api/tournament/sessions/${solo.id}`), 200, "the warm-up").body.results;
   const [won, runnerUp] = [1, 2].map((rank) => placed.find((r) => r.rank === rank && r.user_ids.length > 0));
   expect(
     await api("POST", `/api/tournament/sessions/${solo.id}/corrections`, {
-      reason: `The stage PC shows ${runnerUp.name} won`,
+      reason: `${runnerUp.name} 1., ${won.name} 2.`,
       players: [{ user_id: won.user_ids[0], rank: 2 }, { user_id: runnerUp.user_ids[0], rank: 1 }],
     }),
     200,

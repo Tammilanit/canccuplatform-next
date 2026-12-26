@@ -28,7 +28,7 @@ import { pizzaListed as listed } from "./demo-screenshots-pizza-list.mjs";
  * (#1604): [name, path, cookie, Finnish words]. */
 const LANGUAGES = [
   ["pizza-food", "/pizza/", SESSION, ["Avoimet tilaukset"]],
-  ["pizza-food-menu", `/pizza/orders/${ORDER}/add`, SESSION, ["Oma pizza"]],
+  ["pizza-food-menu", `/pizza/orders/${ORDER}/add`, SESSION, ["Oma pizza", "Kinkku"]],
 ];
 
 export const pizzaListed = (at) => [...listed(at), ...languagesListed(LANGUAGES, at)];

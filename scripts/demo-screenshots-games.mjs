@@ -19,6 +19,7 @@ import { readFile } from "node:fs/promises";
 import { DEMO_HOST, SCREEN, SESSION, event } from "../modules/screen/test/stack/client.mjs";
 import { sendAsBot } from "./demo-screenshots-bus.mjs";
 import { GROUPS, pickGroups } from "./demo-screenshots-groups.mjs";
+import { GAME_NOTE } from "./demo-screenshots-finnish-event.mjs";
 import { languagesListed, languagesShots } from "./demo-screenshots-languages.mjs";
 import { DESK, PHONE, firstLine, shooter } from "./demo-screenshots-shot.mjs";
 import { api, page } from "./demo-screenshots-tournament-http.mjs";
@@ -58,7 +59,7 @@ const AFTER = [
 /** The visitors' Games pages in both languages and looks (#1604): [name, path, cookie, Finnish words]. */
 const LANGUAGES = [
   ["games-list", "/games/", SESSION, ["Eniten pelattu täällä"]],
-  ["games-game", `/games/${PILOTS}`, SESSION, ["Pelit"]],
+  ["games-game", `/games/${PILOTS}`, SESSION, ["Pelit", "Palvelin"]],
 ];
 const twins = (list) =>
   list.flatMap((s) => [s, [s[0].replace(/-phone$/, ""), s[1], DESK, ...s.slice(3)]]);
@@ -164,15 +165,7 @@ async function seed() {
     }),
     "the wiki setting",
   );
-  const note = [
-    "**Server:** pilots.example.org:27015",
-    "Password: ask at the info desk",
-    "",
-    "Round 1 starts on the hour.",
-    "- Team size 5",
-    "- No voice chat in the lobby",
-  ].join("\n");
-  ok(await api("PUT", `/api/games/catalogue/${PILOTS}/note`, { note }), "the crew's note");
+  ok(await api("PUT", `/api/games/catalogue/${PILOTS}/note`, { note: GAME_NOTE.en }), "the crew's note");
   // The follows need Notify's `game` topic, which games registers at start.
   for (const id of [PILOTS, DELVERS])
     await until(`following ${id}`, async () => {
