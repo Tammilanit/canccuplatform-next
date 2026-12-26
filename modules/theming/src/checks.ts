@@ -156,13 +156,13 @@ function contrastProblems(m: Manifest): Problem[] {
  * under the default adds none, as the default look itself is the platform's.
  */
 function tintProblems(m: Manifest): Problem[] {
-  const tokens = isObject(m.tokens) ? (m.tokens as PartialTokens) : {};
+  const tokens = isObject(m.tokens) ? m.tokens : {};
   const polish = isObject(tokens.polish) ? tokens.polish : {};
   const tint = polish.tint;
   if (typeof tint !== "string" || !Object.hasOwn(POLISH.tint, tint)) return [];
   const strength = POLISH.tint[tint as keyof typeof POLISH.tint];
   if (strength <= POLISH.tint.normal) return [];
-  const colors = fillTokens(tokens).colors;
+  const colors = fillTokens(tokens as PartialTokens).colors;
   const own = isObject(m.brand) ? m.brand.box_opacity : undefined;
   const opacity = polish.boxes === "opaque" ? 1 : boxOpacityFor(colors, own);
   return tintContrastFailures(colors, opacity, strength).map((pair) => ({
