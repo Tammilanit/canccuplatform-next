@@ -31,7 +31,10 @@ interface Session {
 }
 
 /** Sessions whose game is a catalogue game the active catalogue no longer lists. */
-export function gamesCheck(sessions: readonly Session[], active: Set<string> | null): ReadinessCheck {
+export function gamesCheck(
+  sessions: readonly Session[],
+  active: Set<string> | null,
+): ReadinessCheck {
   // A games module that does not answer (or Games switched off) can refuse no session.
   const gone = active === null ? [] : sessions.filter((s) => s.game_id !== null && !active.has(s.game_id)); // prettier-ignore
   const [one] = gone;

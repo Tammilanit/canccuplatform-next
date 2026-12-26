@@ -35,18 +35,15 @@ export function readerCheck(newest: Date | null, now: Date): ReadinessCheck {
 }
 
 export function readinessRoutes(app: FastifyInstance, deps: AppDeps): void {
-  app.get<{ Querystring: { tenant_id?: string } }>(
-    "/internal/games/readiness",
-    async (request) => {
-      onlyAdminReadiness(request.service);
-      return inTenant(deps, request, async (ctx) => {
-        if (!on(ctx, "bot.enabled") || !on(ctx, "bot.presence")) return readinessBody([]);
-        const newest = await deps.db.tenant(async (c) => {
-          const { rows } = await c.query(`SELECT max(counted_at) AS at FROM games_minutes`);
-          return (rows[0] as { at: Date | null } | undefined)?.at ?? null;
-        });
-        return readinessBody([readerCheck(newest, deps.now())]);
+  app.get<{ Querystring: { tenant_id?: string } }>("/internal/games/readiness", async (request) => {
+    onlyAdminReadiness(request.service);
+    return inTenant(deps, request, async (ctx) => {
+      if (!on(ctx, "bot.enabled") || !on(ctx, "bot.presence")) return readinessBody([]);
+      const newest = await deps.db.tenant(async (c) => {
+        const { rows } = await c.query(`SELECT max(counted_at) AS at FROM games_minutes`);
+        return (rows[0] as { at: Date | null } | undefined)?.at ?? null;
       });
-    },
-  );
+      return readinessBody([readerCheck(newest, deps.now())]);
+    });
+  });
 }

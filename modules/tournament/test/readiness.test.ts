@@ -31,7 +31,7 @@ type Check = { id: string; ready: boolean; text: string; why: string };
 const check = async (id: string): Promise<Check> => {
   const res = await read("demo");
   expect(res.statusCode).toBe(200);
-  const found = (res.json() as { checks: Check[] }).checks.find((c) => c.id === id);
+  const found = res.json<{ checks: Check[] }>().checks.find((c) => c.id === id);
   if (found === undefined) throw new Error(`no check ${id}`);
   return found;
 };
@@ -80,7 +80,7 @@ describe.skipIf(!DATABASE_URL)("the tournament's readiness for admin", () => {
     await createSession(w, { label: "Cup" });
     expect((await check("tournament.games")).ready).toBe(true);
     // Ignored or merged in Games: the active catalogue no longer lists it.
-    w.catalogue = w.catalogue.filter((g) => g.id !== "g_demo");
+    w.catalogue = (w.catalogue ?? []).filter((g) => g.id !== "g_demo");
     expect(await check("tournament.games")).toMatchObject({
       ready: false,
       text: "Demo Game Cup has a game that is not in Games",
