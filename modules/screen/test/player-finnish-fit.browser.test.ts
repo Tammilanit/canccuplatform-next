@@ -158,6 +158,37 @@ describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_
     }
   });
 
+  // The hot game's chip, "Suosittu juuri nyt", in a face wider than the one pinned here (CI's
+  // system-ui cut it in Pulse's rail and Dashboard's box): its letters spaced out stand in for it.
+  it.each(THEMES)(
+    "wraps the hot game's chip, never cuts it, in a wide face in %s",
+    async (theme) => {
+      const wide = `${await lookOf(theme)}.lanstage-widget__hot-chip{letter-spacing:0.6em}`;
+      const found: string[] = [];
+      for (const size of [
+        [1920, 1080],
+        [2560, 1440],
+      ] as [number, number][])
+        for (const box of ["Pulse rail", "Dashboard box"] as Box[]) {
+          const f = await inBox(
+            box,
+            { entry: VIEWS.hot_game() },
+            async (page) => ({
+              ...(await measure(page, BOXES[box].id)),
+              problems: judgePage(await page.evaluate(collectSamples)),
+            }),
+            wide,
+            inFinnish,
+            size,
+          );
+          const at = `${box} at ${size.join(" × ")}`;
+          if (!f.whole) found.push(`${at}: runs out of its box`);
+          for (const p of f.problems) found.push(`${at}: ${p}`);
+        }
+      expect(found).toEqual([]);
+    },
+  );
+
   // One long compound word, as Finnish writes them (the demo event's crew message in Finnish,
   // scripts/demo-screenshots-finnish-event.mjs): wider than a rail card in a wide display font.
   it.each(THEMES)("steps a long Finnish word down inside a rail card in %s", async (theme) => {
