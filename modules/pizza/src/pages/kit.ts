@@ -16,7 +16,7 @@ import { tenantOf, whoIs } from "../http.js";
 import type { AppDeps } from "../http.js";
 import { settingsRead } from "./settings-access.js";
 import { MANAGE, MENU_WRITE, RECORD_READ } from "../policy.js";
-import { pageLanguageOf, translator } from "./messages.js";
+import { isKey, pageLanguageOf, translator } from "./messages.js";
 import type { Translate } from "./messages.js";
 
 export const SIGN_IN = "/admin/sign-in";
@@ -286,6 +286,33 @@ export const refusal = (a: ApiAnswer): string =>
     /`/g,
     "",
   );
+
+/**
+ * An API refusal in the visitor's words (#1604): the API speaks English, so a page in another
+ * language says it by the refusal's code, or in general words for a code it has no text for.
+ */
+export function refusalIn(t: Translate, a: ApiAnswer): ApiAnswer {
+  if (t.lang === "en" || a.status < 400) return a;
+  const e = (a.body.error ?? {}) as { code?: string };
+  const key = `refusal.${e.code ?? ""}`;
+  const message = isKey(key) ? t(key) : t("error.failed_text");
+  return { ...a, body: { ...a.body, error: { ...e, message } } };
+}
+
+/** A visitor's form's answer, its refusal in their language (their own, else the event's). */
+export async function inWords(
+  deps: AppDeps,
+  request: FastifyRequest,
+  a: ApiAnswer,
+): Promise<ApiAnswer> {
+  return a.status < 400 ? a : refusalIn(await visitorWords(deps, request), a);
+}
+
+/** A visitor's words: their own language, else the event's. */
+export async function visitorWords(deps: AppDeps, request: FastifyRequest): Promise<Translate> {
+  const tenant = tenantOf(request).tenant_id;
+  return translator(await pageLanguageOf(() => deps.language(tenant), request.headers.cookie));
+}
 
 /** Back to a page after a form, with a notice for it to show (`?done=` or `?error=`). */
 export function back(reply: FastifyReply, path: string, a?: ApiAnswer): FastifyReply {

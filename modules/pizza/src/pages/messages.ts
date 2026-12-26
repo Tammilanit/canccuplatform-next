@@ -5,12 +5,13 @@
  * open, closed (being called), called in, on the way, here.
  */
 import { catalog, languageFromCookie, languageOf, pageLanguage } from "@lanstage/kit";
+import type { Words } from "@lanstage/kit";
 import EN from "../i18n/en.json" with { type: "json" };
 import FI from "../i18n/fi.json" with { type: "json" };
 
 export { EN, FI, languageOf };
 export type MessageKey = keyof typeof EN;
-export type Translate = (key: MessageKey, values?: Record<string, string | number>) => string;
+export type Translate = Words<MessageKey>;
 
 const TEXTS = catalog("pizza", { en: EN, fi: FI });
 
