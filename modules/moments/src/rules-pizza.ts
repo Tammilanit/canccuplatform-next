@@ -187,12 +187,17 @@ async function pizzaIsHere(
     return;
   }
   if (e.type !== "pizza.order.arrived" || !s.enabled) return;
+  // The arrival's own source for `once_per_source` (#1643): the open and last-call stages play
+  // their cues with the order as their source, so an event whose own cue for the rule is one of
+  // theirs would hear nothing at the arrival.
+  const arrival = `arrived:${id}`;
   if (fullMinutes <= 0) {
     // 0 minutes: straight to the food box, which shows the arrival itself; the rule's cue still
-    // sounds (#1613), the order its source, so an arrival again after an undo stays silent. Every
-    // container gets the event: one decides it, so the desk's log has one line per zone (#657).
+    // sounds (#1613), once per arrival source, so an arrival again after an undo stays silent.
+    // Every container gets the event: one decides it, so the desk's log has one line per zone
+    // (#657).
     if (s.cue != null && (await engine.sound?.claim(e.id))) {
-      const t = { cue: s.cue, zones: s.zones, key: `${key}:${e.id}`, source: id };
+      const t = { cue: s.cue, zones: s.zones, key: `${key}:${e.id}`, source: arrival };
       await engine.fireCue(c, t, now);
     }
     return;
@@ -258,6 +263,7 @@ async function pizzaIsHere(
       source: { module: e.source, event_id: e.id, ref: id },
       dedupe_key: key,
       cue: s.cue,
+      cue_source: arrival,
       happening: `${e.type}:${id}`,
     },
     now,

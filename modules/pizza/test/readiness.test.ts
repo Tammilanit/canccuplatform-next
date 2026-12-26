@@ -101,6 +101,20 @@ describe.skipIf(!DATABASE_URL)("GET /internal/pizza/readiness", () => {
     expect(found["pizza.menu"]?.ready).toBe(true);
   });
 
+  it("a pizzeria offering only an own pizza has a menu; a base without toppings is none", async () => {
+    const own = await pizzeria("Demo Own", []);
+    const menu = (toppings: { name: string; price: number }[]) =>
+      w.call("menus", "PUT", `/api/pizza/pizzerias/${own}/menu`, {
+        items: [],
+        base: { name: "Own pizza", price: 700 },
+        toppings,
+      });
+    await menu([]);
+    expect((await checks())["pizza.menu"]).toMatchObject({ ready: false, text: "Demo Own has no menu" }); // prettier-ignore
+    await menu([{ name: "Olives", price: 100 }]);
+    expect((await checks())["pizza.menu"]?.ready).toBe(true);
+  });
+
   it("counts two pizzerias without a menu, and leaves hidden ones out", async () => {
     await pizzeria("Demo Grill", []);
     await pizzeria("Demo Kebab", []);

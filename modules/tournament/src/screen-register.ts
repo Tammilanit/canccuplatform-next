@@ -177,21 +177,50 @@ export interface NotSent {
   sent_at: Date;
 }
 
+/** The viewer's not-told screens, and how the page that shows them marks them told. */
+export interface NotSentRead {
+  list: NotSent[];
+  /** Marks them told; a page calls it once it is about to be returned, never for a HEAD. */
+  told(): Promise<void>;
+}
+
 /**
- * The viewer's `failed` screens (file-drops.ts) not told yet, marked told in the same statement:
- * the page that shows them is the uploader's next one, and the next after it says nothing.
+ * The viewer's `failed` screens (file-drops.ts) not told yet: the page that shows them is the
+ * uploader's next one, and the next after it says nothing. Marked told only once that page is
+ * built (#1643): one that fails on a later read, or Fastify's HEAD for the GET, leaves them for the
+ * next page. Two pages loading at once may both show them; better twice than never.
  */
-export async function tellNotSent(deps: AppDeps, userId: string): Promise<NotSent[]> {
+export async function readNotSent(
+  deps: AppDeps,
+  userId: string,
+  method: string,
+): Promise<NotSentRead> {
   const { rows } = await deps.db.tenant((c) =>
     c.query(
-      `UPDATE tournament_screens r SET told_at = $2 FROM tournament_sessions s
-       WHERE r.state = 'failed' AND r.told_at IS NULL AND r.uploaded_by_user_id = $1
-         AND s.tenant_id = r.tenant_id AND s.id = r.session_id
-       RETURNING s.game_name, s.label, r.created_at AS sent_at`,
-      [userId, deps.now()],
+      `SELECT r.id, s.game_name, s.label, r.created_at AS sent_at
+       FROM tournament_screens r JOIN tournament_sessions s
+         ON s.tenant_id = r.tenant_id AND s.id = r.session_id
+       WHERE r.state = 'failed' AND r.told_at IS NULL AND r.uploaded_by_user_id = $1`,
+      [userId],
     ),
   );
-  return (rows as unknown as (Pick<SessionRow, "game_name" | "label"> & { sent_at: Date })[])
-    .map((r) => ({ session: sessionName(r), sent_at: r.sent_at }))
-    .sort((a, b) => +a.sent_at - +b.sent_at);
+  const found = rows as unknown as (Pick<SessionRow, "game_name" | "label"> & {
+    id: string;
+    sent_at: Date;
+  })[];
+  const ids = found.map((r) => r.id);
+  return {
+    list: found
+      .map((r) => ({ session: sessionName(r), sent_at: r.sent_at }))
+      .sort((a, b) => +a.sent_at - +b.sent_at),
+    told: async () => {
+      if (ids.length === 0 || method === "HEAD") return;
+      await deps.db.tenant((c) =>
+        c.query(
+          `UPDATE tournament_screens SET told_at = $2 WHERE id = ANY($1) AND told_at IS NULL`,
+          [ids, deps.now()],
+        ),
+      );
+    },
+  };
 }

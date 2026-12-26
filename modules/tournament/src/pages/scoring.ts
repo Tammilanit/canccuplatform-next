@@ -9,7 +9,7 @@ import { KitError } from "@lanstage/kit";
 import { html } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import type { Decisions } from "../scoring-sheet.js";
-import { tellNotSent } from "../screen-register.js";
+import { readNotSent } from "../screen-register.js";
 import { back, crewCtx, crewPage, formText, isLead, must, PREFIX, sending, viaApi } from "./kit.js";
 import type { ApiAnswer } from "./kit.js";
 import { singleMatchId } from "../views.js";
@@ -154,7 +154,8 @@ export function scoringPages(app: FastifyInstance, deps: AppDeps): void {
       match: { runner?: unknown };
     };
     // After the API's GET, which took the viewer's own screens again first.
-    const notice = notSentNotice(await tellNotSent(deps, c.session.userId), c.zone);
+    const notSent = await readNotSent(deps, c.session.userId, request.method);
+    const notice = notSentNotice(notSent.list, c.zone);
     const sides = sheet.match.sides.map((s) => s.name);
     const title =
       sides.length === 2 ? `Score · ${sides.join(" vs ")}` : `Score · ${sheet.session.name}`;
@@ -179,6 +180,7 @@ export function scoringPages(app: FastifyInstance, deps: AppDeps): void {
       // A bracket match's page: the session's results wait for the bracket's end (#1253).
       const bracketRuns =
         sheet.match.id !== singleMatchId(request.params.session) && results.length === 0;
+      await notSent.told();
       return crewPage(request, reply, deps, c, {
         title,
         wide: true,
@@ -197,6 +199,7 @@ export function scoringPages(app: FastifyInstance, deps: AppDeps): void {
         )}`,
       });
     }
+    await notSent.told();
     return crewPage(request, reply, deps, c, {
       title,
       wide: true,
