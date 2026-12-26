@@ -3,11 +3,12 @@ follows; The hub, Privacy)."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
 from conftest import KEY, Env
-from lanstage_kit import ServiceIdentity
+from lanstage_kit import ACTING_HEADER, SERVICE_HEADER, AdminClient, RightsChecker, ServiceIdentity
 from test_checkin import code
 from topics import game, play, surge
 
@@ -217,3 +218,52 @@ async def test_an_archived_event_takes_no_new_choices_or_follows(env: Env) -> No
     assert r.status_code == 409 and r.json()["error"]["code"] == "event_archived"
     assert (await call(env, "GET", "/api/notify/me", "u_a")).status_code == 200
     assert (await call(env, "DELETE", "/api/notify/me", "u_a")).status_code == 204
+
+
+def acting_admin(seen: list[httpx.Request]) -> AdminClient:
+    """Admin's `GET /internal/admin/acting-session`: token `tok-a` stands for u_a in ev-a."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        ok = (
+            request.url.path == "/internal/admin/acting-session"
+            and request.url.params.get("tenant_id") == "ev-a"
+            and request.headers.get(ACTING_HEADER) == "tok-a"
+            and ServiceIdentity("admin", KEY).verify(request.headers[SERVICE_HEADER]) == "notify"
+        )
+        if not ok:
+            return httpx.Response(401, json={"error": {"code": "not_signed_in"}})
+        expires = (datetime.now(UTC) + timedelta(minutes=1)).isoformat()
+        return httpx.Response(
+            200, json={"user": {"id": "u_a", "name": "A"}, "rights": [], "expires_at": expires}
+        )
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(answer), base_url="http://admin")
+    return AdminClient("http://admin", client)
+
+
+async def test_the_bot_reads_a_persons_own_choices_with_their_acting_token(env: Env) -> None:
+    """The bot answers in the person's own language (#1607): it reads `GET /api/notify/me` as
+    them with an acting token, beside its own identity (contracts/admin.md, The acting token)."""
+    seen: list[httpx.Request] = []
+    async with env.client() as c:
+        await c.post("/language", data={"language": "fi"}, headers=env.rights.sign_in("u_a"))
+    env.deps.rights = RightsChecker(acting_admin(seen), service=ServiceIdentity("notify", KEY))
+    bot = ServiceIdentity("bot", KEY).headers("notify")
+    async with env.client() as c:
+        r = await c.get("/api/notify/me", headers={**bot, ACTING_HEADER: "tok-a"})
+        assert r.status_code == 200, r.text
+        assert r.json()["language"] == "fi"
+        # Only beside the bot's identity, and only a token admin knows.
+        other = ServiceIdentity("games", KEY).headers("notify")
+        refused = [
+            await c.get("/api/notify/me", headers={ACTING_HEADER: "tok-a"}),
+            await c.get("/api/notify/me", headers={**other, ACTING_HEADER: "tok-a"}),
+            await c.get("/api/notify/me", headers={**bot, ACTING_HEADER: "tok-b"}),
+        ]
+        assert [x.status_code for x in refused] == [401, 403, 401]
+        # A write still needs the person's own session.
+        r = await c.patch(
+            "/api/notify/me", json={"dm_fallback": False}, headers={**bot, ACTING_HEADER: "tok-a"}
+        )
+        assert r.status_code == 401
