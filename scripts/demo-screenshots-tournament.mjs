@@ -57,7 +57,7 @@ export const SHOTS = LISTED.flatMap((s) => [s, [s[0].replace(/-phone$/, ""), s[1
 
 /** The visitors' pages in both languages and looks (#1604): [name, path, cookie, Finnish words]. */
 const LANGUAGES = [
-  ["tournament-my-sessions", "/tournament/", PLAYERS[0], ["Omat kisat"]],
+  ["tournament-my-sessions", "/tournament/", PLAYERS[0], ["Omat pelit"]],
   ["tournament-standings", "/tournament/standings", GUEST, ["Turnaus", "tilanne"]],
   ["tournament-champions", "/tournament/champions", GUEST, ["mestarit", "Palkintopalli"]],
   ["tournament-footage", `/tournament/footage?session=${CLIPS}`, PLAYERS[0], ["Jaa hetki", "Liian epätarkka"]],

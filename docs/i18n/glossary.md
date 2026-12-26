@@ -51,16 +51,16 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | share, even shares | osuus, tasajako | |
 | the app (did it by itself) | järjestelmä | "sovellus" is never used |
 | tournament | turnaus | |
-| match | ottelu | |
+| match | ottelu | its sides with an en dash between them: "Team Red – Team Blue", never "vs" |
 | team | joukkue | |
 | bracket | kaavio | |
 | standings | tilanne | |
 | semi-finals, final | välierät, finaali | |
 | sign-up | ilmoittautuminen | |
 | play | pelaa | the tab |
-| game | peli | |
+| game | peli | the title; where one text or view also names a session, name the title itself or say "pelisovellus" ("Avaa pelisovellus") |
 | round | kierros | |
-| session (of the tournament) | kisa | "Omat kisat", "Liity kisaan" |
+| session (of the tournament) | peli | the product owner's word: "Omat pelit", "Liity peliin {name}", "Peli on täynnä", "Pelien voittajat"; beside a game's title, "turnauspeli" ("seuraava turnauspeli"); sessions played, "pelimäärä"; "at stake" is "Panoksena", never "Pelissä" |
 | sign up, Ask to join, I can't make it | ilmoittaudu, Pyydä mukaan, En pääse | |
 | Remind me | Muistuta | |
 | champion, awards | mestari, palkinnot | |
