@@ -68,7 +68,7 @@ describe("the bot's boxes in Finnish", () => {
   it("say Right now's peak time, its rush and a late count's time", () => {
     const stats = { online: 40, online_peak: { count: 50, at: "2026-12-11T18:30:00Z", time_text: "20:30" }, rush: { by: 12, minutes: 10, text: "+12 in 10 min" } }; // prettier-ignore
     const v = viewOf("stats", {}, facts({ stats }));
-    expect(v).toMatchObject({ online_peak: { time_text: "20.30" }, rush: { text: "+12 10 minuutissa" } }); // prettier-ignore
+    expect(v).toMatchObject({ online_peak: { time_text: "20.30" }, rush: { text: "+12 / 10 min" } }); // prettier-ignore
     const late = viewOf("stats", {}, facts({ stats, botLate: { presence: { state: "late", as_of: Date.parse("2026-12-11T21:00:00Z") } } })); // prettier-ignore
     expect(late.as_of_text).toBe("tilanne klo 23.00");
   });

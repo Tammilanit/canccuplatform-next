@@ -106,8 +106,8 @@ describe.skipIf(browser === undefined)("the live marks in Chromium", () => {
       expect(await measure("stats", calm, region, holder)).toMatchObject({ peakShown: true });
     });
 
-  // In English the rush keeps one line and its column widens to it: wrapped, it grew a line and
-  // pushed "checked in" out of the guard's 9:16 Six boxes (#1606). Only Finnish wraps it (live-marks.css).
+  // The rush keeps one line and its column widens to it: wrapped, it grew a line and pushed
+  // "checked in" out of the guard's 9:16 Six boxes (#1606). Finnish says it as short, "+12 / 10 min".
   it("keeps the English rush on one line in the 9:16 Six boxes' Right now", async () => {
     // The guard's numbers (handed.mjs, withShapeStats): a peak under in voice and the checked-in count.
     const six = { ...STATS, online: 218, online_trend: "up", in_voice_peak: { count: 64, at: "x", time_text: "23:00" }, checked_in: 164 }; // prettier-ignore

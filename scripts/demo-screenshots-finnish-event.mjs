@@ -1,11 +1,12 @@
 // The demo event in Finnish for the Finnish shots (#1604; the product owner, 2026-12-25): while
-// they are taken, its programme (titles, places, descriptions), its zones' names, the ticker, the
-// crew's latest message, the tournaments' names, a rejected clip's reason, the crew's notes on a
-// game and the menus' toppings read in Finnish, so any English left in a Finnish shot is a text a
-// page misses. Made-up names only. The kinds need nothing: a starter kind reads in the page's
-// language by itself, and the organisers' own kinds stay as written. Everything is put back
-// afterwards, so the English shots after it see the event as it was. Game, team, session, player
-// and pizza names are the organisers' and players' own and stay as they are.
+// they are taken, its programme (titles, places, descriptions), its zones' and screens' names, the
+// ticker, the crew's latest message, the tournaments' names, the warm-up session's label, a
+// rejected clip's reason, the crew's notes on a game and the menus' toppings read in Finnish, so
+// any English left in a Finnish shot is a text a page misses (#1606). Made-up names only. The
+// kinds need nothing: a starter kind reads in the page's language by itself, and the organisers'
+// own kinds stay as written. Everything is put back afterwards, so the English shots after it see
+// the event as it was. Game, team, player and pizza names are the organisers' and players' own
+// and stay as they are.
 import { expect } from "../modules/screen/test/stack/client.mjs";
 import { TICKER } from "../modules/screen/test/stack/fixture.mjs";
 import { moments } from "./demo-screenshots-moments.mjs";
@@ -69,6 +70,12 @@ export const FINNISH = new Map([
   ["Lobby", "Aula"],
   ["Lobby 2", "Aula 2"],
   ["Collect at the café", "Noutopiste: Kahvila"],
+  // The shots' screens (modules/screen/test/stack/screens.mjs) and the demo event's warm-up
+  // session (events/demo/tournament.yaml), whose name the handed states also write whole.
+  ["Hall left", "Salin vasen"],
+  ["Café TV", "Kahvilan näyttö"],
+  ["Warm-up", "lämmittely"],
+  ["Demo Game Warm-up", "Demo Game lämmittely"],
 ]);
 
 /** The crew's notes on a game (demo-screenshots-games.mjs, -games-crew.mjs), in both languages. */
@@ -145,6 +152,26 @@ async function zones(demo, done) {
   }
 }
 
+/** The paired screens' names, which a screen's own frames (Identify, the test pattern) show. */
+async function devices(demo, done) {
+  for (const d of await list(demo, "/api/screen/devices", "devices")) {
+    if (!FINNISH.has(d.name)) continue;
+    const rename = async (name) => expect(await demo.call("PATCH", `/api/screen/devices/${d.id}`, { body: { name } }), 200, `the screen as ${name}`); // prettier-ignore
+    await rename(FINNISH.get(d.name));
+    done(() => rename(d.name));
+  }
+}
+
+/** The sessions' own labels ("Warm-up"): a session's name is its game's and its label. */
+async function sessions(demo, done) {
+  for (const s of await list(demo, "/api/tournament/sessions", "sessions")) {
+    if (!FINNISH.has(s.label)) continue;
+    const relabel = (label) => write("PATCH", `/api/tournament/sessions/${s.id}`, { label }, `the session as ${label}`); // prettier-ignore
+    await relabel(FINNISH.get(s.label));
+    done(() => relabel(s.label));
+  }
+}
+
 async function message(demo, done) {
   const r = await moments("POST", "/api/moments/announcements", { ...MESSAGE, level: "info", channels: { screen: true }, duration_seconds: 900 }); // prettier-ignore
   if (r.status !== 201) throw new Error(`the crew's message in Finnish: HTTP ${r.status}`);
@@ -217,7 +244,7 @@ export async function asFinnishEvent(demo, fn) {
   const backs = [];
   const done = (back) => backs.push(back);
   try {
-    for (const step of [programme, zones, ticker, message, tournaments, rejected, notes, menus]) await step(demo, done); // prettier-ignore
+    for (const step of [programme, zones, devices, ticker, message, tournaments, sessions, rejected, notes, menus]) await step(demo, done); // prettier-ignore
     return await fn();
   } finally {
     for (const back of backs.reverse()) await back();

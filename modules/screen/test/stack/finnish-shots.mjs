@@ -86,7 +86,8 @@ function fill(fi, values) {
     .map((p) => {
       if (p.text !== undefined) return p.text;
       const v = values[p.name] ?? "";
-      if (p.forms === undefined) return finnishValue(v);
+      // A name inside a text ("after Demo Game Warm-up") as the Finnish event has it.
+      if (p.forms === undefined) return finnishValue(DEMO_FINNISH.get(v) ?? v);
       const f = p.forms[`=${v}`] ?? (Number(v) === 1 ? p.forms.one : undefined) ?? p.forms.other;
       return (f ?? "").replace("#", v);
     })

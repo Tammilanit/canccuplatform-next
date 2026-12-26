@@ -10,7 +10,7 @@ describe("the screen's words (#1606)", () => {
     expect(language()).toBe("en");
     expect(say("frame.offline_since", { time: "20:30" })).toBe("offline since 20:30");
     expect(setLanguage("fi")).toBe(true);
-    expect(say("frame.offline_since", { time: "20.30" })).toBe("offline klo 20.30 alkaen");
+    expect(say("frame.offline_since", { time: "20.30" })).toBe("ei yhteyttä klo 20.30 alkaen");
   });
 
   it("says whether the language changed, and keeps English for a language it has no words for", () => {

@@ -60,11 +60,12 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | play | pelaa | the tab |
 | game | peli | the title; where one text or view also names a session, name the title itself or say "pelisovellus" ("Avaa pelisovellus") |
 | round | kierros | |
+| heat (a heat session's one match; solo heat) | erä (yksinpelierä) | the called match's name on a screen: Erä |
 | session (of the tournament) | peli | the product owner's word: "Omat pelit", "Liity peliin {name}", "Peli on täynnä", "Pelien voittajat"; beside a game's title, "turnauspeli" ("seuraava turnauspeli"); sessions played, "pelimäärä"; "at stake" is "Panoksena", never "Pelissä" |
 | sign up, Ask to join, I can't make it | ilmoittaudu, Pyydä mukaan, En pääse | |
 | Remind me | Muistuta | |
 | champion, awards | mestari, palkinnot | |
-| finalist | finalisti | |
+| finalist | finalisti | the box's head: Finalistit; a cup's standings: "{cup}: tilanne" |
 | game master | pelinjohtaja | |
 | score screen | tulosruutu | the screenshot a player sends |
 | Share a moment | Jaa hetki | a clip, photo or link: video, kuva, linkki |
@@ -99,7 +100,9 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | premiere | ensi-ilta | |
 | lost and found, info desk | löytötavara, infopiste | |
 | floor plan | pohjapiirros | |
-| offline since | offline klo … alkaen | |
+| offline since (a screen's own connection) | ei yhteyttä klo … alkaen | "ei yhteyttä klo 14.53 alkaen" |
+| test pattern | testikuva | the kicker: Testikuva; a portrait screen's size, "· pysty" |
+| +12 in 10 min (Right now's rush) | +12 / 10 min | one line, as short as the English |
 | in 12 min, 3 min ago | 12 min päästä, 3 min sitten | a countdown's lead: "Alkuun 12:34" |
 
 ## Buttons and states
