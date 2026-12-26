@@ -45,7 +45,7 @@ jobs:
     outputs:
       list: ${{ steps.list.outputs.list }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
       - name: Modules with a Dockerfile
@@ -70,7 +70,7 @@ jobs:
     env:
       PUSH: ${{ github.event_name == 'push' || inputs.tag != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
       - name: Image name (GHCR needs lowercase)

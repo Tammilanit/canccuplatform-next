@@ -18,7 +18,7 @@ runs:
     - if: steps.needs.outputs.node == 'true'
       uses: actions/setup-node@v4
       with:
-        node-version: 22
+        node-version: 26
     - if: steps.needs.outputs.python == 'true'
       uses: actions/setup-python@v5
       with:
