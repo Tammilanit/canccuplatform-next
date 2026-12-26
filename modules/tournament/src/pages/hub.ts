@@ -13,7 +13,7 @@ import { gameLinksOf } from "./game-links.js";
 import { playerCards } from "../player-card.js";
 import type { StandingRow } from "../points.js";
 import { mySessions } from "../routes-me.js";
-import { retryOwnScreens, tellNotSent } from "../screen-register.js";
+import { readNotSent, retryOwnScreens } from "../screen-register.js";
 import { mustSession } from "../store.js";
 import { isBracket, singleMatchId } from "../views.js";
 import type { SessionView } from "../views.js";
@@ -49,11 +49,9 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
     // Score screens this player sent that matches has not taken yet (screen-register.ts).
     if (session !== null) await retryOwnScreens(deps, asPerson(request), session.userId);
     const zone = tenantOf(request).time_zone;
-    const notice = notSentNotice(
-      session === null ? [] : await tellNotSent(deps, session.userId),
-      zone,
-      t,
-    );
+    const notSent =
+      session === null ? null : await readNotSent(deps, session.userId, request.method);
+    const notice = notSentNotice(notSent?.list ?? [], zone, t);
     const [daysList, scoring, sample] = await deps.db.tenant(async (c) => {
       const list = await mySessions(c, session?.userId ?? "", zone, deps.now());
       // The dev sample link only where the sample route will find the player's match in play.
@@ -101,6 +99,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
               <a href="${PREFIX}footage">${t("hub.share")}</a> ·
               <a href="${PREFIX}champions">${t("hub.champions")}</a>
             </p>`;
+    await notSent?.told();
     return hubPage(request, reply, deps, {
       title: t("hub.title"),
       session,
@@ -198,13 +197,12 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
     // Score screens this player sent that matches has not taken yet (screen-register.ts).
     if (session !== null) await retryOwnScreens(deps, asPerson(request), session.userId);
     const zone = tenantOf(request).time_zone;
-    const notice = notSentNotice(
-      session === null ? [] : await tellNotSent(deps, session.userId),
-      zone,
-      w,
-    );
+    const notSent =
+      session === null ? null : await readNotSent(deps, session.userId, request.method);
+    const notice = notSentNotice(notSent?.list ?? [], zone, w);
     const { t } = await chosen(deps, request);
-    if (t === undefined)
+    if (t === undefined) {
+      await notSent?.told();
       return hubPage(request, reply, deps, {
         title: w("hub.champions"),
         session,
@@ -215,6 +213,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
           text: w("champions.none_text"),
         })}`,
       });
+    }
     const page = must(
       await viaApi(app, request, "GET", `/api/tournament/tournaments/${t.id}/champions`),
     );
@@ -231,6 +230,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
         winners: x.winners.map((w) => w.name),
       })),
     };
+    await notSent?.told();
     return hubPage(request, reply, deps, {
       title: w("champions.title", { tournament: t.name }),
       session,
