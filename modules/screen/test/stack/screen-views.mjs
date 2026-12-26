@@ -13,7 +13,8 @@ import { PVB_THEME, PVB_VIEWS } from "./pvb-shots.mjs";
 import { PVB_HOT_WIDE } from "./pvb-hot-game.mjs";
 import { TOURNEY_HERO_VIEWS } from "./handed-tourney-hero.mjs";
 import { FINAL_WINNER_VIEW } from "./pvb-reveal.mjs";
-import { VIEW as RUN_OF_SHOW_VIEW } from "./hero-run-of-show.mjs";
+import { LONE_VIEWS, VIEW as RUN_OF_SHOW_VIEW } from "./hero-run-of-show.mjs";
+import { ambientViews } from "./ambient-slide.mjs";
 
 export const THEMES = [
   "terminal",
@@ -73,7 +74,7 @@ export const FOOD_SIZES = [...HD, UHD[0]];
  * The views whose shot waits for no rail: none drawn, a claim in it, or a takeover over it; the
  * Hero layout's band shows its idle logo while the hero shows the run of show (#1439).
  */
-export const RAIL_FREE = ["archived", "claim-rail", "claim-takeover", "dashboard-claim-full", RUN_OF_SHOW_VIEW]; // prettier-ignore
+export const RAIL_FREE = ["archived", "claim-rail", "claim-takeover", "dashboard-claim-full", RUN_OF_SHOW_VIEW, ...Object.keys(LONE_VIEWS)]; // prettier-ignore
 /**
  * The built-ins besides the Pulse and Portrait, drawn landscape, the living layout's Busy and
  * Quiet among them (#1496): each shape held, so it plays whatever the stack's data would pick.
@@ -101,6 +102,8 @@ export const DEFAULT_LAYOUT_VIEWS = [
   ...TOURNEY_HERO_VIEWS,
   // The Hero layout's hero held on its run of show, the turn the pool deals it (#1439).
   [RUN_OF_SHOW_VIEW, "hero"],
+  // The same with one item left, a short and a long title (#1613).
+  ...Object.keys(LONE_VIEWS).map((view) => [view, "hero"]),
   ["ambient-takeover", "ambient"],
   ["ambient-online", "ambient"],
   ["ambient-showcase", "ambient"],
@@ -111,6 +114,8 @@ export const themedLayoutViews = (theme) => [
   ["dashboard-chat", "dashboard"],
   // The header with chips due (#1107; pvb-shots.mjs, HEADER_HANDS), at 2K too (WIDE_VIEWS).
   ["header-chips-dashboard", "dashboard"],
+  // Ambient on a slide's turn, and Synthwave's on the clock's (#1613; ambient-slide.mjs).
+  ...ambientViews(theme),
   // Sheet 16's graphs (#987): each form and metric in a Dashboard box, the Pulse's hero and rail.
   ...(GRAPH_THEMES.includes(theme) ? GRAPH_VIEWS : []),
   // The redesign's frames for Playing now and the run of show (#1088), in the two themes the lead

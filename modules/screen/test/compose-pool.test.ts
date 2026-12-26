@@ -197,7 +197,7 @@ describe("which boxes take the pool", () => {
     const regions = build();
     expect(regionOf(regions, "venue_rail")?.widgets.map((x) => x.widget)).not.toContain("stats");
     const ambient = build({ layoutId: "ambient" });
-    expect(regionOf(ambient, "hero")?.widgets.map((x) => x.widget)).toEqual(["clock"]);
+    expect(regionOf(ambient, "hero")?.widgets.map((x) => x.widget)).toEqual(["clock", "playlist"]);
   });
 
   it("keeps a box's own list, which wins over the pool", () => {

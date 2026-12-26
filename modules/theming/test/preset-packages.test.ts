@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parse, walk } from "css-tree";
+import { generate, parse, walk } from "css-tree";
 import type { CssNode, Declaration } from "css-tree";
 import { describe, expect, it } from "vitest";
 import { checkCss } from "../src/css.js";
@@ -19,8 +19,9 @@ import { textSmallProblems } from "../src/readability.js";
 import { parseTemplate } from "../src/template.js";
 
 /**
- * Black over the whole screen, by preset: Arcade's scanlines (arcade.css). Its vignette adds up to
- * 0.6 more towards the edges, which this leaves out (the accepted look; #1082 asks the PO).
+ * Black over the whole screen, boxes and all, by preset: Arcade's scanlines (arcade.css). Its
+ * vignette shades the background only, under the boxes (#1613), so a box's text reads the same in
+ * the corners as in the middle; "covers the corners" below holds every preset to this.
  */
 const OVERLAY: Readonly<Record<string, number>> = { arcade: 0.3 };
 const LEVELS = [".lanstage-motion--calm", ".lanstage-motion--lively", ".lanstage-motion--party"];
@@ -51,6 +52,25 @@ const cssOf = (p: Preset, path: string): Buffer => readFileSync(join(p.dir, path
 function darkened(color: string, alpha: number): string {
   const c = [1, 3, 5].map((at) => Math.round(parseInt(color.slice(at, at + 2), 16) * (1 - alpha)));
   return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * The most black a preset's CSS lays over the whole screen, the boxes too: the screen surface's
+ * own `::before` and `::after`, which sit over every region.
+ */
+function blackOverBoxes(css: string): number {
+  const ast = parse(css, { parseValue: false, parseCustomProperty: false });
+  let most = 0;
+  walk(ast, {
+    visit: "Rule",
+    enter(rule) {
+      const selector = generate(rule.prelude);
+      if (!/\.lanstage-surface--screen::?(before|after)\s*$/.test(selector)) return;
+      const black = /rgba?\(\s*0[\s,]+0[\s,]+0\s*[/,]\s*([\d.]+)\s*\)/g;
+      for (const m of generate(rule.block).matchAll(black)) most = Math.max(most, Number(m[1]));
+    },
+  });
+  return most;
 }
 
 /** The text and status colours on the box, darkened together by the overlay. */
@@ -166,6 +186,13 @@ describe("every preset", () => {
         const overlay = OVERLAY[p.id];
         if (overlay !== undefined) expect(overlayFailures(colors, overlay), where).toEqual([]);
       }
+    }
+  });
+
+  it("covers the corners: lays no more black over the boxes than its contrast check models", () => {
+    for (const p of presets) {
+      const most = Math.max(0, ...cssPaths(p).map((path) => blackOverBoxes(cssOf(p, path).toString("utf8")))); // prettier-ignore
+      expect(most, p.id).toBeLessThanOrEqual(OVERLAY[p.id] ?? 0);
     }
   });
 
