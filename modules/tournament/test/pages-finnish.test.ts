@@ -5,6 +5,8 @@ import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { DATABASE_URL, TRUNCATE, createSession, freshDatabase, signUp, world } from "./helpers.js";
 import type { World } from "./helpers.js";
+import { fileOf, multipart, startedSession } from "./footage-world.js";
+import type { Part } from "./footage-world.js";
 import type { RunView } from "../src/types.js";
 
 let pool: pg.Pool;
@@ -32,6 +34,20 @@ const tap = (who: string, url: string, lang?: string) =>
     },
     payload: `idempotency_key=form-${String(Math.random()).slice(2, 12)}`,
   });
+
+/** A form with a file field, as the browser sends it, in `lang`. */
+const upload = (who: string, url: string, parts: Part[], lang: string) => {
+  const body = multipart([
+    { name: "idempotency_key", value: `form-${String(Math.random()).slice(2, 12)}` },
+    ...parts,
+  ]);
+  return w.app.inject({
+    method: "POST",
+    url,
+    headers: { host: "demo.test", cookie: cookieOf(who, lang), "content-type": body.type },
+    payload: body.payload,
+  });
+};
 
 const cards = async (who: string, query = "", lang?: string) =>
   (await get(who, `/api/tournament/me/summary${query}`, lang)).json<{ cards: unknown[] }>().cards;
@@ -141,5 +157,37 @@ describe.skipIf(!DATABASE_URL)("the visitors' pages in Finnish", () => {
     expect(await cards("p3")).toMatchObject([{ title: "Ottelusi kutsutaan" }]);
     // A language the platform has no texts for is no choice: the event's.
     expect(await cards("p3", "?lang=sv")).toMatchObject([{ title: "Ottelusi kutsutaan" }]);
+  });
+
+  test("Share a moment's refusal comes back in Finnish, by the API's code", async () => {
+    const s = await startedSession(w);
+    const text = fileOf("note.txt", Buffer.from("not a photo"), "text/plain");
+    const fi = await upload("p1", "/footage", [{ name: "session_id", value: s.id }, text], "fi");
+    expect(decodeURIComponent(fi.headers.location as string)).toBe(
+      `/tournament/footage?session=${s.id}&error=Lähetä JPEG-, PNG- tai WebP-kuva tai MP4-, MOV- tai WebM-video.`,
+    );
+  });
+
+  test("a refusal on a visitor's page answers a page in their language, back to the tournament", async () => {
+    const s = await createSession(w, { label: "Opener" });
+    const noFile = await upload("p1", `/sessions/${s.id}/screen`, [], "fi");
+    expect(noFile.statusCode).toBe(400);
+    expect(noFile.body).toContain('<html lang="fi">');
+    expect(noFile.body).toContain("<title>Se ei onnistunut</title>");
+    expect(noFile.body).toContain("Valitse ensin kuva.");
+    expect(noFile.body).toContain('href="/tournament/"');
+    expect(noFile.body).toContain("Takaisin turnaukseen");
+    expect(noFile.body).not.toContain("/tournament/crew");
+    const unknown = await get("p1", "/sessions/nope/sample-shot", "fi");
+    expect(unknown.statusCode).toBe(404);
+    expect(unknown.body).toContain('<html lang="fi">');
+    expect(unknown.body).toContain("<title>Ei löytynyt</title>");
+    const en = await upload("p1", `/sessions/${s.id}/screen`, [], "en");
+    expect(en.body).toContain('<html lang="en">');
+    expect(en.body).toContain("Choose a picture first.");
+    expect(en.body).toContain("Back to the tournament");
+    // The organisers' pages keep the organiser shell's error page.
+    const crew = await get("lead", "/crew/sessions/nope/score/x", "fi");
+    expect(crew.body).not.toContain('lang="fi"');
   });
 });

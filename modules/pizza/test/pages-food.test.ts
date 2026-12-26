@@ -220,6 +220,33 @@ describe.skipIf(!DATABASE_URL)("the Food page", () => {
   });
 });
 
+describe.skipIf(!DATABASE_URL)("a refusal on a visitor's Food page", () => {
+  const as = (url: string, lang: string) =>
+    w.app.inject({
+      method: "GET",
+      url,
+      headers: { host: "demo.test", cookie: `lanstage_session=anni; lanstage_lang=${lang}` },
+    });
+
+  it("answers in the hub's look and the visitor's language, back to Food", async () => {
+    const fi = await as("/orders/nope", "fi");
+    expect(fi.statusCode).toBe(404);
+    expect(fi.body).toContain('<html lang="fi">');
+    expect(fi.body).toContain("<title>Ei löytynyt</title>");
+    expect(fi.body).toContain('href="/pizza/"');
+    expect(fi.body).toContain("Takaisin ruokaan");
+    expect(fi.body).not.toContain("No such order.");
+    expect(fi.body).not.toContain("/pizza/crew");
+    const en = await as("/orders/nope", "en");
+    expect(en.body).toContain('<html lang="en">');
+    expect(en.body).toContain("No such order.");
+    expect(en.body).toContain("Back to Food");
+    // The organisers' pages keep the organiser shell's error page.
+    const crew = await as("/crew/orders/nope", "fi");
+    expect(crew.body).not.toContain('<html lang="fi">');
+  });
+});
+
 describe.skipIf(!DATABASE_URL)("starting an order", () => {
   it("lists the pizzerias, offering to join one that already has an open order", async () => {
     const id = json(await open(w, "pena", pz)).id as string;

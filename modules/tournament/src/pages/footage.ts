@@ -131,7 +131,7 @@ export function footagePages(app: FastifyInstance, deps: AppDeps): void {
       answer = { status: a.status, body: a.body as Record<string, unknown> };
     } catch (err) {
       if (!(err instanceof KitError)) throw err;
-      answer = { status: err.status, body: { error: { message: err.message } } };
+      answer = { status: err.status, body: { error: { code: err.code, message: err.message } } };
     }
     const path = `footage?session=${encodeURIComponent(session)}`;
     const t = await wordsFor(deps, request);

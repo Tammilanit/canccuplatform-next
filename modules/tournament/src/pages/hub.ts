@@ -143,7 +143,7 @@ export function hubPages(app: FastifyInstance, deps: AppDeps): void {
       app,
       request,
       `${s(l.s.id)}/matches/${encodeURIComponent(match)}/score-screens?as=player`,
-      t("screen.no_file"),
+      t("refusal.no_file"),
     );
     const done = t(sending(a) ? "done.screen_sending" : "done.screen_sent");
     return back(reply, "", refusalIn(t, a), done);

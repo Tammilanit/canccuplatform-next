@@ -7,12 +7,12 @@
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { KitError, NotSignedIn, checkAdminAccess, eventPageCsp, newNonce } from "@lanstage/kit";
 import type { Session } from "@lanstage/kit";
-import { attrs, errorTitle, errorView, html, shellPage } from "@lanstage/ui";
+import { attrs, html, shellPage } from "@lanstage/ui";
 import type { EventInfo, Html, Slot, Tab } from "@lanstage/ui";
-import { CREW, SETTINGS, SIGN_IN, maybeSignedIn, tenantOf } from "../http.js";
+import { CREW, SETTINGS, maybeSignedIn, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
 import type { AsPerson } from "../matches-client.js";
 import { notices } from "./notices.js";
@@ -181,41 +181,6 @@ export async function crewPage(
     body: html`${notices(request)}${o.body}`,
   });
   return send(request, reply, doc, { status: o.status ?? 200, page: "admin", nonce });
-}
-
-/** Pages answer pages: sign in when signed out, and a refusal in words. */
-export function pageErrors(scope: FastifyInstance, deps: AppDeps): void {
-  scope.setErrorHandler(async (err: FastifyError, request, reply) => {
-    const back = `${PREFIX}${request.url.replace(/^\//, "")}`;
-    if (err instanceof NotSignedIn)
-      return reply.redirect(`${SIGN_IN}?next=${encodeURIComponent(back)}`, 303);
-    const known = err instanceof KitError;
-    if (known) deps.log.info({ code: err.code, msg: err.message }, "a tournament page was refused");
-    else deps.log.error({ err }, "a tournament page failed");
-    const pageErr = known
-      ? { status: err.status, code: err.code, message: err.message }
-      : { status: 500, code: "internal", message: "" };
-    const session = await maybeSignedIn(deps, request).catch(() => null);
-    const viewer =
-      session === null ? undefined : { userName: session.userName, rights: session.rights };
-    const nonce = newNonce();
-    const doc = shellPage({
-      title: errorTitle(pageErr),
-      nonce,
-      cssHref: `${PREFIX}static/ui.css`,
-      event: await eventOf(request, deps),
-      ...(viewer === undefined ? {} : { session: viewer }),
-      plain: true,
-      description: "",
-      body: errorView(pageErr, {
-        ...(viewer === undefined ? {} : { session: viewer }),
-        page: "Tournament",
-        ...(request.method === "GET" ? { retry: back } : {}),
-        back: { href: `${PREFIX}crew`, label: "Back to the tournament" },
-      }),
-    });
-    return send(request, reply, doc, { status: pageErr.status, page: "admin", nonce });
-  });
 }
 
 const CSS = ["ui", "tournament", "card", "hub", "desk", "teams", "setup", "settings", "format", "scoring", "footage"]; // prettier-ignore
