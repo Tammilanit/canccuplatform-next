@@ -138,10 +138,13 @@ describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_
   it("drops Top games' window under its heading when the heading leaves it no room", async () => {
     const css = await lookOf("default");
     const wide = `${css}.lanstage-widget--top_games>.lanstage-widget__title{letter-spacing:0.9em}`;
-    for (const [look, under] of [[css, false], [wide, true]] as const) {
+    for (const [look, under] of [
+      [css, false],
+      [wide, true],
+    ] as const) {
       const f = await inBox(
         "Pulse rail",
-        VIEWS_FI.top_games(),
+        { entry: poolEntry("top_games", 5) },
         async (page) => ({
           crowded: await page.evaluate(headingCrowded),
           under: await page.evaluate(() => document.querySelector<HTMLElement>(".lanstage-widget--top_games")?.dataset.windowLine !== undefined), // prettier-ignore
