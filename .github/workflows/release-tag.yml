@@ -38,12 +38,12 @@ jobs:
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - name: Tag a green head, or file release-red
         id: tag
         env:

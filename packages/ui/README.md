@@ -25,7 +25,7 @@ The classes and custom properties listed in the [theming contract](../../contrac
 { "dependencies": { "@lanstage/ui": "file:../../packages/ui" } }
 ```
 
-`npm install` builds the package (`prepare`). It needs Node 22.13+ and is ESM only.
+`npm install` builds the package (`prepare`). It needs Node 26+ and is ESM only.
 
 ## Tokens
 
