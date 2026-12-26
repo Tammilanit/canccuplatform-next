@@ -31,10 +31,17 @@ def ask_attrs(title: str, follows: str, loss: str, act: str, keep: str = "Keep i
     )
 
 
-def undo_attrs(text: str, hide: str | None = None) -> str:
-    """A form or a submit button whose request waits 10 s with Undo; `hide` selects the closest
-    element hidden meanwhile (the item's row or card)."""
-    return _attrs({"data-lanstage-undo": True, "data-undo-text": text, "data-undo-hide": hide})
+def undo_attrs(text: str, hide: str | None = None, next: str | None = None) -> str:
+    """A form or a submit button whose request waits 10 s with Undo; `hide` selects what the page
+    hides meanwhile (the item's row, its sheet); `next`: the page to go to once the request went
+    out (the gone thing's own page)."""
+    values: dict[str, str | bool | None] = {
+        "data-lanstage-undo": True,
+        "data-undo-text": text,
+        "data-undo-hide": hide,
+        "data-undo-next": next,
+    }
+    return _attrs(values)
 
 
 def undo_bar(

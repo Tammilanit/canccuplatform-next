@@ -29,11 +29,21 @@ export function askAttrs(a: Ask): Record<string, string | true> {
 }
 
 /**
- * A form or a submit button whose request waits 10 s with Undo. `hide`: a selector of the
- * closest element hidden meanwhile (the item's row or card).
+ * A form or a submit button whose request waits 10 s with Undo. `hide`: a selector of what the
+ * page hides meanwhile (the item's row, its sheet); `next`: the page to go to once the request
+ * went out (the gone thing's own page).
  */
-export function undoAttrs(text: string, hide?: string): Record<string, string | true | undefined> {
-  return { "data-lanstage-undo": true, "data-undo-text": text, "data-undo-hide": hide };
+export function undoAttrs(
+  text: string,
+  hide?: string,
+  next?: string,
+): Record<string, string | true | undefined> {
+  return {
+    "data-lanstage-undo": true,
+    "data-undo-text": text,
+    "data-undo-hide": hide,
+    "data-undo-next": next,
+  };
 }
 
 /**

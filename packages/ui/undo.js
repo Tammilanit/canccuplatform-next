@@ -99,6 +99,8 @@
     // A page with requests of its own (the bot's) passes a function, which tells its own outcome.
     if (typeof bar.send === "function") await bar.send(keepalive);
     else if (bar.send && !(await go(bar.send, keepalive))) shown(bar.hide, true);
+    // The page of a thing that is gone goes on to `next` once its removal went out.
+    else if (bar.next && !keepalive) location.assign(bar.next);
   }
 
   async function undo(bar) {
@@ -114,7 +116,8 @@
    * Offers Undo for 10 s. `send`: the request kept until then ({ url, method, body, headers }, or
    * a function of `keepalive` that sends it);
    * `back`: the way back called on Undo; `undo`: a function that puts a page-only change back;
-   * `hide`: elements hidden while the request waits, shown again on Undo or a refusal.
+   * `hide`: elements hidden while the request waits, shown again on Undo or a refusal; `next`: the
+   * page to go to once the request went out (the gone thing's own page).
    */
   function offer(o) {
     // One bar at a time: the earlier one's request goes out first, so changes keep their order.
@@ -131,6 +134,7 @@
       el,
       left: SECONDS,
       send: o.send,
+      next: o.next,
       back: o.back,
       undo: o.undo,
       hide,
@@ -245,12 +249,10 @@
       event.stopImmediatePropagation();
       if (asks !== null && !(await ask({ ...partsOf(asks), near: submitter ?? form }))) return;
       if (undoes !== null) {
-        const hide = undoes.dataset.undoHide ? undoes.closest(undoes.dataset.undoHide) : null;
-        return void offer({
-          text: undoes.dataset.undoText,
-          send: requestOf(form, submitter),
-          hide,
-        });
+        const d = undoes.dataset;
+        const hide = d.undoHide ? [...document.querySelectorAll(d.undoHide)] : [];
+        const send = requestOf(form, submitter);
+        return void offer({ text: d.undoText, send, hide, next: d.undoNext });
       }
       await flush();
       passing.add(form);
@@ -271,7 +273,8 @@
     sessionStorage.removeItem(LATER);
     const o = JSON.parse(kept);
     // A page that took longer than this to come back offers nothing: its 10 s would be stale.
-    if (Date.now() - o.at < 5000) offer({ text: o.text, back: o.back, undo: () => location.reload() });
+    if (Date.now() - o.at < 5000)
+      offer({ text: o.text, back: o.back, undo: () => location.reload() });
   }
 
   // A way back the server offers after a change it made at once (undoBar, undo_bar): drawn in the

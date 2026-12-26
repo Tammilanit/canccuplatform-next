@@ -6,7 +6,7 @@ import { askAttrs, undoAttrs, undoBar, type Ask } from "../src/undo.js";
 
 interface Cases {
   ask: { in: Ask; out: string }[];
-  undo: { in: { text: string; hide?: string }; out: string }[];
+  undo: { in: { text: string; hide?: string; next?: string }; out: string }[];
   bar: { in: Parameters<typeof undoBar>[0]; out: string }[];
 }
 const cases = JSON.parse(
@@ -18,7 +18,7 @@ describe("undo markup (#1603)", () => {
     expect(String(attrs(askAttrs(c.in)))).toBe(c.out);
   });
   it.each(cases.undo)("undoAttrs $in.text", (c) => {
-    expect(String(attrs(undoAttrs(c.in.text, c.in.hide)))).toBe(c.out);
+    expect(String(attrs(undoAttrs(c.in.text, c.in.hide, c.in.next)))).toBe(c.out);
   });
   it.each(cases.bar)("undoBar $in.text", (c) => {
     expect(String(undoBar(c.in))).toBe(c.out);

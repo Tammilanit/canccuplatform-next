@@ -16,7 +16,7 @@ const css = readFileSync(new URL("../ui.css", import.meta.url), "utf8");
 const script = readFileSync(new URL("../undo.js", import.meta.url), "utf8");
 
 const BODY = `<main class="lanstage-main"><h1>Run of show</h1>
-  <ul><li id="quiz">Quiz night <form method="post" action="/items/quiz/remove" data-lanstage-undo data-undo-text='"Quiz night" removed' data-undo-hide="li"><input type="hidden" name="revision" value="3"><button>Remove</button></form></li>
+  <ul><li id="quiz">Quiz night <form method="post" action="/items/quiz/remove" data-lanstage-undo data-undo-text='"Quiz night" removed' data-undo-hide="#quiz"><input type="hidden" name="revision" value="3"><button>Remove</button></form></li>
   <li id="pizza">Pizza <form id="other" method="post" action="/items/pizza/edit"><button>Save</button></form></li></ul>
   <form id="unbind" method="post" action="/guild/unbind" data-lanstage-ask data-ask-title="Unbind the server?" data-ask-follows="The bot leaves the server." data-ask-loss="Its posts are deleted. This can't be undone." data-ask-act="Unbind the server" data-ask-keep="Keep it"><button>Unbind</button></form>
 </main>`;

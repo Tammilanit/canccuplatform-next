@@ -28,6 +28,10 @@
     {
       "in": { "text": "Step removed" },
       "out": " data-lanstage-undo data-undo-text=\"Step removed\""
+    },
+    {
+      "in": { "text": "Removed", "hide": "main", "next": "/agenda/?day=2027-01-01" },
+      "out": " data-lanstage-undo data-undo-text=\"Removed\" data-undo-hide=\"main\" data-undo-next=\"/agenda/?day=2027-01-01\""
     }
   ],
   "bar": [
