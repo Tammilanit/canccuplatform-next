@@ -17,7 +17,7 @@ import {
 } from "./studio-playlist-builder.js";
 import { el, itemDetail, itemFields, numberField } from "./studio-playlist-item.js";
 
-const { api, confirmed, counted, failure, reloadWith, say, show } = window.lanstageStudio;
+const { api, asked, counted, failure, reloadWith, say, show } = window.lanstageStudio;
 export const PAGE = "/admin/screen/content";
 export const ASSET = "application/x-lanstage-asset";
 const ITEM = "application/x-lanstage-item";
@@ -170,7 +170,16 @@ export function builder(box, doc, write, library) {
       arrows.up = tool(say("playlist.move_up"), "↑", () => move(i, i - 1, "up"), i === 0);
       const last = i === state.items.length - 1;
       arrows.down = tool(say("playlist.move_down"), "↓", () => move(i, i + 1, "down"), last);
-      tool(say("playlist.remove"), "✕", () => setItems(removeItem(state.items, i)), false);
+      // Only the page changes until Save: it goes at once, and Undo puts the same item back.
+      const remove = () => {
+        const before = state.items;
+        setItems(removeItem(before, i));
+        window.lanstageUndo.offer({
+          text: say("playlist.item_removed"),
+          undo: () => setItems(before),
+        });
+      };
+      tool(say("playlist.remove"), "✕", remove, false);
       // itemFields is null for a slideshow image or a missing asset; append would print "null".
       const fields = itemFields(item, asset, slideshow, changed);
       li.append(...[tools, fields].filter((n) => n !== null));
@@ -369,11 +378,16 @@ export function builder(box, doc, write, library) {
         className: "lanstage-button lanstage-button--danger-ghost lanstage-button--sm",
         textContent: say("playlist.delete"),
       });
-      // Asks once more on the button (studio.js's `confirmed`), then deletes; unsaved edits keep
-      // their guard on leaving until the delete has gone through.
-      Object.assign(remove.dataset, { confirm: say("playlist.delete_confirm") });
+      // Asks on the page (studio.js's `asked`), then deletes; unsaved edits keep their guard on
+      // leaving until the delete has gone through.
+      Object.assign(remove.dataset, {
+        askTitle: say("playlist.delete_ask"),
+        askFollows: say("playlist.delete_follows"),
+        askLoss: say("playlist.delete_loss"),
+        askAct: say("playlist.delete_act"),
+      });
       remove.addEventListener("click", async () => {
-        if (!confirmed(remove)) return;
+        if (!(await asked(remove))) return;
         remove.disabled = true;
         const r = await api("DELETE", `/api/screen/playlists/${encodeURIComponent(doc.id)}`);
         remove.disabled = false;

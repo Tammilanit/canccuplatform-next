@@ -259,6 +259,21 @@
     true,
   );
 
+  // A way back after a change made at once on a page that is drawn again after it (Studio): kept
+  // across the reload for a moment, then offered there (only its request survives a reload).
+  const LATER = "lanstage-undo-later";
+  function later(o) {
+    sessionStorage.setItem(LATER, JSON.stringify({ text: o.text, back: o.back, at: Date.now() }));
+  }
+  function resume() {
+    const kept = sessionStorage.getItem(LATER);
+    if (kept === null) return;
+    sessionStorage.removeItem(LATER);
+    const o = JSON.parse(kept);
+    // A page that took longer than this to come back offers nothing: its 10 s would be stale.
+    if (Date.now() - o.at < 5000) offer({ text: o.text, back: o.back, undo: () => location.reload() });
+  }
+
   // A way back the server offers after a change it made at once (undoBar, undo_bar): drawn in the
   // page, then counted here. Its address parameter goes, so a reload draws no bar.
   function wire(el) {
@@ -280,7 +295,10 @@
       undo: el.dataset.undoReload ? () => location.reload() : undefined,
     });
   }
-  const start = () => document.querySelectorAll("[data-lanstage-undo-bar]").forEach(wire);
+  const start = () => {
+    resume();
+    document.querySelectorAll("[data-lanstage-undo-bar]").forEach(wire);
+  };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 
@@ -289,5 +307,5 @@
     if (document.visibilityState === "hidden") flush(true);
   });
 
-  window.lanstageUndo = { offer, flush, ask };
+  window.lanstageUndo = { offer, flush, ask, later };
 })();

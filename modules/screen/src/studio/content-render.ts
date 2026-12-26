@@ -3,8 +3,8 @@
  * three slides then a "+N" tile so the strip fits a library card, and its font warnings in words.
  * Redrawn by the page's live refresh, quickly while the job is live.
  */
-import { attrs, html } from "@lanstage/ui";
-import type { Html, Slot } from "@lanstage/ui";
+import { askAttrs, attrs, html } from "@lanstage/ui";
+import type { Ask, Html, Slot } from "@lanstage/ui";
 import type { RenderWarning, SlideMeta } from "../render/client.js";
 import { slideUrl } from "../render/jobs.js";
 import { counted } from "./messages.js";
@@ -31,13 +31,14 @@ export interface Call {
   url: string;
   body?: string;
   done?: string;
-  confirm?: string;
+  /** What can't be brought back asks on the page first (#1603). */
+  ask?: Ask;
 }
 
 /** A control static/studio.js acts on: the call, then a reload that says `done`. */
 export const button = (label: string, a: Call, kind = "secondary"): Html => {
   const data = { "data-call": a.call, "data-url": a.url, "data-body": a.body };
-  const then = { "data-done": a.done, "data-confirm": a.confirm };
+  const then = { "data-done": a.done, ...(a.ask ? askAttrs(a.ask) : {}) };
   return html`<button
     class="lanstage-button lanstage-button--${kind} lanstage-button--sm"
     type="button"

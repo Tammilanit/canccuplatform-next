@@ -3,7 +3,7 @@
  * with its live view, where it is and what it shows now, and what to do. On a wide desk (from
  * 1440 px, as Settings' last changes) a Recent panel sits beside it.
  */
-import { attrs, emptyState, html, notice, statusChip } from "@lanstage/ui";
+import { askAttrs, attrs, emptyState, html, notice, statusChip } from "@lanstage/ui";
 import type { Html, Slot } from "@lanstage/ui";
 import { problemsOf, shownZone, uplinkDown } from "./help.js";
 import type { SeenDevice } from "./help.js";
@@ -160,7 +160,7 @@ function deviceActions(c: ViewContext, d: SeenDevice, { zones, all }: Fleet): Sl
   ];
   const unassigned = current === "";
   const id = `lanstage-studio-${d.id}`;
-  return html`<div class="lanstage-card__foot lanstage-studio-device__actions">${commandButton(c, d, "identify")}${commandButton(c, d, "test_pattern")}${commandButton(c, d, "reload")}<details class="lanstage-studio-assign"><summary class="lanstage-button lanstage-button--${unassigned ? "primary" : "secondary"} lanstage-button--sm">${t(unassigned ? "device.assign" : "device.edit")}</summary><form class="lanstage-form"${attrs({ "data-device": d.id, "data-done": t("device.saved") })}><div class="lanstage-field"><label class="lanstage-field__label" for="${id}-name">${t("device.name")}</label><input${attrs({ class: "lanstage-input", id: `${id}-name`, name: "name", value: d.name, required: true, maxlength: 80 })}></div><div class="lanstage-field"><label class="lanstage-field__label" for="${id}-shows">${t("device.shows")}</label><select class="lanstage-input" id="${id}-shows" name="shows">${shows}</select></div><div class="lanstage-cluster"><button class="lanstage-button lanstage-button--primary" type="submit">${t("device.save")}</button><button${attrs({ class: "lanstage-button lanstage-button--danger-ghost", type: "button", "data-call": "POST", "data-url": `${api}/revoke`, "data-confirm": t("device.revoke_confirm", { device: d.name }) })}>${t("device.revoke")}</button></div></form></details></div>`;
+  return html`<div class="lanstage-card__foot lanstage-studio-device__actions">${commandButton(c, d, "identify")}${commandButton(c, d, "test_pattern")}${commandButton(c, d, "reload")}<details class="lanstage-studio-assign"><summary class="lanstage-button lanstage-button--${unassigned ? "primary" : "secondary"} lanstage-button--sm">${t(unassigned ? "device.assign" : "device.edit")}</summary><form class="lanstage-form"${attrs({ "data-device": d.id, "data-done": t("device.saved") })}><div class="lanstage-field"><label class="lanstage-field__label" for="${id}-name">${t("device.name")}</label><input${attrs({ class: "lanstage-input", id: `${id}-name`, name: "name", value: d.name, required: true, maxlength: 80 })}></div><div class="lanstage-field"><label class="lanstage-field__label" for="${id}-shows">${t("device.shows")}</label><select class="lanstage-input" id="${id}-shows" name="shows">${shows}</select></div><div class="lanstage-cluster"><button class="lanstage-button lanstage-button--primary" type="submit">${t("device.save")}</button><button${attrs({ class: "lanstage-button lanstage-button--danger-ghost", type: "button", "data-call": "POST", "data-url": `${api}/revoke`, ...askAttrs({ title: t("device.revoke_ask", { device: d.name }), follows: t("device.revoke_follows"), loss: t("device.revoke_loss"), act: t("device.revoke_act", { device: d.name }) }) })}>${t("device.revoke")}</button></div></form></details></div>`;
 }
 
 /** Over plain http the kiosk cannot keep its cookies: the page script shows this (#783). */
@@ -213,7 +213,7 @@ export function devicesActions(c: ViewContext): Slot {
       type="button"
       data-call="DELETE"
       data-url="/api/screen/pairing"
-      ${attrs({ "data-confirm": t("devices.clear_codes_confirm"), "data-done": t("devices.cleared"), "data-stay": true })}
+      ${attrs({ ...askAttrs({ title: t("devices.clear_codes_ask"), follows: t("devices.clear_codes_follows"), loss: t("devices.clear_codes_loss"), act: t("devices.clear_codes_act") }), "data-done": t("devices.cleared"), "data-stay": true })}
     >
       ${t("devices.clear_codes")}</button
     ><button class="lanstage-button lanstage-button--primary" type="button" data-open-pair>

@@ -22,7 +22,7 @@ export default tseslint.config(
       parserOptions: { projectService: false, project: false },
       globals: Object.fromEntries(
         ["window", "document", "history", "location", "fetch", "FormData", "URL", "URLSearchParams"]
-          .concat(["setInterval", "clearInterval", "setTimeout", "WeakSet"])
+          .concat(["setInterval", "clearInterval", "setTimeout", "WeakSet", "sessionStorage"])
           .map((name) => [name, "readonly"]),
       ),
     },

@@ -87,7 +87,11 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
       `data-body="${JSON.stringify({ freeze: true, until: ENDS }).replace(/"/g, "&quot;")}"`,
     );
     expect(admin).toContain('data-url="/api/screen/pin"');
-    expect(admin).toContain("data-confirm=");
+    // It acts at once; Undo sends the way back (#1603).
+    expect(admin).not.toContain("data-confirm=");
+    expect(admin).toContain(
+      `data-back-body="${JSON.stringify({ freeze: false }).replace(/"/g, "&quot;")}"`,
+    );
     const crew = (await page("/admin/screen/pins", "crew")).body;
     expect(crew).not.toContain("Freeze for the event");
     expect(crew).toContain("Only someone who may pin bundles can freeze the screens.");

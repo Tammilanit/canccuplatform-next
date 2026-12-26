@@ -90,9 +90,8 @@ export const SCHEDULE_EN = {
   "window.untitled": "An item without a title",
   "window.save": "Save",
   "window.cancel": "Cancel",
-  "window.delete": "Delete window\u2026",
+  "window.delete": "Delete window",
   "window.close": "Close",
-  "window.delete_confirm": "Tap again to delete",
   "window.drag_hint":
     "Drag on a day to add a window; drag a window to move it, or its lower edge to change its end.",
   "window.created": "Window added.",

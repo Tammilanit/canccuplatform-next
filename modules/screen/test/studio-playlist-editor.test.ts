@@ -22,7 +22,7 @@ const studio = {
   api: vi.fn<(method: string, url: string, body?: unknown) => Promise<Answer>>(() =>
     Promise.resolve({ ok: true, status: 200, data: null }),
   ),
-  confirmed: () => true,
+  asked: () => Promise.resolve(true),
   failure: () => "",
   reloadWith: vi.fn(),
   say: (key: string) => key,
@@ -188,5 +188,29 @@ describe("the arrow buttons", () => {
     expect(win.document.activeElement).toBe(arrow(moved, "playlist.move_down"));
     arrow(moved, "playlist.move_up").click();
     expect(win.document.activeElement).toBe(arrow(rowsOf(box)[0], "playlist.move_down"));
+  });
+});
+
+describe("removing an item (#1603)", () => {
+  it("goes at once, and Undo puts the same item back at its place", () => {
+    const offer = vi.fn();
+    Object.assign(win, { lanstageUndo: { offer } });
+    const box = win.document.createElement("div");
+    const two = playlist("regular", {
+      items: [
+        { id: "it_1", asset_id: "poster", duration_seconds: 10, slide_start: null },
+        { id: "it_2", asset_id: "poster", duration_seconds: 20, slide_start: null },
+      ],
+    });
+    builder(box, two, true, LIBRARY);
+    const removes = () => box.querySelectorAll('[title="playlist.remove"]');
+    expect(removes()).toHaveLength(2);
+    (removes()[0] as unknown as { click(): void }).click();
+    expect(removes()).toHaveLength(1);
+    expect(offer).toHaveBeenCalledTimes(1);
+    const o = offer.mock.calls[0]?.[0] as { text: string; undo: () => void };
+    expect(o.text).toBe("playlist.item_removed");
+    o.undo();
+    expect(removes()).toHaveLength(2);
   });
 });

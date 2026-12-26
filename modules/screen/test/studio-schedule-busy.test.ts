@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The window editor while a call runs (#543, static/studio-schedule.js): Save, the armed Delete and
+// The window editor while a call runs (#543, static/studio-schedule.js): Save and
 // a drag on the grid do nothing until the call has answered, so a double tap or a drag made during
 // a slow save cannot send a second POST, DELETE or PUT and create a duplicate window.
 import type { Element, HTMLButtonElement, HTMLElement, HTMLFormElement, Window } from "happy-dom";
@@ -43,7 +43,7 @@ beforeEach(async () => {
         <input name="start" /><input name="end" />
         <select name="agenda_item_id"><option value="">Pick</option></select>
         <p data-window-error hidden></p>
-        <button type="button" data-window-delete data-confirm="Sure?">Delete</button>
+        <button type="button" data-window-delete>Delete</button>
         <button type="submit">Save</button>
       </form>
     </dialog>
@@ -155,14 +155,16 @@ describe("the window editor while a call runs", () => {
     expect(api).toHaveBeenCalledTimes(1);
   });
 
-  it("sends one delete for more taps on the armed Delete", () => {
+  it("hands the delete to the undo bar: one request with the revision, nothing sent yet (#1603)", () => {
+    const offer = vi.fn();
+    vi.stubGlobal("lanstageUndo", { offer });
     $("[data-window-edit]").click();
     remove().click();
-    remove().click();
-    remove().click();
-    remove().click();
-    expect(api).toHaveBeenCalledTimes(1);
-    expect(api.mock.calls[0]?.[0]).toBe("DELETE");
+    expect(api).not.toHaveBeenCalled();
+    expect(offer).toHaveBeenCalledTimes(1);
+    const o = offer.mock.calls[0]?.[0] as { send: { url: string; method: string } };
+    expect(o.send).toEqual({ url: "/api/screen/schedules/w1?revision=3", method: "DELETE" });
+    expect((document.querySelector("dialog") as unknown as { open: boolean }).open).toBe(false);
   });
 
   it("ignores a drag on the grid while a save runs", () => {

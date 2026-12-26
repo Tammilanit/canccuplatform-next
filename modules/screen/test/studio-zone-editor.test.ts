@@ -61,6 +61,23 @@ describe("the region map", () => {
       remove.click();
     expect(shows()).toBe(t("zone.region_empty"));
   });
+
+  it("puts a removed widget back at its place on Undo, until Save (#1603)", async () => {
+    const { region } = await open(zone());
+    const names = () =>
+      [...region("venue_rail").querySelectorAll(".lanstage-studio-widget__name")].map((n) =>
+        n.textContent.trim(),
+      );
+    const before = names();
+    (region("venue_rail").querySelector('[data-widget-move="remove"]') as HTMLElement).click();
+    expect(names()).toEqual(before.slice(1));
+    const bar = document.querySelector(".lanstage-undo") as HTMLElement;
+    expect(bar.querySelector('[role="status"]')?.textContent).toBe(t("widget.removed"));
+    (bar.querySelector("button") as HTMLButtonElement).click();
+    await vi.waitFor(() => {
+      expect(names()).toEqual(before);
+    });
+  });
 });
 
 describe("the ticker's pace and the smoothness (#922)", () => {
@@ -361,26 +378,28 @@ describe("a tab on another layout (#923)", () => {
     expect(calls[0]?.body.regions).toEqual({ hero: { dwell_seconds: 20 } });
   });
 
-  it("asks before leaving the tab with changes not saved, and not without", async () => {
+  it("asks on the page before leaving the tab with changes not saved, and not without (#1603)", async () => {
     const { form } = await open(other(), "dashboard");
     const tab = document.querySelector("[data-edit-tab=pulse]") as HTMLElement;
-    const confirm = vi.fn(() => false);
-    (win as unknown as { confirm: unknown }).confirm = confirm;
     const click = () => {
       const e = new win.MouseEvent("click", { bubbles: true, cancelable: true });
       tab.dispatchEvent(e);
       return e.defaultPrevented;
     };
     expect(click()).toBe(false);
-    expect(confirm).not.toHaveBeenCalled();
+    expect(document.querySelector(".lanstage-ask")).toBeNull();
     const dwell = form.querySelector(
       '[data-region="hero"] [name=dwell_seconds]',
     ) as HTMLInputElement;
     dwell.value = "33";
     dwell.dispatchEvent(new win.Event("input", { bubbles: true }));
     expect(click()).toBe(true);
-    expect(confirm).toHaveBeenCalledOnce();
-    confirm.mockReturnValue(true);
-    expect(click()).toBe(false);
+    const ask = document.querySelector(".lanstage-ask") as HTMLElement;
+    expect(ask.querySelector("h2")?.textContent).toBe(t("layout.discard"));
+    const buttons = [...ask.querySelectorAll("button")].map((b) => b.textContent);
+    expect(buttons).toEqual([t("layout.discard_act"), t("layout.discard_keep")]);
+    (ask.querySelector('[data-ask-answer="keep"]') as HTMLButtonElement).click();
+    await Promise.resolve();
+    expect(document.querySelector(".lanstage-ask")).toBeNull();
   });
 });

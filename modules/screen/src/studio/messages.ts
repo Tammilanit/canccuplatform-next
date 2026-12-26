@@ -81,8 +81,10 @@ const EN = {
   "recent.offline": "{device} went offline",
   "devices.pair": "Pair a screen",
   "devices.clear_codes": "Clear open codes",
-  "devices.clear_codes_confirm":
-    "Clear every open pairing code? Screens waiting to pair show a new code.",
+  "devices.clear_codes_ask": "Clear every open pairing code?",
+  "devices.clear_codes_follows": "Screens waiting to pair show a new code.",
+  "devices.clear_codes_loss": "The codes shown now stop working. This can't be undone.",
+  "devices.clear_codes_act": "Clear the codes",
   "devices.cleared": "Open pairing codes cleared.",
   "devices.empty_title": "No screens yet",
   "devices.empty_text":
@@ -129,8 +131,10 @@ const EN = {
   "device.save": "Save",
   "device.saved": "Saved.",
   "device.revoke": "Remove from the event",
-  "device.revoke_confirm":
-    "Remove {device}? It goes back to its pairing code and must be paired again.",
+  "device.revoke_ask": "Remove {device}?",
+  "device.revoke_follows": "It goes back to its pairing code and shows nothing else.",
+  "device.revoke_loss": "It must be paired again. This can't be undone.",
+  "device.revoke_act": "Remove {device}",
   "device.preview": "Live view of {device}",
   "help.title": "What to check",
   "help.offline": "{device} is offline since {since}. It keeps showing its last state.",
@@ -243,7 +247,10 @@ const EN = {
   "zone.conflict": "Someone else changed this zone. Reload to see their change, then edit again.",
   "zone.reload": "Reload",
   "zone.delete": "Delete zone",
-  "zone.delete_confirm": "Delete the zone {zone}?",
+  "zone.delete_ask": "Delete the zone {zone}?",
+  "zone.delete_follows": "No screen or schedule window uses it now.",
+  "zone.delete_loss": "Its regions and settings are deleted. This can't be undone.",
+  "zone.delete_act": "Delete {zone}",
 
   "region.header": "Header",
   "region.hero": "Hero",

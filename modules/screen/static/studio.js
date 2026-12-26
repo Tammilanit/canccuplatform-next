@@ -43,6 +43,8 @@
 
   /** A call that never reached the server (offline, a dropped connection) answers status 0. */
   async function api(method, url, body) {
+    // A removal still waiting with its Undo goes out first, so changes keep their order (#1603).
+    await window.lanstageUndo?.flush();
     let response;
     try {
       response = await fetch(url, {
@@ -62,42 +64,35 @@
       ? say("error.failed")
       : say("error.refused", { message: r.data.error.message });
   // The zone editor's own script (static/studio-zone.js) acts through the same helpers.
-  window.lanstageStudio = { api, confirmed, counted, failure, reloadWith, say, show, notice };
+  window.lanstageStudio = { api, asked, counted, failure, reloadWith, say, show, notice };
 
-  // A destructive action asks once more on the button itself; a second tap within 5 s acts, and
-  // disarms it, so a third tap asks again instead of repeating the action.
-  const armed = new WeakMap();
-  function confirmed(button) {
-    const ask = button.dataset.confirm;
-    if (!ask) return true;
-    const held = armed.get(button);
-    if (held) {
-      clearTimeout(held.timer);
-      held.disarm();
-      return true;
-    }
-    const label = button.textContent;
-    const disarm = () => {
-      armed.delete(button);
-      button.dataset.armed = "";
-      button.textContent = label;
-    };
-    button.dataset.armed = "1";
-    button.textContent = ask;
-    armed.set(button, { disarm, timer: setTimeout(disarm, 5000) });
-    return false;
+  // What can't be brought back asks on the page first (data-ask-*, @lanstage/ui askAttrs; the
+  // shell's undo.js draws the question, #1603).
+  function asked(button) {
+    const d = button.dataset;
+    if (!d.askTitle) return Promise.resolve(true);
+    const parts = { title: d.askTitle, follows: d.askFollows, loss: d.askLoss, act: d.askAct };
+    return window.lanstageUndo.ask({ ...parts, keep: d.askKeep, near: button });
   }
 
   document.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-call]");
-    if (button === null || !confirmed(button)) return;
+    if (button === null || !(await asked(button))) return;
     button.disabled = true;
     const body = button.dataset.body ? JSON.parse(button.dataset.body) : undefined;
     const r = await api(button.dataset.call, button.dataset.url, body);
     button.disabled = false;
     if (!r.ok) return show(failure(r));
+    // A change with a way back (data-back-body: the body that puts it back) offers Undo on the
+    // page drawn again, in place of the notice.
+    const back = button.dataset.backBody;
+    if (back) {
+      const headers = { "content-type": "application/json" };
+      const way = { url: button.dataset.url, method: button.dataset.call, body: back, headers };
+      window.lanstageUndo.later({ text: button.dataset.done, back: way });
+    }
     if (button.dataset.stay !== undefined) return show(button.dataset.done || "");
-    reloadWith(button.dataset.done, button.dataset.next);
+    reloadWith(back ? "" : button.dataset.done, button.dataset.next);
   });
 
   // The remote's Hold menu (shape-words.ts, remoteHold): a button, not a <details>, so Let go can
