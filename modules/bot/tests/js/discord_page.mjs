@@ -115,4 +115,14 @@ reset();
 answer = async () => ({ ok: true, status: 200, json: async () => ({}) });
 await submit(form({ botDone: "/bot/channels?done=x#p-food" }, []));
 assert.deepEqual([nav.assigned, nav.reloads], [[], 1]);
+
+// A change that can be taken back (#1603) is handed to the shell's undo bar: nothing goes out
+// until the bar sends it, with keepalive when the page is left.
+reset();
+const offered = [];
+globalThis.window = { lanstageUndo: { offer: (o) => offered.push(o) } };
+await submit(form({ botUndo: "Statistics counted from now", botMethod: "POST" }, []));
+assert.deepEqual([sent.length, offered.length, offered[0].text], [0, 1, "Statistics counted from now"]);
+await offered[0].send(true);
+assert.deepEqual([sent[0].init.method, sent[0].init.keepalive], ["POST", true]);
 console.log("ok");

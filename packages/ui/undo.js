@@ -96,7 +96,9 @@
     if (bar === null) return;
     stop(bar);
     drop(bar.el);
-    if (bar.send && !(await go(bar.send, keepalive))) shown(bar.hide, true);
+    // A page with requests of its own (the bot's) passes a function, which tells its own outcome.
+    if (typeof bar.send === "function") await bar.send(keepalive);
+    else if (bar.send && !(await go(bar.send, keepalive))) shown(bar.hide, true);
   }
 
   async function undo(bar) {
@@ -109,7 +111,8 @@
   }
 
   /**
-   * Offers Undo for 10 s. `send`: the request kept until then ({ url, method, body, headers });
+   * Offers Undo for 10 s. `send`: the request kept until then ({ url, method, body, headers }, or
+   * a function of `keepalive` that sends it);
    * `back`: the way back called on Undo; `undo`: a function that puts a page-only change back;
    * `hide`: elements hidden while the request waits, shown again on Undo or a refusal.
    */
@@ -237,7 +240,9 @@
       const asks = pick("data-lanstage-ask");
       const undoes = pick("data-lanstage-undo");
       if (asks === null && undoes === null && current?.send === undefined) return;
+      // Held here: the page's own submit handlers (the bot's) see it only when it goes on.
       event.preventDefault();
+      event.stopImmediatePropagation();
       if (asks !== null && !(await ask({ ...partsOf(asks), near: submitter ?? form }))) return;
       if (undoes !== null) {
         const hide = undoes.dataset.undoHide ? undoes.closest(undoes.dataset.undoHide) : null;
