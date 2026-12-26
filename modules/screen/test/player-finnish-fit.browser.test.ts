@@ -22,7 +22,11 @@ import {
 import type { Box, Holds, State } from "./box-fill-kit.js";
 import { presetCss, synthwaveCss } from "./player-browser.js";
 import { collectSamples, judgePage } from "./stack/readability.mjs";
+import type { TourneyFeed } from "../src/compose/tourney.js";
+import { viewOf } from "../src/compose/widgets.js";
+import type { AgendaItem, ZoneFacts } from "../src/compose/widgets.js";
 import { words } from "../src/compose/words.js";
+import { POOL_NOW } from "./pool-facts.js";
 
 const browser = await start();
 afterAll(stop);
@@ -64,7 +68,55 @@ const food = (): Holds => ({
   }),
 });
 
-const VIEWS_FI: Record<string, () => Holds> = {
+const ahead = (minutes: number) => new Date(POOL_NOW.getTime() + minutes * 60_000).toISOString();
+const item = (id: string, title: string, inMinutes: number, kind = "other"): AgendaItem => ({ id, title, kind, starts_at: ahead(inMinutes), ends_at: ahead(inMinutes + 60), delay_minutes: 0, location: "Lava", visibility: "public" }); // prettier-ignore
+const side = (name: string, won: string, score: number | null) => ({ name, names: [], members: [], score, won }); // prettier-ignore
+/** A bracket's match as the tournament's read gives it, its spot in parts (contracts/tournament.md). */
+const match = (n: number, round: number, place: number | string, state: string, a: string, b: string) => ({ label: `Round ${String(round)} · ${String(n)}`, round_side: "upper", round_place: place, match_number: n, round, state, live: state === "playing", winner: state === "scored" ? a : null, teams: [side(a, "open", 2), side(b, "open", 1)] }); // prettier-ignore
+const PLAYERS = ["Kestrel", "Juno", "Nova", "Pike", "Wren", "Player Two", "Orion", "Lyra", "Vega", "Atlas"]; // prettier-ignore
+const TOURNEY: TourneyFeed = {
+  phase: null,
+  finalists: null,
+  changes_at: null,
+  progress: { mode: "heats", title: "Demo Game Cup", session: { id: "ts_2", name: "Space Duel Heat 2" }, heat: 2, heats: 4, heats_done: 1, heats_live: 1, matches_done: 1, matches_total: 4, text: "Heat 2 of 4", line: "Heat 1 done · heat 2 live", final_at: ahead(26 * 60) }, // prettier-ignore
+  leaderboard: { title: "Demo Game Cup", tournament_id: "t_1", rows: PLAYERS.map((name, i) => ({ rank: i + 1, name, points: 30 - 3 * i, is_finalist: i < 4 })) }, // prettier-ignore
+  bracket: { title: "Demo Arena 2v2", session: { id: "ts_1", game_name: "Demo Arena", status: "running" }, matches: [match(1, 1, 1, "scored", "Kestrel", "Juno"), match(2, 1, 1, "scored", "Nova", "Pike"), match(1, 2, "semi-final", "playing", "Kestrel", "Nova"), match(2, 2, "semi-final", "waiting", "Wren", "Orion")] }, // prettier-ignore
+};
+/** The facts a Finnish event's screens compose from: the run of show and the tournament's read. */
+const FACTS_FI: ZoneFacts = {
+  now: POOL_NOW,
+  timeZone: "Europe/Helsinki",
+  origin: "https://demo.example",
+  eventName: "Demo Event",
+  lang: "fi",
+  logoUrl: null,
+  agenda: {
+    current: [{ ...item("a", "Demo Game Cup, alkulohkot", -30, "tournament"), ends_at: ahead(45) }],
+    next: [item("b", "Pizzatilaukset sulkeutuvat", 20), item("c", "Pubivisa", 90), item("d", "Demo Game Cup, suurfinaali", 150, "tournament")], // prettier-ignore
+    later: [item("e", "Palkintojenjako", 240), item("f", "Asukilpailu", 300)],
+  },
+  venue: null,
+  ticker: { text: null, until: null, source: null },
+  tourney: TOURNEY,
+};
+/** A box's view as compose says it in Finnish. */
+const composed = (type: string, facts: ZoneFacts = FACTS_FI): Holds => ({ entry: entry(type, viewOf(type, {}, facts)) }); // prettier-ignore
+/** The header's chips as compose says them in Finnish (src/compose/chips.ts): food and quiet hours. */
+const CHIPS_FI = [
+  { kind: "food", label: fi("chips.food.label"), text: fi("chips.food.text", { seq: 12 }), time: fi("chips.food.closes", { time: "20.30" }), detail: "Demo Pizzeria", at: ahead(20) }, // prettier-ignore
+  { kind: "quiet_hours", label: fi("chips.quiet.label"), text: "Hiljaiset tunnit", time: fi("chips.quiet.from", { time: "20.45" }), detail: null, at: ahead(25) }, // prettier-ignore
+];
+const withChips = (state: State): void => {
+  for (const r of (
+    state as { regions: { widgets: { widget: string; view: Record<string, unknown> }[] }[] }
+  ).regions)
+    // prettier-ignore
+    for (const w of r.widgets) if (w.widget === "clock") w.view = { ...w.view, chips: CHIPS_FI };
+};
+
+type View = Holds & { edit?: (state: State) => void };
+
+const VIEWS_FI: Record<string, () => View> = {
   countdown: () => ({ entry: VIEWS.countdown() }),
   food,
   stats: () => ({ entry: VIEWS.stats() }),
@@ -83,6 +135,13 @@ const VIEWS_FI: Record<string, () => Holds> = {
   },
   top_games: () => ({ entry: poolEntry("top_games", 5) }),
   hot_game: () => ({ entry: VIEWS.hot_game() }),
+  // The header's chips over every box: judged with the page, beside the box's countdown.
+  header_chips: () => ({ entry: VIEWS.countdown(), edit: withChips }),
+  run_of_show: () => composed("agenda_now"),
+  tournament_progress: () => composed("tournament_progress"),
+  tournament_progress_bracket: () => composed("tournament_progress", { ...FACTS_FI, tourney: { ...TOURNEY, progress: { mode: "bracket", title: "Demo Game Cup", session: { id: "ts_1", name: "Demo Arena 2v2" }, round: 2, rounds: 3, matches_done: 3, matches_total: 6, text: "Round 2 of 3 · 3 of 6 matches done" } } }), // prettier-ignore
+  leaderboard: () => composed("leaderboard"),
+  bracket: () => composed("bracket"),
 };
 
 /** Whether a heading's words and the text beside it on its line (top games' window) overlap. */
@@ -107,15 +166,28 @@ const inFinnish = (state: State): void => {
   };
 };
 
+// The fit is judged on what a Finnish event's boxes hold: nothing empty, every box in Finnish.
+describe("the Finnish boxes the fit is judged on", () => {
+  it("compose the run of show and the tournament's boxes in Finnish", () => {
+    const view = (name: string) => (VIEWS_FI[name]?.() as { entry: { view: Record<string, unknown> } }).entry.view; // prettier-ignore
+    expect(view("run_of_show")).toMatchObject({ empty: false, title: fi("agenda.now_and_next") });
+    expect(view("tournament_progress")).toMatchObject({ empty: false, text: "Erä 2/4" });
+    expect(view("tournament_progress_bracket")).toMatchObject({ empty: false, text: "Kierros 2/3 · 3/6 ottelua pelattu" }); // prettier-ignore
+    expect(view("leaderboard").rows).toHaveLength(10);
+    expect((view("bracket").matches as { label: string }[]).map((m) => m.label)).toEqual(["Yläkaavion kierros 1 · Ottelu 1", "Yläkaavion kierros 1 · Ottelu 2", "Yläkaavion välierä · Ottelu 1", "Yläkaavion välierä · Ottelu 2"]); // prettier-ignore
+  });
+});
+
 describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_000 }, () => {
   it.each(THEMES)("never cut a Finnish word in %s", async (theme) => {
     const css = await lookOf(theme);
     const found: string[] = [];
     for (const [name, holds] of Object.entries(VIEWS_FI))
       for (const box of BOX_LIST) {
+        const view = holds();
         const f = await inBox(
           box,
-          holds(),
+          view,
           async (page) => ({
             lang: await page.evaluate(() => document.documentElement.lang),
             ...(await measure(page, BOXES[box].id)),
@@ -123,7 +195,10 @@ describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_
             crowded: await page.evaluate(headingCrowded),
           }),
           css,
-          inFinnish,
+          (state) => {
+            inFinnish(state);
+            view.edit?.(state);
+          },
         );
         expect(f.lang, "the player speaks the state's language").toBe("fi");
         if (f.crowded) found.push(`${name} in ${box}: its heading runs into the text beside it`);

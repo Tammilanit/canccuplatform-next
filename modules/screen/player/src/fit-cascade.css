@@ -30,6 +30,20 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
+  /* A bracket's match is no rank, name and count: its round and number ("Yläkaavion välierä ·
+     Ottelu 2", #1606) over its two sides, each half the row, so neither runs past the box. */
+  .lanstage-widget--bracket[data-fit-stage] > .lanstage-widget__body > .lanstage-widget__row {
+    /* lanstage-grid: fixed screen — a bracket match's two sides side by side under its name */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .lanstage-widget--bracket[data-fit-stage]
+    > .lanstage-widget__body
+    > .lanstage-widget__row
+    > .lanstage-widget__state {
+    grid-column: 1 / -1;
+  }
+
   .lanstage-widget[data-fit-stage] .lanstage-widget__row > .lanstage-widget__name {
     min-width: 0;
     white-space: nowrap;
