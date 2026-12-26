@@ -202,7 +202,7 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
     own.matches = list(fields.matches).map((m) => ({
       text: list(m.sides)
         .map((s) => String(s.name))
-        .join(" vs "),
+        .join(say("tourney.versus")),
       state: m.state,
     }));
     // The standings beside the matches being scored (plan-screen-phases.svg, 4).

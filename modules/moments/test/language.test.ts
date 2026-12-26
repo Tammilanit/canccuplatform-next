@@ -11,7 +11,7 @@ import { startsIn } from "../src/announce/text.js";
 import { EN, FI, words } from "../src/i18n/catalog.js";
 import { eventLanguage, languageReader } from "../src/language.js";
 import { leaderboardView } from "../src/sources.js";
-import { fillText } from "../src/story/fill.js";
+import { domainFacts, fillText } from "../src/story/fill.js";
 import type { FillContext } from "../src/story/fill.js";
 import { presetWords } from "../src/story/preset-words.js";
 import { PRESETS } from "../src/story/presets.js";
@@ -169,6 +169,14 @@ describe("times and counts by the language", () => {
       "{item.starts_at} · {order.closes_at} · {event.ends_at} · {now.time} · {item.starts_in}";
     expect(fillText(text, ctx("en"))).toBe("21:00 · 19:00 · 02:00 · 20:45 · 15 minutes");
     expect(fillText(text, ctx("fi"))).toBe("21.00 · 19.00 · 02.00 · 20.45 · 15 minuutin");
+  });
+
+  it("sets a match's sides with an en dash in Finnish, as the hub's Finnish cards (#1606)", () => {
+    const facts = domainFacts("tournament.match.called", { match: { label: "M1", teams: [{ name: "Team Red" }, { name: "Team vs Blue" }] } }, "UTC"); // prettier-ignore
+    expect(fillText("{match.teams}", { ...ctx("en"), facts })).toBe("Team Red vs Team vs Blue");
+    expect(fillText("{match.teams}", { ...ctx("fi"), facts })).toBe("Team Red – Team vs Blue");
+    // A run written before the names were kept apart keeps its text.
+    expect(fillText("{match.teams}", { ...ctx("fi"), facts: { "match.teams": "A vs B" } })).toBe("A vs B"); // prettier-ignore
   });
 
   it("says how long until a start in either language", () => {

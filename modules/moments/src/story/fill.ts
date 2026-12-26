@@ -75,9 +75,14 @@ export function domainFacts(type: string, d: Data, timeZone: string): Facts {
     "game.name": str(game.name),
     "game.players": str(d.players),
   };
-  return Object.fromEntries(
+  const facts = Object.fromEntries(
     fills.map((k) => [k, all[k] ?? ""]).filter(([, v]) => v !== ""),
   ) as Facts;
+  // The sides' names apart too, so the fill sets them the event's language's way (#1606).
+  const sides = list(match.teams).map(teamName);
+  if (facts["match.teams"] !== undefined && sides.length > 1)
+    facts["@match.teams"] = JSON.stringify(sides);
+  return facts;
 }
 
 /** The source kind of an event that only passes an end (`pizza.order.cancelled`), as its end's. */
@@ -169,6 +174,21 @@ const CLOCKS: ReadonlySet<string> = new Set([
   "now.time",
 ]);
 
+/** Between a match's sides: Finnish sets an en dash, as the hub's Finnish cards. */
+const VERSUS: Record<Language, string> = { en: " vs ", fi: " – " };
+
+/** `{match.teams}` from the names the trigger kept apart; a run written before them, as written. */
+function sidesText(ctx: FillContext): string | null {
+  const kept = ctx.facts["@match.teams"];
+  if (kept === undefined) return null;
+  try {
+    const names: unknown = JSON.parse(kept);
+    return Array.isArray(names) ? names.map(String).join(VERSUS[ctx.lang ?? "en"]) : null;
+  } catch {
+    return null;
+  }
+}
+
 const clockIn = (v: string, lang: Language): string =>
   lang === "fi" ? v.replace(/^(\d{1,2}):(\d{2})$/, "$1.$2") : v;
 
@@ -202,6 +222,8 @@ function value(name: string, ctx: FillContext): string {
       const at = ctx.facts["@item.starts_at"];
       return at === undefined ? "" : startsIn(at, new Date(ctx.now), ctx.lang);
     }
+    case "match.teams":
+      return sidesText(ctx) ?? own(ctx.facts, name) ?? "";
     default:
       return own(ctx.facts, name) ?? "";
   }

@@ -59,7 +59,7 @@ export const SHOW_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
     el("p", "title", [f("title")]),
     el("div", "show-versus", [
       sec("a", el("p", "show-rival", RIVAL)),
-      el("span", "show-vs", [t("vs")]),
+      el("span", "show-vs", [w("tourney.versus")]),
       sec("b", el("p", "show-rival", RIVAL)),
     ]),
     el("p", "show-line", [f("text")]),

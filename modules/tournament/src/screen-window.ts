@@ -216,6 +216,8 @@ export interface NextRow {
    * the English line and note: a screen writes them in its event's language (#1606).
    */
   kind: "match" | "session" | "final";
+  /** A match's sides' names beside its English `line`: a screen joins them its own way (#1606). */
+  sides?: string[] | null;
   /** A match's parts beside its English `title` (screen-bracket.ts, matchParts). */
   round_side?: string | null;
   round_place?: string | number | null;
@@ -236,7 +238,7 @@ export function nextUp(here: Loaded, tonight: Loaded[], final: Loaded | undefine
   const name = sessionName(here.s);
   if (run !== null) {
     for (const m of run.matches.filter((x) => x.state === "waiting")) {
-      rows.push({ at: roundAt(here, run, m.round), approx: true, title: m.label, line: sidesText(m), where: name, note: "this session", kind: "match", ...matchParts(run, m.id) }); // prettier-ignore
+      rows.push({ at: roundAt(here, run, m.round), approx: true, title: m.label, line: sidesText(m), sides: m.sides.length < 2 ? null : m.sides.map((s) => s.name), where: name, note: "this session", kind: "match", ...matchParts(run, m.id) }); // prettier-ignore
     }
   }
   const cup = (l: Loaded) => l.s.tournament_id === here.s.tournament_id;

@@ -282,10 +282,14 @@ function topWith(fields: Data, players: Data[], say: Say): string | null {
 
 /**
  * A Next up row's note and line in the screen's language, from its `kind` and counts (#1606); a
- * match's line is its sides' names, and a row without a kind keeps the read's English.
+ * match's line is its sides' names joined the language's way, and a row without a kind keeps the
+ * read's English.
  */
 function nextWords(r: Data, say: Say): Data {
-  if (r.kind === "match") return { note: say("tourney.next.note.match"), title: matchName({ ...r, label: r.title }, say) }; // prettier-ignore
+  if (r.kind === "match") {
+    const sides = Array.isArray(r.sides) && r.sides.length > 1 ? { line: r.sides.map(String).join(say("tourney.versus")) } : {}; // prettier-ignore
+    return { note: say("tourney.next.note.match"), title: matchName({ ...r, label: r.title }, say), ...sides }; // prettier-ignore
+  }
   if (r.kind === "session") {
     const [n, places] = [num(r.signed) ?? 0, num(r.places)];
     return { note: say("tourney.next.note.session"), line: places === null ? say("tourney.next.signed", { n }) : say("tourney.next.signed_of", { n, places }) }; // prettier-ignore
@@ -344,7 +348,7 @@ function scoring(fields: Data, say: Say): Data {
       label: matchName(m, say),
       text: list(m.sides)
         .map((s) => String(s.name))
-        .join(" vs "),
+        .join(say("tourney.versus")),
       state: m.state === "scored" ? "done" : "scoring",
       state_text: say(m.state === "scored" ? "tourney.scoring.done" : "tourney.scoring.being"),
     })),

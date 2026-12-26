@@ -348,6 +348,7 @@
   "tourney.title": "Tournament",
   "tourney.took_part_points": "took part {points}",
   "tourney.up_to": "up to {n} players",
+  "tourney.versus": " vs ",
   "venue.floor_plan_on_hub": "Floor plan on the hub",
   "venue.password_on_hub": "Password on the hub",
   "window.already_in": "Already in",
