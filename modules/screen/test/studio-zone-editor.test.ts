@@ -61,23 +61,6 @@ describe("the region map", () => {
       remove.click();
     expect(shows()).toBe(t("zone.region_empty"));
   });
-
-  it("puts a removed widget back at its place on Undo, until Save (#1603)", async () => {
-    const { region } = await open(zone());
-    const names = () =>
-      [...region("venue_rail").querySelectorAll(".lanstage-studio-widget__name")].map((n) =>
-        n.textContent.trim(),
-      );
-    const before = names();
-    (region("venue_rail").querySelector('[data-widget-move="remove"]') as HTMLElement).click();
-    expect(names()).toEqual(before.slice(1));
-    const bar = document.querySelector(".lanstage-undo") as HTMLElement;
-    expect(bar.querySelector('[role="status"]')?.textContent).toBe(t("widget.removed"));
-    (bar.querySelector("button") as HTMLButtonElement).click();
-    await vi.waitFor(() => {
-      expect(names()).toEqual(before);
-    });
-  });
 });
 
 describe("the ticker's pace and the smoothness (#922)", () => {

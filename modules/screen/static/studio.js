@@ -64,7 +64,14 @@
       ? say("error.failed")
       : say("error.refused", { message: r.data.error.message });
   // The zone editor's own script (static/studio-zone.js) acts through the same helpers.
-  window.lanstageStudio = { api, asked, counted, failure, reloadWith, say, show, notice };
+  // A question's data-ask-* parts from the words `<key>_ask`, `_follows`, `_loss` and `_act`.
+  const askOf = (key) => ({
+    askTitle: say(`${key}_ask`),
+    askFollows: say(`${key}_follows`),
+    askLoss: say(`${key}_loss`),
+    askAct: say(`${key}_act`),
+  });
+  window.lanstageStudio = { api, asked, askOf, counted, failure, reloadWith, say, show, notice };
 
   // What can't be brought back asks on the page first (data-ask-*, @lanstage/ui askAttrs; the
   // shell's undo.js draws the question, #1603).

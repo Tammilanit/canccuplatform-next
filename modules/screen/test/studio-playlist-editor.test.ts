@@ -23,6 +23,7 @@ const studio = {
     Promise.resolve({ ok: true, status: 200, data: null }),
   ),
   asked: () => Promise.resolve(true),
+  askOf: () => ({}),
   failure: () => "",
   reloadWith: vi.fn(),
   say: (key: string) => key,

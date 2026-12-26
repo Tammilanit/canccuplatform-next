@@ -12,12 +12,12 @@ import {
   clock,
   moveItem,
   newItem,
-  removeItem,
+  removeWithUndo,
   runOrder,
 } from "./studio-playlist-builder.js";
 import { el, itemDetail, itemFields, numberField } from "./studio-playlist-item.js";
 
-const { api, asked, counted, failure, reloadWith, say, show } = window.lanstageStudio;
+const { api, asked, askOf, counted, failure, reloadWith, say, show } = window.lanstageStudio;
 export const PAGE = "/admin/screen/content";
 export const ASSET = "application/x-lanstage-asset";
 const ITEM = "application/x-lanstage-item";
@@ -170,16 +170,8 @@ export function builder(box, doc, write, library) {
       arrows.up = tool(say("playlist.move_up"), "↑", () => move(i, i - 1, "up"), i === 0);
       const last = i === state.items.length - 1;
       arrows.down = tool(say("playlist.move_down"), "↓", () => move(i, i + 1, "down"), last);
-      // Only the page changes until Save: it goes at once, and Undo puts the same item back.
-      const remove = () => {
-        const before = state.items;
-        setItems(removeItem(before, i));
-        window.lanstageUndo.offer({
-          text: say("playlist.item_removed"),
-          undo: () => setItems(before),
-        });
-      };
-      tool(say("playlist.remove"), "✕", remove, false);
+      const drop = () => removeWithUndo(state.items, i, setItems, say("playlist.item_removed"));
+      tool(say("playlist.remove"), "✕", drop, false);
       // itemFields is null for a slideshow image or a missing asset; append would print "null".
       const fields = itemFields(item, asset, slideshow, changed);
       li.append(...[tools, fields].filter((n) => n !== null));
@@ -378,14 +370,8 @@ export function builder(box, doc, write, library) {
         className: "lanstage-button lanstage-button--danger-ghost lanstage-button--sm",
         textContent: say("playlist.delete"),
       });
-      // Asks on the page (studio.js's `asked`), then deletes; unsaved edits keep their guard on
-      // leaving until the delete has gone through.
-      Object.assign(remove.dataset, {
-        askTitle: say("playlist.delete_ask"),
-        askFollows: say("playlist.delete_follows"),
-        askLoss: say("playlist.delete_loss"),
-        askAct: say("playlist.delete_act"),
-      });
+      // Asks on the page first; unsaved edits keep their leave guard until the delete went through.
+      Object.assign(remove.dataset, askOf("playlist.delete"));
       remove.addEventListener("click", async () => {
         if (!(await asked(remove))) return;
         remove.disabled = true;
