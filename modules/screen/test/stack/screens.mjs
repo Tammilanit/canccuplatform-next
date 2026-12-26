@@ -81,6 +81,7 @@ import {
   settle,
 } from "./screen-waits.mjs";
 import { ANNOUNCE_VIEWS, announceViews, annSettled } from "./announce-levels.mjs";
+import { ENGLISH, finnishPass } from "./finnish-shots.mjs";
 
 export { THEMES, planned } from "./screen-views.mjs";
 
@@ -94,8 +95,13 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
     devices.push(device);
     return device;
   };
-  const { open, attempt } = screenPages({ browser, cookieOn, fail, only });
-  const shot = screenShot({ out, ok, fail });
+  const pages = screenPages({ browser, cookieOn, fail, only });
+  const { open } = pages;
+  const take = screenShot({ out, ok, fail });
+  // The Finnish pass (finnish-shots.mjs) takes views again under its names and in its language.
+  let said = ENGLISH;
+  const attempt = (name, run) => pages.attempt(said.name(name), run);
+  const shot = async (name, page) => (await said.check(page), take(said.name(name), page));
   const playing = async (name, page) => {
     await stillOnline(page);
     await shot(name, page);
@@ -235,6 +241,29 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       await attempt(nameOf("default", view, HD[0]), () =>
         handed("default", view, HD[0], withExtra(view)),
       );
+    const onPulse = (run) => run().finally(() => saveZone(demo, "main", { layout_id: "pulse" }));
+    const announced = (view) => ANNOUNCE_VIEWS.find((v) => v.view === view);
+    await finnishPass({
+      demo,
+      attempt,
+      wanted: (name) => !only || only.has(name),
+      speak: (sayer) => (said = sayer),
+      publishTheme,
+      nameOf,
+      // Each as the English run takes it, above.
+      takes: {
+        pulse: (theme, view, size) => withQuickVenueRail(demo, () => pulse(theme, size)),
+        layout: (theme, view, size, id) => onPulse(() => layoutShot(theme, id, size, view)),
+        handed: (theme, view, size) => handed(theme, view, size, (CLAIM_OF[view] ? withClaim : withExtra)(view)), // prettier-ignore
+        food: (theme, view, size) => handed(theme, view, size, withFoodClaim(view)),
+        announce: (theme, view, size) =>
+          onPulse(async () => {
+            await saveZone(demo, "main", { layout_id: announced(view).layout });
+            await handed(theme, view, size, announced(view).make(Date.now()));
+          }),
+        pairing: (theme, view, size) => untouched({ demo, open, at, shot, cookie: main.cookie }, view, size), // prettier-ignore
+      },
+    });
 
     /** The Pulse, then identify over it, then the offline marker. */
     async function pulse(theme, size) {
@@ -334,7 +363,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
         await layout(page, size);
       }
       await holdStream(page);
-      const { unhanded, close: closeView } = await handStates(page, close, change);
+      const { unhanded, close: closeView } = await handStates(page, close, said.hand(change));
       // When `unhanded` wins, `shown` runs on: `race.lost` keeps it from opening another page
       // after the run's cleanup closed every page (stage-surge's "-before").
       const race = { lost: false };

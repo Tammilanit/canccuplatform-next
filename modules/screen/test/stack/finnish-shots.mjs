@@ -1,0 +1,164 @@
+// The screens in Finnish (#1606): admin's `language` set to Finnish and the demo event made Finnish
+// (scripts/demo-screenshots-finnish-event.mjs), then the views of finnish-views.mjs taken again as
+// the English run takes them, each shot named `<view>-fi` and its page checked to say
+// `<html lang="fi">`. A handed state's own texts are the fixtures' English copies of what the
+// server says: they are said again from Screen's catalog (`sayFinnish`), as the server says them
+// in a Finnish event, so the shot shows the Finnish the hall would see. Both put back afterwards.
+import EN from "../../src/i18n/en.json" with { type: "json" };
+import FI from "../../src/i18n/fi.json" with { type: "json" };
+import { asFinnishEvent } from "../../../../scripts/demo-screenshots-finnish-event.mjs";
+import { expect } from "./client.mjs";
+import { FINNISH_VIEWS, finnishName } from "./finnish-views.mjs";
+
+/** A catalog text's parts: text, `{name}`, or `{name, plural, one {…} other {…}}`. */
+function parts(text) {
+  const out = [];
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] !== "{") {
+      const j = text.indexOf("{", i);
+      out.push({ text: text.slice(i, j < 0 ? undefined : j) });
+      i = j < 0 ? text.length : j;
+      continue;
+    }
+    let depth = 0;
+    let j = i;
+    for (; j < text.length; j++) {
+      if (text[j] === "{") depth++;
+      if (text[j] === "}" && --depth === 0) break;
+    }
+    const inner = text.slice(i + 1, j);
+    const m = /^(\w+), plural, one \{(.*)\} other \{(.*)\}$/.exec(inner);
+    out.push(m ? { name: m[1], one: m[2], other: m[3] } : { name: inner.trim() });
+    i = j + 1;
+  }
+  return out;
+}
+
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** One text as a whole-string pattern, and which group holds each field. */
+function pattern(en) {
+  const groups = [];
+  let source = "";
+  for (const p of parts(en)) {
+    if (p.text !== undefined) source += escape(p.text);
+    else if (p.one === undefined) {
+      groups.push([p.name]);
+      source += "(.+?)";
+    } else {
+      // Each form has its own number group; the field is whichever matched.
+      const form = (f) => escape(f).replace("#", () => (groups.push([p.name]), "(\\d+)"));
+      source += `(?:${form(p.one)}|${form(p.other)})`;
+    }
+  }
+  return { re: new RegExp(`^${source}$`), groups };
+}
+
+/** A field as the Finnish catalog writes it: `18.30`, not `18:30`; `4.`, not `4th`. */
+const finnishValue = (v) =>
+  v.replace(/^(\d{1,2}):(\d{2})$/, "$1.$2").replace(/^(\d+)(?:st|nd|rd|th)$/, "$1.");
+
+function fill(fi, values) {
+  return parts(fi)
+    .map((p) => {
+      if (p.text !== undefined) return p.text;
+      const v = values[p.name] ?? "";
+      if (p.one === undefined) return finnishValue(v);
+      return (Number(v) === 1 ? p.one : p.other).replace("#", v);
+    })
+    .join("");
+}
+
+// A text with fewer letters of its own than this ("{head} and {tail}") would also match a name.
+const OWN_LETTERS = 4;
+const PHRASES = Object.entries(EN)
+  .filter(([key, en]) => key in FI && FI[key] !== en)
+  .filter(
+    ([, en]) =>
+      (
+        parts(en)
+          .map((p) => p.text ?? "")
+          .join("")
+          .match(/\p{L}/gu) ?? []
+      ).length >= OWN_LETTERS,
+  ) // prettier-ignore
+  .map(([key, en]) => ({ ...pattern(en), fi: FI[key] }));
+
+function sayText(text) {
+  for (const { re, groups, fi } of PHRASES) {
+    const m = re.exec(text);
+    if (!m) continue;
+    const values = {};
+    groups.forEach(([name], i) => (values[name] ??= m[i + 1]));
+    return fill(fi, values);
+  }
+  return text;
+}
+
+/** `state` with every text the catalog says in English said in Finnish; the rest as it is. */
+export function sayFinnish(state) {
+  if (typeof state === "string") return sayText(state);
+  if (Array.isArray(state)) return state.map(sayFinnish);
+  if (state === null || typeof state !== "object") return state;
+  return Object.fromEntries(Object.entries(state).map(([k, v]) => [k, sayFinnish(v)]));
+}
+
+/** How the English run names, hands and checks its shots. */
+export const ENGLISH = { name: (n) => n, hand: (change) => change, check: async () => undefined };
+
+/** The Finnish pass's: `-fi` names, handed states said in Finnish, the page in Finnish. */
+export const FINNISH = {
+  name: finnishName,
+  hand: (change) => Object.assign((s) => sayFinnish(change(s)), { serve: change.serve }),
+  async check(page) {
+    const lang = await page.evaluate(() => document.documentElement.lang);
+    if (lang !== "fi") throw new Error(`the page says <html lang="${lang}">, not fi`);
+  },
+};
+
+async function language(demo, lang) {
+  const now = expect(await demo.call("GET", "/api/admin/settings/admin"), 200, "admin's settings").body; // prettier-ignore
+  const body = {
+    settings_version: now.settings_version,
+    values: { ...now.values, language: lang },
+  };
+  expect(
+    await demo.call("PUT", "/api/admin/settings/admin", { body }),
+    200,
+    `the language ${lang}`,
+  );
+  // Screen recomposes on admin's change; its page says the language once it has it.
+  for (const until = Date.now() + 30_000; Date.now() < until;) {
+    const page = await demo.call("GET", "/screen/", { cookie: "" });
+    if (String(page.body).includes(`<html lang="${lang}"`)) return now.values.language ?? "en";
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`Screen's page did not turn to ${lang} within 30 s`);
+}
+
+/**
+ * The Finnish views a run chose (`wanted`, by shot name), each through `takes[how]` under `attempt`
+ * while `speak` holds FINNISH; nothing changed when it chose none.
+ */
+export async function finnishPass({ demo, attempt, wanted, speak, publishTheme, nameOf, takes }) {
+  const views = FINNISH_VIEWS.filter(([t, v, size]) => wanted(finnishName(nameOf(t, v, size))));
+  if (views.length === 0) return;
+  const before = await language(demo, "fi");
+  try {
+    await asFinnishEvent(demo, async () => {
+      speak(FINNISH);
+      try {
+        let published;
+        for (const [theme, view, size, how, layout] of views) {
+          if (theme !== published) await publishTheme(demo, (published = theme));
+          await attempt(nameOf(theme, view, size), () => takes[how](theme, view, size, layout));
+        }
+      } finally {
+        speak(ENGLISH);
+      }
+    });
+  } finally {
+    await language(demo, before);
+  }
+}

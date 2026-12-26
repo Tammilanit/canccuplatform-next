@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { sayFinnish } from "./stack/finnish-shots.mjs";
+import { FINNISH_VIEWS, finnishName } from "./stack/finnish-views.mjs";
+import { attemptOf, chosen, nameOf, planned } from "./stack/screen-views.mjs";
+
+// The screens' Finnish pass (#1606): the handed fixtures' English server texts said in the
+// catalog's Finnish, and its views in the run's plan.
+describe("a handed state said in Finnish", () => {
+  it("says the catalog's texts in Finnish, with their fields, plurals, times and places", () => {
+    const state = {
+      view: {
+        kicker: "Last call",
+        qr: { label: "Scan to sign up", hub: "Play" },
+        cut_label: "The cut · top 4",
+        callout: "Player Nine needs 1 point to take 4th",
+        status_text: "Open · closes 18:30 · 12 pizzas",
+        rows: ["+ 3 more", "Player Nine"],
+      },
+    };
+    expect(sayFinnish(state)).toEqual({
+      view: {
+        kicker: "Viimeinen kutsu",
+        qr: { label: "Skannaa ja ilmoittaudu", hub: "Pelaa" },
+        cut_label: "Raja · 4 parasta",
+        callout: "Player Nine tarvitsee 1 pisteen 4. sijalle",
+        status_text: "Auki · sulkeutuu klo 18.30 · 12 pizzaa",
+        rows: ["+ 3 muuta", "Player Nine"],
+      },
+    });
+  });
+
+  it("leaves an organiser's or player's text as it is", () => {
+    expect(sayFinnish({ title: "Demo Game Cup", n: 3, on: true, none: null })).toEqual({
+      title: "Demo Game Cup",
+      n: 3,
+      on: true,
+      none: null,
+    });
+  });
+});
+
+describe("the Finnish views in the run's plan", () => {
+  const names = FINNISH_VIEWS.map(([theme, view, size]) => finnishName(nameOf(theme, view, size)));
+
+  it("names each view as its English one with -fi before the size", () => {
+    expect(finnishName("theming-default-screen-pulse-1920x1080")).toBe(
+      "theming-default-screen-pulse-fi-1920x1080",
+    );
+  });
+
+  it("plans every Finnish view, the Pulse's frames over it in the Pulse's attempt", () => {
+    const all = planned();
+    for (const name of names) expect(all).toContain(name);
+    expect(all).toContain("theming-synthwave-screen-identify-fi-1920x1080");
+    expect(attemptOf("theming-synthwave-screen-identify-fi-1920x1080")).toBe(
+      "theming-synthwave-screen-pulse-fi-1920x1080",
+    );
+  });
+
+  it("takes them in any run of the default theme, the upright one in the book", () => {
+    const upright = (n: string) => n.endsWith("-1080x1920");
+    const run = chosen({ themes: ["default"] });
+    for (const name of names) expect(run.includes(name), name).toBe(!upright(name));
+    const book = chosen({ themes: ["default"], book: true });
+    for (const name of names) expect(book).toContain(name);
+    expect(chosen({ themes: ["arcade"] }).some((n) => n.includes("-fi-"))).toBe(false);
+  });
+
+  it("covers the issue's views: four layouts in two themes, the tournament, food, an announcement, pairing, upright", () => {
+    const layouts = ["pulse", "dashboard", "hero", "ambient"];
+    for (const theme of ["default", "synthwave"])
+      for (const view of layouts)
+        expect(FINNISH_VIEWS.some(([t, v]) => t === theme && v === view)).toBe(true);
+    expect(FINNISH_VIEWS.some(([, , [w, h]]) => h > w)).toBe(true);
+    expect(FINNISH_VIEWS.some(([, v]) => v === "pairing")).toBe(true);
+  });
+});

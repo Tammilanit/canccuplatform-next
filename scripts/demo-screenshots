@@ -126,6 +126,9 @@ mkdir -p "$work/packages/ui/src" \
 # imports only types.
 mkdir -p "$work/modules/screen/src/compose" \
   && cp modules/screen/src/compose/{graph,timeline,day-text}.ts "$work/modules/screen/src/compose/" || exit 2
+# The Finnish pass says the handed states' texts from Screen's catalog (finnish-shots.mjs, #1606).
+mkdir -p "$work/modules/screen/src/i18n" \
+  && cp modules/screen/src/i18n/{en,fi}.json "$work/modules/screen/src/i18n/" || exit 2
 # The demo event's zone guard reads the overlay's zone list (demo-screenshots-zone.mjs).
 mkdir -p "$work/deploy" && cp deploy/compose.ci.yml "$work/deploy/" || exit 2
 # The Theme studio's draft takes the demo logo, and the black one for the plate shots, as an organiser would upload them.
