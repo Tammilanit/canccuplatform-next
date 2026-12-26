@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sayFinnish } from "./stack/finnish-shots.mjs";
+import { sayFinnish, withoutCrewMessage } from "./stack/finnish-shots.mjs";
 import { FINNISH_VIEWS, finnishName } from "./stack/finnish-views.mjs";
 import { attemptOf, chosen, nameOf, planned } from "./stack/screen-views.mjs";
 
@@ -37,6 +37,29 @@ describe("a handed state said in Finnish", () => {
       n: 3,
       on: true,
       none: null,
+    });
+  });
+});
+
+describe("Ambient's Finnish twin", () => {
+  it("draws without the crew message the Finnish event posts, as its English one", () => {
+    const card = { widget: "announcement", view: { title: "Palkintoarvonta lavalla" } };
+    const agenda = { widget: "agenda_now", view: {} };
+    const message = { override_id: "ann_1", role: "rail", template: "announcement", content: {} };
+    const line = { widget: "ticker", view: { items: ["Palkintoarvonta lavalla"] } };
+    const state = {
+      regions: [
+        { id: "r1", role: "rail", claim: message, widgets: [card, agenda], order: [1, 0] },
+        { id: "r2", role: "hero", claim: null, widgets: [agenda] },
+        { id: "r3", role: "ticker", claim: null, widgets: [line] },
+      ],
+    };
+    expect(withoutCrewMessage(state)).toEqual({
+      regions: [
+        { id: "r1", role: "rail", claim: null, widgets: [agenda], order: [0] },
+        { id: "r2", role: "hero", claim: null, widgets: [agenda] },
+        { id: "r3", role: "ticker", claim: null, widgets: [line] },
+      ],
     });
   });
 });

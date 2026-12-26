@@ -106,6 +106,24 @@ export function sayFinnish(state) {
   return Object.fromEntries(Object.entries(state).map(([k, v]) => [k, sayFinnish(v)]));
 }
 
+/**
+ * Ambient's state without the crew message the Finnish event posts, so the Finnish twin draws the
+ * rail its English one does: the run of show. Moments' announcement reaches a region as its claim
+ * (`template: "announcement"`) or as an entry of its pool; the ticker keeps its line. That card in
+ * Ambient's short rail is a layout's own matter, in either language (#1615), not the language's.
+ */
+export function withoutCrewMessage(state) {
+  const quiet = (r) => {
+    const keep = r.widgets.map((w, i) => [w, i]).filter(([w]) => w.widget !== "announcement");
+    const at = new Map(keep.map(([, i], k) => [i, k]));
+    const out = { ...r, widgets: keep.map(([w]) => w) };
+    if (r.claim?.template === "announcement") out.claim = null;
+    if (r.order !== undefined) out.order = r.order.filter((i) => at.has(i)).map((i) => at.get(i));
+    return out;
+  };
+  return { ...state, regions: state.regions.map((r) => (r.role === "ticker" ? r : quiet(r))) };
+}
+
 /** How the English run names, hands and checks its shots. */
 export const ENGLISH = { name: (n) => n, hand: (change) => change, check: async () => undefined };
 

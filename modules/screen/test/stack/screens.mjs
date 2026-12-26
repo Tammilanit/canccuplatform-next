@@ -81,7 +81,7 @@ import {
   settle,
 } from "./screen-waits.mjs";
 import { ANNOUNCE_VIEWS, announceViews, annSettled } from "./announce-levels.mjs";
-import { ENGLISH, finnishPass } from "./finnish-shots.mjs";
+import { ENGLISH, finnishPass, withoutCrewMessage } from "./finnish-shots.mjs";
 
 export { THEMES, planned } from "./screen-views.mjs";
 
@@ -254,6 +254,11 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
       takes: {
         pulse: (theme, view, size) => withQuickVenueRail(demo, () => pulse(theme, size)),
         layout: (theme, view, size, id) => onPulse(() => layoutShot(theme, id, size, view)),
+        ambient: (theme, view, size) =>
+          onPulse(async () => {
+            await saveZone(demo, "main", { layout_id: "ambient" });
+            await handed(theme, view, size, withoutCrewMessage);
+          }),
         handed: (theme, view, size) => handed(theme, view, size, (CLAIM_OF[view] ? withClaim : withExtra)(view)), // prettier-ignore
         food: (theme, view, size) => handed(theme, view, size, withFoodClaim(view)),
         announce: (theme, view, size) =>

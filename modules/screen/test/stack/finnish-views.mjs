@@ -10,7 +10,8 @@ export const FINNISH_VIEWS = [
     [theme, "pulse", HD, "pulse"],
     [theme, "dashboard", HD, "layout", "dashboard"],
     [theme, "hero", HD, "layout", "hero"],
-    [theme, "ambient", HD, "layout", "ambient"],
+    // Handed without the Finnish event's crew message, as the English one draws it (finnish-shots.mjs).
+    [theme, "ambient", HD, "ambient"],
   ]),
   ["synthwave", "tourney-last-call-final", HD, "handed"],
   ["default", "pulse-tourney-hero-live", HD, "layout", "pulse"],
