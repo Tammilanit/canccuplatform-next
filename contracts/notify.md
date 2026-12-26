@@ -159,7 +159,7 @@ The `food` registration in full, as the pizza module sends it (step 5, D12; [piz
    "url": "/pizza/orders/{data.order.id}", "expires_at": "data.order.closes_at"},
   {"event": "pizza.order.closing", "part": "event", "audience": {"value": "public"},
    "title": "Order {data.order.seq} is closing at {data.closes_at|time}", "body": "Last call: add your pizza now",
-   "fi": {"title": "Tilaus {data.order.seq} sulkeutuu klo {data.closes_at|time}", "body": "Viimeinen kutsu: lisää pizzasi nyt"},
+   "fi": {"title": "Tilaus {data.order.seq} sulkeutuu klo {data.closes_at|time}", "body": "Viimeinen tilaisuus: lisää pizzasi nyt"},
    "url": "/pizza/orders/{data.order.id}/add", "expires_at": "data.closes_at"},
   {"event": "pizza.order.closed", "part": "event", "audience": {"value": "public"},
    "title": "Order {data.order.seq} closed", "body": "{data.order.pizzeria.name}: {data.order.pizza_count} pizzas",
@@ -191,12 +191,12 @@ The `food` registration in full, as the pizza module sends it (step 5, D12; [piz
    "url": "/pizza/orders/{data.order.id}"},
   {"event": "pizza.item.changed", "part": "personal", "recipients": {"user_field": "data.user_id"},
    "title": "Your pizza in order {data.order_seq} was changed", "body": "The holder or the crew changed it: check it here",
-   "fi": {"title": "Pizzaasi tilauksessa {data.order_seq} muutettiin", "body": "Vastuuhenkilö tai crew muutti sitä: tarkista se tästä"},
+   "fi": {"title": "Pizzaasi tilauksessa {data.order_seq} muutettiin", "body": "Tilauksen hoitaja tai tiimi muutti sitä: tarkista se tästä"},
    "url": "/pizza/orders/{data.order_id}"},
   {"event": "pizza.item.removed", "part": "personal", "recipients": {"user_field": "data.user_id"},
    "where": [{"field": "data.by_owner", "op": "eq", "value": false}],
    "title": "Your pizza was taken out of order {data.order_seq}", "body": "The holder or the crew removed it",
-   "fi": {"title": "Pizzasi poistettiin tilauksesta {data.order_seq}", "body": "Vastuuhenkilö tai crew poisti sen"},
+   "fi": {"title": "Pizzasi poistettiin tilauksesta {data.order_seq}", "body": "Tilauksen hoitaja tai tiimi poisti sen"},
    "url": "/pizza/orders/{data.order_id}"},
   {"event": "pizza.reminder.triggered", "part": "personal", "recipients": {"user_field": "data.user_id"},
    "where": [{"field": "data.kind", "op": "eq", "value": "open_past_target"}],
@@ -216,7 +216,7 @@ The `food` registration in full, as the pizza module sends it (step 5, D12; [piz
   {"event": "pizza.reminder.triggered", "part": "personal", "recipients": {"user_field": "data.user_id"},
    "where": [{"field": "data.kind", "op": "eq", "value": "released"}],
    "title": "Nobody holds order {data.order.seq}", "body": "Take it over and call it in",
-   "fi": {"title": "Tilauksella {data.order.seq} ei ole vastuuhenkilöä", "body": "Ota se vastuullesi ja soita se"},
+   "fi": {"title": "Tilauksella {data.order.seq} ei ole hoitajaa", "body": "Ota se vastuullesi ja soita se"},
    "url": "/pizza/hold/{data.order.id}"},
   {"event": "pizza.reminder.triggered", "part": "personal", "recipients": {"user_field": "data.user_id"},
    "where": [{"field": "data.kind", "op": "eq", "value": "not_collected"}],
@@ -281,13 +281,13 @@ The `tournament` registration in full, as the tournament module sends it (D11, #
  "triggers": [
   {"event": "tournament.registration.opened", "part": "event", "audience": {"value": "public"}, "title": "Sign-up open: {data.session.name}", "body": "Starts at {data.session.starts_at|time}", "fi": {"title": "Ilmoittautuminen auki: {data.session.name}", "body": "Alkaa klo {data.session.starts_at|time}"}, "url": "/tournament/", "expires_at": "data.session.registration_closes_at"},
   {"event": "tournament.registration.reopened", "part": "event", "audience": {"value": "public"}, "title": "Sign-up reopened: {data.session.name}", "body": "Open until {data.until|time}", "fi": {"title": "Ilmoittautuminen avattiin uudelleen: {data.session.name}", "body": "Auki klo {data.until|time} asti"}, "url": "/tournament/", "expires_at": "data.until"},
-  {"event": "tournament.registration.last_call", "part": "event", "audience": {"value": "public"}, "dedupe_by": ["id", "audience"], "title": "Last call: {data.session.name}", "body": "Sign-up closes at {data.closes_at|time}", "fi": {"title": "Viimeinen kutsu: {data.session.name}", "body": "Ilmoittautuminen sulkeutuu klo {data.closes_at|time}"}, "url": "/tournament/", "expires_at": "data.closes_at"},
-  {"event": "tournament.registration.last_call", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "dedupe_by": ["id", "audience"], "title": "Last call: {data.session.name}", "body": "You asked to be reminded: sign-up closes at {data.closes_at|time}", "fi": {"title": "Viimeinen kutsu: {data.session.name}", "body": "Pyysit muistutusta: ilmoittautuminen sulkeutuu klo {data.closes_at|time}"}, "url": "/tournament/", "expires_at": "data.closes_at"},
-  {"event": "tournament.match.called", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "urgent": true, "title": "Your match is called: {data.match.label}", "body": "{data.session.name}: join your room now", "fi": {"title": "Ottelusi kutsutaan: {data.match.label}", "body": "{data.session.name}: liity huoneeseesi nyt"}, "url": "/notify/play"},
-  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "exists"}, {"field": "data.room", "op": "exists"}], "urgent": true, "title": "Go to {data.room.name} now", "body": "{data.session.name}: you play for {data.team}", "fi": {"title": "Mene nyt huoneeseen {data.room.name}", "body": "{data.session.name}: pelaat joukkueessa {data.team}"}, "url": "/notify/play", "expires_after_minutes": 60},
-  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "eq", "value": null}, {"field": "data.room", "op": "exists"}], "urgent": true, "title": "Go to {data.room.name} now", "body": "{data.session.name} is starting: join the room", "fi": {"title": "Mene nyt huoneeseen {data.room.name}", "body": "{data.session.name} alkaa: liity huoneeseen"}, "url": "/notify/play", "expires_after_minutes": 60},
-  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "exists"}, {"field": "data.room", "op": "eq", "value": null}], "urgent": true, "title": "Your match is called: join your team's room", "body": "{data.session.name}: you play for {data.team}", "fi": {"title": "Ottelusi kutsutaan: liity joukkueesi huoneeseen", "body": "{data.session.name}: pelaat joukkueessa {data.team}"}, "url": "/notify/play", "expires_after_minutes": 60},
-  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "eq", "value": null}, {"field": "data.room", "op": "eq", "value": null}], "urgent": true, "title": "Your match is called: join the room", "body": "{data.session.name} is starting", "fi": {"title": "Ottelusi kutsutaan: liity huoneeseen", "body": "{data.session.name} alkaa"}, "url": "/notify/play", "expires_after_minutes": 60}
+  {"event": "tournament.registration.last_call", "part": "event", "audience": {"value": "public"}, "dedupe_by": ["id", "audience"], "title": "Last call: {data.session.name}", "body": "Sign-up closes at {data.closes_at|time}", "fi": {"title": "Viimeinen tilaisuus: {data.session.name}", "body": "Ilmoittautuminen sulkeutuu klo {data.closes_at|time}"}, "url": "/tournament/", "expires_at": "data.closes_at"},
+  {"event": "tournament.registration.last_call", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "dedupe_by": ["id", "audience"], "title": "Last call: {data.session.name}", "body": "You asked to be reminded: sign-up closes at {data.closes_at|time}", "fi": {"title": "Viimeinen tilaisuus: {data.session.name}", "body": "Pyysit muistutusta: ilmoittautuminen sulkeutuu klo {data.closes_at|time}"}, "url": "/tournament/", "expires_at": "data.closes_at"},
+  {"event": "tournament.match.called", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "urgent": true, "title": "Your match is called: {data.match.label}", "body": "{data.session.name}: join your room now", "fi": {"title": "Ottelusi kutsutaan: {data.match.label}", "body": "{data.session.name}: liity puhekanavallesi nyt"}, "url": "/notify/play"},
+  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "exists"}, {"field": "data.room", "op": "exists"}], "urgent": true, "title": "Go to {data.room.name} now", "body": "{data.session.name}: you play for {data.team}", "fi": {"title": "Mene nyt puhekanavalle {data.room.name}", "body": "{data.session.name}: pelaat joukkueessa {data.team}"}, "url": "/notify/play", "expires_after_minutes": 60},
+  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "eq", "value": null}, {"field": "data.room", "op": "exists"}], "urgent": true, "title": "Go to {data.room.name} now", "body": "{data.session.name} is starting: join the room", "fi": {"title": "Mene nyt puhekanavalle {data.room.name}", "body": "{data.session.name} alkaa: liity puhekanavalle"}, "url": "/notify/play", "expires_after_minutes": 60},
+  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "exists"}, {"field": "data.room", "op": "eq", "value": null}], "urgent": true, "title": "Your match is called: join your team's room", "body": "{data.session.name}: you play for {data.team}", "fi": {"title": "Ottelusi kutsutaan: liity joukkueesi puhekanavalle", "body": "{data.session.name}: pelaat joukkueessa {data.team}"}, "url": "/notify/play", "expires_after_minutes": 60},
+  {"event": "tournament.player.where_to_go", "part": "personal", "recipients": {"user_field": "data.user_ids"}, "where": [{"field": "data.team", "op": "eq", "value": null}, {"field": "data.room", "op": "eq", "value": null}], "urgent": true, "title": "Your match is called: join the room", "body": "{data.session.name} is starting", "fi": {"title": "Ottelusi kutsutaan: liity puhekanavalle", "body": "{data.session.name} alkaa"}, "url": "/notify/play", "expires_after_minutes": 60}
 ]}
 ```
 

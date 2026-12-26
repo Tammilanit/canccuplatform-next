@@ -67,7 +67,7 @@ export const TOURNAMENT_TOPIC = {
       title: "Last call: {data.session.name}",
       body: "Sign-up closes at {data.closes_at|time}",
       fi: {
-        title: "Viimeinen kutsu: {data.session.name}",
+        title: "Viimeinen tilaisuus: {data.session.name}",
         body: "Ilmoittautuminen sulkeutuu klo {data.closes_at|time}",
       },
       url: "/tournament/",
@@ -81,7 +81,7 @@ export const TOURNAMENT_TOPIC = {
       title: "Last call: {data.session.name}",
       body: "You asked to be reminded: sign-up closes at {data.closes_at|time}",
       fi: {
-        title: "Viimeinen kutsu: {data.session.name}",
+        title: "Viimeinen tilaisuus: {data.session.name}",
         body: "Pyysit muistutusta: ilmoittautuminen sulkeutuu klo {data.closes_at|time}",
       },
       url: "/tournament/",
@@ -96,15 +96,15 @@ export const TOURNAMENT_TOPIC = {
       body: "{data.session.name}: join your room now",
       fi: {
         title: "Ottelusi kutsutaan: {data.match.label}",
-        body: "{data.session.name}: liity huoneeseesi nyt",
+        body: "{data.session.name}: liity puhekanavallesi nyt",
       },
       url: "/notify/play",
     },
-    personalWhere("exists", ["Go to {data.room.name} now", "{data.session.name}: you play for {data.team}"], ["Mene nyt huoneeseen {data.room.name}", "{data.session.name}: pelaat joukkueessa {data.team}"]), // prettier-ignore
-    personalWhere("solo", ["Go to {data.room.name} now", "{data.session.name} is starting: join the room"], ["Mene nyt huoneeseen {data.room.name}", "{data.session.name} alkaa: liity huoneeseen"]), // prettier-ignore
+    personalWhere("exists", ["Go to {data.room.name} now", "{data.session.name}: you play for {data.team}"], ["Mene nyt puhekanavalle {data.room.name}", "{data.session.name}: pelaat joukkueessa {data.team}"]), // prettier-ignore
+    personalWhere("solo", ["Go to {data.room.name} now", "{data.session.name} is starting: join the room"], ["Mene nyt puhekanavalle {data.room.name}", "{data.session.name} alkaa: liity puhekanavalle"]), // prettier-ignore
     // The bot may know no room for the key (contracts/bot.md): the text then names none.
-    personalWhere("exists", ["Your match is called: join your team's room", "{data.session.name}: you play for {data.team}"], ["Ottelusi kutsutaan: liity joukkueesi huoneeseen", "{data.session.name}: pelaat joukkueessa {data.team}"], null), // prettier-ignore
-    personalWhere("solo", ["Your match is called: join the room", "{data.session.name} is starting"], ["Ottelusi kutsutaan: liity huoneeseen", "{data.session.name} alkaa"], null), // prettier-ignore
+    personalWhere("exists", ["Your match is called: join your team's room", "{data.session.name}: you play for {data.team}"], ["Ottelusi kutsutaan: liity joukkueesi puhekanavalle", "{data.session.name}: pelaat joukkueessa {data.team}"], null), // prettier-ignore
+    personalWhere("solo", ["Your match is called: join the room", "{data.session.name} is starting"], ["Ottelusi kutsutaan: liity puhekanavalle", "{data.session.name} alkaa"], null), // prettier-ignore
   ],
 };
 
