@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Contracts check: validate event profiles and theme packages against their schemas, check
 # the paths they name exist (and a theme's references), and lint the OpenAPI contracts. CI runs it as the `contracts` check.
-# Usage: check-contracts [--dry-run]     (needs Node 22 and network for npx on first run)
+# Usage: check-contracts [--dry-run]     (needs Node 26 and network for npx on first run)
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
 
@@ -31,7 +31,7 @@ if [ "$dry" = 1 ]; then
   exit 0
 fi
 
-command -v npx >/dev/null || { echo "error: npx not found; install Node 22" >&2; exit 2; }
+command -v npx >/dev/null || { echo "error: npx not found; install Node 26" >&2; exit 2; }
 fail=0
 quiet() { "$@" 2>&1 | grep -v '^npm \(notice\|warn\)'; return "${PIPESTATUS[0]}"; }
 

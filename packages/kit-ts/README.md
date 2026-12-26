@@ -8,7 +8,7 @@ Shared plumbing for platform modules, following [contracts/admin.md](../../contr
 { "dependencies": { "@lanstage/kit": "file:../../packages/kit-ts" } }
 ```
 
-`npm install` builds the kit (`prepare`). Node 22.13+, ESM only. Fastify is an optional peer: install it in the module if you use `@lanstage/kit/fastify`.
+`npm install` builds the kit (`prepare`). Node 26+, ESM only. Fastify is an optional peer: install it in the module if you use `@lanstage/kit/fastify`.
 
 The kit reads `LANSTAGE_MODULE`, `LANSTAGE_VERSION`, `LANSTAGE_VALKEY_URL` and `LANSTAGE_ADMIN_URL`; `loadConfig()` throws at start and names any that is missing. `serviceKeyFromEnv()` reads `LANSTAGE_SERVICE_KEY` and `SecretBox.fromEnv()` reads `LANSTAGE_SECRETS_KEY` and `LANSTAGE_SECRETS_KEYS_RETIRED`, each throwing `ConfigError` the same way.
 

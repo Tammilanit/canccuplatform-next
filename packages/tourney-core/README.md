@@ -4,7 +4,7 @@ The tourney core: the pure engine every competition on the platform runs through
 
 **Origin and licence.** This package grew from **finals-core** v1.0.1, the bracket engine, rankings and team builder of **THE FINALS mini tourney by c22dragoon**, and keeps its ISC licence ([LICENSE](LICENSE)) and that attribution ([ADR 0030](../../docs/decisions/0030-finals-integrated-one-tourney-core.md)). A module that depends on this package names the library, the mini tourney and the licence in its own README. The design is [docs/plans/tourney-core.md](../../docs/plans/tourney-core.md), with the changes of [step 7's plan](../../docs/briefs/step-7-tournament.md#the-final-issue-set).
 
-**Pure.** No storage, no I/O, no clock and no `Math.random` in the general API; zero runtime dependencies. ESM with TypeScript declarations, Node 22.13+.
+**Pure.** No storage, no I/O, no clock and no `Math.random` in the general API; zero runtime dependencies. ESM with TypeScript declarations, Node 26+.
 
 ## Install (from a module)
 
