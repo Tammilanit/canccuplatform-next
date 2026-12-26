@@ -43,8 +43,19 @@
     el.remove();
   }
 
+  // Hidden through the style, which wins over a page's own display rule (the hidden attribute
+  // loses to any), and put back as it was.
   function shown(hide, visible) {
-    for (const el of hide) el.hidden = !visible;
+    for (const el of hide) {
+      if (!visible) {
+        el.dataset.lanstageUndoWas = el.style.getPropertyValue("display");
+        el.style.setProperty("display", "none", "important");
+        continue;
+      }
+      el.style.removeProperty("display");
+      if (el.dataset.lanstageUndoWas) el.style.setProperty("display", el.dataset.lanstageUndoWas);
+      delete el.dataset.lanstageUndoWas;
+    }
   }
 
   /** A short note in the bar's place (after an undo or a refusal), read out by its status role. */
