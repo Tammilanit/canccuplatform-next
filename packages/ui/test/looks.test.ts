@@ -78,10 +78,17 @@ describe("the looks (#1600)", () => {
 
   it("a vendor pseudo-element has a rule of its own, so the other browser keeps the rest", () => {
     // Firefox drops a whole selector list that names ::-webkit-progress-bar, and Chromium one that
-    // names ::-moz-progress-bar: High contrast's track lost its ground in Firefox that way.
+    // names ::-moz-progress-bar: High contrast's track lost its ground in Firefox that way. A list
+    // whose every selector names the same vendor's pseudo-element loses nothing the other browser
+    // would have drawn.
+    const vendorOf = (one: string) => /::-(webkit|moz)-/.exec(one)?.[1] ?? null;
     const mixed = [...css.matchAll(/([^{}]+)\{/g)]
       .map((m) => (m[1] ?? "").trim())
-      .filter((selector) => /::-(webkit|moz)-/.test(selector) && selector.includes(","));
+      .filter((selector) => vendorOf(selector) !== null && selector.includes(","))
+      .filter((selector) => {
+        const vendors = new Set(selector.split(",").map((one) => vendorOf(one)));
+        return vendors.size > 1 || vendors.has(null);
+      });
     expect(mixed).toEqual([]);
   });
 

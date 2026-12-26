@@ -1728,8 +1728,7 @@
   .lanstage-ready > .lanstage-section-head > span {
     font-variant-numeric: tabular-nums;
   }
-  .lanstage-ready__bar,
-  .lanstage-ready__bar::-webkit-progress-bar {
+  .lanstage-ready__bar {
     display: block;
     width: 100%;
     height: 0.375rem;
@@ -1737,6 +1736,11 @@
     border-radius: 999px;
     background: var(--lanstage-color-border);
     appearance: none;
+  }
+  /* A rule of its own: Firefox drops a whole selector list that names a pseudo-element it lacks. */
+  .lanstage-ready__bar::-webkit-progress-bar {
+    border-radius: 999px;
+    background: var(--lanstage-color-border);
   }
   .lanstage-ready__bar::-webkit-progress-value {
     border-radius: 999px;
