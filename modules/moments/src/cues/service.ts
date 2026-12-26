@@ -124,12 +124,13 @@ export class Cues {
     cue: string,
     now: Date,
     sourceStart: Date | null = null,
+    source: string = m.source.ref ?? m.id,
   ): Promise<void> {
     const t = {
       cue,
       zones: m.zones,
       key: `moment:${m.id}`,
-      source: m.source.ref ?? m.id,
+      source,
       starts_at: (sourceStart ?? m.starts_at).toISOString(),
     };
     await this.fire(c, t, now);
