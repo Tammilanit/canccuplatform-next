@@ -8,7 +8,6 @@ import {
   Outbox,
   RightsChecker,
   ServiceIdentity,
-  SettingsClient,
   TenantResolver,
   ValkeyStreamStore,
   checkLoginRole,
@@ -19,7 +18,6 @@ import {
   serviceKeyFromEnv,
   eventFiles,
   tenantsStorage,
-  requireTenant,
   withTenant,
 } from "@lanstage/kit";
 import { buildApp, screenHealth } from "./app.js";
@@ -46,6 +44,7 @@ import { renderLoop } from "./render/dispatch.js";
 import { ValkeyRenderQueue } from "./render/queue.js";
 import { TICK_MS, tickRunner } from "./tick/run.js";
 import type { SettingsDoc } from "./motion-routes.js";
+import { followSettings } from "./settings-follow.js";
 import { seedMainZone } from "./zones.js";
 import { ArtCache, edgeReader } from "./stage/art.js";
 import { serialTick } from "./tick/serial.js";
@@ -138,21 +137,15 @@ async function main(): Promise<void> {
   const rights = new RightsChecker(admin, { service });
   // Set once the app is built: a settings change before then has no stream here to redraw.
   const built: { hub?: PushHub } = {};
-  const settings = new SettingsClient(admin, config.module, {
+  // admin.settings.changed comes on the event's own stream; its own connection.
+  const adminStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
+  const { settings, adminSettings } = followSettings({
+    admin,
     service,
-    // The contract's "composes the zones again" (admin.settings.changed): now, with the values
-    // just read, not at the next zone refresh. It runs in the changed event's tenant scope.
-    onChange: () => built.hub?.settingsChanged(requireTenant()),
-  });
-  // Admin's own settings hold the event's language, the one other module's settings screen reads
-  // (contracts/admin.md, #394): Studio's pages follow it, and the screens, whose zones are
-  // composed again in the new language at once (#1606).
-  const adminSettings = new SettingsClient(admin, "admin", {
-    service,
-    onChange: (keys) => {
-      if (keys.length === 0 || keys.includes("language"))
-        built.hub?.settingsChanged(requireTenant());
-    },
+    module: config.module,
+    bus: new Bus(adminStore, config.module, log),
+    log,
+    redraw: (tenant) => built.hub?.settingsChanged(tenant),
   });
   const db = poolDb(pool);
   const seed = seedMainZone(db, bus);
@@ -160,9 +153,6 @@ async function main(): Promise<void> {
   listener.subscribe(["tenants", "admin"], (event) => {
     if (event.source !== "tenants") {
       rights.handleEvent(event);
-      void settings.handleEvent(event).catch((err: unknown) => {
-        log.warn({ err }, "re-reading the screen settings failed");
-      });
       return;
     }
     tenants.handleEvent(event);
@@ -179,14 +169,6 @@ async function main(): Promise<void> {
   // The run-of-show copy is rebuilt from the agenda streams' start at every boot: the bus has no
   // consumer groups, so events sent while no container ran would be lost (plan #108, D7). Its
   // own connection, as the subscriptions above block in XREAD.
-  // admin.settings.changed comes on the event's own stream, which `subscribe` above does not read:
-  // the event's language, read again with its zones composed again (#1606). Its own connection.
-  const adminStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
-  new Bus(adminStore, config.module, log).subscribeTenants(["admin"], async (event) => {
-    await adminSettings.handleEvent(event).catch((err: unknown) => {
-      log.warn({ err }, "re-reading the event's language failed");
-    });
-  });
   const agendaStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
   new Bus(agendaStore, config.module, log).subscribeTenants(
     ["agenda"],
