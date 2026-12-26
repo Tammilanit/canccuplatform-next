@@ -504,7 +504,7 @@ Envelope, naming and transport: [admin.md](admin.md#events). Both are personal. 
 
 | Type | When | `data` |
 |---|---|---|
-| `notify.dm.requested` | A notification should reach a user as a Discord DM | `user_id`, `discord_user_id` (from the user's link in the tenants module, never from the source event), `notification_id`, `topic`, `title`, `body`, `url`, `urgent`, `reason` (`channel`: the person chose DMs for the topic; `fallback`: no push reached them) |
+| `notify.dm.requested` | A notification should reach a user as a Discord DM | `user_id`, `discord_user_id` (from the user's link in the tenants module, never from the source event), `notification_id`, `topic`, `title`, `body`, `url`, `urgent`, `reason` (`channel`: the person chose DMs for the topic; `fallback`: no push reached them), `language` (additive, #1607: `en` or `fi`, the language of `title` and `body`: the person's own choice, else the event's) |
 | `notify.checkin.recorded` | A member checked in by the rotating QR | `user_id`, `purpose`, `check_in_id`, `checked_in_at` |
 
 ## Dev only: the test-run cleanup
