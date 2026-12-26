@@ -50,7 +50,7 @@ jobs:
       same: ${{ steps.same.outputs.same }}
     steps:
       - if: github.event_name == 'merge_group' || github.event_name == 'push'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
@@ -84,7 +84,7 @@ jobs:
       matrix:
         package: [kit-ts, kit-py]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/check-module
         with:
           target: packages/${{ matrix.package }}
@@ -95,7 +95,7 @@ jobs:
     if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/check-module
         with:
           target: packages/ui
@@ -107,7 +107,7 @@ jobs:
     if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/check-module
         with:
           target: packages/tourney-core
@@ -141,7 +141,7 @@ jobs:
     steps:
       # The scope diffs two trees, so it needs those two commits, not the history: a pull request's
       # merge commit and its first parent (depth 2), a queue entry's head and its base.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - name: The queue entry's base
@@ -178,7 +178,7 @@ jobs:
       matrix:
         module: ${{ fromJSON(needs.module-list.outputs.modules) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/check-module
         with:
           target: ${{ matrix.module }}
@@ -210,7 +210,7 @@ jobs:
     if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fresh secrets for this run (never a fixed key in the repo)
         run: |
           echo "LANSTAGE_SECRETS_KEY=1:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
@@ -273,7 +273,7 @@ jobs:
     if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Self-test the checker
@@ -293,7 +293,7 @@ jobs:
     if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Self-test the checker
         run: scripts/check-naming --self-test
       - name: No identifier with the old prefix (ADR 0017)
@@ -305,7 +305,7 @@ jobs:
     if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Self-test the checker
         run: scripts/check-tenancy --self-test
       - name: Tenant tables, global allow-list and no raw keys (0013 items 5-7)
@@ -317,7 +317,7 @@ jobs:
     if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Self-test the checker
         run: scripts/check-file-size --self-test
       # Warns only (annotations on the files): the health pass decides what to split (ADR 0019).
@@ -336,7 +336,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
           persist-credentials: false
@@ -347,7 +347,7 @@ jobs:
       - if: steps.targets.outputs.npm != '' || steps.targets.outputs.pip != ''
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - if: steps.targets.outputs.pip != ''
         uses: actions/setup-python@v5
         with:
@@ -368,10 +368,10 @@ jobs:
     if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - name: Tests of .github/scripts/, scripts/ and docs/design/
         run: node --test '.github/scripts/*.test.mjs' 'scripts/**/*.test.mjs' 'docs/design/**/*.test.mjs'
       - name: Every workflow step runs bash with pipefail
@@ -383,10 +383,10 @@ jobs:
     if: needs.same-tree.outputs.same != 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - name: Validate profiles and lint OpenAPI contracts
         run: scripts/check-contracts
 
@@ -402,7 +402,7 @@ jobs:
       SHELLCHECK_VERSION: v0.11.0
       SHELLCHECK_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Pinned ShellCheck
         run: |
           tarball="$RUNNER_TEMP/shellcheck.tar.xz"
@@ -457,7 +457,7 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false

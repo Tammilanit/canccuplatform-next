@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/demo-stack-up
         with:
           browser: "true"
@@ -93,7 +93,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: The last step tag, checked out beside this commit
@@ -185,12 +185,12 @@ jobs:
       shards: ${{ steps.shards.outputs.shards }}
       tag: ${{ steps.shards.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - name: Does this pull request change the weekly comparison?
         id: scope
         if: github.event_name == 'pull_request'
@@ -227,13 +227,13 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.scope.outputs.shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         if: github.event_name == 'pull_request'
         with:
-          node-version: 22
+          node-version: 26
       - name: The base's tag checked out
         if: matrix.side == 'base'
         env:
@@ -353,10 +353,10 @@ jobs:
     if: ${{ !cancelled() && needs.screens.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - uses: actions/download-artifact@v4
         with:
           pattern: weekly-screenshots-base-*
@@ -383,7 +383,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/demo-stack-up
         with:
           browser: "true"
@@ -410,10 +410,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -439,7 +439,7 @@ jobs:
     env:
       TRIVY: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: modules
       - name: Log in to the registry, read only
@@ -487,10 +487,10 @@ jobs:
       LANSTAGE_VALKEY_URL: redis://127.0.0.1:6379
       LANSTAGE_DATABASE_URL: postgres://lanstage:lanstage-local-only@127.0.0.1:5432/lanstage_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - name: Postgres and Valkey
         run: |
           docker compose -f deploy/compose.yml -f deploy/compose.test.yml up -d --wait postgres valkey
@@ -521,7 +521,7 @@ jobs:
       LANSTAGE_VALKEY_URL: redis://127.0.0.1:6379
       LANSTAGE_DATABASE_URL: postgres://lanstage:lanstage-local-only@127.0.0.1:5432/lanstage_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -556,10 +556,10 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - uses: actions/download-artifact@v4
         with:
           pattern: mutation-kit-*
@@ -588,12 +588,12 @@ jobs:
       checks: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
       - name: One regression issue per failed part
         env:
           GH_TOKEN: ${{ github.token }}

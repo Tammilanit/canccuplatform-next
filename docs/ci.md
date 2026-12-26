@@ -172,7 +172,7 @@ Regressions are found by scheduled runs that file bug issues, not by per-PR revi
 
 ## contracts
 - **Proves:** every `events/*/profile.yaml` is valid against `contracts/profile.schema.json` and every `events/*/themes/*/theme.yaml` against `contracts/theme.schema.json` (with its ids, grid areas and references, `scripts/check-theme-refs`), the paths they name exist, and every `contracts/*.openapi.yaml`, with its parts, lints clean with Redocly (`contracts/redocly.yaml`).
-- **By hand:** `scripts/check-contracts [--dry-run]` (Node 22; pinned tools through `npx`, so the network on its first run). Exit 1 on a finding, 2 on wrong usage, missing files or no `npx`.
+- **By hand:** `scripts/check-contracts [--dry-run]` (Node 26; pinned tools through `npx`, so the network on its first run). Exit 1 on a finding, 2 on wrong usage, missing files or no `npx`.
 - `CI` covers it (see [Checks](#checks)). Do not rename the job.
 
 ## naming
