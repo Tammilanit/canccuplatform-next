@@ -53,16 +53,18 @@
   };
   // The worker cannot read this page's storage, and it moves the subscription when the browser
   // rotates it (sw.js, pushsubscriptionchange), maybe while no page is open: it reads id and
-  // token here. Signing out clears both (admin's Clear-Site-Data).
+  // token here. Signing out clears both (admin's Clear-Site-Data). The writes go one after another,
+  // in the order made: a keep at start that landed after a claim's drop kept a dropped token (#1642).
+  let keeping = Promise.resolve();
   function keep(sub) {
     if (!("caches" in window)) return; // plain http has none, nor push
-    caches
-      .open(TEXTS_CACHE)
-      .then((cache) =>
-        sub
+    keeping = keeping
+      .then(async () => {
+        const cache = await caches.open(TEXTS_CACHE);
+        await (sub
           ? cache.put(KEPT, Response.json({ id: sub.id, token: sub.token }))
-          : cache.delete(KEPT),
-      )
+          : cache.delete(KEPT));
+      })
       .catch(() => undefined);
   }
   // The worker subscribed this browser anew when its subscription was gone at a rotation (sw.js,

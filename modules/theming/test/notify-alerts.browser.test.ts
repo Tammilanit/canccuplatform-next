@@ -38,6 +38,8 @@ interface Options {
   agent?: string;
   claim?: number;
   where?: "now" | "news";
+  /** Cache.put takes this long: a write the page did not wait for lands after a later one. */
+  slowPut?: number;
 }
 
 /** The page, its context, and every call it made to Notify's API. */
@@ -79,8 +81,15 @@ async function open(o: Options = {}): Promise<{ tab: Page; ctx: BrowserContext; 
   // The browser's own parts, which a test cannot drive for real: the permission and its
   // question, the worker and the push service.
   await ctx.addInitScript(
-    ({ permission, answer, pushed, held }) => {
+    ({ permission, answer, pushed, held, slowPut }) => {
       const w = window as unknown as Record<string, unknown>;
+      if (slowPut) {
+        const put = Cache.prototype.put;
+        Cache.prototype.put = async function (this: Cache, ...args: Parameters<Cache["put"]>) {
+          await new Promise((r) => setTimeout(r, slowPut));
+          return put.apply(this, args);
+        };
+      }
       w.asked = 0;
       let now = permission;
       Object.defineProperty(window, "Notification", {
@@ -120,6 +129,7 @@ async function open(o: Options = {}): Promise<{ tab: Page; ctx: BrowserContext; 
       answer: o.answer ?? "granted",
       pushed: o.pushed ?? false,
       held: o.held ?? null,
+      slowPut: o.slowPut ?? 0,
     },
   );
   const tab = await ctx.newPage();
@@ -258,6 +268,21 @@ describe.skipIf(browser === undefined)("Notify's alerts.js", { timeout: 60_000 }
       expect(out.seen.filter((s) => s.path.endsWith("/claim"))).toEqual([]);
     } finally {
       await out.ctx.close();
+    }
+  });
+
+  // #1642: the page keeps the token it holds for the worker, then the claim's 404 drops it. Neither
+  // write was waited for, so a keep that landed after the drop left the dropped token kept.
+  it("drops the kept token on a refused claim even when keeping it again lands late", async () => {
+    // prettier-ignore
+    const guest = { id: "s_old", token: "t_old", kind: "guest" };
+    const { tab, ctx } = await open({ signedIn: true, permission: "granted", held: guest, claim: 404, slowPut: 150 }); // prettier-ignore
+    try {
+      await expect.poll(() => held(tab)).toBeNull();
+      await tab.waitForTimeout(400);
+      expect(await kept(tab)).toBeNull();
+    } finally {
+      await ctx.close();
     }
   });
 
