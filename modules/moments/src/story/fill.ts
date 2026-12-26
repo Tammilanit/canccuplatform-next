@@ -9,6 +9,7 @@ import type { Language } from "@lanstage/kit/i18n";
 import { qrView } from "../content.js";
 import { minutesText, own, startsIn } from "../announce/text.js";
 import type { RunItem } from "../announce/store.js";
+import { labelParts, matchLabel } from "../match-label.js";
 import { DOMAIN_TYPES, PASSED, TOKEN } from "./model.js";
 import { localParts } from "./schedule.js";
 
@@ -82,6 +83,9 @@ export function domainFacts(type: string, d: Data, timeZone: string): Facts {
   const sides = list(match.teams).map(teamName);
   if (facts["match.teams"] !== undefined && sides.length > 1)
     facts["@match.teams"] = JSON.stringify(sides);
+  // The spot's parts too, so the fill words `{match.label}` in the event's language (#1606).
+  const parts = labelParts(match);
+  if (facts["match.label"] !== undefined && parts !== null) facts["@match.label"] = parts;
   return facts;
 }
 
@@ -189,6 +193,18 @@ function sidesText(ctx: FillContext): string | null {
   }
 }
 
+/** `{match.label}` from the spot's parts the trigger kept; a run written before them, as written. */
+function labelText(ctx: FillContext): string | null {
+  const kept = ctx.facts["@match.label"];
+  if (kept === undefined) return null;
+  try {
+    const parts: unknown = JSON.parse(kept);
+    return typeof parts === "object" && parts !== null ? matchLabel(parts as Data, ctx.lang ?? "en") : null; // prettier-ignore
+  } catch {
+    return null;
+  }
+}
+
 const clockIn = (v: string, lang: Language): string =>
   lang === "fi" ? v.replace(/^(\d{1,2}):(\d{2})$/, "$1.$2") : v;
 
@@ -224,6 +240,8 @@ function value(name: string, ctx: FillContext): string {
     }
     case "match.teams":
       return sidesText(ctx) ?? own(ctx.facts, name) ?? "";
+    case "match.label":
+      return labelText(ctx) ?? own(ctx.facts, name) ?? "";
     default:
       return own(ctx.facts, name) ?? "";
   }

@@ -85,6 +85,18 @@ run("a moment's and an event's life", () => {
     });
   });
 
+  it("names a bracket's matches by their spots in the event's language (#1606)", async () => {
+    w.language = "fi";
+    const called = FIXTURES.called();
+    const data = called.data as { match: Record<string, unknown> };
+    data.match = { ...data.match, round_side: "upper", round_place: "semi-final", match_number: 1 };
+    await w.tx("demo", () => handleTenantEvent(deps(), called));
+    const r = await w.call("crew", "POST", "/api/moments/spotlight", { show: "bracket", session_id: "ts_1" }); // prettier-ignore
+    expect(json(r).content).toMatchObject({
+      matches: [{ label: "Yläkaavion välierä · Ottelu 1" }],
+    });
+  });
+
   it("ends every moment when the event is archived, and deletes its history 30 days later", async () => {
     await w.call("admin", "POST", "/api/moments/emergency", {});
     const archived = event("tenants.status.changed", {

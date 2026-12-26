@@ -99,5 +99,18 @@
   "announce.template.lost_found.title": "Löytötavara: {thing}",
   "announce.template.lost_found.body": "Kysy infopisteestä.",
   "announce.template.doors_close.title": "Ovet sulkeutuvat klo {time}",
-  "announce.template.doors_close.body": "Kiitos, että tulit tapahtumaan {event.name}."
+  "announce.template.doors_close.body": "Kiitos, että tulit tapahtumaan {event.name}.",
+  "match.stage.round": "Kierros {n}",
+  "match.stage.upper": "Yläkaavion kierros {n}",
+  "match.stage.lower": "Alakaavion kierros {n}",
+  "match.stage.final": "Finaali",
+  "match.stage.semi": "Välierä",
+  "match.stage.upper_semi": "Yläkaavion välierä",
+  "match.stage.upper_final": "Yläkaavion finaali",
+  "match.stage.lower_final": "Alakaavion finaali",
+  "match.stage.third": "Pronssiottelu",
+  "match.stage.grand_final": "Suurfinaali",
+  "match.stage.second_final": "Uusintafinaali",
+  "match.number": "Ottelu {n}",
+  "match.stage.heat": "Erä"
 }

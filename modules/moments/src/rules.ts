@@ -10,6 +10,7 @@ import { isClass } from "./arbiter.js";
 import { words } from "./i18n/catalog.js";
 import type { Class } from "./arbiter.js";
 import type { Engine } from "./engine.js";
+import { matchLabel } from "./match-label.js";
 import { leaderboardView } from "./sources.js";
 import { lockRunningByKey } from "./store.js";
 import type { Binding } from "./store.js";
@@ -74,8 +75,9 @@ export const RULES: readonly RuleDef[] = [
       cue: "tournament.start",
     },
     ref: (d) => str(obj(d.match).id) ?? "",
-    content: (d) => ({
-      label: str(obj(d.match).label) ?? "",
+    // The spot in the event's language from the match's parts (#1606), else its own label.
+    content: (d, _e, lang) => ({
+      label: matchLabel(obj(d.match), lang) ?? str(obj(d.match).label) ?? "",
       game_name: str(obj(obj(d.session).game).name) ?? "",
       teams: list(obj(d.match).teams).map((t) => ({
         name: str(t.name) ?? names(t.people).join(" & "),

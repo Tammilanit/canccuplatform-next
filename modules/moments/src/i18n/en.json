@@ -99,5 +99,18 @@
   "announce.template.lost_found.title": "Lost and found: {thing}",
   "announce.template.lost_found.body": "Ask at the info desk.",
   "announce.template.doors_close.title": "Doors close at {time}",
-  "announce.template.doors_close.body": "Thanks for coming to {event.name}."
+  "announce.template.doors_close.body": "Thanks for coming to {event.name}.",
+  "match.stage.round": "Round {n}",
+  "match.stage.upper": "Upper round {n}",
+  "match.stage.lower": "Lower round {n}",
+  "match.stage.final": "Final",
+  "match.stage.semi": "Semi-final",
+  "match.stage.upper_semi": "Upper semi-final",
+  "match.stage.upper_final": "Upper final",
+  "match.stage.lower_final": "Lower final",
+  "match.stage.third": "Third place",
+  "match.stage.grand_final": "Grand final",
+  "match.stage.second_final": "Second final",
+  "match.number": "Match {n}",
+  "match.stage.heat": "Heat"
 }

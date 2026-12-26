@@ -8,6 +8,7 @@ import type { Event, SqlClient } from "@lanstage/kit";
 import type { Language } from "@lanstage/kit/i18n";
 import { words } from "./i18n/catalog.js";
 import type { Engine } from "./engine.js";
+import { matchLabel } from "./match-label.js";
 import { runningMoments } from "./store.js";
 import type { Binding, MomentRow } from "./store.js";
 
@@ -116,7 +117,8 @@ async function bracketView(c: SqlClient, sessionId: string, lang: Language): Pro
         const match = obj(m.match);
         const state = match.finished_at ? "finished" : match.started_at ? "running" : "called";
         return {
-          label: str(match.label),
+          // The spot in the event's language from the match's parts (#1606), else its label.
+          label: matchLabel(match, lang) ?? str(match.label),
           state,
           teams: list(match.teams).map((t) => ({
             name: str(t.name) || names(t.people).join(" & "),

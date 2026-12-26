@@ -10,6 +10,7 @@ import { BUILTINS } from "../src/announce/templates.js";
 import { startsIn } from "../src/announce/text.js";
 import { EN, FI, words } from "../src/i18n/catalog.js";
 import { eventLanguage, languageReader } from "../src/language.js";
+import { RULES } from "../src/rules.js";
 import { leaderboardView } from "../src/sources.js";
 import { domainFacts, fillText } from "../src/story/fill.js";
 import type { FillContext } from "../src/story/fill.js";
@@ -177,6 +178,43 @@ describe("times and counts by the language", () => {
     expect(fillText("{match.teams}", { ...ctx("fi"), facts })).toBe("Team Red – Team vs Blue");
     // A run written before the names were kept apart keeps its text.
     expect(fillText("{match.teams}", { ...ctx("fi"), facts: { "match.teams": "A vs B" } })).toBe("A vs B"); // prettier-ignore
+  });
+
+  it("says a called match's spot in the event's language, as the tournament window does (#1606)", () => {
+    const match = { label: "Round 2 · 1", round_side: "upper", round_place: "semi-final", match_number: 2, teams: [] }; // prettier-ignore
+    const facts = domainFacts("tournament.match.called", { match }, "UTC");
+    expect(fillText("{match.label}", { ...ctx("en"), facts })).toBe("Upper semi-final · Match 2");
+    expect(fillText("{match.label}", { ...ctx("fi"), facts })).toBe(
+      "Yläkaavion välierä · Ottelu 2",
+    );
+    const story = words("fi")("story.match_called.0.title");
+    expect(fillText(story, { ...ctx("fi"), facts })).toBe("Kutsu otteluun: Yläkaavion välierä · Ottelu 2"); // prettier-ignore
+    const rule = RULES.find((r) => r.id === "match_called");
+    const event = { data: { match } } as unknown as Parameters<
+      NonNullable<typeof rule>["content"]
+    >[1];
+    expect(rule?.content({ match }, event, "fi").label).toBe("Yläkaavion välierä · Ottelu 2");
+    expect(rule?.content({ match }, event, "en").label).toBe("Upper semi-final · Match 2");
+    const spots: [Record<string, unknown>, string, string][] = [
+      [{ round_side: "single", round_place: "final", match_number: null }, "Final", "Finaali"],
+      [{ round_side: "single", round_place: 1, match_number: 3 }, "Round 1 · Match 3", "Kierros 1 · Ottelu 3"], // prettier-ignore
+      [{ round_side: "lower", round_place: 2, match_number: null }, "Lower round 2", "Alakaavion kierros 2"], // prettier-ignore
+      [{ round_side: "lower", round_place: "final", match_number: null }, "Lower final", "Alakaavion finaali"], // prettier-ignore
+      [{ round_side: "upper", round_place: "final", match_number: null }, "Upper final", "Yläkaavion finaali"], // prettier-ignore
+      [{ round_side: "third", round_place: "final", match_number: null }, "Third place", "Pronssiottelu"], // prettier-ignore
+      [{ round_side: "final", round_place: "final", match_number: null }, "Grand final", "Suurfinaali"], // prettier-ignore
+      [{ round_side: "final", round_place: "second", match_number: null }, "Second final", "Uusintafinaali"], // prettier-ignore
+      [{ round_side: "single", round_place: "semi-final", match_number: 1 }, "Semi-final · Match 1", "Välierä · Ottelu 1"], // prettier-ignore
+      [{ round_side: "heat", round_place: null, match_number: null }, "Heat", "Erä"],
+    ];
+    for (const [parts, en, fi] of spots) {
+      const m = { label: "Round 9 · 9", ...parts };
+      expect([rule?.content({ match: m }, event, "en").label, rule?.content({ match: m }, event, "fi").label]).toEqual([en, fi]); // prettier-ignore
+    }
+    // A match without its parts (an older event, a session with one match) keeps its own label.
+    const plain = domainFacts("tournament.match.called", { match: { label: "Demo Game" } }, "UTC");
+    expect(fillText("{match.label}", { ...ctx("fi"), facts: plain })).toBe("Demo Game");
+    expect(rule?.content({ match: { label: "Demo Game" } }, event, "fi").label).toBe("Demo Game");
   });
 
   it("says how long until a start in either language", () => {
