@@ -19,6 +19,7 @@ import { readerKeyRoutes } from "./reader-key.js";
 import { readerRoutes } from "./reader-routes.js";
 import { receiptRoutes } from "./receipts.js";
 import { recordRoutes } from "./record-routes.js";
+import { readinessRoutes } from "./readiness.js";
 import { statusRoutes } from "./status-route.js";
 
 export function buildApp(deps: AppDeps): FastifyInstance {
@@ -52,6 +53,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   );
   photoBodies(app);
   statusRoutes(app, deps);
+  readinessRoutes(app, deps);
   void app.register((event, _opts, done) => {
     installTenancy(event, deps.tenants);
     const noted = new Set<string>();
