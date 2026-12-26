@@ -36,7 +36,7 @@ describe("the theme presets' words", () => {
 
   it("write no fixed English word in a text node", () => {
     const words = readdirSync(THEMES).flatMap((theme) => {
-      let files: string[] = [];
+      let files: string[];
       try {
         files = readdirSync(join(THEMES, theme, "templates"));
       } catch {
