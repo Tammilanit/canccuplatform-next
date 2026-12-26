@@ -81,7 +81,10 @@ export class FirstShown {
   /** Where the entrance of the card `id`, sent at `startsAt`, counts from. */
   enterFrom(id: string | undefined, startsAt: number, nowMs: number): number {
     if (id === undefined) return startsAt;
-    const shownAt = this.shown.get(id) ?? nowMs;
+    // A clock that moves back counts an entry ahead of it from now (#1613): kept ahead, it would
+    // hold the card at its entrance, and the screen dimmed, until the clock caught up.
+    const seen = this.shown.get(id);
+    const shownAt = seen === undefined || seen > nowMs ? nowMs : seen;
     this.shown.set(id, shownAt);
     return shownAt === this.first ? startsAt : Math.max(startsAt, shownAt);
   }

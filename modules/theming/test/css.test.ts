@@ -126,7 +126,8 @@ describe("checkCss", () => {
       .lanstage-motion--lively .lanstage-stage__glow::before { opacity: 0.5; }
       .lanstage-motion-pack--arcade .lanstage-spotlight--glow { opacity: 1; }
       .lanstage-stage--kind-match .lanstage-widget__art, .lanstage-stage--phase-final { opacity: 1; }
-      .lanstage-fx--roll .lanstage-widget__kicker { opacity: 1; }`);
+      .lanstage-fx--roll .lanstage-widget__kicker { opacity: 1; }
+      .lanstage-surface--screen .lanstage-stage__look::after { opacity: 1; }`);
     expect(result).toMatchObject({ ok: true, warnings: [] });
   });
 

@@ -147,7 +147,12 @@ describe("the built-in layouts", () => {
 
   it("draws Ambient as the logo, a large clock and the run of show, no boxes or ticker", () => {
     const regions = build({ layoutId: "ambient" });
-    expect(types(regions)).toEqual({ header: ["logo"], hero: ["clock"], rail: ["agenda_now"] });
+    // The playlist waits, empty, for a live slideshow (#1613; compose-ambient.test.ts).
+    expect(types(regions)).toEqual({
+      header: ["logo"],
+      hero: ["clock", "playlist"],
+      rail: ["agenda_now"],
+    });
     expect(areas(regions)).toMatchObject({ hero: at(2, 3, 10, 6), rail: at(2, 9, 10, 2) });
   });
 
@@ -213,7 +218,7 @@ describe("the built-in layouts", () => {
     // Ambient keeps its own widgets (#923 D5): the pool gives its line nothing else.
     expect(types(regions)).toEqual({
       header: ["logo"],
-      hero: ["clock"],
+      hero: ["clock", "playlist"],
       rail: ["agenda_now"],
       online: ["stats"],
     });
