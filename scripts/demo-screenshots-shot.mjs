@@ -29,6 +29,13 @@ export const firstLine = (err) =>
     .split("\n")[0]
     .slice(0, 300);
 
+// A run's last line and exit code. The weekly rerun (.github/scripts/weekly-rerun.mjs) reads a pass
+// without it as cut off and shoots everything again (#1642).
+export const lastLine = ({ failures, count, out }) =>
+  failures.length
+    ? { line: `demo-screenshots: ${failures.length} failed`, code: 1 }
+    : { line: `demo-screenshots: ${count} views in ${out}/`, code: 0 };
+
 export const cookieOn = (pair, domain = DEMO_HOST) => {
   const cut = pair.indexOf("=");
   return {

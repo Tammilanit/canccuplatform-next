@@ -2,7 +2,7 @@
 // no description, or one longer than two sentences, fails its shot.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { descriptionProblem, pageHeadSeen, sequencer, shooter } from "./demo-screenshots-shot.mjs";
+import { descriptionProblem, lastLine, pageHeadSeen, sequencer, shooter } from "./demo-screenshots-shot.mjs";
 
 test("a page with a head and no description fails, naming its path", () => {
   assert.equal(
@@ -88,4 +88,26 @@ test("a storyboard's frames on the screen render at a phone's size fail without 
   await sequencer(deps)("stories-x", "/screen/zones/main", { width: 390, height: 844 }, "c=1", async () => {}, []);
   assert.equal(opened(), 0);
   assert.match(failed[0], /^stories-x: .*390×844.*16:9/);
+});
+
+// #1642: the weekly rerun (.github/scripts/weekly-rerun.mjs) reads a pass without its last line as
+// cut off and shoots it all again, so every exit of a run prints it, the trouble passes' too.
+test("a run's last line names its failures, or its views when none failed, with the exit code", () => {
+  assert.deepEqual(lastLine({ failures: ["a", "b"], count: 7, out: "shots" }), {
+    line: "demo-screenshots: 2 failed",
+    code: 1,
+  });
+  assert.deepEqual(lastLine({ failures: [], count: 7, out: "shots" }), {
+    line: "demo-screenshots: 7 views in shots/",
+    code: 0,
+  });
+});
+
+test("demo-screenshots ends every run that shot something through its last line", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("./demo-screenshots.mjs", import.meta.url), "utf8");
+  // Only the usage error (2) and the dry run (0) exit on their own; neither shoots a view.
+  const bare = [...src.matchAll(/process\.exit\(([^)]*)\)/g)].map((m) => m[1]);
+  assert.deepEqual(bare.filter((code) => code !== "2" && code !== "0" && code !== "end.code"), []);
+  assert.equal(bare.filter((code) => code === "end.code").length, 2);
 });
