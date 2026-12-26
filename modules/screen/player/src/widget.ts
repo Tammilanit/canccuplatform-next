@@ -206,7 +206,8 @@ export function liveView(type: string, view: View, nowMs: number, timeZone: stri
       since_line: say("hot.since", { time: at }),
     };
   }
-  if (type === "now_playing") return withPlayers(view);
+  if (type === "now_playing") return withTagWords(withPlayers(view));
+  if (type === "top_games" || type === "voice_rooms") return withTagWords(view);
   if (type === "playlist") {
     const rest = Object.fromEntries(Object.entries(view).filter(([k]) => k !== "next_item"));
     return { ...rest, item: currentItem(view, nowMs) };
@@ -221,6 +222,20 @@ export function liveView(type: string, view: View, nowMs: number, timeZone: stri
   if (type === "announcement" && view.aside != null)
     return { ...view, aside_clock: clockFields({ qr: null }, nowMs, timeZone) };
   return type === "clock" ? clockFields(view, nowMs, timeZone) : view;
+}
+
+/** A list row's "new" or "rising" in the screen's language (`tag_text`); `tag` stays the look's class. */
+function withTagWords(view: View): View {
+  const said = (row: unknown) =>
+    typeof row === "object" &&
+    row !== null &&
+    "tag" in row &&
+    (row.tag === "new" || row.tag === "rising")
+      ? { ...row, tag_text: say(row.tag === "new" ? "list.tag.new" : "list.tag.rising") }
+      : row;
+  return Object.fromEntries(
+    Object.entries(view).map(([k, v]) => [k, Array.isArray(v) ? v.map(said) : v]),
+  );
 }
 
 /** "6 min ago" from the view's `at`, in whole minutes, in the screen's language; "just now" first. */

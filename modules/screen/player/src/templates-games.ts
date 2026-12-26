@@ -20,7 +20,7 @@ const QR: TreeNode = sec(
 const MOVE: readonly TreeNode[] = [
   sec(
     "tag",
-    el("span", null, [f("tag")], {
+    el("span", null, [f("tag_text")], {
       class: [t("lanstage-widget__tag lanstage-widget__tag--"), f("tag")],
     }),
   ),

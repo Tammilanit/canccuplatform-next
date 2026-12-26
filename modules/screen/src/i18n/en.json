@@ -145,6 +145,8 @@
   "leaderboard.corrected": "corrected",
   "list.more": "+{n} more",
   "list.more_on": "{more} on {day}",
+  "list.tag.new": "new",
+  "list.tag.rising": "rising",
   "lower.next": "Next: {name}",
   "match.called": "Match called",
   "milestone.doors_reached": "since the doors opened {day} {time} · reached {reached}",

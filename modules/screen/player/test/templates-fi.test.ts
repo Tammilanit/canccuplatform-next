@@ -119,3 +119,20 @@ describe("the default templates in Finnish (#1606)", () => {
     expect(draw("voice_rooms", { rooms: [{ name: "Lobby", busy: true, member_count: 9 }] })).toContain("Puhehuoneet"); // prettier-ignore
   });
 });
+
+describe("a list row's tag in the screen's language (#1606)", () => {
+  afterEach(() => setLanguage("en"));
+
+  it("says new and rising as tag_text, the tag itself left for the look's class", async () => {
+    const { liveView } = await import("../src/widget.js");
+    const games = [{ name: "Demo Kart", tag: "new" }, { name: "Demo Racer", tag: "rising" }, { name: "Demo Quest" }]; // prettier-ignore
+    setLanguage("fi");
+    const fi = liveView("top_games", { games }, 0, "UTC").games as Record<string, unknown>[];
+    expect(fi.map((g) => [g.tag, g.tag_text])).toEqual([["new", "uusi"], ["rising", "nousussa"], [undefined, undefined]]); // prettier-ignore
+    const rooms = liveView("voice_rooms", { rooms: [{ name: "Aula", tag: "new" }] }, 0, "UTC");
+    expect((rooms.rooms as Record<string, unknown>[])[0]?.tag_text).toBe("uusi");
+    setLanguage("en");
+    const en = liveView("top_games", { games }, 0, "UTC").games as Record<string, unknown>[];
+    expect(en.map((g) => g.tag_text)).toEqual(["new", "rising", undefined]);
+  });
+});

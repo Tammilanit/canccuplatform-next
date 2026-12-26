@@ -145,6 +145,8 @@
   "leaderboard.corrected": "korjattu",
   "list.more": "{n, plural, one {+# muu} other {+# muuta}}",
   "list.more_on": "{more}: {day}",
+  "list.tag.new": "uusi",
+  "list.tag.rising": "nousussa",
   "lower.next": "Seuraavaksi: {name}",
   "match.called": "Ottelukutsu",
   "milestone.doors_reached": "ovet avattiin {day} klo {time} · saavutettu klo {reached}",
