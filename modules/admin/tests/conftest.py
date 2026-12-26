@@ -108,6 +108,10 @@ def fake_resolver(
             context["time_zone"] = event["time_zone"]
         if tenant in archived:
             context["status"] = "archived"
+        if event and event.get("status") == "draft":  # one event record behind both answers
+            context["status"] = "draft"
+        if event and event.get("off"):  # parts switched off for the event (#745)
+            context["flags"] = {f"{part}.enabled": False for part in event["off"].split(",")}
         return httpx.Response(200, json=context)
 
     return TenantResolver(

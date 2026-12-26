@@ -29,6 +29,7 @@ from . import (
     kinds,
     pages,
     quickadd,
+    readiness,
     template_pages,
     undo,
     web,
@@ -47,7 +48,9 @@ def create_app(
 ) -> ASGIApp:
     """`dev_tools`: a dev server's (`LANSTAGE_VERSION=dev`), with the test-run cleanup's paths."""
     del ip_mode  # the resolver carries it
-    private = Starlette(routes=internal.ROUTES + (dev_cleanup.ROUTES if dev_tools else []))
+    private = Starlette(
+        routes=internal.ROUTES + readiness.ROUTES + (dev_cleanup.ROUTES if dev_tools else [])
+    )
     private.state.deps = d
     private.state.tenants = resolver
     install(private)

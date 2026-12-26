@@ -29,6 +29,7 @@ import { myPresetRoutes } from "./my-presets.js";
 import { presetRoutes } from "./preset-routes.js";
 import { packageRoutes } from "./package-routes.js";
 import { internalPreviewRoutes, keyRoutes } from "./preview.js";
+import { readinessRoutes } from "./readiness.js";
 import { internalRoutes, revisionRoutes } from "./revision-routes.js";
 import { fontPairRoutes } from "./font-pairs.js";
 import { logoRoutes } from "./logo.js";
@@ -100,6 +101,7 @@ export function buildApp(deps: ThemingDeps): FastifyInstance {
   void app.register((internal, _opts, done) => {
     installServiceIdentity(internal, deps.service);
     internalRoutes(internal, deps);
+    readinessRoutes(internal, deps);
     internalPreviewRoutes(internal, deps);
     done();
   });

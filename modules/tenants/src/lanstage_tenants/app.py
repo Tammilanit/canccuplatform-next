@@ -13,6 +13,7 @@ from . import (
     event_storage_routes,
     hostnames,
     internal,
+    readiness,
     registry,
     storage,
     storage_items,
@@ -39,6 +40,7 @@ def create_app(
         + storage.INTERNAL_ROUTES
         + storage_items.INTERNAL_ROUTES
         + venue_info.INTERNAL_ROUTES
+        + readiness.ROUTES
         + users.INTERNAL_ROUTES
         + superadmins.INTERNAL_ROUTES
     )
