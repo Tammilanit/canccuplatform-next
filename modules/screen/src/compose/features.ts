@@ -9,6 +9,8 @@ import { GRAPH_MIN_HOURS, botGraphFields, collectingView, drawnLive, graphSettin
 import type { GraphSettings } from "./activity.js";
 import type { BotHour } from "./bot-hours.js";
 import { graphOf } from "./graph.js";
+import type { Language } from "@lanstage/kit/i18n";
+import { localGraph, localPeak, words } from "./words.js";
 import type { Hour } from "./graph.js";
 import type { Props } from "./layouts.js";
 import type { AgendaItem } from "./widgets.js";
@@ -58,6 +60,8 @@ export interface Presence {
 export interface FeatureFacts {
   now: Date;
   timeZone: string;
+  /** The event's language (#1606); absent: English. */
+  lang?: Language;
   /** The zone's day phase (Motion and burn-in drift): "Today in numbers" plays at wind-down. */
   phase?: MotionPhase;
   /** The graphs' hours and the peaks of the last 24 hours (stats.ts, presenceFacts). */
@@ -86,14 +90,14 @@ export function todayFields(
   const played = facts.hoursPlayed ?? null;
   if (peak === undefined && photos === 0 && played === null) return null;
   return {
-    title: "Today in numbers",
-    day_text: dayTextOf(facts.now.getTime(), facts.timeZone),
+    title: words(facts.lang)("today.title"),
+    day_text: dayTextOf(facts.now.getTime(), facts.timeZone, facts.lang),
     ...(played === null ? {} : { hours_played: played.hours, window_hours: played.window_hours }),
-    ...(peak === undefined ? {} : { online_peak: peak }),
+    ...(peak === undefined ? {} : { online_peak: localPeak(peak, facts.lang) }),
     // Left out at 0, as the hero rail leaves out a delay of 0: a template's section shows for
     // any number, so 0 would read "0 photos shared".
     ...(photos === 0 ? {} : { photos }),
-    ...graphOf(facts.presence?.online ?? [], unitsWide, undefined, timeTextOf(facts)),
+    ...localGraph(graphOf(facts.presence?.online ?? [], unitsWide, undefined, timeTextOf(facts)), facts.lang), // prettier-ignore
   };
 }
 
@@ -110,7 +114,7 @@ export function graphFields(
 ): Record<string, unknown> | null {
   const s = graphSettings(props);
   const found = drawnLive(s) ? liveGraph(s, facts, unitsWide) : botGraph(s, facts, unitsWide);
-  return found ?? (facts.collecting === true ? collectingView(s) : null);
+  return found ?? (facts.collecting === true ? collectingView(s, words(facts.lang)) : null);
 }
 
 const PEAKS = { online: "online_peak", in_voice: "in_voice_peak", messages: "messages_peak" } as const; // prettier-ignore
@@ -123,16 +127,16 @@ function liveGraph(s: GraphSettings, facts: FeatureFacts, unitsWide: number) {
   return {
     metric: key,
     type: s.type,
-    label: labelOf(s),
-    ...(peak === undefined ? {} : { peak }),
-    ...graphOf(hours, unitsWide, undefined, timeTextOf(facts)),
+    label: labelOf(s, words(facts.lang)),
+    ...(peak === undefined ? {} : { peak: localPeak(peak, facts.lang) }),
+    ...localGraph(graphOf(hours, unitsWide, undefined, timeTextOf(facts)), facts.lang),
   };
 }
 
 function botGraph(s: GraphSettings, facts: FeatureFacts, unitsWide: number) {
   const a = facts.activity;
   if (a == null) return null;
-  return botGraphFields(s, a.hours, a.window_hours, facts.timeZone, facts.now.getTime(), unitsWide);
+  return botGraphFields(s, a.hours, a.window_hours, facts.timeZone, facts.now.getTime(), unitsWide, facts.lang); // prettier-ignore
 }
 
 /** The event's wall clock at the build, `HH:MM`, as the graphs' hours read (stats.ts, hourlyOf). */

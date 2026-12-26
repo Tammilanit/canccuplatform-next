@@ -6,8 +6,28 @@
  */
 import type { FoodOrder } from "./food.js";
 import type { AgendaItem } from "./widgets.js";
+import type { Say } from "./words.js";
 
 const HOUR_MS = 3600_000;
+
+/**
+ * The texts when no `say` is given, the catalog's English (test/compose-timeline.test.ts holds them
+ * equal). The stack's shot scripts load this file alone in plain Node (scripts/demo-screenshots),
+ * which resolves no kit, no catalog and no `.js` twin of a `.ts` file: it imports only types.
+ */
+export const TIMELINE_ENGLISH = {
+  "timeline.mark.food_closes": "Pizza order closes",
+  "timeline.next_hours": "The next {n} hours",
+  "timeline.title": "Run of show",
+  "timeline.to_midnight": "Tonight from now to midnight",
+} as const;
+
+const english = Object.assign(
+  (key: keyof typeof TIMELINE_ENGLISH, values: Record<string, unknown> = {}) =>
+    TIMELINE_ENGLISH[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name])),
+  { lang: "en" as const },
+) as Say;
+
 const MIN_HOURS = 3;
 const MAX_HOURS = 6;
 /** The line's columns, ten minutes each: a template cannot compute, so places travel as classes. */
@@ -108,8 +128,11 @@ export function timelineFields(
     unitsWide: number;
     orders: readonly FoodOrder[];
     time: (iso: string) => string | null;
+    /** The event's words; absent: English. */
+    say?: Say;
   },
 ): Record<string, unknown> | null {
+  const say = o.say ?? english;
   const from = windowFrom(o.nowMs, o.timeZone);
   const toMidnight = 24 - localClock(o.nowMs, o.timeZone).hour;
   const lineUnits = Math.max(LABEL_UNITS, o.unitsWide - PADDING_UNITS);
@@ -163,7 +186,7 @@ export function timelineFields(
     .map((x) => {
       const col = columnOf(Date.parse(x.closes_at as string));
       return {
-        label: "Pizza order closes",
+        label: say("timeline.mark.food_closes"),
         at: x.closes_at,
         at_text: o.time(x.closes_at as string),
         col,
@@ -191,8 +214,8 @@ export function timelineFields(
         });
   return {
     // The run of show opened on its Hours page (#1088): a zone that lists the line draws that box.
-    title: "Run of show",
-    subtitle: hours === toMidnight ? "Tonight from now to midnight" : `The next ${hours} hours`,
+    title: say("timeline.title"),
+    subtitle: hours === toMidnight ? say("timeline.to_midnight") : say("timeline.next_hours", { n: hours }), // prettier-ignore
     from: iso(from),
     to: iso(to),
     now: iso(o.nowMs),

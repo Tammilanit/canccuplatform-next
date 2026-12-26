@@ -4,7 +4,7 @@
  * They read only the fields contracts/screen.md documents for each type.
  */
 import type { TreeNode } from "./tree.js";
-import { el, f, img, not, sec, t } from "./tree-build.js";
+import { el, f, img, not, sec, t, w } from "./tree-build.js";
 import { DRAIN, FX } from "./templates-window.js";
 
 /**
@@ -13,11 +13,11 @@ import { DRAIN, FX } from "./templates-window.js";
  * `photo_pop` box and the wall's featured photo both draw it (pop-print.css).
  */
 export const PRINT: TreeNode[] = [
-  el("p", "pop-head", [el("span", "pop-chip", [t("Just in")]), el("span", "pop-title", [t("Photo wall")])]), // prettier-ignore
+  el("p", "pop-head", [el("span", "pop-chip", [w("pop.just_in")]), el("span", "pop-title", [w("pop.photo_wall")])]), // prettier-ignore
   el("div", "pop-print", [img("url", "image", [f("caption")])]),
   el("span", "pop-sparkles", [], { "aria-hidden": [t("true")] }),
   el("figcaption", "caption", [f("caption")]),
-  sec("author_name", el("p", "pop-by", [t("sent by "), f("author_name")])),
+  sec("author_name", el("p", "pop-by", [w("pop.sent_by"), t(" "), f("author_name")])),
 ];
 
 export const POP_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
@@ -33,7 +33,7 @@ export const POP_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
     sec("head_clock", el("p", "milestone-clock", [el("span", "milestone-clock-date", [f("date")]), el("span", "milestone-clock-time", [f("time")])])), // prettier-ignore
     // The head: full screen the "New record" chip before the word, in its box the word at the
     // box's start and "New record" at its end (r5-03, r5-04).
-    el("p", "kicker", [sec("full", el("span", "chip", [f("kicker")])), t("Milestone"), not("full", el("span", "kicker-note", [t("New record")]))]), // prettier-ignore
+    el("p", "kicker", [sec("full", el("span", "chip", [f("kicker")])), w("pop.milestone"), not("full", el("span", "kicker-note", [w("pop.new_record")]))]), // prettier-ignore
     el("p", "big", [f("value_text")]),
     not("full", el("p", "label", [f("label")]), sec("reached_text", el("p", "reached", [f("reached_text")]))), // prettier-ignore
     sec("full", el("p", "label", [f("label")]), el("p", "reached", [f("reached_text")])),
@@ -45,7 +45,7 @@ export const POP_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   // The time left in words, filled on the device (widget.ts, fillCountdowns), also offline.
   next_chip: [
     el("p", "chip", [
-      el("span", "chip-label", [f("label"), t(" starts in")]),
+      el("span", "chip-label", [f("label"), t(" "), w("pop.starts_in")]),
       el("time", "chip-time", [], { datetime: [f("target_at")] }),
     ]),
   ],

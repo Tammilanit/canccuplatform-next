@@ -45,7 +45,8 @@ import { slideMoved } from "./row-slide.js";
 import { turnFoodViews } from "./food-views.js";
 import { setTimes } from "./times.js";
 import { fxFrame, syncEffects } from "./fx.js";
-import { keptBy, layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
+import { language, speak } from "./words.js";
+import { KEPT_LAYER, keptBy, layoutKey, outFirst, ratioOf, rotationKey } from "./screen-keys.js";
 
 export interface ScreenHost {
   /** This device's clock corrected to the server's. */
@@ -98,6 +99,7 @@ export class Screen {
   /** Draw a state; the same layout keeps its elements, another starts over. */
   draw(state: ScreenState): HTMLElement {
     this.state = state;
+    speak(state.tenant.language);
     const layout = state.layout ?? { id: "pulse", aspect: "16:9", grid: { columns: 12, rows: 12 } };
     // Another layout on the same grid keeps its boxes, which move to their new cells (shape-move.ts).
     const kept = layoutKey(layout) === this.layoutKey;
@@ -349,6 +351,8 @@ export class Screen {
             templates,
             media.sound,
             media.reducedMotion,
+            // A new language redraws in place what the templates say (#1606).
+            language(),
           ]);
     if (next?.key === drawn.shown?.key && json === drawn.json) return;
     const prior = drawn.shown?.key;
@@ -391,8 +395,5 @@ export class Screen {
     return el;
   }
 }
-
-/** The layer of the regions a takeover keeps drawn above it (contracts/screen.md). */
-const KEPT_LAYER = 12;
 
 /** What a takeover leaves drawn: the ticker (#780), the header (#948), neither (""). */

@@ -148,10 +148,16 @@
     white-space: nowrap;
     font-size: var(--hot-type-head);
   }
+  /* A chip wider than its box ("Suosittu juuri nyt" in a narrow rail) wraps between its words,
+     never cut (#1606). The radius is half a one-line chip's height: a pill on one line, a rounded
+     card on two, whose corners stay clear of the words. */
   .lanstage-widget__hot-chip {
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: normal;
+    text-wrap: balance;
     padding: 0.2em 0.8em;
-    border-radius: 999px;
+    border-radius: 0.8em;
     background: var(--lanstage-hot);
     color: var(--lanstage-color-background);
   }

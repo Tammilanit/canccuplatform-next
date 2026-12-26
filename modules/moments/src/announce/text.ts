@@ -1,8 +1,12 @@
 /**
  * Announcement texts (contracts/moments.md, Templates and placeholders; D11, E17), pure: the
  * run-of-show placeholders, the organiser's free variables, and the limits. Validation runs
- * before anything is saved, so a placeholder never reaches a screen raw.
+ * before anything is saved, so a placeholder never reaches a screen raw. The times a placeholder
+ * fills follow the event's language (#1606); the crew's own words stay as they wrote them.
  */
+import { clock } from "@lanstage/kit/i18n";
+import type { Language } from "@lanstage/kit/i18n";
+import { words } from "../i18n/catalog.js";
 
 export const TITLE_MAX = 60;
 export const BODY_MAX = 140;
@@ -23,6 +27,7 @@ export interface FillContext {
   eventName: string;
   timeZone: string;
   now: Date;
+  lang?: Language;
 }
 
 type Placeholder =
@@ -73,24 +78,24 @@ export function freeVariables(...texts: string[]): string[] {
   return names;
 }
 
-/** "15 minutes", "1 h 5 min", "now": how long until `startsAt`, from `now`. */
-export function startsIn(startsAt: string, now: Date): string {
-  const minutes = Math.round((Date.parse(startsAt) - now.getTime()) / 60_000);
-  if (minutes <= 0) return "now";
-  if (minutes < 60) return minutes === 1 ? "1 minute" : `${String(minutes)} minutes`;
+/**
+ * "15 minutes", "1 h 5 min", "now": a wait of `minutes`. Finnish says it in the form "päästä"
+ * follows ("15 minuutin", "hetken"), as the Finnish texts that use it are written.
+ */
+export function minutesText(minutes: number, lang: Language = "en"): string {
+  const say = words(lang);
+  if (minutes <= 0) return say("time.starts_in.now");
+  if (minutes < 60) return say("time.starts_in.minutes", { n: minutes });
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m === 0 ? `${String(h)} h` : `${String(h)} h ${String(m)} min`;
+  return m === 0
+    ? say("time.starts_in.hours", { h })
+    : say("time.starts_in.hours_minutes", { h, m });
 }
 
-function clock(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone,
-  }).format(new Date(iso));
-}
+/** How long until `startsAt`, from `now`. */
+export const startsIn = (startsAt: string, now: Date, lang: Language = "en"): string =>
+  minutesText(Math.round((Date.parse(startsAt) - now.getTime()) / 60_000), lang);
 
 /** A name's own value: `{constructor}` and its kind are free variables, never Object.prototype's. */
 export const own = <T>(values: Readonly<Record<string, T>>, name: string): T | undefined =>
@@ -112,9 +117,9 @@ export function fill(
         case "title":
           return item.title;
         case "starts_at":
-          return clock(item.starts_at, ctx.timeZone);
+          return clock(new Date(item.starts_at), ctx.timeZone, ctx.lang ?? "en");
         case "starts_in":
-          return startsIn(item.starts_at, ctx.now);
+          return startsIn(item.starts_at, ctx.now, ctx.lang);
         case "location":
           return item.location ?? "";
       }

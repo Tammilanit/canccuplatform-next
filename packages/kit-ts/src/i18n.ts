@@ -85,8 +85,10 @@ export function clock(value: Date, zone: string, lang: string): string {
 export function day(value: Date, zone: string, lang: string): string {
   const p = local(value, zone);
   const weekday = p.weekday ?? "";
-  if (lang === "fi") return `${FI_DAYS[weekday] ?? weekday} ${p.day}.${p.month}.`;
-  return `${weekday} ${p.day} ${EN_MONTHS[Number(p.month) - 1]}`;
+  // en-GB pads a day and month it writes beside an hour ("01"); a day is written without.
+  const date = Number(p.day);
+  if (lang === "fi") return `${FI_DAYS[weekday] ?? weekday} ${date}.${Number(p.month)}.`;
+  return `${weekday} ${date} ${EN_MONTHS[Number(p.month) - 1]}`;
 }
 
 /** A number: "1 234,5" in Finnish (a no-break space between thousands), "1,234.5" in English. */

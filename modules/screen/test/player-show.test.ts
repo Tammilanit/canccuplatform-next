@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { drawWidget } from "../player/src/widget.js";
 import { DEAL_MS, dealFinalists } from "../player/src/tourney-motion.js";
+import { setLanguage } from "../player/src/words.js";
 import { showFields } from "../src/compose/show.js";
 import type { TourneyFeed } from "../src/compose/tourney.js";
 
@@ -60,6 +61,13 @@ describe("the evening's stories on the screen", () => {
     expect(texts(el, ".lanstage-widget__show-rival")).toEqual(["K Kestrel 2", "J Juno 2"]);
     expect(texts(el, ".lanstage-widget__show-vs")).toEqual(["vs"]);
     expect(texts(el, ".lanstage-widget__show-line")).toEqual(["2–2 tonight"]);
+    // A Finnish screen sets an en dash between them, as the hub's Finnish cards (#1606).
+    setLanguage("fi");
+    try {
+      expect(texts(drawn("rivalry", { rivalry }), ".lanstage-widget__show-vs")).toEqual(["–"]);
+    } finally {
+      setLanguage("en");
+    }
   });
 
   it("shows the climber's places gained and the move", () => {

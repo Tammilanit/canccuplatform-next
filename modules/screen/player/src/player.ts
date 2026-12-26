@@ -19,18 +19,18 @@ import {
 import { previewMark } from "./preview-mark.js";
 import {
   archived,
-  CONNECTING,
+  connecting,
   insecure,
-  MOVED,
-  MOVED_HELP,
-  NO_VENUE,
-  PAIRING,
-  PARKED,
-  REFUSED,
-  SETUP,
-  TOO_MANY,
-  UNREACHABLE,
+  moved,
+  noVenue,
+  pairing,
+  parked,
+  refused,
+  setup,
+  tooMany,
+  unreachable,
 } from "./frame-words.js";
+import { say, speak } from "./words.js";
 import type { FrameKind, FrameText } from "./frames.js";
 import { Live, STATE_PATH } from "./live.js";
 import type { PlayerEnv } from "./player-env.js";
@@ -119,7 +119,7 @@ export class Player {
     const transfer = /^#transfer=([A-Za-z0-9_-]{16,64})$/.exec(this.env.nav.hash())?.[1];
     if (transfer !== undefined) this.env.nav.clearHash();
     // Never a blank page while the first read is out, however long it takes to fail.
-    if (!this.drawn) this.show({ kind: "unknown", ...CONNECTING });
+    if (!this.drawn) this.show({ kind: "unknown", ...connecting() });
     let answer = await call(this.env.fetch, "GET", STATE_PATH);
     // A working cookie for this hostname wins over the code (contracts/screen.md, Moving).
     if (transfer !== undefined && answer.status !== 200 && gen === this.generation) {
@@ -229,6 +229,7 @@ export class Player {
     // A preview is never kept: a reboot without the server must show the live zone, not a draft.
     if (offlineSince === undefined && !state.preview) this.env.offline?.save(state);
     this.tick = null;
+    speak(state.tenant.language);
     this.eventName = state.tenant.name;
     this.timeZone = state.tenant.time_zone;
     this.logo = state.theme.logo_url;
@@ -243,10 +244,7 @@ export class Player {
         ...who,
         where: null,
         title: state.device.name,
-        lines: [
-          "Paired. Waiting for a zone.",
-          "An organiser assigns it to a zone. It starts by itself.",
-        ],
+        lines: [say("frame.paired.title"), say("frame.paired.line")],
       });
     } else {
       this.mount(this.screen.draw(state));
@@ -277,7 +275,7 @@ export class Player {
     if (this.env.secure?.() === false) {
       // The https site listens on its own port (443), not the plain-http one this page came on.
       const address = `https://${new URL(this.env.nav.origin()).hostname}/screen/`;
-      this.show({ kind: "insecure", event, where: SETUP, ...insecure(address) });
+      this.show({ kind: "insecure", event, where: setup(), ...insecure(address) });
       return;
     }
     const answer = await call(this.env.fetch, "POST", "/api/screen/pairing");
@@ -289,10 +287,10 @@ export class Player {
     } else if (venueRefused(answer)) this.refused();
     else if (answer.status === 409 && answer.code === "event_archived") this.archived();
     else if (answer.status === 409 && answer.code === "no_venue") {
-      this.show({ kind: "unknown", event, where: SETUP, ...NO_VENUE });
+      this.show({ kind: "unknown", event, where: setup(), ...noVenue() });
       this.wait(RETRY_MS, () => this.pair());
     } else if (answer.status === 429) {
-      this.show({ kind: "unknown", event, where: SETUP, ...TOO_MANY });
+      this.show({ kind: "unknown", event, where: setup(), ...tooMany() });
       this.wait(RETRY_MS, () => this.pair());
     } else this.unknown();
   }
@@ -309,16 +307,13 @@ export class Player {
     const serverNow = Number.isNaN(serverMs) ? this.now() : serverMs;
     const left = Math.min(CODE_MAX_MS, Math.max(0, Date.parse(expiresAt) - serverNow || 0));
     const until = this.now() + left;
-    const node = this.show({ kind: "pairing", event, where: SETUP, ...PAIRING }, code);
+    const node = this.show({ kind: "pairing", event, where: setup(), ...pairing() }, code);
     const studio = `${this.env.nav.origin()}/admin/screen/devices#pair=${encodeURIComponent(code)}`;
     pairQr(node, studio);
     this.tick = {
       clock: () => this.now() - until,
       run: () => {
-        setFoot(
-          node,
-          `Code expires in ${minutesLeft(until - this.now())} · a reload keeps the same code`,
-        );
+        setFoot(node, say("frame.pairing.expires", { left: minutesLeft(until - this.now()) }));
       },
     };
     this.tick.run();
@@ -342,7 +337,7 @@ export class Player {
 
   private refused(): void {
     this.next();
-    this.show({ kind: "refused", event: this.state?.tenant.name ?? this.eventName, ...REFUSED });
+    this.show({ kind: "refused", event: this.state?.tenant.name ?? this.eventName, ...refused() });
     this.wait(RETRY_MS, () => this.start());
   }
 
@@ -359,8 +354,8 @@ export class Player {
     this.show({
       kind: "unknown",
       event: this.eventName,
-      ...UNREACHABLE,
-      foot: `Trying again in ${Math.ceil(ms / 1000)} s`,
+      ...unreachable(),
+      foot: say("frame.retry_in", { n: Math.ceil(ms / 1000) }),
     });
     this.wait(ms, () => this.start());
   }
@@ -373,22 +368,22 @@ export class Player {
     if (answer.status === 200 && typeof url === "string" && /^https?:\/\//.test(url)) {
       this.show({
         kind: "moved",
-        ...MOVED,
-        lines: ["to its next event. Taking you there…", MOVED_HELP],
+        ...moved(),
+        lines: [say("frame.moved.going"), say("frame.moved.help")],
       });
       this.wait(MOVE_MS, () => {
         this.env.nav.go(url);
       });
     } else if (answer.status === 200 && url === null) {
-      this.show({ kind: "unassigned", ...PARKED });
+      this.show({ kind: "unassigned", ...parked() });
       this.wait(RETRY_MS, () => this.start());
     } else if (answer.status === 401) {
       void this.pair();
     } else {
       this.show({
         kind: "moved",
-        ...MOVED,
-        lines: ["to its next event.", "Crew: open its new address on the kiosk."],
+        ...moved(),
+        lines: [say("frame.moved.next"), say("frame.moved.open_new")],
       });
       this.wait(RETRY_MS, () => this.start());
     }

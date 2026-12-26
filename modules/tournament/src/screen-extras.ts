@@ -5,6 +5,7 @@
  * stat and the champion's podium. Pure, from the loaded session; screen-feed.ts puts them in place.
  */
 import type { Loaded } from "./store.js";
+import { matchParts } from "./screen-bracket.js";
 import type { RunMatch, RunView } from "./types.js";
 
 /** A place as the screens write it: "21st", "12th", "103rd" (the scoring page's `ordinal`). */
@@ -56,17 +57,23 @@ export function scoringMatches(run: RunView, bracket: boolean, match: RunMatch |
   const list = bracket ? run.matches.filter((m) => m.round === currentRound(run)) : [match];
   return list.flatMap(
     (m) =>
-    m === undefined ? [] : [{ label: m.label, state: m.state, sides: m.sides.map((s) => ({ name: s.name })) }], // prettier-ignore
+    m === undefined ? [] : [{ label: m.label, ...matchParts(run, m.id), state: m.state, sides: m.sides.map((s) => ({ name: s.name })) }], // prettier-ignore
   );
 }
 
-/** Where a bracket match's winner plays next: "the final", "round 3", or null after the last. */
-export function advancesTo(run: RunView | null, matchId: unknown): string | null {
+/** Where a bracket match's winner plays next without a known spot: "final", a round, or null. */
+export function advancesPlace(run: RunView | null, matchId: unknown): "final" | number | null {
   const m = run?.matches.find((x) => x.id === matchId);
   if (run == null || m === undefined) return null;
   const rounds = roundsOf(run);
   if (m.round >= rounds) return null;
-  return m.round + 1 === rounds ? "the final" : `round ${String(m.round + 1)}`;
+  return m.round + 1 === rounds ? "final" : m.round + 1;
+}
+
+/** Where a bracket match's winner plays next: "the final", "round 3", or null after the last. */
+export function advancesTo(run: RunView | null, matchId: unknown): string | null {
+  const to = advancesPlace(run, matchId);
+  return to === null ? null : to === "final" ? "the final" : `round ${String(to)}`;
 }
 
 /**
@@ -88,21 +95,31 @@ type Data = Record<string, unknown>;
 const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
 
 /**
- * An award's stat line from its person's own row in the results ("24 kills"), from the score
- * screens' read; null when the match had no such read. Kills first, as the plan's MVP card shows.
+ * An award's stat from its person's own row in the results, from the score screens' read: its
+ * kind and value, which a screen words in its language (#1606); null when the match had no such
+ * read. Kills first, as the plan's MVP card shows.
  */
-export function awardStat(results: unknown, person: unknown): string | null {
+export function awardStatOf(
+  results: unknown,
+  person: unknown,
+): { kind: "kills" | "score"; value: number } | null {
   const id = (person as { user_id?: unknown } | null)?.user_id;
   if (typeof id !== "string") return null;
   for (const r of list(results)) {
     for (const p of list(r.players)) {
       if ((p.person as { user_id?: unknown } | null)?.user_id !== id) continue;
       const stats = (p.game_stats ?? {}) as Data;
-      if (typeof stats.kills === "number") return `${String(stats.kills)} kills`;
-      if (typeof stats.score === "number") return `${String(stats.score)} score`;
+      if (typeof stats.kills === "number") return { kind: "kills", value: stats.kills };
+      if (typeof stats.score === "number") return { kind: "score", value: stats.score };
     }
   }
   return null;
+}
+
+/** An award's stat line in English, "24 kills"; null without a read. */
+export function awardStat(results: unknown, person: unknown): string | null {
+  const stat = awardStatOf(results, person);
+  return stat === null ? null : `${String(stat.value)} ${stat.kind}`;
 }
 
 /** The final's places after the champion (2nd to 4th), cheered at the champion's sides. */
@@ -114,6 +131,8 @@ export function podiumOf(results: unknown) {
       const name = typeof r.name === "string" ? r.name : "";
       return {
         place: place(r.rank as number),
+        // The rank beside its English place: a screen writes the place in its language (#1606).
+        rank: r.rank as number,
         name,
         initial: Array.from(name.trim())[0]?.toUpperCase() ?? "?",
       };

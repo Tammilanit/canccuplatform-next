@@ -2,6 +2,8 @@
 // once each (E12): calls, starts, rounds, scoring, the end with season points, cancel and delay.
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { build_format } from "@lanstage/tourney-core";
+import type { RunView } from "../src/types.js";
 import {
   DATABASE_URL,
   TRUNCATE,
@@ -122,6 +124,9 @@ describe.skipIf(!DATABASE_URL)("the run's events as the tournament's", () => {
   test("a bracket: round 1 called at Lock, each match ends with its two places", async () => {
     const s = await createSession(w, { template: "single_elimination" });
     await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    // The core's own format for four, so each called match's spot comes in parts (#1606).
+    const run = w.matches.runs.get(s.run_id) as RunView;
+    run.format = build_format({ kind: "single_elimination", best_of: 1, final_best_of: 1, third_place: false }, 4) as unknown as NonNullable<RunView["format"]>; // prettier-ignore
     await w.matches.lock(s.run_id, true);
     const session = (await read(s.id)).session as { matches: { id: string }[]; teams_left: number };
     expect(session.matches).toHaveLength(2);
@@ -130,6 +135,11 @@ describe.skipIf(!DATABASE_URL)("the run's events as the tournament's", () => {
       round: { number: 1, match_ids: session.matches.map((m) => m.id) },
     });
     expect(w.typed("tournament.match.called")).toHaveLength(2);
+    // Each called match's spot in parts, which Moments words in the event's language (#1606).
+    expect(w.typed("tournament.match.called").map((e) => e.data.match)).toMatchObject([
+      { round_side: "single", round_place: "semi-final", match_number: 1 },
+      { round_side: "single", round_place: "semi-final", match_number: 2 },
+    ]);
     const first = session.matches[0]?.id ?? "";
     await w.matches.score(s.run_id, first);
     expect(w.typed("tournament.match.finished")[0]?.data).toMatchObject({
@@ -185,6 +195,9 @@ describe.skipIf(!DATABASE_URL)("the run's events as the tournament's", () => {
   test("a bracket match scored after the cancel gets no results and no reveal", async () => {
     const s = await createSession(w, { template: "single_elimination" });
     await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    // The core's own format for four, so each called match's spot comes in parts (#1606).
+    const run = w.matches.runs.get(s.run_id) as RunView;
+    run.format = build_format({ kind: "single_elimination", best_of: 1, final_best_of: 1, third_place: false }, 4) as unknown as NonNullable<RunView["format"]>; // prettier-ignore
     await w.matches.lock(s.run_id, true);
     const first = ((await read(s.id)).session as { matches: { id: string }[] }).matches[0]?.id;
     await w.matches.emit(s.run_id, "matches.run.cancelled", { reason: "Power cut." });

@@ -8,6 +8,7 @@
  */
 import type { Level } from "./motion.js";
 import { chipText } from "./widget.js";
+import { say } from "./words.js";
 
 export interface Beat {
   entering: boolean;
@@ -40,10 +41,9 @@ export function beatAt(startsAtMs: number, nowMs: number): Beat {
 
 /** "Posted just now", "Posted 3 min ago", "Posted 1 h 5 min ago". */
 export function postedText(sinceMs: number): string {
-  if (sinceMs < 60_000) return "Posted just now";
+  if (sinceMs < 60_000) return say("label.posted_now");
   const minutes = Math.floor(sinceMs / 60_000);
-  if (minutes < 60) return `Posted ${String(minutes)} min ago`;
-  return `Posted ${chipText(minutes * 60_000)} ago`;
+  return say("label.posted_ago", { left: chipText(minutes * 60_000) });
 }
 
 const LEVELS = ["info", "important", "urgent", "emergency"] as const;

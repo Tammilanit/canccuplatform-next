@@ -7,6 +7,8 @@
  */
 
 import { drainView } from "./arc.js";
+import { words } from "./words.js";
+import type { Say } from "./words.js";
 
 /** A picture of the art order with its own size (contracts/games.md, Art). */
 export interface Picture {
@@ -90,6 +92,8 @@ export interface HotOptions {
   qr: (url: string) => string;
   /** Screen's clock: the hold's bar drains only while the hold lasts. */
   nowMs: number;
+  /** The event's words; absent: English. */
+  say?: Say;
 }
 
 /** The surge a screen draws: the newest, never two (contracts/screen.md, `hot_game`). */
@@ -115,7 +119,7 @@ export function hotGameFields(
     since: s.started_at,
     rise: s.from === null ? null : { from: s.from.players, ...(by > 0 ? { by } : {}), at: s.from.at, at_text: o.time(s.from.at) }, // prettier-ignore
     bars: barsOf(s.minutes, since),
-    follow: { url, label: "Follow it", image_url: o.qr(url) },
+    follow: { url, label: (o.say ?? words())("hot.follow"), image_url: o.qr(url) },
     hold_until: new Date(since + o.holdMs).toISOString(),
     // The hold's bar (r6-01), as the big moments' (arc.ts): full at the start, empty at its end.
     drain: o.nowMs < since + o.holdMs ? drainView({ from: since, until: since + o.holdMs }, "hold") : null, // prettier-ignore

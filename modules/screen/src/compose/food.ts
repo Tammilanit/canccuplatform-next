@@ -9,6 +9,8 @@
  */
 import type { Event, SqlClient } from "@lanstage/kit";
 import type { Db } from "../db.js";
+import { words } from "./words.js";
+import type { Say } from "./words.js";
 
 /** What the box keeps of an order: the catalog's Order, names only as its holder's. */
 export interface FoodOrder {
@@ -26,8 +28,6 @@ export interface FoodOrder {
   placed_at: string | null;
   arrived_at: string | null;
 }
-
-const pizzas = (n: number) => (n === 1 ? "1 pizza" : `${String(n)} pizzas`);
 
 const OVER = new Set(["done", "cancelled"]);
 /** U11: a called-in order that never arrived leaves the box after this. */
@@ -156,14 +156,15 @@ function leadOf(
   x: FoodOrder | undefined,
   time: (iso: string | null) => string | null,
   nowMs: number,
+  say: Say,
 ): { label: string; text: string; countdown: string } | null {
   if (x !== undefined && late(x, nowMs)) return null;
   const at = x?.state === "open" ? x.closes_at : x?.state === "placed" ? x.estimate_at : null;
   const text = time(at ?? null);
   if (text === null) return null;
   return x?.state === "open"
-    ? { label: "Order closes at", text, countdown: "Closes in" }
-    : { label: "Arrives about", text, countdown: "Arrives in" };
+    ? { label: say("food.lead.closes"), text, countdown: say("food.lead.closes_in") }
+    : { label: say("food.lead.arrives"), text, countdown: say("food.lead.arrives_in") };
 }
 
 /**
@@ -178,30 +179,35 @@ export function foodFields(
     names: boolean;
     /** The order's join link; absent: none. */
     join?: (id: string) => string;
+    /** The event's words; absent: English. */
+    say?: Say;
   },
 ): Record<string, unknown> | null {
+  const say = o.say ?? words();
+  const pizzas = (n: number) => say("food.pizzas", { n });
   const list = orders.filter((x) => shown(x, o.nowMs)).sort(urgency);
   if (list.length === 0) return null;
   const row = (x: FoodOrder) => {
     const holder = o.names ? x.holder_name : null;
     // The holder's place note first, as the attendee's page and the notice say it (#771).
-    const place = x.pickup?.trim() ? `collect at ${x.pickup.trim()}` : null;
+    const place = x.pickup?.trim() ? x.pickup.trim() : null;
+    const time = (iso: string | null) => o.time(iso) ?? "";
     const status =
       x.state === "open"
-        ? `Open · closes ${o.time(x.closes_at) ?? ""} · ${pizzas(x.pizza_count)}`
+        ? say("food.status.open", { time: time(x.closes_at), n: x.pizza_count })
         : x.state === "closed"
-          ? "Closed · being called"
+          ? say("food.status.closed")
           : x.state === "placed"
             ? x.estimate_at === null
-              ? "On the way"
+              ? say("food.status.on_the_way")
               : late(x, o.nowMs)
-                ? "On the way · running late"
-                : `On the way · about ${o.time(x.estimate_at) ?? ""}`
+                ? say("food.status.late")
+                : say("food.status.about", { time: time(x.estimate_at) })
             : place !== null
-              ? `Pizza is here · ${place}`
+              ? say("food.status.here_at", { place })
               : holder === null
-                ? "Pizza is here"
-                : `Pizza is here · collect from ${holder}`;
+                ? say("food.status.here")
+                : say("food.status.here_from", { holder });
     return {
       state: x.state,
       seq: x.seq,
@@ -218,7 +224,7 @@ export function foodFields(
     };
   };
   const head = list[0];
-  const lead = leadOf(head, o.time, o.nowMs);
+  const lead = leadOf(head, o.time, o.nowMs, say);
   // Each fact once (#982): under the pizzeria the box draws `detail_text`, the lead's order only
   // what its lead leaves out (an open order's count); the ticker's one line has no lead and keeps
   // `status_text`.
@@ -229,7 +235,7 @@ export function foodFields(
   });
   const [first] = rows;
   return {
-    title: "Food",
+    title: say("food.title"),
     big_label: lead?.label ?? null,
     big_text: lead?.text ?? null,
     countdown_label: lead?.countdown ?? null,

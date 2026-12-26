@@ -8,12 +8,14 @@
  * rows in agenda-fit.ts. Each state is checked in test/player-playing-table.browser.test.ts (#1566).
  */
 import { measureEpoch, scaleOf } from "./fit.js";
+import { moreGames as moreGamesText, otherGames, playingCount } from "./fold-words.js";
 
 const LISTS = ".lanstage-widget--now_playing, .lanstage-widget--top_games";
 const ROW = "lanstage-widget__row";
 const OTHERS = "lanstage-widget__row--others";
 const OFF = "lanstage-widget__row--off";
 const FOLDED = "lanstage-widget__folded";
+const BARE_COUNT = /^[\d.]+$/;
 /** "Playing now" lists at least this many games before any folds (#977, the PO's). */
 const MIN_PLAYING = 5;
 /** The rows' unit, scaled down step by step until those games fit (games.css). */
@@ -114,7 +116,7 @@ function othersRow(box: HTMLElement, list: Element): HTMLElement {
   row.dataset.added = "";
   const name = doc.createElement("strong");
   name.className = "lanstage-widget__name";
-  name.textContent = "Other games";
+  name.textContent = otherGames();
   const meta = doc.createElement("span");
   meta.className = "lanstage-widget__meta";
   // Its keys as the renderer gives the server's own row (tree.ts), so its count rolls into that
@@ -137,11 +139,12 @@ function othersRow(box: HTMLElement, list: Element): HTMLElement {
  */
 function moreGames(others: HTMLElement, games: number, names: string[]): void {
   const name = others.querySelector(".lanstage-widget__name");
-  if (name !== null) name.textContent = `+${String(games)} more games`;
+  if (name !== null) name.textContent = moreGamesText(games);
   const meta = others.querySelector(".lanstage-widget__meta");
   const count = meta?.firstChild;
-  if (count && !(count.textContent ?? "").endsWith(" playing"))
-    count.textContent = `${count.textContent ?? ""} playing`;
+  // A bare count gets its words once: each fold step writes the number back first.
+  if (count && BARE_COUNT.test(count.textContent ?? ""))
+    count.textContent = playingCount(count.textContent ?? "");
   let folded = others.querySelector<HTMLElement>(`:scope > .${FOLDED}`);
   if (folded === null) {
     folded = others.ownerDocument.createElement("span");
@@ -201,7 +204,7 @@ export function fitGameRows(root: ParentNode): void {
     // The server's own row as sent: a fold at the last size renamed it.
     if (playing && sent !== null) {
       const name = sent.querySelector(".lanstage-widget__name");
-      if (name !== null) name.textContent = "Other games";
+      if (name !== null) name.textContent = otherGames();
       const meta = sent.querySelector(".lanstage-widget__meta")?.firstChild;
       if (meta) meta.textContent = shown(parseFloat(own));
     }

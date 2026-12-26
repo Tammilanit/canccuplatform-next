@@ -44,7 +44,8 @@ export async function startEmergency(
   );
   const running = await runningMoments(c, "class = 'emergency'");
   if (running.length > 0) return failure(409, "emergency_active", "An emergency already runs.");
-  const r = await deps.engine.request(c, emergencyRequest(body, actor, why, now), now);
+  const lang = await deps.engine.language();
+  const r = await deps.engine.request(c, emergencyRequest(body, actor, why, now, lang), now);
   if (r.status !== "refused") {
     await deps.audit({
       tenant_id: tenant,
@@ -71,7 +72,12 @@ export async function endEmergency(
   await deps.engine.end(c, m, "cleared", actor, now);
   if (allClear) {
     const { all_clear_seconds } = await loadTimes(c);
-    await deps.engine.request(c, allClearRequest(actor, why, m.zones, now, all_clear_seconds), now);
+    const lang = await deps.engine.language();
+    await deps.engine.request(
+      c,
+      allClearRequest(actor, why, m.zones, now, all_clear_seconds, lang),
+      now,
+    );
   }
   await deps.audit({
     tenant_id: tenant,
@@ -198,6 +204,7 @@ export function momentRoutes(app: FastifyInstance, deps: AppDeps): void {
         actor,
         ctx.primary_hostname ?? request.hostname,
         now,
+        await deps.engine.language(),
       );
       const r = await deps.engine.request(c, req, now);
       if (r.status !== "refused") {

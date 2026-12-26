@@ -110,7 +110,11 @@ function nowPage() {
     bar_span: "720s",
     ends_text: `about 12 min · ends ≈ ${hhmm(inMs(5 * MIN))}`,
     stake_tail: null,
-    players: players.map(([name, standing]) => ({ name, standing, initial: initial(name) })),
+    players: players.map(([name, standing]) => ({
+      name,
+      standing: standing && `cup ${standing}`,
+      initial: initial(name),
+    })),
     stake_text: "1st +3 · 2nd +2 · took part +1",
   };
 }

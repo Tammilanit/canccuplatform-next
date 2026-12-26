@@ -54,6 +54,7 @@ export function diffZone(
     before === null ||
     !isDeepStrictEqual(before.zone, after.zone) ||
     before.eventName !== after.eventName ||
+    before.language !== after.language ||
     !isDeepStrictEqual(before.sound, after.sound) ||
     !isDeepStrictEqual(before.display, after.display) ||
     (before.bundle ?? null) !== (after.bundle ?? null) ||

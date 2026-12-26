@@ -169,8 +169,9 @@ export function announcePages(pages: FastifyInstance, deps: AppDeps): void {
     o: { preview?: Preview; error?: string; edit?: AnnouncementRow } = {},
   ): Promise<FastifyReply> {
     const ctx = tenantOf(request);
+    const lang = await deps.engine.language();
     const data = await deps.db.tenant(async (c) => ({
-      templates: await loadTemplates(c),
+      templates: await loadTemplates(c, lang),
       zones: (await knownZones(c)).sort(),
       items: ((await runOfShow(c)) ?? [])
         .filter((i) => i.status !== "cancelled" && canSee(i, request.session?.rights ?? new Set()))
@@ -233,7 +234,8 @@ export function announcePages(pages: FastifyInstance, deps: AppDeps): void {
       const edit = await deps.db.tenant((c) => readAnnouncement(c, q.edit ?? ""));
       if (edit !== null) return render(request, reply, BLANK, { edit });
     }
-    const templates = await deps.db.tenant((c) => loadTemplates(c));
+    const lang = await deps.engine.language();
+    const templates = await deps.db.tenant((c) => loadTemplates(c, lang));
     const t = templates.find((x) => x.key === q.template);
     return render(request, reply, {
       ...BLANK,

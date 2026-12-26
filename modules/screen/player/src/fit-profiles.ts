@@ -8,7 +8,7 @@ import type { Profile } from "./fit-cascade.js";
 
 const GROWING = [5.5, 4.4, 4, 3.4] as const;
 
-/** A list that may take columns and pages: voice rooms, a leaderboard. */
+/** A list that may take columns and pages: voice rooms, a leaderboard, a bracket's matches. */
 const PAGED: Profile = { steps: GROWING, base: 4, leanBelow: 4.4, columns: true, pages: true };
 
 /**
@@ -21,6 +21,9 @@ const PANEL: Profile = { ...PAGED, steps: [7, 6.4, 5.8, 5.2, 4.8, 4.4, 4, 3.4], 
 export const PROFILES: Readonly<Record<string, Profile>> = {
   voice_rooms: PAGED,
   leaderboard: PAGED,
+  // A bracket's every match, two names each: a box of four or more runs out of a Dashboard box
+  // without columns and pages (player-finnish-fit.browser.test.ts).
+  bracket: PAGED,
 };
 
 /**

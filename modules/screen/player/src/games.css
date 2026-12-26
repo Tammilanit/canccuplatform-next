@@ -52,6 +52,11 @@
     color: var(--lanstage-color-text-muted);
   }
 
+  /* No room beside the heading's words (window-line.ts): its own line under the heading. */
+  .lanstage-widget--top_games[data-window-line] > .lanstage-widget__subtitle {
+    position: static;
+  }
+
   .lanstage-widget--top_games .lanstage-widget__body {
     gap: calc(0.5 * var(--lanstage-u));
   }

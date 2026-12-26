@@ -6,9 +6,10 @@
 import { describe, expect, it } from "vitest";
 import type { Layout, Region, ScreenState } from "../src/state.js";
 import { DEFAULT_TEMPLATES } from "../src/templates.js";
-import { hoursPage, nextOnly } from "../src/run-of-show.js";
+import { hoursPage, nextOnly, withStateText } from "../src/run-of-show.js";
 import { renderTree } from "../src/tree.js";
 import { turnShown } from "../src/turns.js";
+import { setLanguage } from "../src/words.js";
 import { screenState } from "./fake.js";
 
 const HOURS = { title: "Run of show", items: [], page: "Hours", pages: [] };
@@ -140,6 +141,15 @@ describe("the run of show in a box too small for Hours", () => {
     );
   });
 
+  it("says its heading in the event's language (#1606)", () => {
+    setLanguage("fi");
+    try {
+      expect(nextOnly(box(3, 12), paged("next"), layout).heading).toBe("Tulossa");
+    } finally {
+      setLanguage("en");
+    }
+  });
+
   it("leaves a view with no Hours page as compose sent it", () => {
     const plain = {
       title: "Now and next",
@@ -169,6 +179,17 @@ describe("the run of show across midnight", () => {
     expect(day.map((r) => r.day_heading ?? null)).toEqual([null, "Sunday", null]);
   });
 
+  it("says the heading and the weekday in the event's language (#1606)", () => {
+    setLanguage("fi");
+    try {
+      const view = nextOnly(rail(10), { ...NEXT, later }, LAYOUT, now, "UTC");
+      const day = view.day as { day_heading?: string }[];
+      expect(day.map((r) => r.day_heading ?? null)).toEqual([null, "sunnuntai", null]);
+    } finally {
+      setLanguage("en");
+    }
+  });
+
   // The review of #1088: the day started from today's date, so a card already past midnight left
   // its own day's rows under it headed as if the day began after the card.
   it("starts the day from the card's date, not today's", () => {
@@ -191,5 +212,21 @@ describe("the run of show across midnight", () => {
     root.append(...renderTree(DEFAULT_TEMPLATES.agenda_now ?? [], view));
     const rows = [...root.querySelectorAll(".lanstage-widget__row")];
     expect(rows.map((r) => r.querySelector(".lanstage-widget__day")?.textContent ?? null)).toEqual([null, "Sunday", null]); // prettier-ignore
+  });
+});
+
+describe("a row's label", () => {
+  it("is the state in the screen's language where the view has none, as a handed state's rows", () => {
+    setLanguage("fi");
+    const view = { items: [{ state: "now" }, { state: "delayed", state_text: "Delayed" }], later: [{ state: "next" }, { state: "postponed" }] }; // prettier-ignore
+    expect(withStateText(view)).toEqual({
+      items: [
+        { state: "now", state_text: "Nyt" },
+        { state: "delayed", state_text: "Delayed" },
+      ],
+      later: [{ state: "next", state_text: "Seuraavaksi" }, { state: "postponed" }],
+    });
+    setLanguage("en");
+    expect(withStateText({ items: [{ state: "next" }] })).toEqual({ items: [{ state: "next", state_text: "Next" }] }); // prettier-ignore
   });
 });

@@ -9,3 +9,5 @@ export function chosen(o?: {
   shots?: string[] | null;
   part?: [number, number] | null;
 }): string[];
+export function planned(): string[];
+export function attemptOf(name: string): string;

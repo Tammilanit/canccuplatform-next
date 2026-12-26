@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lowerThirdAt } from "../src/lower-third.js";
 import { Screen } from "../src/screen.js";
 import { setTimes } from "../src/times.js";
+import { setLanguage } from "../src/words.js";
 import type { Region, ScreenState, WidgetState } from "../src/state.js";
 import { screenState } from "./fake.js";
 
@@ -155,6 +156,18 @@ describe("the lower third over the slideshow", () => {
       qr_image_url: null,
     });
     expect(at([hero(T0 + 120_000), venue(null), rail(T0 + 30 * 60_000)], T0 + 121_000)).toBeNull();
+  });
+
+  it("says its titles in the event's language (#1606)", () => {
+    setLanguage("fi");
+    try {
+      const placed = { ...openOrder, join: null, orders: [{ state: "placed", pizzeria_name: "Demo Pizzeria" }] }; // prettier-ignore
+      expect(at([hero(T0 + 120_000), venue(openOrder)], T0 + 121_000)?.title).toBe("Pizzatilaus on auki"); // prettier-ignore
+      expect(at([hero(T0 + 120_000), venue(placed)], T0 + 121_000)?.title).toBe("Pizza on tulossa"); // prettier-ignore
+      expect(at([hero(T0 + 120_000), venue(null), rail(T0 + 12 * 60_000)], T0 + 121_000)?.title).toBe("Seuraavaksi: Semi-finals"); // prettier-ignore
+    } finally {
+      setLanguage("en");
+    }
   });
 
   it("shows for the event's lower_third_seconds, and names what starts within its lead (#1486)", () => {

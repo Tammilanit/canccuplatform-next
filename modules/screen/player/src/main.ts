@@ -94,8 +94,12 @@ import { CheckPage } from "./check.js";
 import { OfflineStore } from "./offline.js";
 import { Player } from "./player.js";
 import { VirtualScreen } from "./virtual.js";
+import { setLanguage } from "./words.js";
 
 const body = document.body;
+// The event's language as the server served the page (src/player.ts): the frames before the first
+// state, the pairing page among them, speak it (#1606).
+setLanguage(document.documentElement.lang);
 const bundle = body.dataset.bundle ?? "dev";
 const fetchFn = (input: string, init?: RequestInit): Promise<Response> => fetch(input, init);
 const reducedMotion = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;

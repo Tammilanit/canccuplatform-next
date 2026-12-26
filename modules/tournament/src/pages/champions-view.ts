@@ -30,7 +30,14 @@ export function championsView(c: Champions, zone: string, t: Translate): Html {
       ? html`<p class="trn-hint">${t("champions.not_played")}</p>`
       : html`<section class="trn-hero" aria-label="${t("champions.champion")}">
             ${playerCardView(
-              c.card ?? { user_id: null, name: winner.name, badges: [], points: 0, best: null },
+              c.card ?? {
+                user_id: null,
+                name: winner.name,
+                badges: [],
+                marks: [],
+                points: 0,
+                best: null,
+              },
               photo("winner")?.url ?? null,
               {
                 hero: {

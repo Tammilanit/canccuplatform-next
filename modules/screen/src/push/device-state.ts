@@ -3,6 +3,7 @@
  * Composed state). Every read and every push goes through `refreshZone`, so `state_version`
  * moves once per change, whichever container or request saw the change first.
  */
+import { eventLanguage } from "../language.js";
 import { isDeepStrictEqual } from "node:util";
 import { tenantKey } from "@lanstage/kit";
 import type { TenantContext } from "@lanstage/kit";
@@ -36,6 +37,7 @@ export function recordOf(composed: ZoneComposed, version: number): ZoneRecord {
       show_name: composed.showName,
     },
     eventName: composed.eventName,
+    language: composed.language,
     theme: themeView(composed.theme),
     bundle: composed.bundle,
     ticker: composed.ticker,
@@ -139,6 +141,8 @@ export interface DeviceSide {
   fallback?: { theme: Record<string, unknown>; eventName: string; bundle: string | null };
   /** What its heartbeat said it played (`sounded_claims`). */
   sounded?: string[];
+  /** Only for a device without a zone: the event's language (#1606). */
+  language?: string;
 }
 
 /** The `ScreenState` of one device: the zone's part, and its own `device` and `sound`. */
@@ -158,6 +162,7 @@ export function assemble(
       name: eventName,
       time_zone: side.ctx.time_zone,
       status: side.ctx.status,
+      language: record?.language ?? side.language ?? "en",
     },
     device: { id: side.device.id, name: side.device.name, mirror: side.mirror },
     zone: record?.zone ?? null,
@@ -241,6 +246,7 @@ export async function placeDevice(
     mirror: where.mirror,
     bundleVersion: deps.bundles.current,
     sounded,
+    ...(record === null ? { language: await eventLanguage(deps.adminSettings) } : {}),
   };
   // A mirror of a device shows what the device shows, its preview too; a zone's mirror the live zone.
   const owner = where.mirror ? where.mirrorOf : device.id;

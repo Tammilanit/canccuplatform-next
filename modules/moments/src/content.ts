@@ -5,6 +5,8 @@
 import qrcode from "qrcode-generator";
 import { KitError } from "@lanstage/kit";
 import type { SqlClient } from "@lanstage/kit";
+import type { Language } from "@lanstage/kit/i18n";
+import { words } from "./i18n/catalog.js";
 import { CREW_CUES } from "./cues/catalog.js";
 import type { MomentRequest } from "./engine.js";
 import { renderBinding } from "./sources.js";
@@ -81,6 +83,7 @@ export async function spotlightRequest(
   actor: Actor,
   host: string,
   now: Date,
+  lang: Language = "en",
 ): Promise<MomentRequest> {
   const show = body.show;
   const qr = qrOf(body.qr);
@@ -90,12 +93,12 @@ export async function spotlightRequest(
   if (show === "standings") {
     binding = { source: "leaderboard" };
     template = "leaderboard";
-    content = (await renderBinding(c, binding)) ?? {};
+    content = (await renderBinding(c, binding, lang)) ?? {};
   } else if (show === "bracket") {
     const session = text(body.session_id, "session_id", 64, true) as string;
     binding = { source: "session", ref: session };
     template = "bracket";
-    content = (await renderBinding(c, binding)) ?? {};
+    content = (await renderBinding(c, binding, lang)) ?? {};
   } else if (show === "photo") {
     if (!path(body.photo_url)) throw invalid("`photo_url` is a path on the event's hostname.");
     const caption = text(body.caption, "caption", 140) ?? "";
@@ -133,17 +136,24 @@ export async function spotlightRequest(
   };
 }
 
-export const EMERGENCY_TITLE = "Please leave the hall";
-export const EMERGENCY_BODY = "Follow the exit signs.";
-
-/** The emergency (mockup 07): full screen at rank 100, the safety look, no end of its own. */
-export function emergencyRequest(body: Data, actor: Actor, why: string, now: Date): MomentRequest {
+/**
+ * The emergency (mockup 07): full screen at rank 100, the safety look, no end of its own. The
+ * crew's words as written; without them, the platform's in the event's language (#1606).
+ */
+export function emergencyRequest(
+  body: Data,
+  actor: Actor,
+  why: string,
+  now: Date,
+  lang: Language = "en",
+): MomentRequest {
+  const say = words(lang);
   return {
     class: "emergency",
     template: "announcement",
     content: {
-      title: text(body.title, "title", 80) ?? EMERGENCY_TITLE,
-      body: text(body.body, "body", 280) ?? EMERGENCY_BODY,
+      title: text(body.title, "title", 80) ?? say("emergency.title"),
+      body: text(body.body, "body", 280) ?? say("emergency.body"),
       level: "emergency",
       starts_at: now.toISOString(),
     },
@@ -163,13 +173,15 @@ export function allClearRequest(
   zones: string[],
   now: Date,
   seconds: number,
+  lang: Language = "en",
 ): MomentRequest {
+  const say = words(lang);
   return {
     class: "announcement",
     template: "announcement",
     content: {
-      title: "All clear",
-      body: "You may go back in. Thank you for your patience.",
+      title: say("emergency.all_clear.title"),
+      body: say("emergency.all_clear.body"),
       level: "info",
       starts_at: now.toISOString(),
     },

@@ -17,6 +17,10 @@ import { tourneyFields } from "./tourney.js";
 import { sessionFields, struckFor, struckRows } from "./tourney-boxes.js";
 import { hotGameFields, namesOf } from "./hot-game.js";
 import { freshFields, isLate } from "./fresh.js";
+import { day } from "@lanstage/kit/i18n";
+import { timeText, words } from "./words.js";
+import { statsIn, topGamesIn } from "./bot-words.js";
+import type { ScreenKey } from "./words.js";
 
 export type { ZoneFacts } from "./facts.js";
 
@@ -69,10 +73,10 @@ export interface VenueInfo {
 
 // The natural target of each type that has one (contracts/screen.md, Widgets): the hub's page
 // that says the same (#1582). `/notify/` is the organisers' topic list, and the hub QR's mark.
-const NATURAL_QR: Record<string, { path: string; label: string }> = {
-  agenda_now: { path: "/notify/schedule", label: "Schedule" },
-  venue_info: { path: "/", label: "Venue info" },
-  now_playing: { path: "/games/", label: "Now playing" },
+const NATURAL_QR: Record<string, { path: string; label: ScreenKey }> = {
+  agenda_now: { path: "/notify/schedule", label: "qr.schedule" },
+  venue_info: { path: "/", label: "qr.venue_info" },
+  now_playing: { path: "/games/", label: "qr.now_playing" },
 };
 
 export function qrImage(url: string): string {
@@ -86,8 +90,10 @@ export function qrImage(url: string): string {
 function qrFor(type: string, props: Props, facts: ZoneFacts): Qr | null {
   const setting = props.qr ?? "none";
   let target: { path: string; label: string } | undefined;
-  if (setting === "auto") target = NATURAL_QR[type];
-  else if (typeof setting === "string" && setting.startsWith("/") && !setting.startsWith("//")) {
+  if (setting === "auto") {
+    const natural = NATURAL_QR[type];
+    if (natural !== undefined) target = { ...natural, label: words(facts.lang)(natural.label) };
+  } else if (typeof setting === "string" && setting.startsWith("/") && !setting.startsWith("//")) {
     target = { path: setting, label: typeof props.qr_label === "string" ? props.qr_label : "" };
   }
   if (target === undefined) return null;
@@ -97,26 +103,22 @@ function qrFor(type: string, props: Props, facts: ZoneFacts): Qr | null {
   return { url, label: target.label, image_url: qrImage(url) };
 }
 
-// Building an Intl formatter costs far more than using one, and a build says every box's times in
-// both orientations: one formatter per time zone and part, or a living zone's moment came late (#1496).
-const clocks = new Map<string, Intl.DateTimeFormat>();
+// One date formatter per time zone, as words.ts keeps the times' (#1496).
+const dates = new Map<string, Intl.DateTimeFormat>();
 
-function clockText(at: Date, timeZone: string, part: "time" | "date"): string {
-  const key = `${part} ${timeZone}`;
-  let format = clocks.get(key);
+/** The clock's date: "Fri 11 Dec" in English, the kit's "pe 11.12." in Finnish. */
+function dateText(at: Date, timeZone: string, lang: ZoneFacts["lang"]): string {
+  if (lang === "fi") return day(at, timeZone, lang);
+  let format = dates.get(timeZone);
   if (format === undefined) {
-    const options: Intl.DateTimeFormatOptions =
-      part === "time"
-        ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }
-        : { weekday: "short", day: "numeric", month: "short", timeZone };
-    format = new Intl.DateTimeFormat("en-GB", options);
-    clocks.set(key, format);
+    format = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone }); // prettier-ignore
+    dates.set(timeZone, format);
   }
   return format.format(at);
 }
 
 export const textOf = (iso: string | null, facts: ZoneFacts): string | null =>
-  iso === null ? null : clockText(new Date(iso), facts.timeZone, "time");
+  iso === null ? null : timeText(new Date(iso), facts.timeZone, facts.lang);
 
 /** The agenda's screen read already leaves non-public items out; the filter keeps a screen public if one slips in. */
 const publicOnly = (items: AgendaItem[]): AgendaItem[] =>
@@ -193,7 +195,7 @@ function checkinFields(code: CheckinCode, facts: ZoneFacts): Record<string, unkn
   const url = code.url.startsWith("/") ? facts.origin + code.url : code.url;
   return {
     url,
-    label: "Check in",
+    label: words(facts.lang)("qr.check_in"),
     image_url: qrImage(url),
     purpose: code.purpose,
     rotates_at: code.rotates_at,
@@ -210,6 +212,7 @@ const lineOf = (facts: ZoneFacts, unitsWide: number): Record<string, unknown> | 
     unitsWide,
     orders: facts.food?.orders ?? [],
     time: (iso) => textOf(iso, facts),
+    say: words(facts.lang),
   });
 
 /** A type's fields, or null when it has nothing to show; `unitsWide` is its box's width. */
@@ -224,8 +227,8 @@ function fields(
     case "clock":
       return {
         iso: facts.now.toISOString(),
-        time: clockText(facts.now, facts.timeZone, "time"),
-        date: clockText(facts.now, facts.timeZone, "date"),
+        time: timeText(facts.now, facts.timeZone, facts.lang),
+        date: dateText(facts.now, facts.timeZone, facts.lang),
         // The header's schedule chips (#1088): every one due, nearest first.
         chips: headerChips({
           orders: facts.food?.orders ?? [],
@@ -233,27 +236,38 @@ function fields(
           nowMs: facts.now.getTime(),
           zoneKey: facts.zoneKey ?? "",
           time: (iso) => textOf(iso, facts),
+          say: words(facts.lang),
           ...(facts.times === undefined ? {} : { leadMs: facts.times.chip_lead_minutes * 60_000 }),
         }),
       };
     case "agenda_timeline":
       return lineOf(facts, unitsWide);
     case "agenda_now": {
-      const items = [...struckRows(facts), ...agendaRows(facts)];
-      const later = rows(facts.agenda?.later ?? [], "next", facts);
+      const say = words(facts.lang);
+      // The label above a row's name: its state in the event's language, as the template draws it.
+      const said = <R extends Record<string, unknown>>(r: R) => ({ ...r, state_text: say(`agenda.state.${String(r.state)}` as ScreenKey) }); // prettier-ignore
+      const items = [...struckRows(facts), ...agendaRows(facts)].map(said);
+      const later = rows(facts.agenda?.later ?? [], "next", facts).map(said);
       if (items.length === 0) return null;
       // The run of show (#1088, frames 10a and 10b): with a line to draw, the coming hours are its
       // second page, and the box says what it is above both. The player turns the pages.
       const line = lineOf(facts, unitsWide);
       if (line !== null) {
-        const hours = { ...line, page: "Hours", pages: [{ state: "off" }, { state: "on" }] };
+        const hours = {
+          ...line,
+          page: say("agenda.page.hours"),
+          pages: [{ state: "off" }, { state: "on" }],
+        };
         const pages = [{ state: "on" }, { state: "off" }];
-        return { title: "Run of show", heading: "Run of show", items, later, page: "Next", pages, hours }; // prettier-ignore
+        const title = say("agenda.run_of_show");
+        return { title, heading: title, items, later, page: say("agenda.page.next"), pages, hours }; // prettier-ignore
       }
       // The box's own title while nothing runs now (#918): "Coming next", and its rows drop their
       // NEXT label (dashboard.css). A now row labels the rows itself, so there is none then.
-      const heading = items.some((i) => i.state === "now") ? {} : { heading: "Coming next" };
-      return { title: "Now and next", ...heading, items, later };
+      const heading = items.some((i) => i.state === "now")
+        ? {}
+        : { heading: say("agenda.coming_next") };
+      return { title: say("agenda.now_and_next"), ...heading, items, later };
     }
     case "countdown": {
       if (props.highlight !== true)
@@ -282,7 +296,7 @@ function fields(
       if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return null;
       if (path === HUB_QR_PATH) {
         const hub = hubTarget(facts.origin, facts.zoneKey);
-        return { ...hub, image_url: qrImage(hub.url) };
+        return { ...hub, label: words(facts.lang)("qr.hub"), image_url: qrImage(hub.url) };
       }
       const url = facts.origin + path;
       return {
@@ -306,19 +320,19 @@ function fields(
       const counted = ["online", "in_voice", "checked_in"].some(
         (k) => typeof s?.[k] === "number" && s[k] > 0,
       );
-      return counted ? s : null;
+      return counted ? statsIn(s, facts.lang) : null;
     }
     case "voice_rooms":
       return facts.voice ?? null;
     case "now_playing":
       return facts.playing ?? null;
     case "top_games":
-      return facts.topGames ?? null;
+      return topGamesIn(facts.topGames ?? null, facts.lang);
     case "hot_game": {
       const holdMs = facts.holds?.hotMs ?? 60_000;
       const time = (iso: string) => textOf(iso, facts);
       const nowMs = facts.now.getTime();
-      const hot = hotGameFields(facts.surges ?? [], { origin: facts.origin, holdMs, time, qr: qrImage, nowMs }); // prettier-ignore
+      const hot = hotGameFields(facts.surges ?? [], { origin: facts.origin, holdMs, time, qr: qrImage, nowMs, say: words(facts.lang) }); // prettier-ignore
       // Playing now's row outlives a late presence count (content.ts): its names are as old.
       const named = facts.botLate?.presence === undefined ? facts.playing : null;
       return hot === null ? hot : { ...hot, ...namesOf(hot, named) };

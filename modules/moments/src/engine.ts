@@ -7,6 +7,7 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { Outbox, SqlClient } from "@lanstage/kit";
+import type { Language } from "@lanstage/kit/i18n";
 import type { Class } from "./arbiter.js";
 import { passZone, withdraw, withdrawAll } from "./air.js";
 import { saveSlot, slotsOf } from "./air-store.js";
@@ -105,6 +106,11 @@ export class Engine {
   constructor(
     readonly outbox: Outbox,
     private readonly cues?: Cues,
+    /**
+     * The current event's language (admin's `language`, #1606), in which Moments' own words reach
+     * the screens: every path that builds a moment has the engine. English without it.
+     */
+    readonly language: () => Promise<Language> = () => Promise.resolve("en"),
   ) {}
 
   /** A cue with no moment of its own (a new photo): its sound only. */

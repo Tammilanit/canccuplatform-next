@@ -50,6 +50,10 @@ export function fitAnnouncements(root: ParentNode): void {
     if (box.dataset.fit === key) continue;
     // An announcement in the ticker role runs one line along the edge, wider than its box.
     const across = !box.classList.contains("lanstage-widget--announcement");
+    // Any other card steps down while a word runs out across its title or body: one Finnish
+    // compound in a wide display face (#1606, E14). Not the Hero layout's one-row card, cut with
+    // "…" (STRIP).
+    const words = !across && box.closest('[data-role="ticker"]') === null && !box.matches(STRIP);
     const inBox = box.matches(IN_BOX) && !box.matches(STRIP);
     const milestone = box.matches(MILESTONE);
     const progress = isProgress(box);
@@ -58,6 +62,7 @@ export function fitAnnouncements(root: ParentNode): void {
         ? milestoneOver(box)
         : box.scrollHeight > box.clientHeight ||
           (across && box.scrollWidth > box.clientWidth) ||
+          (words && wordOut(box)) ||
           ((inBox || progress) && pastFoot(box)) ||
           // Right now's numbers (#1030: the large hero's display step) run past the box's foot inside
           // a list that keeps its height, which neither the box's scroll size nor its children show.
@@ -110,6 +115,15 @@ function fitText(box: HTMLElement): string {
   const trends = [...box.querySelectorAll(".lanstage-widget__trend")].map((t) => t.className);
   return trends.length === 0 ? text : `${text}:${trends.join(",")}`;
 }
+
+/**
+ * Whether a word runs past the side of an announcement's title or body: the card's column starts
+ * its parts (announce.css), so a part as wide as its longest word runs past its column instead.
+ */
+const wordOut = (box: HTMLElement): boolean =>
+  [...box.querySelectorAll<HTMLElement>(".lanstage-widget__title, .lanstage-widget__body")].some(
+    (part) => part.scrollWidth > (part.parentElement ?? part).clientWidth + 1,
+  );
 
 /** An announcement in a box of its own: the ticker runs its line beside it (compose/claims.ts). */
 const IN_BOX =

@@ -204,6 +204,10 @@
     font-size: calc(6 * var(--lanstage-u));
     color: var(--lanstage-tw-pink);
   }
+  /* A Finnish screen sets the sides with an en dash, as the hub's Finnish cards (#1606). */
+  .lanstage-widget__tw-versus:lang(fi)::before {
+    content: "–";
+  }
   .lanstage-widget__tw-versus > :first-child {
     grid-area: 1 / 1;
   }

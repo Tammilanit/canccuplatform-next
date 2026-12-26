@@ -7,7 +7,7 @@
  * them out.
  */
 import type { TreeNode } from "./tree.js";
-import { el, f, not, sec, t } from "./tree-build.js";
+import { el, f, not, sec, t, w } from "./tree-build.js";
 
 const hidden = { "aria-hidden": [t("true")] };
 /** A class with one value, or two (a template cannot branch on a value, the look can). */
@@ -39,7 +39,7 @@ const WINNER: TreeNode = el("div", "tr-winner", [
   sec(
     "team",
     el("h1", "tr-name", [f("name")]),
-    el("p", "tr-wins", [t("wins")]),
+    el("p", "tr-wins", [w("reveal.wins")]),
     el("div", "tr-versus", [
       el("p", "tr-faces", [sec("members", face())]),
       sec("score", SCORE),
@@ -85,7 +85,7 @@ const TOOK_PART: TreeNode = sec(
 );
 
 const PLACES: TreeNode = el("div", "tr-places", [
-  el("p", "tr-kicker", [f("title"), t(" · the places")]),
+  el("p", "tr-kicker", [f("title"), t(" · "), w("reveal.places")]),
   PODIUM,
   TOOK_PART,
 ]);
@@ -110,7 +110,7 @@ const ROW: TreeNode = el(
   "li",
   null,
   [
-    sec("cut", el("span", "tr-cut", [t("The cut · top "), f("size")])),
+    sec("cut", el("span", "tr-cut", [w("reveal.cut"), t(" "), f("size")])),
     el("span", "tr-rank", [f("rank")]),
     el("span", "tr-move-col", [sec("move", el("span", null, [f("by")], cls("move", "dir")))]),
     face(),
@@ -135,7 +135,7 @@ const BOARD: TreeNode = el("div", "tr-board", [
     el("p", "tr-callout", [
       sec("lead", el("span", "tr-callout-lead", [f("lead"), t(" · ")])),
       sec("text", f("text")),
-      not("text", t("New awards: ")),
+      not("text", w("reveal.new_awards"), t(" ")),
       sec("awards", el("span", "tr-callout-award", [icon("tr-icon"), f("text")])),
     ]),
   ),
@@ -144,7 +144,7 @@ const BOARD: TreeNode = el("div", "tr-board", [
 /** 09a: the session's recap in the zone, the clip's card drawn into by the player. */
 const RECAP: TreeNode = el("div", "tr-recap", [
   el("div", "tr-recap-main", [
-    el("div", "tr-recap-head", [el("p", "tw-chip", [t("Recap")]), el("p", "tr-recap-over", [f("over_text")])]), // prettier-ignore
+    el("div", "tr-recap-head", [el("p", "tw-chip", [w("reveal.recap")]), el("p", "tr-recap-over", [f("over_text")])]), // prettier-ignore
     el("h1", "tr-recap-heading", [f("heading")]),
     PODIUM,
     TOOK_PART,
@@ -159,7 +159,7 @@ const RECAP: TreeNode = el("div", "tr-recap", [
 /** r3-09b and 09c: the cup's standings in the zone, with the legend of the marks. */
 const STANDINGS: TreeNode = el("div", "tr-standings", [
   el("div", "tr-standings-head", [
-    el("p", "tw-chip", [t("Standings")]),
+    el("p", "tw-chip", [w("reveal.standings")]),
     el("h1", "tr-standings-cup", [f("cup")]),
     sec("final_text", el("p", "tr-standings-final", [f("final_text")])),
   ]),

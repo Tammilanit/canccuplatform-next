@@ -116,6 +116,8 @@ export async function leaderboardOf(
   if (shown === undefined || standings === undefined || standings.length === 0) return null;
   return {
     title: `${shown.t.name} standings`,
+    // The cup's name apart, so a screen heads the box in its language (#1606).
+    cup: shown.t.name,
     tournament_id: shown.s.tournament_id,
     rows: standings.slice(0, 10).map((r) => ({
       rank: r.rank,

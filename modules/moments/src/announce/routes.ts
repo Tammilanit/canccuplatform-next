@@ -2,6 +2,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { KitError } from "@lanstage/kit";
 import type { SqlClient } from "@lanstage/kit";
+import type { Language } from "@lanstage/kit/i18n";
 import { requireRight } from "@lanstage/kit/fastify";
 import { invalid, zonesOf } from "../content.js";
 import { ANNOUNCE, crewAction, failure, tenantOf } from "../http.js";
@@ -80,7 +81,7 @@ function whenOf(v: unknown, itemId: string | null, now: Date): When {
 async function draftOf(
   c: SqlClient,
   b: Body,
-  event: { name: string; time_zone: string },
+  event: { name: string; time_zone: string; lang: Language },
   now: Date,
   rights: ReadonlySet<string>,
 ): Promise<{ draft: Draft; item: RunItem | null }> {
@@ -117,7 +118,7 @@ async function draftOf(
         ? b.template_key
         : null,
   };
-  const item = await checkTexts(c, draft, now, rights);
+  const item = await checkTexts(c, draft, now, rights, event.lang);
   return { draft, item };
 }
 
@@ -127,6 +128,7 @@ async function checkTexts(
   d: Pick<Draft, "title_text" | "body_text" | "variables" | "item_id" | "event_name" | "time_zone">,
   now: Date,
   rights: ReadonlySet<string>,
+  lang: Language,
 ): Promise<RunItem | null> {
   for (const text of [d.title_text, d.body_text]) {
     const why = checkText(text, d.variables, d.item_id !== null);
@@ -145,7 +147,7 @@ async function checkTexts(
         "This item is not public: its `{item.…}` fields cannot go into an announcement.",
       );
   }
-  const raw = filled(d, item, now, false);
+  const raw = filled(d, item, now, false, lang);
   if (raw.title.length > TITLE_MAX)
     throw invalid(
       `The title is ${String(raw.title.length)} characters once filled; at most ${String(TITLE_MAX)}.`,
@@ -194,8 +196,9 @@ export async function previewOf(
   d: Draft,
   item: RunItem | null,
   now: Date,
+  lang: Language = "en",
 ): Promise<Body> {
-  const text = filled(d, item, now);
+  const text = filled(d, item, now, true, lang);
   return {
     title: text.title,
     body: text.body,
@@ -225,7 +228,7 @@ async function eventOf(deps: AppDeps, request: FastifyRequest) {
   const e = await deps.tenants
     .event(request.headers.host, request.headers.cookie)
     .catch(() => null);
-  return { name: e?.name ?? "", time_zone: ctx.time_zone };
+  return { name: e?.name ?? "", time_zone: ctx.time_zone, lang: await deps.engine.language() };
 }
 
 export function announceRoutes(app: FastifyInstance, deps: AppDeps): void {
@@ -243,7 +246,7 @@ export function announceRoutes(app: FastifyInstance, deps: AppDeps): void {
     const now = deps.now();
     return deps.db.tenant(async (c) => {
       const { draft, item } = await draftOf(c, bodyOf(request.body), event, now, rightsOf(request));
-      return previewOf(c, draft, item, now);
+      return previewOf(c, draft, item, now, event.lang);
     });
   });
 
@@ -284,7 +287,13 @@ export function announceRoutes(app: FastifyInstance, deps: AppDeps): void {
           body_text: b.body === undefined ? a.body_text : str(b.body, "body", 400, false),
           variables: b.variables === undefined ? a.variables : variablesOf(b.variables),
         };
-        await checkTexts(c, { ...a, ...edit }, now, rightsOf(request));
+        await checkTexts(
+          c,
+          { ...a, ...edit },
+          now,
+          rightsOf(request),
+          await deps.engine.language(),
+        );
         const before = { title: a.title ?? a.title_text, body: a.body ?? a.body_text };
         await editAnnouncement(c, deps.engine, a, edit, actor, now);
         await deps.audit({

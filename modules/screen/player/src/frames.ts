@@ -6,6 +6,10 @@
  * mark appears on these pages and nowhere else on a screen (brief, L6): where the event is unknown.
  */
 import qrcode from "qrcode-generator";
+import { day } from "@lanstage/kit/i18n";
+import { language, say } from "./words.js";
+
+const localZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** The product's name (docs/decisions/0035-the-product-is-lanstage.md). */
 export const PLATFORM_MARK = "LANstage";
@@ -153,16 +157,21 @@ export function clockText(ms: number, timeZone?: string): string {
     minute: "2-digit",
     hourCycle: "h23",
   };
+  let text: string;
   try {
-    return new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(ms);
+    text = new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(ms);
   } catch {
-    return new Intl.DateTimeFormat("en-GB", options).format(ms);
+    text = new Intl.DateTimeFormat("en-GB", options).format(ms);
   }
+  // docs/i18n/glossary.md: Finnish writes a time with a dot, `20.30`.
+  return language() === "fi" ? text.replace(":", ".") : text;
 }
 
-/** `Sat 14 Mar`, as the Pulse's clock widget writes it. */
+/** `Sat 14 Mar` (Finnish `la 14.3.`), as the Pulse's clock widget writes it. */
 export function dateText(ms: number, timeZone?: string): string {
   const options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" };
+  // The kit's day falls back to UTC for a zone it does not know.
+  if (language() === "fi") return day(new Date(ms), timeZone ?? localZone(), "fi");
   try {
     return new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(ms);
   } catch {
@@ -181,7 +190,11 @@ export function minutesLeft(ms: number): string {
  * under it, and no theme can hide it.
  */
 export function offlineMark(sinceText: string): HTMLElement {
-  const mark = el("div", "lanstage-offline-marker", `offline since ${sinceText}`);
+  const mark = el(
+    "div",
+    "lanstage-offline-marker",
+    say("frame.offline_since", { time: sinceText }),
+  );
   mark.setAttribute("role", "status");
   return mark;
 }
@@ -190,9 +203,13 @@ export function offlineMark(sinceText: string): HTMLElement {
 export function identifyCard(device: string, zone: string | null, bundle: string): HTMLElement {
   const card = el("div", "lanstage-identify");
   card.append(
-    el("p", "lanstage-identify__kicker", "Identify"),
+    el("p", "lanstage-identify__kicker", say("frame.identify")),
     el("p", "lanstage-identify__name", device),
-    el("p", "lanstage-identify__zone", `${zone ?? "No zone"} · version ${bundle}`),
+    el(
+      "p",
+      "lanstage-identify__zone",
+      `${zone ?? say("frame.no_zone")} · ${say("frame.version", { version: bundle })}`,
+    ),
     el("p", "lanstage-identify__left", ""),
   );
   return card;

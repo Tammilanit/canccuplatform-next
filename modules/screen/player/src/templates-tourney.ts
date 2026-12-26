@@ -6,7 +6,7 @@
  * out at 1920 × 1080, tourney-motion.ts deals the finalists and counts the numbers up.
  */
 import type { TreeNode } from "./tree.js";
-import { el, f, img, not, sec, t } from "./tree-build.js";
+import { el, f, img, not, sec, t, w } from "./tree-build.js";
 import { DRAIN, FX, WINDOW_PHASES } from "./templates-window.js";
 import { REVEAL } from "./templates-reveal.js";
 
@@ -28,8 +28,11 @@ const CARD: TreeNode[] = [
   ]),
   el("p", "tourney-name", [f("name")]),
   el("ul", "tourney-badges", [sec("badges", el("li", null, [f("text")]))]),
-  el("p", "tourney-points", [count("points"), t(" season points")]),
-  sec("best", el("p", "tourney-best", [t("Best: "), f("place"), t(" · "), f("session")])),
+  el("p", "tourney-points", [count("points"), t(" "), w("tourney.season_points")]),
+  sec(
+    "best",
+    el("p", "tourney-best", [w("tourney.best"), t(" "), f("place"), t(" · "), f("session")]),
+  ),
 ];
 
 const AFTER: TreeNode[] = [
@@ -68,14 +71,27 @@ const AFTER: TreeNode[] = [
           "cards",
           el("li", "tourney-deal", [
             el("div", "tourney-deal-lines", [
-              el("p", "tourney-deal-kicker", [t("Finalist")]),
-              el("p", "tourney-deal-place", [f("index"), t(" of "), f("of")]),
-              el("p", "tourney-deal-points", [t("Season points "), count("points")]),
+              el("p", "tourney-deal-kicker", [w("tourney.finalist")]),
+              el("p", "tourney-deal-place", [f("index"), t(" "), w("tourney.of"), t(" "), f("of")]),
+              el("p", "tourney-deal-points", [
+                w("tourney.season_points_label"),
+                t(" "),
+                count("points"),
+              ]),
               sec(
                 "best",
-                el("p", "tourney-line", [t("Best: "), f("place"), t(" · "), f("session")]),
+                el("p", "tourney-line", [
+                  w("tourney.best"),
+                  t(" "),
+                  f("place"),
+                  t(" · "),
+                  f("session"),
+                ]),
               ),
-              sec("next", el("p", "tourney-deal-next", [t("Next: "), f("next")])),
+              sec(
+                "next",
+                el("p", "tourney-deal-next", [w("tourney.next_line"), t(" "), f("next")]),
+              ),
             ]),
             el("div", "tourney-card", CARD),
           ]),
@@ -96,8 +112,8 @@ const AFTER: TreeNode[] = [
       el("span", "tourney-medal", [], { "aria-hidden": [t("true")] }),
     ]),
     el("div", "tourney-champ", [
-      el("p", "tourney-champ-head", [el("span", "tourney-champ-chip", [t("Champion")]), el("span", "tourney-champ-cup", [f("cup_text")])]), // prettier-ignore
-      el("h1", "tourney-champ-title", [t("Champion")]),
+      el("p", "tourney-champ-head", [el("span", "tourney-champ-chip", [w("tourney.champion_title")]), el("span", "tourney-champ-cup", [f("cup_text")])]), // prettier-ignore
+      el("h1", "tourney-champ-title", [w("tourney.champion_title")]),
       // The hero type, a step down for a long nick (`name_size`, compose) so it keeps its line.
       sec("card", el("p", null, [f("name")], cls("tourney-champ-name", "name_size"))),
       el("p", "tourney-champ-won", [f("won_text")]),
@@ -128,7 +144,7 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
             el("p", "tw-chip", [f("kicker")]),
             el("p", "tourney-over", [f("over_text")]),
             // "First match 23:20" (r2-04), "Starts 23:24 · in 03:00" (05): top right.
-            sec("head_when", el("p", "tw-head-when", [f("label"), t(" "), el("strong", "tw-time", [f("text")]), sec("at", el("span", "tw-in", [t(" · in "), el("time", "tw-time", [], { datetime: [f("at")] })]))])), // prettier-ignore
+            sec("head_when", el("p", "tw-head-when", [f("label"), t(" "), el("strong", "tw-time", [f("text")]), sec("at", el("span", "tw-in", [t(" · "), w("window.in"), t(" "), el("time", "tw-time", [], { datetime: [f("at")] })]))])), // prettier-ignore
           ]),
           el("h1", "tw-heading", [f("heading")]),
         ),
@@ -145,7 +161,7 @@ export const TOURNEY_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   // and "Final at 22:30" under it; a small box drops the kicker and those lines before the bar
   // (progress-fit.ts).
   tournament_progress: [
-    el("p", "kicker", [t("Tournament")]),
+    el("p", "kicker", [w("tourney.title")]),
     el("p", "title", [f("title")]),
     el("p", "big", [f("text")]),
     sec("stepped", el("div", "heat-steps", [sec("steps", el("span", null, [], cls("heat-step", "state")))])), // prettier-ignore

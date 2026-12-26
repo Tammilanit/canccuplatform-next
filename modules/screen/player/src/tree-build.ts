@@ -1,10 +1,13 @@
 /** Builders for the parsed tree (tree.ts) the player's default templates (templates.ts) are written in. */
 import type { TreeNode } from "./tree.js";
+import type { ScreenKey } from "./words.js";
 
 type Attrs = Record<string, TreeNode[]>;
 
 export const t = (text: string): TreeNode => ({ text });
 export const f = (field: string): TreeNode => ({ field });
+/** A catalog text in the screen's language (`{{say.<key>}}`, tree.ts renderTree; #1606). */
+export const w = (key: ScreenKey): TreeNode => f(`say.${key}`);
 export const sec = (section: string, ...children: TreeNode[]): TreeNode => ({
   section,
   inverted: false,

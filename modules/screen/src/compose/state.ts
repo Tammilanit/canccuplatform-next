@@ -55,6 +55,8 @@ import { chipsChangeAt } from "./chips.js";
 import { agendaAt, lookFor } from "../preview/look.js";
 import { switched, switchedView } from "../switches.js";
 import type { DraftUse, PreviewLook } from "../preview/look.js";
+import { eventLanguage } from "../language.js";
+import type { Language } from "@lanstage/kit/i18n";
 
 export { placement, showsName } from "./zone-reads.js";
 
@@ -63,6 +65,8 @@ export interface ComposeDeps {
   kv: Kv;
   sources: Sources;
   settings: Settings;
+  /** Admin's own settings, for the event's language (#1606); English without them. */
+  adminSettings?: Settings;
   /**
    * The kept bundles: a pinned one no longer kept is not what screens load. `current` is the
    * platform's, read at every use: a dev deploy moves it while the container runs (#1026).
@@ -131,6 +135,8 @@ export interface ZoneComposed {
   /** The pinned bundle version while it is kept, or null for the platform's. */
   bundle: string | null;
   eventName: string;
+  /** The event's language (#1606), the state's `tenant.language`. */
+  language: Language;
   /** Landscape and portrait screens of a zone differ in the layout, its regions and so its claims. */
   views: Record<Orientation, ZoneView>;
   ticker: ZoneFacts["ticker"] & TickerLook;
@@ -196,7 +202,7 @@ export async function composeZone(
   });
   if (stored === null) return null;
   const read = switched(stored, ctx);
-  const [live, event, agenda, venue, bundle, tourney] = await Promise.all([
+  const [live, event, agenda, venue, bundle, tourney, lang] = await Promise.all([
     themeFor(deps.sources, ctx.tenant_id, read.pin),
     deps.sources.event(host),
     preview.at == null
@@ -205,6 +211,7 @@ export async function composeZone(
     deps.sources.venueInfo(ctx.tenant_id),
     heldBundle(deps.bundles, read.pin.bundle_version),
     readTourney(deps.sources, ctx, deps.kv, real.getTime()),
+    eventLanguage(deps.adminSettings),
   ]);
   const { theme, draft } = await lookFor(deps.sources, ctx.tenant_id, live, preview.themeKey);
   const eventName = event?.name ?? ctx.primary_hostname ?? "";
@@ -227,6 +234,7 @@ export async function composeZone(
     timeZone: ctx.time_zone,
     origin: origin(ctx, host),
     eventName,
+    lang,
     logoUrl: theme?.logo_url ?? null,
     agenda,
     venue,
@@ -381,6 +389,7 @@ export async function composeZone(
     bundle,
     theme: theme ?? NO_THEME,
     eventName,
+    language: lang,
     views,
     ticker: { ...read.ticker, ...look },
     display,

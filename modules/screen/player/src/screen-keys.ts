@@ -35,3 +35,6 @@ export function keptBy(full: { keep_ticker?: true; keep_header?: true }): string
     .filter((x) => x !== "")
     .join(" ");
 }
+
+/** The layer of the regions a takeover keeps drawn above it (contracts/screen.md). */
+export const KEPT_LAYER = 12;

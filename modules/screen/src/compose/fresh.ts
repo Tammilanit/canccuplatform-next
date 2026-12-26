@@ -12,6 +12,8 @@ import { tenantKey, withTenant } from "@lanstage/kit";
 import type { Kv } from "../kv.js";
 import { graphSettings } from "./activity.js";
 import type { Props } from "./layouts.js";
+import type { Language } from "@lanstage/kit/i18n";
+import { timeText, words } from "./words.js";
 
 /** The bot counts each minute: one missed, and the boxes dim. */
 export const BOT_LATE_MS = 2 * 60_000;
@@ -109,9 +111,6 @@ const lateOf = (type: string, facts: { botLate?: BotLates }, props: Props): BotL
 export const isLate = (type: string, facts: { botLate?: BotLates }, props: Props = {}): boolean =>
   lateOf(type, facts, props)?.state === "late";
 
-const hhmm = (at: Date, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(at); // prettier-ignore
-
 /**
  * The arrows, places moved, tags (`new`, `rising`) and marks (BUSY and the rush, live-marks.ts;
  * Playing now's hot game, its flame and its rise, hot-game.ts), which say what changes now: a
@@ -145,7 +144,7 @@ function notifyOf(type: string, found: Record<string, unknown>): Record<string, 
 export function freshFields(
   type: string,
   found: Record<string, unknown> | null,
-  facts: { timeZone: string; botLate?: BotLates },
+  facts: { timeZone: string; botLate?: BotLates; lang?: Language },
   props: Props = {},
 ): Record<string, unknown> | null {
   const late = lateOf(type, facts, props);
@@ -157,7 +156,7 @@ export function freshFields(
     ...(withoutArrows(found) as Record<string, unknown>),
     ...own,
     as_of: asOf.toISOString(),
-    as_of_text: `as of ${hhmm(asOf, facts.timeZone)}`,
+    as_of_text: words(facts.lang)("stats.as_of", { time: timeText(asOf, facts.timeZone, facts.lang) }), // prettier-ignore
   };
 }
 

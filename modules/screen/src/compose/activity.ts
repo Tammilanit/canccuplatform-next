@@ -8,8 +8,12 @@
  */
 import type { BotHour } from "./bot-hours.js";
 import { graphOf } from "./graph.js";
+import { localGraph } from "./words.js";
 import type { Bar, Hour } from "./graph.js";
 import type { Props } from "./layouts.js";
+import type { Language } from "@lanstage/kit/i18n";
+import { localTime, weekday, words } from "./words.js";
+import type { Say, ScreenKey } from "./words.js";
 
 export type Metric = "online" | "in_voice" | "messages" | "games";
 export type GraphType = "bars" | "area" | "hour_by_day";
@@ -37,11 +41,11 @@ const INITIALS_APART = 3;
 const LEGEND_GAMES = 4;
 const HOUR_MS = 3600_000;
 
-const NAMES: Record<Metric, string> = {
-  online: "Online",
-  in_voice: "In voice",
-  messages: "Chat",
-  games: "Games",
+const NAMES: Record<Metric, ScreenKey> = {
+  online: "activity.metric.online",
+  in_voice: "activity.metric.in_voice",
+  messages: "activity.metric.messages",
+  games: "activity.metric.games",
 };
 
 /** A box's props as the graph's settings; anything not one of them is its default. */
@@ -63,20 +67,20 @@ export const drawnLive = (s: GraphSettings): boolean =>
  * "Online · 24 h · by top game". The player keys a graph by its label and its type (bars or area),
  * so the window and the colouring are part of the graph's identity (#1257).
  */
-export function labelOf(s: GraphSettings): string {
-  const over = s.window === "event" ? "whole event" : `${String(s.window)} h`;
-  const parts = [NAMES[s.metric]];
-  if (s.type === "hour_by_day") parts.push("hour by day");
+export function labelOf(s: GraphSettings, say: Say = words()): string {
+  const over = s.window === "event" ? say("activity.window.event") : say("activity.window.hours", { n: s.window }); // prettier-ignore
+  const parts = [say(NAMES[s.metric])];
+  if (s.type === "hour_by_day") parts.push(say("activity.hour_by_day"));
   if (s.type !== "hour_by_day" || s.window !== "event") parts.push(over);
-  if (s.byGame) parts.push("by top game");
+  if (s.byGame) parts.push(say("activity.by_game"));
   return parts.join(" · ");
 }
 
 /** What the box shows in Studio's preview while it waits: its label and "Collecting…". */
-export const collectingView = (s: GraphSettings): Record<string, unknown> => ({
+export const collectingView = (s: GraphSettings, say?: Say): Record<string, unknown> => ({
   metric: s.metric,
   type: s.type,
-  label: labelOf(s),
+  label: labelOf(s, say),
   collecting: true,
   scale: [],
   points: [],
@@ -106,15 +110,19 @@ function pointsOf(hours: readonly BotHour[], s: GraphSettings, nowMs: number, wi
   return points.sort((a, b) => a.at - b.at);
 }
 
-/** The event's wall clock: an hour's `HH:MM`, its weekday and its date. */
-function clockOf(timeZone: string) {
+/**
+ * The event's wall clock: an hour's `HH:MM`, its weekday and its date. `time` stays `HH:MM` for
+ * the reckoning; `said` is the time as `lang` writes it.
+ */
+function clockOf(timeZone: string, lang: Language) {
   const parts = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone, ...o }); // prettier-ignore
   const time = parts({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  const weekday = parts({ weekday: "short" });
+  const weekdays = parts({ weekday: "short" });
   const date = parts({ year: "numeric", month: "2-digit", day: "2-digit" });
   return {
     time: (ms: number) => time.format(ms),
-    weekday: (ms: number) => weekday.format(ms),
+    said: (ms: number) => localTime(time.format(ms), lang),
+    weekday: (ms: number) => (lang === "en" ? weekdays.format(ms) : weekday(ms, timeZone, lang)),
     date: (ms: number) => date.format(ms),
     hour: (ms: number) => Number.parseInt(time.format(ms), 10),
   };
@@ -130,10 +138,11 @@ function peakOf(points: readonly Point[]): Point | undefined {
 }
 
 /** "peak 231 · 01:00", with the weekday over more than a day; "h" for player-hours. */
-function peakText(peak: Point | undefined, s: GraphSettings, days: boolean, c: Clock) {
+function peakText(peak: Point | undefined, s: GraphSettings, days: boolean, c: Clock, say: Say) {
   if (peak === undefined) return {};
-  const when = days ? `${c.weekday(peak.at)} ${c.time(peak.at)}` : c.time(peak.at);
-  return { meta: `peak ${String(peak.value)}${s.metric === "games" ? " h" : ""} · ${when}` };
+  const when = days ? `${c.weekday(peak.at)} ${c.said(peak.at)}` : c.said(peak.at);
+  const key = s.metric === "games" ? "activity.peak_hours" : "activity.peak";
+  return { meta: say(key, { value: String(peak.value), when }) };
 }
 
 const letters = new Intl.Segmenter("en");
@@ -190,7 +199,7 @@ function byGame(points: readonly Point[], bars: readonly Bar[]) {
 }
 
 /** Hour by day: a row a day of the window, 24 cells each, its level against the busiest hour. */
-function hourByDay(points: readonly Point[], nowMs: number, c: Clock) {
+function hourByDay(points: readonly Point[], nowMs: number, c: Clock, say: Say) {
   const peak = peakOf(points);
   const top = peak?.value ?? 0;
   const days: { key: string; day_text: string; cells: { level: number; state: string }[] }[] = [];
@@ -219,7 +228,9 @@ function hourByDay(points: readonly Point[], nowMs: number, c: Clock) {
   }
   return {
     days: days.map(({ day_text, cells }) => ({ day_text, cells })),
-    ...(peak === undefined ? {} : { meta: `busiest ${c.weekday(peak.at)} ${c.time(peak.at)}` }),
+    ...(peak === undefined
+      ? {}
+      : { meta: say("activity.busiest", { when: `${c.weekday(peak.at)} ${c.said(peak.at)}` }) }),
   };
 }
 
@@ -234,20 +245,22 @@ export function botGraphFields(
   timeZone: string,
   nowMs: number,
   unitsWide: number,
+  lang: Language = "en",
 ): Record<string, unknown> | null {
+  const say = words(lang);
   const span = s.window === "event" ? windowHours : s.window;
   const points = pointsOf(hours, s, nowMs, span);
   if (points.length < GRAPH_MIN_HOURS) return null;
-  const c = clockOf(timeZone);
-  const head = { metric: s.metric, type: s.type, label: labelOf(s) };
-  if (s.type === "hour_by_day") return { ...head, ...hourByDay(points, nowMs, c), scale: [], points: [] }; // prettier-ignore
+  const c = clockOf(timeZone, lang);
+  const head = { metric: s.metric, type: s.type, label: labelOf(s, say) };
+  if (s.type === "hour_by_day") return { ...head, ...hourByDay(points, nowMs, c, say), scale: [], points: [] }; // prettier-ignore
   const series: Hour[] = points.map((p) => ({ time_text: c.time(p.at), value: p.value }));
   // Over more than a day, each first hour of a day is named by its weekday instead of its time;
   // while the hours hold no day's change yet (begun today), by their times as a day's (#1257).
   const starts = points.map((p, i) => (i > 0 && c.date(p.at) !== c.date((points[i - 1] as Point).at) ? c.weekday(p.at) : undefined)); // prettier-ignore
   const days = span > 24 && starts.some((d) => d !== undefined) ? starts : undefined;
-  const graph = graphOf(series, unitsWide, days, c.time(nowMs));
-  const meta = peakText(peakOf(points), s, span > 24, c);
+  const graph = localGraph(graphOf(series, unitsWide, days, c.time(nowMs)), lang);
+  const meta = peakText(peakOf(points), s, span > 24, c, say);
   if (s.type === "area") {
     // Each column of the area rises from the point before it to its own (director.css).
     const area = graph.points.map((p, i) => ({ ...p, from: (graph.points[i - 1] ?? p).level }));

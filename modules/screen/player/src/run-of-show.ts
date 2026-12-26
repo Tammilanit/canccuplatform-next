@@ -6,6 +6,8 @@
  */
 import type { Layout, Region } from "./state.js";
 import { pageMs } from "./times.js";
+import { language, say } from "./words.js";
+import type { ScreenKey } from "./words.js";
 
 type Row = Record<string, unknown>;
 
@@ -61,7 +63,9 @@ export function nextOnly(
       : view;
   const next = Object.fromEntries(Object.entries(view).filter(([key]) => !PAGED.has(key)));
   const items = Array.isArray(view.items) ? (view.items as { state?: unknown }[]) : [];
-  return items.some((i) => i.state === "now") ? next : { ...next, heading: "Coming next" };
+  return items.some((i) => i.state === "now")
+    ? next
+    : { ...next, heading: say("agenda.coming_next") };
 }
 
 /**
@@ -74,16 +78,16 @@ function cardMs(view: Record<string, unknown>, nowMs: number): number {
   return starts.filter((ms) => !Number.isNaN(ms)).at(-1) ?? nowMs;
 }
 
-/** The calendar day of `ms` in the zone, and its weekday's name. */
+/** The calendar day of `ms` in the zone, and its weekday's name in the screen's language. */
 function dayOf(ms: number, timeZone?: string): { date: string; name: string } {
-  const format = (options: Intl.DateTimeFormatOptions) => {
+  const format = (options: Intl.DateTimeFormatOptions, locale = "en-GB") => {
     try {
-      return new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(ms);
+      return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(ms);
     } catch {
-      return new Intl.DateTimeFormat("en-GB", options).format(ms);
+      return new Intl.DateTimeFormat(locale, options).format(ms);
     }
   };
-  return { date: format({ dateStyle: "short" }), name: format({ weekday: "long" }) };
+  return { date: format({ dateStyle: "short" }), name: format({ weekday: "long" }, language()) };
 }
 
 /**
@@ -101,4 +105,21 @@ export function dayHeadings(rows: readonly Row[], fromMs: number, timeZone?: str
     day = date;
     return { ...row, day_heading: name };
   });
+}
+
+const LABELS = new Set(["now", "next", "delayed", "cancelled"]);
+
+/**
+ * The rows' label, `state_text`, in the screen's language where the view has none (a handed
+ * state's rows, a state from before #1606): the template draws it, never the raw state.
+ */
+export function withStateText(view: Record<string, unknown>): Record<string, unknown> {
+  const said = (row: Row) =>
+    row.state_text === undefined && typeof row.state === "string" && LABELS.has(row.state)
+      ? { ...row, state_text: say(`agenda.state.${row.state}` as ScreenKey) }
+      : row;
+  const out = { ...view };
+  for (const key of ["items", "later"])
+    if (Array.isArray(view[key])) out[key] = (view[key] as Row[]).map(said);
+  return out;
 }

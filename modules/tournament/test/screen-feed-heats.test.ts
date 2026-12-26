@@ -280,6 +280,6 @@ describe.skipIf(!DATABASE_URL)("the screens' read: heats, countdowns, correction
     w.now = at(0);
     await heat("Kids final", 3 * 24 * 60, { tournament_id: kids, is_final: true });
     const mine = ((await feed()).tournaments as Data[]).find((t) => t.id === kids);
-    expect(mine?.leaderboard).toMatchObject({ title: "Kids Cup standings", tournament_id: kids });
+    expect(mine?.leaderboard).toMatchObject({ title: "Kids Cup standings", cup: "Kids Cup", tournament_id: kids }); // prettier-ignore
   });
 });

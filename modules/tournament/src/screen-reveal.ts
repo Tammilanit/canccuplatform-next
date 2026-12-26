@@ -8,7 +8,14 @@
 import type { SqlClient } from "@lanstage/kit";
 import { fileUrl } from "./footage.js";
 import { bracketLate, bracketSpot } from "./screen-bracket.js";
-import { advancesTo, awardStat, revealScore, roundsOf } from "./screen-extras.js";
+import {
+  advancesPlace,
+  advancesTo,
+  awardStat,
+  awardStatOf,
+  revealScore,
+  roundsOf,
+} from "./screen-extras.js";
 import type { StandingRow } from "./points.js";
 import { standingsOf } from "./points.js";
 import type { Loaded } from "./store.js";
@@ -70,13 +77,22 @@ export const sequenceMs = (l: Loaded) => sequenceOf(l).reduce((a, f) => a + f.se
 const iconOf = (l: Loaded, id: unknown): AwardIcon =>
   l.t.settings.award_types.find((t) => t.id === id)?.icon ?? "medal";
 
+type TieReason = "wins" | "played" | "tie_break" | "undecided";
+
+const TIE_TEXT: Record<TieReason, string> = {
+  wins: "ahead on wins",
+  played: "ahead on sessions played",
+  tie_break: "ahead on the tie-break game",
+  undecided: "level: the tie-break game decides",
+};
+
 /** Why the last one in is ahead of the first one out on the same points (D3's chain). */
-function tieAtCut(rows: StandingRow[], size: number): string | null {
+function tieAtCut(rows: StandingRow[], size: number): TieReason | null {
   const [inside, out] = [rows[size - 1], rows[size]];
   if (inside === undefined || out === undefined || inside.points !== out.points) return null;
-  if (inside.firsts !== out.firsts) return "ahead on wins";
-  if (inside.played !== out.played) return "ahead on sessions played";
-  return inside.rank !== out.rank ? "ahead on the tie-break game" : "level: the tie-break game decides"; // prettier-ignore
+  if (inside.firsts !== out.firsts) return "wins";
+  if (inside.played !== out.played) return "played";
+  return inside.rank !== out.rank ? "tie_break" : "undecided";
 }
 
 /**
@@ -140,10 +156,13 @@ async function standingsView(
   // Once per read, not once per row.
   const beforeRanks = shownRanks(before, size);
   const wasRank = new Map(before.map((b, i) => [b.person.user_id, beforeRanks[i]]));
+  const tie = tieAtCut(after, size);
   return {
     final_size: size,
     final_at: finalAt,
-    tie: tieAtCut(after, size),
+    // The reason as a word beside its English text: a screen says it in its language (#1606).
+    tie: tie === null ? null : TIE_TEXT[tie],
+    tie_reason: tie,
     more: Math.max(0, after.length - 60),
     rows: after.slice(0, 60).map((r, i) => {
       const id = r.person.user_id ?? "";
@@ -177,7 +196,8 @@ export function bestStat(results: unknown): Data | null {
     if (all.length === 0) continue;
     const top = Math.max(...all.map((x) => x.value));
     const best = all.filter((x) => x.value === top);
-    return best.length === 1 && best[0] !== undefined ? { label, name: best[0].name, value: top } : null; // prettier-ignore
+    // `kind` beside the English `label`: a screen words it in its event's language (#1606).
+    return best.length === 1 && best[0] !== undefined ? { label, kind: stat, name: best[0].name, value: top } : null; // prettier-ignore
   }
   return null;
 }
@@ -215,6 +235,13 @@ export async function revealContent(
     round_name: spot?.round_name ?? null,
     match_name: spot?.match_name ?? null,
     drops_to: spot?.drops_to ?? null,
+    // The same in parts, which a screen words in its event's language (#1606).
+    round_side: spot?.round_side ?? null,
+    round_place: spot?.round_place ?? null,
+    match_number: spot?.match_number ?? null,
+    advances_side: spot === null ? (advancesPlace(run, r.match_id) === null ? null : "single") : spot.advances_side, // prettier-ignore
+    advances_place: spot === null ? advancesPlace(run, r.match_id) : spot.advances_place,
+    drops_to_lower: spot?.drops_to_lower ?? false,
     score: revealScore(run, r.match_id),
     // No standings, no standings frame: the frame before it is not held full bleed in its place.
     sequence: sequenceOf(l).filter((f) => f.frame !== "standings" || after.length > 0),
@@ -230,6 +257,9 @@ export async function revealContent(
       award: a.name,
       points: a.points,
       stat: awardStat(r.results, a.person),
+      // The stat in parts, which a screen words in its event's language (#1606).
+      stat_kind: awardStatOf(r.results, a.person)?.kind ?? null,
+      stat_value: awardStatOf(r.results, a.person)?.value ?? null,
       icon: iconOf(l, a.id),
       reason: str(a.reason),
     })),

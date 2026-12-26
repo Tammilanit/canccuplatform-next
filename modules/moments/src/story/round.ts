@@ -16,6 +16,7 @@ import type { VideoPlan } from "../cues/video.js";
 import { SAMPLE, fillContent } from "./fill.js";
 import type { FillContext } from "./fill.js";
 import { roundCount } from "./model.js";
+import { presetWords } from "./preset-words.js";
 import type { Story } from "./model.js";
 import type { Compiled } from "./timing.js";
 import type { EventFacts, RoundState, RunRow, Segment, StorySettings } from "./store.js";
@@ -93,7 +94,10 @@ export async function zonesWithout(
   return kept.length === 0 ? null : kept;
 }
 
-/** The round as segments on the server clock, its texts filled now (each round is filled fresh). */
+/**
+ * The round as segments on the server clock, its texts filled now (each round is filled fresh),
+ * in the event's language as it is now: a language changed mid-run shows from the next round.
+ */
 export async function buildRound(
   ctx: Ctx,
   run: RunRow,
@@ -105,6 +109,7 @@ export async function buildRound(
   sounds: boolean,
   quiet: string[],
 ): Promise<RoundState> {
+  const lang = await ctx.engine.language();
   const fill: FillContext = {
     facts: run.facts,
     ...(run.test ? { sample: SAMPLE } : {}),
@@ -115,6 +120,7 @@ export async function buildRound(
     eventStartsAt: ctx.event.starts_at,
     eventEndsAt: ctx.event.ends_at,
     hostname: ctx.event.hostname,
+    lang,
   };
   const videoZones = await zonesWithout(ctx.c, run.zones, quiet);
   const segments: Segment[] = [];
@@ -131,7 +137,9 @@ export async function buildRound(
     const effect = p.cue === null ? null : await ctx.engine.sound?.picture(ctx.c, p.cue);
     seg.steps.push({
       template: p.template,
-      content: p.video ? p.content : fillContent(p.template, p.content, fill),
+      content: p.video
+        ? p.content
+        : fillContent(p.template, presetWords(story, finale, p.step, p.content, lang), fill),
       duration_ms: Math.max(500, Math.min(60_000, p.duration_ms)),
       transition: p.transition,
       effect: effect ?? null,

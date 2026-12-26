@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FoodOrder } from "../src/compose/food.js";
+import { TIMELINE_ENGLISH, timelineFields } from "../src/compose/timeline.js";
 import { viewOf } from "../src/compose/widgets.js";
 import type { AgendaItem, ZoneFacts } from "../src/compose/widgets.js";
 
@@ -310,5 +311,26 @@ describe("the run of show (`agenda_now` with pages)", () => {
       expect(view).not.toHaveProperty("stair");
       expect(view).not.toHaveProperty("form");
     });
+  });
+});
+
+describe("the coming hours without the event's words", () => {
+  it("says the catalog's English, which plain Node can load", async () => {
+    const EN = (await import("../src/i18n/en.json", { with: { type: "json" } })).default as Record<string, string>; // prettier-ignore
+    for (const [key, text] of Object.entries(TIMELINE_ENGLISH)) expect(text, key).toBe(EN[key]);
+    // 14.10 in New York: midnight is more than the line's six hours away.
+    const line = timelineFields(
+      [item("a", "Dinner", "2026-03-14T18:30:00Z", "2026-03-14T19:30:00Z")],
+      {
+        nowMs: NOW,
+        timeZone: "America/New_York",
+        zoneKey: undefined,
+        unitsWide: 100,
+        orders: [{ state: "open", closes_at: "2026-03-14T19:00:00Z" } as FoodOrder],
+        time: () => "19:00",
+      },
+    );
+    expect(line).toMatchObject({ title: "Run of show", subtitle: "The next 6 hours" });
+    expect((line?.marks as { label: string }[] | undefined)?.[0]?.label).toBe("Pizza order closes");
   });
 });

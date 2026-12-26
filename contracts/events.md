@@ -271,6 +271,7 @@ A **Match**:
 |---|---|---|
 | `id`, `session_id` | string | The match and its session |
 | `label` | string | For people ("Heat 1", "Final") |
+| `round_side`, `round_place`, `match_number` | string, string or integer, integer; each or null | Additive (#1606), in `tournament.match.called`, `.started` and `.finished`: the match's spot in parts beside its English `label`, so a screen or Moments words it in the event's language: a bracket's side (`single`, `upper`, `lower`, `third`, `final`) or a heat's `heat`, its place in it (`final`, `semi-final`, a round number, or `second`) and its number in its round; all null for a match the run's format does not know ([tournament.md](tournament.md#the-screens-read), the spot's parts) |
 | `teams` | list of object | `team_id` (string or null for solo play), `name` (string or null), `user_ids` (list of string), `people` (list of Person) |
 | `called_at`, `started_at`, `finished_at` | string, time, or null | When it reached each step |
 

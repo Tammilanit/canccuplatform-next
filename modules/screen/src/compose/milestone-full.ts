@@ -8,25 +8,32 @@
  */
 import { DEFAULT_HOLDS, drainView } from "./arc.js";
 import type { Override } from "./claims.js";
-import { nextMark } from "./milestones.js";
+import { milestoneLabel, nextMark } from "./milestones.js";
 import type { MilestoneKind } from "./milestones.js";
 import type { ZoneFacts } from "./widgets.js";
+import { count, timeText, weekday, words } from "./words.js";
+import type { ScreenKey } from "./words.js";
 
 /** Over the rotation and the tournament outside its window (50), under a crew spotlight (70). */
 export const MILESTONE_RANK = 60;
 /** Under the number full screen; a game's names its game, as its card's label does (#1497). */
-const FULL_LABELS: Record<MilestoneKind, string | null> = {
-  online: "online at once",
-  hours: "hours played together",
-  in_voice: "in voice at once",
+const FULL_LABELS: Record<MilestoneKind, ScreenKey | null> = {
+  online: "milestone.full.online",
+  hours: "milestone.full.hours",
+  in_voice: "milestone.full.in_voice",
   game: null,
 };
-const thousands = (n: number) => n.toLocaleString("en-US");
 
-/** "23:07", or "Fri 16:00" with the day, in the event's time (no import of widgets.ts: a cycle). */
-function clock(ms: number, facts: ZoneFacts, day = false): string {
-  const o: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: facts.timeZone }; // prettier-ignore
-  return new Intl.DateTimeFormat("en-GB", day ? { ...o, weekday: "short" } : o).format(ms).replace(",", ""); // prettier-ignore
+/** "23:07" in the event's time (no import of widgets.ts: a cycle). */
+const clock = (ms: number, facts: ZoneFacts): string => timeText(ms, facts.timeZone, facts.lang);
+
+/** The card's number and words in the zone's language: content.ts reads it once, in English. */
+function cardIn(m: Record<string, unknown>, facts: ZoneFacts): Record<string, unknown> {
+  if ((facts.lang ?? "en") === "en" || typeof m.value !== "number") return m;
+  const subject = typeof m.subject === "string" ? m.subject : null;
+  const value_text = count(m.value, facts.lang);
+  const label = milestoneLabel(m.kind as MilestoneKind, subject, words(facts.lang));
+  return { ...m, value_text, label, text: `${value_text} ${label}` };
 }
 
 /** The bot's statistics reset, when the doors opened (content.ts), or NaN. */
@@ -38,16 +45,18 @@ const doorsOf = (m: Record<string, unknown>): number =>
  * draining over the rest of its 5 minutes; while the full screen holds, no bar of its own.
  */
 export function milestoneBox(facts: ZoneFacts): Record<string, unknown> | null {
-  const m = facts.milestone;
-  if (m == null) return null;
+  if (facts.milestone == null) return null;
+  const m = cardIn(facts.milestone, facts);
+  const say = words(facts.lang);
   // The facts are loose JSON: an unreadable reached_at drops the line instead of throwing.
   const reached = Date.parse(String(m.reached_at));
   if (!Number.isFinite(reached)) return { ...m, reached_text: null, drain: null };
-  const doors = Number.isFinite(doorsOf(m)) ? " · since the doors" : "";
+  const time = clock(reached, facts);
+  const reached_text = Number.isFinite(doorsOf(m)) ? say("milestone.reached_doors", { time }) : say("milestone.reached", { time }); // prettier-ignore
   const from = reached + (facts.holds ?? DEFAULT_HOLDS).milestoneMs;
   const until = Date.parse(String(m.until));
   const boxed = facts.now.getTime() >= from && until > from;
-  return { ...m, reached_text: `reached ${clock(reached, facts)}${doors}`, drain: boxed ? drainView({ from, until }, "hold") : null }; // prettier-ignore
+  return { ...m, reached_text, drain: boxed ? drainView({ from, until }, "hold") : null }; // prettier-ignore
 }
 
 /** When the full screen ends, while it holds; else null. */
@@ -59,15 +68,17 @@ function fullUntil(facts: ZoneFacts): number | null {
 }
 
 /** The top game's tile: its hours since the doors, or its name alone without them (#1242). */
-const topTile = (name: string, hours: unknown) =>
+const topTile = (name: string, hours: unknown, facts: ZoneFacts) =>
   typeof hours === "number"
-    ? { value: `${thousands(hours)} h`, label: `${name}, the most` }
-    : { value: name, label: "the most played" };
+    ? { value: `${count(hours, facts.lang)} h`, label: words(facts.lang)("milestone.tile.top", { game: name }) } // prettier-ignore
+    : { value: name, label: words(facts.lang)("milestone.tile.most_played") };
 
 export function milestoneClaim(facts: ZoneFacts): Override | null {
-  const m = facts.milestone;
   const until = fullUntil(facts);
-  if (m == null || until === null) return null;
+  if (facts.milestone == null || until === null) return null;
+  const m = cardIn(facts.milestone, facts);
+  const say = words(facts.lang);
+  const n = (v: number) => count(v, facts.lang);
   const kind = m.kind as MilestoneKind;
   const reached = String(m.reached_at);
   const next = nextMark(kind, Number(m.value));
@@ -76,10 +87,15 @@ export function milestoneClaim(facts: ZoneFacts): Override | null {
   const top = m.top_game as { name?: unknown; hours?: unknown } | null | undefined;
   const doors = doorsOf(m);
   const tiles = [
-    ...(typeof top?.name === "string" ? [topTile(top.name, top.hours)] : []),
-    ...(typeof online === "number" ? [{ value: thousands(online), label: "online now" }] : []),
-    ...(next === null ? [] : [{ value: kind === "hours" ? `${thousands(next)} h` : thousands(next), label: "the next mark" }]), // prettier-ignore
+    ...(typeof top?.name === "string" ? [topTile(top.name, top.hours, facts)] : []),
+    ...(typeof online === "number" ? [{ value: n(online), label: say("milestone.tile.online_now") }] : []), // prettier-ignore
+    ...(next === null ? [] : [{ value: kind === "hours" ? `${n(next)} h` : n(next), label: say("milestone.tile.next_mark") }]), // prettier-ignore
   ];
+  const at = clock(Date.parse(reached), facts);
+  const reached_text = Number.isFinite(doors)
+    ? say("milestone.doors_reached", { day: weekday(doors, facts.timeZone, facts.lang), time: clock(doors, facts), reached: at }) // prettier-ignore
+    : say("milestone.reached", { time: at });
+  const full_label = FULL_LABELS[kind];
   return {
     id: ["milestone", kind, String(m.value)].join(":"),
     kind: "takeover",
@@ -89,9 +105,9 @@ export function milestoneClaim(facts: ZoneFacts): Override | null {
     content: {
       ...m,
       full: {
-        kicker: "New record",
-        label: FULL_LABELS[kind] ?? m.label,
-        reached_text: `${Number.isFinite(doors) ? `since the doors opened ${clock(doors, facts, true)} · ` : ""}reached ${clock(Date.parse(reached), facts)}`, // prettier-ignore
+        kicker: say("milestone.kicker"),
+        label: full_label === null ? m.label : say(full_label),
+        reached_text,
         tiles: tiles.length === 0 ? null : tiles,
       },
       // The bar of its own minute (decision 3) and the celebration (effects, the player's fx.ts).

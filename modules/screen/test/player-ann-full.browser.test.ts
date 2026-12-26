@@ -75,8 +75,8 @@ describe.skipIf(browser === undefined)("the full-screen important announcement",
     title: "Run of show",
     heading: "Run of show",
     items: [
-      { id: "it_1", name: "Dinner", state: "now", starts_text: "20:00", ends_text: "20:55", starts_at: null, ends_at: null, delay_minutes: 0, location: "Café", kind: "meal" }, // prettier-ignore
-      { id: "it_2", name: "Demo Game Cup, semis", state: "delayed", starts_text: "21:15", ends_text: null, starts_at: null, ends_at: null, delay_minutes: 15, location: "Stage", kind: "tournament" }, // prettier-ignore
+      { id: "it_1", name: "Dinner", state: "now", state_text: "Now", starts_text: "20:00", ends_text: "20:55", starts_at: null, ends_at: null, delay_minutes: 0, location: "Café", kind: "meal" }, // prettier-ignore
+      { id: "it_2", name: "Demo Game Cup, semis", state: "delayed", state_text: "Delayed", starts_text: "21:15", ends_text: null, starts_at: null, ends_at: null, delay_minutes: 15, location: "Stage", kind: "tournament" }, // prettier-ignore
     ],
     later: [],
     page: "Next",

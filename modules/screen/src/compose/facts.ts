@@ -7,6 +7,7 @@ import type { FoodOrder } from "./food.js";
 import type { LiveSurge } from "./hot-game.js";
 import type { PlaylistView } from "./playing.js";
 import type { TourneyFeed } from "./tourney.js";
+import type { Language } from "@lanstage/kit/i18n";
 import type { AgendaItem, AgendaNow, CheckinCode, VenueInfo } from "./widgets.js";
 
 /**
@@ -17,6 +18,8 @@ export interface ZoneFacts extends FeatureFacts {
   /** `https://<primary hostname>`, or the request's own origin in IP mode. */
   origin: string;
   eventName: string;
+  /** The event's language, the one the server says the zone's texts in (#1606); absent: English. */
+  lang?: Language;
   logoUrl: string | null;
   agenda: AgendaNow | null;
   venue: VenueInfo | null;

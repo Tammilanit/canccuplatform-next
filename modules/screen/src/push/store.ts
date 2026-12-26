@@ -26,6 +26,8 @@ export interface ZoneRecord {
   /** `show_name` is absent in a record stored before the setting: shown. */
   zone: { key: string; name: string; epoch: string; show_name?: boolean };
   eventName: string;
+  /** The event's language (#1606); absent in a record stored before it: English. */
+  language?: string;
   theme: Record<string, unknown>;
   /** The pinned bundle version; null or absent (a record stored before pins) for the platform's. */
   bundle?: string | null;

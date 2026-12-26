@@ -94,7 +94,7 @@ async function hoursIn(
   });
   if (line === null) throw new Error("the evening left the coming hours empty");
   const row = (n: number) => ({
-    id: `it_${String(n)}`, name: EVENING[n]?.[0], state: "next", starts_text: time(iso(EVENING[n]?.[2] ?? 0)),
+    id: `it_${String(n)}`, name: EVENING[n]?.[0], state: "next", state_text: "Next", starts_text: time(iso(EVENING[n]?.[2] ?? 0)),
     ends_text: time(iso(EVENING[n]?.[3] ?? 0)), starts_at: iso(EVENING[n]?.[2] ?? 0), ends_at: iso(EVENING[n]?.[3] ?? 0),
     delay_minutes: 0, location: null, kind: EVENING[n]?.[1],
   }); // prettier-ignore

@@ -253,16 +253,20 @@ export async function stop(): Promise<void> {
   browser = undefined;
 }
 
-/** `holds` drawn in `box`, settled, and `fn` run on the page; `edit` changes the rest first. */
+/**
+ * `holds` drawn in `box`, settled, and `fn` run on the page; `edit` changes the rest first. The
+ * boxes scale with the screen: `size` other than 1920 × 1080 draws the same layout larger.
+ */
 export async function inBox<T>(
   box: Box,
   holds: Holds,
   fn: (page: Page) => Promise<T>,
   css = "",
   edit: (state: State) => void = () => undefined,
+  size: [number, number] = [1920, 1080],
 ): Promise<T> {
   if (browser === undefined || code === undefined) throw new Error("no browser");
-  const page = await screenPage(browser, code, [1920, 1080], NOW, (await FONT) + css);
+  const page = await screenPage(browser, code, size, NOW, (await FONT) + css);
   try {
     const state = stateFor(box, holds);
     edit(state);

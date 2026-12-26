@@ -12,7 +12,7 @@ import type { State } from "./box-fill-kit.js";
 const browser = await start();
 afterAll(stop);
 
-const row = (name: string, state: string, at: string) => ({ id: name, name, state, starts_at: at, starts_text: at.slice(11, 16), ends_text: null, location: null, delay_minutes: 0 }); // prettier-ignore
+const row = (name: string, state: string, at: string) => ({ id: name, name, state, state_text: (state[0]?.toUpperCase() ?? "") + state.slice(1), starts_at: at, starts_text: at.slice(11, 16), ends_text: null, location: null, delay_minutes: 0 }); // prettier-ignore
 const NOW_NEXT = entry("agenda_now", {
   title: "Now and next",
   heading: "Coming next",

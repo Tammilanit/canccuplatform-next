@@ -28,7 +28,7 @@ const CHIP = widget("next_chip", {
 });
 const AGENDA = widget("agenda_now", {
   title: "Now and next",
-  items: [{ name: "Warm-up", state: "now", starts_text: "11:00" }],
+  items: [{ name: "Warm-up", state: "now", state_text: "Now", starts_text: "11:00" }],
   later: [],
 });
 

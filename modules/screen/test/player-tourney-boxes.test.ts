@@ -58,7 +58,8 @@ describe("the tournament's boxes", () => {
 });
 
 describe("a cancelled session in now and next (drawing 11, panel 7)", () => {
-  const row = (name: string, state: string, at: string) => ({ id: name, name, state, starts_at: at, starts_text: at.slice(11, 16), location: null, delay_minutes: 0 }); // prettier-ignore
+  // `state_text` as compose says it in English (widgets.ts): the label the row draws.
+  const row = (name: string, state: string, at: string) => ({ id: name, name, state, state_text: (state[0]?.toUpperCase() ?? "") + state.slice(1), starts_at: at, starts_text: at.slice(11, 16), location: null, delay_minutes: 0 }); // prettier-ignore
   const view = {
     title: "Now and next",
     items: [row("Space Duel Heat 3", "cancelled", "2026-11-21T18:15:00Z"), row("Space Duel Heat 4", "next", "2026-11-21T19:10:00Z")], // prettier-ignore
@@ -83,7 +84,7 @@ describe("a cancelled session in now and next (drawing 11, panel 7)", () => {
   it("strikes only the name and time; its state reads plain, in the countdown's tone", () => {
     const el = drawWidget("agenda_now", null, view, []);
     const struck = el.querySelector(".lanstage-widget__row--cancelled");
-    expect(struck?.querySelector(".lanstage-widget__state")?.textContent).toBe("cancelled");
+    expect(struck?.querySelector(".lanstage-widget__state")?.textContent).toBe("Cancelled");
     expect(struck?.querySelector(".lanstage-widget__name")?.textContent).toBe("Space Duel Heat 3");
   });
 });

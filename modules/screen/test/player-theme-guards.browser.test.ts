@@ -40,7 +40,7 @@ const region = (id: string, role: string | null, [column, row, columns, rows]: n
 }); // prettier-ignore
 
 const row = (id: string, name: string, at: number, location: string | null) => ({
-  id, name, state: "next", starts_text: "17:00", ends_text: null, starts_at: iso(at), location, delay_minutes: 0,
+  id, name, state: "next", state_text: "Next", starts_text: "17:00", ends_text: null, starts_at: iso(at), location, delay_minutes: 0,
 }); // prettier-ignore
 const points = Array.from({ length: 24 }, (_, i) => {
   const level = [3, 6, 9, 5, 2, 4, 7, 8, 4, 2, 3, 9][i % 12] ?? 1;

@@ -12,6 +12,7 @@
  */
 import { BOT_LATE_MS } from "./fresh.js";
 import type { PresenceCount } from "./stats.js";
+import { words } from "./words.js";
 
 /** Three minutes: two missed counts and a little jitter, more than the arrows' 60 s. */
 export const MARK_HOLD_MS = 3 * 60_000;
@@ -115,6 +116,6 @@ export function rushOf(
     last = Math.max(last, c.at);
   });
   if (by === 0) return null;
-  const view = { by, minutes: rush.minutes, text: `+${String(by)} in ${String(rush.minutes)} min` }; // prettier-ignore
+  const view = { by, minutes: rush.minutes, text: words()("stats.rush", { by, minutes: rush.minutes }) }; // prettier-ignore
   return { view, until: last + MARK_HOLD_MS };
 }

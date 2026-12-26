@@ -11,6 +11,8 @@ import { HERE_FOR_MS, PLACED_FOR_MS, shown } from "./food.js";
 import type { FoodOrder } from "./food.js";
 import { DEFAULT_TIMES } from "./times.js";
 import type { AgendaItem } from "./widgets.js";
+import { words } from "./words.js";
+import type { Say } from "./words.js";
 
 export interface Chip {
   kind: "food" | "quiet_hours";
@@ -37,16 +39,19 @@ interface Input {
   time: (iso: string | null) => string | null;
   /** The event's lead; absent: CHIP_LEAD_MS. */
   leadMs?: number;
+  /** The event's words; absent: English. */
+  say?: Say;
 }
 
 const ms = (iso: string): number => Date.parse(iso);
 
 function foodChip(o: FoodOrder, i: Input): Chip | null {
   if (!shown(o, i.nowMs)) return null;
+  const say = i.say ?? words();
   const chip = (at: string, time: string, detail: string | null = o.pizzeria_name): Chip => ({
     kind: "food",
-    label: "Food",
-    text: `Pizza order ${String(o.seq)}`,
+    label: say("chips.food.label"),
+    text: say("chips.food.text", { seq: o.seq }),
     time,
     detail,
     at,
@@ -56,17 +61,20 @@ function foodChip(o: FoodOrder, i: Input): Chip | null {
   const now = new Date(i.nowMs).toISOString();
   switch (o.state) {
     case "open":
-      return soon(o.closes_at) ? chip(o.closes_at, `closes ${String(i.time(o.closes_at))}`) : null;
+      return soon(o.closes_at)
+        ? chip(o.closes_at, say("chips.food.closes", { time: String(i.time(o.closes_at)) }))
+        : null;
     case "closed":
-      return chip(o.closes_at ?? now, "being ordered");
+      return chip(o.closes_at ?? now, say("chips.food.closed"));
     case "placed": {
       const at = o.estimate_at ?? o.placed_at ?? now;
       if (!soon(at)) return null;
       const late = o.estimate_at === null || ms(o.estimate_at) <= i.nowMs;
-      return chip(at, late ? "on the way" : `arrives ≈ ${String(i.time(o.estimate_at))}`);
+      const arrives = () => say("chips.food.arrives", { time: String(i.time(o.estimate_at)) });
+      return chip(at, late ? say("chips.food.on_the_way") : arrives());
     }
     case "arrived":
-      return chip(o.arrived_at ?? now, "here now", o.pickup ?? o.pizzeria_name);
+      return chip(o.arrived_at ?? now, say("chips.food.here"), o.pickup ?? o.pizzeria_name);
     default:
       return null;
   }
@@ -84,11 +92,14 @@ function quietChip(x: AgendaItem, i: Input): Chip | null {
   const start = ms(x.starts_at);
   const end = x.ends_at === null ? start : ms(x.ends_at);
   if (start - i.nowMs > (i.leadMs ?? CHIP_LEAD_MS) || end <= i.nowMs) return null;
+  const say = i.say ?? words();
   const time =
-    start > i.nowMs ? `from ${String(i.time(x.starts_at))}` : `until ${String(i.time(x.ends_at))}`;
+    start > i.nowMs
+      ? say("chips.quiet.from", { time: String(i.time(x.starts_at)) })
+      : say("chips.quiet.until", { time: String(i.time(x.ends_at)) });
   return {
     kind: "quiet_hours",
-    label: "Quiet",
+    label: say("chips.quiet.label"),
     text: x.title,
     time,
     detail: null,

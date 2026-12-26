@@ -7,6 +7,8 @@
  * take the first letter of a string or count a list (templates.ts), so the player derives the
  * fields the default template reads, as the clock's text is derived (widget.ts).
  */
+import { say } from "./words.js";
+
 type View = Record<string, unknown>;
 
 const AVATARS = 4;
@@ -48,12 +50,11 @@ export function withPlayers(view: View): View {
   if (!Array.isArray(view.games)) return view;
   const games = (view.games as View[]).map((game) => withWho(game));
   const players = (view.games as View[]).reduce((sum, g) => sum + (typeof g.players === "number" ? g.players : 0), 0) + othersOf(view); // prettier-ignore
-  const count = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`; // prettier-ignore
   return {
     ...view,
     games,
-    total_text: `${count(view.games.length, "game", "games")} · ${count(players, "player", "players")}`,
-    playing_text: `${String(players)} playing`,
+    total_text: say("games.total", { games: view.games.length, players }),
+    playing_text: say("games.playing_count", { n: players }),
   };
 }
 

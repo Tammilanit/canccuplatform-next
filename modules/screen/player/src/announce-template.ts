@@ -5,8 +5,10 @@
  * level into the fields the template tests (`level_label`, `urgent`, `instruction`).
  */
 import type { TreeNode } from "./tree.js";
-import { THEME_BAND, el, f, img, not, sec, t, title } from "./tree-build.js";
+import { THEME_BAND, el, f, img, not, sec, t, title, w } from "./tree-build.js";
 import { POSTER, posterView } from "./announce-poster.js";
+import { say } from "./words.js";
+import type { ScreenKey } from "./words.js";
 
 type View = Record<string, unknown>;
 
@@ -14,11 +16,11 @@ type View = Record<string, unknown>;
 export const CARD_URL = /^(\/(?!\/)[\x21-\x7e]*|data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+)$/;
 
 /** The words a person reads for each level: never the level's code (the plan's constraints). */
-const LABELS: Readonly<Record<string, string>> = {
-  info: "Info",
-  important: "Important",
-  urgent: "Urgent",
-  emergency: "Emergency",
+const LABELS: Readonly<Record<string, ScreenKey>> = {
+  info: "label.info",
+  important: "label.important",
+  urgent: "label.urgent",
+  emergency: "label.emergency",
 };
 const ICONS = new Set(["info", "wifi", "food", "trophy", "clock", "door", "search", "megaphone"]);
 const ART_KINDS = new Set(["food", "game"]);
@@ -42,7 +44,7 @@ export function announceView(view: View): View {
   return {
     ...view,
     level,
-    level_label: LABELS[level],
+    level_label: say(LABELS[level] ?? "label.info"),
     icon: alarm ? "alert" : icon,
     ...(level === "urgent" ? { urgent: true } : {}),
     instruction: alarm ? (text(view.ticker_line) ?? text(view.body)) : null,
@@ -66,10 +68,10 @@ const LABEL: TreeNode = el(
   null,
   [
     ICON,
-    sec("from_crew", el("span", "label-text", [t("From the crew")])),
+    sec("from_crew", el("span", "label-text", [w("label.from_crew")])),
     not(
       "from_crew",
-      sec("urgent", el("span", "urgent", [t("Urgent")])),
+      sec("urgent", el("span", "urgent", [w("label.urgent")])),
       not("urgent", el("span", "label-text", [f("level_label")])),
     ),
   ],
@@ -83,11 +85,12 @@ const LABEL: TreeNode = el(
  * product owner on "3 min left" under "Pizza is here").
  */
 const DETAILS: TreeNode = el("p", "details", [
-  el("time", "posted", [t("Posted just now")], { datetime: [f("starts_at")] }),
+  el("time", "posted", [w("label.posted_now")], { datetime: [f("starts_at")] }),
   sec(
     "countdown_at",
     el("span", "countdown", [
-      t("Starts in "),
+      w("countdown.starts_in"),
+      t(" "),
       el("time", "countdown-time", [], { datetime: [f("countdown_at")] }),
     ]),
   ),
@@ -107,7 +110,7 @@ const ART: TreeNode = sec(
  * and who sent it when; compose sets `beside_story` and `posted_text` (compose/tourney.ts).
  */
 const BESIDE_STORY: TreeNode = el("div", "ann-card", [
-  el("p", "ann-card-label", [t("Announcement")]),
+  el("p", "ann-card-label", [w("label.announcement")]),
   el("p", "ann-card-title", [f("title")]),
   el("p", "ann-card-body", [f("body")]),
   el("p", "ann-card-from", [f("posted_text")]),
@@ -123,7 +126,7 @@ const BLOCK: TreeNode[] = [
     [
       LABEL,
       // An edit's chip (L13); the ticker line shows only in the ticker role (L4, claims.css).
-      sec("updated", el("p", "updated", [t("Updated")])),
+      sec("updated", el("p", "updated", [w("label.updated")])),
       title("title"),
       el("p", "body", [f("body")]),
       sec("second_line", el("p", "second", [f("second_line")])),

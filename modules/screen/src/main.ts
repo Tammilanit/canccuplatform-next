@@ -145,8 +145,15 @@ async function main(): Promise<void> {
     onChange: () => built.hub?.settingsChanged(requireTenant()),
   });
   // Admin's own settings hold the event's language, the one other module's settings screen reads
-  // (contracts/admin.md, #394), so Studio's pages follow it.
-  const adminSettings = new SettingsClient(admin, "admin", { service });
+  // (contracts/admin.md, #394): Studio's pages follow it, and the screens, whose zones are
+  // composed again in the new language at once (#1606).
+  const adminSettings = new SettingsClient(admin, "admin", {
+    service,
+    onChange: (keys) => {
+      if (keys.length === 0 || keys.includes("language"))
+        built.hub?.settingsChanged(requireTenant());
+    },
+  });
   const db = poolDb(pool);
   const seed = seedMainZone(db, bus);
   // One loop for both sources, so neither waits behind the other's blocking read.
@@ -155,9 +162,6 @@ async function main(): Promise<void> {
       rights.handleEvent(event);
       void settings.handleEvent(event).catch((err: unknown) => {
         log.warn({ err }, "re-reading the screen settings failed");
-      });
-      void adminSettings.handleEvent(event).catch((err: unknown) => {
-        log.warn({ err }, "re-reading the event's language failed");
       });
       return;
     }
@@ -175,6 +179,14 @@ async function main(): Promise<void> {
   // The run-of-show copy is rebuilt from the agenda streams' start at every boot: the bus has no
   // consumer groups, so events sent while no container ran would be lost (plan #108, D7). Its
   // own connection, as the subscriptions above block in XREAD.
+  // admin.settings.changed comes on the event's own stream, which `subscribe` above does not read:
+  // the event's language, read again with its zones composed again (#1606). Its own connection.
+  const adminStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
+  new Bus(adminStore, config.module, log).subscribeTenants(["admin"], async (event) => {
+    await adminSettings.handleEvent(event).catch((err: unknown) => {
+      log.warn({ err }, "re-reading the event's language failed");
+    });
+  });
   const agendaStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
   new Bus(agendaStore, config.module, log).subscribeTenants(
     ["agenda"],
@@ -384,6 +396,7 @@ async function main(): Promise<void> {
       Promise.allSettled([
         store.close(),
         listenStore.close(),
+        adminStore.close(),
         agendaStore.close(),
         pushStore.close(),
         claimsStore.close(),

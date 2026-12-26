@@ -4,6 +4,7 @@
  * data can never become markup. A node or attribute the renderer does not know is skipped, so a
  * newer theme's tree still draws on an older player.
  */
+import { sayScope } from "./words.js";
 
 export type TreeNode =
   | { text: string }
@@ -143,7 +144,7 @@ function build(nodes: TreeNode[], scopes: Scope, depth: number, walk: Walk): Nod
       out.push(document.createTextNode(node.text));
     } else if ("field" in node && typeof node.field === "string") {
       out.push(document.createTextNode(asText(lookup(node.field, scopes))));
-      if (!walk.fields.includes(node.field)) walk.fields.push(node.field);
+      if (!isWord(node.field) && !walk.fields.includes(node.field)) walk.fields.push(node.field);
     } else if ("section" in node && Array.isArray(node.children)) {
       if (depth >= MAX_DEPTH) continue;
       for (const scope of sectionScopes(node, scopes, walk.path)) {
@@ -160,6 +161,12 @@ function build(nodes: TreeNode[], scopes: Scope, depth: number, walk: Walk): Nod
 const MOTION_KEY = "data-motion-key";
 
 /**
+ * The platform's words (`say.<key>`) are no value: they key no motion, so a label of words alone
+ * stays unkeyed and a language change neither rolls nor flashes a number beside one (motion.ts).
+ */
+const isWord = (field: string): boolean => field.startsWith("say.");
+
+/**
  * The fields an element's template draws as its own text, in its sections too, shown or not: an
  * optional inline section (a theme's `{{#suffix}} {{suffix}}{{/suffix}}`) that comes or goes with
  * an update keeps the key, so the number beside it still rolls (#1413).
@@ -167,7 +174,7 @@ const MOTION_KEY = "data-motion-key";
 function inlineFields(nodes: TreeNode[], depth: number, into: string[] = []): string[] {
   for (const node of nodes) {
     if ("field" in node && typeof node.field === "string") {
-      if (!into.includes(node.field)) into.push(node.field);
+      if (!isWord(node.field) && !into.includes(node.field)) into.push(node.field);
     } else if ("section" in node && Array.isArray(node.children) && depth < MAX_DEPTH) {
       inlineFields(node.children, depth + 1, into);
     }
@@ -203,9 +210,13 @@ function element(
   return el;
 }
 
-/** The nodes of a template drawn for one view-model. */
+/**
+ * The nodes of a template drawn for one view-model. Below it, the outermost scope holds `say`, the
+ * platform's words in the screen's language (`{{say.<key>}}`, contracts/theming.md, #1606), so a
+ * view's own field of that name still wins.
+ */
 export function renderTree(nodes: readonly TreeNode[], view: unknown): Node[] {
   return Array.isArray(nodes)
-    ? build(nodes as TreeNode[], [view], 0, { path: "", fields: [] })
+    ? build(nodes as TreeNode[], [{ say: sayScope() }, view], 0, { path: "", fields: [] })
     : [];
 }

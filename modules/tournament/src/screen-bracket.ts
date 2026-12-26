@@ -26,11 +26,12 @@ interface Spot {
 const key = (round: unknown, group: unknown) =>
   `${String(round)}:${String(typeof group === "number" ? group : 0)}`;
 
-/** Every group of the format with its bracket; null when the run has no format. */
+/** Every group of the format with its bracket; null when the run has no bracket format. */
 function spotsOf(run: RunView): Map<string, Spot> | null {
   const rounds = run.format?.rounds;
-  if (!Array.isArray(rounds)) return null;
   const double = run.format?.id === "double_elimination";
+  // A heat's one match is no bracket's: read as one, it would be its "final" (matchParts).
+  if (!Array.isArray(rounds) || (!double && run.format?.id !== "single_elimination")) return null;
   const spots = new Map<string, Spot>();
   for (const [i, r] of rounds.entries())
     for (const [group, g] of (r.groups ?? []).entries()) {
@@ -71,12 +72,23 @@ function placeOf(spots: Map<string, Spot>, spot: Spot): "final" | "semi-final" |
   return rounds.indexOf(spot.round) + 1;
 }
 
+/**
+ * A spot's parts, which a screen words in its own language (#1606): its bracket and its place in
+ * it ("final", "semi-final" or a round number); the third-place match's is its "final", the
+ * final's own "final" (the grand final) or "second" (the second final).
+ */
+type Place = "final" | "semi-final" | "second" | number;
+function partsOf(spots: Map<string, Spot>, spot: Spot): { side: Side; place: Place } {
+  if (spot.side === "third") return { side: spot.side, place: "final" };
+  if (spot.side === "final") return { side: spot.side, place: [...spots.values()].find((s) => s.side === "final") === spot ? "final" : "second" }; // prettier-ignore
+  return { side: spot.side, place: placeOf(spots, spot) };
+}
+
 /** A round's name for the hall: "Upper semi-final", "Lower round 2", "Third place", "Grand final". */
-function roundName(spots: Map<string, Spot>, spot: Spot): string {
-  if (spot.side === "third") return "Third place";
-  if (spot.side === "final") return [...spots.values()].find((s) => s.side === "final") === spot ? "Grand final" : "Second final"; // prettier-ignore
-  const place = placeOf(spots, spot);
-  const words = `${spot.side === "single" ? "" : `${spot.side} `}${typeof place === "number" ? `round ${String(place)}` : place}`; // prettier-ignore
+function roundName({ side, place }: { side: Side; place: Place }): string {
+  if (side === "third") return "Third place";
+  if (side === "final") return place === "final" ? "Grand final" : "Second final";
+  const words = `${side === "single" ? "" : `${side} `}${typeof place === "number" ? `round ${String(place)}` : place}`; // prettier-ignore
   return `${words[0]?.toUpperCase() ?? ""}${words.slice(1)}`;
 }
 
@@ -101,25 +113,54 @@ export function bracketLate(run: RunView | null, matchId: unknown): boolean | nu
   return at.spot.side === "final" || at.spot.side === "third" || typeof placeOf(at.spots, at.spot) === "string"; // prettier-ignore
 }
 
+/** The match's number among its round's matches of its bracket; null when it is the only one. */
+function numberOf(spots: Map<string, Spot>, spot: Spot): number | null {
+  const mates = [...spots.values()].filter((s) => s.round === spot.round && s.side === spot.side);
+  return mates.length > 1 ? mates.indexOf(spot) + 1 : null;
+}
+
+/**
+ * A match's parts for the screens' match lists (#1606): its bracket, its place in it and its
+ * number, beside the run's English `label`, or a heat's `heat`; all null for a match the run's
+ * format does not know.
+ */
+export function matchParts(run: RunView | null, matchId: unknown) {
+  // A heat's match, whose label is the format's "Heat": its side alone (#1606).
+  if (run?.format?.id === "heat" && run.matches.some((m) => m.id === matchId)) return { round_side: "heat" as const, round_place: null, match_number: null }; // prettier-ignore
+  const at = locate(run, matchId);
+  if (at === null) return { round_side: null, round_place: null, match_number: null };
+  const { side, place } = partsOf(at.spots, at.spot);
+  return { round_side: side, round_place: place, match_number: numberOf(at.spots, at.spot) };
+}
+
 /**
  * The match's round and number for the hall, where its winner plays next and where its loser
- * drops ("the lower bracket", only out of a double elimination's upper bracket); null for a
- * match the run's format does not know.
+ * drops ("the lower bracket", only out of a double elimination's upper bracket), in English and
+ * in parts a screen words in its language (#1606); null for a match the format does not know.
  */
 export function bracketSpot(run: RunView | null, matchId: unknown) {
   const at = locate(run, matchId);
   if (at === null) return null;
   const { spots, spot } = at;
-  const mates = [...spots.values()].filter((s) => s.round === spot.round && s.side === spot.side);
   const won = next(spots, spot, "winner");
   const lost = next(spots, spot, "losers");
   // The grand final's winner goes nowhere unless the lower side won it, which the format alone
   // cannot tell: its second final is not named as the winner's next match.
-  const to = won === undefined || spot.side === "final" ? null : roundName(spots, won);
+  const onward = won === undefined || spot.side === "final" ? null : partsOf(spots, won);
+  const to = onward === null ? null : roundName(onward);
+  const own = partsOf(spots, spot);
+  const number = numberOf(spots, spot);
+  const drops = spot.side === "upper" && lost?.side === "lower";
   return {
-    round_name: roundName(spots, spot),
-    match_name: mates.length > 1 ? `Match ${String(mates.indexOf(spot) + 1)}` : null,
+    round_name: roundName(own),
+    match_name: number === null ? null : `Match ${String(number)}`,
     advances_to: to === null ? null : to === "Grand final" || to === "Final" ? "the final" : to === "Semi-final" ? "the semi-final" : to.toLowerCase(), // prettier-ignore
-    drops_to: spot.side === "upper" && lost?.side === "lower" ? "the lower bracket" : null,
+    drops_to: drops ? "the lower bracket" : null,
+    round_side: own.side,
+    round_place: own.place,
+    match_number: number,
+    advances_side: onward?.side ?? null,
+    advances_place: onward?.place ?? null,
+    drops_to_lower: drops,
   };
 }

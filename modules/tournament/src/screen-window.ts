@@ -15,6 +15,7 @@ import { int, nullableStr } from "./validate.js";
 import type { Body } from "./validate.js";
 import { sessionName } from "./views.js";
 import type { Missing } from "./where-to-go.js";
+import { matchParts } from "./screen-bracket.js";
 import { place, roundAt } from "./screen-extras.js";
 
 const MINUTE = 60_000;
@@ -210,6 +211,20 @@ export interface NextRow {
   line: string | null;
   where: string;
   note: string;
+  /**
+   * What the row is, with its counts (a session's signed and places, the final's size), beside
+   * the English line and note: a screen writes them in its event's language (#1606).
+   */
+  kind: "match" | "session" | "final";
+  /** A match's sides' names beside its English `line`: a screen joins them its own way (#1606). */
+  sides?: string[] | null;
+  /** A match's parts beside its English `title` (screen-bracket.ts, matchParts). */
+  round_side?: string | null;
+  round_place?: string | number | null;
+  match_number?: number | null;
+  signed?: number;
+  places?: number | null;
+  final_size?: number;
 }
 
 /**
@@ -223,7 +238,7 @@ export function nextUp(here: Loaded, tonight: Loaded[], final: Loaded | undefine
   const name = sessionName(here.s);
   if (run !== null) {
     for (const m of run.matches.filter((x) => x.state === "waiting")) {
-      rows.push({ at: roundAt(here, run, m.round), approx: true, title: m.label, line: sidesText(m), where: name, note: "this session" }); // prettier-ignore
+      rows.push({ at: roundAt(here, run, m.round), approx: true, title: m.label, line: sidesText(m), sides: m.sides.length < 2 ? null : m.sides.map((s) => s.name), where: name, note: "this session", kind: "match", ...matchParts(run, m.id) }); // prettier-ignore
     }
   }
   const cup = (l: Loaded) => l.s.tournament_id === here.s.tournament_id;
@@ -237,11 +252,11 @@ export function nextUp(here: Loaded, tonight: Loaded[], final: Loaded | undefine
   for (const l of later) {
     const signed = l.registrations.filter((r) => r.state === "registered").length;
     const of = l.s.places === null ? "" : ` of ${String(l.s.places)}`;
-    rows.push({ at: new Date(l.s.starts_at).toISOString(), approx: false, title: sessionName(l.s), line: `${String(signed)}${of} signed up`, where: l.s.game_name, note: "next session" }); // prettier-ignore
+    rows.push({ at: new Date(l.s.starts_at).toISOString(), approx: false, title: sessionName(l.s), line: `${String(signed)}${of} signed up`, where: l.s.game_name, note: "next session", kind: "session", signed, places: l.s.places ?? null }); // prettier-ignore
   }
   if (final !== undefined && cup(final) && final.s.id !== here.s.id) {
     const size = final.t.settings.final_size;
-    rows.push({ at: new Date(final.s.starts_at).toISOString(), approx: false, title: sessionName(final.s), line: `top ${String(size)} of the standings`, where: final.t.name, note: "the final" }); // prettier-ignore
+    rows.push({ at: new Date(final.s.starts_at).toISOString(), approx: false, title: sessionName(final.s), line: `top ${String(size)} of the standings`, where: final.t.name, note: "the final", kind: "final", final_size: size }); // prettier-ignore
   }
   return rows.slice(0, NEXT_ROWS);
 }
@@ -270,12 +285,20 @@ export function raceRows(season: WindowSeason) {
   return { final_size: season.finalSize, cut_points: cut, rows };
 }
 
-/** A player as the teams and the heat draw them: the nick, the cup standing, the voice disc. */
-export const playerOf = (l: Loaded, standings: StandingRow[]) => (who: Person) => ({
-  name: who.name,
-  standing: standingOf(standings, who)?.text ?? null,
-  voice: voiceOf(l, who.name),
-});
+/**
+ * A player as the teams and the heat draw them: the nick, the cup standing, the voice disc. The
+ * standing's rank and points beside its English text let a screen write it in its event's language.
+ */
+export const playerOf = (l: Loaded, standings: StandingRow[]) => (who: Person) => {
+  const s = standingOf(standings, who);
+  return {
+    name: who.name,
+    standing: s?.text ?? null,
+    standing_rank: s?.rank ?? null,
+    standing_points: s?.points ?? null,
+    voice: voiceOf(l, who.name),
+  };
+};
 
 /** A bracket's matches called and not started yet: they break into the live cycle at once. */
 function calledMatches(l: Loaded, run: RunView) {
@@ -284,6 +307,7 @@ function calledMatches(l: Loaded, run: RunView) {
     .filter((m) => m.state === "waiting" && stepAt(m.steps, "announce") !== null)
     .map((m) => ({
       label: m.label,
+      ...matchParts(run, m.id),
       teams: m.sides.map((s) => ({
         name: s.name,
         room: s.team_id === null ? null : (l.s.rooms[`team:${s.team_id}`] ?? null),

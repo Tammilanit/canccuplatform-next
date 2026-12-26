@@ -9,13 +9,13 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | event | tapahtuma | "tapahtumassa Demo Event" |
 | Now (the first page) | Nyt | |
 | schedule (the visitors' page) | ohjelma | the tab is Ohjelma |
-| run of show (the organisers' tool) | ajo-ohjelma | organiser pages stay English; for the screens and messages |
+| run of show, on screens and in messages | ohjelma | the organisers' own pages stay English |
 | the schedule's starter kinds | Ovet, Seremonia, Turnaus, Ruokailu, Hiljaiset tunnit, Aktiviteetti, Muu | Doors, Ceremony, Tournament, Meal, Quiet hours, Activity, Other; a kind the organisers named stays as written |
 | item (of the schedule) | ohjelmanumero | "Tätä ohjelmanumeroa ei pidetä" |
 | zone | alue | the hall's name is the zone's own ("Pääsali") |
 | screen, the big screen | näyttö, iso näyttö | "Isolla näytöllä" |
 | venue | paikka | "paikan päällä", "paikan Wi-Fi" |
-| crew | crew | kept as is, inflected with an apostrophe: crew'lta, crew'lle, crew'n |
+| crew | tiimi | tiimiltä, tiimille, tiimin: "Tiimi: tarkista kaapeli tai Wi-Fi." Where it could read as a player's own team (the tournament's texts): tapahtuman tiimi; the players' team is joukkue |
 | organiser | järjestäjä | |
 | member, to join | jäsen, liittyä | "Liity tapahtumaan" |
 | guest | vieras | |
@@ -44,39 +44,66 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | food | ruoka | |
 | order (food) | tilaus | "Pizzatilaus on auki" |
 | to join an order | mukaan | the button: Mukaan |
-| holder (of an order) | vastuuhenkilö | never "hoitaja" or "tilaaja" |
+| holder (of an order) | tilauksen hoitaja | "hoitaja" alone only where the text is already about that order |
 | to call an order in, called in | soittaa (pizzeriaan), soitettu | never "tilattu": every order is "tilaus" |
-| last call | viimeinen kutsu | |
-| to collect, pickup | noutaa, nouto | "Nouda: Aula" |
+| to collect, pickup, pickup point | noutaa, nouto, noutopiste | "Nouda: Aula", "Noutopiste: Sisäänkäynti" |
 | on the way, arrived | matkalla, perillä | "Pizza on täällä" for the person waiting |
 | share, even shares | osuus, tasajako | |
 | the app (did it by itself) | järjestelmä | "sovellus" is never used |
 | tournament | turnaus | |
-| match | ottelu | |
+| match | ottelu | its sides with an en dash between them: "Team Red – Team Blue", never "vs" |
 | team | joukkue | |
 | bracket | kaavio | |
 | standings | tilanne | |
 | semi-finals, final | välierät, finaali | |
 | sign-up | ilmoittautuminen | |
 | play | pelaa | the tab |
-| game | peli | "Kuuma peli" |
-| session (of the tournament) | kisa | "Omat kisat", "Liity kisaan" |
+| game | peli | the title; where one text or view also names a session, name the title itself or say "pelisovellus" ("Avaa pelisovellus") |
+| round | kierros | |
+| heat (a heat session's one match; solo heat) | erä (yksinpelierä) | the called match's name on a screen: Erä |
+| session (of the tournament) | peli | the product owner's word: "Omat pelit", "Liity peliin {name}", "Peli on täynnä", "Pelien voittajat"; beside a game's title, "turnauspeli" ("seuraava turnauspeli"); sessions played, "pelimäärä"; "at stake" is "Panoksena", never "Pelissä" |
 | sign up, Ask to join, I can't make it | ilmoittaudu, Pyydä mukaan, En pääse | |
 | Remind me | Muistuta | |
 | champion, awards | mestari, palkinnot | |
+| finalist | finalisti | the box's head: Finalistit; a cup's standings: "{cup}: tilanne" |
 | game master | pelinjohtaja | |
 | score screen | tulosruutu | the screenshot a player sends |
 | Share a moment | Jaa hetki | a clip, photo or link: video, kuva, linkki |
-| season points, the cut | kauden pisteet, raja | |
+| best of 3 | paras kolmesta | paras viidestä, paras seitsemästä, another number paras {n}:stä; best of 1: yksi erä. The number is part of the text |
+| points, season points | pisteet, kauden pisteet | |
+| last call | viimeinen tilaisuus | Food's word too; where it would stand twice on one picture, the tournament's final stretch says "Ehdit vielä mukaan" |
+| the cut | finaaliraja | "Finaaliraja · 4 parasta", "putoaa finaalirajan alle" |
 | Podium, First win, Win streak (the player card's badges) | Palkintopalli, Ensimmäinen voitto, Voittoputki | "Palkintopalli ×2" |
 | Solo, Teams of N | Yksin, N hengen joukkueet | |
 | How to play | Pelin ohjeet | |
-| hot now | nyt kuumaa | the hot game's tag |
 | Games (the page), Main games, Most played here | Pelit, Pääpelit, Eniten pelattu täällä | |
 | playing now, players today | pelaa nyt, pelaajat tänään | |
 | store page, wiki page | kauppasivu, wikisivu | "Avaa Steam-kaupassa" |
-| Notes from the crew | Crew'n muistiinpanot | |
+| Notes from the crew | Tiimin muistiinpanot | |
 | the event's LAN | tapahtuman lähiverkko | |
+
+## The screens
+
+| English | Finnish | Notes |
+|---|---|---|
+| Now, Next, Delayed | Nyt, Seuraavaksi, Myöhässä | a run-of-show row's label |
+| coming next | tulossa | |
+| online (people) | online | "eniten online klo 19.40", "online nyt" |
+| in voice; voice room | puhekanavalla (many: puhekanavilla); puhekanava | the heading: Puhekanavat |
+| hot right now, hot now | suosittu juuri nyt | |
+| top games | suosituimmat pelit | |
+| checked in | paikalla | |
+| milestone, record | merkkipaalu, ennätys | |
+| moment | hetki | |
+| photo wall | kuvaseinä | |
+| prize draw, group photo | arvonta, ryhmäkuva | |
+| premiere | ensi-ilta | |
+| lost and found, info desk | löytötavara, infopiste | |
+| floor plan | pohjapiirros | |
+| offline since (a screen's own connection) | ei yhteyttä klo … alkaen | "ei yhteyttä klo 14.53 alkaen" |
+| test pattern | testikuva | the kicker: Testikuva; a portrait screen's size, "· pysty" |
+| +12 in 10 min (Right now's rush) | +12 / 10 min | one line, as short as the English |
+| in 12 min, 3 min ago | 12 min päästä, 3 min sitten | a countdown's lead: "Alkuun 12:34" |
 
 ## Buttons and states
 

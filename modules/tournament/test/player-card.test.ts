@@ -2,7 +2,7 @@
 // champions hero and, later, the finalist feed.
 import { describe, expect, test } from "vitest";
 import { html } from "@lanstage/ui";
-import { cardOf } from "../src/player-card.js";
+import { cardOf, cardView } from "../src/player-card.js";
 import { playerCardView } from "../src/pages/player-card-view.js";
 
 const entry = (rank: number | null, session: string, at: number) => ({
@@ -20,6 +20,12 @@ describe("cardOf", () => {
       entry(null, "Chess", 4),
     ]);
     expect(c.badges).toEqual(["Podium ×3", "First win", "Win streak ×2"]);
+    // The same badges in parts, which a screen words in its language (#1606).
+    expect(c.marks).toEqual([{ kind: "podium", n: 3 }, { kind: "first_win", n: 2 }, { kind: "streak", n: 2 }]); // prettier-ignore
+    expect(cardView(c, null)).toMatchObject({
+      badges: [{ text: "Podium ×3", kind: "podium", n: 3 }, { text: "First win", kind: "first_win", n: 2 }, { text: "Win streak ×2", kind: "streak", n: 2 }], // prettier-ignore
+      best: { place: "1st", rank: 1, session: "Racer A" },
+    });
     expect(c.points).toBe(14);
     expect(c.best).toEqual({ place: 1, session: "Racer A" });
   });
