@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import pg from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Scheduler } from "../src/scheduler.js";
 import { DATABASE_URL, TRUNCATE, freshDatabase, world } from "./helpers.js";
 import type { World } from "./helpers.js";
@@ -119,6 +119,41 @@ db("the control center's screenshot seed", () => {
       expect(await count("pizza_orders")).toBe(0);
     } finally {
       plan.release();
+    }
+  });
+
+  // The plan lock, not the orders' row locks: without it a plan that begins after the undo has
+  // locked the orders reads them (not yet deleted for it), waits on its FK check of pizza_due and
+  // fails once the undo commits, and the tick logs that as a warning.
+  it("makes a plan that begins after it skips, with no warning", async () => {
+    const undo = half(true);
+    expect(undo.trimEnd().endsWith("COMMIT;")).toBe(true);
+    await psql.query(undo.trimEnd().slice(0, -"COMMIT;".length));
+    const warn = vi.spyOn(w.deps.log, "warn");
+    try {
+      let settled = false;
+      const tick = scheduler.tick().finally(() => {
+        settled = true;
+      });
+      // Settled at once, or waiting on the undo's locks: either shows which way it went.
+      const blocked = async () => {
+        const r = await pool.query(
+          `SELECT count(*)::int AS n FROM pg_stat_activity
+           WHERE wait_event_type = 'Lock' AND datname = current_database()`,
+        );
+        return settled || (r.rows[0] as { n: number }).n > 0;
+      };
+      await expect.poll(blocked, { timeout: 10_000 }).toBe(true);
+      expect(settled).toBe(true);
+      await psql.query(`COMMIT`);
+      await tick;
+
+      expect(warn).not.toHaveBeenCalled();
+      expect(await count("pizza_due")).toBe(0);
+      expect(await count("pizza_orders")).toBe(0);
+    } finally {
+      await psql.query(`COMMIT`);
+      warn.mockRestore();
     }
   });
 

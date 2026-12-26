@@ -62,7 +62,7 @@ Made-up event data on today's shell, at 390 px (phone) and 1280 px (PC), drawn a
 | [fi-1280.png](step-14-hardening/fi-1280.png) | The control center in Finnish: **not built** (D14, organiser pages stay English) | D14 | — |
 
 ### What is built now
-Four areas in eleven issues, in the fast lane; additive contract parts ship with the code that uses them ([0029](../decisions/0029-additive-contracts-ship-with-consumers.md)). 
+Four areas in ten issues, in the fast lane; additive contract parts ship with the code that uses them ([0029](../decisions/0029-additive-contracts-ship-with-consumers.md)). 
 | Area | Issue | What it holds | Risk | Waits for |
 |---|---|---|---|---|
 | The ready list | #1599 | the list on the control center, one internal readiness read per module, the checks of screens, run of show, theme, bot, venue and people; the go-live question | normal | #1589 |

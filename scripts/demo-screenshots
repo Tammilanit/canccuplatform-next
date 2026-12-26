@@ -148,10 +148,22 @@ if ! docker run --rm -u "$user" -e HOME=/tmp -v "$work:/work" -w /work "$IMAGE" 
   echo "error: could not install playwright-core $PLAYWRIGHT in $IMAGE" >&2
   exit 1
 fi
+# A pass whose wait for Pizza's ordering ran out (demo-screenshots-pizza-api.mjs, #1642) leaves a
+# file: Pizza's log then follows the pass, read here, as no superadmin session exists yet when the
+# main pass runs on a fresh stack. Each pass its own file, as the trouble pass runs beside others.
 shoot() {
+  local late=".pizza-late-$1-$BASHPID" code
   docker run --rm --network "container:$caddy" -u "$user" -e HOME=/tmp \
-    -e LANSTAGE_DEMO_HOST -e DEMO_SESSION -v "$work:/work" -v "$out:/out" -w /work "$IMAGE" \
+    -e LANSTAGE_DEMO_HOST -e DEMO_SESSION -e LANSTAGE_PIZZA_LATE="/work/$late" \
+    -v "$work:/work" -v "$out:/out" -w /work "$IMAGE" \
     node "scripts/$1" --base "$BASE" --out /out "${picks[@]}" "${@:2}"
+  code=$?
+  if [ -e "$work/$late" ]; then
+    rm -f "$work/$late"
+    echo "Pizza's last log lines ($1 waited for its ordering in vain):"
+    "${COMPOSE[@]}" logs --no-color --tail 100 pizza
+  fi
+  return "$code"
 }
 # Whether a pass takes a shot in the chosen groups: its dry run, in the image as the pass runs.
 # Read whole, then searched: `grep -q` in the pipe stops at the first match, breaks the dry run's

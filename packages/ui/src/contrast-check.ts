@@ -7,7 +7,8 @@
  * parts in each look, and the demo stack's shots of organiser pages in each look evaluate it in
  * the page. It closes over nothing, since Playwright sends a function's text alone. A text over a
  * picture or a gradient has no one ground to measure and is left out, as is a disabled control
- * (WCAG exempts it) and a progress or meter's fallback text.
+ * (WCAG exempts it) and a progress or meter's fallback text. Faded text (`opacity` on it or an
+ * ancestor) is measured as faded (#1642).
  */
 export function contrastProblems(text: number, doc: Document = document): string[] {
   const canvas = doc.createElement("canvas");
@@ -65,6 +66,13 @@ export function contrastProblems(text: number, doc: Document = document): string
     }
     return true;
   };
+  // An element's opacity fades everything in it, its text too, and its ancestors' fade it again.
+  const fade = (e: Element): number => {
+    let alpha = 1;
+    for (let a: Element | null = e; a !== null; a = a.parentElement)
+      alpha *= Number(view.getComputedStyle(a).opacity);
+    return alpha;
+  };
   const name = (e: Element): string => {
     const words = e.textContent.trim().replace(/\s+/g, " ").slice(0, 40);
     const cls = e.getAttribute("class")?.split(" ")[0];
@@ -84,7 +92,8 @@ export function contrastProblems(text: number, doc: Document = document): string
     const size = parseFloat(s.fontSize);
     const large = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
     const need = large ? (text >= 7 ? 4.5 : 3) : text;
-    const seen = ratio(over(rgba(s.color), under), under);
+    const [r = 0, g = 0, b = 0, a = 1] = rgba(s.color);
+    const seen = ratio(over([r, g, b, a * fade(e)], under), under);
     if (seen < need - 0.005)
       problems.push(`${name(e)}: text ${seen.toFixed(2)}:1, under ${need}:1`);
   }

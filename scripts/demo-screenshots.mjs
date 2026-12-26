@@ -95,7 +95,7 @@ import {
   troubleListed,
 } from "./demo-screenshots-pages.mjs";
 // prettier-ignore
-import { bookOnly, cookieOn, firstLine, sequencer, shooter } from "./demo-screenshots-shot.mjs";
+import { bookOnly, cookieOn, firstLine, lastLine, sequencer, shooter } from "./demo-screenshots-shot.mjs";
 import { guardListed, guardRun } from "../modules/screen/test/stack/guard.mjs";
 import { THEMING_SHOTS, brandKitShots, draftShots, themingListed } from "./demo-screenshots-theming.mjs";
 import { PRESET_LOOKS, presetsListed } from "./demo-screenshots-presets.mjs";
@@ -261,9 +261,9 @@ if (opts.trouble || opts["agenda-down"]) {
     await shot(name, path, viewport, how.cookie ?? SESSION, how);
   }
   await browser.close();
-  if (failures.length) process.exit(1);
-  console.log(`demo-screenshots: ${count} views in ${opts.out}/`);
-  process.exit(0);
+  const end = lastLine({ failures, count, out: opts.out });
+  console.log(end.line);
+  process.exit(end.code);
 }
 
 try {
@@ -379,8 +379,6 @@ try {
   await clearPairing(demo).catch((err) => fail(`cleanup: ${firstLine(err)}`));
 }
 
-if (failures.length) {
-  console.log(`demo-screenshots: ${failures.length} failed`);
-  process.exit(1);
-}
-console.log(`demo-screenshots: ${count} views in ${opts.out}/`);
+const end = lastLine({ failures, count, out: opts.out });
+console.log(end.line);
+process.exit(end.code);
