@@ -1,7 +1,8 @@
 /**
  * What waits 10 s with Undo in the shell's undo bar (#1603): a scheduled announcement's withdraw
  * (one that is out goes off at once, Q2), a story's Remove step and Remove this trigger, and the
- * storyboards' resets. The bar itself is packages/ui undo.js, tested in Chromium there.
+ * storyboards' resets. The bar itself is packages/ui undo.js; undo-places.browser.test.ts runs
+ * it on these pages.
  */
 import { html } from "@lanstage/ui";
 import { describe, expect, it } from "vitest";
