@@ -14,6 +14,66 @@ type Condition = { field: string; op: string; value?: unknown };
  * event-wide trigger (the last call) then makes one of each, not one of the two. */
 const BOTH = ["id", "audience"];
 
+const side = (value: string): Condition => ({ field: "data.match.round_side", op: "eq", value });
+const place = (value: string): Condition => ({ field: "data.match.round_place", op: "eq", value });
+/** A round's number: any place that is not one of the named ones. */
+const ROUND: Condition[] = [
+  { field: "data.match.round_place", op: "exists" },
+  { field: "data.match.round_place", op: "not_in", value: ["final", "semi-final", "second"] },
+];
+const NUMBERED: Condition = { field: "data.match.match_number", op: "exists" };
+const ALONE: Condition = { field: "data.match.match_number", op: "eq", value: null };
+
+/**
+ * A called match's spot in Finnish from the spot's parts (#1648; contracts/tournament.md), as the
+ * screens word it (Screen's `stageName`): one trigger each, with the match's number after it when
+ * its round has more than one. A heat's, the third place's and the grand final's are alone.
+ */
+const SPOTS_FI: [Condition[], string][] = [
+  [[side("heat")], "Erä"],
+  [[side("third"), ALONE], "Pronssiottelu"],
+  [[side("final"), place("final"), ALONE], "Suurfinaali"],
+  [[side("final"), place("second"), ALONE], "Uusintafinaali"],
+  ...(
+    [
+      [[side("single"), place("final")], "Finaali"],
+      [[side("single"), place("semi-final")], "Välierä"],
+      [[side("single"), ...ROUND], "Kierros {data.match.round_place}"],
+      [[side("upper"), place("final")], "Yläkaavion finaali"],
+      [[side("upper"), place("semi-final")], "Yläkaavion välierä"],
+      [[side("upper"), ...ROUND], "Yläkaavion kierros {data.match.round_place}"],
+      [[side("lower"), place("final")], "Alakaavion finaali"],
+      [[side("lower"), ...ROUND], "Alakaavion kierros {data.match.round_place}"],
+    ] as [Condition[], string][]
+  ).flatMap(([where, spot]): [Condition[], string][] => [
+    [[...where, ALONE], spot],
+    [[...where, NUMBERED], `${spot} · Ottelu {data.match.match_number}`],
+  ]),
+];
+
+/**
+ * The called match: urgent, to each player. Notify tries a topic's triggers in order and the
+ * first that makes a notification takes the event's key (contracts/notify.md, Dedupe), so the
+ * spots' triggers come first and the last, without `where`, keeps the English label for a match
+ * whose spot has no parts.
+ */
+function called(where: Condition[], spot: string) {
+  return {
+    event: "tournament.match.called",
+    part: "personal",
+    recipients: { user_field: "data.user_ids" },
+    ...(where.length === 0 ? {} : { where }),
+    urgent: true,
+    title: "Your match is called: {data.match.label}",
+    body: "{data.session.name}: join your room now",
+    fi: {
+      title: `Ottelusi kutsutaan: ${spot}`,
+      body: "{data.session.name}: liity huoneeseesi nyt",
+    },
+    url: "/notify/play",
+  };
+}
+
 /** Exactly the contract's JSON block (test/topic.test.ts holds the two together). */
 export const TOURNAMENT_TOPIC = {
   key: "tournament",
@@ -87,19 +147,8 @@ export const TOURNAMENT_TOPIC = {
       url: "/tournament/",
       expires_at: "data.closes_at",
     },
-    {
-      event: "tournament.match.called",
-      part: "personal",
-      recipients: { user_field: "data.user_ids" },
-      urgent: true,
-      title: "Your match is called: {data.match.label}",
-      body: "{data.session.name}: join your room now",
-      fi: {
-        title: "Ottelusi kutsutaan: {data.match.label}",
-        body: "{data.session.name}: liity huoneeseesi nyt",
-      },
-      url: "/notify/play",
-    },
+    ...SPOTS_FI.flatMap(([where, spot]) => called(where, spot)),
+    called([], "{data.match.label}"),
     personalWhere("exists", ["Go to {data.room.name} now", "{data.session.name}: you play for {data.team}"], ["Mene nyt huoneeseen {data.room.name}", "{data.session.name}: pelaat joukkueessa {data.team}"]), // prettier-ignore
     personalWhere("solo", ["Go to {data.room.name} now", "{data.session.name} is starting: join the room"], ["Mene nyt huoneeseen {data.room.name}", "{data.session.name} alkaa: liity huoneeseen"]), // prettier-ignore
     // The bot may know no room for the key (contracts/bot.md): the text then names none.
