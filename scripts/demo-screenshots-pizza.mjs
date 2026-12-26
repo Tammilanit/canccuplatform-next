@@ -25,10 +25,11 @@ import { BOX, EVEN, ORDER, PAID, PIZZERIA, PLAYERS, RECEIPT, SHOTS } from "./dem
 import { pizzaListed as listed } from "./demo-screenshots-pizza-list.mjs";
 
 /** The visitor's Food page and its menu form in both languages and looks, on the open order
- * (#1604): [name, path, cookie, Finnish words]. */
+ * (#1604): [name, path, cookie, Finnish words]. The toppings are only on the own pizza's tab. */
 const LANGUAGES = [
   ["pizza-food", "/pizza/", SESSION, ["Avoimet tilaukset"]],
-  ["pizza-food-menu", `/pizza/orders/${ORDER}/add`, SESSION, ["Oma pizza", "Kinkku"]],
+  ["pizza-food-menu", `/pizza/orders/${ORDER}/add`, SESSION, ["Oma pizza", "tomaatti, mozzarella"]],
+  ["pizza-food-own-pizza", `/pizza/orders/${ORDER}/add?tab=own`, SESSION, ["Kinkku", "Ananas"]],
 ];
 
 export const pizzaListed = (at) => [...listed(at), ...languagesListed(LANGUAGES, at)];
