@@ -10,7 +10,8 @@ import { readFile } from "node:fs/promises";
 import { expect } from "../modules/screen/test/stack/client.mjs";
 import { sendAsBot } from "./demo-screenshots-bus.mjs";
 import { moments } from "./demo-screenshots-moments.mjs";
-import { api, openOrder, orderingOpen, pizzerias } from "./demo-screenshots-pizza.mjs";
+import { api, openOrder, orderingOpen } from "./demo-screenshots-pizza-api.mjs";
+import { pizzerias } from "./demo-screenshots-pizza.mjs";
 
 const PILOTS = "g_100000000000000002";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

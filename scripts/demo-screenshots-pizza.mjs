@@ -7,16 +7,10 @@
 // one order's money and the export; Food settings and Integrations. The group has a shard of its
 // own, so its orders never reach the screens of another group's shots (Moments' pizza stories).
 // The order ends done.
-import { randomBytes } from "node:crypto";
-import { request } from "node:http";
-import {
-  DEMO_HOST,
-  SCREEN,
-  SESSION,
-  expect,
-} from "../modules/screen/test/stack/client.mjs";
+import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { roomReady } from "../modules/screen/test/stack/food.mjs";
 import { modulesCard } from "./demo-screenshots-modules.mjs";
+import { api, openOrder, orderingOpen } from "./demo-screenshots-pizza-api.mjs";
 import { clearAir } from "./demo-screenshots-moments.mjs";
 import { languagesListed, languagesShots } from "./demo-screenshots-languages.mjs";
 import { PHONE, firstLine } from "./demo-screenshots-shot.mjs";
@@ -68,53 +62,6 @@ const RECEIPT_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAANwAAAEsBAMAAABakcAfAAAACVBMVEX08eo6OjoaGhpRcC/1AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAy0lEQVR4nO3VQQrDMAwEQH1BX8j/H1mKKT20SRPbNYkzcxcLi2AjAIBpLA3EKXMnr+JVpnkVACiyn9hB3E6hzKnLBIBi8NikuE/K/CbrxDXiAKBpgGrnKcUdFcqcsEwAKAYvTor7KZT5lF3ESeMAoOcAvcW27CzE9RPKHFYmABSDxybFrVDmrV4FAIrBi5PiXpS5LY+Iq8UBQMUAtc9TitsnlDl1mQAAAPex/E2cIA4AipYlqTgTt0aZhwrxmWsqvmv9zmcCAAAA5/AAuW8AxxeEzb8AAAAASUVORK5CYII=",
   "base64",
 );
-/**
- * A pizza API call as the CI session (or `cookie`'s person) through Caddy (SCREEN is Caddy's
- * address here), each write with a fresh `Idempotency-Key`; a string body is the menu CSV, a
- * Buffer a PNG photo.
- */
-export function api(method, path, body, cookie = SESSION) {
-  return new Promise((resolve, reject) => {
-    const csv = typeof body === "string";
-    const png = Buffer.isBuffer(body);
-    const payload =
-      body === undefined ? undefined : csv || png ? body : JSON.stringify(body);
-    const req = request(
-      {
-        ...SCREEN,
-        method,
-        path,
-        timeout: 10_000,
-        headers: {
-          host: DEMO_HOST,
-          cookie,
-          ...(method === "GET"
-            ? {}
-            : { "idempotency-key": randomBytes(12).toString("base64url") }),
-          ...(payload === undefined
-            ? {}
-            : { "content-type": png ? "image/png" : csv ? "text/csv" : "application/json" }),
-        },
-      },
-      (res) => {
-        let text = "";
-        res.setEncoding("utf8");
-        res.on("data", (c) => (text += c));
-        res.on("end", () =>
-          resolve({
-            status: res.statusCode,
-            body: text ? JSON.parse(text) : null,
-          }),
-        );
-      },
-    );
-    req.on("timeout", () =>
-      req.destroy(new Error(`${method} ${path} timed out`)),
-    );
-    req.on("error", reject);
-    req.end(payload);
-  });
-}
 
 /** The demo pizzerias, imported unless the event profile brought them. */
 export async function pizzerias() {
@@ -128,27 +75,6 @@ export async function pizzerias() {
   }
   const again = expect(await api("GET", "/api/pizza/pizzerias"), 200, "pizzerias");
   return again.body.pizzerias.find((p) => p.name === "Demo Pizzeria").id;
-}
-
-/**
- * Ordering on: the demo profile has it off (events/demo/profile.yaml). Pizza follows admin's
- * settings.changed event, so the first order may still meet the old setting for a moment.
- */
-export async function orderingOpen() {
-  const now = expect(
-    await api("GET", "/api/admin/settings/pizza"),
-    200,
-    "the pizza settings",
-  ).body;
-  if (now.values.ordering_open === true) return;
-  expect(
-    await api("PUT", "/api/admin/settings/pizza", {
-      settings_version: now.settings_version,
-      values: { ...now.values, ordering_open: true },
-    }),
-    200,
-    "turning ordering on",
-  );
 }
 
 /**
@@ -176,14 +102,6 @@ async function readerOn() {
   );
 }
 
-export async function openOrder(body) {
-  for (let tries = 1; ; tries++) {
-    const res = await api("POST", "/api/pizza/orders", body);
-    const closed = res.status === 403 && res.body?.error?.code === "ordering_closed";
-    if (!closed || tries === 20) return res;
-    await new Promise((r) => setTimeout(r, 500));
-  }
-}
 
 export async function pizzaShots({ demo, shot, fail }) {
   let pz;
