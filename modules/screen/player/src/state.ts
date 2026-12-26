@@ -50,7 +50,14 @@ export interface Layout {
 export interface ScreenState {
   state_version: number;
   time: string;
-  tenant: { id: string; name: string; time_zone: string; status: string };
+  tenant: {
+    id: string;
+    name: string;
+    time_zone: string;
+    status: string;
+    /** The event's language (#1606); absent from a server that predates it: the page's own. */
+    language?: string;
+  };
   device: { id: string; name: string; mirror: boolean };
   /** `show_name` absent (a server before the setting): the name shows, as it did before. */
   zone: { key: string; name: string; epoch: string; show_name?: boolean } | null;
