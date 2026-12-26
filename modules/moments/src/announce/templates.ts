@@ -1,15 +1,19 @@
 /**
  * Announcement templates (contracts/moments.md, Templates and placeholders; D11): four built-ins,
  * platform data in the code, plus the event's own rows. A template's free variables are the
- * `{name}`s its texts use, so the organiser defines one by writing it.
+ * `{name}`s its texts use, so the organiser defines one by writing it. A built-in's texts come in
+ * the event's language (#1606): what the crew posts from it goes to the hall's screens, so the
+ * composer starts from the words the hall reads; its name stays English, as the crew's pages do.
  */
 import type { FastifyInstance } from "fastify";
 import { KitError } from "@lanstage/kit";
 import type { SqlClient } from "@lanstage/kit";
+import type { Language } from "@lanstage/kit/i18n";
 import { requireRight } from "@lanstage/kit/fastify";
 import { invalid } from "../content.js";
 import { ANNOUNCE, SETTINGS, actorOf, archivedError, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
+import { isTextKey, words } from "../i18n/catalog.js";
 import { lockSettings } from "../store.js";
 import { ICONS, LEVELS, oneOf } from "./chain.js";
 import type { Icon, Level } from "./chain.js";
@@ -80,7 +84,18 @@ export function str(v: unknown, field: string, max: number, required: boolean): 
 
 export const isBuiltin = (key: string): boolean => BUILTINS.some((t) => t.key === key);
 
-export async function loadTemplates(c: SqlClient): Promise<Template[]> {
+/** A built-in in `lang`: the same free variables, its texts the catalog's. */
+function builtinIn(t: Template, lang: Language): Template {
+  if (lang === "en") return t;
+  const say = words(lang);
+  const text = (field: "title" | "body") => {
+    const key = `announce.template.${t.key}.${field}`;
+    return isTextKey(key) ? say(key) : t[field];
+  };
+  return { ...t, title: text("title"), body: text("body") };
+}
+
+export async function loadTemplates(c: SqlClient, lang: Language = "en"): Promise<Template[]> {
   const { rows } = await c.query(
     `SELECT key, name, title, body, level, icon, revision FROM moments_announcement_templates
      ORDER BY name, key`,
@@ -97,7 +112,7 @@ export async function loadTemplates(c: SqlClient): Promise<Template[]> {
     variables: freeVariables(r.title as string, r.body as string),
     revision: r.revision as number,
   }));
-  return [...BUILTINS, ...own];
+  return [...BUILTINS.map((t) => builtinIn(t, lang)), ...own];
 }
 
 type Body = Record<string, unknown>;
@@ -108,9 +123,10 @@ export function templateRoutes(app: FastifyInstance, deps: AppDeps): void {
   const announce = { preHandler: requireRight(deps.rights, ANNOUNCE) };
   const settings = { preHandler: requireRight(deps.rights, SETTINGS) };
 
-  app.get("/api/moments/announcement-templates", announce, async () =>
-    deps.db.tenant(async (c) => ({ templates: await loadTemplates(c) })),
-  );
+  app.get("/api/moments/announcement-templates", announce, async () => {
+    const lang = await deps.engine.language();
+    return deps.db.tenant(async (c) => ({ templates: await loadTemplates(c, lang) }));
+  });
 
   app.put<{ Params: { key: string } }>(
     "/api/moments/announcement-templates/:key",

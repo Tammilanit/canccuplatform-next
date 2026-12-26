@@ -4,8 +4,10 @@
  * starts, so "starts in 15 minutes" becomes "starts in 5 minutes" without a live binding. A
  * placeholder never shows raw: what a run lacks takes its fallback, or the empty text. Pure.
  */
+import { clock } from "@lanstage/kit/i18n";
+import type { Language } from "@lanstage/kit/i18n";
 import { qrView } from "../content.js";
-import { own, startsIn } from "../announce/text.js";
+import { minutesText, own, startsIn } from "../announce/text.js";
 import type { RunItem } from "../announce/store.js";
 import { DOMAIN_TYPES, PASSED, TOKEN } from "./model.js";
 import { localParts } from "./schedule.js";
@@ -147,16 +149,38 @@ export interface FillContext {
   eventStartsAt: string | null;
   eventEndsAt: string | null;
   hostname: string | null;
+  /** The event's language (#1606): its times, its starts-in and its day; English without it. */
+  lang?: Language;
 }
+
+/**
+ * The placeholders that fill a time of day. A run keeps its facts as the trigger wrote them,
+ * HH:MM in the event's zone (`hhmm`), so a language with another separator rewrites them at the
+ * fill, which also follows a language changed while the run plays.
+ */
+const CLOCKS: ReadonlySet<string> = new Set([
+  "item.starts_at",
+  "item.ends_at",
+  "next.starts_at",
+  "checkin.closes_at",
+  "order.target_at",
+  "order.closes_at",
+  "event.ends_at",
+  "now.time",
+]);
+
+const clockIn = (v: string, lang: Language): string =>
+  lang === "fi" ? v.replace(/^(\d{1,2}):(\d{2})$/, "$1.$2") : v;
 
 /** The night of the event `at` is in: past midnight counts as that night, until 06:00. */
 function dayOf(at: number, ctx: FillContext): string {
   const day = (ms: number) =>
     Date.parse(`${localParts(ms - 6 * 3_600_000, ctx.timeZone).date}T00:00:00Z`);
   if (ctx.eventStartsAt === null || Number.isNaN(Date.parse(ctx.eventStartsAt)))
-    return new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: ctx.timeZone }).format(
-      new Date(at - 6 * 3_600_000),
-    );
+    return new Intl.DateTimeFormat(ctx.lang === "fi" ? "fi-FI" : "en-GB", {
+      weekday: "long",
+      timeZone: ctx.timeZone,
+    }).format(new Date(at - 6 * 3_600_000));
   return String(
     Math.max(1, Math.round((day(at) - day(Date.parse(ctx.eventStartsAt))) / 86_400_000) + 1),
   );
@@ -167,14 +191,16 @@ function value(name: string, ctx: FillContext): string {
     case "event.name":
       return ctx.eventName;
     case "event.ends_at":
-      return ctx.eventEndsAt === null ? "" : hhmm(ctx.eventEndsAt, ctx.timeZone);
+      return ctx.eventEndsAt === null || Number.isNaN(Date.parse(ctx.eventEndsAt))
+        ? ""
+        : clock(new Date(ctx.eventEndsAt), ctx.timeZone, ctx.lang ?? "en");
     case "now.time":
-      return localParts(ctx.now, ctx.timeZone).hhmm;
+      return clock(new Date(ctx.now), ctx.timeZone, ctx.lang ?? "en");
     case "now.day":
       return dayOf(ctx.now, ctx);
     case "item.starts_in": {
       const at = ctx.facts["@item.starts_at"];
-      return at === undefined ? "" : startsIn(at, new Date(ctx.now));
+      return at === undefined ? "" : startsIn(at, new Date(ctx.now), ctx.lang);
     }
     default:
       return own(ctx.facts, name) ?? "";
@@ -187,13 +213,15 @@ export function fillText(text: string, ctx: FillContext): string {
     if (inner === undefined) return "";
     const bar = inner.indexOf("|");
     const name = bar < 0 ? inner : inner.slice(0, bar);
+    const lang = ctx.lang ?? "en";
     const v = value(name, ctx).trim();
-    if (v !== "") return v;
-    return bar >= 0
-      ? inner.slice(bar + 1)
-      : ctx.sample === undefined
-        ? ""
-        : (own(ctx.sample, name) ?? "");
+    if (v !== "") return CLOCKS.has(name) ? clockIn(v, lang) : v;
+    if (bar >= 0) return inner.slice(bar + 1);
+    if (ctx.sample === undefined) return "";
+    // The sample's starts-in is a phrase, not a fact: said in the event's language.
+    if (name === "item.starts_in") return minutesText(15, lang);
+    const sample = own(ctx.sample, name) ?? "";
+    return CLOCKS.has(name) ? clockIn(sample, lang) : sample;
   });
 }
 

@@ -5,6 +5,8 @@
  * new content through `.changed`. Until the source has spoken, a placeholder says so.
  */
 import type { Event, SqlClient } from "@lanstage/kit";
+import type { Language } from "@lanstage/kit/i18n";
+import { words } from "./i18n/catalog.js";
 import type { Engine } from "./engine.js";
 import { runningMoments } from "./store.js";
 import type { Binding, MomentRow } from "./store.js";
@@ -15,17 +17,22 @@ const list = (v: unknown): Data[] => (Array.isArray(v) ? v.map(obj) : []);
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const names = (people: unknown): string[] => list(people).map((p) => str(p.name));
 
-export const COLLECTING = "Collecting standings…";
-
-/** The `leaderboard` widget's view-model from the event's `top` (contracts/screen.md, Widgets). */
-export function leaderboardView(top: unknown): Data {
+/**
+ * The `leaderboard` widget's view-model from the event's `top` (contracts/screen.md, Widgets),
+ * titled in the event's language (#1606).
+ */
+export function leaderboardView(top: unknown, lang: Language = "en"): Data {
   const rows = list(top).map((r) => ({
     rank: r.rank,
     name: str(obj(r.person).name),
     points: r.points,
     is_finalist: r.is_finalist === true,
   }));
-  return { title: rows.length > 0 ? "Standings" : COLLECTING, rows };
+  const say = words(lang);
+  return {
+    title: say(rows.length > 0 ? "rule.standings.title" : "rule.standings.collecting"),
+    rows,
+  };
 }
 
 async function put(c: SqlClient, kind: string, ref: string, data: Data, revision: number) {
@@ -90,7 +97,7 @@ export async function recordSource(c: SqlClient, e: Event): Promise<Binding | nu
 }
 
 /** The `bracket` widget's view-model for a session, from the kept session and its matches. */
-async function bracketView(c: SqlClient, sessionId: string): Promise<Data> {
+async function bracketView(c: SqlClient, sessionId: string, lang: Language): Promise<Data> {
   const { rows } = await c.query(
     `SELECT kind, data FROM moments_sources
      WHERE (kind = 'session' AND ref = $1) OR (kind = 'match' AND data->>'session_id' = $1)`,
@@ -101,7 +108,7 @@ async function bracketView(c: SqlClient, sessionId: string): Promise<Data> {
   const order = list(session.matches).map((m) => str(m.id));
   const gameName = str(obj(session.game).name);
   return {
-    title: gameName === "" ? "Collecting the bracket…" : gameName,
+    title: gameName === "" ? words(lang)("rule.bracket.collecting") : gameName,
     session: { id: sessionId, game_name: gameName, status: str(session.status) },
     matches: matches
       .sort((a, b) => order.indexOf(str(obj(a.match).id)) - order.indexOf(str(obj(b.match).id)))
@@ -125,16 +132,20 @@ async function bracketView(c: SqlClient, sessionId: string): Promise<Data> {
   };
 }
 
-/** What a binding shows now. */
-export async function renderBinding(c: SqlClient, b: Binding): Promise<Data | null> {
+/** What a binding shows now, its own words in the event's language. */
+export async function renderBinding(
+  c: SqlClient,
+  b: Binding,
+  lang: Language = "en",
+): Promise<Data | null> {
   if (b.source === "leaderboard") {
     const { rows } = await c.query(
       `SELECT data FROM moments_sources WHERE kind = 'leaderboard' AND ref = ''`,
       [],
     );
-    return leaderboardView(obj(rows[0]?.data).top);
+    return leaderboardView(obj(rows[0]?.data).top, lang);
   }
-  if (b.source === "session" && typeof b.ref === "string") return bracketView(c, b.ref);
+  if (b.source === "session" && typeof b.ref === "string") return bracketView(c, b.ref, lang);
   return null;
 }
 
@@ -152,7 +163,7 @@ export async function refreshBound(
     "wait",
   );
   if (bound.length === 0) return;
-  const view = await renderBinding(c, b);
+  const view = await renderBinding(c, b, await engine.language());
   if (view === null) return;
   for (const m of bound) {
     const keep: Data = {};

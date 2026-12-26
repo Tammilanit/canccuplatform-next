@@ -5,6 +5,8 @@
  * has one of them at a time: each new stage ends the one before.
  */
 import type { Event, SqlClient } from "@lanstage/kit";
+import type { Language } from "@lanstage/kit/i18n";
+import { words } from "./i18n/catalog.js";
 import type { Engine } from "./engine.js";
 import type { RuleSettings } from "./rules.js";
 import { lockRunningByKey } from "./store.js";
@@ -46,12 +48,16 @@ function ttlUntil(at: unknown, now: Date, least: number, after = 0): number {
   return Math.min(MAX_TTL_SECONDS, Math.max(least, s));
 }
 
-/** Each stage's moment: its key, its kicker and cue, and how long it lasts. */
+/** Each stage's moment: its key, its kicker (in the event's language) and its cue. */
 const STAGES = {
-  open: { key: "pizza-open", title: "Pizza order open", cue: "pizza.open" },
-  last_call: { key: "pizza-last-call", title: "Last call", cue: "pizza.last_call" },
+  open: { key: "pizza-open", title: "rule.pizza.open.title", cue: "pizza.open" },
+  last_call: {
+    key: "pizza-last-call",
+    title: "rule.pizza.last_call.title",
+    cue: "pizza.last_call",
+  },
   // The key the rule's placed order always had, so a running one carries on.
-  on_the_way: { key: "pizza", title: "On the way", cue: null },
+  on_the_way: { key: "pizza", title: "rule.pizza.on_the_way.title", cue: null },
 } as const;
 type Stage = keyof typeof STAGES;
 
@@ -75,6 +81,7 @@ export async function pizzaMoments(
   now: Date,
   s: RuleSettings,
   foodFullMinutes?: number,
+  lang: Language = "en",
 ): Promise<void> {
   const o = obj(e.data.order);
   const id = str(o.id) ?? "";
@@ -83,7 +90,7 @@ export async function pizzaMoments(
     const m = await lockRunningByKey(c, `${STAGES[stage].key}:${id}`);
     if (m !== null) await engine.end(c, m, "source_ended", null, now);
   }
-  await pizzaIsHere(c, engine, e, now, s, foodFullMinutes);
+  await pizzaIsHere(c, engine, e, now, s, foodFullMinutes, lang);
   if (!s.enabled) return;
   // How long on the way stays after its estimate, should the arrival come late (#1485).
   const late = (s.late_minutes ?? PIZZA_LATE.default) * 60;
@@ -95,7 +102,7 @@ export async function pizzaMoments(
         template: s.template,
         // The stage, so Screen gives the last call the takeover arc (#1184, decision 2): the whole
         // screen in its opening and final stretch, the rule's regions between.
-        content: { ...orderContent(o), title: STAGES[stage].title, stage },
+        content: { ...orderContent(o), title: words(lang)(STAGES[stage].title), stage },
         origin: "rule",
         rule_id: "pizza",
         why: `rule: ${e.type}`,
@@ -161,6 +168,7 @@ async function pizzaIsHere(
   now: Date,
   s: RuleSettings,
   fullMinutes = PIZZA_HERE_MINUTES,
+  lang: Language = "en",
 ): Promise<void> {
   const o = obj(e.data.order);
   const id = str(o.id) ?? "";
@@ -179,9 +187,18 @@ async function pizzaIsHere(
   const hold = Math.round(fullMinutes * 60);
   const people = Array.isArray(e.data.people) ? (e.data.people as unknown[]) : [];
   const names = people.flatMap((p) => (str(obj(p).name) === null ? [] : [{ name: str(obj(p).name) }])); // prettier-ignore
-  const seq = typeof o.seq === "number" ? String(o.seq) : "ready";
-  const pickup = `Collect at ${str(o.pickup) ?? "the pickup point"}`;
-  const body = `Order ${seq} · ${pickup}`;
+  const say = words(lang);
+  const title = say("rule.pizza.arrived.title");
+  const order =
+    typeof o.seq === "number"
+      ? say("rule.pizza.arrived.order", { seq: o.seq })
+      : say("rule.pizza.arrived.order_ready");
+  const place = str(o.pickup);
+  const pickup =
+    place === null
+      ? say("rule.pizza.arrived.collect")
+      : say("rule.pizza.arrived.collect_at", { pickup: place });
+  const body = `${order} · ${pickup}`;
   const expires = new Date(now.getTime() + hold * 1000);
   await engine.request(
     c,
@@ -189,7 +206,7 @@ async function pizzaIsHere(
       class: "announcement",
       template: "announcement",
       content: {
-        title: "Pizza is here",
+        title,
         body,
         level: "important",
         placement: "hero",
@@ -201,9 +218,9 @@ async function pizzaIsHere(
         // The second beat of a full screen: where to go, apart from the order's number.
         second_line: pickup,
         // A path: Screen makes it whole on the event's hostname, which a rule does not know.
-        qr: { url: `/pizza/orders/${id}`, label: "Your order" },
+        qr: { url: `/pizza/orders/${id}`, label: say("rule.pizza.arrived.your_order") },
         updated: false,
-        ticker_line: `Pizza is here · ${body}`,
+        ticker_line: `${title} · ${body}`,
         // The full screen's poster (r5-01): the counts, who ordered, where, and who it is for.
         pizza_count: o.pizza_count ?? 0,
         people_count: o.people_count ?? 0,
@@ -211,7 +228,9 @@ async function pizzaIsHere(
         pickup: str(o.pickup),
         names: names.slice(0, NAMES_SHOWN),
         names_more:
-          names.length > NAMES_SHOWN ? `+${String(names.length - NAMES_SHOWN)} more` : null,
+          names.length > NAMES_SHOWN
+            ? say("rule.pizza.arrived.more", { n: names.length - NAMES_SHOWN })
+            : null,
         // Confetti and sparkles, fireworks joining at party (decision 6), and the bar of its hold.
         fx: { kinds: "confetti-sparkles-party", from: now.toISOString() },
         drain: { at: expires.toISOString(), end: new Date(expires.getTime() + hold * 1000).toISOString() }, // prettier-ignore

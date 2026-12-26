@@ -6,6 +6,7 @@ import {
   Outbox,
   RightsChecker,
   ServiceIdentity,
+  SettingsClient,
   TenantResolver,
   ValkeyStreamStore,
   checkLoginRole,
@@ -33,6 +34,7 @@ import { Cues } from "./cues/service.js";
 import { SceneTicker, StatusTicker, TICK_MS, tickAll, upkeep } from "./tick.js";
 import { httpAgenda, timeZones } from "./agenda.js";
 import { registerTopic } from "./announce/topic.js";
+import { languageReader } from "./language.js";
 import { shutdown } from "./shutdown.js";
 import { MomentsSwitch } from "./switch.js";
 
@@ -102,13 +104,23 @@ async function main(): Promise<void> {
     ),
     ...(process.env.LANSTAGE_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
-  const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
+  const admin = new AdminClient(config.adminUrl);
+  const rights = new RightsChecker(admin, { service });
+  // Admin's own settings hold the event's language (contracts/admin.md), the language of what
+  // Moments puts on the screens (#1606). Held per event and re-read on admin.settings.changed, so
+  // what Moments sends after a change is in the new language; nothing is re-sent for it. The tick
+  // waits for its first read, so it gets the tick's patience with another module (1.5 s).
+  const adminSettings = new SettingsClient(
+    new AdminClient(config.adminUrl, { timeoutMs: 1500 }),
+    "admin",
+    { service },
+  );
   const db = poolDb(pool);
   const outbox = new Outbox(new Bus(store, config.module, log), db, { log });
   const counters = ValkeyCounters.fromUrl(config.valkeyUrl);
   const screen = screenClient(env("LANSTAGE_SCREEN_URL"), service);
   const cues = new Cues({ outbox, counters, screen });
-  const engine = new Engine(outbox, cues);
+  const engine = new Engine(outbox, cues, languageReader(adminSettings));
   const now = () => new Date();
   const agenda = httpAgenda(env("LANSTAGE_AGENDA_URL"), service);
   const timeZoneOf = timeZones(tenants);
@@ -124,7 +136,12 @@ async function main(): Promise<void> {
   const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn, foodFullMinutes, momentsOn }; // prettier-ignore
   const platformSub = platformBus.subscribe(["tenants", "admin"], async (event) => {
     if (event.source === "tenants") tenants.handleEvent(event);
-    else rights.handleEvent(event);
+    else {
+      rights.handleEvent(event);
+      void adminSettings.handleEvent(event).catch((err: unknown) => {
+        log.warn({ err }, "re-reading the event's language failed");
+      });
+    }
     await handlePlatformEvent(consumer, event);
   });
   // An event that has no stream yet at the scan at start (one made before this boot, first used
