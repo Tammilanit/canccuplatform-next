@@ -29,6 +29,7 @@ from . import (
     presence_paths,
     providers,
     purposes,
+    readiness,
     reconnect,
     setup_check,
     stats,
@@ -55,6 +56,7 @@ def create_app(
             *stats.INTERNAL,
             *reconnect.ROUTES,
             *admin_status.ROUTES,
+            *readiness.ROUTES,
             *dev,
         ]
     )

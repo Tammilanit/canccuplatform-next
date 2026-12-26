@@ -26,10 +26,13 @@ from .control_center import Home, control_center_head, control_center_view, is_o
 from .crew_desk import desk_head, desk_view
 from .desk_sheet import event_days
 from .event_owners import TenantsApi
+from .go_live import go_live_route
 from .home_needs import FOOD_RIGHTS, Need, food_needs, incident_needs
 from .home_page import EVENT_RIGHTS
 from .pages import BASE, event_of, page
 from .parts_api import PartsApi, Reads
+from .ready_list import ready_section
+from .ready_reads import Readiness, Users, read_readiness
 
 FLAGS = "/api/tenants/current/flags"
 
@@ -99,11 +102,16 @@ async def desk_reads(
     return items, status
 
 
+async def _nobody() -> list[tuple[Any, str | None]]:
+    return []
+
+
 def home_routes(
     read_session: Callable[[str | None], Awaitable[Session]],
     tenants: TenantsApi | None,
     parts: PartsApi | None,
     alerts: AlertEngine,
+    users: Users = _nobody,
 ) -> list[Route]:
     async def signed_in(request: Request) -> Session | None:
         session = await read_session(request.headers.get("cookie"))
@@ -113,6 +121,14 @@ def home_routes(
         if tenant is None or parts is None:
             return Reads(None)
         return await parts.read(tenant)
+
+    async def readiness(
+        tenant: str | None, status: object, off: Collection[str]
+    ) -> Readiness | None:
+        """Only while the event is a draft (#1599): the list goes away once it is live."""
+        if tenant is None or status != "draft":
+            return None
+        return await read_readiness(parts, tenant, off, users)
 
     async def center(request: Request, session: Session) -> Response:
         context = await event_context(request)
@@ -127,13 +143,17 @@ def home_routes(
                 known = await event_of(request)
                 event = vars(known) if known else None
             flags = await tenants.read(request, FLAGS) if tenants else None
-        got = await reads(tenant)
+        # The event's own answer first: the resolver's copy may lag a status just changed.
+        status = (event or context or {}).get("status")
+        got, ready = await asyncio.gather(reads(tenant), readiness(tenant, status, off))
         home = Home(
             event,
             flags,
             got,
             await needs_of(alerts, session, tenant, got.status.get("pizza"), zone, off),
             session.has("admin.health.read"),
+            readiness=ready,
+            ask=request.query_params.get("go-live") == "ask",
         )
         now = alerts.clock()
         return await page(
@@ -150,13 +170,16 @@ def home_routes(
         tenant = context["tenant_id"] if context else None
         zone = str(context.get("time_zone") or "UTC") if context else "UTC"
         off = modules_off(context["flags"]) if context else ()
-        items, food = await desk_reads(session, tenant, parts)
+        status = context.get("status") if context else None
+        (items, food), ready = await asyncio.gather(
+            desk_reads(session, tenant, parts), readiness(tenant, status, off)
+        )
         known = await event_of(request)
         days = event_days(known.starts_at, known.ends_at, zone) if known else []
         q = request.query_params
         day = _day(q.get("day"))
         day = day if day in days else None
-        body = desk_view(
+        body = (ready_section(session, ready) if ready else "") + desk_view(
             session,
             items,
             await needs_of(alerts, session, tenant, food, zone, off),
@@ -192,4 +215,8 @@ def home_routes(
             return RedirectResponse(f"{BASE}/sign-in", status_code=303)
         return await desk(request, session)
 
-    return [Route("/", index), Route("/desk", desk_page, methods=["GET"])]
+    return [
+        Route("/", index),
+        Route("/desk", desk_page, methods=["GET"]),
+        go_live_route(signed_in, tenants, readiness, event_context),
+    ]
