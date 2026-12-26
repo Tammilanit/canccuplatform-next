@@ -31,6 +31,21 @@ describe("a handed state said in Finnish", () => {
     });
   });
 
+  it("says the most specific text, and a joined text part by part", () => {
+    expect(sayFinnish({ lead: "Order closes at", seq: "Order 7" })).toEqual({ lead: "Tilaus sulkeutuu klo", seq: "Tilaus 7" }); // prettier-ignore
+    expect(sayFinnish({ label: "Online · 24 h", page: "Now playing" })).toEqual({ label: "Linjoilla · 24 h", page: "Pelataan nyt" }); // prettier-ignore
+    expect(sayFinnish("Demo Game Cup · Solo heat · 8 racing")).toBe("Demo Game Cup · Yksinpelierä · 8 mukana"); // prettier-ignore
+  });
+
+  it("says the demo event's own words as the Finnish event does", () => {
+    expect(sayFinnish({ name: "Lobby", body: "Order 7 · Collect at the café" })).toEqual({ name: "Aula", body: "Tilaus 7 · Noutopiste: Kahvila" }); // prettier-ignore
+  });
+
+  it("leaves the layout as it is: its aspect is no time", () => {
+    const state = { layout: { aspect: "9:16", name: "Order 7" }, time_text: "20:30" };
+    expect(sayFinnish(state)).toEqual({ layout: { aspect: "9:16", name: "Order 7" }, time_text: "20.30" }); // prettier-ignore
+  });
+
   it("leaves an organiser's or player's text as it is", () => {
     expect(sayFinnish({ title: "Demo Game Cup", n: 3, on: true, none: null })).toEqual({
       title: "Demo Game Cup",

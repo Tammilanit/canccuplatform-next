@@ -6,7 +6,10 @@
 // in a Finnish event, so the shot shows the Finnish the hall would see. Both put back afterwards.
 import EN from "../../src/i18n/en.json" with { type: "json" };
 import FI from "../../src/i18n/fi.json" with { type: "json" };
-import { asFinnishEvent } from "../../../../scripts/demo-screenshots-finnish-event.mjs";
+import {
+  asFinnishEvent,
+  FINNISH as DEMO_FINNISH,
+} from "../../../../scripts/demo-screenshots-finnish-event.mjs";
 import { expect } from "./client.mjs";
 import { FINNISH_VIEWS, finnishName } from "./finnish-views.mjs";
 
@@ -45,7 +48,8 @@ function pattern(en) {
     if (p.text !== undefined) source += escape(p.text);
     else if (p.one === undefined) {
       groups.push([p.name]);
-      source += "(.+?)";
+      // A field never spans " · ": a joined text is said part by part (sayText).
+      source += "((?:(?! · ).)+?)";
     } else {
       // Each form has its own number group; the field is whichever matched.
       const form = (f) => escape(f).replace("#", () => (groups.push([p.name]), "(\\d+)"));
@@ -70,22 +74,20 @@ function fill(fi, values) {
     .join("");
 }
 
+const ownLetters = (en) => (parts(en).map((p) => p.text ?? "").join("").match(/\p{L}/gu) ?? []).length; // prettier-ignore
+
 // A text with fewer letters of its own than this ("{head} and {tail}") would also match a name.
 const OWN_LETTERS = 4;
 const PHRASES = Object.entries(EN)
   .filter(([key, en]) => key in FI && FI[key] !== en)
-  .filter(
-    ([, en]) =>
-      (
-        parts(en)
-          .map((p) => p.text ?? "")
-          .join("")
-          .match(/\p{L}/gu) ?? []
-      ).length >= OWN_LETTERS,
-  ) // prettier-ignore
-  .map(([key, en]) => ({ ...pattern(en), fi: FI[key] }));
+  .filter(([, en]) => ownLetters(en) >= OWN_LETTERS)
+  .map(([key, en]) => ({ ...pattern(en), fi: FI[key], own: ownLetters(en) }))
+  // The most specific first: "Order closes at" before "Order {seq}".
+  .sort((a, b) => b.own - a.own);
 
 function sayText(text) {
+  // The demo event's own words as the Finnish event has them (demo-screenshots-finnish-event.mjs).
+  if (DEMO_FINNISH.has(text)) return DEMO_FINNISH.get(text);
   // A time alone (a peak's, an axis label) as a Finnish event writes it.
   if (/^\d{1,2}:\d{2}$/.test(text)) return finnishValue(text);
   for (const { re, groups, fi } of PHRASES) {
@@ -95,7 +97,8 @@ function sayText(text) {
     groups.forEach(([name], i) => (values[name] ??= m[i + 1]));
     return fill(fi, values);
   }
-  return text;
+  // "Online · 24 h": a text joined from several, each said as it is.
+  return text.includes(" · ") ? text.split(" · ").map(sayText).join(" · ") : text;
 }
 
 /** `state` with every text the catalog says in English said in Finnish; the rest as it is. */
@@ -103,7 +106,8 @@ export function sayFinnish(state) {
   if (typeof state === "string") return sayText(state);
   if (Array.isArray(state)) return state.map(sayFinnish);
   if (state === null || typeof state !== "object") return state;
-  return Object.fromEntries(Object.entries(state).map(([k, v]) => [k, sayFinnish(v)]));
+  // The layout says nothing on the screen, and its aspect "9:16" would read as a time.
+  return Object.fromEntries(Object.entries(state).map(([k, v]) => [k, k === "layout" ? v : sayFinnish(v)])); // prettier-ignore
 }
 
 /**

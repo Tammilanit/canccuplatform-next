@@ -1,11 +1,12 @@
 // The demo event in Finnish for the Finnish shots (#1604; the product owner, 2026-12-25): while
-// they are taken, its programme (titles, places, descriptions), its zones' names and the crew's
-// latest message read in Finnish, so any English left in a Finnish shot is a text a page misses.
+// they are taken, its programme (titles, places, descriptions), its zones' names, the ticker and
+// the crew's latest message read in Finnish, so any English left in a Finnish shot is a text a page misses.
 // Made-up names only. The kinds need nothing: a starter kind reads in the page's language by
 // itself, and the organisers' own kinds stay as written. Everything is put back afterwards, so
 // the English shots after it see the event as it was. Game, team and session names are the
 // organisers' and players' own and stay as they are.
 import { expect } from "../modules/screen/test/stack/client.mjs";
+import { TICKER } from "../modules/screen/test/stack/fixture.mjs";
 import { moments } from "./demo-screenshots-moments.mjs";
 
 /** English → Finnish for the demo event's own words: the shots' run of show (schedule's ITEMS),
@@ -33,6 +34,17 @@ export const FINNISH = new Map([
   ["Main hall", "Pääsali"],
   ["Main", "Pääsali"],
   ["Entrance", "Sisäänkäynti"],
+  // The run of show's items the screens count down to (now-seed's), the ticker's lines
+  // (fixture.mjs, TICKER) and the handed states' own words: voice rooms, the pickup line.
+  ["Pub quiz", "Pubivisa"],
+  ["Demo Game Cup, grand final", "Demo Game Cup, suurfinaali"],
+  ["Pizza orders close at 20:00", "Pizzatilaukset sulkeutuvat klo 20.00"],
+  ["Lost and found at the info desk", "Löytötavarat infopisteellä"],
+  ["Grand final on stage tonight", "Suurfinaali lavalla tänä iltana"],
+  ["Lobby", "Aula"],
+  ["Lobby 2", "Aula 2"],
+  ["Match 3", "Ottelu 3"],
+  ["Collect at the café", "Noutopiste: Kahvila"],
 ]);
 
 /** The crew's message in Finnish, newer than the English one (demo-screenshots-now-seed.mjs). */
@@ -81,13 +93,19 @@ async function message(demo, done) {
   });
 }
 
+/** The ticker's lines in Finnish, the shots' English ones (fixture.mjs) put back after. */
+async function ticker(demo, done) {
+  await demo.setTicker(TICKER.split(" · ").map((line) => FINNISH.get(line) ?? line).join(" · "));
+  done(() => demo.setTicker(TICKER));
+}
+
 /** `fn` run on the demo event made Finnish, which is put back after, also when a step or `fn`
  * throws: each change is put back, newest first. */
 export async function asFinnishEvent(demo, fn) {
   const backs = [];
   const done = (back) => backs.push(back);
   try {
-    for (const step of [programme, zones, message]) await step(demo, done);
+    for (const step of [programme, zones, ticker, message]) await step(demo, done);
     return await fn();
   } finally {
     for (const back of backs.reverse()) await back();
