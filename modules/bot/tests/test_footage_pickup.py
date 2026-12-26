@@ -193,6 +193,21 @@ async def test_scoring_started_asks_for_photos_and_clips_once(env: Env) -> None:
     [[button]] = [row["components"] for row in post["components"]]
     assert (button["type"], button["style"], button["url"]) == (2, 5, link)
     assert post["allowed_mentions"] == {"parse": []}
+    assert post["content"] == (
+        "The scores are being settled. Got a photo or a clip of that match? Post it here or"
+        " share it on the hub."
+    )
+    assert button["label"] == "Share on the hub"
+    env.deps.event_settings.values["language"] = "fi"  # #1607: the event's language
+    finnish = replace(started, id="e4", data={**data, "session_id": "ts_3"})
+    await footage_pickup.on_tournament(env.deps, finnish)
+    asked = env.discord.messages[channel][-1]
+    assert asked["content"] == (
+        "Tuloksia ratkaistaan. Onko sinulla kuva tai video siitä ottelusta? Lähetä se tähän tai"
+        " jaa se hubissa."
+    )
+    assert asked["components"][0]["components"][0]["label"] == "Jaa hubissa"
+    del env.discord.messages[channel][-1]
     env.contexts["ev-a"]["flags"] = {}
     other = replace(started, id="e3", data={**data, "session_id": "ts_2"})
     await footage_pickup.on_tournament(env.deps, other)

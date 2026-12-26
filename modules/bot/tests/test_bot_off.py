@@ -52,7 +52,12 @@ async def test_an_interaction_while_off_is_answered_privately_and_handled_by_non
     await r.dispatch("INTERACTION_CREATE", data)
     await r.idle()
     assert handler.seen == []
-    assert env.discord.interaction_answers[-1][1]["data"]["content"] == text("bot_off", "en-GB")
+    assert env.discord.interaction_answers[-1][1]["data"]["content"] == text("answer.bot_off", "en")
+    env.deps.event_settings.values["language"] = "fi"  # #1607: the event's, as kept
+    await r.dispatch("INTERACTION_CREATE", {**data, "id": "100000000000000805"})
+    await r.idle()
+    said = env.discord.interaction_answers[-1][1]["data"]["content"]
+    assert said.startswith("Botti on kytketty pois tästä tapahtumasta. Kysy tiimiltä;")
 
 
 async def test_no_feed_reaches_a_handler_while_off(env: Env) -> None:

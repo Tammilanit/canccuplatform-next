@@ -208,7 +208,9 @@ async def test_an_interaction_in_an_unbound_guild_gets_a_private_answer(env: Env
     }
 
 
-async def test_the_no_answers_speak_the_persons_language(env: Env) -> None:
+async def test_no_answers_where_no_event_owns_the_server_speak_discords_language(
+    env: Env,
+) -> None:
     r, _ = router(env)
     await r.dispatch(
         "INTERACTION_CREATE",
@@ -225,7 +227,7 @@ async def test_a_dm_to_the_shared_bot_gets_a_note_and_an_own_bots_goes_to_its_ev
     r, _ = router(env)
     await r.dispatch("INTERACTION_CREATE", {"id": "100000000000000802", "token": "t"})
     await r.idle()
-    assert env.discord.interaction_answers[-1][1]["data"]["content"] == text("outside", None)
+    assert env.discord.interaction_answers[-1][1]["data"]["content"] == text("answer.outside", "en")
     app = env.discord.add_application("Own Bot")
     await env.platform_sql("INSERT INTO bot_application_routes VALUES ($1, 'ev-b')", app.id)
     seen = Recorder()
@@ -243,7 +245,7 @@ async def test_an_interaction_of_an_archived_event_says_it_ended(env: Env) -> No
         "INTERACTION_CREATE", {"id": "100000000000000804", "token": "t", "guild_id": GUILD}
     )
     await r.idle()
-    assert env.discord.interaction_answers[-1][1]["data"]["content"] == text("ended", "en-GB")
+    assert env.discord.interaction_answers[-1][1]["data"]["content"] == text("answer.ended", "en")
 
 
 async def test_the_shared_bot_leaves_an_unbound_guild_after_15_minutes(env: Env) -> None:

@@ -19,17 +19,17 @@ import httpx
 from lanstage_kit import Event
 from lanstage_kit.access import TenantContext
 
-from . import colors, enabled, store
+from . import colors, enabled, speech, store
 from .clock import hhmm
 from .deps import Deps
 from .discord_api import DiscordRefused
 from .guard import guarded, strip_foreign_links
+from .texts import words
 
 log = logging.getLogger("lanstage_bot.posts")
 
 KIND = "announcement"
 SNOWFLAKE = re.compile(r"^[0-9]{17,20}$")
-FROM_CREW = "From the crew"
 
 
 class PostFailed(Exception):
@@ -131,9 +131,11 @@ async def _post(
             "announcement %s is not posted: the event's bot token does not open", data.get("id")
         )
         return None
-    expires = hhmm(data.get("expires_at"), ctx["time_zone"])
+    say = words(await speech.event(d, ctx["tenant_id"]))
+    expires = hhmm(data.get("expires_at"), ctx["time_zone"], say.lang)
     on_screens = (data.get("channels") or {}).get("screen") and expires
-    footer = f"{FROM_CREW} · on the screens until {expires}" if on_screens else FROM_CREW
+    crew = say("post.from_crew")
+    footer = say("post.on_screens", crew=crew, time=expires) if on_screens else crew
     role = await _role(d, guild_id, data.get("level") == "urgent")
     title, text = str(data.get("title") or ""), str(data.get("body") or "")
     color = colors.level(data.get("level"), await _color(d, ctx))
@@ -180,7 +182,8 @@ async def _edit(d: Deps, ctx: TenantContext, key: str, post: Any, title: str | N
 
 async def changed(d: Deps, ctx: TenantContext, data: dict[str, Any], at: str) -> None:
     title = str(data.get("title") or "")
-    footer = f"Updated {hhmm(at, ctx['time_zone'])} · from the crew"
+    say = words(await speech.event(d, ctx["tenant_id"]))
+    footer = say("post.updated", time=hhmm(at, ctx["time_zone"], say.lang))
     color = colors.level(data.get("level"), await _color(d, ctx))
     post = body(ctx, title, str(data.get("body") or ""), footer, color, None)
     await _edit(d, ctx, str(data.get("id") or ""), post, title)
@@ -194,14 +197,16 @@ async def withdrawn(d: Deps, ctx: TenantContext, data: dict[str, Any], at: str) 
         )
     if title is None:
         return
-    said = f"This announcement was withdrawn at {hhmm(at, ctx['time_zone'])}."
+    say = words(await speech.event(d, ctx["tenant_id"]))
+    said = say("post.withdrawn", time=hhmm(at, ctx["time_zone"], say.lang))
     why = str(data.get("why") or "")
     if data.get("reason") != "withdrawn" and why:
         said = f"{said} {why}"
     # Grey, with the old title dimmed (Discord's subtext) under the word: the channel shows at a
     # glance that it no longer holds (D4).
     dimmed = " ".join(title.split())
-    post = body(ctx, "Withdrawn", f"-# {dimmed}\n{said}", FROM_CREW, colors.GREY, None)
+    heading, crew = say("post.withdrawn_title"), say("post.from_crew")
+    post = body(ctx, heading, f"-# {dimmed}\n{said}", crew, colors.GREY, None)
     await _edit(d, ctx, key, post, None)
 
 

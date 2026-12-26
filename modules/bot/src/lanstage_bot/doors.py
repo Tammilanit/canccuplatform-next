@@ -9,58 +9,16 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import urlencode
 
-from .clock import hhmm
 from .framework import Button, Command, Context, Reply
 from .guard import strip_foreign_links
-from .texts import pick
+from .texts import both
 
-SAY: dict[str, dict[str, str]] = {
-    "food_title": {"en": "Food at {event}", "fi": "Ruoka: {event}"},
-    "no_orders": {
-        "en": "No food orders are open at {event} right now.",
-        "fi": "Tapahtumassa {event} ei ole juuri nyt avoimia ruokatilauksia.",
-    },
-    "order": {"en": "Order {seq} · {pizzeria}", "fi": "Tilaus {seq} · {pizzeria}"},
-    "open": {"en": "open until {time}", "fi": "auki {time} asti"},
-    "closed": {"en": "closed, being called in", "fi": "suljettu, tilataan"},
-    "placed": {"en": "called in, about {time}", "fi": "tilattu, noin {time}"},
-    "placed_no_time": {"en": "called in", "fi": "tilattu"},
-    "arrived": {"en": "here", "fi": "perillä"},
-    "count": {"en": "{n} pizzas so far", "fi": "{n} pizzaa tähän mennessä"},
-    "held": {"en": "held by {name}", "fi": "vastuuhenkilö {name}"},
-    "mine": {"en": "You have {n} pizza in it", "fi": "Sinulla on siinä {n} pizza"},
-    "mine_many": {"en": "You have {n} pizzas in it", "fi": "Sinulla on siinä {n} pizzaa"},
-    "add": {"en": "Add a pizza", "fi": "Lisää pizza"},
-    "my_order": {"en": "My order", "fi": "Oma tilaus"},
-    "food_page": {"en": "Food page", "fi": "Ruokasivu"},
-    "now_title": {"en": "Now at {event}", "fi": "Nyt: {event}"},
-    "now": {"en": "Now", "fi": "Nyt"},
-    "next": {"en": "Next", "fi": "Seuraavaksi"},
-    "then": {"en": "Then", "fi": "Sitten"},
-    "nothing_on": {
-        "en": "Nothing is on the run of show right now.",
-        "fi": "Ohjelmassa ei ole juuri nyt mitään.",
-    },
-    "run_of_show": {"en": "Run of show", "fi": "Ohjelma"},
-    "hub": {
-        "en": "The hub has your orders, your matches and the notifications you chose.",
-        "fi": "Hubissa ovat tilauksesi, ottelusi ja valitsemasi ilmoitukset.",
-    },
-    "open_hub": {"en": "Open the hub", "fi": "Avaa hub"},
-    "privacy": {
-        "en": "Choose whether your name shows in who plays what, and see and take back what"
-        " {event} keeps about you, on the privacy page.",
-        "fi": "Valitse, näkyykö nimesi siinä, kuka pelaa mitä, sekä katso ja poista, mitä {event}"
-        " säilyttää sinusta, tietosuojasivulla.",
-    },
-    "privacy_page": {"en": "Privacy page", "fi": "Tietosuojasivu"},
-}
 LIVE = ("open", "closed", "placed", "arrived")
 """An order not over yet: done and cancelled ones are not food anyone can still get."""
 
 
 def say(c: Context, key: str, **values: Any) -> str:
-    return pick(SAY[key], c.caller.locale).format(**values)
+    return c.say(f"doors.{key}", **values)
 
 
 def link(c: Context, label: str, path: str) -> list[Button]:
@@ -69,12 +27,12 @@ def link(c: Context, label: str, path: str) -> list[Button]:
 
 
 def _state(c: Context, order: dict[str, Any]) -> str:
-    state, tz = order.get("state"), c.time_zone
+    state = order.get("state")
     if state == "open":
-        return say(c, "open", time=hhmm(order.get("closes_at"), tz))
+        return say(c, "open", time=c.hhmm(order.get("closes_at")))
     if state == "placed":
         at = order.get("estimate_at")
-        return say(c, "placed", time=hhmm(at, tz)) if at else say(c, "placed_no_time")
+        return say(c, "placed", time=c.hhmm(at)) if at else say(c, "placed_no_time")
     return say(c, "arrived" if state == "arrived" else "closed")
 
 
@@ -90,7 +48,7 @@ def _order(c: Context, order: dict[str, Any]) -> list[str]:
     lines.append(" · ".join(facts))
     mine = len(order.get("mine") or [])
     if mine:
-        lines.append(say(c, "mine" if mine == 1 else "mine_many", n=mine))
+        lines.append(say(c, "mine", n=mine))
     return lines
 
 
@@ -115,7 +73,7 @@ async def food(c: Context) -> Reply:
 def _item(c: Context, item: dict[str, Any], with_time: bool) -> str:
     parts = [strip_foreign_links(str(item.get("title") or ""), c.hosts)]
     if with_time:
-        parts.insert(0, hhmm(item.get("starts_at"), c.time_zone))
+        parts.insert(0, c.hhmm(item.get("starts_at")))
     if item.get("location"):
         parts.append(strip_foreign_links(str(item["location"]), c.hosts))
     return " · ".join(p for p in parts if p)
@@ -171,24 +129,24 @@ async def privacy(c: Context) -> Reply:
 FOOD = Command(
     name="food",
     flag="pizza.enabled",
-    description={"en": "The food orders, and a link to order", "fi": "Ruokatilaukset ja linkki"},
+    description=both("command.food"),
     run=food,
 )
 NOW = Command(
     name="now",
     flag=None,
-    description={"en": "What is on now and next", "fi": "Mitä nyt ja seuraavaksi"},
+    description=both("command.now"),
     run=now,
 )
 HUB = Command(
     name="hub",
     flag=None,
-    description={"en": "Open the event's hub", "fi": "Avaa tapahtuman hub"},
+    description=both("command.hub"),
     run=hub,
 )
 PRIVACY = Command(
     name="privacy",
     flag=None,
-    description={"en": "Your name in who plays what, what is kept", "fi": "Nimesi ja tietosi"},
+    description=both("command.privacy"),
     run=privacy,
 )

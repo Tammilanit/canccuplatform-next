@@ -19,6 +19,7 @@ from conftest import API, NOW, SHARED_ID, Env
 from lanstage_kit import ACTING_HEADER, SERVICE_HEADER, ServiceIdentity, tenant_scope
 from trial import FLAG, TRIAL
 
+from lanstage_bot import speech
 from lanstage_bot.acting import ActingClient
 from lanstage_bot.components import ComponentKeys
 from lanstage_bot.framework import Command
@@ -43,6 +44,8 @@ class Outside:
     slow: bool = False
     provider_error: tuple[int, str] | None = None
     module_error: tuple[int, str] | None = None
+    language: str | None = None
+    """The person's own choice, as Notify's `GET /api/notify/me` answers it."""
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:
         if request.url.host == "admin":
@@ -52,6 +55,8 @@ class Outside:
             if who == STRANGER:
                 return httpx.Response(404, json={"error": {"code": "no_account", "message": "x"}})
             return httpx.Response(201, json={"token": f"acting-{who}", "expires_at": "x"})
+        if request.url.host == "notify":
+            return httpx.Response(200, json={"language": self.language})
         if request.url.host == "moments":
             self.module_calls.append(request)
             ServiceIdentity("moments", KEY).require(request.headers[SERVICE_HEADER], ["bot"])
@@ -323,7 +328,9 @@ async def test_a_module_refusing_the_token_is_logged_and_no_sign_in_reply(
 async def test_someone_without_the_right_is_told_which_in_words(world: World) -> None:
     await run(world, command("announce", {"text": "x"}))
     assert world.shown["content"] == "You need the Announce right for /trial. Ask an event admin."
-    await run(world, command("announce", {"text": "x"}, locale="fi"))
+    world.outside.language = "fi"  # the person's own choice, read again a minute later
+    speech.forget()
+    await run(world, command("announce", {"text": "x"}, user=PLAYER))
     assert world.shown["content"] == (
         "Tarvitset Tiedotus-oikeuden komentoon /trial. Kysy tapahtuman ylläpitäjältä."
     )
@@ -347,19 +354,20 @@ async def test_a_slow_module_answers_in_time_that_nothing_was_sent(world: World)
 
 
 @pytest.mark.parametrize(
-    ("error", "locale", "said"),
+    ("error", "language", "said"),
     [
-        ((409, "registration_closed"), "en-US", "Registration is closed."),
+        ((409, "registration_closed"), "en", "Registration is closed."),
         ((409, "registration_closed"), "fi", "Ilmoittautuminen on suljettu."),
-        ((400, "something_new"), "en-US", "That did not work. Try again later."),
-        ((503, "down"), "en-US", "Demo Event is not reachable right now. Try again in a moment."),
+        ((400, "something_new"), "en", "That did not work. Try again later."),
+        ((503, "down"), "en", "Demo Event is not reachable right now. Try again in a moment."),
     ],
 )
 async def test_errors_become_short_private_sentences(
-    world: World, error: tuple[int, str], locale: str, said: str
+    world: World, error: tuple[int, str], language: str, said: str
 ) -> None:
     world.outside.provider_error = error
-    await run(world, command("status", locale=locale))
+    world.env.deps.event_settings.values["language"] = language  # nobody chose their own
+    await run(world, command("status"))
     assert world.shown["content"] == said
 
 

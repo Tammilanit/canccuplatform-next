@@ -8,11 +8,11 @@ from __future__ import annotations
 from typing import Any
 
 from . import days as week
-from .clock import hhmm, minute_of, next_at
+from .clock import minute_of, next_at
 from .components import Component
 from .framework import Button, Command, Context, Field, Form, Option, Reply, Subcommand
 from .guard import strip_foreign_links
-from .texts import language, pick
+from .texts import both
 from .ticker_held import set_reply, status_line
 
 TICKER = "/api/screen/ticker"
@@ -20,59 +20,9 @@ WINDOWS = "/api/screen/ticker/windows"
 PERSONS = ("admin", "bot")
 """The ticker's sources that are a person's line (contracts/screen.md, `ticker`)."""
 
-SAY: dict[str, dict[str, str]] = {
-    "set": {
-        "en": "The ticker says “{text}” on every screen {until}.",
-        "fi": "Tickerissä lukee ”{text}” kaikilla näytöillä {until}.",
-    },
-    "until": {"en": "until {time}", "fi": "{time} asti"},
-    "for_now": {"en": "until someone stops it", "fi": "kunnes joku pysäyttää sen"},
-    "stop_now": {"en": "Stop now", "fi": "Pysäytä nyt"},
-    "keep": {"en": "Keep until …", "fi": "Pidä kunnes …"},
-    "keep_form": {"en": "Keep the ticker until", "fi": "Pidä tickeri kunnes"},
-    "keep_field": {"en": "Until (HH:MM)", "fi": "Asti (HH:MM)"},
-    "stopped": {
-        "en": "The ticker is cleared on every screen.",
-        "fi": "Tickeri on tyhjennetty kaikilta näytöiltä.",
-    },
-    "now": {"en": "The ticker now", "fi": "Tickeri nyt"},
-    "empty": {"en": "The ticker is empty.", "fi": "Tickeri on tyhjä."},
-    "from_window": {"en": "from a window", "fi": "ikkunasta"},
-    "from_food": {"en": "the food line", "fi": "ruokarivi"},
-    "windows": {"en": "Windows", "fi": "Ikkunat"},
-    "no_windows": {"en": "No ticker windows.", "fi": "Ei tickeri-ikkunoita."},
-    "window": {"en": "{days} {span} “{text}”", "fi": "{days} {span} ”{text}”"},
-    "added": {
-        "en": "Added: {window}.\nIt repeats {repeats}; remove it with /ticker schedule remove.",
-        "fi": "Lisätty: {window}.\nSe toistuu {repeats}; poista se komennolla /ticker schedule"
-        " remove.",
-    },
-    "removed": {"en": "Removed: {window}.", "fi": "Poistettu: {window}."},
-    "no_number": {
-        "en": "There is no window number {n}. See them with /ticker schedule list.",
-        "fi": "Ikkunaa numero {n} ei ole. Katso ne komennolla /ticker schedule list.",
-    },
-    "bad_time": {
-        "en": "Write the time as HH:MM, like 21:00.",
-        "fi": "Kirjoita aika muodossa HH:MM, esimerkiksi 21:00.",
-    },
-    "bad_days": {
-        "en": "Write the days like “Sat”, “Sat and Sun” or “every day”.",
-        "fi": "Kirjoita päivät esimerkiksi ”la”, ”la ja su” tai ”joka päivä”.",
-    },
-    "same_time": {
-        "en": "The start and the end must differ.",
-        "fi": "Alun ja lopun pitää olla eri aikoina.",
-    },
-    "ran_out": {
-        "en": "Your line has run out, so there is nothing to keep. Set a new one with /ticker set.",
-        "fi": "Rivisi on jo päättynyt, joten pidettävää ei ole. Aseta uusi komennolla /ticker set.",
-    },
-}
-
 
 def say(c: Context, key: str, **values: Any) -> str:
-    return pick(SAY[key], c.caller.locale).format(**values)
+    return c.say(f"ticker.{key}", **values)
 
 
 def _quoted(c: Context, text: Any) -> str:
@@ -81,7 +31,7 @@ def _quoted(c: Context, text: Any) -> str:
 
 def _set_reply(c: Context, ticker: dict[str, Any]) -> Reply:
     until = ticker.get("until")
-    when = say(c, "until", time=hhmm(until, c.time_zone)) if until else say(c, "for_now")
+    when = say(c, "until", time=c.hhmm(until)) if until else say(c, "for_now")
     text = _quoted(c, ticker.get("text"))
     return Reply(
         set_reply(c, ticker, text, when) or say(c, "set", text=text, until=when),
@@ -106,12 +56,12 @@ async def _put(c: Context, text: str, until: str) -> Reply:
 
 def _window(c: Context, window: dict[str, Any]) -> str:
     def clock(minute: int) -> str:
-        return f"{minute // 60:02d}:{minute % 60:02d}"
+        return f"{minute // 60:02d}{'.' if c.lang == 'fi' else ':'}{minute % 60:02d}"
 
     return say(
         c,
         "window",
-        days=week.said(list(window.get("days") or []), language(c.caller.locale)),
+        days=week.said(list(window.get("days") or []), c.lang),
         span=f"{clock(int(window.get('start_minute', 0)))}\N{EN DASH}"
         f"{clock(int(window.get('end_minute', 0)))}",
         text=_quoted(c, window.get("text")),
@@ -131,7 +81,7 @@ async def _status(c: Context) -> Reply:
         source = {"window": "from_window", "pizza": "from_food"}.get(ticker.get("source") or "")
         until = ticker.get("until")
         facts = [say(c, source)] if source else []
-        facts += [say(c, "until", time=hhmm(until, c.time_zone))] if until else []
+        facts += [say(c, "until", time=c.hhmm(until))] if until else []
         if facts:
             lines.append(" · ".join(facts))
         held = status_line(c, ticker)
@@ -156,7 +106,7 @@ async def _schedule_add(c: Context) -> Reply:
         return Reply(say(c, "same_time"))
     body = {"text": c.options["text"], "days": days, "start_minute": start, "end_minute": end}
     window = await c.act("screen", "POST", WINDOWS, body) or body
-    repeats = week.repeats(days, language(c.caller.locale))
+    repeats = week.repeats(days, c.lang)
     return Reply(say(c, "added", window=_window(c, window), repeats=repeats))
 
 
@@ -211,47 +161,41 @@ def keep_form(c: Context, component: Component | None) -> Form:
     return Form("kept", say(c, "keep_form"), (field,))
 
 
-def _text(en: str, fi: str) -> dict[str, str]:
-    return {"en": en, "fi": fi}
-
-
-TEXT = Option("text", _text("The line on the screens", "Rivi näytöillä"), required=True)
+TEXT = Option("text", both("command.ticker.set.text"), required=True)
 TICKER_COMMAND = Command(
     name="ticker",
     flag=None,
-    description=_text("The screens' ticker line", "Näyttöjen tickeri-rivi"),
+    description=both("command.ticker"),
     run=run,
     subcommands=(
         Subcommand(
             "set",
-            _text("Set the ticker line", "Aseta tickeri-rivi"),
-            (TEXT, Option("until", _text("Until (HH:MM)", "Asti (HH:MM)"))),
+            both("command.ticker.set"),
+            (TEXT, Option("until", both("command.ticker.set.until"))),
         ),
-        Subcommand("stop", _text("Clear the ticker", "Tyhjennä tickeri")),
-        Subcommand("status", _text("The ticker and its windows", "Tickeri ja sen ikkunat")),
+        Subcommand("stop", both("command.ticker.stop")),
+        Subcommand("status", both("command.ticker.status")),
         Subcommand(
             "add",
-            _text("Add a weekly window", "Lisää viikoittainen ikkuna"),
+            both("command.ticker.schedule.add"),
             (
-                Option(
-                    "days", _text("Days, like Sat and Sun", "Päivät, kuten la ja su"), required=True
-                ),
-                Option("start", _text("Start (HH:MM)", "Alku (HH:MM)"), required=True),
-                Option("end", _text("End (HH:MM)", "Loppu (HH:MM)"), required=True),
+                Option("days", both("command.ticker.schedule.add.days"), required=True),
+                Option("start", both("command.ticker.schedule.add.start"), required=True),
+                Option("end", both("command.ticker.schedule.add.end"), required=True),
                 TEXT,
             ),
             group="schedule",
         ),
-        Subcommand("list", _text("The windows", "Ikkunat"), group="schedule"),
+        Subcommand("list", both("command.ticker.schedule.list"), group="schedule"),
         Subcommand(
             "remove",
-            _text("Remove a window", "Poista ikkuna"),
-            (Option("number", _text("Its number in the list", "Sen numero"), "integer", True),),
+            both("command.ticker.schedule.remove"),
+            (Option("number", both("command.ticker.schedule.remove.number"), "integer", True),),
             group="schedule",
         ),
     ),
-    groups={"schedule": _text("Weekly ticker windows", "Viikoittaiset tickeri-ikkunat")},
+    groups={"schedule": both("command.ticker.schedule")},
     on_component=on_component,
     forms={"keep": keep_form},
-    right_names={"screen.ticker.write": _text("Ticker", "Tickeri")},
+    right_names={"screen.ticker.write": both("right.screen.ticker.write")},
 )
