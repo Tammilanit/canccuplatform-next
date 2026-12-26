@@ -358,7 +358,9 @@ def side_html(
     if session.has(WRITE) and state != "cancelled" and row["managed_by"] is None:
         body += f'<a class="lanstage-agenda-danger" href="{base}/cancel">Cancel this item…</a>'
     if session.has(WRITE) and row["managed_by"] is None:
-        body += remove_form(row, f"#r-{row['id']}, .lanstage-agenda-side")
+        # The scrim goes with the sheet: left, it would lie over the bar's Undo below 1440 px.
+        hidden = f"#r-{row['id']}, .lanstage-agenda-side, .lanstage-agenda-backdrop"
+        body += remove_form(row, hidden)
     if not close:
         return f'<aside class="lanstage-card lanstage-agenda-side">{body}</aside>'
     # Over the day below 1440 px, its scrim closes it as Close does (agenda.css).

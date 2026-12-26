@@ -45,5 +45,7 @@ async def test_the_page_and_the_sheet_offer_remove_with_undo(env: Env) -> None:
         assert 'data-lanstage-undo data-undo-text="&quot;Quiz night&quot; removed"' in form
         assert 'name="revision" value="1"' in form and ">Remove</button>" in form
     assert 'data-undo-next="/agenda/?day=' in page.text
-    assert f'data-undo-hide="#r-{item["id"]}, .lanstage-agenda-side"' in day.text
+    # The sheet's scrim goes with it: left, it would lie over the bar's Undo below 1440 px.
+    hide = f"#r-{item['id']}, .lanstage-agenda-side, .lanstage-agenda-backdrop"
+    assert f'data-undo-hide="{hide}"' in day.text
     assert "/remove" not in reader.text
