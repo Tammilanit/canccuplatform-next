@@ -74,7 +74,8 @@ function fill(fi, values) {
     .join("");
 }
 
-const ownLetters = (en) => (parts(en).map((p) => p.text ?? "").join("").match(/\p{L}/gu) ?? []).length; // prettier-ignore
+// A plural form's words count too: "+3 cup points" is all plural, and its number pins it down.
+const ownLetters = (en) => (parts(en).map((p) => p.text ?? p.other ?? "").join("").match(/\p{L}/gu) ?? []).length; // prettier-ignore
 
 // A text with fewer letters of its own than this ("{head} and {tail}") would also match a name.
 const OWN_LETTERS = 4;
@@ -103,6 +104,9 @@ function sayText(text) {
     groups.forEach(([name], i) => (values[name] ??= m[i + 1]));
     return fill(fi, values);
   }
+  // A place first, alone or before a name ("1st", "2nd Nova"), as Finnish writes it: "1.".
+  if (!text.includes(" · ") && /^\d+(?:st|nd|rd|th)(?: |$)/.test(text))
+    return text.replace(/^(\d+)(?:st|nd|rd|th)/, "$1.");
   // "Online · 24 h": a text joined from several, each said as it is.
   return text.includes(" · ") ? text.split(" · ").map(sayText).join(" · ") : text;
 }
