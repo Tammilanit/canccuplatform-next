@@ -33,6 +33,7 @@ Payloads: [admin.md](admin.md#admin-events-version-1).
 | `admin.profile.saved` | A profile was exported | None required |
 | `admin.rights.changed` | A user's rights changed | Every module that caches rights |
 | `admin.alert.opened`, `admin.alert.changed`, `admin.alert.reminded`, `admin.alert.acked`, `admin.alert.muted`, `admin.alert.recovered` | An incident opened, changed, was reminded, acked, muted or unmuted, or is back. Audience: system. An event's on the tenant's stream; the platform's on the platform stream `events:admin`, without `tenant`. `deliver` says whether to tell the crew (inside the alert window) | bot (step 10's delivery), notify |
+| `admin.ready.reminded` | A reminder before the doors open: what is left of the event's ready list, a week, the day or two hours before its doors (#1602). Audience: system. On the tenant's stream | bot (posts it in the `alerts` channel) |
 
 ## Agenda
 Emitter: `agenda`. Audience: event-wide, by the item's `visibility`. Payloads: [agenda.md](agenda.md#events-version-1).

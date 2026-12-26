@@ -164,6 +164,7 @@ Internal, with Tournament's service identity (additive, #1418):
 
 ## For admin
 Internal, with admin's service identity (additive, #745):
+- `GET /internal/games/readiness?tenant_id=` (additive, #1602) → admin's readiness shape ([admin.md](admin.md#the-control-center-and-the-crew-desk), Before the doors open): `games.reader` (`minor`: the reader works, Games hears who plays: the newest minute the bot counted, an empty one too, is at most 5 minutes old; read with `games.catalogue.moderate`, "Check the bot" on the bot's setup check with `bot.connection.read`). While the bot (`bot.enabled`) or its "who plays what" feed (`bot.presence`) is off at the event the answer has no checks. Only admin's service identity (403 `service_forbidden`); an unknown event is 404 `not_found`. Admin does not ask while `games.enabled` is off.
 - `GET /internal/games/status?tenant_id=` → `{"playing", "counted_at"}`: how many games have players in the newest minute the bot counted ([Surges](#surges)), for the Games row of admin's Modules card ([admin.md](admin.md#the-control-center-and-the-crew-desk)); `counted_at` is that minute (`null` before the first). A newest minute over 5 minutes old counts none: the bot stopped counting. Any other module gets 403 `missing_right`.
 
 ## Consumes
