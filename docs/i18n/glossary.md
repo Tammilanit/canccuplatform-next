@@ -68,6 +68,7 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | score screen | tulosruutu | the screenshot a player sends |
 | Share a moment | Jaa hetki | a clip, photo or link: video, kuva, linkki |
 | season points, the cut | kauden pisteet, raja | |
+| Podium, First win, Win streak (the player card's badges) | Palkintopalli, Ensimmäinen voitto, Voittoputki | "Palkintopalli ×2" |
 | Solo, Teams of N | Yksin, N hengen joukkueet | |
 | How to play | Pelin ohjeet | |
 | hot now | nyt kuumaa | the hot game's tag |

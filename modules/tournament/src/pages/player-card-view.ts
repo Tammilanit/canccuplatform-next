@@ -26,6 +26,18 @@ function picture(card: PlayerCard, photoUrl: string | null): Html {
     : html`<img class="trn-pcard__photo" src="${photoUrl}" alt="${card.name}" />`;
 }
 
+/** A badge in the page's language. The card's data keeps cardOf's English for the screens and
+ * the API (contracts/tournament.md), so a visitor's page reads it back by its form (#1604). */
+export function badgeIn(badge: string, t: Translate): string {
+  const n = /^(Podium|Win streak) ×(\d+)$/.exec(badge);
+  if (n !== null) {
+    const word = t(n[1] === "Podium" ? "card.badge_podium" : "card.badge_streak");
+    return `${word} ×${n[2] ?? ""}`;
+  }
+  if (badge === "Podium") return t("card.badge_podium");
+  return badge === "First win" ? t("card.badge_first_win") : badge;
+}
+
 function info(card: PlayerCard, t: Translate): Html {
   return html`<h3 class="trn-pcard__name">${card.name}</h3>
     ${card.motto === undefined || card.motto === "" ? "" : html`<p class="trn-pcard__motto">“${card.motto}”</p>`}
@@ -33,7 +45,7 @@ function info(card: PlayerCard, t: Translate): Html {
       card.badges.length === 0
         ? ""
         : html`<ul class="trn-pcard__badges">
-            ${card.badges.map((b) => html`<li class="trn-pcard__badge">${b}</li>`)}
+            ${card.badges.map((b) => html`<li class="trn-pcard__badge">${badgeIn(b, t)}</li>`)}
           </ul>`
     }
     <div class="trn-pcard__foot">
