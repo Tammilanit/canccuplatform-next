@@ -90,10 +90,10 @@ async function main(): Promise<void> {
   // Each subscription blocks in XREAD for up to 5 s, so each has a connection of its own, as
   // Screen's do: on a shared one, a read waited behind the others' blocks and an event was
   // handled 5 to 14 s late (#803). The health check's PING and the outbox use `store`.
-  const listenStores = [1, 2, 3].map(() => ValkeyStreamStore.fromUrl(config.valkeyUrl));
-  const [platformBus, tenantBus, replayBus] = listenStores.map(
+  const listenStores = [1, 2, 3, 4].map(() => ValkeyStreamStore.fromUrl(config.valkeyUrl));
+  const [platformBus, tenantBus, replayBus, adminBus] = listenStores.map(
     (s) => new Bus(s, config.module, log),
-  ) as [Bus, Bus, Bus];
+  ) as [Bus, Bus, Bus, Bus];
   const tenantsUrl = env("LANSTAGE_TENANTS_URL");
   const superadminHost = process.env.LANSTAGE_SUPERADMIN_HOSTNAME || undefined;
   const tenants = new TenantResolver({
@@ -136,13 +136,14 @@ async function main(): Promise<void> {
   const consumer = { db, engine, flush: () => outbox.flush(), now, agenda, timeZoneOf, scenes, foodOn, foodFullMinutes, momentsOn }; // prettier-ignore
   const platformSub = platformBus.subscribe(["tenants", "admin"], async (event) => {
     if (event.source === "tenants") tenants.handleEvent(event);
-    else {
-      rights.handleEvent(event);
-      void adminSettings.handleEvent(event).catch((err: unknown) => {
-        log.warn({ err }, "re-reading the event's language failed");
-      });
-    }
+    else rights.handleEvent(event);
     await handlePlatformEvent(consumer, event);
+  });
+  // admin.settings.changed comes on the event's own stream, not the platform one above (#1606).
+  const adminSub = adminBus.subscribeTenants(["admin"], async (event) => {
+    await adminSettings.handleEvent(event).catch((err: unknown) => {
+      log.warn({ err }, "re-reading the event's language failed");
+    });
   });
   // An event that has no stream yet at the scan at start (one made before this boot, first used
   // after it) is found at the next rescan: every 5 seconds, as Screen's, not the kit's 30, so its
@@ -224,7 +225,7 @@ async function main(): Promise<void> {
     await shutdown({
       timers: [tick, resend, hourly],
       app,
-      loops: [platformSub, tenantSub, replaySub].map((s) => () => s.close()),
+      loops: [platformSub, tenantSub, replaySub, adminSub].map((s) => () => s.close()),
       rest: [
         () => store.close(),
         ...listenStores.map((s) => () => s.close()),

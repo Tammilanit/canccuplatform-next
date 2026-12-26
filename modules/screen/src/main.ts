@@ -163,9 +163,6 @@ async function main(): Promise<void> {
       void settings.handleEvent(event).catch((err: unknown) => {
         log.warn({ err }, "re-reading the screen settings failed");
       });
-      void adminSettings.handleEvent(event).catch((err: unknown) => {
-        log.warn({ err }, "re-reading the event's language failed");
-      });
       return;
     }
     tenants.handleEvent(event);
@@ -182,6 +179,14 @@ async function main(): Promise<void> {
   // The run-of-show copy is rebuilt from the agenda streams' start at every boot: the bus has no
   // consumer groups, so events sent while no container ran would be lost (plan #108, D7). Its
   // own connection, as the subscriptions above block in XREAD.
+  // admin.settings.changed comes on the event's own stream, which `subscribe` above does not read:
+  // the event's language, read again with its zones composed again (#1606). Its own connection.
+  const adminStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
+  new Bus(adminStore, config.module, log).subscribeTenants(["admin"], async (event) => {
+    await adminSettings.handleEvent(event).catch((err: unknown) => {
+      log.warn({ err }, "re-reading the event's language failed");
+    });
+  });
   const agendaStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
   new Bus(agendaStore, config.module, log).subscribeTenants(
     ["agenda"],
@@ -391,6 +396,7 @@ async function main(): Promise<void> {
       Promise.allSettled([
         store.close(),
         listenStore.close(),
+        adminStore.close(),
         agendaStore.close(),
         pushStore.close(),
         claimsStore.close(),
