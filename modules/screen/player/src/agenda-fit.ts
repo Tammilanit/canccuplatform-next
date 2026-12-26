@@ -50,7 +50,8 @@ const ROOM = 0.25;
  * layout's 12 × 10 hero, which the pool deals it, #1439) draws at the type scale's agenda sizes,
  * its rows sharing the box (run-of-show-next.css), as sparse lists grow (rows-grow.ts, #980). Kept
  * only while every row still fits and no title that was whole is cut. A rail its rows fill keeps
- * frame 10b's small lines, its room is less; a rail with one row grows too.
+ * frame 10b's small lines, its room is less; a rail with one row grows too. A lone card then
+ * tries larger steps still (`data-rows-lone`), on the same terms.
  */
 function growAgenda(box: HTMLElement, list: HTMLElement | null): void {
   const pages = box.querySelector(":scope > .lanstage-widget__pages");
@@ -61,9 +62,20 @@ function growAgenda(box: HTMLElement, list: HTMLElement | null): void {
     [...box.querySelectorAll<HTMLElement>(".lanstage-widget__name")].filter(
       (name) => name.scrollWidth > name.clientWidth + 1,
     );
-  const before = new Set(cut());
+  const fits = (before: ReadonlySet<HTMLElement>) =>
+    !overflows(box) && !cut().some((name) => !before.has(name));
+  const small = new Set(cut());
   box.dataset.rowsGrown = "";
-  if (overflows(box) || cut().some((name) => !before.has(name))) delete box.dataset.rowsGrown;
+  if (!fits(small)) {
+    delete box.dataset.rowsGrown;
+    return;
+  }
+  // A lone card's larger steps (run-of-show-next.css, #1587) are a further step, tried only on the
+  // grown rows and dropped alone: a rail has no room for them, but keeps its grown rows.
+  if (list.querySelector(`:scope > .${CARD}:only-child`) === null) return;
+  const grown = new Set(cut());
+  box.dataset.rowsLone = "";
+  if (!fits(grown)) delete box.dataset.rowsLone;
 }
 
 /**
@@ -122,6 +134,7 @@ export function fitAgendaRows(root: ParentNode): void {
     if (box.dataset.rowsFit === key && fitted) continue;
     // Measured at the frames' sizes first: a grown box that a late font overflows folds nothing.
     delete box.dataset.rowsGrown;
+    delete box.dataset.rowsLone;
     delete box.dataset.rowsClamp;
     delete box.dataset.rowsBare;
     for (const line of box.querySelectorAll(`.${MORE}`)) line.remove();

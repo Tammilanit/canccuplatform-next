@@ -121,6 +121,18 @@ describe.skipIf(browser === undefined)(
       expect(f.problems, "the screen's text, as the screen shots judge it").toEqual([]);
     });
 
+    // One item left in the day (#1587): the grown rows' even spread left two empty bands around
+    // the lone card. The card fills the box instead, as a lone game does (sparse-lists.css).
+    it("fills the Hero layout's hero with one item left, its time and title a step larger", async () => {
+      const f = await nextPage("Pulse hero", heroLayout, { ...DAY, items: DAY.items.slice(1), later: [] }); // prettier-ignore
+      expect(f.emptyDown, "the widest empty band down (#980: a quarter)").toBeLessThanOrEqual(0.25);
+      const size = (part: string) => Math.min(...partsOf(f, part).map((p) => p.size)) / f.unit;
+      expect(size("name"), "the title, in units: the number step").toBeGreaterThanOrEqual(8);
+      expect(size("starts"), "the time, in units: the display step").toBeGreaterThanOrEqual(16);
+      expect(f.whole, "every part inside the box").toBe(true);
+      expect(f.problems, "the screen's text, as the screen shots judge it").toEqual([]);
+    });
+
     it("keeps its footer clear of the turning hero's bar and dots", async () => {
       const f = await nextPage("Pulse hero", heroLayout);
       expect(f.rotation, "the hero's rotation marks").not.toBeNull();
@@ -149,6 +161,17 @@ describe.skipIf(browser === undefined)(
       const names = partsOf(f, "name").map((p) => p.size / f.unit);
       expect(Math.min(...names), "the name, in units: the title step").toBeGreaterThanOrEqual(5.5);
       expect(f.whole, "every part inside the box").toBe(true);
+    });
+
+    // The lone card's larger steps (#1587) are for a box with room for them: in a rail they cut
+    // its title, which used to drop the grown rows too, back to small lines over an empty band.
+    it("grows a rail with one next item, without the hero's larger steps", async () => {
+      const f = await nextPage("Pulse rail", undefined, { ...DAY, items: DAY.items.slice(1), later: [] }); // prettier-ignore
+      expect(f.emptyDown, "the widest empty band down (#980: a quarter)").toBeLessThanOrEqual(0.25);
+      const names = partsOf(f, "name").map((p) => p.size / f.unit);
+      expect(Math.min(...names), "the name, in units: the title step").toBeGreaterThanOrEqual(5.5);
+      expect(f.whole, "every part inside the box").toBe(true);
+      expect(f.problems, "the screen's text, as the screen shots judge it").toEqual([]);
     });
   },
 );

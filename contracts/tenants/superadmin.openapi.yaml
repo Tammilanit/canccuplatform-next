@@ -78,6 +78,9 @@
       Superadmin. Starts as `draft`, with no hostname (`primary_hostname` is `null` until one is added).
       An id used before, also by a deleted tenant, is 409 `tenant_exists`. With a venue, its profile is
       copied into the event's venue info. Audited. Emits `tenants.tenant.created` on the platform stream.
+      The first admins (`admin_user_ids`) may be anyone the platform knows (someone who signed in to an
+      event): they get the event-admin role, nothing on the superadmin hostname (#1616). An id nobody
+      knows is 404 `not_found`, and then no event is made.
     security:
       - session: []
     requestBody:
@@ -103,6 +106,12 @@
         $ref: "../tenants.openapi.yaml#/components/responses/NotFound"
       "409":
         $ref: "../tenants.openapi.yaml#/components/responses/Conflict"
+      "503":
+        description: "`unavailable`: admin, which holds the users until #150, did not answer about a first admin; no event is made."
+        content:
+          application/json:
+            schema:
+              $ref: "../common.openapi.yaml#/components/schemas/Error"
 /api/tenants/registry/{tenant_id}:
   parameters:
     - $ref: "../tenants.openapi.yaml#/components/parameters/TenantId"

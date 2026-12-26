@@ -2,8 +2,8 @@
 membership) before #150.
 
 Users live in admin today, which holds the Discord id the sign-in verified; this module has no
-users of its own yet (its `users` table holds only superadmins, under other ids). So the read
-answers the contract's `UserInternal` from admin's internal user read, through one seam
+users of its own yet (its `users` table holds superadmins and events' first admins, #1616). So
+the read answers the contract's `UserInternal` from admin's internal user read, through one seam
 (`UserSource`): #150 replaces the seam with this module's own users and identities and the
 contract stays as it is. Every module that needs a Discord id (the bot's bind check, Notify's
 DMs, Pizza's events) reads it here, never from admin (#879)."""

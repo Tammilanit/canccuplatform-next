@@ -235,4 +235,37 @@
       }
     }
   }
+
+  /* One item left (#1587): the even spread above left two empty bands around the lone card. The
+     card fills the box, as a lone game does (sparse-lists.css), its lines centred in it: the time
+     at the display step, the title at the number step, how long until it and the delay at title.
+     Only where they fit (agenda-fit.ts, growAgenda's `data-rows-lone`): a rail keeps the grown
+     rows' steps. */
+  .lanstage-layout:not(.lanstage-layout--ambient)
+    > .lanstage-region:not([data-role="full"], [data-role="overlay"], [data-role="backdrop"])
+    > .lanstage-widget.lanstage-widget--agenda_now[data-rows-grown][data-rows-lone]:has(
+      > .lanstage-widget__pages
+    )
+    > .lanstage-widget__body
+    > .lanstage-widget__row.lanstage-widget__row--card:only-child {
+    flex: 1 1 auto;
+    align-content: center;
+
+    .lanstage-widget__starts {
+      font-size: var(--lanstage-type-display) !important;
+      line-height: 1;
+    }
+
+    /* The clip, not hidden, keeps the ink's room (screen.css, #779): a comma's foot reaches past
+       the line at this size. */
+    .lanstage-widget__name {
+      font-size: var(--lanstage-type-number) !important;
+      overflow: clip;
+      overflow-clip-margin: 0.13em;
+    }
+
+    :is(.lanstage-widget__in, .lanstage-widget__delay) {
+      font-size: var(--lanstage-type-title) !important;
+    }
+  }
 }

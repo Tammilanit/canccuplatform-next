@@ -65,4 +65,6 @@ export interface ZoneFacts extends FeatureFacts {
   times?: Times;
   /** A Studio preview with sample data (sample.ts, #1498): the bot's empty boxes are filled. */
   sample?: boolean;
+  /** Games is off for the event (`games.enabled`, #1587): no QR handoff opens its pages. */
+  gamesOff?: boolean;
 }

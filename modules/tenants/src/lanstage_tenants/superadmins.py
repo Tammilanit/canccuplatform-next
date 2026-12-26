@@ -3,7 +3,8 @@ record admin keeps here when someone signs in on the superadmin hostname.
 
 Users live in admin until #150, so this module's `users` table holds superadmins, present and
 removed (and rows refused sign-ins left before #1589): those the shell made (`seed.add_superadmin`,
-by Discord id, before they have a platform user id) and those `PUT` added. A refused sign-in writes
+by Discord id, before they have a platform user id) and those `PUT` added; and, unflagged, the
+first admins a new event named (`registry.create_tenant`, #1616). A refused sign-in writes
 nothing (#1589). A sign-in adopts the platform user id for a row added by Discord id, so every path
 and audit entry after it names the user as admin's sessions do."""
 

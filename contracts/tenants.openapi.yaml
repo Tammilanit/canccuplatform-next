@@ -572,7 +572,7 @@ components:
           $ref: "#/components/schemas/StorageQuota"
         admin_user_ids:
           type: array
-          description: The first event admins.
+          description: The first event admins, anyone the platform knows (#1616); see `createTenant`.
           items:
             $ref: "#/components/schemas/UserId"
     StatusChange:
