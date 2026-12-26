@@ -108,13 +108,16 @@ describe.skipIf(browser === undefined)("the shell's parts in each look", () => {
   });
 
   // The progress bar's fill and track are pseudo-elements no computed style reports: by pixels.
-  for (const look of ["dark", "light", "contrast"] as const) {
-    it(`${look}: the progress bar's fill reads at 3:1 against its track`, async () => {
+  // The run of show's bar and the ready list's on the control center (#1629).
+  for (const [look, bar] of (["dark", "light", "contrast"] as const).flatMap((l) =>
+    (["lanstage-nownext__bar", "lanstage-ready__bar"] as const).map((b) => [l, b] as const),
+  )) {
+    it(`${look}: the ${bar} fill reads at 3:1 against its track`, async () => {
       if (browser === undefined) return;
       const page = await browser.newPage({ viewport: { width: 400, height: 200 } });
       try {
         await page.setContent(
-          `<html data-lanstage-look="${look}"><head><style>${css}</style></head><body class="lanstage-page"><div class="lanstage-card"><progress class="lanstage-nownext__bar" max="100" value="50">50%</progress></div></body></html>`,
+          `<html data-lanstage-look="${look}"><head><style>${css}</style></head><body class="lanstage-page"><div class="lanstage-card"><progress class="${bar}" max="100" value="50">50%</progress></div></body></html>`,
         );
         const at = await page.evaluate(() => {
           const r = (document.querySelector("progress") as Element).getBoundingClientRect();

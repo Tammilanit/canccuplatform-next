@@ -1750,6 +1750,14 @@
     border-radius: 999px;
     background: var(--lanstage-ink-ok);
   }
+  /* High contrast: the track takes the ground with an edge, as the run of show's bar does. */
+  [data-lanstage-look="contrast"] .lanstage-ready__bar {
+    outline: var(--lanstage-border-width) solid var(--lanstage-color-border);
+    background: var(--lanstage-color-surface);
+  }
+  [data-lanstage-look="contrast"] .lanstage-ready__bar::-webkit-progress-bar {
+    background: var(--lanstage-color-surface);
+  }
   .lanstage-ready__list {
     margin: 0;
     padding: 0;
