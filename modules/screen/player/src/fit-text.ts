@@ -131,12 +131,10 @@ const IN_BOX =
 
 /**
  * The Hero layout's one-row rail (#1587) and Ambient's short rail (#1644): no ticker runs beside
- * them, so the card is one line of its own (announce-strip.css), cut with "…" as the ticker's is,
- * never clamped to its title.
+ * them, so the card is one line of its own (announce-strip.css), cut with "…", never clamped.
  */
-const STRIP = [".lanstage-layout--hero", ".lanstage-layout--ambient"]
-  .map((l) => `${l} > .lanstage-region[data-role="rail"] > .lanstage-widget--announcement`)
-  .join(", ");
+const STRIP =
+  ':is(.lanstage-layout--hero, .lanstage-layout--ambient) > .lanstage-region[data-role="rail"] > .lanstage-widget--announcement';
 
 const MILESTONE = ".lanstage-widget--milestone";
 
