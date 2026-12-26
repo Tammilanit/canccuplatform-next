@@ -52,11 +52,49 @@ function pastFoot(box: HTMLElement): boolean {
   return [...tiles].some((li) => li.getBoundingClientRect().bottom > foot + 0.5);
 }
 
+/**
+ * Whether the box is still moved or scaled against the ticker, which is not: an entering slot
+ * (lanstage-slot--in), then its transform's transition back over 1.2 s or more (screen.css), or a
+ * step's rise or slide (claims.css). The computed transform is the one drawn at this frame.
+ */
+function moving(box: HTMLElement): boolean {
+  if (box.classList.contains("lanstage-slot--in")) return true;
+  const transform = getComputedStyle(box).transform;
+  if (transform === "" || transform === "none") return false;
+  const m = /^matrix\(([^)]*)\)$/.exec(transform);
+  if (m === null) return true;
+  const [a, b, c, d, e, f] = (m[1] ?? "").split(",").map(Number);
+  return !(a === 1 && b === 0 && c === 0 && d === 1 && e === 0 && f === 0);
+}
+
+/** Boxes whose move is being waited for (fitMilestoneNames). */
+const waiting = new WeakSet<HTMLElement>();
+
+/**
+ * The fit once the box's own move ends, not a tick up to a second later: a shot taken once the
+ * screen is still would find the names unfitted. A move not begun yet is the next tick's.
+ */
+function fitAfterMove(box: HTMLElement, root: ParentNode): void {
+  if (waiting.has(box) || typeof box.getAnimations !== "function") return;
+  const moves = box
+    .getAnimations()
+    .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().endTime !== Infinity);
+  if (moves.length === 0) return;
+  waiting.add(box);
+  void Promise.allSettled(moves.map((a) => a.finished)).then(() => {
+    waiting.delete(box);
+    fitMilestoneNames(root);
+  });
+}
+
 export function fitMilestoneNames(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(FULL)) {
-    // An entering box is moved or scaled (screen.css, lanstage-slot--in) against the ticker, which
-    // is not: fit it, and key it, once it is at rest, a tick later (#1644).
-    if (box.clientHeight === 0 || box.classList.contains("lanstage-slot--in")) continue;
+    if (box.clientHeight === 0) continue;
+    // Fit it, and key it, once it is at rest: the key holds no transform (#1644).
+    if (moving(box)) {
+      fitAfterMove(box, root);
+      continue;
+    }
     const parts = NAMES.flatMap((sel) => [...box.querySelectorAll<HTMLElement>(sel)]);
     const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}:${parts.map((p) => p.textContent).join("|")}`;
     if (box.dataset.namesFit === key) continue;

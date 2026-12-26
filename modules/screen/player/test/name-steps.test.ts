@@ -78,6 +78,44 @@ describe("a milestone full screen's names", () => {
     expect(box.dataset.namesFit).toBeDefined();
   });
 
+  it("keeps no fit measured while the box's entrance transform still runs", () => {
+    // After lanstage-slot--in goes, the slot's transform transitions back over 1.2 s or more
+    // (screen.css), and a step's rise or slide animates it too: the tiles are not at rest yet.
+    const { box } = mount();
+    for (const moving of ["matrix(1, 0, 0, 1, 0, 12.5)", "matrix(0.97, 0, 0, 0.97, 0, 0)"]) {
+      box.style.transform = moving;
+      fitMilestoneNames(document);
+      expect(box.dataset.namesFit, moving).toBeUndefined();
+    }
+    box.style.transform = "matrix(1, 0, 0, 1, 0, 0)";
+    fitMilestoneNames(document);
+    expect(box.dataset.namesFit).toBeDefined();
+  });
+
+  it("fits the names as soon as the box's move ends, not a tick later", async () => {
+    const { box } = mount();
+    let end = () => {};
+    const finished = new Promise<void>((resolve) => {
+      end = resolve;
+    });
+    const move = {
+      playState: "running",
+      effect: { getComputedTiming: () => ({ endTime: 1800 }) },
+      finished,
+    } as unknown as Animation;
+    box.getAnimations = () => [move];
+    box.style.transform = "matrix(1, 0, 0, 1, 0, 12.5)";
+    fitMilestoneNames(document);
+    fitMilestoneNames(document);
+    expect(box.dataset.namesFit).toBeUndefined();
+    box.style.transform = "none";
+    box.getAnimations = () => [];
+    end();
+    await vi.waitFor(() => {
+      expect(box.dataset.namesFit).toBeDefined();
+    });
+  });
+
   it("steps the tile's name for the foot, and leaves the label at the frame's size", () => {
     const { box, label, name } = mount();
     fitMilestoneNames(document);
