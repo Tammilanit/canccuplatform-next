@@ -5,8 +5,8 @@
  * foot (Synthwave at 1920 × 1080; tight in the default look). There the card is one line, as in the
  * Hero layout's one-row rail, its title and body at their floors (contracts/screen.md,
  * Announcements). In Chromium, in both looks, at 1920 × 1080 and 2560 × 1440, in English and
- * Finnish: every part inside the box's padding, the title at 6 % of the short side and the body
- * shown at 3.5 % or more.
+ * Finnish and with a body too long for the line: every part drawn inside the box's padding (a cut
+ * one ending in "…"), the title at 6 % of the short side and the body shown at 3.5 % or more.
  */
 import { afterAll, describe, expect, it } from "vitest";
 import { ambientWith } from "./ambient-kit.js";
@@ -29,6 +29,12 @@ afterAll(async () => {
 const CARDS = [
   { title: "Pizza is here", body: "Collect at the café", level: "info", from_crew: true },
   { title: "Pizzat ovat täällä", body: "Hae ne kahvilasta", level: "info", from_crew: true },
+  {
+    title: "Doors close soon",
+    body: "Pack your things, take your rubbish to the bins by the door and say goodbye to the crew",
+    level: "info",
+    from_crew: true,
+  },
 ];
 const LOOKS = { default: () => plainCss(), synthwave: () => synthwaveCss() };
 const cases = (["default", "synthwave"] as const).flatMap((look) =>
@@ -51,14 +57,19 @@ const measure = () => {
     left: r.left + parseFloat(s.paddingLeft),
     right: r.right - parseFloat(s.paddingRight),
   };
-  const parts: { name: string; top: number; bottom: number; left: number; right: number }[] = [];
+  const parts: { name: string; top: number; bottom: number; right: number; cut: boolean; ellipsis: boolean }[] = []; // prettier-ignore
   for (const name of ["kicker", "title", "body"]) {
     const part = box.querySelector(`.lanstage-widget__${name}`);
     if (part === null || part.getClientRects().length === 0) continue;
     const range = document.createRange();
     range.selectNodeContents(part);
     const t = range.getBoundingClientRect();
-    parts.push({ name, top: t.top, bottom: t.bottom, left: t.left, right: t.right });
+    // A part that clips draws up to its own box: a range covers the whole line, the part cut off
+    // past the box too (a body cut with "…" where the line runs out, as the contract has it).
+    const ps = getComputedStyle(part);
+    const end = ps.overflowX === "visible" ? t.right : Math.min(t.right, part.getBoundingClientRect().right); // prettier-ignore
+    const cut = t.right > end + 0.5;
+    parts.push({ name, top: t.top, bottom: t.bottom, right: end, cut, ellipsis: ps.textOverflow === "ellipsis" }); // prettier-ignore
   }
   const size = (name: string) =>
     parseFloat(getComputedStyle(box.querySelector(`.lanstage-widget__${name}`) as Element).fontSize); // prettier-ignore
@@ -80,6 +91,7 @@ describe.skipIf(browser === undefined)("a crew message in Ambient's rail", { tim
         expect(p.top, `${p.name} under the box's top padding`).toBeGreaterThanOrEqual(got.inner.top - 1);
         expect(p.bottom, `${p.name} over the box's foot padding`).toBeLessThanOrEqual(got.inner.bottom + 1);
         expect(p.right, `${p.name} inside the box`).toBeLessThanOrEqual(got.inner.right + 1);
+        if (p.cut) expect(p.ellipsis, `${p.name} cut ends in "…"`).toBe(true);
       }
       expect(got.title / got.short).toBeGreaterThanOrEqual(0.06 - 0.001);
       expect(got.body / got.short).toBeGreaterThanOrEqual(0.035 - 0.001);
