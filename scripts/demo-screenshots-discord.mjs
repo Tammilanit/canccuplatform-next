@@ -24,12 +24,14 @@ const addToDiscord = async (page) => {
   await page.goBack();
 };
 // A change through the contract's API, then the page with its answer.
-const change = (button, done) => async (page) => {
-  page.on("dialog", (dialog) => dialog.accept());
-  await Promise.all([
-    page.waitForURL(new RegExp(`done=${done}`)),
-    page.click(`button:has-text("${button}")`),
-  ]);
+// `asks`: the change asks on the page first (#1603), answered with its act button.
+const change = (button, done, asks = false) => async (page) => {
+  // Caught here so a failed click is the error reported, not a stray rejection.
+  const went = page.waitForURL(new RegExp(`done=${done}`)).catch((err) => err);
+  await page.click(`button:has-text("${button}")`);
+  if (asks) await page.click('.lanstage-ask [data-ask-answer="act"]');
+  const result = await went;
+  if (result instanceof Error) throw result;
 };
 const openTabMenu = (page) => page.click(".bot-tabmenu summary");
 // The demo stack is a dev host: its Overview lists who gets DMs (#1038). One id added there.
@@ -162,7 +164,7 @@ export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
     DESK,
     {
       text: "The server is unbound",
-      act: change("Unbind Demo Community", "unbound"),
+      act: change("Unbind Demo Community", "unbound", true),
     },
   ],
   [
