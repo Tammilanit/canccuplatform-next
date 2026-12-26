@@ -8,7 +8,17 @@
  */
 import { readdir } from "node:fs/promises";
 import { afterAll, describe, expect, it } from "vitest";
-import { BOXES, VIEWS, claim, entry, inBox, measure, start, stop } from "./box-fill-kit.js";
+import {
+  BOXES,
+  VIEWS,
+  claim,
+  entry,
+  inBox,
+  measure,
+  poolEntry,
+  start,
+  stop,
+} from "./box-fill-kit.js";
 import type { Box, Holds, State } from "./box-fill-kit.js";
 import { presetCss, synthwaveCss } from "./player-browser.js";
 import { collectSamples, judgePage } from "./stack/readability.mjs";
@@ -24,6 +34,10 @@ const BOX_LIST: Box[] = ["Pulse hero", "Pulse rail", "Dashboard hero", "Dashboar
 /** A preset as a screen gets it: its colours and its own CSS; Synthwave with its display face too. */
 async function lookOf(theme: string): Promise<string> {
   if (theme === "synthwave") return synthwaveCss();
+  // The default look's own face, the browser's system-ui, as the stack's shots draw it: wider than
+  // the face the other presets are pinned to.
+  if (theme === "default")
+    return (await presetCss(theme)) + ":root{--lanstage-font-body:system-ui,sans-serif;--lanstage-font-heading:system-ui,sans-serif;--lanstage-font-display:system-ui,sans-serif}"; // prettier-ignore
   const dir = new URL(`../../../events/demo/themes/${theme}/css/`, import.meta.url);
   const files = await readdir(dir).catch(() => [] as string[]);
   return presetCss(theme, files.filter((f) => f.endsWith(".css")).sort());
@@ -54,8 +68,37 @@ const VIEWS_FI: Record<string, () => Holds> = {
   countdown: () => ({ entry: VIEWS.countdown() }),
   food,
   stats: () => ({ entry: VIEWS.stats() }),
+  // Right now as the Dashboard's sample hands it (test/stack/handed.mjs): a rush under the online
+  // count, and the peaks' times as a Finnish event says them.
+  stats_rush: () => {
+    const { view } = VIEWS.stats() as { view: Record<string, Record<string, unknown>> };
+    return {
+      entry: entry("stats", {
+        ...view,
+        rush: { by: 12, minutes: 10, text: fi("stats.rush", { by: 12, minutes: 10 }) },
+        online_peak: { ...view.online_peak, time_text: "01.30" },
+        in_voice_peak: { ...view.in_voice_peak, time_text: "23.00" },
+      }),
+    };
+  },
+  top_games: () => ({ entry: poolEntry("top_games", 5) }),
   hot_game: () => ({ entry: VIEWS.hot_game() }),
 };
+
+/** Whether a heading's words and the text beside it on its line (top games' window) overlap. */
+function headingCrowded(): boolean {
+  const ink = (selector: string) => {
+    const el = document.querySelector(selector);
+    if (el === null) return null;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getBoundingClientRect();
+  };
+  const a = ink(".lanstage-widget__title");
+  const b = ink(".lanstage-widget__subtitle");
+  if (a === null || b === null || a.width === 0 || b.width === 0) return false;
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
 
 const inFinnish = (state: State): void => {
   (state as { tenant?: Record<string, unknown> }).tenant = {
@@ -77,11 +120,13 @@ describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_
             lang: await page.evaluate(() => document.documentElement.lang),
             ...(await measure(page, BOXES[box].id)),
             problems: judgePage(await page.evaluate(collectSamples)),
+            crowded: await page.evaluate(headingCrowded),
           }),
           css,
           inFinnish,
         );
         expect(f.lang, "the player speaks the state's language").toBe("fi");
+        if (f.crowded) found.push(`${name} in ${box}: its heading runs into the text beside it`);
         if (!f.whole) found.push(`${name} in ${box}: runs out of its box`);
         for (const p of f.problems) found.push(`${name} in ${box}: ${p}`);
       }

@@ -117,7 +117,7 @@
   "games.playing_count": "{n} pelaa",
   "games.playing_title": "Pelataan nyt",
   "games.top_last": "viimeiset",
-  "games.top_title": "Suosituimmat pelit",
+  "games.top_title": "Kärkipelit",
   "games.total": "{games, plural, one {# peli} other {# peliä}} · {players, plural, one {# pelaaja} other {# pelaajaa}}",
   "games.voice_title": "Puhehuoneet",
   "graph.collecting": "Kerätään…",
