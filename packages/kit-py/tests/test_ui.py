@@ -307,6 +307,7 @@ def test_a_signed_in_shell_loads_the_offline_fallback() -> None:
         "Settings", "", description_html="d", session=Viewer("admin.settings.read")
     )
     assert '<script src="/admin/static/shell.js" defer></script>' in signed_in
+    assert '<script src="/admin/static/undo.js" defer></script>' in signed_in
     assert "shell.js" not in shell_page("Signed out", "", description_html="d")
 
 

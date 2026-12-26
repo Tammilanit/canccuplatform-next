@@ -35,6 +35,10 @@ PRIVACY = "/notify/privacy"
 UI_CSS = Path(
     os.environ.get("LANSTAGE_UI_CSS", Path(__file__).resolve().parents[4] / "packages/ui/ui.css")
 )
+# The organiser pages' undo bar and question (#1603), found as ui.css is; admin serves it to all.
+UI_UNDO_JS = Path(
+    os.environ.get("LANSTAGE_UI_UNDO_JS", Path(__file__).resolve().parents[4] / "packages/ui/undo.js")
+)
 # Parts of the platform by name, not id (UX audit A2); Health keeps the id in its log column.
 PART_NAMES = {
     "admin": "Admin",
@@ -153,6 +157,13 @@ async def static_script(request: Request) -> Response:
 
 async def static_ui_css(request: Request) -> Response:
     response = FileResponse(UI_CSS, media_type="text/css")
+    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+async def static_ui_undo_js(request: Request) -> Response:
+    response = FileResponse(UI_UNDO_JS, media_type="text/javascript")
     response.headers["Cache-Control"] = "public, max-age=300"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response

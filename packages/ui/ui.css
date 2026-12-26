@@ -2837,6 +2837,87 @@
     background: transparent;
     color: var(--lanstage-ink-down);
   }
+  /* The undo bar (#1603, undo.js; undo-390.png): what happened and "Undo · 9 s", in the page's
+     text and background colours swapped, so it reads in every look. Above the phone's bottom
+     bar, at the content's foot on a PC. */
+  .lanstage-undo-region {
+    position: fixed;
+    inset: auto 1rem calc(5.5rem + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: grid;
+    gap: 0.5rem;
+    justify-items: center;
+    pointer-events: none;
+  }
+  @media (min-width: 1100px) {
+    .lanstage-undo-region {
+      inset: auto 2rem 2rem calc(var(--lanstage-menu-width, 16rem) + 2rem);
+    }
+  }
+  .lanstage-undo {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    inline-size: min(100%, 36rem);
+    min-block-size: 3rem;
+    padding: 0.25rem 0.5rem 0.25rem 1.25rem;
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-text);
+    color: var(--lanstage-color-background);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 30%);
+  }
+  .lanstage-undo__text {
+    margin: 0;
+    padding-block: 0.5rem;
+  }
+  .lanstage-undo__button {
+    min-block-size: 2.75rem;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: var(--lanstage-radius);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .lanstage-undo__button:focus-visible {
+    outline: 2px solid var(--lanstage-color-background);
+    outline-offset: -4px;
+  }
+  /* The in-page question (#1603, undo.js; confirm-390.png): before what can't be brought back. */
+  .lanstage-ask {
+    display: grid;
+    gap: 0.75rem;
+    margin-block: 1rem;
+    padding: 1.25rem 1.5rem;
+    border: var(--lanstage-border-width) solid var(--lanstage-ink-down);
+    border-radius: var(--lanstage-radius);
+    background: var(--lanstage-color-surface);
+    color: var(--lanstage-color-text);
+  }
+  .lanstage-ask__title {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+  .lanstage-ask__follows,
+  .lanstage-ask__loss {
+    margin: 0;
+  }
+  .lanstage-ask__loss {
+    color: var(--lanstage-ink-down);
+  }
+  .lanstage-ask__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .lanstage-ask__actions .lanstage-button--danger-ghost {
+    border-color: var(--lanstage-ink-down);
+  }
   /* The one tooltip (#782, tip.ts): hover and keyboard focus on a PC; shell.js opens it on a tap
      (an info button, a chip) or a long press (an icon button). Hushed by Esc until the pointer or
      focus leaves. */

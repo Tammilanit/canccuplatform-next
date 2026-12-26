@@ -1,0 +1,52 @@
+{
+  "ask": [
+    {
+      "in": {
+        "title": "Delete <Café>?",
+        "follows": "Its screen shows the welcome page.",
+        "loss": "Its layout is deleted. This can't be undone.",
+        "act": "Delete \"Café\""
+      },
+      "out": " data-lanstage-ask data-ask-title=\"Delete &lt;Café&gt;?\" data-ask-follows=\"Its screen shows the welcome page.\" data-ask-loss=\"Its layout is deleted. This can&#39;t be undone.\" data-ask-act=\"Delete &quot;Café&quot;\" data-ask-keep=\"Keep it\""
+    },
+    {
+      "in": {
+        "title": "Unbind?",
+        "follows": "a",
+        "loss": "b",
+        "act": "Unbind",
+        "keep": "Keep my bot"
+      },
+      "out": " data-lanstage-ask data-ask-title=\"Unbind?\" data-ask-follows=\"a\" data-ask-loss=\"b\" data-ask-act=\"Unbind\" data-ask-keep=\"Keep my bot\""
+    }
+  ],
+  "undo": [
+    {
+      "in": { "text": "\"Quiz night\" removed", "hide": "li" },
+      "out": " data-lanstage-undo data-undo-text=\"&quot;Quiz night&quot; removed\" data-undo-hide=\"li\""
+    },
+    {
+      "in": { "text": "Step removed" },
+      "out": " data-lanstage-undo data-undo-text=\"Step removed\""
+    }
+  ],
+  "bar": [
+    {
+      "in": {
+        "text": "Statistics reset",
+        "url": "/bot/stats/undo",
+        "strip": "reset",
+        "reload": true
+      },
+      "out": "<div hidden data-lanstage-undo-bar data-undo-back=\"/bot/stats/undo\" data-undo-method=\"POST\" data-undo-strip=\"reset\" data-undo-reload>Statistics reset</div>"
+    },
+    {
+      "in": {
+        "text": "<b> ignored",
+        "url": "/api/games/catalogue/g_1/ignored",
+        "method": "DELETE"
+      },
+      "out": "<div hidden data-lanstage-undo-bar data-undo-back=\"/api/games/catalogue/g_1/ignored\" data-undo-method=\"DELETE\">&lt;b&gt; ignored</div>"
+    }
+  ]
+}

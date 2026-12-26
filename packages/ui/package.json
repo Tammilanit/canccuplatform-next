@@ -24,11 +24,13 @@
       "types": "./dist/contrast-check.d.ts",
       "default": "./dist/contrast-check.js"
     },
-    "./ui.css": "./ui.css"
+    "./ui.css": "./ui.css",
+    "./undo.js": "./undo.js"
   },
   "files": [
     "dist",
-    "ui.css"
+    "ui.css",
+    "undo.js"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

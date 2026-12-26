@@ -158,6 +158,7 @@ describe("shellPage", () => {
   });
   it("loads the offline fallback for a signed-in shell only", () => {
     expect(doc).toContain('<script src="/admin/static/shell.js" defer></script>');
+    expect(doc).toContain('<script src="/admin/static/undo.js" defer></script>');
     expect(s(shellPage({ title: "x", description: "d", body: "" }))).not.toContain("shell.js");
   });
   it("shows who is signed in and signs out by POST", () => {
