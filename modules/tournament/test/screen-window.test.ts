@@ -115,12 +115,14 @@ describe("the window's pure parts", () => {
       run,
       status: "running",
     });
-    const later = session("ts_later", {});
+    const later = session("ts_later", { places: 16 });
     const final = session("ts_final", { is_final: true, game_name: "The cup final", starts_at: new Date("2026-12-12T11:00:00Z") }); // prettier-ignore
     const rows = nextUp(here, [here, later], final, now);
     expect(rows.map((r) => r.title)).toEqual(["Upper semi-final 1", "Demo Kart", "The cup final"]);
-    expect(rows[0]).toMatchObject({ approx: true, line: "Team Delta vs Winner M1", note: "this session" }); // prettier-ignore
-    expect(rows[2]).toMatchObject({ approx: false, line: "top 4 of the standings", note: "the final" }); // prettier-ignore
+    expect(rows[0]).toMatchObject({ approx: true, line: "Team Delta vs Winner M1", note: "this session", kind: "match" }); // prettier-ignore
+    // The kind and counts beside the English line and note: a screen writes them in its language.
+    expect(rows[1]).toMatchObject({ line: "0 of 16 signed up", note: "next session", kind: "session", signed: 0, places: 16 }); // prettier-ignore
+    expect(rows[2]).toMatchObject({ approx: false, line: "top 4 of the standings", note: "the final", kind: "final", final_size: 4 }); // prettier-ignore
     // A waiting match's "≈" is its round's planned start (round 2: 22:50 + 20 min), not now + a
     // round, so it does not move later with each read.
     expect(rows[0]?.at).toBe("2026-12-11T23:10:00.000Z");

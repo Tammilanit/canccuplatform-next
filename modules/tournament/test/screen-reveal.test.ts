@@ -177,6 +177,7 @@ describe.skipIf(!DATABASE_URL)("the reveal on the screens' read (#1090)", () => 
     expect(p.standings.rows.map((r) => [r.rank, r.points])).toEqual([[1, 4], [1, 4], [3, 4]]); // prettier-ignore
     expect(p.standings.rows[2]?.name).toBe("Player 2");
     expect(p.standings.tie).toBe("ahead on wins");
+    expect(p.standings.tie_reason).toBe("wins");
   });
 
   // #1253: a clip neither codec step could read (`warn`) may play black: the recap leaves it out.

@@ -210,6 +210,14 @@ export interface NextRow {
   line: string | null;
   where: string;
   note: string;
+  /**
+   * What the row is, with its counts (a session's signed and places, the final's size), beside
+   * the English line and note: a screen writes them in its event's language (#1606).
+   */
+  kind: "match" | "session" | "final";
+  signed?: number;
+  places?: number | null;
+  final_size?: number;
 }
 
 /**
@@ -223,7 +231,7 @@ export function nextUp(here: Loaded, tonight: Loaded[], final: Loaded | undefine
   const name = sessionName(here.s);
   if (run !== null) {
     for (const m of run.matches.filter((x) => x.state === "waiting")) {
-      rows.push({ at: roundAt(here, run, m.round), approx: true, title: m.label, line: sidesText(m), where: name, note: "this session" }); // prettier-ignore
+      rows.push({ at: roundAt(here, run, m.round), approx: true, title: m.label, line: sidesText(m), where: name, note: "this session", kind: "match" }); // prettier-ignore
     }
   }
   const cup = (l: Loaded) => l.s.tournament_id === here.s.tournament_id;
@@ -237,11 +245,11 @@ export function nextUp(here: Loaded, tonight: Loaded[], final: Loaded | undefine
   for (const l of later) {
     const signed = l.registrations.filter((r) => r.state === "registered").length;
     const of = l.s.places === null ? "" : ` of ${String(l.s.places)}`;
-    rows.push({ at: new Date(l.s.starts_at).toISOString(), approx: false, title: sessionName(l.s), line: `${String(signed)}${of} signed up`, where: l.s.game_name, note: "next session" }); // prettier-ignore
+    rows.push({ at: new Date(l.s.starts_at).toISOString(), approx: false, title: sessionName(l.s), line: `${String(signed)}${of} signed up`, where: l.s.game_name, note: "next session", kind: "session", signed, places: l.s.places ?? null }); // prettier-ignore
   }
   if (final !== undefined && cup(final) && final.s.id !== here.s.id) {
     const size = final.t.settings.final_size;
-    rows.push({ at: new Date(final.s.starts_at).toISOString(), approx: false, title: sessionName(final.s), line: `top ${String(size)} of the standings`, where: final.t.name, note: "the final" }); // prettier-ignore
+    rows.push({ at: new Date(final.s.starts_at).toISOString(), approx: false, title: sessionName(final.s), line: `top ${String(size)} of the standings`, where: final.t.name, note: "the final", kind: "final", final_size: size }); // prettier-ignore
   }
   return rows.slice(0, NEXT_ROWS);
 }

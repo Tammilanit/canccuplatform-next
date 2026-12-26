@@ -70,13 +70,22 @@ export const sequenceMs = (l: Loaded) => sequenceOf(l).reduce((a, f) => a + f.se
 const iconOf = (l: Loaded, id: unknown): AwardIcon =>
   l.t.settings.award_types.find((t) => t.id === id)?.icon ?? "medal";
 
+type TieReason = "wins" | "played" | "tie_break" | "undecided";
+
+const TIE_TEXT: Record<TieReason, string> = {
+  wins: "ahead on wins",
+  played: "ahead on sessions played",
+  tie_break: "ahead on the tie-break game",
+  undecided: "level: the tie-break game decides",
+};
+
 /** Why the last one in is ahead of the first one out on the same points (D3's chain). */
-function tieAtCut(rows: StandingRow[], size: number): string | null {
+function tieAtCut(rows: StandingRow[], size: number): TieReason | null {
   const [inside, out] = [rows[size - 1], rows[size]];
   if (inside === undefined || out === undefined || inside.points !== out.points) return null;
-  if (inside.firsts !== out.firsts) return "ahead on wins";
-  if (inside.played !== out.played) return "ahead on sessions played";
-  return inside.rank !== out.rank ? "ahead on the tie-break game" : "level: the tie-break game decides"; // prettier-ignore
+  if (inside.firsts !== out.firsts) return "wins";
+  if (inside.played !== out.played) return "played";
+  return inside.rank !== out.rank ? "tie_break" : "undecided";
 }
 
 /**
@@ -140,10 +149,13 @@ async function standingsView(
   // Once per read, not once per row.
   const beforeRanks = shownRanks(before, size);
   const wasRank = new Map(before.map((b, i) => [b.person.user_id, beforeRanks[i]]));
+  const tie = tieAtCut(after, size);
   return {
     final_size: size,
     final_at: finalAt,
-    tie: tieAtCut(after, size),
+    // The reason as a word beside its English text: a screen says it in its language (#1606).
+    tie: tie === null ? null : TIE_TEXT[tie],
+    tie_reason: tie,
     more: Math.max(0, after.length - 60),
     rows: after.slice(0, 60).map((r, i) => {
       const id = r.person.user_id ?? "";

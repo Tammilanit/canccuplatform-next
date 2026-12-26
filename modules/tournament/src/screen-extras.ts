@@ -114,6 +114,8 @@ export function podiumOf(results: unknown) {
       const name = typeof r.name === "string" ? r.name : "";
       return {
         place: place(r.rank as number),
+        // The rank beside its English place: a screen writes the place in its language (#1606).
+        rank: r.rank as number,
         name,
         initial: Array.from(name.trim())[0]?.toUpperCase() ?? "?",
       };
