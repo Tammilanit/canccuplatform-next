@@ -20,6 +20,10 @@ const ACTING_CALLER = "bot";
 /** A request's header by its lower-case name. */
 export type HeaderOf = (name: string) => string | null | undefined;
 
+/** The organiser pages' looks (#1600; packages/ui's looks.ts draws them). */
+const LOOKS = ["device", "dark", "light", "contrast"] as const;
+export type Look = (typeof LOOKS)[number];
+
 export interface Session {
   userId: string;
   userName: string;
@@ -27,6 +31,8 @@ export interface Session {
   expiresAt: Date;
   /** contracts/admin.md, Session and rights: only `true` from admin counts; anything else is false. */
   superadmin: boolean;
+  /** The person's own look for organiser pages; null until they choose, or for a value not known. */
+  look: Look | null;
 }
 
 /** The lanstage_session value from a Cookie header, or undefined. */
@@ -50,6 +56,7 @@ interface SessionBody {
   rights: string[];
   expires_at: string;
   superadmin?: unknown;
+  look?: unknown;
 }
 
 export class RightsChecker {
@@ -162,9 +169,12 @@ export class RightsChecker {
     return session;
   }
 
-  /** Feed events from `events:admin`; drops the user's cached sessions on a rights change. */
+  /**
+   * Feed events from `events:admin`; drops the user's cached sessions on a rights change, and on a
+   * change of their look, so their next page wears it (contracts/events.md).
+   */
   handleEvent(event: Event): void {
-    if (event.type !== "admin.rights.changed") return;
+    if (event.type !== "admin.rights.changed" && event.type !== "admin.look.changed") return;
     const userId = event.data.user_id;
     if (typeof userId !== "string") return;
     for (const sessionId of [...(this.byUser.get(userId) ?? [])]) this.forget(sessionId);
@@ -181,5 +191,6 @@ function parse(response: AdminResponse): Session {
     rights: new Set(body.rights.map(String)),
     expiresAt: new Date(body.expires_at),
     superadmin: body.superadmin === true,
+    look: LOOKS.find((l) => l === body.look) ?? null,
   };
 }

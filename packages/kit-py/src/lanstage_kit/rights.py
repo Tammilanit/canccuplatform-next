@@ -26,6 +26,10 @@ ACTING_CALLER = "bot"
 """The only module that may bring an acting token: the bot gains no rights of its own (D2)."""
 
 
+# The organiser pages' looks (#1600; packages/ui's looks.ts draws them).
+LOOKS = ("device", "dark", "light", "contrast")
+
+
 @dataclass(frozen=True)
 class Session:
     user_id: str
@@ -35,6 +39,9 @@ class Session:
     superadmin: bool = False
     """Admin's word that this is a superadmin's platform session with two-factor
     (contracts/admin.md, Session and rights); a missing field is false."""
+    look: str | None = None
+    """The person's own look for organiser pages (#1600): `device`, `dark`, `light` or
+    `contrast`; None until they choose, or for a value this kit does not know."""
 
     def has(self, right: str) -> bool:
         return right in self.rights
@@ -123,6 +130,7 @@ class RightsChecker:
             rights=frozenset(str(r) for r in body["rights"]),
             expires_at=parse_time(str(body["expires_at"])),
             superadmin=body.get("superadmin") is True,
+            look=body.get("look") if body.get("look") in LOOKS else None,
         )
 
     async def acting(self, service_header: str | None, token: str) -> Session:
@@ -183,8 +191,9 @@ class RightsChecker:
             self._forget(session_id)
 
     async def handle_event(self, event: Event) -> None:
-        """Feed events from `events:admin`; drops the user's cached sessions on a rights change."""
-        if event.type != "admin.rights.changed":
+        """Feed events from `events:admin`; drops the user's cached sessions on a rights change,
+        and on a change of their look, so their next page wears it (contracts/events.md)."""
+        if event.type not in ("admin.rights.changed", "admin.look.changed"):
             return
         user_id = event.data.get("user_id")
         if isinstance(user_id, str):

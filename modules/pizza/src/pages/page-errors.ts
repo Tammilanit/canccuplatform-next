@@ -65,7 +65,7 @@ export function pageErrors(scope: FastifyInstance, deps: AppDeps): void {
       event: await eventOf(request, deps),
       ...(session === null
         ? {}
-        : { session: { userName: session.userName, rights: session.rights } }),
+        : { session: { userName: session.userName, rights: session.rights, look: session.look } }),
       plain: true,
       description: "",
       body: errorView(pageErr, {

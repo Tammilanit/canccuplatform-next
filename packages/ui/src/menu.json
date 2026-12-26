@@ -210,5 +210,6 @@
       "label": "Screens"
     }
   ],
-  "sign_out": "/admin/sign-out"
+  "sign_out": "/admin/sign-out",
+  "account": "/admin/account"
 }

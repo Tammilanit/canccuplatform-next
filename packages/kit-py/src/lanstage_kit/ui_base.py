@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from . import i18n
 from .access import parse_time
+from .rights import LOOKS
 from .ui_menu import MENU as MENU
 
 
@@ -243,6 +244,7 @@ def document(
     event: EventInfo | None = None,
     css: Iterable[str] = (),
     surface: Literal["admin", "hub", "platform"] = "admin",
+    look: str | None = None,
     lang: str = "en",
 ) -> str:
     """The HTML document around a shell or front page; `css` are the stylesheets, ui.css first,
@@ -254,6 +256,10 @@ def document(
     A hostname with no event answers 404 there and the page keeps ui.css's defaults. The
     superadmin console has no event, so it links no theme and wears ui.css's platform colours."""
     full = f"{title} · {event.name}" if event and event.name else title
+    # The person's look (#1600), on the root so ui.css and the event's tokens apply it before the
+    # first paint; only the four known ones, never anything else into the attribute.
+    # The visitors' pages keep the event's theme: no look on the hub's surface.
+    root = f' data-lanstage-look="{look}"' if look in LOOKS and surface != "hub" else ""
     tokens = "admin-tokens.css" if surface == "admin" else "tokens.css"
     hrefs = list(css)
     if surface != "platform":
@@ -263,7 +269,7 @@ def document(
         # The event's app (contracts/theming.md, The phone hub): what a phone installs from here.
         links += f'<link rel="manifest" href="{MANIFEST}">'
     return (
-        f'<!doctype html><html lang="{esc(lang)}"><head><meta charset="utf-8">'
+        f'<!doctype html><html lang="{esc(lang)}"{root}><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{esc(full)}</title>{links}</head>"
         f'<body class="lanstage-page lanstage-surface lanstage-surface--{surface}">{body}</body>'

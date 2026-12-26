@@ -198,6 +198,11 @@
   font-weight: 600;
   background: var(--lanstage-tint);
 }
+/* High contrast's muted text is near-black too, so the tint alone would mark the choice at about
+   1.1:1 (#1600): the chosen chip takes an edge inside, leaving the outline to the focus ring. */
+[data-lanstage-look="contrast"] .lanstage-studio-segment:has(input:checked) {
+  box-shadow: inset 0 0 0 var(--lanstage-border-width) var(--lanstage-color-border);
+}
 .lanstage-studio-segment:has(input:focus-visible) {
   outline: 2px solid var(--lanstage-ink-primary);
   outline-offset: 2px;

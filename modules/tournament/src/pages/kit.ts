@@ -171,7 +171,7 @@ export async function crewPage(
       /><link rel="stylesheet" href="${PREFIX}static/footage.css" />
       <script src="${PREFIX}static/tournament.js" defer></script>`,
     event: await eventOf(request, deps),
-    session: { userName: c.session.userName, rights: c.session.rights },
+    session: { userName: c.session.userName, rights: c.session.rights, look: c.session.look },
     current: "tournament",
     description: o.description,
     ...(o.crumb === undefined ? {} : { crumb: o.crumb }),

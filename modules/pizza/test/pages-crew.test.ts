@@ -52,6 +52,12 @@ const location = (r: { headers: Record<string, unknown> }) => String(r.headers.l
 const order = async () => json(await w.call("crew", "GET", `/api/pizza/orders/${id}`));
 
 describe.skipIf(!DATABASE_URL)("the crew's Food page", () => {
+  it("wears each person's own look, and nobody's before they pick one (#1600)", async () => {
+    const light = await view(w, "lightcrew", "/crew");
+    expect(light.body).toContain('<html lang="en" data-lanstage-look="light">');
+    expect((await view(w, "crew", "/crew")).body).toContain('<html lang="en">');
+  });
+
   it("lists the day's orders with what needs the crew, on the desk and on a phone", async () => {
     await w.call("pena", "POST", `/api/pizza/orders/${id}/close`);
     await w.call("pena", "POST", `/api/pizza/orders/${id}/release`);

@@ -56,7 +56,8 @@ from .fix_clients import FixClients
 from .fix_db import PgFixStore
 from .fix_engine import FixEngine
 from .forget import Forget, every_event
-from .health import HealthWatch
+from .health import HealthWatch, parse_targets
+from .look_db import PgLookStore
 from .parts_api import PARTS, WAIT_S, PartsApi
 from .platform_sign_in import Platform, TenantsSuperadmins
 from .profile import make_validator
@@ -64,12 +65,6 @@ from .service import Service
 from .urls import normalize_public_url
 
 log = logging.getLogger("lanstage.admin")
-
-
-def parse_targets(raw: str) -> dict[str, str]:
-    """`hello=http://hello:8080/health,...` -> {module: url}."""
-    pairs = (item.split("=", 1) for item in raw.split(",") if item.strip())
-    return {name.strip(): url.strip() for name, url in pairs}
 
 
 def public_url() -> str | None:
@@ -300,6 +295,7 @@ async def serve() -> None:
         acting=Acting(PgActingStore(store.pool), bot_admin_key, lambda: datetime.now(UTC)),
         dev=dev_store,
         platform=platform(identity),
+        looks=PgLookStore(store.pool),
     )
     await auth.issue_first_run_code()
     contracts = Path(os.environ.get("LANSTAGE_CONTRACTS_DIR", "/repo/contracts"))

@@ -1,5 +1,7 @@
 export { COLOR_TOKENS, FONT_STACKS, FONT_TOKENS, SIZE_TOKENS, cssVar } from "./tokens.js";
 export type { ColorToken, FontToken, SizeToken } from "./tokens.js";
+export { LOOK_BORDER_WIDTH, LOOK_COLORS, LOOKS, lookOf, lookRules } from "./looks.js";
+export type { Look, ShellLook } from "./looks.js";
 export { logoPath, resolveTheme, themeCss, themeStyle } from "./theme.js";
 export type { ProfileLike, ResolvedTheme } from "./theme.js";
 export { Html, attrs, escapeHtml, html, raw } from "./html.js";

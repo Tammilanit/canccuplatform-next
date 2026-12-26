@@ -208,4 +208,5 @@ MENU: dict[str, Any] = {
         {"id": "screen", "label": "Screens"},
     ],
     "sign_out": "/admin/sign-out",
+    "account": "/admin/account",
 }

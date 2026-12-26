@@ -270,7 +270,9 @@ def world(tmp_path: Path) -> World:
         authorize,
         auth,
         fake_resolver(
-            {"admin.example.test": "demo"}, ids=("other",), archived=("gone",), event=event
+            {"admin.example.test": "demo", "other.example.test": "other"},
+            archived=("gone",),
+            event=event,
         ),
         holder_event(holder),
         identity=identity,

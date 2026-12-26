@@ -32,9 +32,8 @@ import {
   SCREEN,
   SESSION,
   event,
-  expect,
 } from "../modules/screen/test/stack/client.mjs";
-import { guestReads, publishTheme, saveZone, seedScreens } from "../modules/screen/test/stack/fixture.mjs";
+import { clearPairing, guestReads, publishTheme, saveZone, seedScreens } from "../modules/screen/test/stack/fixture.mjs";
 import {
   THEMES,
   screenShots,
@@ -101,6 +100,7 @@ import { guardListed, guardRun } from "../modules/screen/test/stack/guard.mjs";
 import { THEMING_SHOTS, brandKitShots, draftShots, themingListed } from "./demo-screenshots-theming.mjs";
 import { PRESET_LOOKS, presetsListed } from "./demo-screenshots-presets.mjs";
 import { LOOK_SHOTS, lookShots, looksListed } from "./demo-screenshots-looks.mjs";
+import { shellLookShots, shellLooksListed } from "./demo-screenshots-shell-looks.mjs";
 import { CHIP_SHOTS, STILL_SHOTS, chipsListed } from "./demo-screenshots-chips.mjs";
 
 const { values: opts } = parseArgs({
@@ -178,6 +178,7 @@ if (opts["dry-run"]) {
     ...themingListed(at),
     ...presetsListed(at),
     ...looksListed(at),
+    ...shellLooksListed(at, want),
     ...chipsListed(at),
     ...agendaListed(at),
     ...(want("moments")
@@ -208,7 +209,8 @@ if (opts["dry-run"]) {
   for (const [list, how] of studioLists)
     for (const [name, path, { width, height }] of studio(list))
       lines.push(`  ${name}.png  ${at(path)}  (${width}×${height}, ${how})`);
-  console.log(lines.join("\n"));
+  // An exit right after console.log cuts a pipe's output at 64 KB, so wait for the write first.
+  await new Promise((done) => process.stdout.write(`${lines.join("\n")}\n`, done));
   process.exit(0);
 }
 
@@ -368,21 +370,13 @@ try {
   if (want("pizza")) await pizzaShots(run);
   if (want("tournament")) await tournamentShots(run);
   if (want("notify")) await notifyShots({ ...run, browser });
+  // The organiser pages in each look (#1600), last: the orders and the run of show are there.
+  await shellLookShots({ ...run, want });
 } finally {
   await releaseStories();
   await browser.close();
   await removeMade(demo, fail);
-  // The pairing frame leaves an open code of the 3 the loopback may hold (contracts/screen.md,
-  // Pairing); the screens revoke their own devices.
-  try {
-    expect(
-      await demo.call("DELETE", "/api/screen/pairing"),
-      204,
-      "clearing open pairing codes",
-    );
-  } catch (err) {
-    fail(`cleanup: ${firstLine(err)}`);
-  }
+  await clearPairing(demo).catch((err) => fail(`cleanup: ${firstLine(err)}`));
 }
 
 if (failures.length) {

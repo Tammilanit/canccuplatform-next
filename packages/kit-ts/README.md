@@ -66,7 +66,7 @@ bus.subscribeTenants(["admin"], (event) => settings.handleEvent(event)); // re-r
 // A received event carries `entry_id`, its stream entry: the stream's order, unlike ids minted
 // on several hosts' clocks.
 bus.subscribe(["admin"], (event) => {
-  rights.handleEvent(event); // drops the cache on admin.rights.changed
+  rights.handleEvent(event); // drops the cache on admin.rights.changed and admin.look.changed
 });
 
 // Health: the shared /health shape; 200 for ok/degraded, 503 for down

@@ -14,6 +14,7 @@ import {
   send,
 } from "./helpers.js";
 import type { Harness } from "./helpers.js";
+import { adminLooksCss } from "../src/looks.js";
 import { adminTokens, fillTokens, tokensCss } from "../src/tokens.js";
 
 describe.skipIf(!DATABASE_URL)("a preview key to the draft", () => {
@@ -176,7 +177,11 @@ describe.skipIf(!DATABASE_URL)("the current tokens for pages", () => {
     expect(tokens.body.match(/color-scheme: \w+/g)).toEqual(["color-scheme: light"]);
     const admin = await get(h, "/theming/current/admin-tokens.css", { host: "zeta.test" });
     const scheme = /color-scheme: \w+/.exec(tokensCss(adminTokens(fillTokens(daylight))))?.[0];
-    expect(admin.body.match(/color-scheme: \w+/g)).toEqual([scheme]);
+    // The organiser looks follow the revision's own block (#1600), each with its own scheme.
+    const [own, ...looks] = admin.body.split(/(?=:root\[data-lanstage-look|@media)/);
+    expect(own?.match(/color-scheme: \w+/g)).toEqual([scheme]);
+    expect(looks.join("")).toBe(adminLooksCss(adminTokens(fillTokens(daylight)).colors));
+    expect(looks.join("")).toContain(':root[data-lanstage-look="contrast"] {');
     // The ETag follows the bytes served, so a page that cached the old file loads the new one.
     const hash = createHash("sha256").update(tokens.body).digest("hex");
     expect(tokens.headers.etag).toBe(`"${hash}"`);

@@ -937,6 +937,12 @@ components:
                 $ref: "#/components/schemas/Identity"
             privacy:
               $ref: "#/components/schemas/Privacy"
+            look:
+              type: [string, "null"]
+              enum: [device, dark, light, contrast, null]
+              description: |
+                The person's own look for organiser pages (#1600, contracts/tenants.md, Users, roles and
+                membership): null until they pick one. The same at every event.
     SignInProvider:
       type: string
       description: |

@@ -55,7 +55,9 @@ export function pageErrors(scope: FastifyInstance, deps: AppDeps): void {
       });
     }
     const viewer =
-      session === null ? undefined : { userName: session.userName, rights: session.rights };
+      session === null
+        ? undefined
+        : { userName: session.userName, rights: session.rights, look: session.look };
     const nonce = newNonce();
     const doc = shellPage({
       title: errorTitle(pageErr),

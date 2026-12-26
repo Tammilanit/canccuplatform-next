@@ -24,7 +24,16 @@ async def test_a_module_reads_the_users_discord_id_and_privacy_flags(env: Env) -
         "name": "Organiser",
         "discord_user_id": "100000000000000001",
         "privacy": {"memories_opt_in": False},
+        "look": None,
     }
+
+
+async def test_the_users_own_look_goes_with_them(env: Env) -> None:
+    """Each person's look for organiser pages (#1600), as admin keeps it until #150."""
+    env.users.users[ORG] = AdminUser(ORG, "Organiser", "100000000000000001", "contrast")
+    async with env.module("bot") as c:
+        r = await c.get(f"/internal/tenants/users/{ORG}")
+    assert r.json()["look"] == "contrast"
 
 
 async def test_an_unknown_or_malformed_user_is_404(env: Env) -> None:
@@ -64,6 +73,17 @@ async def test_the_admin_client_asks_admins_internal_read_as_the_tenants_module(
     users = AdminUsers("http://admin:8080/", ServiceIdentity("tenants", SERVICE_KEY), http=http)
     assert await users.get(ORG) == AdminUser(ORG, "Organiser", "100000000000000001")
     assert await users.get("u_nobody") is None
+    # Admin's answer names the look; one this module does not know counts as none.
+    for given, seen_look in (("light", "light"), ("sepia", None)):
+        answer = httpx.Response(200, json={**body, "look": given})
+        users = AdminUsers(
+            "http://admin:8080/",
+            ServiceIdentity("tenants", SERVICE_KEY),
+            http=admin({f"/internal/admin/users/{ORG}": answer}, []),
+        )
+        assert (await users.get(ORG)) == AdminUser(
+            ORG, "Organiser", body["discord_user_id"], seen_look
+        )
     assert str(seen[0].url) == f"http://admin:8080/internal/admin/users/{ORG}"
     # Admin verifies it as the tenants module's call.
     admin_identity = ServiceIdentity("admin", SERVICE_KEY)
