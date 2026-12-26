@@ -279,8 +279,7 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
       expect(r.statusCode).toBe(303);
       expect(r.headers.location).toBe(`/games/crew?ignored=${PAINTER}`);
       expect(w.audit.map((a) => a.action)).toContain("games.game.ignored");
-      // The page it lands on offers Undo, whose way back is the un-ignore; packages/ui
-      // undo.browser.test.ts runs this bar in Chromium: Undo posts it, then the page is drawn again.
+      // Its page offers Undo, the un-ignore; packages/ui undo.browser.test.ts runs this bar.
       const landed = (await open(w, "admin", `/crew?ignored=${PAINTER}`)).body;
       expect(landed).toContain(
         `<div hidden data-lanstage-undo-bar data-undo-back="/games/crew/games/${PAINTER}/unignore" data-undo-method="POST" data-undo-strip="ignored" data-undo-reload>Pixel Painter ignored</div>`,
