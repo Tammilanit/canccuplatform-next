@@ -4,6 +4,7 @@ and on again (or never saved) everything is as it was."""
 
 from __future__ import annotations
 
+import time
 from dataclasses import replace
 
 from conftest import SHARED_ID, Env
@@ -14,7 +15,7 @@ from test_presence_paths import get, serving
 from test_router import GUILD, Recorder, bind, router
 from trial import FLAG, TRIAL
 
-from lanstage_bot import commands
+from lanstage_bot import commands, speech
 from lanstage_bot.texts import text
 
 __all__ = ["server"]  # the fixture, shared with test_posts
@@ -58,6 +59,29 @@ async def test_an_interaction_while_off_is_answered_privately_and_handled_by_non
     await r.idle()
     said = env.discord.interaction_answers[-1][1]["data"]["content"]
     assert said.startswith("Botti on kytketty pois tästä tapahtumasta. Kysy tiimiltä;")
+
+
+async def test_the_answer_while_off_follows_the_persons_kept_choice(env: Env) -> None:
+    # The router's early answers read only what is kept (contracts/bot.md): the person's kept
+    # choice first, then the event's (#1607).
+    await bind(env)
+    env.contexts["ev-a"]["flags"] = OFF
+    r, _ = router(env, handlers={})
+    speech.forget()
+    speech._own[("ev-a", "42")] = (time.monotonic() + 60, "fi")
+    data = {"id": "100000000000000806", "token": "t", "guild_id": GUILD, "locale": "en-GB"}
+    try:
+        await r.dispatch("INTERACTION_CREATE", {**data, "member": {"user": {"id": "42"}}})
+        await r.idle()
+        said = env.discord.interaction_answers[-1][1]["data"]["content"]
+        assert said.startswith("Botti on kytketty pois tästä tapahtumasta.")
+        await r.dispatch("INTERACTION_CREATE", {**data, "id": "100000000000000807"})
+        await r.idle()
+        assert env.discord.interaction_answers[-1][1]["data"]["content"] == text(
+            "answer.bot_off", "en"
+        )
+    finally:
+        speech.forget()
 
 
 async def test_no_feed_reaches_a_handler_while_off(env: Env) -> None:

@@ -23,6 +23,7 @@ from .deps import Deps
 from .directory import Directory as Directory  # its users import it from here too
 from .guard import guarded
 from .guild import unbind
+from .payloads import caller_of
 from .presence_tracker import named_bots
 from .texts import text
 
@@ -235,13 +236,14 @@ class Router:
             self._directory.forget()
 
     async def _answer(self, data: dict[str, Any], key: str, tenant: str | None = None) -> None:
-        """A short private answer: in the event's language as kept (speech.py), and where no
-        event owns the server in the person's Discord language, the only one there is."""
+        """A short private answer: in the person's kept choice, else the event's language as kept
+        (speech.py), and where no event owns the server in the person's Discord language, the
+        only one there is."""
         path = f"/interactions/{data.get('id')}/{data.get('token')}/callback"
         lang = (
             speech.discord(data.get("locale"))
             if tenant is None
-            else speech.kept_event(self._d, tenant)
+            else speech.kept(self._d, tenant, caller_of(data).user_id)
         )
         content = text(f"answer.{key}", lang)
         body = {"type": 4, "data": guarded({"content": content, "flags": EPHEMERAL})}
