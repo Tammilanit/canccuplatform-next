@@ -344,6 +344,14 @@ def _panel(title: str, rows: Iterable[str], empty: str) -> str:
     )
 
 
+def _unmute(action: str) -> str:
+    """Frame 02's Unmute: a link in the accent at the row's end, as the parts' ways; a POST."""
+    return (
+        f'<form method="post" action="{esc(action)}" class="lanstage-inline-form">'
+        '<button class="lanstage-row-way" type="submit">Unmute</button></form>'
+    )
+
+
 def muted_and_fixed(
     muted: list[Incident],
     fixed: list[Incident],
@@ -364,7 +372,7 @@ def muted_and_fixed(
         muted_rows.append(
             f'<li class="lanstage-panel-row"><b>{esc(i.name or i.title())}</b>'
             f'<span class="lanstage-muted">{esc(meta)}</span>'
-            + (post(f"{base}/incidents/{i.id}/unmute", "Unmute", "ghost") if "mute" in can else "")
+            + (_unmute(f"{base}/incidents/{i.id}/unmute") if "mute" in can else "")
             + "</li>"
         )
     fixed_rows = [
