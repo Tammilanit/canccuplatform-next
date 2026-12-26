@@ -33,6 +33,7 @@ export async function sendImage(
   app: FastifyInstance,
   request: FastifyRequest,
   url: string,
+  noFile = "Choose a picture first.",
 ): Promise<ApiAnswer> {
   let key = "";
   let file: { bytes: Buffer; type: string } | null = null;
@@ -40,8 +41,7 @@ export async function sendImage(
     if (part.type === "file") file = { bytes: await part.toBuffer(), type: part.mimetype };
     else if (part.fieldname === "idempotency_key") key = String(part.value);
   }
-  if (file === null)
-    throw new KitError("Choose a picture first.", { status: 400, code: "invalid_request" });
+  if (file === null) throw new KitError(noFile, { status: 400, code: "no_file" });
   const res = await app.inject({
     method: "POST",
     url,

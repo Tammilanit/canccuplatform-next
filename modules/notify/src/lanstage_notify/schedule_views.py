@@ -214,9 +214,29 @@ def _switch(listed: list[str], day: str, kind: str | None) -> str:
     return f'<nav class="lanstage-sched__days" aria-label="{days_label}">{"".join(links)}</nav>'
 
 
+# The agenda's starter set (contracts/agenda.md, Kinds) by its English names: a kind that still
+# has its starter name reads in the page's language; one the organisers named or renamed stays as
+# they wrote it (#1604).
+STARTER_KINDS = {
+    "doors": "Doors",
+    "ceremony": "Ceremony",
+    "tournament": "Tournament",
+    "meal": "Meal",
+    "quiet_hours": "Quiet hours",
+    "activity": "Activity",
+    "other": "Other",
+}
+
+
+def kind_name(key: str, name: str) -> str:
+    return say(f"kind.{key}") if STARTER_KINDS.get(key) == name else name
+
+
 def _filters(seen: Seen, day: str, kind: str | None) -> str:
     used = {str(i["kind"]) for i in seen.items if i.get("kind") and i.get("kind") != "quiet_hours"}
-    named = sorted(((k, seen.kinds.get(k, k)) for k in used), key=lambda kn: kn[1].lower())
+    named = sorted(
+        ((k, kind_name(k, seen.kinds.get(k, k))) for k in used), key=lambda kn: kn[1].lower()
+    )
     # Followed right after All, as drawn: at the end it would sit outside a phone's view.
     mine = [(FOLLOWED, say("schedule.followed"))] if seen.viewer == "member" else []
     chips: list[tuple[str | None, str]] = [(None, say("schedule.all")), *mine, *named]

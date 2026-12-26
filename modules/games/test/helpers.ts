@@ -200,6 +200,8 @@ export interface World {
   followers: Map<string, Map<string, number> | null>;
   /** The event's surge settings as admin answers them; null: admin does not; absent: defaults. */
   rule: Map<string, SurgeRule | null>;
+  /** The event's language as admin's settings hold it; null: admin does not answer; absent: en. */
+  language: Map<string, string | null>;
   now: Date;
   call(
     who: string | null,
@@ -234,7 +236,9 @@ export interface World {
   hearing: Map<string, Hearing | null>;
 }
 
-const userOf = (cookie: string): string => `u_${cookie.replace("lanstage_session=", "")}`;
+/** The session's user; the Cookie header may carry the person's language choice beside it. */
+const userOf = (cookie: string): string =>
+  `u_${/(?:^|;\s*)lanstage_session=([^;]*)/.exec(cookie)?.[1] ?? ""}`;
 
 export async function world(pool: pg.Pool): Promise<World> {
   const db = poolDb(pool);
@@ -246,6 +250,7 @@ export async function world(pool: pg.Pool): Promise<World> {
     played: new Map(),
     followers: new Map(),
     rule: new Map(),
+    language: new Map(),
     art: new Map(),
     fetched: [],
     quota: { used: 0, refuse: false },
@@ -352,6 +357,12 @@ export async function world(pool: pg.Pool): Promise<World> {
       return r === null || r === undefined
         ? Promise.reject(new Error("admin is down"))
         : Promise.resolve(r);
+    },
+    language: (t) => {
+      const lang = w.language.has(t) ? w.language.get(t) : "en";
+      return lang === null || lang === undefined
+        ? Promise.reject(new Error("admin is down"))
+        : Promise.resolve(lang);
     },
     health: createHealth({ module: "games", version: "dev", checks: {} }),
     log: createLogger("games"),

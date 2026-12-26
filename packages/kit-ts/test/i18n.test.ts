@@ -62,6 +62,13 @@ describe("catalog", () => {
     expect(found.some((p) => p.startsWith("a.d"))).toBe(true);
     expect(problems(EN, { ...FI, "now.only_en": "Vain englanniksi" })).toEqual([]);
   });
+
+  it("takes a one-word plural form for no placeholder (#1604)", () => {
+    const en = { a: "{n, plural, =0 {none} one {# seat} other {# seats}} for {who}" };
+    expect(problems(en, { a: "{n, plural, =0 {ei yhtään} one {# paikka} other {# paikkaa}} {who}" })).toEqual([]); // prettier-ignore
+    expect(problems(en, { a: "{n, plural, =0 {nolla} other {# paikkaa}}" })).toHaveLength(1);
+    expect(problems({ a: "{n, plural, one {{who} and # more} other {x}}" }, { a: "{n, plural, other {{who} +#}}" })).toEqual([]); // prettier-ignore
+  });
 });
 
 const SAT = new Date("2026-11-14T18:30:00Z"); // 20.30 in Helsinki

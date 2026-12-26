@@ -204,6 +204,9 @@ describe.skipIf(!DATABASE_URL)("the Food page", () => {
     expect(r.body).toContain('lang="fi"');
     expect(r.body).toContain("Avoimet tilaukset");
     expect(r.body).toContain("Tilaus 1 · Demo Pizzeria");
+    // Finnish writes its times with a dot, as the other visitors' pages do.
+    expect(r.body).toContain("Sulkeutuu 19.00");
+    expect(r.body).not.toContain("19:00");
   });
 
   it("speaks the browser's own language over the event's (#1601, D15 A)", async () => {
@@ -217,6 +220,62 @@ describe.skipIf(!DATABASE_URL)("the Food page", () => {
     expect(r.body).toContain('lang="en"');
     expect(r.body).toContain("Open orders");
     expect(r.body).toContain("<span>Sign out</span>");
+  });
+});
+
+describe.skipIf(!DATABASE_URL)("a refusal on a visitor's Food page", () => {
+  const as = (url: string, lang: string) =>
+    w.app.inject({
+      method: "GET",
+      url,
+      headers: { host: "demo.test", cookie: `lanstage_session=anni; lanstage_lang=${lang}` },
+    });
+
+  it("answers in the hub's look and the visitor's language, back to Food", async () => {
+    const fi = await as("/orders/nope", "fi");
+    expect(fi.statusCode).toBe(404);
+    expect(fi.body).toContain('<html lang="fi">');
+    expect(fi.body).toContain("<title>Ei löytynyt</title>");
+    expect(fi.body).toContain('href="/pizza/"');
+    expect(fi.body).toContain("Takaisin ruokaan");
+    expect(fi.body).not.toContain("No such order.");
+    expect(fi.body).not.toContain("/pizza/crew");
+    const en = await as("/orders/nope", "en");
+    expect(en.body).toContain('<html lang="en">');
+    expect(en.body).toContain("No such order.");
+    expect(en.body).toContain("Back to Food");
+    // The organisers' pages keep the organiser shell's error page.
+    const crew = await as("/crew/orders/nope", "fi");
+    expect(crew.body).not.toContain('<html lang="fi">');
+  });
+
+  it("says a form's refusal in the visitor's language, not the API's English (#1604)", async () => {
+    const order = json(await open(w, "pena", pz)).id as string;
+    const item = json(await addKebab("anni", order)).id as string;
+    await w.call("pena", "POST", `/api/pizza/orders/${order}/close`, {});
+    const remove = (lang: string) =>
+      w.app.inject({
+        method: "POST",
+        url: `/items/${item}/delete`,
+        headers: {
+          host: "demo.test",
+          "content-type": "application/x-www-form-urlencoded",
+          cookie: `lanstage_session=anni; lanstage_lang=${lang}`,
+        },
+        payload: new URLSearchParams({
+          order_id: order,
+          idempotency_key: `remove-key-${lang}-0001`,
+        }).toString(),
+      });
+    const fi = await remove("fi");
+    expect(fi.statusCode).toBe(303);
+    const page = await as(location(fi).replace(/^\/pizza/, ""), "fi");
+    expect(page.body).toContain('<html lang="fi">');
+    expect(page.body).toContain("Tilaus on suljettu: pyydä muutosta vastuuhenkilöltä.");
+    expect(page.body).not.toContain("The order is closed");
+    // English keeps the API's own sentence.
+    const en = await remove("en");
+    expect(decodeURIComponent(location(en))).toContain("The order is closed: ask its holder.");
   });
 });
 

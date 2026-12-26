@@ -21,11 +21,41 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NOT_COVERED = ROOT / "docs/i18n/not-covered.txt"
-HOLE = re.compile(r"\{(\w+)[,}]")
+# The kits' placeholders (#1604): a plural's number and every `{name}`, inside its forms too, but
+# a form itself (`=0 {none}`) is text. Names are ASCII, as in both kits.
+PLURAL = re.compile(r"\{([A-Za-z0-9_]+), plural,")
+FORM = re.compile(r"\s*(=\d+|zero|one|two|few|many|other)\s*\{")
+VALUE = re.compile(r"\{([A-Za-z0-9_]+)\}")
+
+
+def _closing(text: str, start: int) -> int:
+    depth = 1
+    for i in range(start, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        if depth == 0:
+            return i
+    return len(text)
+
+
+def _holes(text: str) -> set[str]:
+    found: set[str] = set()
+    rest, at = [], 0
+    while (m := PLURAL.search(text, at)) is not None:
+        rest.append(text[at : m.start()])
+        found.add(m.group(1))
+        end = _closing(text, m.end())
+        body, inner = text[m.end() : end], 0
+        while (f := FORM.match(body, inner)) is not None:
+            close = _closing(body, f.end())
+            found |= _holes(body[f.end() : close])
+            inner = close + 1
+        at = end + 1
+    rest.append(text[at:])
+    return found | set(VALUE.findall("".join(rest)))
 
 
 def holes(text: str) -> list[str]:
-    return sorted(set(HOLE.findall(text)))
+    return sorted(_holes(text))
 
 
 def problems(en: dict[str, str], fi: dict[str, str]) -> list[str]:
@@ -72,6 +102,9 @@ def self_test() -> int:
     expected = 4  # a.c missing, a.d empty, a.d not English, a.b's placeholder
     assert len(said) == expected, said
     assert problems({"a": "{n, plural, one {# x} other {# y}}"}, {"a": "{n, plural, other {#}}"}) == []
+    # #1604: a one-word plural form is no placeholder.
+    en, fi = "{n, plural, =0 {none} other {# seats}}", "{n, plural, =0 {ei yhtään} other {# paikkaa}}"
+    assert problems({"a": en}, {"a": fi}) == [], problems({"a": en}, {"a": fi})
     print("self-test ok")
     return 0
 

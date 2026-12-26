@@ -30,6 +30,7 @@ from . import (
     front_door,
     health_box,
     inbox,
+    language,
     language_page,
     me,
     me_summary,
@@ -105,6 +106,7 @@ def create_app(
     install_tenancy(public, resolver, error_response=_page_error)
     # Appended after tenancy, so inside it: it reads the event's flags (#745).
     public.user_middleware.append(Middleware(module_off.ModuleOff))
+    public.user_middleware.append(Middleware(language.KeepChoice))
     # After install(), so it replaces the kit's handler for NotSignedIn.
     public.add_exception_handler(NotSignedIn, _not_signed_in)
 

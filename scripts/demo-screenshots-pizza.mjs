@@ -18,10 +18,21 @@ import {
 import { roomReady } from "../modules/screen/test/stack/food.mjs";
 import { modulesCard } from "./demo-screenshots-modules.mjs";
 import { clearAir } from "./demo-screenshots-moments.mjs";
+import { languagesListed, languagesShots } from "./demo-screenshots-languages.mjs";
 import { PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 import { BOX, EVEN, ORDER, PAID, PIZZERIA, PLAYERS, RECEIPT, SHOTS } from "./demo-screenshots-pizza-list.mjs";
 
-export { pizzaListed } from "./demo-screenshots-pizza-list.mjs";
+import { pizzaListed as listed } from "./demo-screenshots-pizza-list.mjs";
+
+/** The visitor's Food page and its menu form in both languages and looks, on the open order
+ * (#1604): [name, path, cookie, Finnish words]. The toppings are only on the own pizza's tab. */
+const LANGUAGES = [
+  ["pizza-food", "/pizza/", SESSION, ["Avoimet tilaukset"]],
+  ["pizza-food-menu", `/pizza/orders/${ORDER}/add`, SESSION, ["Oma pizza", "tomaatti, mozzarella"]],
+  ["pizza-food-own-pizza", `/pizza/orders/${ORDER}/add?tab=own`, SESSION, ["Kinkku", "Ananas"]],
+];
+
+export const pizzaListed = (at) => [...listed(at), ...languagesListed(LANGUAGES, at)];
 
 /** The demo pizzerias, when the stack has not loaded the event profile that holds them. */
 const DEMO_MENU = [
@@ -174,7 +185,7 @@ export async function openOrder(body) {
   }
 }
 
-export async function pizzaShots({ shot, fail }) {
+export async function pizzaShots({ demo, shot, fail }) {
   let pz;
   let order;
   let receipt = "";
@@ -291,6 +302,8 @@ export async function pizzaShots({ shot, fail }) {
   };
   let at = "open";
   for (const [name, path, viewport, step, cookie = SESSION] of SHOTS) {
+    if (step !== at && at === "open")
+      await languagesShots({ demo, shot, fail }, "pizza", LANGUAGES, (p) => p.replace(ORDER, order));
     if (step !== at) {
       try {
         expect(await steps[step](), 200, `the order: ${step}`);

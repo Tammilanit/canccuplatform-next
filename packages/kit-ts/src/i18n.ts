@@ -97,7 +97,9 @@ export function number(value: number, lang: string): string {
   return lang === "fi" ? text.replace(/,/g, "\u00a0").replace(".", ",") : text;
 }
 
-const PLURAL = /\{(\w+), plural,/g;
+// Names are ASCII in both kits (kit-py's \w would match ä).
+const PLURAL = /\{([A-Za-z0-9_]+), plural,/g;
+const VALUE = /\{([A-Za-z0-9_]+)\}/g;
 const FORM = /\s*(=\d+|zero|one|two|few|many|other)\s*\{/y;
 
 function closing(text: string, start: number): number {
@@ -138,13 +140,37 @@ export function render(message: string, values: Values, lang: string): string {
     PLURAL.lastIndex = at;
   }
   out += message.slice(at);
-  return out.replace(/\{(\w+)\}/g, (whole, name: string) =>
+  return out.replace(VALUE, (whole, name: string) =>
     name in values ? String(values[name]) : whole,
   );
 }
 
-const placeholders = (message: string): string[] =>
-  [...new Set([...message.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1] ?? ""))].sort();
+/** The values `message` takes: each plural's number and every `{name}`, inside its forms too. A
+ * form itself (`=0 {none}`) is text, so one word there is no placeholder (#1604). */
+function holes(message: string, found: Set<string>): Set<string> {
+  let rest = "";
+  let at = 0;
+  const plural = new RegExp(PLURAL.source, "g");
+  for (let m = plural.exec(message); m; m = plural.exec(message)) {
+    rest += message.slice(at, m.index);
+    found.add(m[1] ?? "");
+    const end = closing(message, plural.lastIndex);
+    const body = message.slice(plural.lastIndex, end);
+    const form = new RegExp(FORM.source, "y");
+    for (let f = form.exec(body); f; f = form.exec(body)) {
+      const close = closing(body, form.lastIndex);
+      holes(body.slice(form.lastIndex, close), found);
+      form.lastIndex = close + 1;
+    }
+    at = end + 1;
+    plural.lastIndex = at;
+  }
+  rest += message.slice(at);
+  for (const m of rest.matchAll(VALUE)) found.add(m[1] ?? "");
+  return found;
+}
+
+const placeholders = (message: string): string[] => [...holes(message, new Set())].sort();
 
 /** What the coverage check refuses in `own` against `en`: a missing or empty text, a text
  * English does not have, or other placeholders than the English one's. */

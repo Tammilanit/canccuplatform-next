@@ -84,6 +84,8 @@ export interface AppDeps {
   codec: Codec;
   /** Saves a copy of a footage link from the hosts the event allows. */
   fetchLink: FetchLink;
+  /** The event's language: admin's own `language` setting (#1604), for the visitors' pages. */
+  language: (tenant: string) => Promise<string>;
 }
 
 export const tenantOf = (request: FastifyRequest): TenantContext => {

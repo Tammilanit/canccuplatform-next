@@ -103,6 +103,17 @@ def row(r: httpx.Response, item_id: str) -> str:
     return found.group(0)
 
 
+async def test_a_starter_kind_reads_in_the_pages_language_a_named_one_as_written(
+    page_env: Env,
+) -> None:
+    # #1604: "Meal" and "Tournament" are the starter set's own names, so a Finnish reader reads
+    # them in Finnish; "Social" is the organisers' name for `activity` and stays as they wrote it.
+    page_env.hub.schedule = {"state": "ok", "items": ITEMS, "kinds": {**KINDS, "meal": "Meal"}}
+    speak(page_env, "ev-a", "fi")
+    chips = re.findall(r'class="lanstage-chip"[^>]*>([^<]+)</a>', text(await get(page_env)))
+    assert chips == ["Kaikki", "Ruokailu", "Social", "Turnaus"]
+
+
 async def test_a_guest_reads_the_day_as_the_run_of_the_show(page_env: Env) -> None:
     r = await get(page_env)
     assert r.status_code == 200

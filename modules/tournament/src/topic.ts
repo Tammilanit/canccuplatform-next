@@ -39,6 +39,10 @@ export const TOURNAMENT_TOPIC = {
       audience: { value: "public" },
       title: "Sign-up open: {data.session.name}",
       body: "Starts at {data.session.starts_at|time}",
+      fi: {
+        title: "Ilmoittautuminen auki: {data.session.name}",
+        body: "Alkaa klo {data.session.starts_at|time}",
+      },
       url: "/tournament/",
       expires_at: "data.session.registration_closes_at",
     },
@@ -48,6 +52,10 @@ export const TOURNAMENT_TOPIC = {
       audience: { value: "public" },
       title: "Sign-up reopened: {data.session.name}",
       body: "Open until {data.until|time}",
+      fi: {
+        title: "Ilmoittautuminen avattiin uudelleen: {data.session.name}",
+        body: "Auki klo {data.until|time} asti",
+      },
       url: "/tournament/",
       expires_at: "data.until",
     },
@@ -58,6 +66,10 @@ export const TOURNAMENT_TOPIC = {
       dedupe_by: BOTH,
       title: "Last call: {data.session.name}",
       body: "Sign-up closes at {data.closes_at|time}",
+      fi: {
+        title: "Viimeinen kutsu: {data.session.name}",
+        body: "Ilmoittautuminen sulkeutuu klo {data.closes_at|time}",
+      },
       url: "/tournament/",
       expires_at: "data.closes_at",
     },
@@ -68,6 +80,10 @@ export const TOURNAMENT_TOPIC = {
       dedupe_by: BOTH,
       title: "Last call: {data.session.name}",
       body: "You asked to be reminded: sign-up closes at {data.closes_at|time}",
+      fi: {
+        title: "Viimeinen kutsu: {data.session.name}",
+        body: "Pyysit muistutusta: ilmoittautuminen sulkeutuu klo {data.closes_at|time}",
+      },
       url: "/tournament/",
       expires_at: "data.closes_at",
     },
@@ -78,13 +94,17 @@ export const TOURNAMENT_TOPIC = {
       urgent: true,
       title: "Your match is called: {data.match.label}",
       body: "{data.session.name}: join your room now",
+      fi: {
+        title: "Ottelusi kutsutaan: {data.match.label}",
+        body: "{data.session.name}: liity huoneeseesi nyt",
+      },
       url: "/notify/play",
     },
-    personalWhere("exists", "Go to {data.room.name} now", "{data.session.name}: you play for {data.team}"), // prettier-ignore
-    personalWhere("solo", "Go to {data.room.name} now", "{data.session.name} is starting: join the room"), // prettier-ignore
+    personalWhere("exists", ["Go to {data.room.name} now", "{data.session.name}: you play for {data.team}"], ["Mene nyt huoneeseen {data.room.name}", "{data.session.name}: pelaat joukkueessa {data.team}"]), // prettier-ignore
+    personalWhere("solo", ["Go to {data.room.name} now", "{data.session.name} is starting: join the room"], ["Mene nyt huoneeseen {data.room.name}", "{data.session.name} alkaa: liity huoneeseen"]), // prettier-ignore
     // The bot may know no room for the key (contracts/bot.md): the text then names none.
-    personalWhere("exists", "Your match is called: join your team's room", "{data.session.name}: you play for {data.team}", null), // prettier-ignore
-    personalWhere("solo", "Your match is called: join the room", "{data.session.name} is starting", null), // prettier-ignore
+    personalWhere("exists", ["Your match is called: join your team's room", "{data.session.name}: you play for {data.team}"], ["Ottelusi kutsutaan: liity joukkueesi huoneeseen", "{data.session.name}: pelaat joukkueessa {data.team}"], null), // prettier-ignore
+    personalWhere("solo", ["Your match is called: join the room", "{data.session.name} is starting"], ["Ottelusi kutsutaan: liity huoneeseen", "{data.session.name} alkaa"], null), // prettier-ignore
   ],
 };
 
@@ -92,7 +112,12 @@ export const TOURNAMENT_TOPIC = {
  * Where to go: urgent; a team player's text or a solo player's (the lobby), each with the room
  * or, when the event's `room` is null, without it.
  */
-function personalWhere(team: "exists" | "solo", title: string, body: string, room?: null) {
+function personalWhere(
+  team: "exists" | "solo",
+  [title, body]: [string, string],
+  [fiTitle, fiBody]: [string, string],
+  room?: null,
+) {
   const where: Condition[] = [
     team === "exists"
       ? { field: "data.team", op: "exists" }
@@ -109,6 +134,7 @@ function personalWhere(team: "exists" | "solo", title: string, body: string, roo
     urgent: true,
     title,
     body,
+    fi: { title: fiTitle, body: fiBody },
     url: "/notify/play",
     expires_after_minutes: 60,
   };

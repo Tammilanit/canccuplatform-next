@@ -80,11 +80,13 @@ class NowReader:
         orders = body.get("orders") if body is not None else None
         return [o for o in orders if isinstance(o, dict)] if isinstance(orders, list) else None
 
-    async def summary(self, module: str, host: str, cookie: str) -> list[dict[str, Any]] | None:
-        """The module's cards for this person; a refusal (signed out, not a member) is none.
-        None: the module did not answer."""
+    async def summary(
+        self, module: str, host: str, cookie: str, lang: str
+    ) -> list[dict[str, Any]] | None:
+        """The module's cards for this person, in `lang`, the language Now speaks to them; a
+        refusal (signed out, not a member) is none. None: the module did not answer."""
         url = f"{self._base(module)}/api/{module}/me/summary"
-        response = await self._get(url, self._as(host, cookie, None))
+        response = await self._get(url, self._as(host, cookie, None), lang=lang)
         if response is not None and response.status_code in (401, 403):
             return []
         body = self._json(response)

@@ -201,14 +201,17 @@ importScripts("/admin/static/sw.js");
    * the mark up once the network is back. Without it the first read online redraws <main>.
    * A front door (the closed answer, ui.front_page) has no <main>: the mark leads its body. */
   function marked(html, seenAt) {
-    const time = new Intl.DateTimeFormat(undefined, {
+    // The device's clock, in the kept page's language (`<html lang>`), not the device's locale:
+    // Finnish writes 18.40 (#1604), as the kits' clock does.
+    const time = new Intl.DateTimeFormat("en-GB", {
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
     }).format(new Date(seenAt));
+    const finnish = /^\s*(?:<!doctype[^>]*>\s*)?<html\b[^>]*\slang="fi"/i.test(html);
     // The page's own words, in its language and already escaped (hub_frame.offline_words, #1601).
     const said = /<template data-lanstage-offline data-title="([^"]*)" data-line="([^"]*)"/.exec(html);
-    const title = (said?.[1] ?? "Offline, showing {time}").replace("{time}", time);
+    const title = (said?.[1] ?? "Offline, showing {time}").replace("{time}", finnish ? time.replace(":", ".") : time); // prettier-ignore
     const line = said?.[2] ?? "Alerts and check-in need the network.";
     const mark =
       '<div class="lanstage-offline" role="status">' +

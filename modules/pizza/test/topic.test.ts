@@ -24,6 +24,20 @@ describe("the food topic", () => {
     expect(FOOD_TOPIC).toEqual(contractBlock());
   });
 
+  it("speaks Finnish to a Finnish reader, but to the crew only English (#1604)", () => {
+    const crew = (t: (typeof FOOD_TOPIC.triggers)[number]) => t.event === "pizza.reader.stopped";
+    const holes = (text: string) => [...text.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]).sort();
+    for (const t of FOOD_TOPIC.triggers) {
+      const fi = "fi" in t ? t.fi : undefined;
+      if (crew(t)) expect(fi).toBeUndefined();
+      else {
+        expect(fi, `${t.event} ${t.title}`).toBeDefined();
+        expect(holes(fi?.title ?? "")).toEqual(holes(t.title));
+        expect(holes(fi?.body ?? "")).toEqual(holes(t.body));
+      }
+    }
+  });
+
   it("tells the crew when the AI reader stops, one text for each reason, on a page all food crew read (#789 item 11, #1586)", () => {
     const stopped = FOOD_TOPIC.triggers.filter((t) => t.event === "pizza.reader.stopped");
     const shape = (t: (typeof stopped)[number]) =>

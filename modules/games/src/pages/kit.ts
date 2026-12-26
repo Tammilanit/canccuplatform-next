@@ -11,6 +11,8 @@ import { KitError, eventPageCsp, newNonce } from "@lanstage/kit";
 import { HUB_MANIFEST, hubBar, html } from "@lanstage/ui";
 import type { Html, Slot } from "@lanstage/ui";
 import { caller, type AppDeps } from "../http.js";
+import { wordsOf } from "./messages.js";
+import type { Translate } from "./messages.js";
 
 export const SIGN_IN = "/admin/sign-in";
 /** Caddy strips this prefix, so the module's own page paths start at `/`. */
@@ -39,16 +41,17 @@ export async function hubPage(
   o: PageOptions,
 ): Promise<FastifyReply> {
   const nonce = newNonce();
-  const [event, session] = await Promise.all([
+  const [event, session, { lang }] = await Promise.all([
     deps.tenants.event(request.headers.host, request.headers.cookie).catch(() => null),
     // A page outlives admin: with admin down the menu reads the visitor as a guest.
     caller(deps, request).catch(() => null),
+    wordsOf(deps, request),
   ]);
   const back = o.back
     ? html`<a class="games-back" href="${o.back.href}">‹ ${o.back.label}</a>`
     : "";
   const doc = html`<!doctype html>
-    <html lang="en">
+    <html lang="${lang}">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -66,6 +69,7 @@ export async function hubPage(
           current: "games",
           flags: request.tenant?.flags,
           session,
+          lang,
           signIn: signInTo(`${PREFIX}${request.url.replace(/^\//, "")}`),
         })}
         <main class="games-hub__main">
@@ -103,14 +107,14 @@ export const state = (o: {
   </div>`;
 
 /** Games is down (E2, sheet 10): the page says so plainly, with the red "!"; nothing else breaks. */
-export const downState = (): Html =>
+export const downState = (t: Translate): Html =>
   state({
     mark: "!",
     kind: "down",
-    title: "Games can't be shown",
-    text: "Try again in a minute. Your follows are safe and alerts still arrive.",
+    title: t("state.down_title"),
+    text: t("state.down_text"),
     action: html`<a class="lanstage-button lanstage-button--primary" href="${PREFIX}"
-      >Try again</a
+      >${t("state.try_again")}</a
     >`,
     h1: true,
   });
@@ -126,19 +130,20 @@ export async function pageError(
   // out. Any other 403 (a cross-site post's `origin_refused`) would loop through sign-in.
   if (err instanceof KitError && (err.status === 401 || err.code === "info_pages_closed"))
     return reply.redirect(signInTo(`${PREFIX}${request.url.replace(/^\//, "")}`), 303);
+  const { t } = await wordsOf(deps, request);
   if (err instanceof KitError && err.status === 403) {
     deps.log.info({ code: err.code, msg: err.message }, "a Games page was refused");
     return hubPage(request, reply, deps, {
-      title: "Games",
+      title: t("page.title"),
       heading: false,
       status: 403,
       body: state({
         mark: "!",
         kind: "down",
-        title: "Couldn't do that",
-        text: "Nothing changed. Open Games and try again from there.",
+        title: t("state.refused_title"),
+        text: t("state.refused_text"),
         action: html`<a class="lanstage-button lanstage-button--primary" href="${PREFIX}"
-          >All games</a
+          >${t("state.all_games")}</a
         >`,
         h1: true,
       }),
@@ -146,23 +151,23 @@ export async function pageError(
   }
   if (err instanceof KitError && err.status === 404)
     return hubPage(request, reply, deps, {
-      title: "Games",
+      title: t("page.title"),
       heading: false,
       status: 404,
       body: state({
         mark: "?",
         kind: "unknown",
-        title: "Games are not at this event",
-        text: "The organisers have not switched Games on.",
+        title: t("state.off_title"),
+        text: t("state.off_text"),
         h1: true,
       }),
     });
   deps.log.error({ err }, "a Games page failed");
   return hubPage(request, reply, deps, {
-    title: "Games",
+    title: t("page.title"),
     heading: false,
     status: 503,
-    body: downState(),
+    body: downState(t),
   });
 }
 
