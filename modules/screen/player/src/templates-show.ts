@@ -26,11 +26,7 @@ const SPOT: TreeNode[] = [
     el("div", "show-spot-lines", [
       el("p", "tourney-name", [f("name")]),
       el("ul", "tourney-badges", [sec("badges", el("li", null, [f("text")]))]),
-      el("p", "tourney-points", [
-        el("strong", null, [f("points")]),
-        t(" "),
-        w("tourney.season_points"),
-      ]),
+      el("p", "tourney-points", [el("strong", null, [f("points")]), t(" "), f("points_word")]),
     ]),
   ]),
 ];
@@ -50,7 +46,8 @@ export const SHOW_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
     deck(
       "cards",
       el("p", "show-kicker", [f("title")]),
-      el("p", "show-value", [el("strong", null, [f("value")]), t(" "), f("stat")]),
+      // The stat's words around its number, as the event's language puts them (#1648).
+      el("p", "show-value", [sec("lead", f("lead"), t(" ")), el("strong", null, [f("value")]), sec("unit", t(" "), f("unit"))]), // prettier-ignore
       who(),
       el("p", "show-session", [f("session")]),
     ),

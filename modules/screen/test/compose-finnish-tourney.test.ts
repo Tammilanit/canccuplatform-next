@@ -121,6 +121,7 @@ describe("the tournament's window in Finnish", () => {
       { at, approx: true, title: "Upper semi-final 1", line: "Team Delta vs Winner M1", sides: ["Team Delta", "Winner M1"], where: "Demo Arena", note: "this session", kind: "match" }, // prettier-ignore
       { at, approx: false, title: "Demo Kart", line: "12 of 16 signed up", where: "Demo Kart", note: "next session", kind: "session", signed: 12, places: 16 }, // prettier-ignore
       { at, approx: false, title: "Demo Kart 2", line: "3 signed up", where: "Demo Kart", note: "next session", kind: "session", signed: 3, places: null }, // prettier-ignore
+      { at, approx: false, title: "Demo Kart 3", line: "1 signed up", where: "Demo Kart", note: "next session", kind: "session", signed: 1, places: null }, // prettier-ignore
       { at, approx: false, title: "The cup final", line: "top 8 of the standings", where: "Demo Game Cup", note: "the final", kind: "final", final_size: 8 }, // prettier-ignore
     ];
     const rowsIn = (lang: "fi" | "en") => {
@@ -132,7 +133,8 @@ describe("the tournament's window in Finnish", () => {
     expect(rowsIn("fi")).toEqual([
       ["tämä peli", "Team Delta – Winner M1"],
       ["seuraava turnauspeli", "12/16 ilmoittautunut"],
-      ["seuraava turnauspeli", "3 ilmoittautunut"],
+      ["seuraava turnauspeli", "3 ilmoittautunutta"],
+      ["seuraava turnauspeli", "1 ilmoittautunut"],
       ["finaali", "turnauksen 8 parasta"],
     ]);
     expect(rowsIn("en")).toEqual(next_up.map((r) => [r.note, r.line]));

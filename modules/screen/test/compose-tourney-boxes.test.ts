@@ -181,6 +181,22 @@ describe("the countdown to a session", () => {
   it("names no game for an item without a session", () => {
     expect(viewOf("countdown", {}, facts(feed({ sessions }), [item("a3", 20)])).game).toBeNull();
   });
+
+  it("says the word after the count, one or many, in the event's language (#1648)", () => {
+    const one = sessions.map((s) => ({ ...s, players: 1, teams_left: 1 }));
+    const say = (list: typeof sessions, id: string, lang: "en" | "fi") =>
+      viewOf("countdown", {}, { ...facts(feed({ sessions: list }), [item(id, 20, id)]), lang });
+    expect(say(sessions, "ts_solo", "en")).toMatchObject({ players: 16, players_word: "players" });
+    expect(say(one, "ts_solo", "en")).toMatchObject({ players: 1, players_word: "player" });
+    expect(say(sessions, "ts_solo", "fi")).toMatchObject({ players_word: "pelaajaa" });
+    expect(say(one, "ts_solo", "fi")).toMatchObject({ players_word: "pelaaja" });
+    expect(say(sessions, "ts_team", "en")).toMatchObject({ teams_left: 8, teams_left_word: "teams left" }); // prettier-ignore
+    expect(say(one, "ts_team", "en")).toMatchObject({ teams_left_word: "team left" });
+    expect(say(sessions, "ts_team", "fi")).toMatchObject({
+      teams_left_word: "joukkuetta jäljellä",
+    });
+    expect(say(one, "ts_team", "fi")).toMatchObject({ teams_left_word: "joukkue jäljellä" });
+  });
 });
 
 describe("a session cancelled or postponed", () => {

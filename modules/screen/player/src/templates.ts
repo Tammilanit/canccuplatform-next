@@ -174,8 +174,8 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     el("p", "when", [
       sec("starts_text", el("span", "starts", [f("starts_text")])),
       sec("location", el("span", "where", [f("location")])),
-      sec("teams_left", el("span", "teams", [f("teams_left"), t(" "), w("countdown.teams_left")])),
-      sec("players", el("span", "teams", [f("players"), t(" "), w("countdown.players")])),
+      sec("teams_left", el("span", "teams", [f("teams_left"), t(" "), f("teams_left_word")])),
+      sec("players", el("span", "teams", [f("players"), t(" "), f("players_word")])),
       sec(
         "delay_minutes",
         el("span", null, [t("+"), f("delay_minutes"), t(" min")], {
@@ -316,7 +316,8 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   winner_card: [
     sec("image_url", img("image_url", "image")),
     el("p", "big", [f("title")]),
-    sec("points", el("p", "meta", [f("points"), t(" "), w("winner.points")])),
+    // The word one or many from Screen (#1648); a claim composed before it, the old word.
+    sec("points", el("p", "meta", [f("points"), t(" "), sec("points_word", f("points_word")), not("points_word", w("winner.points"))])), // prettier-ignore
   ],
   sting: [sec("image_url", img("image_url", "image")), el("p", "big", [f("text")])],
   // A storyboard's message card (SL3, #114): a big title, a subtitle, an image and a QR.

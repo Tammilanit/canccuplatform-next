@@ -327,7 +327,7 @@ export function tourneyFields(
       return { ...f, title, cards: list(f.cards).map((c) => cardOf(c, say)) };
     }
     default:
-      return showFields(type, facts.tourney ?? null);
+      return showFields(type, facts.tourney ?? null, words(facts.lang));
   }
 }
 

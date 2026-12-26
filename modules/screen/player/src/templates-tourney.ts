@@ -28,7 +28,7 @@ const CARD: TreeNode[] = [
   ]),
   el("p", "tourney-name", [f("name")]),
   el("ul", "tourney-badges", [sec("badges", el("li", null, [f("text")]))]),
-  el("p", "tourney-points", [count("points"), t(" "), w("tourney.season_points")]),
+  el("p", "tourney-points", [count("points"), t(" "), f("points_word")]),
   sec(
     "best",
     el("p", "tourney-best", [w("tourney.best"), t(" "), f("place"), t(" · "), f("session")]),
