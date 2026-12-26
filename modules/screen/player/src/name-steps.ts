@@ -14,7 +14,8 @@
 import { measureEpoch, textCut } from "./fit.js";
 
 const FULL = '.lanstage-region[data-role="full"] > .lanstage-widget--milestone';
-const NAMES = ":scope > .lanstage-widget__label, :scope > .lanstage-widget__tiles strong";
+/** The tiles' names before the label: the label steps for the foot only once the tiles have (#1644). */
+const NAMES = [":scope > .lanstage-widget__tiles strong", ":scope > .lanstage-widget__label"];
 /** The sizes a name takes, over the frame's; the last is 3.2 units for a tile, over the type floor. */
 const STEPS = [1, 0.85, 0.72, 0.6, 0.5];
 const SLAM_NAME = ".lanstage-widget__tr-slam .lanstage-widget__tr-name";
@@ -53,8 +54,10 @@ function pastFoot(box: HTMLElement): boolean {
 
 export function fitMilestoneNames(root: ParentNode): void {
   for (const box of root.querySelectorAll<HTMLElement>(FULL)) {
-    if (box.clientHeight === 0) continue;
-    const parts = [...box.querySelectorAll<HTMLElement>(NAMES)];
+    // An entering box is moved or scaled (screen.css, lanstage-slot--in) against the ticker, which
+    // is not: fit it, and key it, once it is at rest, a tick later (#1644).
+    if (box.clientHeight === 0 || box.classList.contains("lanstage-slot--in")) continue;
+    const parts = NAMES.flatMap((sel) => [...box.querySelectorAll<HTMLElement>(sel)]);
     const key = `${String(box.clientWidth)}x${String(box.clientHeight)}:${measureEpoch()}:${parts.map((p) => p.textContent).join("|")}`;
     if (box.dataset.namesFit === key) continue;
     for (const part of parts) part.style.removeProperty("font-size");
