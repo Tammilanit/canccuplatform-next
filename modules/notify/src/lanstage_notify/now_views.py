@@ -298,9 +298,14 @@ def screen_line(screen: dict[str, Any] | None) -> str | None:
 # The Screen's own English titles (modules/screen's compose): until the screens speak Finnish,
 # a reader of another language reads Notify's word for them; a title the crew gave stays (#1604).
 SCREEN_TITLES = {"food_status": "Food", "agenda_now": "Now and next"}
+# Food's moments, as the hero's claim: their content is the food box's view or Moments' own stage
+# title ("On the way"), never a crew's words, so they read as Notify's word for Food (#1604).
+PLATFORM_ONLY = {"pizza_placed": "food_status"}
 
 
 def _say(view: Any, kind: Any) -> str | None:
+    if kind in PLATFORM_ONLY:
+        return say(f"now.screen.{PLATFORM_ONLY[kind]}")
     title = view.get("title") if isinstance(view, dict) else None
     if isinstance(title, str) and title and SCREEN_TITLES.get(str(kind)) != title:
         return title
