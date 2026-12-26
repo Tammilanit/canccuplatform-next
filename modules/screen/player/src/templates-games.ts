@@ -5,7 +5,7 @@
  */
 import type { TreeNode } from "./tree.js";
 import { DRAIN } from "./templates-window.js";
-import { el, f, img, not, sec, t, trend } from "./tree-build.js";
+import { el, f, img, not, sec, t, trend, w } from "./tree-build.js";
 
 /** The QR handoff any widget may carry (contracts/screen.md, QR handoff). */
 const QR: TreeNode = sec(
@@ -20,7 +20,7 @@ const QR: TreeNode = sec(
 const MOVE: readonly TreeNode[] = [
   sec(
     "tag",
-    el("span", null, [f("tag")], {
+    el("span", null, [f("tag_text")], {
       class: [t("lanstage-widget__tag lanstage-widget__tag--"), f("tag")],
     }),
   ),
@@ -52,7 +52,7 @@ const WHO: TreeNode = sec(
  */
 const HOT_GAME: readonly TreeNode[] = [
   el("p", "hot-head", [
-    el("span", "hot-chip", [t("Hot right now")]),
+    el("span", "hot-chip", [w("hot.chip")]),
     // One run of text: two would be cut apart by the ellipsis in a narrow box.
     sec("since_line", el("span", "since", [f("since_line")])),
   ]),
@@ -68,13 +68,24 @@ const HOT_GAME: readonly TreeNode[] = [
       el("div", "hot-count", [
         el("span", "hot-players", [f("players")]),
         el("p", "hot-now", [
-          el("span", "hot-meta", [t("playing now"), sec("rise", sec("by", el("span", "rise", [f("by")])))]), // prettier-ignore
-          sec("rise", el("span", "rise-from", [t("up from "), f("from"), t(" at "), f("at_text")])),
+          el("span", "hot-meta", [w("hot.playing_now"), sec("rise", sec("by", el("span", "rise", [f("by")])))]), // prettier-ignore
+          sec(
+            "rise",
+            el("span", "rise-from", [
+              w("hot.up_from"),
+              t(" "),
+              f("from"),
+              t(" "),
+              w("hot.at"),
+              t(" "),
+              f("at_text"),
+            ]),
+          ),
         ]),
       ]),
       WHO,
       el("div", "hot-bars", [
-        el("p", "bars-label", [t("players · last 30 min")]),
+        el("p", "bars-label", [w("hot.bars")]),
         el("p", "bars", [
           sec(
             "bars",
@@ -90,7 +101,7 @@ const HOT_GAME: readonly TreeNode[] = [
       el("figure", "follow", [
         img("image_url", "follow-code"),
         el("figcaption", "follow-label", [f("label")]),
-        el("p", "follow-sub", [t("a push when it's hot")]),
+        el("p", "follow-sub", [w("hot.follow_sub")]),
       ]),
     ),
   ]),
@@ -100,7 +111,7 @@ const HOT_GAME: readonly TreeNode[] = [
 export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   hot_game: HOT_GAME,
   now_playing: [
-    el("p", "title", [t("Playing now")]),
+    el("p", "title", [w("games.playing_title")]),
     // Beside the heading (frames r3-10a, r2-10c): a hero's "5 games · 16 players", a box's
     // "19 playing" (games-banner.css picks one); playing-people.ts words both.
     sec(
@@ -122,7 +133,7 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
           el("strong", "name", [f("name")]),
           // "playing" under the count of a banner grown into a hero (frame 10b; games-banner.css).
           // The hot row's rise beside its arrow, the hero's (r6-01's "9 ▲6"; hot-game-follow.css).
-          el("span", "meta", [f("players"), trend("trend"), sec("rise_by", el("span", "rise-by", [f("rise_by")])), ...MOVE, el("span", "unit", [t("playing")])]), // prettier-ignore
+          el("span", "meta", [f("players"), trend("trend"), sec("rise_by", el("span", "rise-by", [f("rise_by")])), ...MOVE, el("span", "unit", [w("games.playing")])]), // prettier-ignore
           // Under the name: the grow step's facts, and who plays (playing-people.ts). Each only
           // where the view carries it; the facts draw only in a box with room (games-banner.css).
           sec("facts", el("p", "fact", [f("text")])),
@@ -151,7 +162,7 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
           "li",
           null,
           [
-            el("strong", "name", [t("Other games")]),
+            el("strong", "name", [w("games.other")]),
             el("span", "meta", [f("players")]),
             // Never drawn (games.css): the games it holds, for rows-fit.ts's "+N more games".
             sec("game_count", el("span", "unlisted", [f("game_count")])),
@@ -161,16 +172,16 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
       ),
     ]),
     // A box drawn while nobody plays says so under its title, never a title alone (#918).
-    not("games", not("others", el("p", "empty", [t("Nobody is playing right now")]))),
+    not("games", not("others", el("p", "empty", [w("games.nobody")]))),
     QR,
   ],
   // The most played games (docs/design/widgets.md; stage.html's Top games, #917): rank, name with
   // its "new" or "rising" tag, the hours with the move since its last place, the leader's art at
   // the box's right (frame r2-10c; games.css).
   top_games: [
-    el("p", "title", [t("Top games")]),
+    el("p", "title", [w("games.top_title")]),
     // The window beside the heading, at the type scale's meta step (#1030): each row says "h".
-    el("p", "subtitle", [t("last "), f("window_hours"), t(" h")]),
+    el("p", "subtitle", [w("games.top_last"), t(" "), f("window_hours"), t(" h")]),
     el("ol", "body", [
       sec(
         "games",
@@ -194,7 +205,7 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         el(
           "li",
           null,
-          [el("strong", "name", [t("Other games")]), el("span", "meta", [f("hours"), t(" h")])],
+          [el("strong", "name", [w("games.other")]), el("span", "meta", [f("hours"), t(" h")])],
           { class: [t("lanstage-widget__row lanstage-widget__row--others")] },
         ),
       ),
@@ -203,13 +214,13 @@ export const GAMES_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   // Mockup 12's Voice rooms: the busy public rooms, by name with their count; BUSY before the
   // busiest room's count (#1497, L6 B; live-marks.css).
   voice_rooms: [
-    el("p", "title", [t("Voice rooms")]),
+    el("p", "title", [w("games.voice_title")]),
     el("ul", "body", [
       sec(
         "rooms",
         el("li", "row", [
           el("strong", "name", [f("name")]),
-          el("span", "meta", [sec("busy", el("span", "live-mark", [t("BUSY")])), f("member_count"), ...MOVE]), // prettier-ignore
+          el("span", "meta", [sec("busy", el("span", "live-mark", [w("games.busy")])), f("member_count"), ...MOVE]), // prettier-ignore
         ]),
       ),
     ]),

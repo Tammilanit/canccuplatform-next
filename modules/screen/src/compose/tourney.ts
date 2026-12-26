@@ -16,6 +16,7 @@ import type { ZoneFacts } from "./widgets.js";
 import { textOf } from "./widgets.js";
 import { showFields } from "./show.js";
 import { cardOf, phaseView, rounds } from "./tourney-phase.js";
+import { matchName } from "./tourney-words.js";
 import { WINDOW } from "./tourney-window.js";
 import { bleedUntil } from "./tourney-reveal.js";
 import { arcStage, DEFAULT_HOLDS, drainView } from "./arc.js";
@@ -26,6 +27,7 @@ import type { Props } from "./layouts.js";
 import type { Kv } from "../kv.js";
 import { withCatalogueArt } from "./tourney-art.js";
 import { boxesChangeAt, partOf, progressView, standingsView } from "./tourney-boxes.js";
+import { words } from "./words.js";
 
 type Data = Record<string, unknown>;
 
@@ -169,7 +171,7 @@ function arcContent(view: Data, arc: ArcStage | null, facts: ZoneFacts): Data {
   const clock = arc?.full === true ? true : null;
   const cup = ((view.session as Data | undefined)?.tournament as Data | undefined)?.name;
   // "Last chance", and the session over its cup in the head (r5-09c).
-  const head = last ? { kicker: "Last chance", ...(typeof cup === "string" ? { over_text: `${String(view.title)} · ${cup}` } : {}) } : {}; // prettier-ignore
+  const head = last ? { kicker: words(facts.lang)("tourney.last_chance"), ...(typeof cup === "string" ? { over_text: `${String(view.title)} · ${cup}` } : {}) } : {}; // prettier-ignore
   return { ...view, ...head, ...names, stage: arc?.stage ?? null, drain: drainOf(facts, arc), fx: fxOf(facts), head_clock: clock }; // prettier-ignore
 }
 
@@ -289,7 +291,7 @@ export function withTourney(claims: Override[], facts: ZoneFacts): Override[] {
   const beside = claim.rank === TOURNEY_WINDOW_RANK && regions[0] === "hero" && regions.includes("rail"); // prettier-ignore
   const card = (o: Override): Override =>
     beside && o.template === "announcement" && besideStory(o)
-      ? { ...o, content: { ...o.content, beside_story: true, posted_text: `from the crew · ${textOf(o.starts_at, facts) ?? ""}` } } // prettier-ignore
+      ? { ...o, content: { ...o.content, beside_story: true, posted_text: words(facts.lang)("tourney.from_crew", { time: textOf(o.starts_at, facts) ?? "" }) } } // prettier-ignore
       : o;
   return [...claims.map(card), claim];
 }
@@ -307,7 +309,10 @@ export function tourneyFields(
   switch (type) {
     case "bracket": {
       const b = partOf(facts, props, "bracket");
-      return b === null ? null : { ...b, columns: rounds(list(b.matches)) };
+      if (b === null) return null;
+      const say = words(facts.lang);
+      // Each match by its round and number in the screen's language (#1606), else the run's label.
+      return { ...b, matches: list(b.matches).map((m) => ({ ...m, label: matchName(m, say) })), columns: rounds(list(b.matches), say) }; // prettier-ignore
     }
     case "leaderboard":
       return standingsView(partOf(facts, props, "leaderboard"), facts);
@@ -315,7 +320,11 @@ export function tourneyFields(
       return progressView(partOf(facts, props, "progress"), facts);
     case "finalist_cards": {
       const f = partOf(facts, props, "finalists");
-      return f === null ? null : { ...f, cards: list(f.cards).map(cardOf) };
+      if (f === null) return null;
+      const say = words(facts.lang);
+      // The head by its kind in the screen's language (#1606), else the read's own title.
+      const title = f.title_kind === "finalists" ? say("tourney.finalists.title") : f.title;
+      return { ...f, title, cards: list(f.cards).map((c) => cardOf(c, say)) };
     }
     default:
       return showFields(type, facts.tourney ?? null);

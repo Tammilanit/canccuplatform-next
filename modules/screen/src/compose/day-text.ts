@@ -15,8 +15,8 @@ const EVENING_ENDS_HOUR = 6;
  * is read on the local clock, not as `nowMs - 6 h`: on the nights clocks change, six real hours
  * after midnight are 05:00 or 07:00 (#1257).
  */
-export function dayTextOf(nowMs: number, timeZone: string): string {
-  const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone });
+export function dayTextOf(nowMs: number, timeZone: string, lang = "en"): string {
+  const day = new Intl.DateTimeFormat(lang === "fi" ? "fi-FI" : "en-GB", { weekday: "long", timeZone }); // prettier-ignore
   const hour = new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone });
   // Before 06:00 local, twelve hours back is the evening before's afternoon, whatever the clocks do.
   const evening = Number(hour.format(nowMs)) < EVENING_ENDS_HOUR;

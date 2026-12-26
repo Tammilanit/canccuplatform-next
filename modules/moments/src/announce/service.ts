@@ -7,6 +7,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { SqlClient } from "@lanstage/kit";
+import type { Language } from "@lanstage/kit/i18n";
 import type { Engine, MomentRequest } from "../engine.js";
 import { lockMoment } from "../store.js";
 import type { Actor, MomentRow } from "../store.js";
@@ -53,14 +54,16 @@ export interface Filled {
 /**
  * The texts filled from the item as it is now, cut to the limits: a scheduled one whose
  * `{item.starts_in}` grew still goes out. The composer checks the uncut length (`limits: false`).
+ * Its times follow the event's language as it is when the texts are filled (#1606).
  */
 export function filled(
   a: Pick<AnnouncementRow, "title_text" | "body_text" | "variables" | "event_name" | "time_zone">,
   item: RunItem | null,
   now: Date,
   limits = true,
+  lang: Language = "en",
 ): Filled {
-  const ctx = { item, eventName: a.event_name, timeZone: a.time_zone, now };
+  const ctx = { item, eventName: a.event_name, timeZone: a.time_zone, now, lang };
   const title = fill(a.title_text, ctx, a.variables).trim();
   const body = fill(a.body_text, ctx, a.variables).trim();
   return limits ? joined(cut(title, TITLE_MAX), cut(body, BODY_MAX)) : joined(title, body);
@@ -129,7 +132,7 @@ export async function send(
   item: RunItem | null,
   now: Date,
 ): Promise<void> {
-  const text = filled(a, item, now);
+  const text = filled(a, item, now, true, await engine.language());
   const actor = actorOfRow(a);
   const expires = new Date(now.getTime() + a.duration_seconds * 1000);
   const base = {
@@ -298,7 +301,7 @@ export async function editAnnouncement(
     await saveAnnouncement(c, a);
     return;
   }
-  const text = filled(a, itemOf(a, await runOfShow(c)), now);
+  const text = filled(a, itemOf(a, await runOfShow(c)), now, true, await engine.language());
   const changed = [
     ...(text.title === a.title ? [] : ["title"]),
     ...(text.body === a.body ? [] : ["body"]),

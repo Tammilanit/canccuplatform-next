@@ -110,7 +110,7 @@ function nowPlaying() {
     started_at: inMs(-7 * MIN - 42_000), ends_at: inMs(4 * MIN + 18_000), bar_span: "720s",
     ends_text: `about 12 min · ends ≈ ${hhmm(inMs(4 * MIN + 18_000))}`,
     stake_tail: "a win puts Nova top of the cup",
-    players: players.map(([name, standing]) => ({ name, standing, initial: initial(name) })),
+    players: players.map(([name, standing]) => ({ name, standing: standing && `cup ${standing}`, initial: initial(name) })),
     stake_text: "1st +3 · 2nd +2 · took part +1",
   }; // prettier-ignore
   return frame("live", s, "Solo heat", () => page("now", now));

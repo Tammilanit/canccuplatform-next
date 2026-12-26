@@ -10,6 +10,8 @@ import type { Props } from "./layouts.js";
 import type { TourneyFeed } from "./tourney.js";
 import { whenText } from "./tourney-window.js";
 import type { AgendaItem } from "./widgets.js";
+import { timeText, words } from "./words.js";
+import type { Say } from "./words.js";
 
 type Data = Record<string, unknown>;
 
@@ -25,8 +27,7 @@ const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const msOf = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : NaN);
 
-const clock = (iso: string, facts: ZoneFacts): string =>
-  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: facts.timeZone }).format(new Date(iso)); // prettier-ignore
+const clock = (iso: string, facts: ZoneFacts): string => timeText(new Date(iso), facts.timeZone, facts.lang); // prettier-ignore
 
 /**
  * A box's part of the read: a box tied to a tournament its own entry's (null once the tournament
@@ -44,10 +45,15 @@ export function partOf(facts: ZoneFacts, props: Props, part: Part): Data | null 
 
 const correctedUntil = (lb: Data | null): number => msOf(lb?.corrected_at) + CORRECTED_MS;
 
-/** The standings, "corrected" for a minute after a correction, quietly (no story, no sound). */
+/**
+ * The standings, "corrected" for a minute after a correction, quietly (no story, no sound), headed
+ * with the cup's name in the screen's language (#1606); a read without the name keeps its title.
+ */
 export function standingsView(lb: Data | null, facts: ZoneFacts): Data | null {
   if (lb === null) return null;
-  const rest = { ...lb };
+  const cup = str(lb.cup);
+  const rest: Data = { ...lb };
+  if (cup !== null) rest.title = words(facts.lang)("tourney.standings.title", { cup });
   delete rest.corrected_at;
   return facts.now.getTime() < correctedUntil(lb) ? { ...rest, corrected: true } : rest;
 }
@@ -67,16 +73,35 @@ function heatSteps(p: Data): Data | null {
   return { stepped: true, steps: Array.from({ length: heats }, (_, i) => ({ state: state(i) })) };
 }
 
+const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
+
+/**
+ * The progress's `text` and heats' `line` in the screen's language, from the read's numbers
+ * (#1606); a read without them keeps its own English texts.
+ */
+function progressWords(p: Data, say: Say): Data {
+  if (p.mode === "heats") {
+    const [heat, heats, done, live] = [num(p.heat), num(p.heats), num(p.heats_done), num(p.heats_live)]; // prettier-ignore
+    if (heat === null || heats === null || done === null || live === null) return {};
+    const line = live === 0 ? say("tourney.progress.heats_done", { done, heats }) : done === 0 ? say("tourney.progress.heat_live", { heat }) : say("tourney.progress.done_live", { done, heat }); // prettier-ignore
+    return { text: say("tourney.progress.heat", { heat, heats }), line };
+  }
+  const [round, rounds, done, total] = [num(p.round), num(p.rounds), num(p.matches_done), num(p.matches_total)]; // prettier-ignore
+  if (round === null || rounds === null || done === null || total === null) return {};
+  return { text: say("tourney.progress.round", { round, rounds, done, total }) };
+}
+
 /** Round or heat progress with its stepped bar and, for heats, a step per heat and the final. */
 export function progressView(p: Data | null, facts: ZoneFacts): Data | null {
   if (p === null) return null;
+  const say = words(facts.lang);
   const done = typeof p.matches_done === "number" ? p.matches_done : 0;
   const total = typeof p.matches_total === "number" && p.matches_total > 0 ? p.matches_total : 1;
   const level = Math.max(0, Math.min(10, Math.round((10 * done) / total)));
-  if (p.mode !== "heats") return { ...p, level };
+  if (p.mode !== "heats") return { ...p, ...progressWords(p, say), level };
   const final = str(p.final_at);
   // The final is taken from all of the tournament's sessions, so it may be days ahead (#1514).
-  return { ...p, level, ...heatSteps(p), final_text: final === null ? null : `Final at ${whenText(final, facts)}` }; // prettier-ignore
+  return { ...p, ...progressWords(p, say), level, ...heatSteps(p), final_text: final === null ? null : say("tourney.final_at", { when: whenText(final, facts) }) }; // prettier-ignore
 }
 
 /**
@@ -112,7 +137,8 @@ export function struckFor(facts: ZoneFacts, item: AgendaItem): { struck?: Data }
   const x = now.find((s) => own !== undefined && s.id === own) ?? now.filter((s) => msOf(s.was_starts_at) <= by).at(-1); // prettier-ignore
   if (x === undefined) return {};
   const starts = str(x.starts_at);
-  const text = x.state === "postponed" && starts !== null ? `postponed to ${clock(starts, facts)}` : "cancelled"; // prettier-ignore
+  const say = words(facts.lang);
+  const text = x.state === "postponed" && starts !== null ? say("tourney.postponed", { time: clock(starts, facts) }) : say("tourney.cancelled"); // prettier-ignore
   return { struck: { label: x.name, state: x.state, state_text: text } };
 }
 

@@ -11,7 +11,7 @@ interface Region {
 }
 interface State {
   state_version: number;
-  tenant: { id: string; name: string; status: string };
+  tenant: { id: string; name: string; status: string; language?: string };
   device: { id: string; mirror: boolean };
   zone: { key: string; epoch: string } | null;
   bundle: { version: string };
@@ -86,6 +86,14 @@ describe.skipIf(!DATABASE_URL)("the composed state", () => {
       regions: [],
       offline: { marker_after_seconds: 10 },
     });
+  });
+
+  it("names the event's language in the state, English by default (#1606)", async () => {
+    const { token } = await pairDevice(h);
+    expect((await state(token)).json<State>().tenant.language).toBe("en");
+    h.adminSettings.alpha = { language: "fi" };
+    expect((await state(token)).json<State>().tenant.language).toBe("fi");
+    h.adminSettings.alpha = {};
   });
 
   it("composes the main zone: pulse, and an idle hero counting down to the next item", async () => {

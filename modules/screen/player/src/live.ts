@@ -16,6 +16,7 @@ import { testPattern } from "./test-pattern.js";
 import { setThemeSheets } from "./theme-sheets.js";
 import type { SoundState } from "./sound.js";
 import { STREAM_PATH, StreamClient } from "./stream.js";
+import { say } from "./words.js";
 import type { SseMessage } from "./sse.js";
 
 export const STATE_PATH = "/api/screen/device/state";
@@ -220,7 +221,8 @@ export class Live {
     const step = (): void => {
       const ms = until - this.host.now();
       if (ms <= 0 || this.overlay !== card) end();
-      else if (left !== null) left.textContent = `${Math.ceil(ms / 1000)} s left`;
+      else if (left !== null)
+        left.textContent = say("frame.seconds_left", { n: Math.ceil(ms / 1000) });
     };
     // The card goes when its time is up; "N s left" changes on each of its seconds.
     const ends = setTimeout(end, IDENTIFY_MS);

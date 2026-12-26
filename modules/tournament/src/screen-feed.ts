@@ -27,6 +27,7 @@ import { isBracket, sessionName, sessionView } from "./views.js";
 import { alreadyIn, liveExtras, phaseSince, playerOf, raceRows } from "./screen-window.js";
 import { sessionExtras, sessionOrder } from "./screen-window.js";
 import type { Missing } from "./where-to-go.js";
+import { matchParts } from "./screen-bracket.js";
 import { finalOf, podiumOf, roundAt, roundsOf, scoreOf, scoringMatches } from "./screen-extras.js";
 import { revealContent } from "./screen-reveal.js";
 import { progressOf } from "./screen-progress.js";
@@ -62,7 +63,7 @@ function sides(run: RunView, m: RunMatch) {
 function bracketMatch(run: RunView, m: RunMatch) {
   const winner = m.sides.find((x) => x.side_id === m.winner)?.name ?? null;
   const teams = sides(run, m).map((t, i) => ({ ...t, score: scoreOf(m, m.sides[i]?.side_id ?? "") })); // prettier-ignore
-  return { label: m.label, round: m.round, state: m.state, live: m.state === "playing", teams, winner }; // prettier-ignore
+  return { label: m.label, ...matchParts(run, m.id), round: m.round, state: m.state, live: m.state === "playing", teams, winner }; // prettier-ignore
 }
 
 type Standings = Awaited<ReturnType<typeof standingsOf>>;
@@ -179,7 +180,7 @@ async function phaseContent(c: SqlClient, x: Candidate, season: Season, around: 
       };
     case "called":
       return {
-        matches: run === null ? [] : [{ label: l.matches[0]?.label ?? l.s.game_name, teams: teamsContent(l, run, season) }], // prettier-ignore
+        matches: run === null ? [] : [{ label: l.matches[0]?.label ?? l.s.game_name, ...matchParts(run, l.matches[0]?.id), teams: teamsContent(l, run, season) }], // prettier-ignore
         not_in_voice: missingContent(l),
         starts_at: run === null ? null : roundAt(l, run, l.matches[0]?.round ?? 1),
       };
@@ -244,7 +245,8 @@ function bracketOf(l: Loaded | undefined) {
 const finalistsOf = (final: Loaded | undefined, season: Season | undefined) =>
   final === undefined || season === undefined || season.finalists.length === 0
     ? null
-    : { title: "The finalists", final: sessionRef(final), cards: season.finalists };
+    : // The title's kind beside its English, which a screen says in its language (#1606).
+      { title: "The finalists", title_kind: "finalists", final: sessionRef(final), cards: season.finalists }; // prettier-ignore
 
 /** A tournament's final not yet played, the first by start; none without one. */
 async function finalAhead(c: SqlClient, tournamentId: string): Promise<Loaded | undefined> {

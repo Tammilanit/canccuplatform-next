@@ -8,6 +8,7 @@
 import type { Override } from "./claims.js";
 import type { ZoneFacts } from "./widgets.js";
 import { footageOf } from "./tourney-phase.js";
+import { words } from "./words.js";
 
 /**
  * Below a crew spotlight (Moments' 70): a person's own spotlight wins the hero over the automatic
@@ -18,7 +19,8 @@ export const TOURNEY_SPOT_RANK = 65;
 const LOSES_TIES = new Date(0).toISOString();
 
 export function footageSpot(facts: ZoneFacts): Override | null {
-  const shot = footageOf(facts.tourney?.footage_spotlight ?? null);
+  const say = words(facts.lang);
+  const shot = footageOf(facts.tourney?.footage_spotlight ?? null, say);
   if (shot === null) return null;
   return {
     // One id for every slot's item: the claim keeps its place while the photo changes.
@@ -31,8 +33,8 @@ export function footageSpot(facts: ZoneFacts): Override | null {
       kind: "footage",
       look: "footage",
       hype: "after",
-      kicker: "From the hall",
-      over_text: "Photos and clips from tonight's sessions",
+      kicker: say("tourney.spot.kicker"),
+      over_text: say("tourney.spot.over"),
       heading: shot.by,
       title: shot.by,
       footage: shot.media,

@@ -14,6 +14,7 @@ import type { GameRead } from "./hot-game.js";
 import { keptChangesAt, keptRead } from "./kept-read.js";
 import { placeMove } from "./list-move.js";
 import type { BotGameHours, Sources } from "./sources.js";
+import { words } from "./words.js";
 
 export const GAME_HOURS_REREAD_MS = 60_000;
 /** Places up from which a game is "rising" (widgets.md). */
@@ -57,7 +58,7 @@ export function topGamesView(answer: BotGameHours): Record<string, unknown> | nu
       hours: shown(g.player_hours),
       level,
       // Hours × players (#987): the most at once beside the hours; absent from an older bot.
-      ...(g.peak_players === undefined ? {} : { peak_players: g.peak_players, peak_text: `peak: ${String(g.peak_players)} ${g.peak_players === 1 ? "player" : "players"}` }), // prettier-ignore
+      ...(g.peak_players === undefined ? {} : { peak_players: g.peak_players, peak_text: words()("top_games.peak", { n: g.peak_players }) }), // prettier-ignore
     };
     const move = placeMove(rank, g.previous_rank ?? undefined);
     const rising = "moved" in move && move.move === "up" && (move.moved ?? 0) >= RISING;

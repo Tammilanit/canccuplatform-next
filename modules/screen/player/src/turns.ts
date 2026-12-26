@@ -8,7 +8,7 @@ import { idleOf, zoneNameOf } from "./idle.js";
 import { lowerThirdAt } from "./lower-third.js";
 import { newsTurns } from "./news.js";
 import { placedOnce } from "./pool-place.js";
-import { hoursPage, nextOnly } from "./run-of-show.js";
+import { hoursPage, nextOnly, withStateText } from "./run-of-show.js";
 import { orderAt, shownAt } from "./rotation.js";
 import type { Shown } from "./idle.js";
 import type { Region, ScreenState, WidgetState } from "./state.js";
@@ -42,7 +42,7 @@ export function turnShown(
     w.widget === "logo"
       ? { ...shown, ...zoneNameOf(r, state) }
       : w.widget === "agenda_now"
-        ? nextOnly(r, shown, state.layout, now, state.tenant.time_zone)
+        ? nextOnly(r, withStateText(shown), state.layout, now, state.tenant.time_zone)
         : shown;
   // The run of show's Hours page is the coming hours' line, drawn by its own template (#1088).
   const hours = w.widget === "agenda_now" ? hoursPage(r, view, state.layout, now) : null;

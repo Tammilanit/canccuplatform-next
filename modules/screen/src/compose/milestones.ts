@@ -10,6 +10,8 @@
  */
 import type { SqlClient } from "@lanstage/kit";
 import { DEFAULT_TIMES, milestoneHoldMs } from "./times.js";
+import { count, words } from "./words.js";
+import type { Say } from "./words.js";
 
 export type MilestoneKind = "online" | "hours" | "in_voice" | "game";
 export const MILESTONE_KINDS: readonly MilestoneKind[] = ["online", "hours", "in_voice", "game"];
@@ -35,8 +37,8 @@ const MARKS: Record<MilestoneKind, readonly number[]> = {
 };
 
 /** What the number counts, under it: a game's names the game. */
-export const milestoneLabel = (kind: MilestoneKind, subject: string | null): string =>
-  kind === "game" ? `of us in ${subject ?? "one game"}` : kind === "in_voice" ? "in voice" : kind === "online" ? "online" : "hours played"; // prettier-ignore
+export const milestoneLabel = (kind: MilestoneKind, subject: string | null, say: Say = words()): string =>
+  kind === "game" ? (subject === null ? say("milestone.label.one_game") : say("milestone.label.game", { game: subject })) : say(`milestone.label.${kind}`); // prettier-ignore
 
 /** The kinds the event left on: each its own switch on Settings → Screens, on by default. */
 export function milestoneKindsOf(
@@ -124,8 +126,6 @@ export async function recordMilestones(
   return rows.map(ROW);
 }
 
-const thousands = (n: number): string => n.toLocaleString("en-US");
-
 /**
  * The card at `nowMs`: the newest mark reached within the hold, the highest of those reached at
  * once (a first read past three marks cheers the last). `changesAt`: its end, so the zone is
@@ -148,7 +148,7 @@ export function milestoneView(
   );
   if (top === null) return { view: null, changesAt: null };
   const until = top.reached_at + holdMs;
-  const valueText = thousands(top.value);
+  const valueText = count(top.value);
   const label = milestoneLabel(top.kind, top.subject ?? null);
   return {
     view: {
@@ -157,6 +157,8 @@ export function milestoneView(
       value_text: valueText,
       label,
       text: `${valueText} ${label}`,
+      // A game's name, for the card's words in the zone's language (milestone-full.ts, cardIn).
+      ...(top.kind === "game" && top.subject != null ? { subject: top.subject } : {}),
       reached_at: new Date(top.reached_at).toISOString(),
       until: new Date(until).toISOString(),
     },

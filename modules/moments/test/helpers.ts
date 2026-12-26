@@ -2,6 +2,7 @@
 import pg from "pg";
 import { Bus, Outbox, runMigrations, withTenant } from "@lanstage/kit";
 import type { Event, SqlClient } from "@lanstage/kit";
+import type { Language } from "@lanstage/kit/i18n";
 import { MemoryStreamStore, requireTestDatabase } from "@lanstage/kit/testing";
 import { MIGRATIONS_DIR, poolDb } from "../src/db.js";
 import type { Db } from "../src/db.js";
@@ -78,6 +79,8 @@ export interface World {
   events(tenant: string): Event[];
   /** A new engine on the same database: what a restarted container is. */
   restart(): void;
+  /** The event's language, admin's `language` setting as the engine reads it: English unless set. */
+  language: Language;
   cues: Cues;
   /** What the fake Screen says of each zone's sound; a zone not set has `soundScreen`, lively. */
   /** A zone set to null is one Screen does not answer for (a timeout, an error). */
@@ -166,7 +169,7 @@ export function world(pool: pg.Pool): World {
       screen,
       random: () => 0,
     });
-    return { outbox, cues, engine: new Engine(outbox, cues) };
+    return { outbox, cues, engine: new Engine(outbox, cues, () => Promise.resolve(w.language)) };
   };
   let parts = make();
   const w: World = {
@@ -205,6 +208,7 @@ export function world(pool: pg.Pool): World {
     restart: () => {
       parts = make();
     },
+    language: "en",
   };
   return w;
 }

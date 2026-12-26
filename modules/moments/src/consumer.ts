@@ -89,6 +89,8 @@ export async function handleTenantEvent(deps: ConsumerDeps, e: Event): Promise<v
   const food = e.source !== "pizza" || (await deps.foodOn?.(e.tenant)) !== false;
   const foodFull =
     e.type === "pizza.order.arrived" ? await deps.foodFullMinutes?.(e.tenant).catch(() => undefined) : undefined; // prettier-ignore
+  // Admin's settings too: the rules and stories below ask the engine again, from what it holds.
+  await deps.engine.language();
   await deps.db.tenant(async (c) => {
     // Any event may start a story: it waits out a test-run cleanup in flight (#1168).
     await waitStories(c);

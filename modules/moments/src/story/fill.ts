@@ -4,9 +4,12 @@
  * starts, so "starts in 15 minutes" becomes "starts in 5 minutes" without a live binding. A
  * placeholder never shows raw: what a run lacks takes its fallback, or the empty text. Pure.
  */
+import { clock } from "@lanstage/kit/i18n";
+import type { Language } from "@lanstage/kit/i18n";
 import { qrView } from "../content.js";
-import { own, startsIn } from "../announce/text.js";
+import { minutesText, own, startsIn } from "../announce/text.js";
 import type { RunItem } from "../announce/store.js";
+import { labelParts, matchLabel } from "../match-label.js";
 import { DOMAIN_TYPES, PASSED, TOKEN } from "./model.js";
 import { localParts } from "./schedule.js";
 
@@ -73,9 +76,17 @@ export function domainFacts(type: string, d: Data, timeZone: string): Facts {
     "game.name": str(game.name),
     "game.players": str(d.players),
   };
-  return Object.fromEntries(
+  const facts = Object.fromEntries(
     fills.map((k) => [k, all[k] ?? ""]).filter(([, v]) => v !== ""),
   ) as Facts;
+  // The sides' names apart too, so the fill sets them the event's language's way (#1606).
+  const sides = list(match.teams).map(teamName);
+  if (facts["match.teams"] !== undefined && sides.length > 1)
+    facts["@match.teams"] = JSON.stringify(sides);
+  // The spot's parts too, so the fill words `{match.label}` in the event's language (#1606).
+  const parts = labelParts(match);
+  if (facts["match.label"] !== undefined && parts !== null) facts["@match.label"] = parts;
+  return facts;
 }
 
 /** The source kind of an event that only passes an end (`pizza.order.cancelled`), as its end's. */
@@ -147,16 +158,65 @@ export interface FillContext {
   eventStartsAt: string | null;
   eventEndsAt: string | null;
   hostname: string | null;
+  /** The event's language (#1606): its times, its starts-in and its day; English without it. */
+  lang?: Language;
 }
+
+/**
+ * The placeholders that fill a time of day. A run keeps its facts as the trigger wrote them,
+ * HH:MM in the event's zone (`hhmm`), so a language with another separator rewrites them at the
+ * fill, which also follows a language changed while the run plays.
+ */
+const CLOCKS: ReadonlySet<string> = new Set([
+  "item.starts_at",
+  "item.ends_at",
+  "next.starts_at",
+  "checkin.closes_at",
+  "order.target_at",
+  "order.closes_at",
+  "event.ends_at",
+  "now.time",
+]);
+
+/** Between a match's sides: Finnish sets an en dash, as the hub's Finnish cards. */
+const VERSUS: Record<Language, string> = { en: " vs ", fi: " – " };
+
+/** `{match.teams}` from the names the trigger kept apart; a run written before them, as written. */
+function sidesText(ctx: FillContext): string | null {
+  const kept = ctx.facts["@match.teams"];
+  if (kept === undefined) return null;
+  try {
+    const names: unknown = JSON.parse(kept);
+    return Array.isArray(names) ? names.map(String).join(VERSUS[ctx.lang ?? "en"]) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `{match.label}` from the spot's parts the trigger kept; a run written before them, as written. */
+function labelText(ctx: FillContext): string | null {
+  const kept = ctx.facts["@match.label"];
+  if (kept === undefined) return null;
+  try {
+    const parts: unknown = JSON.parse(kept);
+    return typeof parts === "object" && parts !== null ? matchLabel(parts as Data, ctx.lang ?? "en") : null; // prettier-ignore
+  } catch {
+    return null;
+  }
+}
+
+const clockIn = (v: string, lang: Language): string =>
+  lang === "fi" ? v.replace(/^(\d{1,2}):(\d{2})$/, "$1.$2") : v;
 
 /** The night of the event `at` is in: past midnight counts as that night, until 06:00. */
 function dayOf(at: number, ctx: FillContext): string {
   const day = (ms: number) =>
     Date.parse(`${localParts(ms - 6 * 3_600_000, ctx.timeZone).date}T00:00:00Z`);
   if (ctx.eventStartsAt === null || Number.isNaN(Date.parse(ctx.eventStartsAt)))
-    return new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: ctx.timeZone }).format(
-      new Date(at - 6 * 3_600_000),
-    );
+    return new Intl.DateTimeFormat(ctx.lang === "fi" ? "fi-FI" : "en-GB", {
+      weekday: "long",
+      timeZone: ctx.timeZone,
+    }).format(new Date(at - 6 * 3_600_000));
   return String(
     Math.max(1, Math.round((day(at) - day(Date.parse(ctx.eventStartsAt))) / 86_400_000) + 1),
   );
@@ -167,15 +227,21 @@ function value(name: string, ctx: FillContext): string {
     case "event.name":
       return ctx.eventName;
     case "event.ends_at":
-      return ctx.eventEndsAt === null ? "" : hhmm(ctx.eventEndsAt, ctx.timeZone);
+      return ctx.eventEndsAt === null || Number.isNaN(Date.parse(ctx.eventEndsAt))
+        ? ""
+        : clock(new Date(ctx.eventEndsAt), ctx.timeZone, ctx.lang ?? "en");
     case "now.time":
-      return localParts(ctx.now, ctx.timeZone).hhmm;
+      return clock(new Date(ctx.now), ctx.timeZone, ctx.lang ?? "en");
     case "now.day":
       return dayOf(ctx.now, ctx);
     case "item.starts_in": {
       const at = ctx.facts["@item.starts_at"];
-      return at === undefined ? "" : startsIn(at, new Date(ctx.now));
+      return at === undefined ? "" : startsIn(at, new Date(ctx.now), ctx.lang);
     }
+    case "match.teams":
+      return sidesText(ctx) ?? own(ctx.facts, name) ?? "";
+    case "match.label":
+      return labelText(ctx) ?? own(ctx.facts, name) ?? "";
     default:
       return own(ctx.facts, name) ?? "";
   }
@@ -187,13 +253,15 @@ export function fillText(text: string, ctx: FillContext): string {
     if (inner === undefined) return "";
     const bar = inner.indexOf("|");
     const name = bar < 0 ? inner : inner.slice(0, bar);
+    const lang = ctx.lang ?? "en";
     const v = value(name, ctx).trim();
-    if (v !== "") return v;
-    return bar >= 0
-      ? inner.slice(bar + 1)
-      : ctx.sample === undefined
-        ? ""
-        : (own(ctx.sample, name) ?? "");
+    if (v !== "") return CLOCKS.has(name) ? clockIn(v, lang) : v;
+    if (bar >= 0) return inner.slice(bar + 1);
+    if (ctx.sample === undefined) return "";
+    // The sample's starts-in is a phrase, not a fact: said in the event's language.
+    if (name === "item.starts_in") return minutesText(15, lang);
+    const sample = own(ctx.sample, name) ?? "";
+    return CLOCKS.has(name) ? clockIn(sample, lang) : sample;
   });
 }
 

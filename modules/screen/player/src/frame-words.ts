@@ -1,65 +1,58 @@
 /**
  * The device frames' words (#385, sheet 9 of docs/design): a lead line for everyone, then help for
- * the crew. player.ts picks the frame; these are what it says.
+ * the crew. player.ts picks the frame; these are what it says, in the screen's language (#1606),
+ * read at each draw so a frame drawn after the language changed speaks the new one.
  */
-export const SETUP = "Screen setup";
-export const CONNECTING = {
-  kicker: "Starting",
-  title: "Connecting…",
-  lines: ["This screen is waiting for the event's server."],
-};
-export const UNREACHABLE = {
-  title: "No connection yet",
-  lines: ["This screen starts when it reaches the event.", "Crew: check the cable or the Wi-Fi."],
-};
-export const REFUSED = {
-  title: "Not at the venue",
-  lines: [
-    "This event lets screens play only on the venue's network.",
-    "Crew: connect it to the venue's network, or ask an organiser to let screens play from anywhere (Event access).",
-  ],
-  foot: "Trying again every 30 s · nothing is shown while refused",
-};
+import { say } from "./words.js";
+
+export const setup = () => say("frame.setup");
+export const connecting = () => ({
+  kicker: say("frame.connecting.kicker"),
+  title: say("frame.connecting.title"),
+  lines: [say("frame.connecting.line")],
+});
+export const unreachable = () => ({
+  title: say("frame.unreachable.title"),
+  lines: [say("frame.unreachable.line"), say("frame.unreachable.help")],
+});
+export const refused = () => ({
+  title: say("frame.refused.title"),
+  lines: [say("frame.refused.line"), say("frame.refused.help")],
+  foot: say("frame.refused.foot"),
+});
 export const archived = (event: string | null | undefined) => ({
-  title: "This event has ended",
+  title: say("frame.archived.title"),
   lines: [
-    event ? `Thank you for coming to ${event}.` : "Thank you for coming.",
-    "Crew: the platform admin moves screens between events.",
+    event ? say("frame.archived.thanks_named", { event }) : say("frame.archived.thanks"),
+    say("frame.archived.help"),
   ],
 });
-export const MOVED = { title: "This screen has moved" };
-export const MOVED_HELP = "Crew: update the kiosk's start address when convenient.";
-export const PARKED = {
-  title: "Not assigned to an event",
-  lines: [
-    "This screen is paired, but no event holds it right now.",
-    "Crew: the platform admin moves screens between events.",
-  ],
-};
-export const NO_VENUE = {
-  title: "This event has no venue yet",
-  lines: ["Screens pair only once the event has a venue.", "Ask an organiser to set it."],
-  foot: "Trying again every 30 s",
-};
-export const TOO_MANY = {
-  title: "Too many open pairing codes",
-  lines: ["Use an open code, or wait until one expires."],
-  foot: "Trying again every 30 s",
-};
+export const moved = () => ({ title: say("frame.moved.title") });
+export const parked = () => ({
+  title: say("frame.parked.title"),
+  lines: [say("frame.parked.line"), say("frame.archived.help")],
+});
+export const noVenue = () => ({
+  title: say("frame.no_venue.title"),
+  lines: [say("frame.no_venue.line"), say("frame.no_venue.help")],
+  foot: say("frame.retry_foot"),
+});
+export const tooMany = () => ({
+  title: say("frame.too_many.title"),
+  lines: [say("frame.too_many.line")],
+  foot: say("frame.retry_foot"),
+});
 /** The pairing frame (#783): the code, the QR beside the words, and the typed fallback. */
-export const PAIRING = {
-  kicker: "New screen",
-  title: "Pair this screen",
-  lines: [
-    "Waiting for an organiser…",
-    "Scan the QR code with a phone and sign in, or type the code in Screen studio → Devices.",
-  ],
-};
+export const pairing = () => ({
+  kicker: say("frame.pairing.kicker"),
+  title: say("frame.pairing.title"),
+  lines: [say("frame.pairing.waiting"), say("frame.pairing.how")],
+});
 /**
  * The pairing and device cookies are `Secure`: over plain http the browser drops them, so a code
  * could be claimed but never collected (contracts/screen.md, Pairing). Say so instead.
  */
 export const insecure = (address: string) => ({
-  title: "This address can't pair screens",
-  lines: [`Open it with https: ${address}`, "Crew: change the kiosk's start address to that one."],
+  title: say("frame.insecure.title"),
+  lines: [say("frame.insecure.line", { address }), say("frame.insecure.help")],
 });

@@ -202,6 +202,8 @@ export async function tickAll(deps: TickDeps): Promise<void> {
       }
       const on = (await deps.momentsOn?.(tenant)) !== false;
       await withTenant(tenant, async () => {
+        // Its first read of admin's settings before the transaction, so none holds it open.
+        await deps.engine.language();
         await deps.db.tenant((c) => tickTenant(c, deps.engine, deps.now(), deps.log, on));
         if (deps.scenes !== undefined && on) await sceneTick(deps, deps.scenes, tenant);
         await deps.flush();

@@ -11,7 +11,8 @@ import { LIVING_TEMPLATES, PAGES } from "./templates-living.js";
 import { POP_TEMPLATES, PRINT } from "./templates-pops.js";
 import { SHOW_TEMPLATES } from "./templates-show.js";
 import { TOURNEY_TEMPLATES } from "./templates-tourney.js";
-import { THEME_BAND, el, f, img, not, sec, t, title, trend } from "./tree-build.js";
+import { THEME_BAND, el, f, img, not, sec, t, title, trend, w } from "./tree-build.js";
+import type { ScreenKey } from "./words.js";
 
 /** A QR widget's own code: the view-model is the QR itself. */
 const OWN_QR: TreeNode[] = [
@@ -30,9 +31,9 @@ const AGENDA_ROW = el(
   [
     // The weekday over the first item of a new day (run-of-show.ts, the player's; frame r2-10c).
     sec("day_heading", el("span", "day", [f("day_heading")])),
-    el("span", "state", [f("state")]),
+    el("span", "state", [f("state_text")]),
     el("strong", "name", [f("name")]),
-    sec("ends_text", el("span", "until", [t("until "), f("ends_text")])),
+    sec("ends_text", el("span", "until", [w("agenda.until"), t(" "), f("ends_text")])),
     el("span", "starts", [f("starts_text")]),
     sec("location", el("span", "where", [f("location")])),
     el("span", null, [t("+"), f("delay_minutes"), t(" min")], {
@@ -51,7 +52,7 @@ const AGENDA_ROW = el(
  */
 const stat = (
   field: string,
-  label: string,
+  label: ScreenKey,
   peak?: string,
   mod?: string,
   mark?: TreeNode,
@@ -61,10 +62,10 @@ const stat = (
     field,
     el("li", mod === undefined ? "stat" : null, [
       el("strong", "big", [f(field), trend(`${field}_trend`)]),
-      el("span", "meta", [t(label)]),
+      el("span", "meta", [w(label)]),
       ...(peak === undefined
         ? []
-        : [sec(peak, el("span", "peak", [t("peak "), f("count"), t(" · "), f("time_text")]))]),
+        : [sec(peak, el("span", "peak", [w("stats.peak"), t(" "), f("count"), t(" · "), f("time_text")]))]),
       ...(mark === undefined ? [] : [mark]),
     ], mod === undefined ? {} : { class: [t(`lanstage-widget__stat lanstage-widget__stat--${mod}`)] }), // prettier-ignore
   );
@@ -107,7 +108,7 @@ const figure = (field: string, label: TreeNode[]): TreeNode =>
   el("li", "figure", [el("strong", "big", [f(field)]), el("span", "label", label)]);
 
 /** A crew moment says it is from the crew and never who (Moments' spotlight, L15). */
-const FROM_CREW: TreeNode = sec("from_crew", el("p", "kicker", [t("From the crew")]));
+const FROM_CREW: TreeNode = sec("from_crew", el("p", "kicker", [w("label.from_crew")]));
 
 export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
   // The header's schedule chips (#1088) before the date and time; header-chips.ts shows two.
@@ -163,18 +164,18 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
       not("cover_url", THEME_BAND),
     ),
     not("game", THEME_BAND),
-    sec("chip", el("p", "kicker", [t("Tonight on stage")])),
-    not("chip", sec("next_up", el("p", "kicker", [t("Next on stage")]))),
+    sec("chip", el("p", "kicker", [w("countdown.tonight")])),
+    not("chip", sec("next_up", el("p", "kicker", [w("countdown.next_on_stage")]))),
     // Tonight's highlight (sheet 13) says so also when it is the next item.
-    not("chip", not("next_up", sec("highlight", el("p", "kicker", [t("Tonight on stage")])))),
+    not("chip", not("next_up", sec("highlight", el("p", "kicker", [w("countdown.tonight")])))),
     // A session cancelled or postponed a moment ago, struck through over the next (#1495, E8).
     sec("struck", el("p", "struck", [el("span", "struck-name", [f("label")]), t(" · "), el("span", "struck-state", [f("state_text")])])), // prettier-ignore
     el("p", "headline", [f("label")]),
     el("p", "when", [
       sec("starts_text", el("span", "starts", [f("starts_text")])),
       sec("location", el("span", "where", [f("location")])),
-      sec("teams_left", el("span", "teams", [f("teams_left"), t(" teams left")])),
-      sec("players", el("span", "teams", [f("players"), t(" players")])),
+      sec("teams_left", el("span", "teams", [f("teams_left"), t(" "), w("countdown.teams_left")])),
+      sec("players", el("span", "teams", [f("players"), t(" "), w("countdown.players")])),
       sec(
         "delay_minutes",
         el("span", null, [t("+"), f("delay_minutes"), t(" min")], {
@@ -186,11 +187,15 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     sec(
       "chip",
       el("p", "chip", [
-        el("span", "chip-label", [f("label"), t(" in")]),
+        el("span", "chip-label", [f("label"), t(" "), w("countdown.chip_in")]),
         el("time", "chip-time", [], { datetime: [f("target_at")] }),
       ]),
     ),
-    el("p", "count", [t("Starts in "), el("time", "big", [], { datetime: [f("target_at")] })]),
+    el("p", "count", [
+      w("countdown.starts_in"),
+      t(" "),
+      el("time", "big", [], { datetime: [f("target_at")] }),
+    ]),
     bar("target_at", 3600),
   ],
   bracket: [
@@ -219,7 +224,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
     title("title"),
     // A correction, quietly (#1495, E7): the kit's small chip for a minute beside the heading, or
     // a muted line under it (corrected-chip.ts); no story and no sound.
-    sec("corrected", el("p", null, [t("corrected")], { class: [t("lanstage-widget__corrected lanstage-chip")] })), // prettier-ignore
+    sec("corrected", el("p", null, [w("leaderboard.corrected")], { class: [t("lanstage-widget__corrected lanstage-chip")] })), // prettier-ignore
     el("ol", "body", [
       sec(
         "rows",
@@ -242,9 +247,13 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   announcement: ANNOUNCEMENT,
   ticker: [
     el("p", "label", [
-      sec("updated", t("Updated")),
+      sec("updated", w("label.updated")),
       // The span lets the look colour an urgent label (claims.css), as a template cannot test a value.
-      not("updated", sec("urgent", el("span", "urgent", [t("Urgent")])), not("urgent", t("Info"))),
+      not(
+        "updated",
+        sec("urgent", el("span", "urgent", [w("label.urgent")])),
+        not("urgent", w("label.info")),
+      ),
     ]),
     el("p", "line", [f("text")]),
   ],
@@ -263,40 +272,43 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
               class: [t("lanstage-widget__meta lanstage-widget__password")],
             }),
           ),
-          not("password", el("span", "meta", [t("Password on the hub")])),
+          not("password", el("span", "meta", [w("venue.password_on_hub")])),
           sec("note", el("span", "meta", [f("note")])),
         ]),
       ),
     ]),
-    sec("has_floor_plan", el("p", "meta", [t("Floor plan on the hub")])),
+    sec("has_floor_plan", el("p", "meta", [w("venue.floor_plan_on_hub")])),
     QR,
   ],
   today_numbers: [
     title("title"),
-    el("p", "meta", [f("day_text"), t(", so far")]),
+    el("p", "meta", [f("day_text"), t(", "), w("numbers.so_far")]),
     el("ul", "figures", [
       // The bot gives no 24-hour total, so the hours are the event's window, as they say (#1496).
-      sec("hours_played", figure("hours_played", [t("hours played this event")])),
-      sec("online_peak", figure("count", [t("most online, at "), f("time_text")])),
-      sec("photos", figure("photos", [t("photos shared")])),
+      sec("hours_played", figure("hours_played", [w("numbers.hours_played")])),
+      sec("online_peak", figure("count", [w("numbers.online_peak_at"), t(" "), f("time_text")])),
+      sec("photos", figure("photos", [w("numbers.photos")])),
     ]),
     GRAPH,
   ],
   activity_graph: ACTIVITY_GRAPH,
   // Right now (sheet 10); `still` is Ambient's one line, "N still online" (wall.css).
   stats: [
-    el("p", "title", [t("Right now")]),
+    el("p", "title", [w("stats.title")]),
     el("ul", "stats", [
       // "+12 in 10 min" under the count it is about, in its peak's place (#1497, L6 B; live-marks.css).
-      stat("online", "online", "online_peak", undefined, sec("rush", el("span", "live-mark", [f("text")]))), // prettier-ignore
-      stat("in_voice", "in voice", "in_voice_peak"),
+      stat("online", "stats.online", "online_peak", undefined, sec("rush", el("span", "live-mark", [f("text")]))), // prettier-ignore
+      stat("in_voice", "stats.in_voice", "in_voice_peak"),
       // Notify's count, never dimmed with the bot's late ones (screen.css, #1493).
-      stat("checked_in", "checked in", undefined, "checked-in"),
+      stat("checked_in", "stats.checked_in", undefined, "checked-in"),
     ]),
-    sec("online", el("p", "still", [f("online"), t(" still online"), trend("online_trend")])),
+    sec(
+      "online",
+      el("p", "still", [f("online"), t(" "), w("stats.still_online"), trend("online_trend")]),
+    ),
   ],
   match_called: [
-    el("p", "title", [t("Match called")]),
+    el("p", "title", [w("match.called")]),
     el("p", "big", [f("label")]),
     el("p", "meta", [f("game_name")]),
     el("ul", "body", [sec("teams", el("li", "row", [el("strong", "name", [f("name")])]))]),
@@ -304,7 +316,7 @@ export const DEFAULT_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = 
   winner_card: [
     sec("image_url", img("image_url", "image")),
     el("p", "big", [f("title")]),
-    sec("points", el("p", "meta", [f("points"), t(" points")])),
+    sec("points", el("p", "meta", [f("points"), t(" "), w("winner.points")])),
   ],
   sting: [sec("image_url", img("image_url", "image")), el("p", "big", [f("text")])],
   // A storyboard's message card (SL3, #114): a big title, a subtitle, an image and a QR.

@@ -20,6 +20,10 @@
       "types": "./dist/adapters/web.d.ts",
       "default": "./dist/adapters/web.js"
     },
+    "./i18n": {
+      "types": "./dist/i18n.d.ts",
+      "default": "./dist/i18n.js"
+    },
     "./art": {
       "types": "./dist/art.d.ts",
       "default": "./dist/art.js"

@@ -10,6 +10,7 @@ import { chainOf } from "./claims.js";
 import type { Override } from "./claims.js";
 import { qrImage, textOf } from "./widgets.js";
 import type { ZoneFacts } from "./widgets.js";
+import { words } from "./words.js";
 
 /** The order's page in the hub, where a phone joins it (the hero's QR, #787 D1). */
 const joinUrl = (facts: ZoneFacts, id: string): string => `${facts.origin}/pizza/orders/${id}`;
@@ -19,7 +20,9 @@ export function foodView(
   facts: ZoneFacts,
   names: boolean,
 ): Record<string, unknown> | null {
+  const say = words(facts.lang);
   const view = foodFields(orders, {
+    say,
     nowMs: facts.now.getTime(),
     time: (iso) => textOf(iso, facts),
     names,
@@ -30,11 +33,9 @@ export function foodView(
   const join =
     open?.join_url == null
       ? null
-      : { url: open.join_url, label: "Join the order", image_url: qrImage(open.join_url) };
+      : { url: open.join_url, label: say("food.join"), image_url: qrImage(open.join_url) };
   return { ...view, join, arrived: arrivedOf(orders, view, facts, names) };
 }
-
-const people = (n: number) => (n === 1 ? "1 person" : `${String(n)} people`);
 
 /**
  * The quiet "arrived" card once "Pizza is here" has played (#1184, r5-02): where to collect, the
@@ -54,13 +55,13 @@ function arrivedOf(
   if (x === undefined) return null;
   const place = x.pickup?.trim() ? x.pickup.trim() : null;
   const url = joinUrl(facts, x.id);
-  const n = x.pizza_count;
+  const say = words(facts.lang);
   return {
-    order_text: `Order ${String(x.seq)}`,
+    order_text: say("food.arrived.order", { seq: x.seq }),
     place,
     holder: place === null && names ? x.holder_name : null,
-    counts_text: `${n === 1 ? "1 pizza" : `${String(n)} pizzas`} · ${people(x.people_count)}`,
-    arrived_text: x.arrived_at === null ? null : `arrived ${textOf(x.arrived_at, facts) ?? ""}`,
+    counts_text: say("food.arrived.counts", { n: x.pizza_count, people: x.people_count }),
+    arrived_text: x.arrived_at === null ? null : say("food.arrived.at", { time: textOf(x.arrived_at, facts) ?? "" }), // prettier-ignore
     at: x.arrived_at,
     qr: { url, image_url: qrImage(url) },
   };

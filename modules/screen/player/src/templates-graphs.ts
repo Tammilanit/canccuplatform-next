@@ -6,7 +6,7 @@
  * the look draws them (graphs.css, director.css); a part a view leaves out draws nothing.
  */
 import type { TreeNode } from "./tree.js";
-import { el, f, sec, t } from "./tree-build.js";
+import { el, f, sec, t, w } from "./tree-build.js";
 
 const HIDDEN = { "aria-hidden": [t("true")] };
 
@@ -107,7 +107,7 @@ const HEAT = el("div", "heat", [
  */
 export const ACTIVITY_GRAPH: TreeNode[] = [
   el("div", "head", [el("p", "title", [f("label")]), sec("meta", el("p", "meta", [f("meta")]))]),
-  sec("collecting", el("p", "collecting", [t("Collecting…")])),
+  sec("collecting", el("p", "collecting", [w("graph.collecting")])),
   ACTIVITY_BARS,
   LEGEND,
   HEAT,

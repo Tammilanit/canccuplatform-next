@@ -79,9 +79,9 @@ describe.skipIf(!DATABASE_URL)("the visitors' pages in Finnish", () => {
     await createSession(w, { label: "Opener", places: 1024 });
     const fi = (await get("p1", "/", "fi")).body;
     expect(fi).toContain('<html lang="fi">');
-    expect(fi).toContain("<title>Omat kisat</title>");
+    expect(fi).toContain("<title>Omat pelit</title>");
     expect(fi).toContain('<a href="/tournament/standings">Tilanne</a>');
-    expect(fi).toContain("Liity kisaan Demo Game Opener");
+    expect(fi).toContain("Liity peliin Demo Game Opener");
     // 19:30 in Helsinki on Thursday 29 October; a thousand with a no-break space.
     expect(fi).toContain('<span class="trn-row__time">19.30</span>');
     expect(fi).toContain("to 29.10.");
@@ -92,14 +92,14 @@ describe.skipIf(!DATABASE_URL)("the visitors' pages in Finnish", () => {
     expect(en).toContain("<title>My sessions</title>");
     expect(en).toContain('<span class="trn-row__time">19:30</span>');
     expect(en).toContain("Thu 29 Oct");
-    expect(en).not.toContain("Omat kisat");
+    expect(en).not.toContain("Omat pelit");
   });
 
   test("an event in Finnish reads Finnish without a choice; a person's English choice wins", async () => {
     await createSession(w, { label: "Opener" });
     w.language = "fi";
     expect((await get(null, "/champions")).body).toContain('<html lang="fi">');
-    expect((await get(null, "/champions")).body).toContain("Kisojen voittajat");
+    expect((await get(null, "/champions")).body).toContain("Pelien voittajat");
     expect((await get(null, "/standings")).body).toContain("Ei vielä pisteitä");
     expect((await get("p1", "/footage")).body).toContain("<title>Jaa hetki</title>");
     const en = (await get("p1", "/", "en")).body;
@@ -119,13 +119,13 @@ describe.skipIf(!DATABASE_URL)("the visitors' pages in Finnish", () => {
     );
     const full = await tap("p2", `/sessions/${s.id}/join`, "fi");
     expect(decodeURIComponent(full.headers.location as string)).toBe(
-      "/tournament/?error=Kisa on täynnä.",
+      "/tournament/?error=Peli on täynnä.",
     );
     const english = await tap("p2", `/sessions/${s.id}/join`);
     expect(decodeURIComponent(english.headers.location as string)).toBe(
       "/tournament/?error=The session is full.",
     );
-    const notice = (await get("p2", "/?error=Kisa%20on%20t%C3%A4ynn%C3%A4.", "fi")).body;
+    const notice = (await get("p2", "/?error=Peli%20on%20t%C3%A4ynn%C3%A4.", "fi")).body;
     expect(notice).toContain("Se ei onnistunut");
   });
 

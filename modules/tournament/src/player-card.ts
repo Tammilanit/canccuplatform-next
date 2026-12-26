@@ -8,10 +8,18 @@ import type { SqlClient } from "@lanstage/kit";
 import { standingsOf } from "./points.js";
 import { place } from "./screen-extras.js";
 
+/** A badge as parts a screen words in its language (#1606): its kind and its count. */
+export interface Badge {
+  kind: "podium" | "first_win" | "streak";
+  n: number;
+}
+
 export interface PlayerCard {
   user_id: string | null;
   name: string;
   badges: string[];
+  /** The badges' parts, one per English text of `badges`, in the same order. */
+  marks: Badge[];
   /** The player's motto; no profile field feeds it yet, so the card leaves the slot out. */
   motto?: string;
   points: number;
@@ -35,6 +43,13 @@ function streak(results: Result[]): number {
   return best;
 }
 
+/** A badge's English: "Podium", "Podium ×2", "First win", "Win streak ×3". */
+function badgeText({ kind, n }: Badge): string {
+  if (kind === "first_win") return "First win";
+  if (kind === "streak") return `Win streak ×${String(n)}`;
+  return n > 1 ? `Podium ×${String(n)}` : "Podium";
+}
+
 /** Pure: a person's card from their standing and their results (any order). */
 export function cardOf(
   who: { user_id: string | null; name: string },
@@ -50,14 +65,16 @@ export function cardOf(
     (b, r) => (b === undefined || (r.rank as number) < (b.rank as number) ? r : b),
     undefined,
   );
+  const marks: Badge[] = [
+    ...(podiums > 0 ? [{ kind: "podium" as const, n: podiums }] : []),
+    ...(wins > 0 ? [{ kind: "first_win" as const, n: wins }] : []),
+    ...(run > 1 ? [{ kind: "streak" as const, n: run }] : []),
+  ];
   return {
     user_id: who.user_id,
     name: who.name,
-    badges: [
-      ...(podiums > 0 ? [podiums > 1 ? `Podium ×${String(podiums)}` : "Podium"] : []),
-      ...(wins > 0 ? ["First win"] : []),
-      ...(run > 1 ? [`Win streak ×${String(run)}`] : []),
-    ],
+    badges: marks.map(badgeText),
+    marks,
     points: standing?.points ?? 0,
     best: top === undefined ? null : { place: top.rank as number, session: top.session },
   };
@@ -106,14 +123,17 @@ export async function playerCards(
   });
 }
 
-/** A card as the screens draw it (contracts/tournament.md, The screens' read). */
+/**
+ * A card as the screens draw it (contracts/tournament.md, The screens' read): each badge and the
+ * best place in English and in parts a screen words in its language (#1606).
+ */
 export function cardView(card: PlayerCard, photoUrl: string | null) {
   return {
     name: card.name,
     initial: Array.from(card.name.trim())[0]?.toUpperCase() ?? "?",
-    badges: card.badges.map((text) => ({ text })),
+    badges: card.marks.map((m) => ({ text: badgeText(m), kind: m.kind, n: m.n })),
     points: card.points,
-    best: card.best === null ? null : { place: place(card.best.place), session: card.best.session },
+    best: card.best === null ? null : { place: place(card.best.place), rank: card.best.place, session: card.best.session }, // prettier-ignore
     photo_url: photoUrl,
   };
 }

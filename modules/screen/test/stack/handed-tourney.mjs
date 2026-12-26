@@ -70,7 +70,7 @@ function phases() {
     lobby: ["live", { ...SESSION, starts_at: teamsAt }, { room: { name: "Tournament lobby" }, here: { count: 14, of: 20 }, bar: 14, teams_at: teamsAt, waiting: { count: 6 }, signed_up: null, missing: names("Pike", "Juno", "Player Nine", "Player Ten", "Player Twelve", "Player Fifteen") }], // prettier-ignore
     teams: ["live", SESSION, {}],
     called: ["live", SESSION, {}],
-    live: ["live", SESSION, { mode: "bracket", bracket: true, round: 2, rounds: 3, steps: [{ state: "done" }, { state: "now" }, { state: "next" }], done_text: "2 of 5 matches done", columns: COLUMNS, final: { best_of: 3, at: inMs(70 * MIN), at_text: "21:10", teams: [] }, voice: null }], // prettier-ignore
+    live: ["live", SESSION, { mode: "bracket", bracket: true, round: 2, rounds: 3, steps: [{ state: "done" }, { state: "now" }, { state: "next" }], done_text: "2 of 5 matches done", columns: COLUMNS, final: { best_of: 3, best_of_text: "best of 3", at: inMs(70 * MIN), at_text: "21:10", teams: [] }, voice: null }], // prettier-ignore
     scoring: ["live", SESSION, { matches: [{ text: "Team Alpha vs Team Delta", state: "scoring" }, { text: "Team Bravo vs Team Charlie", state: "scoring" }], board: { rows: STANDINGS } }], // prettier-ignore
     // The reveal's run (#1090): the team match's winner frame, as reveal-fixtures.mjs writes it.
     reveal: ["after", SESSION, bleedOwn("winner", WINNER_TEAM)],

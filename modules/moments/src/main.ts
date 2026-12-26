@@ -6,6 +6,7 @@ import {
   Outbox,
   RightsChecker,
   ServiceIdentity,
+  SettingsClient,
   TenantResolver,
   ValkeyStreamStore,
   checkLoginRole,
@@ -33,6 +34,7 @@ import { Cues } from "./cues/service.js";
 import { SceneTicker, StatusTicker, TICK_MS, tickAll, upkeep } from "./tick.js";
 import { httpAgenda, timeZones } from "./agenda.js";
 import { registerTopic } from "./announce/topic.js";
+import { languageReader } from "./language.js";
 import { shutdown } from "./shutdown.js";
 import { MomentsSwitch } from "./switch.js";
 
@@ -88,10 +90,10 @@ async function main(): Promise<void> {
   // Each subscription blocks in XREAD for up to 5 s, so each has a connection of its own, as
   // Screen's do: on a shared one, a read waited behind the others' blocks and an event was
   // handled 5 to 14 s late (#803). The health check's PING and the outbox use `store`.
-  const listenStores = [1, 2, 3].map(() => ValkeyStreamStore.fromUrl(config.valkeyUrl));
-  const [platformBus, tenantBus, replayBus] = listenStores.map(
+  const listenStores = [1, 2, 3, 4].map(() => ValkeyStreamStore.fromUrl(config.valkeyUrl));
+  const [platformBus, tenantBus, replayBus, adminBus] = listenStores.map(
     (s) => new Bus(s, config.module, log),
-  ) as [Bus, Bus, Bus];
+  ) as [Bus, Bus, Bus, Bus];
   const tenantsUrl = env("LANSTAGE_TENANTS_URL");
   const superadminHost = process.env.LANSTAGE_SUPERADMIN_HOSTNAME || undefined;
   const tenants = new TenantResolver({
@@ -102,13 +104,23 @@ async function main(): Promise<void> {
     ),
     ...(process.env.LANSTAGE_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
-  const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
+  const admin = new AdminClient(config.adminUrl);
+  const rights = new RightsChecker(admin, { service });
+  // Admin's own settings hold the event's language (contracts/admin.md), the language of what
+  // Moments puts on the screens (#1606). Held per event and re-read on admin.settings.changed, so
+  // what Moments sends after a change is in the new language; nothing is re-sent for it. The tick
+  // waits for its first read, so it gets the tick's patience with another module (1.5 s).
+  const adminSettings = new SettingsClient(
+    new AdminClient(config.adminUrl, { timeoutMs: 1500 }),
+    "admin",
+    { service },
+  );
   const db = poolDb(pool);
   const outbox = new Outbox(new Bus(store, config.module, log), db, { log });
   const counters = ValkeyCounters.fromUrl(config.valkeyUrl);
   const screen = screenClient(env("LANSTAGE_SCREEN_URL"), service);
   const cues = new Cues({ outbox, counters, screen });
-  const engine = new Engine(outbox, cues);
+  const engine = new Engine(outbox, cues, languageReader(adminSettings));
   const now = () => new Date();
   const agenda = httpAgenda(env("LANSTAGE_AGENDA_URL"), service);
   const timeZoneOf = timeZones(tenants);
@@ -126,6 +138,12 @@ async function main(): Promise<void> {
     if (event.source === "tenants") tenants.handleEvent(event);
     else rights.handleEvent(event);
     await handlePlatformEvent(consumer, event);
+  });
+  // admin.settings.changed comes on the event's own stream, not the platform one above (#1606).
+  const adminSub = adminBus.subscribeTenants(["admin"], async (event) => {
+    await adminSettings.handleEvent(event).catch((err: unknown) => {
+      log.warn({ err }, "re-reading the event's language failed");
+    });
   });
   // An event that has no stream yet at the scan at start (one made before this boot, first used
   // after it) is found at the next rescan: every 5 seconds, as Screen's, not the kit's 30, so its
@@ -207,7 +225,7 @@ async function main(): Promise<void> {
     await shutdown({
       timers: [tick, resend, hourly],
       app,
-      loops: [platformSub, tenantSub, replaySub].map((s) => () => s.close()),
+      loops: [platformSub, tenantSub, replaySub, adminSub].map((s) => () => s.close()),
       rest: [
         () => store.close(),
         ...listenStores.map((s) => () => s.close()),

@@ -5,9 +5,12 @@
  * redefine its own. Settings per event override the defaults below field by field.
  */
 import type { Event, SqlClient } from "@lanstage/kit";
+import type { Language } from "@lanstage/kit/i18n";
 import { isClass } from "./arbiter.js";
+import { words } from "./i18n/catalog.js";
 import type { Class } from "./arbiter.js";
 import type { Engine } from "./engine.js";
+import { matchLabel } from "./match-label.js";
 import { leaderboardView } from "./sources.js";
 import { lockRunningByKey } from "./store.js";
 import type { Binding } from "./store.js";
@@ -47,7 +50,8 @@ interface RuleDef {
   defaults: RuleSettings;
   applies?: (d: Data) => boolean;
   ref: (d: Data) => string;
-  content: (d: Data, e: Event) => Data;
+  /** Its view-model, its own words in the event's language (#1606). */
+  content: (d: Data, e: Event, lang: Language) => Data;
   binding?: Binding;
   /** Its moments are its own module's (rules-pizza.ts): the loop below leaves its events alone. */
   own?: boolean;
@@ -71,8 +75,9 @@ export const RULES: readonly RuleDef[] = [
       cue: "tournament.start",
     },
     ref: (d) => str(obj(d.match).id) ?? "",
-    content: (d) => ({
-      label: str(obj(d.match).label) ?? "",
+    // The spot in the event's language from the match's parts (#1606), else its own label.
+    content: (d, _e, lang) => ({
+      label: matchLabel(obj(d.match), lang) ?? str(obj(d.match).label) ?? "",
       game_name: str(obj(obj(d.session).game).name) ?? "",
       teams: list(obj(d.match).teams).map((t) => ({
         name: str(t.name) ?? names(t.people).join(" & "),
@@ -96,7 +101,7 @@ export const RULES: readonly RuleDef[] = [
     // A correction is no news (#1495, E7): a bound standings box takes it quietly, no replay.
     applies: (d) => d.corrected !== true,
     ref: () => "",
-    content: (d) => leaderboardView(d.top),
+    content: (d, _e, lang) => leaderboardView(d.top, lang),
     binding: { source: "leaderboard" },
   }),
   RULE({
@@ -113,10 +118,12 @@ export const RULES: readonly RuleDef[] = [
     },
     applies: (d) => obj(d.session).is_final === true,
     ref: (d) => str(obj(d.match).id) ?? "",
-    content: (d) => {
+    content: (d, _e, lang) => {
       const first = list(d.results).sort((a, b) => Number(a.rank) - Number(b.rank))[0] ?? {};
+      const say = words(lang);
+      const game = str(obj(obj(d.session).game).name) ?? say("rule.finals_result.the_final");
       return {
-        title: `${str(obj(obj(d.session).game).name) ?? "The final"}: champion`,
+        title: say("rule.finals_result.title", { game }),
         names: names(first.people),
         points: typeof first.points === "number" ? first.points : null,
         image_url: null,
@@ -256,11 +263,12 @@ export async function applyRules(
   on = true,
 ): Promise<void> {
   const rules = await loadRules(c);
+  const lang = await engine.language();
   // A preset on for the event shows the same happening: its rule is off (SD6, WD2).
   const shownByPreset = rulesOff((await loadStories(c)).stories, e.type);
   const pizza = rules.find((r) => r.rule_id === "pizza");
   if (pizza !== undefined)
-    await pizzaMoments(c, engine, e, now, food && on ? pizza : { ...pizza, enabled: false }, foodFullMinutes); // prettier-ignore
+    await pizzaMoments(c, engine, e, now, food && on ? pizza : { ...pizza, enabled: false }, foodFullMinutes, lang); // prettier-ignore
   for (const def of RULES) {
     const s = rules.find((r) => r.rule_id === def.id);
     if (s === undefined || def.own === true) continue;
@@ -279,7 +287,7 @@ export async function applyRules(
       {
         class: s.class,
         template: s.template,
-        content: def.content(e.data, e),
+        content: def.content(e.data, e, lang),
         origin: "rule",
         rule_id: def.id,
         why: `rule: ${e.type}`,

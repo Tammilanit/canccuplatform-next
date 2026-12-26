@@ -4,6 +4,7 @@
 // the phases before them.
 import type pg from "pg";
 import { ServiceIdentity } from "@lanstage/kit";
+import { build_format } from "@lanstage/tourney-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
   DATABASE_URL,
@@ -57,14 +58,16 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read: results and the final",
     await signUp(w, s.id, "p1", "p2", "p3", "p4");
     await w.matches.lock(s.run_id, true);
     const run = runOf(s.run_id);
+    // The core's own format for four, so each match's spot comes in parts too (#1606).
+    run.format = build_format({ kind: "single_elimination", best_of: 1, final_best_of: 1, third_place: false }, 4) as unknown as NonNullable<RunView["format"]>; // prettier-ignore
     for (const m of run.matches) m.state = "scoring";
     run.revision += 1;
     await w.matches.emit(s.run_id, "matches.run.changed", { changed: [] });
     expect((await feed()).phase).toMatchObject({
       kind: "scoring",
       matches: [
-        { label: "Round 1 · Match 1", state: "scoring" },
-        { label: "Round 1 · Match 2", state: "scoring" },
+        { label: "Round 1 · Match 1", state: "scoring", round_side: "single", round_place: "semi-final", match_number: 1 }, // prettier-ignore
+        { label: "Round 1 · Match 2", state: "scoring", round_side: "single", round_place: "semi-final", match_number: 2 }, // prettier-ignore
       ],
     });
     // One still playing: the round is not over, the bracket stays live.
@@ -101,8 +104,12 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read: results and the final",
     expect((await feed()).phase).toMatchObject({
       kind: "reveal",
       advances_to: null,
+      advances_side: null,
+      advances_place: null,
+      round_side: null,
+      drops_to_lower: false,
       score: { winner: 2, other: 1 },
-      awards: [{ name: "Player 1", award: "MVP", points: 1, stat: "24 kills" }],
+      awards: [{ name: "Player 1", award: "MVP", points: 1, stat: "24 kills", stat_kind: "kills", stat_value: 24 }], // prettier-ignore
     });
   });
 
@@ -134,13 +141,15 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read: results and the final",
         {
           name: "Player 1",
           points: 3,
-          badges: [{ text: "Podium" }, { text: "First win" }],
-          best: { place: "1st", session: "Demo Game One" },
+          badges: [{ text: "Podium", kind: "podium", n: 1 }, { text: "First win", kind: "first_win", n: 1 }], // prettier-ignore
+          best: { place: "1st", rank: 1, session: "Demo Game One" },
         },
         { name: "Player 2", points: 2 },
       ],
     });
     expect(f.finalists).toMatchObject({
+      title: "The finalists",
+      title_kind: "finalists",
       final: { id: final.id },
       cards: [{ name: "Player 1" }, { name: "Player 2" }],
     });
@@ -153,7 +162,7 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read: results and the final",
       card: { name: "Player 1", points: 3, best: { place: "1st" } },
       photo_url: null,
       // The other finalists by the final's ranks, cheered at the champion's sides.
-      podium: [{ place: "2nd", name: "Player 2", initial: "P" }],
+      podium: [{ place: "2nd", rank: 2, name: "Player 2", initial: "P" }],
       // Everyone with cup points (#1184, r5-06: "3 played the cup").
       played: 3,
     });

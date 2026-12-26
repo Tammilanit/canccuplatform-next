@@ -78,6 +78,9 @@ describe("formats", () => {
     expect(clock(SAT, "Europe/Helsinki", "fi")).toBe("20.30");
     expect(clock(SAT, "Europe/Helsinki", "en")).toBe("20:30");
     expect(day(SAT, "Europe/Helsinki", "fi")).toBe("la 14.11.");
+    // A one-digit day and month keep one digit: "to 1.1.", never "to 01.01." (#1606).
+    expect(day(new Date("2026-01-01T12:00:00Z"), "UTC", "fi")).toBe("to 1.1.");
+    expect(day(new Date("2026-01-01T12:00:00Z"), "UTC", "en")).toBe("Thu 1 Jan");
     expect(day(SAT, "Europe/Helsinki", "en")).toBe("Sat 14 Nov");
     expect(number(1234.5, "fi")).toBe("1\u00a0234,5");
     expect(number(1234.5, "en")).toBe("1,234.5");

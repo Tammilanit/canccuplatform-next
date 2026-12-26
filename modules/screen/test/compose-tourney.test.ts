@@ -223,7 +223,7 @@ describe("the tournament's hero claim", () => {
     expect(own.columns.map((c: { label: string }) => c.label)).toEqual(["Round 1", "Round 2"]);
     expect(own.columns[1].matches[0]).toMatchObject({ live: true, teams: [{ name: "Red", score: 0 }, { name: "Gold", score: 1 }] }); // prettier-ignore
     // 19:10 UTC in Helsinki.
-    expect(own.final).toMatchObject({ best_of: 3, at_text: "21:10", teams: [] });
+    expect(own.final).toMatchObject({ best_of: 3, best_of_text: "best of 3", at_text: "21:10", teams: [] }); // prettier-ignore
   });
 
   it("lists every match of the round being scored and the standings beside them", () => {

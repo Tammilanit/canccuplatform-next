@@ -15,6 +15,7 @@ import {
   type World,
 } from "./helpers.js";
 import { build_format } from "@lanstage/tourney-core";
+import { awardStat, awardStatOf } from "../src/screen-extras.js";
 import { bestStat, revealSequence } from "../src/screen-reveal.js";
 import type { RunView } from "../src/types.js";
 
@@ -93,10 +94,19 @@ describe("the recap's best stat (#1090)", () => {
   });
 
   test("kills before score, and a tie on kills shows none rather than the top score", () => {
-    expect(bestStat([side(["Nova", { kills: 24, score: 10 }], ["Pike", { kills: 9, score: 30 }])])).toEqual({ label: "Most kills", name: "Nova", value: 24 }); // prettier-ignore
+    expect(bestStat([side(["Nova", { kills: 24, score: 10 }], ["Pike", { kills: 9, score: 30 }])])).toEqual({ label: "Most kills", kind: "kills", name: "Nova", value: 24 }); // prettier-ignore
     expect(bestStat([side(["Nova", { kills: 9, score: 10 }], ["Pike", { kills: 9, score: 30 }])])).toBeNull(); // prettier-ignore
     // Without kills at all, the top score is the stat.
-    expect(bestStat([side(["Nova", { score: 10 }], ["Pike", { score: 30 }])])).toEqual({ label: "Top score", name: "Pike", value: 30 }); // prettier-ignore
+    expect(bestStat([side(["Nova", { score: 10 }], ["Pike", { score: 30 }])])).toEqual({ label: "Top score", kind: "score", name: "Pike", value: 30 }); // prettier-ignore
+  });
+
+  // An award's stat goes in parts too (#1606): a Finnish screen writes "24 tappoa", not "24 kills".
+  test("an award's stat: its kind and value beside the English line, kills first", () => {
+    const person = (name: string) => ({ user_id: `u-${name}`, name });
+    const results = [{ players: [{ person: person("Nova"), game_stats: { kills: 24, score: 10 } }, { person: person("Pike"), game_stats: { score: 30 } }] }]; // prettier-ignore
+    expect([awardStatOf(results, person("Nova")), awardStat(results, person("Nova"))]).toEqual([{ kind: "kills", value: 24 }, "24 kills"]); // prettier-ignore
+    expect([awardStatOf(results, person("Pike")), awardStat(results, person("Pike"))]).toEqual([{ kind: "score", value: 30 }, "30 score"]); // prettier-ignore
+    expect(awardStatOf(results, person("Juno"))).toBeNull();
   });
 });
 
@@ -177,6 +187,7 @@ describe.skipIf(!DATABASE_URL)("the reveal on the screens' read (#1090)", () => 
     expect(p.standings.rows.map((r) => [r.rank, r.points])).toEqual([[1, 4], [1, 4], [3, 4]]); // prettier-ignore
     expect(p.standings.rows[2]?.name).toBe("Player 2");
     expect(p.standings.tie).toBe("ahead on wins");
+    expect(p.standings.tie_reason).toBe("wins");
   });
 
   // #1253: a clip neither codec step could read (`warn`) may play black: the recap leaves it out.

@@ -14,6 +14,7 @@ import { onSession, remember } from "./store.js";
 import type { Loaded, Work } from "./store.js";
 import type { Actor, MatchRow, RunMatch, RunView, Status } from "./types.js";
 import { keepVersion } from "./versions.js";
+import { matchParts } from "./screen-bracket.js";
 import { resent, rosterTaken } from "./where-to-go.js";
 import { isBracket, matchView, singleMatchId, teamOf } from "./views.js";
 
@@ -46,11 +47,17 @@ const matchOf = (after: Loaded, id: string): MatchRow =>
   after.matches.find((m) => m.id === id) ??
   ({ id, session_id: after.s.id, label: "", round: 1 } as MatchRow);
 
+/** A match event's `match`: its view with its spot's parts beside the English label (#1606). */
+const spotView = (after: Loaded, id: string) => ({
+  ...matchView(after, matchOf(after, id)),
+  ...matchParts(after.s.run, id),
+});
+
 /** A match is called once: at its Announce, or at Lock for a run that has none (solo). */
 async function call(w: Work, id: string, actor: string | null): Promise<void> {
   if (!(await setTime(w, id, "called_at"))) return;
   w.emit("tournament.match.called", (after) => {
-    const m = matchView(after, matchOf(after, id));
+    const m = spotView(after, id);
     return { match: m, user_ids: m.teams.flatMap((t) => t.user_ids), actor_user_id: actor };
   });
 }
@@ -171,7 +178,7 @@ const HANDLERS: Record<string, (x: Ctx) => Promise<void> | void> = {
     const id = matchIdFor(w.l, runMatch?.id ?? null);
     if (await setTime(w, id, "started_at"))
       w.emit("tournament.match.started", (after) => ({
-        match: matchView(after, matchOf(after, id)),
+        match: spotView(after, id),
         actor_user_id: null,
       }));
   },
@@ -202,7 +209,7 @@ const HANDLERS: Record<string, (x: Ctx) => Promise<void> | void> = {
     ]);
     if (await setTime(w, runMatch.id, "finished_at")) {
       w.emit("tournament.match.finished", (after) => ({
-        match: matchView(after, matchOf(after, runMatch.id)),
+        match: spotView(after, runMatch.id),
         results,
         actor_user_id: null,
       }));
@@ -226,7 +233,7 @@ const HANDLERS: Record<string, (x: Ctx) => Promise<void> | void> = {
       ]);
       if (await setTime(w, id, "finished_at"))
         w.emit("tournament.match.finished", (after) => ({
-          match: matchView(after, matchOf(after, id)),
+          match: spotView(after, id),
           results,
           actor_user_id: takenBy(run, "score_ready"),
         }));

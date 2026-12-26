@@ -15,6 +15,7 @@ import { TOURNEY_HERO_VIEWS } from "./handed-tourney-hero.mjs";
 import { FINAL_WINNER_VIEW } from "./pvb-reveal.mjs";
 import { LONE_VIEWS, VIEW as RUN_OF_SHOW_VIEW } from "./hero-run-of-show.mjs";
 import { ambientViews } from "./ambient-slide.mjs";
+import { FINNISH_VIEWS, finnishName } from "./finnish-views.mjs";
 
 export const THEMES = [
   "terminal",
@@ -194,6 +195,16 @@ const WIDE = new Set(
  * as a file that names no view, so a pull request shows the lead its frames without a full run.
  * The late numbers' Dashboard (#1493, mockup 11 panel 1) joins them: the lead holds it in Synthwave.
  */
+/** The Pulse's attempt takes these frames over it too (screens.mjs, `pulse`). */
+const OVER_PULSE = ["identify", "test-pattern", "offline"];
+/** The Finnish pass's shots (finnish-views.mjs, #1606), the Pulse's frames over it among them. */
+const FINNISH = FINNISH_VIEWS.flatMap(([theme, view, size]) =>
+  (view === "pulse" ? ["pulse", ...OVER_PULSE] : [view]).map((v) =>
+    finnishName(nameOf(theme, v, size)),
+  ),
+);
+const FINNISH_SET = new Set(FINNISH);
+
 const PVB = new Set([...PVB_VIEWS.map(([view]) => view), LATE_VIEW].map((view) => nameOf(PVB_THEME, view, HD[0]))); // prettier-ignore
 
 /** The views a theme's pass takes while it is published, with their sizes: #787's strips, WIDE_VIEWS. */
@@ -244,14 +255,13 @@ export function planned() {
   for (const { view, frames } of DIRECTOR_STRIPS)
     out.push(...stripNames(nameOf("default", view, HD[0]), frames));
   for (const view of EXTRA_VIEWS) out.push(nameOf("default", view, HD[0]));
+  out.push(...FINNISH);
   return out;
 }
 
 // A screen shot's name taken apart: `theming-<theme>-screen-<view>-<w>x<h>`, and a strip's frame
 // after the size (director.mjs's `stripNames`).
 const SHOT = /^(theming-.+?-screen-)(.+)-(\d+x\d+)(?:-f\d+)?$/;
-/** The Pulse's attempt takes these frames over it too (screens.mjs, `pulse`). */
-const OVER_PULSE = ["identify", "test-pattern", "offline"];
 
 /**
  * The view screens.mjs `attempt`s to take the shot `name`, by its own name: the Pulse's attempt
@@ -262,12 +272,15 @@ export function attemptOf(name) {
   const m = SHOT.exec(name);
   if (!m) return name;
   let [, head, view, size] = m;
+  // A Finnish shot's attempt is its English view's, in Finnish (finnish-shots.mjs).
+  const fi = view.endsWith("-fi") ? "-fi" : "";
+  if (fi) view = view.slice(0, -fi.length);
   if (OVER_PULSE.includes(view)) view = "pulse";
   const surge = STAGE_VIEWS.find(
     (v) => v.surge && SURGE_FRAMES.some((f) => view === `${v.view}-${f}`),
   );
   if (surge) view = surge.view;
-  return `${head}${view}-${size}`;
+  return `${head}${view}${fi}-${size}`;
 }
 
 /** A strip: frames of one view over time, `-f1…fN` or the surge's before, during and after. */
@@ -308,6 +321,9 @@ export function chosen({
     // A portrait one only in the book: a pull request, the queue and the nightly run take no portrait.
     if (WIDE.has(n))
       return (themes.includes(themeOf(n)) || shots !== null) && (book || sizeOf(n) !== "1080x1920");
+    // In Finnish whenever the default theme is drawn, Synthwave's too; the upright one in the book.
+    if (FINNISH_SET.has(n))
+      return (themes.includes("default") || shots !== null) && (book || sizeOf(n) !== "1080x1920");
     if (PVB.has(n)) return themes.includes(PVB_THEME) || shots !== null || themes.includes("default"); // prettier-ignore
     return themes.includes(themeOf(n)) && sized(n) && (strips || !isStrip(n));
   };

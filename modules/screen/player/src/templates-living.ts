@@ -4,7 +4,7 @@
  * live countdown (the look shows those two only there, food.css).
  */
 import type { TreeNode } from "./tree.js";
-import { el, f, img, not, sec, t } from "./tree-build.js";
+import { el, f, img, not, sec, t, w } from "./tree-build.js";
 
 /** The QR handoff any widget may carry (contracts/screen.md, QR handoff). */
 const QR: TreeNode = sec(
@@ -115,7 +115,7 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
     el("p", "title", [f("title")]),
     sec("subtitle", el("p", "subtitle", [f("subtitle")])),
     // The stair form's short span, beside the heading ("next 4 h"); the look draws it there only.
-    sec("form", el("p", "span-text", [t("next "), f("hours"), t(" h")])),
+    sec("form", el("p", "span-text", [w("timeline.next"), t(" "), f("hours"), t(" h")])),
     el(
       "div",
       null,
@@ -126,7 +126,7 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
         el("div", "axis", [sec("ticks", el("span", "tick", [f("text")]))]),
         // The now line is a bar over the whole line (widget.ts, fillCountdowns): its progress is
         // how far the clock is along it, also offline.
-        el("time", null, [el("span", "now-pill", [t("now")])], {
+        el("time", null, [el("span", "now-pill", [w("timeline.now")])], {
           datetime: [f("to")],
           class: [
             t("lanstage-widget__now lanstage-widget__bar lanstage-widget__bar--"),
@@ -151,8 +151,8 @@ export const LIVING_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
       "arrived",
       el("div", "arrived", [
         el("p", "arrived-order", [f("order_text")]),
-        el("p", "arrived-title", [t("Pizza is here")]),
-        el("p", "arrived-collect", [sec("place", t("Collect at "), el("strong", null, [f("place")])), not("place", sec("holder", t("Collect from "), el("strong", null, [f("holder")])))]), // prettier-ignore
+        el("p", "arrived-title", [w("food.here")]),
+        el("p", "arrived-collect", [sec("place", w("food.collect_at"), t(" "), el("strong", null, [f("place")])), not("place", sec("holder", w("food.collect_from"), t(" "), el("strong", null, [f("holder")])))]), // prettier-ignore
         el("p", "arrived-counts", [f("counts_text")]),
         sec("arrived_text", el("p", "arrived-when", [f("arrived_text"), sec("ago_text", t(" · "), f("ago_text"))])), // prettier-ignore
         sec("qr", el("span", "arrived-qr", [img("image_url", "code")])),
