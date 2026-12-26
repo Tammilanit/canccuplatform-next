@@ -4,6 +4,7 @@
  * data can never become markup. A node or attribute the renderer does not know is skipped, so a
  * newer theme's tree still draws on an older player.
  */
+import { sayScope } from "./words.js";
 
 export type TreeNode =
   | { text: string }
@@ -203,9 +204,13 @@ function element(
   return el;
 }
 
-/** The nodes of a template drawn for one view-model. */
+/**
+ * The nodes of a template drawn for one view-model. Below it, the outermost scope holds `say`, the
+ * platform's words in the screen's language (`{{say.<key>}}`, contracts/theming.md, #1606), so a
+ * view's own field of that name still wins.
+ */
 export function renderTree(nodes: readonly TreeNode[], view: unknown): Node[] {
   return Array.isArray(nodes)
-    ? build(nodes as TreeNode[], [view], 0, { path: "", fields: [] })
+    ? build(nodes as TreeNode[], [{ say: sayScope() }, view], 0, { path: "", fields: [] })
     : [];
 }

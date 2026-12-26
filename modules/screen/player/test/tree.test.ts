@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setLanguage } from "../src/words.js";
 import { renderTree } from "../src/tree.js";
 import type { TreeNode } from "../src/tree.js";
 
@@ -186,5 +187,30 @@ describe("the motion keys the renderer gives (#1397)", () => {
       },
     ];
     expect(keysOf(nodes, { game: { name: "chess" } })).toEqual(["game:name=chess"]);
+  });
+});
+
+describe("the platform's words in a template (#1606)", () => {
+  afterEach(() => setLanguage("en"));
+
+  it("reads {{say.<key>}} in the screen's language, under every section", () => {
+    const tree: TreeNode[] = [
+      { field: "say.frame.identify" },
+      { section: "rows", inverted: false, children: [{ field: "say.frame.no_zone" }] },
+    ];
+    const text = () =>
+      renderTree(tree, { rows: [{ name: "a" }] })
+        .map((n) => n.textContent)
+        .join("|");
+    expect(text()).toBe("Identify|No zone");
+    setLanguage("fi");
+    expect(text()).toBe("Tunnista|Ei aluetta");
+  });
+
+  it("lets a view's own field named say win, as Mustache's innermost scope does", () => {
+    const text = renderTree([{ field: "say" }], { say: "own" })
+      .map((n) => n.textContent)
+      .join("");
+    expect(text).toBe("own");
   });
 });
