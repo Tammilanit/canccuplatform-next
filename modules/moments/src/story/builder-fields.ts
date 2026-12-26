@@ -5,7 +5,7 @@
  * script; a chip is a `<details>`, so it opens without it too.
  */
 import type { Html } from "@lanstage/ui";
-import { html } from "@lanstage/ui";
+import { attrs, html, undoAttrs } from "@lanstage/ui";
 
 export const str = (v: unknown): string =>
   typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
@@ -110,8 +110,15 @@ export function segmented(
 }
 
 /** A chip that opens its own small form below its row: set (ticked), or one to add (a plus). */
-export function chip(face: Html | string, body: Html, o: { add?: boolean; title?: string } = {}) {
-  return html`<details class="moments-chip${o.add === true ? " moments-chip--add" : ""}">
+export function chip(
+  face: Html | string,
+  body: Html,
+  o: { add?: boolean; title?: string; id?: string } = {},
+) {
+  return html`<details
+    class="moments-chip${o.add === true ? " moments-chip--add" : ""}"
+    ${o.id === undefined ? "" : html`id="${o.id}"`}
+  >
     <summary class="moments-chip__face" ${o.title === undefined ? "" : html`title="${o.title}"`}>
       ${face}
     </summary>
@@ -129,9 +136,24 @@ export function chipRow(label: string, sub: string, chips: Html | Html[]): Html 
   </div>`;
 }
 
-/** A submit button that saves the form with one change (remove, add, move). */
-export const change = (name: string, value: string, label: string, cls = "lanstage-danger-link") =>
-  html`<button class="${cls} moments-change" type="submit" name="${name}" value="${value}">
+/**
+ * A submit button that saves the form with one change (remove, add, move). `undo`: a removal
+ * waits 10 s with Undo in the shell's undo bar, saying `text` and hiding `hide` (#1603).
+ */
+export const change = (
+  name: string,
+  value: string,
+  label: string,
+  cls = "lanstage-danger-link",
+  undo?: { text: string; hide: string },
+) =>
+  html`<button
+    class="${cls} moments-change"
+    type="submit"
+    name="${name}"
+    value="${value}"
+    ${undo ? attrs(undoAttrs(undo.text, undo.hide)) : ""}
+  >
     ${label}
   </button>`;
 

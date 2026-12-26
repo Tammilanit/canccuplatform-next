@@ -192,13 +192,7 @@ export function editorView(c: ViewContext, d: EditorData): EditorView {
           <p class="lanstage-sched__warn" role="alert" data-window-error hidden></p>
         </div>
         <div class="lanstage-studio-sheet__foot">
-          <button
-            class="lanstage-studio-danger-link"
-            type="button"
-            data-window-delete
-            data-confirm="${t("window.delete_confirm")}"
-            hidden
-          >
+          <button class="lanstage-studio-danger-link" type="button" data-window-delete hidden>
             ${t("window.delete")}
           </button>
           <button class="lanstage-button lanstage-button--ghost" type="button" data-close>

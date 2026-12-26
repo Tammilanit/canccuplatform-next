@@ -86,8 +86,9 @@ function changedLine(c: ViewContext, pin: PinRow): string {
     : c.t("pins.changed", { name: nameOf(pin), time });
 }
 
-const button = (label: string, body: unknown, confirm: string, done: string, primary: boolean) =>
-  html`<button${attrs({ class: `lanstage-button lanstage-button--${primary ? "primary" : "secondary"}`, type: "button", "data-call": "PUT", "data-url": PIN_API, "data-body": JSON.stringify(body), "data-confirm": confirm, "data-done": done })}>${label}</button>`;
+/** Freeze and Unfreeze act at once; each is the other's way back, which Undo sends (#1603). */
+const button = (label: string, body: unknown, back: unknown, done: string, primary: boolean) =>
+  html`<button${attrs({ class: `lanstage-button lanstage-button--${primary ? "primary" : "secondary"}`, type: "button", "data-call": "PUT", "data-url": PIN_API, "data-body": JSON.stringify(body), "data-back-body": JSON.stringify(back), "data-done": done })}>${label}</button>`;
 
 /** Freeze or Unfreeze, for holders of `screen.bundle.write`; a hint for everyone else. */
 function freezeCard(c: ViewContext, pin: PinRow, endsAt: string | null | undefined): Html {
@@ -100,7 +101,7 @@ function freezeCard(c: ViewContext, pin: PinRow, endsAt: string | null | undefin
       <h2 class="lanstage-card__title">${t("pins.frozen_title")}</h2>
       <p class="lanstage-card__desc">${t("pins.frozen_desc")}</p>
       <div class="lanstage-cluster">
-        ${button(t("pins.unfreeze"), { freeze: false }, t("pins.unfreeze_confirm"), t("pins.unfreeze_done"), false)}
+        ${button(t("pins.unfreeze"), { freeze: false }, { freeze: true, until: pin.until }, t("pins.unfreeze_done"), false)}
       </div>
     </section>`;
   }
@@ -111,7 +112,7 @@ function freezeCard(c: ViewContext, pin: PinRow, endsAt: string | null | undefin
       ? button(
           t("pins.freeze"),
           { freeze: true, until: endsAt },
-          t("pins.freeze_confirm", { time: when(c, endsAt) }),
+          { freeze: false },
           t("pins.freeze_done"),
           true,
         )

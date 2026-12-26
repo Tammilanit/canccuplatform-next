@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * studio.js's buttons and the pair dialog (#539): a call that never reaches the server says so and
- * gives the button back, a destructive button asks again after it acted, and a pairing code
+ * gives the button back, a destructive button asks on the page first (#1603), and a pairing code
  * carried through sign-in opens the dialog.
  */
 import { readFileSync } from "node:fs";
@@ -75,27 +75,68 @@ describe("a Studio button", () => {
     expect(button().disabled).toBe(false);
   });
 
-  it("asks again after a confirmed action instead of repeating it", async () => {
+  it("asks on the page before what can't be brought back, and acts only on yes (#1603)", async () => {
+    const asked: unknown[] = [];
+    let yes = false;
+    const undo = {
+      ask: vi.fn((o: unknown) => (asked.push(o), Promise.resolve(yes))),
+      flush: () => Promise.resolve(),
+    };
+    vi.stubGlobal("lanstageUndo", undo);
     load(
-      `<button data-call="DELETE" data-url="/api/screen/pairing" data-confirm="Tap again" data-stay data-done="Cleared">Clear codes</button>`,
+      `<button data-call="DELETE" data-url="/api/screen/pairing" data-lanstage-ask data-ask-title="Clear every open pairing code?" data-ask-follows="Screens show a new code." data-ask-loss="This can't be undone." data-ask-act="Clear the codes" data-ask-keep="Keep it" data-stay data-done="Cleared">Clear codes</button>`,
     );
     button().click();
-    expect(button().textContent).toBe("Tap again");
+    await vi.waitFor(() => {
+      expect(asked).toHaveLength(1);
+    });
+    expect(asked[0]).toMatchObject({
+      title: "Clear every open pairing code?",
+      follows: "Screens show a new code.",
+      loss: "This can't be undone.",
+      act: "Clear the codes",
+      keep: "Keep it",
+    });
+    await Promise.resolve();
     expect(calls).toEqual([]);
+    yes = true;
     button().click();
     await vi.waitFor(() => {
       expect(notice().textContent).toBe("Cleared");
     });
-    expect(calls).toHaveLength(1);
-    expect(button().textContent).toBe("Clear codes");
+    expect(calls).toEqual(["/api/screen/pairing"]);
+  });
+
+  it("offers the way back on the page drawn again, in place of the notice (#1603)", async () => {
+    const later = vi.fn();
+    vi.stubGlobal("lanstageUndo", { later, flush: () => Promise.resolve() });
+    const reload = vi.fn();
+    vi.stubGlobal("location", {
+      href: win.location.href,
+      pathname: win.location.pathname,
+      search: win.location.search,
+      reload,
+      assign: vi.fn(),
+    });
+    load(
+      `<button data-call="PUT" data-url="/api/screen/pin" data-body='{"freeze":true}' data-back-body='{"freeze":false}' data-done="Frozen">Freeze</button>`,
+    );
     button().click();
-    expect(button().textContent).toBe("Tap again");
-    await Promise.resolve();
-    expect(calls).toHaveLength(1);
+    await vi.waitFor(() => {
+      expect(later).toHaveBeenCalledTimes(1);
+    });
+    expect(later).toHaveBeenCalledWith({
+      text: "Frozen",
+      back: {
+        url: "/api/screen/pin",
+        method: "PUT",
+        body: '{"freeze":false}',
+        headers: { "content-type": "application/json" },
+      },
+    });
+    expect(win.sessionStorage.getItem("lanstage-studio-notice")).toBeNull();
   });
 });
-
-// The pair dialog's own script is static/studio-devices.js now (#783): studio-devices-script.test.ts.
 
 describe("a save on Devices just after a pairing", () => {
   it("reloads the address as opened, so the just-paired panel stays (#1327)", async () => {

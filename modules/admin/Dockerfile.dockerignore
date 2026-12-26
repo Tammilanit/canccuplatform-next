@@ -3,6 +3,7 @@
 !packages/kit-py
 !contracts/profile.schema.json
 !packages/ui/ui.css
+!packages/ui/undo.js
 !events/demo/profile.yaml
 !events/demo/assets
 !docs/operations/event-bucket.md

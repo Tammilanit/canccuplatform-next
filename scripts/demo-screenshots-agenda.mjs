@@ -56,6 +56,22 @@ const pressGap = async (page) => {
   await page.locator(".lanstage-agenda-gap.is-shown").waitFor({ timeout: 5000 });
   await page.waitForTimeout(300);
 };
+// Remove on the item's sheet: the row and the sheet hide, and the bar waits with Undo; the pointer
+// on the bar stops its time. The request is held back by the route as well, and Undo after the
+// shot drops it, so the fixture's item stays.
+const REMOVE_HELD = {
+  fullPage: false,
+  ready: async (page) => {
+    await page.route("**/agenda/items/*/remove", (route) => route.abort());
+    await page.locator(".lanstage-agenda-side .lanstage-agenda-remove button").click();
+    await page.locator(".lanstage-undo__button").hover();
+    await page.waitForTimeout(300);
+  },
+  after: async (page) => {
+    await page.locator(".lanstage-undo__button").click({ timeout: 5000 });
+    await page.locator(".lanstage-agenda-side").waitFor({ timeout: 5000 });
+  },
+};
 export const DAY_VIEW = [
   ["agenda", DESK, {}],
   ["agenda-gap", DESK, { ready: pointGap, fullPage: false }],
@@ -89,6 +105,14 @@ export const DAY_VIEW = [
     "agenda-earlier-end",
     DESK,
     { query: "?earlier=1", ready: menuFootAtEnd, fullPage: false },
+  ],
+  // The quiet Remove's undo bar (#1603, beside undo-390.png): last, so a failure leaves the
+  // shots above on the fixture's day as it is.
+  ["agenda-remove-undo", DESK, { pick: "Demo Game Cup, semis", ...REMOVE_HELD }],
+  [
+    "agenda-remove-undo-phone",
+    PHONE,
+    { pick: "Demo Game Cup, semis", ...REMOVE_HELD },
   ],
 ];
 async function menuFootAtEnd(page) {

@@ -52,10 +52,10 @@ function open(target) {
   }
 }
 
-async function send(form) {
+async function send(form, keepalive = false) {
   const method = form.dataset.botMethod;
   const body = bodyOf(form);
-  const init = { method, headers: { accept: "application/json" } };
+  const init = { method, keepalive, headers: { accept: "application/json" } };
   if (Object.keys(body).length) {
     init.headers["content-type"] = "application/json";
     init.body = JSON.stringify(body);
@@ -92,8 +92,12 @@ document.addEventListener("submit", (event) => {
   const form = event.target.closest(FORM);
   if (!form) return;
   event.preventDefault();
-  const ask = form.dataset.botConfirm;
-  if (ask && !confirm(ask)) return;
+  // An in-page question (data-lanstage-ask) is asked by the shell's undo.js before this runs. A
+  // change that can be taken back waits 10 s there with Undo, then goes out (#1603).
+  if ("botUndo" in form.dataset && window.lanstageUndo) {
+    window.lanstageUndo.offer({ text: form.dataset.botUndo, send: (keepalive) => send(form, keepalive) });
+    return;
+  }
   for (const b of form.querySelectorAll("button")) b.disabled = true;
   send(form);
 });

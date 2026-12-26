@@ -240,7 +240,10 @@ export interface ShellOptions extends DocumentOptions {
 /** Admin's script for the shell: it registers the service worker, which shows the offline page
  * when a signed-in phone loses its connection (#440), and keeps the menu's Health note from
  * admin's checks (#478); only a session's pages need it, as only they have a shell to keep. */
-const SHELL_SCRIPT = raw('<script src="/admin/static/shell.js" defer></script>');
+// Beside it, the undo bar and the in-page question (#1603, packages/ui undo.js, served by admin).
+const SHELL_SCRIPT = raw(
+  '<script src="/admin/static/shell.js" defer></script><script src="/admin/static/undo.js" defer></script>',
+);
 
 /** An organiser page in the shell. */
 export function shellPage(o: ShellOptions): Html {

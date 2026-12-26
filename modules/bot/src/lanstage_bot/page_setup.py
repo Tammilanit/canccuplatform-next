@@ -8,6 +8,7 @@ from typing import Any
 
 from lanstage_kit import ui
 from lanstage_kit.ui import esc
+from lanstage_kit.ui_undo import ask_attrs
 
 from .bind_page import WORDS
 from .page_web import BASE, View, button, form, link, time_words
@@ -115,8 +116,14 @@ def choose_bot(view: View, conn: dict[str, Any] | None, no_shared: bool) -> str:
             f'<input type="hidden" name="revision" value="{revision}" data-bot-int>'
             + button("Use the platform's bot")
         )
-        ask = "Your own application's token and secret are erased. Use the platform's bot?"
-        shared_extra = form(CONNECTION, "PUT", f"{BASE}/setup?done=bot", back, confirm=ask)
+        ask = ask_attrs(
+            "Use the platform's bot?",
+            "The platform's bot serves your server instead of your own application.",
+            "Your application's token and secret are erased. This can't be undone.",
+            "Use the platform's bot",
+            "Keep my bot",
+        )
+        shared_extra = form(CONNECTION, "PUT", f"{BASE}/setup?done=bot", back, ask=ask)
     own_extra = ""
     if own_now and conn is not None and conn["credentials"]:
         changed = conn["credentials"]["updated_at"]
