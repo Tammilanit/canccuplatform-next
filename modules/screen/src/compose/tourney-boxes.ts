@@ -11,6 +11,7 @@ import type { TourneyFeed } from "./tourney.js";
 import { whenText } from "./tourney-window.js";
 import type { AgendaItem } from "./widgets.js";
 import { timeText, words } from "./words.js";
+import type { Say } from "./words.js";
 
 type Data = Record<string, unknown>;
 
@@ -67,16 +68,35 @@ function heatSteps(p: Data): Data | null {
   return { stepped: true, steps: Array.from({ length: heats }, (_, i) => ({ state: state(i) })) };
 }
 
+const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
+
+/**
+ * The progress's `text` and heats' `line` in the screen's language, from the read's numbers
+ * (#1606); a read without them keeps its own English texts.
+ */
+function progressWords(p: Data, say: Say): Data {
+  if (p.mode === "heats") {
+    const [heat, heats, done, live] = [num(p.heat), num(p.heats), num(p.heats_done), num(p.heats_live)]; // prettier-ignore
+    if (heat === null || heats === null || done === null || live === null) return {};
+    const line = live === 0 ? say("tourney.progress.heats_done", { done, heats }) : done === 0 ? say("tourney.progress.heat_live", { heat }) : say("tourney.progress.done_live", { done, heat }); // prettier-ignore
+    return { text: say("tourney.progress.heat", { heat, heats }), line };
+  }
+  const [round, rounds, done, total] = [num(p.round), num(p.rounds), num(p.matches_done), num(p.matches_total)]; // prettier-ignore
+  if (round === null || rounds === null || done === null || total === null) return {};
+  return { text: say("tourney.progress.round", { round, rounds, done, total }) };
+}
+
 /** Round or heat progress with its stepped bar and, for heats, a step per heat and the final. */
 export function progressView(p: Data | null, facts: ZoneFacts): Data | null {
   if (p === null) return null;
+  const say = words(facts.lang);
   const done = typeof p.matches_done === "number" ? p.matches_done : 0;
   const total = typeof p.matches_total === "number" && p.matches_total > 0 ? p.matches_total : 1;
   const level = Math.max(0, Math.min(10, Math.round((10 * done) / total)));
-  if (p.mode !== "heats") return { ...p, level };
+  if (p.mode !== "heats") return { ...p, ...progressWords(p, say), level };
   const final = str(p.final_at);
   // The final is taken from all of the tournament's sessions, so it may be days ahead (#1514).
-  return { ...p, level, ...heatSteps(p), final_text: final === null ? null : words(facts.lang)("tourney.final_at", { when: whenText(final, facts) }) }; // prettier-ignore
+  return { ...p, ...progressWords(p, say), level, ...heatSteps(p), final_text: final === null ? null : say("tourney.final_at", { when: whenText(final, facts) }) }; // prettier-ignore
 }
 
 /**

@@ -9,7 +9,7 @@
 import type { ZoneFacts } from "./widgets.js";
 import { placeIn, whenText } from "./tourney-words.js";
 import { words } from "./words.js";
-import type { Say } from "./words.js";
+import type { Say, ScreenKey } from "./words.js";
 
 type Data = Record<string, unknown>;
 const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
@@ -222,8 +222,24 @@ export function boardView(standings: Data | null, facts: ZoneFacts): Data | null
     final_text: size <= 0 ? null : final === null ? say("tourney.race.final", { n: size }) : say("tourney.race.final_at", { n: size, when: whenText(final, facts) }), // prettier-ignore
     legend: [...legend.values()],
     tie: str(standings.tie),
+    tie_reason: str(standings.tie_reason),
     size,
   };
+}
+
+const TIE_REASONS = new Set(["wins", "played", "tie_break", "undecided"]);
+
+/**
+ * The tie's reason after "level with Pike on 12", in the screen's language from the read's
+ * `tie_reason` (#1606), else the read's English `tie`. An unsettled tie ("level: the tie-break
+ * game decides") follows a colon: "level" is said once.
+ */
+function tieWhy(tie: string, reason: string | null, say: Say): string {
+  if (reason !== null && TIE_REASONS.has(reason)) {
+    const text = say(`tourney.reveal.tie.${reason}` as ScreenKey);
+    return reason === "undecided" ? `: ${text}` : `, ${text}`;
+  }
+  return tie.startsWith("level: ") ? `: ${tie.slice("level: ".length)}` : `, ${tie}`;
 }
 
 /** The pill under the reveal's standings: a tie at the cut, else the new awards, else the moves. */
@@ -238,8 +254,7 @@ function callout(fields: Data, board: Data, say: Say): Data | null {
     // The one out of the tie is named in it: its drop below the cut is not said twice. Moves
     // go by their row, not by name: "Jo Kim" climbing in is news while "Jo" drops out.
     const lead = moves.filter((m) => m.row !== out);
-    // An unsettled tie comes as "level: the tie-break game decides": "level" is said once.
-    const why = tie.startsWith("level: ") ? `: ${tie.slice("level: ".length)}` : `, ${tie}`;
+    const why = tieWhy(tie, str(board.tie_reason), say);
     const level = say("tourney.reveal.level", { name: String(out.name), points: String(inside.points), why }); // prettier-ignore
     const named = lead.some((m) => m.row === inside);
     return { lead: lead.length === 0 ? null : lead.map((m) => m.text).join(" · "), text: named ? level : `${String(inside.name)} ${level}`, awards: null }; // prettier-ignore

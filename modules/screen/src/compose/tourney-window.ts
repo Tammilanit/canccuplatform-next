@@ -273,9 +273,26 @@ function topWith(fields: Data, players: Data[], say: Say): string | null {
   return who === undefined ? null : say("tourney.now.top", { name: String(who.name) });
 }
 
+/**
+ * A Next up row's note and line in the screen's language, from its `kind` and counts (#1606); a
+ * match's line is its sides' names, and a row without a kind keeps the read's English.
+ */
+function nextWords(r: Data, say: Say): Data {
+  if (r.kind === "match") return { note: say("tourney.next.note.match") };
+  if (r.kind === "session") {
+    const [n, places] = [num(r.signed) ?? 0, num(r.places)];
+    return { note: say("tourney.next.note.session"), line: places === null ? say("tourney.next.signed", { n }) : say("tourney.next.signed_of", { n, places }) }; // prettier-ignore
+  }
+  if (r.kind !== "final") return {};
+  const size = num(r.final_size);
+  return { note: say("tourney.next.note.final"), ...(size === null ? {} : { line: say("tourney.next.top", { n: size }) }) }; // prettier-ignore
+}
+
 function nextRows(fields: Data, facts: ZoneFacts): Data[] {
+  const say = words(facts.lang);
   return list(fields.next_up).map((r) => ({
     ...r,
+    ...nextWords(r, say),
     at_text: `${r.approx === true ? "≈ " : ""}${typeof r.at === "string" ? whenText(r.at, facts) : ""}`,
     approx: r.approx === true ? "approx" : "set",
   }));

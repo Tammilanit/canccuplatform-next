@@ -255,7 +255,8 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
 /** The champion's lines as the frame writes them (#1184, r5-06), each null without its data. */
 function championLines(fields: Data, session: Data, card: Data, say: Say): Data {
   const cup = (session.tournament ?? {}) as Data;
-  const podium = list(fields.podium).map((p) => `${String(p.place)} ${String(p.name)}`);
+  // The place from its rank in the screen's language (#1606); a read without the rank, its own.
+  const podium = list(fields.podium).map((p) => `${typeof p.rank === "number" ? placeIn(p.rank, say.lang) : String(p.place)} ${String(p.name)}`); // prettier-ignore
   const length = Array.from(typeof card.name === "string" ? card.name : "").length;
   return {
     name_size: length <= 6 ? "xl" : length <= 10 ? "l" : length <= 16 ? "m" : "s",
