@@ -6,10 +6,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import { ServiceIdentity } from "@lanstage/kit";
-import { DATABASE_URL, SERVICE_KEY, TRUNCATE, freshDatabase, world } from "./helpers.js";
+import type { TenantContext } from "@lanstage/kit";
+import { DATABASE_URL, SERVICE_KEY, TENANTS, TRUNCATE, freshDatabase, world } from "./helpers.js";
 import type { World } from "./helpers.js";
 
 const MIN = 60_000;
+// The bot's "who plays what" off, or the bot itself: Games' reader is not asked.
+const demo = TENANTS["demo.test"] as TenantContext;
+TENANTS["nopresence.test"] = { ...demo, tenant_id: "nopresence", flags: { "bot.presence": false } };
+TENANTS["nobot.test"] = { ...demo, tenant_id: "nobot", flags: { "bot.enabled": false } };
 
 describe.skipIf(!DATABASE_URL)("admin's readiness read", () => {
   let pool: pg.Pool;

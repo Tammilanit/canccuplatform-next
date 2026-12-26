@@ -104,9 +104,6 @@ export const TENANTS: Record<string, TenantContext> = {
   // The hub's menu leaves out a module that is off (#1555).
   "nofood.test": ctx("nofood", { flags: { "pizza.enabled": false } }),
   "noplay.test": ctx("noplay", { flags: { "tournament.enabled": false } }),
-  // The bot's "who plays what" off, or the bot itself (#1602: Games' reader is not asked).
-  "nopresence.test": ctx("nopresence", { flags: { "bot.presence": false } }),
-  "nobot.test": ctx("nobot", { flags: { "bot.enabled": false } }),
   // A superadmin approved its LAN wiki's hostname (contracts/tenants.md, Approved LAN hostnames).
   "lan.test": ctx("lan", { wiki_lan_hostname: "wiki.lan.example.org" }),
 };
