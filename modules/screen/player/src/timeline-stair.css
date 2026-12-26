@@ -67,6 +67,19 @@
     );
   }
 
+  /* A name with no room beside its bar shares the bar's row (timeline-fit.ts, placeStair): that bar
+     is drawn as the lanes' block (timeline.css), the kind's tint on the surface with its edge, so
+     the name reads on it in the text's colour as it does there. On the solid bar it did not: white
+     over Arcade's yellow (#1644). */
+  .lanstage-widget--agenda_timeline
+    .lanstage-widget__stair
+    > li.lanstage-widget__stair-row--over
+    > .lanstage-widget__block {
+    border-left: calc(0.6 * var(--lanstage-u)) solid var(--lanstage-line-kind);
+    border-radius: var(--lanstage-card-radius);
+    background: color-mix(in srgb, var(--lanstage-line-kind) 22%, var(--lanstage-color-surface));
+  }
+
   .lanstage-widget--agenda_timeline .lanstage-widget__stair-label--end {
     text-align: end;
   }
