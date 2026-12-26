@@ -4,16 +4,16 @@
 <div class="t-agenda">
   <div class="t-now">
     {{#now}}
-    <p class="t-tag">Now</p>
+    <p class="t-tag">{{say.theme.now}}</p>
     <h3 class="t-now__name">{{name}}</h3>
     <p class="t-now__meta"><span class="t-now__time">{{time_text}}</span> <span class="t-now__place">{{place}}</span></p>
     <div class="t-xp" aria-hidden="true"><span class="t-xp__fill t-xp__fill--{{progress_step}}"></span></div>
     <p class="t-now__left">{{left_text}}</p>
     {{/now}}
-    {{^now}}<p class="t-empty">Nothing running right now.</p>{{/now}}
+    {{^now}}<p class="t-empty">{{say.theme.nothing_running}}</p>{{/now}}
   </div>
   <div class="t-next">
-    <p class="t-tag t-tag--quiet">Up next</p>
+    <p class="t-tag t-tag--quiet">{{say.theme.up_next}}</p>
     <ol class="t-next__list">
       {{#next}}
       <li class="t-next__item">
@@ -23,6 +23,6 @@
       </li>
       {{/next}}
     </ol>
-    {{^next}}<p class="t-empty">Nothing else today.</p>{{/next}}
+    {{^next}}<p class="t-empty">{{say.theme.nothing_else_today}}</p>{{/next}}
   </div>
 </div>
