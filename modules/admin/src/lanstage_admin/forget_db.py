@@ -23,6 +23,7 @@ EVENT_TABLES = (
     "admin_tenant_settings_changes",
     "admin_tenant_profile_history",
     "admin_acting_tokens",
+    "admin_ready_reminders",
 )
 
 # Who did something. The row stays without them (migrations/014_forget.sql): a history line

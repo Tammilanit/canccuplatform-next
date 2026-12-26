@@ -14,6 +14,7 @@ import httpx
 from lanstage_kit import ServiceIdentity
 
 from .alert_window import quiet_now
+from .ready_reminders import Draft
 
 log = logging.getLogger("lanstage.admin")
 LIVE_FOR = timedelta(seconds=30)
@@ -76,6 +77,26 @@ class OtherParts:
             return self._live[1] if self._live else {}
         self._live = (now, found)
         return found
+
+    async def drafts(self) -> list[Draft]:
+        """The draft events, each with its doors' time and zone, for the reminders before the
+        doors open (#1602); none while tenants does not answer, so nothing is sent then."""
+        try:
+            response = await self.http.get(
+                f"{self.tenants_url}/internal/tenants/tenants",
+                params={"status": "draft"},
+                headers=self.identity.headers("tenants"),
+            )
+            response.raise_for_status()
+            return [
+                Draft(
+                    str(t["tenant_id"]), _time(t.get("starts_at")), str(t.get("time_zone") or "UTC")
+                )
+                for t in response.json()["tenants"]
+            ]
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+            log.warning("draft events unread (%s): no reminder this round", type(exc).__name__)
+            return []
 
     async def quiet(self, tenant: str) -> bool:
         now = self.clock()
