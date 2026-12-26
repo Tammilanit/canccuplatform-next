@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { Layout, Region, ScreenState } from "../src/state.js";
 import { DEFAULT_TEMPLATES } from "../src/templates.js";
-import { hoursPage, nextOnly } from "../src/run-of-show.js";
+import { hoursPage, nextOnly, withStateText } from "../src/run-of-show.js";
 import { renderTree } from "../src/tree.js";
 import { turnShown } from "../src/turns.js";
 import { setLanguage } from "../src/words.js";
@@ -212,5 +212,21 @@ describe("the run of show across midnight", () => {
     root.append(...renderTree(DEFAULT_TEMPLATES.agenda_now ?? [], view));
     const rows = [...root.querySelectorAll(".lanstage-widget__row")];
     expect(rows.map((r) => r.querySelector(".lanstage-widget__day")?.textContent ?? null)).toEqual([null, "Sunday", null]); // prettier-ignore
+  });
+});
+
+describe("a row's label", () => {
+  it("is the state in the screen's language where the view has none, as a handed state's rows", () => {
+    setLanguage("fi");
+    const view = { items: [{ state: "now" }, { state: "delayed", state_text: "Delayed" }], later: [{ state: "next" }, { state: "postponed" }] }; // prettier-ignore
+    expect(withStateText(view)).toEqual({
+      items: [
+        { state: "now", state_text: "Nyt" },
+        { state: "delayed", state_text: "Delayed" },
+      ],
+      later: [{ state: "next", state_text: "Seuraavaksi" }, { state: "postponed" }],
+    });
+    setLanguage("en");
+    expect(withStateText({ items: [{ state: "next" }] })).toEqual({ items: [{ state: "next", state_text: "Next" }] }); // prettier-ignore
   });
 });
