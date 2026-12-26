@@ -110,6 +110,18 @@ async def test_an_archived_events_choice_is_kept_in_the_browser_only(env: Env) -
     assert await stored(env, "anni") is None
 
 
+async def test_an_archived_events_member_changes_their_choice_in_the_browser(env: Env) -> None:
+    # Nothing is stored on an archived event, so the stored choice must not win back the browser.
+    anni = env.rights.sign_in("anni")
+    await choose(env, "fi", anni)
+    env.contexts["ev-a"]["status"] = "archived"
+    r = await choose(env, "en", anni)
+    assert r.headers["set-cookie"].startswith("lanstage_lang=en;")
+    saved = await page(env, "/language?saved=1", {"cookie": f"{anni['cookie']}; lanstage_lang=en"})
+    assert '<html lang="en">' in saved.text
+    assert "set-cookie" not in saved.headers
+
+
 async def test_a_stored_choice_reaches_the_browser(env: Env) -> None:
     # #1604: Food's and the other modules' pages read only the cookie, so a second device learns
     # the member's choice from Notify's first answer.

@@ -92,7 +92,11 @@ async def own_choice(request: Request, session: Session | None) -> str | None:
     """The person's own choice: a member's stored one, else this browser's; None: the event's."""
     if session is not None:
         try:
-            stored = await stored_choice(deps(request), session.user_id)
+            # An archived event keeps no new choice (language_page.choose), only the browser does:
+            # a stored one would win it back there.
+            ctx = getattr(request.state, "tenant", None)
+            archived = ctx is not None and ctx["status"] == "archived"
+            stored = None if archived else await stored_choice(deps(request), session.user_id)
         except NoTenant:  # an error page before the event is known: the browser's, or none
             stored = None
         if stored is not None:
