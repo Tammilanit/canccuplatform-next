@@ -81,4 +81,48 @@ describe.skipIf(browser === undefined)("the looks over the demo themes", () => {
       });
     }
   }
+
+  // The studio's chips (the scheme, the polish's knobs, #1635): High contrast's muted text is
+  // near-black too, so the chosen chip needs an edge of its own at 3:1, not a 6% tint alone.
+  it("in high contrast the chosen studio chip has an edge at 3:1 beside the others", async () => {
+    if (browser === undefined) return;
+    const studioCss = await readFile(new URL("../static/studio.css", import.meta.url), "utf8");
+    const page = await browser.newPage({ viewport: { width: 400, height: 200 } });
+    try {
+      await page.setContent(
+        `<html data-lanstage-look="contrast"><head><style>${UI_CSS}</style><style>${studioCss}</style></head><body class="lanstage-page"><div class="lanstage-card"><span class="lanstage-studio-segments"><label class="lanstage-studio-segment"><input type="radio" name="k" value="a">None</label><label class="lanstage-studio-segment"><input type="radio" name="k" value="b" checked>Normal</label></span></div></body></html>`,
+      );
+      const [plain, chosen] = await page.locator(".lanstage-studio-segment").all();
+      const left = async (chip: typeof plain) => {
+        const box = await chip?.boundingBox();
+        if (!box) throw new Error("no chip");
+        const png = await page.screenshot({ clip: { ...box, width: 4 } });
+        return png.toString("base64");
+      };
+      const ratio = await page.evaluate(
+        async ([a, b]) => {
+          const lum = async (b64: string): Promise<number> => {
+            const image = await createImageBitmap(
+              await (await fetch(`data:image/png;base64,${b64}`)).blob(),
+            );
+            const canvas = new OffscreenCanvas(image.width, image.height);
+            const g = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
+            g.drawImage(image, 0, 0);
+            const d = g.getImageData(1, Math.floor(image.height / 2), 1, 1).data;
+            const [r = 0, gr = 0, bl = 0] = [d[0], d[1], d[2]].map((v) => {
+              const s = (v ?? 0) / 255;
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * gr + 0.0722 * bl;
+          };
+          const [hi, lo] = [await lum(a ?? ""), await lum(b ?? "")].sort((x, y) => y - x);
+          return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+        },
+        [await left(plain), await left(chosen)],
+      );
+      expect(ratio).toBeGreaterThanOrEqual(3);
+    } finally {
+      await page.close();
+    }
+  });
 });
