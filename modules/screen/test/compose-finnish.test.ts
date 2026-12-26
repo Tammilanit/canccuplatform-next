@@ -162,4 +162,23 @@ describe("the agenda's boxes in Finnish", () => {
     expect(viewOf("checkin_qr", {}, facts({ checkin: code }))).toMatchObject({ label: "Ilmoittaudu paikalle" }); // prettier-ignore
     expect(viewOf("agenda_now", { qr: "auto" }, facts()).qr).toMatchObject({ label: "Ohjelma" });
   });
+
+  it("say each row's state, the label the rows draw above their names", () => {
+    const agenda = {
+      current: [item({ id: "a0", starts_at: at(-30) })],
+      next: [item({ id: "a1", delay_minutes: 15 }), item({ id: "a2", starts_at: at(90) })],
+      later: [item({ id: "a3", starts_at: at(180) })],
+    };
+    type Row = { state: string; state_text: string };
+    const view = viewOf("agenda_now", {}, facts({ agenda }));
+    const said = (rows: unknown) => (rows as Row[]).map((r) => [r.state, r.state_text]);
+    expect(said(view.items)).toEqual([["now", "Nyt"], ["delayed", "Myöhässä"], ["next", "Seuraavaksi"]]); // prettier-ignore
+    expect(said(view.later)).toEqual([["next", "Seuraavaksi"]]);
+    const en = viewOf("agenda_now", {}, facts({ agenda, lang: "en" }));
+    expect(said(en.items)).toEqual([
+      ["now", "Now"],
+      ["delayed", "Delayed"],
+      ["next", "Next"],
+    ]);
+  });
 });

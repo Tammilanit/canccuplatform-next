@@ -64,7 +64,7 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 
 | English | Finnish | Notes |
 |---|---|---|
-| Now, Next | Nyt, Seuraavaksi | |
+| Now, Next, Delayed | Nyt, Seuraavaksi, Myöhässä | a run-of-show row's label |
 | coming next | tulossa | |
 | online (people) | linjoilla | "eniten linjoilla klo 19.40" |
 | in voice | puhehuoneissa | |

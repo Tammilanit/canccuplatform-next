@@ -178,6 +178,7 @@ const agenda = (n: number) => ({
     id: `it_${String(i)}`,
     name: `Demo session ${String(i + 1)}`,
     state: "next",
+    state_text: "Next",
     starts_text: `${String(15 + i)}:00`,
     ends_text: null,
     starts_at: `2026-11-25T${String(15 + i)}:00:00Z`,

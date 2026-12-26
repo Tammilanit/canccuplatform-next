@@ -29,6 +29,7 @@ const row = (i: number, { name, state, at, delay = 0 }: Item) => ({
   id: `it_${String(i)}`,
   name,
   state,
+  state_text: (state[0]?.toUpperCase() ?? "") + state.slice(1),
   starts_text: clock(at),
   ends_text: clock(at + 50 * 60_000),
   starts_at: new Date(at).toISOString(),

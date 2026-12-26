@@ -244,8 +244,10 @@ function fields(
       return lineOf(facts, unitsWide);
     case "agenda_now": {
       const say = words(facts.lang);
-      const items = [...struckRows(facts), ...agendaRows(facts)];
-      const later = rows(facts.agenda?.later ?? [], "next", facts);
+      // The label above a row's name: its state in the event's language, as the template draws it.
+      const said = <R extends Record<string, unknown>>(r: R) => ({ ...r, state_text: say(`agenda.state.${String(r.state)}` as ScreenKey) }); // prettier-ignore
+      const items = [...struckRows(facts), ...agendaRows(facts)].map(said);
+      const later = rows(facts.agenda?.later ?? [], "next", facts).map(said);
       if (items.length === 0) return null;
       // The run of show (#1088, frames 10a and 10b): with a line to draw, the coming hours are its
       // second page, and the box says what it is above both. The player turns the pages.
