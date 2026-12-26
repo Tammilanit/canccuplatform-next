@@ -9,12 +9,12 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | event | tapahtuma | "tapahtumassa Demo Event" |
 | Now (the first page) | Nyt | |
 | schedule (the visitors' page) | ohjelma | the tab is Ohjelma |
-| run of show (the organisers' tool) | ajo-ohjelma | organiser pages stay English; for the screens and messages |
+| run of show, on screens and in messages | ohjelma | the organisers' own pages stay English |
 | item (of the schedule) | ohjelmanumero | "Tätä ohjelmanumeroa ei pidetä" |
 | zone | alue | the hall's name is the zone's own ("Pääsali") |
 | screen, the big screen | näyttö, iso näyttö | "Isolla näytöllä" |
 | venue | paikka | "paikan päällä", "paikan Wi-Fi" |
-| crew | crew | kept as is, inflected with an apostrophe: crew'lta, crew'lle, crew'n |
+| crew | tiimi | tiimiltä, tiimille, tiimin: "Tiimi: tarkista kaapeli tai Wi-Fi." Where it could read as a player's own team (the tournament's texts): tapahtuman tiimi; the players' team is joukkue |
 | organiser | järjestäjä | |
 | member, to join | jäsen, liittyä | "Liity tapahtumaan" |
 | guest | vieras | |
@@ -43,6 +43,7 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | food | ruoka | |
 | order (food) | tilaus | "Pizzatilaus on auki" |
 | to join an order | mukaan | the button: Mukaan |
+| holder (of an order) | tilauksen hoitaja | "hoitaja" alone only where the text is already about that order |
 | tournament | turnaus | |
 | match | ottelu | |
 | team | joukkue | |
@@ -51,13 +52,14 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | semi-finals, final | välierät, finaali | |
 | sign-up | ilmoittautuminen | |
 | play | pelaa | the tab |
-| game | peli | "Kuuma peli" |
+| game | peli | |
 | round | kierros | |
 | champion | mestari | |
 | finalist | finalisti | |
-| best of 3 | eriä enintään 3 | |
+| best of 3 | paras kolmesta | paras viidestä, paras seitsemästä, another number paras {n}:stä; best of 1: yksi erä. The number is part of the text |
 | points, season points | pisteet, kauden pisteet | |
-| last call | viimeinen kutsu | Food's word too |
+| last call | viimeinen tilaisuus | Food's word too; where it would stand twice on one picture, the tournament's final stretch says "Ehdit vielä mukaan" |
+| the cut | finaaliraja | "Finaaliraja · 4 parasta", "putoaa finaalirajan alle" |
 | pickup | nouto, noutopiste | "Noutopiste: Sisäänkäynti" |
 
 ## The screens
@@ -66,8 +68,10 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 |---|---|---|
 | Now, Next, Delayed | Nyt, Seuraavaksi, Myöhässä | a run-of-show row's label |
 | coming next | tulossa | |
-| online (people) | linjoilla | "eniten linjoilla klo 19.40" |
-| in voice | puhehuoneissa | |
+| online (people) | online | "eniten online klo 19.40", "online nyt" |
+| in voice; voice room | puhekanavalla (many: puhekanavilla); puhekanava | the heading: Puhekanavat |
+| hot right now, hot now | suosittu juuri nyt | |
+| top games | suosituimmat pelit | |
 | checked in | paikalla | |
 | milestone, record | merkkipaalu, ennätys | |
 | moment | hetki | |
