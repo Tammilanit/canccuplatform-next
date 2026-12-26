@@ -217,7 +217,8 @@ export class Engine {
     await insertMoment(c, moment);
     await this.history(c, moment, now, { action: "started", actor: r.actor ?? null });
     await this.show(c, moment, r.actor ?? null, "cleared", now);
-    if (r.cue != null && r.silent !== true) await this.cues?.started(c, moment, r.cue, now, r.source_starts_at ?? null);
+    if (r.cue != null && r.silent !== true)
+      await this.cues?.started(c, moment, r.cue, now, r.source_starts_at ?? null);
     return { status: "started", moment };
   }
 

@@ -87,7 +87,9 @@ run("Pizza is here sounds at the arrival, once per order, also when it arrives a
   minuteOn();
   await deliver(arrived());
   // A second Pizza is here started, silent.
-  const arrivals = await w.tx("demo", async (c) =>
+  const arrivals = await w.tx(
+    "demo",
+    async (c) =>
     Number((await c.query(`SELECT count(*) AS n FROM moments WHERE dedupe_key = 'order-arrived:po_7'`)).rows[0]?.n), // prettier-ignore
   );
   expect(arrivals).toBe(2);
