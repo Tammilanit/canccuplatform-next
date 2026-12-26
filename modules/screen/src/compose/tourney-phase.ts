@@ -7,24 +7,16 @@
 import type { TourneyFeed } from "./tourney.js";
 import type { ZoneFacts } from "./widgets.js";
 import { qrImage, textOf } from "./widgets.js";
-import { WINDOW, place, windowHead, windowOwn } from "./tourney-window.js";
+import { WINDOW, windowHead, windowOwn } from "./tourney-window.js";
+import { placeIn } from "./tourney-words.js";
 import { revealOwn } from "./tourney-reveal.js";
+import { words } from "./words.js";
+import type { Say, ScreenKey } from "./words.js";
 
 type Data = Record<string, unknown>;
 
-/** What each phase says above its title. */
-const KICKERS: Record<string, string> = {
-  last_call: "Last call",
-  lobby: "Lobby open",
-  teams: "The teams",
-  called: "Match called",
-  live: "Live",
-  scoring: "Match over",
-  reveal: "Results",
-  race: "Race to the final",
-  finalists: "Finalist",
-  champion: "Champion",
-};
+/** The phases that say what they are above their title. */
+const KICKERS = new Set(["last_call", "lobby", "teams", "called", "live", "scoring", "reveal", "race", "finalists", "champion"]); // prettier-ignore
 
 const STEPS = 20;
 /** A share in 5 % steps, 0–20: a bar's width as a class. */
@@ -44,7 +36,7 @@ export const cardOf = (c: unknown): Data => {
 };
 
 /** A bracket's matches by round, a column each, the winner marked (a template cannot compare). */
-export function rounds(matches: Data[]): Data[] {
+export function rounds(matches: Data[], say: Say = words()): Data[] {
   const by = new Map<number, Data[]>();
   for (const m of matches) {
     const winner = m.winner;
@@ -54,7 +46,11 @@ export function rounds(matches: Data[]): Data[] {
     const n = typeof m.round === "number" ? m.round : 1;
     by.set(n, [...(by.get(n) ?? []), { ...m, teams }]);
   }
-  return [...by].map(([number, ms]) => ({ number, label: `Round ${String(number)}`, matches: ms }));
+  return [...by].map(([number, ms]) => ({
+    number,
+    label: say("tourney.round", { n: number }),
+    matches: ms,
+  }));
 }
 
 /** The live bracket: the rounds stepped, the final apart as its own card (best of, its time). */
@@ -62,7 +58,8 @@ function bracket(fields: Data, facts: ZoneFacts): Data {
   const [round, count] = [num(fields.round, 1), num(fields.rounds, 1)];
   const ms = list(fields.matches);
   const done = ms.filter((m) => m.state === "scored").length;
-  let columns = rounds(ms);
+  const say = words(facts.lang);
+  let columns = rounds(ms, say);
   const given = (fields.final ?? null) as Data | null;
   let final: Data | null = null;
   if (given !== null && count > 1) {
@@ -78,12 +75,12 @@ function bracket(fields: Data, facts: ZoneFacts): Data {
     steps: Array.from({ length: count }, (_, i) => ({
       state: i + 1 < round ? "done" : i + 1 === round ? "now" : "next",
     })),
-    done_text: `${String(done)} of ${String(ms.length)} matches done`,
+    done_text: say("tourney.matches_done", { done, all: ms.length }),
   };
 }
 
 /** The race: each bar in steps of the leader's points, the cut's label and who is closest. */
-function race(fields: Data): Data {
+function race(fields: Data, say: Say): Data {
   const rows = list(fields.rows);
   const top = Math.max(1, ...rows.map((r) => num(r.points)));
   const size = num(fields.final_size, 0);
@@ -99,11 +96,11 @@ function race(fields: Data): Data {
   const n = num(next?.points_to_cut);
   return {
     rows: drawn,
-    cut_label: `The cut · top ${String(size)}`,
+    cut_label: say("tourney.cut", { n: size }),
     callout:
       next === undefined
         ? null
-        : `${String(next.name)} needs ${String(n)} point${n === 1 ? "" : "s"} to take ${place(size)}`,
+        : say("tourney.needs", { name: String(next.name), n, place: placeIn(size, say.lang) }),
   };
 }
 
@@ -114,7 +111,7 @@ const FOOTAGE_URL = /^\/api\/tournament\/footage\/[A-Za-z0-9_-]+\/file$/;
  * The people's approved photo or clip under the scores (#951): what the player draws behind the
  * template (a template holds no `video`), and who sent it, for the template's line.
  */
-export function footageOf(v: unknown): { media: Data; by: string } | null {
+export function footageOf(v: unknown, say: Say = words()): { media: Data; by: string } | null {
   const f = (v ?? {}) as Data;
   if (
     (f.kind !== "photo" && f.kind !== "clip") ||
@@ -126,13 +123,14 @@ export function footageOf(v: unknown): { media: Data; by: string } | null {
     (t): t is string => typeof t === "string" && t !== "",
   );
   const head = tagged.length > 1 ? tagged.slice(0, -1).join(", ") : (tagged[0] ?? "");
-  const tail = tagged.length > 1 ? ` and ${tagged[tagged.length - 1] ?? ""}` : "";
-  const with_ = tagged.length === 0 ? "" : `, with ${head}${tail}`;
+  const names = tagged.length > 1 ? say("tourney.footage.and", { head, tail: tagged[tagged.length - 1] ?? "" }) : head; // prettier-ignore
+  const with_ = tagged.length === 0 ? "" : say("tourney.footage.with", { names });
+  const name = typeof f.name === "string" && f.name !== "" ? f.name : say("tourney.footage.someone"); // prettier-ignore
   const volume = typeof f.volume === "number" ? Math.max(0, Math.min(1, f.volume)) : 0;
   return {
     media: { kind: f.kind, url: f.url, muted: f.muted !== false || volume === 0, volume },
     // The footage card's credit (r2-07): what it is and who sent it.
-    by: `${f.kind === "clip" ? "Clip" : "Photo"} sent by ${typeof f.name === "string" && f.name !== "" ? f.name : "someone taking part"}${with_}`,
+    by: `${say(f.kind === "clip" ? "tourney.footage.clip" : "tourney.footage.photo", { name })}${with_}`,
   };
 }
 
@@ -163,7 +161,8 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
   const fields: Data = rest;
   delete fields.purpose;
   const own: Data = { ...fields };
-  const shot = kind === "scoring" || kind === "live" ? footageOf(fields.footage) : kind === "reveal" ? footageOf({ ...((fields.recap as Data | null)?.clip as Data | null), kind: "clip", muted: true }) : null; // prettier-ignore
+  const say = words(facts.lang);
+  const shot = kind === "scoring" || kind === "live" ? footageOf(fields.footage, say) : kind === "reveal" ? footageOf({ ...((fields.recap as Data | null)?.clip as Data | null), kind: "clip", muted: true }, say) : null; // prettier-ignore
   // A page of the live cycle (q7), tourney-window.ts: its credit and its slot, when the player
   // shows it (tourney-motion.ts). While the evening's footage rotates the page keeps its turn,
   // item or not, so the cycle's clock stays the same from one slot to the next.
@@ -177,7 +176,7 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
     const match = (fields.match ?? null) as Data | null;
     if (match !== null) own.match = { ...match, sides: colored(list(match.sides)) };
   }
-  if (kind === "race") Object.assign(own, race(fields));
+  if (kind === "race") Object.assign(own, race(fields, say));
   // The full frames (#1090): the run full bleed, then the recap and the standings in the zone.
   if (kind === "reveal") Object.assign(own, revealOwn(fields, session, phase.since, facts));
   if (kind === "teams") own.teams = colored(list(fields.teams));
@@ -224,7 +223,7 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
     // The Winner photo the crew took wins over the card's own; the template reads the card's.
     const card = cardOf(fields.card);
     own.card = { ...card, photo_url: fields.photo_url ?? card.photo_url ?? null };
-    Object.assign(own, championLines(fields, session, card));
+    Object.assign(own, championLines(fields, session, card, say));
   }
   // After Announce: who is not in voice yet, and the room to join (U22).
   const away = list(fields.not_in_voice);
@@ -236,34 +235,33 @@ export function phaseView(phase: NonNullable<TourneyFeed["phase"]>, facts: ZoneF
   if (window !== null) Object.assign(own, window);
   return {
     ...phaseFootage(kind, own, shot),
-    ...(WINDOW.has(kind) ? windowHead(session) : {}),
+    ...(WINDOW.has(kind) ? windowHead(session, say) : {}),
     // The head's time top right (r2-04, 05): drawn beside the chip, outside the kind's own part.
     head_when: window?.head_when ?? null,
     kind,
     // The kind as a class part: a class keeps only a-z, 0-9 and hyphens of a value (tree.ts).
     look: kind.replace("_", "-"),
     hype,
-    kicker: KICKERS[kind] ?? "",
+    kicker: KICKERS.has(kind) ? say(`tourney.kicker.${kind}` as ScreenKey) : "",
     title: session.name,
     game_name: game.name ?? null,
     session,
     [kind]: own,
     // "or the hub: Play" under it (r2-02): the hub's tab for the tournament (its pages/kit.ts nav).
-    qr: join === null ? null : { url: join, label: "Scan to sign up", image_url: qrImage(join), hub: "Play" }, // prettier-ignore
+    qr: join === null ? null : { url: join, label: say("tourney.qr.sign_up"), image_url: qrImage(join), hub: say("tourney.qr.hub") }, // prettier-ignore
   };
 }
 
 /** The champion's lines as the frame writes them (#1184, r5-06), each null without its data. */
-function championLines(fields: Data, session: Data, card: Data): Data {
+function championLines(fields: Data, session: Data, card: Data, say: Say): Data {
   const cup = (session.tournament ?? {}) as Data;
   const podium = list(fields.podium).map((p) => `${String(p.place)} ${String(p.name)}`);
   const length = Array.from(typeof card.name === "string" ? card.name : "").length;
   return {
     name_size: length <= 6 ? "xl" : length <= 10 ? "l" : length <= 16 ? "m" : "s",
-    cup_text: typeof cup.name === "string" ? `${cup.name} · the final` : "The final",
-    won_text: `won the final${typeof card.points === "number" ? ` · ${String(card.points)} pts` : ""}`,
+    cup_text: typeof cup.name === "string" ? say("tourney.champion.cup", { cup: cup.name }) : say("tourney.champion.final"), // prettier-ignore
+    won_text: typeof card.points === "number" ? say("tourney.champion.won_points", { points: card.points }) : say("tourney.champion.won"), // prettier-ignore
     podium_text: podium.length === 0 ? null : podium.join(" · "),
-    played_text:
-      typeof fields.played === "number" ? `${String(fields.played)} played the cup` : null,
+    played_text: typeof fields.played === "number" ? say("tourney.champion.played", { n: fields.played }) : null, // prettier-ignore
   };
 }

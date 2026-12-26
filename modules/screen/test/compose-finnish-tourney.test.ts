@@ -1,0 +1,163 @@
+/**
+ * The tournament's screens in the event's language (#1606): the window's head and phases, the
+ * live cycle, the reveal's frames and the standings say Finnish words, places and times, while
+ * the names (the cup, the session, the players, the awards) stay as the crew wrote them.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return --
+   a claim's content is the template's free-form view-model. */
+import { describe, expect, it } from "vitest";
+import type { ZoneFacts } from "../src/compose/widgets.js";
+import { tourneyClaim } from "../src/compose/tourney.js";
+import { place } from "../src/compose/tourney-window.js";
+import { placeIn } from "../src/compose/tourney-words.js";
+import { boardView, revealOwn } from "../src/compose/tourney-reveal.js";
+
+const NOW = new Date("2026-12-11T20:55:11Z");
+const SESSION: Record<string, unknown> = {
+  id: "ts_1",
+  name: "Demo Game Warm-up",
+  game: { id: "g_1", name: "Demo Game" },
+  starts_at: "2026-12-11T21:00:00Z",
+  is_final: false,
+  tournament: { id: "t_1", name: "Demo Game Cup" },
+  team_size: 1,
+  template: "heat",
+  places: 16,
+  place: null,
+  number: 3,
+  of: 6,
+  how_to_join: null,
+};
+
+const facts = (over: Partial<ZoneFacts> = {}): ZoneFacts => ({
+  now: NOW,
+  timeZone: "Europe/Helsinki",
+  origin: "https://demo.example",
+  eventName: "Demo Event",
+  lang: "fi",
+  logoUrl: null,
+  agenda: { current: [], next: [] },
+  venue: null,
+  ticker: { text: null, until: null, source: null },
+  ...over,
+});
+
+function content(kind: string, fields: Record<string, unknown>, session = SESSION): any {
+  const phase = { kind, hype: "live", purpose: "tournament_session", session, since: null, ...fields }; // prettier-ignore
+  const tourney = { phase, bracket: null, leaderboard: null, progress: null, finalists: null, changes_at: null }; // prettier-ignore
+  return tourneyClaim(facts({ tourney }))?.content;
+}
+
+const POINTS = { ranks: [3, 2], rest: 1, no_show: 0 };
+
+describe("the tournament's window in Finnish", () => {
+  it("says a place the Finnish way", () => {
+    expect(placeIn(1, "fi")).toBe("1.");
+    expect(placeIn(21, "fi")).toBe("21.");
+    expect(place(21)).toBe("21st");
+  });
+
+  it("heads the last call and says its places, who is in, the points and the QR", () => {
+    const c = content("last_call", { closes_at: "2026-12-11T20:58:00Z", registered_count: 9, places: 16, already_in: [{ name: "Nova" }], points: POINTS, join_path: "/tournament/" }); // prettier-ignore
+    expect(c).toMatchObject({ kicker: "Viimeinen kutsu", over_text: "Demo Game Cup · Osa 3/6 · Yksinpelierä", heading: "Demo Game Warm-up" }); // prettier-ignore
+    expect(c.last_call).toMatchObject({ line: "Yksinpelierä · enintään 16 pelaajaa · alkaa klo 23.00", closes_text: "22.58", left_text: "7/16 paikkaa jäljellä", points_text: "1. 3 · 2. 2 · osallistuminen 1" }); // prettier-ignore
+    expect(c.qr).toMatchObject({ label: "Skannaa ja ilmoittaudu", hub: "Pelaa" });
+  });
+
+  it("says the called match's steps and the head's times", () => {
+    const c = content("called", { matches: [], starts_at: "2026-12-11T21:24:00Z" });
+    expect(c.kicker).toBe("Ottelu kutsuttu");
+    expect(c.head_when).toEqual({ label: "Alkaa", text: "23.24", at: "2026-12-11T21:24:00Z" });
+    expect(c.called.steps).toMatchObject([
+      { text: "Liity joukkueesi puhekanavalle", hint: "kanava näkyy ottelukortissasi" },
+      { text: "Avaa Demo Game", hint: "säännöt hubissa" },
+      { text: "Ole lobbyssa klo 23.24 mennessä", hint: "crew aloittaa ottelun" },
+    ]);
+    const teams = content("teams", { teams: [], first_match_at: "2026-12-11T21:20:00Z" });
+    expect(teams.head_when).toMatchObject({ label: "Ensimmäinen ottelu", text: "23.20" });
+  });
+
+  it("says the live cycle's pages, the heat and the race's tip", () => {
+    const race = { final_size: 4, rows: [{ name: "Nova", points: 12, in_final: true, rank: 1 }, { name: "Juno", points: 8, in_final: false, rank: 5, points_to_cut: 2 }] }; // prettier-ignore
+    const now = { started_at: "2026-12-11T20:50:00Z", ends_at: "2026-12-11T21:05:00Z", heat_minutes: 15, players: [{ name: "Pike" }] }; // prettier-ignore
+    const next_up = [{ name: "Final", at: "2026-12-11T22:00:00Z", approx: false }];
+    const c = content("live", { mode: "match", now_playing: now, race, next_up, points: POINTS }).live; // prettier-ignore
+    const pages = c.cycle.map((p: any) => p.footer);
+    expect(pages).toEqual([
+      "1 / 3 · Pelataan nyt",
+      "2 / 3 · Kisa finaaliin",
+      "3 / 3 · Seuraavaksi",
+    ]);
+    const [playing, standing, next] = c.cycle;
+    expect(playing.now).toMatchObject({ over_text: "Demo Game Cup · Yksinpelierä · 1 mukana", ends_text: "noin 15 min · päättyy ≈ 23.05", stake_text: "1. +3 · 2. +2 · osallistuminen +1" }); // prettier-ignore
+    expect(standing.race).toMatchObject({ cut_label: "Raja · 4 parasta", over_text: "Demo Game Cup · 2/6 osan jälkeen · 4 parasta pelaa finaalissa" }); // prettier-ignore
+    expect(standing.race.tip).toMatchObject({ points_text: "2 pistettä", goal: "4. sijalle", left_text: "4 osaa jäljellä" }); // prettier-ignore
+    expect(next.next.over_text).toBe("Demo Game Cup tänään");
+  });
+
+  it("says the matches being scored", () => {
+    const c = content("scoring", { matches: [{ label: "Ottelu 1", state: "scored", sides: [{ name: "A" }, { name: "B" }] }, { label: "Ottelu 2", state: "playing", sides: [] }] }); // prettier-ignore
+    expect(c.kicker).toBe("Ottelu ohi");
+    expect(c.scoring.states.map((s: any) => s.state_text)).toEqual(["valmis", "pisteytetään"]);
+  });
+
+  it("says the champion's lines", () => {
+    const c = content("champion", { card: { name: "Nova", points: 16 }, podium: [], played: 24 });
+    expect(c.kicker).toBe("Mestari");
+    expect(c.champion).toMatchObject({ cup_text: "Demo Game Cup · finaali", won_text: "voitti finaalin · 16 p", played_text: "24 pelasi turnauksessa" }); // prettier-ignore
+  });
+});
+
+describe("the reveal in Finnish", () => {
+  const RESULTS = ["Nova", "Pike", "Kestrel", "Juno", "Wren"].map((name, i) => ({ rank: i + 1, name, points: [3, 2, 1][i] ?? 1, points_placing: [3, 2, 1][i] ?? 1, members: [] })); // prettier-ignore
+  const STANDINGS = {
+    final_size: 2,
+    final_at: "2026-12-11T22:00:00Z",
+    tie: null,
+    more: 0,
+    rows: [
+      { rank: 1, name: "Nova", points: 16, before: 2, gained: 3, awards: [] },
+      { rank: 2, name: "Pike", points: 14, before: 3, gained: 2, awards: [] },
+      { rank: 3, name: "Juno", points: 12, before: 1, gained: 0, awards: [] },
+    ],
+  };
+  const REVEAL = {
+    sequence: [{ frame: "winner", seconds: 6 }, { frame: "places", seconds: 10 }, { frame: "awards", seconds: 10 }, { frame: "standings", seconds: 15 }], // prettier-ignore
+    results: RESULTS,
+    awards: [{ name: "Pike", award: "MVP", points: 1, icon: "star", reason: null, stat: null }],
+    score: null,
+    advances_to: null,
+    standings: STANDINGS,
+    recap: { stat: null, clip: { url: "/api/tournament/footage/ft_1/file", name: "Juno", muted: true } }, // prettier-ignore
+  };
+  const since = NOW.toISOString();
+
+  it("says the winner, the podium, the award and the standings frame", () => {
+    const frames = revealOwn(REVEAL, SESSION, since, facts()).frames as any[];
+    const of = (kind: string) => frames.find((f) => f.kind === kind)?.[kind];
+    expect(of("winner")).toMatchObject({ kicker: "Demo Game Warm-up · tulos", place_text: "1.", points_text: "+3 turnauspistettä", line: { lead: "sitten", strong: "2. Pike · 3. Kestrel", tail: "· ja 2 muuta osallistujaa" } }); // prettier-ignore
+    expect(of("places")).toMatchObject({ took_part: { label: "Osallistuivat, +1 kullekin" } });
+    expect(of("places").steps[0]).toMatchObject({ place_text: "2.", points_text: "+2 p" });
+    expect(of("awards")).toMatchObject({ kicker: "Demo Game Warm-up · palkinto", one: { points_text: "+1 piste" } }); // prettier-ignore
+    expect(of("standings")).toMatchObject({ title: "Turnaus", final_text: "2 parasta pelaa finaalissa la 00.00" }); // prettier-ignore
+    const matched = revealOwn({ ...REVEAL, match_name: "Ottelu 1" }, SESSION, since, facts()).frames as any[]; // prettier-ignore
+    expect(matched.find((f) => f.kind === "standings")?.standings.sub).toBe("tilanne: Ottelu 1 · Pike: MVP-piste"); // prettier-ignore
+  });
+
+  it("says the moves across the cut and the standings' head", () => {
+    const board = boardView({ ...STANDINGS, final_size: 2 }, facts()) as any;
+    expect(board.final_text).toBe("2 parasta pelaa finaalissa la 00.00");
+    const frames = revealOwn({ ...REVEAL, awards: [] }, SESSION, since, facts()).frames as any[];
+    const standings = frames.find((f) => f.kind === "standings")?.standings;
+    expect(standings.callout.text).toBe("Nova nousee kärkeen · Pike nousee 2 parhaan joukkoon · Juno putoaa rajan alle"); // prettier-ignore
+    expect(standings.sub).toBe("tilanne: Demo Game Warm-up · 2 parasta pelaa finaalissa la 00.00");
+  });
+
+  it("says the recap's session and its best clip", () => {
+    const later = facts({ now: new Date(NOW.getTime() + 60_000) });
+    const own = revealOwn(REVEAL, SESSION, since, later) as any;
+    const recap = own.pages[0].recap;
+    expect(recap).toMatchObject({ over_text: "Demo Game Cup · osa 3/6", clip: { by: "Paras video · ilman ääntä · lähetti Juno" } }); // prettier-ignore
+    expect(own.pages[1].board.cup).toBe("Demo Game Cup");
+  });
+});

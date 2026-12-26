@@ -1,0 +1,58 @@
+/**
+ * The tournament screens' shared words in the event's language (#1606): a place, the session's
+ * format, a time with its weekday and the points rule. Out of tourney-window.ts for the file-size
+ * rule; the window, the reveal and the boxes all say them.
+ */
+import type { Language } from "@lanstage/kit/i18n";
+import type { ZoneFacts } from "./widgets.js";
+import { textOf } from "./widgets.js";
+import { weekday, words } from "./words.js";
+import type { Say } from "./words.js";
+
+type Data = Record<string, unknown>;
+const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
+
+/** A place: "21st", "12th", "103rd". */
+export const place = (n: number) => placeIn(n, "en");
+
+/** A place in `lang`: Finnish writes an ordinal with a dot, "21.". */
+export const placeIn = (n: number, lang: Language) => {
+  if (lang === "fi") return `${String(n)}.`;
+  const tail = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${String(n)}${tail}`;
+};
+
+/** "Solo heat" or "2v2 bracket": the session's format in two words. */
+export function formatOf(session: Data, say: Say = words()): string {
+  const size = num(session.team_size) ?? 1;
+  const bracket = session.template === "single_elimination" || session.template === "double_elimination"; // prettier-ignore
+  if (size === 1) return say(bracket ? "tourney.format.solo_bracket" : "tourney.format.solo_heat");
+  const kind = bracket ? "bracket" : session.template === "heat" ? "heat" : "match";
+  return say(`tourney.format.${kind}`, { size });
+}
+
+// One day formatter per time zone: building one costs far more than using it (words.ts).
+const days = new Map<string, Intl.DateTimeFormat>();
+
+/** A time of day, with its weekday when it is not today (next up's "Sat 13:00"). */
+export function whenText(iso: string, facts: ZoneFacts): string {
+  let format = days.get(facts.timeZone);
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone: facts.timeZone });
+    days.set(facts.timeZone, format);
+  }
+  const time = textOf(iso, facts) ?? "";
+  if (format.format(new Date(iso)) === format.format(facts.now)) return time;
+  return `${weekday(Date.parse(iso), facts.timeZone, facts.lang)} ${time}`;
+}
+
+/** "cup points: 1st 3 · 2nd 2 · took part 1". */
+export function pointsText(v: unknown, sign = "", say: Say = words()): string | null {
+  const p: Data = typeof v === "object" && v !== null ? (v as Data) : {};
+  const ranks = Array.isArray(p.ranks) ? (p.ranks as unknown[]).filter((x): x is number => typeof x === "number") : []; // prettier-ignore
+  if (ranks.length === 0) return null;
+  const rest = num(p.rest);
+  const shown = ranks.slice(0, 3).map((r, i) => `${placeIn(i + 1, say.lang)} ${sign}${String(r)}`);
+  const took = rest === null || rest === 0 ? [] : [say("tourney.took_part_points", { points: `${sign}${String(rest)}` })]; // prettier-ignore
+  return [...shown, ...took].join(" · ");
+}

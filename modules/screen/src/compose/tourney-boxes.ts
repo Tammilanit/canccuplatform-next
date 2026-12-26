@@ -10,6 +10,7 @@ import type { Props } from "./layouts.js";
 import type { TourneyFeed } from "./tourney.js";
 import { whenText } from "./tourney-window.js";
 import type { AgendaItem } from "./widgets.js";
+import { timeText, words } from "./words.js";
 
 type Data = Record<string, unknown>;
 
@@ -25,8 +26,7 @@ const list = (v: unknown): Data[] => (Array.isArray(v) ? (v as Data[]) : []);
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const msOf = (v: unknown): number => (typeof v === "string" ? Date.parse(v) : NaN);
 
-const clock = (iso: string, facts: ZoneFacts): string =>
-  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: facts.timeZone }).format(new Date(iso)); // prettier-ignore
+const clock = (iso: string, facts: ZoneFacts): string => timeText(new Date(iso), facts.timeZone, facts.lang); // prettier-ignore
 
 /**
  * A box's part of the read: a box tied to a tournament its own entry's (null once the tournament
@@ -76,7 +76,7 @@ export function progressView(p: Data | null, facts: ZoneFacts): Data | null {
   if (p.mode !== "heats") return { ...p, level };
   const final = str(p.final_at);
   // The final is taken from all of the tournament's sessions, so it may be days ahead (#1514).
-  return { ...p, level, ...heatSteps(p), final_text: final === null ? null : `Final at ${whenText(final, facts)}` }; // prettier-ignore
+  return { ...p, level, ...heatSteps(p), final_text: final === null ? null : words(facts.lang)("tourney.final_at", { when: whenText(final, facts) }) }; // prettier-ignore
 }
 
 /**
@@ -112,7 +112,8 @@ export function struckFor(facts: ZoneFacts, item: AgendaItem): { struck?: Data }
   const x = now.find((s) => own !== undefined && s.id === own) ?? now.filter((s) => msOf(s.was_starts_at) <= by).at(-1); // prettier-ignore
   if (x === undefined) return {};
   const starts = str(x.starts_at);
-  const text = x.state === "postponed" && starts !== null ? `postponed to ${clock(starts, facts)}` : "cancelled"; // prettier-ignore
+  const say = words(facts.lang);
+  const text = x.state === "postponed" && starts !== null ? say("tourney.postponed", { time: clock(starts, facts) }) : say("tourney.cancelled"); // prettier-ignore
   return { struck: { label: x.name, state: x.state, state_text: text } };
 }
 

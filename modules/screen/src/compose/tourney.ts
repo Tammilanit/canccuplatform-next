@@ -26,6 +26,7 @@ import type { Props } from "./layouts.js";
 import type { Kv } from "../kv.js";
 import { withCatalogueArt } from "./tourney-art.js";
 import { boxesChangeAt, partOf, progressView, standingsView } from "./tourney-boxes.js";
+import { words } from "./words.js";
 
 type Data = Record<string, unknown>;
 
@@ -169,7 +170,7 @@ function arcContent(view: Data, arc: ArcStage | null, facts: ZoneFacts): Data {
   const clock = arc?.full === true ? true : null;
   const cup = ((view.session as Data | undefined)?.tournament as Data | undefined)?.name;
   // "Last chance", and the session over its cup in the head (r5-09c).
-  const head = last ? { kicker: "Last chance", ...(typeof cup === "string" ? { over_text: `${String(view.title)} · ${cup}` } : {}) } : {}; // prettier-ignore
+  const head = last ? { kicker: words(facts.lang)("tourney.last_chance"), ...(typeof cup === "string" ? { over_text: `${String(view.title)} · ${cup}` } : {}) } : {}; // prettier-ignore
   return { ...view, ...head, ...names, stage: arc?.stage ?? null, drain: drainOf(facts, arc), fx: fxOf(facts), head_clock: clock }; // prettier-ignore
 }
 
@@ -289,7 +290,7 @@ export function withTourney(claims: Override[], facts: ZoneFacts): Override[] {
   const beside = claim.rank === TOURNEY_WINDOW_RANK && regions[0] === "hero" && regions.includes("rail"); // prettier-ignore
   const card = (o: Override): Override =>
     beside && o.template === "announcement" && besideStory(o)
-      ? { ...o, content: { ...o.content, beside_story: true, posted_text: `from the crew · ${textOf(o.starts_at, facts) ?? ""}` } } // prettier-ignore
+      ? { ...o, content: { ...o.content, beside_story: true, posted_text: words(facts.lang)("tourney.from_crew", { time: textOf(o.starts_at, facts) ?? "" }) } } // prettier-ignore
       : o;
   return [...claims.map(card), claim];
 }
@@ -307,7 +308,7 @@ export function tourneyFields(
   switch (type) {
     case "bracket": {
       const b = partOf(facts, props, "bracket");
-      return b === null ? null : { ...b, columns: rounds(list(b.matches)) };
+      return b === null ? null : { ...b, columns: rounds(list(b.matches), words(facts.lang)) };
     }
     case "leaderboard":
       return standingsView(partOf(facts, props, "leaderboard"), facts);
