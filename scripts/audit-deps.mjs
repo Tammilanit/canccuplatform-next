@@ -16,7 +16,11 @@ const unquote = (v) => {
   const m = v.match(/^(["'])(.*)\1$/);
   return m ? m[2] : v.replace(/\s+#.*$/, "");
 };
-const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+// A month or day out of range (2027-13-01) is an Invalid Date, whose toISOString() throws.
+const isDate = (s) => {
+  const d = new Date(`${s}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+};
 
 // The ignore file: `ignore:` and a list of entries with exactly `id`, `reason` and `until`. An entry
 // that breaks a rule ignores nothing and is an error, so the PR that adds it fails; one past its

@@ -39,7 +39,7 @@ test("ignore file: an entry without a reason ignores nothing and is an error", (
   assert.match(errors[1], /audit-ignore\.yaml:4: CVE-2026-1234 has no reason/);
 });
 
-test("ignore file: no id, a bad date, an unknown key or a line it cannot read are errors", () => {
+test("ignore file: no id, a bad date (a day or month out of range too), an unknown key or a line it cannot read are errors", () => {
   const text = [
     "ignore:",
     "  - reason: what",
@@ -54,13 +54,16 @@ test("ignore file: no id, a bad date, an unknown key or a line it cannot read ar
     "    reason: why",
     "    until: 2027-06-01",
     "    owner: someone",
+    "  - id: GHSA-mmmm-nnnn-oooo",
+    "    reason: why",
+    "    until: 2027-13-01",
     "stray text",
   ].join("\n");
   const { active, errors } = parseIgnore(text, TODAY);
   assert.deepEqual(active, []);
   assert.deepEqual(
     errors.map((e) => e.replace(/^audit-ignore\.yaml:(\d+): .*?(no id|until|unknown key|cannot read).*$/, "$1 $2")),
-    ["2 no id", "4 until", "7 until", "13 unknown key", "14 cannot read"],
+    ["2 no id", "4 until", "7 until", "13 unknown key", "14 until", "17 cannot read"],
   );
 });
 
