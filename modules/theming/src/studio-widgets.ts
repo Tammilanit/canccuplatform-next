@@ -1,6 +1,7 @@
 /**
  * Advanced's parts beyond the tokens (plan issue-784 D8, D15, D16; pack sheet 4): own fonts, the
- * screen's own picture, box looks and the editor of the CSS and the templates. Each saves through
+ * screen's own picture, box looks and the editor of a box look's template; no CSS editor (#1592,
+ * studio-own-css.ts). Each saves through
  * `PATCH …/draft/parts` and the file upload (static/studio-advanced.js); the editor checks as you
  * type through `POST …/draft/check` (static/studio-editor.js).
  */
@@ -10,6 +11,8 @@ import type { Html } from "@lanstage/ui";
 import { isObject, list } from "./checks.js";
 import type { DraftRow } from "./drafts.js";
 import type { FileStore } from "./files.js";
+import { cssPaths, draftText } from "./studio-own-css.js";
+import type { OwnCss } from "./studio-own-css.js";
 import { STUDIO, brandOf, fileDrop } from "./studio-views.js";
 import type { StudioState } from "./studio-views.js";
 
@@ -24,8 +27,10 @@ export interface Editing {
 }
 
 export interface AdvancedPage {
-  editing: Editing;
+  /** The template the editor holds; none unless a look is opened or made. */
+  editing: Editing | undefined;
   pictureUrl: string | undefined;
+  ownCss: OwnCss[];
 }
 
 /** The boxes a theme's layouts place, in words; another type reads as its own name. */
@@ -56,8 +61,6 @@ const LICENCES: [string, string][] = [
 type Templates = Record<string, { widget: string; file: string }>;
 const templatesOf = (d: DraftRow): Templates =>
   (isObject(d.manifest.templates) ? d.manifest.templates : {}) as Templates;
-const cssOf = (d: DraftRow): string[] =>
-  list(d.manifest.css).filter((p): p is string => typeof p === "string");
 
 /** Each widget type the layouts place, with the look its first box uses. */
 function placed(d: DraftRow): Map<string, string> {
@@ -160,8 +163,11 @@ export function backdropView(state: StudioState, d: DraftRow, url: string | unde
   </fieldset>`;
 }
 
-/** Box looks (D16): each box the layouts place uses the platform's look or one made for it. */
-export function looksView(d: DraftRow): Html {
+/**
+ * Box looks (D16): the polish, the platform's look, with its knobs (#1592), and each box the
+ * layouts place using it or a look made for it.
+ */
+export function looksView(d: DraftRow, knobs: Html[]): Html {
   const boxes = placed(d);
   const templates = templatesOf(d);
   const body =
@@ -190,48 +196,40 @@ export function looksView(d: DraftRow): Html {
   return html`<section class="lanstage-studio-section" id="lanstage-studio-looks">
     <h2 class="lanstage-card__title">Box looks</h2>
     <p class="lanstage-card__desc">
-      Each box on the screen can use the platform's look or one of yours.
+      The platform's look, the polish, in your colours: set how much its boxes glow, how strongly
+      your colours tint them and whether the background shows through. Each box on the screen can
+      use it or one of your looks.
     </p>
+    <div class="lanstage-studio-controls-list">${knobs}</div>
     ${body}
   </section>`;
 }
 
 /**
- * The editor (D15): a file of the theme, its lines numbered and checked as you type. The HTML
+ * The editor (D15): a box look's template, its lines numbered and checked as you type. The HTML
  * parser drops one line break right after `<textarea>`, so the page writes one there: a file's
  * own leading empty line then survives.
  */
 export function editorView(d: DraftRow, e: Editing): Html {
-  const files = [...cssOf(d), ...Object.values(templatesOf(d)).map((t) => t.file)];
+  const files = Object.values(templatesOf(d)).map((t) => t.file);
   const chips = [...new Set(e.listed ? files : [...files, e.path])].map(
     (path) =>
       // prettier-ignore
       html`<a${attrs({ class: "lanstage-studio-segment", href: `${STUDIO}advanced?edit=${encodeURIComponent(path)}#lanstage-studio-editor`, "aria-current": path === e.path ? "true" : undefined })}>${path.slice(path.indexOf("/") + 1)}</a>`,
   );
   const lines = e.text.split("\n").length;
-  const template = e.path.startsWith("templates/");
   // prettier-ignore
   return html`<section class="lanstage-studio-section" id="lanstage-studio-editor">
-    <h2 class="lanstage-card__title">${template ? "Your box look" : "Your CSS"}</h2>
+    <h2 class="lanstage-card__title">Your box look</h2>
     <p class="lanstage-card__desc">For the last details. Checked as you type; nothing unsafe can reach your pages.</p>
     ${chips.length > 1 ? html`<nav class="lanstage-studio-segments" aria-label="Files">${chips}</nav>` : ""}
-    <form${attrs({ class: "lanstage-studio-form lanstage-studio-editor", "data-action": "editor", "data-path": e.path, "data-listed": e.listed ? "1" : undefined, "data-css": JSON.stringify(cssOf(d)), "data-widget": e.widget, "data-name": e.name })}>
-      <div class="lanstage-studio-editor__box"><ol class="lanstage-studio-editor__gutter" aria-hidden="true">${Array.from({ length: lines }, () => html`<li></li>`)}</ol><textarea${attrs({ class: "lanstage-studio-editor__text", name: "text", "aria-label": template ? "The box look's template" : "The theme's CSS", spellcheck: "false", autocomplete: "off", wrap: "off", rows: Math.max(10, Math.min(lines + 1, 30)) })}>
+    <form${attrs({ class: "lanstage-studio-form lanstage-studio-editor", "data-action": "editor", "data-path": e.path, "data-listed": e.listed ? "1" : undefined, "data-widget": e.widget, "data-name": e.name })}>
+      <div class="lanstage-studio-editor__box"><ol class="lanstage-studio-editor__gutter" aria-hidden="true">${Array.from({ length: lines }, () => html`<li></li>`)}</ol><textarea${attrs({ class: "lanstage-studio-editor__text", name: "text", "aria-label": "The box look's template", spellcheck: "false", autocomplete: "off", wrap: "off", rows: Math.max(10, Math.min(lines + 1, 30)) })}>
 ${e.text}</textarea></div>
       <ul class="lanstage-studio-editor__problems" aria-live="polite"></ul>
-      <p class="lanstage-studio-row"><span class="lanstage-small lanstage-muted lanstage-studio-editor__state">${icon("check")}Checked as you type</span><button class="lanstage-button lanstage-button--primary" type="submit">${template ? "Save the look" : "Save CSS"}</button></p>
+      <p class="lanstage-studio-row"><span class="lanstage-small lanstage-muted lanstage-studio-editor__state">${icon("check")}Checked as you type</span><button class="lanstage-button lanstage-button--primary" type="submit">Save the look</button></p>
     </form>
   </section>`;
-}
-
-async function draftText(c: SqlClient, files: FileStore, path: string): Promise<string> {
-  const { rows } = await c.query(
-    `SELECT file FROM theming_package_files WHERE owner = 'draft' AND path = $1`,
-    [path],
-  );
-  const file = (rows[0] as { file: string | null } | undefined)?.file;
-  const bytes = file === undefined || file === null ? undefined : await files.read(file);
-  return bytes === undefined ? "" : bytes.toString("utf8");
 }
 
 const unused = (taken: (x: string) => boolean, base: string): string => {
@@ -256,18 +254,17 @@ function lookName(type: string, taken: (name: string) => boolean): string {
 }
 
 /**
- * The file the editor shows: `edit` when the theme names it, a new look for the type `fresh` names,
- * else the first CSS file, or a new `css/theme.css`.
+ * The template the editor shows: `edit` when the theme names it as a template, or a new look for
+ * the type `fresh` names; else none. A CSS file is never opened (#1592).
  */
 export async function editingOf(
   c: SqlClient,
   files: FileStore,
   d: DraftRow,
   q: { edit?: string | undefined; new?: string | undefined },
-): Promise<Editing> {
-  const css = cssOf(d);
+): Promise<Editing | undefined> {
   const templates = templatesOf(d);
-  const named = [...css, ...Object.values(templates).map((t) => t.file)];
+  const named = [...cssPaths(d), ...Object.values(templates).map((t) => t.file)];
   if (q.new !== undefined && placed(d).has(q.new)) {
     const files = new Set(named);
     const path = `templates/${unused((p) => files.has(`templates/${p}.mustache`), `${q.new.replaceAll("_", "-")}-look`)}.mustache`;
@@ -275,7 +272,7 @@ export async function editingOf(
     const text = `{{! A look for the ${boxName(q.new).toLowerCase()} box. Its fields are in the screen contract, Widgets. }}\n<div class="t-look">\n  <p class="t-look__title">{{title}}</p>\n</div>\n`;
     return { path, text, listed: false, widget: q.new, name };
   }
-  const path = q.edit !== undefined && named.includes(q.edit) ? q.edit : css[0];
-  if (path === undefined) return { path: "css/theme.css", text: "", listed: false };
+  const path = Object.values(templates).find((t) => t.file === q.edit)?.file;
+  if (path === undefined) return undefined;
   return { path, text: await draftText(c, files, path), listed: true };
 }

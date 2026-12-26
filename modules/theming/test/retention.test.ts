@@ -15,7 +15,7 @@ import { pruneRevisions } from "../src/retention.js";
 import { DATABASE_URL, caller, get, send } from "./helpers.js";
 import { draftFiles } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
-import { putPackage } from "./packaging.js";
+import { putChecked } from "./packaging.js";
 import { packageZip } from "./zips.js";
 
 const log = createLogger("theming");
@@ -44,7 +44,7 @@ describe.skipIf(!DATABASE_URL)("retention and pins", () => {
       }),
       "css/theme.css": `.t-r${String(n)} { color: red; }`,
     });
-    const draft = (await putPackage(d.h, zip)).json<DraftBody>();
+    const draft = (await putChecked(d.h, zip)).json<DraftBody>();
     const res = await send(d.h, "POST", "/api/theming/draft/publish", {
       draft_version: draft.draft_version,
     });

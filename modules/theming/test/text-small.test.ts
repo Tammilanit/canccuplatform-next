@@ -8,7 +8,7 @@ import { stringify } from "yaml";
 import { DATABASE_URL, code, send } from "./helpers.js";
 import { draftFiles, png } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
-import { putPackage } from "./packaging.js";
+import { putChecked, putPackage } from "./packaging.js";
 import { packageZip } from "./zips.js";
 
 interface Problem {
@@ -87,6 +87,12 @@ describe.skipIf(!DATABASE_URL)("readability warnings", () => {
     const ready = fixed.json<DraftBody>();
     expect(warnings(ready, "text_small")).toHaveLength(1);
     expect(warnings(ready, "contrast_low").length).toBeGreaterThan(0);
+    // The fit check (#1592) is asked for only once the errors are gone.
+    const fit = await send(d.h, "PUT", "/api/theming/draft/fit", {
+      draft_version: ready.draft_version,
+      problems: [],
+    });
+    expect(fit.statusCode).toBe(200);
     const published = await send(d.h, "POST", "/api/theming/draft/publish", {
       draft_version: ready.draft_version,
     });
@@ -94,7 +100,7 @@ describe.skipIf(!DATABASE_URL)("readability warnings", () => {
   });
 
   it("keeps a revision's font sizes, so a draft made from it warns the same", async () => {
-    const res = await putPackage(
+    const res = await putChecked(
       d.h,
       packageZip({
         "theme.yaml": theme(["css/theme.css"]),

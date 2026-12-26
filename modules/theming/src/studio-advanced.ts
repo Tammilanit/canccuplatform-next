@@ -1,8 +1,9 @@
 /**
  * Advanced (plan issue-784 D14–D16, D22; pack sheet 4): every token as a control, in groups by
- * what it affects, each with its ⓘ; own fonts and the screen's own picture; box looks; the CSS and
- * template editor. The controls belong to one form (`form` attribute), which static/studio.js saves
- * 400 ms after the last change and static/studio-advanced.js posts to the frames as it changes.
+ * what it affects, each with its ⓘ; own fonts and the screen's own picture; box looks with the
+ * polish's knobs; the template editor; a theme's own CSS, read-only (#1592). The controls belong
+ * to one form (`form` attribute), which static/studio.js saves 400 ms after the last change and
+ * static/studio-advanced.js posts to the frames as it changes.
  */
 import { FONT_TOKENS, attrs, html, icon, motionStyleOf } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
@@ -15,7 +16,9 @@ import { STUDIO, brandOf, card, checkView } from "./studio-views.js";
 import type { StudioState } from "./studio-views.js";
 import { backdropView, editorView, looksView, ownFontsView } from "./studio-widgets.js";
 import type { AdvancedPage } from "./studio-widgets.js";
+import { OWN_CSS_ID, ownCssView } from "./studio-own-css.js";
 import { readsWell, resetView } from "./studio-yours.js";
+import { boxOpacityFor } from "./contrast.js";
 import { fillTokens, fontValue, manifestTokens } from "./tokens.js";
 
 const FORM = "lanstage-studio-tokens";
@@ -66,6 +69,10 @@ interface Values {
   sizes: Record<string, string>;
   fonts: Record<string, unknown>;
   style: Record<string, string>;
+  /** The polish's knobs as set, each missing one at its default. */
+  polish: Record<string, string>;
+  /** The boxes' opacity when see-through: the brand's, raised for the colours. */
+  boxOpacity: number;
   families: string[];
   pair: { heading: string; body: string } | undefined;
 }
@@ -75,11 +82,21 @@ function valuesOf(d: DraftRow): Values {
   const given = isObject(m.tokens) ? m.tokens : {};
   const brand = isObject(m.brand) ? m.brand : {};
   const pair = typeof brand.font_pair === "string" ? FONT_PAIRS.get(brand.font_pair) : undefined;
+  const colors = fillTokens(given).colors;
+  const polish = isObject(given.polish) ? given.polish : {};
+  const knob = (name: string, fallback: string): string =>
+    typeof polish[name] === "string" ? polish[name] : fallback;
   return {
-    colors: fillTokens(given).colors,
+    colors,
     sizes: manifestTokens(m).sizes,
     fonts: isObject(given.fonts) ? given.fonts : {},
     style: motionStyleOf(given.motion_style) as unknown as Record<string, string>,
+    polish: {
+      glow: knob("glow", "normal"),
+      tint: knob("tint", "normal"),
+      boxes: knob("boxes", "see_through"),
+    },
+    boxOpacity: boxOpacityFor(colors, brand.box_opacity),
     families: [
       ...new Set(
         list(m.fonts)
@@ -131,9 +148,11 @@ function control(c: Control, v: Values): Html {
     // prettier-ignore
     return html`<div class="lanstage-studio-control lanstage-studio-control--slider">${head(c, id)}<span class="lanstage-studio-control__slide"><input${attrs({ ...common, class: "lanstage-studio-control__range", type: "range", min, max, step: c.step, value: px, "data-unit": "px" })}><output${attrs({ for: id, class: "lanstage-small" })}>${px} px</output></span></div>`;
   }
-  const chosen = v.style[name];
+  const chosen = group === "polish" ? v.polish[name] : v.style[name];
+  const live: Record<string, string> =
+    c.token === "polish.boxes" ? { see_through: String(v.boxOpacity), ...c.live } : (c.live ?? {});
   // prettier-ignore
-  return html`<fieldset class="lanstage-studio-control lanstage-studio-control--chips"><legend class="lanstage-studio-control__head"><span class="lanstage-studio-control__label">${c.label}</span>${tip(c.label, c.hint)}<span class="lanstage-small lanstage-muted lanstage-studio-control__what">${c.what}</span></legend><span class="lanstage-studio-segments">${(c.options ?? []).map(([value, label]) => html`<label class="lanstage-studio-segment"><input${attrs({ form: FORM, type: "radio", name: c.token, value, checked: value === chosen, "data-var": c.cssVar })}>${label}</label>`)}</span></fieldset>`;
+  return html`<fieldset class="lanstage-studio-control lanstage-studio-control--chips"><legend class="lanstage-studio-control__head"><span class="lanstage-studio-control__label">${c.label}</span>${tip(c.label, c.hint)}<span class="lanstage-small lanstage-muted lanstage-studio-control__what">${c.what}</span></legend><span class="lanstage-studio-segments">${(c.options ?? []).map(([value, label]) => html`<label class="lanstage-studio-segment"><input${attrs({ form: FORM, type: "radio", name: c.token, value, checked: value === chosen, "data-var": c.cssVar, "data-css": live[value] })}>${label}</label>`)}</span></fieldset>`;
 }
 
 const groupId = (g: string): string => `lanstage-studio-g-${g}`;
@@ -196,8 +215,9 @@ export function advancedView(state: StudioState, d: DraftRow, page: AdvancedPage
   const nav = [
     ...GROUPS.map(([g, title]) => [groupId(g), title] as const),
     ["lanstage-studio-looks", "Box looks"] as const,
-    ["lanstage-studio-editor", "Your CSS"] as const,
+    ...(page.ownCss.length === 0 ? [] : [[OWN_CSS_ID, "Your CSS"] as const]),
   ];
+  const knobs = ADVANCED_CONTROLS.filter((c) => c.group === "polish").map((c) => control(c, v));
   const extras: Partial<Record<ControlGroup, Html>> = {
     type: ownFontsView(d, v.families),
     screen: backdropView(state, d, page.pictureUrl),
@@ -215,7 +235,8 @@ export function advancedView(state: StudioState, d: DraftRow, page: AdvancedPage
     </nav>
     <form id="${FORM}" class="lanstage-studio-form" data-action="tokens" data-autosave></form>
     ${GROUPS.map(([g, title, intro]) => groupView(g, title, intro, v, extras[g] ?? ""))}
-    ${looksView(d)} ${editorView(d, page.editing)}
+    ${looksView(d, knobs)} ${page.editing === undefined ? "" : editorView(d, page.editing)}
+    ${ownCssView(page.ownCss)}
     <div data-refresh="check">${checkView(state.problems)}</div>
     ${resetView(state)} ${simpleView(state, d)}
   </div>`;

@@ -10,7 +10,7 @@ import { tenantFile, withTenant } from "@lanstage/kit";
 import { DATABASE_URL, caller, code, get, send } from "./helpers.js";
 import { draftFiles, png } from "./drafting.js";
 import type { DraftBody } from "./drafting.js";
-import { putPackage } from "./packaging.js";
+import { putChecked, putPackage } from "./packaging.js";
 import { packageZip } from "./zips.js";
 
 interface Problem {
@@ -144,7 +144,7 @@ describe.skipIf(!DATABASE_URL)("CSS and templates", () => {
     templates: unknown[];
     revision: number;
   }> {
-    const put = await putPackage(
+    const put = await putChecked(
       d.h,
       packageZip({
         "theme.yaml": manifest({

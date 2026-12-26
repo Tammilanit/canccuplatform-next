@@ -17,6 +17,8 @@ import { draftBody, editDraft, loadDraft, newDraftKey, removeDraftPaths } from "
 import type { DraftRow } from "./drafts.js";
 import { embedHoldings, putEmbed } from "./embeds.js";
 import { fileName } from "./files.js";
+import { PENDING } from "./fit-check.js";
+import type { FitRecord } from "./fit-check.js";
 import {
   WRITE,
   actorOf,
@@ -148,13 +150,15 @@ export async function zipOf(files: [string, Buffer][]): Promise<Buffer> {
 /**
  * Replaces the draft's content with a package's files (by path, `theme.yaml` among them), or
  * starts the draft with them when `version` is absent: the package upload's write, which applying
- * a preset shares (preset-routes.ts), so a preset goes through every upload check (D11).
+ * a preset shares (preset-routes.ts), so a preset goes through every upload check (D11). `fit` is
+ * the fit check the draft then waits for (fit-check.ts), null for none.
  */
 export async function replaceDraft(
   deps: DraftDeps & { audit: Audit },
   request: FastifyRequest,
   files: Map<string, Buffer>,
   version: number | undefined,
+  fit: FitRecord | null,
 ): Promise<DraftRow> {
   const checked = await checkPackage(files);
   if (!checked.ok) throw refused(checked.why);
@@ -189,7 +193,11 @@ export async function replaceDraft(
         changes: { embeds: { old: embedNames(before), new: embedNames(after) } },
       });
     }
-    return { result: draft, unused };
+    // An imported package waits for its fit check; a preset, checked by CI's guard run, needs none.
+    await c.query(`UPDATE theming_drafts SET fit_check = $1`, [
+      fit === null ? null : JSON.stringify(fit),
+    ]);
+    return { result: { ...draft, fit_check: fit }, unused };
   });
   return row;
 }
@@ -211,7 +219,7 @@ export function packageRoutes(app: FastifyInstance, deps: DraftDeps & { audit: A
         // Every check before any lock, as for one file (file-routes.ts).
         const read = await readPackage(body);
         if (!read.ok) throw refused(read.why);
-        const row = await replaceDraft(deps, request, read.files, version);
+        const row = await replaceDraft(deps, request, read.files, version, PENDING);
         return draftBody(row);
       },
     );

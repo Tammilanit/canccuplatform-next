@@ -94,14 +94,17 @@ describe.skipIf(browser === undefined)("an edit made during a save", { timeout: 
       scheme: "sunset",
     });
     expect(applied.status).toBe(200);
-    const page = await open("/theming/studio/advanced?edit=css%2Fbase.css#lanstage-studio-editor");
+    // A box look's template: the editor holds no CSS (#1592).
+    const page = await open(
+      "/theming/studio/advanced?edit=templates%2Fclock.mustache#lanstage-studio-editor",
+    );
     const held: Route[] = [];
     let holding = true;
     await page.route("**/api/theming/draft/file?*", (r) =>
       holding && r.request().method() === "PUT" ? void held.push(r) : r.continue(),
     );
     const editor = page.locator("textarea.lanstage-studio-editor__text");
-    await editor.fill(`${await editor.inputValue()}\n.t-idle { color: red; }\n`);
+    await editor.fill(`${await editor.inputValue()}\n<p class="t-idle">{{title}}</p>\n`);
     await page.locator("form.lanstage-studio-editor").evaluate((f: HTMLFormElement) => {
       f.requestSubmit();
     });

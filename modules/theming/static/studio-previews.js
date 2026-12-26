@@ -1,7 +1,8 @@
 /*
  * The brand kit's previews (plan issue-185 D9, D10): each scaled to its box, the screen given the
- * draft, and Publish held until every preview shows this draft version. The screen preview gates
- * Publish, so it must show what Publish will show (#551).
+ * draft, and Publish held until every preview shows this draft version, and an imported package's
+ * fit check passed (#1592). The screen preview gates Publish, so it must show what Publish will
+ * show (#551).
  */
 "use strict";
 
@@ -301,9 +302,11 @@
   const frames = [...document.querySelectorAll("iframe[data-preview]")];
   // Set by studio.js once a save has made the drawn version older than the draft (until a reload).
   const stale = () => document.querySelector(".lanstage-studio")?.dataset.previewStale === "1";
+  // An imported package's fit check still to pass, or failed (#1592, studio-fit.js).
+  const unfit = () => document.querySelector("[data-fit-check]") !== null;
   function check() {
     const buttons = held();
-    if (buttons.length === 0 || stale() || !frames.every(shown)) return;
+    if (buttons.length === 0 || stale() || unfit() || !frames.every(shown)) return;
     for (const button of buttons) button.disabled = false;
     const hint = document.querySelector(".lanstage-studio-publish-hint");
     if (hint !== null) hint.textContent = "Previews shown: this version can be published.";
@@ -373,6 +376,14 @@
     }
     check();
   });
+  document.addEventListener("lanstage-studio-fit", check);
+  // The fit check (studio-fit.js) draws the draft as this frame does, at the guard's sizes.
+  window.lanstageStudioPreview = {
+    withDraft,
+    readJson,
+    PREVIEW_MESSAGE,
+    DRAWN_MESSAGE,
+  };
   if (screenFrame !== null) void startScreen();
   check();
 })();
