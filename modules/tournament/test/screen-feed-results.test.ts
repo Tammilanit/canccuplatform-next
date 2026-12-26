@@ -141,13 +141,15 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read: results and the final",
         {
           name: "Player 1",
           points: 3,
-          badges: [{ text: "Podium" }, { text: "First win" }],
-          best: { place: "1st", session: "Demo Game One" },
+          badges: [{ text: "Podium", kind: "podium", n: 1 }, { text: "First win", kind: "first_win", n: 1 }], // prettier-ignore
+          best: { place: "1st", rank: 1, session: "Demo Game One" },
         },
         { name: "Player 2", points: 2 },
       ],
     });
     expect(f.finalists).toMatchObject({
+      title: "The finalists",
+      title_kind: "finalists",
       final: { id: final.id },
       cards: [{ name: "Player 1" }, { name: "Player 2" }],
     });

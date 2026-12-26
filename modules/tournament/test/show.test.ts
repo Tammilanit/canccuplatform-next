@@ -69,7 +69,7 @@ describe("the evening's stories", () => {
           initial: "K",
           headline: "3 podiums in a row",
           points: 10,
-          best: { place: "1st", session: "Demo Arena s0" },
+          best: { place: "1st", rank: 1, session: "Demo Arena s0" },
           photo_url: null,
         }),
         expect.objectContaining({ name: "Nova", headline: "3 podiums in a row" }),

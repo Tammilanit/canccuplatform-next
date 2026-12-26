@@ -100,6 +100,14 @@ describe("a bracket match's place for the hall", () => {
     expect(matchParts(null, "m2-1")).toEqual({ round_side: null, round_place: null, match_number: null }); // prettier-ignore
   });
 
+  test("a heat's one match is a heat, never a bracket's final (#1606)", () => {
+    const format = build_format({ kind: "heat", best_of: 1 }, 8);
+    const run = { format, matches: [{ id: "h1", round: 1, group: 0 }] } as unknown as RunView;
+    expect(matchParts(run, "h1")).toEqual({ round_side: "heat", round_place: null, match_number: null }); // prettier-ignore
+    expect(matchParts(run, "nope")).toEqual({ round_side: null, round_place: null, match_number: null }); // prettier-ignore
+    expect(bracketSpot(run, "h1")).toBeNull();
+  });
+
   test("single elimination of 8: rounds by their distance to the final, nobody drops", () => {
     const run = runOf("single_elimination", 8);
     expect(bracketSpot(run, "m1-2")).toMatchObject({

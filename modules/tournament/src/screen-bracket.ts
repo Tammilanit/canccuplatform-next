@@ -26,11 +26,12 @@ interface Spot {
 const key = (round: unknown, group: unknown) =>
   `${String(round)}:${String(typeof group === "number" ? group : 0)}`;
 
-/** Every group of the format with its bracket; null when the run has no format. */
+/** Every group of the format with its bracket; null when the run has no bracket format. */
 function spotsOf(run: RunView): Map<string, Spot> | null {
   const rounds = run.format?.rounds;
-  if (!Array.isArray(rounds)) return null;
   const double = run.format?.id === "double_elimination";
+  // A heat's one match is no bracket's: read as one, it would be its "final" (matchParts).
+  if (!Array.isArray(rounds) || (!double && run.format?.id !== "single_elimination")) return null;
   const spots = new Map<string, Spot>();
   for (const [i, r] of rounds.entries())
     for (const [group, g] of (r.groups ?? []).entries()) {
@@ -120,9 +121,12 @@ function numberOf(spots: Map<string, Spot>, spot: Spot): number | null {
 
 /**
  * A match's parts for the screens' match lists (#1606): its bracket, its place in it and its
- * number, beside the run's English `label`; all null for a match the run's format does not know.
+ * number, beside the run's English `label`, or a heat's `heat`; all null for a match the run's
+ * format does not know.
  */
 export function matchParts(run: RunView | null, matchId: unknown) {
+  // A heat's match, whose label is the format's "Heat": its side alone (#1606).
+  if (run?.format?.id === "heat" && run.matches.some((m) => m.id === matchId)) return { round_side: "heat" as const, round_place: null, match_number: null }; // prettier-ignore
   const at = locate(run, matchId);
   if (at === null) return { round_side: null, round_place: null, match_number: null };
   const { side, place } = partsOf(at.spots, at.spot);
