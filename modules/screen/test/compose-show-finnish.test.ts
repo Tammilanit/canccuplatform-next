@@ -11,6 +11,7 @@ import type { Language } from "@lanstage/kit/i18n";
 import type { TourneyFeed } from "../src/compose/tourney.js";
 import type { ZoneFacts } from "../src/compose/widgets.js";
 import { viewOf } from "../src/compose/widgets.js";
+import { STORIES, STORIES_FI } from "./stack/handed-show.mjs";
 
 const NOW = new Date("2026-11-21T21:30:00Z");
 
@@ -161,5 +162,23 @@ describe("the evening's stories in an English event", () => {
     expect(story("climber", "en")).toMatchObject({ title: "Biggest climber", text: CLIMBER.text });
     expect(story("session_recap", "en")).toMatchObject({ title: "Recap", podium: RECAP.podium.map((p) => ({ place: p.place })), stat: { text: RECAP.stat.text } }); // prettier-ignore
     expect(story("best_moments", "en").moments.map((m: any) => m.headline)).toEqual(["Nova takes 1st", "1 kill", "3120 score", "MVP +2"]); // prettier-ignore
+  });
+});
+
+// The stack's handed stories (test/stack/handed-show.mjs) are what compose hands from this read.
+const HANDED_READ: TourneyFeed = {
+  ...FEED,
+  spotlights: { title: "Spotlight", cards: [{ ...CARD, best: { place: "1st", rank: 1, session: "Demo Racer" }, badges: [{ text: "Podium ×5", kind: "podium", n: 5 }, { text: "First win", kind: "first_win", n: 1 }, { text: "Win streak ×2", kind: "streak", n: 2 }], headline: "3 podiums in a row", headline_kind: "podiums", headline_n: 3 }] }, // prettier-ignore
+  stat_highlights: { title: "Tonight's numbers", cards: [stat("kills", "Most kills tonight", 24, "24 kills")] }, // prettier-ignore
+  rivalry: { ...RIVALRY, b: { ...RIVALRY.b, wins: 2 }, played: 4, text: "2–2 tonight" },
+  climber: { ...CLIMBER, name: "Player Nine" },
+  recap: { ...RECAP, session: { id: "ts_demo", name: "Demo Arena 5v5" }, podium: [{ place: "1st", rank: 1, name: "Nova", initial: "N", points: 6 }, { place: "2nd", rank: 2, name: "Kestrel", initial: "K", points: 4 }, { place: "3rd", rank: 3, name: "Juno", initial: "J", points: 3 }] }, // prettier-ignore
+  best_moments: { ...MOMENTS, moments: [MOMENTS.moments[0]] },
+};
+
+describe("the stack's handed stories", () => {
+  it.each(TYPES)("hand %s as compose says it, in English and in Finnish", (type) => {
+    expect(story(type, "en", HANDED_READ)).toMatchObject(STORIES[type] ?? {});
+    expect(story(type, "fi", HANDED_READ)).toMatchObject(STORIES_FI[type] ?? {});
   });
 });

@@ -3,7 +3,8 @@
 // draws it while a session is live or just over, and in the rail, the small box of the hours
 // between. Each view puts two stories on the screen, one type per box (the player shows a type in
 // one box only). The views are as src/compose/show.ts hands them, written out, as the stack runs no
-// TypeScript; test/player-show.test.ts holds the same shapes.
+// TypeScript, in English and in Finnish for the Finnish shots (#1648); test/compose-show-finnish.test.ts
+// holds both equal to what compose hands from the tournament's read.
 
 const entry = (widget, view) => ({
   widget,
@@ -14,7 +15,7 @@ const entry = (widget, view) => ({
   view: { qr: null, stale: false, empty: false, ...view },
 });
 
-const card = (name, headline, points, badges, place, session) => ({
+const card = (name, headline, points, badges, place, session, points_word) => ({
   name,
   initial: name[0],
   headline,
@@ -22,16 +23,17 @@ const card = (name, headline, points, badges, place, session) => ({
   points,
   best: { place, session },
   photo_url: null,
+  points_word,
 });
 
-const STORIES = {
+export const STORIES = {
   player_spotlight: {
     title: "Spotlight",
-    cards: [card("Kestrel", "3 podiums in a row", 14, ["Podium ×5", "First win", "Win streak ×2"], "1st", "Demo Racer")], // prettier-ignore
+    cards: [card("Kestrel", "3 podiums in a row", 14, ["Podium ×5", "First win", "Win streak ×2"], "1st", "Demo Racer", "season points")], // prettier-ignore
   },
   stat_highlight: {
     title: "Tonight's numbers",
-    cards: [{ stat: "kills", title: "Most kills tonight", name: "Nova", initial: "N", value: 24, text: "24 kills", session: "Demo Arena 5v5" }], // prettier-ignore
+    cards: [{ stat: "kills", title: "Most kills tonight", name: "Nova", initial: "N", value: 24, text: "24 kills", session: "Demo Arena 5v5", lead: "", unit: "kills" }], // prettier-ignore
   },
   rivalry: {
     title: "Rivalry",
@@ -69,19 +71,44 @@ const STORIES = {
   },
 };
 
+/** The same in a Finnish event (#1648): Screen's catalog says each, the names stay. */
+export const STORIES_FI = {
+  player_spotlight: {
+    title: "Valokeilassa",
+    cards: [card("Kestrel", "3 palkintopallia putkeen", 14, ["Palkintopalli ×5", "Ensimmäinen voitto", "Voittoputki ×2"], "1.", "Demo Racer", "kauden pistettä")], // prettier-ignore
+  },
+  stat_highlight: {
+    title: "Illan luvut",
+    cards: [{ ...STORIES.stat_highlight.cards[0], title: "Illan eniten tappoja", text: "24 tappoa", unit: "tappoa" }], // prettier-ignore
+  },
+  rivalry: { ...STORIES.rivalry, title: "Rivaalit", text: "2–2 tänä iltana" },
+  climber: { ...STORIES.climber, title: "Suurin nousija", text: "9. → 4. tänä iltana" },
+  session_recap: {
+    ...STORIES.session_recap,
+    title: "Kooste",
+    podium: STORIES.session_recap.podium.map((p, i) => ({ ...p, place: `${String(i + 1)}.` })),
+    stat: { text: "Eniten tappoja: Nova · 24" },
+  },
+  best_moments: {
+    ...STORIES.best_moments,
+    title: "Parhaat hetket",
+    moments: [{ ...STORIES.best_moments.moments[0], headline: "Nova voitti" }],
+  },
+};
+
 /** Each view: the story in the hero, then the one in the rail. */
-const HANDS = {
+export const SHOW_HANDS = {
   "show-spotlight": ["player_spotlight", "stat_highlight"],
   "show-recap": ["session_recap", "rivalry"],
   "show-moments": ["best_moments", "climber"],
   "show-spotlight-rail": ["climber", "player_spotlight"],
 };
 
-export const SHOW_VIEWS = Object.keys(HANDS);
+export const SHOW_VIEWS = Object.keys(SHOW_HANDS);
 
 /** What each view draws before its shot: the hero's story (the rail's: SHOW_CHECKS). */
 export const SHOW_DRAWN = Object.fromEntries(
-  SHOW_VIEWS.map((view) => [view, `.lanstage-region--hero > .lanstage-widget--${HANDS[view][0]} .lanstage-widget__title`]), // prettier-ignore
+  SHOW_VIEWS.map((view) => [view, `.lanstage-region--hero > .lanstage-widget--${SHOW_HANDS[view][0]} .lanstage-widget__title`]), // prettier-ignore
 );
 
 /**
@@ -116,18 +143,19 @@ async function storiesWhole(page, rail) {
 
 /** What each view checks once it has settled, before its shot. */
 export const SHOW_CHECKS = Object.fromEntries(
-  SHOW_VIEWS.map((view) => [view, (page) => storiesWhole(page, HANDS[view][1])]),
+  SHOW_VIEWS.map((view) => [view, (page) => storiesWhole(page, SHOW_HANDS[view][1])]),
 );
 
-export function withShow(view) {
-  const [hero, rail] = HANDS[view];
+export function withShow(view, lang = "en") {
+  const [hero, rail] = SHOW_HANDS[view];
+  const stories = lang === "fi" ? STORIES_FI : STORIES;
   return (s) => ({
     ...s,
     regions: s.regions.map((r) => {
       const type = r.role === "hero" ? hero : r.role === "rail" ? rail : null;
       return type === null
         ? r
-        : { ...r, claim: null, widgets: [entry(type, STORIES[type])], order: [0] };
+        : { ...r, claim: null, widgets: [entry(type, stories[type])], order: [0] };
     }),
   });
 }
