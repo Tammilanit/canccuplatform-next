@@ -201,8 +201,9 @@
 .moments-cue:hover {
   background: var(--lanstage-tint);
 }
+/* Dimmed by colour, not opacity: faded text fails the organiser pages' contrast check (#1642). */
 .moments-cue--off .moments-cue__name {
-  opacity: 0.6;
+  color: var(--lanstage-ink-muted);
 }
 .moments-cue__link {
   color: inherit;

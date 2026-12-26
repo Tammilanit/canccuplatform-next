@@ -179,6 +179,24 @@ describe.skipIf(browser === undefined)("the shell's parts in each look", () => {
     }
   });
 
+  // #1642: faded text (a ticked food line at 0.5, a hidden pizzeria at 0.6) was judged at full
+  // strength; the element's opacity and its ancestors' fade the text before it is measured.
+  it("the check measures faded text at its opacity, the element's own and its ancestors'", async () => {
+    if (browser === undefined) return;
+    const page = await browser.newPage();
+    try {
+      await page.setContent(
+        `<body style="background:#fff;color:#161b33"><p class="own" style="opacity:0.5">Ticked</p><div style="opacity:0.6"><div style="opacity:0.9"><p class="nested">Hidden</p></div></div><p class="full">Full</p></body>`,
+      );
+      const found = await page.evaluate(contrastProblems, 4.5);
+      expect(found).toHaveLength(2);
+      expect(found[0]).toMatch(/^p\.own "Ticked": text 3\.\d\d:1, under 4\.5:1/);
+      expect(found[1]).toMatch(/^p\.nested "Hidden": text [34]\.\d\d:1, under 4\.5:1/);
+    } finally {
+      await page.close();
+    }
+  });
+
   it("the check judges a slider by its accent colour, the thumb's and the filled track's", async () => {
     if (browser === undefined) return;
     const page = await browser.newPage();
