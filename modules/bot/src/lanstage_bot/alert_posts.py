@@ -86,6 +86,15 @@ def stale(item: dict[str, Any], now: datetime) -> bool:
     return not isinstance(queued, str) or now - datetime.fromisoformat(queued) > STALE
 
 
+def stale_ready(item: dict[str, Any], now: datetime) -> bool:
+    """A reminder before the doors open counts its hour from when it was due (its `due_at`), as
+    admin may send it up to an hour late; one without counts from when it was queued."""
+    due = (item.get("data") or {}).get("due_at")
+    if not isinstance(due, str):
+        return stale(item, now)
+    return now - datetime.fromisoformat(due) > STALE
+
+
 def is_ready(post: Post) -> bool:
     return post.incident_id.startswith(READY_KEY)
 

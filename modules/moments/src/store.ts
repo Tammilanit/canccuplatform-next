@@ -2,7 +2,7 @@
 import type { SqlClient } from "@lanstage/kit";
 import { DEFAULT_ORDERS, isClass } from "./arbiter.js";
 import type { Class, Orders, SentOverride } from "./arbiter.js";
-import type { Picture } from "./cues/service.js";
+import type { Picture } from "./cues/trigger.js";
 import { ZONE_ORDER, lockZone } from "./air-store.js";
 import { DEFAULT_AIR, airOf } from "./air-settings.js";
 import type { AirSettings } from "./air-settings.js";

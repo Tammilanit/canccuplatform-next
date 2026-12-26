@@ -24,7 +24,8 @@ import {
   writeHistory,
 } from "./store.js";
 import type { Actor, Binding, Kind, MomentRow, Origin, Qr, Source } from "./store.js";
-import type { CueTrigger, Cues, ZoneOutcome } from "./cues/service.js";
+import type { Cues } from "./cues/service.js";
+import type { CueTrigger, ZoneOutcome } from "./cues/trigger.js";
 import { playedAt } from "./air-store.js";
 
 export const DEFAULT_TTL_SECONDS = 120;
@@ -59,6 +60,8 @@ export interface MomentRequest {
   cue?: string | null;
   /** True: its cue gives its box the picture only, never the sound (On the way, #1613). */
   silent?: boolean;
+  /** Its cue's source for `once_per_source`, when not `source.ref` (Pizza is here, #1643). */
+  cue_source?: string;
   /** A storyboard round's steps (D9). */
   steps?: Record<string, unknown>[] | null;
   /** `type:source id` (WD1): refused while another live moment shows the same happening. */
@@ -224,7 +227,7 @@ export class Engine {
     await this.history(c, moment, now, { action: "started", actor: r.actor ?? null });
     await this.show(c, moment, r.actor ?? null, "cleared", now);
     if (r.cue != null && r.silent !== true)
-      await this.cues?.started(c, moment, r.cue, now, r.source_starts_at ?? null);
+      await this.cues?.started(c, moment, r.cue, now, r.source_starts_at ?? null, r.cue_source);
     return { status: "started", moment };
   }
 

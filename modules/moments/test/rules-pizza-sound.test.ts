@@ -26,6 +26,10 @@ const order = (state: string) => ({
   revision: 3,
 });
 const at = "2026-01-01T18:18:00Z";
+const opened = () =>
+  event("pizza.order.opened", { order: order("open"), actor_user_id: "u_1" }, at);
+const closing = () =>
+  event("pizza.order.closing", { order: order("open"), closes_at: order("open").closes_at }, at);
 const placed = () =>
   event("pizza.order.placed", { order: order("placed"), actor_user_id: "u_1" }, at);
 const arrived = () =>
@@ -115,6 +119,38 @@ run("an event's own cue for the rule sounds at the arrival", async () => {
   await deliver(arrived());
   expect(played()).toEqual(["pizza.open"]);
 });
+
+for (const cue of ["pizza.open", "pizza.last_call"])
+  for (const fullMinutes of [5, 0])
+    run(
+      `an event's own cue ${cue} still sounds at the arrival after its stage played it (full ${String(fullMinutes)} min)`,
+      async () => {
+        // prettier-ignore
+        await w.tx("demo", (c) =>
+        c.query(
+          `INSERT INTO moments_rules (rule_id, settings, revision) VALUES ('pizza', $1, 1)`,
+          [JSON.stringify({ cue })],
+        ),
+      );
+        await deliver(opened(), fullMinutes);
+        minuteOn();
+        await deliver(closing(), fullMinutes);
+        minuteOn();
+        // The open and last-call stages played their cues with the order as their source.
+        const stages = ["pizza.open", "pizza.last_call"];
+        expect(played()).toEqual(stages);
+        await deliver(placed(), fullMinutes);
+        minuteOn();
+        await deliver(arrived(), fullMinutes);
+        expect(played()).toEqual([...stages, cue]);
+        // Still once per order: an arrival again after an undo is silent.
+        minuteOn();
+        await deliver(backToPlaced(), fullMinutes);
+        minuteOn();
+        await deliver(arrived(), fullMinutes);
+        expect(played()).toEqual([...stages, cue]);
+      },
+    );
 
 run(
   "with no full screen (food_full_minutes 0) the arrival still sounds, once per order",

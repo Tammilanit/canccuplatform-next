@@ -293,7 +293,8 @@ components:
         `version_conflict` (stale `revision` or `flags_version`), `event_archived`, `invalid_transition`,
         `already_cloned`, `no_venue`, `last_admin`, `last_superadmin`, `mfa_required`, `tenant_exists`,
         `tenant_live`, `venue_in_use`, `hostname_taken`, `hostname_held`, `hostname_reserved`, `primary_hostname`,
-        `hostname_not_active`, `verification_failed`.
+        `hostname_not_active`, `verification_failed`, `user_conflict` (creating a tenant: a first admin's row is
+        another event's admin under its old id).
       content:
         application/json:
           schema:

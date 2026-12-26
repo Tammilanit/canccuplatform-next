@@ -106,6 +106,29 @@ async def test_one_that_waited_over_an_hour_is_dropped(env: Env) -> None:
     assert row["pending"] == "[]"
 
 
+async def test_the_hour_counts_from_when_it_was_due_not_from_when_it_came(env: Env) -> None:
+    # Admin may send up to an hour late: due 50 minutes ago, it has 10 minutes left here.
+    a = await alerting(env)
+    a.sender.ready = lambda: False
+    late = reminded("hours") | {"due_at": (a.clock.now - timedelta(minutes=50)).isoformat()}
+    await a.hear(READY, late)
+    await a.tick()
+    a.clock.now += timedelta(minutes=11)
+    a.sender.ready = lambda: True
+    await a.tick()
+    assert a.messages == []
+    [row] = await env.fetch("ev-a", "SELECT pending FROM bot_alert_posts")
+    assert row["pending"] == "[]"
+
+
+async def test_one_late_from_admin_but_within_its_hour_is_shown(env: Env) -> None:
+    b = await alerting(env)
+    soon = reminded("day") | {"due_at": (b.clock.now - timedelta(minutes=50)).isoformat()}
+    await b.hear(READY, soon)
+    await b.tick()
+    assert len(b.messages) == 1
+
+
 async def test_a_channel_refused_for_good_drops_it_without_admin(env: Env) -> None:
     a = await alerting(env)
     del env.discord.guilds[next(iter(env.discord.guilds))].channels[a.channel]

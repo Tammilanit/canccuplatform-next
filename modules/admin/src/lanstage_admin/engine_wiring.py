@@ -1,12 +1,14 @@
 """The one engine's wiring (main.py's): the alert engine and its event sources (#1302), the
 fixes under its lease (#1304), the platform's sweep, and the reminders before the doors open
-(#1602), each round under the alert engine's Valkey lease, so one container runs them."""
+(#1602), each round under the alert engine's Valkey lease, so one container runs them; the fixes
+and the reminders in tasks of their own (OwnRounds)."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
 import os
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
 import asyncpg
@@ -97,26 +99,28 @@ async def sweep(alerts: AlertEngine, fixes: FixEngine) -> int:
     return await alerts.sweep() + await fixes.store.sweep_platform(before)
 
 
-class FixRounds:
-    """The fixes' rounds, in a task of their own and one at a time. A restart takes up to 40 s
-    (fix_clients.RESTART_TIMEOUT_S) and parts restart one after another: inside the lease round
-    that would stall the alert ticks and let the 30 s lease run out (alert_lease). A round still
-    running when the lease moves on finishes; the next holder's tries count its `running` rows,
-    so the cooldown keeps them from trying the same subject again."""
+class OwnRounds:
+    """Rounds in a task of their own and one at a time, started from the lease round, which must
+    stay well inside the 30 s lease (alert_lease). The fixes: a restart takes up to 40 s
+    (fix_clients.RESTART_TIMEOUT_S) and parts restart one after another. The reminders: each due
+    event costs a tenants call (5 s timeout) and a readiness read (up to 2 s). A round still
+    running when the lease moves on finishes; for the fixes the next holder's tries count its
+    `running` rows, so the cooldown keeps them from trying the same subject again, and a reminder
+    is kept before it is sent (ready_reminders), so two holders never send one twice."""
 
-    def __init__(self) -> None:
+    def __init__(self, what: str) -> None:
+        self.what = what
         self.task: asyncio.Task[None] | None = None
 
-    def start(self, fixes: FixEngine) -> None:
+    def start(self, run: Callable[[], Awaitable[None]]) -> None:
         if self.task is None or self.task.done():
-            self.task = asyncio.create_task(self._round(fixes))
+            self.task = asyncio.create_task(self._round(run))
 
-    @staticmethod
-    async def _round(fixes: FixEngine) -> None:
+    async def _round(self, run: Callable[[], Awaitable[None]]) -> None:
         try:
-            await fixes.tick()
+            await run()
         except Exception:
-            log.exception("fixes round failed")
+            log.exception("%s round failed", self.what)
 
     async def stop(self) -> None:
         if self.task is not None:
@@ -128,18 +132,16 @@ async def lease_round(
     alerts: AlertEngine,
     fixes: FixEngine,
     watch: HealthWatch,
-    rounds: FixRounds,
+    fix_rounds: OwnRounds,
     reminders: ReadyReminders,
+    reminder_rounds: OwnRounds,
 ) -> None:
-    """One round of the one engine: the alerts, then a fixes round on the facts it just kept,
-    unless the last one still runs, then the reminders (at most once a minute). The fixes' and
-    the reminders' trouble never holds the alerts' storage read or sweep."""
+    """One round of the one engine: the alerts, then a fixes round on the facts it just kept and
+    the reminders (at most once a minute), each unless its last round still runs. The fixes' and
+    the reminders' trouble or slowness never holds the alerts' storage read or sweep."""
     await alerts.tick(watch.latest)
-    rounds.start(fixes)
-    try:
-        await reminders.round()
-    except Exception:
-        log.exception("reminders round failed")
+    fix_rounds.start(fixes.tick)
+    reminder_rounds.start(reminders.round)
 
 
 def ready_reminders(
