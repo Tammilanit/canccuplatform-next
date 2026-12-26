@@ -1,6 +1,6 @@
-"""What "Before the doors open" reads (contracts/admin.md, Before the doors open; #1599): each
-part's `GET /internal/<module>/readiness`, asked at once as admin's service, and admin's own check
-that somebody besides the owner has a crew role.
+"""What "Before the doors open" reads (contracts/admin.md, Before the doors open; #1599, #1602):
+each part's `GET /internal/<module>/readiness`, asked at once as admin's service, and admin's own
+check that somebody besides the owner has a crew role.
 
 A part switched off for the event is not asked; one that does not answer, refuses or answers
 nonsense is left out. The page names both in one quiet line, and never waits for either longer
@@ -18,14 +18,19 @@ from lanstage_kit.readiness import Fix, ReadinessCheck, parse_readiness
 
 from .parts_api import PartsApi
 
-# Each part with checks, as the quiet line names it. Screen and the bot can be switched off
-# (their `<module>.enabled` flag); the run of show, the theme and the event's record cannot.
+# Each part with checks, as the quiet line names it. Screen, the bot, Food, the tournament, Games
+# and Moments can be switched off (their `<module>.enabled` flag); the run of show, the theme and
+# the event's record cannot.
 READY_PARTS = {
     "screen": "the screens",
     "agenda": "the run of show",
     "theming": "the theme",
     "bot": "the bot",
     "tenants": "the venue and the doors' time",
+    "pizza": "Food",
+    "tournament": "the tournament",
+    "games": "Games",
+    "moments": "Moments",
 }
 Users = Callable[[], Awaitable[Sequence[tuple[Any, str | None]]]]
 

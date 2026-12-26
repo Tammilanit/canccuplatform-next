@@ -30,12 +30,15 @@
   get:
     tags: [internal]
     operationId: listLiveTenants
-    summary: The live events, or every event
+    summary: The live events, the drafts, or every event
     description: |
       `status=live`: every event whose status is `live`, by id, with its name and end, for admin's alert window
-      and its "until the event ends" mute (contracts/admin.md, Alerts and incidents). `status=any` (additive,
-      #1529): every event in every status, the same way, for admin's forgetting of a deleted user
-      (contracts/admin.md, Deleted events and people). Any other value is 400. Internal network only.
+      and its "until the event ends" mute (contracts/admin.md, Alerts and incidents). `status=draft` (additive,
+      #1602): every event still a draft, the same way, for admin's reminders before the doors open
+      (contracts/admin.md, The control center and the crew desk). `status=any` (additive, #1529): every event in
+      every status, the same way, for admin's forgetting of a deleted user (contracts/admin.md, Deleted events and
+      people). Each event also carries its doors' time (`starts_at`) and its `time_zone` (additive, #1602). Any
+      other value is 400. Internal network only.
     security:
       - {}
     parameters:
@@ -44,7 +47,7 @@
         required: true
         schema:
           type: string
-          enum: [live, any]
+          enum: [live, draft, any]
     responses:
       "200":
         description: The events asked for, by id.
@@ -66,9 +69,14 @@
                         type: string
                       name:
                         type: string
+                      starts_at:
+                        type: [string, "null"]
+                        format: date-time
                       ends_at:
                         type: [string, "null"]
                         format: date-time
+                      time_zone:
+                        type: string
       "400":
         $ref: "../tenants.openapi.yaml#/components/responses/BadRequest"
 /internal/tenants/tenants/{tenant_id}:
