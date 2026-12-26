@@ -12,6 +12,7 @@ import type { CascadePlan, Measure } from "./fit-cascade.js";
 import { FITTED, profileOf } from "./fit-profiles.js";
 import { fitAnnouncements, fitHeads, fitTyped } from "./fit-text.js";
 import { fitCorrected } from "./corrected-chip.js";
+import { fitWindowLine } from "./window-line.js";
 import { measureEpoch, scaleOf } from "./fit.js";
 import { fitGraphAxis, fitHeatDays } from "./graph-axis.js";
 import { fitMilestoneNames, fitSlamName } from "./name-steps.js";
@@ -261,6 +262,8 @@ export function fitAll(root: HTMLElement, now: number): void {
   fitHeads(root);
   // The standings' "corrected" beside its heading or under it, before the rows fit (#1495).
   fitCorrected(root);
+  // Top games' window likewise, beside its heading or under it.
+  fitWindowLine(root);
   fitAnnouncements(root);
   // A milestone's full screen: a long game's name steps down to two lines; the winner's name to
   // one whole line (#1585).

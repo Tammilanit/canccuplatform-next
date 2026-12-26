@@ -133,6 +133,27 @@ describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_
     expect(found).toEqual([]);
   });
 
+  // A face wider than the one pinned here (CI's system-ui, a hall PC's): the heading's letters
+  // spaced out stand in for it, so "Kärkipelit" leaves no room for "viimeiset 96 h" on its line.
+  it("drops Top games' window under its heading when the heading leaves it no room", async () => {
+    const css = await lookOf("default");
+    const wide = `${css}.lanstage-widget--top_games>.lanstage-widget__title{letter-spacing:0.9em}`;
+    for (const [look, under] of [[css, false], [wide, true]] as const) {
+      const f = await inBox(
+        "Pulse rail",
+        VIEWS_FI.top_games(),
+        async (page) => ({
+          crowded: await page.evaluate(headingCrowded),
+          under: await page.evaluate(() => document.querySelector<HTMLElement>(".lanstage-widget--top_games")?.dataset.windowLine !== undefined), // prettier-ignore
+          problems: judgePage(await page.evaluate(collectSamples)),
+        }),
+        look,
+        inFinnish,
+      );
+      expect(f, under ? "a wide heading" : "the pinned face").toEqual({ crowded: false, under, problems: [] }); // prettier-ignore
+    }
+  });
+
   // One long compound word, as Finnish writes them (the demo event's crew message in Finnish,
   // scripts/demo-screenshots-finnish-event.mjs): wider than a rail card in a wide display font.
   it.each(THEMES)("steps a long Finnish word down inside a rail card in %s", async (theme) => {
