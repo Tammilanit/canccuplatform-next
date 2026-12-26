@@ -54,3 +54,36 @@ export async function runOfShowFilled(page) {
   await settle(page);
   await panelFilled(page);
 }
+
+/**
+ * The night's last item ahead (#1613): the lone card, with a short and with a long title, as the
+ * stack's demo day has many items. Each takes the largest step its title fits whole at, in two
+ * lines at most, as large as its time (player/src/agenda-fit.ts, LONE).
+ */
+export const LONE_VIEWS = {
+  [`${VIEW}-lone`]: "Pub quiz",
+  [`${VIEW}-lone-long`]: "Demo Game Cup grand final, best of three, on the main stage",
+};
+
+/** The run of show held as above, its rows cut to its next item, named `name`. */
+export function withLoneRunOfShow(name) {
+  const change = (s) => {
+    const held = withRunOfShow(s);
+    const lone = (view) => {
+      const rows = [...(view.items ?? []), ...(view.later ?? [])];
+      const next = rows.find((r) => r.state === "next" || r.state === "delayed");
+      if (next === undefined) throw new Error("the demo's run of show has no next item");
+      return { ...view, heading: "Coming next", items: [{ ...next, name }], later: [] };
+    };
+    return {
+      ...held,
+      regions: held.regions.map(
+        (r) =>
+        r.role !== "hero"
+          ? r
+          : { ...r, widgets: r.widgets.map((w) => (w.widget === "agenda_now" ? { ...w, view: lone(w.view) } : w)) }, // prettier-ignore
+      ),
+    };
+  };
+  return Object.assign(change, { serve: withRunOfShow.serve });
+}
