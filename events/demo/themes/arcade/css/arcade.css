@@ -5,30 +5,40 @@
    0.7 (their size_adjust), so the platform's own sizes fit and read in them, the hub's too; the
    sizes here are the pack's divided by those factors, so the screen keeps the accepted look, and
    all are 27 px or more at 1080p. The boxes are fully opaque (brand.box_opacity 1).
-   The CRT sits over the whole screen, the way a tube does: scanlines, a dark vignette and, at lively
-   and party, a faint roll band. Every text colour keeps its contrast under the scanlines
-   (test/preset-packages.test.ts, OVERLAY); the vignette darkens the screen's edges and corners
-   further, which that test does not model (the accepted look, a product question in #1082).
+   The CRT sits over the whole screen, the way a tube does: scanlines and, at lively and party, a
+   faint roll band. Its dark vignette shades the background only, under the boxes (#1613, the
+   product owner's answer on #1082), so text by the edges and in the corners reads as in the middle.
+   Every text colour keeps its contrast under the scanlines, everywhere on the screen
+   (modules/theming/test/preset-packages.test.ts, OVERLAY and "covers the corners").
    pointer-events are off. Motion: the roll band only, by transform and opacity. */
 
 .lanstage-surface--screen {
   font-family: var(--lanstage-font-body);
 }
 
-/* Scanlines (a 4 px period) and the vignette, over everything. */
+/* Scanlines (a 4 px period), over everything. */
 .lanstage-surface--screen::after {
   content: "";
   position: fixed;
   inset: 0;
   z-index: 9;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at center, transparent 50%, rgb(0 0 0 / 0.6) 100%),
-    repeating-linear-gradient(
-      180deg,
-      rgb(0 0 0 / 0.3) 0 2px,
-      rgb(255 255 255 / 0.035) 2px 4px
-    );
+  background: repeating-linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0.3) 0 2px,
+    rgb(255 255 255 / 0.035) 2px 4px
+  );
+}
+
+/* The vignette, on the background only: the stage is behind every region, and this sits over its
+   looks and pictures (z-index 1 in the stage's own stacking context, the look layer making none). */
+.lanstage-surface--screen .lanstage-stage__look::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 50%, rgb(0 0 0 / 0.6) 100%);
 }
 
 /* The roll band: a faint light bar moves down the screen once every 9 s (6 s at party). */

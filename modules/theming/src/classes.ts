@@ -54,6 +54,7 @@ const STABLE = new Set([
   ),
   ...[
     "",
+    "__look",
     "__backdrop",
     "__video",
     "__art",
