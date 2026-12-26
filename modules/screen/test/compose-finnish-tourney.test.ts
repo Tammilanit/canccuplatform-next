@@ -95,6 +95,18 @@ describe("the tournament's window in Finnish", () => {
     expect(next.next.over_text).toBe("Demo Game Cup tänään");
   });
 
+  it("writes a player's cup standing from its rank and points, on the teams and in the heat", () => {
+    const member = { name: "Kestrel", standing: "3rd · 13 pts", standing_rank: 3, standing_points: 13, voice: "in" }; // prettier-ignore
+    const none = { name: "Pike", standing: null, standing_rank: null, standing_points: null, voice: null }; // prettier-ignore
+    const teams = content("teams", { teams: [{ name: "Team Alpha", members: [member, none] }], first_match_at: null }); // prettier-ignore
+    expect(teams.teams.teams[0].members.map((m: any) => m.standing)).toEqual(["3. · 13 p", null]);
+    const now = { started_at: "2026-12-11T20:50:00Z", ends_at: null, heat_minutes: null, players: [member, { ...member, name: "Juno", standing_rank: 1, standing_points: 1 }, none] }; // prettier-ignore
+    const c = content("live", { mode: "match", now_playing: now, race: null, next_up: [], points: POINTS }); // prettier-ignore
+    expect(c.live.cycle[0].now.players.map((p: any) => p.standing)).toEqual(["turnauksessa 3. · 13 p", "turnauksessa 1. · 1 p", null]); // prettier-ignore
+    const en = tourneyClaim(facts({ lang: "en", tourney: { phase: { kind: "live", hype: "live", purpose: "tournament_session", session: SESSION, since: null, mode: "match", now_playing: now, race: null, next_up: [], points: POINTS }, bracket: null, leaderboard: null, progress: null, finalists: null, changes_at: null } }))?.content as any; // prettier-ignore
+    expect(en.live.cycle[0].now.players.map((p: any) => p.standing)).toEqual(["cup 3rd · 13 pts", "cup 1st · 1 pt", null]); // prettier-ignore
+  });
+
   it("says the matches being scored", () => {
     const c = content("scoring", { matches: [{ label: "Ottelu 1", state: "scored", sides: [{ name: "A" }, { name: "B" }] }, { label: "Ottelu 2", state: "playing", sides: [] }] }); // prettier-ignore
     expect(c.kicker).toBe("Ottelu ohi");

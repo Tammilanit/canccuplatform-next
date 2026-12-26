@@ -7,7 +7,7 @@
  */
 import type { ZoneFacts } from "./widgets.js";
 import { textOf } from "./widgets.js";
-import { formatOf, placeIn, pointsText, whenText } from "./tourney-words.js";
+import { formatOf, placeIn, pointsText, standingText, whenText } from "./tourney-words.js";
 import { words } from "./words.js";
 import type { Say } from "./words.js";
 
@@ -129,12 +129,13 @@ function lobby(fields: Data, session: Data, facts: ZoneFacts): Data {
 }
 
 /** A team with its colour (1–6) and each member's standing and voice disc. */
-function coloured(teams: Data[]): Data[] {
+function coloured(teams: Data[], say: Say): Data[] {
   return teams.map((t, i) => ({
     ...t,
     color: (i % 6) + 1,
     members: list(t.members).map((m) => ({
       ...m,
+      standing: standingText(m, say),
       // A word for the look's class: no bot word yet draws no disc.
       voice: m.voice === "in" || m.voice === "out" ? m.voice : "none",
     })),
@@ -163,7 +164,7 @@ function called(matches: Data[], session: Data, starts: string | null, facts: Zo
   const game = str((session.game as Data | undefined)?.name) ?? say("tourney.steps.the_game");
   const join = str(session.how_to_join);
   const ahead = starts !== null && Date.parse(starts) > facts.now.getTime();
-  const all = matches.map((m) => ({ ...m, teams: coloured(list(m.teams)) }));
+  const all = matches.map((m) => ({ ...m, teams: coloured(list(m.teams), say) }));
   const frames: Data[] = [];
   for (let i = 0; i < all.length; i += PER_FRAME) frames.push({ matches: all.slice(i, i + PER_FRAME) }); // prettier-ignore
   return {
@@ -239,9 +240,9 @@ function nowPlaying(fields: Data, facts: ZoneFacts, session: Data): Data | null 
   if (now === null) return null;
   const ends = str(now.ends_at);
   const heat = num(now.heat_minutes);
-  const players = list(now.players).map((p) => ({ ...p, initial: initial(p.name) }));
-  const cup = str((session.tournament as Data | undefined)?.name);
   const say = words(facts.lang);
+  const players = list(now.players).map((p) => ({ ...p, initial: initial(p.name), standing: standingText(p, say, "tourney.now.standing") })); // prettier-ignore
+  const cup = str((session.tournament as Data | undefined)?.name);
   return {
     // Its own head (06a): the live chip beside the name, the cup line with the heat's bar.
     heading: str(session.name) ?? "",
@@ -343,7 +344,7 @@ export function windowOwn(
     case "lobby":
       return lobby(fields, session, facts);
     case "teams":
-      return { teams: coloured(list(fields.teams)), voice: null, head_when: headWhen(say("tourney.head.first_match"), fields.first_match_at, facts, false) };
+      return { teams: coloured(list(fields.teams), say), voice: null, head_when: headWhen(say("tourney.head.first_match"), fields.first_match_at, facts, false) };
     case "called":
       return { ...called(list(fields.matches), session, str(fields.starts_at), facts), voice: null, head_when: headWhen(say("tourney.head.starts"), fields.starts_at, facts, true) };
     case "live":

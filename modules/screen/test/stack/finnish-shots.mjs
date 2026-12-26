@@ -90,6 +90,12 @@ function sayText(text) {
   if (DEMO_FINNISH.has(text)) return DEMO_FINNISH.get(text);
   // A time alone (a peak's, an axis label) as a Finnish event writes it.
   if (/^\d{1,2}:\d{2}$/.test(text)) return finnishValue(text);
+  // A player's cup standing, "3rd · 13 pts" (the heat's "cup 3rd · 13 pts"), and a points rule's
+  // "1st +3": their catalog texts are (nearly) all fields (OWN_LETTERS), so they are said here.
+  const standing = /^(cup )?(\d+(?:st|nd|rd|th)) · (\d+) pts?$/.exec(text);
+  const key = standing?.[1] ? "tourney.now.standing" : "tourney.standing";
+  if (standing) return fill(FI[key], { place: standing[2], n: standing[3] });
+  if (/^\d+(?:st|nd|rd|th) \+?\d+$/.test(text)) return text.replace(/^(\d+)\D+ /, "$1. ");
   for (const { re, groups, fi } of PHRASES) {
     const m = re.exec(text);
     if (!m) continue;

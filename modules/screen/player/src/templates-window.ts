@@ -228,7 +228,7 @@ const PAGE: TreeNode = el(
         sec("ends_text", el("p", "tw-ends", [f("ends_text")])),
       ]),
       el("ul", "tw-players", [
-        sec("players", el("li", null, [avatar(), el("p", "tw-nick", [f("name")]), sec("standing", el("p", "tw-standing", [t("cup "), f("standing")]))])), // prettier-ignore
+        sec("players", el("li", null, [avatar(), el("p", "tw-nick", [f("name")]), sec("standing", el("p", "tw-standing", [f("standing")]))])), // prettier-ignore
       ]),
       sec("stake_text", el("p", "tw-stake", [el("strong", null, [w("window.at_stake"), t(" ")]), f("stake_text"), sec("stake_tail", el("span", "tw-stake-tail", [t(" · "), f("stake_tail")]))])), // prettier-ignore
     ),

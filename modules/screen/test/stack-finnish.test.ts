@@ -35,6 +35,9 @@ describe("a handed state said in Finnish", () => {
     expect(sayFinnish({ lead: "Order closes at", seq: "Order 7" })).toEqual({ lead: "Tilaus sulkeutuu klo", seq: "Tilaus 7" }); // prettier-ignore
     expect(sayFinnish({ label: "Online · 24 h", page: "Now playing" })).toEqual({ label: "Linjoilla · 24 h", page: "Pelataan nyt" }); // prettier-ignore
     expect(sayFinnish("Demo Game Cup · Solo heat · 8 racing")).toBe("Demo Game Cup · Yksinpelierä · 8 mukana"); // prettier-ignore
+    // A player's cup standing and the points at stake, as tourney-words.ts says them in Finnish.
+    expect(sayFinnish({ team: "3rd · 13 pts", heat: "cup 1st · 1 pt" })).toEqual({ team: "3. · 13 p", heat: "turnauksessa 1. · 1 p" }); // prettier-ignore
+    expect(sayFinnish("1st +3 · 2nd +2 · took part +1")).toBe("1. +3 · 2. +2 · osallistuminen +1");
   });
 
   it("says the demo event's own words as the Finnish event does", () => {
