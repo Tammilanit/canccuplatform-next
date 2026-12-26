@@ -178,11 +178,11 @@ class AlertSender:
         self, scope: Scope, ctx: TenantContext | None, post: Post, channel: str
     ) -> None:
         """A reminder before the doors open (#1602): one new message, never claimed (admin keeps
-        no delivery of it and no webhook carries it), pinging nobody. One that waited past the
-        hour, or that Discord refuses for good, is dropped: old news is no reminder."""
+        no delivery of it and no webhook carries it), pinging nobody. One more than an hour past
+        its due time, or that Discord refuses for good, is dropped: old news is no reminder."""
         for item in list(post.pending):
             message_id = None
-            if not alert_posts.stale(item, self._d.now()):
+            if not alert_posts.stale_ready(item, self._d.now()):
                 body: dict[str, Any] = {"embeds": [ready_embed(item.get("data") or {})]}
                 host = None if ctx is None else ctx["primary_hostname"]
                 if host is not None and self._d.hosts is not None:

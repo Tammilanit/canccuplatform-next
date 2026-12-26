@@ -58,11 +58,14 @@ def due_times(doors: datetime, zone: str) -> dict[str, datetime]:
     return {"week": noon(7), "day": noon(1), "hours": doors - timedelta(hours=2)}
 
 
-def message_data(which: str, draft: Draft, readiness: Readiness) -> dict[str, Any]:
+def message_data(which: str, due: datetime, draft: Draft, readiness: Readiness) -> dict[str, Any]:
+    """`due_at` lets the bot drop one more than an hour past it, as admin does (contracts/admin.md),
+    however late admin sent it."""
     assert draft.doors_at is not None
     left = readiness.left()
     return {
         "reminder": which,
+        "due_at": due.isoformat(),
         "doors_at": draft.doors_at.isoformat(),
         "time_zone": draft.time_zone,
         "left": [{"id": c.id, "text": c.text, "severity": c.severity} for c in left],
@@ -173,7 +176,7 @@ class ReadyReminders:
                 continue
             event = self.bus.envelope(
                 EVENT,
-                message_data(which, draft, readiness),
+                message_data(which, due, draft, readiness),
                 version=EVENT_VERSION,
                 tenant=draft.tenant_id,
             )

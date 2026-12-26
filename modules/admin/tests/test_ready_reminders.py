@@ -100,6 +100,7 @@ async def test_each_is_sent_at_its_time_and_names_what_is_left() -> None:
     assert event.type == "admin.ready.reminded" and event.tenant == "demo"
     assert event.data == {
         "reminder": "hours",
+        "due_at": datetime(2026, 11, 14, 8, 0, tzinfo=UTC).isoformat(),
         "doors_at": DOORS.isoformat(),
         "time_zone": ZONE,
         "left": [{"id": "screen.zones", "text": "Screens is not ready", "severity": "minor"}],
