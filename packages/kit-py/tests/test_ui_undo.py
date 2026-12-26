@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -18,16 +19,16 @@ def same(markup: str) -> str:
 
 
 @pytest.mark.parametrize("case", CASES["ask"])
-def test_ask_attrs(case: dict) -> None:
+def test_ask_attrs(case: dict[str, Any]) -> None:
     assert same(ask_attrs(**case["in"])) == case["out"]
 
 
 @pytest.mark.parametrize("case", CASES["undo"])
-def test_undo_attrs(case: dict) -> None:
+def test_undo_attrs(case: dict[str, Any]) -> None:
     assert same(undo_attrs(**case["in"])) == case["out"]
 
 
 @pytest.mark.parametrize("case", CASES["bar"])
-def test_undo_bar(case: dict) -> None:
+def test_undo_bar(case: dict[str, Any]) -> None:
     args = dict(case["in"])
     assert same(undo_bar(args.pop("text"), args.pop("url"), **args)) == case["out"]
