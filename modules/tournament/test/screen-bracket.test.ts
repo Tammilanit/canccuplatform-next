@@ -3,7 +3,7 @@
 // Charlie drops to the lower bracket"), from the core's own formats.
 import { build_format } from "@lanstage/tourney-core";
 import { describe, expect, test } from "vitest";
-import { bracketLate, bracketSpot } from "../src/screen-bracket.js";
+import { bracketLate, bracketSpot, matchParts } from "../src/screen-bracket.js";
 import type { RunMatch, RunView } from "../src/types.js";
 
 /** A run of the core's format for `n` sides, with a match at each of the format's groups. */
@@ -32,6 +32,12 @@ describe("a bracket match's place for the hall", () => {
       match_name: "Match 1",
       advances_to: "upper semi-final",
       drops_to: "the lower bracket",
+      round_side: "upper",
+      round_place: 1,
+      match_number: 1,
+      advances_side: "upper",
+      advances_place: "semi-final",
+      drops_to_lower: true,
     });
     expect(bracketSpot(run, "m2-1")).toMatchObject({
       round_name: "Upper semi-final",
@@ -57,12 +63,46 @@ describe("a bracket match's place for the hall", () => {
       match_name: null,
       advances_to: null,
       drops_to: null,
+      round_side: "final",
+      round_place: "final",
+      match_number: null,
+      advances_side: null,
+      advances_place: null,
+      drops_to_lower: false,
     });
+  });
+
+  // A screen words a spot in its own language from these parts (#1606), never from the English.
+  test("the parts beside the English names: side, place, number, the onward spot, the drop", () => {
+    const run = runOf("double_elimination", 8);
+    expect(bracketSpot(run, "m2-1")).toMatchObject({ round_side: "upper", round_place: "semi-final", match_number: 2, advances_side: "upper", advances_place: "final", drops_to_lower: true }); // prettier-ignore
+    expect(bracketSpot(run, "m2-2")).toMatchObject({ round_side: "lower", round_place: 1, match_number: 1, advances_side: "lower", advances_place: 2, drops_to_lower: false }); // prettier-ignore
+    expect(bracketSpot(run, "m3-0")).toMatchObject({ round_side: "upper", round_place: "final", match_number: null, advances_side: "final", advances_place: "final" }); // prettier-ignore
+    expect(bracketSpot(run, "m5-0")).toMatchObject({ round_side: "lower", round_place: "final", advances_side: "final", advances_place: "final" }); // prettier-ignore
+    const reset = runOf("double_elimination", 8, true);
+    expect(bracketSpot(reset, "m7-0")).toMatchObject({
+      round_side: "final",
+      round_place: "second",
+    });
+    const third = runOf("single_elimination", 8, true);
+    expect(bracketSpot(third, "m1-2")).toMatchObject({ round_side: "single", round_place: 1, match_number: 3, advances_side: "single", advances_place: "semi-final" }); // prettier-ignore
+    expect(bracketSpot(third, "m3-0")).toMatchObject({ round_side: "third", round_place: "final", advances_side: null }); // prettier-ignore
+    expect(bracketSpot(third, "m4-0")).toMatchObject({
+      round_side: "single",
+      round_place: "final",
+    });
+  });
+
+  test("a match's own parts for the screens' match lists; none for a match the format lacks", () => {
+    const run = runOf("double_elimination", 8);
+    expect(matchParts(run, "m2-1")).toEqual({ round_side: "upper", round_place: "semi-final", match_number: 2 }); // prettier-ignore
+    expect(matchParts(run, "nope")).toEqual({ round_side: null, round_place: null, match_number: null }); // prettier-ignore
+    expect(matchParts(null, "m2-1")).toEqual({ round_side: null, round_place: null, match_number: null }); // prettier-ignore
   });
 
   test("single elimination of 8: rounds by their distance to the final, nobody drops", () => {
     const run = runOf("single_elimination", 8);
-    expect(bracketSpot(run, "m1-2")).toEqual({
+    expect(bracketSpot(run, "m1-2")).toMatchObject({
       round_name: "Round 1",
       match_name: "Match 3",
       advances_to: "the semi-final",
@@ -74,19 +114,19 @@ describe("a bracket match's place for the hall", () => {
 
   test("single elimination of 8 with a third-place match: still single, nobody drops", () => {
     const run = runOf("single_elimination", 8, true);
-    expect(bracketSpot(run, "m1-0")).toEqual({
+    expect(bracketSpot(run, "m1-0")).toMatchObject({
       round_name: "Round 1",
       match_name: "Match 1",
       advances_to: "the semi-final",
       drops_to: null,
     });
-    expect(bracketSpot(run, "m2-1")).toEqual({
+    expect(bracketSpot(run, "m2-1")).toMatchObject({
       round_name: "Semi-final",
       match_name: "Match 2",
       advances_to: "the final",
       drops_to: null,
     });
-    expect(bracketSpot(run, "m3-0")).toEqual({
+    expect(bracketSpot(run, "m3-0")).toMatchObject({
       round_name: "Third place",
       match_name: null,
       advances_to: null,
@@ -103,7 +143,7 @@ describe("a bracket match's place for the hall", () => {
       round_name: "Grand final",
       advances_to: null,
     });
-    expect(bracketSpot(run, "m7-0")).toEqual({
+    expect(bracketSpot(run, "m7-0")).toMatchObject({
       round_name: "Second final",
       match_name: null,
       advances_to: null,

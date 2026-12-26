@@ -4,6 +4,7 @@
 // the phases before them.
 import type pg from "pg";
 import { ServiceIdentity } from "@lanstage/kit";
+import { build_format } from "@lanstage/tourney-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
   DATABASE_URL,
@@ -57,14 +58,16 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read: results and the final",
     await signUp(w, s.id, "p1", "p2", "p3", "p4");
     await w.matches.lock(s.run_id, true);
     const run = runOf(s.run_id);
+    // The core's own format for four, so each match's spot comes in parts too (#1606).
+    run.format = build_format({ kind: "single_elimination", best_of: 1, final_best_of: 1, third_place: false }, 4) as unknown as NonNullable<RunView["format"]>; // prettier-ignore
     for (const m of run.matches) m.state = "scoring";
     run.revision += 1;
     await w.matches.emit(s.run_id, "matches.run.changed", { changed: [] });
     expect((await feed()).phase).toMatchObject({
       kind: "scoring",
       matches: [
-        { label: "Round 1 · Match 1", state: "scoring" },
-        { label: "Round 1 · Match 2", state: "scoring" },
+        { label: "Round 1 · Match 1", state: "scoring", round_side: "single", round_place: "semi-final", match_number: 1 }, // prettier-ignore
+        { label: "Round 1 · Match 2", state: "scoring", round_side: "single", round_place: "semi-final", match_number: 2 }, // prettier-ignore
       ],
     });
     // One still playing: the round is not over, the bracket stays live.
@@ -101,8 +104,12 @@ describe.skipIf(!DATABASE_URL)("the venue screen's read: results and the final",
     expect((await feed()).phase).toMatchObject({
       kind: "reveal",
       advances_to: null,
+      advances_side: null,
+      advances_place: null,
+      round_side: null,
+      drops_to_lower: false,
       score: { winner: 2, other: 1 },
-      awards: [{ name: "Player 1", award: "MVP", points: 1, stat: "24 kills" }],
+      awards: [{ name: "Player 1", award: "MVP", points: 1, stat: "24 kills", stat_kind: "kills", stat_value: 24 }], // prettier-ignore
     });
   });
 

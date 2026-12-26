@@ -27,6 +27,7 @@ import { isBracket, sessionName, sessionView } from "./views.js";
 import { alreadyIn, liveExtras, phaseSince, playerOf, raceRows } from "./screen-window.js";
 import { sessionExtras, sessionOrder } from "./screen-window.js";
 import type { Missing } from "./where-to-go.js";
+import { matchParts } from "./screen-bracket.js";
 import { finalOf, podiumOf, roundAt, roundsOf, scoreOf, scoringMatches } from "./screen-extras.js";
 import { revealContent } from "./screen-reveal.js";
 import { progressOf } from "./screen-progress.js";
@@ -62,7 +63,7 @@ function sides(run: RunView, m: RunMatch) {
 function bracketMatch(run: RunView, m: RunMatch) {
   const winner = m.sides.find((x) => x.side_id === m.winner)?.name ?? null;
   const teams = sides(run, m).map((t, i) => ({ ...t, score: scoreOf(m, m.sides[i]?.side_id ?? "") })); // prettier-ignore
-  return { label: m.label, round: m.round, state: m.state, live: m.state === "playing", teams, winner }; // prettier-ignore
+  return { label: m.label, ...matchParts(run, m.id), round: m.round, state: m.state, live: m.state === "playing", teams, winner }; // prettier-ignore
 }
 
 type Standings = Awaited<ReturnType<typeof standingsOf>>;

@@ -15,6 +15,7 @@ import { int, nullableStr } from "./validate.js";
 import type { Body } from "./validate.js";
 import { sessionName } from "./views.js";
 import type { Missing } from "./where-to-go.js";
+import { matchParts } from "./screen-bracket.js";
 import { place, roundAt } from "./screen-extras.js";
 
 const MINUTE = 60_000;
@@ -215,6 +216,10 @@ export interface NextRow {
    * the English line and note: a screen writes them in its event's language (#1606).
    */
   kind: "match" | "session" | "final";
+  /** A match's parts beside its English `title` (screen-bracket.ts, matchParts). */
+  round_side?: string | null;
+  round_place?: string | number | null;
+  match_number?: number | null;
   signed?: number;
   places?: number | null;
   final_size?: number;
@@ -231,7 +236,7 @@ export function nextUp(here: Loaded, tonight: Loaded[], final: Loaded | undefine
   const name = sessionName(here.s);
   if (run !== null) {
     for (const m of run.matches.filter((x) => x.state === "waiting")) {
-      rows.push({ at: roundAt(here, run, m.round), approx: true, title: m.label, line: sidesText(m), where: name, note: "this session", kind: "match" }); // prettier-ignore
+      rows.push({ at: roundAt(here, run, m.round), approx: true, title: m.label, line: sidesText(m), where: name, note: "this session", kind: "match", ...matchParts(run, m.id) }); // prettier-ignore
     }
   }
   const cup = (l: Loaded) => l.s.tournament_id === here.s.tournament_id;
@@ -300,6 +305,7 @@ function calledMatches(l: Loaded, run: RunView) {
     .filter((m) => m.state === "waiting" && stepAt(m.steps, "announce") !== null)
     .map((m) => ({
       label: m.label,
+      ...matchParts(run, m.id),
       teams: m.sides.map((s) => ({
         name: s.name,
         room: s.team_id === null ? null : (l.s.rooms[`team:${s.team_id}`] ?? null),
