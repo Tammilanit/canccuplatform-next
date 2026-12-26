@@ -293,6 +293,15 @@ describe.skipIf(!DATABASE_URL)("the organiser's Games page", () => {
       expect(text(await open(w, "admin", "/crew"))).toContain("Nothing is ignored");
     });
 
+    it("two people: once another un-ignored it, the page offers no Undo and a late one does no harm (#1603)", async () => {
+      await post(w, "crew", `/crew/games/${PAINTER}/ignore`);
+      await post(w, "admin", `/crew/games/${PAINTER}/unignore`);
+      const landed = (await open(w, "crew", `/crew?ignored=${PAINTER}`)).body;
+      expect(landed).not.toContain("data-lanstage-undo-bar");
+      expect((await post(w, "crew", `/crew/games/${PAINTER}/unignore`)).statusCode).toBe(303);
+      expect(text(await open(w, "admin", "/crew"))).toContain("Nothing is ignored");
+    });
+
     it("finds a game to ignore on Discord's list", async () => {
       const t = text(await open(w, "ignorer", "/crew?ignore_q=pixel"));
       expect(t).toContain("Pixel Painter");
