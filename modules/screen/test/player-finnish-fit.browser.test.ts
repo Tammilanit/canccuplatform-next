@@ -138,12 +138,13 @@ describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_
   it("drops Top games' window under its heading when the heading leaves it no room", async () => {
     const css = await lookOf("default");
     const wide = `${css}.lanstage-widget--top_games>.lanstage-widget__title{letter-spacing:0.9em}`;
-    for (const [look, under] of [
-      [css, false],
-      [wide, true],
+    // The Pulse hero has room beside its heading in any face; a rail with the wide heading has none.
+    for (const [box, look, under] of [
+      ["Pulse hero", css, false],
+      ["Pulse rail", wide, true],
     ] as const) {
       const f = await inBox(
-        "Pulse rail",
+        box,
         { entry: poolEntry("top_games", 5) },
         async (page) => ({
           crowded: await page.evaluate(headingCrowded),
@@ -153,7 +154,7 @@ describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_
         look,
         inFinnish,
       );
-      expect(f, under ? "a wide heading" : "the pinned face").toEqual({ crowded: false, under, problems: [] }); // prettier-ignore
+      expect(f, under ? "a wide heading in a rail" : "the hero").toEqual({ crowded: false, under, problems: [] }); // prettier-ignore
     }
   });
 
