@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
 import { contrastProblems } from "../src/contrast-check.js";
+import { undoBar } from "../src/undo.js";
 import { launch } from "./chromium.js";
 
 const browser = await launch();
@@ -152,6 +153,20 @@ describe.skipIf(browser === undefined)("undo bar and in-page question (#1603)", 
     expect(await page.getByRole("status").innerText()).toBe("Statistics reset");
     await page.click(".lanstage-undo__button");
     await expect.poll(() => sent).toEqual(["DELETE /api/bot/stats/since"]);
+  });
+
+  it("draws the page again after Undo when the server-drawn bar asks (Games' ignore)", async () => {
+    const bar = undoBar({
+      text: "Pixel Painter ignored",
+      url: "/games/crew/games/g1/unignore",
+      strip: "ignored",
+      reload: true,
+    });
+    const { page, sent } = await open("dark", 200, `<main><h1>Games</h1>${String(bar)}</main>`);
+    const reloaded = page.waitForRequest("http://demo.test/", { timeout: 5000 });
+    await page.click(".lanstage-undo__button");
+    await expect.poll(() => sent).toEqual(["POST /games/crew/games/g1/unignore"]);
+    await reloaded;
   });
 
   it("asks on the page: order, focus on keep, and each answer", async () => {

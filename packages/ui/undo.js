@@ -6,7 +6,9 @@
 // the page shows the thing as gone. Undo drops the request, so the same row (and its id) simply
 // stays and no screen or person is told anything. The request goes out when the time is up, at
 // once when the page is hidden or left (keepalive), and before any other change on the page, so
-// changes keep their order. If the browser dies inside the 10 s, the thing simply stays.
+// changes keep their order. A form's request is built from the form when it goes out: a second
+// removal or a save on the same form joins it, so one request goes at the form's one revision,
+// with what was typed meanwhile. If the browser dies inside the 10 s, the thing simply stays.
 // What already has a way back acts at once, and Undo calls that way back.
 (() => {
   if (window.lanstageUndo) return;
@@ -14,8 +16,10 @@
   // How long "Undone." or a refusal stays before the bar goes.
   const NOTE_MS = 4000;
 
-  /** The bar on screen: { el, left, timer, send, back, undo, hide, hovered } or null. */
+  /** The bar on screen: { el, left, timer, send, form, picks, back, undo, hide, hovered } or null. */
   let current = null;
+  /** The request on its way: the next goes after it, at the revision it left. Answers its outcome. */
+  let sending = Promise.resolve(true);
   /** The question on screen: { el, resolve } or null. */
   let asking = null;
   /** Forms let through once after a waiting request went out first. */
@@ -102,22 +106,62 @@
     if (current === bar) current = null;
   }
 
-  /** Sends a waiting request now; resolves when it has been answered. */
-  async function flush(keepalive = false) {
+  /** Everything a waiting form request hides: each of its removals' things. */
+  const hiddenBy = (bar) => (bar.picks ? bar.picks.flatMap((p) => p.hide) : bar.hide);
+
+  // The page drawn again after a form's request, while another change follows on this page: its
+  // revisions go into this page's forms of the same address, so the next change is sent at the
+  // revision the server now holds instead of being refused as stale.
+  async function freshen(response) {
+    const drawn = new DOMParser().parseFromString(await response.text(), "text/html");
+    const revisions = new Map();
+    for (const f of drawn.querySelectorAll("form")) {
+      const r = f.querySelector('input[name="revision"]');
+      if (r !== null) revisions.set(f.getAttribute("action"), r.value);
+    }
+    for (const f of document.querySelectorAll("form")) {
+      const r = f.querySelector('input[name="revision"]');
+      const fresh = revisions.get(f.getAttribute("action"));
+      if (r !== null && fresh !== undefined) r.value = fresh;
+    }
+  }
+
+  /** Sends one bar's request; answers whether it was done. */
+  async function send(bar, keepalive, follows) {
+    // A page with requests of its own (the bot's) passes a function, which tells its own outcome.
+    if (typeof bar.send === "function") return (await bar.send(keepalive)) !== false;
+    if (!bar.send && !bar.form) return true;
+    const response = await go(bar.form ? requestOf(bar.form, bar.picks) : bar.send, keepalive);
+    if (response === null) {
+      shown(hiddenBy(bar), true);
+      return false;
+    }
+    // The page of a gone thing goes on to `next`.
+    if (bar.next && !keepalive) location.assign(bar.next);
+    if (keepalive || bar.next || !bar.form || !response.redirected) return true;
+    // A form's request lands where the server sent it: the page drawn again with fresh revisions
+    // or with its refusal (the TS pages' back() puts it in `error`), as the form itself would.
+    // When another change follows here, the page stays, so that change is not lost.
+    const refused = new URL(response.url).searchParams.get("error");
+    if (!follows) location.assign(response.url);
+    else if (refused !== null) {
+      note(`Couldn't do that: ${refused}`);
+      shown(hiddenBy(bar), true);
+    } else await freshen(response).catch(() => {});
+    return refused === null;
+  }
+
+  /**
+   * Sends a waiting request now, after any still on its way; resolves to whether it was done.
+   * `follows`: another change on this page comes next.
+   */
+  function flush(keepalive = false, follows = false) {
     const bar = current;
-    if (bar === null) return;
+    if (bar === null) return sending;
     stop(bar);
     drop(bar.el);
-    // A page with requests of its own (the bot's) passes a function, which tells its own outcome.
-    if (typeof bar.send === "function") return void (await bar.send(keepalive));
-    if (!bar.send) return;
-    const response = await go(bar.send, keepalive);
-    if (response === null) return shown(bar.hide, true);
-    if (keepalive) return;
-    // The page of a gone thing goes on to `next`; a form's request goes where the server sent it
-    // (the page drawn again with fresh revisions), as the form itself would have.
-    if (bar.next) location.assign(bar.next);
-    else if (bar.send.follow && response.redirected) location.assign(response.url);
+    sending = sending.then(() => send(bar, keepalive, follows)).catch(() => false);
+    return sending;
   }
 
   async function undo(bar) {
@@ -127,6 +171,11 @@
     shown(bar.hide, true);
     bar.undo?.();
     note("Undone.");
+    // The earlier removals this one joined lost their own Undo then; they still go.
+    if (bar.picks?.length > 1) {
+      const rest = { ...bar, picks: bar.picks.slice(0, -1) };
+      sending = sending.then(() => send(rest, false, false)).catch(() => false);
+    }
   }
 
   /**
@@ -134,11 +183,18 @@
    * a function of `keepalive` that sends it);
    * `back`: the way back called on Undo; `undo`: a function that puts a page-only change back;
    * `hide`: elements hidden while the request waits, shown again on Undo or a refusal; `next`: the
-   * page to go to once the request went out (the gone thing's own page).
+   * page to go to once the request went out (the gone thing's own page). From a form: `form` and
+   * `picks` ({ submitter, hide } each, this one last), the request built from them as it goes;
+   * `joins`: the bar on screen waits on the same form, whose request this one takes over.
    */
   function offer(o) {
     // One bar at a time: the earlier one's request goes out first, so changes keep their order.
-    const before = flush();
+    let before = sending;
+    const joined = o.joins ? current : null;
+    if (joined !== null) {
+      stop(joined);
+      drop(joined.el);
+    } else before = flush(false, true);
     const hide = o.hide ? [].concat(o.hide).filter(Boolean) : [];
     shown(hide, false);
     const el = document.createElement("div");
@@ -147,16 +203,7 @@
       '<p class="lanstage-undo__text" role="status"></p><button type="button" class="lanstage-undo__button"></button>';
     el.firstChild.textContent = o.text;
     const button = el.lastChild;
-    const bar = {
-      el,
-      left: SECONDS,
-      send: o.send,
-      next: o.next,
-      back: o.back,
-      undo: o.undo,
-      hide,
-      hovered: false,
-    };
+    const bar = { ...o, el, left: SECONDS, hide, hovered: false };
     const label = () => (button.textContent = `Undo · ${bar.left} s`);
     label();
     button.addEventListener("click", () => undo(bar));
@@ -224,20 +271,19 @@
   }
 
   /** The question's parts from an element's data-ask-* attributes (askAttrs, ask_attrs). */
-  function partsOf(el) {
-    const d = el.dataset;
-    return {
-      title: d.askTitle,
-      follows: d.askFollows,
-      loss: d.askLoss,
-      act: d.askAct,
-      keep: d.askKeep,
-    };
-  }
+  const partsOf = ({ dataset: d }) => {
+    const [title, follows, loss, act] = [d.askTitle, d.askFollows, d.askLoss, d.askAct];
+    return { title, follows, loss, act, keep: d.askKeep };
+  };
 
-  /** The request a form would send, kept instead of sent. */
-  function requestOf(form, submitter) {
+  /**
+   * The request a form sends, built as it goes: the first waiting button submits it and the
+   * others on the same form add their name and value.
+   */
+  function requestOf(form, picks) {
+    const [submitter, ...others] = picks.map((p) => p.submitter);
     const data = new FormData(form, submitter ?? null);
+    for (const s of others) if (s?.name) data.append(s.name, s.value);
     const multipart = (form.enctype || "").startsWith("multipart/");
     return {
       url: submitter?.getAttribute("formaction") ? submitter.formAction : form.action,
@@ -247,9 +293,10 @@
         "post"
       ).toUpperCase(),
       body: multipart ? data : new URLSearchParams(data),
-      follow: true,
     };
   }
+
+  const hidden = (s) => ({ type: "hidden", name: s.name, value: s.value });
 
   document.addEventListener(
     "submit",
@@ -261,7 +308,19 @@
         submitter?.hasAttribute(attr) ? submitter : form.hasAttribute(attr) ? form : null;
       const asks = pick("data-lanstage-ask");
       const undoes = pick("data-lanstage-undo");
-      if (asks === null && undoes === null && current?.send === undefined) return;
+      const waits = current !== null && (current.send !== undefined || current.form !== undefined);
+      if (asks === null && undoes === null && !waits) return;
+      const earlier = current?.form === form ? current : null;
+      if (asks === null && undoes === null && earlier !== null) {
+        // A save on the form a removal waits on carries that removal, at the form's one revision,
+        // and goes on as the form's own.
+        stop(earlier);
+        drop(earlier.el);
+        for (const { submitter: s } of earlier.picks) {
+          if (s?.name) form.append(Object.assign(document.createElement("input"), hidden(s)));
+        }
+        return;
+      }
       // Held here: the page's own submit handlers (the bot's) see it only when it goes on.
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -269,10 +328,11 @@
       if (undoes !== null) {
         const d = undoes.dataset;
         const hide = d.undoHide ? [...document.querySelectorAll(d.undoHide)] : [];
-        const send = requestOf(form, submitter);
-        return void offer({ text: d.undoText, send, hide, next: d.undoNext });
+        const picks = [...(current?.form === form ? current.picks : []), { submitter, hide }];
+        const joins = picks.length > 1;
+        return void offer({ text: d.undoText, form, picks, hide, next: d.undoNext, joins });
       }
-      await flush();
+      if (!(await flush(false, true))) return;
       passing.add(form);
       form.requestSubmit(submitter ?? undefined);
     },
@@ -313,7 +373,8 @@
     offer({
       text: el.textContent.trim(),
       back,
-      undo: el.dataset.undoReload ? () => location.reload() : undefined,
+      // Drawn as a bare attribute (attrs, undo_bar), so its value is "".
+      undo: el.hasAttribute("data-undo-reload") ? () => location.reload() : undefined,
     });
   }
   const start = () => {
