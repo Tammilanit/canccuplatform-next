@@ -1,18 +1,23 @@
 /*
- * An announcement in the Hero layout's one-row rail (#1587), beside announce-box.css: its sizes
- * are the band's token over the type scale's (type-scale.css, whose `!important` box sizes it must
- * outweigh), as layouts.css draws the run of show in the same band. In `lanstage-base`, so a theme
- * restyles it.
+ * An announcement in the Hero layout's one-row rail (#1587) and in Ambient's short rail under the
+ * clock (#1644), beside announce-box.css: one line. In the Hero layout its sizes are the band's
+ * token over the type scale's (type-scale.css, whose `!important` box sizes it must outweigh), as
+ * layouts.css draws the run of show in the same band. In `lanstage-base`, so a theme restyles it.
  */
 @layer lanstage-base {
   /*
    * The Hero layout's rail, one row high with no ticker beside it (#1587): the card is drawn as the
    * ticker draws one (claims.css), one line of its label, its title and its body, the body ending
    * in "…" where the line runs out. Stacked, the body gave way to a ticker line that is not there
-   * (fit-text.ts, which leaves this strip unclamped). Over the type scale's box sizes, at the
-   * band's step as the run of show's rows in the same band (layouts.css).
+   * (fit-text.ts, which leaves this strip unclamped). Ambient's rail, two rows high, took the
+   * stacked card's label over a title at its floor no better: the title ran into the box's foot
+   * (#1644). There the line keeps the card's own sizes, the hall's floors (announce.css), which
+   * Ambient's own type (no type scale) leaves to it.
    */
   .lanstage-layout.lanstage-layout--hero:not(.lanstage-layout--ambient)
+    > .lanstage-region[data-role="rail"]
+    > .lanstage-widget.lanstage-widget--announcement.lanstage-is-claim,
+  .lanstage-layout.lanstage-layout--ambient
     > .lanstage-region[data-role="rail"]
     > .lanstage-widget.lanstage-widget--announcement.lanstage-is-claim {
     flex-direction: row;
@@ -45,7 +50,6 @@
       overflow: clip;
       overflow-clip-margin: 0.13em;
       text-overflow: ellipsis;
-      font-size: var(--lanstage-type-band) !important;
     }
 
     > .lanstage-widget__level > .lanstage-widget__title {
@@ -57,5 +61,15 @@
       padding-inline-start: calc(2.4 * var(--lanstage-u));
       border-inline-start: calc(0.3 * var(--lanstage-u)) solid var(--lanstage-color-border);
     }
+  }
+
+  /* The Hero layout's one row: over the type scale's box sizes, at the band's step as the run of
+     show's rows in the same band (layouts.css). */
+  .lanstage-layout.lanstage-layout--hero:not(.lanstage-layout--ambient)
+    > .lanstage-region[data-role="rail"]
+    > .lanstage-widget.lanstage-widget--announcement.lanstage-is-claim
+    > .lanstage-widget__level
+    > :is(.lanstage-widget__title, .lanstage-widget__body) {
+    font-size: var(--lanstage-type-band) !important;
   }
 }

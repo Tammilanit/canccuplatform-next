@@ -100,3 +100,24 @@ export function fitHeaderLine(root: ParentNode): void {
     }
   }
 }
+
+/** The offline marker's width in its own font size (widgets.css): the clock's box keeps clear. */
+const OFFLINE_EMS = "--lanstage-offline-ems";
+
+/**
+ * Offline, packages/ui's marker holds the top right corner at a width its words set; the Finnish
+ * "ei yhteyttä klo 14.33 alkaen" ran past the 40 % of the short side the clock's box kept free and
+ * covered half the time (#1644). Its width over its font size goes on `<body>`, where the marker
+ * and `lanstage-is-offline` are (live.ts): its font follows the screen's short side, so the room
+ * does too without measuring again.
+ */
+export function fitOfflineRoom(doc: Document): void {
+  const body = doc.body as HTMLElement | null;
+  if (body === null) return;
+  const mark = body.querySelector<HTMLElement>(":scope > .lanstage-offline-marker");
+  const px = mark === null ? 0 : parseFloat(getComputedStyle(mark).fontSize);
+  const ems = px > 0 && mark !== null ? (mark.getBoundingClientRect().width / px).toFixed(3) : "";
+  if (body.style.getPropertyValue(OFFLINE_EMS) === ems) return;
+  if (ems === "") body.style.removeProperty(OFFLINE_EMS);
+  else body.style.setProperty(OFFLINE_EMS, ems);
+}
