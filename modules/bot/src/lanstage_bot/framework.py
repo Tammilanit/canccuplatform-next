@@ -15,9 +15,10 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from .clock import hhmm
 from .components import Component
 from .notes import Notes
-from .texts import LANGUAGES
+from .texts import LANGUAGES, text
 
 Texts = dict[str, str]
 """One text by language: `{"en": …, "fi": …}`; English is required."""
@@ -161,6 +162,16 @@ class Context:
     unmark: Callable[[str, str], Awaitable[None]] | None = None
     """(channel, message): the bot's own ✅ off the message (photos.py, #912)."""
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
+    lang: str = "en"
+    """The answer's language: the person's own choice, else the event's (speech.py)."""
+
+    def say(self, key: str, **values: Any) -> str:
+        """One of the bot's texts (texts.py) in the answer's language."""
+        return text(key, self.lang, **values)
+
+    def hhmm(self, value: Any) -> str:
+        """A time of day in the event's zone, as the answer's language writes it."""
+        return hhmm(value, self.time_zone, self.lang)
 
 
 Handler = Callable[[Context], Awaitable[Reply]]
@@ -201,6 +212,9 @@ class Command:
     lasting: bool = False
     """Its buttons sit on a lasting message every member sees (an alert, #1303): they never get
     old, and their answer is a new private message, never an edit of that message."""
+    english: bool = False
+    """It answers in English whoever asks: the crew's alerts stay English, like the organiser
+    pages (#1607)."""
 
     @property
     def component_key(self) -> str:

@@ -146,7 +146,8 @@ async def request(d: Deps, conn: Any, jobs: list[Any], ids: dict[str, Any]) -> l
     }
     for row in jobs:
         user = row["recipient"].removeprefix("user:")
-        title, body = inbox.words(row, i18n.page_language(event, own=own.get(user)))
+        lang = i18n.page_language(event, own=own.get(user))
+        title, body = inbox.words(row, lang)
         discord = ids.get(user)
         if discord is UNREAD:
             done.append((row["id"], "pending"))  # the sender loop tries again
@@ -164,6 +165,7 @@ async def request(d: Deps, conn: Any, jobs: list[Any], ids: dict[str, Any]) -> l
             "url": row["url"],
             "urgent": row["urgent"],
             "reason": row["reason"],
+            "language": lang,  # the bot's own words on the DM (its button) follow it (#1607)
         }
         await d.outbox.add(conn, "notify.dm.requested", data, version=1)
         done.append((row["id"], "sent"))

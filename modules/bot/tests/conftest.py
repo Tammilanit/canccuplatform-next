@@ -16,7 +16,7 @@ from typing import Any
 
 import httpx
 import pytest
-from fakes import FakeAudit, FakeSeries, FakeUsers, MemoryKeys, connector
+from fakes import FakeAudit, FakeSeries, FakeSettings, FakeUsers, MemoryKeys, connector
 from lanstage_kit import Bus, Health, Outbox, SecretBox, ServiceIdentity, TenantResolver
 from lanstage_kit.access import TenantContext
 from lanstage_kit.errors import MissingRight, NotSignedIn
@@ -24,6 +24,7 @@ from lanstage_kit.rights import Session, session_id_from_cookie
 from lanstage_kit.testing import MemoryStreamStore, require_test_database_url
 from lanstage_kit.testing.discord import FakeDiscord
 
+from lanstage_bot import speech
 from lanstage_bot.app import create_app
 from lanstage_bot.config import Hosts, SharedApp
 from lanstage_bot.db import Db
@@ -163,6 +164,13 @@ def resolver(contexts: dict[str, TenantContext]) -> TenantResolver:
     )
 
 
+@pytest.fixture(autouse=True)
+def forget_choices() -> None:
+    """A person's language choice is kept a minute in the process (speech.py): never past a
+    test."""
+    speech.forget()
+
+
 @pytest.fixture
 async def db() -> AsyncIterator[Db]:
     if not URL:
@@ -202,6 +210,7 @@ async def env(db: Db) -> Env:
         series=series,
         gateway=connector(fake),
         now=lambda: NOW,
+        event_settings=FakeSettings(),  # admin's own: `language`, English until a test sets it
     )
     app = create_app(deps, Health("bot", "dev", {}), tenants, ServiceIdentity("bot", b"k" * 32))
     return Env(db, rights, keys, deps, app, fake, streams, contexts, audit, users, series)

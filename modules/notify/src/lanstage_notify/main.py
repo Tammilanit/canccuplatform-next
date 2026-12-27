@@ -140,7 +140,8 @@ async def serve() -> None:
     streams = ValkeyStreamStore.from_url(config.valkey_url)
     bus = Bus(streams, config.module)
     admin = AdminClient(config.admin_url)
-    rights = RightsChecker(admin)
+    # Its identity lets it take the bot's acting token (GET /api/notify/me, #1607).
+    rights = RightsChecker(admin, service=identity)
     settings = SettingsClient(admin, config.module, service=identity)
     # Admin's own settings hold the event's language, the one module's settings another may read.
     event_settings = SettingsClient(admin, "admin", service=identity)

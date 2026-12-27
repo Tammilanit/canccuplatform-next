@@ -24,9 +24,11 @@ from typing import Any
 from lanstage_kit import Event
 from lanstage_kit.access import TenantContext
 
+from . import speech
 from .deps import Deps
 from .guard import guarded, strip_foreign_links
 from .rest import RestError
+from .texts import text
 
 log = logging.getLogger("lanstage_bot.match_rooms")
 
@@ -247,7 +249,10 @@ async def ping_lobby(job: Job, channel_id: str, name: str) -> None:
     target = await _purpose(job.d, job.tenant, "tournaments")
     if target is None:
         return
-    body = guarded({"content": f"**{name}** is open. Join <#{channel_id}>."})
+    said = text(
+        "match.lobby_open", await speech.event(job.d, job.tenant), name=name, channel=channel_id
+    )
+    body = guarded({"content": said})
     try:
         sent = await job.rest.request(
             "POST", f"/channels/{target}/messages", tenant=job.tenant, json=body
@@ -284,7 +289,8 @@ async def _close_line(d: Deps, tenant: str, rest: Any, run_id: str) -> None:
         )
     if line is None or line["message_id"] is None:
         return
-    body = guarded({"content": f"**{line['title']}**: lobby closed."})
+    said = text("match.lobby_closed", await speech.event(d, tenant), title=line["title"])
+    body = guarded({"content": said})
     path = f"/channels/{line['channel_id']}/messages/{line['message_id']}"
     try:
         await rest.request("PATCH", path, tenant=tenant, json=body)

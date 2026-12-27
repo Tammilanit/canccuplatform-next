@@ -15,18 +15,18 @@ from typing import Any
 from lanstage_kit import Event
 from lanstage_kit.access import TenantContext
 
-from . import enabled
+from . import enabled, speech
 from .clock import hhmm
 from .deps import Deps
 from .food import board_changed
 from .guard import guarded, strip_foreign_links
 from .rest import RestError
+from .texts import words
 
 log = logging.getLogger("lanstage_bot.run_of_show")
 
 KIND = "run_of_show"
 POSTED = ("agenda.reminder.triggered", "agenda.item.announced")
-FROM_CREW = "From the crew"
 
 
 class PostFailed(Exception):
@@ -41,26 +41,30 @@ def _chosen(item: dict[str, Any]) -> bool:
     )
 
 
-def _starts_in(minutes: int) -> str:
+def _starts_in(minutes: int, lang: str) -> str:
+    say = words(lang)
     if minutes <= 0:
-        return "Starts now"
+        return say("reminder.now")
     if minutes < 60:
-        return f"Starts in {minutes} minute{'' if minutes == 1 else 's'}"
+        return say("reminder.minutes", n=minutes)
     hours, rest = divmod(minutes, 60)
-    return f"Starts in {hours} h {rest} min" if rest else f"Starts in {hours} h"
+    if rest:
+        return say("reminder.hours_minutes", h=hours, m=rest)
+    return say("reminder.hours", h=hours)
 
 
-def post(ctx: TenantContext, event: Event, color: int | None) -> dict[str, Any]:
+def post(ctx: TenantContext, event: Event, color: int | None, lang: str = "en") -> dict[str, Any]:
+    """A reminder or an announcement, in the event's language; the item's words are the crew's."""
     hosts = [] if ctx["primary_hostname"] is None else [ctx["primary_hostname"]]
     item = event.data["item"]
-    when = [hhmm(item.get("starts_at"), ctx["time_zone"]), str(item.get("location") or "")]
+    when = [hhmm(item.get("starts_at"), ctx["time_zone"], lang), str(item.get("location") or "")]
     lines = [" · ".join(w for w in when if w)]
     if event.type == "agenda.item.announced":
-        heading = FROM_CREW
+        heading = words(lang)("post.from_crew")
         if event.data.get("message"):
             lines.append(str(event.data["message"]))
     else:
-        heading = _starts_in(int(event.data.get("lead_minutes") or 0))
+        heading = _starts_in(int(event.data.get("lead_minutes") or 0), lang)
     embed: dict[str, Any] = {
         "author": {"name": heading},
         "title": strip_foreign_links(str(item.get("title") or ""), hosts)[:256],
@@ -104,7 +108,8 @@ async def _post(d: Deps, ctx: TenantContext, event: Event) -> None:
     if claimed is None:
         return
     look = None if d.look is None else await d.look.of(ctx)
-    body = post(ctx, event, None if look is None else look.color)
+    lang = await speech.event(d, tenant)
+    body = post(ctx, event, None if look is None else look.color, lang)
     try:
         sent = await client.rest.request(
             "POST", f"/channels/{channel}/messages", tenant=tenant, json=body

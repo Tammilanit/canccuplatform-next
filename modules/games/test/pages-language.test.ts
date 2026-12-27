@@ -93,7 +93,7 @@ describe.skipIf(!DATABASE_URL)("the hub's Games pages in the reader's language",
     expect(body).toMatch(/<span>pelaa<br \/>juuri nyt/);
     expect(words).toContain("Pelaajat tänään");
     expect(words).toContain("ja 1 muu");
-    expect(words).toContain("Crew'n muistiinpanot");
+    expect(words).toContain("Tiimin muistiinpanot");
     expect(words).toContain("Team size 5");
     // T0 is Friday 18 December, 18.00 in the event's Helsinki.
     expect(words).toMatch(/Päivitetty pe 18\.12\. klo 18\.0\d/);

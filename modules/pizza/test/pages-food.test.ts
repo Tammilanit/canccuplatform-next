@@ -271,7 +271,7 @@ describe.skipIf(!DATABASE_URL)("a refusal on a visitor's Food page", () => {
     expect(fi.statusCode).toBe(303);
     const page = await as(location(fi).replace(/^\/pizza/, ""), "fi");
     expect(page.body).toContain('<html lang="fi">');
-    expect(page.body).toContain("Tilaus on suljettu: pyydä muutosta vastuuhenkilöltä.");
+    expect(page.body).toContain("Tilaus on suljettu: pyydä muutosta tilauksen hoitajalta.");
     expect(page.body).not.toContain("The order is closed");
     // English keeps the API's own sentence.
     const en = await remove("en");

@@ -7,52 +7,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from .clock import hhmm
 from .framework import Context
-from .texts import pick
-
-SAY: dict[str, dict[str, str]] = {
-    "held": {
-        "en": "{who} holds the ticker{on} {hold}; yours, “{text}”, shows {there}after it, {until}.",
-        "fi": "{who} pitää tickeriä{on} {hold}; rivisi ”{text}” näkyy {there}sen jälkeen, {until}.",
-    },
-    "held_past": {
-        "en": "{who} holds the ticker{on} {hold}, past the end of yours, “{text}”, so it does not"
-        " show{there_end}.",
-        "fi": "{who} pitää tickeriä{on} {hold}, yli rivisi ”{text}” lopun, joten se ei"
-        " näy{there_end}.",
-    },
-    "elsewhere": {
-        "en": "On the other screens it shows now, {until}.",
-        "fi": "Muilla näytöillä se näkyy nyt, {until}.",
-    },
-    "status": {
-        "en": "{who} holds the ticker{on} {hold}; the line shows {there}after it.",
-        "fi": "{who} pitää tickeriä{on} {hold}; rivi näkyy {there}sen jälkeen.",
-    },
-    "status_past": {
-        "en": "{who} holds the ticker{on} {hold}, past the end of the line, so it does not"
-        " show{there_end}.",
-        "fi": "{who} pitää tickeriä{on} {hold}, yli rivin lopun, joten se ei näy{there_end}.",
-    },
-    "on": {"en": " on {zones}", "fi": " alueilla {zones}"},
-    "there": {"en": "there ", "fi": "siellä "},
-    "there_end": {"en": " there", "fi": " siellä"},
-    "until": {"en": "until {time}", "fi": "{time} asti"},
-    "for_now": {"en": "for now", "fi": "toistaiseksi"},
-    "emergency": {"en": "The emergency notice", "fi": "Hätäilmoitus"},
-    "urgent": {"en": "An urgent announcement", "fi": "Kiireellinen tiedote"},
-    "important": {"en": "An important announcement", "fi": "Tärkeä tiedote"},
-    "announcement": {"en": "An announcement", "fi": "Tiedote"},
-    "other": {"en": "A moment on the screens", "fi": "Näyttöjen hetki"},
-}
 
 ANNOUNCEMENTS = ("announcement", "ticker")
 """The templates of an announcement's card and of its ticker line."""
 
 
 def _say(c: Context, key: str, **values: Any) -> str:
-    return pick(SAY[key], c.caller.locale).format(**values)
+    return c.say(f"held.{key}", **values)
 
 
 def _end(until: Any) -> float:
@@ -74,9 +36,7 @@ class Hold:
         self.values = {
             "who": _say(c, kind),
             "on": _say(c, "on", zones=names) if self.some else "",
-            "hold": _say(c, "until", time=hhmm(until, c.time_zone))
-            if until
-            else _say(c, "for_now"),
+            "hold": _say(c, "until", time=c.hhmm(until)) if until else _say(c, "for_now"),
             "there": _say(c, "there") if self.some else "",
             "there_end": _say(c, "there_end") if self.some else "",
         }

@@ -63,7 +63,8 @@ async def test_food_shows_the_open_orders_and_links_to_the_page(world: World) ->
 
 async def test_food_with_no_order_open_links_the_food_page(world: World) -> None:
     world.outside.on("pizza", "GET", ORDERS, None, {"day": "x", "orders": [DONE]})
-    await world.run(slash("food", locale="fi"))
+    world.env.deps.event_settings.values["language"] = "fi"  # the event's; nobody chose
+    await world.run(slash("food"))
     assert world.shown["content"] == (
         "Tapahtumassa Demo Event ei ole juuri nyt avoimia ruokatilauksia."
     )

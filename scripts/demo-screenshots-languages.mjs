@@ -105,7 +105,8 @@ export async function languagesShots(
         touch: viewport === PHONE,
         // Food's pages keep a live stream open, so the network may never go idle.
         ready: async (page) => {
-          await page.locator("main").first().waitFor();
+          // A front page (the hub's Play) has its card where the others have <main>.
+          await page.locator("main, .lanstage-front").first().waitFor();
           await page
             .waitForLoadState("networkidle", { timeout: 3000 })
             .catch(() => undefined);

@@ -17,13 +17,14 @@ import re
 from collections import deque
 from typing import Any
 
-from lanstage_kit import Event
+from lanstage_kit import Event, i18n
 from lanstage_kit.access import TenantContext
 
 from . import enabled
 from .deps import Deps
 from .dev_dms import allowed
 from .guard import guarded, is_event_url, strip_foreign_links
+from .texts import text
 
 log = logging.getLogger("lanstage_bot.dms")
 
@@ -35,7 +36,8 @@ SNOWFLAKE = re.compile(r"^[0-9]{17,20}$")
 def message(
     ctx: TenantContext, data: dict[str, Any], color: int | None, page: Any
 ) -> dict[str, Any]:
-    """The DM; `page(path)` is the event's page URL, or None without a hostname."""
+    """The DM; `page(path)` is the event's page URL, or None without a hostname. Its button is in
+    the language Notify wrote the title and body in: the person's own, else the event's."""
     hosts = [] if ctx["primary_hostname"] is None else [ctx["primary_hostname"]]
     embed: dict[str, Any] = {
         "title": strip_foreign_links(str(data.get("title") or ""), hosts)[:256],
@@ -47,7 +49,8 @@ def message(
     link = page(url) if url.startswith("/") else (url if is_event_url(url, hosts) else None)
     body: dict[str, Any] = {"content": "", "embeds": [embed], "components": []}
     if link is not None:
-        button = {"type": 2, "style": 5, "label": "Open", "url": link}
+        label = text("dm.open", i18n.language_of(data.get("language")))
+        button = {"type": 2, "style": 5, "label": label, "url": link}
         body["components"] = [{"type": 1, "components": [button]}]
     return guarded(body)
 

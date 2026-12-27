@@ -23,11 +23,12 @@ import httpx
 from lanstage_kit import Event, ServiceIdentity, current_tenant
 from lanstage_kit.access import TenantContext
 
-from . import attachments, enabled, store
+from . import attachments, enabled, speech, store
 from .deps import Deps
 from .discord_api import DiscordRefused
 from .framework import Refused, Unreachable
 from .guard import guarded
+from .texts import words
 
 log = logging.getLogger("lanstage_bot.footage_pickup")
 
@@ -203,13 +204,11 @@ async def ask(d: Deps, ctx: TenantContext, session: str) -> None:
     if claimed is None or token is None:
         return
     link = d.hosts.event_url(host, f"/tournament/footage?session={session}")
-    text = (
-        "The scores are being settled. Got a photo or a clip of that match? Post it here or"
-        " share it on the hub."
-    )
+    say = words(await speech.event(d, tenant))
     # The hub's page as a link button: a raw address in the text reads long and breaks (#1089).
-    button = {"type": 2, "style": 5, "label": "Share on the hub", "url": link}
-    body = guarded({"content": text, "components": [{"type": 1, "components": [button]}]})
+    button = {"type": 2, "style": 5, "label": say("footage.share"), "url": link}
+    content = say("footage.ask")
+    body = guarded({"content": content, "components": [{"type": 1, "components": [button]}]})
     try:
         response = await d.discord.as_bot(token, "POST", f"/channels/{channel}/messages", body)
     except DiscordRefused as refused:

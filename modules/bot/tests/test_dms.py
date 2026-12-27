@@ -234,3 +234,14 @@ async def test_a_release_host_ignores_the_allowlist(mail: Mail) -> None:
     await mail.ask(mail.other, "everyone as Notify asks")
     await mail.dms.settle()
     assert mail.got(mail.other) == ["everyone as Notify asks"]
+
+
+async def test_the_button_speaks_the_language_notify_wrote_the_dm_in(mail: Mail) -> None:
+    # #1607: Notify writes the title and body in the person's language and says which.
+    await mail.ask(mail.member, "Pizza on täällä", language="fi")
+    await mail.ask(mail.other, "It's here", language="en")
+    await mail.dms.settle()
+    [finnish] = mail.env.discord.dms(mail.member)
+    [english] = mail.env.discord.dms(mail.other)
+    assert finnish["components"][0]["components"][0]["label"] == "Avaa"
+    assert english["components"][0]["components"][0]["label"] == "Open"

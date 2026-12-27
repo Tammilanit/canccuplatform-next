@@ -18,11 +18,12 @@ from typing import Any
 from lanstage_kit import tenant_scope
 from lanstage_kit.access import TenantContext
 
-from . import enabled
+from . import enabled, speech
 from .deps import Deps
 from .directory import Directory as Directory  # its users import it from here too
 from .guard import guarded
 from .guild import unbind
+from .payloads import caller_of
 from .presence_tracker import named_bots
 from .texts import text
 
@@ -234,10 +235,17 @@ class Router:
             await unbind(self._d, tenant, "bot_removed", None, guild_id=guild_id)
             self._directory.forget()
 
-    async def _answer(self, data: dict[str, Any], key: str) -> None:
-        """A short private answer in the person's language (texts.py)."""
+    async def _answer(self, data: dict[str, Any], key: str, tenant: str | None = None) -> None:
+        """A short private answer: in the person's kept choice, else the event's language as kept
+        (speech.py), and where no event owns the server in the person's Discord language, the
+        only one there is."""
         path = f"/interactions/{data.get('id')}/{data.get('token')}/callback"
-        content = text(key, data.get("locale"))
+        lang = (
+            speech.discord(data.get("locale"))
+            if tenant is None
+            else speech.kept(self._d, tenant, caller_of(data).user_id)
+        )
+        content = text(f"answer.{key}", lang)
         body = {"type": 4, "data": guarded({"content": content, "flags": EPHEMERAL})}
         try:
             await self.rest.request("POST", path, json=body)
@@ -263,10 +271,10 @@ class Router:
                 return
         ctx = await self._directory.context(tenant)
         if ctx is None or ctx["status"] == "archived":
-            await self._answer(data, "ended")
+            await self._answer(data, "ended", tenant)
             return
         if not enabled.on(ctx):  # a command left from before the switch, until it goes
-            await self._answer(data, "bot_off")
+            await self._answer(data, "bot_off", tenant)
             return
         await self._run("interaction", tenant, "INTERACTION_CREATE", data)
 

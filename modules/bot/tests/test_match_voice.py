@@ -302,3 +302,20 @@ async def test_a_handover_away_and_back_reloads_the_rooms_it_missed(world: World
     w.env.discord.join_voice(w.guild.id, w.players[0], channel)
     await w.gateway()  # the lease is back: the gateway's snapshot
     assert [u for u, _ in await w.watch.members(TENANT, channel)] == [w.players[0]]
+
+
+async def test_in_a_finnish_event_the_lobby_line_speaks_finnish(world: World) -> None:
+    w = world
+    w.env.deps.event_settings.values["language"] = "fi"  # #1607: the event's language
+    room = await open_lobby(w)
+    [line] = w.env.discord.messages[w.tournaments]
+    assert line["content"] == f"**Demo Game lobby** on auki. Liity: <#{room}>."
+    await w.send("rooms_released", "rq_end", reason="cancelled", channel_ids=[room])
+    [line] = w.env.discord.messages[w.tournaments]
+    assert line["content"] == "**Demo Game lobby**: puhekanava suljettu."
+
+
+async def test_the_lobby_line_in_english(world: World) -> None:
+    room = await open_lobby(world)
+    [line] = world.env.discord.messages[world.tournaments]
+    assert line["content"] == f"**Demo Game lobby** is open. Join <#{room}>."

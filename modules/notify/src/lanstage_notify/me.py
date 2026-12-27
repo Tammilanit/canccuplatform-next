@@ -18,8 +18,12 @@ from .follows import view as follow_view
 from .registry import bad, body_of
 
 
-async def signed_in(request: Request) -> Session:
+async def signed_in(request: Request, *, acting: bool = False) -> Session:
+    """The caller's session. `acting` also takes the bot's acting token, so it can answer a person
+    in their own language (#1607); only reads take it, a change stays the person's own."""
     await tenant_ctx(request)
+    if acting:
+        return await deps(request).rights.from_headers(request.headers)
     session = await session_of(request)
     if session is None:
         raise NotSignedIn("sign in first")
@@ -50,7 +54,7 @@ def merged_channels(raw: Any, found: dict[str, Any], stored: dict[str, Any]) -> 
 
 
 async def read(request: Request) -> Response:
-    session = await signed_in(request)
+    session = await signed_in(request, acting=True)
     async with deps(request).db.tenant() as conn:
         return JSONResponse((await people.one(conn, session.user_id)).view())
 

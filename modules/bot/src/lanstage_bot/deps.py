@@ -55,6 +55,9 @@ class Deps:
     """An httpx.AsyncClient for outside providers (providers.py)."""
     settings: Any = None
     """The kit's SettingsClient for the bot's own settings (`announce_role`), or a test's fake."""
+    event_settings: Any = None
+    """The kit's SettingsClient for admin's own settings: the event's `language` (speech.py);
+    None speaks English."""
     agenda: Any = None
     """board.AgendaNow: the run of show's now and next for the board, or a test's fake."""
     footage: Any = None

@@ -208,3 +208,30 @@ async def test_an_archived_event_posts_nothing(server: Server) -> None:
     server.env.contexts["ev-a"]["status"] = "archived"
     await server.deliver("sent", SENT)
     assert server.messages == []
+
+
+async def test_in_a_finnish_event_the_post_and_its_edits_speak_finnish(server: Server) -> None:
+    # #1607: the event's language (admin's `language`), whatever the reader's Discord speaks.
+    server.d.event_settings.values["language"] = "fi"
+    await server.deliver("sent", SENT)
+    [post] = server.messages
+    assert post["embeds"][0]["footer"] == {"text": "Tiimiltä · näytöillä klo 20.19 asti"}
+    edited = {**SENT, "title": "Match 3 starts at 20:40", "changed": ["title"]}
+    await server.deliver("changed", edited, "2026-11-27T18:16:00Z")
+    assert server.messages[0]["embeds"][0]["footer"] == {"text": "Päivitetty klo 20.16 · tiimiltä"}
+    gone = {"id": "a1", "reason": "withdrawn", "why": "", "actor_user_id": "u_crew"}
+    await server.deliver("withdrawn", gone, "2026-11-27T18:18:00Z")
+    [post] = server.messages
+    assert post["embeds"][0]["title"] == "Peruttu"
+    assert post["embeds"][0]["description"] == (
+        "-# Match 3 starts at 20:40\nTämä tiedote peruttiin klo 20.18."
+    )
+    assert post["embeds"][0]["footer"] == {"text": "Tiimiltä"}
+
+
+async def test_with_admin_down_the_post_still_goes_in_english(server: Server) -> None:
+    server.d.event_settings.values["language"] = "fi"
+    server.d.event_settings.down = True
+    await server.deliver("sent", SENT)
+    [post] = server.messages
+    assert post["embeds"][0]["footer"] == {"text": "From the crew · on the screens until 20:19"}

@@ -18,6 +18,7 @@ from lanstage_kit.alert_message import STATES
 
 from .components import Component
 from .framework import Button, Command, Context, Reply, Subcommand
+from .texts import both
 
 HEALTH = "/admin/health-view"
 INCIDENTS = "/api/admin/incidents"
@@ -71,14 +72,9 @@ ERRORS = {
 PLATFORM = Command(
     name="platform",
     flag=None,
-    description={"en": "How the event is doing", "fi": "Miten tapahtumalla menee"},
+    description=both("command.platform"),
     run=status,
-    subcommands=(
-        Subcommand(
-            "status",
-            {"en": "What needs the crew now (only you see it)", "fi": "Mikä vaatii crew'ta nyt"},
-        ),
-    ),
+    subcommands=(Subcommand("status", both("command.platform.status")),),
     on_component=on_button,
     right_names={
         "admin.health.read": {"en": "Health"},
@@ -87,4 +83,5 @@ PLATFORM = Command(
     },
     errors=ERRORS,
     lasting=True,
+    english=True,
 )
