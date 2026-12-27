@@ -22,15 +22,17 @@ const BODY = `<main class="lanstage-main"><h1>Run of show</h1>
   <form id="unbind" method="post" action="/guild/unbind" data-lanstage-ask data-ask-title="Unbind the server?" data-ask-follows="The bot leaves the server." data-ask-loss="Its posts are deleted. This can't be undone." data-ask-act="Unbind the server" data-ask-keep="Keep it"><button>Unbind</button></form>
 </main>`;
 
-/** A page with the script, whose requests are recorded and answered with `status`. */
+/** A page with the script (after `init`), whose requests are recorded and answered with `status`. */
 async function open(
   look = "dark",
   status = 200,
   body = BODY,
+  init?: () => void,
 ): Promise<{ page: Page; sent: string[] }> {
   if (browser === undefined) throw new Error("the suite runs only with a browser");
   const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
   await page.clock.install();
+  if (init) await page.addInitScript(init);
   const sent: string[] = [];
   await page.route("http://demo.test/**", async (route) => {
     const r = route.request();
@@ -150,7 +152,8 @@ describe.skipIf(browser === undefined)("undo bar and in-page question (#1603)", 
       200,
       `<main><h1>Statistics</h1><div data-lanstage-undo-bar data-undo-back="/api/bot/stats/since" data-undo-method="DELETE">Statistics reset</div></main>`,
     );
-    expect(await page.getByRole("status").innerText()).toBe("Statistics reset");
+    // Said once the empty live region has been drawn (#1650).
+    await expect.poll(() => page.getByRole("status").innerText()).toBe("Statistics reset");
     await page.click(".lanstage-undo__button");
     await expect.poll(() => sent).toEqual(["DELETE /api/bot/stats/since"]);
   });
@@ -260,6 +263,21 @@ describe.skipIf(browser === undefined)("undo bar and in-page question (#1603)", 
     await page.click(".lanstage-undo__button");
     expect(await live.textContent()).toBe("Undone.");
     expect(await page.locator(".lanstage-undo [role], .lanstage-undo [aria-live]").count()).toBe(0);
+  });
+
+  it("a bar drawn in the page waits until the empty live region was drawn (#1650)", async () => {
+    // What the status holds each time the page changes, from before undo.js runs.
+    const watch = () => {
+      const seen: string[] = [];
+      Object.assign(window, { seen });
+      new MutationObserver(() => {
+        const said = document.querySelector('[role="status"]')?.textContent;
+        if (said !== undefined && said !== seen.at(-1)) seen.push(said);
+      }).observe(document, { childList: true, subtree: true, characterData: true });
+    };
+    const bar = `<main><h1>Statistics</h1><div data-lanstage-undo-bar data-undo-back="/api/bot/stats/since">Statistics reset</div></main>`;
+    const { page } = await open("dark", 200, bar, watch);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["", "Statistics reset"]); // prettier-ignore
   });
 
   it("the bar lies above a page's scrim (#1650)", async () => {

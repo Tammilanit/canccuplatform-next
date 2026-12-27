@@ -31,8 +31,10 @@
   const opened = Date.now() - window.performance.now();
   const LEAD = 3;
 
-  // The bars' place, and the live region that says each one: on the page before the first bar,
-  // as some screen readers miss a status that comes with its text already in it.
+  // The bars' place, and the live region that says each one. Some screen readers miss a status
+  // that comes with its text already in it, so the region is on the page before the first bar,
+  // and a text due before it was first drawn empty (a bar offered as the page loads) waits.
+  let drawn = null;
   function region() {
     let el = document.querySelector(".lanstage-undo-region");
     if (el === null) {
@@ -40,6 +42,9 @@
       el.className = "lanstage-undo-region";
       el.innerHTML = '<p class="lanstage-sr-only" role="status"></p>';
       document.body.append(el);
+      // After the next frame's paint: requestAnimationFrame runs just before it.
+      drawn = new Promise((done) => window.requestAnimationFrame(() => setTimeout(done)));
+      drawn.then(() => (drawn = null));
     }
     return el;
   }
@@ -72,7 +77,9 @@
     el.innerHTML = `<p class="lanstage-undo__text" tabindex="-1"></p>${button}`;
     el.firstChild.textContent = text;
     region().append(el);
-    region().firstChild.textContent = text;
+    const status = region().firstChild;
+    if (drawn === null) status.textContent = text;
+    else drawn.then(() => (status.textContent = text));
     return el;
   }
   /** A short note in the bar's place, after an undo or a refusal. */
@@ -191,9 +198,8 @@
     // One bar at a time: the earlier one's request goes out first, so changes keep their order.
     let before = sending;
     const joined = o.joins ? current : null;
-    if (joined !== null) {
-      stop(joined);
-    } else before = flush(false, true);
+    if (joined !== null) stop(joined);
+    else before = flush(false, true);
     const hide = o.hide ? [].concat(o.hide).filter(Boolean) : [];
     // The pressed button hidden with its thing: the focus goes to the bar, Undo next in the order.
     const lost = hide.some((h) => h.contains(document.activeElement));
