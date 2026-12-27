@@ -66,6 +66,7 @@ from .roles import RIGHTS_WRITE
 from .service import BadSettings, Service, SettingsGuard
 from .settings_access import settings_session
 from .settings_pages import module_of, settings_routes
+from .sign_in_words import visitor_language
 from .stack_pages import stack_pages
 from .tenancy import TenantPaths
 
@@ -339,7 +340,9 @@ def create_app(
             Route("/static/undo.js", static_ui_undo_js, methods=["GET"]),
             Route("/static/{name}.js", static_script, methods=["GET"]),
             *profile_routes(service, auth, need, zone, guard, theming_api),
-            *auth_routes(auth, authorize, on_event, viewer),
+            *auth_routes(
+                auth, authorize, on_event, viewer, partial(visitor_language, store=service.store)
+            ),
             *people_routes(auth, need, on_event),
             *account_routes(auth, read_session, on_event),
             *event_routes(

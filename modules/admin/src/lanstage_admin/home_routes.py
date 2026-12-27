@@ -13,7 +13,6 @@ from collections.abc import Awaitable, Callable, Collection, Mapping
 from datetime import date
 from typing import Any
 
-from lanstage_kit import KitError, TenantResolver
 from lanstage_kit.rights import Session
 from lanstage_kit.ui import menu_for, modules_off
 from starlette.requests import Request
@@ -29,25 +28,12 @@ from .event_owners import TenantsApi
 from .go_live import go_live_route
 from .home_needs import FOOD_RIGHTS, Need, food_needs, incident_needs
 from .home_page import EVENT_RIGHTS
-from .pages import BASE, event_of, page
+from .pages import BASE, event_context, event_of, page
 from .parts_api import PartsApi, Reads
 from .ready_list import ready_section
 from .ready_reads import Readiness, Users, read_readiness
 
 FLAGS = "/api/tenants/current/flags"
-
-
-async def event_context(request: Request) -> Mapping[str, Any] | None:
-    """The request's event as the resolver knows it (its id and time zone), when its hostname
-    is one."""
-    resolver: TenantResolver | None = getattr(request.app.state, "tenants", None)
-    if resolver is None:
-        return None
-    try:
-        found = await resolver.resolve(request.headers.get("host"))
-    except KitError:
-        return None
-    return found.context
 
 
 def _day(raw: str | None) -> date | None:

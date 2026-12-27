@@ -160,15 +160,16 @@ def _upcoming(event: EventInfo, now: datetime) -> bool:
     )
 
 
-def event_clock(event: EventInfo, now: datetime | None = None) -> str:
-    """The event clock, "18:42 UTC", as the page was drawn; before the event starts there is
-    none (the badge says when it starts)."""
+def event_clock(event: EventInfo, now: datetime | None = None, lang: str = "en") -> str:
+    """The event clock, "18:42 UTC" ("18.42 UTC"), as the page was drawn; before the event
+    starts there is none (the badge says when it starts)."""
     now = now or datetime.now().astimezone()
     if _upcoming(event, now):
         return ""
     local = local_time(now, event.time_zone)
+    shown = i18n.clock(local, event.time_zone, lang)
     return (
-        f'<time class="lanstage-clock" datetime="{esc(now.isoformat())}">{local:%H:%M}'
+        f'<time class="lanstage-clock" datetime="{esc(now.isoformat())}">{shown}'
         f"<small>{esc(local.tzname() or event.time_zone)}</small></time>"
     )
 

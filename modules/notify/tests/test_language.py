@@ -144,7 +144,7 @@ async def test_anything_but_a_choice_is_refused(env: Env) -> None:
 
 async def test_every_english_text_has_a_finnish_one() -> None:
     """The coverage check (D16 A) for Notify's covered pages: a new English text cannot merge
-    without its Finnish one. The pages not covered yet are listed in docs/i18n/README.md."""
+    without its Finnish one (docs/i18n/README.md, The coverage check)."""
     assert TEXTS.problems("fi") == []
 
 
