@@ -101,6 +101,53 @@ describe.skipIf(browser === undefined)("the menu's find field on a PC (#1671)", 
     await page.close();
   });
 
+  // Admin answers at most 8 results; the list takes the pages' place but must leave the foot's
+  // Profile and Sign out clear, and its last row within reach, at either end of the menu.
+  it.each([
+    ["the menu's first page", "home", EVENT],
+    [
+      "Discord, with an archived event's banner",
+      "discord",
+      { ...EVENT, status: "archived" as const },
+    ],
+  ])("leaves the foot clear with 8 results open on %s", async (_, id, event) => {
+    const page = await open(id, event);
+    await page.evaluate(() => {
+      const list = document.querySelector<HTMLElement>("#lanstage-find-list");
+      if (!list) return;
+      list.innerHTML = Array.from(
+        { length: 8 },
+        (_, i) =>
+          `<li class="lanstage-find__item" role="option"><a href="#"><span class="lanstage-find__label">A long setting label number ${i + 1}</span><span class="lanstage-find__where">Moments · Scenes</span></a></li>`,
+      ).join("");
+      list.hidden = false;
+    });
+    const hits = () =>
+      page.evaluate(() => {
+        const onTop = (el: Element | null) => {
+          const r = el?.getBoundingClientRect();
+          if (!el || !r) return false;
+          return el.contains(
+            document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2),
+          );
+        };
+        const list = document.querySelector("#lanstage-find-list");
+        if (list) list.scrollTop = list.scrollHeight;
+        const rows = document.querySelectorAll(".lanstage-find__item");
+        return {
+          profile: onTop(document.querySelector(".lanstage-menu__foot .lanstage-user")),
+          signOut: onTop(document.querySelector(".lanstage-menu__foot button")),
+          lastRow: onTop(rows[rows.length - 1] ?? null),
+        };
+      });
+    const menu = page.locator(".lanstage-menu");
+    await menu.evaluate((m) => (m.scrollTop = 0));
+    expect(await hits()).toEqual({ profile: true, signOut: true, lastRow: true });
+    await menu.evaluate((m) => (m.scrollTop = m.scrollHeight));
+    expect(await hits()).toEqual({ profile: true, signOut: true, lastRow: true });
+    await page.close();
+  });
+
   it("stays at the top as the menu scrolls to its end", async () => {
     const page = await open("home");
     await page.locator(".lanstage-menu").evaluate((m) => (m.scrollTop = m.scrollHeight));

@@ -729,6 +729,19 @@
     .lanstage-menu > .lanstage-find > .lanstage-i {
       top: 2.375rem;
     }
+    /* Found results take the groups' place, but the sticky field would carry a long list over
+       the foot: the field's box shrinks to the room the menu leaves above the foot (a flex item
+       of the menu's fixed height) and its list scrolls inside it (find.js keeps the picked row
+       in view). */
+    .lanstage-menu > .lanstage-find:has(> .lanstage-find__list:not([hidden])) {
+      flex-shrink: 1;
+      min-height: 0;
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .lanstage-menu > .lanstage-find > .lanstage-find__list {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
     /* The banner keeps one line, so the menu knows how far down it starts. */
     .lanstage-shell:has(> .lanstage-banner) {
       --lanstage-shell-top: 6rem;
