@@ -39,6 +39,8 @@ export interface AppDeps {
   now: () => Date;
   /** A dev server's tools (`LANSTAGE_VERSION=dev`): the test-run cleanup's paths (routes-dev.ts). */
   devTools?: boolean;
+  /** The current event's language: admin's own `language` setting, for the lobby's name (#1666). */
+  language?: () => Promise<unknown>;
 }
 
 export const tenantOf = (request: FastifyRequest): TenantContext => {

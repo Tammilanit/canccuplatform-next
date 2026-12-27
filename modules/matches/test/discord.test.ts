@@ -184,6 +184,38 @@ describe.skipIf(!DATABASE_URL)("the Discord work", () => {
     expect(msg?.data).toMatchObject({ messages: [{ person: { name: "Player 1" } }] });
   });
 
+  /** The names of the rooms each `rooms_requested` asked for, in order. */
+  const asked = () =>
+    w
+      .events()
+      .filter((e) => e.type === "matches.run.rooms_requested")
+      .flatMap((e) => (e.data.rooms as { name: string }[]).map((r) => r.name));
+
+  test("the lobby is named in the event's language; one already open keeps its name (#1666)", async () => {
+    let lang = "fi";
+    w = await world(pool, { language: () => Promise.resolve(lang) });
+    bot = new FakeBot(w);
+    const fi = await createRun(w, { entrants: players(3) });
+    await w.internal("POST", `/internal/matches/runs/${fi.id}/lobby`, {});
+    expect(asked()).toEqual(["Demo Game: puhekanava"]);
+    await bot.answer();
+    expect((await read(fi.id)).rooms.map((r) => r.name)).toEqual(["Demo Game: puhekanava"]);
+
+    lang = "en";
+    await post(`${fi.id}/lobby`);
+    expect((await read(fi.id)).rooms.map((r) => r.name)).toEqual(["Demo Game: puhekanava"]);
+    const en = await createRun(w, { entrants: players(3) });
+    await post(`${en.id}/lobby`);
+    expect(asked()).toEqual(["Demo Game: puhekanava", "Demo Game lobby"]);
+  });
+
+  test("the lobby is named in English while the event's language cannot be read (#1666)", async () => {
+    w = await world(pool, { language: () => Promise.reject(new Error("admin is down")) });
+    const run = await createRun(w, { entrants: players(3) });
+    expect((await post(`${run.id}/lobby`)).statusCode).toBe(200);
+    expect(asked()).toEqual(["Demo Game lobby"]);
+  });
+
   test("Score ready and Cancel let the rooms go", async () => {
     const run = await createRun(w, { entrants: players(3) });
     await w.internal("POST", `/internal/matches/runs/${run.id}/lobby`, {});

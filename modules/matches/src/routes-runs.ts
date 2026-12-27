@@ -160,7 +160,7 @@ export function runRoutes(app: FastifyInstance, deps: AppDeps): void {
   });
 
   crewWrite(`${BASE}/:run/lobby`, async (w) => {
-    await openLobby(w);
+    await openLobby(w, deps.language);
   });
   crewWrite(`${BASE}/:run/messages`, async (w, b) => {
     await claimRunner(w);
