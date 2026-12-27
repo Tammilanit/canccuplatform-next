@@ -176,11 +176,21 @@ def test_bad_integer_declarations(bad: dict[str, Any]) -> None:
         {"type": "list", "choices": ["a"], "default": ["b"]},
         {"type": "list", "default": "a"},
         {"type": "number", "min": 1},
+        {"type": "boolean", "words": "wifi"},
+        {"type": "boolean", "words": ["wifi", ""]},
+        {"type": "boolean", "words": [1]},
     ],
 )
 def test_bad_other_declarations(bad: dict[str, Any]) -> None:
     with pytest.raises(DeclarationError):
         parse({"key": "k", **bad})
+
+
+def test_a_setting_may_name_everyday_words_for_the_find() -> None:
+    """#1605: the words people type for it ("wifi"), beside its label and group."""
+    (s,) = parse({"key": "k", "type": "boolean", "words": ["wifi", "Wi-Fi"]})
+    assert s.words == ("wifi", "Wi-Fi")
+    assert parse({"key": "k", "type": "boolean"})[0].words == ()
 
 
 def test_existing_list_still_string_items() -> None:

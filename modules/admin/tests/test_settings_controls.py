@@ -147,10 +147,11 @@ def test_a_list_from_choices_is_a_row_of_chips() -> None:
     )
     html = field_html(channels, ["push", "screen"])
     # The "i" sits in the legend beside the label; the group is still named by the label alone.
+    # The legend has the field's id, where the find opens the setting (#1605).
     assert (
         '<fieldset class="lanstage-field" data-lanstage-was="screen, push"'
         ' aria-labelledby="lanstage-legend-k" data-lanstage-chips>'
-        '<legend class="lanstage-field__label lanstage-field__labelrow">'
+        '<legend class="lanstage-field__label lanstage-field__labelrow" id="lanstage-field-k">'
         '<span id="lanstage-legend-k">Channels</span><span class="lanstage-tip">'
     ) in html
     assert (

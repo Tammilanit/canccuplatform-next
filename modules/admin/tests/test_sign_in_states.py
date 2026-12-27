@@ -161,6 +161,9 @@ async def test_the_service_worker_may_serve_every_organiser_page(world: World) -
     undo = await world.client.get("/admin/static/undo.js")
     assert undo.status_code == 200 and undo.headers["content-type"].startswith("text/javascript")
     assert "lanstageUndo" in undo.text
+    find = await world.client.get("/admin/static/find.js")
+    assert find.status_code == 200 and find.headers["content-type"].startswith("text/javascript")
+    assert "/api/admin/find" in find.text
 
 
 async def test_the_service_worker_keeps_what_the_offline_page_links(
@@ -176,7 +179,12 @@ async def test_the_service_worker_keeps_what_the_offline_page_links(
     found = re.search(r"const ASSETS = (\[[^\]]*\]);", worker)
     assert found is not None
     kept = set(json.loads(found.group(1)))
-    assert kept == {"/admin/static/ui.css", "/admin/static/shell.js", "/admin/static/undo.js"}
+    assert kept == {
+        "/admin/static/ui.css",
+        "/admin/static/shell.js",
+        "/admin/static/undo.js",
+        "/admin/static/find.js",
+    }
     # The event's look is kept too, when the event answers it (#432), outside the all or nothing.
     look = re.search(r'const LOOK = "([^"]+)";', worker)
     assert look is not None and look.group(1) == "/theming/current/admin-tokens.css"

@@ -33,6 +33,7 @@ from .ui_base import (
     tabs_nav,
     time_label,
 )
+from .ui_find import FIND_FIELD
 from .ui_hub import hub_bar, hub_spec, hub_texts
 from .ui_platform import platform_bar, platform_entry, platform_header, platform_menu
 from .ui_tips import icon_button, info_tip, status_chip, tooltip
@@ -76,10 +77,12 @@ __all__ = [
 # Admin's script for the shell: it registers the service worker, which shows the offline page when
 # a signed-in phone loses its connection (#440), and keeps the menu's Health note from admin's
 # checks (#478); only a session's pages need it, as only they have a shell to keep.
-# Beside it, the undo bar and the in-page question (#1603, packages/ui undo.js, served by admin).
+# Beside it, the undo bar and the in-page question (#1603) and the menu's find field (#1605):
+# packages/ui undo.js and find.js, served by admin.
 SHELL_SCRIPT = (
     '<script src="/admin/static/shell.js" defer></script>'
     '<script src="/admin/static/undo.js" defer></script>'
+    '<script src="/admin/static/find.js" defer></script>'
 )
 
 
@@ -130,7 +133,8 @@ def _menu(
         + "</div>"
     )
     return (
-        f'<nav class="lanstage-menu" id="lanstage-menu" popover aria-label="Event">{sheet}{groups}'
+        f'<nav class="lanstage-menu" id="lanstage-menu" popover aria-label="Event">{sheet}'
+        f"{FIND_FIELD}{groups}"
         f'<div class="lanstage-menu__foot">{_foot(viewer)}</div></nav>'
     )
 

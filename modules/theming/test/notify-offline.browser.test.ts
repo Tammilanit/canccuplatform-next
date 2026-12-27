@@ -36,6 +36,7 @@ const FILES: Record<string, [string, string]> = {
   "/admin/static/ui.css": ["text/css", UI_CSS],
   "/admin/static/shell.js": ["text/javascript", "// shell"],
   "/admin/static/undo.js": ["text/javascript", "// undo"],
+  "/admin/static/find.js": ["text/javascript", "// find"],
   "/admin/offline": ["text/html", "<!doctype html><title>You're offline</title>"],
   // Where sign-out lands: an empty 404 there is a browser error page, not the URL it waits for.
   "/admin/sign-in": ["text/html", "<!doctype html><title>Sign in</title>"],

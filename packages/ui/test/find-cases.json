@@ -1,0 +1,4 @@
+{
+  "$comment": "The find field at the top of the organiser menu (#1605): src/find.ts and kit-py's lanstage_kit.ui_find draw it, and both kits' tests hold their markup to this one; find.js fills the list.",
+  "field": "<div class=\"lanstage-find\" role=\"search\"><span class=\"lanstage-i lanstage-i--search\" aria-hidden=\"true\"></span><input class=\"lanstage-input lanstage-find__input\" type=\"search\" role=\"combobox\" aria-label=\"Find a page or a setting\" aria-expanded=\"false\" aria-autocomplete=\"list\" aria-controls=\"lanstage-find-list\" placeholder=\"Find a page or a setting\" autocomplete=\"off\" spellcheck=\"false\" enterkeyhint=\"go\"><ul class=\"lanstage-find__list\" id=\"lanstage-find-list\" role=\"listbox\" aria-label=\"Found\" hidden></ul><p class=\"lanstage-find__none\" role=\"status\" hidden></p></div>"
+}

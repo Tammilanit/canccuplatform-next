@@ -41,6 +41,12 @@ UI_UNDO_JS = Path(
         "LANSTAGE_UI_UNDO_JS", Path(__file__).resolve().parents[4] / "packages/ui/undo.js"
     )
 )
+# The organiser menu's find field (#1605), found the same way and served to all.
+UI_FIND_JS = Path(
+    os.environ.get(
+        "LANSTAGE_UI_FIND_JS", Path(__file__).resolve().parents[4] / "packages/ui/find.js"
+    )
+)
 # Parts of the platform by name, not id (UX audit A2); Health keeps the id in its log column.
 PART_NAMES = {
     "admin": "Admin",
@@ -179,6 +185,13 @@ async def static_ui_css(request: Request) -> Response:
 
 async def static_ui_undo_js(request: Request) -> Response:
     response = FileResponse(UI_UNDO_JS, media_type="text/javascript")
+    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+async def static_ui_find_js(request: Request) -> Response:
+    response = FileResponse(UI_FIND_JS, media_type="text/javascript")
     response.headers["Cache-Control"] = "public, max-age=300"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response

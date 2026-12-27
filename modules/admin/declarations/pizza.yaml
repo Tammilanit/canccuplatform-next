@@ -2,6 +2,7 @@ settings:
   - key: ordering_open
     type: boolean
     label: People can order food
+    words: [pizza, closed]
     help: "Off: nobody can start or join an order; the Food page shows the note below."
     default: true
   - key: ordering_note

@@ -8,6 +8,7 @@ import { eventTokens, themeStyle, type ProfileLike } from "./theme.js";
 import menu from "./menu.json" with { type: "json" };
 import { dateRange, eventClock, stateBadge, type EventInfo } from "./event.js";
 import type { Look } from "./looks.js";
+import { FIND_FIELD } from "./find.js";
 
 export { dateRange, dayLabel, eventClock, stateBadge, timeLabel, type EventInfo } from "./event.js";
 
@@ -117,7 +118,7 @@ function menuNav(viewer: Viewer, current: string | undefined, event: EventInfo |
   );
   const about = [event ? dateRange(event) : "", event?.venue ?? ""].filter(Boolean).join(" · ");
   const sheet = html`<div class="lanstage-menu__sheet"><p class="lanstage-menu__title">More</p><button class="lanstage-button lanstage-button--ghost" type="button" popovertarget="lanstage-menu" popovertargetaction="hide">${icon("close")}Close</button>${about ? html`<p class="lanstage-menu__about">${about}</p>` : ""}</div>`;
-  return html`<nav class="lanstage-menu" id="lanstage-menu" popover aria-label="Event">${sheet}${groups}<div class="lanstage-menu__foot"><a class="lanstage-user" href="${menu.account}"><span class="lanstage-avatar" aria-hidden="true">${initials(viewer.userName)}</span>${viewer.userName}</a>${signOutForm("Sign out", "lanstage-button lanstage-button--ghost")}</div></nav>`;
+  return html`<nav class="lanstage-menu" id="lanstage-menu" popover aria-label="Event">${sheet}${FIND_FIELD}${groups}<div class="lanstage-menu__foot"><a class="lanstage-user" href="${menu.account}"><span class="lanstage-avatar" aria-hidden="true">${initials(viewer.userName)}</span>${viewer.userName}</a>${signOutForm("Sign out", "lanstage-button lanstage-button--ghost")}</div></nav>`;
 }
 
 function tabbar(
@@ -240,9 +241,10 @@ export interface ShellOptions extends DocumentOptions {
 /** Admin's script for the shell: it registers the service worker, which shows the offline page
  * when a signed-in phone loses its connection (#440), and keeps the menu's Health note from
  * admin's checks (#478); only a session's pages need it, as only they have a shell to keep. */
-// Beside it, the undo bar and the in-page question (#1603, packages/ui undo.js, served by admin).
+// Beside it, the undo bar and the in-page question (#1603) and the menu's find field (#1605):
+// packages/ui undo.js and find.js, served by admin.
 const SHELL_SCRIPT = raw(
-  '<script src="/admin/static/shell.js" defer></script><script src="/admin/static/undo.js" defer></script>',
+  '<script src="/admin/static/shell.js" defer></script><script src="/admin/static/undo.js" defer></script><script src="/admin/static/find.js" defer></script>',
 );
 
 /** An organiser page in the shell. */

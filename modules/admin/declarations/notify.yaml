@@ -11,6 +11,7 @@ settings:
     min: 1
     max: 60
     label: Pushes per recipient per hour
+    words: [spam, limit]
     help: "The most pushes one person gets in an hour; urgent ones still go through."
     default: 6
   - key: dm_fallback
