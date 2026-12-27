@@ -424,7 +424,8 @@ jobs:
           node scripts/audit-deps.mjs --all
 
   # The release images as they are pushed (the module's `dev` tag, main's newest), with Trivy:
-  # fixed high and critical holes in their OS and language packages. It only reports: the failed
+  # fixed high and critical holes in their OS and language packages; on a pull request, the
+  # images whose Dockerfile it changes as it builds them. It only reports: the failed
   # job is a `regression: weekly: image-scan` issue, no gate (#1609). Unfixed ones are left out,
   # as nobody can act on them; a PR's audit and Dependabot's base image updates take the rest.
   # Trivy is pinned by digest (its Docker Hub tags were hijacked in March 2026, CVE-2026-33634)
@@ -432,16 +433,17 @@ jobs:
   image-scan:
     name: image-scan
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: read
       packages: read
     env:
       TRIVY: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
     steps:
+      # The whole tree and its base: a pull request's run builds the images it changes (below).
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: modules
+          fetch-depth: 2
       - name: Log in to the registry, read only
         env:
           TOKEN: ${{ github.token }}
@@ -451,14 +453,23 @@ jobs:
         continue-on-error: ${{ github.event_name == 'pull_request' }}
         env:
           REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
         run: |
           bad=0
           mkdir -p image-scan
+          # A pull request's run scans what it would ship: an image whose Dockerfile it changes is
+          # built from the pull request, every other one is main's release image (#1665).
+          changed=""
+          if [ "$EVENT" = pull_request ]; then changed=$(git diff --name-only HEAD^1 HEAD -- 'modules/*/Dockerfile'); fi
           for file in $(git ls-files 'modules/*/Dockerfile'); do
             module=$(basename "$(dirname "$file")")
             image="ghcr.io/${REPO,,}/$module:dev"
             echo "::group::$module"
-            if ! docker pull -q "$image"; then echo "FAIL image-scan $module: cannot pull $image"; bad=1; echo "::endgroup::"; continue; fi
+            if grep -qxF "$file" <<< "$changed"; then
+              image="lanstage-image-scan/$module:pr"
+              echo "$module: built from this pull request"
+              if ! docker build -q -f "$file" -t "$image" . > /dev/null; then echo "FAIL image-scan $module: cannot build $file"; bad=1; echo "::endgroup::"; continue; fi
+            elif ! docker pull -q "$image"; then echo "FAIL image-scan $module: cannot pull $image"; bad=1; echo "::endgroup::"; continue; fi
             docker save -o "$RUNNER_TEMP/image.tar" "$image"
             docker run --rm -v "$RUNNER_TEMP/image.tar:/image.tar:ro" -v trivy-cache:/root/.cache "$TRIVY" image \
               --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --input /image.tar | tee "image-scan/$module.txt" \
