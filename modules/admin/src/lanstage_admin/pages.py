@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -97,6 +97,19 @@ async def event_of(request: Request) -> EventInfo | None:
         return None
     # The cookie names a draft event to its members; an open event's answer stays shared.
     return await resolver.event(request.headers.get("host"), request.headers.get("cookie"))
+
+
+async def event_context(request: Request) -> Mapping[str, Any] | None:
+    """The request's event as the resolver knows it (its id and time zone), when its hostname
+    is one."""
+    resolver: TenantResolver | None = getattr(request.app.state, "tenants", None)
+    if resolver is None:
+        return None
+    try:
+        found = await resolver.resolve(request.headers.get("host"))
+    except KitError:
+        return None
+    return found.context
 
 
 async def page(

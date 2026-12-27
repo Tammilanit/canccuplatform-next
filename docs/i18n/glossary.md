@@ -35,6 +35,9 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | to follow, following | seurata, seuraat | the star; one followed item: Seurattu, the filter of them all: Seuratut |
 | check in (arrive) | ilmoittautua paikalle | the noun: paikalle ilmoittautuminen |
 | sign in, sign out | kirjaudu, kirjaudu ulos | |
+| a sign-in, a session | kirjautuminen | "Kirjautuminen päättyy 4 tunnin käyttämättömyyden jälkeen"; signed out (it ended): "Sinut kirjattiin ulos" (#1655) |
+| role, event owner | rooli, tapahtuman omistaja | the sign-in page's No role yet: "Ei vielä roolia"; an organiser page's name stays English ("People-sivulla") |
+| first-run code | käyttöönottokoodi | |
 | privacy | tietosuoja | |
 | language, follow the event | kieli, seuraa tapahtumaa | each language names itself: Suomi, English |
 

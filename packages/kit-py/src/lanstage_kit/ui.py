@@ -14,6 +14,7 @@ from typing import Any
 from .access import modules_off
 from .ui_base import (
     DASH,
+    KIT_TEXTS,
     MENU,
     EventInfo,
     Viewer,
@@ -186,23 +187,25 @@ def _tabbar(viewer: Viewer, current: str | None, event: EventInfo | None) -> str
     return f'<nav class="lanstage-tabbar" aria-label="Shortcuts">{"".join(links)}{more}</nav>'
 
 
-def _header(event: EventInfo | None, now: datetime | None, entry: str = "") -> str:
-    name = esc(event.name if event else None) or "Event"
+def _header(
+    event: EventInfo | None, now: datetime | None, entry: str = "", lang: str = "en"
+) -> str:
+    name = esc(event.name if event else None) or KIT_TEXTS.words(lang)("shell.event")
     if event and event.short_name:  # the short name where a phone has no room for the name
         name = (
             f'<span class="lanstage-hide-phone">{name}</span>'
             f'<span class="lanstage-show-phone">{esc(event.short_name)}</span>'
         )
     title = f'<span class="lanstage-header__title">{name}</span>'
-    dates = date_range(event) if event else ""
+    dates = date_range(event, lang) if event else ""
     meta = (
         '<span class="lanstage-header__sep"></span>'
         f'<span class="lanstage-header__meta">{esc(dates)}</span>'
         if dates
         else ""
     )
-    badge = state_badge(event, now) if event else ""
-    end = f'<span class="lanstage-header__end">{event_clock(event, now) if event else ""}</span>'
+    badge = state_badge(event, now, lang) if event else ""
+    end = f'<span class="lanstage-header__end">{event_clock(event, now, lang) if event else ""}</span>'
     mark = logo(event, "lanstage-header__logo")
     return f'<header class="lanstage-header">{mark}{title}{meta}{badge}{entry}{end}</header>'
 
@@ -226,6 +229,7 @@ def shell_page(
     menu_notes: Mapping[str, tuple[str, str]] | None = None,
     platform: bool = False,
     platform_href: str | None = None,
+    lang: str = "en",
 ) -> str:
     """An organiser page in the shell. `body`, `actions` and `description_html` are HTML; `tabs`
     are (href, label, current); `plain` leaves out the title row, for an error view that is its
@@ -233,15 +237,23 @@ def shell_page(
     description under it (admin's homes, whose frames put their state there); `menu_notes`
     badge a menu item by id with (status, text) when its page needs a look; `platform` draws
     the superadmin console's shell (ui_platform.py) instead of an event's; `platform_href`, the
-    console's address, gives a superadmin's session its place in an event's header."""
+    console's address, gives a superadmin's session its place in an event's header. `lang` is
+    the language of the page's words: organiser pages stay English (#1601), but a state of the
+    sign-in page visitors meet is in theirs, and the header and banner follow it (#1655)."""
     if not plain and not own_head and not description_html.strip():
         # Every organiser and crew page says what it is for (#782, docs/design/README.md).
         raise ValueError(f"page description required: {title}")
     banner = ""
     if event and event.status == "archived":
+        say = KIT_TEXTS.words(lang)
+        ended = (
+            say("banner.ended", event=esc(event.name))
+            if event.name
+            else say("banner.ended_unnamed")
+        )
         banner = (
-            f'<div class="lanstage-banner" role="status">{icon("archive")}<span><b>Archived.</b> '
-            f"{esc(event.name or 'The event')} has ended. Read only.</span></div>"
+            f'<div class="lanstage-banner" role="status">{icon("archive")}<span>'
+            f"<b>{say('banner.archived')}</b> {ended}</span></div>"
         )
     head = own_head
     if not plain and not own_head:
@@ -266,7 +278,7 @@ def shell_page(
     )
     superadmin = bool(getattr(session, "superadmin", False))
     entry = platform_entry(platform_href) if superadmin and platform_href else ""
-    top = (platform_header(now) if platform else _header(event, now, entry)) + banner
+    top = (platform_header(now) if platform else _header(event, now, entry, lang)) + banner
     # An error page is nowhere in the menu, so nothing in it is marked (sheet 8).
     here = None if plain else current
     if session is None:
@@ -280,4 +292,4 @@ def shell_page(
     look = getattr(session, "look", None)
     if platform:
         return document(title, shell, css=css, surface="platform", look=look)
-    return document(title, shell, event=event, css=css, look=look)
+    return document(title, shell, event=event, css=css, look=look, lang=lang)

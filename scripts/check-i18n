@@ -3,8 +3,8 @@
 text in a catalog (`<module or package>/**/i18n/en.json`) has its Finnish one in `fi.json`
 beside it, not empty, with the same placeholders, and Finnish has no text English lacks, nor a
 word the glossary replaced (docs/i18n/glossary.md, the product owner's words of 2026-12-26). Exit
-1 on any. It also names the pages that keep English in code, not covered yet
-(docs/i18n/not-covered.txt): the next packages empty that list.
+1 on any. Every visitor's page is covered (the last, admin's sign-in page, in #1655), so there is
+no list of pages left in English.
 
 Each module's and package's own tests run the same check on its catalog (the kits' `problems`),
 so CI fails a PR that adds an English text without its Finnish one; this runs them all at once.
@@ -21,7 +21,6 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NOT_COVERED = ROOT / "docs/i18n/not-covered.txt"
 # The kits' placeholders (#1604): a plural's number and every `{name}`, inside its forms too, but
 # a form itself (`=0 {none}`) is text. Names are ASCII, as in both kits.
 PLURAL = re.compile(r"\{([A-Za-z0-9_]+), plural,")
@@ -129,10 +128,6 @@ def main() -> int:
     if sys.argv[1:] == ["--self-test"]:
         return self_test()
     failed = check(catalogs(ROOT), ROOT)
-    print("\nNot covered yet (English in code), docs/i18n/not-covered.txt:")
-    for line in NOT_COVERED.read_text(encoding="utf-8").splitlines():
-        if line.strip() and not line.startswith("#"):
-            print(f"  {line}")
     if failed:
         print(f"\n{failed} missing or wrong Finnish texts")
     return 1 if failed else 0

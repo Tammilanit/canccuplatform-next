@@ -35,7 +35,9 @@ async def finnish(world: World) -> World:
     return world
 
 
-async def get(world: World, host: str, path: str = "/admin/sign-in", **kw: object) -> httpx.Response:
+async def get(
+    world: World, host: str, path: str = "/admin/sign-in", **kw: object
+) -> httpx.Response:
     cookies = kw.pop("cookies", None)
     browser = httpx.AsyncClient(
         transport=world.client._transport, base_url=f"https://{host}", cookies=cookies
@@ -57,8 +59,8 @@ async def test_reached_from_a_finnish_event_the_page_is_finnish(finnish: World) 
     page = await get(finnish, FINNISH_EVENT)
     text = html.unescape(page.text)
     assert page.status_code == 200 and lang_of(page) == "fi"
-    assert "<title>Kirjaudu sisään" in text
-    assert "Järjestäjät ja tiimi" in text and "Kirjaudu ja hoida tapahtumaa" in text
+    assert "<title>Kirjaudu · Demo Event</title>" in text
+    assert "Järjestäjät ja tiimi" in text and "Kirjaudu hoitamaan tapahtumaa" in text
     assert "Jatka Discordilla" in text and "Continue with Discord" not in text
     assert "Sign in to run the event" not in text
     # The kit's words on the same page follow it: the poster's state and the Privacy tag.
@@ -136,7 +138,7 @@ async def test_no_role_yet_in_finnish(finnish: World) -> None:
     text = html.unescape(page.text)
     assert lang_of(page) == "fi" and "Ei vielä roolia" in text
     assert "Olet kirjautunut nimellä Aino, mutta sinulla ei ole vielä roolia tapahtumassa" in text
-    assert "Kirjaudu toisena" in text and "data-lanstage-no-role" in text
+    assert "Kirjaudu toisella tilillä" in text and "data-lanstage-no-role" in text
 
 
 async def test_signed_out_in_finnish(finnish: World) -> None:

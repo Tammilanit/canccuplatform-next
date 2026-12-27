@@ -3,5 +3,9 @@
   "poster.starts": "Starts {day}",
   "poster.live": "Live",
   "poster.draft": "Draft",
-  "front.privacy": "Privacy"
+  "front.privacy": "Privacy",
+  "shell.event": "Event",
+  "banner.archived": "Archived.",
+  "banner.ended": "{event} has ended. Read only.",
+  "banner.ended_unnamed": "The event has ended. Read only."
 }

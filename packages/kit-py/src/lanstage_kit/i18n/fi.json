@@ -3,5 +3,9 @@
   "poster.starts": "Alkaa {day}",
   "poster.live": "Käynnissä",
   "poster.draft": "Luonnos",
-  "front.privacy": "Tietosuoja"
+  "front.privacy": "Tietosuoja",
+  "shell.event": "Tapahtuma",
+  "banner.archived": "Arkistoitu.",
+  "banner.ended": "{event} on päättynyt. Vain luku.",
+  "banner.ended_unnamed": "Tapahtuma on päättynyt. Vain luku."
 }
