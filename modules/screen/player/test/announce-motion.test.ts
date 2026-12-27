@@ -100,6 +100,21 @@ describe("an announcement's motion on the screen", () => {
     expect(root.dataset.breakin).toBeUndefined();
   });
 
+  // #1644: a card already up at the page's first tick keeps that load identity when the clock
+  // steps back, so it replays no entrance and dims nothing again.
+  it("replays no entrance of a card shown at load when the clock moves back", () => {
+    const shown = new FirstShown();
+    const { root, box } = mount("important");
+    box.dataset.lanstageClaim = "ov_1";
+    animateAnnouncements(root, at(100), "party", shown);
+    expect(has(box, "entering")).toBe(false);
+    for (const s of [90, 91]) {
+      animateAnnouncements(root, at(s), "party", shown);
+      expect(has(box, "entering"), `at ${String(s)} s`).toBe(false);
+      expect(root.dataset.breakin, `at ${String(s)} s`).toBeUndefined();
+    }
+  });
+
   it("moves nothing at `none`: no motion class, no particles, the second line kept in place", () => {
     const { root, box } = mount("important");
     for (const s of [0.5, 25.2, 43]) {

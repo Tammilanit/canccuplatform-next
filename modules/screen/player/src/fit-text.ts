@@ -130,11 +130,11 @@ const IN_BOX =
   '.lanstage-region:not([data-role="hero"], [data-role="ticker"], [data-role="full"], [data-role="overlay"]) > .lanstage-widget--announcement';
 
 /**
- * The Hero layout's one-row rail (#1587): no ticker runs beside it, so its card is one line of its
- * own (announce-strip.css), cut with "…" as the ticker's is, never clamped to its title.
+ * The Hero layout's one-row rail (#1587) and Ambient's short rail (#1644): no ticker runs beside
+ * them, so the card is one line of its own (announce-strip.css), cut with "…", never clamped.
  */
 const STRIP =
-  '.lanstage-layout--hero > .lanstage-region[data-role="rail"] > .lanstage-widget--announcement';
+  ':is(.lanstage-layout--hero, .lanstage-layout--ambient) > .lanstage-region[data-role="rail"] > .lanstage-widget--announcement';
 
 const MILESTONE = ".lanstage-widget--milestone";
 

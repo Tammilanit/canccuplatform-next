@@ -158,7 +158,9 @@
   align-items: flex-start;
   padding: 0;
 }
+/* The hero has the room the narrow cards lack: its badges wrap, never cut mid-word (#1644). */
 .trn-pcard--hero .trn-pcard__badges {
+  flex-wrap: wrap;
   justify-content: flex-start;
 }
 .trn-pcard--hero .trn-pcard__avatar {

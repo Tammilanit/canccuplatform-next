@@ -56,7 +56,10 @@ export function fitHeatDays(root: ParentNode): void {
   for (const heat of root.querySelectorAll<HTMLElement>(HEAT)) {
     const names = [...heat.querySelectorAll<HTMLElement>(DAY_NAME)];
     if (names.length === 0 || heat.clientWidth === 0) continue;
-    const key = `${String(heat.clientWidth)}:${names.map((n) => n.textContent).join()}:${measureEpoch()}`;
+    // The weekday's size follows the unit, which a wide box's height binds and an overlay band
+    // changes at the same width (overlay-room.ts), so the size is in the key too (#1644).
+    const size = names[0] === undefined ? "" : getComputedStyle(names[0]).fontSize;
+    const key = `${String(heat.clientWidth)}:${size}:${names.map((n) => n.textContent).join()}:${measureEpoch()}`;
     if (heat.dataset.fit === key) continue;
     const widest = Math.max(...names.map((n) => n.offsetWidth));
     heat.style.setProperty("--lanstage-heat-name", `${String(widest + 1)}px`);
