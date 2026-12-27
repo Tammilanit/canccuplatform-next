@@ -46,7 +46,7 @@ describe.skipIf(browser === undefined)("an announcement's edge in a box", { time
       for (const size of [[1920, 1080], [2560, 1440]] as [number, number][])
         it(`"${content.title}" in the ${box} at ${size.join("×")}`, async () => {
           const got = await inBox(box, { claim: claim(id, "announcement", content) }, (page) => page.evaluate(edges, id), "", () => undefined, size); // prettier-ignore
-          expect(got.title.length, "the title wraps").toBeGreaterThan(0);
+          expect(got.title.length, "the title wraps").toBeGreaterThanOrEqual(2);
           const edge = got.body[0] ?? Number.NaN;
           for (const left of [...got.title, ...got.body])
             expect(Math.abs(left - edge), JSON.stringify(got)).toBeLessThanOrEqual(1);
