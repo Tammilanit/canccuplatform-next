@@ -114,6 +114,30 @@ describe.skipIf(!DATABASE_URL)("the organiser pages", () => {
     });
   });
 
+  it("offers a rule the unfilled stream class only when the rule already has it (#1672)", async () => {
+    const select = (page: string, id: string) => {
+      const from = page.slice(page.indexOf(`action="/moments/rules/${id}"`));
+      const form = from.slice(0, from.indexOf("</form>"));
+      const at = form.indexOf('name="class"');
+      return form.slice(at, form.indexOf("</select>", at));
+    };
+    const before = select((await w.call("admin", "GET", "/priorities")).body, "standings");
+    expect(before).toContain('<option value="tournament"');
+    expect(before).not.toContain('<option value="stream"');
+    const saved = await post(w, "admin", "/rules/standings", [
+      ["revision", "0"],
+      ["template", "leaderboard"],
+      ["enabled", "true"],
+      ["class", "stream"],
+      ["regions", "hero"],
+      ["ttl_seconds", "120"],
+    ]);
+    expect(saved.headers.location).toContain("done=Rule%20saved");
+    const page = (await w.call("admin", "GET", "/priorities")).body;
+    expect(select(page, "standings")).toMatch(/<option value="stream"\s+selected>Stream</);
+    expect(select(page, "pizza")).not.toContain('<option value="stream"');
+  });
+
   it("sets the pizza rule's minutes past the estimate on its own row only (#1485)", async () => {
     const page = (await w.call("admin", "GET", "/priorities")).body;
     const row = (id: string) => {
