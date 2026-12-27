@@ -90,8 +90,8 @@ describe("pageProblems (#782)", () => {
   it("names an inner word in the page's text or its shown attributes", () => {
     const body = raw(
       '<p>Demo server · bound</p><form data-ask-title="Unbind Demo?"><button>Go</button></form>' +
-      '<span title="all on bundle 0.4.0">4 screens</span><p>prio 10</p>' +
-      "<li>Stream (Cast track, later)</li>",
+        '<span title="all on bundle 0.4.0">4 screens</span><p>prio 10</p>' +
+        "<li>Stream (Cast track, later)</li>",
     );
     expect(pageProblems(String(shellPage({ title: "X", description: "For X.", body })))).toEqual([
       'inner word on the page: "bound"',
@@ -105,8 +105,8 @@ describe("pageProblems (#782)", () => {
   it("leaves inner words in markup no one reads: classes, links, values and scripts", () => {
     const body = raw(
       '<a class="bot-unbind" href="/bot/?done=unbound">Disconnect</a>' +
-      '<input type="hidden" name="kind" value="bound"><script>const bundle = 1;</script>' +
-      "<p>Outbound and rebound are other words.</p>",
+        '<input type="hidden" name="kind" value="bound"><script>const bundle = 1;</script>' +
+        "<p>Outbound and rebound are other words.</p>",
     );
     expect(pageProblems(String(shellPage({ title: "X", description: "For X.", body })))).toEqual(
       [],
