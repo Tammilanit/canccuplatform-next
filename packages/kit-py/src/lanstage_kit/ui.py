@@ -205,7 +205,8 @@ def _header(
         else ""
     )
     badge = state_badge(event, now, lang) if event else ""
-    end = f'<span class="lanstage-header__end">{event_clock(event, now, lang) if event else ""}</span>'
+    clock = event_clock(event, now, lang) if event else ""
+    end = f'<span class="lanstage-header__end">{clock}</span>'
     mark = logo(event, "lanstage-header__logo")
     return f'<header class="lanstage-header">{mark}{title}{meta}{badge}{entry}{end}</header>'
 

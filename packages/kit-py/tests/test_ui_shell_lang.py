@@ -17,7 +17,7 @@ LIVE = EventInfo(
 def test_a_bare_shell_says_its_language_and_its_header_follows() -> None:
     doc = shell_page("Kirjauduttu ulos", "<p>x</p>", event=LIVE, plain=True, now=NOW, lang="fi")
     assert '<html lang="fi">' in doc
-    assert "Käynnissä" in doc and "la 14.11. – su 15.11." in doc and ">18.42<" in doc
+    assert "Käynnissä" in doc and "la 14.11. \u2013 su 15.11." in doc and ">18.42<" in doc
 
 
 def test_an_archived_events_banner_and_a_missing_event_in_finnish() -> None:

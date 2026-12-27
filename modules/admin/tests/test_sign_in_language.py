@@ -36,13 +36,17 @@ async def finnish(world: World) -> World:
 
 
 async def get(
-    world: World, host: str, path: str = "/admin/sign-in", **kw: object
+    world: World,
+    host: str,
+    path: str = "/admin/sign-in",
+    *,
+    params: dict[str, str] | None = None,
+    cookies: dict[str, str] | None = None,
 ) -> httpx.Response:
-    cookies = kw.pop("cookies", None)
     browser = httpx.AsyncClient(
         transport=world.client._transport, base_url=f"https://{host}", cookies=cookies
     )
-    return await browser.get(path, headers={"host": host}, **kw)  # type: ignore[arg-type]
+    return await browser.get(path, headers={"host": host}, params=params)
 
 
 def lang_of(page: httpx.Response) -> str:
