@@ -40,7 +40,8 @@ function badgeText(b: Data, say: Say): unknown {
 
 /**
  * A card as a screen draws it: its badges in one row, so the first three (sheet 08), and they and
- * its best place in the screen's language from the read's parts (#1606).
+ * its best place in the screen's language from the read's parts (#1606), and the word after its
+ * points, one or many (#1648).
  */
 export const cardOf = (c: unknown, say: Say = words()): Data => {
   const card = (c ?? {}) as Data;
@@ -48,6 +49,7 @@ export const cardOf = (c: unknown, say: Say = words()): Data => {
   const rank = typeof best?.rank === "number" ? best.rank : null;
   return {
     ...card,
+    points_word: say("tourney.season_points_n", { n: num(card.points) }),
     badges: list(card.badges)
       .slice(0, 3)
       .map((b) => ({ ...b, text: badgeText(b, say) })),

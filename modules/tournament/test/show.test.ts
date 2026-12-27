@@ -68,12 +68,14 @@ describe("the evening's stories", () => {
           name: "Kestrel",
           initial: "K",
           headline: "3 podiums in a row",
+          headline_kind: "podiums",
+          headline_n: 3,
           points: 10,
           best: { place: "1st", rank: 1, session: "Demo Arena s0" },
           photo_url: null,
         }),
         expect.objectContaining({ name: "Nova", headline: "3 podiums in a row" }),
-        expect.objectContaining({ name: "Pike", headline: "First win ever" }),
+        expect.objectContaining({ name: "Pike", headline: "First win ever", headline_kind: "first_win", headline_n: null }), // prettier-ignore
       ],
     });
     // Juno's evening has no story: no spotlight.
@@ -87,9 +89,9 @@ describe("the evening's stories", () => {
       ...session("s2", 2, [{ user_id: "u_Nova" }, { user_id: "u_Juno", awards: mvp }]),
     ];
     const cards = show(rows, standing("u_Nova", "u_Juno")).spotlights?.cards;
-    expect(cards?.map((c) => [c.name, c.headline])).toEqual([
-      ["Nova", "2 wins in a row"],
-      ["Juno", "Most MVPs tonight"],
+    expect(cards?.map((c) => [c.name, c.headline, c.headline_kind, c.headline_n])).toEqual([
+      ["Nova", "2 wins in a row", "wins", 2],
+      ["Juno", "Most MVPs tonight", "most_mvps", null],
     ]);
   });
 
@@ -191,12 +193,13 @@ describe("the evening's stories", () => {
       session: { id: "s2", name: "Demo Arena 5v5" },
       winner: "Nova",
       podium: [
-        { place: "1st", name: "Nova", initial: "N", points: 4 },
-        { place: "2nd", name: "Juno", initial: "J", points: 3 },
-        { place: "3rd", name: "Pike", initial: "P", points: 2 },
+        { place: "1st", rank: 1, name: "Nova", initial: "N", points: 4 },
+        { place: "2nd", rank: 2, name: "Juno", initial: "J", points: 3 },
+        { place: "3rd", rank: 3, name: "Pike", initial: "P", points: 2 },
       ],
       awards: [{ text: "MVP · Nova +2" }],
-      stat: { text: "Most kills: Nova · 24" },
+      // The parts beside the English (#1648): a screen words the stat in its event's language.
+      stat: { text: "Most kills: Nova · 24", kind: "kills", name: "Nova", value: 24 },
     });
   });
 
@@ -223,10 +226,10 @@ describe("the evening's stories", () => {
       title: "Best moments",
       photo_url: photo,
       moments: [
-        { kicker: "Demo Arena s2", headline: "Nova takes 1st", name: "Nova", initial: "N" },
-        { kicker: "Demo Arena s2", headline: "24 kills", name: "Nova", initial: "N" },
-        { kicker: "Demo Arena s1", headline: "Juno takes 1st", name: "Juno", initial: "J" },
-        { kicker: "Demo Arena s1", headline: "MVP +2", name: "Nova", initial: "N" },
+        { kind: "winner", kicker: "Demo Arena s2", headline: "Nova takes 1st", name: "Nova", initial: "N" }, // prettier-ignore
+        { kind: "stat", stat: "kills", value: 24, kicker: "Demo Arena s2", headline: "24 kills", name: "Nova", initial: "N" }, // prettier-ignore
+        { kind: "winner", kicker: "Demo Arena s1", headline: "Juno takes 1st", name: "Juno", initial: "J" }, // prettier-ignore
+        { kind: "award", kicker: "Demo Arena s1", headline: "MVP +2", name: "Nova", initial: "N" }, // prettier-ignore
       ],
     });
   });

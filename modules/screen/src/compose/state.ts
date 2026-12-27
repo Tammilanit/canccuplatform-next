@@ -49,6 +49,7 @@ import { todayRead } from "./spotlight-claim.js";
 import { LIVING, countedTypes, drawnNow, heldWhy, playsBy, sameDraw, shapeDisplay, shapeFor, shapeInput, withHolds } from "./shape.js"; // prettier-ignore
 import { forgetShape, readShape } from "./shape-store.js";
 import { readTourney, tourneyChangeAt, withTourney } from "./tourney.js";
+import { removedIn, spokenClaim } from "./spoken.js";
 import { struckOfZone } from "./tourney-boxes.js";
 import { viewOf, type ZoneFacts } from "./widgets.js";
 import { chipsChangeAt } from "./chips.js";
@@ -250,7 +251,7 @@ export async function composeZone(
       orders: foodOn ? read.food : [],
       names: deps.settings.get("food_holder_names", true) !== false,
     },
-    tourney: struckOfZone(tourney, all, zoneKey),
+    tourney: removedIn(struckOfZone(tourney, all, zoneKey), lang),
     holds,
     times: display.times,
     ...(preview.sample === true ? { sample: true } : {}),
@@ -260,7 +261,7 @@ export async function composeZone(
   const living = by === LIVING;
   if (!living && read.shape !== null && !previewLook) await deps.db.tenant((c) => forgetShape(c, read.zone.key, read.shape ?? undefined)); // prettier-ignore
   let shaping = drawnNow(living ? read.shape : null, real.getTime());
-  const claims = withTourney(fed.map((o) => foodClaim(o, facts)), facts); // prettier-ignore
+  const claims = withTourney(fed.map((o) => foodClaim(spokenClaim(o, lang), facts)), facts); // prettier-ignore
   const place = (portrait: boolean): ZoneView =>
     withHolds(
       shaping,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { sayFinnish, withoutCrewMessage } from "./stack/finnish-shots.mjs";
 import { FINNISH_VIEWS, finnishName } from "./stack/finnish-views.mjs";
 import { attemptOf, chosen, nameOf, planned } from "./stack/screen-views.mjs";
+import { SHOW_HANDS, SHOW_VIEWS } from "./stack/handed-show.mjs";
 
 // The screens' Finnish pass (#1606): the handed fixtures' English server texts said in the
 // catalog's Finnish, and its views in the run's plan.
@@ -124,5 +125,8 @@ describe("the Finnish views in the run's plan", () => {
         expect(FINNISH_VIEWS.some(([t, v]) => t === theme && v === view)).toBe(true);
     expect(FINNISH_VIEWS.some(([, , [w, h]]) => h > w)).toBe(true);
     expect(FINNISH_VIEWS.some(([, v]) => v === "pairing")).toBe(true);
+    // The evening's stories, every one of the six (#1648).
+    const shows = FINNISH_VIEWS.filter(([, v]) => SHOW_VIEWS.includes(v)).map(([, v]) => v);
+    expect(new Set(shows.flatMap((v) => SHOW_HANDS[v] ?? []))).toEqual(new Set(["player_spotlight", "stat_highlight", "rivalry", "climber", "session_recap", "best_moments"])); // prettier-ignore
   });
 });

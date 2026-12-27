@@ -8,7 +8,7 @@ import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { MODULE_SHOTS } from "./demo-screenshots-modules.mjs";
 import { PROFILE_SHOTS } from "./demo-screenshots-profile.mjs";
 import { FIND_SHOTS } from "./demo-screenshots-find.mjs";
-import { DESK, PHONE, WIDE, firstLine } from "./demo-screenshots-shot.mjs";
+import { DESK, FI, PHONE, WIDE, cutWords, firstLine } from "./demo-screenshots-shot.mjs";
 
 export const CHECK_IN = "@check-in";
 // Each surface people use, at the width they use it at, full page. A new page joins here. The
@@ -209,6 +209,14 @@ async function typeNight(page) {
   await page.fill('input[name="at"]', "00:30");
   await page.waitForTimeout(200);
 }
+/** The sign-in card in Finnish, every word whole (Finnish is often a third longer). */
+async function saysFinnish(page) {
+  const html = await page.content();
+  for (const w of ['<html lang="fi">', "Järjestäjät ja tiimi", "Tietosuoja"])
+    if (!html.includes(w)) throw new Error(`the Finnish sign-in page does not show ${w}`);
+  const cut = await cutWords(page);
+  if (cut.length) throw new Error(`the Finnish sign-in page cuts words: ${cut.slice(0, 3).join("; ")}`);
+}
 const MISSING = "/agenda/items/00000000-0000-0000-0000-000000000000/delay";
 // A kind's switch saves at once (topics.js) and the notice offers Undo (#782, sheet 01): the
 // first shot switches Schedule off, the next one undoes it, so the event ends as it began.
@@ -287,6 +295,9 @@ export const OTHERS = [
   ]),
   ["sign-in", SIGN_IN, DESK, { cookie: null }],
   ["sign-in-phone", SIGN_IN, PHONE, { cookie: null }],
+  // The sign-in page visitors meet, as a visitor who chose Finnish under More (#1655).
+  ["sign-in-fi", SIGN_IN, DESK, { cookie: FI, ready: saysFinnish }],
+  ["sign-in-fi-phone", SIGN_IN, PHONE, { cookie: FI, ready: saysFinnish }],
   ["error-not-found", MISSING, DESK, { status: 404 }],
   ["error-not-found-phone", MISSING, PHONE, { status: 404 }],
   // A mistyped organiser address draws the module's page, not the kit's JSON (#556).

@@ -20,6 +20,7 @@ from . import sign_in_views as views
 from .auth import ABSOLUTE, FLOW_LIFETIME, Auth
 from .pages import BASE, event_of, front, page
 from .platform_sign_in import serves_return_path
+from .sign_in_words import ENGLISH, TEXTS, refusal
 from .urls import safe_return_path
 
 Authorize = Callable[[str | None, str], Awaitable[Session]]
@@ -27,13 +28,15 @@ Authorize = Callable[[str | None, str], Awaitable[Session]]
 Need = Callable[[Request, str], Awaitable[Session]]
 OnEvent = Callable[[Event], Awaitable[None]]
 Viewer = Callable[[str | None], Awaitable[Session]]
+# The language the sign-in page visitors meet speaks (sign_in_words.visitor_language, #1655).
+Language = Callable[[Request], Awaitable[str]]
 FLOW_COOKIE = "lanstage_sign_in"
 FLOW_PATH = f"{BASE}/sign-in"
 # The superadmin hostname's first page: Stack health, which carries Sign out (#1589).
 PLATFORM_HOME = f"{BASE}/stack"
 CALLBACK_PATH = f"{FLOW_PATH}/callback"  # the redirect URI registered with Discord
 CANCELLED = ("signin", "cancelled")
-CANCELLED_TEXT = "Discord was closed before it said yes. Nothing was changed."
+CANCELLED_CODE = "sign_in_cancelled"
 
 
 def unmark(back: str | None) -> tuple[str | None, bool]:
@@ -100,8 +103,16 @@ class OriginCheck:
         await self.app(scope, receive, send)
 
 
+async def english(request: Request) -> str:
+    return "en"
+
+
 def auth_routes(
-    auth: Auth, authorize: Authorize, on_event: OnEvent | None, viewer: Viewer | None
+    auth: Auth,
+    authorize: Authorize,
+    on_event: OnEvent | None,
+    viewer: Viewer | None,
+    language: Language = english,
 ) -> list[Route]:
     def session_id(request: Request) -> str | None:
         return session_id_from_cookie(request.headers.get("cookie"))
@@ -133,31 +144,34 @@ def auth_routes(
 
     async def failed(request: Request, exc: KitError) -> Response:
         """The sign-in page again, with what went wrong said above its button."""
-        warning = notice("warn", "Sign-in didn't finish", exc.message)
-        return await sign_in_card(request, warning, exc.status)
+        return await sign_in_card(request, exc, exc.status)
 
-    async def sign_in_card(request: Request, warning: str = "", status: int = 200) -> Response:
+    async def sign_in_card(
+        request: Request, exc: KitError | None = None, status: int = 200
+    ) -> Response:
         back, cancelled = unmark(return_path(request, request.query_params.get("next")))
-        if cancelled and not warning:
-            warning = notice("warn", "Sign-in didn't finish", CANCELLED_TEXT)
         hidden = f'<input type=hidden name=next value="{html.escape(back)}">' if back else ""
         if on_platform(request):
+            # The platform's own sign-in stays English, and a superadmin reads its reason as is.
+            warning = notice("warn", "Sign-in didn't finish", exc.message) if exc else ""
             ready = auth.platform is not None and auth.platform.discord is not None
             platform_card = views.platform_sign_in_card(ready=ready, warning=warning, hidden=hidden)
             return await front(request, "Superadmin sign-in", platform_card, status, platform=True)
+        lang = await language(request)
+        say = TEXTS.words(lang)
+        code = exc.code if exc else CANCELLED_CODE if cancelled else None
+        warning = notice("warn", say("failed.title"), refusal(say, code)) if code else ""
         event = await event_of(request)
         card = views.sign_in_card(
+            say,
             archived=event is not None and event.status == "archived",
             ready=auth.discord is not None,
             warning=warning,
             hidden=hidden,
         )
         if not await auth.store.has_owner():
-            card += (
-                f'<p class="lanstage-small">First start? <a href="{BASE}/first-run">'
-                "Use the first-run code</a>.</p>"
-            )
-        return await front(request, "Sign in", card, status)
+            card += views.first_start_line(say)
+        return await front(request, say("sign_in.title"), card, status, lang=lang)
 
     async def to_discord(
         request: Request, claim_hash: str | None, return_path: str | None = None
@@ -196,15 +210,20 @@ def auth_routes(
         try:
             session = await auth.session(sid, platform=on_platform(request))
         except NotSignedIn:
-            view = views.signed_out_view(back)
-            return clear_session(request, await page(request, "Signed out", view, plain=True))
+            lang = await language(request)
+            say = TEXTS.words(lang)
+            view = views.signed_out_view(say, back)
+            shown = await page(request, say("signed_out.page"), view, plain=True, lang=lang)
+            return clear_session(request, shown)
         if on_platform(request):
             return RedirectResponse(back or PLATFORM_HOME, status_code=303)
         if back or session.rights:
             return RedirectResponse(back or f"{BASE}/", status_code=303)
         event = await event_of(request)
-        card = views.no_role_card(session.user_name, event.name if event else None)
-        return await front(request, "No role yet", card)
+        lang = await language(request)
+        say = TEXTS.words(lang)
+        card = views.no_role_card(say, session.user_name, event.name if event else None)
+        return await front(request, say("no_role.page"), card, lang=lang)
 
     async def sign_in_start(request: Request) -> Response:
         back = return_path(request, (await request.form()).get("next"))
@@ -232,7 +251,9 @@ def auth_routes(
                 marked = f"{path}{'&' if '?' in path else '?'}signin=cancelled"
                 marked += f"#{fragment}" if fragment else ""
                 return clear_flow(request, RedirectResponse(marked, status_code=303))
-            cancelled = KitError(CANCELLED_TEXT, status=400, code="sign_in_cancelled")
+            cancelled = KitError(
+                ENGLISH(f"failed.{CANCELLED_CODE}"), status=400, code=CANCELLED_CODE
+            )
             return clear_flow(request, await failed(request, cancelled))
         try:
             token, _, back = await auth.finish(

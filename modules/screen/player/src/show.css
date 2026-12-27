@@ -68,6 +68,23 @@
     max-width: 100%;
   }
 
+  /*
+   * A rail's spotlight in Finnish (#1648): the headline's long words ("palkintopallia") take a
+   * line more than the English does and push the card out of the box, so it steps down to the
+   * band step (4.4u), and the dealt card's parts sit closer.
+   */
+  .lanstage-region[data-role="rail"]
+    > .lanstage-widget--player_spotlight:lang(fi)
+    .lanstage-widget__show-headline {
+    font-size: calc(4.4 * var(--lanstage-u));
+  }
+
+  .lanstage-region[data-role="rail"]
+    > .lanstage-widget--player_spotlight:lang(fi)
+    .lanstage-widget__show-deal {
+    gap: calc(0.8 * var(--lanstage-u));
+  }
+
   /* The spotlight: the face beside the name, the badges and the points (sheet 24, 4). */
   .lanstage-widget__show-spot {
     display: flex;

@@ -357,7 +357,8 @@ describe("the tournament's phases on the whole stage", () => {
     expect(el.querySelector(".lanstage-widget__tw-qr-card img")).not.toBeNull();
     const slots = [...el.querySelectorAll(".lanstage-widget__tw-slot")];
     expect(slots.map((s) => s.className.split("--")[1])).toEqual(["filled", "filled", "filled", "open"]); // prettier-ignore
-    expect(texts(el, ".lanstage-widget__tw-left")).toEqual(["1 places left of 4"]);
+    // One place reads as one (#1648).
+    expect(texts(el, ".lanstage-widget__tw-left")).toEqual(["1 place left of 4"]);
     expect(texts(el, ".lanstage-widget__tw-already-names")).toEqual(["Nova, Kestrel, Juno + 3"]);
     expect(texts(el, ".lanstage-widget__tw-faces .lanstage-widget__tw-avatar")).toEqual(["N", "K", "J", "P"]); // prettier-ignore
     expect(el.querySelector(".lanstage-widget__tw-when time")?.getAttribute("datetime")).toBe("2026-11-21T18:00:00Z"); // prettier-ignore

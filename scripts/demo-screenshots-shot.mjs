@@ -235,3 +235,34 @@ export function sequencer({ browser, at, out, check, book = false, fail, ok }) {
     }
   };
 }
+
+// The visitor's language choice under More, and the check that Finnish (often a third longer)
+// cuts no word. Here, not in demo-screenshots-languages.mjs, so a page list can use them without
+// that module's imports, which scripts/a11y-check would have to copy (#1655).
+export const FI = "lanstage_lang=fi";
+
+/** What cuts a word on the page: the page wider than the window, or a box clipping its text. */
+export function cutWords(page) {
+  return page.evaluate(() => {
+    const out = [];
+    const wide = document.documentElement.scrollWidth;
+    if (wide > window.innerWidth + 1) out.push(`the page is ${wide} px wide`);
+    for (const el of document.body.querySelectorAll("*")) {
+      const own = [...el.childNodes].some(
+        (n) => n.nodeType === 3 && n.textContent.trim(),
+      );
+      if (!own) continue;
+      const s = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      // Hidden, or the visually-hidden pattern a screen reader reads (1 px, clipped on purpose).
+      if (s.display === "none" || s.visibility === "hidden" || box.width <= 2)
+        continue;
+      const clips = s.overflowX !== "visible" || s.textOverflow === "ellipsis";
+      if (clips && el.scrollWidth > el.clientWidth + 1)
+        out.push(
+          `"${el.textContent.trim().slice(0, 40)}" in <${el.tagName.toLowerCase()}>`,
+        );
+    }
+    return out;
+  });
+}

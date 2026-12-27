@@ -96,15 +96,19 @@ function bestStat(rows: ShowRow[]) {
   return null;
 }
 
-/** Each tonight's player's story, the strongest first: none for an evening with no story. */
+/**
+ * Each tonight's player's story, the strongest first: none for an evening with no story. Its kind
+ * and run come beside the English (#1648), so a screen words it in its event's language.
+ */
 function headlineOf(played: ShowRow[], tonight: ShowRow[], mostMvps: string | null) {
   const wins = runOf(played, (r) => r.rank === 1);
   const podiums = runOf(played, (r) => r.rank !== null && r.rank <= 3);
   const firstWins = played.filter((r) => r.rank === 1);
-  if (wins >= 2) return `${String(wins)} wins in a row`;
-  if (podiums >= 3) return `${String(podiums)} podiums in a row`;
-  if (mostMvps === played[0]?.user_id) return "Most MVPs tonight";
-  if (firstWins.length === 1 && tonight.includes(firstWins[0] as ShowRow)) return "First win ever";
+  const story = (headline: string, headline_kind: string, headline_n: number | null = null) => ({ headline, headline_kind, headline_n }); // prettier-ignore
+  if (wins >= 2) return story(`${String(wins)} wins in a row`, "wins", wins);
+  if (podiums >= 3) return story(`${String(podiums)} podiums in a row`, "podiums", podiums);
+  if (mostMvps === played[0]?.user_id) return story("Most MVPs tonight", "most_mvps");
+  if (firstWins.length === 1 && tonight.includes(firstWins[0] as ShowRow)) return story("First win ever", "first_win"); // prettier-ignore
   return null;
 }
 
@@ -128,7 +132,7 @@ function spotlightsOf(x: ShowInput, tonight: ShowRow[]) {
       if (headline === null) return [];
       const s = x.standings.find((r) => r.user_id === id) ?? null;
       const card = cardOf({ user_id: id, name: last.name }, s, played);
-      return [{ ...cardView(card, null), headline }];
+      return [{ ...cardView(card, null), ...headline }];
     })
     .slice(0, SPOTLIGHTS);
   return cards.length === 0 ? null : { title: "Spotlight", cards };
@@ -262,6 +266,7 @@ function recapOf(tonight: ShowRow[]) {
     winner: sides[0]?.rank === 1 ? sides[0].side_name : null,
     podium: sides.slice(0, 3).map((r) => ({
       place: place(r.rank as number),
+      rank: r.rank as number,
       ...who(r.side_name),
       points: r.points,
     })),
@@ -269,7 +274,9 @@ function recapOf(tonight: ShowRow[]) {
       text: `${award.name} · ${row.name} +${String(award.points)}`,
     })),
     stat:
-      stat === null ? null : { text: `${stat.short}: ${stat.row.name} · ${String(stat.value)}` },
+      stat === null
+        ? null
+        : { text: `${stat.short}: ${stat.row.name} · ${String(stat.value)}`, kind: stat.stat, name: stat.row.name, value: stat.value }, // prettier-ignore
   };
 }
 
@@ -285,15 +292,16 @@ function momentsOf(tonight: ShowRow[], photo: string | null) {
       return [
         ...(winner === undefined
           ? []
-          : [{ kicker, headline: `${winner.side_name} takes 1st`, ...who(winner.side_name) }]),
+          : [{ kind: "winner", kicker, headline: `${winner.side_name} takes 1st`, ...who(winner.side_name) }]), // prettier-ignore
         ...awardLines(rows).map(({ row, award }) => ({
+          kind: "award",
           kicker,
           headline: `${award.name} +${String(award.points)}`,
           ...who(row.name),
         })),
         ...(stat === null
           ? []
-          : [{ kicker, headline: `${String(stat.value)} ${stat.stat}`, ...who(stat.row.name) }]),
+          : [{ kind: "stat", stat: stat.stat, value: stat.value, kicker, headline: `${String(stat.value)} ${stat.stat}`, ...who(stat.row.name) }]), // prettier-ignore
       ];
     })
     .slice(0, MOMENTS);

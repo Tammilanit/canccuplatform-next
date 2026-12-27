@@ -136,3 +136,47 @@ async def test_the_last_call_reaches_a_reminded_member_through_both_parts(env: E
         r = await c.get("/api/notify/inbox", headers=env.rights.sign_in("u_a"))
     parts = sorted(n["part"] for n in r.json()["notifications"])
     assert parts == ["event", "personal"]
+
+
+def called(side: Any, place: Any, number: Any, label: str = "Round 2 · 1") -> engine.Candidate:
+    """The called match's notification as Notify sends it: the first trigger that makes one takes
+    the event's key, so the spot's own trigger comes before the English label's
+    (contracts/notify.md, Dedupe)."""
+    match = {"id": "m1", "label": label, "round_side": side, "round_place": place}
+    data = {"session": SESSION, "match": {**match, "match_number": number}, "user_ids": ["u_a"]}
+    made_ = made("tournament.match.called", data)
+    assert {c.dedupe_key for c in made_} == {made_[0].dedupe_key}
+    return made_[0]
+
+
+def test_a_called_match_names_its_spot_in_finnish() -> None:
+    """#1648: the Finnish push names the match's spot from its parts, as the screens word it; the
+    English keeps the matches module's label."""
+    cases = [
+        (("heat", None, None), "Erä"),
+        (("third", "final", None), "Pronssiottelu"),
+        (("final", "final", None), "Suurfinaali"),
+        (("final", "second", None), "Uusintafinaali"),
+        (("single", "final", None), "Finaali"),
+        (("single", "semi-final", 2), "Välierä · Ottelu 2"),
+        (("single", 1, 3), "Kierros 1 · Ottelu 3"),
+        (("single", 2, None), "Kierros 2"),
+        (("upper", "final", None), "Yläkaavion finaali"),
+        (("upper", "semi-final", 1), "Yläkaavion välierä · Ottelu 1"),
+        (("upper", 1, 4), "Yläkaavion kierros 1 · Ottelu 4"),
+        (("lower", "final", None), "Alakaavion finaali"),
+        (("lower", 3, 2), "Alakaavion kierros 3 · Ottelu 2"),
+    ]
+    for parts, spot in cases:
+        c = called(*parts)
+        assert c.translations["fi"]["title"] == f"Ottelusi kutsutaan: {spot}", parts
+        assert c.title == "Your match is called: Round 2 · 1"
+        assert c.translations["fi"]["body"] == "Demo Game 5v5: liity puhekanavallesi nyt"
+        assert c.urgent
+
+
+def test_a_called_match_without_its_spot_keeps_the_label() -> None:
+    # A match the run's format does not know has no parts (contracts/tournament.md): its label.
+    for parts in [(None, None, None), ("lower", "semi-final", None), ("third", "final", 2)]:
+        c = called(*parts, label="Round 9")
+        assert c.translations["fi"]["title"] == "Ottelusi kutsutaan: Round 9", parts

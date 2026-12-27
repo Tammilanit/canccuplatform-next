@@ -35,6 +35,9 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | to follow, following | seurata, seuraat | the star; one followed item: Seurattu, the filter of them all: Seuratut |
 | check in (arrive) | ilmoittautua paikalle | the noun: paikalle ilmoittautuminen |
 | sign in, sign out | kirjaudu, kirjaudu ulos | |
+| a sign-in, a session | kirjautuminen | "Kirjautuminen päättyy 4 tunnin käyttämättömyyden jälkeen"; signed out (it ended): "Sinut kirjattiin ulos" (#1655) |
+| role, event owner | rooli, tapahtuman omistaja | the sign-in page's No role yet: "Ei vielä roolia"; an organiser page's name stays English ("People-sivulla") |
+| first-run code | käyttöönottokoodi | |
 | privacy | tietosuoja | |
 | language, follow the event | kieli, seuraa tapahtumaa | each language names itself: Suomi, English |
 
@@ -106,6 +109,12 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | test pattern | testikuva | the kicker: Testikuva; a portrait screen's size, "· pysty" |
 | +12 in 10 min (Right now's rush) | +12 / 10 min | one line, as short as the English |
 | in 12 min, 3 min ago | 12 min päästä, 3 min sitten | a countdown's lead: "Alkuun 12:34" |
+| the evening's stories: Spotlight, Tonight's numbers, Rivalry, Biggest climber, Recap, Best moments | Valokeilassa, Illan luvut, Rivaalit, Suurin nousija, Kooste, Parhaat hetket | the stories' heads (#1648) |
+| tonight (a story's line) | tänä iltana; illan (before a noun) | "2–1 tänä iltana", "Illan eniten tappoja" |
+| kills, score, assists, deaths (a game's stats) | tapot, tulos, avustukset, kuolemat | "24 tappoa", "1 tappo", "tulos 3120", "Illan eniten tappoja"; a recap's best stat "Tapot: Nova · 24" |
+| 3 wins in a row, 3 podiums in a row, First win ever | 3 voittoa putkeen, 3 palkintopallia putkeen, Ensimmäinen voitto koskaan | a spotlight's headline |
+| Nova takes 1st (a session's winner) | Nova voitti | a best moment |
+| Removed player (a person removed for privacy) | Poistettu pelaaja | wherever a screen names one |
 
 ## Buttons and states
 

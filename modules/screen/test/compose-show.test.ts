@@ -75,7 +75,8 @@ describe("the evening's stories", () => {
   it("feeds the spotlight with the player card, its first three badges in one row", () => {
     const view = viewOf("player_spotlight", {}, fed);
     expect(view).toMatchObject({ empty: false, title: "Spotlight" });
-    expect(view.cards).toEqual([{ ...CARD, badges: CARD.badges.slice(0, 3) }]);
+    // Its points' word beside the number, one or many (#1648).
+    expect(view.cards).toEqual([{ ...CARD, badges: CARD.badges.slice(0, 3), points_word: "season points" }]); // prettier-ignore
   });
 
   it("feeds each story from its own part of the read", () => {

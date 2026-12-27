@@ -20,6 +20,13 @@ export const FINNISH_VIEWS = [
   ["default", "claim-food-open-long", HD, "food"],
   ["default", "ann-important-hero", HD, "announce"],
   ["default", "pairing", HD, "pairing"],
+  // The evening's stories (#1648), all six in three views, handed in Finnish as compose says them.
+  ...["show-spotlight", "show-recap", "show-moments"].map((view) => [
+    "default",
+    view,
+    HD,
+    "handed",
+  ]),
 ];
 
 /** `theming-<theme>-screen-<view>-fi-<w>x<h>`: a view's Finnish shot beside its English one. */
