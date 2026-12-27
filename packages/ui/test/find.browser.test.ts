@@ -97,7 +97,7 @@ describe.skipIf(browser === undefined)("finding a page or a setting (#1605)", ()
     expect(rows).toEqual(WIFI);
     expect(asked).toEqual(["wifi"]);
     expect(await page.locator(FIELD).getAttribute("aria-expanded")).toBe("true");
-    expect(await shown(page, ".lanstage-menu__group")).toBe(false);
+    expect(await page.locator(".lanstage-menu__group").first().isVisible()).toBe(false);
     // Emptied, the menu's pages come back.
     await page.locator(FIELD).fill("");
     expect(await shown(page, ".lanstage-find__list")).toBe(false);
@@ -173,8 +173,9 @@ describe.skipIf(browser === undefined)("finding a page or a setting (#1605)", ()
         (s) => page.locator(s).first().boundingBox(),
       ),
     );
-    expect(title!.y).toBeLessThan(field!.y);
-    expect(field!.y + field!.height).toBeLessThanOrEqual(group!.y);
+    if (!title || !field || !group) throw new Error("More's title, field or pages not drawn");
+    expect(title.y).toBeLessThan(field.y);
+    expect(field.y + field.height).toBeLessThanOrEqual(group.y);
     await page.close();
   });
 

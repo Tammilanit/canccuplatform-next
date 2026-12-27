@@ -13,9 +13,10 @@ export default tseslint.config(
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
     },
   },
-  // The organiser pages' undo script (#1603) is a plain browser script, served as it is.
+  // The organiser pages' undo script (#1603) and find script (#1605) are plain browser scripts,
+  // served as they are.
   {
-    files: ["undo.js"],
+    files: ["undo.js", "find.js"],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: {
       sourceType: "script",
@@ -26,6 +27,9 @@ export default tseslint.config(
             "setInterval",
             "clearInterval",
             "setTimeout",
+            "clearTimeout",
+            "encodeURIComponent",
+            "Element",
             "WeakSet",
             "sessionStorage",
             "DOMParser",

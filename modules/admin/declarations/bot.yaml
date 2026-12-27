@@ -2,6 +2,7 @@ settings:
   - key: announce_role
     type: string
     label: Role an urgent announcement mentions
+    words: [ping, mention]
     short: Urgent role
     help: "The id of one role of the event's Discord server (copy it in Discord). Empty: nobody is pinged. Never @everyone."
     example: "100000000000000701"

@@ -42,6 +42,7 @@ from .event_pages import event_routes
 from .event_zone import KEY as ZONE_KEY
 from .event_zone import MODULE as ZONE_MODULE
 from .event_zone import EventZone
+from .find import find_routes
 from .fix_actions import FixActions
 from .fix_api import fix_routes
 from .fix_pages import fix_pages
@@ -54,6 +55,7 @@ from .pages import (
     page_error_handler,
     static_script,
     static_ui_css,
+    static_ui_find_js,
     static_ui_undo_js,
 )
 from .parts_api import PartsApi
@@ -320,6 +322,7 @@ def create_app(
             *delivery_routes(alerts),
             *platform_bot_routes(alerts, auth, watch),
             *settings_routes(service, auth, read_session, zone),
+            *find_routes(service, read_session),
             *alert_pages(
                 alerts,
                 service,
@@ -337,6 +340,7 @@ def create_app(
             *fix_pages(fixes, platform_session, names_of),
             Route("/static/ui.css", static_ui_css, methods=["GET"]),
             Route("/static/undo.js", static_ui_undo_js, methods=["GET"]),
+            Route("/static/find.js", static_ui_find_js, methods=["GET"]),
             Route("/static/{name}.js", static_script, methods=["GET"]),
             *profile_routes(service, auth, need, zone, guard, theming_api),
             *auth_routes(auth, authorize, on_event, viewer),

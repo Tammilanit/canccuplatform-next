@@ -12,6 +12,7 @@ from lanstage_admin.alert_settings import GROUP as ALERTS_GROUP
 from lanstage_admin.roles import ROLE_RIGHTS
 
 FIND = "/api/admin/find"
+SEP = " \u203a "
 
 
 @pytest.fixture(autouse=True)
@@ -56,11 +57,11 @@ async def test_a_result_says_where_it_is(world: World, caplog: pytest.LogCapture
     zone = (await found(world, owner, "time zone"))[0]
     assert zone == {
         "label": "Time zone",
-        "where": "Settings › General › Time and language",
+        "where": SEP.join(("Settings", "General", "Time and language")),
         "href": "/admin/settings/admin#lanstage-field-timezone",
     }
     food = (await found(world, owner, "pizzas per person"))[0]
-    assert food["where"] == "Food › Settings › Ordering"
+    assert food["where"] == SEP.join(("Food", "Settings", "Ordering"))
     theme = (await found(world, owner, "theme studio"))[0]
     assert theme == {
         "label": "Theme studio",
@@ -110,9 +111,8 @@ async def test_only_what_the_person_may_open_is_listed(
 ) -> None:
     _, crew = await holding(world, caplog, NOTIFY_CREW)
     # Notify's crew reads Notify's settings and opens its page; no one else's.
-    assert [r["label"] for r in await found(world, crew, "pushes per recipient")][0] == (
-        "Pushes per recipient per hour"
-    )
+    pushes = await found(world, crew, "pushes per recipient")
+    assert pushes[0]["label"] == "Pushes per recipient per hour"
     assert "Notifications" in [r["label"] for r in await found(world, crew, "notifications")]
     for other in ("heartbeat", "time zone", "people", "theme studio", "pizzas per person"):
         assert await found(world, crew, other) == [], other

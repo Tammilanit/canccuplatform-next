@@ -47,6 +47,7 @@ settings:
     type: string
     choices: [slow, normal, fast]
     label: Ticker speed
+    words: [crawl, scroll]
     help: "How fast a ticker line too long for the screen runs past."
     default: normal
   - key: ticker_pixels_per_second
@@ -73,6 +74,7 @@ settings:
   - key: burn_in_drift
     type: boolean
     label: Shift the screen layout slowly against burn-in
+    words: [oled, burn-in]
     help: "For screens that show the same layout for days: moves it a few pixels now and then."
     default: false
   # Screen studio's Motion card writes both through admin's internal settings write.

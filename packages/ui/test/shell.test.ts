@@ -172,9 +172,7 @@ describe("shellPage", () => {
     const at = menu.indexOf(field);
     expect(at).toBeGreaterThan(menu.indexOf("lanstage-menu__sheet"));
     expect(at).toBeLessThan(menu.indexOf("lanstage-menu__group"));
-    expect(s(shellPage({ title: "x", description: "d", body: "" }))).not.toContain(
-      "lanstage-find",
-    );
+    expect(s(shellPage({ title: "x", description: "d", body: "" }))).not.toContain("lanstage-find");
   });
   it("shows who is signed in and signs out by POST", () => {
     expect(doc).toContain("Demo Organiser");
