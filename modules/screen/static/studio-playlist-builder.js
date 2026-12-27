@@ -109,11 +109,20 @@ export function removeItem(items, index) {
 
 /**
  * Only the page changes until Save: the item goes at once through `set`, and Undo (the shell's
- * undo.js, #1603) puts the same one back at its place.
+ * undo.js, #1603) puts the same one back at its place in the list as it is then (`get`), after
+ * the item it followed, so what was added or moved meanwhile stays (#1650).
  */
-export function removeWithUndo(items, index, set, text) {
+export function removeWithUndo(get, index, set, text) {
+  const items = get();
+  const [gone, before] = [items[index], items[index - 1]];
   set(removeItem(items, index));
-  window.lanstageUndo.offer({ text, undo: () => set(items) });
+  window.lanstageUndo.offer({ text, undo: () => set(putBack(get(), gone, before, index)) });
+}
+
+/** `item` again after `after` (first when none), else at `index` when `after` went too. */
+export function putBack(items, item, after, index) {
+  const at = after === undefined ? 0 : items.indexOf(after) + 1 || Math.min(index, items.length);
+  return [...items.slice(0, at), item, ...items.slice(at)];
 }
 
 /** As the tick: a manual length rounded up; auto plays a video's real length, never cut. */

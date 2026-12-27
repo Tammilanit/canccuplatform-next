@@ -153,6 +153,29 @@ export function hide(boxes, id) {
 }
 
 /**
+ * Undo of Reset boxes (#1650): each box still where the reset put it goes back to how it was
+ * `before`; one changed since keeps its change, and so does a box whose old place would now
+ * overlap a box that stays, so what was done meanwhile is never lost and no two boxes meet.
+ */
+export function unreset(boxes, before) {
+  const was = new Map(before.map((b) => [b.id, b]));
+  const reset = (b) => !b.hidden && sameArea(b.area, b.layoutArea) && was.has(b.id);
+  let back = boxes.filter(reset);
+  for (let blocked = true; blocked;) {
+    const stay = boxes.filter((b) => !back.includes(b) && !b.hidden);
+    const clash = (b) => {
+      const old = was.get(b.id);
+      return !old.hidden && stay.some((s) => s.layer === b.layer && overlaps(s.area, old.area));
+    };
+    blocked = back.some(clash);
+    back = back.filter((b) => !clash(b));
+  }
+  return boxes.map((b) =>
+    back.includes(b) ? { ...b, area: was.get(b.id).area, hidden: was.get(b.id).hidden } : b,
+  );
+}
+
+/**
  * The box drawn again at the layout's area; boxes now in its way go back to the layout's areas
  * too. Null when that still leaves an overlap (a box of another zone setting holds the space).
  */

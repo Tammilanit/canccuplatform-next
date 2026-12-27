@@ -170,7 +170,8 @@ export function builder(box, doc, write, library) {
       arrows.up = tool(say("playlist.move_up"), "↑", () => move(i, i - 1, "up"), i === 0);
       const last = i === state.items.length - 1;
       arrows.down = tool(say("playlist.move_down"), "↓", () => move(i, i + 1, "down"), last);
-      const drop = () => removeWithUndo(state.items, i, setItems, say("playlist.item_removed"));
+      const drop = () =>
+        removeWithUndo(() => state.items, i, setItems, say("playlist.item_removed"));
       tool(say("playlist.remove"), "✕", drop, false);
       // itemFields is null for a slideshow image or a missing asset; append would print "null".
       const fields = itemFields(item, asset, slideshow, changed);

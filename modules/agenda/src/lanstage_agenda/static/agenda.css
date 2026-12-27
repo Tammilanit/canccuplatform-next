@@ -202,7 +202,8 @@
   }
   .lanstage-agenda-side .lanstage-agenda-changes ul { margin: 0; font-size: var(--lanstage-text-sm); }
   .lanstage-agenda-close { position: absolute; top: 0.75rem; right: 0.75rem; }
-  :where(.lanstage-page) a.lanstage-agenda-danger {
+  :where(.lanstage-page) a.lanstage-agenda-danger,
+  :where(.lanstage-page) button.lanstage-agenda-danger {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
@@ -210,6 +211,17 @@
     text-decoration: none;
     color: var(--lanstage-ink-down);
   }
+  /* Remove (a form's button) drawn as the Cancel this item… link above it, at the same left
+     edge, its muted line under it (#1650). */
+  :where(.lanstage-page) button.lanstage-agenda-danger {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .lanstage-agenda-remove p { margin: 0; }
   .lanstage-agenda-side.is-open {
     display: grid;
     position: fixed;

@@ -153,7 +153,9 @@ function listed(a: AnnouncementRow, items: RunItem[], timeZone: string, now: Dat
           ? `with ${item?.title ?? "its item"} · ${t(a.fire_at)}`
           : `at ${t(a.fire_at)}`
         : `${a.end_reason ?? a.status} ${t(a.ended_at)}${a.why === null ? "" : ` · ${a.why}`}`;
-  return { id: a.id, status: a.status, title, level: a.level, when };
+  const due = a.status === "scheduled" ? a.fire_at : null;
+  const dueIn = due === null ? undefined : Math.floor((due.getTime() - now.getTime()) / 1000);
+  return { id: a.id, status: a.status, title, level: a.level, when, dueIn };
 }
 
 export function announcePages(pages: FastifyInstance, deps: AppDeps): void {

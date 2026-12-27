@@ -5,16 +5,16 @@
 // A removal with no way back today is not sent at once: the request is kept here for 10 s while
 // the page shows the thing as gone. Undo drops the request, so the same row (and its id) simply
 // stays and no screen or person is told anything. The request goes out when the time is up, at
-// once when the page is hidden or left (keepalive), and before any other change on the page, so
-// changes keep their order. A form's request is built from the form when it goes out: a second
-// removal or a save on the same form joins it, so one request goes at the form's one revision,
-// with what was typed meanwhile. If the browser dies inside the 10 s, the thing simply stays.
-// What already has a way back acts at once, and Undo calls that way back.
+// once when the page is hidden or left (keepalive; shown again, the page goes on to `next` or is
+// drawn again), and before any other change on the page, so changes keep their order. A form's
+// request is built from the form when it goes out: a second removal or a save on the same form
+// joins it, so one request goes at the form's one revision, with what was typed meanwhile. If the
+// browser dies inside the 10 s, the thing simply stays. What already has a way back acts at once,
+// and Undo calls that way back.
 (() => {
   if (window.lanstageUndo) return;
   const SECONDS = 10;
-  // How long "Undone." or a refusal stays before the bar goes.
-  const NOTE_MS = 4000;
+  const NOTE_MS = 4000; // how long "Undone." or a refusal stays
 
   /** The bar on screen: { el, left, timer, send, form, picks, back, undo, hide, hovered } or null. */
   let current = null;
@@ -24,25 +24,37 @@
   let asking = null;
   /** Forms let through once after a waiting request went out first. */
   const passing = new WeakSet();
+  /** Where a page goes when shown again after a request went as it was hidden ("": reload). */
+  let away = null;
+  // When the page was asked for, on this clock: `data-undo-by` counts from then, so the server
+  // needs no clock in step with this one. LEAD: the seconds left for reaching the server by then.
+  const opened = Date.now() - window.performance.now();
+  const LEAD = 3;
 
+  // The bars' place, and the live region that says each one. Some screen readers miss a status
+  // that comes with its text already in it, so the region is on the page before the first bar,
+  // and a text due before it was first drawn empty (a bar offered as the page loads) waits.
+  let drawn = null;
   function region() {
     let el = document.querySelector(".lanstage-undo-region");
     if (el === null) {
       el = document.createElement("div");
       el.className = "lanstage-undo-region";
+      el.innerHTML = '<p class="lanstage-sr-only" role="status"></p>';
       document.body.append(el);
+      // After the next frame's paint: requestAnimationFrame runs just before it.
+      drawn = new Promise((done) => window.requestAnimationFrame(() => setTimeout(done)));
+      drawn.then(() => (drawn = null));
     }
     return el;
   }
 
   /** Takes a bar off the page; focus inside it goes to the page's heading, never to <body>. */
   function drop(el) {
-    if (el.contains(document.activeElement)) {
-      const heading = document.querySelector("main h1, h1");
-      if (heading !== null) {
-        if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
-        heading.focus();
-      }
+    const heading = el.contains(document.activeElement) && document.querySelector("main h1, h1");
+    if (heading) {
+      if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+      heading.focus();
     }
     el.remove();
   }
@@ -51,67 +63,65 @@
   // loses to any), and put back as it was.
   function shown(hide, visible) {
     for (const el of hide) {
-      if (!visible) {
-        el.dataset.lanstageUndoWas = el.style.getPropertyValue("display");
-        el.style.setProperty("display", "none", "important");
-        continue;
-      }
-      el.style.removeProperty("display");
-      if (el.dataset.lanstageUndoWas) el.style.setProperty("display", el.dataset.lanstageUndoWas);
-      delete el.dataset.lanstageUndoWas;
+      const was = el.dataset.lanstageUndoWas ?? "";
+      if (visible) delete el.dataset.lanstageUndoWas;
+      else el.dataset.lanstageUndoWas = el.style.getPropertyValue("display");
+      el.style.setProperty("display", visible ? was : "none", visible ? "" : "important");
     }
   }
 
-  /** A short note in the bar's place (after an undo or a refusal), read out by its status role. */
-  function note(text) {
+  /** A bar with its text (after it, `button`'s markup), said in the live region. */
+  function barOf(text, button = "") {
     const el = document.createElement("div");
     el.className = "lanstage-undo";
-    el.innerHTML = '<p class="lanstage-undo__text" role="status"></p>';
+    el.innerHTML = `<p class="lanstage-undo__text" tabindex="-1"></p>${button}`;
     el.firstChild.textContent = text;
     region().append(el);
-    setTimeout(() => drop(el), NOTE_MS);
+    const status = region().firstChild;
+    if (drawn === null) status.textContent = text;
+    else drawn.then(() => (status.textContent = text));
+    return el;
   }
-
+  /** A short note in the bar's place, after an undo or a refusal. */
+  const note = (text) => setTimeout(drop, NOTE_MS, barOf(text));
   async function messageOf(response) {
-    const data = await response.json().catch(() => null);
-    const said = data?.error?.message;
-    return typeof said === "string" && said !== ""
-      ? said
-      : "it was changed meanwhile. Reload the page to see it.";
+    const said = (await response.json().catch(() => null))?.error?.message;
+    const meanwhile = "it was changed meanwhile. Reload the page to see it.";
+    return typeof said === "string" && said !== "" ? said : meanwhile;
   }
 
-  /** Sends a request; answers its response when it was done, otherwise null, said in a note. */
-  async function go(request, keepalive) {
-    let response;
-    try {
-      response = await fetch(request.url, {
-        method: request.method ?? "POST",
-        body: request.body,
-        headers: request.headers,
-        credentials: "same-origin",
-        keepalive,
-      });
-    } catch {
-      response = null;
-    }
-    if (response !== null && response.ok) return response;
-    note(
-      `Couldn't do that: ${response === null ? "the connection failed." : await messageOf(response)}`,
-    );
+  /**
+   * Sends a request; answers its response when it was done, otherwise null, said in a note. A
+   * page route refuses with a 303 to its page with `error` (the TS pages' back()), which fetch
+   * follows to a 200: a refusal too, unless the caller `lands` there, as a form would.
+   */
+  async function go(request, keepalive, lands = false) {
+    const response = await fetch(request.url, {
+      method: request.method ?? "POST",
+      body: request.body,
+      headers: request.headers,
+      credentials: "same-origin",
+      keepalive,
+    }).catch(() => null);
+    const url = response?.redirected && !lands ? new URL(response.url) : null;
+    const refused = url?.searchParams.get("error") ?? null;
+    if (response?.ok && refused === null) return response;
+    const why = response === null ? "the connection failed." : refused;
+    note(`Couldn't do that: ${why ?? (await messageOf(response))}`);
     return null;
   }
 
+  /** Ends a bar's count and takes it off the page. */
   function stop(bar) {
     clearInterval(bar.timer);
+    drop(bar.el);
     if (current === bar) current = null;
   }
-
   /** Everything a waiting form request hides: each of its removals' things. */
   const hiddenBy = (bar) => (bar.picks ? bar.picks.flatMap((p) => p.hide) : bar.hide);
 
-  // The page drawn again after a form's request, while another change follows on this page: its
-  // revisions go into this page's forms of the same address, so the next change is sent at the
-  // revision the server now holds instead of being refused as stale.
+  // The page drawn again after a form's request, while another change follows here: its revisions
+  // go into this page's forms of the same address, so the next change is not refused as stale.
   async function freshen(response) {
     const drawn = new DOMParser().parseFromString(await response.text(), "text/html");
     const revisions = new Map();
@@ -131,7 +141,11 @@
     // A page with requests of its own (the bot's) passes a function, which tells its own outcome.
     if (typeof bar.send === "function") return (await bar.send(keepalive)) !== false;
     if (!bar.send && !bar.form) return true;
-    const response = await go(bar.form ? requestOf(bar.form, bar.picks) : bar.send, keepalive);
+    // A form's request lands where the server sent it: the page drawn again with fresh revisions
+    // or with its refusal, as the form itself would. When another change follows here, the page
+    // stays, so that change is not lost: go() says a refusal, and the revisions are freshened.
+    const request = bar.form ? requestOf(bar.form, bar.picks) : bar.send;
+    const response = await go(request, keepalive, !!bar.form && !follows);
     if (response === null) {
       shown(hiddenBy(bar), true);
       return false;
@@ -139,16 +153,9 @@
     // The page of a gone thing goes on to `next`.
     if (bar.next && !keepalive) location.assign(bar.next);
     if (keepalive || bar.next || !bar.form || !response.redirected) return true;
-    // A form's request lands where the server sent it: the page drawn again with fresh revisions
-    // or with its refusal (the TS pages' back() puts it in `error`), as the form itself would.
-    // When another change follows here, the page stays, so that change is not lost.
-    const refused = new URL(response.url).searchParams.get("error");
     if (!follows) location.assign(response.url);
-    else if (refused !== null) {
-      note(`Couldn't do that: ${refused}`);
-      shown(hiddenBy(bar), true);
-    } else await freshen(response).catch(() => {});
-    return refused === null;
+    else await freshen(response).catch(() => {});
+    return true;
   }
 
   /**
@@ -159,14 +166,13 @@
     const bar = current;
     if (bar === null) return sending;
     stop(bar);
-    drop(bar.el);
+    if (keepalive && (bar.send || bar.form)) away = bar.next ?? "";
     sending = sending.then(() => send(bar, keepalive, follows)).catch(() => false);
     return sending;
   }
 
   async function undo(bar) {
     stop(bar);
-    drop(bar.el);
     if (bar.back && !(await go(bar.back, false))) return;
     shown(bar.hide, true);
     bar.undo?.();
@@ -185,39 +191,37 @@
    * `hide`: elements hidden while the request waits, shown again on Undo or a refusal; `next`: the
    * page to go to once the request went out (the gone thing's own page). From a form: `form` and
    * `picks` ({ submitter, hide } each, this one last), the request built from them as it goes;
-   * `joins`: the bar on screen waits on the same form, whose request this one takes over.
+   * `joins`: the bar on screen waits on the same form, whose request this one takes over;
+   * `by`: the time on this clock the request must go by, held or not.
    */
   function offer(o) {
     // One bar at a time: the earlier one's request goes out first, so changes keep their order.
     let before = sending;
     const joined = o.joins ? current : null;
-    if (joined !== null) {
-      stop(joined);
-      drop(joined.el);
-    } else before = flush(false, true);
+    if (joined !== null) stop(joined);
+    else before = flush(false, true);
     const hide = o.hide ? [].concat(o.hide).filter(Boolean) : [];
+    // The pressed button hidden with its thing: the focus goes to the bar, Undo next in the order.
+    const lost = hide.some((h) => h.contains(document.activeElement));
     shown(hide, false);
-    const el = document.createElement("div");
-    el.className = "lanstage-undo";
-    el.innerHTML =
-      '<p class="lanstage-undo__text" role="status"></p><button type="button" class="lanstage-undo__button"></button>';
-    el.firstChild.textContent = o.text;
+    const el = barOf(o.text, '<button type="button" class="lanstage-undo__button"></button>');
     const button = el.lastChild;
     const bar = { ...o, el, left: SECONDS, hide, hovered: false };
     const label = () => (button.textContent = `Undo · ${bar.left} s`);
     label();
     button.addEventListener("click", () => undo(bar));
-    // The time stops while the bar has focus or the pointer is on it.
+    // The time stops while Undo has focus or the pointer is on the bar, but never past `by`.
     el.addEventListener("pointerenter", () => (bar.hovered = true));
     el.addEventListener("pointerleave", () => (bar.hovered = false));
     bar.timer = setInterval(() => {
-      if (bar.hovered || el.contains(document.activeElement)) return;
+      if (bar.by !== undefined && Date.now() >= bar.by) return void (current === bar && flush());
+      if (bar.hovered || document.activeElement === button) return;
       bar.left -= 1;
       if (bar.left > 0) return label();
       if (current === bar) flush();
     }, 1000);
     current = bar;
-    region().append(el);
+    if (lost) el.firstChild.focus();
     return before;
   }
 
@@ -285,13 +289,10 @@
     const data = new FormData(form, submitter ?? null);
     for (const s of others) if (s?.name) data.append(s.name, s.value);
     const multipart = (form.enctype || "").startsWith("multipart/");
+    const method = (submitter?.getAttribute("formmethod") && submitter.formMethod) || form.method;
     return {
       url: submitter?.getAttribute("formaction") ? submitter.formAction : form.action,
-      method: (
-        (submitter?.getAttribute("formmethod") && submitter.formMethod) ||
-        form.method ||
-        "post"
-      ).toUpperCase(),
+      method: (method || "post").toUpperCase(),
       body: multipart ? data : new URLSearchParams(data),
     };
   }
@@ -307,7 +308,11 @@
       const pick = (attr) =>
         submitter?.hasAttribute(attr) ? submitter : form.hasAttribute(attr) ? form : null;
       const asks = pick("data-lanstage-ask");
-      const undoes = pick("data-lanstage-undo");
+      // One held to a time (a scheduled announcement's withdraw) that the wait would pass goes at
+      // once: it must reach the server before that time.
+      const at = pick("data-lanstage-undo")?.dataset.undoBy;
+      const by = at ? opened + (Number(at) - LEAD) * 1000 : undefined;
+      const undoes = by - Date.now() < SECONDS * 1000 ? null : pick("data-lanstage-undo");
       const waits = current !== null && (current.send !== undefined || current.form !== undefined);
       if (asks === null && undoes === null && !waits) return;
       const earlier = current?.form === form ? current : null;
@@ -315,10 +320,8 @@
         // A save on the form a removal waits on carries that removal, at the form's one revision,
         // and goes on as the form's own.
         stop(earlier);
-        drop(earlier.el);
-        for (const { submitter: s } of earlier.picks) {
+        for (const { submitter: s } of earlier.picks)
           if (s?.name) form.append(Object.assign(document.createElement("input"), hidden(s)));
-        }
         return;
       }
       // Held here: the page's own submit handlers (the bot's) see it only when it goes on.
@@ -330,7 +333,7 @@
         const hide = d.undoHide ? [...document.querySelectorAll(d.undoHide)] : [];
         const picks = [...(current?.form === form ? current.picks : []), { submitter, hide }];
         const joins = picks.length > 1;
-        return void offer({ text: d.undoText, form, picks, hide, next: d.undoNext, joins });
+        return void offer({ text: d.undoText, form, picks, hide, next: d.undoNext, joins, by });
       }
       if (!(await flush(false, true))) return;
       passing.add(form);
@@ -378,15 +381,25 @@
     });
   }
   const start = () => {
+    region();
     resume();
     document.querySelectorAll("[data-lanstage-undo-bar]").forEach(wire);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 
+  // Back after a request went as the page was hidden: the page still shows the thing as gone, at
+  // the old revision (agenda's item page hides all of main), so it moves on or is drawn again.
+  function again() {
+    const to = away;
+    away = null;
+    if (to !== null) sending.then(() => (to ? location.assign(to) : location.reload()));
+  }
   window.addEventListener("pagehide", () => flush(true));
+  window.addEventListener("pageshow", (event) => event.persisted && again());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flush(true);
+    else again();
   });
 
   window.lanstageUndo = { offer, flush, ask, later };

@@ -37,6 +37,7 @@ export function drag(
   grid: { columns: number; rows: number },
 ): Box[];
 export function hide(boxes: Box[], id: string): Box[];
+export function unreset(boxes: Box[], before: Box[]): Box[];
 export function show(
   boxes: Box[],
   id: string,

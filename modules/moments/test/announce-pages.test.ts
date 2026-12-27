@@ -68,6 +68,7 @@ describe.skipIf(!DATABASE_URL)("the announcement composer", () => {
       id: string;
       status: string;
       body: string;
+      fire_at: string | null;
     }[];
 
   it("opens on Run the event → Announcements with the templates and every channel", async () => {
@@ -209,6 +210,10 @@ describe.skipIf(!DATABASE_URL)("the announcement composer", () => {
     // The list shows the text as it would go out now, never its template (O17, C7).
     expect(page).toContain("<strong>Demo Game Cup, semis starts in");
     expect(page).not.toContain("<strong>{item.title}");
+    // Its withdraw waits with Undo no longer than the seconds left before it goes out (#1650).
+    const due = Date.parse((await list())[0]?.fire_at ?? "") - w.now.getTime();
+    expect(due).toBeGreaterThan(0);
+    expect(page).toContain(`data-undo-by="${String(Math.floor(due / 1000))}"`);
   });
 
   it("edits in place and withdraws in one tap", async () => {

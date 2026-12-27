@@ -36,6 +36,18 @@ describe("undo markup in Moments (#1603)", () => {
     expect(form("an_2")).not.toContain("data-lanstage-undo");
   });
 
+  it("holds a scheduled withdraw to the seconds left before it goes out (#1650)", () => {
+    const page = String(
+      listView({
+        listed: [{ ...listed("an_1", "scheduled"), dueIn: 125 }],
+        canWrite: true,
+        templates: [],
+        canDeleteTemplates: false,
+      }),
+    );
+    expect(page).toContain('data-undo-hide="#announcement-an_1" data-undo-by="125"');
+  });
+
   it("a removal's submit button carries what the bar says and hides", () => {
     const button = String(
       change("s1_remove", "yes", "Remove step", undefined, { text: "Step 2 removed", hide: "#x" }),

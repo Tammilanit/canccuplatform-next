@@ -117,13 +117,35 @@ describe.skipIf(browser === undefined)("undo bar on forms with one revision (#16
     expect(site.log).toEqual(["/presets/a/reset revision=3 ok", "/presets/b/reset revision=4 ok"]);
   });
 
+  it("a way back refused through a redirect with `error` is said, never Undone. (#1650)", async () => {
+    const { tab, site } = await open();
+    // As Games' ignore: the way back is a page route, which answers a refusal with a 303 to
+    // its page carrying `error`; fetch follows it to a 200.
+    await tab.evaluate(() => {
+      const w = window as unknown as { lanstageUndo: { offer(o: object): void } };
+      w.lanstageUndo.offer({ text: "Pixel Painter ignored", back: { url: "/games/g1/unignore" } });
+    });
+    await tab.click(".lanstage-undo__button");
+    await expect
+      .poll(() =>
+        tab.locator(".lanstage-undo").getByText("Couldn't do that: Changed meanwhile.").count(),
+      )
+      .toBe(1);
+    expect(await tab.getByText("Undone.").count()).toBe(0);
+    expect(site.log).toEqual(["/games/g1/unignore  stale"]);
+  });
+
   it("a refusal the page draws again is said in the bar and brings the thing back", async () => {
     const { tab, site } = await open();
     // Another person changed it first.
     site.revision = 9;
     await tab.click("#step-1 button");
     await tab.click("#reset-a button");
-    await expect.poll(() => tab.getByText("Couldn't do that: Changed meanwhile.").count()).toBe(1);
+    await expect
+      .poll(() =>
+        tab.locator(".lanstage-undo").getByText("Couldn't do that: Changed meanwhile.").count(),
+      )
+      .toBe(1);
     expect(await tab.locator("#step-1").isVisible()).toBe(true);
     expect(site.log).toEqual(["/story/save revision=3&name=Doors&s1_remove=yes stale"]);
   });
