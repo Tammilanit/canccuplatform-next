@@ -234,3 +234,76 @@ for (const name of ["focusout", "pointerleave"]) {
     true,
   );
 }
+
+// A page's tabs on a phone (#1671): as many as fit the row, the open one always, in their order;
+// the rest behind "N more". The server shows three (packages/ui shell.ts, lanstage_kit.ui), which
+// stands without this script, but labels and the theme's font decide what fits: a fixed three cut
+// "Settings" in half. A PC shows every tab (ui.css), so only a phone's width is fitted.
+const PHONE = window.matchMedia?.("(max-width: 40rem)");
+const EXTRA = "lanstage-tabs__extra";
+
+function tabsMore(nav) {
+  let more = nav.querySelector(":scope > .lanstage-tabs__more");
+  if (!more) {
+    more = document.createElement("button");
+    more.className = "lanstage-tabs__more";
+    more.type = "button";
+    more.setAttribute("popovertarget", "lanstage-tabs-more");
+    const menu = document.createElement("div");
+    menu.className = "lanstage-tabs__menu";
+    menu.id = "lanstage-tabs-more";
+    menu.setAttribute("popover", "");
+    nav.append(more, menu);
+  }
+  return { more, menu: nav.querySelector(":scope > .lanstage-tabs__menu") };
+}
+
+function fitTabs() {
+  const nav = document.querySelector(".lanstage-tabs");
+  if (!nav || !PHONE?.matches) return;
+  const links = [...nav.querySelectorAll(":scope > a")];
+  const { more, menu } = tabsMore(nav);
+  for (const a of links) a.classList.remove(EXTRA);
+  // Measured at its widest count, so the count it ends with never needs more room.
+  more.style.display = "";
+  more.textContent = `${links.length - 1} more`;
+  const style = getComputedStyle(nav);
+  const room = nav.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const gap = parseFloat(style.columnGap) || 0;
+  const width = links.map((a) => a.getBoundingClientRect().width);
+  const all = width.reduce((sum, w) => sum + w + gap, -gap);
+  const here = links.findIndex((a) => a.getAttribute("aria-current") === "page");
+  const shown = new Set(links.keys());
+  if (all > room) {
+    shown.clear();
+    let used = more.getBoundingClientRect().width;
+    if (here >= 0) {
+      shown.add(here);
+      used += width[here] + gap;
+    }
+    // In their order, up to the first that no longer fits: never a later one in its place.
+    for (const [i, w] of width.entries()) {
+      if (i === here) continue;
+      if (used + w + gap > room) break;
+      shown.add(i);
+      used += w + gap;
+    }
+  }
+  links.forEach((a, i) => a.classList.toggle(EXTRA, !shown.has(i)));
+  const rest = links.filter((_, i) => !shown.has(i));
+  menu.replaceChildren(
+    ...rest.map((a) => {
+      const copy = a.cloneNode(true);
+      copy.removeAttribute("class");
+      return copy;
+    }),
+  );
+  more.textContent = `${rest.length} more`;
+  // ui.css shows the count on a phone; with nothing behind it, it goes.
+  more.style.display = rest.length === 0 ? "none" : "";
+}
+
+fitTabs();
+window.addEventListener("resize", fitTabs);
+// The theme's font may come after the first fit and be wider.
+document.fonts?.ready.then(fitTabs);
