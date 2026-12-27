@@ -124,6 +124,12 @@ describe.skipIf(!DATABASE_URL)("the crew's Food page", () => {
 
   it("steps in with a reason that reaches the audit log, marking arrived included", async () => {
     await w.call("pena", "POST", `/api/pizza/orders/${id}/place`);
+    // #1672: the page names the history it shows, not the audit log.
+    const before = (await view(w, "crew", `/crew/orders/${id}`)).body;
+    expect(before).toContain(
+      "it asks why, and the step shows in the history below with your name.",
+    );
+    expect(before).not.toContain("audit log");
     const r = await form(w, "crew", `/crew/orders/${id}`, {
       step: "arrive",
       reason: "The delivery asked at the door",
