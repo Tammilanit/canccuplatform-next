@@ -155,7 +155,8 @@ function listed(a: AnnouncementRow, items: RunItem[], timeZone: string, now: Dat
         : `${a.end_reason ?? a.status} ${t(a.ended_at)}${a.why === null ? "" : ` · ${a.why}`}`;
   const due = a.status === "scheduled" ? a.fire_at : null;
   const dueIn = due === null ? undefined : Math.floor((due.getTime() - now.getTime()) / 1000);
-  return { id: a.id, status: a.status, title, level: a.level, when, dueIn };
+  const withItem = a.when.mode === "item";
+  return { id: a.id, status: a.status, title, level: a.level, when, dueIn, withItem };
 }
 
 export function announcePages(pages: FastifyInstance, deps: AppDeps): void {

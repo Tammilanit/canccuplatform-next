@@ -164,6 +164,17 @@
     overflow-wrap: anywhere;
   }
 
+  /* A winner's result line (#1666): its avatar beside it, as show-who sets one beside a name.
+     `anywhere`, not show-value's break-word: only it lets the text (a flex item) shrink below a
+     one-word gamer tag, so the tag breaks inside the box instead of running past it. */
+  .lanstage-widget .lanstage-widget__show-won {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(1.2 * var(--lanstage-show-k) * var(--lanstage-u));
+    overflow-wrap: anywhere;
+  }
+
   .lanstage-widget__show-avatar {
     flex: none;
     display: inline-grid;

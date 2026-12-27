@@ -92,7 +92,7 @@ Each button that needs the bot sends what it asks for as an event; nothing waits
 
 | Type | `data` besides those | The bot answers |
 |---|---|---|
-| `matches.run.rooms_requested` | `rooms` (list of `{room_key, name, team_id}`): voice rooms in the `match_voice` category | `bot.voice_channels.created` |
+| `matches.run.rooms_requested` | `rooms` (list of `{room_key, name, team_id}`): voice rooms in the `match_voice` category; the lobby's `name` is in the event's language (admin's `language` setting, read when the lobby is asked for; English when it cannot be read): "<game> lobby", in Finnish "<game>: puhekanava", and a lobby already open or asked for keeps its name (#1666) | `bot.voice_channels.created` |
 | `matches.run.moves_requested` | `urgent` (boolean), `moves` (list of `{person, team, to: {room_key, channel_id}}`, `team` only on an announce): move those in voice; with `urgent`, the others are told their team and room by Notify's `tournament` topic (#948), not by the bot. `channel_id` is null until the room's answer came: the bot uses the room it made for `room_key` | `bot.voice_members.moved` |
 | `matches.run.roster_requested` | `kind` (`lobby` or `lock`), `channels` (list of `{room_key, channel_id, team_id}`) | `bot.voice_roster.captured` |
 | `matches.run.messages_requested` | `messages` (list of `{person, team, to}`): re-send these urgent messages: Notify's (#948); the bot does not act on it | — |

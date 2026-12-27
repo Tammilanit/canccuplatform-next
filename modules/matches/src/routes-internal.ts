@@ -237,7 +237,7 @@ export function internalRoutes(app: FastifyInstance, deps: AppDeps): void {
 
   // The lobby opens by itself at about T−15: the owner's schedule calls this.
   ownerWrite("POST", "/lobby", async (w) => {
-    await openLobby(w);
+    await openLobby(w, deps.language);
   });
 }
 
