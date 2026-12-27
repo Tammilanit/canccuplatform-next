@@ -4,13 +4,21 @@
  * revokes the provider key, of which only the last four characters are ever shown.
  */
 import type { FastifyInstance } from "fastify";
-import { html } from "@lanstage/ui";
+import { askAttrs, attrs, html } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import type { ReaderStatus } from "../reader-key.js";
 import { INTEGRATIONS } from "../reader-key.js";
 import { back, crewCtx, form, formText, viaApi } from "./kit.js";
 import type { PageCtx } from "./kit.js";
+
+// A revoked key is gone: only the provider can give it again (#1671).
+const REVOKE = askAttrs({
+  title: "Revoke the key?",
+  follows: "The reader stops at once; score screens are scored by hand until a new key is set.",
+  loss: "The key is deleted. This can't be undone.",
+  act: "Revoke the key",
+});
 
 export function readerCard(r: ReaderStatus, c: PageCtx): Html {
   const keyed = c.session.rights.has(INTEGRATIONS);
@@ -75,7 +83,7 @@ export function readerCard(r: ReaderStatus, c: PageCtx): Html {
               <button class="lanstage-button lanstage-button--secondary" type="submit">
                 Save the key
               </button>`,
-          )}${r.key.set ? form("crew/settings/reader/revoke", html`<button class="lanstage-button lanstage-button--danger" type="submit">Revoke the key</button>`) : ""}`
+          )}${r.key.set ? form("crew/settings/reader/revoke", html`<button${attrs({ class: "lanstage-button lanstage-button--danger", type: "submit", ...REVOKE })}>Revoke the key</button>`) : ""}`
         : html`<p class="trn-hint">An event admin with the Integrations right sets the key.</p>`
     }
   </div>`;

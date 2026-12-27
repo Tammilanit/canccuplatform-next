@@ -41,6 +41,8 @@ export const press = (
     variant?: "primary" | "secondary" | "danger";
     fields?: Record<string, string>;
     disabled?: boolean;
+    /** What the shell's undo.js reads on the button: askAttrs or undoAttrs (#1603). */
+    held?: Record<string, string | true | undefined>;
   } = {},
 ): Html =>
   form(
@@ -50,6 +52,7 @@ export const press = (
         class: `lanstage-button lanstage-button--${o.variant ?? "secondary"}`,
         type: "submit",
         disabled: o.disabled,
+        ...o.held,
       },
     )}>${label}</button>`,
     "trn-press",
