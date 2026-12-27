@@ -247,10 +247,12 @@ describe("removing an item (#1603)", () => {
     delete (win as unknown as { lanstageUndo?: unknown }).lanstageUndo;
     win.eval(readFileSync(join(import.meta.dirname, "../../../packages/ui/undo.js"), "utf8"));
     const box = editor(regular());
-    const remove = rowsOf(box)[1]?.querySelector("button[title='playlist.remove']") as HTMLButtonElement;
+    const remove = rowsOf(box)[1]?.querySelector(
+      "button[title='playlist.remove']",
+    ) as HTMLButtonElement;
     remove.focus();
     remove.click();
     expect(rowsOf(box)).toHaveLength(2);
-    expect(win.document.activeElement?.className).toBe("lanstage-undo__button");
+    expect(win.document.activeElement.className).toBe("lanstage-undo__button");
   });
 });
