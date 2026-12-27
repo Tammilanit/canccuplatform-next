@@ -16,7 +16,7 @@ from . import colors
 from .components import Component
 from .framework import Button, Command, Context, Field, Form, Reply
 from .guard import strip_foreign_links
-from .texts import pick
+from .texts import both
 
 DRAFT_TTL_S = 15 * 60
 """As long as Discord lets the bot edit the preview: after that its buttons are old anyway."""
@@ -24,39 +24,9 @@ LEVELS = ("info", "important", "urgent")
 CHANNELS = {"screen": True, "ticker": True, "discord": True, "push": True}
 """Every channel, as mockup 08 previews it; fewer is the composer's."""
 
-SAY: dict[str, dict[str, str]] = {
-    "form_title": {"en": "Announce to {event}", "fi": "Tiedota: {event}"},
-    "title": {"en": "Title", "fi": "Otsikko"},
-    "body": {"en": "Text", "fi": "Teksti"},
-    "ready": {
-        "en": "Ready to send. This is what goes out:",
-        "fi": "Valmis lähetettäväksi. Tämä lähtee:",
-    },
-    "screens_all": {"en": "Screens: all zones, {level}", "fi": "Näytöt: kaikki alueet, {level}"},
-    "screens_some": {"en": "Screens: {n} zones, {level}", "fi": "Näytöt: {n} aluetta, {level}"},
-    "ticker": {"en": "Ticker", "fi": "Tickeri"},
-    "discord": {"en": "Discord", "fi": "Discord"},
-    "push": {"en": "Push", "fi": "Push"},
-    "level": {"en": "Level: {level}", "fi": "Taso: {level}"},
-    "info": {"en": "Info", "fi": "Tiedote"},
-    "important": {"en": "Important", "fi": "Tärkeä"},
-    "urgent": {"en": "Urgent", "fi": "Kiireellinen"},
-    "send": {"en": "Send now", "fi": "Lähetä nyt"},
-    "back": {"en": "Back", "fi": "Takaisin"},
-    "composer": {"en": "Open the composer", "fi": "Avaa editori"},
-    "sent": {
-        "en": "Sent to {event}: “{title}”. Edit or withdraw it in the composer.",
-        "fi": "Lähetetty: {event}: ”{title}”. Muokkaa tai peru se editorissa.",
-    },
-    "gone": {
-        "en": "This draft is old. Run /announce again.",
-        "fi": "Tämä luonnos on vanha. Suorita /announce uudelleen.",
-    },
-}
-
 
 def say(c: Context, key: str, **values: Any) -> str:
-    return pick(SAY[key], c.caller.locale).format(**values)
+    return c.say(f"announce.{key}", **values)
 
 
 def _composer(c: Context) -> list[Button]:
@@ -204,20 +174,10 @@ async def on_component(c: Context, component: Component, values: dict[str, str])
 ANNOUNCE = Command(
     name="announce",
     flag=None,
-    description={
-        "en": "Announce on the screens, the ticker, Discord and phones",
-        "fi": "Tiedota näytöillä, tickerissä, Discordissa ja puhelimissa",
-    },
+    description=both("command.announce"),
     form=open_form,
     forms={"back": back_form},
     on_component=on_component,
-    right_names={"moments.announce": {"en": "Announce", "fi": "Tiedotus"}},
-    errors={
-        "invalid_request": {
-            "en": "Moments did not take that text: a { or } must open a placeholder, and the"
-            " title may be at most 60 characters once filled. Fix it with Back.",
-            "fi": "Moments ei hyväksynyt tekstiä: { tai } aloittaa paikkamerkin, ja otsikossa"
-            " saa olla enintään 60 merkkiä. Korjaa se Takaisin-painikkeella.",
-        },
-    },
+    right_names={"moments.announce": both("right.moments.announce")},
+    errors={"invalid_request": both("command.announce.error.invalid_request")},
 )

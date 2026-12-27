@@ -6,11 +6,14 @@ page that says so."""
 from __future__ import annotations
 
 import html
+import re
 from pathlib import Path
 from typing import Any
 
 import httpx
-from conftest import Env
+from conftest import Env, speak
+
+from lanstage_notify.language import TEXTS
 
 HOST = "a.example.test"
 SESSION = {
@@ -208,3 +211,21 @@ async def test_a_card_before_the_teams_says_lobby_open_not_teams_made(env: Env) 
     assert "Lobby open" in text and "Teams made" not in text
     env.hub.play = member(matches=[{**MATCH, "match": waiting, "urgent": False}])
     assert "Teams made" in text_of(await play(env, "u_a"))
+
+
+async def test_play_speaks_the_events_language(env: Env) -> None:
+    # #1607: the last attendee page with its English in code; Finnish times as 19.00.
+    speak(env, "ev-a", "fi")
+    env.hub.play = member()
+    r = await play(env, "u_a")
+    text = text_of(r)
+    assert r.text.startswith('<!doctype html><html lang="fi">')
+    assert "<h1>Pelaa</h1>" in text and "Siirry nyt: Team 2" in text
+    assert "Puhekanava: Team 2" in text and "Vastassa Team 1" in text
+    assert "Omat ottelut" in text and "Seuraavat pelisi" in text and "19.00" in text
+    for key, value in TEXTS.texts["en"].items():
+        if key.startswith("play.") and "{" not in value:
+            assert re.search(rf"\b{re.escape(value)}\b", text) is None, key
+    env.hub.play = {"state": "signed_out"}
+    guest = text_of(await play(env))
+    assert "Kirjaudu Discordilla" in guest and "Jatka Discordilla" in guest

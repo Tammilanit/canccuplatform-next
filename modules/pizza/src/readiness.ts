@@ -41,7 +41,8 @@ export function pizzeriasCheck(pizzerias: readonly Pizzeria[]): ReadinessCheck {
   };
 }
 
-/** Every pizzeria shown has an item to order; with none at all there is no menu either. */
+/** Every pizzeria shown has something to order (an item, or an own pizza); with none at all
+ * there is no menu either. */
 export function menuCheck(pizzerias: readonly Pizzeria[]): ReadinessCheck {
   const without = pizzerias.filter((p) => p.items === 0);
   const [one] = without;
@@ -94,10 +95,12 @@ export function readinessRoutes(app: FastifyInstance, deps: AppDeps): void {
       if (ctx === null) throw new KitError("No such event.", { status: 404, code: "not_found" });
       return withTenant(ctx.tenant_id, () =>
         deps.db.tenant(async (c) => {
+          // An own pizza (a base and a topping, ordered as `custom`) is something to order too.
           const { rows } = await c.query(
-            `SELECT p.name, count(m.id)::int AS items FROM pizza_pizzerias p
-             LEFT JOIN pizza_menu_entries m ON m.pizzeria_id = p.id AND m.kind = 'item'
-               AND m.hidden_at IS NULL
+            `SELECT p.name, (count(m.id) FILTER (WHERE m.kind = 'item')
+               + CASE WHEN bool_or(m.kind = 'base') AND bool_or(m.kind = 'topping') THEN 1 ELSE 0 END
+             )::int AS items FROM pizza_pizzerias p
+             LEFT JOIN pizza_menu_entries m ON m.pizzeria_id = p.id AND m.hidden_at IS NULL
              WHERE p.hidden_at IS NULL GROUP BY p.id, p.name ORDER BY lower(p.name), p.id`,
             [],
           );

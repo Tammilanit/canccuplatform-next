@@ -66,6 +66,7 @@ async def test_a_dm_by_choice_goes_out_only_while_the_bot_can_send(env: Env) -> 
         "url": "/notify/games",
         "urgent": False,
         "reason": "channel",
+        "language": "en",
     }
     await bot(env, "client.changed", 2, status="paused", error_code=None, since="x")
     await invite(env, 3)
@@ -253,3 +254,5 @@ async def test_a_dm_speaks_each_persons_own_language(env: Env) -> None:
     said = {d["user_id"]: (d["title"], d["body"]) for d in dms(env)}
     assert said["u_a"] == ("Chess, isäntä Host", "Alkaa klo 18.00")
     assert said["u_b"] == ("Chess with Host", "Starts at 18:00")
+    # #1607: the request says which, so the bot's button on the DM speaks it too.
+    assert {d["user_id"]: d["language"] for d in dms(env)} == {"u_a": "fi", "u_b": "en"}

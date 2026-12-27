@@ -194,3 +194,45 @@ async def test_the_agendas_events_bring_the_board_up_to_date(room: Room) -> None
     [board] = w.board()
     assert "Now · Doors open · café and hall" in board["embeds"][0]["description"]
     assert w.edits(w.board_channel) == 1
+
+
+@pytest.mark.parametrize(
+    ("lead", "heading"),
+    [
+        (0, "Alkaa nyt"),
+        (1, "Alkaa 1 min päästä"),
+        (10, "Alkaa 10 min päästä"),
+        (60, "Alkaa 1 h päästä"),
+        (90, "Alkaa 1 h 30 min päästä"),
+    ],
+)
+async def test_in_a_finnish_event_a_reminder_speaks_finnish(
+    room: Room, lead: int, heading: str
+) -> None:
+    room.w.d.event_settings.values["language"] = "fi"  # #1607: the event's language
+    await room.remind(lead=lead, leads=[lead])
+    [post] = room.posts
+    assert post["embeds"][0]["author"] == {"name": heading}
+    assert post["embeds"][0]["description"] == "12.00 · café and hall"
+
+
+@pytest.mark.parametrize(
+    ("lead", "heading"),
+    [(1, "Starts in 1 minute"), (60, "Starts in 1 h"), (90, "Starts in 1 h 30 min")],
+)
+async def test_a_reminders_lead_in_english(room: Room, lead: int, heading: str) -> None:
+    await room.remind(lead=lead, leads=[lead])
+    [post] = room.posts
+    assert post["embeds"][0]["author"] == {"name": heading}
+
+
+async def test_an_announcement_in_both_languages(room: Room) -> None:
+    said = {"item": DOORS, "message": "Bring your own cable."}
+    await room.deliver("item.announced", said, "x1")
+    room.w.d.event_settings.values["language"] = "fi"
+    await room.deliver("item.announced", said, "x2")
+    english, finnish = (p["embeds"][0] for p in room.posts)
+    assert english["author"] == {"name": "From the crew"}
+    assert english["description"] == "12:00 · café and hall\nBring your own cable."
+    assert finnish["author"] == {"name": "Tiimiltä"}
+    assert finnish["description"] == "12.00 · café and hall\nBring your own cable."

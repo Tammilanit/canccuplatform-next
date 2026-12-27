@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The Finnish coverage check (#1601; D16 A of docs/briefs/step-14-hardening.md): every English
 text in a catalog (`<module or package>/**/i18n/en.json`) has its Finnish one in `fi.json`
-beside it, not empty, with the same placeholders, and Finnish has no text English lacks. Exit 1
-on any. It also names the pages that keep English in code, not covered yet
+beside it, not empty, with the same placeholders, and Finnish has no text English lacks, nor a
+word the glossary replaced (docs/i18n/glossary.md, the product owner's words of 2026-12-26). Exit
+1 on any. It also names the pages that keep English in code, not covered yet
 (docs/i18n/not-covered.txt): the next packages empty that list.
 
 Each module's and package's own tests run the same check on its catalog (the kits' `problems`),
@@ -26,6 +27,13 @@ NOT_COVERED = ROOT / "docs/i18n/not-covered.txt"
 PLURAL = re.compile(r"\{([A-Za-z0-9_]+), plural,")
 FORM = re.compile(r"\s*(=\d+|zero|one|two|few|many|other)\s*\{")
 VALUE = re.compile(r"\{([A-Za-z0-9_]+)\}")
+REPLACED = re.compile(
+    r"crew|vastuuhenkil|puhehuone|linjoilla|ajo-ohjelm|kuuma|viimeinen kutsu|kärkipel", re.I
+)
+"""Words docs/i18n/glossary.md replaced (#1607): tiimi, tilauksen hoitaja, puhekanavalla, online,
+ohjelma, suosittu juuri nyt, viimeinen tilaisuus, suosituimmat pelit."""
+NOT_WORDS = re.compile(r"\{[^{}]*\}|/[a-z][a-z -]*")
+"""A placeholder's name and a slash command's own (`/tournament crew`) are no Finnish words."""
 
 
 def _closing(text: str, start: int) -> int:
@@ -67,6 +75,11 @@ def problems(en: dict[str, str], fi: dict[str, str]) -> list[str]:
         for k, v in fi.items()
         if k in en and holes(v) != holes(en[k])
     ]
+    out += [
+        f"{k}: a word the glossary replaced: {found.group(0)!r}"
+        for k, v in fi.items()
+        if (found := REPLACED.search(NOT_WORDS.sub("", str(v)))) is not None
+    ]
     return out
 
 
@@ -105,6 +118,9 @@ def self_test() -> int:
     # #1604: a one-word plural form is no placeholder.
     en, fi = "{n, plural, =0 {none} other {# seats}}", "{n, plural, =0 {ei yhtään} other {# paikkaa}}"
     assert problems({"a": en}, {"a": fi}) == [], problems({"a": en}, {"a": fi})
+    # #1607: an old word is refused, a placeholder or a command's name is not a word.
+    assert problems({"a": "x"}, {"a": "Kysy crew'lta"}) != []
+    assert problems({"a": "{crew} /tournament crew"}, {"a": "{crew} /tournament crew"}) == []
     print("self-test ok")
     return 0
 

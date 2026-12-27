@@ -12,6 +12,7 @@ from typing import Any, NamedTuple
 
 from lanstage_kit import ui
 from lanstage_kit.ui import esc
+from lanstage_kit.ui_undo import ask_attrs
 
 from .page_web import BASE, View, button, form, link, time_words
 
@@ -311,12 +312,18 @@ def unbind_form(view: View, conn: dict[str, Any]) -> str:
     guild = conn["guild"]
     if guild is None or not view.admin:
         return ""
-    ask = f"Unbind {guild['guild_name']}? The bot stops serving it and its commands go."
+    name = guild["guild_name"]
+    ask = ask_attrs(
+        f"Unbind {name}?",
+        "The bot stops serving it and its commands go from it.",
+        "Its channels' purposes and the bot's posts are forgotten. This can't be undone.",
+        f"Unbind {name}",
+    )
     return form(
         "/api/bot/guild",
         "DELETE",
         f"{BASE}/?done=unbound",
         button(f"Unbind {guild['guild_name']}", "danger-ghost"),
         cls="bot-unbind",
-        confirm=ask,
+        ask=ask,
     )

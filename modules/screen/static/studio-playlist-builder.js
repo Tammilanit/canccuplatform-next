@@ -107,6 +107,15 @@ export function removeItem(items, index) {
   return items.filter((_, i) => i !== index);
 }
 
+/**
+ * Only the page changes until Save: the item goes at once through `set`, and Undo (the shell's
+ * undo.js, #1603) puts the same one back at its place.
+ */
+export function removeWithUndo(items, index, set, text) {
+  set(removeItem(items, index));
+  window.lanstageUndo.offer({ text, undo: () => set(items) });
+}
+
 /** As the tick: a manual length rounded up; auto plays a video's real length, never cut. */
 function itemSeconds(item, asset) {
   if (item.duration_seconds !== null) return Math.max(1, Math.ceil(item.duration_seconds));

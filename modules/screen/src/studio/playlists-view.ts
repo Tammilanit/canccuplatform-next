@@ -168,7 +168,6 @@ function pushList(c: ViewContext, d: PlaylistsData, zones: readonly ZoneSummary[
           {
             call: "DELETE",
             url: `/api/screen/push/${p.id}`,
-            confirm: t("pushes.clear_confirm"),
             done: t("pushes.cleared"),
           },
           "danger-ghost",

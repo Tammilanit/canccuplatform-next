@@ -45,7 +45,7 @@ from .dev_sign_in import DevSignIn
 from .dev_sign_in_db import PgDevStore
 from .discord import Discord
 from .engine_wiring import (
-    FixRounds,
+    OwnRounds,
     alert_engine,
     fix_engine,
     lease_round,
@@ -267,14 +267,14 @@ async def serve() -> None:
     server = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=8080, log_config=None))
     watching = asyncio.create_task(watch.run())
     # One engine at a time (E15): every container tries for the lease each round.
-    fix_rounds = FixRounds()
+    fix_rounds, reminder_rounds = OwnRounds("fixes"), OwnRounds("reminders")
     reminders = ready_reminders(
         store.pool, bus, identity, resolver, parts_api(identity), auth.users
     )
     engine_round = asyncio.create_task(
         alert_lease.run(
             alert_lease.ValkeyLease.from_url(config.valkey_url),
-            lambda: lease_round(alerts, fixes, watch, fix_rounds, reminders),
+            lambda: lease_round(alerts, fixes, watch, fix_rounds, reminders, reminder_rounds),
             alerts.reconcile_storage,
             lambda: sweep(alerts, fixes),
         )
@@ -284,6 +284,7 @@ async def serve() -> None:
     finally:
         engine_round.cancel()
         await fix_rounds.stop()
+        await reminder_rounds.stop()
         watching.cancel()
         await watch.aclose()
         for subscription in subscriptions:

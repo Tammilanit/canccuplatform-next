@@ -7,7 +7,7 @@ Skipped unless LANSTAGE_DATABASE_URL is set; CI runs them in the `module (notify
 from __future__ import annotations
 
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -29,7 +29,7 @@ from lanstage_kit import (
 )
 from lanstage_kit.access import TenantContext
 from lanstage_kit.errors import AdminError, AdminUnavailable, NotSignedIn
-from lanstage_kit.rights import Session, session_id_from_cookie
+from lanstage_kit.rights import ACTING_HEADER, Session, session_id_from_cookie
 from lanstage_kit.testing import MemoryStreamStore, require_test_database_url
 
 from lanstage_notify import consumer
@@ -70,6 +70,12 @@ class FakeRights:
         if found is None:
             raise NotSignedIn("sign in first")
         return found
+
+    async def from_headers(self, headers: Mapping[str, str]) -> Session:
+        """No acting token here: test_me.py puts the kit's own checker in for that."""
+        if ACTING_HEADER in headers:
+            raise NotSignedIn("sign in first")
+        return await self.session(headers.get("cookie"))
 
     def sign_in(self, user_id: str, *rights: str) -> dict[str, str]:
         expires = NOW + timedelta(days=30)

@@ -73,7 +73,7 @@ async def test_each_module_call_has_its_own_idempotency_key(world: World) -> Non
 
 async def test_a_reply_that_cannot_be_built_says_it_failed(world: World) -> None:
     await run(world, command("status"), interactions_with(world, replace(TRIAL, run=unbuildable)))
-    assert world.shown["content"] == text("failed", "en-US")
+    assert world.shown["content"] == text("answer.failed", "en")
     assert world.shown["components"] == []
 
 
@@ -95,7 +95,7 @@ async def test_a_feature_that_is_off_names_this_event_with_a_cold_look(world: Wo
     world.env.contexts["ev-a"]["flags"] = {FLAG: False}
     await run(world, command("status"), cold(world))
     [said] = world.answers
-    off = text("feature_off", "en-US", command="/trial", event="this event")
+    off = text("answer.feature_off", "en", command="/trial", event="this event")
     assert said["data"]["content"] == off
 
 

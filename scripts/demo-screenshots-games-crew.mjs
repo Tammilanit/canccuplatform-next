@@ -5,8 +5,8 @@
 // here per game, players this minute and a day of minute counts with three surges, which no API of
 // the CI stack makes. Main games, art for them, an ignored game, the wiki and a game's note
 // are set here through the games API as the CI session (an event admin), over what the hub's pass
-// left; then the page, its Links and notes dialog, the Hot games tab, the merge and the ignore
-// asks, each at phone and desktop width (amendment 5).
+// left; then the page, its Links and notes dialog, the Hot games tab, the merge ask and an
+// ignore's Undo, each at phone and desktop width (amendment 5).
 // Usage: node demo-screenshots-games-crew.mjs [--dry-run] [--base BASE_URL] [--out DIR] [--groups LIST]
 //          [--check]   (the groups and the check as in demo-screenshots.mjs)
 import { mkdirSync } from "node:fs";
@@ -44,7 +44,8 @@ const LISTED = [
   ["games-links-phone", `/games/crew/games/${RACING}`, PHONE],
   ["games-hot-phone", "/games/crew/hot", PHONE],
   ["games-merge-phone", `/games/crew/games/${KART}/merge?into=${ARENA}`, PHONE],
-  ["games-ignore-phone", `/games/crew/games/${KART}/ignore`, PHONE],
+  // An ignore acts at once and lands here with Undo (#1603); the seed's ignored tool stands in.
+  ["games-ignored-undo-phone", `/games/crew?ignored=${PAINTER}`, PHONE],
 ];
 /** Every page at both widths: a phone shot gets its desk twin next. */
 const SHOTS = pickGroups(opts.groups).has("games")

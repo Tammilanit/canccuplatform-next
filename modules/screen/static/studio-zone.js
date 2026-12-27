@@ -6,6 +6,7 @@
  */
 import { boxEditor } from "./studio-layout.js";
 import { hasOwnList, makeOwn, modeOf, perLayout, pinOf } from "./studio-pool.js";
+import { askHold, guardLeaving, offerSaveUndo, removeRow } from "./studio-zone-ask.js";
 import { heldOn, showWay, tileText, wayChanges, wireModes } from "./studio-pool.js";
 import { showGraph, withGraph } from "./studio-graph.js";
 import { showTourney, withTourney } from "./studio-tourney.js";
@@ -64,7 +65,7 @@ import { screenPreview, zonePreview } from "./studio-screen-preview.js";
       const how = move.dataset.widgetMove;
       if (how === "up" && row.previousElementSibling) row.after(row.previousElementSibling);
       else if (how === "down" && row.nextElementSibling) row.before(row.nextElementSibling);
-      else if (how === "remove") row.remove();
+      else if (how === "remove") removeRow(row, () => (makeOwn(region), changed(region)));
     } else {
       const choice = region.querySelector("[name=add]");
       const row = form
@@ -321,19 +322,11 @@ import { screenPreview, zonePreview } from "./studio-screen-preview.js";
   discard.addEventListener("click", () => location.assign(location.pathname));
   // Another layout redraws the page with it, so changes not yet live would be lost.
   const picked = (form.dataset.layout || null) !== original.layout_id;
-  for (const link of form.querySelectorAll("[data-layout-pick]")) {
-    link.addEventListener("click", (event) => {
-      if (changes().length > (picked ? 1 : 0) && !window.confirm(say("layout.discard")))
-        event.preventDefault();
-    });
-  }
-
+  const kept = picked ? 1 : 0;
+  for (const link of form.querySelectorAll("[data-layout-pick]")) guardLeaving(link, changes, kept);
   // A tab is a page of its own, so leaving it loses what is not saved, like another layout does.
-  for (const link of form.ownerDocument.querySelectorAll("[data-edit-tab]")) {
-    link.addEventListener("click", (event) => {
-      if (changes().length > 0 && !window.confirm(say("layout.discard"))) event.preventDefault();
-    });
-  }
+  for (const tab of form.ownerDocument.querySelectorAll("[data-edit-tab]"))
+    guardLeaving(tab, changes, 0);
 
   // A true preview: the server composes the zone as it would be saved, and the real player draws it.
   // A missing layout is previewed as the Pulse the page drew; saving keeps the zone's own id.
@@ -382,7 +375,7 @@ import { screenPreview, zonePreview } from "./studio-screen-preview.js";
     const z = zone();
     const hold = held(z);
     const name = JSON.parse(form.dataset.layoutNames || "{}")[shape] ?? shape;
-    if (hold !== null && !window.confirm(say("living.hold_ask", { shape: name }))) return;
+    if (hold !== null && !(await askHold(name, form.querySelector("[type=submit]")))) return;
     const saved = await put({ ...(hold ?? z), revision: original.revision });
     if (saved === null) return;
     if (saved.revision !== original.revision) {
@@ -395,18 +388,5 @@ import { screenPreview, zonePreview } from "./studio-screen-preview.js";
     }
     reloadWith(say("zone.saved"));
   });
-  const undo = JSON.parse(sessionStorage.getItem(undoKey) || "null");
-  if (undo && undo.until > Date.now() && undo.revision === original.revision) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "lanstage-button lanstage-button--secondary lanstage-button--sm";
-    button.textContent = say("zone.undo");
-    button.addEventListener("click", async () => {
-      if ((await put({ ...undo.zone, revision: original.revision })) === null) return;
-      sessionStorage.removeItem(undoKey);
-      reloadWith(say("zone.undone"));
-    });
-    setTimeout(() => button.remove(), undo.until - Date.now());
-    show(notice?.hidden ? say("zone.saved") : notice.textContent, button);
-  } else sessionStorage.removeItem(undoKey);
+  offerSaveUndo(undoKey, original.revision, put, notice);
 })();

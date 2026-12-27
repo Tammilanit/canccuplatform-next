@@ -17,7 +17,7 @@ from .attachments import is_picture
 from .components import Component
 from .framework import Button, Command, Context, Refused, Reply, Unreachable, Upload
 from .guard import strip_foreign_links
-from .texts import pick
+from .texts import both
 
 log = logging.getLogger("lanstage_bot.photos")
 
@@ -31,48 +31,15 @@ KEEP_S = 30 * 24 * 3600
 _MARKUP = re.compile(r"<(?:@[!&]?|#)\d+>|<a?:\w+:\d+>")
 """Discord's mentions and custom emoji, which a screen would show as raw ids."""
 
-SAY: dict[str, dict[str, str]] = {
-    "on_wall": {
-        "en": "On the photo wall: “{caption}”.\nIt pops in for 10 seconds on zones that pop new"
-        " photos.",
-        "fi": "Kuvaseinällä: ”{caption}”.\nSe nousee esiin 10 sekunniksi alueilla, joilla uudet"
-        " kuvat nostetaan esiin.",
-    },
-    "on_wall_bare": {
-        "en": "On the photo wall.\nIt pops in for 10 seconds on zones that pop new photos.",
-        "fi": "Kuvaseinällä.\nSe nousee esiin 10 sekunniksi alueilla, joilla uudet kuvat"
-        " nostetaan esiin.",
-    },
-    "remove": {"en": "Remove", "fi": "Poista"},
-    "removed": {"en": "Removed from the photo wall.", "fi": "Poistettu kuvaseinältä."},
-    "no_picture": {
-        "en": "That message has no picture to send.",
-        "fi": "Viestissä ei ole lähetettävää kuvaa.",
-    },
-    "not_on_wall": {
-        "en": "That message's picture is not on the photo wall.",
-        "fi": "Viestin kuva ei ole kuvaseinällä.",
-    },
-}
 ERRORS = {
-    "photo_exists": {
-        "en": "That picture is already on the photo wall.",
-        "fi": "Kuva on jo kuvaseinällä.",
-    },
-    "file_too_large": {
-        "en": "That picture is too large for the photo wall.",
-        "fi": "Kuva on liian suuri kuvaseinälle.",
-    },
-    "media_unsupported": {
-        "en": "The photo wall does not take that kind of picture.",
-        "fi": "Kuvaseinä ei ota vastaan tällaista kuvaa.",
-    },
+    code: both(f"photos.error.{code}")
+    for code in ("photo_exists", "file_too_large", "media_unsupported")
 }
-RIGHTS = {"screen.photos.write": {"en": "Photos", "fi": "Kuvat"}}
+RIGHTS = {"screen.photos.write": both("right.screen.photos.write")}
 
 
 def say(c: Context, key: str, **values: Any) -> str:
-    return pick(SAY[key], c.caller.locale).format(**values)
+    return c.say(f"photos.{key}", **values)
 
 
 def caption(c: Context, content: str) -> str:
@@ -157,7 +124,7 @@ SEND = Command(
     name="Send to the screen",
     flag="screen.photos",
     description={},
-    names={"fi": "Lähetä näytölle"},
+    names=both("command.screen-send.name"),
     run=send,
     menu=True,
     key="screen-send",
@@ -169,7 +136,7 @@ REMOVE = Command(
     name="Remove from the screen",
     flag="screen.photos",
     description={},
-    names={"fi": "Poista näytöltä"},
+    names=both("command.screen-remove.name"),
     run=remove,
     menu=True,
     key="screen-remove",

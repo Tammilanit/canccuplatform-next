@@ -75,7 +75,7 @@ export const FOOD_TOPIC = {
       body: "Last call: add your pizza now",
       fi: {
         title: "Tilaus {data.order.seq} sulkeutuu klo {data.closes_at|time}",
-        body: "Viimeinen kutsu: lisää pizzasi nyt",
+        body: "Viimeinen tilaisuus: lisää pizzasi nyt",
       },
       url: "/pizza/orders/{data.order.id}/add",
       expires_at: "data.closes_at",
@@ -159,7 +159,7 @@ export const FOOD_TOPIC = {
       "/pizza/orders/{data.order_id}",
       {
         title: "Pizzaasi tilauksessa {data.order_seq} muutettiin",
-        body: "Vastuuhenkilö tai crew muutti sitä: tarkista se tästä",
+        body: "Tilauksen hoitaja tai tiimi muutti sitä: tarkista se tästä",
       },
     ),
     personal(
@@ -171,7 +171,7 @@ export const FOOD_TOPIC = {
       "/pizza/orders/{data.order_id}",
       {
         title: "Pizzasi poistettiin tilauksesta {data.order_seq}",
-        body: "Vastuuhenkilö tai crew poisti sen",
+        body: "Tilauksen hoitaja tai tiimi poisti sen",
       },
     ),
     personal(
@@ -215,7 +215,7 @@ export const FOOD_TOPIC = {
       "Take it over and call it in",
       "/pizza/hold/{data.order.id}",
       {
-        title: "Tilauksella {data.order.seq} ei ole vastuuhenkilöä",
+        title: "Tilauksella {data.order.seq} ei ole hoitajaa",
         body: "Ota se vastuullesi ja soita se",
       },
     ),

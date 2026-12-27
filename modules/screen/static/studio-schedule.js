@@ -96,7 +96,6 @@ if (dialog && form) {
     // The markup holds a new window's defaults; without the reset a new window would start from
     // whatever the last dialog held, and a quick Save would copy it.
     form.reset();
-    disarm();
     const editing = w.id !== undefined;
     title.textContent = editing ? title.dataset.edit : title.dataset.new;
     f.id.value = w.id ?? "";
@@ -129,7 +128,6 @@ if (dialog && form) {
   for (const close of dialog.querySelectorAll("[data-close]")) {
     close.addEventListener("click", () => dialog.close());
   }
-  dialog.addEventListener("close", () => disarm());
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -158,25 +156,22 @@ if (dialog && form) {
     return act("PUT", `${API}/${encodeURIComponent(f.id.value)}`, body, "window.saved");
   });
 
-  // A second tap within 5 s deletes; the first only asks. Opening or closing the dialog disarms,
-  // so the first tap on one window never counts as the second on another.
-  const label = remove.textContent;
-  let disarming = 0;
-  function disarm() {
-    window.clearTimeout(disarming);
-    remove.dataset.armed = "";
-    remove.textContent = label;
-  }
+  // Delete acts at once on the page: the window's blocks go, and its request waits 10 s with
+  // Undo in the shell's undo.js, carrying the revision read, so a window changed meanwhile is
+  // refused and shows again (#1603).
   remove.addEventListener("click", () => {
     if (busy) return;
-    if (remove.dataset.armed !== "1") {
-      remove.dataset.armed = "1";
-      remove.textContent = remove.dataset.confirm;
-      disarming = setTimeout(disarm, 5000);
-      return;
-    }
-    const url = `${API}/${encodeURIComponent(f.id.value)}?revision=${encodeURIComponent(f.revision.value)}`;
-    return act("DELETE", url, undefined, "window.deleted");
+    const id = f.id.value;
+    const url = `${API}/${encodeURIComponent(id)}?revision=${encodeURIComponent(f.revision.value)}`;
+    dialog.close();
+    const hide = [...document.querySelectorAll("[data-window]")].filter(
+      (b) => b.dataset.window === id,
+    );
+    window.lanstageUndo.offer({
+      text: say("window.deleted"),
+      send: { url, method: "DELETE" },
+      hide,
+    });
   });
 
   if (grid) {

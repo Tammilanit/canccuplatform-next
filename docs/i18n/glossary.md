@@ -16,6 +16,7 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | screen, the big screen | näyttö, iso näyttö | "Isolla näytöllä" |
 | venue | paikka | "paikan päällä", "paikan Wi-Fi" |
 | crew | tiimi | tiimiltä, tiimille, tiimin: "Tiimi: tarkista kaapeli tai Wi-Fi." Where it could read as a player's own team (the tournament's texts): tapahtuman tiimi; the players' team is joukkue |
+| from the crew (a post's or a message's sender) | tiimiltä | "Tiimiltä · näytöillä klo 20.19 asti" (#1607) |
 | organiser | järjestäjä | |
 | member, to join | jäsen, liittyä | "Liity tapahtumaan" |
 | guest | vieras | |
@@ -90,6 +91,7 @@ The Finnish word for each thing the platform names (#1601; L8 A of [the step 14 
 | coming next | tulossa | |
 | online (people) | online | "eniten online klo 19.40", "online nyt" |
 | in voice; voice room | puhekanavalla (many: puhekanavilla); puhekanava | the heading: Puhekanavat |
+| a match's lobby (its voice room in Discord) | puhekanava | "**Demo Game lobby**: puhekanava suljettu" (#1607) |
 | hot right now, hot now | suosittu juuri nyt | |
 | top games | suosituimmat pelit | |
 | checked in | paikalla | |

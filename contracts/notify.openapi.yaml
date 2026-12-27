@@ -588,6 +588,9 @@ paths:
       tags: [me]
       operationId: getMe
       summary: The caller's own Notify settings
+      description: >-
+        With the person's session, or the bot's acting token for them in `x-lanstage-acting` beside the
+        bot's service identity (admin.md, The acting token), so the bot answers in their own language.
       responses:
         "200":
           description: The settings.

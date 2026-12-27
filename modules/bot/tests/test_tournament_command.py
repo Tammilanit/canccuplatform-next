@@ -215,11 +215,12 @@ async def test_register_with_nothing_open_says_so(world: World) -> None:
     over = {**mine(KART), "session": {**SESSIONS[KART], "status": "finished"}}
     closed = {"days": [{"date": "2026-12-12", "sessions": [over]}]}
     world.outside.on("tournament", "GET", f"{API}/me/sessions", None, closed)
-    await world.run(slash("tournament", "register", locale="fi"))
+    world.outside.languages[PLAYER] = "fi"  # the person's own choice on the hub
+    await world.run(slash("tournament", "register"))
     assert world.shown["content"] == (
-        "Tapahtumassa Demo Event ei ole juuri nyt avoimia ilmoittautumisia."
+        "Tapahtumassa Demo Event ei ole juuri nyt peliä, johon voi ilmoittautua."
     )
-    assert buttons(world.shown)["Omat sessiot"]["url"] == f"https://{HOST}/tournament/"
+    assert buttons(world.shown)["Omat pelit"]["url"] == f"https://{HOST}/tournament/"
 
 
 async def test_someone_not_a_member_is_asked_to_sign_in(world: World) -> None:

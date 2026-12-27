@@ -4,7 +4,7 @@
  * it shows in one line, and the chosen region's detail. The page script turns the form back into
  * a `Zone`, lists what changed, previews it in the real player and saves it with the revision read.
  */
-import { attrs, emptyState, html, notice } from "@lanstage/ui";
+import { askAttrs, attrs, emptyState, html, notice } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import { DEFAULT_DWELL_S } from "../compose/build.js";
 import { roleOf } from "../compose/layouts.js";
@@ -269,7 +269,7 @@ export function zoneEditorView(
       ${t("zone.undo_hint")}
     </p>
   </section>`;
-  const remove = html`<div class="lanstage-studio-remove"><button${attrs({ class: "lanstage-button lanstage-button--danger-ghost", type: "button", "data-call": "DELETE", "data-url": `/api/screen/zones/${encodeURIComponent(zone.key)}`, "data-confirm": t("zone.delete_confirm", { zone: zone.name }), "data-next": `${STUDIO}zones` })}>${t("zone.delete")}</button></div>`;
+  const remove = html`<div class="lanstage-studio-remove"><button${attrs({ class: "lanstage-button lanstage-button--danger-ghost", type: "button", "data-call": "DELETE", "data-url": `/api/screen/zones/${encodeURIComponent(zone.key)}`, ...askAttrs({ title: t("zone.delete_ask", { zone: zone.name }), follows: t("zone.delete_follows"), loss: t("zone.delete_loss"), act: t("zone.delete_act", { zone: zone.name }) }), "data-next": `${STUDIO}zones` })}>${t("zone.delete")}</button></div>`;
   const row = html`<template data-widget-row
     >${widgetRow(c, { widget: "" }, boxSeconds)}</template
   >`;

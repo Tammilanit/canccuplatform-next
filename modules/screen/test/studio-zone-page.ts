@@ -18,6 +18,8 @@ export const win = globalThis as unknown as Window;
 export const { document } = win;
 export const t = translator("en");
 const STUDIO_JS = readFileSync(join(import.meta.dirname, "../static/studio.js"), "utf8");
+// The shell's undo bar and in-page question (#1603), loaded fresh for each page.
+const UNDO_JS = readFileSync(join(import.meta.dirname, "../../../packages/ui/undo.js"), "utf8");
 // A plain script has no types, so the path stays a value rather than a module to look up.
 const SCRIPT = "../static/studio-zone.js";
 const c: ViewContext = {
@@ -69,6 +71,8 @@ export async function open(
   document.body.innerHTML = `<script type="application/json" id="lanstage-studio-text">${text}</script>
     <p class="lanstage-studio-notice" role="status" hidden></p>
     ${String(zoneEditorView(c, z, layouts, [], [z], z.layout_id, edit, live, boxSeconds, sample)).replace(/<iframe[^>]*><\/iframe>/g, "")}`;
+  delete (win as unknown as { lanstageUndo?: unknown }).lanstageUndo;
+  win.eval(UNDO_JS);
   win.eval(STUDIO_JS);
   const calls: Call[] = [];
   // studio-zone.js takes the helpers as it starts, so they are replaced before it runs.

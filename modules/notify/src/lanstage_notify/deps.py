@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Protocol
@@ -20,6 +20,8 @@ if TYPE_CHECKING:
 
 class Rights(Protocol):
     async def session(self, cookie_header: str | None) -> Session: ...
+
+    async def from_headers(self, headers: Mapping[str, str]) -> Session: ...
 
 
 class Settings(Protocol):

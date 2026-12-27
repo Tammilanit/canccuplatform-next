@@ -26,13 +26,11 @@ export const PINS_EN = {
   "pins.freeze_desc":
     "Holds the bundle and theme revision screens draw now until the event ends, so no update or publish changes them. It ends by itself.",
   "pins.freeze": "Freeze for the event",
-  "pins.freeze_confirm": "Tap again to freeze until {time}",
   "pins.freeze_until": "The event has no end time. Freeze until:",
   "pins.freeze_done": "Screens are frozen. Each reloads once to hold what it draws.",
   "pins.frozen_title": "Frozen",
   "pins.frozen_desc": "Unfreeze to put back what was pinned before the freeze.",
   "pins.unfreeze": "Unfreeze",
-  "pins.unfreeze_confirm": "Tap again to unfreeze",
   "pins.unfreeze_done": "The freeze has ended.",
   "pins.no_right": "Only someone who may pin bundles can freeze the screens.",
   "frozen.title": "Screens are frozen",

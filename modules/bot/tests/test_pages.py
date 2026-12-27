@@ -305,7 +305,8 @@ async def test_credentials_changed_on_another_day_name_the_day(env: Env) -> None
 
 
 async def test_the_overview_starts_the_statistics_from_now(env: Env) -> None:
-    """#917: the event admin's reset, with a confirm, and what the screens count from."""
+    """#917: the event admin's reset, which waits 10 s with Undo (#1603: nothing is deleted, so
+    it asks nothing), and what the screens count from."""
     await bound(env)
     await ready(env)
     env.deps.settings = FakeSettings({"stats_window_hours": 72})
@@ -314,7 +315,9 @@ async def test_the_overview_starts_the_statistics_from_now(env: Env) -> None:
     stats = words(r).split("Statistics on the screens", 1)[1]
     assert "player-hours over the last 72 hours, from the bot's first count" in stats
     form = r.text.split('data-bot-api="/api/bot/stats/since"', 1)[1].split("</form>", 1)[0]
-    assert 'data-bot-method="POST"' in form and "data-bot-confirm=" in form
+    assert 'data-bot-method="POST"' in form
+    assert 'data-bot-undo="Statistics counted from now"' in form
+    assert "data-lanstage-ask" not in form
     assert "Start the statistics from now" in form
     assert "Count from the first count again" not in r.text
     env.deps.settings.values["stats_since"] = "2026-11-27T08:30:00Z"
@@ -338,3 +341,15 @@ async def test_the_overview_stands_while_admin_does_not_answer(env: Env) -> None
     env.deps.settings = FakeSettings(down=True)
     r = await page(env, "/")
     assert r.status_code == 200 and "Statistics on the screens" not in r.text
+
+
+async def test_unbinding_and_the_platform_bot_ask_on_the_page(env: Env) -> None:
+    """#1603: what can't be brought back asks on the page (the shell's undo.js), never with the
+    browser's confirm: the title, what follows, the loss, and the buttons that say what they do."""
+    await bound(env)
+    await ready(env)
+    r = await page(env, "/")
+    unbind = r.text.split('class="bot-unbind"', 1)[1].split("</form>", 1)[0]
+    assert "data-lanstage-ask" in unbind and "data-bot-confirm" not in unbind
+    assert "This can&#x27;t be undone." in unbind and 'data-ask-keep="Keep it"' in unbind
+    assert 'data-ask-title="Unbind ' in unbind and 'data-ask-act="Unbind ' in unbind

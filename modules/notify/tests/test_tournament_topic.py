@@ -171,7 +171,7 @@ def test_a_called_match_names_its_spot_in_finnish() -> None:
         c = called(*parts)
         assert c.translations["fi"]["title"] == f"Ottelusi kutsutaan: {spot}", parts
         assert c.title == "Your match is called: Round 2 · 1"
-        assert c.translations["fi"]["body"] == "Demo Game 5v5: liity huoneeseesi nyt"
+        assert c.translations["fi"]["body"] == "Demo Game 5v5: liity puhekanavallesi nyt"
         assert c.urgent
 
 

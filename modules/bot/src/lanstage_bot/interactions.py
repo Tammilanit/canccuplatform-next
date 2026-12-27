@@ -22,10 +22,9 @@ from typing import Any
 from lanstage_kit import current_tenant
 from lanstage_kit.access import TenantContext
 
-from . import attachments, photos, providers
+from . import attachments, photos, providers, replies, speech
 from .deps import Deps
 from .framework import (
-    BUTTON_STYLES,
     Button,
     Command,
     Context,
@@ -44,8 +43,8 @@ from .texts import pick, text
 log = logging.getLogger("lanstage_bot.interactions")
 
 COMMAND, COMPONENT, MODAL_SUBMIT = 2, 3, 5
-MESSAGE, DEFERRED_MESSAGE, DEFERRED_UPDATE, MODAL = 4, 5, 6, 9
-EPHEMERAL = 64
+MESSAGE, DEFERRED_MESSAGE, DEFERRED_UPDATE = 4, 5, 6
+EPHEMERAL = replies.EPHEMERAL
 DEADLINE_S = 10.0
 EXPIRY_MAX_S = 15 * 60
 """Discord lets the bot edit a private answer for 15 minutes: a later expiry cannot be shown."""
@@ -119,7 +118,7 @@ class Interactions:
         await self._callback(ctx, data, {"type": MESSAGE, "data": message})
 
     async def _event_name(
-        self, ctx: TenantContext, locale: str | None, *, kept_only: bool = False
+        self, ctx: TenantContext, lang: str, *, kept_only: bool = False
     ) -> tuple[str, int | None]:
         if self._d.look is None:
             look = None
@@ -127,8 +126,13 @@ class Interactions:
             look = self._d.look.cached(ctx["tenant_id"])
         else:
             look = await self._d.look.of(ctx)
-        name = look.name if look is not None and look.name else text("this_event", locale)
+        name = look.name if look is not None and look.name else text("answer.this_event", lang)
         return name, None if look is None else look.color
+
+    def _kept_lang(self, ctx: TenantContext, data: dict[str, Any], c: Command | None) -> str:
+        if c is not None and c.english:
+            return "en"
+        return speech.kept(self._d, ctx["tenant_id"], caller_of(data).user_id)
 
     def _usable(self, ctx: TenantContext, command: Command | None) -> Command | None:
         if command is None or command.flag is None:
@@ -139,16 +143,16 @@ class Interactions:
         name = str((data.get("data") or {}).get("name") or "")
         known = self._commands.get(name)
         command = self._usable(ctx, known)
-        locale = data.get("locale")
+        lang = self._kept_lang(ctx, data, known)
         if command is None:
-            event, _ = await self._event_name(ctx, locale, kept_only=True)
+            event, _ = await self._event_name(ctx, lang, kept_only=True)
             shown = known.shown if known is not None else f"/{name}"
-            await self._say(ctx, data, text("feature_off", locale, command=shown, event=event))
+            await self._say(ctx, data, text("answer.feature_off", lang, command=shown, event=event))
             return
         if command.form is not None:  # a form opens at once: Discord takes none after a deferral
             context = await self._context_for(ctx, data, command, None, {}, kept_only=True)
             form = await _opened(command.form(context, None))
-            await self._callback(ctx, data, self._form(ctx, command, form))
+            await self._callback(ctx, data, replies.form(self._d, ctx, command, form))
             return
         run = command.run
         if run is None:
@@ -159,7 +163,6 @@ class Interactions:
 
     async def _component(self, ctx: TenantContext, data: dict[str, Any]) -> None:
         custom_id = str((data.get("data") or {}).get("custom_id") or "")
-        locale = data.get("locale")
         found = None
         if self._d.components is not None:
             keys, now = self._d.components, self._d.now()
@@ -169,13 +172,14 @@ class Interactions:
             if not lasting and keys.read(custom_id, ctx["tenant_id"], now) is None:
                 found = None
         known = None if found is None else self._by_key.get(found.command)
+        lang = self._kept_lang(ctx, data, known)
         if found is None or known is None or known.on_component is None:
-            await self._say(ctx, data, text("old_component", locale))
+            await self._say(ctx, data, text("answer.old_component", lang))
             return
         command = self._usable(ctx, known)
         if command is None or command.on_component is None:
-            event, _ = await self._event_name(ctx, locale, kept_only=True)
-            said = text("feature_off", locale, command=known.shown, event=event)
+            event, _ = await self._event_name(ctx, lang, kept_only=True)
+            said = text("answer.feature_off", lang, command=known.shown, event=event)
             await self._say(ctx, data, said)
             return
         handle = command.on_component
@@ -183,7 +187,7 @@ class Interactions:
         if opener is not None:  # a form opens at once: Discord takes no modal after a deferral
             context = await self._context_for(ctx, data, command, None, {}, kept_only=True)
             form = await _opened(opener(context, found))
-            await self._callback(ctx, data, self._form(ctx, command, form))
+            await self._callback(ctx, data, replies.form(self._d, ctx, command, form))
             return
         if command.lasting or (data.get("type") == MODAL_SUBMIT and "message" not in data):
             # A lasting message is everyone's: the answer is the person's own, never an edit
@@ -207,7 +211,11 @@ class Interactions:
         kept_only: bool = False,
     ) -> Context:
         d, tenant, caller = self._d, ctx["tenant_id"], caller_of(data)
-        event, _ = await self._event_name(ctx, caller.locale, kept_only=kept_only)
+        if command.english or kept_only:
+            lang = self._kept_lang(ctx, data, command)
+        else:
+            lang = await speech.person(d, ctx, caller.user_id)
+        event, _ = await self._event_name(ctx, lang, kept_only=kept_only)
         calls = itertools.count(1)
 
         async def act(module: str, method: str, path: str, json: Any) -> Any:
@@ -262,6 +270,7 @@ class Interactions:
             download=download,
             unmark=lambda channel, message: photos.mark(self._rest(), tenant, channel, message),
             now=d.now,
+            lang=lang,
         )
 
     async def _run(
@@ -274,110 +283,65 @@ class Interactions:
         handler: Callable[[Context], Awaitable[Reply]],
     ) -> None:
         context = await self._context_for(ctx, data, command, sub, options)
-        locale = context.caller.locale
+        lang = context.lang
         try:
             reply = await asyncio.wait_for(handler(context), self._deadline)
         except TimeoutError:
-            reply = Reply(text("too_slow", locale, event=context.event_name))
+            reply = Reply(text("answer.too_slow", lang, event=context.event_name))
         except NeedsSignIn:
             reply = self._sign_in(ctx, command, context)
         except NoRight as exc:
             named = command.right_names.get(exc.right)
             reply = Reply(
-                text("no_right", locale, right=pick(named, locale), command=command.shown)
+                text("answer.no_right", lang, right=pick(named, lang), command=command.shown)
                 if named
-                else text("no_right_unnamed", locale, command=command.shown)
+                else text("answer.no_right_unnamed", lang, command=command.shown)
             )
         except Unreachable:
-            reply = Reply(text("unreachable", locale, event=context.event_name))
+            reply = Reply(text("answer.unreachable", lang, event=context.event_name))
         except Refused as exc:
             said = command.errors.get(exc.code)
-            reply = Reply(pick(said, locale) if said else text("failed", locale))
+            reply = Reply(pick(said, lang) if said else text("answer.failed", lang))
         except Exception:
             log.exception("command /%s failed", command.name)
-            reply = Reply(text("failed", locale))
-        await self._edit(ctx, data, command, reply)
+            reply = Reply(text("answer.failed", lang))
+        await self._edit(ctx, data, command, reply, lang)
 
     def _sign_in(self, ctx: TenantContext, command: Command, context: Context) -> Reply:
-        locale = context.caller.locale
-        said = text("sign_in", locale, event=context.event_name, command=command.shown)
+        lang = context.lang
+        said = text("answer.sign_in", lang, event=context.event_name, command=command.shown)
         host = ctx["primary_hostname"]
         if host is None:
             return Reply(said)
         url = self._d.hosts.event_url(host, "/admin/sign-in")
-        return Reply(said, buttons=[Button(text("sign_in_button", locale), url=url, style="link")])
-
-    def _form(self, ctx: TenantContext, command: Command, form: Form) -> dict[str, Any]:
-        custom_id = self._d.components.make(  # type: ignore[union-attr]
-            ctx["tenant_id"], command.component_key, form.step, form.args, self._d.now()
-        )
-        rows = [
-            {
-                "type": 1,
-                "components": [
-                    {
-                        "type": 4,
-                        "custom_id": f.id,
-                        "label": f.label,
-                        "style": 2 if f.long else 1,
-                        "value": f.value,
-                        "max_length": f.max_length,
-                        "required": f.required,
-                    }
-                ],
-            }
-            for f in form.fields
-        ]
-        return {
-            "type": MODAL,
-            "data": {"custom_id": custom_id, "title": form.title, "components": rows},
-        }
-
-    def _message(
-        self, ctx: TenantContext, command: Command, reply: Reply, color: int | None
-    ) -> dict[str, Any]:
-        embeds = [
-            e if "color" in e or color is None else {**e, "color": color} for e in reply.embeds
-        ]
-        buttons = []
-        for b in reply.buttons:
-            button: dict[str, Any] = {"type": 2, "label": b.label, "style": BUTTON_STYLES[b.style]}
-            if b.url is not None:
-                button |= {"style": BUTTON_STYLES["link"], "url": b.url}
-            else:
-                button["custom_id"] = self._d.components.make(  # type: ignore[union-attr]
-                    ctx["tenant_id"], command.component_key, b.step, b.args, self._d.now()
-                )
-            buttons.append(button)
-        rows = [{"type": 1, "components": buttons[i : i + 5]} for i in range(0, len(buttons), 5)]
-        return guarded(
-            {"content": reply.content, "embeds": embeds, "components": rows, "flags": EPHEMERAL}
+        return Reply(
+            said, buttons=[Button(text("answer.sign_in_button", lang), url=url, style="link")]
         )
 
     async def _edit(
-        self, ctx: TenantContext, data: dict[str, Any], command: Command, reply: Reply
+        self, ctx: TenantContext, data: dict[str, Any], command: Command, reply: Reply, lang: str
     ) -> None:
-        _, color = await self._event_name(ctx, data.get("locale"))
+        _, color = await self._event_name(ctx, lang)
         path = f"/webhooks/{self._application_id}/{data['token']}/messages/@original"
         tenant = ctx["tenant_id"]
         try:
-            message = self._message(ctx, command, reply, color)
+            message = replies.message(self._d, ctx, command, reply, color)
         except ValueError:  # a component the reply names cannot be made (components.make)
             log.exception("the answer of /%s could not be built", command.name)
-            reply = Reply(text("failed", data.get("locale")))
-            message = self._message(ctx, command, reply, color)
+            reply = Reply(text("answer.failed", lang))
+            message = replies.message(self._d, ctx, command, reply, color)
         try:
             await self._rest().request("PATCH", path, tenant=tenant, json=message)
         except Exception:
             log.warning("answering /%s failed", command.name, exc_info=True)
             return
         if reply.expires_at is not None:
-            task = asyncio.create_task(self._expire(ctx, data, command, reply))
+            task = asyncio.create_task(self._expire(ctx, data, command, reply, lang))
             self._expiring.add(task)
             task.add_done_callback(self._expiring.discard)
 
     async def _expire(
-        self, ctx: TenantContext, data: dict[str, Any], command: Command, reply: Reply
+        self, ctx: TenantContext, data: dict[str, Any], command: Command, reply: Reply, lang: str
     ) -> None:
         """The provider's link has run out: the answer says to run the command again."""
         assert reply.expires_at is not None
@@ -385,7 +349,7 @@ class Interactions:
         if left >= EXPIRY_MAX_S:
             return
         await self._sleep(max(left, 0.0))
-        said = text("link_expired", data.get("locale"), command=command.shown)
+        said = text("answer.link_expired", lang, command=command.shown)
         path = f"/webhooks/{self._application_id}/{data['token']}/messages/@original"
         body = guarded({"content": said, "embeds": [], "components": [], "flags": EPHEMERAL})
         try:

@@ -142,6 +142,8 @@ async def serve() -> None:
         look=EventLook(tenants_url, module_url("theming"), identity, outside),
         http=outside,
         settings=SettingsClient(AdminClient(config.admin_url), config.module, service=identity),
+        # Admin's own settings hold the event's language, the one module's settings another reads.
+        event_settings=SettingsClient(AdminClient(config.admin_url), "admin", service=identity),
         agenda=AgendaNow(module_url("agenda"), identity, outside),
         # Discord's list and the event's entries, the last good copy kept while games is down.
         catalogue=GamesReader(module_url("games"), identity, outside),
@@ -159,6 +161,8 @@ async def serve() -> None:
 
     async def on_event_admin(event: Event) -> None:
         await d.settings.handle_event(event)
+        await d.event_settings.handle_event(event)
+        await food.on_language(d, event)  # the living messages follow the event's language
         await alert_posts.record(d, event)  # the event's incidents
 
     async def on_platform(event: Event) -> None:

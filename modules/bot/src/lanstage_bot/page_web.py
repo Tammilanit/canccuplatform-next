@@ -152,14 +152,17 @@ def form(
     body: str,
     *,
     cls: str = "",
-    confirm: str = "",
+    ask: str = "",
+    undo: str = "",
     made: bool = False,
 ) -> str:
     """A change sent by discord.js to the contract's `api`; then the page at `done`. `body` holds
-    the fields and the submit button, inert until discord.js opens their fieldset. `made`: the
+    the fields and the submit button, inert until discord.js opens their fieldset. `ask`: the
+    in-page question's attributes (lanstage_kit.ui_undo.ask_attrs) for what can't be brought
+    back; `undo`: what the undo bar says while the change waits 10 s (#1603). `made`: the
     answer's `created` names go to `done` as `made`, the catalogue's names only, which the page
     turns into its own words."""
-    ask = f' data-bot-confirm="{esc(confirm)}"' if confirm else ""
+    ask += f' data-bot-undo="{esc(undo)}"' if undo else ""
     ask += " data-bot-made" if made else ""
     klass = f' class="{cls}"' if cls else ""
     return (

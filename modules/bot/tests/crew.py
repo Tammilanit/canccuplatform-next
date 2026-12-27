@@ -36,6 +36,8 @@ class Outside:
     calls: list[httpx.Request] = field(default_factory=list)
     files: dict[str, bytes] = field(default_factory=dict)
     slow: bool = False
+    languages: dict[str, str] = field(default_factory=dict)
+    """Each person's own choice by Discord id, as Notify's `GET /api/notify/me` answers it."""
 
     def on(self, module: str, method: str, path: str, right: str | None, answer: Any) -> None:
         def respond(request: httpx.Request) -> httpx.Response:
@@ -55,7 +57,7 @@ class Outside:
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:
         host = request.url.host
-        if host == "admin":
+        if host == "admin" and request.url.path == "/internal/admin/acting-tokens":
             who = json.loads(request.read())["discord_user_id"]
             if who == STRANGER:
                 return httpx.Response(404, json={"error": {"code": "no_account", "message": "x"}})
@@ -63,6 +65,9 @@ class Outside:
         if host.endswith("discordapp.com") or host.endswith("discordapp.net"):
             found = self.files.get(str(request.url))
             return httpx.Response(200, content=found) if found else httpx.Response(404)
+        if host == "notify" and request.url.path == "/api/notify/me":
+            chosen = self.languages.get(request.headers[ACTING_HEADER].removeprefix("acting-"))
+            return httpx.Response(200, json={"language": chosen})
         self.calls.append(request)
         if self.slow:
             await asyncio.sleep(5)

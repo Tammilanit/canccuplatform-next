@@ -16,17 +16,18 @@ from typing import Any
 import httpx
 from lanstage_kit import ServiceIdentity
 from lanstage_kit.access import TenantContext
+from lanstage_kit.i18n import Words
 
 from .clock import hhmm, zone
 from .guard import guarded, strip_foreign_links
+from .texts import words
 
 log = logging.getLogger("lanstage_bot.board")
 
 KIND = "board"
 KEY = "board"
 NOW_AT_MOST, NEXT_AT_MOST = 3, 2
-DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-ON_ITS_WAY = {"closed": "closed", "placed": "on the way", "arrived": "is here"}
+ON_ITS_WAY = ("closed", "placed", "arrived")
 
 
 class AgendaNow:
@@ -52,32 +53,33 @@ class AgendaNow:
         return body if isinstance(body, dict) else None
 
 
-def _now_line(item: dict[str, Any], tz: str) -> str:
+def _now_line(item: dict[str, Any], tz: str, say: Words) -> str:
     facts = [str(item.get("title") or "")]
     if item.get("location"):
         facts.append(str(item["location"]))
     line = " · ".join(facts)
     if item.get("kind") == "quiet_hours" and item.get("ends_at"):
-        line = f"{line} until {hhmm(item['ends_at'], tz)}"
-    return f"Now · {line}"
+        line = say("board.until", line=line, time=hhmm(item["ends_at"], tz, say.lang))
+    return say("board.now", line=line)
 
 
-def _next_line(item: dict[str, Any], tz: str) -> str:
-    facts = [hhmm(item.get("starts_at"), tz), str(item.get("title") or "")]
+def _next_line(item: dict[str, Any], tz: str, say: Words) -> str:
+    facts = [hhmm(item.get("starts_at"), tz, say.lang), str(item.get("title") or "")]
     if item.get("location"):
         facts.append(str(item["location"]))
-    return "Next · " + " · ".join(f for f in facts if f)
+    return say("board.next", line=" · ".join(f for f in facts if f))
 
 
-def _food_line(orders: list[dict[str, Any]], tz: str) -> str:
+def _food_line(orders: list[dict[str, Any]], tz: str, say: Words) -> str:
     said = []
     for state in sorted(orders, key=lambda s: -int(s.get("seq") or 0)):
-        step = state["state"]
+        step, seq = state["state"], state["seq"]
         if step == "open":
-            said.append(f"order {state['seq']} open until {hhmm(state['closes_at'], tz)}")
+            closes = hhmm(state["closes_at"], tz, say.lang)
+            said.append(say("board.order_open", seq=seq, time=closes))
         elif step in ON_ITS_WAY:
-            said.append(f"order {state['seq']} {ON_ITS_WAY[step]}")
-    return "Food · " + (" · ".join(said) if said else "nothing open")
+            said.append(say(f"board.order_{step}", seq=seq))
+    return say("board.food", orders=" · ".join(said)) if said else say("board.food_none")
 
 
 def message(
@@ -87,21 +89,24 @@ def message(
     name: str | None,
     color: int | None,
     at: datetime,
+    lang: str = "en",
 ) -> dict[str, Any]:
-    """The board; `orders` is None when the event has no food (its pizza flag is off)."""
-    tz = ctx["time_zone"]
+    """The board, in the event's language; `orders` is None when the event has no food (its pizza
+    flag is off)."""
+    tz, say = ctx["time_zone"], words(lang)
     hosts = [] if ctx["primary_hostname"] is None else [ctx["primary_hostname"]]
     current = list(agenda.get("current") or [])[:NOW_AT_MOST]
     coming = list(agenda.get("next") or [])[:NEXT_AT_MOST]
-    lines = [_now_line(i, tz) for i in current] or ["Now · nothing on the run of show"]
-    lines += [_next_line(i, tz) for i in coming] or ["Next · nothing planned"]
+    lines = [_now_line(i, tz, say) for i in current] or [say("board.nothing_now")]
+    lines += [_next_line(i, tz, say) for i in coming] or [say("board.nothing_next")]
     if orders is not None:
-        lines.append(_food_line(orders, tz))
-    day = DAYS[at.astimezone(zone(tz)).weekday()]
+        lines.append(_food_line(orders, tz, say))
+    day = say(f"board.day.{at.astimezone(zone(tz)).isoweekday()}")
+    title = say("board.title", name=name or say("board.run_of_show"), day=day)
     embed: dict[str, Any] = {
-        "title": strip_foreign_links(f"{name or 'Run of show'} · {day}", hosts)[:256],
+        "title": strip_foreign_links(title, hosts)[:256],
         "description": strip_foreign_links("\n".join(lines), hosts),
-        "footer": {"text": f"Edited {hhmm(at, tz)} · the run of show, live"},
+        "footer": {"text": say("board.footer", time=hhmm(at, tz, lang))},
     }
     if color is not None:
         embed["color"] = color

@@ -24,7 +24,7 @@ from typing import Any
 
 from lanstage_kit.access import TenantContext
 
-from . import board, enabled, food
+from . import board, enabled, food, speech
 from .deps import Deps
 from .rest import RestError
 from .router import Directory
@@ -196,8 +196,9 @@ class Editor:
                 is True
             )
         orders = [r.state for r in rows if r.kind == food.KIND and r.state is not None]
+        lang = await speech.event(self._d, tenant)
         for row in due:
-            body = await self._body(ctx, row, look, orders, food_bound)
+            body = await self._body(ctx, row, look, orders, food_bound, lang)
             if body is not None:
                 await self._show(tenant, row, body, edited)
 
@@ -208,6 +209,7 @@ class Editor:
         look: Any,
         orders: list[dict[str, Any]],
         food_bound: bool,
+        lang: str,
     ) -> dict[str, Any] | None:
         color = None if look is None else look.color
         if row.kind == food.KIND:
@@ -216,7 +218,9 @@ class Editor:
             def page(path: str) -> str | None:
                 return None if host is None else self._d.hosts.event_url(host, path)
 
-            return None if row.state is None else food.message(ctx, row.state, row.key, color, page)
+            if row.state is None:
+                return None
+            return food.message(ctx, row.state, row.key, color, page, lang)
         agenda = None if self._d.agenda is None else await self._d.agenda.now(ctx["tenant_id"])
         if agenda is None:
             return None  # the agenda did not answer: the board waits rather than say nothing
@@ -224,7 +228,8 @@ class Editor:
         # say "nothing open" over an open order, so it leaves the food line out.
         food_on = ctx["flags"].get("pizza.enabled", False) and food_bound
         name = None if look is None else look.name
-        return board.message(ctx, agenda, orders if food_on else None, name, color, self._d.now())
+        shown = orders if food_on else None
+        return board.message(ctx, agenda, shown, name, color, self._d.now(), lang)
 
     async def _send(self, tenant: str, method: str, path: str, json: Any = None) -> Any:
         try:

@@ -14,15 +14,17 @@ from typing import Any
 
 from lanstage_kit import Event
 from lanstage_kit.access import TenantContext
+from lanstage_kit.i18n import Words
 
 from . import colors
 from .clock import hhmm
 from .deps import Deps
 from .guard import guarded, strip_foreign_links
+from .texts import words
 
 KIND = "food_order"
 FINAL = frozenset({"done", "cancelled"})
-STEPS = (("open", "open"), ("closed", "closed"), ("placed", "called in"), ("arrived", "here"))
+STEPS = ("open", "closed", "placed", "arrived")
 REACHED = {"open": 1, "closed": 2, "placed": 3, "arrived": 4, "done": 4}
 
 
@@ -103,6 +105,26 @@ async def board_changed(conn: Any) -> None:
     await conn.execute("UPDATE bot_posts SET version = version + 1 WHERE kind = 'board'")
 
 
+async def on_language(d: Deps, event: Event) -> None:
+    """Admin's `language` changed: the board and the orders still under way are drawn again in
+    it at the editor's next turn."""
+    keys = event.data.get("keys") or []
+    if (
+        event.type != "admin.settings.changed"
+        or event.tenant is None
+        or event.data.get("module") != "admin"
+        or "language" not in keys
+    ):
+        return
+    async with d.db.tenant(event.tenant) as conn:
+        await conn.execute(
+            "UPDATE bot_posts SET version = version + 1 WHERE kind IN ('board', $1)"
+            " AND coalesce(state->>'state', '') <> ALL($2::text[])",
+            KIND,
+            list(FINAL),
+        )
+
+
 async def on_pizza(d: Deps, event: Event) -> None:
     """Pizza's events, on the event's stream, inside its tenant."""
     if event.tenant is None:
@@ -116,40 +138,47 @@ async def on_pizza(d: Deps, event: Event) -> None:
         await _count(d, event.tenant, event.data)
 
 
-def _pizzas(n: int) -> str:
-    return "1 pizza" if n == 1 else f"{n} pizzas"
-
-
-def _lines(state: dict[str, Any], tz: str) -> list[str]:
-    step, count = state["state"], _pizzas(state["pizza_count"])
-    holder = f"held by {state['holder']}" if state["holder"] else ""
+def _lines(state: dict[str, Any], tz: str, say: Words) -> list[str]:
+    step, count = state["state"], say("food.pizzas", n=state["pizza_count"])
+    holder = say("food.holder", name=state["holder"]) if state["holder"] else ""
+    closes = hhmm(state["closes_at"], tz, say.lang)
     if step == "open" and state["last_call"]:
-        facts = [f"Last call: closes {hhmm(state['closes_at'], tz)}", count, holder]
+        facts = [say("food.last_call", time=closes), count, holder]
     elif step == "open":
-        facts = [f"Open until {hhmm(state['closes_at'], tz)}", count, holder]
+        facts = [say("food.open", time=closes), count, holder]
     elif step == "closed":
-        facts = ["Closed", count, holder]
+        facts = [say("food.closed"), count, holder]
     elif step == "placed":
-        about = hhmm(state["estimate_at"], tz)
-        facts = ["Called in", f"about {about}" if about else "", count, holder]
+        about = hhmm(state["estimate_at"], tz, say.lang)
+        facts = [say("food.placed"), say("food.about", time=about) if about else "", count, holder]
     elif step == "arrived":
-        facts = ["It's here", f"pick up at {state['pickup']}" if state["pickup"] else ""]
+        pickup = state["pickup"]
+        facts = [say("food.arrived"), say("food.pickup", place=pickup) if pickup else ""]
     elif step == "done":
-        facts = [f"Done · {count} handed out"]
+        facts = [say("food.done", pizzas=count)]
     else:
-        return ["Cancelled"]
+        return [say("food.cancelled")]
     reached = REACHED.get(step, 0)
-    dots = "  ".join(f"{'●' if i < reached else '○'} {name}" for i, (_, name) in enumerate(STEPS))
+    dots = "  ".join(
+        f"{'●' if i < reached else '○'} {say(f'food.step.{name}')}" for i, name in enumerate(STEPS)
+    )
     return [" · ".join(f for f in facts if f), dots]
 
 
 def message(
-    ctx: TenantContext, state: dict[str, Any], key: str, color: int | None, page: Any
+    ctx: TenantContext,
+    state: dict[str, Any],
+    key: str,
+    color: int | None,
+    page: Any,
+    lang: str = "en",
 ) -> dict[str, Any]:
-    """The order's message; `page(path)` is the event's page URL, or None without a hostname."""
+    """The order's message in the event's language; `page(path)` is the event's page URL, or None
+    without a hostname."""
     hosts = [] if ctx["primary_hostname"] is None else [ctx["primary_hostname"]]
-    title = f"Order {state['seq']} · {state['pizzeria']}"
-    lines = _lines(state, ctx["time_zone"])
+    say = words(lang)
+    title = say("food.title", seq=state["seq"], pizzeria=state["pizzeria"])
+    lines = _lines(state, ctx["time_zone"], say)
     embed: dict[str, Any] = {
         "title": strip_foreign_links(title, hosts)[:256],
         "description": strip_foreign_links("\n".join(lines), hosts),
@@ -160,12 +189,12 @@ def message(
     body: dict[str, Any] = {"content": "", "embeds": [embed], "components": []}
     step = state["state"]
     label, path = (
-        ("Add a pizza", f"/pizza/orders/{key}/add")
+        ("food.add", f"/pizza/orders/{key}/add")
         if step == "open"
-        else ("My order", f"/pizza/orders/{key}")
+        else ("food.my_order", f"/pizza/orders/{key}")
     )
     url = None if step in FINAL else page(path)
     if url is not None:
-        button = {"type": 2, "style": 5, "label": label, "url": url}
+        button = {"type": 2, "style": 5, "label": say(label), "url": url}
         body["components"] = [{"type": 1, "components": [button]}]
     return guarded(body)

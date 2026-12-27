@@ -113,8 +113,10 @@ export function boxEditor(form, { say, counted, tell, changed }) {
       hero = role.dataset.hero === "hero" ? null : role.dataset.hero;
       draw();
     } else if (event.target.closest("[data-boxes-reset]")) {
-      if (!window.confirm(say("boxes.reset_confirm"))) return;
+      // Only the page changes until Save, so it acts at once and Undo puts the boxes back (#1603).
+      const before = boxes;
       update(boxes.map((b) => ({ ...b, area: b.layoutArea, hidden: false })));
+      window.lanstageUndo.offer({ text: say("boxes.reset_done"), undo: () => update(before) });
     }
   });
   form.addEventListener("change", (event) => {

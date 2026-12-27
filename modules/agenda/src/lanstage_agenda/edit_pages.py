@@ -226,7 +226,20 @@ async def show_now_save(request: Request) -> Response:
     return redirect(path, row, d.now())
 
 
+async def remove_save(request: Request) -> Response:
+    """The quiet Remove (#1603, Q1 A): for a mistake, so nobody is told and nothing is kept to
+    undo. The page's undo bar held the request 10 s, so this runs only once that time was up."""
+    session = await page_writer(request)
+    form = await request.form()
+    revision = model.revision(as_int(form.get("revision")))
+    d = deps(request)
+    row = await edits.remove_one(d, session, request.path_params["item_id"], revision)
+    day = row["starts_at"].astimezone(zone_of(request)).date().isoformat()
+    return redirect(f"/?day={day}&done=removed", None, d.now())
+
+
 ROUTES = [
+    Route("/items/{item_id}/remove", remove_save, methods=["POST"]),
     Route("/items/{item_id}/cancel", cancel_page, methods=["GET"]),
     Route("/items/{item_id}/cancel", cancel_save, methods=["POST"]),
     Route("/items/{item_id}/show-now", show_now_page, methods=["GET"]),

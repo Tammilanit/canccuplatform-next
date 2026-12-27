@@ -1,4 +1,5 @@
-"""Times as the commands and posts say them: HH:MM in the event's time zone."""
+"""Times as the commands and posts say them, in the event's time zone: "20:45" in English, "20.45"
+in Finnish (docs/i18n/glossary.md, Times and numbers)."""
 
 from __future__ import annotations
 
@@ -16,12 +17,12 @@ def zone(name: str) -> ZoneInfo:
         return ZoneInfo("UTC")
 
 
-def hhmm(value: str | datetime | None, time_zone: str) -> str:
-    """ "20:45" in the event's zone; "" for no time."""
+def hhmm(value: str | datetime | None, time_zone: str, lang: str = "en") -> str:
+    """ "20:45" (Finnish "20.45") in the event's zone; "" for no time."""
     if value is None or value == "":
         return ""
     at = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
-    return at.astimezone(zone(time_zone)).strftime("%H:%M")
+    return at.astimezone(zone(time_zone)).strftime("%H.%M" if lang == "fi" else "%H:%M")
 
 
 def minute_of(text: str) -> int | None:

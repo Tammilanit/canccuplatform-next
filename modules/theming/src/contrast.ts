@@ -85,6 +85,14 @@ export function boxContrastFailures(
   colors: Readonly<Record<string, string>>,
   opacity: number,
 ): string[] {
+  const failures: string[] = [];
+  for (const [name, box] of boxesOver(colors, opacity))
+    for (const fg of onBoxFailures(colors, box)) failures.push(`${fg} on the box over ${name}`);
+  return failures;
+}
+
+/** A box of `surface` at `opacity` over each colour the stage may draw behind it, by its name. */
+function boxesOver(colors: Readonly<Record<string, string>>, opacity: number): [string, string][] {
   const surface = colors.surface;
   const background = colors.background;
   if (surface === undefined) return [];
@@ -93,17 +101,46 @@ export function boxContrastFailures(
     grounds.push(["light media", over(background, "#ffffff", MEDIA_SCRIM)]);
     grounds.push(["dark media", over(background, "#000000", MEDIA_SCRIM)]);
   }
-  const failures: string[] = [];
-  for (const [name, g] of grounds) {
-    if (g === undefined) continue;
-    const box = over(surface, g, opacity);
-    for (const [fg, min] of ON_BOX) {
-      const a = colors[fg];
-      if (a === undefined || contrastRatio(a, box) < min)
-        failures.push(`${fg} on the box over ${name}`);
+  return grounds.flatMap(([name, g]) =>
+    g === undefined ? [] : [[name, over(surface, g, opacity)]],
+  );
+}
+
+/** The box text tokens that break their rule on `box`. */
+const onBoxFailures = (colors: Readonly<Record<string, string>>, box: string): string[] =>
+  ON_BOX.filter(([fg, min]) => {
+    const a = colors[fg];
+    return a === undefined || contrastRatio(a, box) < min;
+  }).map(([fg]) => fg);
+
+/**
+ * The polish's wash at a box's corners (the player's polish.css): the primary at 12 % at the top
+ * left, the accent at 7 % at the bottom right, each times the tint's strength (tokens.ts POLISH).
+ */
+const TINTS = [
+  ["primary", 0.12],
+  ["accent", 0.07],
+] as const;
+
+/**
+ * The contrast rules on a box's tinted corners at the tint's `strength`, over the same grounds as
+ * the box (#1644: Tint Strong doubles the primary's wash, which raising the opacity cannot undo),
+ * as `"<token> on a box's <primary|accent> tint"`, each once.
+ */
+export function tintContrastFailures(
+  colors: Readonly<Record<string, string>>,
+  opacity: number,
+  strength: number,
+): string[] {
+  const failures = new Set<string>();
+  for (const [, box] of boxesOver(colors, opacity))
+    for (const [tint, alpha] of TINTS) {
+      const wash = colors[tint];
+      if (wash === undefined || strength <= 0) continue;
+      for (const fg of onBoxFailures(colors, over(wash, box, alpha * strength)))
+        failures.add(`${fg} on a box's ${tint} tint`);
     }
-  }
-  return failures;
+  return [...failures];
 }
 
 /** The lowest opacity, in steps of 0.05 from 0.5, at which the boxes pass; 1 when only opaque does. */

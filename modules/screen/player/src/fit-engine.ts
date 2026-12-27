@@ -17,6 +17,7 @@ import { measureEpoch, scaleOf } from "./fit.js";
 import { fitGraphAxis, fitHeatDays } from "./graph-axis.js";
 import { fitMilestoneNames, fitSlamName } from "./name-steps.js";
 import { fitBand } from "./overlay-room.js";
+import { fitOfflineRoom } from "./header-line.js";
 import { fitAgendaRows } from "./agenda-fit.js";
 import { contentEnd, fitGameRows, overflows } from "./rows-fit.js";
 import { growRows } from "./rows-grow.js";
@@ -259,6 +260,8 @@ export function fitLists(root: ParentNode, now: number): void {
  * day's schedule, and the paged lists of the cascade.
  */
 export function fitAll(root: HTMLElement, now: number): void {
+  // The clock's room beside an offline marker first: the header's fits measure the clock's box.
+  fitOfflineRoom(root.ownerDocument);
   fitHeads(root);
   // The standings' "corrected" beside its heading or under it, before the rows fit (#1495).
   fitCorrected(root);
