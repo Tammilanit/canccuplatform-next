@@ -325,7 +325,6 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
   });
 
   describe("the history page", () => {
-    // #1672: a version, as the Screen studio says it, never a revision.
     it("lists the versions newest first, each with a one-click restore but the current", async () => {
       await publish((await t.fresh()).draft_version);
       await publish((await t.fresh()).draft_version);
@@ -346,7 +345,6 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
       const body = (await page("/theming/studio/history")).body;
       await withTenant("alpha", () => t.h.db.tenant((c) => c.query(`DELETE FROM theming_pins`)));
       expect(body).toContain(">Kept<");
-      // #782 B0: the chip says what a kept version means.
       expect(pageProblems(body)).toEqual([]);
       expect(body).toContain("Screens keep this version, so it is not cleaned away.");
     });

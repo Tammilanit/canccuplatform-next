@@ -5,6 +5,7 @@ import { emptyState, html, notice } from "@lanstage/ui";
 import type { AirSettings } from "./air-settings.js";
 import type { Times } from "./times.js";
 import { timesView } from "./times-view.js";
+import { UNFILLED } from "./arbiter.js";
 import type { Class } from "./arbiter.js";
 import { ACTIONS } from "./history.js";
 import type { HistoryFilter, HistoryRow } from "./history.js";
@@ -12,7 +13,7 @@ import { PREFIX } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 import type { RuleView } from "./rules.js";
 import { rulesView } from "./rules-view.js";
-import { CLASS_NAMES, UNFILLED } from "./views.js";
+import { CLASS_NAMES } from "./views.js";
 
 export function prioritiesView(o: {
   scope: string;

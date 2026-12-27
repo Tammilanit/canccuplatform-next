@@ -21,12 +21,6 @@ export const CLASS_NAMES: Record<Class, string> = {
   ticker: "Ticker",
 };
 
-/**
- * Classes no module posts yet (the stream waits for the Cast track, contracts/moments.md): the
- * Priorities page and a rule's class leave them out, while the stored order keeps their place.
- */
-export const UNFILLED: readonly Class[] = ["stream"];
-
 export interface Placement {
   zone_key: string;
   state: string;

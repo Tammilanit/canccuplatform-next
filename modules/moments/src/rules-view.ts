@@ -6,13 +6,13 @@
  */
 import type { Html } from "@lanstage/ui";
 import { html } from "@lanstage/ui";
-import { CLASSES } from "./arbiter.js";
+import { CLASSES, UNFILLED } from "./arbiter.js";
 import { cueTitle } from "./cues/names.js";
 import { PREFIX } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 import type { RuleView } from "./rules.js";
 import { PIZZA_LATE } from "./times.js";
-import { CLASS_NAMES, UNFILLED } from "./views.js";
+import { CLASS_NAMES } from "./views.js";
 
 /** The region roles in chain order, biggest first: ticked chips save in this order. */
 const REGIONS: [string, string][] = [
