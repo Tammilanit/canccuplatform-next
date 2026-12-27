@@ -24,6 +24,7 @@ settings:
   - key: closed_note
     type: string
     example: Back at 18:00    # the empty field's placeholder: what to write
+    words: [closing note]     # optional: everyday words the menu's find knows it by (#1605)
     default: ""
   - key: hourly_cap
     type: integer             # whole numbers only; a bool or float is refused
@@ -105,6 +106,8 @@ class Setting:
     # The form's small timing strip beside the field (#1184): each part's words, `{value}` the
     # field's value with its unit, and whether it is the full-screen part (drawn lit).
     strip: tuple[tuple[str, bool], ...] = ()
+    # Everyday words people type to find it (#1605, the menu's find), beside its label and group.
+    words: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -177,6 +180,9 @@ def _build(module: str, item: dict[str, Any]) -> Setting:
     if choices and choices_from:
         raise DeclarationError(f"{where}: either choices or choices_from, not both")
     strip = _strip(where, item.get("strip", []))
+    words = item.get("words", [])
+    if not isinstance(words, list) or not all(isinstance(w, str) and w for w in words):
+        raise DeclarationError(f"{where}: words must be a list of words")
     setting = Setting(
         key=item["key"],
         type=kind,
@@ -192,6 +198,7 @@ def _build(module: str, item: dict[str, Any]) -> Setting:
         choices_from=choices_from,
         format=form,
         strip=strip,
+        words=tuple(words),
     )
     if setting.default is not None:
         problem = check_values([setting], {setting.key: setting.default})

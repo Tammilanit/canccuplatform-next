@@ -25,6 +25,9 @@ RUN cd modules/tournament && npm run build && npm prune --omit=dev \
 
 FROM node:26.15-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 ENV NODE_ENV=production
+# No npm, npx or corepack where the module runs: it starts with `node`, and the image scan's
+# high holes were in npm's own packages (#1665; .github/scripts/node-images.test.mjs).
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 # ffmpeg makes the people's clips playable on the screens (src/footage-codec.ts, D30 C); a font
 # lets the dev test run's drawn score screens show their text (src/sim-shot.ts).
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core \

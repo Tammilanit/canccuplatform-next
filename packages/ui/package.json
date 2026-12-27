@@ -25,12 +25,14 @@
       "default": "./dist/contrast-check.js"
     },
     "./ui.css": "./ui.css",
-    "./undo.js": "./undo.js"
+    "./undo.js": "./undo.js",
+    "./find.js": "./find.js"
   },
   "files": [
     "dist",
     "ui.css",
-    "undo.js"
+    "undo.js",
+    "find.js"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

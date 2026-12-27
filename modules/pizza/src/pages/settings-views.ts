@@ -186,7 +186,9 @@ function fields(c: PageCtx, v: Values) {
       ${hint(c.t("settings.ordering_note_hint"))}
     </div>
     <fieldset class="lanstage-field">
-      <legend class="lanstage-field__label">${c.t("settings.open_by")}</legend>
+      <legend class="lanstage-field__label" id="${fid("open_by")}">
+        ${c.t("settings.open_by")}
+      </legend>
       <div class="lanstage-chips">
         ${chip("anyone", "settings.anyone")}${chip("crew", "settings.crew_only")}
       </div>

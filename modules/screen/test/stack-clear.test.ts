@@ -6,6 +6,7 @@ import {
   emptiestBand,
   fillLimit,
   overlapping,
+  rightNowMisses,
 } from "./stack/clear.mjs";
 
 const at = (left: number, top: number, right: number, bottom: number) => ({
@@ -135,6 +136,40 @@ describe("cutText", () => {
   // Each text above overhangs its line box by 8 px, as a title at line height 1.05 does.
   it("passes texts drawn whole inside the box", () => {
     expect(cutText(box, [text("title", 200, 420), text("body", 430, 520)])).toEqual([]);
+  });
+});
+
+// Portrait's Right now (#1665): its figures and a peak line, the rush in the online peak's place
+// (live-marks.css, #1497).
+describe("rightNowMisses", () => {
+  const box = at(49, 1313, 1031, 1527);
+  const stat = (name: string, left: number, peak = true, mark = false) => ({
+    name,
+    big: at(left, 1350, left + 150, 1405),
+    peak: peak ? at(left, 1430, left + 150, 1495) : null,
+    mark: mark ? at(left, 1440, left + 250, 1480) : null,
+  });
+  const drawn = [stat("online", 359, false, true), stat("in voice", 669), stat("checked in", 873, false)]; // prettier-ignore
+
+  it("passes the figures with the voice peak, the rush taking the online peak's line", () => {
+    expect(rightNowMisses(box, drawn)).toEqual([]);
+  });
+
+  it("names a peak drawn beside its rush, and no peak line at all", () => {
+    expect(rightNowMisses(box, [stat("online", 359, true, true)])).toEqual([
+      "the online peak shows beside its mark",
+    ]);
+    expect(
+      rightNowMisses(box, [stat("online", 359, false, true), stat("checked in", 873, false)]),
+    ).toEqual(["no peak line"]);
+  });
+
+  it("names a missing figure and a part that runs out of the box", () => {
+    const tall = { ...stat("in voice", 669), peak: at(669, 1480, 819, 1560) };
+    expect(rightNowMisses(box, [{ ...stat("online", 359), big: null }, tall])).toEqual([
+      "no online figure",
+      "the in voice peak runs out of the box",
+    ]);
   });
 });
 

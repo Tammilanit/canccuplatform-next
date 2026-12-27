@@ -51,21 +51,58 @@ async function popKeepsBand(page) {
     throw new Error("the photo pop's credit runs into the rotation marks");
 }
 
-/** Portrait's Right now holds its numbers inside its padding: its title off the box's edge. */
+/**
+ * What portrait's Right now misses of its figures and peak line (#1665): each stat's figure, and
+ * its peak and its mark ("+12 in 10 min"), each null when not drawn, inside the box. A mark takes
+ * its stat's peak line (live-marks.css, #1497), so the box needs a peak line of another stat.
+ */
+export function rightNowMisses(box, stats) {
+  const out = (r) =>
+    r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.left < box.left - 1 || r.right > box.right + 1; // prettier-ignore
+  const misses = [];
+  for (const { name, big, peak, mark } of stats) {
+    if (big === null) misses.push(`no ${name} figure`);
+    for (const [part, r] of [
+      ["figure", big],
+      ["peak", peak],
+      ["mark", mark],
+    ])
+      if (r !== null && out(r)) misses.push(`the ${name} ${part} runs out of the box`);
+    if (mark !== null && peak !== null) misses.push(`the ${name} peak shows beside its mark`);
+  }
+  if (!stats.some((s) => s.peak !== null)) misses.push("no peak line");
+  return misses;
+}
+
+/** Portrait's Right now holds its numbers inside its padding, its title off the box's edge. */
 async function rightNowFits(page) {
   const fit = await page.evaluate(() => {
     const box = document.querySelector(".lanstage-region--right_now > .lanstage-widget--stats");
     const title = box?.querySelector(".lanstage-widget__title");
     if (box == null || title == null) return null;
+    const extent = (el) => {
+      if (el === null || el.getClientRects().length === 0) return null;
+      if (getComputedStyle(el).visibility === "hidden") return null;
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      return { left, right, top, bottom };
+    };
+    const stats = [...box.querySelectorAll(".lanstage-widget__stat")].map((li) => ({
+      name: li.querySelector(".lanstage-widget__meta")?.textContent ?? "a",
+      big: extent(li.querySelector(".lanstage-widget__big")),
+      peak: extent(li.querySelector(".lanstage-widget__peak")),
+      mark: extent(li.querySelector(".lanstage-widget__live-mark")),
+    }));
     const pad = parseFloat(getComputedStyle(box).paddingTop);
     const gap = title.getBoundingClientRect().top - box.getBoundingClientRect().top;
-    return { over: box.scrollHeight - box.clientHeight, gap, pad };
+    return { over: box.scrollHeight - box.clientHeight, gap, pad, box: extent(box), stats };
   });
   if (fit === null) throw new Error("portrait shows no Right now with its title");
   if (fit.over > 1 || fit.gap < fit.pad - 1)
     throw new Error(
       `Right now overflows its box by ${fit.over} px; its title sits ${fit.gap} px in`,
     );
+  const misses = rightNowMisses(fit.box, fit.stats);
+  if (misses.length > 0) throw new Error(`portrait's Right now: ${misses.join("; ")}`);
 }
 
 /** The hot game says since when it surges (sheet 15). */

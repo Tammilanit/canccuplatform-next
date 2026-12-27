@@ -308,7 +308,18 @@ def test_a_signed_in_shell_loads_the_offline_fallback() -> None:
     )
     assert '<script src="/admin/static/shell.js" defer></script>' in signed_in
     assert '<script src="/admin/static/undo.js" defer></script>' in signed_in
+    assert '<script src="/admin/static/find.js" defer></script>' in signed_in
     assert "shell.js" not in shell_page("Signed out", "", description_html="d")
+
+
+def test_the_menu_leads_with_the_find_field() -> None:
+    """#1605: the same field as packages/ui's shell, after More's head and before the pages."""
+    field = json.loads((MENU_JSON.parent.parent / "test/find-cases.json").read_text())["field"]
+    doc = shell_page("Settings", "", description_html="d", session=Viewer("admin.settings.read"))
+    menu = doc[doc.index('<nav class="lanstage-menu"') :]
+    at = menu.index(field)
+    assert menu.index("lanstage-menu__sheet") < at < menu.index("lanstage-menu__group")
+    assert "lanstage-find" not in shell_page("Signed out", "", description_html="d")
 
 
 def test_a_front_page_without_an_event_shows_the_platform_poster() -> None:

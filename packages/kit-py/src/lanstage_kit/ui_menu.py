@@ -17,6 +17,7 @@ MENU: dict[str, Any] = {
                     "label": "Control center",
                     "href": "/admin/",
                     "icon": "home",
+                    "words": ["dashboard", "overview", "ready", "go live"],
                     "rights": ["admin.settings.read"],
                 },
                 {
@@ -24,6 +25,7 @@ MENU: dict[str, Any] = {
                     "label": "Crew desk",
                     "href": "/admin/desk",
                     "icon": "check-circle",
+                    "words": ["shift", "duty", "on duty"],
                     "rights": ["*"],
                 },
             ],
@@ -36,6 +38,7 @@ MENU: dict[str, Any] = {
                     "label": "Run of show",
                     "href": "/agenda/",
                     "icon": "calendar",
+                    "words": ["schedule", "programme", "program", "timetable"],
                     "rights": ["agenda.items.write", "agenda.crew.read"],
                 },
                 {
@@ -43,6 +46,7 @@ MENU: dict[str, Any] = {
                     "label": "Notifications",
                     "href": "/notify/admin/topics",
                     "icon": "bell",
+                    "words": ["push", "messages", "topics"],
                     "rights": ["notify.topics.write", "notify.stats.read"],
                     "module": "notify",
                 },
@@ -51,6 +55,7 @@ MENU: dict[str, Any] = {
                     "label": "Announcements",
                     "href": "/moments/announce",
                     "icon": "megaphone",
+                    "words": ["wifi", "message", "info", "emergency"],
                     "rights": ["moments.announce"],
                     "module": "moments",
                 },
@@ -59,6 +64,7 @@ MENU: dict[str, Any] = {
                     "label": "Food",
                     "href": "/pizza/crew",
                     "icon": "food",
+                    "words": ["pizza", "orders", "menu"],
                     "rights": ["pizza.order.manage", "pizza.menu.write", "pizza.record.read"],
                     "module": "pizza",
                 },
@@ -67,6 +73,7 @@ MENU: dict[str, Any] = {
                     "label": "Games",
                     "href": "/games/crew",
                     "icon": "gamepad",
+                    "words": ["catalogue", "wiki", "hot games"],
                     "rights": [
                         "games.catalogue.moderate",
                         "games.ignore.write",
@@ -80,6 +87,7 @@ MENU: dict[str, Any] = {
                     "label": "Tournament",
                     "href": "/tournament/crew",
                     "icon": "flag",
+                    "words": ["bracket", "matches", "scores", "cup"],
                     "rights": ["tournament.crew.manage", "tournament.settings.write"],
                     "module": "tournament",
                 },
@@ -93,6 +101,7 @@ MENU: dict[str, Any] = {
                     "label": "Screen studio",
                     "href": "/admin/screen/",
                     "icon": "monitor",
+                    "words": ["displays", "tv", "slides", "ticker", "zones", "pairing"],
                     "rights": [
                         "screen.devices.read",
                         "screen.zones.write",
@@ -107,6 +116,7 @@ MENU: dict[str, Any] = {
                     "label": "Theme studio",
                     "href": "/theming/studio/",
                     "icon": "palette",
+                    "words": ["logo", "colours", "colors", "fonts", "brand"],
                     "rights": ["theming.theme.write"],
                 },
             ],
@@ -119,6 +129,7 @@ MENU: dict[str, Any] = {
                     "label": "Settings",
                     "href": "/admin/settings",
                     "icon": "sliders",
+                    "words": ["options", "preferences"],
                     # Organisers, and whoever may see some module's settings (#746).
                     "rights": [
                         "admin.settings.read",
@@ -160,6 +171,7 @@ MENU: dict[str, Any] = {
                     "label": "Health",
                     "href": "/admin/health-view",
                     "icon": "pulse",
+                    "words": ["status", "alerts", "incidents"],
                     "rights": ["admin.health.read"],
                 },
                 {
@@ -167,6 +179,7 @@ MENU: dict[str, Any] = {
                     "label": "Event profile",
                     "href": "/admin/profile",
                     "icon": "box",
+                    "words": ["export", "import", "save", "load"],
                     "rights": ["admin.profile.read"],
                 },
                 {
@@ -174,6 +187,7 @@ MENU: dict[str, Any] = {
                     "label": "People",
                     "href": "/admin/people",
                     "icon": "users",
+                    "words": ["roles", "rights", "invite", "team", "admins"],
                     "rights": ["admin.rights.write"],
                 },
                 {
@@ -181,6 +195,7 @@ MENU: dict[str, Any] = {
                     "label": "Discord",
                     "href": "/bot/",
                     "icon": "chat",
+                    "words": ["bot", "server", "guild"],
                     "rights": ["bot.connection.read"],
                     "module": "bot",
                 },
@@ -189,6 +204,7 @@ MENU: dict[str, Any] = {
                     "label": "Integrations",
                     "href": "/pizza/integrations",
                     "icon": "lock",
+                    "words": ["keys", "api", "secrets"],
                     "rights": ["admin.integrations.write"],
                     "module": "pizza",
                 },

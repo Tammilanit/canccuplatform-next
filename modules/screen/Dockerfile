@@ -22,6 +22,9 @@ RUN cd modules/screen && npm run build && npm prune --omit=dev \
 
 FROM node:26.15-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 ENV NODE_ENV=production
+# No npm, npx or corepack where the module runs: it starts with `node`, and the image scan's
+# high holes were in npm's own packages (#1665; .github/scripts/node-images.test.mjs).
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 # ffprobe reads an uploaded video's or sound's container, codecs and length (docs/plans/issue-108.md, D8).
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
  && rm -rf /var/lib/apt/lists/*
