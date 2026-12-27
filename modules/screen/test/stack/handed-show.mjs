@@ -67,7 +67,7 @@ export const STORIES = {
   best_moments: {
     title: "Best moments",
     photo_url: null,
-    moments: [{ kicker: "Demo Arena 5v5", headline: "Nova takes 1st", name: "Nova", initial: "N" }],
+    moments: [{ kind: "winner", kicker: "Demo Arena 5v5", headline: "Nova takes 1st", name: "Nova", initial: "N", winner: true }], // prettier-ignore
   },
 };
 

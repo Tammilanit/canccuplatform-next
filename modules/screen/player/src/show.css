@@ -164,6 +164,14 @@
     overflow-wrap: anywhere;
   }
 
+  /* A winner's result line (#1666): its avatar beside it, as show-who sets one beside a name. */
+  .lanstage-widget .lanstage-widget__show-won {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(1.2 * var(--lanstage-show-k) * var(--lanstage-u));
+  }
+
   .lanstage-widget__show-avatar {
     flex: none;
     display: inline-grid;

@@ -99,8 +99,9 @@ export const SHOW_TEMPLATES: Readonly<Record<string, readonly TreeNode[]>> = {
       deck(
         "moments",
         el("p", "show-kicker", [f("kicker")]),
-        el("p", "show-value", [f("headline")]),
-        who(),
+        // A winner's line names them ("Nova takes 1st"): the avatar beside it, no name again (#1666).
+        sec("winner", el("p", "show-value", [avatar(), t(" "), el("span", null, [f("headline")])], { class: [t("lanstage-widget__show-value lanstage-widget__show-won")] })), // prettier-ignore
+        not("winner", el("p", "show-value", [f("headline")]), who()),
       ),
     ]),
   ],

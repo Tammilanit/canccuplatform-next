@@ -119,6 +119,34 @@ describe("the evening's stories on the screen", () => {
     expect(plain.querySelector(".lanstage-widget__show-photo")).toBeNull();
   });
 
+  it("says a winner's name once, the avatar beside the result; other moments keep who (#1666)", () => {
+    const best_moments = {
+      title: "Best moments",
+      photo_url: null,
+      moments: [
+        { kind: "winner", kicker: "Demo Arena 5v5", headline: "Nova takes 1st", name: "Nova", initial: "N" }, // prettier-ignore
+        { kind: "award", kicker: "Demo Arena 5v5", headline: "MVP +2", name: "Kestrel", initial: "K" }, // prettier-ignore
+      ],
+    };
+    const deals = (el: Element) => [...el.querySelectorAll(".lanstage-widget__show-deal")];
+    const [won, award] = deals(drawn("best_moments", { best_moments }));
+    expect(texts(won as Element, ".lanstage-widget__show-value")).toEqual(["N Nova takes 1st"]);
+    expect(won?.querySelector(".lanstage-widget__show-value .lanstage-widget__show-avatar")).not.toBeNull(); // prettier-ignore
+    expect(won?.querySelector(".lanstage-widget__show-who")).toBeNull();
+    expect(texts(award as Element, ".lanstage-widget__show-value")).toEqual(["MVP +2"]);
+    expect(texts(award as Element, ".lanstage-widget__show-who")).toEqual(["K Kestrel"]);
+    setLanguage("fi");
+    try {
+      const view = showFields("best_moments", { ...BASE, best_moments }, words("fi")) ?? {};
+      const fi = drawWidget("best_moments", null, { qr: null, stale: false, empty: false, ...view }, []); // prettier-ignore
+      const [voitti] = deals(fi);
+      expect(texts(voitti as Element, ".lanstage-widget__show-value")).toEqual(["N Nova voitti"]);
+      expect(voitti?.querySelector(".lanstage-widget__show-who")).toBeNull();
+    } finally {
+      setLanguage("en");
+    }
+  });
+
   it("draws a Finnish event's stories in Finnish: the stat's words around its number (#1648)", () => {
     setLanguage("fi");
     try {
