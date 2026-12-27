@@ -136,7 +136,9 @@ export const NEW_VIEWS = {
   photo: ".lanstage-widget__wall .lanstage-widget__tile:nth-child(5) img",
   "photo-pop": ".lanstage-widget__pop img",
   "ambient-online": ".lanstage-region--online .lanstage-widget__still",
-  "portrait-right-now": ".lanstage-region--right_now .lanstage-widget__peak",
+  // A peak line it shows: the rush takes the online one's line (live-marks.css, #1497), so the
+  // first peak in the box stays hidden with these counts (#1665; Playwright's :visible).
+  "portrait-right-now": ".lanstage-region--right_now .lanstage-widget__peak:visible",
   // Mockups 12 and 16 (#851): the busy voice rooms, and chat on the graph, its busiest hour under
   // the scale's top (the peak itself is Right now's, #918).
   dashboard: ".lanstage-region--voice .lanstage-widget__row",

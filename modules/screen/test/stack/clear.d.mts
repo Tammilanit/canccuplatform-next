@@ -39,3 +39,10 @@ export function fillLimit(box: {
 }): number;
 /** Each view's check, run once it has drawn. */
 export const CLEAR_CHECKS: Record<string, (page: import("playwright-core").Page) => Promise<void>>;
+interface StatFacts {
+  name: string;
+  big: Extent | null;
+  peak: Extent | null;
+  mark: Extent | null;
+}
+export function rightNowMisses(box: Extent, stats: StatFacts[]): string[];
