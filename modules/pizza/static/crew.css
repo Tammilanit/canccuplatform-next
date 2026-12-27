@@ -23,21 +23,6 @@
 .pizza-slot--needs {
   border-left-color: var(--lanstage-ink-degraded);
 }
-/* Food's four tabs on a phone: all of them in one row that scrolls, so Settings is never hidden
-   behind the shell's "1 more" (C1). Only the Food pages load this sheet. */
-@media (max-width: 47.99rem) {
-  .lanstage-tabs {
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-  .lanstage-tabs .lanstage-tabs__extra {
-    display: inline-flex;
-  }
-  .lanstage-tabs__more,
-  .lanstage-tabs__menu {
-    display: none;
-  }
-}
 .pizza-order-head {
   display: flex;
   flex-wrap: wrap;

@@ -96,10 +96,11 @@ describe.skipIf(!DATABASE_URL)("the crew's Food page", () => {
     );
     expect(r.body).toMatch(/<time class="pizza-schedule__time"[^>]*>18:30<\/time>/);
     expect(r.body).toMatch(/aria-current="page"[^>]*>\s*\w{3} \d{1,2}\.\d{1,2}\.\s*</);
-    // The section's tabs scroll on a phone, so Settings is never behind "1 more".
+    // The shell fits the tabs to a phone's row, the rest behind "N more" (#1671); Food's own
+    // sheet once made the row scroll instead, which cut "Settings" in half.
     const css = await w.app.inject({ url: "/static/crew.css", headers: { host: "demo.test" } });
-    expect(css.body).toContain(".lanstage-tabs__extra");
-    expect(css.body).toContain("overflow-x: auto");
+    expect(css.statusCode).toBe(200);
+    expect(css.body).not.toContain("lanstage-tabs");
   });
 
   it("parts Settings and one order's page by headings, never a frame per section (C2, C3)", async () => {
