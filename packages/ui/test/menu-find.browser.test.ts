@@ -58,7 +58,11 @@ const layout = (page: Page) =>
   page.evaluate(() => {
     const box = (sel: string) => {
       const r = document.querySelector(sel)?.getBoundingClientRect();
-      return { top: r?.top ?? NaN, bottom: r?.bottom ?? NaN, mid: r ? (r.left + r.right) / 2 : NaN };
+      return {
+        top: r?.top ?? NaN,
+        bottom: r?.bottom ?? NaN,
+        mid: r ? (r.left + r.right) / 2 : NaN,
+      };
     };
     const menuBox = box(".lanstage-menu");
     const field = box(".lanstage-find__input");
@@ -81,7 +85,11 @@ describe.skipIf(browser === undefined)("the menu's find field on a PC (#1671)", 
 
   it.each([
     ["the menu's last page", "integrations", EVENT],
-    ["Discord, with an archived event's banner", "discord", { ...EVENT, status: "archived" as const }],
+    [
+      "Discord, with an archived event's banner",
+      "discord",
+      { ...EVENT, status: "archived" as const },
+    ],
   ])("is in view on %s at 1280 × 720, with the open row in view below it", async (_, id, event) => {
     const page = await open(id, event);
     const l = await layout(page);

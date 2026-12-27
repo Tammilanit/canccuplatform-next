@@ -68,12 +68,14 @@ const row = (page: Page): Promise<Row> =>
     const links = [...nav.querySelectorAll(":scope > a")].filter(seen);
     const more = nav.querySelector(":scope > .lanstage-tabs__more");
     return {
-      shown: links.map((a) => a.textContent ?? ""),
-      more: more && seen(more) ? (more.textContent ?? "") : null,
-      menu: [...nav.querySelectorAll(".lanstage-tabs__menu a")].map((a) => a.textContent ?? ""),
+      shown: links.map((a) => a.textContent),
+      more: more && seen(more) ? more.textContent : null,
+      menu: [...nav.querySelectorAll(".lanstage-tabs__menu a")].map((a) => a.textContent),
       cut: [...links, ...(more && seen(more) ? [more] : [])]
-        .filter((el) => el.getBoundingClientRect().right > edge + 0.5 || el.scrollWidth > el.clientWidth)
-        .map((el) => el.textContent ?? ""),
+        .filter(
+          (el) => el.getBoundingClientRect().right > edge + 0.5 || el.scrollWidth > el.clientWidth,
+        )
+        .map((el) => el.textContent),
       sideways:
         nav.scrollWidth > nav.clientWidth ||
         document.documentElement.scrollWidth > window.innerWidth,
