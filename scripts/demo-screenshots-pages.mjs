@@ -52,7 +52,7 @@ export const PAGES = [
       [`settings-${part}-phone`, `/admin/settings/${part}`, PHONE],
     ],
   ),
-  ["studio-history", "/theming/studio/history", DESK],
+  ["studio-history", "/theming/studio/history", DESK], ["studio-history-phone", "/theming/studio/history", PHONE],
   ["hub-preview-phone", "/theming/studio/preview/hub", PHONE],
   // Before the fixture fills the run of show, so its empty state stays checked.
   ["agenda-empty", "/agenda/", DESK],
