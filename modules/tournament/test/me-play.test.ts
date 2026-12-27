@@ -14,6 +14,7 @@ import {
   world,
   type World,
 } from "./helpers.js";
+import { build_format } from "@lanstage/tourney-core";
 import type { RunView } from "../src/types.js";
 
 let pool: pg.Pool;
@@ -164,6 +165,44 @@ describe.skipIf(!DATABASE_URL)("the hub's Play reads", () => {
     await w.matches.emit(s.run_id, "matches.run.changed", { changed: [] });
     const got = json(await w.call("p1", "GET", "/api/tournament/me/matches")).matches as unknown[];
     expect(got).toMatchObject([{ match: { id: mine.id, state: "called" }, urgent: true }]);
+  });
+
+  // #1657: Notify's Play words a match's name in the reader's language from its spot's parts, as
+  // the screens and Moments do (#1606); a match the format does not know keeps its label alone.
+  test("my match and the where to go carry the spot's parts beside the English label", async () => {
+    const s = await createSession(w, { mode: "team_best_of_n", team_size: 1, template: "single_elimination", label: "Cup" }); // prettier-ignore
+    await signUp(w, s.id, "p1", "p2", "p3", "p4");
+    runOf(s.run_id).format = build_format({ kind: "single_elimination", best_of: 1, final_best_of: 1, third_place: false }, 4) as unknown as NonNullable<RunView["format"]>; // prettier-ignore
+    await w.matches.lock(s.run_id, true);
+    const spot = { round_side: "single", round_place: "semi-final", match_number: 1 };
+    expect(json(await w.call("p1", "GET", "/api/tournament/me/matches"))).toMatchObject({
+      matches: [{ match: { label: "Round 1 · Match 1", ...spot } }],
+    });
+    expect(json(await w.call("p1", "GET", "/api/tournament/me/summary"))).toMatchObject({
+      where_to_go: { match_label: "Round 1 · Match 1", ...spot },
+    });
+    const heat = await createSession(w, { label: "Heat" });
+    await signUp(w, heat.id, "p5", "p6", "p7");
+    runOf(heat.run_id).format = build_format({ kind: "heat" }, 3) as unknown as NonNullable<RunView["format"]>; // prettier-ignore
+    await w.matches.lock(heat.run_id);
+    const one = { round_side: "heat", round_place: null, match_number: null };
+    expect(json(await w.call("p5", "GET", "/api/tournament/me/matches"))).toMatchObject({
+      matches: [{ match: one }],
+    });
+    expect(json(await w.call("p5", "GET", "/api/tournament/me/summary"))).toMatchObject({
+      where_to_go: one,
+    });
+    // No format: the label is all there is, and the parts say so.
+    runOf(heat.run_id).format = null;
+    runOf(heat.run_id).revision += 1;
+    await w.matches.emit(heat.run_id, "matches.run.changed", { changed: [] });
+    const none = { round_side: null, round_place: null, match_number: null };
+    expect(json(await w.call("p5", "GET", "/api/tournament/me/matches"))).toMatchObject({
+      matches: [{ match: { label: "Demo Game", ...none } }],
+    });
+    expect(json(await w.call("p5", "GET", "/api/tournament/me/summary"))).toMatchObject({
+      where_to_go: none,
+    });
   });
 
   // A card is the caller's things still to come or going on (contracts/README.md, Your own
