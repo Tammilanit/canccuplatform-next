@@ -715,6 +715,20 @@
       padding-bottom: 1rem;
       background: inherit;
     }
+    /* The find field stays at the menu's top while its groups scroll, as the foot stays at its
+       bottom (#1671): a page low in the menu kept it scrolled out of sight. It lies over the
+       menu's top padding the same way, and over a strip below it that the gap leaves at rest. */
+    .lanstage-menu > .lanstage-find {
+      position: sticky;
+      top: -1rem;
+      z-index: 1;
+      margin-block: -1rem -0.75rem;
+      padding-block: 1rem 0.75rem;
+      background: inherit;
+    }
+    .lanstage-menu > .lanstage-find > .lanstage-i {
+      top: 2.375rem;
+    }
     /* The banner keeps one line, so the menu knows how far down it starts. */
     .lanstage-shell:has(> .lanstage-banner) {
       --lanstage-shell-top: 6rem;

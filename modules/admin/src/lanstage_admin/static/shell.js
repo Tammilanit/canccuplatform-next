@@ -31,7 +31,9 @@ function showOpenItem() {
   const below = item.getBoundingClientRect().bottom - end;
   if (below <= 0) return;
   const heading = menu.querySelector(".lanstage-menu__label");
-  const headroom = heading ? heading.getBoundingClientRect().top - box.top : 0;
+  // The find field sticks at the menu's top (#1671): a heading scrolled under it is out of sight.
+  const top = menu.querySelector(".lanstage-find")?.getBoundingClientRect().bottom ?? box.top;
+  const headroom = heading ? heading.getBoundingClientRect().top - top : 0;
   menu.scrollTop += below + MENU_ROOM_PX <= headroom ? below + MENU_ROOM_PX : below;
 }
 showOpenItem();
