@@ -41,6 +41,8 @@ const STORY = {
 const COPIES = PRESETS.slice(0, 2).map((p) => ({ ...p, preset: p.key }));
 
 interface World {
+  /** Seconds before each scheduled announcement goes out, as the list is drawn. */
+  due: Record<string, number>;
   revision: number;
   story: Story;
   withdrawn: string[];
@@ -59,6 +61,7 @@ function view(world: World, url: URL) {
           title: `Doors ${id}`,
           level: "info",
           when: "at 20:15",
+          dueIn: world.due[id] ?? 3600,
         })),
       canWrite: true,
       templates: [],
@@ -108,9 +111,9 @@ function apply(world: World, path: string, f: Record<string, string | string[]>)
 
 const servers: { close(): unknown }[] = [];
 
-async function open(path: string): Promise<{ page: Page; world: World }> {
+async function open(path: string, due: World["due"] = {}): Promise<{ page: Page; world: World }> {
   if (browser === undefined) throw new Error("the suite runs only with a browser");
-  const world: World = { revision: 3, story: STORY, withdrawn: [], resets: [], posts: 0 };
+  const world: World = { due, revision: 3, story: STORY, withdrawn: [], resets: [], posts: 0 };
   const server = createServer((req, res) => {
     let body = "";
     req.on("data", (chunk: Buffer) => (body += chunk.toString()));
@@ -188,6 +191,24 @@ describe.skipIf(browser === undefined)("Moments' removals wait 10 s with Undo (#
       expect(await page.locator("#announcement-an_1").isVisible()).toBe(true);
       await page.clock.runFor(30000);
       expect(world.posts).toBe(0);
+    });
+
+    it("goes at once when it is due within the wait, so it never goes out (#1650)", async () => {
+      const { page, world } = await open("/moments/announce", { an_1: 8 });
+      await page.getByRole("button", { name: "Withdraw" }).first().click();
+      await page.waitForURL(/done=Saved/);
+      expect(world.withdrawn).toEqual(["an_1"]);
+    });
+
+    it("held on its Undo, it still goes before it is due (#1650)", async () => {
+      const { page, world } = await open("/moments/announce", { an_1: 30 });
+      await page.getByRole("button", { name: "Withdraw" }).first().click();
+      await page.locator(".lanstage-undo__button").focus();
+      await page.clock.runFor(25000);
+      expect(world.posts).toBe(0);
+      await page.clock.runFor(2500);
+      await page.waitForURL(/done=Saved/);
+      expect(world.withdrawn).toEqual(["an_1"]);
     });
 
     it("lands on the refusal when another person withdrew it first", async () => {
@@ -271,7 +292,12 @@ describe.skipIf(browser === undefined)("Moments' removals wait 10 s with Undo (#
       world.revision += 1;
       await reset(page, 1);
       await expect
-        .poll(() => page.getByText("Couldn't do that: It was changed meanwhile.").count())
+        .poll(() =>
+          page
+            .locator(".lanstage-undo")
+            .getByText("Couldn't do that: It was changed meanwhile.")
+            .count(),
+        )
         .toBe(1);
       expect(world.resets).toEqual([]);
     });

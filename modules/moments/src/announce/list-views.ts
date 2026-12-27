@@ -17,15 +17,23 @@ export interface Listed {
   level: Level;
   /** "3:12 left", "at 20:15", "with Breakfast · 07:45". */
   when: string;
+  /** A scheduled one's whole seconds before it goes out, as the page is drawn. */
+  dueIn?: number;
 }
 
 /**
  * A scheduled announcement is not out yet, so its withdraw waits 10 s with Undo in the shell's
- * undo bar (#1603); one that is out goes off the screens at once, as before (Q2).
+ * undo bar (#1603); one that is out goes off the screens at once, as before (Q2). The wait never
+ * runs past its time (`data-undo-by`, #1650): withdrawn within it, it goes at once, so it never
+ * reaches a screen or a phone.
  */
 function withdrawUndo(a: Listed): Html | string {
   if (a.status !== "scheduled") return "";
-  return attrs(undoAttrs(`"${a.title}" withdrawn`, `#announcement-${a.id}`));
+  const by = a.dueIn === undefined ? undefined : String(Math.max(0, a.dueIn));
+  return attrs({
+    ...undoAttrs(`"${a.title}" withdrawn`, `#announcement-${a.id}`),
+    "data-undo-by": by,
+  });
 }
 
 export function listView(o: {
