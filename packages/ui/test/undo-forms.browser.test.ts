@@ -126,7 +126,11 @@ describe.skipIf(browser === undefined)("undo bar on forms with one revision (#16
       w.lanstageUndo.offer({ text: "Pixel Painter ignored", back: { url: "/games/g1/unignore" } });
     });
     await tab.click(".lanstage-undo__button");
-    await expect.poll(() => tab.locator(".lanstage-undo").getByText("Couldn't do that: Changed meanwhile.").count()).toBe(1);
+    await expect
+      .poll(() =>
+        tab.locator(".lanstage-undo").getByText("Couldn't do that: Changed meanwhile.").count(),
+      )
+      .toBe(1);
     expect(await tab.getByText("Undone.").count()).toBe(0);
     expect(site.log).toEqual(["/games/g1/unignore  stale"]);
   });
@@ -137,7 +141,11 @@ describe.skipIf(browser === undefined)("undo bar on forms with one revision (#16
     site.revision = 9;
     await tab.click("#step-1 button");
     await tab.click("#reset-a button");
-    await expect.poll(() => tab.locator(".lanstage-undo").getByText("Couldn't do that: Changed meanwhile.").count()).toBe(1);
+    await expect
+      .poll(() =>
+        tab.locator(".lanstage-undo").getByText("Couldn't do that: Changed meanwhile.").count(),
+      )
+      .toBe(1);
     expect(await tab.locator("#step-1").isVisible()).toBe(true);
     expect(site.log).toEqual(["/story/save revision=3&name=Doors&s1_remove=yes stale"]);
   });

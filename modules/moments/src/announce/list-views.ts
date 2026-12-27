@@ -18,7 +18,7 @@ export interface Listed {
   /** "3:12 left", "at 20:15", "with Breakfast · 07:45". */
   when: string;
   /** A scheduled one's whole seconds before it goes out, as the page is drawn. */
-  dueIn?: number;
+  dueIn?: number | undefined;
 }
 
 /**
