@@ -2839,11 +2839,12 @@
   }
   /* The undo bar (#1603, undo.js; undo-390.png): what happened and "Undo · 9 s", in the page's
      text and background colours swapped, so it reads in every look. Above the phone's bottom
-     bar, at the content's foot on a PC. */
+     bar, at the content's foot on a PC; above every page's sheet and scrim (agenda's go to 51),
+     so a sheet need not hide its scrim to keep Undo in reach. */
   .lanstage-undo-region {
     position: fixed;
     inset: auto 1rem calc(5.5rem + env(safe-area-inset-bottom));
-    z-index: 30;
+    z-index: 70;
     display: grid;
     gap: 0.5rem;
     justify-items: center;

@@ -196,6 +196,100 @@ describe.skipIf(browser === undefined)("undo bar and in-page question (#1603)", 
     await navigated;
   });
 
+  /** Says the page is hidden or shown again, as a phone that locks or an app switch does. */
+  const visibility = (page: Page, state: "hidden" | "visible") =>
+    page.evaluate((s) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => s });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+
+  it("after a flush on hiding, the page goes on to `next` when it is shown again (#1650)", async () => {
+    const { page, sent } = await open(
+      "dark",
+      200,
+      BODY.replace('data-undo-hide="#quiz"', 'data-undo-hide="main" data-undo-next="/day"'),
+    );
+    await page.click("#quiz button");
+    await visibility(page, "hidden");
+    await expect.poll(() => sent).toEqual(["POST /items/quiz/remove revision=3"]);
+    const went = page.waitForRequest("http://demo.test/day", { timeout: 5000 });
+    await visibility(page, "visible");
+    await went;
+  });
+
+  it("after a flush on hiding, a form with no `next` is drawn again when shown (#1650)", async () => {
+    const { page, sent } = await open();
+    await page.click("#quiz button");
+    await visibility(page, "hidden");
+    await expect.poll(() => sent).toHaveLength(1);
+    const reloaded = page.waitForRequest("http://demo.test/", { timeout: 5000 });
+    await visibility(page, "visible");
+    await reloaded;
+  });
+
+  it("a page-only change is not drawn again after hiding (#1650)", async () => {
+    const { page } = await open();
+    await page.evaluate(() => {
+      Object.assign(window, { kept: "yes" });
+      window.lanstageUndo.offer({ text: "Item removed", undo: () => undefined });
+    });
+    await visibility(page, "hidden");
+    await visibility(page, "visible");
+    await page.clock.runFor(2000);
+    expect(await page.evaluate(() => (window as unknown as { kept?: string }).kept)).toBe("yes");
+  });
+
+  it("focus on the hidden Remove goes to the bar; Tab reaches Undo; the count runs (#1650)", async () => {
+    const { page } = await open();
+    await page.focus("#quiz button");
+    await page.keyboard.press("Enter");
+    expect(await page.evaluate(() => document.activeElement?.closest(".lanstage-undo") !== null)).toBe(true); // prettier-ignore
+    await page.clock.runFor(3000);
+    expect(await page.locator(".lanstage-undo__button").innerText()).toBe("Undo · 7 s");
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.activeElement?.className)).toBe("lanstage-undo__button"); // prettier-ignore
+  });
+
+  it("says each bar in a live region that is on the page from the start (#1650)", async () => {
+    const { page } = await open();
+    const live = page.getByRole("status");
+    expect(await live.count()).toBe(1);
+    expect(await live.textContent()).toBe("");
+    await page.click("#quiz button");
+    expect(await live.textContent()).toBe('"Quiz night" removed');
+    await page.click(".lanstage-undo__button");
+    expect(await live.textContent()).toBe("Undone.");
+    expect(await page.locator(".lanstage-undo [role], .lanstage-undo [aria-live]").count()).toBe(0);
+  });
+
+  it("the bar lies above a page's scrim (#1650)", async () => {
+    const scrim = '<div style="position:fixed;inset:0;z-index:50;background:#0008"></div>';
+    const { page } = await open("dark", 200, BODY + scrim);
+    await page.locator("#quiz button").dispatchEvent("click");
+    const top = await page.evaluate(() => {
+      const r = document.querySelector(".lanstage-undo__button")?.getBoundingClientRect();
+      if (r === undefined) return "no bar";
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.className;
+    });
+    expect(top).toBe("lanstage-undo__button");
+  });
+
+  it("sends at once when its time to reach the server falls within the wait (#1650)", async () => {
+    const { page, sent } = await open("dark", 200, BODY.replace("data-lanstage-undo ", 'data-lanstage-undo data-undo-by="12" ')); // prettier-ignore
+    await page.click("#quiz button");
+    await expect.poll(() => sent).toEqual(["POST /items/quiz/remove revision=3"]);
+  });
+
+  it("a held bar still sends in time to reach the server (#1650)", async () => {
+    const { page, sent } = await open("dark", 200, BODY.replace("data-lanstage-undo ", 'data-lanstage-undo data-undo-by="20" ')); // prettier-ignore
+    await page.click("#quiz button");
+    await page.focus(".lanstage-undo__button");
+    await page.clock.runFor(15000);
+    expect(sent).toEqual([]);
+    await page.clock.runFor(2500);
+    await expect.poll(() => sent).toEqual(["POST /items/quiz/remove revision=3"]);
+  });
+
   for (const look of ["dark", "light", "contrast"]) {
     it(`bar and question are readable in ${look}`, async () => {
       const { page } = await open(look);
