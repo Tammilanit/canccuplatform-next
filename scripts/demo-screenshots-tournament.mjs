@@ -61,8 +61,9 @@ const LANGUAGES = [
   ["tournament-standings", "/tournament/standings", GUEST, ["Turnaus", "tilanne"]],
   ["tournament-champions", "/tournament/champions", GUEST, ["mestarit", "Palkintopalli"]],
   ["tournament-footage", `/tournament/footage?session=${CLIPS}`, PLAYERS[0], ["Jaa hetki", "Liian epätarkka"]],
-  // The hub's Play tab (#1607), Notify's page from the tournament's reads.
-  ["tournament-play", "/notify/play", PLAYERS[0], ["Pelaa", "Omat ottelut", "Seuraavat pelisi"]],
+  // The hub's Play tab (#1607), Notify's page from the tournament's reads; Player 1's heat by its
+  // Finnish name, from the spot's parts (#1657).
+  ["tournament-play", "/notify/play", PLAYERS[0], ["Pelaa", "Omat ottelut", "Seuraavat pelisi", "Erä"]],
 ];
 
 export function tournamentListed(at) {
