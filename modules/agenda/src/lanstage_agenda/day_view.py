@@ -281,13 +281,17 @@ def picked(rows: list[Any], wanted: str | None, now: datetime) -> Any | None:
 
 def remove_form(row: Any, hide: str | None = None, next: str | None = None) -> str:
     """The quiet Remove for a mistake (#1603, Q1 A): the shell's undo bar keeps its request 10 s
-    with Undo and hides `hide` meanwhile; nobody is told. A session's item is the tournament's."""
+    with Undo and hides `hide` meanwhile; nobody is told. A session's item is the tournament's.
+    Drawn as Cancel this item… is, at its left edge, with a muted line that tells the two red
+    actions apart (#1650)."""
     action = f"{BASE}/items/{esc(row['id'])}/remove"
     said = undo_attrs(f'"{row["title"]}" removed', hide, next)
     return (
         f'<form method="post" action="{action}" class="lanstage-agenda-remove"{said}>'
         f'<input type="hidden" name="revision" value="{row["revision"]}">'
-        '<button class="lanstage-button lanstage-button--danger-ghost">Remove</button></form>'
+        '<button class="lanstage-agenda-danger">Remove</button>'
+        '<p class="lanstage-small lanstage-muted">'
+        "For mistakes only. Nobody is told.</p></form>"
     )
 
 
@@ -358,7 +362,7 @@ def side_html(
     if session.has(WRITE) and state != "cancelled" and row["managed_by"] is None:
         body += f'<a class="lanstage-agenda-danger" href="{base}/cancel">Cancel this item…</a>'
     if session.has(WRITE) and row["managed_by"] is None:
-        # The scrim goes with the sheet: left, it would lie over the bar's Undo below 1440 px.
+        # The scrim goes with the sheet: left, it would dim the day with no sheet over it.
         hidden = f"#r-{row['id']}, .lanstage-agenda-side, .lanstage-agenda-backdrop"
         body += remove_form(row, hidden)
     if not close:

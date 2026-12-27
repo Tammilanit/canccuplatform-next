@@ -44,8 +44,12 @@ async def test_the_page_and_the_sheet_offer_remove_with_undo(env: Env) -> None:
         form = html.split(f'action="/agenda/items/{item["id"]}/remove"', 1)[1].split("</form>")[0]
         assert 'data-lanstage-undo data-undo-text="&quot;Quiz night&quot; removed"' in form
         assert 'name="revision" value="1"' in form and ">Remove</button>" in form
+        # Drawn as Cancel this item… is, at its left edge, with the muted line that tells them
+        # apart (#1650).
+        assert '<button class="lanstage-agenda-danger">Remove</button>' in form
+        assert "For mistakes only. Nobody is told." in form
     assert 'data-undo-next="/agenda/?day=' in page.text
-    # The sheet's scrim goes with it: left, it would lie over the bar's Undo below 1440 px.
+    # The sheet's scrim goes with it: left, it would dim the day with no sheet over it.
     hide = f"#r-{item['id']}, .lanstage-agenda-side, .lanstage-agenda-backdrop"
     assert f'data-undo-hide="{hide}"' in day.text
     assert "/remove" not in reader.text
