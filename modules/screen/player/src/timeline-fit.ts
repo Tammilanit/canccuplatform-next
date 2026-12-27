@@ -139,7 +139,9 @@ function foldStair(widget: HTMLElement): void {
  * A stair's name beside its bar (frame 10b): the server picks its side by a guess at the name's
  * width, which only the browser knows. A name its room cuts takes the bar's other side, then the
  * bar's row from the bar's start (over the bar, the server's own last choice), then the whole
- * row; only a name wider than its row ends in "…" (#1088).
+ * row; only a name wider than its row ends in "…" (#1088). A name over its bar marks the row
+ * (timeline-stair.css: the bar drawn as the lanes' block, so the name reads in the text's colour,
+ * #1644: white over Arcade's yellow bar).
  */
 function placeStair(widget: HTMLElement): void {
   for (const row of widget.querySelectorAll<HTMLElement>(".lanstage-widget__stair > li")) {
@@ -148,25 +150,42 @@ function placeStair(widget: HTMLElement): void {
     if (bar === null || label === null) continue;
     label.style.removeProperty("grid-column");
     label.style.removeProperty("text-align");
-    if (label.scrollWidth <= label.clientWidth + 1) continue;
-    const n = getComputedStyle(row).gridTemplateColumns.split(" ").length;
-    // A column's width in layout px, as the name's scroll width is; the bar's columns are ratios.
-    const drawn = row.getBoundingClientRect();
-    const width = drawn.width / scaleOf(widget) / n;
-    const b = bar.getBoundingClientRect();
-    const first = Math.round(((b.left - drawn.left) / drawn.width) * n) + 1;
-    const last = Math.round(((b.right - drawn.left) / drawn.width) * n);
-    const need = label.scrollWidth;
-    const rooms: [number, number, string][] = [
-      [last + 1, n, "start"],
-      [1, first - 1, "end"],
-      [first, n, "start"],
-      [1, n, "start"],
-    ];
-    const room = rooms.find(([a, z]) => z >= a && (z - a + 1) * width >= need - 1) ?? [1, n, "start"]; // prettier-ignore
-    label.style.setProperty("grid-column", `${String(room[0])} / ${String(room[1] + 1)}`);
-    label.style.setProperty("text-align", room[2]);
+    row.classList.remove(STAIR_OVER);
+    placeName(row, bar, label, scaleOf(widget));
+    row.classList.toggle(STAIR_OVER, overBar(bar, label));
   }
+}
+
+const STAIR_OVER = "lanstage-widget__stair-row--over";
+
+/** Whether the name's drawn text reaches over its bar. */
+function overBar(bar: Element, label: HTMLElement): boolean {
+  const range = label.ownerDocument.createRange();
+  range.selectNodeContents(label);
+  const [t, b] = [range.getBoundingClientRect(), bar.getBoundingClientRect()];
+  return t.width > 0 && Math.min(t.right, b.right) - Math.max(t.left, b.left) > 1;
+}
+
+/** The name in the first room that holds it whole: after its bar, before it, over it, the row. */
+function placeName(row: HTMLElement, bar: Element, label: HTMLElement, scale: number): void {
+  if (label.scrollWidth <= label.clientWidth + 1) return;
+  const n = getComputedStyle(row).gridTemplateColumns.split(" ").length;
+  // A column's width in layout px, as the name's scroll width is; the bar's columns are ratios.
+  const drawn = row.getBoundingClientRect();
+  const width = drawn.width / scale / n;
+  const b = bar.getBoundingClientRect();
+  const first = Math.round(((b.left - drawn.left) / drawn.width) * n) + 1;
+  const last = Math.round(((b.right - drawn.left) / drawn.width) * n);
+  const need = label.scrollWidth;
+  const rooms: [number, number, string][] = [
+    [last + 1, n, "start"],
+    [1, first - 1, "end"],
+    [first, n, "start"],
+    [1, n, "start"],
+  ];
+  const room = rooms.find(([a, z]) => z >= a && (z - a + 1) * width >= need - 1) ?? [1, n, "start"]; // prettier-ignore
+  label.style.setProperty("grid-column", `${String(room[0])} / ${String(room[1] + 1)}`);
+  label.style.setProperty("text-align", room[2]);
 }
 
 const SPAN_OFF = "lanstage-widget__span-text--off";

@@ -84,6 +84,8 @@ export class FirstShown {
     // A clock that moves back counts an entry ahead of it from now (#1613): kept ahead, it would
     // hold the card at its entrance, and the screen dimmed, until the clock caught up.
     const seen = this.shown.get(id);
+    // One up at load keeps that identity through the step back, or it would replay (#1644).
+    if (seen !== undefined && seen === this.first) return startsAt;
     const shownAt = seen === undefined || seen > nowMs ? nowMs : seen;
     this.shown.set(id, shownAt);
     return shownAt === this.first ? startsAt : Math.max(startsAt, shownAt);

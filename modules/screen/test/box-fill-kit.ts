@@ -349,15 +349,23 @@ export function measure(page: Page, id: string): Promise<Omit<Filled, "problems"
         if (r.width > 0 && r.height > 0) parts.push(rect(r, size, classes));
       }
     }
-    const widest = (lo: number, hi: number, spans: [number, number][]): number => {
+    const widest = (lo: number, hi: number, spans: [number, number][], ragged = false): number => {
       let reach = lo;
       let gap = 0;
       for (const [a, b] of spans.sort((x, y) => x[0] - y[0])) {
         gap = Math.max(gap, Math.min(a, hi) - reach);
         reach = Math.max(reach, b);
       }
-      return Math.max(gap, hi - reach) / (hi - lo);
+      return Math.max(gap, ragged ? 0 : hi - reach) / (hi - lo);
     };
+    // A left-aligned title's ragged right is no void (player-box-fill.browser.test.ts, #980): an
+    // announcement keeps the label's left edge (contracts/screen.md, Announcements; #1644), so the
+    // band right of its block is not counted. Only there: every other widget keeps the whole rule.
+    const title = w.querySelector(".lanstage-widget__title");
+    const ragged =
+      w.classList.contains("lanstage-widget--announcement") &&
+      title !== null &&
+      ["start", "left"].includes(getComputedStyle(title).textAlign);
     const unit = parseFloat(getComputedStyle(w).getPropertyValue("--lanstage-u"));
     const whole = parts.every(
       (p) =>
@@ -377,6 +385,7 @@ export function measure(page: Page, id: string): Promise<Omit<Filled, "problems"
         inner.left,
         inner.right,
         parts.map((p) => [p.left, p.right]),
+        ragged,
       ),
       width: inner.right - inner.left,
       height: inner.bottom - inner.top,

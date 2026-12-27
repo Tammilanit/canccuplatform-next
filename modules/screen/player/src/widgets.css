@@ -41,14 +41,19 @@
 
   /*
    * Offline (sheet 9): packages/ui's marker sits in the header's row, in place of the date, and
-   * nothing moves. ui.css fixes it to the screen's top right corner, at most 40 % of the short side
-   * wide ("offline since 13:20" at 3.9 %); the clock's box ends left of it (a margin, which no
-   * theme's padding undoes). On a portrait screen the header is two rows high and the marker sits
-   * above its text, so nothing changes there.
+   * nothing moves. ui.css fixes it to the screen's top right corner ("offline since 13:20" at
+   * 3.9 % of the short side, under 40 % of it wide); the clock's box ends left of it (a margin,
+   * which no theme's padding undoes), by 40 % of the short side or, for longer words (Finnish's
+   * "ei yhteyttä klo 14.33 alkaen", #1644), by the marker's measured width (header-line.ts,
+   * fitOfflineRoom) with its gap to the corner and as much again before the clock. On a portrait
+   * screen the header is two rows high and the marker sits above its text, so nothing changes there.
    */
   @media (orientation: landscape) {
     body.lanstage-is-offline .lanstage-region > .lanstage-widget--clock {
-      margin-right: calc(40vmin - var(--lanstage-screen-inset));
+      margin-right: calc(
+        max(40vmin, var(--lanstage-offline-ems, 0) * max(16px, 3.9vmin) + 2 * max(8px, 1.5vmin)) -
+          var(--lanstage-screen-inset)
+      );
     }
 
     body.lanstage-is-offline .lanstage-widget--clock .lanstage-widget__meta {

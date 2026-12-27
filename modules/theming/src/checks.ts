@@ -3,10 +3,10 @@
  * describe the stored draft. This slice checks the schema, layouts and contrast; the file, CSS,
  * template and package checks join as their slices land (docs/plans/issue-185.md).
  */
-import { contrastFailures } from "./contrast.js";
+import { boxOpacityFor, contrastFailures, tintContrastFailures } from "./contrast.js";
 import { FONT_PAIRS } from "./font-pairs.js";
 import { schemaErrors } from "./schema.js";
-import { fillTokens } from "./tokens.js";
+import { fillTokens, POLISH } from "./tokens.js";
 import type { PartialTokens } from "./tokens.js";
 
 export interface Problem {
@@ -150,6 +150,30 @@ function contrastProblems(m: Manifest): Problem[] {
 }
 
 /**
+ * The polish's tint where the theme sets it above the default look's (#1644; contracts/theming.md,
+ * Box looks): its wash at a box's corner, which no box opacity undoes, may take the box's text under
+ * the rules. A warning that names the step, so the organiser can pick a softer one; a step at or
+ * under the default adds none, as the default look itself is the platform's.
+ */
+function tintProblems(m: Manifest): Problem[] {
+  const tokens = isObject(m.tokens) ? m.tokens : {};
+  const polish = isObject(tokens.polish) ? tokens.polish : {};
+  const tint = polish.tint;
+  if (typeof tint !== "string" || !Object.hasOwn(POLISH.tint, tint)) return [];
+  const strength = POLISH.tint[tint as keyof typeof POLISH.tint];
+  if (strength <= POLISH.tint.normal) return [];
+  const colors = fillTokens(tokens).colors;
+  const own = isObject(m.brand) ? m.brand.box_opacity : undefined;
+  const opacity = polish.boxes === "opaque" ? 1 : boxOpacityFor(colors, own);
+  return tintContrastFailures(colors, opacity, strength).map((pair) => ({
+    severity: "warning",
+    code: "contrast_low",
+    path: "theme.yaml#/tokens/polish/tint",
+    message: `With the tint at ${tint}, ${pair} is below the contrast rules on the screen; a softer tint keeps it readable.`,
+  }));
+}
+
+/**
  * A font pair a newer platform offers, from an import or a sync: a warning, never blocking, as the
  * text then keeps the system font (plan issue-784 D6, Review focus 4).
  */
@@ -171,6 +195,7 @@ export function checkManifest(m: Manifest): Problem[] {
     ...schemaErrors(m).map((e) => error("schema", e.path, e.message)),
     ...layoutProblems(m),
     ...contrastProblems(m),
+    ...tintProblems(m),
     ...pairProblems(m),
   ];
 }

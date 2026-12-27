@@ -153,6 +153,8 @@ describe("the fix round's styles", () => {
       /\.trn-pcard__best span \{[^}]*white-space: nowrap;[^}]*text-overflow: ellipsis/,
     );
     expect(card).toMatch(/\.trn-pcard__badges \{[^}]*flex-wrap: nowrap;/);
+    // The champions' hero has the room: its badges wrap, never cut mid-word on a phone (#1644).
+    expect(card).toMatch(/\.trn-pcard--hero \.trn-pcard__badges \{[^}]*flex-wrap: wrap;/);
     expect(card).toMatch(
       /\.trn-pcard__big \{[^}]*font-size: calc\(1\.6 \* var\(--lanstage-text-2xl\)\)/,
     );
