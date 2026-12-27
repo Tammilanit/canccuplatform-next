@@ -8,8 +8,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-const read = (file: string): { components: { schemas: { UserId: { pattern: string } } } } =>
-  parse(readFileSync(new URL(`../../../contracts/${file}`, import.meta.url), "utf8"));
+interface Contract {
+  components: { schemas: { UserId: { pattern: string } } };
+}
+const read = (file: string) =>
+  parse(readFileSync(new URL(`../../../contracts/${file}`, import.meta.url), "utf8")) as Contract;
 
 const pattern = new RegExp(read("theming.openapi.yaml").components.schemas.UserId.pattern);
 
