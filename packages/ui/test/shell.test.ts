@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { html, type Slot } from "../src/html.js";
 import {
   barFor,
@@ -159,7 +160,21 @@ describe("shellPage", () => {
   it("loads the offline fallback for a signed-in shell only", () => {
     expect(doc).toContain('<script src="/admin/static/shell.js" defer></script>');
     expect(doc).toContain('<script src="/admin/static/undo.js" defer></script>');
+    expect(doc).toContain('<script src="/admin/static/find.js" defer></script>');
     expect(s(shellPage({ title: "x", description: "d", body: "" }))).not.toContain("shell.js");
+  });
+  // #1605: More's search field on a phone, the side menu's on a PC; one markup in both kits.
+  it("leads the menu with the find field, after More's head and before the pages", () => {
+    const { field } = JSON.parse(
+      readFileSync(new URL("./find-cases.json", import.meta.url), "utf8"),
+    ) as { field: string };
+    const menu = /<nav class="lanstage-menu"[\s\S]*?<\/nav>/.exec(doc)?.[0] ?? "";
+    const at = menu.indexOf(field);
+    expect(at).toBeGreaterThan(menu.indexOf("lanstage-menu__sheet"));
+    expect(at).toBeLessThan(menu.indexOf("lanstage-menu__group"));
+    expect(s(shellPage({ title: "x", description: "d", body: "" }))).not.toContain(
+      "lanstage-find",
+    );
   });
   it("shows who is signed in and signs out by POST", () => {
     expect(doc).toContain("Demo Organiser");
