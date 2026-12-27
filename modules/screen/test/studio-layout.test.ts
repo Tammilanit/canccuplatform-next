@@ -160,3 +160,28 @@ describe("a gap's warning", () => {
     expect(geometry.gaps).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Reset boxes (#1650)", () => {
+  it("Undo puts back the boxes as they were, but keeps a box changed meanwhile", () => {
+    const offer = vi.fn();
+    Object.assign(win, { lanstageUndo: { offer } });
+    const { form } = page({
+      hero: { area: { column: 1, row: 2, columns: 7, rows: 10 } },
+      rail: { area: { column: 8, row: 2, columns: 5, rows: 6 } },
+    });
+    form.insertAdjacentHTML(
+      "beforeend",
+      '<button type="button" data-boxes-reset></button><div data-region="venue_rail"><button type="button" data-size="shorter"></button></div>',
+    );
+    const area = (id: string) =>
+      (form.querySelector(`[data-pick="${id}"]`) as HTMLElement).style.gridArea;
+    (form.querySelector("[data-boxes-reset]") as HTMLButtonElement).click();
+    expect(area("hero")).toBe("2 / 1 / span 10 / span 8");
+    (form.querySelector('[data-size="shorter"]') as HTMLButtonElement).click();
+    expect(area("venue_rail")).toBe("8 / 9 / span 3 / span 4");
+    (offer.mock.calls[0]?.[0] as { undo: () => void }).undo();
+    expect(area("hero")).toBe("2 / 1 / span 10 / span 7");
+    expect(area("rail")).toBe("2 / 8 / span 6 / span 5");
+    expect(area("venue_rail")).toBe("8 / 9 / span 3 / span 4");
+  });
+});

@@ -6,7 +6,17 @@
  * left empty and fills it on request (#422). The geometry is studio-boxes.js; the zone page asks
  * this for the zone's box settings, their Changes lines and the gaps' warnings.
  */
-import { drag, fill, gapWords, gaps, hide, resize, sameArea, show } from "./studio-boxes.js";
+import {
+  drag,
+  fill,
+  gapWords,
+  gaps,
+  hide,
+  resize,
+  sameArea,
+  show,
+  unreset,
+} from "./studio-boxes.js";
 
 const ENDS = ["pointerup", "pointercancel", "lostpointercapture"];
 const place = (a) => `${a.row} / ${a.column} / span ${a.rows} / span ${a.columns}`;
@@ -113,10 +123,12 @@ export function boxEditor(form, { say, counted, tell, changed }) {
       hero = role.dataset.hero === "hero" ? null : role.dataset.hero;
       draw();
     } else if (event.target.closest("[data-boxes-reset]")) {
-      // Only the page changes until Save, so it acts at once and Undo puts the boxes back (#1603).
+      // Only the page changes until Save, so it acts at once and Undo puts the boxes back (#1603),
+      // keeping what was changed meanwhile (#1650).
       const before = boxes;
       update(boxes.map((b) => ({ ...b, area: b.layoutArea, hidden: false })));
-      window.lanstageUndo.offer({ text: say("boxes.reset_done"), undo: () => update(before) });
+      const undo = () => update(unreset(boxes, before));
+      window.lanstageUndo.offer({ text: say("boxes.reset_done"), undo });
     }
   });
   form.addEventListener("change", (event) => {

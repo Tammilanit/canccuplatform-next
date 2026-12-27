@@ -214,4 +214,29 @@ describe("removing an item (#1603)", () => {
     o.undo();
     expect(removes()).toHaveLength(2);
   });
+
+  it("Undo puts back only the removed item, keeping a move made meanwhile (#1650)", () => {
+    const offer = vi.fn();
+    Object.assign(win, { lanstageUndo: { offer } });
+    const box = win.document.createElement("div");
+    const keys = ["a", "b", "c"];
+    const items = keys.map((k, n) => ({
+      id: `it_${String(n)}`,
+      asset_id: k,
+      duration_seconds: 10,
+      slide_start: null,
+    }));
+    const library = Object.fromEntries(keys.map((k) => [k, { ...LIBRARY.poster, title: k }]));
+    builder(box, playlist("regular", { items }), true, library);
+    const titles = () =>
+      [...box.querySelectorAll(".lanstage-studio-item__title")].map((t) => t.textContent);
+    const press = (title: string, n: number) =>
+      (box.querySelectorAll(`[title="${title}"]`)[n] as unknown as { click(): void }).click();
+    press("playlist.remove", 1);
+    expect(titles()).toEqual(["a", "c"]);
+    press("playlist.move_up", 1);
+    expect(titles()).toEqual(["c", "a"]);
+    (offer.mock.calls[0]?.[0] as { undo: () => void }).undo();
+    expect(titles()).toEqual(["c", "a", "b"]);
+  });
 });

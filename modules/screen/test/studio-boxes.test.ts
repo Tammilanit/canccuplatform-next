@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { boxProblem } from "../src/compose/boxes.js";
 import { BUILT_IN_LAYOUTS } from "../src/compose/layouts.js";
 import type { Layout } from "../src/compose/layouts.js";
-import { drag, fill, gaps, gapWords, hide, resize, show } from "../static/studio-boxes.js";
+import { drag, fill, gaps, gapWords, hide, resize, show, unreset } from "../static/studio-boxes.js";
 import type { Area, Box, Gap } from "../static/studio-boxes.js";
 
 const layout = (id: string): Layout => BUILT_IN_LAYOUTS.find((l) => l.id === id) as Layout;
@@ -297,5 +297,28 @@ describe("the empty space an edit leaves", () => {
       other: null,
       also: [],
     });
+  });
+});
+
+describe("Undo of Reset boxes (#1650)", () => {
+  const pulse = boxesOf(layout("pulse"));
+  const set = (boxes: Box[], id: string, change: Partial<Box>) =>
+    boxes.map((b) => (b.id === id ? { ...b, ...change } : b));
+
+  it("puts back the boxes left as the reset put them, and keeps a change made since", () => {
+    const before = set(set(pulse, "hero", { area: at(1, 2, 7, 10) }), "rail", { area: at(8, 2, 5, 6) }); // prettier-ignore
+    const since = resize(pulse, "venue_rail", "shorter", GRID) as Box[];
+    const back = unreset(since, before);
+    expect(areaOf(back, "hero")).toEqual(at(1, 2, 7, 10));
+    expect(areaOf(back, "rail")).toEqual(at(8, 2, 5, 6));
+    expect(areaOf(back, "venue_rail")).toEqual(at(9, 8, 4, 3));
+  });
+
+  it("leaves a box as reset when its old place now overlaps a box changed since", () => {
+    const before = set(set(pulse, "venue_rail", { hidden: true }), "rail", { area: at(9, 2, 4, 10) }); // prettier-ignore
+    const since = resize(pulse, "venue_rail", "shorter", GRID) as Box[];
+    const back = unreset(since, before);
+    expect(areaOf(back, "rail")).toEqual(at(9, 2, 4, 6));
+    expect(back.find((b) => b.id === "venue_rail")).toMatchObject({ hidden: false, area: at(9, 8, 4, 3) }); // prettier-ignore
   });
 });
