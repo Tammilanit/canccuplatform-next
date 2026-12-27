@@ -12,7 +12,7 @@ import { PREFIX } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 import type { RuleView } from "./rules.js";
 import { PIZZA_LATE } from "./times.js";
-import { CLASS_NAMES } from "./views.js";
+import { CLASS_NAMES, UNFILLED } from "./views.js";
 
 /** The region roles in chain order, biggest first: ticked chips save in this order. */
 const REGIONS: [string, string][] = [
@@ -85,7 +85,11 @@ type RulesOptions = { zones: string[]; zoneName: ZoneName; cues: string[]; canWr
 function ruleRow(r: RuleView, o: RulesOptions): Html {
   const dis = o.canWrite ? "" : " disabled";
   const id = r.rule_id;
-  const classes = CLASSES.filter((c) => c !== "emergency").map(
+  // A rule that already names an unfilled class keeps it, so a save does not change it.
+  const offered = CLASSES.filter(
+    (c) => c !== "emergency" && (!UNFILLED.includes(c) || c === r.class),
+  );
+  const classes = offered.map(
     (c) =>
       html`<option value="${c}" ${c === r.class ? " selected" : ""}>${CLASS_NAMES[c]}</option>`,
   );

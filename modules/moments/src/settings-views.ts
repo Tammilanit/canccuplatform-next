@@ -12,7 +12,7 @@ import { PREFIX } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 import type { RuleView } from "./rules.js";
 import { rulesView } from "./rules-view.js";
-import { CLASS_NAMES } from "./views.js";
+import { CLASS_NAMES, UNFILLED } from "./views.js";
 
 export function prioritiesView(o: {
   scope: string;
@@ -47,19 +47,23 @@ export function prioritiesView(o: {
         : "";
   const href = (order: readonly Class[]) =>
     `${PREFIX}priorities?scope=${encodeURIComponent(o.scope)}&order=${order.join(",")}`;
+  // The rows shown; an unfilled class keeps its place in the stored order, so a move goes past
+  // the shown neighbour only.
+  const shown = o.order.filter((c) => !UNFILLED.includes(c));
   const moved = (i: number, by: number): Class[] => {
-    const next = [...o.order];
-    const [c] = next.splice(i, 1);
-    next.splice(i + by, 0, c as Class);
+    const c = shown[i] as Class;
+    const next = o.order.filter((x) => x !== c);
+    const at = next.indexOf(shown[i + by] as Class) + (by > 0 ? 1 : 0);
+    next.splice(at, 0, c);
     return next;
   };
   const name = (c: Class) => CLASS_NAMES[c];
   const staleMinutes = (c: Class) => o.air.stale_after_ms[c] / 60_000;
-  // Each class's stale time sits on its row (D13) and goes with the Airtime form (`form`).
+  // Each class's stale time ("Drop after") sits on its row (D13) and goes with the Airtime form.
   const stale = (c: Class) =>
     o.canWrite
       ? html`<label class="moments-order__stale lanstage-small lanstage-muted"
-          >Stale after
+          >Drop after
           <input
             class="lanstage-input moments-order__minutes"
             type="number"
@@ -70,15 +74,15 @@ export function prioritiesView(o: {
             name="stale_${c}"
             value="${staleMinutes(c)}"
             form="moments-airtime"
-            aria-label="${name(c)}: stale after, minutes"
+            aria-label="${name(c)}: drop after, minutes"
           />
           min</label
         >`
       : html`<span class="moments-order__stale lanstage-small lanstage-muted"
-          >Stale after ${staleMinutes(c)} min</span
+          >Drop after ${staleMinutes(c)} min</span
         >`;
   // Only the order counts, so no rank numbers (the PO's note on O5). Emergency has no handle.
-  const rows = o.order.map((c, i) => {
+  const rows = shown.map((c, i) => {
     const locked = c === "emergency";
     const movable = !locked && o.canWrite;
     const arrow = (by: number, label: string, glyph: string) =>
@@ -92,7 +96,7 @@ export function prioritiesView(o: {
     const arrows = movable
       ? html`<noscript
           ><span class="lanstage-cluster"
-            >${i > 1 ? arrow(-1, "up", "▲") : ""}${i < o.order.length - 1 ? arrow(1, "down", "▼") : ""}</span
+            >${i > 1 ? arrow(-1, "up", "▲") : ""}${i < shown.length - 1 ? arrow(1, "down", "▼") : ""}</span
           ></noscript
         >`
       : "";
@@ -170,7 +174,10 @@ export function prioritiesView(o: {
         <nav class="moments-scopes" aria-label="Where the order applies">
           ${scopes.map(([v, label]) => html`<a class="lanstage-badge${v === o.scope ? " lanstage-badge--primary" : " lanstage-badge--plain"}" href="${PREFIX}priorities?scope=${encodeURIComponent(v ?? "")}">${label}</a>`)}
         </nav>
-        ${o.canWrite ? html`<p class="lanstage-small lanstage-muted" id="order-help">Drag a class by its handle, or focus it and use the arrow keys. Emergency stays at the top.</p>` : ""}
+        ${o.canWrite ? html`<p class="lanstage-small lanstage-muted" id="order-help">Drag a row by its handle to change the order. With a keyboard, use the arrow keys. Emergency stays at the top.</p>` : ""}
+        <p class="lanstage-small lanstage-muted">
+          Drop after: a moment still waiting that long is dropped, so old news never comes back.
+        </p>
         <ol class="moments-order" data-order>
           ${rows}
         </ol>

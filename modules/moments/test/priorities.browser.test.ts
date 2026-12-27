@@ -72,6 +72,8 @@ async function open(width: number, height = 900): Promise<Page> {
 const order = (page: Page) =>
   page.$$eval("[data-order] > li", (rows) => rows.map((r) => (r as HTMLElement).dataset.class));
 const handle = (page: Page, c: string) => page.locator(`[data-class="${c}"] [data-order-handle]`);
+// The stream has no row while nothing fills it (#1672); the order sent keeps it second, as stored.
+const sent = (shown: (string | undefined)[]) => [shown[0], "stream", ...shown.slice(1)].join(",");
 
 describe.skipIf(browser === undefined)("Priorities in Chromium", { timeout: 30_000 }, () => {
   afterAll(async () => {
@@ -85,16 +87,17 @@ describe.skipIf(browser === undefined)("Priorities in Chromium", { timeout: 30_0
     await page.keyboard.press("ArrowUp");
     const now = await order(page);
     expect(DEFAULT_ORDER.indexOf("tournament")).toBe(6);
-    expect(now.indexOf("tournament")).toBe(4);
-    expect(await page.textContent("[data-order-said]")).toBe("Tournament: 5 of 10");
-    expect(await page.inputValue("[data-order-input]")).toBe(now.join(","));
+    expect(now).not.toContain("stream");
+    expect(now.indexOf("tournament")).toBe(3);
+    expect(await page.textContent("[data-order-said]")).toBe("Tournament: 4 of 9");
+    expect(await page.inputValue("[data-order-input]")).toBe(sent(now));
     expect(await page.isVisible("[data-order-unsaved]")).toBe(true);
-    expect(new URL(page.url()).searchParams.get("order")).toBe(now.join(","));
+    expect(new URL(page.url()).searchParams.get("order")).toBe(sent(now));
     // The focus stays on the handle, so the next press moves it again.
     expect(await page.evaluate(() => document.activeElement?.closest("li")?.dataset.class)).toBe(
       "tournament",
     );
-    await handle(page, "stream").focus();
+    await handle(page, "announcement").focus();
     await page.keyboard.press("ArrowUp");
     expect((await order(page))[0]).toBe("emergency");
   });
@@ -110,7 +113,7 @@ describe.skipIf(browser === undefined)("Priorities in Chromium", { timeout: 30_0
     await page.mouse.up();
     const now = await order(page);
     expect(now.slice(0, 2)).toEqual(["emergency", "ticker"]);
-    expect(await page.inputValue("[data-order-input]")).toBe(now.join(","));
+    expect(await page.inputValue("[data-order-input]")).toBe(sent(now));
   });
 
   it("drags a class with a finger on a phone", async () => {
@@ -128,8 +131,8 @@ describe.skipIf(browser === undefined)("Priorities in Chromium", { timeout: 30_0
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(to.y + 2) });
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     const now = await order(page);
-    expect(now.indexOf("reactions")).toBe(2);
-    expect(now.indexOf("announcement")).toBe(3);
+    expect(now.indexOf("reactions")).toBe(1);
+    expect(now.indexOf("announcement")).toBe(2);
   });
 
   it("edits each class's stale time on its row, sent with the Airtime form (D13)", async () => {
