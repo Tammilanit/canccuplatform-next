@@ -102,9 +102,9 @@ export function listView(o: {
             <ul class="moments-list">
               ${own.map(
                 (t) =>
-                  html`<li class="moments-row">
+                  html`<li class="moments-row" id="template-${t.key}">
                     <span>${t.name}</span>
-                    ${o.canDeleteTemplates ? html`<form method="post" action="${PREFIX}announce/templates/${t.key}/delete"><button class="lanstage-button lanstage-button--ghost lanstage-button--sm" type="submit">Delete</button></form>` : ""}
+                    ${o.canDeleteTemplates ? html`<form${attrs({ method: "post", action: `${PREFIX}announce/templates/${t.key}/delete`, ...undoAttrs(`"${t.name}" deleted`, `#template-${t.key}`) })}><button class="lanstage-button lanstage-button--ghost lanstage-button--sm" type="submit">Delete</button></form>` : ""}
                   </li>`,
               )}
             </ul>
