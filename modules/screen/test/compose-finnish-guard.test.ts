@@ -4,8 +4,8 @@
  * the standings' and finalists' heads, the player cards' badges and best place, a bracket's spots,
  * the progress, the stats and Next up's rows. The guard composes a Finnish event with every
  * tournament box, card, phase and reveal frame, from a read as the tournament writes it, and fails
- * on any of those English texts in what the screen is handed. The evening's stories, "Removed
- * player" and the counts with 1 are left out by name: they are #1648's.
+ * on any of those English texts in what the screen is handed. #1648 adds the evening's stories and
+ * a removed player ("Removed player", said as state.ts says it, removedIn).
  */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return --
    a claim's content is the template's free-form view-model. */
@@ -14,6 +14,8 @@ import type { Language } from "@lanstage/kit/i18n";
 import type { ZoneFacts } from "../src/compose/widgets.js";
 import { tourneyClaim, tourneyFields } from "../src/compose/tourney.js";
 import { revealOwn } from "../src/compose/tourney-reveal.js";
+import { removedIn } from "../src/compose/spoken.js";
+import { SHOW_TYPES } from "../src/compose/show.js";
 
 const NOW = new Date("2026-12-11T20:55:11Z");
 const at = (min: number) => new Date(NOW.getTime() + min * 60_000).toISOString();
@@ -30,7 +32,7 @@ const CARD = {
   photo_url: null,
 };
 const CARDS = [CARD, { ...CARD, name: "Pike", initial: "P", badges: [{ text: "Podium", kind: "podium", n: 1 }], best: { place: "2nd", rank: 2, session: "Demo Arena 2v2" } }]; // prettier-ignore
-const LEADERBOARD = { title: "Demo Game Cup standings", cup: "Demo Game Cup", tournament_id: "t_1", rows: [{ rank: 1, name: "Nova", points: 16, is_finalist: true }, { rank: 2, name: "Pike", points: 14, is_finalist: false }], corrected_at: null }; // prettier-ignore
+const LEADERBOARD = { title: "Demo Game Cup standings", cup: "Demo Game Cup", tournament_id: "t_1", rows: [{ rank: 1, name: "Nova", points: 16, is_finalist: true }, { rank: 2, name: "Pike", points: 14, is_finalist: false }, { rank: 3, name: "Removed player", points: 9, is_finalist: false }], corrected_at: null }; // prettier-ignore
 const FINALISTS = { title: "The finalists", title_kind: "finalists", final: { id: "ts_9", name: "Demo Arena Final" }, cards: CARDS }; // prettier-ignore
 
 // A bracket's matches (modules/tournament/src/screen-bracket.ts, matchParts and bracketSpot).
@@ -56,6 +58,16 @@ const NEXT_UP = [
   { at: at(120), approx: false, title: "Demo Arena Final", line: "top 4 of the standings", where: "Demo Game Cup", note: "the final", kind: "final", final_size: 4 }, // prettier-ignore
 ];
 const POINTS = { ranks: [3, 2], rest: 1, no_show: 0 };
+
+// The evening's stories (modules/tournament/src/show.ts), the parts beside the English (#1648).
+const STORIES = {
+  spotlights: { title: "Spotlight", cards: [{ ...CARD, points: 1, headline: "2 wins in a row", headline_kind: "wins", headline_n: 2 }, { ...CARD, headline: "First win ever", headline_kind: "first_win", headline_n: null }] }, // prettier-ignore
+  stat_highlights: { title: "Tonight's numbers", cards: ["kills", "score", "assists", "deaths"].map((stat) => ({ stat, title: `Most ${stat} tonight`, name: "Nova", initial: "N", value: 1, text: `1 ${stat}`, session: "Demo Arena 2v2" })) }, // prettier-ignore
+  rivalry: { title: "Rivalry", a: { name: "Nova", initial: "N", wins: 2 }, b: { name: "Pike", initial: "P", wins: 1 }, played: 3, text: "2–1 tonight" }, // prettier-ignore
+  climber: { title: "Biggest climber", name: "Pike", initial: "P", before: 9, after: 4, delta: 5, points: 9, text: "9th → 4th tonight" }, // prettier-ignore
+  recap: { title: "Recap", session: { id: "ts_1", name: "Demo Arena 2v2" }, winner: "Nova", podium: [{ place: "1st", rank: 1, name: "Nova", initial: "N", points: 3 }], awards: [{ text: "MVP · Nova +2" }], stat: { text: "Most kills: Nova · 24", kind: "kills", name: "Nova", value: 24 } }, // prettier-ignore
+  best_moments: { title: "Best moments", photo_url: null, moments: [{ kind: "winner", kicker: "Demo Arena 2v2", headline: "Nova takes 1st", name: "Nova", initial: "N" }, { kind: "stat", stat: "kills", value: 24, kicker: "Demo Arena 2v2", headline: "24 kills", name: "Nova", initial: "N" }] }, // prettier-ignore
+};
 
 // The reveal of a bracket match and a heat's, with every frame and the recap.
 const STANDINGS = { final_size: 2, final_at: at(120), tie: null, more: 0, rows: [{ rank: 1, name: "Nova", points: 16, before: 2, gained: 3, awards: [] }, { rank: 2, name: "Pike", points: 14, before: 3, gained: 2, awards: [] }, { rank: 3, name: "Juno", points: 12, before: 1, gained: 0, awards: [] }] }; // prettier-ignore
@@ -83,7 +95,7 @@ const SCORE_REVEAL = { ...REVEAL, awards: [{ ...REVEAL.awards[0], stat: "9,120 s
 /** Each phase as the tournament sends it, with what its kind needs. */
 const PHASES: [string, Record<string, unknown>][] = [
   ["last_call", { closes_at: at(3), registered_count: 9, places: 16, already_in: [{ name: "Nova" }], points: POINTS, join_path: "/tournament/" }], // prettier-ignore
-  ["teams", { teams: [{ name: "Team Aurora", members: [{ name: "Nova", standing: "1st · 12 pts", standing_rank: 1, standing_points: 12 }] }], first_match_at: at(10) }], // prettier-ignore
+  ["teams", { teams: [{ name: "Team Aurora", members: [{ name: "Nova", standing: "1st · 12 pts", standing_rank: 1, standing_points: 12 }, { name: "Removed player", standing: null }] }], first_match_at: at(10) }], // prettier-ignore
   ["called", { matches: MATCHES.slice(0, 1), starts_at: at(4) }],
   ["called", { matches: MATCHES.slice(-1), starts_at: at(4) }],
   ["live", { mode: "bracket", round: 2, rounds: 3, matches: MATCHES, final: { best_of: 3, at: at(120) }, called: [{ ...MATCHES[0], teams: [{ name: "Team Aurora", room: null, members: [] }] }], next_up: NEXT_UP, points: POINTS }], // prettier-ignore
@@ -104,7 +116,7 @@ const facts = (lang: Language, tourney: Record<string, unknown> = {}, now = NOW)
   agenda: { current: [], next: [] },
   venue: null,
   ticker: { text: null, until: null, source: null },
-  tourney: { phase: null, bracket: BRACKET, leaderboard: LEADERBOARD, progress: PROGRESS, finalists: FINALISTS, changes_at: null, ...tourney }, // prettier-ignore
+  tourney: removedIn({ phase: null, bracket: BRACKET, leaderboard: LEADERBOARD, progress: PROGRESS, finalists: FINALISTS, changes_at: null, ...STORIES, ...tourney }, lang), // prettier-ignore
 });
 
 const phase = (kind: string, fields: Record<string, unknown>, lang: Language) =>
@@ -112,7 +124,7 @@ const phase = (kind: string, fields: Record<string, unknown>, lang: Language) =>
 
 /** Everything a Finnish event composes of the tournament: its boxes, phases and reveal frames. */
 function composed(lang: Language): unknown[] {
-  const boxes = ["bracket", "leaderboard", "tournament_progress", "finalist_cards"].map((t) => tourneyFields(t, facts(lang))); // prettier-ignore
+  const boxes = ["bracket", "leaderboard", "tournament_progress", "finalist_cards", ...SHOW_TYPES].map((t) => tourneyFields(t, facts(lang))); // prettier-ignore
   const heats = tourneyFields("tournament_progress", facts(lang, { progress: HEATS }));
   const phases = PHASES.map(([kind, fields]) => phase(kind, fields, lang));
   const since = NOW.toISOString();
@@ -131,6 +143,9 @@ const ENGLISH: RegExp[] = [
   /\bmatches done\b/, /\bMost kills\b/, /\bTop score\b/, /\bkills\b/, /\bThird place\b/,
   /\bGrand final\b/, /\bSecond final\b/, /\b[Ss]emi-final\b/, /\b[Uu]pper\b/, /\b[Ll]ower\b/,
   /\bthe final\b/, /\bsigned up\b/, /\bthis session\b/, /\bnext session\b/, /\bpts\b/, / vs /,
+  // The evening's stories and a removed player (#1648).
+  /\bSpotlight\b/, /\b[Tt]onight\b/, /\bRivalry\b/, /\bclimber\b/, /\bRecap\b/, /\bBest moments\b/,
+  /\bin a row\b/, /\bever\b/, /\btakes\b/, /\b(?:score|assists?|deaths?)\b/, /\bRemoved player\b/, /\bseason points?\b/,
 ]; // prettier-ignore
 
 /**
@@ -140,7 +155,7 @@ const ENGLISH: RegExp[] = [
  * champion's `podium`), which the templates draw only as the composed pages, columns, frames,
  * states and lines (templates-window.ts, templates-teams.ts, templates-tourney.ts).
  */
-const NOT_DRAWN = new Set(["kind", "look", "round_name", "match_name", "advances_to", "drops_to", "round_side", "round_place", "advances_side", "advances_place"]); // prettier-ignore
+const NOT_DRAWN = new Set(["kind", "look", "round_name", "match_name", "advances_to", "drops_to", "round_side", "round_place", "advances_side", "advances_place", "headline_kind"]); // prettier-ignore
 const RAW =
   /\.live\.(?:matches|called|next_up|now_playing)$|\.called\.matches$|\.scoring\.match$|\.champion\.podium$/;
 

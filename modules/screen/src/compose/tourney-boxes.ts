@@ -116,7 +116,12 @@ export function sessionFields(facts: ZoneFacts, item: AgendaItem): Data {
   const g = (s.game ?? {}) as Data;
   const width = typeof g.cover_width === "number" ? { cover_width: g.cover_width } : {};
   const game = { id: g.id ?? null, name: g.name ?? "", cover_url: str(g.art_url), ...width };
-  return s.team_size === 1 ? { game, players: s.players } : { game, teams_left: s.teams_left };
+  // The word after the count, one or many, in the screen's language (#1648).
+  const say = words(facts.lang);
+  const n = (v: unknown) => ({ n: typeof v === "number" ? v : 0 });
+  return s.team_size === 1
+    ? { game, players: s.players, players_word: say("countdown.players_n", n(s.players)) }
+    : { game, teams_left: s.teams_left, teams_left_word: say("countdown.teams_left_n", n(s.teams_left)) }; // prettier-ignore
 }
 
 /** The sessions struck now, oldest change first. */

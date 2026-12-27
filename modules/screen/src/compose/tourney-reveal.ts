@@ -274,7 +274,7 @@ function callout(fields: Data, board: Data, say: Say): Data | null {
     // go by their row, not by name: "Jo Kim" climbing in is news while "Jo" drops out.
     const lead = moves.filter((m) => m.row !== out);
     const why = tieWhy(tie, str(board.tie_reason), say);
-    const level = say("tourney.reveal.level", { name: String(out.name), points: String(inside.points), why }); // prettier-ignore
+    const level = say("tourney.reveal.level", { name: String(out.name), points: typeof inside.points === "number" ? inside.points : String(inside.points), why }); // prettier-ignore
     const named = lead.some((m) => m.row === inside);
     return { lead: lead.length === 0 ? null : lead.map((m) => m.text).join(" · "), text: named ? level : `${String(inside.name)} ${level}`, awards: null }; // prettier-ignore
   }

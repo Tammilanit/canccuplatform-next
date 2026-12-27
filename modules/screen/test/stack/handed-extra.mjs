@@ -32,5 +32,6 @@ export const EXTRA_CHECKS = {
   [AMBIENT_SLIDE]: slideWhole,
 };
 
-export const withExtra = (view) =>
-  (POP_VIEWS.includes(view) ? withPops : SHOW_VIEWS.includes(view) ? withShow : withTourney)(view);
+/** A handed view; the evening's stories in `lang`, as compose says them (#1648). */
+export const withExtra = (view, lang = "en") =>
+  POP_VIEWS.includes(view) ? withPops(view) : SHOW_VIEWS.includes(view) ? withShow(view, lang) : withTourney(view); // prettier-ignore

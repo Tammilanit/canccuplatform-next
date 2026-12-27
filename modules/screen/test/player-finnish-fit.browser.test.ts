@@ -82,6 +82,18 @@ const TOURNEY: TourneyFeed = {
   leaderboard: { title: "Demo Game Cup", tournament_id: "t_1", rows: PLAYERS.map((name, i) => ({ rank: i + 1, name, points: 30 - 3 * i, is_finalist: i < 4 })) }, // prettier-ignore
   bracket: { title: "Demo Arena 2v2", session: { id: "ts_1", game_name: "Demo Arena", status: "running" }, matches: [match(1, 1, 1, "scored", "Kestrel", "Juno"), match(2, 1, 1, "scored", "Nova", "Pike"), match(1, 2, "semi-final", "playing", "Kestrel", "Nova"), match(2, 2, "semi-final", "waiting", "Wren", "Orion")] }, // prettier-ignore
 };
+// The evening's stories as the tournament sends them (#1648): the parts beside the English, the
+// wordiest of each (the longest stat, a long headline), Screen words them in Finnish.
+const card = (name: string, points: number, headline_kind: string, headline_n: number | null) => ({ name, initial: name[0], badges: [{ text: "Podium ×5", kind: "podium", n: 5 }, { text: "First win", kind: "first_win", n: 1 }, { text: "Win streak ×3", kind: "streak", n: 3 }], points, best: { place: "1st", rank: 1, session: "Space Duel Heat 2" }, photo_url: null, headline: "", headline_kind, headline_n }); // prettier-ignore
+const statCard = (stat: string, value: number) => ({ stat, title: "", name: "Player Two", initial: "P", value, text: "", session: "Demo Arena 2v2 Alkuerät" }); // prettier-ignore
+const STORIES = {
+  spotlights: { title: "Spotlight", cards: [card("Player Two", 1, "podiums", 12), card("Kestrel", 24, "most_mvps", null), card("Orion", 3, "first_win", null)] }, // prettier-ignore
+  stat_highlights: { title: "Tonight's numbers", cards: [statCard("assists", 12), statCard("score", 31120), statCard("deaths", 1)] }, // prettier-ignore
+  rivalry: { title: "Rivalry", a: { name: "Player Two", initial: "P", wins: 12 }, b: { name: "Kestrel", initial: "K", wins: 11 }, played: 23, text: "" }, // prettier-ignore
+  climber: { title: "Biggest climber", name: "Player Two", initial: "P", before: 103, after: 21, delta: 82, points: 9, text: "" }, // prettier-ignore
+  recap: { title: "Recap", session: { id: "ts_2", name: "Demo Arena 2v2 Alkuerät" }, winner: "Player Two", podium: [1, 2, 3].map((rank) => ({ place: "", rank, name: PLAYERS[rank] ?? "", initial: "J", points: 4 - rank })), awards: [{ text: "MVP · Player Two +2" }], stat: { text: "", kind: "assists", name: "Player Two", value: 12 } }, // prettier-ignore
+  best_moments: { title: "Best moments", photo_url: null, moments: [{ kind: "stat", stat: "assists", value: 12, kicker: "Demo Arena 2v2 Alkuerät", headline: "", name: "Player Two", initial: "P" }, { kind: "winner", kicker: "Space Duel Heat 2", headline: "", name: "Player Two", initial: "P" }] }, // prettier-ignore
+};
 /** The facts a Finnish event's screens compose from: the run of show and the tournament's read. */
 const FACTS_FI: ZoneFacts = {
   now: POOL_NOW,
@@ -97,7 +109,7 @@ const FACTS_FI: ZoneFacts = {
   },
   venue: null,
   ticker: { text: null, until: null, source: null },
-  tourney: TOURNEY,
+  tourney: { ...TOURNEY, ...STORIES },
 };
 /** A box's view as compose says it in Finnish. */
 const composed = (type: string, facts: ZoneFacts = FACTS_FI): Holds => ({ entry: entry(type, viewOf(type, {}, facts)) }); // prettier-ignore
@@ -114,7 +126,13 @@ const withChips = (state: State): void => {
     for (const w of r.widgets) if (w.widget === "clock") w.view = { ...w.view, chips: CHIPS_FI };
 };
 
-type View = Holds & { edit?: (state: State) => void };
+/**
+ * The boxes a view is judged in. The evening's stories in the Pulse's hero and rail, where the
+ * stack's English shots hold them whole (test/stack/handed-show.mjs): in the Dashboard's boxes
+ * they run out in English too, a matter of the layout, not the language (#1648, Follow-up).
+ */
+type View = Holds & { edit?: (state: State) => void; boxes?: Box[] };
+const PULSE: Box[] = ["Pulse hero", "Pulse rail"];
 
 const VIEWS_FI: Record<string, () => View> = {
   countdown: () => ({ entry: VIEWS.countdown() }),
@@ -142,6 +160,8 @@ const VIEWS_FI: Record<string, () => View> = {
   tournament_progress_bracket: () => composed("tournament_progress", { ...FACTS_FI, tourney: { ...TOURNEY, progress: { mode: "bracket", title: "Demo Game Cup", session: { id: "ts_1", name: "Demo Arena 2v2" }, round: 2, rounds: 3, matches_done: 3, matches_total: 6, text: "Round 2 of 3 · 3 of 6 matches done" } } }), // prettier-ignore
   leaderboard: () => composed("leaderboard"),
   bracket: () => composed("bracket"),
+  // The evening's stories in Finnish (#1648).
+  ...Object.fromEntries(["player_spotlight", "stat_highlight", "rivalry", "climber", "session_recap", "best_moments"].map((t) => [t, () => ({ ...composed(t), boxes: PULSE })])), // prettier-ignore
 };
 
 /** Whether a heading's words and the text beside it on its line (top games' window) overlap. */
@@ -175,6 +195,10 @@ describe("the Finnish boxes the fit is judged on", () => {
     expect(view("tournament_progress_bracket")).toMatchObject({ empty: false, text: "Kierros 2/3 · 3/6 ottelua pelattu" }); // prettier-ignore
     expect(view("leaderboard").rows).toHaveLength(10);
     expect((view("bracket").matches as { label: string }[]).map((m) => m.label)).toEqual(["Yläkaavion kierros 1 · Ottelu 1", "Yläkaavion kierros 1 · Ottelu 2", "Yläkaavion välierä · Ottelu 1", "Yläkaavion välierä · Ottelu 2"]); // prettier-ignore
+    expect(view("player_spotlight")).toMatchObject({ empty: false, title: "Valokeilassa" });
+    expect(view("stat_highlight")).toMatchObject({ empty: false, title: "Illan luvut" });
+    expect(view("climber")).toMatchObject({ empty: false, text: "103. → 21. tänä iltana" });
+    expect(view("best_moments")).toMatchObject({ empty: false, title: "Parhaat hetket" });
   });
 });
 
@@ -183,7 +207,7 @@ describe.skipIf(browser === undefined)("the screens in Finnish", { timeout: 300_
     const css = await lookOf(theme);
     const found: string[] = [];
     for (const [name, holds] of Object.entries(VIEWS_FI))
-      for (const box of BOX_LIST) {
+      for (const box of holds().boxes ?? BOX_LIST) {
         const view = holds();
         const f = await inBox(
           box,

@@ -259,7 +259,7 @@ export async function screenShots({ browser, demo, at, out, fail, ok, cookieOn, 
             await saveZone(demo, "main", { layout_id: "ambient" });
             await handed(theme, view, size, withoutCrewMessage);
           }),
-        handed: (theme, view, size) => handed(theme, view, size, (CLAIM_OF[view] ? withClaim : withExtra)(view)), // prettier-ignore
+        handed: (theme, view, size) => handed(theme, view, size, CLAIM_OF[view] ? withClaim(view) : withExtra(view, "fi")), // prettier-ignore
         food: (theme, view, size) => handed(theme, view, size, withFoodClaim(view)),
         announce: (theme, view, size) =>
           onPulse(async () => {

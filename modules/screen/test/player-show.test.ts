@@ -9,6 +9,7 @@ import { drawWidget } from "../player/src/widget.js";
 import { DEAL_MS, dealFinalists } from "../player/src/tourney-motion.js";
 import { setLanguage } from "../player/src/words.js";
 import { showFields } from "../src/compose/show.js";
+import { words } from "../src/compose/words.js";
 import type { TourneyFeed } from "../src/compose/tourney.js";
 
 const BASE = { phase: null, bracket: null, leaderboard: null, progress: null, finalists: null, changes_at: null }; // prettier-ignore
@@ -116,5 +117,25 @@ describe("the evening's stories on the screen", () => {
     expect(el.querySelectorAll(".lanstage-widget__show-deal.lanstage-is-on")).toHaveLength(1);
     const plain = drawn("best_moments", { best_moments: { ...best_moments, photo_url: null } });
     expect(plain.querySelector(".lanstage-widget__show-photo")).toBeNull();
+  });
+
+  it("draws a Finnish event's stories in Finnish: the stat's words around its number (#1648)", () => {
+    setLanguage("fi");
+    try {
+      const fi = (type: string, over: Partial<TourneyFeed>) =>
+        drawWidget(type, null, { qr: null, stale: false, empty: false, ...(showFields(type, { ...BASE, ...over }, words("fi")) ?? {}) }, []); // prettier-ignore
+      const stat_highlights = { title: "Tonight's numbers", cards: [{ stat: "score", title: "Highest score tonight", name: "Nova", initial: "N", value: 3120, text: "3120 score", session: "Demo Arena 5v5" }, { stat: "kills", title: "Most kills tonight", name: "Nova", initial: "N", value: 1, text: "1 kills", session: "Demo Arena 5v5" }] }; // prettier-ignore
+      const stats = fi("stat_highlight", { stat_highlights });
+      expect(texts(stats, ".lanstage-widget__title")).toEqual(["Illan luvut"]);
+      expect(texts(stats, ".lanstage-widget__show-kicker")).toEqual(["Illan paras tulos", "Illan eniten tappoja"]); // prettier-ignore
+      expect(texts(stats, ".lanstage-widget__show-value")).toEqual(["tulos 3120", "1 tappo"]);
+      expect(texts(stats, ".lanstage-widget__show-value strong")).toEqual(["3120", "1"]);
+      const spotlights = { title: "Spotlight", cards: [{ ...card("Pike", "First win ever"), points: 1, headline_kind: "first_win", headline_n: null }] }; // prettier-ignore
+      const spot = fi("player_spotlight", { spotlights });
+      expect(texts(spot, ".lanstage-widget__show-headline")).toEqual(["Ensimmäinen voitto koskaan"]); // prettier-ignore
+      expect(texts(spot, ".lanstage-widget__tourney-points")).toEqual(["1 kauden piste"]);
+    } finally {
+      setLanguage("en");
+    }
   });
 });
