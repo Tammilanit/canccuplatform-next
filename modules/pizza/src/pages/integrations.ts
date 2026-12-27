@@ -8,7 +8,7 @@
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { KitError } from "@lanstage/kit";
-import { attrs, html, notice } from "@lanstage/ui";
+import { askAttrs, attrs, html, notice } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { AppDeps } from "../http.js";
 import { INTEGRATIONS_WRITE } from "../policy.js";
@@ -221,7 +221,18 @@ function view(
           ? html`<form method="post" action="${PREFIX}integrations/revoke" class="pizza-form">
               ${formKey()}
               <p class="lanstage-muted lanstage-small">${c.t("integrations.revoke_text")}</p>
-              <button class="lanstage-button lanstage-button--danger" type="submit">
+              <button${attrs({
+                class: "lanstage-button lanstage-button--danger",
+                type: "submit",
+                // A revoked key is gone: only the provider gives one again (#1671).
+                ...askAttrs({
+                  title: c.t("integrations.revoke_ask"),
+                  follows: c.t("integrations.revoke_text"),
+                  loss: c.t("integrations.revoke_loss"),
+                  act: c.t("integrations.revoke"),
+                  keep: c.t("integrations.revoke_keep"),
+                }),
+              })}>
                 ${c.t("integrations.revoke")}
               </button>
             </form>`
