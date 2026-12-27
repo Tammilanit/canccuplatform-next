@@ -13,6 +13,7 @@ from lanstage_kit import ui
 
 from .checkin_views import discord_form
 from .language import clock, say
+from .match_names import match_name
 
 MY_SESSIONS = "/tournament/"
 SECONDARY = "lanstage-button lanstage-button--secondary lanstage-button--lg lanstage-button--block"
@@ -77,7 +78,8 @@ def where_to_go(go: dict[str, Any] | None) -> str:
         if room
         else (say("play.on_now"), say("play.match_on"))
     )
-    parts = [p for p in (go.get("team"), go.get("match_label"), go.get("session_name")) if p]
+    match = match_name(go, go.get("match_label"))
+    parts = [p for p in (go.get("team"), match, go.get("session_name")) if p]
     line = " · ".join(str(p) for p in parts)
     lead = say("play.you_play_for", line=line) if go.get("team") else line
     return (
@@ -124,7 +126,7 @@ def _match(m: dict[str, Any]) -> str:
     return (
         f'<article class="lanstage-play__match{urgent}">'
         f'<p class="lanstage-overline">{ui.esc((m.get("session") or {}).get("name"))}</p>'
-        f"<h3>{ui.esc(match.get('label'))}"
+        f"<h3>{ui.esc(match_name(match, match.get('label')))}"
         f'<span class="lanstage-badge">{ui.esc(state)}</span></h3>'
         f'<ul class="lanstage-play__facts">{"".join(rows)}</ul></article>'
     )

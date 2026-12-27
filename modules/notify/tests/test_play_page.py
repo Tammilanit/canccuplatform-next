@@ -229,3 +229,74 @@ async def test_play_speaks_the_events_language(env: Env) -> None:
     env.hub.play = {"state": "signed_out"}
     guest = text_of(await play(env))
     assert "Kirjaudu Discordilla" in guest and "Jatka Discordilla" in guest
+
+
+# #1657: each spot the platform names, as its parts come (contracts/tournament.md, the spot's
+# parts), with the matches module's English label beside them, and how Play words it in Finnish.
+# fmt: off
+ROWS: list[tuple[str, str, str | int | None, int | None, str, str]] = [
+    ("Heat", "heat", None, None, "Erä", "Heat"),
+    ("Round 1 · Match 2", "single", 1, 2, "Kierros 1 · Ottelu 2", "Round 1 · Match 2"),
+    ("Round 2 · Match 1", "single", "semi-final", 1, "Välierä · Ottelu 1", "Semi-final · Match 1"),
+    ("Final", "single", "final", None, "Finaali", "Final"),
+    ("Third place", "third", "final", None, "Pronssiottelu", "Third place"),
+    ("Round 2", "upper", "semi-final", 1, "Yläkaavion välierä · Ottelu 1", "Upper semi-final · Match 1"),  # noqa: E501
+    ("Round 1", "upper", 1, None, "Yläkaavion kierros 1", "Upper round 1"),
+    ("Round 3", "upper", "final", None, "Yläkaavion finaali", "Upper final"),
+    ("Round 2 · Match 2", "lower", 2, 2, "Alakaavion kierros 2 · Ottelu 2", "Lower round 2 · Match 2"),  # noqa: E501
+    ("Round 4", "lower", "final", None, "Alakaavion finaali", "Lower final"),
+    ("Grand final", "final", "final", None, "Suurfinaali", "Grand final"),
+    ("Second final", "final", "second", None, "Uusintafinaali", "Second final"),
+]
+# fmt: on
+SPOTS: list[tuple[dict[str, Any], str, str]] = [
+    ({"label": label, "round_side": side, "round_place": place, "match_number": n}, fi, en)
+    for label, side, place, n, fi, en in ROWS
+]
+
+
+def spotted(spot: dict[str, Any]) -> dict[str, Any]:
+    """A member's Play with one match at `spot`, urgent, and nothing else named by the platform."""
+    parts = {"round_side": None, "round_place": None, "match_number": None, **spot}
+    go = {**SUMMARY["where_to_go"], "match_label": spot["label"], **parts}
+    go.pop("label")
+    match = {**MATCH, "match": {**MATCH["match"], **parts}}
+    return member(summary={**SUMMARY, "where_to_go": go}, matches=[match], days=[])
+
+
+def english_names(text: str) -> list[str]:
+    """Every English match name of the platform (Notify's own English words) found in `text`."""
+    found: list[str] = []
+    names = {k: v for k, v in TEXTS.texts["en"].items() if k.startswith("match.")}
+    assert len(names) == 13, "a name the platform makes is missing from the check"
+    for value in names.values():
+        pattern = r"\b" + re.escape(value).replace(re.escape("{n}"), r"\d+") + r"\b"
+        found += re.findall(pattern, text)
+    return found
+
+
+async def test_a_finnish_play_names_every_platform_match_in_finnish(env: Env) -> None:
+    speak(env, "ev-a", "fi")
+    for spot, finnish, _ in SPOTS:
+        env.hub.play = spotted(spot)
+        text = text_of(await play(env, "u_a"))
+        assert f"<h3>{finnish}<span" in text, finnish
+        assert f"Pelaat joukkueessa Team 2 · {finnish} · Demo Game 5v5" in text, finnish
+        assert english_names(text) == [], (finnish, english_names(text))
+        assert str(spot["label"]) not in text, finnish
+
+
+async def test_an_english_play_names_the_match_from_its_parts_too(env: Env) -> None:
+    for spot, _, english in SPOTS:
+        env.hub.play = spotted(spot)
+        text = text_of(await play(env, "u_a"))
+        assert f"<h3>{english}<span" in text
+        assert f"You play for Team 2 · {english} · Demo Game 5v5" in text
+
+
+async def test_a_match_without_parts_keeps_its_label_as_it_stands(env: Env) -> None:
+    # A name the platform cannot word (a run's format it does not know) stays as it came.
+    speak(env, "ev-a", "fi")
+    env.hub.play = spotted({"label": "Showmatch"})
+    text = text_of(await play(env, "u_a"))
+    assert "<h3>Showmatch<span" in text and "Team 2 · Showmatch · Demo Game 5v5" in text

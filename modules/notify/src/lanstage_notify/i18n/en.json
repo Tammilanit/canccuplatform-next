@@ -289,5 +289,18 @@
   "play.closes_soon": "Sign-up closes soon",
   "play.no_session": "You are in no session yet.",
   "play.open_count": "Sign-up open · {n}",
-  "play.how_to_play": "How to play"
+  "play.how_to_play": "How to play",
+  "match.stage.round": "Round {n}",
+  "match.stage.upper": "Upper round {n}",
+  "match.stage.lower": "Lower round {n}",
+  "match.stage.final": "Final",
+  "match.stage.semi": "Semi-final",
+  "match.stage.upper_semi": "Upper semi-final",
+  "match.stage.upper_final": "Upper final",
+  "match.stage.lower_final": "Lower final",
+  "match.stage.third": "Third place",
+  "match.stage.grand_final": "Grand final",
+  "match.stage.second_final": "Second final",
+  "match.stage.heat": "Heat",
+  "match.number": "Match {n}"
 }

@@ -25,8 +25,8 @@ from .deps import deps
 
 log = logging.getLogger("lanstage.tenants")
 
-# Wider than the contract's `UserId` (no `-`): admin issues `u_` and a UUID, and the read must
-# answer for the ids the platform's sessions carry. #150 settles the pattern with the users.
+# The contract's `UserId` (tests/test_contract_user_id.py holds the two together): admin issues
+# `u_` and a UUID, and the read must answer for the ids the platform's sessions carry.
 USER_ID = re.compile(r"u_[A-Za-z0-9-]{1,64}")
 DISCORD_ID = re.compile(r"[0-9]{1,20}")
 

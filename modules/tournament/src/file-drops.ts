@@ -92,7 +92,7 @@ export async function keepFile(c: SqlClient, kind: DropKind, file: string): Prom
 /**
  * Score screens still `registering` after the deadline that matches has no screenshot of: their
  * files are due, their rows stay `failed` with no bytes, for the uploader's next page to say "Not
- * sent" (`tellNotSent`). One with a `screenshot_id` stays: matches may hold it saved, with its
+ * sent" (`readNotSent`). One with a `screenshot_id` stays: matches may hold it saved, with its
  * file named, after an answer lost on the way back.
  */
 async function unregistered(c: SqlClient, now: Date): Promise<void> {

@@ -289,5 +289,18 @@
   "play.closes_soon": "Ilmoittautuminen sulkeutuu pian",
   "play.no_session": "Et ole vielä mukana yhdessäkään pelissä.",
   "play.open_count": "Ilmoittautuminen auki · {n}",
-  "play.how_to_play": "Pelin ohjeet"
+  "play.how_to_play": "Pelin ohjeet",
+  "match.stage.round": "Kierros {n}",
+  "match.stage.upper": "Yläkaavion kierros {n}",
+  "match.stage.lower": "Alakaavion kierros {n}",
+  "match.stage.final": "Finaali",
+  "match.stage.semi": "Välierä",
+  "match.stage.upper_semi": "Yläkaavion välierä",
+  "match.stage.upper_final": "Yläkaavion finaali",
+  "match.stage.lower_final": "Alakaavion finaali",
+  "match.stage.third": "Pronssiottelu",
+  "match.stage.grand_final": "Suurfinaali",
+  "match.stage.second_final": "Uusintafinaali",
+  "match.stage.heat": "Erä",
+  "match.number": "Ottelu {n}"
 }

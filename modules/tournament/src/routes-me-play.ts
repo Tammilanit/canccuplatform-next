@@ -13,6 +13,7 @@ import type { Loaded } from "./store.js";
 import type { RunMatch, RunView } from "./types.js";
 import { languageOf, translator } from "./pages/messages.js";
 import type { Translate } from "./pages/messages.js";
+import { matchParts } from "./screen-bracket.js";
 import { timingOf } from "./timings.js";
 import { isBracket, sessionName, singleMatchId } from "./views.js";
 
@@ -66,9 +67,11 @@ function itemOf(l: Loaded, userId: string) {
       game: { id: l.s.game_id, name: l.s.game_name },
       instructions_url: l.s.instructions_url,
     },
+    // The spot's parts beside the English label (#1657), which Play words in its reader's language.
     match: {
       id: matchId,
       label: m?.label ?? row?.label ?? l.s.game_name,
+      ...matchParts(run, m?.id),
       round: m?.round ?? 1,
       state,
     },
@@ -163,6 +166,9 @@ export async function mySummary(c: SqlClient, userId: string, now: Date, t: Tran
             session_id: urgent.session.id,
             session_name: urgent.session.name,
             match_label: urgent.match.label,
+            round_side: urgent.match.round_side,
+            round_place: urgent.match.round_place,
+            match_number: urgent.match.match_number,
             team: urgent.team?.name ?? null,
             room: urgent.room?.name ?? null,
           },

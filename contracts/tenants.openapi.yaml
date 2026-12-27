@@ -333,8 +333,9 @@ components:
       examples: [demo]
     UserId:
       type: string
-      pattern: "^u_[A-Za-z0-9]{1,40}$"
-      examples: [u_123]
+      description: "`u_` and up to 64 letters, digits and `-`: admin hands out `u_` and a UUID (#1657)."
+      pattern: "^u_[A-Za-z0-9-]{1,64}$"
+      examples: [u_123, u_6f1c2a4e-3b7d-4c55-9a0e-2d8f4b1c7e90]
     HostnameValue:
       type: string
       description: A fully qualified hostname, lowercase, no trailing dot.
