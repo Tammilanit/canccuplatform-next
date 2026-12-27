@@ -307,8 +307,8 @@ def _ended_notice(view: View, o: Overview) -> str:
 
 
 def unbind_form(view: View, conn: dict[str, Any]) -> str:
-    """Disconnecting (unbinding), the event admin's way to end the binding; it also works on an archived event,
-    since it deletes data (contracts/bot.md, Archived events)."""
+    """Disconnecting (unbinding), the event admin's way to end the binding; it also works on an
+    archived event, since it deletes data (contracts/bot.md, Archived events)."""
     guild = conn["guild"]
     if guild is None or not view.admin:
         return ""
