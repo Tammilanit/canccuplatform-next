@@ -101,6 +101,8 @@ async def test_everyday_words_find_pages_and_settings(
     ):
         labels = [r["label"] for r in await found(world, owner, typed)]
         assert label in labels, (typed, labels)
+    # A word found as typed leaves out what is only a letter off ("wiki" under Games).
+    assert [r["label"] for r in await found(world, owner, "wifi")] == ["Announcements"]
     # A group's name finds its settings.
     ticker = [r["label"] for r in await found(world, owner, "check-in codes")]
     assert "Check-in code rotation (seconds)" in ticker

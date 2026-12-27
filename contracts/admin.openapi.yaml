@@ -78,6 +78,32 @@ paths:
           $ref: "common.openapi.yaml#/components/responses/Unauthorized"
         "403":
           $ref: "common.openapi.yaml#/components/responses/Forbidden"
+  /api/admin/find:
+    get:
+      tags: [settings]
+      operationId: find
+      summary: The pages and settings the organiser menu's find field lists
+      description: |
+        Any signed-in session. The menu's pages and every declared setting the person may open, found by
+        name, where it is and a few everyday words, a wrong letter and the case no matter; at most 8, best
+        first, `[]` for an empty `q` or nothing found (contracts/admin.md, Find).
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: What was typed.
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: What was found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Found"
+        "401":
+          $ref: "common.openapi.yaml#/components/responses/Unauthorized"
   /api/admin/incidents:
     $ref: "admin/alerts.openapi.yaml#/~1api~1admin~1incidents"
   /api/admin/incidents/{incident_id}:
@@ -1063,6 +1089,31 @@ components:
           type: string
           description: How many parts are down and slow, down first; empty with `ok`.
           examples: ["1 down, 2 slow"]
+    Found:
+      type: object
+      required: [results]
+      additionalProperties: false
+      properties:
+        results:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            required: [label, where, href]
+            additionalProperties: false
+            properties:
+              label:
+                type: string
+                description: The page's or setting's name.
+                examples: ["Time zone"]
+              where:
+                type: string
+                description: Where it is, its parts apart by " › ".
+                examples: ["Settings › General › Time and language"]
+              href:
+                type: string
+                description: The page, a setting's at its field.
+                examples: ["/admin/settings/admin#lanstage-field-timezone"]
     SettingValue:
       anyOf:
         - type: string

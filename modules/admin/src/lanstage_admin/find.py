@@ -103,31 +103,37 @@ def _fit(typed: str, word: str) -> int:
     return 1 if len(typed) > FUZZY_FROM and any(_apart(typed, s) <= 1 for s in starts) else 0
 
 
-def _score(typed: list[str], entry: Entry) -> int:
+def _score(typed: list[str], entry: Entry) -> tuple[int, bool]:
     """0 when a typed word fits nowhere; else higher for its name over where it is, and for
-    whole words over starts over a letter off. Its whole name typed comes first."""
-    total = 0
+    whole words over starts over a letter off. Its whole name typed comes first. And whether
+    every typed word fits as typed (no letter off)."""
+    total, exact = 0, True
     for t in typed:
-        named = max((_fit(t, w) for w in entry.named), default=0) * 2
+        named = max((_fit(t, w) for w in entry.named), default=0)
         known = max((_fit(t, w) for w in entry.known), default=0)
         if max(named, known) == 0:
-            return 0
-        total += max(named, known)
+            return 0, False
+        exact = exact and max(named, known) > 1
+        total += max(named * 2, known)
     if typed == words(entry.label):
         total += 100
     elif words(entry.label)[: len(typed)] == typed:
         total += 10
-    return total
+    return total, exact
 
 
 def find(typed: str, entries: Iterable[Entry]) -> list[Entry]:
-    """The entries every typed word fits, best first; ties keep the menu's order."""
+    """The entries every typed word fits, best first; ties keep the menu's order. A letter off
+    counts only while nothing fits as typed: "wifi" is the Wi-Fi word, never Games' "wiki"."""
     query = words(typed)
     if not query:
         return []
-    scored = [(s, n, e) for n, e in enumerate(entries) if (s := _score(query, e)) > 0]
-    scored.sort(key=lambda x: (-x[0], x[1]))
-    return [e for _, _, e in scored[:MOST]]
+    scored = [(*_score(query, e), n, e) for n, e in enumerate(entries)]
+    scored = [x for x in scored if x[0] > 0]
+    if any(exact for _, exact, _, _ in scored):
+        scored = [x for x in scored if x[1]]
+    scored.sort(key=lambda x: (-x[0], x[2]))
+    return [e for _, _, _, e in scored[:MOST]]
 
 
 def page_entries(session: Session, off: Iterable[str]) -> list[Entry]:

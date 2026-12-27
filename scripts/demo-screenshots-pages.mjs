@@ -7,6 +7,7 @@ import { writeFileSync } from "node:fs";
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { MODULE_SHOTS } from "./demo-screenshots-modules.mjs";
 import { PROFILE_SHOTS } from "./demo-screenshots-profile.mjs";
+import { FIND_SHOTS } from "./demo-screenshots-find.mjs";
 import { DESK, PHONE, WIDE, firstLine } from "./demo-screenshots-shot.mjs";
 
 export const CHECK_IN = "@check-in";
@@ -240,6 +241,7 @@ const bucketChosen =
   };
 export const OTHERS = [
   ...MODULE_SHOTS,
+  ...FIND_SHOTS,
   [
     "admin-event-storage",
     "/admin/event",
