@@ -30,18 +30,18 @@ export function historyView(
             "data-action": "restore",
             "data-revision": String(r.revision),
           });
-    return html`<li class="lanstage-studio-revision"><span class="lanstage-studio-revision__title">Revision ${r.revision}</span> ${r.name ?? ""} · ${r.mode} · <time${attrs({ datetime: r.published_at })}>${r.published_at.slice(0, 16).replace("T", " ")}</time>${r.actor_user_id === null ? "" : ` · ${r.actor_user_id}`}${r.restored_from === undefined ? "" : ` · restored from ${r.restored_from}`}${r.pinned ? html` · ${statusChip("degraded", "Pinned", "Screens are pinned to this revision, so it is kept and not cleaned away.")}` : ""}
+    return html`<li class="lanstage-studio-revision"><span class="lanstage-studio-revision__title">Version ${r.revision}</span> ${r.name ?? ""} · ${r.mode} · <time${attrs({ datetime: r.published_at })}>${r.published_at.slice(0, 16).replace("T", " ")}</time>${r.actor_user_id === null ? "" : ` · ${r.actor_user_id}`}${r.restored_from === undefined ? "" : ` · restored from ${r.restored_from}`}${r.pinned ? html` · ${statusChip("degraded", "Kept", "Screens keep this version, so it is not cleaned away.")}` : ""}
 <span class="lanstage-studio-row">${restore} <a${attrs({ href: `/api/theming/revisions/${r.revision}/package` })}>Export</a></span></li>`;
   });
   const last = revisions.at(-1);
   const more =
     all.length > pageSize && last !== undefined
-      ? html`<p><a${attrs({ href: `${STUDIO}history?before=${last.revision}` })}>Older revisions</a></p>`
+      ? html`<p><a${attrs({ href: `${STUDIO}history?before=${last.revision}` })}>Older versions</a></p>`
       : "";
   const empty =
     before === undefined
       ? html`<p>Nothing published yet: screens show the event profile's look.</p>`
-      : html`<p>No older revisions. <a href="${STUDIO}history">Newest revisions</a></p>`;
+      : html`<p>No older versions. <a href="${STUDIO}history">Newest versions</a></p>`;
   return html`<div class="lanstage-studio" ${attrs({ "data-current-revision": current })}>
     ${
       revisions.length === 0
