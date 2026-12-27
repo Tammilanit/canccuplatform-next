@@ -62,7 +62,7 @@ async def test_the_phone_item_panel_closes_from_its_scrim(env: Env) -> None:
         plain = (await c.get("/", headers=h)).text
     close = f"/agenda/#r-{show['id']}"
     assert f'<a class="lanstage-agenda-backdrop" href="{close}" tabindex="-1"' in picked
-    assert "lanstage-agenda-backdrop" not in plain  # beside the list, nothing to close
+    assert 'class="lanstage-agenda-backdrop"' not in plain  # beside the list, nothing to close
     css = (STATIC / "agenda.css").read_text()
     assert ".lanstage-agenda-backdrop" in css and "side.is-open)::before" not in css
 

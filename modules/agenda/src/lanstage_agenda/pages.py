@@ -44,6 +44,7 @@ DONE = {
     "saved": "Saved.",
     "delayed": "Delayed.",
     "cancelled": "Cancelled.",
+    "removed": "Removed.",
     "shown": "Brought forward: screens show it now.",
     "shown_announced": "Brought forward and announced: screens show it now.",
     "announced": "Announced.",
@@ -261,6 +262,9 @@ async def item_page(request: Request) -> Response:
             )
             + "</div>"
         )
+    if session.has(WRITE) and row["managed_by"] is None:
+        day = f"{BASE}/?day={row['starts_at'].astimezone(tz).date().isoformat()}"
+        body += day_view.remove_form(row, "main", day)
     body += changes_html(log, tz, now.astimezone(tz).date())
     body += _bring_back(request, row, session, now) + _read_only(request)
     return page(request, row["title"], body, session=session, description=ONE_ITEM_ABOUT)

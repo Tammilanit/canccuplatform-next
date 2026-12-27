@@ -3,7 +3,7 @@
  * (one tap), the ended ones folded away, the event's own templates; and the edit form, which
  * changes a live one in place (L13).
  */
-import { html } from "@lanstage/ui";
+import { attrs, html, undoAttrs } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import { PREFIX, formKey } from "../page-kit.js";
 import type { Level } from "./store.js";
@@ -19,6 +19,15 @@ export interface Listed {
   when: string;
 }
 
+/**
+ * A scheduled announcement is not out yet, so its withdraw waits 10 s with Undo in the shell's
+ * undo bar (#1603); one that is out goes off the screens at once, as before (Q2).
+ */
+function withdrawUndo(a: Listed): Html | string {
+  if (a.status !== "scheduled") return "";
+  return attrs(undoAttrs(`"${a.title}" withdrawn`, `#announcement-${a.id}`));
+}
+
 export function listView(o: {
   listed: Listed[];
   canWrite: boolean;
@@ -28,7 +37,7 @@ export function listView(o: {
   const open = o.listed.filter((a) => a.status === "live" || a.status === "scheduled");
   const done = o.listed.filter((a) => a.status !== "live" && a.status !== "scheduled");
   const item = (a: Listed) =>
-    html`<li class="moments-row">
+    html`<li class="moments-row" id="announcement-${a.id}">
       <div>
         <strong>${a.title}</strong>
         <span class="lanstage-small lanstage-muted"
@@ -44,7 +53,7 @@ export function listView(o: {
                 href="${PREFIX}announce?edit=${a.id}"
                 >Edit</a
               >
-              <form method="post" action="${PREFIX}announce/${a.id}/withdraw">
+              <form method="post" action="${PREFIX}announce/${a.id}/withdraw" ${withdrawUndo(a)}>
                 ${formKey()}<button
                   class="lanstage-button lanstage-button--secondary lanstage-button--sm"
                   type="submit"

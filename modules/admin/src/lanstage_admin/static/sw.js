@@ -20,7 +20,7 @@ const REFRESH_MS = 10 * 60 * 1000;
 // What the offline page links (tests/test_sign_in_states.py holds the two in step). The HTTP
 // cache is no help: offline, a browser does not serve a copy past its max-age, and sign-out's
 // Clear-Site-Data empties it, so without these the page shows unstyled.
-const ASSETS = ["/admin/static/ui.css", "/admin/static/shell.js"];
+const ASSETS = ["/admin/static/ui.css", "/admin/static/shell.js", "/admin/static/undo.js"];
 // The event's look, which every organiser page links after ui.css (contracts/theming.md, The
 // current tokens, for pages). Kept when it answers, outside the all-or-nothing above: a hostname
 // with no event answers 404, and the offline page then keeps ui.css's defaults.

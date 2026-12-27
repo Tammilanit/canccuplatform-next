@@ -228,10 +228,16 @@ async def cancel(
 async def remove_item(request: Request) -> Response:
     session = await writer(request)
     sent_revision = model.revision(int_query(request.query_params.get("revision")))
-    d = deps(request)
+    await remove_one(deps(request), session, request.path_params["item_id"], sent_revision)
+    return Response(status_code=204)
+
+
+async def remove_one(d: Deps, session: Session, item_id: str, sent_revision: int) -> Any:
+    """Removes the item, refused when it changed since `sent_revision` or a session manages it;
+    answers the removed row. The API's DELETE and the pages' quiet Remove (#1603) share it."""
     async with d.db.tenant() as conn:
         await store.state(conn, lock=True)
-        row = await target(conn, request.path_params["item_id"], sent_revision)
+        row = await target(conn, item_id, sent_revision)
         if row["managed_by"] is not None:
             raise model.conflict("item_managed", "remove the session in the tournament module")
         version = await remove(conn, row, store.actor_of(session))
@@ -247,7 +253,7 @@ async def remove_item(request: Request) -> Response:
             version=1,
         )
     await d.outbox.flush()
-    return Response(status_code=204)
+    return row
 
 
 async def remove(conn: Any, row: Any, actor: store.Actor) -> int:

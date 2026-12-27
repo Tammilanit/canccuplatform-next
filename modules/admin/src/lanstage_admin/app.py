@@ -54,6 +54,7 @@ from .pages import (
     page_error_handler,
     static_script,
     static_ui_css,
+    static_ui_undo_js,
 )
 from .parts_api import PartsApi
 from .people_pages import people_routes
@@ -335,6 +336,7 @@ def create_app(
             *fix_routes(fixes, need, platform_session),
             *fix_pages(fixes, platform_session, names_of),
             Route("/static/ui.css", static_ui_css, methods=["GET"]),
+            Route("/static/undo.js", static_ui_undo_js, methods=["GET"]),
             Route("/static/{name}.js", static_script, methods=["GET"]),
             *profile_routes(service, auth, need, zone, guard, theming_api),
             *auth_routes(auth, authorize, on_event, viewer),

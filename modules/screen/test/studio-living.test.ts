@@ -139,15 +139,18 @@ describe("a living zone in the editor", () => {
 
   it("asks before a box set by hand holds the screen, and saves the hold with the living settings kept", async () => {
     const living = { hero: { dwell_seconds: 30 } };
-    const ask = vi.fn((): boolean => false);
-    vi.stubGlobal("confirm", ask);
+    // The question is the shell's in-page one (undo.js, #1603), never the browser's confirm.
+    const ask = vi.fn<(o: object) => Promise<boolean>>(() => Promise.resolve(false));
+    vi.stubGlobal("lanstageUndo", { ask, offer: vi.fn() });
     const first = await open(zone({ regions: living }), shape());
     const pin = first.region("rail").querySelector("[name=pin]") as HTMLSelectElement;
     pin.value = "leaderboard";
     pin.dispatchEvent(new win.Event("change", { bubbles: true }));
     expect(await first.saved()).toBeUndefined();
-    expect(ask).toHaveBeenCalledWith("This holds the screen on Busy. Hold it?");
-    ask.mockReturnValue(true);
+    expect(ask).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Hold the screen on Busy?", act: "Hold it" }),
+    );
+    ask.mockReturnValue(Promise.resolve(true));
     const body = await first.saved();
     expect(body).toMatchObject({
       layout_id: "busy",
@@ -157,8 +160,8 @@ describe("a living zone in the editor", () => {
   });
 
   it("saves shared settings on a living zone without asking", async () => {
-    const ask = vi.fn(() => true);
-    vi.stubGlobal("confirm", ask);
+    const ask = vi.fn(() => Promise.resolve(true));
+    vi.stubGlobal("lanstageUndo", { ask, offer: vi.fn() });
     const { region, saved } = await open(zone(), shape());
     const idle = region("rail").querySelector("[name=idle]") as HTMLSelectElement;
     idle.value = "blank";

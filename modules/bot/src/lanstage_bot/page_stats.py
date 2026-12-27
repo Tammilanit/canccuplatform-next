@@ -11,10 +11,8 @@ from .page_web import BASE, View, button, form, time_words
 from .play_time import Window
 
 SETTINGS = "/admin/settings/bot"
-ASK = (
-    "Start the statistics from now? The screens' top games, peaks and graphs count only from "
-    "this minute. Nothing is deleted, and you can count from the first count again."
-)
+# Nothing is deleted, so it asks nothing: it waits 10 s with Undo (#1603).
+UNDO = "Statistics counted from now"
 
 
 def statistics(view: View, w: Window) -> str:
@@ -34,7 +32,7 @@ def statistics(view: View, w: Window) -> str:
             "POST",
             f"{BASE}/?done=stats_reset",
             button("Start the statistics from now"),
-            confirm=ASK,
+            undo=UNDO,
         )
         if w.since is not None:
             actions += form(

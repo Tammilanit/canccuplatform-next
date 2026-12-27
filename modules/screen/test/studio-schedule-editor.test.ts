@@ -119,9 +119,9 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
     expect(editor).toMatch(/<option value="it_dinner">Dinner · Thu 1 Jan 18:00<\/option>/);
     expect(editor).not.toContain("Crew briefing");
     expect(editor).toContain('name="revision"');
-    expect(editor).toMatch(
-      /data-confirm="[^"]+"[^>]*data-window-delete|data-window-delete[^>]*data-confirm/,
-    );
+    // Delete waits 10 s with Undo instead of asking twice (#1603).
+    expect(editor).toContain("data-window-delete");
+    expect(editor).not.toContain("data-confirm");
     // The days as seven chips in one row, each a checkbox the form still reads.
     const chips = /<div class="lanstage-studio-days">(.*?)<\/div>/s.exec(editor)?.[1] ?? "";
     const days = [...chips.matchAll(/name="days" value="(\d)"[^>]*><span\s*>(\w+)<\/span/g)];
@@ -133,7 +133,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
     expect(editor).toMatch(/lanstage-studio-sheet__head.*data-close>.*Close<\/button>/s);
     const foot = /<div class="lanstage-studio-sheet__foot">(.*?)<\/div>/s.exec(editor)?.[1] ?? "";
     expect(foot).toMatch(
-      /class="lanstage-studio-danger-link"[^>]*data-window-delete[^>]*hidden\s*>Delete window…<\/button>.*>Cancel<\/button\s*>.*type="submit">Save<\/button>/s,
+      /class="lanstage-studio-danger-link"[^>]*data-window-delete[^>]*hidden\s*>Delete window<\/button>.*>Cancel<\/button\s*>.*type="submit">Save<\/button>/s,
     );
     expect(editor).not.toContain("lanstage-button--danger");
     // Each window as GET /api/screen/schedules answers it, so a save sends the revision read.

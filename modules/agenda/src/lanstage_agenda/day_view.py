@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 from lanstage_kit.rights import Session
 from lanstage_kit.ui import icon, status_chip
+from lanstage_kit.ui_undo import undo_attrs
 
 from .access import WRITE
 from .times import hhmm, next_minute
@@ -278,6 +279,18 @@ def picked(rows: list[Any], wanted: str | None, now: datetime) -> Any | None:
     return None
 
 
+def remove_form(row: Any, hide: str | None = None, next: str | None = None) -> str:
+    """The quiet Remove for a mistake (#1603, Q1 A): the shell's undo bar keeps its request 10 s
+    with Undo and hides `hide` meanwhile; nobody is told. A session's item is the tournament's."""
+    action = f"{BASE}/items/{esc(row['id'])}/remove"
+    said = undo_attrs(f'"{row["title"]}" removed', hide, next)
+    return (
+        f'<form method="post" action="{action}" class="lanstage-agenda-remove"{said}>'
+        f'<input type="hidden" name="revision" value="{row["revision"]}">'
+        '<button class="lanstage-button lanstage-button--danger-ghost">Remove</button></form>'
+    )
+
+
 def side_html(
     row: Any,
     item: dict[str, Any],
@@ -344,6 +357,10 @@ def side_html(
     body += changes + bring_back + read_only
     if session.has(WRITE) and state != "cancelled" and row["managed_by"] is None:
         body += f'<a class="lanstage-agenda-danger" href="{base}/cancel">Cancel this item…</a>'
+    if session.has(WRITE) and row["managed_by"] is None:
+        # The scrim goes with the sheet: left, it would lie over the bar's Undo below 1440 px.
+        hidden = f"#r-{row['id']}, .lanstage-agenda-side, .lanstage-agenda-backdrop"
+        body += remove_form(row, hidden)
     if not close:
         return f'<aside class="lanstage-card lanstage-agenda-side">{body}</aside>'
     # Over the day below 1440 px, its scrim closes it as Close does (agenda.css).

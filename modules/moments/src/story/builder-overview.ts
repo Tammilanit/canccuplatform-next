@@ -149,8 +149,11 @@ function triggers(st: Story): Html[] {
     chip(
       triggerChip(t),
       html`<div class="moments-grid">${triggerFields(t, i)}</div>
-        ${change(`t${String(i)}_remove`, "yes", "Remove this trigger")}`,
-      { title: triggerText(t) },
+        ${change(`t${String(i)}_remove`, "yes", "Remove this trigger", undefined, {
+          text: "Trigger removed",
+          hide: `#trigger-${String(i)}`,
+        })}`,
+      { title: triggerText(t), id: `trigger-${String(i)}` },
     ),
   );
   const mode = RUN_MODES.find(([v]) => v === st.run_mode)?.[1] ?? st.run_mode;

@@ -180,7 +180,12 @@ function assetCard(c: ViewContext, d: ContentData, a: ContentAsset): Html {
         {
           call: "DELETE",
           url: `/api/screen/assets/${a.id}`,
-          confirm: t("asset.delete_confirm"),
+          ask: {
+            title: t("asset.delete_ask", { asset: a.title }),
+            follows: t("asset.delete_follows"),
+            loss: t("asset.delete_loss"),
+            act: t("asset.delete_act"),
+          },
           done: t("asset.deleted"),
         },
         "danger-ghost",

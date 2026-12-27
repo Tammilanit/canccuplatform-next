@@ -5,6 +5,7 @@ WORKDIR /repo
 COPY packages/kit-py/ packages/kit-py/
 COPY contracts/profile.schema.json contracts/profile.schema.json
 COPY packages/ui/ui.css packages/ui/ui.css
+COPY packages/ui/undo.js packages/ui/undo.js
 # The demo event's profile and assets, which `python -m lanstage_admin dev-seed` loads on a dev
 # server (issue #709); the image of a commit then always seeds that commit's demo profile.
 COPY events/demo/profile.yaml events/demo/profile.yaml
@@ -17,7 +18,7 @@ RUN sed -i 's#file:../../packages/kit-py#file:///repo/packages/kit-py#' modules/
  && pip install ./modules/admin
 WORKDIR /repo/modules/admin
 ENV LANSTAGE_CONTRACTS_DIR=/repo/contracts LANSTAGE_DECLARATIONS_DIR=/repo/modules/admin/declarations \
-    LANSTAGE_MIGRATIONS_DIR=/repo/modules/admin/migrations LANSTAGE_UI_CSS=/repo/packages/ui/ui.css \
+    LANSTAGE_MIGRATIONS_DIR=/repo/modules/admin/migrations LANSTAGE_UI_CSS=/repo/packages/ui/ui.css LANSTAGE_UI_UNDO_JS=/repo/packages/ui/undo.js \
     LANSTAGE_EVENT_BUCKET_HELP=/repo/docs/operations/event-bucket.md
 USER nobody
 EXPOSE 8080
