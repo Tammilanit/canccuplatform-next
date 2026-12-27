@@ -2,9 +2,10 @@
  * What every organiser page must have (#782, docs/design/README.md decisions 8 and 9), as a test
  * helper the modules' page tests call on each page they draw: a description of at most two
  * sentences and 240 characters under the title, a tooltip on every status chip (but one inside a
- * link, which is part of the link's text and opens it on a tap), and a label and a tooltip on every
- * icon-only button. The shell's own header and menu are the kit's, tested here; the check reads
- * the page's `<main>`. lanstage_kit.page_check is its twin.
+ * link, which is part of the link's text and opens it on a tap), a label and a tooltip on every
+ * icon-only button, and none of the platform's inner words (#1672). The shell's own header and menu
+ * are the kit's, tested here; the check reads the page's `<main>`. lanstage_kit.page_check is its
+ * twin.
  */
 const MAIN = /<main\b[\s\S]*?<\/main>/;
 const DESC = /<p class="lanstage-pagehead__desc">([\s\S]*?)<\/p>/;
@@ -13,6 +14,13 @@ const BADGE = /<span class="(?:lanstage|pizza)-badge[^"]*"([^>]*)>([\s\S]*?)<\/s
 const BUTTON = /<(button|a)\b([^>]*)>([\s\S]*?)<\/\1>/g;
 const TIP_OPEN = '<span class="lanstage-tip">';
 const MAX_DESCRIPTION = 240;
+// Words the platform uses inside (a guild bound to an event, the player bundle, a window's prio,
+// the later Cast track) that an organiser does not (#1672): the pages say connected, player
+// version, priority. Matched as whole words, so "outbound" or "rebound" pass.
+const INNER_WORD = /\b(?:un)?bound\b|\bunbind(?:ing)?\b|\bbundles?\b|\bprio\b|\bcast track\b/gi;
+// What the page shows besides its text: a label, a tooltip, a placeholder, a confirm dialog's words.
+const SHOWN_ATTR = /\s(?:aria-label|title|placeholder|data-ask-[a-z]+)="([^"]*)"/g;
+const UNREAD = /<(script|style|template)\b[\s\S]*?<\/\1>/g;
 
 // Python's html.unescape knows every HTML5 name; the twin decodes every number and the names the
 // platform's markup writes, and counts any other name as the one character it stands for, so an
@@ -72,5 +80,24 @@ export function pageProblems(doc: string): string[] {
     else if (!main.slice(0, b.index).endsWith(TIP_OPEN))
       problems.push(`icon-only button without a tooltip: ${label}`);
   }
+  problems.push(...innerWordProblems(main));
   return problems;
+}
+
+/**
+ * Each inner word the markup shows, once, as it is written first: the part of `pageProblems` a
+ * module also runs on text it draws in the browser or keeps in a catalogue.
+ */
+export function innerWordProblems(main: string): string[] {
+  // A tag stands for what it shows (its labels and tooltips) between spaces, so neither two words
+  // nor a word and a label run together.
+  const said = main
+    .replace(UNREAD, " ")
+    .replace(/<[^>]*>/g, (tag) => ` ${[...tag.matchAll(SHOWN_ATTR)].map((m) => m[1]).join(" ")} `)
+    .replace(/&(#?\w+);/g, decode);
+  const seen = new Map<string, string>();
+  for (const [word] of said.matchAll(INNER_WORD)) {
+    if (!seen.has(word.toLowerCase())) seen.set(word.toLowerCase(), word);
+  }
+  return [...seen.values()].map((word) => `inner word on the page: "${word}"`);
 }

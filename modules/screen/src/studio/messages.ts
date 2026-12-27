@@ -269,6 +269,8 @@ const EN = {
 } as const;
 
 export type MessageKey = keyof typeof EN;
+/** Every key, for the test that reads each Studio text in plain words (#1672). */
+export const MESSAGE_KEYS = Object.keys(EN) as MessageKey[];
 type Catalogue = Record<MessageKey, string>;
 
 const CATALOGUES: Record<string, Catalogue> = { en: EN };

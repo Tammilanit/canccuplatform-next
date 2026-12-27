@@ -1,9 +1,10 @@
 """What every organiser page must have (#782, docs/design/README.md decisions 8 and 9), as a test
 helper the modules' page tests call on each page they draw: a description of at most two
 sentences and 240 characters under the title, a tooltip on every status chip (but one inside a
-link, which is part of the link's text and opens it on a tap), and a label and a tooltip on every
-icon-only button. The shell's own header and menu are the kit's, tested there; the check reads
-the page's `<main>`. packages/ui's page-check.ts is its twin."""
+link, which is part of the link's text and opens it on a tap), a label and a tooltip on every
+icon-only button, and none of the platform's inner words (#1672). The shell's own header and menu
+are the kit's, tested there; the check reads the page's `<main>`. packages/ui's page-check.ts is
+its twin."""
 
 from __future__ import annotations
 
@@ -20,6 +21,15 @@ _TIP_TEXT = re.compile(r'<span\b[^>]*class="lanstage-tip__text"[^>]*>.*?</span>'
 _SENTENCE_END = re.compile(r"[.!?](?=\s|$)")
 TIP_OPEN = '<span class="lanstage-tip">'
 MAX_DESCRIPTION = 240
+# Words the platform uses inside (a guild bound to an event, the player bundle, a window's prio,
+# the later Cast track) that an organiser does not (#1672): the pages say connected, player
+# version, priority. Matched as whole words, so "outbound" or "rebound" pass.
+_INNER_WORD = re.compile(
+    r"\b(?:un)?bound\b|\bunbind(?:ing)?\b|\bbundles?\b|\bprio\b|\bcast track\b", re.I
+)
+# What the page shows besides its text: a label, a tooltip, a placeholder, a confirm dialog's words.
+_SHOWN_ATTR = re.compile(r'\s(?:aria-label|title|placeholder|data-ask-[a-z]+)="([^"]*)"')
+_UNREAD = re.compile(r"<(script|style|template)\b.*?</\1>", re.S)
 
 
 def _text(markup: str) -> str:
@@ -55,4 +65,18 @@ def page_problems(doc: str) -> list[str]:
             problems.append(f"icon-only button without a label: {button.group(0)[:80]!r}")
         elif not main[: button.start()].endswith(TIP_OPEN):
             problems.append(f"icon-only button without a tooltip: {label.group(1)!r}")
+    problems.extend(_inner_words(main))
     return problems
+
+
+def _inner_words(main: str) -> list[str]:
+    """Each inner word the page shows, once, as it is written first."""
+    # A tag stands for what it shows (its labels and tooltips) between spaces, so neither two
+    # words nor a word and a label run together.
+    shown = _TAG.sub(
+        lambda tag: f" {' '.join(_SHOWN_ATTR.findall(tag.group(0)))} ", _UNREAD.sub(" ", main)
+    )
+    seen: dict[str, str] = {}
+    for found in _INNER_WORD.finditer(html.unescape(shown)):
+        seen.setdefault(found.group(0).lower(), found.group(0))
+    return [f"inner word on the page: {word!r}" for word in seen.values()]

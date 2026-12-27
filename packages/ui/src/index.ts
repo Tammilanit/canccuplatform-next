@@ -10,7 +10,7 @@ export { button, card, field, healthBadge, page } from "./components.js";
 export { iconButton, infoTip, statusChip, tooltip, type IconButtonOptions } from "./tip.js";
 export { askAttrs, undoAttrs, undoBar, type Ask } from "./undo.js";
 export { noteHtml } from "./notes.js";
-export { pageProblems } from "./page-check.js";
+export { innerWordProblems, pageProblems } from "./page-check.js";
 export { embedWidget } from "./embed.js";
 export {
   dateRange,
