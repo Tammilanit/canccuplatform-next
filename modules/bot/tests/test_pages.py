@@ -126,7 +126,7 @@ async def test_what_happened_names_no_discord_id_and_no_token(env: Env) -> None:
     await ready(env)
     r = await page(env, "/")
     history = r.text.split("What happened", 1)[1]
-    assert "Demo Community bound" in history
+    assert "Demo Community connected" in history
     assert guild.id not in r.text and SHARED_ID not in r.text
     assert env.discord.applications[SHARED_ID].token not in r.text
     never = r.text.split("Never shown", 1)[1].split("</p>", 1)[0]
@@ -224,8 +224,8 @@ async def test_an_archived_event_leads_on_to_the_next_event(env: Env) -> None:
             in text
         )
         assert "Clone into the next event" in text
-        assert "Unbinding and clearing the bot still work." in text
-    assert "Demo Community · bound" in text
+        assert "Disconnecting and clearing the bot still work." in text
+    assert "Demo Community · connected" in text
 
 
 async def test_the_overview_on_a_phone_leads_with_what_needs_doing(env: Env) -> None:
@@ -352,4 +352,4 @@ async def test_unbinding_and_the_platform_bot_ask_on_the_page(env: Env) -> None:
     unbind = r.text.split('class="bot-unbind"', 1)[1].split("</form>", 1)[0]
     assert "data-lanstage-ask" in unbind and "data-bot-confirm" not in unbind
     assert "This can&#x27;t be undone." in unbind and 'data-ask-keep="Keep it"' in unbind
-    assert 'data-ask-title="Unbind ' in unbind and 'data-ask-act="Unbind ' in unbind
+    assert 'data-ask-title="Disconnect ' in unbind and 'data-ask-act="Disconnect ' in unbind

@@ -221,7 +221,10 @@ export function devicesActions(c: ViewContext): Slot {
     </button>`;
 }
 
-/** "4 screens · 3 online · 1 offline · all on bundle 0.4.0". */
+/**
+ * "4 screens · 3 online · 1 offline · all on the same player version": the versions are named
+ * only when they differ, for support; the Pins tab names the one in effect.
+ */
 function summaryLine(c: ViewContext, devices: readonly SeenDevice[]): string {
   const { t } = c;
   const on = online(devices);
@@ -230,7 +233,7 @@ function summaryLine(c: ViewContext, devices: readonly SeenDevice[]): string {
   const versions = [
     ...new Set(devices.flatMap((d) => (d.health?.bundle_version ? [d.health.bundle_version] : []))),
   ].sort();
-  if (versions.length === 1) parts.push(t("devices.bundle", { version: versions[0] ?? "" }));
+  if (versions.length === 1) parts.push(t("devices.bundle"));
   if (versions.length > 1) parts.push(t("devices.bundles", { versions: versions.join(", ") }));
   return parts.join(" · ");
 }

@@ -197,7 +197,7 @@ def bind_result(outcome: str | None, conn: dict[str, Any] | None) -> str:
             link(f"{BASE}/channels?setup=1", "Continue", "primary"),
         )
     kind, title, text = WORDS.get(outcome, ("down", "Discord said no", "Try again in a moment."))
-    return ui.notice(kind if outcome != "ok" else "down", f"Not bound: {title}", text)
+    return ui.notice(kind if outcome != "ok" else "down", f"Not connected: {title}", text)
 
 
 def body(view: View, conn: dict[str, Any] | None, no_shared: bool, lead: str) -> str:

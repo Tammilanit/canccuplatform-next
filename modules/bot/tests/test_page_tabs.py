@@ -42,11 +42,11 @@ async def test_channels_is_one_list_per_section(env: Env) -> None:
     text = html.unescape(r.text)
     assert "lanstage-grid" not in text and "lanstage-card" not in text and ">Use<" not in text
     # Honest counts: the roles are counted, but never called purposes; what is off is apart.
-    assert "<b>7 missing</b> · 1 bound · pick one, or let the bot make them" in text
+    assert "<b>7 missing</b> · 1 set · pick one, or let the bot make them" in text
     assert "purposes" not in text.split("<main", 1)[1].split("data-bot-api", 1)[0]
     assert ">Create the 7 missing<" in text
     news_row = row(text, "announcements")
-    assert ">Bound<" in news_row and "Announcements and the run of show" in news_row
+    assert ">Set<" in news_row and "Announcements and the run of show" in news_row
     assert f'value="{news}" selected>' in news_row
     # Landing on the placeholder would save null at once and unbind the purpose.
     assert '<option value="" disabled>Pick a channel…</option>' in news_row
@@ -88,7 +88,7 @@ async def test_all_bound_says_picking_saves_at_once(env: Env) -> None:
     for purpose in ("crew_role", "attendee_role", "alert_role"):
         assert (await put(env, purpose, env.discord.add_role(guild.id, purpose))).is_success
     text = html.unescape((await page(env, "/channels")).text)
-    assert "<b>All 7 bound</b> · picking another saves at once" in text
+    assert "<b>All 7 set</b> · picking another saves at once" in text
     assert "Create the" not in text and ">Create #" not in text
 
 
@@ -102,7 +102,7 @@ async def test_no_create_the_bot_cannot_use(env: Env) -> None:
     assert give.format("Manage channels") in row(text, "announcements")
     assert give.format("Manage roles") in row(text, "crew_role")
     # The summary does not offer what the bot cannot do.
-    assert "<b>7 missing</b> · 0 bound · pick one" in text and "let the bot make" not in text
+    assert "<b>7 missing</b> · 0 set · pick one" in text and "let the bot make" not in text
 
 
 async def test_create_is_offered_for_what_the_bot_can_make(env: Env) -> None:
@@ -120,7 +120,7 @@ async def test_the_create_notice_says_what_was_made_and_what_is_left(env: Env) -
         made = await c.post("/api/bot/guild/purposes/create-missing", headers=env.admin())
     names = ",".join(made.json()["created"])
     text = html.unescape((await page(env, f"/channels?done=made&made={names}")).text)
-    assert "Created 4 channels and 3 roles. Everything is bound." in text
+    assert "Created 4 channels and 3 roles. Everything is set." in text
     news = next(i for i, c in guild.channels.items() if c["name"] == "announcements")
     del guild.channels[news]
     text = html.unescape((await page(env, "/channels?done=made&made=crew,nope")).text)

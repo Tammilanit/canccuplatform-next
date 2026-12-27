@@ -212,7 +212,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
         "Rail: the run of show could not be read",
         "Ticker: no line",
       ]);
-      expect(c).toContain("prio 10 · every Thu 09:00–17:00");
+      expect(c).toContain("priority 10 · every Thu 09:00–17:00");
       expect(c).toContain("No other window wants this time.");
       expect(c).toContain("Next change: Thu 1 Jan 13:00");
       expect(c).toMatch(
@@ -231,11 +231,11 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
 
     it("says why the winner won over each window it beat", async () => {
       const c = card(await at("at_day=2026-01-01&at=13:30"));
-      expect(c).toContain("prio 50 · while a crew item runs");
+      expect(c).toContain("priority 50 · while a crew item runs");
       expect(c).toContain("It wins over Welcome loop (lower priority).");
       expect(c).toContain("Next change: Thu 1 Jan 14:00");
       const crew = card(await at("at_day=2026-01-01&at=13:30", "crewwriter"));
-      expect(crew).toContain("prio 50 · while “Crew briefing” runs");
+      expect(crew).toContain("priority 50 · while “Crew briefing” runs");
     });
 
     it("reads the rail and the ticker as the screens would then, and what a delay moved", async () => {
@@ -331,7 +331,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
 
     it("says every day for a window on all seven days, rather than listing them", async () => {
       const res = await page("/admin/screen/schedule?at_zone=cafe&at_day=2026-01-01&at=22:30", "content"); // prettier-ignore
-      expect(card(tight(res.body))).toContain("prio 5 · every day 22:00–23:00");
+      expect(card(tight(res.body))).toContain("priority 5 · every day 22:00–23:00");
     });
 
     it("asks about one zone, the default one, while the page shows every zone", async () => {
