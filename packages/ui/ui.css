@@ -908,7 +908,8 @@
       grid-auto-columns: auto;
       justify-content: space-evenly;
     }
-    /* Three tabs fit a phone; the rest sit behind "N more", never a sideways scroll. */
+    /* As many tabs as fit a phone's row (shell.js; three without it); the rest sit behind
+       "N more", never a sideways scroll. */
     :where(.lanstage-page) .lanstage-tabs .lanstage-tabs__extra {
       display: none;
     }
