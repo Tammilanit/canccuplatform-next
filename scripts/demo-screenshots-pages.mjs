@@ -5,10 +5,9 @@
 // (scripts/demo-screenshots-groups.mjs). A new page joins here.
 import { writeFileSync } from "node:fs";
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
-import { FI, cutWords } from "./demo-screenshots-languages.mjs";
 import { MODULE_SHOTS } from "./demo-screenshots-modules.mjs";
 import { PROFILE_SHOTS } from "./demo-screenshots-profile.mjs";
-import { DESK, PHONE, WIDE, firstLine } from "./demo-screenshots-shot.mjs";
+import { DESK, FI, PHONE, WIDE, cutWords, firstLine } from "./demo-screenshots-shot.mjs";
 
 export const CHECK_IN = "@check-in";
 // Each surface people use, at the width they use it at, full page. A new page joins here. The

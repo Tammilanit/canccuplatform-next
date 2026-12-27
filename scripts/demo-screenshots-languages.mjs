@@ -7,9 +7,7 @@
 // that clips it (D14 A, E14 A of the step 14 brief: Finnish is often a third longer).
 import { asFinnishEvent } from "./demo-screenshots-finnish-event.mjs";
 import { LOOKS, wear } from "./demo-screenshots-schedule.mjs";
-import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
-
-export const FI = "lanstage_lang=fi";
+import { DESK, FI, PHONE, cutWords, firstLine } from "./demo-screenshots-shot.mjs";
 
 const withFinnish = (cookie) => (cookie ? `${cookie}; ${FI}` : FI);
 
@@ -42,32 +40,6 @@ export function languagesListed(list, at) {
     ([name, path, { width, height }, , , lang]) =>
       `  ${name}.png  ${at(path)}  (${width}×${height}, ${lang === "fi" ? "Finnish" : "English"})`,
   );
-}
-
-/** What cuts a word on the page: the page wider than the window, or a box clipping its text. */
-export function cutWords(page) {
-  return page.evaluate(() => {
-    const out = [];
-    const wide = document.documentElement.scrollWidth;
-    if (wide > window.innerWidth + 1) out.push(`the page is ${wide} px wide`);
-    for (const el of document.body.querySelectorAll("*")) {
-      const own = [...el.childNodes].some(
-        (n) => n.nodeType === 3 && n.textContent.trim(),
-      );
-      if (!own) continue;
-      const s = getComputedStyle(el);
-      const box = el.getBoundingClientRect();
-      // Hidden, or the visually-hidden pattern a screen reader reads (1 px, clipped on purpose).
-      if (s.display === "none" || s.visibility === "hidden" || box.width <= 2)
-        continue;
-      const clips = s.overflowX !== "visible" || s.textOverflow === "ellipsis";
-      if (clips && el.scrollWidth > el.clientWidth + 1)
-        out.push(
-          `"${el.textContent.trim().slice(0, 40)}" in <${el.tagName.toLowerCase()}>`,
-        );
-    }
-    return out;
-  });
 }
 
 /**
