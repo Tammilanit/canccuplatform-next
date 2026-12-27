@@ -210,10 +210,12 @@ describe.skipIf(!DATABASE_URL)("the announcement composer", () => {
     // The list shows the text as it would go out now, never its template (O17, C7).
     expect(page).toContain("<strong>Demo Game Cup, semis starts in");
     expect(page).not.toContain("<strong>{item.title}");
-    // Its withdraw waits with Undo no longer than the seconds left before it goes out (#1650).
-    const due = Date.parse((await list())[0]?.fire_at ?? "") - w.now.getTime();
-    expect(due).toBeGreaterThan(0);
-    expect(page).toContain(`data-undo-by="${String(Math.floor(due / 1000))}"`);
+    // Its withdraw goes at once, as a live one's: its time follows the item, which may start or
+    // move earlier after the page was drawn, so no wait can be held to it (#1666).
+    const id = (await list())[0]?.id ?? "";
+    const withdraw = page.split(`action="/moments/announce/${id}/withdraw"`)[1]?.split(">")[0];
+    expect(withdraw).toBeDefined();
+    expect(withdraw).not.toContain("data-lanstage-undo");
   });
 
   it("edits in place and withdraws in one tap", async () => {

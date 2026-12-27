@@ -6,6 +6,7 @@ import {
   Outbox,
   RightsChecker,
   ServiceIdentity,
+  SettingsClient,
   TenantResolver,
   ValkeyStreamStore,
   checkLoginRole,
@@ -84,7 +85,10 @@ async function main(): Promise<void> {
     ].filter((h): h is string => !!h),
     ...(process.env.LANSTAGE_IP_MODE === "demo" ? { ipMode: { version: config.version } } : {}),
   });
-  const rights = new RightsChecker(new AdminClient(config.adminUrl), { service });
+  const admin = new AdminClient(config.adminUrl);
+  const rights = new RightsChecker(admin, { service });
+  // Admin's own settings hold the event's language, the one module's settings another may read.
+  const adminSettings = new SettingsClient(admin, "admin", { service });
   const db = poolDb(pool);
   const outbox = new Outbox(new Bus(store, config.module, log), db, { log });
   const now = () => new Date();
@@ -97,6 +101,10 @@ async function main(): Promise<void> {
     log,
     now,
     devTools: config.version === "dev",
+    language: async () => {
+      await adminSettings.ensure();
+      return adminSettings.get("language", "en");
+    },
     health: createHealth({
       module: config.module,
       version: config.version,
@@ -109,6 +117,7 @@ async function main(): Promise<void> {
   });
   // The bot's answers to the runs' requests come on each event's own bot stream.
   listener.subscribeTenants(["bot"], (event) => handleBotEvent(deps, event));
+  listener.subscribeTenants(["admin"], (event) => adminSettings.handleEvent(event));
 
   const app = buildApp(deps);
   await app.listen({ host: "0.0.0.0", port: PORT });

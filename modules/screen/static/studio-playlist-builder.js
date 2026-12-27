@@ -117,6 +117,9 @@ export function removeWithUndo(get, index, set, text) {
   const [gone, before] = [items[index], items[index - 1]];
   set(removeItem(items, index));
   window.lanstageUndo.offer({ text, undo: () => set(putBack(get(), gone, before, index)) });
+  // `set` redraws every row, so the pressed ✕ is gone and the focus would fall to <body>; it goes
+  // to the new bar's Undo instead (#1666), as undo.js does for a pressed button it hides (#1650).
+  [...document.querySelectorAll(".lanstage-undo__button")].at(-1)?.focus();
 }
 
 /** `item` again after `after` (first when none), else at `index` when `after` went too. */

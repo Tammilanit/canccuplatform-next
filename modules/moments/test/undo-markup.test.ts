@@ -48,6 +48,19 @@ describe("undo markup in Moments (#1603)", () => {
     expect(page).toContain('data-undo-hide="#announcement-an_1" data-undo-by="125"');
   });
 
+  it("withdraws one timed by its run-of-show item at once (#1666)", () => {
+    const page = String(
+      listView({
+        listed: [{ ...listed("an_1", "scheduled"), dueIn: 125, withItem: true }],
+        canWrite: true,
+        templates: [],
+        canDeleteTemplates: false,
+      }),
+    );
+    expect(page).toContain('action="/moments/announce/an_1/withdraw"');
+    expect(page).not.toContain("data-lanstage-undo");
+  });
+
   it("a removal's submit button carries what the bar says and hides", () => {
     const button = String(
       change("s1_remove", "yes", "Remove step", undefined, { text: "Step 2 removed", hide: "#x" }),
