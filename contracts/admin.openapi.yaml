@@ -84,14 +84,14 @@ paths:
       operationId: find
       summary: The pages and settings the organiser menu's find field lists
       description: |
-        Any signed-in session. The menu's pages and every declared setting the person may open, found by
-        name, where it is and a few everyday words, a wrong letter and the case no matter; at most 8, best
-        first, `[]` for an empty `q` or nothing found (contracts/admin.md, Find).
+        Any signed-in session. The menu's pages and every declared setting the person may open (but Food's
+        AI reader's), found by name, where it is and a few everyday words, a wrong letter and the case no
+        matter; at most 8, best first, `[]` for an empty `q` or nothing found (contracts/admin.md, Find).
       parameters:
         - name: q
           in: query
           required: false
-          description: What was typed.
+          description: What was typed; longer than 200 characters is a 400.
           schema:
             type: string
             maxLength: 200
@@ -102,6 +102,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Found"
+        "400":
+          $ref: "common.openapi.yaml#/components/responses/BadRequest"
         "401":
           $ref: "common.openapi.yaml#/components/responses/Unauthorized"
   /api/admin/incidents:

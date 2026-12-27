@@ -54,19 +54,21 @@ def chips(
     s: Setting, value: list[Any], words: Any, label: str, marks: str, rest: str, tip: str = ""
 ) -> str:
     """A list from choices: one chip per choice, ticked when listed. The fieldset is the field,
-    and settings.js reads it as the ticked values in the declared order."""
+    and settings.js reads it as the ticked values in the declared order. Its legend holds the
+    field's id: the find opens the setting there, and ui.css outlines the field around it."""
     name = html.escape(s.key)
     items = "".join(
         f'<label class="lanstage-chip"><input type=checkbox name="{name}" value="{html.escape(c)}"'
         f"{' checked' if c in value else ''}>{html.escape(words(c))}</label>"
         for c in s.choices
     )
-    legend = f'<legend class="lanstage-field__label">{html.escape(label)}</legend>'
+    fid = f"lanstage-field-{name}"
+    legend = f'<legend class="lanstage-field__label" id="{fid}">{html.escape(label)}</legend>'
     if tip:
         # The "i" sits in the legend, beside the label; the group's name stays the label alone.
         lid = f"lanstage-legend-{name}"
         legend = (
-            f'<legend class="lanstage-field__label lanstage-field__labelrow">'
+            f'<legend class="lanstage-field__label lanstage-field__labelrow" id="{fid}">'
             f'<span id="{lid}">{html.escape(label)}</span>{tip}</legend>'
         )
         marks = f'{marks} aria-labelledby="{lid}"'

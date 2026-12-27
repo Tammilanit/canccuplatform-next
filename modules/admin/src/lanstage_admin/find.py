@@ -12,6 +12,7 @@ import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from lanstage_kit import KitError
 from lanstage_kit.rights import Session
 from lanstage_kit.settings_rights import may_read_settings
 from lanstage_kit.ui import menu_for
@@ -33,6 +34,12 @@ FUZZY_FROM = 4
 ALERTS_RIGHT = "admin.health.read"
 # The id of a setting's field on the page that draws it: Food's own tab names its fields itself.
 FIELD_IDS = {"pizza": "pizza-"}
+# Groups whose fields a page draws only some of the time: Food's AI reader, only once Integrations
+# has a key (#1586), which admin does not know. A result there could open on nothing.
+NOT_FOUND = {("pizza", "reader")}
+# The contract's limit on `q`: matching works through each typed word for every entry, inside the
+# request, so a long `q` would hold admin's other requests while it runs.
+MOST_TYPED = 200
 JOINERS = re.compile("(?<=\\w)['\u2019\\-](?=\\w)")
 # Between the parts of where a result is, as in "Settings, General, Time and language".
 SEP = " \u203a "
@@ -169,6 +176,8 @@ def setting_entries(service: Service, session: Session, off: Iterable[str]) -> l
             continue
         by_key: dict[str, Setting] = {s.key: s for s in settings}
         for group in service.groups.get(module, []):
+            if (module, group.id) in NOT_FOUND:
+                continue
             alerts = module == "admin" and group.id == ALERTS_GROUP
             may = session.has(ALERTS_RIGHT) if alerts else may_read_settings(session.rights, module)
             if not may:
@@ -185,10 +194,15 @@ def setting_entries(service: Service, session: Session, off: Iterable[str]) -> l
 def find_routes(service: Service, read: ReadSession) -> list[Route]:
     async def find_api(request: Request) -> Response:
         session = await read(request.headers.get("cookie"))
+        typed = request.query_params.get("q", "")
+        if len(typed) > MOST_TYPED:
+            raise KitError(
+                f"q: at most {MOST_TYPED} characters", status=400, code="invalid_request"
+            )
         event = await event_of(request)
         off = event.off if event is not None else ()
         entries = page_entries(session, off) + setting_entries(service, session, off)
-        found = find(request.query_params.get("q", ""), entries)
+        found = find(typed, entries)
         return JSONResponse({"results": [e.as_json() for e in found]})
 
     return [Route("/api/admin/find", find_api, methods=["GET"])]
