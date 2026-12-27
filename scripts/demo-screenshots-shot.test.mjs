@@ -2,7 +2,7 @@
 // no description, or one longer than two sentences, fails its shot.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { descriptionProblem, lastLine, pageHeadSeen, sequencer, shooter } from "./demo-screenshots-shot.mjs";
+import { descriptionProblem, lastLine, pageHeadSeen, sequencer, shooter, tabsRowCut } from "./demo-screenshots-shot.mjs";
 
 test("a page with a head and no description fails, naming its path", () => {
   assert.equal(
@@ -110,4 +110,44 @@ test("demo-screenshots ends every run that shot something through its last line"
   const bare = [...src.matchAll(/process\.exit\(([^)]*)\)/g)].map((m) => m[1]);
   assert.deepEqual(bare.filter((code) => code !== "2" && code !== "0" && code !== "end.code"), []);
   assert.equal(bare.filter((code) => code === "end.code").length, 2);
+});
+
+// A minimal DOM for tabsRowCut (#1671): a row 358 px wide inside 16 px of padding, its children
+// boxes that end at `right`, `none` for one that is not shown.
+function tabsDoc(rights, { scroll = 358, page = 390 } = {}) {
+  const kid = ([text, right]) => ({
+    textContent: text,
+    shown: right !== null,
+    matches: () => true,
+    getBoundingClientRect: () => ({ right }),
+  });
+  const nav = {
+    children: rights.map(kid),
+    scrollWidth: scroll,
+    clientWidth: 358,
+    shown: true,
+    getBoundingClientRect: () => ({ right: 390 }),
+  };
+  const view = {
+    innerWidth: 390,
+    getComputedStyle: (el) => ({ display: el.shown ? "flex" : "none", paddingRight: "16px" }),
+  };
+  return {
+    defaultView: view,
+    documentElement: { scrollWidth: page },
+    querySelector: (sel) => (sel === ".lanstage-tabs" ? nav : null),
+  };
+}
+
+test("a phone's tab row that fits, with a tab not shown past its edge, cuts nothing", () => {
+  assert.deepEqual(tabsRowCut(tabsDoc([["Orders", 100], ["Record", null], ["2 more", 374]])), []);
+  assert.deepEqual(tabsRowCut({ querySelector: () => null }), []);
+});
+
+test("a tab past the row's edge, a row that scrolls or a page wider than the window is named", () => {
+  assert.deepEqual(tabsRowCut(tabsDoc([["Orders", 100], ["Settings", 380]])), ['"Settings"']);
+  assert.deepEqual(tabsRowCut(tabsDoc([["Orders", 100]], { scroll: 420, page: 430 })), [
+    "a row that scrolls sideways",
+    "a page 430 px wide",
+  ]);
 });

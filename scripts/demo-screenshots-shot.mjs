@@ -10,6 +10,8 @@ import { screenSizeProblem } from "../modules/screen/test/stack/screen-size.mjs"
 
 export const DESK = { width: 1280, height: 800 };
 export const PHONE = { width: 390, height: 844 };
+// The narrowest phone a page's tabs must fit (#1671), beside PHONE.
+const NARROW_PHONE = 360;
 // Settings' Last changes sit beside the list only from 1440 px (docs/design/mockups.html, sheet 2).
 export const WIDE = { width: 1440, height: 900 };
 
@@ -172,6 +174,10 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
       if (readable) await judged(page);
       // A list's own check of the drawn page (the organiser looks' contrast, #1600).
       if (judge) await judge(page);
+      if (viewport.width === PHONE.width) {
+        const cut = await phoneTabsProblem(page);
+        if (cut) throw new Error(cut);
+      }
       ok(`${name}.png  ${url}`);
     } catch (err) {
       fail(`${name}: ${url}: ${firstLine(err)}`);
@@ -265,4 +271,45 @@ export function cutWords(page) {
     }
     return out;
   });
+}
+
+/** What cuts a phone's tab row (#1671), run in the page: a tab past the row's edge (it scrolls
+ * sideways or is cut), a row that scrolls, or a page wider than the window. */
+export function tabsRowCut(doc = document) {
+  const nav = doc.querySelector(".lanstage-tabs");
+  if (!nav) return [];
+  const view = doc.defaultView;
+  const shown = (el) => view.getComputedStyle(el).display !== "none";
+  const edge =
+    nav.getBoundingClientRect().right -
+    parseFloat(view.getComputedStyle(nav).paddingRight);
+  const out = [...nav.children]
+    .filter(
+      (el) =>
+        el.matches("a, .lanstage-tabs__more") &&
+        shown(el) &&
+        el.getBoundingClientRect().right > edge + 0.5,
+    )
+    .map((el) => `"${el.textContent.trim()}"`);
+  if (nav.scrollWidth > nav.clientWidth + 1) out.push("a row that scrolls sideways");
+  const wide = doc.documentElement.scrollWidth;
+  if (wide > view.innerWidth + 1) out.push(`a page ${wide} px wide`);
+  return out;
+}
+
+/** A phone page's tabs at 390 px, then at 360 (shell.js fits them again on the resize). */
+async function phoneTabsProblem(page) {
+  if ((await page.locator(".lanstage-tabs").count()) === 0) return null;
+  const size = page.viewportSize();
+  for (const width of [PHONE.width, NARROW_PHONE]) {
+    if (width !== size.width) {
+      await page.setViewportSize({ ...size, width });
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => setTimeout(done))),
+      );
+    }
+    const cut = await page.evaluate(tabsRowCut);
+    if (cut.length) return `at ${width} px the tabs cut ${cut.join(", ")}`;
+  }
+  return null;
 }
