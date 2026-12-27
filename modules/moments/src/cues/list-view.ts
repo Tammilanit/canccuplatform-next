@@ -1,7 +1,7 @@
 /**
- * The sound desk's Cues (#626, the step 4 polish sheets 01 and 04): plain names first with the id
- * and sounds the grey second line, grouped under their category with its level and calm rule;
- * chips filter, search finds a cue by name or id. The round button plays the cue's sound here, the
+ * The sound desk's Cues (#626, the step 4 polish sheets 01 and 04): plain names first with the
+ * sounds the grey second line (the id is the cue's own page's, #1672), grouped under their category
+ * with its level and calm rule; chips filter, search finds a cue by name or id. The round button plays the cue's sound here, the
  * row opens the editor and On is a switch in the row. On a phone each row is a card.
  */
 import type { Html } from "@lanstage/ui";
@@ -54,9 +54,7 @@ function heading(c: Category, s: SoundSettings): Html {
 function row(c: CueView, o: { library: LibraryView[]; canWrite: boolean }): Html {
   const sound = (id: string) => o.library.find((l) => l.id === id);
   const first = c.sounds.map(sound).find((l) => l !== undefined);
-  const sub = [c.name, c.sounds.map((id) => sound(id)?.title ?? id).join(", ")]
-    .filter((x) => x !== "")
-    .join(" · ");
+  const sub = c.sounds.map((id) => sound(id)?.title ?? id).join(", ");
   const name = html`<b class="moments-cue__title">${cueTitle(c.name)}</b
     >${c.builtin ? "" : html` <span class="lanstage-badge lanstage-badge--plain">event's own</span>`}`;
   return html`<li class="moments-cue${c.enabled ? "" : " moments-cue--off"}">

@@ -139,11 +139,15 @@ export function composerForm(o: {
       <label class="lanstage-field__label" for="body">Body (optional)</label
       ><textarea class="lanstage-input" id="body" name="body" maxlength="400" rows="2">
 ${s.body}</textarea>
-      <p class="lanstage-small lanstage-muted">
-        Placeholders: {item.title}, {item.starts_at}, {item.starts_in}, {item.location},
-        {event.name}, and any {name} of your own, filled below. At most 60 and 140 characters once
-        filled.
-      </p>
+      <p class="lanstage-small lanstage-muted">At most 60 and 140 characters once filled.</p>
+      <details class="moments-more">
+        <summary class="lanstage-small">Fill in details by itself</summary>
+        <p class="lanstage-small lanstage-muted">
+          Write one of these in the title or the body and it is filled in when sent: {item.title},
+          {item.starts_at}, {item.starts_in}, {item.location}, {event.name}, and any {name} of your
+          own, filled below.
+        </p>
+      </details>
     </div>
     ${vars.map(
       (v) =>

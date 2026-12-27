@@ -91,11 +91,16 @@ run("the sound desk", () => {
     expect(words).toContain("Limits and categories ›");
   });
 
-  it("lists the cues by plain name, grouped under their category, with the id second", async () => {
+  // #1672: the id is the cue's own page's, never the list's.
+  it("lists the cues by plain name, grouped under their category, with the sounds second", async () => {
     const page = await w.call("admin", "GET", "/cues");
     const words = text(page.body);
-    expect(words).toContain("Urgent announcement announce.urgent · Alarm");
-    expect(words).toContain("Tournament starts tournament.start · Gong, Drum roll");
+    expect(words).toContain("Urgent announcement Alarm");
+    expect(words).toContain("Tournament starts Gong, Drum roll");
+    expect(words).not.toContain("announce.urgent");
+    expect(words).not.toContain("tournament.start");
+    const own = await w.call("admin", "GET", "/cues/edit/announce.urgent");
+    expect(own.body).toContain('<p class="moments-sub">announce.urgent</p>');
     expect(words).toContain("Urgent level 100 % · interrupts");
     expect(words).toContain("Something new level 80 % · silent at calm");
     expect(words).toContain("Ripple, pop · holds 120 s");
