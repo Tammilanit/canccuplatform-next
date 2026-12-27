@@ -16,7 +16,10 @@ describe("a widget removed in the zone editor", () => {
     (region("venue_rail").querySelector('[data-widget-move="remove"]') as HTMLElement).click();
     expect(names()).toEqual(before.slice(1));
     const bar = document.querySelector(".lanstage-undo") as HTMLElement;
-    expect(bar.querySelector('[role="status"]')?.textContent).toBe(t("widget.removed"));
+    expect(bar.querySelector(".lanstage-undo__text")?.textContent).toBe(t("widget.removed"));
+    // Said in the live region the page holds from the start (#1650).
+    const said = document.querySelector('.lanstage-undo-region [role="status"]');
+    expect(said?.textContent).toBe(t("widget.removed"));
     (bar.querySelector("button") as HTMLButtonElement).click();
     await vi.waitFor(() => {
       expect(names()).toEqual(before);

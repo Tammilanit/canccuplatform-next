@@ -230,8 +230,9 @@ describe("removing an item (#1603)", () => {
     builder(box, playlist("regular", { items }), true, library);
     const titles = () =>
       [...box.querySelectorAll(".lanstage-studio-item__title")].map((t) => t.textContent);
-    const press = (title: string, n: number) =>
+    const press = (title: string, n: number) => {
       (box.querySelectorAll(`[title="${title}"]`)[n] as unknown as { click(): void }).click();
+    };
     press("playlist.remove", 1);
     expect(titles()).toEqual(["a", "c"]);
     press("playlist.move_up", 1);
