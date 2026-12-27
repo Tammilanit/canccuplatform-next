@@ -159,9 +159,9 @@ describe("rightNowMisses", () => {
     expect(rightNowMisses(box, [stat("online", 359, true, true)])).toEqual([
       "the online peak shows beside its mark",
     ]);
-    expect(rightNowMisses(box, [stat("online", 359, false, true), stat("checked in", 873, false)])).toEqual([
-      "no peak line",
-    ]);
+    expect(
+      rightNowMisses(box, [stat("online", 359, false, true), stat("checked in", 873, false)]),
+    ).toEqual(["no peak line"]);
   });
 
   it("names a missing figure and a part that runs out of the box", () => {

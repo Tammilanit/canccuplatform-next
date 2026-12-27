@@ -62,7 +62,11 @@ export function rightNowMisses(box, stats) {
   const misses = [];
   for (const { name, big, peak, mark } of stats) {
     if (big === null) misses.push(`no ${name} figure`);
-    for (const [part, r] of [["figure", big], ["peak", peak], ["mark", mark]])
+    for (const [part, r] of [
+      ["figure", big],
+      ["peak", peak],
+      ["mark", mark],
+    ])
       if (r !== null && out(r)) misses.push(`the ${name} ${part} runs out of the box`);
     if (mark !== null && peak !== null) misses.push(`the ${name} peak shows beside its mark`);
   }
