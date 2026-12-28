@@ -352,7 +352,9 @@ describe("TenantResolver", () => {
           signals.push(init?.signal ?? undefined);
           return new Promise((_resolve, reject) => {
             if (!ignore)
-              init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+              init?.signal?.addEventListener("abort", () => {
+                reject(new Error("aborted"));
+              });
           });
         };
         return { signals, fetch };
@@ -405,11 +407,11 @@ describe("TenantResolver", () => {
         const resolver = new TenantResolver({ tenantsUrl: "http://t", fetch: hanging().fetch });
         const started = Date.now();
         const mine = new Promise((_resolve, reject) =>
-          setTimeout(() => reject(new Error("my limit")), 20),
+          setTimeout(() => {
+            reject(new Error("my limit"));
+          }, 20),
         );
-        await expect(Promise.race([resolver.byId("old-event"), mine])).rejects.toThrow(
-          "my limit",
-        );
+        await expect(Promise.race([resolver.byId("old-event"), mine])).rejects.toThrow("my limit");
         expect(Date.now() - started).toBeLessThan(TENANTS_ASK_TIMEOUT_MS);
       });
     });
