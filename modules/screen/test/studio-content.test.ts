@@ -295,7 +295,7 @@ describe.skipIf(!DATABASE_URL)("studio content", () => {
     expect(mine).toContain("2 slides");
     expect(mine).toContain(`src="/api/screen/renders/${deck.id}/1/slide-1.png"`);
     expect(mine).toContain(`src="/api/screen/renders/${deck.id}/1/slide-2.png"`);
-    expect(mine).toContain("Brand Sans is not in the renderer: slide 2 uses a stand-in font.");
+    expect(mine).toContain("Brand Sans is not installed for slides: slide 2 uses a stand-in font.");
   });
 
   it("says why a render failed, in words, and offers to render it again", async () => {

@@ -189,6 +189,9 @@ paths:
         `admin.settings.changed` is emitted. A change to admin's alert settings (the `alerts`
         group) also needs `admin.alerts.write` (403 `missing_right` otherwise) and is audited as
         `admin.alert_settings.changed` first (503 `tenants_unavailable` when the audit log refuses it).
+        A picture setting (`format: picture`, additive, #1707) whose value changes must name one of the
+        event's pictures in Screen's Content (400 otherwise; 503 `screen_unavailable` while Screen does
+        not answer the check).
       requestBody:
         required: true
         content:

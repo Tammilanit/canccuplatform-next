@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
+from fake_pictures import FakePictures
 from fake_readiness import ready_everywhere
 from lanstage_kit import KitError, ServiceIdentity
 
@@ -330,6 +331,9 @@ def _item(key: str, start: str, end: str | None = None, **more: object) -> dict[
     }
 
 
+PICTURE_PATHS = ("/internal/screen/images", "/internal/screen/assets/")
+
+
 @dataclass
 class FakeParts:
     """What the control center and the crew desk read as admin's service (#744): the agenda's
@@ -365,6 +369,7 @@ class FakeParts:
     down: set[str] = field(default_factory=set)
     seen: list[httpx.Request] = field(default_factory=list)
     readiness: dict[str, list[dict[str, object]]] = field(default_factory=ready_everywhere)
+    pictures: FakePictures = field(default_factory=FakePictures)
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.seen.append(request)
@@ -372,6 +377,8 @@ class FakeParts:
         if module in self.down:
             raise httpx.ConnectTimeout(f"{module} is down", request=request)
         path = request.url.path
+        if module == "screen" and path.startswith(PICTURE_PATHS):
+            return self.pictures.handler(request)
         if path == "/internal/agenda/items":
             return httpx.Response(200, json={"agenda_version": 7, "items": self.items})
         if path == f"/internal/{module}/status" and module in self.status:

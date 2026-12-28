@@ -145,6 +145,27 @@ def test_page_problems_names_roadmap_steps_and_the_audit_word() -> None:
     assert page_problems(shell_page("X", own, description_html="For X.")) == []
 
 
+def test_page_problems_names_the_screens_inner_parts_and_docs_paths() -> None:
+    """The screens' inner parts and a docs file are the platform's, not the crew's (#1699), as
+    the TypeScript twin checks; a playlist, a widget or a view alone passes."""
+    from lanstage_kit.page_check import page_problems
+
+    body = (
+        "<p>Plays in the playlist widget.</p><p>The hero shows its idle view.</p>"
+        '<span title="the kiosk guide: docs/screen-kiosk.md">Guide</span>'
+    )
+    assert page_problems(shell_page("X", body, description_html="For X.")) == [
+        "inner word on the page: 'playlist widget'",
+        "inner word on the page: 'idle view'",
+        "inner word on the page: 'docs/screen-kiosk.md'",
+    ]
+    other = (
+        "<p>A playlist plays in a widget.</p><p>Pick a view.</p><p>Idle screens dim.</p>"
+        '<a href="/docs/guide.md">Guide</a>'
+    )
+    assert page_problems(shell_page("X", other, description_html="For X.")) == []
+
+
 def test_page_problems_names_the_stack_words_and_a_briefs_code() -> None:
     """A screen's heartbeat, the ops sidecar and a brief's decision code ("(E8)", "(D10 B)") are
     the platform's own (#1698), as the TypeScript twin checks; a key's name in brackets passes."""

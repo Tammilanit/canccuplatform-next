@@ -90,6 +90,9 @@ def _line(change: SettingsChange, key: str, group: str, declared: list[Setting])
         label, unit = f"{label} ({unit})", ""
     unit = f" {_SHORT_UNITS.get(unit, unit)}" if unit else ""
     where = f"{esc(group)} → {esc(label)}"
+    # A picture's value is an asset id, which says nothing to a person (#1707).
+    if any(s.key == key and s.format == "picture" for s in declared):
+        return f"chose a picture for {where}" if value else f"removed the picture of {where}"
     if isinstance(value, bool):
         return f"turned {'on' if value else 'off'} {where}"
     if value is None:

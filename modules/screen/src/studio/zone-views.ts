@@ -41,19 +41,23 @@ const screensOf = (key: string, devices: readonly SeenDevice[]): number =>
 
 const ZONES_WRITE = "screen.zones.write";
 
+/**
+ * The zones list. `layouts` are the event's (the theme's and the built-ins): each zone's layout is
+ * named as its own page names it, its key not at all (#1699).
+ */
 export function zonesView(
   c: ViewContext,
   zones: readonly Zone[],
   devices: readonly SeenDevice[],
+  layouts: readonly Layout[],
 ): Html {
   const { t } = c;
+  const name = (id: string) =>
+    id === LIVING ? t("layout.living") : (layouts.find((l) => l.id === id)?.name ?? id);
   const rows = zones.map((z) => {
-    const layout =
-      z.layout_id === null
-        ? t("zones.theme_layout")
-        : t("zones.layout", { layout: z.layout_id === LIVING ? t("layout.living") : z.layout_id });
-    // Only the name is the link; the key, layout and screens are its muted second line.
-    const meta = [z.key, layout, counted(t, "zones.screens", screensOf(z.key, devices))];
+    const layout = t("zone.summary_layout", { layout: name(ownLayoutId(z.layout_id)) });
+    // Only the name is the link; the screens and layout are its muted second line.
+    const meta = [counted(t, "zones.screens", screensOf(z.key, devices)), layout];
     return html`<li class="lanstage-list__row">
       <div class="lanstage-list__main">
         <p class="lanstage-list__title">
@@ -63,9 +67,17 @@ export function zonesView(
       </div>
     </li>`;
   });
+  const writer = c.rights.has(ZONES_WRITE);
+  // Who cannot add a zone (an archived event's crew) is not asked to add one.
   const list =
     zones.length === 0
-      ? emptyState({ icon: "monitor", title: t("zones.empty_title"), text: t("zones.empty_text") })
+      ? writer
+        ? emptyState({
+            icon: "monitor",
+            title: t("zones.empty_title"),
+            text: t("zones.empty_text"),
+          })
+        : emptyState({ icon: "monitor", title: t("zones.none_title"), text: t("zones.none_text") })
       : html`<ul class="lanstage-list">
           ${rows}
         </ul>`;
@@ -79,7 +91,7 @@ export function zonesView(
       </button>
     </form>
   </section>`;
-  return html`${list}${c.rights.has(ZONES_WRITE) ? add : ""}`;
+  return html`${list}${writer ? add : ""}`;
 }
 
 /** The line under the zone's name in the editor (sheet 01): its screens, layout and switches. */

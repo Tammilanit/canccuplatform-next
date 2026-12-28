@@ -258,7 +258,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
           tab: "zones",
           wide: true,
           description: c.t("zones.desc"),
-          body: html`${zonesView(c, zones, all)}${motionCard(c, motion)}`,
+          body: html`${zonesView(c, zones, all, await layoutsOf(deps.sources, ctx.tenant_id))}${motionCard(c, motion)}`,
           own: "studio-motion",
         });
       },

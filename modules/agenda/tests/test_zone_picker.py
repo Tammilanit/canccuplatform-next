@@ -7,11 +7,13 @@ from __future__ import annotations
 import html
 
 import httpx
+import pytest
 from conftest import Env
-from lanstage_kit import ServiceIdentity
+from lanstage_kit import KitError, ServiceIdentity
 from lanstage_kit.tenant import tenant_scope
 from test_items import add
 
+from lanstage_agenda import model
 from lanstage_agenda.zones import ScreenZones
 
 ZONES = [("cafe", "Café"), ("main", "Main hall")]
@@ -71,9 +73,9 @@ async def test_without_screens_answer_the_form_keeps_the_saved_zone(env: Env) ->
     assert "The zones can't be read just now; the item keeps the one it has." in html.unescape(page)
 
 
-async def test_a_zone_whose_key_the_agenda_cannot_store_is_not_offered(env: Env) -> None:
-    """Screen's zone keys may hold a hyphen; the agenda's may not, so such a zone would only
-    come back as a refused save."""
+async def test_a_zone_with_a_hyphen_is_offered_and_saved(env: Env) -> None:
+    """The agenda takes every zone key Screen allows (#1707), so a zone whose key holds a hyphen
+    is offered by name and saved like any other."""
 
     async def with_hyphen() -> list[tuple[str, str]]:
         return [("cafe", "Café"), ("main-hall", "Main hall")]
@@ -83,9 +85,15 @@ async def test_a_zone_whose_key_the_agenda_cannot_store_is_not_offered(env: Env)
     async with env.client() as c:
         item_page = (await c.get("/items/new", headers=h)).text
         template_page = (await c.get("/templates/new", headers=h)).text
+        form = {"title": "Quiz", "kind": "activity", "starts": "2026-11-20T20:00"}
+        form |= {"visibility": "public", "zone": "main-hall"}
+        saved = await c.post("/items/new", data=form, headers=h)
+        (item,) = (await c.get("/api/agenda/items", headers=h)).json()["items"]
+        by_api = await add(c, h, title="Dinner", zone="hall-2")
     for page in (item_page, template_page):
-        assert '<option value="cafe">Café</option>' in picker(page)
-        assert "main-hall" not in picker(page) and "Main hall" not in picker(page)
+        assert '<option value="main-hall">Main hall</option>' in picker(page)
+    assert saved.status_code == 303 and item["zone"] == "main-hall"
+    assert by_api["zone"] == "hall-2"
 
 
 async def test_a_template_picks_its_zone_too(env: Env) -> None:
@@ -118,3 +126,31 @@ async def test_screens_zone_list_is_read_as_agendas_service() -> None:
     with tenant_scope("ev-a"):
         assert await down() is None
     assert await read() is None  # no event in scope: nothing to ask for
+
+
+async def test_the_run_of_show_names_an_items_zone(env: Env) -> None:
+    """The day view says the zone's name, as the form picks it (#1707), not its key."""
+    env.deps.zones = zones
+    h = env.writer()
+    async with env.client() as c:
+        item = await add(c, h, title="Quiz", location="Stage", zone="main")
+        page = html.unescape((await c.get(f"/?item={item['id']}", headers=h)).text)
+    assert "Stage · Main hall" in page
+    assert "zone main" not in page
+
+
+async def test_without_screens_answer_the_run_of_show_says_the_key(env: Env) -> None:
+    env.deps.zones = silent
+    h = env.writer()
+    async with env.client() as c:
+        await add(c, h, title="Quiz", zone="main")
+        page = html.unescape((await c.get("/", headers=h)).text)
+    assert "zone main" in page
+
+
+def test_a_zone_key_is_what_screen_allows() -> None:
+    for key in ("main", "main_hall", "main-hall", "a", "_old"):
+        assert model.zone(key) == key
+    for bad in ("Main", "-main", "main hall", "x" * 33, ""):
+        with pytest.raises(KitError):
+            model.zone(bad)

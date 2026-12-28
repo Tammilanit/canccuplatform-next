@@ -14,6 +14,8 @@ from lanstage_kit.ui import esc, notice
 from .declarations import Group, Setting
 from .forms import control_value, field_html, label_parts
 from .pages import BASE
+from .picture_field import picture_html
+from .pictures import UNREAD, PictureChoice, picture_settings
 from .previews import previews_html
 
 UNANSWERED = "The platform didn't answer. Your change is still in the form."
@@ -43,12 +45,20 @@ def changes(settings: list[Setting], values: Mapping[str, Any], stored: Mapping[
     return sum(_shown(s, values) != _shown(s, stored) for s in settings)
 
 
-def _fields(settings: list[Setting], values: Mapping[str, Any], stored: Mapping[str, Any]) -> str:
+def _fields(
+    settings: list[Setting],
+    values: Mapping[str, Any],
+    stored: Mapping[str, Any],
+    pictures: PictureChoice,
+) -> str:
     """The group's fields in order; two numbers in a row share it, as the sheet pairs them."""
     out: list[str] = []
     pair: list[str] = []
     for s in settings:
-        field = field_html(s, values.get(s.key), stored.get(s.key))
+        if s.format == "picture":
+            field = picture_html(s, values.get(s.key), stored.get(s.key), pictures)
+        else:
+            field = field_html(s, values.get(s.key), stored.get(s.key))
         # A field with its timing strip takes the row alone (r5-08a), the strip beside it.
         if s.type in ("integer", "number") and not s.strip:
             pair.append(field)
@@ -92,12 +102,13 @@ def settings_form(
     failed: str = "",
     body: str | None = None,
     read_only: str | None = None,
+    pictures: PictureChoice = UNREAD,
 ) -> str:
     """`values` are what the fields hold (the saved values, or a failed save's), `stored` what
     is saved; `href` is the form's own page, where Undo goes without the script. `body` stands in
     for the group cards where a page lays its fields out itself (Health's Alert settings).
     `read_only`, for a reader who may not change them (#746): the line said instead of the save
-    bar, the fields shown disabled."""
+    bar, the fields shown disabled. `pictures` are what a picture setting's field offers."""
     by_key = {s.key: s for s in settings}
     cards = (
         body
@@ -105,8 +116,9 @@ def settings_form(
         else "".join(
             f'<section class="lanstage-card"><h2 class="lanstage-card__title">{esc(g.label)}</h2>'
             + (f'<p class="lanstage-card__desc">{esc(g.description)}</p>' if g.description else "")
-            + f'<div class="lanstage-form">{_fields([by_key[k] for k in g.keys], values, stored)}'
-            "</div></section>"
+            + '<div class="lanstage-form">'
+            + _fields([by_key[k] for k in g.keys], values, stored, pictures)
+            + "</div></section>"
             for g in groups
         )
     )
@@ -157,7 +169,10 @@ def settings_form(
     if previews:
         # What the hall sees in the page's right column, beside the whole form (r5-08a).
         form = f'<div class="lanstage-settings-layout">{form}{previews_html(previews)}</div>'
-    return f'{form}<script src="{BASE}/static/settings.js" defer></script>'
+    scripts = f'<script src="{BASE}/static/settings.js" defer></script>'
+    if picture_settings(settings):
+        scripts += f'<script src="{BASE}/static/picture.js" defer></script>'
+    return form + scripts
 
 
 def has_previews(groups: list[Group]) -> bool:

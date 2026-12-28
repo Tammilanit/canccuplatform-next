@@ -308,7 +308,7 @@ export function regionPart(
     <h2 class="lanstage-card__title lanstage-studio-region__title">
       ${r.label}${px === null ? "" : html`<span class="lanstage-small lanstage-muted">${t("box.pixels", { width: Math.round(px.width), height: Math.round(px.height) })}</span>`}
     </h2>
-    ${r.layoutArea === undefined ? "" : boxPart(c, r, layout)}
+    ${r.layoutArea === undefined ? "" : boxPart(c, r)}
     ${pool ? html`${modesPart(c, r.id, fittingTypes(r.area ?? source.area, layout), r.settings)}${fitsPart(c, r.area ?? source.area, layout)}` : follows}
     ${screenName === null ? "" : screenNamePart(c, screenName)}
     <div class="lanstage-studio-own" data-own-list ${attrs({ hidden: pool && r.mode !== "own" })}>

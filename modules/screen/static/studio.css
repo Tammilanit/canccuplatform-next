@@ -294,6 +294,15 @@
   text-transform: uppercase;
 }
 
+/* Pins (#1699): what is in effect and what is kept side by side where both fit, never an empty
+   third column; one under the other on a phone. */
+.lanstage-studio-pins {
+  display: grid;
+  /* lanstage-grid: fixed form — the Pins page's two panels side by side, as Settings' split */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--lanstage-gap);
+}
+
 /* Ticker (mockup 13): one line, big targets for the phone remote. */
 .lanstage-studio-ticker-line {
   font-size: var(--lanstage-text-lg);

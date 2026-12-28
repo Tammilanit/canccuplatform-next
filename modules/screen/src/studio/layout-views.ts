@@ -204,9 +204,8 @@ export function boxesCard(
 }
 
 /** The chosen box's Size and Hide, inside its region detail. */
-export function boxPart(c: ViewContext, b: BoxInfo, layout: Layout): Html {
+export function boxPart(c: ViewContext, b: BoxInfo): Html {
   const { t } = c;
-  const grid = { columns: layout.grid.columns, rows: layout.grid.rows };
   const id = `lanstage-studio-r-${b.id}-hide`;
   const size = (how: string) =>
     html`<button
@@ -221,8 +220,6 @@ export function boxPart(c: ViewContext, b: BoxInfo, layout: Layout): Html {
       <div class="lanstage-cluster">
         ${size("narrower")}${size("wider")}${size("shorter")}${size("taller")}
       </div>
-      <p class="lanstage-field__hint lanstage-studio-desk">${t("box.size_hint", grid)}</p>
-      <p class="lanstage-field__hint lanstage-studio-phone">${t("box.size_hint_phone", grid)}</p>
     </div>
     <div class="lanstage-field lanstage-field--check">
       <input

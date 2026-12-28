@@ -136,7 +136,6 @@ if (body.dataset.page === "zone") {
   void new CheckPage({
     fetch: fetchFn,
     root: body,
-    bundle,
     viewport: () => ({
       width: innerWidth,
       height: innerHeight,

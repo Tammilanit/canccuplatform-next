@@ -106,7 +106,7 @@ describe.skipIf(!DATABASE_URL)("what the pin reports", () => {
       // The banner holds only what is held: the theme.
       const page = (await call(h, "GET", "/admin/screen/devices", as("admin"))).body;
       expect(page).toContain("Theme version 3 is held until");
-      expect(page).not.toContain("Player version 0.9.0");
+      expect(page).not.toContain("screen software is held");
     } finally {
       await keepBundle("0.9.0");
     }
