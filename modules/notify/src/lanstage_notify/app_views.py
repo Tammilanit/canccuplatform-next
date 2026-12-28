@@ -108,17 +108,20 @@ def offer(event_name: str) -> str:
 
 def browser_data() -> str:
     """What this browser has given the event, and one button that deletes it (U12 A): drawn
-    hidden, privacy.js fills it from what the browser holds and shows it."""
+    hidden, privacy.js fills it from what the browser holds and shows it. Privacy's third card
+    (#1708, priv-1280): what was given on the left, what the browser keeps and Delete it all on
+    the right; one column on a phone."""
     some = esc(say("app.data_some")).replace("{topics}", "<span data-browser-topics></span>")
     return (
-        '<section class="lanstage-privacy__part lanstage-browserdata" id="browser"'
+        '<section class="lanstage-card lanstage-privacy__card lanstage-browserdata" id="browser"'
         " data-browser-privacy hidden>"
-        f"<h2>{esc(say('news.browser_privacy'))}</h2>"
+        f'<div class="lanstage-browserdata__given"><h2>{esc(say("news.browser_privacy"))}</h2>'
         f"<p data-browser-none>{esc(say('app.data_none'))}</p>"
-        f"<p data-browser-some hidden>{some}</p>"
+        f"<p data-browser-some hidden>{some}</p></div>"
+        '<div class="lanstage-browserdata__kept">'
         f'<p class="lanstage-small lanstage-muted">{esc(say("app.data_kept"))}</p>'
         '<button class="lanstage-button lanstage-button--danger" type="button"'
         f" data-browser-delete>{esc(say('app.data_delete'))}</button>"
         '<p class="lanstage-browserdata__done" role="status" data-browser-done hidden>'
-        f"{esc(say('app.data_deleted'))}</p></section>"
+        f"{esc(say('app.data_deleted'))}</p></div></section>"
     )

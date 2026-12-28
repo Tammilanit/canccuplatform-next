@@ -22,8 +22,8 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, Response
 from starlette.routing import Route
 
-from . import app_views, language
 from . import checkin_views as views
+from . import language
 from .access import client_ip, session_of, tenant_ctx, tenant_of
 from .checkin import (
     ROTATION_DEFAULT,
@@ -54,7 +54,7 @@ async def _page(
 ) -> HTMLResponse:
     """One step of checking in: the event's poster above one card (sheet 7). The steps are one
     task each, without the hub's menu (L8); `menu` (its entry, the page's path and the session)
-    gives it to a page past them: the done page and privacy."""
+    gives it to the page past them: the done page."""
     event = await event_of(request)
     bar = ""
     if menu is not None:
@@ -235,42 +235,7 @@ async def _check_in(request: Request, purpose: str, code: str, back: str) -> Res
     return await _page(request, title, card, menu=(None, PATH, session))
 
 
-# What the bot does with Discord (#893): each sentence as contracts/bot.md (Counts), tenants.md
-# (the product owner's decision of 2026-11-29: no opt-out of the counts), 0034 (names are public,
-# so no option hides one), notify.md (Discord DMs) and bot.md (Message content, scoped: #912)
-# have it: privacy.discord_* in the catalogs.
-DISCORD_PARTS = ("counts", "names", "messages", "photos")
-
-
-def from_discord() -> str:
-    parts = "".join(
-        f"<p><b>{ui.esc(say(f'privacy.{k}'))}</b> {ui.esc(say(f'privacy.{k}_text'))}</p>"
-        for k in DISCORD_PARTS
-    )
-    return f'<section class="lanstage-privacy__part"><h2>{ui.esc(say("privacy.discord"))}</h2>{parts}</section>'  # noqa: E501
-
-
-async def privacy(request: Request) -> Response:
-    """What signing in, checking in and the bot keep, until the App track's privacy centre
-    (roadmap, step 11) offers export and delete; the facts are the contracts' (tenants.md, Privacy
-    and retention; notify.md, Check-in; from_discord)."""
-    tenant_of(request)
-    session = await viewer(request)
-    await speak(request, session)
-    more = (
-        f"<p>{ui.esc(say('privacy.checkin'))}</p>"
-        f'<p class="lanstage-small lanstage-muted">{ui.esc(say("checkin.optional"))}</p>'
-        f"{from_discord()}"
-    )
-    title = say("privacy.title")
-    body = more + app_views.browser_data()
-    card = views.card("lock", title, say("privacy.sign_in"), body, foot="")
-    menu = ("privacy", PRIVACY, session)
-    return await _page(request, title, card + app_views.PRIVACY_SCRIPT, menu=menu)
-
-
 ROUTES = [
     Route("/check-in", show, methods=["GET"]),
     Route("/check-in", submit, methods=["POST"]),
-    Route("/privacy", privacy, methods=["GET"]),
 ]
