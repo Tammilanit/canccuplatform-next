@@ -8,11 +8,12 @@
 // message, an open order and a hot game seeded beside it (demo-screenshots-now-seed.mjs). The first visit of a guest is weighed too, of each page: at most 150 KB over
 // the wire, and the second at most 20 KB (O1). The app on the phone (#1559, drawings ios-390 and
 // more-390; its words #1582): Add a shortcut, with the iPhone's steps too, More's sheet with Add a
-// shortcut, the offer on Now (on a PC: to your desktop), and Privacy's part for this browser. Then
-// Now, Schedule, the shortcut and Privacy in Finnish, and Language (#1601).
+// shortcut, the offer on Now (on a PC: to your desktop), and Privacy with alerts off and on in this
+// browser (#1708). Then Now, Schedule, the shortcut and Privacy in Finnish, and Language (#1601).
 import { SESSION, expect } from "../modules/screen/test/stack/client.mjs";
 import { FINNISH, asFinnishEvent } from "./demo-screenshots-finnish-event.mjs";
 import { seedNow } from "./demo-screenshots-now-seed.mjs";
+import { ALERTS_ON, alertsOff, alertsOn } from "./demo-screenshots-privacy.mjs";
 import { DESK, PHONE, firstLine } from "./demo-screenshots-shot.mjs";
 
 /** O1 of the App track's plan: the first visit of a hub page, everything it loads, compressed. */
@@ -45,7 +46,9 @@ const LISTED = [
   // for by name, as the shot's browser is no iPhone; and Privacy's part for this browser.
   ["app-phone", "/notify/app?for=alerts&on=iphone", PHONE, null, ["Alerts on an iPhone", "Tap Turn on alerts"]],
   ["app-shortcut-phone", "/notify/app", PHONE, null, ["Add a shortcut", "This is a web page, not an app from a store."]],
-  ["privacy-phone", "/notify/privacy", PHONE, null, ["What this browser has given us"]],
+  // Privacy (#1708, drawings priv-390 and priv-1280): alerts off in this browser, and on.
+  ["privacy-phone", "/notify/privacy", PHONE, null, ["What the event keeps about you, and for how long.", "What this browser has given us"]], // prettier-ignore
+  ["privacy-on-phone", "/notify/privacy", PHONE, null, ["Alerts are on here.", "Delete it all"]],
 ];
 /** The same pages in Finnish (#1601; drawings hubfi-390 and lang-390 of the step 14 brief), as a
  * visitor who chose it under More (its cookie), on the demo event made Finnish (#1604), and
@@ -58,7 +61,8 @@ LISTED.push(
   ["schedule-fi-phone", "/notify/schedule", PHONE, MINE_FI, ['<html lang="fi">', "Seuratut", "+15 min", "Demo Game Cup, välierät", "Ruokailu"]], // prettier-ignore
   ["schedule-item-fi-phone", `/notify/schedule/${MOVED}`, PHONE, MINE_FI, ["Seuraat", "piti olla"]], // prettier-ignore
   ["app-shortcut-fi-phone", "/notify/app", PHONE, FI, ['<html lang="fi">', "Lisää pikakuvake"]],
-  ["privacy-fi-phone", "/notify/privacy", PHONE, FI, ["Tietosuoja", "Mitä tämä selain on antanut meille"]], // prettier-ignore
+  ["privacy-fi-phone", "/notify/privacy", PHONE, FI, ["Tietosuoja", "Mitä tapahtuma säilyttää sinusta ja kuinka kauan.", "Mitä tämä selain on antanut meille"]], // prettier-ignore
+  ["privacy-on-fi-phone", "/notify/privacy", PHONE, FI, ["Ilmoitukset ovat päällä.", "Poista kaikki"]], // prettier-ignore
   ["language-fi-phone", "/notify/language", PHONE, FI, ['<html lang="fi">', "Seuraa tapahtumaa", 'value="fi" checked']], // prettier-ignore
   ["language-phone", "/notify/language", PHONE, SESSION, ["Follow the event", 'value="follow" checked']], // prettier-ignore
 );
@@ -308,10 +312,12 @@ async function takeSchedule({ shot, moved, query }, list) {
           await page.waitForSelector(".lanstage-hubmore:popover-open");
         }
         if (name.startsWith("now") && name.includes("-offer")) await offerShown(page, viewport === PHONE); // prettier-ignore
+        if (ALERTS_ON.test(name)) await alertsOn(page);
         const html = await page.content();
         for (const w of words) if (!html.includes(w)) throw new Error(`${name} does not show ${w}`);
         if (name === "schedule-phone" || name === "now-phone") await readsAgain(page, name === "now-phone"); // prettier-ignore
       },
+      after: ALERTS_ON.test(name) ? alertsOff : undefined,
     });
   }
 }

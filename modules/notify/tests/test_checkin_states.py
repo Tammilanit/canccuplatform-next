@@ -136,7 +136,7 @@ async def test_the_privacy_page(env: Env) -> None:
     async with env.client() as c:
         r = await c.get("/privacy")
     text = _text(r)
-    assert r.status_code == 200 and "<h1>Privacy</h1>" in text
+    assert r.status_code == 200 and '<h1 class="lanstage-privacy__title">Privacy</h1>' in text
     assert "30 days after the event is archived" in text
 
 
@@ -145,13 +145,13 @@ async def test_the_privacy_page_says_what_the_bot_does(env: Env) -> None:
     (Privacy and retention), 0034 (names are public) and notify.md (Discord DMs) have it."""
     async with env.client() as c:
         text = _text(await c.get("/privacy"))
-    part = text.split("<h2>From Discord</h2>", 1)[1]
+    part = text.split('<h2 id="privacy-discord">From Discord</h2>', 1)[1]
     # Counts: no names, everyone in them, how long they are kept.
     assert "who is online, who is in a voice room and what is being played" in part
     assert "without names" in part and "Everyone is counted" in part
     assert "kept 48 hours" in part and "until the event is deleted" in part
     # Names (#1133, 0034): public as on the event's Discord, and no option offers to hide one.
-    names = part.split("<b>Names.</b>", 1)[1].split("</p>", 1)[0]
+    names = part.split("<h3>Names</h3>", 1)[1].split("</p>", 1)[0]
     assert "is public there" in names
     # #1258: lists show the account's display name or username, not only a server nick.
     assert "your Discord display name or username" in part

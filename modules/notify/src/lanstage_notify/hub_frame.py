@@ -65,6 +65,11 @@ def hub_bar(
     )
 
 
+def more_word() -> str:
+    """More, as the menu says it in the page's language: the way back of a page under More."""
+    return ui.hub_texts(HUB_BAR).words(lang())("hub.more")
+
+
 OFFLINE = "x-lanstage-offline"
 """The header that lets the hostname's worker keep a copy of the page for offline use (static/sw.js,
 D19 A, E1 A): `keep` only on Now, the schedule and the news as their reader may see them. A page

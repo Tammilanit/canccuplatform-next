@@ -72,7 +72,7 @@ def _row(label: str, ok: bool | None, chip: str, words: str, todo: str = "") -> 
     return (
         f'<li class="lanstage-notify-health__row"><div class="lanstage-notify-health__head">'
         f"<strong>{esc(label)}</strong>{status_chip(kind, chip, meaning)}</div>"
-        f"<p>{esc(words)}</p>{todo_html}</li>"
+        f'<div class="lanstage-notify-health__said"><p>{esc(words)}</p>{todo_html}</div></li>'
     )
 
 

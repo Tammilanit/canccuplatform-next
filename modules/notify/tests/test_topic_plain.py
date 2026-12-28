@@ -109,8 +109,8 @@ async def test_where_it_may_go_is_no_frame_inside_the_card(env: Env) -> None:
     await env.register(schedule())
     kind = card(await get(env, ADVANCED), "schedule")
     assert (
-        '<fieldset class="lanstage-field"><legend class="lanstage-field__label">'
-        "Where it may go</legend>" in kind
+        '<fieldset class="lanstage-field lanstage-notify-pair">'
+        '<legend class="lanstage-field__label">Where it may go</legend>' in kind
     )
     assert "lanstage-notify-fieldset" not in kind
 

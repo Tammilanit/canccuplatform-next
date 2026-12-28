@@ -321,6 +321,8 @@ Each failure, what each person sees, and what the platform does ([E1](step-14-ha
 | [layout-setting-1280.png](step-14-hardening/layout-setting-1280.png) | Layout (#1707): the stand-in picture in Settings → Screens, chosen by looking at it | organiser |
 | [layout-pick-1280.png](step-14-hardening/layout-pick-1280.png) | Layout (#1707): the picker of the event's pictures, a dialog at 1280 px | organiser |
 | [layout-pick-390.png](step-14-hardening/layout-pick-390.png) | Layout (#1707): the same picker, a sheet from the foot on a phone | organiser |
+| [layout-priv-1280.png](step-14-hardening/layout-priv-1280.png) | Layout (#1708): Privacy at 1280 px, a title, one line and three cards without the event panel: signing in beside checking in, From Discord in two columns, this browser with Delete it all | attendees |
+| [layout-priv-390.png](step-14-hardening/layout-priv-390.png) | Layout (#1708): Privacy on a phone, the same cards in one column | attendees |
 
 ## Port, drop or invent
 Each with its reason ([0020](../decisions/0020-best-of-old-freely-new.md)). The legacy has little code for this step and much experience; most of what it gives is rules and lessons.
