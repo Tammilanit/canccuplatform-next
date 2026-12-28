@@ -210,6 +210,9 @@ async def test_screen_silent_keeps_the_choice_and_says_so(
     assert 'value="as_poster" selected' in page
     r = await api.post(FORM, data={"settings_version": "1", KEY: "as_sunset"}, headers=ORIGIN)
     assert r.status_code == 503 and await stored(world) == "as_poster"
+    body = {"settings_version": 1, "values": {KEY: "as_sunset"}}
+    r = await api.put("/api/admin/settings/screen", json=body)
+    assert r.status_code == 503 and r.json()["error"]["code"] == "screen_unavailable"
 
 
 async def test_the_last_changes_name_no_id(world: World, caplog: pytest.LogCaptureFixture) -> None:

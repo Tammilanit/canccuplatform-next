@@ -31,7 +31,9 @@ SCREEN_WAIT_S = 2.0
 class ScreenSilent(KitError):
     def __init__(self) -> None:
         super().__init__(
-            "Screen didn't answer, so the picture can't be checked", status=503, code="unavailable"
+            "Screen didn't answer, so the picture can't be checked",
+            status=503,
+            code="screen_unavailable",
         )
 
 
