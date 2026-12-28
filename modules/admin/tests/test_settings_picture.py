@@ -145,7 +145,7 @@ async def test_without_scripts_the_pictures_are_a_plain_list_by_name(
 ) -> None:
     await store(world, "as_sunset")
     page = (await world.browser(await owner(world, caplog)).get(FORM)).text
-    select = page.split(f'name={KEY}', 1)[1].split("</select>", 1)[0]
+    select = page.split(f"name={KEY}", 1)[1].split("</select>", 1)[0]
     assert '<option value="">No picture</option>' in select
     assert '<option value="as_poster">poster-final.png</option>' in select
     assert '<option value="as_sunset" selected>sunset.png</option>' in select
