@@ -10,7 +10,7 @@ settings:
     type: string
     label: Language
     words: [finnish, suomi, english]
-    help: "The language of the event's organiser pages and screens."
+    help: "The language of the visitors' pages, the screens and the bot's messages. Organiser pages are in English."
     default: en
     choices: [en, fi]
   - key: alerts_screen_dark

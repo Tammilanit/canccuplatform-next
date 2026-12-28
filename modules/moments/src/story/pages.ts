@@ -102,7 +102,7 @@ export function storyPages(pages: FastifyInstance, deps: AppDeps): void {
         tab: "storyboards",
         wide: true,
         description:
-          "Sequences for the peaks, as data: triggers, rounds, a finale, a cue per step.",
+          "Short shows for the big moments: when each starts, what it shows and the sound it plays.",
         body: pickerView({
           ...s,
           ctx: { items: s.agenda, now: deps.now().getTime(), event: doc.event },

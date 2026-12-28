@@ -261,8 +261,11 @@ run("the cue editor", () => {
       w.call("admin", "POST", "/cues/new", { ...seedForm({ category: "result" }), name }, form);
     expect((await add("raffle.draw")).headers.location).toMatch(/done=/);
     const words = text((await w.call("admin", "GET", "/cues")).body);
-    expect(words).toContain("Raffle draw event's own raffle.draw");
+    // The id is the cue's own page's, never the list's (#1672).
+    expect(words).toContain("Raffle draw event's own");
+    expect(words).not.toContain("raffle.draw");
     const own = text((await w.call("admin", "GET", "/cues/edit/raffle.draw")).body);
+    expect(own).toContain("raffle.draw");
     expect(own).toContain("The event's own");
     expect(own).toContain("Remove this cue");
     expect((await add("Bad Name")).headers.location).toMatch(/^\/moments\/cues\/new\?error=/);

@@ -56,6 +56,7 @@ const LISTED = [
   ["pizza-holder-here-phone", `/pizza/hold/${ORDER}/here`, PHONE, "placed"],
   ["pizza-crew-phone", "/pizza/crew", PHONE, "placed"],
   ["pizza-crew-order-phone", `/pizza/crew/orders/${ORDER}`, PHONE, "placed"],
+  ["pizza-crew-order", `/pizza/crew/orders/${ORDER}`, DESK, "placed"],
   // Mockups 18 and 19: the money step, with the AI reader on (CI's fake reader).
   ["pizza-holder-money-phone", `/pizza/hold/${ORDER}/money`, PHONE, "placed"],
   ["pizza-holder-money-scan-phone", `/pizza/hold/${ORDER}/money/scan`, PHONE, "placed"],

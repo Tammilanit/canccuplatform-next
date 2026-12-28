@@ -325,46 +325,46 @@ describe.skipIf(!DATABASE_URL)("the Studio pages", () => {
   });
 
   describe("the history page", () => {
-    it("lists the revisions newest first, each with a one-click restore but the current", async () => {
+    it("lists the versions newest first, each with a one-click restore but the current", async () => {
       await publish((await t.fresh()).draft_version);
       await publish((await t.fresh()).draft_version);
       const body = (await page("/theming/studio/history")).body;
       expect(body).toContain('data-current-revision="2"');
-      expect(body.indexOf("Revision 2")).toBeLessThan(body.indexOf("Revision 1"));
+      expect(body.indexOf("Version 2")).toBeLessThan(body.indexOf("Version 1"));
+      expect(body).not.toMatch(/Revision \d/);
       expect(body).toContain('data-action="restore" data-revision="1"');
       expect(body).not.toContain('data-revision="2"');
       expect(body).toContain('href="/api/theming/revisions/1/package"');
     });
 
-    it("marks a pinned revision", async () => {
+    it("marks a kept version", async () => {
       await publish((await t.fresh()).draft_version);
       await withTenant("alpha", () =>
         t.h.db.tenant((c) => c.query(`INSERT INTO theming_pins (theme_revision) VALUES (1)`)),
       );
       const body = (await page("/theming/studio/history")).body;
       await withTenant("alpha", () => t.h.db.tenant((c) => c.query(`DELETE FROM theming_pins`)));
-      expect(body).toContain("Pinned");
-      // #782 B0: the chip says what a pin means.
+      expect(body).toContain(">Kept<");
       expect(pageProblems(body)).toEqual([]);
-      expect(body).toContain("Screens are pinned to this revision");
+      expect(body).toContain("Screens keep this version, so it is not cleaned away.");
     });
 
     it("pages with before", async () => {
       for (let i = 0; i < 3; i++) await publish((await t.fresh()).draft_version);
       const body = (await page("/theming/studio/history?before=2")).body;
-      expect(body).toContain("Revision 1");
-      expect(body).not.toContain("Revision 3");
+      expect(body).toContain("Version 1");
+      expect(body).not.toContain("Version 3");
     });
 
-    it("offers older revisions only when there are some", async () => {
+    it("offers older versions only when there are some", async () => {
       // Retention keeps exactly a page (20), so a full page alone must not offer more.
       for (let i = 0; i < 21; i++) await publish((await t.fresh()).draft_version);
       let body = (await page("/theming/studio/history")).body;
-      expect(body).toContain("Revision 21");
-      expect(body).toContain("Revision 2<");
-      expect(body).not.toContain("Older revisions");
+      expect(body).toContain("Version 21");
+      expect(body).toContain("Version 2<");
+      expect(body).not.toContain("Older versions");
       body = (await page("/theming/studio/history?before=2")).body;
-      expect(body).toContain("No older revisions");
+      expect(body).toContain("No older versions");
       expect(body).not.toContain("Nothing published yet");
 
       // A pinned older revision is kept beyond the 20, so it is a page further.

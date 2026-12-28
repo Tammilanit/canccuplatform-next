@@ -38,6 +38,22 @@ describe.skipIf(!DATABASE_URL)("the tournament's Settings tab", () => {
     await createSession(w);
   });
 
+  // #1672: titled as the tournament's other tabs, and said in the lead's words.
+  test("is titled as the Sessions tab and says what it holds in plain words", async () => {
+    const h1 = (body: string) => /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(body)?.[1]?.trim();
+    const sessions = await w.app.inject({
+      method: "GET",
+      url: "/crew",
+      headers: { host: "demo.test", cookie: "lanstage_session=lead" },
+    });
+    const body = await settings();
+    expect(h1(body)).toBe(h1(sessions.body));
+    expect(h1(body)).not.toBe("Settings");
+    expect(body).toContain(
+      "Points, the final and timings. Start a new tournament, or copy the last event&#39;s.",
+    );
+  });
+
   test("the tournament's own settings are one wide card, above the band of the others", async () => {
     const body = await settings();
     const own = body.indexOf('<div class="lanstage-card trn-settings"');

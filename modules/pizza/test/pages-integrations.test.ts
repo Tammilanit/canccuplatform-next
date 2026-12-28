@@ -140,6 +140,13 @@ describe.skipIf(!DATABASE_URL)("how to get the AI reader's key", () => {
     expect(s[4]).toContain("monthly spend limit");
   });
 
+  // #1672: no "audit log" on a page that shows none; it says the change is recorded.
+  it("says a change of the key is recorded with your name", async () => {
+    const body = await page();
+    expect(body).toContain("Every change is recorded with your name.");
+    expect(body).not.toContain("audit log");
+  });
+
   it("is folded once a key is set", async () => {
     const body = await page();
     expect(body).toMatch(/<details class="pizza-howto">/);

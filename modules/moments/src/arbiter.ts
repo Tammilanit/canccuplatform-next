@@ -37,6 +37,12 @@ export const DEFAULT_ORDER: readonly Class[] = [
 
 export const isClass = (v: unknown): v is Class => CLASSES.includes(v as Class);
 
+/**
+ * Classes no module posts yet (the stream waits for the Cast track, contracts/moments.md): the
+ * Priorities page and a rule's class leave them out, while the stored order keeps their place.
+ */
+export const UNFILLED: readonly Class[] = ["stream"];
+
 export interface Orders {
   order: readonly Class[];
   /** A zone's own order; a zone that follows the event's is not listed. */

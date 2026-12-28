@@ -24,7 +24,7 @@ from .page_web import View, answer_notice, render, steps_bar, to_start, view_of
 from .purposes import stored, views
 
 SETUP_ABOUT = "Connect your event's Discord server. About five minutes."
-ARCHIVED_ABOUT = "No server is bound, and an archived event takes none."
+ARCHIVED_ABOUT = "No server is connected, and an archived event takes none."
 
 
 async def _connection(d: Deps) -> tuple[dict[str, Any] | None, bool]:
@@ -53,7 +53,7 @@ def _counts(d: Deps, view: View) -> tuple[int, int]:
 
 def _about(conn: dict[str, Any] | None) -> str:
     guild = conn["guild"] if conn else None
-    return f"{guild['guild_name']} · bound" if guild else SETUP_ABOUT
+    return f"{guild['guild_name']} · connected" if guild else SETUP_ABOUT
 
 
 async def start(request: Request) -> Response:

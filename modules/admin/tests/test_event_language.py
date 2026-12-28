@@ -42,6 +42,11 @@ async def test_the_language_is_a_dropdown_of_the_declared_languages(
     assert '<option value="fi">Finnish</option>' in language
     assert 'name="settings_version" value="0"' in language
     assert 'action="/admin/event/language"' in language
+    # Organiser pages stay English (D14): the setting says what it changes (#1672).
+    assert (
+        "The language of the visitors&#x27; pages, the screens and the bot&#x27;s messages. "
+        "Organiser pages are in English." in language
+    )
 
 
 async def test_the_look_shows_the_logo_large_the_theme_s_name_and_colours(

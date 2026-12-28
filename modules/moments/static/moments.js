@@ -72,8 +72,17 @@
       const before = others[Math.max(1, Math.min(at, others.length))] ?? null;
       if (row.nextElementSibling !== before) order.insertBefore(row, before);
     };
+    // A class the page leaves out (nothing fills it yet) keeps its place from the stored order,
+    // so the order sent still names every class (#1672).
+    const withUnshown = (shown) => {
+      const all = [...shown];
+      loadedOrder.split(",").forEach((c, i) => {
+        if (c && !all.includes(c)) all.splice(Math.min(i, all.length), 0, c);
+      });
+      return all;
+    };
     const changed = (row) => {
-      const classes = rows().map((r) => r.dataset.class);
+      const classes = withUnshown(rows().map((r) => r.dataset.class));
       if (orderInput) orderInput.value = classes.join(",");
       if (unsaved) unsaved.hidden = false;
       const url = new URL(location.href);

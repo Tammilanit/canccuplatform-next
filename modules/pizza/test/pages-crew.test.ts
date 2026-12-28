@@ -121,6 +121,11 @@ describe.skipIf(!DATABASE_URL)("the crew's Food page", () => {
     expect(r.body).toContain("Opened by Pena");
     expect(r.body).toContain("Pizza added by Anni");
     expect(r.body).toContain("Take over");
+    // #1672: the step-in hint names the history the page shows, not the audit log.
+    expect(r.body).toContain(
+      "it asks why, and the step shows in the history below with your name.",
+    );
+    expect(r.body).not.toContain("audit log");
   });
 
   it("steps in with a reason that reaches the audit log, marking arrived included", async () => {

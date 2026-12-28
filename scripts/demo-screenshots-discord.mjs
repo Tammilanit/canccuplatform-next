@@ -114,11 +114,11 @@ export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
     "/bot/channels",
     DESK,
     {
-      text: "Everything is bound",
+      text: "Everything is set",
       act: change("Create the", "made"),
     },
   ],
-  ["discord-channels-phone", "/bot/channels", PHONE, { text: "Bound" }],
+  ["discord-channels-phone", "/bot/channels", PHONE, { text: "Set" }],
   [
     "discord-check",
     "/bot/check",
@@ -163,14 +163,14 @@ export const discordShots = ({ DESK, PHONE, ARCHIVED, EVENT_ADMIN }) => [
     "/bot/",
     DESK,
     {
-      text: "The server is unbound",
-      act: change("Unbind Demo Community", "unbound", true),
+      text: "The server is disconnected",
+      act: change("Disconnect Demo Community", "unbound", true),
     },
   ],
   [
     "discord-unbound-phone",
     "/bot/?done=unbound",
     PHONE,
-    { text: "The server is unbound" },
+    { text: "The server is disconnected" },
   ],
 ];

@@ -6,7 +6,7 @@
  */
 import type { Html } from "@lanstage/ui";
 import { html } from "@lanstage/ui";
-import { CLASSES } from "./arbiter.js";
+import { CLASSES, UNFILLED } from "./arbiter.js";
 import { cueTitle } from "./cues/names.js";
 import { PREFIX } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
@@ -85,7 +85,11 @@ type RulesOptions = { zones: string[]; zoneName: ZoneName; cues: string[]; canWr
 function ruleRow(r: RuleView, o: RulesOptions): Html {
   const dis = o.canWrite ? "" : " disabled";
   const id = r.rule_id;
-  const classes = CLASSES.filter((c) => c !== "emergency").map(
+  // A rule that already names an unfilled class keeps it, so a save does not change it.
+  const offered = CLASSES.filter(
+    (c) => c !== "emergency" && (!UNFILLED.includes(c) || c === r.class),
+  );
+  const classes = offered.map(
     (c) =>
       html`<option value="${c}" ${c === r.class ? " selected" : ""}>${CLASS_NAMES[c]}</option>`,
   );

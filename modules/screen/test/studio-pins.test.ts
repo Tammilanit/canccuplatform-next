@@ -52,8 +52,8 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
     for (const session of ["crew", "content", "bundler"]) {
       const res = await page("/admin/screen/pins", session);
       expect(res.statusCode, session).toBe(200);
-      expect(res.body).toContain("Bundle test");
-      expect(res.body).toContain("Theme revision 5");
+      expect(res.body).toContain("Player version test");
+      expect(res.body).toContain("Theme version 5");
       expect(res.body).toContain("Follows the platform version");
       expect(res.body).toContain("Follows the published theme");
       expect(res.body).toMatch(/<nav class="lanstage-tabs"[^>]*>.*>Pins<.*<\/nav>/s);
@@ -94,7 +94,7 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
     );
     const crew = (await page("/admin/screen/pins", "crew")).body;
     expect(crew).not.toContain("Freeze for the event");
-    expect(crew).toContain("Only someone who may pin bundles can freeze the screens.");
+    expect(crew).toContain("Only someone who may keep player versions can freeze the screens.");
   });
 
   it("asks for the end when the event has none", async () => {
@@ -116,7 +116,7 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
     }
     expect((await put({ freeze: true, until: ENDS })).statusCode).toBe(200);
     const banner =
-      "Bundle test and theme revision 5 are held until Sun 4 Jan 16:00 (set by admin).";
+      "Player version test and theme version 5 are held until Sun 4 Jan 16:00 (set by admin).";
     for (const url of ["live", "devices", "zones", "ticker", "pins"]) {
       const body = (await page(`/admin/screen/${url}`, "admin")).body;
       expect(body, url).toContain("lanstage-studio-frozen");
@@ -134,7 +134,7 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
     expect(pins).toContain(
       `data-body="${JSON.stringify({ freeze: false }).replace(/"/g, "&quot;")}"`,
     );
-    expect(pins).toContain("Pinned by admin");
+    expect(pins).toContain("Kept by admin");
     expect(pins).not.toContain("Freeze for the event");
     expect((await page("/admin/screen/pins", "crew")).body).not.toContain("Unfreeze");
   });
@@ -143,11 +143,11 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
     h.sources.theme = theme(0);
     await put({ freeze: true, until: ENDS });
     const body = (await page("/admin/screen/live", "admin")).body;
-    expect(body).toContain("Bundle test is held until Sun 4 Jan 16:00 (set by admin).");
+    expect(body).toContain("Player version test is held until Sun 4 Jan 16:00 (set by admin).");
     // A publish after the freeze moves the theme: the banner still names only the bundle.
     h.sources.theme = theme(1);
     const later = (await page("/admin/screen/live", "admin")).body;
-    expect(later).toContain("Bundle test is held until Sun 4 Jan 16:00 (set by admin).");
+    expect(later).toContain("Player version test is held until Sun 4 Jan 16:00 (set by admin).");
     expect(later).toContain("The theme still changes when one is published.");
     expect(later).not.toContain("theme revision 1");
     h.sources.theme = theme(5);
@@ -157,7 +157,7 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
     await put({ bundle_version: null, theme_revision: 5, until: ENDS });
     const body = (await page("/admin/screen/live", "admin")).body;
     expect(body).toContain(
-      "Theme revision 5 is held until Sun 4 Jan 16:00 (set by admin). The bundle follows the platform.",
+      "Theme version 5 is held until Sun 4 Jan 16:00 (set by admin). The player version follows the platform.",
     );
   });
 });

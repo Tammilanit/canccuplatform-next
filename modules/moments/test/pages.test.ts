@@ -251,7 +251,7 @@ run("the Moments pages", () => {
     expect(bad.headers.location).toContain("error=");
     const reader = await w.call("reader", "GET", "/priorities");
     expect(reader.body).not.toContain('id="moments-airtime"');
-    expect(reader.body).toContain("Stale after 30 min");
+    expect(reader.body).toContain("Drop after 30 min");
   });
 
   it("sets the event's times on Priorities, in groups with their units (#1485)", async () => {

@@ -206,6 +206,35 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     }
   });
 
+  it("names the player versions in the count line only when the screens differ (#1672)", async () => {
+    // An event of its own, so the other tests' screens do not join the count.
+    TENANTS["versions.test"] = context("versions");
+    try {
+      const seen = async (name: string, version: string) => {
+        const { token } = await pairDevice(h, "versions.test", name);
+        await call(h, "POST", "/api/screen/device/heartbeat", {
+          host: "versions.test",
+          cookies: { lanstage_device: token },
+          body: { state_version: 0, bundle_version: version, theme_revision: 0 },
+        });
+      };
+      const line = async () => {
+        const body = (await page("/admin/screen/devices", "admin", "versions.test")).body;
+        const from = body.slice(body.indexOf("lanstage-studio-summary"));
+        return from.slice(from.indexOf(">") + 1, from.indexOf("</p>"));
+      };
+      await seen("Hall left", "0.4.0");
+      await seen("Hall right", "0.4.0");
+      expect(await line()).toBe(
+        "2 screens · 2 online · 0 offline · all on the same player version",
+      );
+      await seen("Bar", "0.3.9");
+      expect(await line()).toBe("3 screens · 3 online · 0 offline · player versions 0.3.9, 0.4.0");
+    } finally {
+      Reflect.deleteProperty(TENANTS, "versions.test");
+    }
+  });
+
   it("draws the zone editor with the zone read, its layout's regions and a true preview", async () => {
     const res = await page("/admin/screen/zones/main", "zoner");
     expect(res.statusCode).toBe(200);

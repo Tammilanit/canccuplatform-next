@@ -17,7 +17,7 @@ export const SCHEDULE_EN = {
   "schedule.empty_title": "Nothing scheduled on these days",
   "schedule.empty_text":
     "Windows decide which playlist a zone's playlist widget plays. Without one, the hero shows its idle view.",
-  "schedule.priority": "prio {n}",
+  "schedule.priority": "priority {n}",
   "schedule.loses_to": "loses to {playlist}",
   "schedule.loses_at": "{when}: loses to {playlist} ({rule})",
   "schedule.legend": "What the calendar shows",

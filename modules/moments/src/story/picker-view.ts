@@ -178,11 +178,9 @@ export function pickerView(o: {
   const opts = { ctx: o.ctx, canWrite: o.canWrite, revision: o.revision };
   return html`${flash(o.done, o.error)} ${fire} ${actions}
     <p class="lanstage-small lanstage-muted">
-      Built-ins are copied into the event on first use; a later platform version never changes them.
-      A name opens the builder. Duplicate a built-in to edit a copy, or edit it and reset it to
-      default later. Turning on a preset that overlaps a built-in rule turns the rule off for this
-      event, and back. Pizza orders ready takes over only the arrived orders: the pizza rule still
-      shows each order placed.
+      Built-ins become the event's own when first used, so an update never changes them: edit one
+      and reset it later, or duplicate it. Turning one on turns off the built-in rule it overlaps,
+      for this event.
     </p>
     ${group(
       "Your storyboards",

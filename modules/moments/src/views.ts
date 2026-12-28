@@ -10,7 +10,7 @@ import type { ZoneName } from "./page-kit.js";
 
 export const CLASS_NAMES: Record<Class, string> = {
   emergency: "Emergency",
-  stream: "Stream (Cast track, later)",
+  stream: "Stream",
   announcement: "Announcement",
   spotlight: "Crew spotlight",
   storyboard: "Storyboard",

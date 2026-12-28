@@ -105,8 +105,8 @@ describe.skipIf(!DATABASE_URL)("what the pin reports", () => {
       expect((await stateOf(loose)).bundle.version).toBe("test");
       // The banner holds only what is held: the theme.
       const page = (await call(h, "GET", "/admin/screen/devices", as("admin"))).body;
-      expect(page).toContain("Theme revision 3 is held until");
-      expect(page).not.toContain("Bundle 0.9.0");
+      expect(page).toContain("Theme version 3 is held until");
+      expect(page).not.toContain("Player version 0.9.0");
     } finally {
       await keepBundle("0.9.0");
     }

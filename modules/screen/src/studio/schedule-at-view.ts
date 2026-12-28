@@ -30,7 +30,7 @@ export interface AtNames {
 const clock = (m: number) =>
   `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
-/** "prio 10 · every Thu 09:00–17:00 · layout: Hero only", or the item a bound window follows. */
+/** "priority 10 · every Thu 09:00–17:00 · layout: Hero only", or the item a bound window follows. */
 function about(c: ViewContext, w: WindowFacts, n: AtNames): string {
   const { t } = c;
   let when: string;

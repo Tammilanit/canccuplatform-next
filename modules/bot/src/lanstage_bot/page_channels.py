@@ -57,7 +57,7 @@ FEATURE_OF = {
     "tournament.enabled": "Tournaments",
 }
 CHIPS = {
-    "bound": ("ok", "Bound", "The bot uses this one."),
+    "bound": ("ok", "Set", "The bot uses this one."),
     "missing": ("degraded", "Missing", "Nothing is picked, or the one picked was deleted."),
 }
 SECTIONS = (
@@ -186,7 +186,7 @@ def _plural(n: int, word: str) -> str:
 
 def made_notice(made: str, purposes: list[dict[str, Any]]) -> str:
     """After Create: what it made (the API's `created`, which discord.js brings back as names
-    of the catalogue only), then that everything is bound or what is still missing, named."""
+    of the catalogue only), then that everything is set or what is still missing, named."""
     kinds = [BY_NAME[n].kind for n in made.split(",") if n in BY_NAME]
     roles = kinds.count("role")
     parts = [_plural(len(kinds) - roles, "channel")] if len(kinds) > roles else []
@@ -198,7 +198,7 @@ def made_notice(made: str, purposes: list[dict[str, Any]]) -> str:
         if p["state"] == "missing"
     ]
     if not left:
-        return ui.notice("ok", f"{said} Everything is bound.")
+        return ui.notice("ok", f"{said} Everything is set.")
     return ui.notice("warn", f"{said} Still missing: {_listed(left)}. The check says why.")
 
 
@@ -215,11 +215,11 @@ def channels(
     missing = sum(1 for p in on if p["state"] == "missing")
     makeable = sum(1 for p in on if p["state"] == "missing" and _lacks(p, server) is None)
     if missing:
-        summary = f"<b>{missing} missing</b> · {len(on) - missing} bound"
+        summary = f"<b>{missing} missing</b> · {len(on) - missing} set"
         if view.writes:
             summary += " · pick one, or let the bot make them" if makeable else " · pick one"
     else:
-        summary = f"<b>All {len(on)} bound</b>"
+        summary = f"<b>All {len(on)} set</b>"
         summary += " · picking another saves at once" if view.writes else ""
     actions = ""
     if view.writes and makeable:

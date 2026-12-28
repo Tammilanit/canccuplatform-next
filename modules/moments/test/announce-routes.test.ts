@@ -201,6 +201,16 @@ describe.skipIf(!DATABASE_URL)("the announcements API", () => {
     expect(await picker("crew")).not.toContain("Load-in plan");
   });
 
+  // #1672: the placeholders fold behind words the crew reads, closed until opened.
+  it("folds the placeholder list behind Fill in details by itself", async () => {
+    const page = (await w.call("crew", "GET", "/announce")).body;
+    const fold = /<details class="moments-more">([\s\S]*?)<\/details>/.exec(page)?.[1] ?? "";
+    expect(fold).toMatch(/<summary[^>]*>\s*Fill in details by itself\s*<\/summary>/);
+    expect(fold).toContain("{item.title}");
+    expect(page.replace(fold, "")).not.toContain("{item.title}, {item.starts_at}");
+    expect(page).not.toMatch(/<details class="moments-more" open/);
+  });
+
   it("schedules at a time, at most 14 days ahead", async () => {
     const at = new Date(w.now.getTime() + 3600_000).toISOString();
     const r = await post("crew", { ...BASE, when: { mode: "at", at } });

@@ -163,10 +163,11 @@ export function setupPages(app: FastifyInstance, deps: AppDeps): void {
       await viaApi(app, request, "GET", "/api/tournament/reader"),
     ) as unknown as ReaderStatus;
     return crewPage(request, reply, deps, c, {
-      title: "Settings",
+      // Titled as the Sessions tab (#1672): the tab bar already says Settings.
+      title: t?.name ?? "Tournament",
       tab: "settings",
       description:
-        "Each tournament's points, finals and timings; a new tournament; the clone from the last event of the series.",
+        "Points, the final and timings. Start a new tournament, or copy the last event's.",
       // The tournament's own settings in one wide card; the other two cards share the band below.
       body: html`${switcher(all, t, "crew/settings")}${t === undefined ? "" : settingsForm(t)}
         <div class="lanstage-band trn-settings-band">

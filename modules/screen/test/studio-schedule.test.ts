@@ -118,7 +118,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule page", () => {
       '<strong>Welcome loop</strong><span class="lanstage-sched__time">09:00–17:00</span>',
     );
     expect(body).toContain(
-      '<span class="lanstage-sched__line lanstage-sched__more">prio 10</span>',
+      '<span class="lanstage-sched__line lanstage-sched__more">priority 10</span>',
     );
     expect(body).toContain("<strong>Menu</strong>");
     expect(body).toMatch(

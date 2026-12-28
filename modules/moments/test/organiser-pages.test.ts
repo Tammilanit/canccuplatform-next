@@ -8,6 +8,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type pg from "pg";
 import { DATABASE_URL, freshDatabase } from "./helpers.js";
 import { appWorld, json } from "./app.js";
+import { innerWordProblems } from "@lanstage/ui";
 import type { AppWorld } from "./app.js";
 
 /** A form post with repeated fields, as a browser sends ticked boxes. */
@@ -49,14 +50,28 @@ describe.skipIf(!DATABASE_URL)("the organiser pages", () => {
     expect(order).toContain("locked at the top");
     expect(order).not.toMatch(/lanstage-num|>100<|>90</);
     // Every class but the emergency has a handle, for a pointer, a finger or the arrow keys.
-    expect(order.match(/data-order-handle/g)).toHaveLength(9);
+    // Nothing fills the stream class yet (the Cast track): its row is left out (#1672).
+    expect(order.match(/data-order-handle/g)).toHaveLength(8);
+    expect(order).not.toContain("Stream");
+    expect(innerWordProblems(page)).toEqual([]);
     expect(order.indexOf("Emergency")).toBeLessThan(order.indexOf("data-order-handle"));
     expect(page).toContain('aria-describedby="order-help"');
-    expect(page).toContain("or focus it and use the arrow keys");
-    // Without the script the arrows still move a class, as a draft of the order.
+    expect(page).toContain(
+      "Drag a row by its handle to change the order. With a keyboard, use the arrow keys.",
+    );
+    expect(page).toContain("Drop after: a moment still waiting that long is dropped");
+    // Without the script the arrows still move a class, as a draft of the order; Announcement
+    // is the first row under the emergency now, so it has no Up.
     expect(order).toMatch(/<noscript\s*>/);
-    expect(order).toContain("Move Announcement up");
-    expect(page).toMatch(/name="order"\s+data-order-input/);
+    expect(order).not.toContain("Move Announcement up");
+    expect(order).toContain("Move Crew spotlight up");
+    // The stored order keeps the stream in its place, in the form and in a move's draft.
+    expect(page).toMatch(
+      /name="order"\s+data-order-input\s+value="emergency,stream,announcement,spotlight,/,
+    );
+    expect(page).toContain(
+      "order=emergency,stream,spotlight,announcement,finals,storyboard,tournament,hot_game,reactions,ticker",
+    );
     const reader = (await w.call("reader", "GET", "/priorities")).body;
     expect(reader).not.toContain("data-order-handle");
   });
@@ -97,6 +112,30 @@ describe.skipIf(!DATABASE_URL)("the organiser pages", () => {
       ttl_seconds: 90,
       cue: "tournament.start",
     });
+  });
+
+  it("offers a rule the unfilled stream class only when the rule already has it (#1672)", async () => {
+    const select = (page: string, id: string) => {
+      const from = page.slice(page.indexOf(`action="/moments/rules/${id}"`));
+      const form = from.slice(0, from.indexOf("</form>"));
+      const at = form.indexOf('name="class"');
+      return form.slice(at, form.indexOf("</select>", at));
+    };
+    const before = select((await w.call("admin", "GET", "/priorities")).body, "standings");
+    expect(before).toContain('<option value="tournament"');
+    expect(before).not.toContain('<option value="stream"');
+    const saved = await post(w, "admin", "/rules/standings", [
+      ["revision", "0"],
+      ["template", "leaderboard"],
+      ["enabled", "true"],
+      ["class", "stream"],
+      ["regions", "hero"],
+      ["ttl_seconds", "120"],
+    ]);
+    expect(saved.headers.location).toContain("done=Rule%20saved");
+    const page = (await w.call("admin", "GET", "/priorities")).body;
+    expect(select(page, "standings")).toMatch(/<option value="stream"\s+selected>Stream</);
+    expect(select(page, "pizza")).not.toContain('<option value="stream"');
   });
 
   it("sets the pizza rule's minutes past the estimate on its own row only (#1485)", async () => {

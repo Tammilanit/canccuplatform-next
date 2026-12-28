@@ -76,3 +76,28 @@ def test_page_problems_names_what_a_page_lacks() -> None:
     chip = status_chip("plain", "Draft", "Kept here. Not published. Yours.")
     tipped = shell_page("X", "", description_html=f"{chip} Nothing published yet.")
     assert page_problems(tipped) == []
+
+
+def test_page_problems_names_inner_words() -> None:
+    """The organiser pages say things in plain words (#1672), as the TypeScript twin checks: an
+    inner word in the page's text or a shown attribute is a problem; markup no one reads is not."""
+    from lanstage_kit.page_check import page_problems
+
+    body = (
+        '<p>Demo server · bound</p><form data-ask-title="Unbind Demo?"><button>Go</button></form>'
+        '<span title="all on bundle 0.4.0">4 screens</span><p>prio 10</p>'
+        "<li>Stream (Cast track, later)</li>"
+    )
+    assert page_problems(shell_page("X", body, description_html="For X.")) == [
+        "inner word on the page: 'bound'",
+        "inner word on the page: 'Unbind'",
+        "inner word on the page: 'bundle'",
+        "inner word on the page: 'prio'",
+        "inner word on the page: 'Cast track'",
+    ]
+    unread = (
+        '<a class="bot-unbind" href="/bot/?done=unbound">Disconnect</a>'
+        '<input type="hidden" name="kind" value="bound"><script>const bundle = 1;</script>'
+        "<p>Outbound and rebound are other words.</p>"
+    )
+    assert page_problems(shell_page("X", unread, description_html="For X.")) == []

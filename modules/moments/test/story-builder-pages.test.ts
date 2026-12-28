@@ -66,6 +66,19 @@ describe.skipIf(!DATABASE_URL)("the storyboard builder's page", () => {
     expect(pageProblems(list)).toEqual([]);
   });
 
+  // #1672: what storyboards do for the crew, and the built-ins in two short sentences.
+  it("says what storyboards are for in the crew's words", async () => {
+    const list = (await w.call("admin", "GET", "/storyboards")).body;
+    expect(list).toContain(
+      "Short shows for the big moments: when each starts, what it shows and the sound it plays.",
+    );
+    expect(list).not.toContain("as data");
+    const about = /<p class="lanstage-small lanstage-muted">\s*(Built-ins[\s\S]*?)<\/p>/.exec(list);
+    const text = (about?.[1] ?? "").replace(/\s+/g, " ").trim();
+    expect(text.match(/[.!?](?=\s|$)/g)).toHaveLength(2);
+    expect(text).not.toContain("Pizza orders ready");
+  });
+
   // #668 (R21): the preview fills what no item gives with the test-fire's sample text.
   it("previews a domain story's placeholders with sample text", async () => {
     const b = await w.call("admin", "GET", "/storyboards?edit=match_called");

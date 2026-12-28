@@ -86,9 +86,9 @@ def _bot_card(view: View, o: Overview) -> Card:
 def _server_card(view: View, o: Overview) -> Card:
     guild = o.conn["guild"]
     if guild is None:
-        return _card("Server", "warn", "Not connected", "No server is bound to the event.")
+        return _card("Server", "warn", "Not connected", "No server is connected to the event.")
     bound = guild["bound_at"]
-    line = f"Bound {time_words(bound, view.zone, o.now)}" if bound else "Bound"
+    line = f"Connected {time_words(bound, view.zone, o.now)}" if bound else "Connected"
     return _card("Server", "ok", guild["guild_name"], line)
 
 
@@ -198,7 +198,7 @@ def history(view: View, o: Overview) -> str:
             words = f"Commands registered: {commands_words(o.commands)}."
             lines.append((registered, "ok", words))
         if guild["bound_at"]:
-            lines.append((guild["bound_at"], "ok", f"{guild['guild_name']} bound."))
+            lines.append((guild["bound_at"], "ok", f"{guild['guild_name']} connected."))
     credentials = o.conn["credentials"]
     if credentials and credentials["updated_at"]:
         lines.append(
@@ -235,8 +235,8 @@ def _ended_words(ended: dict[str, Any]) -> str:
     if ended.get("reason") == "bot_removed":
         return f"{guild} removed the bot."
     if ended.get("reason") == "superadmin":
-        return f"{guild} was unbound by the platform's support."
-    return f"{guild} was unbound."
+        return f"{guild} was disconnected by the platform's support."
+    return f"{guild} was disconnected."
 
 
 def edge(view: View, o: Overview | None, conn: dict[str, Any] | None) -> str:
@@ -251,7 +251,7 @@ def edge(view: View, o: Overview | None, conn: dict[str, Any] | None) -> str:
                 "The bot reads nothing more; its commands are gone. The server stays for the "
                 "next event of the series, which takes it over when it is cloned."
             )
-        text += " Unbinding and clearing the bot still work."
+        text += " Disconnecting and clearing the bot still work."
         # The clone runs on the next event (contracts/tenants.md, Series and clone): the series
         # card on the event's page is where the series is shown (mockup 15).
         action = link(CLONE, "Clone into the next event", "primary") if view.admin else ""
@@ -296,34 +296,34 @@ def _ended_notice(view: View, o: Overview) -> str:
     action = link(f"{BASE}/setup#add", "Add it again", "primary") if view.writes else ""
     if o.ended.get("reason") == "bot_removed":
         text = (
-            "Someone with Manage Server removed it, which unbinds the server. Add it again to "
+            "Someone with Manage Server removed it, which disconnects the server. Add it again to "
             "reconnect."
         )
         return ui.notice("warn", f"{guild} removed the bot at {at}", text, action)
     if o.ended.get("reason") == "superadmin":
-        text = "The platform's support unbound it. Add it again to reconnect."
-        return ui.notice("warn", f"{guild} was unbound at {at}", text, action)
+        text = "The platform's support disconnected it. Add it again to reconnect."
+        return ui.notice("warn", f"{guild} was disconnected at {at}", text, action)
     return ""
 
 
 def unbind_form(view: View, conn: dict[str, Any]) -> str:
-    """Unbinding, the event admin's way to end the binding; it also works on an archived event,
-    since it deletes data (contracts/bot.md, Archived events)."""
+    """Disconnecting (unbinding), the event admin's way to end the binding; it also works on an
+    archived event, since it deletes data (contracts/bot.md, Archived events)."""
     guild = conn["guild"]
     if guild is None or not view.admin:
         return ""
     name = guild["guild_name"]
     ask = ask_attrs(
-        f"Unbind {name}?",
+        f"Disconnect {name}?",
         "The bot stops serving it and its commands go from it.",
         "Its channels' purposes and the bot's posts are forgotten. This can't be undone.",
-        f"Unbind {name}",
+        f"Disconnect {name}",
     )
     return form(
         "/api/bot/guild",
         "DELETE",
         f"{BASE}/?done=unbound",
-        button(f"Unbind {guild['guild_name']}", "danger-ghost"),
+        button(f"Disconnect {guild['guild_name']}", "danger-ghost"),
         cls="bot-unbind",
         ask=ask,
     )
