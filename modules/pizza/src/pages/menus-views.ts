@@ -51,8 +51,45 @@ const host = (url: string) => {
   }
 };
 
+/** The hidden pizzerias, closed at the end of the list, each with its way back (#1698). */
+function hiddenGroup(c: PageCtx, hidden: PizzeriaView[]): Html | string {
+  if (hidden.length === 0) return "";
+  return html`<details class="pizza-details pizza-hidden-group">
+    <summary class="lanstage-button lanstage-button--secondary">
+      ${c.t("menus.hidden_group", { n: hidden.length })}
+    </summary>
+    <ul class="lanstage-card lanstage-card--flush lanstage-list">
+      ${hidden.map(
+        (p) =>
+          html`<li class="lanstage-list__row">
+            <div class="lanstage-list__main">
+              <p class="lanstage-list__title">${p.name}</p>
+              <p class="lanstage-list__meta">${summary(c, p)}</p>
+            </div>
+            <form method="post" action="${P}/${p.id}" class="lanstage-list__end">
+              ${formKey()}
+              <button
+                class="lanstage-button lanstage-button--secondary lanstage-button--sm"
+                type="submit"
+                name="do"
+                value="show"
+              >
+                ${c.t("menus.show_again")}
+              </button>
+            </form>
+          </li>`,
+      )}
+    </ul>
+  </details>`;
+}
+
 /** Mockup 11 A. */
-export function pizzeriasView(c: PageCtx, list: PizzeriaView[], error?: string): Html {
+export function pizzeriasView(
+  c: PageCtx,
+  list: PizzeriaView[],
+  hidden: PizzeriaView[],
+  error?: string,
+): Html {
   return html`${flash(error)}
     <div class="lanstage-cluster pizza-menu-tools">
       <a class="lanstage-button lanstage-button--secondary lanstage-button--sm" href="${P}/import"
@@ -79,6 +116,7 @@ export function pizzeriasView(c: PageCtx, list: PizzeriaView[], error?: string):
           </li>`,
       )}
     </ul>
+    ${hiddenGroup(c, hidden)}
     <details class="pizza-details">
       <summary class="lanstage-button lanstage-button--secondary">+ ${c.t("menus.add")}</summary>
       <form method="post" action="${P}" class="pizza-form">

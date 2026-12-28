@@ -241,6 +241,8 @@
   "menus.no_own": "No own pizza: the menu has no base.",
   "menus.save": "Save",
   "menus.hide": "Hide this pizzeria",
+  "menus.hidden_group": "Hidden · {n}",
+  "menus.show_again": "Show again",
   "menus.menu": "Menu · {n} items",
   "menus.import": "Import a menu CSV",
   "menus.import_short": "Import CSV",

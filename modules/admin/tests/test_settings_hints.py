@@ -27,17 +27,18 @@ async def test_the_screen_form_draws_the_sheets_labels_and_hints(
 ) -> None:
     text = (await (await screen_form(world, caplog)).get(SCREEN)).text
     heartbeat = field_of(text, "heartbeat_seconds")
-    assert heartbeat.startswith("for=lanstage-field-heartbeat_seconds>Heartbeat</label>")
+    assert heartbeat.startswith("for=lanstage-field-heartbeat_seconds>Check in every</label>")
     assert 'lanstage-inputgroup__add">seconds</span>' in heartbeat
     # The declared help line first, then the bounds and the default.
     assert (
-        '<p class="lanstage-field__hint">How often a screen checks in. From 5 to 60. Default: 15.'
-        "</p>" in (heartbeat)
+        '<p class="lanstage-field__hint">A screen tells the platform it is still on this often.'
+        " From 5 to 60. Default: 15.</p>" in (heartbeat)
     )
     offline = field_of(text, "offline_after_seconds")
     assert offline.startswith("for=lanstage-field-offline_after_seconds>Mark offline after<")
     assert (
-        "Shorter: more false alarms on a slow uplink. From 15 to 300. Default: 45.</p>" in offline
+        "Shorter: a screen on a slow venue connection may show as offline when it is not. From 15"
+        " to 300. Default: 45.</p>" in offline
     )
     assert ">Least time between breaks</label>" in text and ">Ticker look</label>" in text
     # A box draws its hint too, under its label.
@@ -89,7 +90,7 @@ async def test_an_emptied_number_is_refused_by_its_label(
     browser = await screen_form(world, caplog)
     form = {"settings_version": "1", "heartbeat_seconds": "", "progress_bars": "on"}
     r = await browser.post(SCREEN, data=form, headers=ORIGIN)
-    assert r.status_code == 400 and "Heartbeat needs a value." in r.text
+    assert r.status_code == 400 and "Check in every needs a value." in r.text
     assert "Saved" not in r.text
 
 

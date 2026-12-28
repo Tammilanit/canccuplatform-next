@@ -4,6 +4,7 @@ docs/plans/issue-188.md, area M and Q2)."""
 from __future__ import annotations
 
 from datetime import timedelta
+from pathlib import Path
 
 import httpx
 import pytest
@@ -133,3 +134,13 @@ async def test_a_refused_origin_is_a_page_too(env: Env) -> None:
         )
     assert r.status_code == 403 and r.headers["content-type"].startswith("text/html")
     assert "Try again" in r.text
+
+
+def test_the_done_cards_rows_are_divided_not_boxed() -> None:
+    """#1698: Wi-Fi and Now are rows of the done card with a divider between them, not boxes
+    inside the card (check-in-done-phone, check-in-again)."""
+    css = (Path(__file__).parents[1] / "src/lanstage_notify/static/notify.css").read_text()
+    start = css.index(".lanstage-checkin__row {")
+    row = css[start : css.index("}", start)]
+    assert "border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);" in row
+    assert "border:" not in row and "border-radius" not in row

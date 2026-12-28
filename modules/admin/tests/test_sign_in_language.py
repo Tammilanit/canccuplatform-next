@@ -186,3 +186,18 @@ async def test_the_flow_comes_back_to_the_finnish_page_signed_in(finnish: World)
     assert start.status_code == 303
     query = parse_qs(urlsplit(start.headers["location"]).query)
     assert "state" in query
+
+
+async def test_the_offline_page_says_this_device_in_the_visitors_language(finnish: World) -> None:
+    """#1698: a PC reads the offline page too, so it names the device, not a phone; it follows
+    the sign-in page's language rule, as the service worker fetches it with the browser's cookie."""
+    en = html.unescape((await get(finnish, ENGLISH_EVENT, "/admin/offline")).text)
+    assert "This device has no connection, so the page can't load." in en
+    assert "phone" not in en.lower()
+    fi_page = await get(finnish, FINNISH_EVENT, "/admin/offline")
+    fi = html.unescape(fi_page.text)
+    assert lang_of(fi_page) == "fi"
+    assert "Tällä laitteella ei ole yhteyttä, joten sivu ei lataudu." in fi
+    assert "Yritä uudelleen" in fi and "Try again" not in fi
+    chosen = await get(finnish, FINNISH_EVENT, "/admin/offline", cookies={"lanstage_lang": "en"})
+    assert lang_of(chosen) == "en" and "This device has no connection" in chosen.text

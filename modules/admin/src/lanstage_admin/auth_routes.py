@@ -333,8 +333,14 @@ def auth_routes(
             )
         except NotSignedIn:
             session = None
-        view = views.offline_view()
-        return await page(request, "You're offline", view, session=session, plain=True)
+        # The visitors' rule, as on the sign-in page: the worker fetches the copy with the
+        # browser's cookie, so it is kept in the language its pages speak (#1698).
+        lang = await language(request)
+        say = TEXTS.words(lang)
+        view = views.offline_view(say)
+        return await page(
+            request, say("offline.title"), view, session=session, plain=True, lang=lang
+        )
 
     return [
         Route("/api/admin/session", get_session, methods=["GET"]),

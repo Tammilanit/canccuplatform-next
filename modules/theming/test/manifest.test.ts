@@ -171,3 +171,28 @@ describe("checkManifest", () => {
     expect(checkManifest(m)).toEqual([]);
   });
 });
+
+// A box no part of the platform fills is named as the Theme studio names it, in words (#1698).
+describe("a box nothing fills", () => {
+  it("says its area stays empty, by the box's name", () => {
+    const region = (id: string, widget: string, row: number) => ({
+      id,
+      area: { column: 1, row, columns: 4, rows: 1 },
+      widgets: [{ widget }],
+    });
+    const layout = {
+      id: "main",
+      name: "Main",
+      aspect: "16:9",
+      grid: { columns: 4, rows: 3 },
+      regions: [region("top", "announcements", 1), region("mid", "crowd_meter", 2)],
+    };
+    const said = checkManifest({ schema_version: 1, name: "T", layouts: [layout] })
+      .filter((p) => p.code === "widget_unknown")
+      .map((p) => p.message);
+    expect(said).toEqual([
+      "The Announcements area stays empty on the screens: nothing fills it.",
+      "The Crowd meter area stays empty on the screens: nothing fills it.",
+    ]);
+  });
+});

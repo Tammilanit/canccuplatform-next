@@ -143,12 +143,20 @@ def signed_out_view(say: Words, return_path: str | None) -> str:
     )
 
 
-def offline_view() -> str:
-    """Served by sw.js when the phone has no connection; amber, as nothing is wrong with the
-    event, and shell.js reloads it once the phone is back online."""
+def offline_view(say: Words) -> str:
+    """Served by sw.js when the device has no connection, a PC as well as a phone (#1698); amber,
+    as nothing is wrong with the event, and shell.js reloads it once the device is back online."""
     again = (
-        f'<a class="lanstage-button lanstage-button--primary" href="">{icon("refresh")}Try again'
-        "</a>"
+        f'<a class="lanstage-button lanstage-button--primary" href="">{icon("refresh")}'
+        f"{esc(say('offline.again'))}</a>"
+    )
+    return _error(
+        "warn",
+        say("offline.title"),
+        say("offline.text"),
+        say("offline.later"),
+        again,
+        offline=True,
     )
     return _error(
         "warn",

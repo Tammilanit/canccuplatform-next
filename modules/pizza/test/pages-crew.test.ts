@@ -248,7 +248,8 @@ describe.skipIf(!DATABASE_URL)("pizzerias and menus", () => {
     });
     const r = await form(w, "menus", `/crew/pizzerias/${pz}`, { do: "hide" });
     expect(location(r)).toBe("/pizza/crew/pizzerias");
-    expect((await view(w, "menus", "/crew/pizzerias")).body).not.toContain(">Demo Pizzeria<");
+    const listed = (await view(w, "menus", "/crew/pizzerias")).body.split("pizza-hidden-group")[0];
+    expect(listed).not.toContain(">Demo Pizzeria<");
   });
 
   it("is the menu writers'", async () => {

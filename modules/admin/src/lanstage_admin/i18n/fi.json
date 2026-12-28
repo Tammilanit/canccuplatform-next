@@ -31,5 +31,9 @@
   "signed_out.page": "Kirjauduttu ulos",
   "signed_out.title": "Sinut kirjattiin ulos",
   "signed_out.text": "Kirjautuminen päättyy 4 tunnin käyttämättömyyden jälkeen tai 24 tunnin kuluttua. Mitään tallentamaasi ei menetetty.",
-  "signed_out.again": "Kirjaudu uudelleen"
+  "signed_out.again": "Kirjaudu uudelleen",
+  "offline.title": "Ei yhteyttä",
+  "offline.text": "Tällä laitteella ei ole yhteyttä, joten sivu ei lataudu. Tapahtumassa ei ole vikaa.",
+  "offline.later": "Sivu latautuu itsestään, kun yhteys palaa.",
+  "offline.again": "Yritä uudelleen"
 }

@@ -217,6 +217,13 @@ export async function pizzaShots({ demo, shot, fail }) {
       expect(await api("POST", `/api/pizza/orders/${even}/place`, {}), 200, "calling it in");
       return api("PATCH", `/api/pizza/orders/${even}/money`, { total_cents: 3600, split: "even" });
     },
+    // #1698: Demo Trattoria hidden for the Hidden group's shots, shown again after them.
+    hidden: () => trattoria(true),
+  };
+  const trattoria = async (hidden) => {
+    const listed = expect(await api("GET", "/api/pizza/pizzerias?hidden=true"), 200, "pizzerias");
+    const tz = listed.body.pizzerias.find((p) => p.name === "Demo Trattoria").id;
+    return api("PATCH", `/api/pizza/pizzerias/${tz}`, { hidden });
   };
   let at = "open";
   for (const [name, path, viewport, step, cookie = SESSION] of SHOTS) {
@@ -307,6 +314,9 @@ export async function pizzaShots({ demo, shot, fail }) {
               },
             }
           : {}),
+        ...(name.startsWith("pizza-pizzerias-hidden")
+          ? { ready: (page) => page.locator(".pizza-hidden-group summary").click() }
+          : {}),
         ...(name.startsWith("pizza-holder-photo-viewer")
           ? {
               fullPage: false,
@@ -327,5 +337,11 @@ export async function pizzaShots({ demo, shot, fail }) {
           : {}),
       },
     );
+  }
+  if (at !== "hidden") return;
+  try {
+    expect(await trattoria(false), 200, "showing Demo Trattoria again");
+  } catch (err) {
+    fail(`pizza: ${firstLine(err)}`);
   }
 }

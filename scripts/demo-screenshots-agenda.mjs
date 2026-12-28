@@ -153,6 +153,7 @@ export const ITEM_PAGES = [
   // (#434).
   ["agenda-delay-overlap", "/delay?minutes=30&announce=1&chosen=1", DESK],
   ["agenda-edit", "/edit", DESK],
+  ["agenda-edit-phone", "/edit", PHONE],
   ["agenda-cancel", "/cancel", DESK],
 ];
 // A cancelled item comes back until the event ends (#434): its page after the cancel.

@@ -58,6 +58,10 @@ export const PAGES = [
   // Before the fixture fills the run of show, so its empty state stays checked.
   ["agenda-empty", "/agenda/", DESK],
   ["agenda-new-item", "/agenda/items/new", DESK],
+  // The zone picker of the item and template forms at both widths (#1698).
+  ["agenda-new-item-phone", "/agenda/items/new", PHONE],
+  ["agenda-template-new", "/agenda/templates/new", DESK],
+  ["agenda-template-new-phone", "/agenda/templates/new", PHONE],
   ["agenda-quick-add-phone", "/agenda/add", PHONE],
   ["notify-new-topic", "/notify/admin/topics/new", DESK],
   ["check-in-phone", CHECK_IN, PHONE],
@@ -65,6 +69,7 @@ export const PAGES = [
   ["profile-load-ask", "/admin/profile/load", DESK],
   ["profile-load-ask-phone", "/admin/profile/load", PHONE],
   ["profile-upload-ask", "/admin/profile/upload", DESK],
+  ["profile-upload-ask-phone", "/admin/profile/upload", PHONE],
 ];
 // A part's Settings (sheet 4): its groups, then each state of the save bar, shot as the window
 // shows it, so the bar sits at the foot. The changed field is scrolled to the middle, clear of the
@@ -185,6 +190,7 @@ export const TROUBLE = [
   ["fixes-restart-1280", "/admin/stack/parts/agenda/restart", DESK, AS_SUPERADMIN],
   ["fixes-restart-390", "/admin/stack/parts/agenda/restart", PHONE, { ...AS_SUPERADMIN, touch: true }],
   ["pvb-07b-1280", "/admin/stack/parts/agenda/logs", DESK, AS_SUPERADMIN],
+  ["pvb-07b-390", "/admin/stack/parts/agenda/logs", PHONE, { ...AS_SUPERADMIN, touch: true }],
   ["pvb-07a-1280", "/admin/fixes", DESK, { ...AS_SUPERADMIN, ready: seededLog }],
   ["pvb-07a-390", "/admin/fixes", PHONE, { ...AS_SUPERADMIN, touch: true, ready: seededLog }],
   ["agenda-trouble", "/agenda/", DESK, { ready: noted }],

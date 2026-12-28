@@ -104,6 +104,8 @@ async def test_settings_rows_glance_and_last_changes(
     r = await world.browser(owner).get("/admin/settings")
     # A short summary and the values at a glance, not every label or a count (sheet 2).
     assert ">Time zone, language</p>" in r.text
+    # Screens' in words, not the setting's inner name (#1698).
+    assert ">When a screen shows as offline, web pages, the ticker</p>" in r.text
     assert (
         "Europe/Helsinki · Finnish" in r.text and "today " in r.text and "never changed" in r.text
     )

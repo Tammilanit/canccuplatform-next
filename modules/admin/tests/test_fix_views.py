@@ -12,8 +12,9 @@ from lanstage_kit.page_check import page_problems
 
 from lanstage_admin.alert_detail_views import _timeline, heading
 from lanstage_admin.alert_rules import Incident
+from lanstage_admin.fix_guard import LiveWork
 from lanstage_admin.fix_store import FixRow
-from lanstage_admin.fix_views import fixes_view, restart_dialog
+from lanstage_admin.fix_views import fixes_view, log_lines, restart_dialog
 
 AT = datetime(2026, 12, 21, 9, 2, tzinfo=UTC)
 ON = {"reload_stuck_screen": True, "reconnect_bot": False}
@@ -37,7 +38,9 @@ def test_each_rule_is_one_row_with_its_switch_first_and_its_default_at_the_right
     assert 'role="switch"' not in restart  # it leads to the parts' own switches
     assert "Turn off" not in html and "Turn on" not in html and ">On<" not in html
     note = html[html.index("lanstage-rule-rows") :]
-    assert "turned on per part, from its card in" in note and "Never for a muted subject" in note
+    assert (
+        "turned on per part, from its card in" in note and "Never while its alert is muted." in note
+    )
 
 
 def test_the_restart_rule_s_switch_is_off_while_no_part_has_it_on() -> None:
@@ -116,3 +119,19 @@ def test_the_restart_dialog_and_the_log_say_recorded_not_audited() -> None:
     log = fixes_view(ON, {"bot": True}, [], "all", {})
     assert inner(log) == []
     assert "Reading a part's lines is recorded too, but is not a fix." in log
+
+
+def test_the_restart_dialog_log_and_rules_name_no_code_and_no_sidecar() -> None:
+    """#1698: the restart's sheet, a part's lines and the fixes page say what happens, without a
+    brief's decision code ("(E8)") or the ops sidecar the restart runs through."""
+
+    def inner(html: str) -> list[str]:
+        return [p for p in page_problems(html) if p.startswith("inner word")]
+
+    live = [LiveWork("t1", "Demo Event", ("the tournament",))]
+    dialog = restart_dialog("agenda", live)
+    assert inner(dialog) == []
+    assert "<p>An automatic restart waits while any of these runs.</p>" in dialog
+    assert "Recorded with your name and the live events it touched." in dialog
+    assert inner(log_lines("agenda", [{"at": "2026-12-28T15:01:02Z", "text": "ok"}])) == []
+    assert inner(fixes_view(ON, {"bot": True}, [], "all", {})) == []
