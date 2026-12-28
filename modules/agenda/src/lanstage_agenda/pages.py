@@ -97,8 +97,10 @@ async def run_of_show(request: Request) -> Response:
     seen = await viewer(request, session)
     channels = await read_channels(d)
     view = day_list.view_of(request, seen.visibilities)
+    # Read before the connection is taken: Screen may take up to its 2 s to answer.
+    zones = await d.zones()
     async with d.db.tenant() as conn:
-        rows = await store.items(conn, seen.visibilities)
+        rows = day_view.named(await store.items(conn, seen.visibilities), zones)
         kind_rows = await store.kinds(conn)
         side = day_view.picked(rows, view.item, now)
         log = await store.changes(conn, side["id"]) if side is not None else []

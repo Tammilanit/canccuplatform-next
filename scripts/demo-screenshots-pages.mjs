@@ -92,6 +92,13 @@ const unanswered = async (page) => {
   await page.click("[data-lanstage-save]");
   await page.locator("[data-lanstage-unanswered]:not([hidden])").waitFor();
 };
+// The stand-in picture's picker (#1707): a dialog on a PC, a sheet from the foot on a phone.
+const picker = async (page) => {
+  await page.locator("[data-lanstage-picture-open]").scrollIntoViewIfNeeded();
+  await page.click("[data-lanstage-picture-open]");
+  await page.locator("dialog[data-lanstage-picker][open]").waitFor();
+  await page.waitForTimeout(400);
+};
 export const SETTINGS_STATES = [
   ["settings-screen", DESK, {}],
   // The screens' times (#1486) at the width the issue asks for; settings-screen-phone is PAGES'.
@@ -104,6 +111,8 @@ export const SETTINGS_STATES = [
   ],
   ["settings-screen-invalid", DESK, { ready: typed("3"), fullPage: false }],
   ["settings-screen-failed", DESK, { ready: unanswered, fullPage: false }],
+  ["settings-screen-picker", DESK, { ready: picker, fullPage: false }],
+  ["settings-screen-picker-phone", PHONE, { ready: picker, fullPage: false }],
 ];
 // Health with a part down, and the menu saying so: the second pass, `--trouble`, which
 // scripts/demo-screenshots runs while it holds notify stopped. An event's crew see the platform as

@@ -26,7 +26,8 @@ DEFAULT_LEADS = (30, 10)
 DEFAULT_CHANNELS = ("screen", "discord_channel", "push")
 
 KIND_RE = re.compile(r"[a-z][a-z0-9_]{0,31}")
-ZONE_RE = re.compile(r"[a-z0-9_]{1,32}")
+# Every zone key Screen allows (a hyphen too, #1707), and every key the agenda took before.
+ZONE_RE = re.compile(r"[a-z0-9_][a-z0-9_-]{0,31}")
 ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
