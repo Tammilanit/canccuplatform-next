@@ -84,16 +84,14 @@ import { tournamentListed, tournamentShots } from "./demo-screenshots-tournament
 import { notifyListed, notifyShots } from "./demo-screenshots-alerts.mjs";
 import { DEVICE_PAGES, devicesShots } from "../modules/screen/test/stack/devices-shots.mjs";
 import {
-  AGENDA_DOWN,
   CHECK_IN,
   OTHERS,
   PAGES,
   SETTINGS_STATES,
-  TROUBLE,
   pageShots,
   pagesListed,
-  troubleListed,
 } from "./demo-screenshots-pages.mjs";
+import { AGENDA_DOWN, TROUBLE, troubleListed } from "./demo-screenshots-trouble.mjs";
 // prettier-ignore
 import { bookOnly, cookieOn, firstLine, lastLine, sequencer, shooter } from "./demo-screenshots-shot.mjs";
 import { guardListed, guardRun } from "../modules/screen/test/stack/guard.mjs";
