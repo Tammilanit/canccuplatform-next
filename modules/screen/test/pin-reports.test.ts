@@ -107,6 +107,11 @@ describe.skipIf(!DATABASE_URL)("what the pin reports", () => {
       const page = (await call(h, "GET", "/admin/screen/devices", as("admin"))).body;
       expect(page).toContain("Theme version 3 is held until");
       expect(page).not.toContain("screen software is held");
+      // Pins: In effect says Current, and Kept says the held software is gone, not held since.
+      const pins = (await call(h, "GET", "/admin/screen/pins", as("admin"))).body;
+      expect(pins).toContain("<dd>Current</dd>");
+      expect(pins).toContain("<dd>No longer kept, so screens use the current one</dd>");
+      expect(pins).not.toContain("Held since");
     } finally {
       await keepBundle("0.9.0");
     }
