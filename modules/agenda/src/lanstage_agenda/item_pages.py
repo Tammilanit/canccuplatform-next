@@ -46,7 +46,7 @@ def _days(request: Request) -> list[date]:
     return event_days(request, deps(request).now().astimezone(zone_of(request)).date())
 
 
-def _form(
+async def _form(
     request: Request, values: dict[str, Any], kinds: Any, action: str, error: str = ""
 ) -> str:
     revision = values.get("revision")
@@ -70,7 +70,7 @@ def _form(
             "Empty for a moment in time, like doors opening.",
         )
         + forms.visibility_select(values.get("visibility"))
-        + forms.defaults_fields(values)
+        + forms.defaults_fields(values, await deps(request).zones())
         + field(
             "About",
             f'<textarea class="lanstage-input" name=description maxlength=2000>'
@@ -162,7 +162,7 @@ async def new_page(request: Request) -> Response:
         f'<a href="{BASE}/items/new?day={day}&amp;template={esc(r["id"])}">{esc(r["name"])}</a>'
         for r in rows
     )
-    body = (f"<p>Start from a template: {links}</p>" if links else "") + _form(
+    body = (f"<p>Start from a template: {links}</p>" if links else "") + await _form(
         request, values, kinds, f"{BASE}/items/new"
     )
     return page(request, "New item", body, description=ITEM_ABOUT)
@@ -177,7 +177,9 @@ async def add_page(request: Request) -> Response:
     try:
         item = await items.add(d, session, _fields(form, tz), inverse=inverse)
     except KitError as exc:
-        body = _form(request, _posted(form), await _kinds(d), f"{BASE}/items/new", exc.message)
+        body = await _form(
+            request, _posted(form), await _kinds(d), f"{BASE}/items/new", exc.message
+        )
         return page(request, "New item", body, status=400, description=ITEM_ABOUT)
     path = f"/?day={_day(item['starts_at'], tz)}&done=added"
     return redirect(undo.with_undo(path, await undo.save(d, session, inverse)), item, d.now())
@@ -214,7 +216,7 @@ async def edit_page(request: Request) -> Response:
     return page(
         request,
         f"Edit {row['title']}",
-        _form(request, _values_of(item, tz), kinds, action),
+        await _form(request, _values_of(item, tz), kinds, action),
         description=ITEM_ABOUT,
     )
 
@@ -233,7 +235,7 @@ async def save_page(request: Request) -> Response:
         if sent != row["revision"]:
             rebased = await merge.rebase(d, row, sent, fields, tz)
             if not rebased.complete or rebased.clash:
-                return _clash_page(request, form, rebased, item, kinds, tz)
+                return await _clash_page(request, form, rebased, item, kinds, tz)
             fields = rebased.fields
         fields["announce"] = form.get("announce") == "1"
         # Only times the organiser changed are sent: sending the current time of a delayed item
@@ -250,13 +252,13 @@ async def save_page(request: Request) -> Response:
     except KitError as exc:
         if exc.code == "version_conflict":
             raise
-        body = _form(request, _posted(form), kinds, action, exc.message)
+        body = await _form(request, _posted(form), kinds, action, exc.message)
         return page(request, f"Edit {row['title']}", body, status=400, description=ITEM_ABOUT)
     path = f"/?day={_day(fields.get('starts_at') or item['starts_at'], tz)}&done=saved"
     return redirect(undo.with_undo(path, await undo.save(d, session, inverse)), edited, d.now())
 
 
-def _clash_page(
+async def _clash_page(
     request: Request,
     form: FormData,
     rebased: merge.Rebased,
@@ -278,7 +280,7 @@ def _clash_page(
             "error",
         )
         + f'<ul class="lanstage-agenda-changes">{changes}</ul>'
-        + _form(request, values, kinds, f"{BASE}/items/{esc(item['id'])}/edit")
+        + await _form(request, values, kinds, f"{BASE}/items/{esc(item['id'])}/edit")
     )
     return page(request, f"Edit {item['title']}", body, status=409, description=ITEM_ABOUT)
 

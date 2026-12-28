@@ -12,6 +12,7 @@ from lanstage_kit.rights import Session
 from starlette.requests import Request
 
 from .db import Db
+from .zones import Zones, no_zones
 
 
 class Rights(Protocol):
@@ -38,6 +39,7 @@ class Deps:
     settings: Settings
     outbox: Outbox
     now: Callable[[], datetime] = field(default=utc_now)
+    zones: Zones = field(default=no_zones)
 
 
 def deps(request: Request) -> Deps:

@@ -30,6 +30,7 @@ from . import mirror, posts, timers, topic
 from .app import create_app
 from .db import Db
 from .deps import Deps
+from .zones import ScreenZones
 
 
 async def serve() -> None:
@@ -63,7 +64,16 @@ async def serve() -> None:
         service=identity,
     )
 
-    d = Deps(db=db, bus=bus, rights=rights, settings=settings, outbox=posts.Outbox(bus, db))
+    screen_url = os.environ.get("LANSTAGE_SCREEN_URL", "http://screen:8080")
+    zones = ScreenZones(screen_url, httpx.AsyncClient(), identity)
+    d = Deps(
+        db=db,
+        bus=bus,
+        rights=rights,
+        settings=settings,
+        outbox=posts.Outbox(bus, db),
+        zones=zones,
+    )
 
     async def on_admin(event: Event) -> None:
         await rights.handle_event(event)
