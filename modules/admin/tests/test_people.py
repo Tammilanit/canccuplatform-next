@@ -5,6 +5,7 @@ empty state with the sign-in link."""
 from __future__ import annotations
 
 import html
+import re
 import json
 from datetime import timedelta
 
@@ -108,6 +109,8 @@ async def test_remove_asks_first_then_signs_them_out(
     await world.checker.check(member_cookie, "admin.settings.read")  # fills the kit's cache
     ask = html.unescape((await world.client.get(f"/admin/people/{aino.id}/remove")).text)
     assert "Remove Aino?" in ask and "They are signed out at once and lose their Admin role" in ask
+    # The question is the page's heading, once: the card under it repeats no title (#1698).
+    assert len(re.findall(r"<h[12][^>]*>Remove Aino\??</h[12]>", ask)) == 1
     assert "Their past changes stay in the history." in ask and "Keep them" in ask
     assert "lanstage-button--danger" in ask
     r = await world.client.post(f"/admin/people/{aino.id}/remove")

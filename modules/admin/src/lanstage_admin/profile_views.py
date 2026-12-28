@@ -28,13 +28,12 @@ NO_DEMO = "The demo event isn't in this install."
 DONE = {"saved": "Saved", "loaded": "Loaded", "demo": "Started from the demo"}
 
 
-def loaded_card(name: str, by: str, modules: int, zone: str) -> str:
+def loaded_card(name: str, by: str, zone: str) -> str:
     """What is in use, when and by whom it was loaded, and the way to take it along."""
     return (
         '<section class="lanstage-card"><h2 class="lanstage-card__title">Loaded</h2>'
         f'<p class="lanstage-card__desc">{esc(name)}{esc(by)}</p>'
-        f'<dl class="lanstage-dl"><dt>Modules</dt><dd>{modules}</dd>'
-        f"<dt>Time zone</dt><dd>{esc(zone)}</dd></dl>"
+        f'<dl class="lanstage-dl"><dt>Time zone</dt><dd>{esc(zone)}</dd></dl>'
         f'<div class="lanstage-cluster">{DOWNLOAD}Download this profile</a></div></section>'
     )
 
@@ -205,8 +204,8 @@ def upload_card(problem: str = "") -> str:
         'class="lanstage-form"><div class="lanstage-field">'
         '<label class="lanstage-field__label" for="lanstage-field-profile">Profile file</label>'
         '<input class="lanstage-input" type=file name=profile id="lanstage-field-profile" '
-        'accept=".zip,application/zip" required><p class="lanstage-field__hint">A zip with '
-        "profile.yaml and its assets, as Download makes it.</p></div>"
+        'accept=".zip,application/zip" required><p class="lanstage-field__hint">The file '
+        "“Download this profile” gives, from this event or another.</p></div>"
         '<div class="lanstage-cluster"><a class="lanstage-button lanstage-button--secondary" '
         f'href="{BASE}/profile">Cancel</a><button class="lanstage-button '
         'lanstage-button--primary">Check the file</button></div></form></section>'

@@ -128,7 +128,7 @@ def profile_routes(
             if loaded is not None:
                 moment = when(loaded[0], datetime.now(UTC), zone_name)
                 by = f" · {moment} by {people.get(loaded[1] or '', 'someone')}"
-            in_use = loaded_card(str(record["name"]), by, len(record["modules"]), zone_name)
+            in_use = loaded_card(str(record["name"]), by, zone_name)
         folder, problem = await service.folder_profile()
         again = _is_loaded(record, folder)
         rows = [

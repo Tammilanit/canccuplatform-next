@@ -2887,6 +2887,14 @@
     white-space: nowrap;
     cursor: pointer;
   }
+  /* The Event profile's three cards are narrow at 1280 px: a long button ("Load the Demo Event
+     profile again…") wraps inside its card instead of running into its padding (#1698). */
+  .lanstage-profile-actions .lanstage-button {
+    max-inline-size: 100%;
+    padding-block: 0.5rem;
+    text-align: center;
+    white-space: normal;
+  }
   .lanstage-button:focus-visible,
   .lanstage-input:focus-visible,
   .lanstage-check:focus-visible,

@@ -319,8 +319,8 @@ def people_routes(auth: Auth, need: Need, on_event: OnEvent | None) -> list[Rout
             else f"leave People of {name}"
         )
         body = (
+            # The page's heading asks the question; the card repeats no title (#1698).
             '<section class="lanstage-card lanstage-confirm">'
-            f'<h2 class="lanstage-card__title">Remove {who}?</h2>'
             f"<p>They are signed out at once and {lose}. Their past changes stay in the history."
             '</p><p class="lanstage-muted">They can sign in again and ask for a role.</p>'
             f'<form method="post" class="lanstage-cluster"><a class="lanstage-button '
@@ -330,7 +330,7 @@ def people_routes(auth: Auth, need: Need, on_event: OnEvent | None) -> list[Rout
         )
         return await page(
             request,
-            f"Remove {person.user.name}",
+            f"Remove {person.user.name}?",
             body,
             session=viewer,
             current="people",
