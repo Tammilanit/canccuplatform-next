@@ -131,7 +131,9 @@ async def test_a_part_that_is_off_leaves_the_find(
     owner, _ = await owner_and_member(world, caplog)
     assert await found(world, owner, "pizzas per person") == []
     assert "Food" not in [r["label"] for r in await found(world, owner, "food")]
-    assert (await found(world, owner, "heartbeat"))[0]["label"] == "How often a screen checks in (seconds)"
+    assert (await found(world, owner, "heartbeat"))[0][
+        "label"
+    ] == "How often a screen checks in (seconds)"
 
 
 async def test_nothing_found_is_an_empty_list(
