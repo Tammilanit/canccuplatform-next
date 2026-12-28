@@ -104,6 +104,8 @@ const LISTED = [
   // own order.
   ["pizza-holder-money-even-limit-phone", `/pizza/hold/${EVEN}/money`, PHONE, "even"],
   ["pizza-food-even-limit-phone", `/pizza/orders/${EVEN}`, PHONE, "even"],
+  // #1698: a hidden pizzeria in the list's closed Hidden group, opened, with Show again.
+  ["pizza-pizzerias-hidden-phone", "/pizza/crew/pizzerias", PHONE, "hidden"],
 ];
 /** Every page at both widths (amendment 5): a phone shot not listed at desk width gets it next. */
 export const SHOTS = LISTED.flatMap((s) => {
