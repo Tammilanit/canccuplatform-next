@@ -248,7 +248,28 @@ describe.skipIf(!DATABASE_URL)("pizzerias and menus", () => {
     });
     const r = await form(w, "menus", `/crew/pizzerias/${pz}`, { do: "hide" });
     expect(location(r)).toBe("/pizza/crew/pizzerias");
-    expect((await view(w, "menus", "/crew/pizzerias")).body).not.toContain(">Demo Pizzeria<");
+    const listed = (await view(w, "menus", "/crew/pizzerias")).body.split("pizza-hidden-group")[0];
+    expect(listed).not.toContain(">Demo Pizzeria<");
+  });
+
+  // #1698: a hidden pizzeria has a way back in the pages, as the API has (PATCH hidden: false).
+  it("lists hidden pizzerias in a closed group at the end, each with Show again", async () => {
+    await form(w, "menus", `/crew/pizzerias/${pz}`, { do: "hide" });
+    const list = (await view(w, "menus", "/crew/pizzerias")).body;
+    const group = list.slice(list.indexOf('<details class="pizza-details pizza-hidden-group">'));
+    expect(group).toMatch(
+      /^<details class="pizza-details pizza-hidden-group">\s*<summary[^>]*>\s*Hidden · 1\s*<\/summary>/,
+    );
+    expect(group).toContain(">Demo Pizzeria<");
+    expect(group).toContain(`action="/pizza/crew/pizzerias/${pz}"`);
+    expect(group).toMatch(/name="do"\s+value="show"/);
+    expect(group).toMatch(/>\s*Show again\s*<\/button>/);
+    expect(list.indexOf("pizza-hidden-group")).toBeGreaterThan(list.indexOf("lanstage-list"));
+    const r = await form(w, "menus", `/crew/pizzerias/${pz}`, { do: "show" });
+    expect(location(r)).toBe("/pizza/crew/pizzerias");
+    const after = (await view(w, "menus", "/crew/pizzerias")).body;
+    expect(after).toContain(">Demo Pizzeria<");
+    expect(after).not.toContain("pizza-hidden-group");
   });
 
   it("is the menu writers'", async () => {

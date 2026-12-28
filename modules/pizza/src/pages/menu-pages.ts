@@ -22,9 +22,10 @@ const pizzeriaOf = async (app: FastifyInstance, request: FastifyRequest, id: str
     await viaApi(app, request, "GET", `/api/pizza/pizzerias/${encodeURIComponent(id)}?hidden=true`),
   ) as unknown as PizzeriaView;
 
-async function allPizzerias(app: FastifyInstance, request: FastifyRequest) {
-  const list = must(await viaApi(app, request, "GET", "/api/pizza/pizzerias"))
-    .pizzerias as PizzeriaView[];
+/** `hidden`: the hidden ones too, each marked, for the list's Hidden group (#1698). */
+async function allPizzerias(app: FastifyInstance, request: FastifyRequest, hidden = false) {
+  const path = `/api/pizza/pizzerias${hidden ? "?hidden=true" : ""}`;
+  const list = must(await viaApi(app, request, "GET", path)).pizzerias as PizzeriaView[];
   return Promise.all(list.map((p) => pizzeriaOf(app, request, p.id)));
 }
 
@@ -63,15 +64,17 @@ export function menuPages(app: FastifyInstance, deps: AppDeps): void {
     return c;
   };
   const one = (request: FastifyRequest, id: string) => pizzeriaOf(app, request, id);
-  const all = (request: FastifyRequest) => allPizzerias(app, request);
 
   app.get<{ Querystring: Q }>("/crew/pizzerias", async (request, reply) => {
     const c = await writer(request);
+    const every = await allPizzerias(app, request, true);
+    const shown = every.filter((p) => p.hidden !== true);
+    const hidden = every.filter((p) => p.hidden === true);
     return organiserPage(request, reply, deps, c, {
       title: c.t("crew.title"),
       description: c.t("about.menus"),
       tab: "pizzerias",
-      body: pizzeriasView(c, await all(request), request.query.error),
+      body: pizzeriasView(c, shown, hidden, request.query.error),
     });
   });
 
@@ -151,14 +154,16 @@ export function menuPages(app: FastifyInstance, deps: AppDeps): void {
   app.post<{ Params: { id: string } }>("/crew/pizzerias/:id", async (request, reply) => {
     await writer(request);
     const id = encodeURIComponent(request.params.id);
-    const hide = formText(request, "do") === "hide";
+    const what = formText(request, "do");
+    // Hide and its way back, Show again from the list's Hidden group (#1698), both land on the list.
+    const hide = what === "hide" || what === "show";
     const a = await viaApi(
       app,
       request,
       "PATCH",
       `/api/pizza/pizzerias/${id}`,
       hide
-        ? { hidden: true }
+        ? { hidden: what === "hide" }
         : {
             name: formText(request, "name") ?? "",
             phone: formText(request, "phone"),
