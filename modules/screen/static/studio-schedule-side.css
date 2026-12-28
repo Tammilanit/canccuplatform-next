@@ -1,0 +1,90 @@
+/* The schedule page's side panel and a block's details (#1706, sched-1280): Now, Breaks and
+   Worth a look as rows with a line between them, and "What plays at…" closed until asked. */
+/* A block's details, on tap or Enter: the browser's popover, centred, no script. */
+.lanstage-sched__about {
+  max-width: min(26rem, calc(100vw - 2rem));
+  padding: 1rem 1.25rem;
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-raised);
+  color: var(--lanstage-color-text);
+  box-shadow: var(--lanstage-shadow);
+}
+
+.lanstage-sched__about > * {
+  margin: 0;
+}
+
+.lanstage-sched__about > * + * {
+  margin-top: 0.5rem;
+}
+
+.lanstage-sched__zone {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* The side's rows, with a line between them, as drawn. */
+.lanstage-sched__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lanstage-sched__rows > li {
+  padding-block: 0.625rem;
+}
+
+.lanstage-sched__rows > li + li {
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+}
+
+.lanstage-sched__rows p {
+  margin: 0;
+}
+
+/* "What plays at…", closed until asked. */
+.lanstage-sched__ask > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+}
+
+.lanstage-sched__ask > summary::-webkit-details-marker {
+  display: none;
+}
+
+.lanstage-sched__ask > summary::after {
+  content: "▾";
+  color: var(--lanstage-color-text-muted);
+}
+
+.lanstage-sched__ask[open] > summary::after {
+  content: "▴";
+}
+
+.lanstage-sched__ask > summary:focus-visible {
+  outline: 3px solid var(--lanstage-color-primary);
+  outline-offset: 2px;
+}
+
+.lanstage-sched__ask[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.lanstage-sched__list {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: var(--lanstage-text-sm);
+}
+
+.lanstage-sched__list li + li {
+  margin-top: 0.25rem;
+}
+
+.lanstage-sched__warn {
+  color: var(--lanstage-ink-degraded);
+}

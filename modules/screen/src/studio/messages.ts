@@ -176,7 +176,7 @@ const EN = {
   "zone.header": "Header",
   "zone.header_default": "As the layout says",
   "zone.header.separate": "Its own row",
-  "zone.header.shared": "Shared with the hero",
+  "zone.header.shared": "Shared with the main spot",
   "zone.hub_qr": "Hub QR",
   "zone.hub_qr.always": "Always shown",
   "zone.hub_qr.rotate": "Takes turns with the venue rail, at least every 2¼ minutes (default)",
@@ -253,7 +253,7 @@ const EN = {
   "zone.delete_act": "Delete {zone}",
 
   "region.header": "Header",
-  "region.hero": "Hero",
+  "region.hero": "Main spot",
   "region.rail": "Side rail",
   "region.venue_rail": "Venue card",
   "region.ticker": "Ticker",

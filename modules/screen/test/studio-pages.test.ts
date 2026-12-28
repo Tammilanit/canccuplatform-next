@@ -337,7 +337,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
       expect(body).toContain(word);
     }
     expect(body).toContain("Reset to the built-in layout…");
-    expect(body).not.toContain("Which box is the hero?");
+    expect(body).not.toContain("Which box is the main spot?");
     // Sheet 16: the screen name with the header box, the wall's settings with a box of photos.
     const headerPart = /<section[^>]*data-region="header"[\s\S]*?<\/section>/.exec(body)?.[0] ?? "";
     expect(headerPart).toContain('name="screen_name"');
@@ -353,7 +353,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     const dash = (await page("/admin/screen/zones/main?layout=dashboard", "zoner")).body;
     expect(dash).toContain('data-layout="dashboard"');
     expect(dash).toMatch(/data-layout-pick="dashboard"[^>]*aria-current="true"/);
-    expect(dash).toContain("Which box is the hero?");
+    expect(dash).toContain("Which box is the main spot?");
     expect(dash).toMatch(/data-hero="hero"[^>]*aria-pressed="true"/);
     expect(dash).toContain('name="grow_for_showcase"');
     // The gallery says where its statistics come from (#416), the bot's counts (#851).

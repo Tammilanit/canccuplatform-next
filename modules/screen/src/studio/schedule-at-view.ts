@@ -24,7 +24,9 @@ export interface AtNames {
   /** The event's days (`YYYY-MM-DD`), the day select's choices. */
   days: readonly string[];
   /** The page's own query, kept so asking leaves the calendar where it was. */
-  page: { zone: string; from: string | null; day: string };
+  page: { zone: string; day: string };
+  /** Whether it was asked: the card opens on its answer, and stays closed until then (#1706). */
+  open: boolean;
 }
 
 const clock = (m: number) =>
@@ -185,10 +187,10 @@ export function whatPlaysCard(c: ViewContext, w: WhatPlays, n: AtNames): Html {
   // one that is no real date cannot be drawn, so it is left out.
   const days = n.days.includes(w.day) || !isDate(w.day) ? n.days : [...n.days, w.day].sort();
   const dayName = (d: string) => dayLabel(new Date(wallInstant(d, 720, c.timeZone)).toISOString(), c.timeZone); // prettier-ignore
-  return html`<section class="lanstage-card" id="lanstage-sched-at">
-    <h2 class="lanstage-card__title">${t("at.title")}</h2>
+  return html`<details${attrs({ class: "lanstage-card lanstage-sched__ask", id: "lanstage-sched-at", open: n.open })}>
+    <summary><h2 class="lanstage-card__title">${t("at.title")}</h2></summary>
     <form method="get" action="${STUDIO}schedule" class="lanstage-sched__at">
-      ${hidden("zone", n.page.zone)}${hidden("from", n.page.from)}${hidden("day", n.page.day)}
+      ${hidden("zone", n.page.zone)}${hidden("day", n.page.day)}
       <label class="lanstage-field__label" for="lanstage-sched-at-day">${t("at.day")}</label>
       <select class="lanstage-input" id="lanstage-sched-at-day" name="at_day">
         ${days.map((d) => html`<option${attrs({ value: d, selected: d === w.day })}>${dayName(d)}</option>`)}
@@ -219,5 +221,5 @@ export function whatPlaysCard(c: ViewContext, w: WhatPlays, n: AtNames): Html {
       </button>
     </form>
     <div aria-live="polite">${answerView(c, w, n)}</div>
-  </section>`;
+  </details>`;
 }

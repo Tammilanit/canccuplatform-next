@@ -182,7 +182,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
     const at = async (query: string, session = "content") =>
       tight((await page(`/admin/screen/schedule?zone=main&${query}`, session)).body);
     const card = (body: string) =>
-      /<section class="lanstage-card" id="lanstage-sched-at">.*?<\/section>/s.exec(body)?.[0] ?? "";
+      /<details class="lanstage-card lanstage-sched__ask" id="lanstage-sched-at"[^>]*>.*?<\/details>/s.exec(body)?.[0] ?? ""; // prettier-ignore
     const regions = (c: string) =>
       [...(/<ul class="lanstage-sched__regions">(.*?)<\/ul>/s.exec(c)?.[1] ?? "").matchAll(/<li>(.*?)<\/li>/g)].map(
         (m) => m[1],
@@ -208,7 +208,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
       expect(c).toContain("Thu 1 Jan 10:00 in Main");
       // Pulse, the zone's layout, has a hero, a rail and a ticker. A past time has no item.
       expect(regions(c)).toEqual([
-        "Hero:<strong>Welcome loop</strong>",
+        "Main spot:<strong>Welcome loop</strong>",
         "Rail: the run of show could not be read",
         "Ticker: no line",
       ]);
@@ -223,10 +223,12 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
     it("counts the hero's item from where its window begins", async () => {
       const c = card(await at("at_day=2026-01-01&at=15:02"));
       // Three one-minute items from 15:00: two minutes in, the third plays.
-      expect(regions(c)[0]).toBe("Hero:<strong>Evening</strong>, item 3 of 3");
+      expect(regions(c)[0]).toBe("Main spot:<strong>Evening</strong>, item 3 of 3");
       expect(c).toContain("It wins over Welcome loop (lower priority).");
       const empty = card(await at("at_day=2026-01-01&at=13:30"));
-      expect(regions(empty)[0]).toBe("Hero:<strong>Menu</strong>, which has nothing to play yet");
+      expect(regions(empty)[0]).toBe(
+        "Main spot:<strong>Menu</strong>, which has nothing to play yet",
+      );
     });
 
     it("says why the winner won over each window it beat", async () => {
@@ -286,7 +288,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
 
     it("says when nothing is scheduled, and when nothing changes within a day", async () => {
       const c = card(await at("at_day=2026-01-01&at=20:00"));
-      expect(regions(c)[0]).toBe("Hero: nothing scheduled, so it picks from the zone&#39;s pool");
+      expect(regions(c)[0]).toBe("Nothing scheduled: the main spot shows what is new at the event");
       expect(c).toContain("Nothing changes for a day after this.");
     });
 
@@ -340,7 +342,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
         "content",
       );
       const c = card(tight(res.body));
-      expect(regions(c)[0]).toBe("Hero:<strong>Welcome loop</strong>");
+      expect(regions(c)[0]).toBe("Main spot:<strong>Welcome loop</strong>");
       expect(c).toContain(
         '<select class="lanstage-input" id="lanstage-sched-at-zone" name="at_zone">',
       );
@@ -351,7 +353,7 @@ describe.skipIf(!DATABASE_URL)("studio schedule editor", () => {
         "/admin/screen/schedule?zone=all&at_zone=cafe&at_day=2026-01-01&at=10:00",
         "content",
       );
-      expect(regions(card(tight(cafe.body)))[0]).toBe("Hero: nothing scheduled, so it picks from the zone&#39;s pool"); // prettier-ignore
+      expect(regions(card(tight(cafe.body)))[0]).toBe("Nothing scheduled: the main spot shows what is new at the event"); // prettier-ignore
     });
   });
 });

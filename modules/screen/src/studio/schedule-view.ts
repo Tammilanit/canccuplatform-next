@@ -1,23 +1,27 @@
 /**
- * The Studio's schedule page (plan #190, S2–S3; mockup 09): one zone's week calendar on the hours
- * that matter, a key to what it draws, and beside it what plays now, the breaks and the conflicts.
- * A block says one line (playlist and time), a second when it is tall enough, and the rest on
- * hover (its title) or tap (a popover, which needs no script). For writers (#267) the page adds
- * the window editor: the button, the dialog, an Edit button in each popover, and the marks
- * static/studio-schedule.js drags by (a weekly window's block, its lower edge, each column's date
- * and lane's zone, the axis's minutes); a bound window moves with its item, so it only opens. On a phone one day shows, picked with the day switch. The
- * Studio's CSP refuses inline styles, so places go into the page's nonce'd style block, keyed by
- * id, as numbers only.
+ * The Studio's schedule page (plan #190, S2–S3; mockup 09; #1706, drawings sched-1280 and
+ * sched-390): the zone and day pickers and Add window in one row, a key to what the calendar
+ * draws, the calendar on the hours that matter, and beside it Now, Breaks, Worth a look and "what
+ * plays at…". Where the days do not fit side by side at a readable width (every zone, or many days)
+ * one day shows, picked with the day picker; a few days of one zone stay side by side, and a phone
+ * shows one of them. A block is its window's run: filled where it plays, dashed where it waits for
+ * another, each stretch with its own words, and the rest on hover (its title) or tap (a popover,
+ * which needs no script). For writers (#267) the page adds the window editor: the button, the
+ * dialog, an Edit button in each popover, and the marks static/studio-schedule.js drags by (a
+ * weekly window's block, its lower edge, each column's date and lane's zone, the axis's minutes);
+ * a bound window moves with its item, so it only opens. The Studio's CSP refuses inline styles, so
+ * places go into the page's nonce'd style block, keyed by id, as numbers only.
  */
 import { attrs, dayLabel, emptyState, html, timeLabel } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { PlaylistView } from "../content/playlists.js";
 import type { Calendar } from "../content/calendar.js";
+import type { Span } from "../schedule/calendar.js";
 import type { Axis } from "./schedule-axis.js";
 import { placement } from "./calendar-pointer.js";
-import type { MessageKey } from "./messages.js";
 import type { ScheduleBlock, ScheduleModel } from "./schedule-model.js";
 import type { EditorView } from "./schedule-editor.js";
+import { blockPieces, coveredHours } from "./schedule-pieces.js";
 import { side, timeSpan, when } from "./schedule-side.js";
 import { STUDIO } from "./views.js";
 import type { ViewContext, ZoneSummary } from "./views.js";
@@ -27,14 +31,22 @@ export const ALL_ZONES = "all";
 
 export interface ScheduleViewData {
   model: ScheduleModel;
+  /** The calendar of the zones the grid shows. */
   calendar: Calendar;
   /** Every zone of the event, for the picker. */
   zones: readonly ZoneSummary[];
   /** The zone shown, or `ALL_ZONES`. */
   zone: string;
-  page: { days: string[]; prev: string | null; next: string | null };
-  /** The day a phone shows. */
+  /** The event's days, for the day picker. */
+  days: readonly string[];
+  /** The day picked: the one shown, or on a phone the one of the days side by side. */
   day: string;
+  /** Whether one day shows at a time, with the day picker on a PC too. */
+  oneDay: boolean;
+  /** The picked day's column: "Worth a look" speaks of it. */
+  look: Span;
+  /** Every zone's calendar from now, for Now; null outside the event's days. */
+  now: Calendar | null;
   playlists: ReadonlyMap<string, Pick<PlaylistView, "name" | "break">>;
   /** The "what plays at…" card. */
   at: Html;
@@ -42,41 +54,19 @@ export interface ScheduleViewData {
   editor: EditorView | null;
 }
 
-/** A block shorter than this has room for its first line only. */
-const TWO_LINES = 60;
-/** A losing stretch shorter than this is drawn but not labelled. */
-const LABELLED = 30;
-/**
- * How far down a block its own lines reach, in minutes at 3 rem an hour: the padding 0.25 rem and
- * a line 0.9375 rem (studio-schedule.css). A "loses to" label starts below them (#1699).
- */
-const LINES_MINUTES = { one: 24, two: 43 };
-
-type Span = { startMinute: number; endMinute: number };
-
-/**
- * A losing stretch's label: whether it is drawn, and how many minutes below the stretch's top, so
- * it never prints over the block's own lines; one with too little room left goes unlabelled.
- */
-export function lossLabel(block: Span, loss: Span): { labelled: boolean; pad: number } {
-  const tall = block.endMinute - block.startMinute >= TWO_LINES;
-  const from = Math.max(loss.startMinute, block.startMinute + LINES_MINUTES[tall ? "two" : "one"]);
-  return { labelled: loss.endMinute - from >= LABELLED, pad: from - loss.startMinute };
-}
 const ID = "lanstage-sched-";
 
 /** A date column's label, read at noon UTC so no time zone moves it to another day. */
 const dateLabel = (date: string): string => dayLabel(`${date}T12:00:00Z`, "UTC");
 
 /**
- * Places an element between two minutes of `within` (the axis by default), and across; `pad`
- * minutes push its text down from its top.
+ * Places an element between two minutes of `within` (the axis by default), and across.
  */
 type Place = (
   id: string,
   start: number,
   end: number,
-  o?: { across?: [number, number]; within?: [number, number]; pad?: number },
+  o?: { across?: [number, number]; within?: [number, number] },
 ) => void;
 
 export function scheduleView(c: ViewContext, d: ScheduleViewData): { body: Html; style: string } {
@@ -86,8 +76,7 @@ export function scheduleView(c: ViewContext, d: ScheduleViewData): { body: Html;
     const [from, to] = o.within ?? [axis.startMinute, axis.endMinute];
     const p = placement(start, end, from, to);
     const x = o.across === undefined ? "" : `;left:${pct(o.across[0])}%;width:${pct(o.across[1])}%`;
-    const pad = o.pad ? `;padding-top:calc(var(--lanstage-sched-hour) * ${pct(o.pad / 60)} + 0.125rem)` : ""; // prettier-ignore
-    rules.push(`#${id}{top:${pct(p.top)}%;height:${pct(p.height)}%${x}${pad}}`);
+    rules.push(`#${id}{top:${pct(p.top)}%;height:${pct(p.height)}%${x}}`);
   };
   const empty = d.model.days.every((day) => day.lanes.every((l) => l.blocks.length === 0));
   const body = html`<div class="lanstage-sched">
@@ -103,7 +92,7 @@ export function scheduleView(c: ViewContext, d: ScheduleViewData): { body: Html;
               })
             : ""
         }
-        ${legend(c)} ${d.editor?.hint ?? ""} ${grid(c, d, place, rules)}
+        ${legend(c)} ${grid(c, d, place, rules)}
       </div>
       <aside class="lanstage-sched__side">${side(c, d)}</aside>
     </div>
@@ -114,58 +103,33 @@ export function scheduleView(c: ViewContext, d: ScheduleViewData): { body: Html;
 
 const pct = (n: number): string => n.toFixed(4);
 
-function link(q: { zone: string; from: string | null; day?: string | undefined }): string {
+/** The page's address for a zone and a day; "what plays at…" keeps its own fields. */
+export function scheduleLink(q: { zone: string; day?: string | undefined }): string {
   const params = new URLSearchParams({ zone: q.zone });
-  if (q.from) params.set("from", q.from);
   if (q.day !== undefined) params.set("day", q.day);
   return `${STUDIO}schedule?${params.toString()}`;
 }
 
+/** The zone and day pickers (the kit's chips as one group each) and Add window, in one row. */
 function toolbar(c: ViewContext, d: ScheduleViewData): Html {
   const { t } = c;
-  const from = d.page.days[0] ?? null;
   const chip = (label: string, href: string, current: boolean) =>
-    html`<a${attrs({
-      class: `lanstage-button lanstage-button--${current ? "primary" : "secondary"}`,
-      href,
-      "aria-current": current ? "page" : undefined,
-    })}>${label}</a>`;
+    html`<a${attrs({ class: "lanstage-chip", href, "aria-current": current ? "page" : undefined })}>${label}</a>`; // prettier-ignore
   const zone = (label: string, key: string) =>
-    chip(label, link({ zone: key, from }), key === d.zone);
-  const step = (to: string | null, label: MessageKey, iconName: string) =>
-    to === null
+    chip(label, scheduleLink({ zone: key, day: d.day }), key === d.zone);
+  const days =
+    d.days.length < 2
       ? ""
-      : html`<a${attrs({
-          class: "lanstage-button lanstage-button--secondary",
-          href: link({ zone: d.zone, from: to }),
-          "aria-label": t(label),
-        })}><span class="lanstage-i lanstage-i--${iconName}" aria-hidden="true"></span></a>`;
-  const first = d.page.days[0];
-  const last = d.page.days.at(-1);
-  const daySwitch =
-    d.page.days.length < 2
-      ? ""
-      : html`<nav class="lanstage-cluster lanstage-sched__switch" aria-label="${t("schedule.day")}">
-          ${d.page.days.map((day) =>
-            chip(dateLabel(day), link({ zone: d.zone, from, day }), day === d.day),
-          )}
+      : html`<nav${attrs({ class: `lanstage-chips lanstage-sched__pick${d.oneDay ? "" : " lanstage-sched__pick--phone"}`, "aria-label": t("schedule.day") })}>
+          ${d.days.map((day) => chip(dateLabel(day), scheduleLink({ zone: d.zone, day }), day === d.day))}
         </nav>`;
   return html`<div class="lanstage-sched__bar">
-      <nav class="lanstage-cluster lanstage-sched__zones" aria-label="${t("schedule.zone_filter")}">
-        <span class="lanstage-small lanstage-muted">${t("schedule.zone_filter")}</span>
-        ${d.zones.map((z) => zone(z.name, z.key))}${zone(t("schedule.all_zones"), ALL_ZONES)}
-      </nav>
-      <nav class="lanstage-cluster lanstage-sched__days" aria-label="${t("schedule.week")}">
-        ${step(d.page.prev, "schedule.prev", "left")}
-        <strong
-          >${first === undefined ? "" : dateLabel(first)}${last !== undefined && last !== first ? ` – ${dateLabel(last)}` : ""}</strong
-        >
-        ${step(d.page.next, "schedule.next", "right")}
-      </nav>
-      <p class="lanstage-small lanstage-muted">${t("schedule.tz", { tz: d.calendar.time_zone })}</p>
-      ${d.editor?.add ?? ""}
-    </div>
-    ${daySwitch}`;
+    <nav class="lanstage-chips lanstage-sched__pick" aria-label="${t("schedule.zone_filter")}">
+      ${d.zones.map((z) => zone(z.name, z.key))}${zone(t("schedule.all_zones"), ALL_ZONES)}
+    </nav>
+    ${days}
+    <span class="lanstage-sched__add">${d.editor?.add ?? ""}</span>
+  </div>`;
 }
 
 function legend(c: ViewContext): Html {
@@ -182,11 +146,12 @@ function legend(c: ViewContext): Html {
   </ul>`;
 }
 
-/** The hour labels down the gutter: "07:00" … "23:00", "00:00" … past midnight. */
-function hours(axis: Axis): Html[] {
+/** The hour labels down the gutter: "07:00" … "23:00", "00:00" … past midnight; none under the badge. */
+function hours(axis: Axis, covered: (hour: number) => boolean): Html[] {
   const out: Html[] = [];
   for (let m = axis.startMinute; m < axis.endMinute; m += 60) {
-    out.push(html`<span>${String((m / 60) % 24).padStart(2, "0")}:00</span>`);
+    const label = `${String((m / 60) % 24).padStart(2, "0")}:00`;
+    out.push(html`<span${attrs({ class: covered(m) ? "lanstage-sched__hour--covered" : undefined })}>${label}</span>`); // prettier-ignore
   }
   return out;
 }
@@ -194,14 +159,17 @@ function hours(axis: Axis): Html[] {
 function grid(c: ViewContext, d: ScheduleViewData, place: Place, rules: string[]): Html {
   const { t } = c;
   const { model } = d;
-  const first = d.page.days[0] ?? "";
-  const last = d.page.days.at(-1) ?? "";
+  const first = model.days[0]?.date ?? d.day;
+  const last = model.days.at(-1)?.date ?? d.day;
   const many = d.calendar.zones.length > 1;
+  // One day of one zone needs no head: the pickers say which.
+  const headed = !d.oneDay || many;
   let n = 0;
   const next = () => `${ID}${(n += 1)}`;
   // One now line across its day, and one badge with the time in the gutter beside it.
   let badge: Html | string = "";
   let nowId = "";
+  let covered: (hour: number) => boolean = () => false;
   if (model.now !== null) {
     const top = pct(
       placement(model.now.minute, model.now.minute, model.axis.startMinute, model.axis.endMinute)
@@ -210,10 +178,10 @@ function grid(c: ViewContext, d: ScheduleViewData, place: Place, rules: string[]
     const badgeId = next();
     nowId = next();
     rules.push(`#${badgeId}{top:${top}%}`, `#${nowId}{top:${top}%}`);
-    badge = html`<span${attrs({
-      id: badgeId,
-      class: `lanstage-sched__now-badge${model.now.date === d.day ? "" : " lanstage-sched__now-badge--off"}`,
-    })}>${t("schedule.now_line", { time: timeLabel(new Date(c.nowMs).toISOString(), c.timeZone) })}</span>`;
+    const off = model.now.date === d.day ? "" : " lanstage-sched__now-badge--off";
+    if (off === "") covered = coveredHours(model.now.minute);
+    const time = timeLabel(new Date(c.nowMs).toISOString(), c.timeZone);
+    badge = html`<span${attrs({ id: badgeId, class: `lanstage-sched__now-badge${off}` })}>${t("schedule.now_line", { time })}</span>`; // prettier-ignore
   }
   const columns = model.days.map((day) => {
     const lanes = day.lanes.map((lane) => {
@@ -235,21 +203,17 @@ function grid(c: ViewContext, d: ScheduleViewData, place: Place, rules: string[]
         ? html`<div${attrs({ id: nowId, class: "lanstage-sched__now" })}></div>`
         : "";
     const off = day.date === d.day ? "" : " lanstage-sched__day--off";
-    // Its least width: enough for every window side by side in its busiest lane, in every lane.
-    const across = Math.max(1, ...day.lanes.flatMap((l) => l.blocks.map((b) => b.columns)));
-    const id = next();
-    rules.push(`#${id}{--lanstage-sched-across:${across * day.lanes.length}}`);
-    return html`<section id="${id}" class="lanstage-sched__day${off}" data-date="${day.date}">
-      <div class="lanstage-sched__head">
-        <h2 class="lanstage-sched__date">${dateLabel(day.date)}</h2>
-        ${
-          many
-            ? html`<p class="lanstage-sched__lane-names">
-                ${day.lanes.map((l) => html`<span>${l.zoneName}</span>`)}
-              </p>`
-            : ""
-        }
-      </div>
+    const head = !headed
+      ? ""
+      : d.oneDay
+        ? html`<p class="lanstage-sched__head lanstage-sched__lane-names">
+            ${day.lanes.map((l) => html`<span>${l.zoneName}</span>`)}
+          </p>`
+        : html`<div class="lanstage-sched__head">
+            <h2 class="lanstage-sched__date">${dateLabel(day.date)}</h2>
+          </div>`;
+    return html`<section class="lanstage-sched__day${off}" data-date="${day.date}">
+      ${head}
       <div class="lanstage-sched__body">${lanes}${now}</div>
     </section>`;
   });
@@ -259,15 +223,11 @@ function grid(c: ViewContext, d: ScheduleViewData, place: Place, rules: string[]
     tabindex="0"
     aria-label="${t("schedule.calendar", { first: dateLabel(first), last: dateLabel(last) })}"
   >
-    <div
-      id="${ID}0"
-      class="lanstage-sched__grid${many ? " lanstage-sched__grid--lanes" : ""}${d.editor === null ? "" : " lanstage-sched__grid--edit"}"
-      data-axis="${model.axis.startMinute} ${model.axis.endMinute}"
-    >
+    <div${attrs({ id: `${ID}0`, class: `lanstage-sched__grid${headed ? "" : " lanstage-sched__grid--bare"}${d.editor === null ? "" : " lanstage-sched__grid--edit"}`, "data-axis": `${model.axis.startMinute} ${model.axis.endMinute}` })}>
       <div class="lanstage-sched__gutter">
-        <div class="lanstage-sched__head"></div>
+        ${headed ? html`<div class="lanstage-sched__head"></div>` : ""}
         <div class="lanstage-sched__hours">
-          <div aria-hidden="true">${hours(model.axis)}</div>
+          <div aria-hidden="true">${hours(model.axis, covered)}</div>
           ${badge}
         </div>
       </div>
@@ -290,21 +250,32 @@ function blockView(
     across: [(block.column / block.columns) * 100, 100 / block.columns],
   });
   const span = timeSpan(c, { starts_at: block.startsAt, ends_at: block.endsAt });
-  const opening = block.losing[0]?.startsAt === block.startsAt ? block.losing[0] : undefined;
-  const second = [
-    t("schedule.priority", { n: block.priority }),
-    boundNote(c, block),
-    opening === undefined ? null : t("schedule.loses_to", { playlist: opening.to }),
-  ].filter((x) => x !== null);
-  const insets = block.losing.map((l) => {
-    const inset = next();
-    // The opening stretch is said on the block's second line, so its inset stays unlabelled.
-    const { labelled, pad } = lossLabel(block, l);
-    const shown = labelled && l !== opening;
-    const within: [number, number] = [block.startMinute, block.endMinute];
-    place(inset, l.startMinute, l.endMinute, { within, ...(shown ? { pad } : {}) });
-    const label = shown ? t("schedule.loses_to", { playlist: l.to }) : "";
-    return html`<span${attrs({ id: inset, class: "lanstage-sched__lose" })}>${label}</span>`;
+  const second = [t("schedule.priority", { n: block.priority }), boundNote(c, block)].filter(
+    (x) => x !== null,
+  );
+  const within: [number, number] = [block.startMinute, block.endMinute];
+  const all = blockPieces(block, {
+    waits: (playlist) => t("schedule.waits_for", { playlist }),
+    span: (starts_at, ends_at) => timeSpan(c, { starts_at, ends_at }),
+  });
+  const pieces = all.map((p, i) => {
+    const pid = next();
+    place(pid, p.startMinute, p.endMinute, { within });
+    const cls = [
+      `lanstage-sched__piece lanstage-sched__piece--${p.kind}`,
+      i === 0 && block.continuesBefore ? "lanstage-sched__piece--from-before" : "",
+      i === all.length - 1 && block.continuesAfter ? "lanstage-sched__piece--to-after" : "",
+    ];
+    const [one, two] = p.lines;
+    const lines =
+      one === undefined
+        ? ""
+        : html`<span class="lanstage-sched__line">${one}</span>${
+              two === undefined
+                ? ""
+                : html`<span class="lanstage-sched__line lanstage-sched__more">${two}</span>`
+            }`;
+    return html`<span id="${pid}" class="${cls.filter(Boolean).join(" ")}">${lines}</span>`;
   });
   const losing = block.losing.map((l) =>
     t("schedule.loses_at", {
@@ -317,14 +288,6 @@ function blockView(
     block.continuesBefore ? t("schedule.from_before") : null,
     block.continuesAfter ? t("schedule.to_after") : null,
   ].filter((x) => x !== null);
-  const cls = [
-    "lanstage-sched__block",
-    block.endMinute - block.startMinute < TWO_LINES ? "lanstage-sched__block--short" : "",
-    block.continuesBefore ? "lanstage-sched__block--from-before" : "",
-    block.continuesAfter ? "lanstage-sched__block--to-after" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
   const title = [`${block.playlistName} · ${span}`, second.join(" · "), ...losing].join("\n");
   // A run carried over from the day before has its start off this column: it opens, never drags.
   const drags = editable && block.boundTo === null && !block.continuesBefore;
@@ -338,17 +301,13 @@ function blockView(
   return html`<button${attrs({
     id,
     type: "button",
-    class: cls,
+    class: "lanstage-sched__block",
     popovertarget: pop,
     title,
     "data-window": editable ? block.scheduleId : undefined,
     "data-drag": drags,
   })}>
-      ${insets}
-      <span class="lanstage-sched__line"
-        ><strong>${block.playlistName}</strong> <span class="lanstage-sched__time">${span}</span></span
-      >
-      <span class="lanstage-sched__line lanstage-sched__more">${second.join(" · ")}</span>
+      ${pieces}
       ${
         drags && !block.continuesAfter
           ? html`<span class="lanstage-sched__resize" data-resize aria-hidden="true"></span>`
