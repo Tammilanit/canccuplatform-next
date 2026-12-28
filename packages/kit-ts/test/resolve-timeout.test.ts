@@ -62,14 +62,27 @@ describe("a tenants module that never answers (#1696)", () => {
   });
 
   it("lets a caller's own shorter limit win", async () => {
-    const resolver = new TenantResolver({ tenantsUrl: "http://t", fetch: hanging().fetch });
-    const started = Date.now();
-    const mine = new Promise((_resolve, reject) =>
-      setTimeout(() => {
-        reject(new Error("my limit"));
-      }, 20),
-    );
-    await expect(Promise.race([resolver.byId("old-event"), mine])).rejects.toThrow("my limit");
-    expect(Date.now() - started).toBeLessThan(TENANTS_ASK_TIMEOUT_MS);
+    // A limit shorter than the default is the caller's to set: the resolver neither raises it to
+    // the default nor waits past it.
+    vi.useFakeTimers();
+    try {
+      const resolver = new TenantResolver({
+        tenantsUrl: "http://t",
+        fetch: hanging().fetch,
+        timeoutMs: 20,
+      });
+      let settled: unknown = "pending";
+      const asked = resolver.byId("old-event").then(
+        () => "answered",
+        (err: unknown) => err,
+      );
+      void asked.then((v) => (settled = v));
+      await vi.advanceTimersByTimeAsync(19);
+      expect(settled).toBe("pending");
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toBeInstanceOf(TenantsUnavailable);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
