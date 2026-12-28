@@ -1,0 +1,36 @@
+{
+  "en": [
+    "Privacy",
+    "Signing in keeps your Discord account's id, name and username, and when you were last here. A sign-in ends after 4 hours without use, or after 24 hours.",
+    "Checking in keeps that you arrived and when. It is deleted 30 days after the event is archived.",
+    "Checking in is optional.",
+    "From Discord",
+    "With the event's bot on its Discord server, the platform counts, as the event turns each on, who is online, who is in a voice room and what is being played, and how many messages are sent in the channels everyone can read, never what they say. The counts are without names. Everyone is counted. The counts per minute are kept 48 hours; the counts per hour stay with the event until the event is deleted.",
+    "Your nickname on the event's Discord server, or your Discord display name or username, is public there, so a list of who plays what or who is in a voice room may show it on the platform too, as Discord does.",
+    "If you choose “Discord message” for a topic in the hub, the platform uses your Discord id to send it to you as a direct message from the event's bot. A personal notification that reaches none of your phones may come that way too. The bot keeps no copy of the message.",
+    "The bot sees a picture posted in #photos only when the crew picks it for the screen; it never reads messages.",
+    "What this browser has given us",
+    "Nothing: alerts are off in this browser, so the event keeps nothing from it.",
+    "Alerts are on here. The event keeps this browser's push address, which only its push service can use, and your switches: {topics}.",
+    "This browser itself keeps the key to its alerts, which news you have read, and copies of Now, the schedule and the news to read without a network. Signing out deletes them too.",
+    "Delete it all",
+    "Deleted. This browser has given us nothing."
+  ],
+  "fi": [
+    "Tietosuoja",
+    "Kirjautuminen tallentaa Discord-tilisi tunnisteen, nimen ja käyttäjänimen sekä sen, milloin olit viimeksi täällä. Kirjautuminen päättyy 4 tunnin käyttämättömyyden jälkeen tai 24 tunnin kuluttua.",
+    "Paikalle ilmoittautuminen tallentaa, että saavuit ja milloin. Tieto poistetaan 30 päivää sen jälkeen, kun tapahtuma on arkistoitu.",
+    "Paikalle ilmoittautuminen on vapaaehtoista.",
+    "Discordista",
+    "Kun tapahtuman botti on sen Discord-palvelimella, alusta laskee sen mukaan, mitä tapahtuma laittaa päälle, ketkä ovat online, ketkä ovat puhekanavalla ja mitä pelataan, sekä montako viestiä kaikille avoimilla kanavilla lähetetään, ei koskaan sitä, mitä niissä sanotaan. Määrissä ei ole nimiä. Kaikki lasketaan. Minuuttikohtaiset määrät säilytetään 48 tuntia; tuntikohtaiset määrät säilyvät tapahtuman mukana, kunnes tapahtuma poistetaan.",
+    "Lempinimesi tapahtuman Discord-palvelimella tai Discordin näyttönimesi tai käyttäjänimesi on siellä julkinen, joten lista siitä, kuka pelaa mitä tai kuka on puhekanavalla, voi näyttää sen alustallakin, kuten Discord tekee.",
+    "Jos valitset aiheelle ”Discord-viesti”, alusta käyttää Discord-tunnistettasi lähettääkseen sen sinulle yksityisviestinä tapahtuman botilta. Henkilökohtainen ilmoitus, joka ei tavoita yhtään puhelintasi, voi tulla myös sitä kautta. Botti ei säilytä viestistä kopiota.",
+    "Botti näkee #photos-kanavalle lähetetyn kuvan vain, kun tiimi valitsee sen näytölle; se ei koskaan lue viestejä.",
+    "Mitä tämä selain on antanut meille",
+    "Ei mitään: ilmoitukset ovat pois päältä tässä selaimessa, joten tapahtuma ei säilytä siitä mitään.",
+    "Ilmoitukset ovat päällä. Tapahtuma säilyttää tämän selaimen push-osoitteen, jota vain sen push-palvelu voi käyttää, ja valintasi: {topics}.",
+    "Selain itse säilyttää ilmoitustensa avaimen, lukemasi uutiset sekä kopiot Nyt-sivusta, ohjelmasta ja uutisista luettavaksi ilman verkkoa. Uloskirjautuminen poistaa nekin.",
+    "Poista kaikki",
+    "Poistettu. Tämä selain ei ole antanut meille mitään."
+  ]
+}
