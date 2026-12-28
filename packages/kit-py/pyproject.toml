@@ -11,7 +11,7 @@ dependencies = [
   "valkey==6.2.0",
   "httpx==0.29.0",
   "uuid6==2025.0.1",
-  "cryptography==50.0.2",
+  "cryptography==51.0.1",
 ]
 
 [project.optional-dependencies]
