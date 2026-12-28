@@ -240,7 +240,10 @@ run("the Moments pages", () => {
         stale_after_minutes: { hot_game: 12, finals: 60, tournament: 30 },
       },
     });
-    expect((await w.call("admin", "GET", "/priorities")).body).toContain('value="12"');
+    const saved = (await w.call("admin", "GET", "/priorities")).body;
+    expect(saved).toContain('value="12"');
+    expect(saved).toContain("is dropped after its class's “Drop after” minutes");
+    expect(saved).not.toContain("goes stale");
     const bad = await w.call(
       "admin",
       "POST",
@@ -249,6 +252,23 @@ run("the Moments pages", () => {
       form,
     );
     expect(bad.headers.location).toContain("error=");
+    // The refusal says the field's own words, never "goes stale" (#1675).
+    const zero = await w.call(
+      "admin",
+      "POST",
+      "/priorities",
+      {
+        do: "airtime",
+        revision: "1",
+        min_on_air_seconds: "75",
+        gap_seconds: "5",
+        stale_finals: "0",
+      },
+      form,
+    );
+    const back = (zero.headers.location as string).replace(/^\/moments/, "");
+    const said = await w.call("admin", "GET", back);
+    expect(said.body).toContain("Drop after takes 1 to 240 minutes.");
     const reader = await w.call("reader", "GET", "/priorities");
     expect(reader.body).not.toContain('id="moments-airtime"');
     expect(reader.body).toContain("Drop after 30 min");

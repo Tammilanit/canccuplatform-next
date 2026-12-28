@@ -1,8 +1,7 @@
 /**
  * The catalogue's other "every event" presets, on by default (the storyboards plan, The preset
- * catalogue (final): 6–11, 20–22, 24; #602). Presets 20 and 22 wait for events that steps 5 and
- * 7 emit (`pizza.order.closing`, `tournament.round.started`, provisional in contracts/events.md):
- * until then they are on and idle.
+ * catalogue (final): 6–11, 20–22, 24; #602). Round start follows `tournament.round.started`, which
+ * the tournament module sends.
  */
 import { EMPTY_CONDITIONS } from "./model.js";
 import {

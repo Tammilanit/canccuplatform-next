@@ -101,3 +101,24 @@ def test_page_problems_names_inner_words() -> None:
         "<p>Outbound and rebound are other words.</p>"
     )
     assert page_problems(shell_page("X", unread, description_html="For X.")) == []
+
+
+def test_page_problems_names_roadmap_steps_and_the_audit_word() -> None:
+    """A roadmap step and the audit are the platform's plan and its record, not the crew's
+    (#1675), as the TypeScript twin checks; a numbered step of the page's own passes."""
+    from lanstage_kit.page_check import page_problems
+
+    body = (
+        "<p>Posted by the bot from step 6.</p><p>Audited: who, what, when.</p>"
+        '<span title="which the tournament sends in step 7">Waiting</span><p>Is audited.</p>'
+    )
+    assert page_problems(shell_page("X", body, description_html="For X.")) == [
+        "inner word on the page: 'from step 6'",
+        "inner word on the page: 'Audited'",
+        "inner word on the page: 'in step 7'",
+    ]
+    own = (
+        "<h2>Step 2 · Add it to your server</h2><p>Step 4 lists them.</p>"
+        "<legend>Step 1</legend><p>Step 3 removed</p>"
+    )
+    assert page_problems(shell_page("X", own, description_html="For X.")) == []

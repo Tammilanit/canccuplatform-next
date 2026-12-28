@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { AgendaItem } from "../src/scene-eval.js";
 import { storeAgenda } from "../src/scene-store.js";
 import { addZone } from "../src/store.js";
+import { innerWordProblems } from "@lanstage/ui";
 import { appWorld, json } from "./app.js";
 import type { AppWorld } from "./app.js";
 import { DATABASE_URL, freshDatabase } from "./helpers.js";
@@ -90,6 +91,18 @@ describe.skipIf(!DATABASE_URL)("the announcement composer", () => {
       /aria-current="page"[^>]*>[\s\S]{0,400}Announcements|href="\/moments\/announce"[^>]*aria-current="page"/,
     );
     expect((await w.call("reader", "GET", "/announce")).statusCode).toBe(403);
+  });
+
+  it("says who posts and that it is recorded in plain words, no roadmap step (#1675)", async () => {
+    const page = await w.call("crew", "GET", "/announce");
+    expect(innerWordProblems(page.body)).toEqual([]);
+    expect(page.body).toContain("posted by the bot");
+    expect(page.body).toContain("Recorded with your name.");
+    const fields = { ...FIELDS, ch_discord: "true", do: "preview" };
+    const preview = await w.call("crew", "POST", "/announce", fields, form);
+    expect(preview.statusCode).toBe(200);
+    expect(innerWordProblems(preview.body)).toEqual([]);
+    expect(preview.body).toContain("Posted by the bot.");
   });
 
   it("a template asks for its free variables; Announce this brings the item along", async () => {

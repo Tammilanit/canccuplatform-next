@@ -120,6 +120,9 @@ const rules = (s: TournamentSettings): Html =>
     </dl>
   </section>`;
 
+// Awards have no form of their own: the crew gives one while scoring (scoring-views.ts, awardForm).
+const GIVEN = "the crew gives them with the ⭐ on a player's row when scoring a session.";
+
 export function settingsForm(t: TournamentRow): Html {
   const s = t.settings;
   const awards = s.award_types.map((a) => `${a.name} ${String(a.points)}`).join(" · ");
@@ -135,7 +138,7 @@ export function settingsForm(t: TournamentRow): Html {
           ${box("rest", "Played", s.points.rest)}${box("no_show", "No-show", s.points.no_show)}
         </div>
         <p class="trn-hint">
-          ${awards === "" ? "No awards yet." : `Awards: ${awards}`} (edited with scoring).
+          ${awards === "" ? `No awards yet: ${GIVEN}` : `Awards: ${awards}; ${GIVEN}`}
         </p>
         ${sessionTimes(s)}${raceGroup(s)}${bigMoments(s)}
         <details class="trn-disclose">

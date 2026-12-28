@@ -8,10 +8,12 @@ import re
 from dataclasses import replace
 from datetime import UTC, datetime
 
+from lanstage_kit.page_check import page_problems
+
 from lanstage_admin.alert_detail_views import _timeline, heading
 from lanstage_admin.alert_rules import Incident
 from lanstage_admin.fix_store import FixRow
-from lanstage_admin.fix_views import fixes_view
+from lanstage_admin.fix_views import fixes_view, restart_dialog
 
 AT = datetime(2026, 12, 21, 9, 2, tzinfo=UTC)
 ON = {"reload_stuck_screen": True, "reconnect_bot": False}
@@ -100,3 +102,17 @@ def test_a_fix_s_detail_and_its_note_read_as_two_sentences() -> None:
     ended = {**entry, "fix": "Restart: failed."}
     shown = _timeline(replace(inc, timeline=(ended,)), "UTC", {})
     assert "Restart: failed. No more tries" in shown
+
+
+def test_the_restart_dialog_and_the_log_say_recorded_not_audited() -> None:
+    """#1675: what the crew reads says the fix is recorded with their name, never "audited"."""
+
+    def inner(html: str) -> list[str]:
+        return [p for p in page_problems(html) if p.startswith("inner word")]
+
+    dialog = restart_dialog("bot", [])
+    assert inner(dialog) == []
+    assert "Recorded with your name and the live events it touched." in dialog
+    log = fixes_view(ON, {"bot": True}, [], "all", {})
+    assert inner(log) == []
+    assert "Reading a part's lines is recorded too, but is not a fix." in log

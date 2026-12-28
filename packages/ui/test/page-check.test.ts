@@ -102,6 +102,29 @@ describe("pageProblems (#782)", () => {
     ]);
   });
 
+  // A roadmap step and the audit are the platform's plan and its record, not the crew's (#1675).
+  it("names a roadmap step and the audit word", () => {
+    const body = raw(
+      "<p>Posted by the bot from step 6.</p><p>Audited: who, what, when.</p>" +
+        '<span title="which the tournament sends in step 7">Waiting</span><p>Is audited.</p>',
+    );
+    expect(pageProblems(String(shellPage({ title: "X", description: "For X.", body })))).toEqual([
+      'inner word on the page: "from step 6"',
+      'inner word on the page: "Audited"',
+      'inner word on the page: "in step 7"',
+    ]);
+  });
+
+  it("leaves a numbered step of the page's own: a setup's or a story's", () => {
+    const body = raw(
+      "<h2>Step 2 · Add it to your server</h2><p>Step 4 lists them.</p>" +
+        "<legend>Step 1</legend><p>Step 3 removed</p>",
+    );
+    expect(pageProblems(String(shellPage({ title: "X", description: "For X.", body })))).toEqual(
+      [],
+    );
+  });
+
   it("leaves inner words in markup no one reads: classes, links, values and scripts", () => {
     const body = raw(
       '<a class="bot-unbind" href="/bot/?done=unbound">Disconnect</a>' +

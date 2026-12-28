@@ -82,7 +82,7 @@ export function checkAir(body: unknown): string | null {
     if (typeof stale !== "object" || stale === null || Array.isArray(stale))
       return "`stale_after_minutes` maps classes to minutes.";
     for (const [c, m] of Object.entries(stale))
-      if (!isClass(c) || !int(m, 1, 240)) return "A class goes stale after 1 to 240 minutes.";
+      if (!isClass(c) || !int(m, 1, 240)) return "Drop after takes 1 to 240 minutes.";
   }
   return null;
 }

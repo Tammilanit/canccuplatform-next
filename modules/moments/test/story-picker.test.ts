@@ -94,12 +94,11 @@ describe("a preset's status", () => {
     expect(statusOf(preset("closing_time"), at())).toContain("Next: Sun 18:00");
   });
 
-  it("asks for an item or a time a preset needs, and says when it waits for an event not sent yet", () => {
+  it("asks for an item or a time a preset needs", () => {
     expect(statusOf(preset("prize_draw"), at([DINNER]))).toContain("Pick an item");
     expect(statusOf(preset("premiere"), at())).toContain("Set its time");
-    expect(statusOf(preset("round_start"), at())).toContain(
-      "Waits for “A tournament round starts”, which the tournament module sends from step 7",
-    );
+    // The tournament module sends its round's start today: no line says it waits for it (#1675).
+    expect(statusOf(preset("round_start"), at()).filter((s) => s.startsWith("Waits"))).toEqual([]);
     expect(statusOf(preset("midnight"), at())).toContain("Not in a quiet scene");
   });
 

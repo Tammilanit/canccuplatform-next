@@ -16,8 +16,11 @@ const TIP_OPEN = '<span class="lanstage-tip">';
 const MAX_DESCRIPTION = 240;
 // Words the platform uses inside (a guild bound to an event, the player bundle, a window's prio,
 // the later Cast track) that an organiser does not (#1672): the pages say connected, player
-// version, priority. Matched as whole words, so "outbound" or "rebound" pass.
-const INNER_WORD = /\b(?:un)?bound\b|\bunbind(?:ing)?\b|\bbundles?\b|\bprio\b|\bcast track\b/gi;
+// version, priority. So are the roadmap's steps ("from step 6") and the audit ("Audited"), which
+// the pages say as "Recorded with your name" (#1675); a numbered step of the page's own (a
+// setup's "Step 2 ·", a story's "Step 3") passes. Matched as whole words, so "outbound" passes.
+const INNER_WORD =
+  /\b(?:un)?bound\b|\bunbind(?:ing)?\b|\bbundles?\b|\bprio\b|\bcast track\b|\b(?:from|in|until|by|after|before|since) step \d+[a-z]?\b|\baudited\b/gi;
 // What the page shows besides its text: a label, a tooltip, a placeholder, a confirm dialog's words.
 const SHOWN_ATTR = /\s(?:aria-label|title|placeholder|data-ask-[a-z]+)="([^"]*)"/g;
 const UNREAD = /<(script|style|template)\b[\s\S]*?<\/\1>/g;
