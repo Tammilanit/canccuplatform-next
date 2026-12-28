@@ -59,20 +59,36 @@ async function state(deps: AppDeps, request: FastifyRequest) {
   };
 }
 
-/** The event's scenes and run-of-show items, which triggers name by key, by their names (#1705). */
+/**
+ * The event's scenes and run-of-show items, which triggers name by key, by their names (#1705).
+ * Only the items the person may see are named or offered, as on Fire; a stored item they may not
+ * see keeps its place in the select under a neutral label, so a save keeps it without its title.
+ */
 async function triggerChoices(
   deps: AppDeps,
-  agenda: readonly { id: string; title: string }[],
+  request: FastifyRequest,
+  agenda: readonly PickerItem[],
 ): Promise<TriggerChoices> {
   const { scenes } = await deps.db.tenant((c) => loadScenes(c));
+  const rights = request.session?.rights ?? new Set<string>();
   const sceneOf = new Map(scenes.map((x) => [x.key, x.name]));
-  const itemOf = new Map(agenda.map((i) => [i.id, i.title]));
+  const seen = agenda.filter((i) => canSee(i, rights));
+  const hidden = new Set(agenda.filter((i) => !canSee(i, rights)).map((i) => i.id));
+  const itemOf = new Map(seen.map((i) => [i.id, i.title]));
   return {
-    names: { scene: (k) => sceneOf.get(k) ?? k, item: (id) => itemOf.get(id) ?? id },
+    names: {
+      scene: (k) => sceneOf.get(k) ?? k,
+      item: (id) => itemOf.get(id) ?? (hidden.has(id) ? HIDDEN_ITEM : id),
+    },
     scenes: scenes.map((x) => [x.key, x.name] as const),
-    items: agenda.map((i) => [i.id, i.title] as const),
+    items: seen
+      .filter((i) => (i.status ?? "scheduled") === "scheduled")
+      .map((i) => [i.id, i.title] as const),
   };
 }
+
+/** What a trigger shows for a crew-only item the person may not see. */
+export const HIDDEN_ITEM = "A crew-only item";
 
 /** On air's and the phone's storyboards card (SU2). */
 export async function storyCard(deps: AppDeps, request: FastifyRequest): Promise<Html> {
@@ -122,7 +138,7 @@ export function storyPages(pages: FastifyInstance, deps: AppDeps): void {
           "Short shows for the big moments: when each starts, what it shows and the sound it plays.",
         body: pickerView({
           ...s,
-          names: (await triggerChoices(deps, s.agenda)).names,
+          names: (await triggerChoices(deps, request, s.agenda)).names,
           ctx: { items: s.agenda, now: deps.now().getTime(), event: doc.event },
           canWrite: has(request, SETTINGS),
           canTake: has(request, TAKE),
@@ -174,7 +190,7 @@ export function storyPages(pages: FastifyInstance, deps: AppDeps): void {
         canTake: has(request, TAKE),
         step: Number(request.query.step ?? 0) || 0,
         sample: (text) => fillText(text, fill),
-        choices: await triggerChoices(deps, s.agenda),
+        choices: await triggerChoices(deps, request, s.agenda),
         done: request.query.done,
         error: request.query.error,
       }),
