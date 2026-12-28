@@ -17,6 +17,12 @@ export const DEMO_TENANT = "demo";
 export const RESOLVE_CACHE_MS = 30_000;
 /** The Host header is the client's: without a bound, random hosts would grow the cache forever. */
 export const RESOLVE_CACHE_MAX = 10_000;
+/**
+ * How long a call to `/internal/tenants/*` may take (#1696): a tenants module that hangs must not
+ * stop a caller that sets no limit of its own, such as a module's scheduler going through its
+ * events. A caller's own shorter limit still wins.
+ */
+export const TENANTS_ASK_TIMEOUT_MS = 5000;
 
 /** An unknown host gets 404 with no detail, so it learns nothing about the registry. */
 export class UnknownHost extends KitError {
@@ -67,6 +73,8 @@ export interface TenantResolverOptions {
   /** Signs every call to `/internal/tenants/*` (audience `tenants`). */
   service?: ServiceIdentity;
   fetch?: typeof fetch;
+  /** The limit of each call to the tenants module; `TENANTS_ASK_TIMEOUT_MS` when not set. */
+  timeoutMs?: number;
   cacheMs?: number;
   maxEntries?: number;
   now?: () => number;
@@ -132,6 +140,7 @@ export class TenantResolver {
   private readonly platformHosts: Set<string>;
   private readonly fetch: typeof fetch;
   private readonly cacheMs: number;
+  private readonly timeoutMs: number;
   private readonly maxEntries: number;
   private readonly now: () => number;
   private readonly cache = new Map<string, Cached>();
@@ -147,6 +156,7 @@ export class TenantResolver {
     );
     this.fetch = options.fetch ?? globalThis.fetch;
     this.cacheMs = options.cacheMs ?? RESOLVE_CACHE_MS;
+    this.timeoutMs = options.timeoutMs ?? TENANTS_ASK_TIMEOUT_MS;
     this.maxEntries = options.maxEntries ?? RESOLVE_CACHE_MAX;
     this.now = options.now ?? Date.now;
   }
@@ -260,12 +270,37 @@ export class TenantResolver {
     return context;
   }
 
-  /** The context the tenants module answers on `path`, or null on one of `none` statuses. */
+  /**
+   * The context the tenants module answers on `path`, or null on one of `none` statuses. Past the
+   * limit it is unavailable, as an unreachable module is: the call is aborted, and the timer also
+   * settles it for a fetch that ignores the abort.
+   */
   private async ask(path: string, none: number[]): Promise<TenantContext | null> {
+    const abort = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        abort.abort();
+        reject(new TenantsUnavailable(`tenants module gave no answer within ${this.timeoutMs} ms`));
+      }, this.timeoutMs);
+    });
+    try {
+      return await Promise.race([this.answer(path, none, abort.signal), late]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async answer(
+    path: string,
+    none: number[],
+    signal: AbortSignal,
+  ): Promise<TenantContext | null> {
     let response: Response;
     try {
       response = await this.fetch(`${this.tenantsUrl}${path}`, {
         headers: this.options.service?.headers("tenants") ?? {},
+        signal,
       });
     } catch (err) {
       throw new TenantsUnavailable(`tenants module unreachable: ${String(err)}`);
