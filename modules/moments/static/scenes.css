@@ -120,15 +120,15 @@
   color: var(--lanstage-ink-muted);
   font-size: var(--lanstage-text-lg);
 }
-.moments-order {
+.moments-scene-order {
   flex: none;
   display: grid;
   gap: 0.125rem;
 }
-.moments-order form {
+.moments-scene-order form {
   margin: 0;
 }
-.moments-order__step {
+.moments-scene-order__step {
   display: grid;
   place-items: center;
   width: 2rem;
@@ -142,11 +142,11 @@
   font-size: var(--lanstage-text-xs);
   cursor: pointer;
 }
-button.moments-order__step:hover {
+button.moments-scene-order__step:hover {
   background: var(--lanstage-tint);
   color: var(--lanstage-color-text);
 }
-button.moments-order__step:focus-visible {
+button.moments-scene-order__step:focus-visible {
   outline: 2px solid var(--lanstage-ink-primary);
 }
 
@@ -421,4 +421,8 @@ button.moments-order__step:focus-visible {
 }
 .moments-pair__check {
   align-self: end;
+}
+/* The ghost button's colour comes later in the kit's layer; Delete stays the danger colour. */
+.moments-editor__head .lanstage-danger-link {
+  color: var(--lanstage-ink-down);
 }

@@ -191,7 +191,7 @@ function listView(o: PageInput): Html {
         name="by"
         value="${by}"
       /><input type="hidden" name="revision" value="${o.revision}" />
-      <button class="moments-order__step" type="submit" aria-label="${aria}">${label}</button>
+      <button class="moments-scene-order__step" type="submit" aria-label="${aria}">${label}</button>
     </form>`;
   const rows = o.scenes.map((s, i) => {
     const chosen = o.edit !== null && !o.editNew && o.edit.key === s.key;
@@ -201,9 +201,9 @@ function listView(o: PageInput): Html {
     >
       ${
         o.canWrite
-          ? html`<div class="moments-order">
-              ${i > 0 ? move(s, -1, "▲", `Move ${s.name} up`) : html`<span class="moments-order__step" aria-hidden="true"></span>`}
-              ${i < o.scenes.length - 1 ? move(s, 1, "▼", `Move ${s.name} down`) : html`<span class="moments-order__step" aria-hidden="true"></span>`}
+          ? html`<div class="moments-scene-order">
+              ${i > 0 ? move(s, -1, "▲", `Move ${s.name} up`) : html`<span class="moments-scene-order__step" aria-hidden="true"></span>`}
+              ${i < o.scenes.length - 1 ? move(s, 1, "▼", `Move ${s.name} down`) : html`<span class="moments-scene-order__step" aria-hidden="true"></span>`}
             </div>`
           : ""
       }
