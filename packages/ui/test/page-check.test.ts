@@ -115,6 +115,26 @@ describe("pageProblems (#782)", () => {
     ]);
   });
 
+  // A screen's heartbeat, the ops sidecar and a brief's decision code are the platform's (#1698).
+  it("names the stack's words and a brief's decision code", () => {
+    const body = raw(
+      "<label>Heartbeat</label><p>Runs through the ops sidecar.</p>" +
+        "<p>An automatic restart waits (E8).</p><p>Superadmin only (D10 B).</p>",
+    );
+    expect(pageProblems(String(shellPage({ title: "X", description: "For X.", body })))).toEqual([
+      'inner word on the page: "Heartbeat"',
+      'inner word on the page: "sidecar"',
+      'inner word on the page: "(E8)"',
+      'inner word on the page: "(D10 B)"',
+    ]);
+    const own = raw(
+      "<p>Press F5 (F5) or take seat (A12); Round 2 (R2) of the cup.</p>",
+    );
+    expect(
+      pageProblems(String(shellPage({ title: "X", description: "For X.", body: own }))),
+    ).toEqual([]);
+  });
+
   it("leaves a numbered step of the page's own: a setup's or a story's", () => {
     const body = raw(
       "<h2>Step 2 · Add it to your server</h2><p>Step 4 lists them.</p>" +

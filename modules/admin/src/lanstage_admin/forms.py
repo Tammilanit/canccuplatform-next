@@ -30,7 +30,7 @@ _SAME = object()
 
 def label_parts(s: Setting) -> tuple[str, str]:
     """The label's words and its unit: a trailing "(seconds)" is the unit, and a declared `short`
-    stands in for the words (sheet 4: "Heartbeat", not "Screen heartbeat")."""
+    stands in for the words ("Mark offline after", not "Screen offline after")."""
     words, unit = s.label, ""
     if match := _UNIT.match(s.label):
         words, unit = match.group(1), match.group(2)

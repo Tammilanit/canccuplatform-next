@@ -25,10 +25,13 @@ MAX_DESCRIPTION = 240
 # the later Cast track) that an organiser does not (#1672): the pages say connected, player
 # version, priority. So are the roadmap's steps ("from step 6") and the audit ("Audited"), which
 # the pages say as "Recorded with your name" (#1675); a numbered step of the page's own (a
-# setup's "Step 2 ·", a story's "Step 3") passes. Matched as whole words, so "outbound" passes.
+# setup's "Step 2 ·", a story's "Step 3") passes. So are a screen's heartbeat, the ops sidecar
+# and a brief's decision code in brackets, "(E8)" or "(D10 B)" (#1698): the pages say what the
+# setting does, and the code stays in the brief. Matched as whole words, so "outbound" passes.
 _INNER_WORD = re.compile(
     r"\b(?:un)?bound\b|\bunbind(?:ing)?\b|\bbundles?\b|\bprio\b|\bcast track\b"
-    r"|\b(?:from|in|until|by|after|before|since) step \d+[a-z]?\b|\baudited\b",
+    r"|\b(?:from|in|until|by|after|before|since) step \d+[a-z]?\b|\baudited\b"
+    r"|\bheartbeats?\b|\bsidecar\b|\([DELOU]\d{1,2}(?: [A-D])?\)",
     re.I,
 )
 # What the page shows besides its text: a label, a tooltip, a placeholder, a confirm dialog's words.

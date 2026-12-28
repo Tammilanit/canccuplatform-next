@@ -122,3 +122,22 @@ def test_page_problems_names_roadmap_steps_and_the_audit_word() -> None:
         "<legend>Step 1</legend><p>Step 3 removed</p>"
     )
     assert page_problems(shell_page("X", own, description_html="For X.")) == []
+
+
+def test_page_problems_names_the_stack_words_and_a_briefs_code() -> None:
+    """A screen's heartbeat, the ops sidecar and a brief's decision code ("(E8)", "(D10 B)") are
+    the platform's own (#1698), as the TypeScript twin checks; a key's name in brackets passes."""
+    from lanstage_kit.page_check import page_problems
+
+    body = (
+        "<label>Heartbeat</label><p>Runs through the ops sidecar.</p>"
+        "<p>An automatic restart waits (E8).</p><p>Superadmin only (D10 B).</p>"
+    )
+    assert page_problems(shell_page("X", body, description_html="For X.")) == [
+        "inner word on the page: 'Heartbeat'",
+        "inner word on the page: 'sidecar'",
+        "inner word on the page: '(E8)'",
+        "inner word on the page: '(D10 B)'",
+    ]
+    own = "<p>Press F5 (F5) or take seat (A12); Round 2 (R2) of the cup.</p>"
+    assert page_problems(shell_page("X", own, description_html="For X.")) == []
