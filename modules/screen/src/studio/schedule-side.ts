@@ -146,13 +146,16 @@ export function worthALook(c: ViewContext, d: ScheduleViewData): string[] {
   const items: { at: number; text: string }[] = [];
   for (const zone of d.calendar.zones) {
     const i = zoneInsight(zone, c.nowMs, d.look);
+    // The calendar may hold the next day too (days side by side): a gap ends with the day.
     for (const g of i.gaps) {
+      const end = Math.min(Date.parse(g.ends_at), to);
+      if (end <= Date.parse(g.starts_at)) continue;
       items.push({
         at: Date.parse(g.starts_at),
         text: t("schedule.gap", {
           zone: zoneName(d, zone.zone_key),
           start: timeLabel(g.starts_at, c.timeZone),
-          end: until(c, g.ends_at),
+          end: until(c, new Date(end).toISOString()),
         }),
       });
     }

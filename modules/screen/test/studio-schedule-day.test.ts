@@ -94,4 +94,11 @@ describe("the schedule of three zones over four days", () => {
     // Six lines, then how many more.
     expect(all).toMatch(/<li class="lanstage-muted">and \d+ more<\/li>/);
   });
+
+  it("keeps Worth a look's gaps within the day picked, also beside the next day", () => {
+    const two = side(page("entrance", "2026-12-28", DAYS.slice(0, 2)));
+    expect(two.match(/<li>Entrance has nothing from [^<]+<\/li>/g)).toEqual([
+      "<li>Entrance has nothing from 06:00 to 07:00</li>",
+    ]);
+  });
 });
