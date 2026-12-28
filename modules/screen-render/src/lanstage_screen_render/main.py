@@ -22,7 +22,7 @@ def ping(path: Path) -> bool:
             s.connect(str(path))
             s.sendall(b'{"op": "ping"}\n')
             return bool(json.loads(s.makefile("rb").readline()).get("ok"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return False
 
 

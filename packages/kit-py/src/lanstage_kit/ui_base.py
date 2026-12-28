@@ -115,7 +115,7 @@ def local_time(value: str | datetime, time_zone: str) -> datetime:
     """`value` in the event's time zone; a zone this host doesn't know reads as UTC, not a 500."""
     try:
         zone = ZoneInfo(time_zone)
-    except (ZoneInfoNotFoundError, ValueError):
+    except ZoneInfoNotFoundError, ValueError:
         zone = ZoneInfo("UTC")
     return (value if isinstance(value, datetime) else parse_time(value)).astimezone(zone)
 

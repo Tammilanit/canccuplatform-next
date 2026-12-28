@@ -173,7 +173,7 @@ def tone_of(part: str, reads: Reads, now: datetime, zone: str) -> str | None:
             return None if reads.items is None else _run_of_show(reads.items, now, zone)[2]
         worder, found = TONES.get(part), reads.status.get(part)
         return None if worder is None or found is None else worder(found, now, zone)[2]
-    except (ValueError, TypeError, AttributeError):
+    except ValueError, TypeError, AttributeError:
         return None
 
 
@@ -201,7 +201,7 @@ def tiles_for(
         # ISO time) answered nonsense: its tile says "No answer", the page still draws.
         try:
             return worder(found, now, zone)
-        except (ValueError, TypeError, AttributeError):
+        except ValueError, TypeError, AttributeError:
             return None
 
     tiles = [tile(page, title, status(p, w), p) for page, title, p, w in STATUS_TILES]

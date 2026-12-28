@@ -59,7 +59,7 @@ def live_words(module: str, reads: Reads | None) -> str | None:
         return f"What runs in {name} could not be read."
     try:
         return said(found)
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return f"What runs in {name} could not be read."
 
 

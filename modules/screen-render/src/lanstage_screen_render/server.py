@@ -62,7 +62,7 @@ def _incomplete() -> RenderError:
 
 
 class _Handler(socketserver.StreamRequestHandler):
-    server: "_Server"
+    server: _Server
 
     def handle(self) -> None:
         # Bounded reads: a caller that stalls mid-request must not hold the renderer.
@@ -73,7 +73,7 @@ class _Handler(socketserver.StreamRequestHandler):
         except TimeoutError:
             self._error(_incomplete())
             return
-        except (ValueError, UnicodeDecodeError):
+        except ValueError, UnicodeDecodeError:
             op = None
         if op == "ping":
             self._send({"ok": True})

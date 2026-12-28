@@ -93,7 +93,7 @@ class TournamentFootage:
 def _code(response: httpx.Response) -> str:
     try:
         return str(response.json()["error"]["code"])
-    except (ValueError, KeyError, TypeError):
+    except ValueError, KeyError, TypeError:
         return str(response.status_code)
 
 

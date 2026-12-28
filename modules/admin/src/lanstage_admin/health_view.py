@@ -56,7 +56,7 @@ def _clock(check: Check, zone: str) -> str:
     # As the kit's time labels do: a zone this host doesn't know reads as UTC, not a 500.
     try:
         tz = ZoneInfo(zone)
-    except (ZoneInfoNotFoundError, ValueError):
+    except ZoneInfoNotFoundError, ValueError:
         tz = ZoneInfo("UTC")
     return check.at.astimezone(tz).strftime("%H:%M:%S")
 

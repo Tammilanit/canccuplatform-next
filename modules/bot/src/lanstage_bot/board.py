@@ -47,7 +47,7 @@ class AgendaNow:
                 headers=self._identity.headers("agenda"),
             )
             body = response.json() if response.status_code == 200 else None
-        except (httpx.HTTPError, ValueError):
+        except httpx.HTTPError, ValueError:
             log.warning("reading now and next of %s failed", tenant, exc_info=True)
             return None
         return body if isinstance(body, dict) else None

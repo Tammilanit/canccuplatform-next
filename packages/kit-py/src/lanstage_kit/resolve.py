@@ -195,7 +195,7 @@ class TenantResolver:
         follows `tenants.flags.changed`); none while that does not answer, as with no flag saved."""
         try:
             found = await self.resolve(host)
-        except (UnknownHost, TenantsUnavailable):
+        except UnknownHost, TenantsUnavailable:
             return ()
         return modules_off(found.context["flags"]) if found.context is not None else ()
 
@@ -206,7 +206,7 @@ class TenantResolver:
                 f"{self._tenants_url}/api/tenants/current", headers=headers
             )
             body = response.json() if response.is_success else None
-        except (httpx.HTTPError, ValueError):
+        except httpx.HTTPError, ValueError:
             body = None
         return body if isinstance(body, dict) else None
 

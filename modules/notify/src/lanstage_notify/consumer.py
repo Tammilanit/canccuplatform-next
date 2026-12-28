@@ -31,7 +31,7 @@ later works at once; a module new to the platform is added here."""
 def zone_of(name: str | None) -> ZoneInfo:
     try:
         return ZoneInfo(name or "UTC")
-    except (ZoneInfoNotFoundError, ValueError):
+    except ZoneInfoNotFoundError, ValueError:
         log.warning("unknown time zone %r: times are shown in UTC", name)
         return ZoneInfo("UTC")
 

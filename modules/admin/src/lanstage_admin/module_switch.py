@@ -120,7 +120,7 @@ def now_words(module: str, reads: Reads | None, now: datetime, zone: str) -> str
             return "On"
         found = reads.status.get(module) if reads is not None else None
         return NO_ANSWER if found is None else said(found, now, zone)
-    except (ValueError, TypeError, AttributeError):  # a part that broke its own contract
+    except ValueError, TypeError, AttributeError:  # a part that broke its own contract
         return NO_ANSWER
 
 
