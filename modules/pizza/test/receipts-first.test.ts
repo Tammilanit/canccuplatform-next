@@ -58,10 +58,11 @@ beforeEach(async () => {
   cleaned.calls = 0;
 });
 
-const upload = async (who: string | null, order = id) =>
+const upload = async (who: string | null, order = id, key?: string) =>
   w.call(who, "POST", `/api/pizza/orders/${order}/receipts`, undefined, {
     raw: await png(),
     contentType: "image/png",
+    ...(key === undefined ? {} : { key }),
   });
 
 describe.skipIf(!DATABASE_URL)("a receipt's sender, checked before the photo", () => {
@@ -97,5 +98,17 @@ describe.skipIf(!DATABASE_URL)("a receipt's sender, checked before the photo", (
     const res = await upload("pena");
     expect(res.statusCode).toBe(201);
     expect(cleaned.calls).toBe(1);
+  });
+
+  it("answers a retried upload with its first answer, even once the order moved on (E2)", async () => {
+    const first = await upload("pena", id, "replay-key-0001");
+    expect(first.statusCode).toBe(201);
+    await w.call("pena", "POST", `/api/pizza/orders/${id}/undo`, {});
+    const again = await upload("pena", id, "replay-key-0001");
+    expect(again.statusCode).toBe(201);
+    expect(json(again)).toEqual(json(first));
+    expect(cleaned.calls).toBe(1);
+    const { rows } = await pool.query(`SELECT count(*)::int AS n FROM pizza_receipts`);
+    expect(rows[0]).toEqual({ n: 1 });
   });
 });
