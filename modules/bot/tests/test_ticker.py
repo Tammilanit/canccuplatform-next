@@ -184,6 +184,59 @@ async def test_status_shows_the_line_and_the_windows(world: World) -> None:
     )
 
 
+# #878: Screen names who set a person's line; a window's line is "Scheduled".
+NAMED = {"text": LINE, "until": "2026-11-27T19:00:00Z", "source": "admin"}
+NAMED |= {"set_by_name": "Crew One"}
+
+
+async def test_set_says_who_set_the_line(world: World) -> None:
+    def named(request: httpx.Request) -> httpx.Response:
+        line = {**json.loads(request.read()), "source": "bot", "set_by_name": "Crew One"}
+        return httpx.Response(200, json=line)
+
+    world.outside.on("screen", "PUT", TICKER, RIGHT, named)
+    await world.run(ticker("set", {"text": "Doors", "until": "21:00"}))
+    assert world.shown["content"] == (
+        "The ticker says “Doors” on every screen until 21:00.\nSet by Crew One"
+    )
+
+
+async def test_status_says_who_set_the_line(world: World) -> None:
+    world.outside.on("screen", "GET", TICKER, RIGHT, NAMED)
+    await world.run(ticker("status"))
+    assert world.shown["content"].startswith(
+        f"**The ticker now**\n“{LINE}”\nSet by Crew One · until 21:00\n"
+    )
+
+
+async def test_status_says_a_windows_line_is_scheduled(world: World) -> None:
+    now = {"text": "Breakfast in the café", "until": "2026-11-28T09:00:00Z", "source": "window"}
+    world.outside.on("screen", "GET", TICKER, RIGHT, now | {"set_by_name": None})
+    await world.run(ticker("status"))
+    assert world.shown["content"].startswith(
+        "**The ticker now**\n“Breakfast in the café”\nScheduled · until 11:00\n"
+    )
+
+
+async def test_the_name_and_scheduled_in_finnish(world: World) -> None:
+    world.outside.languages[CREW] = "fi"
+    world.outside.on("screen", "GET", TICKER, RIGHT, NAMED)
+    await world.run(ticker("status"))
+    assert "\nAsettaja: Crew One · klo 21.00 asti\n" in world.shown["content"]
+    window = {"text": "Aamupala", "until": "2026-11-28T09:00:00Z", "source": "window"}
+    world.outside.on("screen", "GET", TICKER, RIGHT, window)
+    await world.run(ticker("status"))
+    assert "\nAjastettu · klo 11.00 asti\n" in world.shown["content"]
+
+
+async def test_the_name_pings_nobody_and_links_nowhere(world: World) -> None:
+    world.outside.on(
+        "screen", "GET", TICKER, RIGHT, NAMED | {"set_by_name": "Crew https://evil.example"}
+    )
+    await world.run(ticker("status"))
+    assert "evil.example" not in world.shown["content"]
+
+
 async def test_schedule_add_takes_days_and_times(world: World) -> None:
     options = {"days": "Sunday", "start": "12:00", "end": "13:00", "text": "Doors close at 13:00"}
     await world.run(ticker("add", options, group="schedule"))
