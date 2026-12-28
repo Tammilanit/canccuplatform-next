@@ -7,10 +7,8 @@
 import { zoneKey } from "./studio-zone-key.js";
 import "./studio-motion.js";
 
-const studio = window.lanstageStudio;
-const form = document.querySelector("form[data-new-zone]");
-if (studio && form) {
-  const { api, failure, show } = studio;
+/** Adds the zone `form` names through studio.js's helpers, then opens it with `go`. */
+export function newZone(form, { api, failure, show }, go) {
   const add = (name, taken) =>
     api("POST", "/api/screen/zones", {
       key: zoneKey(name, taken),
@@ -31,6 +29,10 @@ if (studio && form) {
         );
     }
     if (!r.ok) return show(failure(r));
-    location.assign(`/admin/screen/zones/${encodeURIComponent(r.data.key)}`);
+    go(`/admin/screen/zones/${encodeURIComponent(r.data.key)}`);
   });
 }
+
+const studio = window.lanstageStudio;
+const form = document.querySelector("form[data-new-zone]");
+if (studio && form) newZone(form, studio, (url) => location.assign(url));
