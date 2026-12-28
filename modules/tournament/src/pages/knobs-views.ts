@@ -4,7 +4,7 @@
  * Lock only Cancel, Delay and Restart are left. The chips are radio buttons, so the groups work
  * without a script; on a phone the whole panel folds behind "Side actions".
  */
-import { button, field, html, icon } from "@lanstage/ui";
+import { button, field, html, icon, undoAttrs } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { Loaded } from "../store.js";
 import type { RunRequest, RunView } from "../types.js";
@@ -151,7 +151,7 @@ function people(
         >${r.name}${r.state === "cant_make_it" ? html` <span class="lanstage-badge lanstage-badge--degraded">can't make it</span>` : ""}${r.added_by === "crew" ? html` <span class="trn-tag">added by the crew</span>` : ""}</span
       >
       <span class="lanstage-cluster"
-        >${announced && id !== undefined ? press(base, "Message again", { fields: { op: "message", entrant: id } }) : ""}${press(`${base}/players/${encodeURIComponent(r.user_id)}/remove`, "Remove")}</span
+        >${announced && id !== undefined ? press(base, "Message again", { fields: { op: "message", entrant: id } }) : ""}${press(`${base}/players/${encodeURIComponent(r.user_id)}/remove`, "Remove", { held: undoAttrs(`${r.name} removed`) })}</span
       >
     </li>`;
   });

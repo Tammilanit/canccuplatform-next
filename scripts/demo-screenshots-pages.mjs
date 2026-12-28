@@ -183,6 +183,7 @@ export const TROUBLE = [
   // (read through the ops sidecar from the CI stack's own containers, frame 07 B) and the Fixes
   // page over the log demo-screenshots-health.sql seeds (frame 07 A); 07 C is the health pass's.
   ["fixes-restart-1280", "/admin/stack/parts/agenda/restart", DESK, AS_SUPERADMIN],
+  ["fixes-restart-390", "/admin/stack/parts/agenda/restart", PHONE, { ...AS_SUPERADMIN, touch: true }],
   ["pvb-07b-1280", "/admin/stack/parts/agenda/logs", DESK, AS_SUPERADMIN],
   ["pvb-07a-1280", "/admin/fixes", DESK, { ...AS_SUPERADMIN, ready: seededLog }],
   ["pvb-07a-390", "/admin/fixes", PHONE, { ...AS_SUPERADMIN, touch: true, ready: seededLog }],

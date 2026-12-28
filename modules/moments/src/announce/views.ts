@@ -199,7 +199,7 @@ ${s.body}</textarea>
       <legend class="lanstage-field__label">Channels</legend>
       ${check("ch_screen", "Screen card", s.channels.screen, "where you placed it, else the ticker line")}
       ${check("ch_ticker", "Ticker line", s.channels.ticker, "until it ends")}
-      ${check("ch_discord", "Discord channel", s.channels.discord, "posted by the bot from step 6")}
+      ${check("ch_discord", "Discord channel", s.channels.discord, "posted by the bot")}
       ${check("ch_push", "Push to phones", s.channels.push, "the Announcements topic; on for Important and Urgent")}
     </fieldset>
     <fieldset class="moments-fieldset">
@@ -249,7 +249,7 @@ ${s.body}</textarea>
       ${o.previewed ? html`<button class="lanstage-button lanstage-button--primary" type="submit" name="do" value="send">${s.when === "now" ? "Send" : "Schedule"}</button>` : ""}
       ${o.canSaveTemplate ? html`<button class="lanstage-button lanstage-button--ghost" type="submit" name="do" value="template">Save as template</button>` : ""}
     </div>
-    <p class="lanstage-small lanstage-muted">Audited: who, what, when, every channel.</p>
+    <p class="lanstage-small lanstage-muted">Recorded with your name.</p>
   </form>`;
 }
 
@@ -312,7 +312,7 @@ export function previewView(p: Preview, s: ComposerState, zone: string | undefin
         : row(
             "Discord",
             html`<p class="moments-pre">${p.discord.text}</p>
-              <p class="lanstage-small lanstage-muted">Posted by the bot from step 6.</p>`,
+              <p class="lanstage-small lanstage-muted">Posted by the bot.</p>`,
           )
     }
     ${

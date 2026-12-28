@@ -150,4 +150,17 @@ describe.skipIf(!DATABASE_URL)("the tournament's Settings tab", () => {
     expect(card).toContain('id="clone"');
     expect(card).toContain('<option value="demo_old"');
   });
+
+  // #1675: one plain sentence says where awards are given, not "(edited with scoring)".
+  test("says where the crew gives awards, with and without the tournament's own", async () => {
+    const said = "the crew gives them with the ⭐ on a player&#39;s row when scoring a session.";
+    const none = await settings();
+    expect(none).toContain(`No awards yet: ${said}`);
+    expect(none).not.toContain("edited with");
+    const mvp = { id: "mvp", name: "MVP", points: 2, icon: "star" };
+    await pool.query(`UPDATE tournament_tournaments SET settings = settings || $1::jsonb`, [
+      JSON.stringify({ award_types: [mvp] }),
+    ]);
+    expect(await settings()).toContain(`Awards: MVP 2; ${said}`);
+  });
 });

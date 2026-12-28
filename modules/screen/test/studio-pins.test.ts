@@ -149,7 +149,7 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
     const later = (await page("/admin/screen/live", "admin")).body;
     expect(later).toContain("Player version test is held until Sun 4 Jan 16:00 (set by admin).");
     expect(later).toContain("The theme still changes when one is published.");
-    expect(later).not.toContain("theme revision 1");
+    expect(later).not.toMatch(/theme version 1\b/i);
     h.sources.theme = theme(5);
   });
 

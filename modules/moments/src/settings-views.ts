@@ -140,7 +140,7 @@ export function prioritiesView(o: {
           Not saved yet: save the order to rank what is live by it.
         </p>
         <p class="lanstage-small lanstage-muted">
-          Takes effect at once, also on what is live; nothing ends. Audited.
+          Takes effect at once, also on what is live; nothing ends. Recorded with your name.
         </p>`
     : "";
   const preview =
@@ -236,7 +236,8 @@ function airtime(air: AirSettings, canWrite: boolean, revision: number): Html {
   return html`<section class="lanstage-card" aria-labelledby="air-title">
     <h2 class="lanstage-card__title" id="air-title">Airtime</h2>
     <p class="lanstage-small lanstage-muted">
-      For the whole event. A waiting moment goes stale after its class's minutes in the order.
+      For the whole event. A moment still waiting is dropped after its class's “Drop after” minutes
+      in the order.
     </p>
     ${
       canWrite

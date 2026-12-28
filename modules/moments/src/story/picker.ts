@@ -5,11 +5,10 @@
  * edit. Pure: the page reads the stories, the run of show and the event, then saves through the API.
  */
 import type { Story, Trigger } from "./model.js";
-import { PROVISIONAL, isVideo } from "./model.js";
+import { isVideo } from "./model.js";
 import { FOLLOWS, RULE_OF_PRESET, presetOf } from "./presets.js";
 import { localParts } from "./schedule.js";
 import type { EventFacts } from "./store.js";
-import { capital, eventWords } from "./words.js";
 
 export interface PickerItem {
   id: string;
@@ -124,8 +123,6 @@ function clockStatus(t: Extract<Trigger, { kind: "clock" }>, ctx: PickerCtx): st
 function triggerStatus(t: Trigger, ctx: PickerCtx): string | null {
   if (t.kind === "item") return itemStatus(t, ctx);
   if (t.kind === "clock") return clockStatus(t, ctx);
-  if (t.kind === "domain" && PROVISIONAL[t.type] !== undefined)
-    return `Waits for “${capital(eventWords(t.type))}”, which ${PROVISIONAL[t.type]?.replace(/, step (\d+)$/, " sends from step $1") ?? "a later module sends"}`;
   return null;
 }
 
