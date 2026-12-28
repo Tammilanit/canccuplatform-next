@@ -18,11 +18,13 @@ import { filePath } from "./assets/files.js";
 import { ASSET_SELECT, fileUrl, viewAsset } from "./assets/store.js";
 import type { AssetRow } from "./assets/store.js";
 import { foodFullMinutesOf } from "./compose/arc.js";
+import { LIVING } from "./compose/layouts-living.js";
 import { composeZone } from "./compose/state.js";
 import type { ComposeDeps, ZoneComposed } from "./compose/state.js";
 import { healthOf } from "./health.js";
 import { notFound } from "./http.js";
 import { layoutsOf } from "./studio/event-layouts.js";
+import { LAYOUT_EN } from "./studio/layout-messages.js";
 
 type Query = { Querystring: { tenant_id?: string } };
 
@@ -97,9 +99,13 @@ export function internalRoutes(
   });
 
   // The Scenes editor picks a layout as Studio offers it: its name and its boxes in miniature.
+  // Living comes first, as in Studio's zone editor (shape-words.ts withLiving), drawn on One big's
+  // boxes: no shape is playing for a scene still to come.
   app.get<Query>("/internal/screen/layouts", async (request) => {
     const ctx = await event(request.query.tenant_id);
-    const layouts = await layoutsOf(deps.sources, ctx.tenant_id);
+    const known = await layoutsOf(deps.sources, ctx.tenant_id);
+    const pulse = known.find((l) => l.id === "pulse");
+    const layouts = pulse === undefined ? known : [{ ...pulse, id: LIVING, name: LAYOUT_EN["layout.living"] }, ...known]; // prettier-ignore
     return {
       layouts: layouts.map((l) => ({
         id: l.id,

@@ -1,7 +1,7 @@
 /**
  * The event's layouts for Moments (contracts/screen.md, For Moments; #1705): the Scenes editor
  * picks a zone's layout by name and a small picture, as Studio offers them, so Screen lists the
- * built-ins (a theme's own of the same id in their place) and the theme's own.
+ * built-ins (a theme's own of the same id in their place) and the theme's own, Living first.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ServiceIdentity } from "@lanstage/kit";
@@ -44,7 +44,7 @@ describe.skipIf(!DATABASE_URL)("the event's layouts for Moments", () => {
     await h.close();
   });
 
-  it("lists the built-ins with Studio's names, then the theme's own, each with its boxes", async () => {
+  it("lists Living, the built-ins with Studio's names, then the theme's own, each with its boxes", async () => {
     h.sources.theme = {
       ...(h.sources.theme ?? {}),
       revision: 3,
@@ -54,9 +54,12 @@ describe.skipIf(!DATABASE_URL)("the event's layouts for Moments", () => {
     expect(r.statusCode).toBe(200);
     const { layouts } = r.json<{ layouts: Listed[] }>();
     const ids = layouts.map((l) => l.id);
-    expect(ids.slice(0, 2)).toEqual(["pulse", "dashboard"]);
-    expect(layouts[0]?.name).toBe("One big");
-    expect(layouts[0]?.areas.length).toBeGreaterThan(2);
+    expect(ids.slice(0, 3)).toEqual(["living", "pulse", "dashboard"]);
+    // Living as Studio's zone editor offers it: its name, drawn on One big's boxes.
+    expect(layouts[0]?.name).toBe("Living");
+    expect(layouts[0]?.areas).toEqual(layouts[1]?.areas);
+    expect(layouts[1]?.name).toBe("One big");
+    expect(layouts[1]?.areas.length).toBeGreaterThan(2);
     expect(layouts.find((l) => l.id === "split")?.name).toBe("Our split");
     expect(ids.at(-1)).toBe("arcade_wall");
     expect(layouts.at(-1)).toEqual({
