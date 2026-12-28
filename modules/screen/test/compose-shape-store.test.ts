@@ -65,7 +65,12 @@ run("the shape row", () => {
 
   it("reads every zone's shape as its landscape layout's id, for the zones list", async () => {
     await tx("alpha", async (c) => {
-      for (const [key, epoch, shape] of [["big1", "e1", "big"], ["six1", "e1", "six"], ["busy1", "e1", "busy"], ["old1", "e1", "quiet"]] as const) { // prettier-ignore
+      for (const [key, epoch, shape] of [
+        ["big1", "e1", "big"],
+        ["six1", "e1", "six"],
+        ["busy1", "e1", "busy"],
+        ["old1", "e1", "quiet"],
+      ] as const) {
         await c.query(`INSERT INTO screen_zones (key, name, epoch) VALUES ($1, $1, $2)`, [key, key === "old1" ? "e9" : epoch]); // prettier-ignore
         await c.query(
           `INSERT INTO screen_zone_shapes (zone_key, epoch, shape, since, wanted, wanted_since)

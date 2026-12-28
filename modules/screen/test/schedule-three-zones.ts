@@ -10,7 +10,7 @@ import type { BreakPlaylist } from "../src/playback/break-play.js";
 import { zoneCalendar } from "../src/schedule/calendar.js";
 import type { WeeklyWindow } from "../src/schedule/winner.js";
 import { translator } from "../src/studio/messages.js";
-import { clipCalendar, columnSpan, pageReadRange, scheduleAxis } from "../src/studio/schedule-axis.js"; // prettier-ignore
+import { clipCalendar, columnSpan, dayChoices, localDate, openingDay, pageReadRange, scheduleAxis } from "../src/studio/schedule-axis.js"; // prettier-ignore
 import { scheduleModel } from "../src/studio/schedule-model.js";
 import { oneDayShown } from "../src/studio/schedule-pieces.js";
 import { ALL_ZONES, scheduleView } from "../src/studio/schedule-view.js";
@@ -80,17 +80,38 @@ function calendarOf(from: number, to: number): Calendar {
   return { from: new Date(from).toISOString(), to: new Date(to).toISOString(), time_zone: TZ, zones }; // prettier-ignore
 }
 
-export const ctx = (rights: string[] = ["screen.content.read"]): ViewContext => ({
+export const ctx = (rights: string[] = ["screen.content.read"], nowMs = NOW): ViewContext => ({
   t: translator("en"),
   rights: new Set(rights),
-  nowMs: NOW,
+  nowMs,
   timeZone: TZ,
   startUrl: null,
 });
 
+const shownZonesOf = (zone: string) =>
+  zone === ALL_ZONES ? ZONES : ZONES.filter((z) => z.key === zone);
+
+/** The day the page opens `zone` on at `nowMs`, asked without a day, as schedule-page.ts picks it. */
+export function openedDay(zone: string, nowMs: number, days = DAYS): string {
+  const shownZones = shownZonesOf(zone);
+  const oneDay = oneDayShown(shownZones.length, days.length);
+  const today = localDate(nowMs, TZ);
+  const choices = dayChoices(days, undefined, today);
+  const range = pageReadRange(oneDay ? choices : days, TZ);
+  const read = calendarOf(range.from, range.to);
+  const shown = read.zones.filter((z) => shownZones.some((s) => s.key === z.zone_key));
+  return openingDay(choices, today, (d) => scheduleAxis(shown, oneDay ? [d] : days, TZ), nowMs, TZ); // prettier-ignore
+}
+
 /** The page's body and style for `zone` (a key or `all`) on `day`, as schedule-page.ts builds it. */
-export function schedulePage(zone: string, day: string, days = DAYS, editable = false) {
-  const shownZones = zone === ALL_ZONES ? ZONES : ZONES.filter((z) => z.key === zone);
+export function schedulePage(
+  zone: string,
+  day: string,
+  days = DAYS,
+  editable = false,
+  nowMs = NOW,
+) {
+  const shownZones = shownZonesOf(zone);
   const oneDay = oneDayShown(shownZones.length, days.length);
   const shownDays = oneDay ? [day] : days;
   const range = pageReadRange(shownDays, TZ);
@@ -108,10 +129,10 @@ export function schedulePage(zone: string, day: string, days = DAYS, editable = 
     zoneNames: new Map(ZONES.map((z) => [z.key, z.name])),
     playlistNames: PLAYLISTS,
     labels: new Map(),
-    nowMs: NOW,
+    nowMs,
   });
   const span = columnSpan(day, axis, TZ);
-  const c = ctx(editable ? ["screen.content.read", "screen.content.write"] : undefined);
+  const c = ctx(editable ? ["screen.content.read", "screen.content.write"] : undefined, nowMs);
   return scheduleView(c, {
     model,
     calendar,
@@ -121,7 +142,7 @@ export function schedulePage(zone: string, day: string, days = DAYS, editable = 
     day,
     oneDay,
     look: { starts_at: span.starts_at, ends_at: span.ends_at },
-    now: days.includes("2026-12-28") ? calendarOf(NOW, NOW + 2 * 86_400_000) : null,
+    now: days.includes(localDate(nowMs, TZ)) ? calendarOf(nowMs, nowMs + 2 * 86_400_000) : null,
     playlists: new Map(
       [...PLAYLISTS].map(([id, name]) => [id, { name, break: id === "partners" ? { window_start_minute: 720, window_end_minute: 1320 } : null }]), // prettier-ignore
     ) as never,

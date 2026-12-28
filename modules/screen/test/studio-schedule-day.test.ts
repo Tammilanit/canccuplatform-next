@@ -6,11 +6,11 @@
  * and 390 px) is studio-schedule-fit.browser.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { DAYS, ZONES, schedulePage } from "./schedule-three-zones.js";
+import { DAYS, NOW, ZONES, openedDay, schedulePage } from "./schedule-three-zones.js";
 
 const tight = (body: string) => body.replace(/>\s+/g, ">").replace(/\s+</g, "<");
-const page = (zone: string, day: string, days = DAYS, editable = false) =>
-  tight(String(schedulePage(zone, day, days, editable).body));
+const page = (zone: string, day: string, days = DAYS, editable = false, nowMs = NOW) =>
+  tight(String(schedulePage(zone, day, days, editable, nowMs).body));
 const sections = (body: string) =>
   [...body.matchAll(/<section class="lanstage-sched__day([^"]*)" data-date="([^"]+)"/g)].map(
     (m) => `${m[2]}${m[1]}`,
@@ -30,6 +30,22 @@ describe("the schedule of three zones over four days", () => {
         }
       }
     }
+  });
+
+  it("opens past midnight on the evening before, whose column holds now, with the now line", () => {
+    // Evening sponsors play the main hall to 02:00, so its axis runs on into the small hours.
+    const late = Date.parse("2026-12-29T01:00:00Z");
+    for (const zone of ["all", "main"]) {
+      expect(openedDay(zone, late), zone).toBe("2026-12-28");
+      const body = page(zone, openedDay(zone, late), DAYS, false, late);
+      expect(body, zone).toContain('class="lanstage-sched__now"');
+      expect(body, zone).toContain("lanstage-sched__now-badge");
+    }
+    // Once the day's column starts, and in the daytime, the page opens on today.
+    expect(openedDay("all", Date.parse("2026-12-29T09:00:00Z"))).toBe("2026-12-29");
+    expect(openedDay("all", NOW)).toBe("2026-12-28");
+    // The entrance's day ends at midnight: past it, its column holds no now, so it opens on today.
+    expect(openedDay("entrance", late)).toBe("2026-12-29");
   });
 
   it("names the zones over their lanes for every zone, and needs no head for one", () => {

@@ -3,7 +3,8 @@
  * the same read as `GET /api/screen/schedules/calendar`, and the names it shows. The page opens on
  * the first zone that has screens, and `zone=all` shows every zone; a zone the event has not (an
  * old link) opens the default zone, not an error. Where the days do not fit side by side, one day
- * shows (`day`, today during the event, else the first); otherwise every day is read. Now reads
+ * shows (`day`; else the day whose column holds now, past midnight the evening before, else today
+ * during the event, else the first); otherwise every day is read. Now reads
  * every zone from now on. Writers also get the window editor (#267); every reader gets "what
  * plays at…".
  */
@@ -20,7 +21,9 @@ import type { SeenDevice } from "./help.js";
 import {
   clipCalendar,
   columnSpan,
+  dayChoices,
   localDate,
+  openingDay,
   pageReadRange,
   scheduleAxis,
 } from "./schedule-axis.js";
@@ -75,11 +78,11 @@ export async function schedulePage(
         ? query.zone
         : fallback;
   const today = localDate(c.nowMs, tz);
-  const day = [query.day, today].find((d) => d !== undefined && days.includes(d)) ?? days[0] ?? today; // prettier-ignore
   const oneDay = oneDayShown(zone === undefined ? zones.length : 1, days.length);
-  const shownDays = oneDay ? [day] : days;
+  // The day is chosen once the calendar is read: its axis says whether the evening before holds now.
+  const choices = dayChoices(days, query.day, today);
   const writer = c.rights.has(WRITE);
-  const range = pageReadRange(shownDays, tz);
+  const range = pageReadRange(oneDay ? choices : days, tz);
   const during = days.includes(today);
   const revealCrew = c.rights.has("agenda.crew.read");
   const [read, now, playlists, labels, windows, items] = await deps.db.tenant(async (t) => {
@@ -99,6 +102,8 @@ export async function schedulePage(
   });
   const layouts = await layoutsOf(deps.sources, tenantId);
   const shown = { ...read, zones: read.zones.filter((z) => zone === undefined || z.zone_key === zone) }; // prettier-ignore
+  const day = openingDay(choices, today, (d) => scheduleAxis(shown.zones, oneDay ? [d] : days, tz), c.nowMs, tz); // prettier-ignore
+  const shownDays = oneDay ? [day] : days;
   const axis = scheduleAxis(shown.zones, shownDays, tz);
   const look = { starts_at: columnSpan(day, axis, tz).starts_at, ends_at: columnSpan(day, axis, tz).ends_at }; // prettier-ignore
   const calendar = clipCalendar(shown, {
