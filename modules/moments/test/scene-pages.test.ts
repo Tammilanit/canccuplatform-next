@@ -163,6 +163,29 @@ run("the Scenes page", () => {
     expect(page.body).toContain("Between 22:00 and 03:00, or Ceremony or Tournament start");
   });
 
+  // #1709 review: a draft round trip keeps the revision the form was opened at, so a stale draft
+  // still meets the conflict instead of saving over another organiser's change.
+  it("keeps the form's revision through a draft, so a stale save is refused", async () => {
+    const peak = { key: "peak", name: "Peak", reasons: "1", c0_type: "crew", c0_minutes: "30" };
+    const b = await w.call(
+      "admin",
+      "POST",
+      "/scenes/save",
+      { ...peak, revision: "0", name: "Peak B" },
+      form,
+    );
+    expect(b.statusCode).toBe(303);
+    const a = { ...peak, revision: "0", name: "Peak A" };
+    const draft = await w.call("admin", "POST", "/scenes/draft", { ...a, add: "time" }, form);
+    expect(draft.statusCode).toBe(200);
+    expect(draft.body).toMatch(/action="\/moments\/scenes\/save"[\s\S]*?name="revision" value="0"/);
+    const save = await w.call("admin", "POST", "/scenes/save", a, form);
+    expect(save.statusCode).toBe(200);
+    expect(save.body).toContain("Not saved");
+    expect(save.body).toMatch(/action="\/moments\/scenes\/save"[\s\S]*?name="revision" value="0"/);
+    expect((await stored()).scenes.find((s) => s.key === "peak")?.name).toBe("Peak B");
+  });
+
   it("refuses in words, moves, deletes and resets", async () => {
     const bad = await w.call(
       "admin",

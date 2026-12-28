@@ -250,6 +250,8 @@ function listView(o: PageInput): Html {
 interface PageInput {
   scenes: readonly Scene[];
   revision: number;
+  /** The revision the editor's form was opened at, after a round trip; else `revision`. */
+  editRevision?: number | undefined;
   zones: readonly string[];
   now: readonly ZoneSceneView[];
   crew: CrewView | null;
@@ -287,7 +289,7 @@ export function scenesPageView(input: PageInput): Html {
           ${editorView(o.edit, {
             zones: o.zones,
             zoneName: o.zoneName,
-            revision: o.revision,
+            revision: o.editRevision ?? o.revision,
             kinds: o.kinds,
             layouts: input.layouts === undefined ? [] : input.layouts,
             isNew: o.editNew,

@@ -67,12 +67,16 @@ export function scenePages(pages: FastifyInstance, deps: AppDeps): void {
   };
   const write = { preHandler: pageNeeds(deps, SETTINGS) };
 
-  /** The page; `draft` is the editor's unsaved scene after a round trip (`/scenes/draft`). */
+  /**
+   * The page; `draft` is the editor's unsaved scene after a round trip (`/scenes/draft`) or a
+   * refused save, with the revision its form was opened at: the editor keeps that one, so a save
+   * after another organiser's change still meets the conflict (#1709).
+   */
   const show = async (
     request: FastifyRequest,
     reply: FastifyReply,
     q: Record<string, string | undefined>,
-    draft?: { scene: Scene; isNew: boolean; error?: string },
+    draft?: { scene: Scene; isNew: boolean; revision: number; error?: string },
   ) => {
     const ctx = tenantOf(request);
     const now = deps.now();
@@ -113,6 +117,7 @@ export function scenePages(pages: FastifyInstance, deps: AppDeps): void {
       body: scenesPageView({
         scenes: state.list.scenes,
         revision: state.list.revision,
+        editRevision: draft?.revision,
         zones: state.zones,
         now: state.now,
         crew: crew === null ? null : { ...crew, until: crew.until.toISOString() },
@@ -163,7 +168,12 @@ export function scenePages(pages: FastifyInstance, deps: AppDeps): void {
       got.scene,
       kinds.map((k) => k.key),
     );
-    return show(request, reply, { edit: scene.key }, { scene, isNew: got.isNew });
+    return show(
+      request,
+      reply,
+      { edit: scene.key },
+      { scene, isNew: got.isNew, revision: num(f.revision) },
+    );
   });
 
   pages.post("/scenes/save", write, async (request, reply) => {
@@ -172,7 +182,12 @@ export function scenePages(pages: FastifyInstance, deps: AppDeps): void {
     if (got === null) return back(reply, "scenes", "error", "That scene is gone: open it again.");
     const problem = formProblem(got.scene);
     if (problem !== null)
-      return show(request, reply, { edit: got.scene.key }, { ...got, error: problem });
+      return show(
+        request,
+        reply,
+        { edit: got.scene.key },
+        { ...got, revision: num(f.revision), error: problem },
+      );
     let key = got.scene.key;
     const a = await putList(request, (scenes) => {
       if (got.isNew) {
@@ -185,7 +200,13 @@ export function scenePages(pages: FastifyInstance, deps: AppDeps): void {
       scenes[at] = got.scene;
       return scenes;
     });
-    if (a.status >= 400) return show(request, reply, { edit: key }, { ...got, error: refusal(a) });
+    if (a.status >= 400)
+      return show(
+        request,
+        reply,
+        { edit: key },
+        { ...got, revision: num(f.revision), error: refusal(a) },
+      );
     return reply.redirect(
       `${PREFIX}scenes?edit=${encodeURIComponent(key)}&done=${encodeURIComponent("Scene saved: every zone follows it at once.")}`,
       303,
