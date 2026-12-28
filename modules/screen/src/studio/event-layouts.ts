@@ -14,12 +14,24 @@ export async function layoutsOf(
   tenantId: string,
   heroSeconds?: number,
 ): Promise<Layout[]> {
+  return (await eventLayouts(sources, tenantId, heroSeconds)).layouts;
+}
+
+/** `layoutsOf`'s layouts, and the ids of those the theme gives (Zones and layouts names them). */
+export async function eventLayouts(
+  sources: Sources,
+  tenantId: string,
+  heroSeconds?: number,
+): Promise<{ layouts: Layout[]; theme: Set<string> }> {
   const theme = await sources.theme(tenantId).catch(() => null);
   const own = themeLayouts(theme?.layouts);
-  return [
-    ...builtInLayouts(heroSeconds).map((b) => own.find((l) => l.id === b.id) ?? b),
-    ...own.filter((l) => !BUILT_IN_LAYOUTS.some((b) => b.id === l.id)),
-  ];
+  return {
+    layouts: [
+      ...builtInLayouts(heroSeconds).map((b) => own.find((l) => l.id === b.id) ?? b),
+      ...own.filter((l) => !BUILT_IN_LAYOUTS.some((b) => b.id === l.id)),
+    ],
+    theme: new Set(own.map((l) => l.id)),
+  };
 }
 
 /**

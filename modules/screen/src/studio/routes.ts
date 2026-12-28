@@ -37,8 +37,6 @@ import { WRITE } from "./schedule-editor.js";
 import { schedulePage } from "./schedule-page.js";
 import type { ScheduleQuery } from "./schedule-page.js";
 import { tickerView } from "./ticker-view.js";
-import { motionCard } from "./motion-view.js";
-import { heldSettings, readMotion } from "../motion-routes.js";
 import { quickActions, runningNow } from "./live-quick.js";
 import { liveData } from "./live-data.js";
 import { readLiveData, shownTo } from "./live-data-read.js";
@@ -46,7 +44,8 @@ import { liveDataPart } from "./live-data-view.js";
 import { STUDIO, liveActions, liveView, startUrlOf } from "./views.js";
 import type { ViewContext } from "./views.js";
 import { editedLayout } from "./pool-views.js";
-import { zoneEditorView, zoneSummary, zonesView } from "./zone-views.js";
+import { zoneEditorView, zoneSummary } from "./zone-views.js";
+import { zonesPage } from "./zones-page.js";
 import { NO_LIVE, readEditorLive } from "./zone-live.js";
 import { remoteHold, shapeOf, withLiving } from "./shape-words.js";
 import { nameOf } from "./messages.js";
@@ -245,21 +244,15 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
       async (request, reply) => {
         const c = await context(request);
         const ctx = tenantOf(request);
-        const [zones, all] = [await readZones(deps, ctx), await devices()];
-        // Admin down with nothing held fails only the card's values: it draws the defaults, and a
-        // save from it meets admin's version check.
-        const held = await heldSettings(deps.settings).catch((err: unknown) => {
-          request.log.warn({ err }, "reading the screen settings for the Motion card failed");
-          return { settings_version: 0, values: {} };
-        });
-        const motion = await readMotion(deps, ctx.tenant_id, held);
+        const body = await zonesPage(deps, ctx, c, await devices(), request.log);
         return page(request, reply, c, {
           title: "",
           tab: "zones",
           wide: true,
           description: c.t("zones.desc"),
-          body: html`${zonesView(c, zones, all, await layoutsOf(deps.sources, ctx.tenant_id))}${motionCard(c, motion)}`,
-          own: "studio-motion",
+          body,
+          own: "studio-zones",
+          module: true,
         });
       },
     );

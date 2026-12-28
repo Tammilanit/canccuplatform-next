@@ -224,24 +224,23 @@ describe.skipIf(!DATABASE_URL)("the energy level", () => {
     });
   });
 
-  it("draws the Motion card on Zones and layouts, with the line for each zone", async () => {
+  it("draws the Movement card on Zones and layouts, with each zone's level now", async () => {
     h.sources.agendaItems = [item("ceremony", NOON + 9 * H, NOON + 10 * H)];
     const page = (session: string) =>
       call(h, "GET", "/admin/screen/zones", { session }).then((r) => r.body);
     const body = await page("admin");
-    expect(body).toContain('<h2 class="lanstage-card__title">Motion</h2>');
-    expect(body).toContain("Glow and tracing border");
-    expect(body).toContain('/admin/screen/static/studio-motion.js"');
-    expect(body).toContain("Right now: Hall is Calm (build-up).");
+    expect(body).toContain('<h2 class="lanstage-card__title">Movement</h2>');
+    expect(body).toContain('/admin/screen/static/studio-zones.js"');
+    expect(body).toMatch(/Hall<\/label>\s*<span[^>]*>Calm right now<\/span>/);
     expect(body).toMatch(/<option value="calm" selected[^>]*>Always Calm<\/option>/);
-    expect(body).toContain("Save motion");
+    expect(body).toContain("Save movement");
   });
 
   it("draws Zones and layouts from the defaults while admin's settings cannot be read", async () => {
     h.settingsDown.value = true;
     const res = await call(h, "GET", "/admin/screen/zones", { session: "admin" });
     expect(res.statusCode).toBe(200);
-    expect(res.body).toContain('<h2 class="lanstage-card__title">Motion</h2>');
+    expect(res.body).toContain('<h2 class="lanstage-card__title">Movement</h2>');
     expect(res.body).toContain('data-version="0"');
     expect(res.body).toMatch(/value="lively"[^>]*checked/);
   });

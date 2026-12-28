@@ -4,7 +4,7 @@
  * it shows in one line, and the chosen region's detail. The page script turns the form back into
  * a `Zone`, lists what changed, previews it in the real player and saves it with the revision read.
  */
-import { askAttrs, attrs, emptyState, html, notice } from "@lanstage/ui";
+import { askAttrs, attrs, html, notice } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import { DEFAULT_DWELL_S } from "../compose/build.js";
 import { roleOf } from "../compose/layouts.js";
@@ -36,63 +36,10 @@ import {
 
 export type Zone = Omit<ZoneInput, "revision"> & { revision: number };
 
-const screensOf = (key: string, devices: readonly SeenDevice[]): number =>
-  devices.filter((d) => shownZone(d, devices) === key).length;
-
 const ZONES_WRITE = "screen.zones.write";
 
-/**
- * The zones list. `layouts` are the event's (the theme's and the built-ins): each zone's layout is
- * named as its own page names it, its key not at all (#1699).
- */
-export function zonesView(
-  c: ViewContext,
-  zones: readonly Zone[],
-  devices: readonly SeenDevice[],
-  layouts: readonly Layout[],
-): Html {
-  const { t } = c;
-  const name = (id: string) =>
-    id === LIVING ? t("layout.living") : (layouts.find((l) => l.id === id)?.name ?? id);
-  const rows = zones.map((z) => {
-    const layout = t("zone.summary_layout", { layout: name(ownLayoutId(z.layout_id)) });
-    // Only the name is the link; the screens and layout are its muted second line.
-    const meta = [counted(t, "zones.screens", screensOf(z.key, devices)), layout];
-    return html`<li class="lanstage-list__row">
-      <div class="lanstage-list__main">
-        <p class="lanstage-list__title">
-          <a href="${STUDIO}zones/${encodeURIComponent(z.key)}">${z.name}</a>
-        </p>
-        <p class="lanstage-list__meta">${meta.join(" · ")}</p>
-      </div>
-    </li>`;
-  });
-  const writer = c.rights.has(ZONES_WRITE);
-  // Who cannot add a zone (an archived event's crew) is not asked to add one.
-  const list =
-    zones.length === 0
-      ? writer
-        ? emptyState({
-            icon: "monitor",
-            title: t("zones.empty_title"),
-            text: t("zones.empty_text"),
-          })
-        : emptyState({ icon: "monitor", title: t("zones.none_title"), text: t("zones.none_text") })
-      : html`<ul class="lanstage-list">
-          ${rows}
-        </ul>`;
-  const add = html`<section class="lanstage-card">
-    <h2 class="lanstage-card__title">${t("zones.new")}</h2>
-    <form class="lanstage-form" data-new-zone>
-      ${labelled("lanstage-studio-zone-name", t("zones.new_name"), html`<input class="lanstage-input" id="lanstage-studio-zone-name" name="name" required maxlength="80" />`)}
-      ${labelled("lanstage-studio-zone-key", t("zones.new_key"), html`<input class="lanstage-input" id="lanstage-studio-zone-key" name="key" required pattern="[a-z0-9][a-z0-9_\\-]{1,31}" />`, t("zones.new_key_hint"))}
-      <button class="lanstage-button lanstage-button--primary" type="submit">
-        ${t("zones.add")}
-      </button>
-    </form>
-  </section>`;
-  return html`${list}${writer ? add : ""}`;
-}
+const screensOf = (key: string, devices: readonly SeenDevice[]): number =>
+  devices.filter((d) => shownZone(d, devices) === key).length;
 
 /** The line under the zone's name in the editor (sheet 01): its screens, layout and switches. */
 export const zoneSummary = (

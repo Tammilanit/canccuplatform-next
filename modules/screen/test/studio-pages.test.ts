@@ -169,11 +169,13 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     expect(card).toMatch(/<p class="lanstage-small">Now: [^<]+<\/p>/);
     expect(card).toContain("lanstage-studio-thumb--portrait");
     expect(card).toContain('data-src="/screen/zones/main?orientation=portrait"');
-    // Only the zone's name is its link in the zones list; its screens and layout are muted, the
-    // layout named as the zone's page names it, and the key not at all (#1699).
+    // The zone's row is its link, its layout and screens muted under its name: the layout named
+    // as the zone's page names it, and the key not at all (#1699, #1706).
     const zones = (await page("/admin/screen/zones", "zoner")).body;
-    expect(zones).toMatch(/<a href="\/admin\/screen\/zones\/main">[^<·]+<\/a>/);
-    expect(zones).toMatch(/<p class="lanstage-list__meta">\d+ screens? · its layout: One big<\/p>/);
+    expect(zones).toMatch(/<a class="lanstage-list__row" href="\/admin\/screen\/zones\/main">/);
+    expect(zones).toMatch(
+      /<span class="lanstage-list__meta">(Living: )?One big · \d+ screens?<\/span>/,
+    );
     expect(zones).not.toMatch(/>main ·|Layout pulse|Theme's layout/);
   });
 

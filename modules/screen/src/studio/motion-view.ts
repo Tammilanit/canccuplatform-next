@@ -1,58 +1,36 @@
 /**
- * The Motion card (design guideline sheet 11; contracts/screen.md, Motion and burn-in drift) on
- * Zones and layouts: the event's level and Follow the day, a pin per zone, the theme's spotlight,
- * speed and pack read-only with the way to Theme studio, and each zone's level now and next.
+ * The Movement card (design guideline sheet 11, drawing zones-1280; contracts/screen.md, Motion and
+ * burn-in drift) on Zones and layouts: the event's level and Follow the day, a pin per zone with
+ * its level now, and the way to Theme studio, where the theme sets the effects.
  * Its strings live here; messages.ts adds them to the catalogue.
  */
 import { attrs, html } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { MotionRead } from "../motion-routes.js";
 import type { MessageKey } from "./messages.js";
-import { clockTime } from "./views.js";
 import type { ViewContext } from "./views.js";
 import { select } from "./widget-settings.js";
 
 export const MOTION_EN = {
-  "motion.title": "Motion",
+  "motion.title": "Movement",
   "motion.desc":
-    "How much the screens move. People who ask their device for less motion always get None.",
-  "motion.event_level": "Event level",
+    "How much the screens move. Anyone whose device asks for less movement always gets none.",
+  "motion.event_level": "Whole event",
   "motion.level.none": "None",
   "motion.level.calm": "Calm",
   "motion.level.lively": "Lively",
   "motion.level.party": "Party",
   "motion.follow": "Follow the day",
-  "motion.follow_hint":
-    "One step calmer at doors, wind-down and quiet hours; one step livelier at the peak.",
-  "motion.zones": "Zones",
-  "motion.same": "Same as the event",
+  "motion.follow_hint": "Calmer at doors and at night, livelier at the peak",
+  "motion.same": "As the event",
   "motion.always": "Always {level}",
-  "motion.spotlight": "Spotlight effect",
-  "motion.spotlight.glow_and_trace": "Glow and tracing border",
-  "motion.spotlight.glow": "Glow",
-  "motion.spotlight.trace": "Tracing border",
-  "motion.speed": "Speed",
-  "motion.speed.slower": "Slower",
-  "motion.speed.normal": "Normal",
-  "motion.speed.faster": "Faster",
-  "motion.pack": "Motion pack",
-  "motion.pack.standard": "Standard",
-  "motion.pack.broadcast": "Broadcast",
-  "motion.pack.arcade": "Arcade",
-  "motion.theme_hint":
-    "The same screens with a different personality. Set by the theme in Theme studio.",
-  "motion.theme_link": "Change them in Theme studio",
+  "motion.now": "{level} right now",
+  "motion.theme_hint": "The effects come from the theme.",
+  "motion.theme_link": "Open Theme studio",
   "motion.theme_cap_calm": "The theme keeps every zone at Calm or below.",
   "motion.theme_cap_none": "The theme keeps every screen still.",
-  "motion.phase.quiet_hours": "quiet hours",
-  "motion.phase.wind_down": "wind-down",
-  "motion.phase.doors": "doors",
-  "motion.phase.peak": "peak",
-  "motion.phase.build_up": "build-up",
-  "motion.now": "Right now: {zone} is {level} ({phase}).",
-  "motion.now_next": "Right now: {zone} is {level} ({phase}). It goes to {next} at {time}.",
-  "motion.save": "Save motion",
-  "motion.saved": "Motion saved.",
+  "motion.save": "Save movement",
+  "motion.saved": "Movement saved.",
   "motion.nothing": "Nothing changed.",
 } as const;
 
@@ -88,55 +66,35 @@ function levelChoices(c: ViewContext, level: string, disabled: boolean): Html {
   </div>`;
 }
 
-/** One line per zone: its level and phase now, and when the level next changes. */
-function nowLines(c: ViewContext, read: MotionRead): Html {
-  const lines = read.answer.zones.map((z) => {
-    const values = {
-      zone: z.name,
-      level: levelName(c, z.level),
-      phase: c.t(`motion.phase.${z.phase}` as MessageKey),
-    };
-    const text =
-      z.next === null
-        ? c.t("motion.now", values)
-        : c.t("motion.now_next", {
-            ...values,
-            next: levelName(c, z.next.level),
-            time: clockTime(z.next.at, c.timeZone),
-          });
-    return html`<li>${text}</li>`;
-  });
-  return html`<ul class="lanstage-studio-motion-now">
-    ${lines}
-  </ul>`;
-}
-
+/**
+ * Zones and layouts' Movement card (drawing zones-1280, #1706): the event's level and Follow the
+ * day on the left, each zone's pin with its level now on the right; the theme's effects are named
+ * only by the way to Theme studio.
+ */
 export function motionCard(c: ViewContext, read: MotionRead): Html {
   const { t } = c;
-  const { answer, style } = read;
+  const { answer } = read;
   const writer = c.rights.has(ZONES_WRITE);
+  const options: [string, string][] = [
+    ["", t("motion.same")],
+    ...LEVELS.map((l): [string, string] => [l, t("motion.always", { level: levelName(c, l) })]),
+  ];
   const pins = answer.zones.map((z) => {
     const id = `lanstage-studio-motion-pin-${z.key}`;
-    const options: [string, string][] = [
-      ["", t("motion.same")],
-      ...LEVELS.map((l): [string, string] => [l, t("motion.always", { level: levelName(c, l) })]),
-    ];
     return html`<div class="lanstage-studio-motion-pin">
-      <label for="${id}">${z.name}</label
-      >${select(id, `pin.${z.key}`, z.motion_level ?? "", options)}
+      <div>
+        <label for="${id}">${z.name}</label>
+        <span class="lanstage-small lanstage-muted"
+          >${t("motion.now", { level: levelName(c, z.level) })}</span
+        >
+      </div>
+      ${select(id, `pin.${z.key}`, z.motion_level ?? "", options)}
     </div>`;
   });
   const cap =
     answer.theme_motion === "moderate"
       ? ""
       : html`<p class="lanstage-field__hint">${t(`motion.theme_cap_${answer.theme_motion}`)}</p>`;
-  const theme = (key: "spotlight" | "speed" | "pack") =>
-    html`<div class="lanstage-field">
-      <span class="lanstage-field__label">${t(`motion.${key}`)}</span>
-      <span class="lanstage-studio-motion-value"
-        >${t(`motion.${key}.${style[key]}` as MessageKey)}</span
-      >
-    </div>`;
   return html`<section class="lanstage-card lanstage-studio-motion">
     <div class="lanstage-card__head">
       <div>
@@ -145,30 +103,40 @@ export function motionCard(c: ViewContext, read: MotionRead): Html {
       </div>
     </div>
     <form
-      class="lanstage-card__body lanstage-form"
+      class="lanstage-card__body lanstage-form lanstage-studio-motion__form"
       data-motion
       ${attrs({ "data-version": String(answer.settings_version), "data-pins": JSON.stringify(Object.fromEntries(answer.zones.map((z) => [z.key, z.motion_level]))) })}
     >
-      <fieldset class="lanstage-studio-motion-set" ${attrs({ disabled: !writer })}>
+      <fieldset
+        class="lanstage-studio-motion-set lanstage-studio-motion__event"
+        ${attrs({ disabled: !writer })}
+      >
         ${levelChoices(c, answer.motion_level, !writer)}
         <label class="lanstage-studio-motion-follow"
-          ><input${attrs({ class: "lanstage-check", type: "checkbox", name: "follow_the_day", checked: answer.follow_the_day })} /><span
+          ><input${attrs({ class: "lanstage-check", type: "checkbox", name: "follow_the_day", checked: answer.follow_the_day, "aria-describedby": "lanstage-studio-motion-follow" })} /><span
             >${t("motion.follow")}</span
           ></label
         >
-        <p class="lanstage-field__hint">${t("motion.follow_hint")}</p>
-        <div class="lanstage-field">
-          <span class="lanstage-field__label">${t("motion.zones")}</span>
-          <div class="lanstage-studio-motion-pins">${pins}</div>
-        </div>
+        <p class="lanstage-field__hint" id="lanstage-studio-motion-follow">
+          ${t("motion.follow_hint")}
+        </p>
       </fieldset>
-      <div class="lanstage-form__row">${theme("spotlight")}${theme("speed")}</div>
-      ${theme("pack")}
-      <p class="lanstage-field__hint">
-        ${t("motion.theme_hint")} <a href="/theming/studio/advanced">${t("motion.theme_link")}</a>
-      </p>
-      ${cap}${nowLines(c, read)}
-      ${writer ? html`<button class="lanstage-button lanstage-button--primary" type="submit">${t("motion.save")}</button>` : ""}
+      <fieldset
+        class="lanstage-studio-motion-set lanstage-studio-motion__zones"
+        ${attrs({ disabled: !writer })}
+      >
+        <legend class="lanstage-sr-only">${t("tab.zones")}</legend>
+        ${pins}
+      </fieldset>
+      <div class="lanstage-studio-motion__save">
+        ${writer ? html`<button class="lanstage-button lanstage-button--primary" type="submit">${t("motion.save")}</button>` : ""}
+      </div>
+      <div class="lanstage-studio-motion__theme">
+        ${cap}
+        <p class="lanstage-field__hint">
+          ${t("motion.theme_hint")} <a href="/theming/studio/advanced">${t("motion.theme_link")}</a>
+        </p>
+      </div>
     </form>
   </section>`;
 }

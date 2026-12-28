@@ -1,7 +1,45 @@
 /*
- * The Motion card on Zones and layouts (v8 sheet 11): the event level as the shell's segmented
- * chips, Follow the day as a check, and a pin per zone, the zone's name beside its choice.
+ * The Movement card on Zones and layouts (v8 sheet 11, drawing zones-1280): the event level as
+ * segmented chips and Follow the day as a check on the left, a pin per zone on the right, the
+ * zone's name and its level now beside its choice; on a phone one column.
  */
+.lanstage-studio-motion__form {
+  display: grid;
+  /* lanstage-grid: fixed form — the event's choices beside the zones' pins, as drawn */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem 3rem;
+  align-items: start;
+}
+
+.lanstage-studio-motion__save {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.lanstage-studio-motion__theme {
+  grid-row: 2;
+  grid-column: 2;
+  align-self: center;
+  text-align: right;
+}
+
+.lanstage-studio-motion__theme p {
+  margin: 0;
+}
+
+@media (max-width: 60rem) {
+  .lanstage-studio-motion__form {
+    /* lanstage-grid: fixed form — one column on a phone */
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lanstage-studio-motion__save,
+  .lanstage-studio-motion__theme {
+    grid-row: auto;
+    grid-column: auto;
+    text-align: left;
+  }
+}
 .lanstage-studio-motion-set {
   display: grid;
   gap: 0.75rem;
@@ -62,30 +100,26 @@
   font-weight: 600;
 }
 
-.lanstage-studio-motion-pins {
-  display: grid;
-  gap: 0.5rem;
-}
-
 .lanstage-studio-motion-pin {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  padding-block: 0.625rem;
+}
+
+.lanstage-studio-motion-pin + .lanstage-studio-motion-pin {
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+}
+
+.lanstage-studio-motion-pin > div {
+  display: grid;
+}
+
+.lanstage-studio-motion-pin label {
+  font-weight: 600;
 }
 
 .lanstage-studio-motion-pin > .lanstage-input {
   width: 12rem;
-}
-
-.lanstage-studio-motion-value {
-  font-weight: 600;
-}
-
-.lanstage-studio-motion-now {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--lanstage-ink-muted);
-  font-size: var(--lanstage-text-sm);
 }

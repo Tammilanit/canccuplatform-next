@@ -162,9 +162,8 @@ const EN = {
   "zones.screens.one": "1 screen",
   "zones.new": "New zone",
   "zones.new_name": "Name",
-  "zones.new_key": "Key",
-  "zones.new_key_hint":
-    "2 to 32 lowercase letters, digits, - or _. The run of show names the zone with it.",
+  "zones.new_hint": "Then pair its screens under Devices.",
+  "zones.theme_layout": "The theme's layout, {layout}",
   "zones.add": "Add zone",
   "zones.empty_title": "No zones yet",
   "zones.empty_text": "Add a zone, then assign screens to it in Devices.",

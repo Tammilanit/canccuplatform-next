@@ -32,6 +32,15 @@ export async function readShape(
   } as ShapeRow;
 }
 
+/** Every zone's shape now, by key: rows of a zone made again under the same key are left out. */
+export async function readShapes(c: SqlClient): Promise<Map<string, string>> {
+  const { rows } = await c.query(
+    `SELECT s.zone_key, s.shape FROM screen_zone_shapes s
+       JOIN screen_zones z ON z.key = s.zone_key AND z.epoch = s.epoch`,
+  );
+  return new Map(rows.map((r) => [r.zone_key as string, r.shape as string]));
+}
+
 export const sameRow = (a: ShapeRow, b: ShapeRow) => JSON.stringify(a) === JSON.stringify(b);
 
 /**

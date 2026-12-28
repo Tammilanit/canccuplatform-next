@@ -1,0 +1,57 @@
+/*
+ * Zones and layouts (#1706, drawings zones-1280 and zones-390): the zones beside "New zone" on a
+ * PC, one under the other on a phone; each row's layout in miniature; then the Movement card.
+ */
+@import url("studio-motion.css");
+
+.lanstage-studio-zones {
+  display: grid;
+  /* lanstage-grid: fixed master-detail — the zones' list and the one form that adds to it */
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: 1rem;
+  align-items: start;
+  margin-bottom: 1rem;
+}
+
+.lanstage-studio-zones--one {
+  /* lanstage-grid: fixed master-detail — the list alone, for who may not add a zone */
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lanstage-studio-zones__frame {
+  flex: none;
+  display: block;
+  width: 5.5rem;
+  aspect-ratio: 16 / 9;
+  padding: 3px;
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: calc(var(--lanstage-radius) / 2);
+  background: var(--lanstage-color-background);
+}
+
+.lanstage-studio-zones__picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lanstage-studio-zones__picture rect {
+  fill: color-mix(in srgb, var(--lanstage-color-primary) 45%, var(--lanstage-color-surface));
+}
+
+.lanstage-studio-zones .lanstage-list__title,
+.lanstage-studio-zones .lanstage-list__meta {
+  display: block;
+}
+
+.lanstage-studio-zones .lanstage-list__row > .lanstage-i {
+  flex: none;
+  color: var(--lanstage-ink-muted);
+}
+
+@media (max-width: 60rem) {
+  .lanstage-studio-zones {
+    /* lanstage-grid: fixed master-detail — one column: the form under the list */
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
