@@ -8,6 +8,7 @@ import { FONT_PAIRS } from "./font-pairs.js";
 import { schemaErrors } from "./schema.js";
 import { fillTokens, POLISH } from "./tokens.js";
 import type { PartialTokens } from "./tokens.js";
+import { boxName } from "./box-names.js";
 
 export interface Problem {
   severity: "error" | "warning";
@@ -93,7 +94,7 @@ function widgetProblems(m: Manifest, w: Record<string, unknown>, at: string): Pr
       severity: "warning",
       code: "widget_unknown",
       path: at,
-      message: `No module offers the widget ${type}; its region shows nothing.`,
+      message: `The ${boxName(type)} area stays empty on the screens: nothing fills it.`,
     });
   }
   return out;
