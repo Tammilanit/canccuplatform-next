@@ -110,7 +110,7 @@ describe("the device frames as one family", () => {
     holdsAsSafety("lanstage-offline-marker");
   });
 
-  it("identifies the screen by its zone and its real version", async () => {
+  it("identifies the screen by its zone, without the version (#1699)", async () => {
     const api = new FakeApi().on("GET /api/screen/device/state", () => json(200, screenState()));
     const player = setup(api);
     await player.start();
@@ -118,9 +118,7 @@ describe("the device frames as one family", () => {
     api.send("command", { command: "identify", expires_at: new Date(T0 + 60_000).toISOString() });
     await settle();
     expect(document.querySelector(".lanstage-identify__kicker")?.textContent).toBe("Identify");
-    expect(document.querySelector(".lanstage-identify__zone")?.textContent).toBe(
-      "Main hall · version 0.4.0",
-    );
+    expect(document.querySelector(".lanstage-identify__zone")?.textContent).toBe("Main hall");
     expect(document.querySelector(".lanstage-identify__left")?.textContent).toBe("15 s left");
     api.streamAnswer = () => Promise.reject(new TypeError("offline"));
     api.dropStream();

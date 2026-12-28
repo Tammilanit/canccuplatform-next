@@ -1,6 +1,7 @@
 /**
  * The Ticker page (step 3 plan U8, L13; mockup 13): one line across every screen, set in a few
- * taps, so the same page is the phone remote.
+ * taps, so the same page is the phone remote. A form page (#1699): the line showing now as plain
+ * text, a divider, and the form at a form's width, no box around either.
  */
 import { attrs, html } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
@@ -90,7 +91,7 @@ export function tickerView(c: ViewContext, now: TickerForCrew, held: TickerHeld)
       ? html`<button${attrs({ class: "lanstage-button lanstage-button--danger-ghost", type: "button", "data-call": "DELETE", "data-url": "/api/screen/ticker", "data-done": t("ticker.clear_done") })}>${t("ticker.clear")}</button>`
       : "";
   const form = html`<form
-    class="lanstage-card lanstage-form"
+    class="lanstage-form"
     data-ticker${attrs({ "data-time-zone": c.timeZone })}
   >
     <div class="lanstage-field">
@@ -124,6 +125,8 @@ export function tickerView(c: ViewContext, now: TickerForCrew, held: TickerHeld)
       >${clear}
     </div>
   </form>`;
-  return html`<section class="lanstage-card" data-live="ticker-now">${showing}</section>
-    ${c.rights.has("screen.ticker.write") ? form : ""}`;
+  return html`<div class="lanstage-form-page">
+    <section class="lanstage-form-section" data-live="ticker-now">${showing}</section>
+    ${c.rights.has("screen.ticker.write") ? form : ""}
+  </div>`;
 }

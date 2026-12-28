@@ -1,7 +1,8 @@
 /**
  * The kiosk check page, `/screen/check` (plan #109, S14; docs/screen-kiosk.md): what the crew
  * checks on a new kiosk before the doors open. The legacy's black and silent screens came from
- * browser flags, so each row says what is wrong and which flag or setting fixes it.
+ * browser flags, so each row says what is wrong and what to set, in the crew's words: no path,
+ * flag, file or version (#1699; the kiosk guide names the flags).
  */
 import { call } from "./api.js";
 import type { Answer, Fetch } from "./api.js";
@@ -28,7 +29,6 @@ export interface CheckInput {
   /** Sound before any tap (only the autoplay flag allows that), and now. */
   audio: { withoutTap: boolean; now: boolean };
   offline: { available: boolean; active: boolean };
-  bundle: string;
 }
 
 function viewportRow(v: CheckInput["viewport"]): Row {
@@ -66,9 +66,10 @@ function deviceRow(answer: Answer): Row {
       : { name: "Device", ok: true, value: `paired as ${body.device.name}, zone ${zone}` };
   }
   const why: Record<string, string> = {
-    "401": "not paired: open /screen/ on this kiosk to pair it",
-    "403": "refused: this network is not the event's venue",
-    "409": "moved or archived: open /screen/ to follow it",
+    "401": "not paired: open the kiosk's start address again to pair it",
+    "403":
+      "not at the venue: connect it to the venue's network, or ask an organiser to let screens play from anywhere",
+    "409": "moved, or its event has ended: open the kiosk's start address again to follow it",
     "0": "the server did not answer",
   };
   return {
@@ -78,32 +79,24 @@ function deviceRow(answer: Answer): Row {
   };
 }
 
+/** What fixes sound that needs a tap: the browser's autoplay flag, which the kiosk guide names. */
+const SOUND_FIX = "set the kiosk's browser to play sound without a tap";
+
 function soundRow(audio: CheckInput["audio"]): Row {
-  if (audio.withoutTap) {
-    return { name: "Sound", ok: true, value: "plays without a tap (the autoplay flag is on)" };
-  }
+  if (audio.withoutTap) return { name: "Sound", ok: true, value: "plays without a tap" };
   if (audio.now) {
-    return {
-      name: "Sound",
-      ok: false,
-      value:
-        "unlocked by the tap for this page only: add the autoplay flag, or sound stops after a reload",
-    };
+    return { name: "Sound", ok: false, value: `plays until the next reload only: ${SOUND_FIX}` };
   }
-  return {
-    name: "Sound",
-    ok: false,
-    value: "blocked until a tap: add --autoplay-policy=no-user-gesture-required",
-  };
+  return { name: "Sound", ok: false, value: `plays only after a tap: ${SOUND_FIX}` };
 }
 
 function offlineRow(offline: CheckInput["offline"]): Row {
   if (!offline.available) {
-    return { name: "Offline", ok: false, value: "unavailable: the screen needs https://" };
+    return { name: "Offline", ok: false, value: "off: open the screen with its https address" };
   }
   return offline.active
-    ? { name: "Offline", ok: true, value: "the last screen is kept for a boot without the uplink" }
-    : { name: "Offline", ok: false, value: "starts once /screen/ has loaded here" };
+    ? { name: "Offline", ok: true, value: "keeps the last screen for a start without internet" }
+    : { name: "Offline", ok: false, value: "starts once this kiosk has shown its screen" };
 }
 
 export function checkRows(input: CheckInput): Row[] {
@@ -113,7 +106,6 @@ export function checkRows(input: CheckInput): Row[] {
     deviceRow(input.device),
     soundRow(input.audio),
     offlineRow(input.offline),
-    { name: "Player", ok: true, value: `version ${input.bundle}` },
   ];
 }
 
@@ -133,7 +125,6 @@ export async function measure(
 export interface CheckEnv {
   fetch: Fetch;
   root: HTMLElement;
-  bundle: string;
   viewport: () => CheckInput["viewport"];
   offline: () => CheckInput["offline"];
   now?: () => number;
@@ -173,11 +164,7 @@ export class CheckPage {
       });
     });
     body.append(el("h1", "lanstage-frame__title", "Kiosk check"), this.list, button);
-    const foot = el(
-      "footer",
-      "lanstage-frame__foot",
-      "Checks again every 5 s · the kiosk guide: docs/screen-kiosk.md",
-    );
+    const foot = el("footer", "lanstage-frame__foot", "Checks again every 5 s");
     page.append(head, body, foot);
     this.env.root.replaceChildren(page);
     this.clock();
@@ -207,7 +194,6 @@ export class CheckPage {
       device: answer,
       audio: { withoutTap, now: audioUnlocked() },
       offline: this.env.offline(),
-      bundle: this.env.bundle,
     });
     this.list.replaceChildren(
       ...rows.map((r) => {

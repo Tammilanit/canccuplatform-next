@@ -198,7 +198,7 @@ export class Live {
     if (data.command === "reload") this.host.reload();
     else if (data.command === "identify" && this.state !== null) {
       const s = this.state;
-      this.showCard(identifyCard(s.device.name, s.zone?.name ?? null, this.host.bundle));
+      this.showCard(identifyCard(s.device.name, s.zone?.name ?? null));
     } else if (data.command === "test_pattern" && this.state !== null) {
       this.showCard(testPattern(this.state.device.name, innerWidth, innerHeight));
     }

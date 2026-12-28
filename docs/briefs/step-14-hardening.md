@@ -321,6 +321,9 @@ Each failure, what each person sees, and what the platform does ([E1](step-14-ha
 | [layout-scenes-1280.png](step-14-hardening/layout-scenes-1280.png) | Layout (#1705): Moments → Scenes at 1280 px, the top card, the list and the chosen scene's editor beside it | organiser |
 | [layout-scenes-390.png](step-14-hardening/layout-scenes-390.png) | Layout (#1705): Moments → Scenes on a phone, the top card and the list | organiser |
 | [layout-scene-390.png](step-14-hardening/layout-scene-390.png) | Layout (#1705): one scene's editor on a phone, a page of its own with a way back | organiser |
+| [layout-setting-1280.png](step-14-hardening/layout-setting-1280.png) | Layout (#1707): the stand-in picture in Settings → Screens, chosen by looking at it | organiser |
+| [layout-pick-1280.png](step-14-hardening/layout-pick-1280.png) | Layout (#1707): the picker of the event's pictures, a dialog at 1280 px | organiser |
+| [layout-pick-390.png](step-14-hardening/layout-pick-390.png) | Layout (#1707): the same picker, a sheet from the foot on a phone | organiser |
 
 ## Port, drop or invent
 Each with its reason ([0020](../decisions/0020-best-of-old-freely-new.md)). The legacy has little code for this step and much experience; most of what it gives is rules and lessons.

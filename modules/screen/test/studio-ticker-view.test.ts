@@ -58,4 +58,15 @@ describe("the Ticker page's line", () => {
     expect(body).not.toContain("Set by");
     expect(body).not.toMatch(/unknown/i);
   });
+
+  // The line as plain text, not a box, and a form of a form page's width (#1699).
+  it("shows the line as plain text above a form of normal width", () => {
+    const body = line({ set_by_name: "Crew One" });
+    expect(body).toMatch(
+      /^<div class="lanstage-form-page">\s*<section class="lanstage-form-section" data-live="ticker-now">/,
+    );
+    expect(body).toMatch(/<form\s+class="lanstage-form"\s+data-ticker/);
+    expect(body).not.toContain("lanstage-card");
+    expect(body.trimEnd()).toMatch(/<\/form>\s*<\/div>$/);
+  });
 });

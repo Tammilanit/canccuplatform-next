@@ -606,8 +606,8 @@ components:
       examples: [it_8]
     ZoneKey:
       type: string
-      description: A zone key of the screen contract.
-      pattern: "^[a-z0-9_]{1,32}$"
+      description: A zone key of the screen contract; every key Screen allows, a hyphen too (additive, #1707).
+      pattern: "^[a-z0-9_][a-z0-9_-]{0,31}$"
       examples: [main_hall]
     Kind:
       type: string

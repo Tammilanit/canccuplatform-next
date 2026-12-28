@@ -125,20 +125,20 @@ describe("a deck rendering", () => {
 describe("the font warning", () => {
   it("says all N slides when every slide uses the stand-in", () => {
     expect(warningText(t, font([1, 2, 3, 4, 5, 6]), 6)).toBe(
-      "Brand Sans is not in the renderer: all 6 slides use a stand-in font.",
+      "Brand Sans is not installed for slides: all 6 slides use a stand-in font.",
     );
   });
 
   it("writes slides in order as a range, and the rest one by one", () => {
     expect(warningText(t, font([2, 3, 4, 5]), 6)).toBe(
-      "Brand Sans is not in the renderer: slides 2–5 use a stand-in font.",
+      "Brand Sans is not installed for slides: slides 2–5 use a stand-in font.",
     );
     expect(slideRuns([9, 1, 2, 4, 5, 6, 2])).toBe("1–2, 4–6, 9");
     expect(warningText(t, font([2]), 6)).toBe(
-      "Brand Sans is not in the renderer: slide 2 uses a stand-in font.",
+      "Brand Sans is not installed for slides: slide 2 uses a stand-in font.",
     );
     expect(warningText(t, font([1]), 1)).toBe(
-      "Brand Sans is not in the renderer: slide 1 uses a stand-in font.",
+      "Brand Sans is not installed for slides: slide 1 uses a stand-in font.",
     );
   });
 

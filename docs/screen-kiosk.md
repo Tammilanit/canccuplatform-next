@@ -15,6 +15,8 @@ Open `https://<event hostname>/screen/check` in the kiosk's browser, with the sa
 | Sound | Sound plays without a tap | Add `--autoplay-policy=no-user-gesture-required`. **Tap to test the sound** plays a short tone; a tap unlocks sound only until the next reload, which is why the flag is needed |
 | Offline | The offline cache runs | The screen must be served over `https://`; the cache starts after `/screen/` has loaded once |
 
+The page itself says what to set in the crew's words ("set the kiosk's browser to play sound without a tap"), never a flag, a path or the player version (#1699): this guide names them.
+
 ## The browser's flags
 The legacy's black and silent screens came from missing flags. Start the browser with all of these:
 

@@ -42,7 +42,6 @@ const EN = {
   "studio.title": "Screen studio",
   "studio.page": "the Screen studio",
   "studio.back": "Back to the Screen studio",
-  "studio.archived": "The event is archived, so nothing in the Screen studio can be changed.",
   "off.title": "Screens are not at this event",
   "off.text":
     "The organisers have switched the screens off for this event. Zones, content and paired screens are kept.",
@@ -161,8 +160,6 @@ const EN = {
   "zones.desc": "Each zone is a group of screens that show the same thing.",
   "zones.screens": "{count} screens",
   "zones.screens.one": "1 screen",
-  "zones.layout": "Layout {layout}",
-  "zones.theme_layout": "Theme's layout",
   "zones.new": "New zone",
   "zones.new_name": "Name",
   "zones.new_key": "Key",
@@ -171,6 +168,9 @@ const EN = {
   "zones.add": "Add zone",
   "zones.empty_title": "No zones yet",
   "zones.empty_text": "Add a zone, then assign screens to it in Devices.",
+  "zones.none_title": "No zones",
+  "zones.none_text": "Only someone who may change zones can add one.",
+  "zones.what": "A zone is a group of screens that show the same thing.",
 
   "zone.back": "All zones",
   "zone.name": "Name",

@@ -4,12 +4,14 @@
  */
 export const PINS_EN = {
   "pins.desc":
-    "The player version and theme version every screen uses, and the freeze that holds them.",
+    "The screen software and theme version every screen uses, and the freeze that holds them.",
   "pins.in_effect": "In effect",
   "pins.in_effect_desc": "What every screen of the event draws now.",
-  "pins.bundle": "Player",
+  "pins.bundle": "Screen software",
   "pins.theme": "Theme",
-  "pins.bundle_value": "Player version {version}",
+  "pins.software_current": "Current",
+  "pins.software_held": "Held since {time}",
+  "pins.software_kept": "Held",
   "pins.theme_value": "Theme version {revision}",
   "pins.theme_none": "The built-in look: no theme is published yet",
   "pins.pinned": "Kept",
@@ -24,7 +26,7 @@ export const PINS_EN = {
   "pins.never": "No version has been kept yet.",
   "pins.freeze_title": "Freeze for the event",
   "pins.freeze_desc":
-    "Holds the player version and theme version screens draw now until the event ends, so no update or publish changes them. It ends by itself.",
+    "Holds the screen software and theme version screens draw now until the event ends, so no update or publish changes them. It ends by itself.",
   "pins.freeze": "Freeze for the event",
   "pins.freeze_until": "The event has no end time. Freeze until:",
   "pins.freeze_done": "Screens are frozen. Each reloads once to hold what it draws.",
@@ -32,12 +34,12 @@ export const PINS_EN = {
   "pins.frozen_desc": "Unfreeze to put back the versions kept before the freeze.",
   "pins.unfreeze": "Unfreeze",
   "pins.unfreeze_done": "The freeze has ended.",
-  "pins.no_right": "Only someone who may keep player versions can freeze the screens.",
+  "pins.no_right": "Only someone who may hold the screen software can freeze the screens.",
   "frozen.title": "Screens are frozen",
   "frozen.banner":
-    "Player version {bundle} and theme version {revision} are held until {time} (set by {name}).",
+    "The screen software and theme version {revision} are held until {time} (set by {name}).",
   "frozen.banner_bundle":
-    "Player version {bundle} is held until {time} (set by {name}). The theme still changes when one is published.",
+    "The screen software is held until {time} (set by {name}). The theme still changes when one is published.",
   "frozen.banner_theme":
-    "Theme version {revision} is held until {time} (set by {name}). The player version follows the platform.",
+    "Theme version {revision} is held until {time} (set by {name}). The screen software follows the platform.",
 } as const;
