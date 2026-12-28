@@ -124,9 +124,9 @@ describe.skipIf(browser === undefined)("Priorities in Chromium", { timeout: 30_0
     const markup = view(stored);
     // The no-script arrow's link: the draft it sends is its `order`.
     const arrow = (name: string, way: string) => {
-      const found = new RegExp(`href="[^"]*order=([^"&]*)"\\s+aria-label="Move ${name} ${way}"`).exec(
-        markup,
-      );
+      const found = new RegExp(
+        `href="[^"]*order=([^"&]*)"\\s+aria-label="Move ${name} ${way}"`,
+      ).exec(markup);
       if (found === null) throw new Error(`no ${way} arrow for ${name}`);
       return found[1];
     };
