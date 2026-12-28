@@ -318,6 +318,9 @@ Each failure, what each person sees, and what the platform does ([E1](step-14-ha
 | [hubfi-390.png](step-14-hardening/hubfi-390.png) | Plan: the visitors' first page in Finnish (D14) | attendees |
 | [lang-390.png](step-14-hardening/lang-390.png) | Plan: picking a language for the visitors' pages (D15) | attendees, organiser |
 | [fi-1280.png](step-14-hardening/fi-1280.png) | Plan: the control center in Finnish, not built (D14: organiser pages stay English) | the record |
+| [layout-scenes-1280.png](step-14-hardening/layout-scenes-1280.png) | Layout (#1705): Moments → Scenes at 1280 px, the top card, the list and the chosen scene's editor beside it | organiser |
+| [layout-scenes-390.png](step-14-hardening/layout-scenes-390.png) | Layout (#1705): Moments → Scenes on a phone, the top card and the list | organiser |
+| [layout-scene-390.png](step-14-hardening/layout-scene-390.png) | Layout (#1705): one scene's editor on a phone, a page of its own with a way back | organiser |
 
 ## Port, drop or invent
 Each with its reason ([0020](../decisions/0020-best-of-old-freely-new.md)). The legacy has little code for this step and much experience; most of what it gives is rules and lessons.

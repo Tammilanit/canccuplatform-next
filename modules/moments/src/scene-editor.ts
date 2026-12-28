@@ -280,15 +280,20 @@ export function editorView(s: Scene, ctx: EditorContext): Html {
     ...ctx.zones,
     ...Object.keys(t.layouts).filter((z) => !ctx.zones.includes(z)),
   ];
+  // Its row and the editor go at once, back on Undo (#1671); the list then takes the width.
   const remove = ctx.isNew
     ? ""
-    : html`<form${attrs({ method: "post", action: `${PREFIX}scenes/delete`, ...undoAttrs(`"${s.name}" deleted`, `#scene-${s.key}`) })}>
+    : html`<form${attrs({ method: "post", action: `${PREFIX}scenes/delete`, ...undoAttrs(`"${s.name}" deleted`, `#scene-${s.key}, .moments-scenes-edit`) })}>
         <input type="hidden" name="key" value="${s.key}" /><input
           type="hidden"
           name="revision"
           value="${ctx.revision}"
         />
-        <button class="lanstage-button lanstage-button--ghost lanstage-danger-link" type="submit">
+        <button
+          class="lanstage-button lanstage-button--ghost lanstage-danger-link"
+          type="submit"
+          aria-label="Delete ${s.name}"
+        >
           Delete
         </button>
       </form>`;
