@@ -192,7 +192,8 @@ def state_badge(event: EventInfo, now: datetime | None = None, lang: str = "en")
 # Theming's one address for the event's logo, or its initials without one (contracts/theming.md,
 # Reading the current theme), so a page shows it without reading the theme.
 LOGO_URL = "/theming/logo"
-# Tabs a phone shows; the rest sit behind a count (sheet 2: no sideways scroll).
+# Tabs a phone shows until admin's shell.js fits as many as the row holds (#1671); the rest sit
+# behind a count (sheet 2: no sideways scroll).
 PHONE_TABS = 3
 
 

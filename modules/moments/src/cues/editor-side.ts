@@ -5,7 +5,7 @@
  * event's own, with Remove.
  */
 import type { Html } from "@lanstage/ui";
-import { html } from "@lanstage/ui";
+import { attrs, html, undoAttrs } from "@lanstage/ui";
 import { PREFIX } from "../page-kit.js";
 import { BUILTIN_CUES, EFFECTS, HOLD_MAX, HOLD_MIN } from "./catalog.js";
 import type { Cue } from "./catalog.js";
@@ -132,11 +132,13 @@ export function packCard(o: { cue: Cue | null; title: (id: string) => string }):
     return html`<section class="lanstage-card">
       <h2 class="lanstage-card__title">The event's own</h2>
       <p class="lanstage-small lanstage-muted">This cue is not in the default pack.</p>
-      <button
-        class="lanstage-button lanstage-button--ghost lanstage-danger-link"
-        type="submit"
-        form="${RESET_FORM}"
-      >
+      <button${attrs({
+        class: "lanstage-button lanstage-button--ghost lanstage-danger-link",
+        type: "submit",
+        form: RESET_FORM,
+        // The page is the cue: all of it goes while the removal waits (agenda's item page too).
+        ...undoAttrs(`"${cueTitle(c.name)}" removed`, "main", `${PREFIX}cues`),
+      })}>
         Remove this cue
       </button>
     </section>`;
@@ -148,11 +150,12 @@ export function packCard(o: { cue: Cue | null; title: (id: string) => string }):
       changes.length === 0
         ? html`<p class="lanstage-small lanstage-muted">Same as the default pack.</p>`
         : html`<p class="lanstage-small">Changed here: ${changes.join(", ")}.</p>
-            <button
-              class="lanstage-button lanstage-button--ghost lanstage-danger-link"
-              type="submit"
-              form="${RESET_FORM}"
-            >
+            <button${attrs({
+              class: "lanstage-button lanstage-button--ghost lanstage-danger-link",
+              type: "submit",
+              form: RESET_FORM,
+              ...undoAttrs(`"${cueTitle(c.name)}" reset to default`),
+            })}>
               Reset to default
             </button>`
     }

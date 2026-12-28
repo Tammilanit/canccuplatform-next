@@ -19,16 +19,19 @@ export interface Listed {
   when: string;
   /** A scheduled one's whole seconds before it goes out, as the page is drawn. */
   dueIn?: number | undefined;
+  /** Scheduled with its run-of-show item, so its time moves with the item's. */
+  withItem?: boolean;
 }
 
 /**
  * A scheduled announcement is not out yet, so its withdraw waits 10 s with Undo in the shell's
  * undo bar (#1603); one that is out goes off the screens at once, as before (Q2). The wait never
  * runs past its time (`data-undo-by`, #1650): withdrawn within it, it goes at once, so it never
- * reaches a screen or a phone.
+ * reaches a screen or a phone. One timed by its item goes at once too (#1666): the item may start
+ * or move earlier after the page was drawn, which no time fixed in the page can follow.
  */
 function withdrawUndo(a: Listed): Html | string {
-  if (a.status !== "scheduled") return "";
+  if (a.status !== "scheduled" || a.withItem === true) return "";
   const by = a.dueIn === undefined ? undefined : String(Math.max(0, a.dueIn));
   return attrs({
     ...undoAttrs(`"${a.title}" withdrawn`, `#announcement-${a.id}`),
@@ -102,9 +105,9 @@ export function listView(o: {
             <ul class="moments-list">
               ${own.map(
                 (t) =>
-                  html`<li class="moments-row">
+                  html`<li class="moments-row" id="template-${t.key}">
                     <span>${t.name}</span>
-                    ${o.canDeleteTemplates ? html`<form method="post" action="${PREFIX}announce/templates/${t.key}/delete"><button class="lanstage-button lanstage-button--ghost lanstage-button--sm" type="submit">Delete</button></form>` : ""}
+                    ${o.canDeleteTemplates ? html`<form${attrs({ method: "post", action: `${PREFIX}announce/templates/${t.key}/delete`, ...undoAttrs(`"${t.name}" deleted`, `#template-${t.key}`) })}><button class="lanstage-button lanstage-button--ghost lanstage-button--sm" type="submit">Delete</button></form>` : ""}
                   </li>`,
               )}
             </ul>

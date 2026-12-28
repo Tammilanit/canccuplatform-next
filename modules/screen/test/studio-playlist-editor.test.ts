@@ -6,6 +6,8 @@
  * library's search and page (#541); a row drags by its handle only; ↑ and ↓ keep the focus.
  */
 import type { HTMLButtonElement, HTMLElement, HTMLInputElement, Window } from "happy-dom";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { builder as Builder } from "../static/studio-playlist-editor.js";
 
@@ -239,5 +241,18 @@ describe("removing an item (#1603)", () => {
     expect(titles()).toEqual(["c", "a"]);
     (offer.mock.calls[0]?.[0] as { undo: () => void }).undo();
     expect(titles()).toEqual(["c", "a", "b"]);
+  });
+
+  it("puts the focus on Undo, not on <body>, as ✕ redraws every row (#1666)", () => {
+    delete (win as unknown as { lanstageUndo?: unknown }).lanstageUndo;
+    win.eval(readFileSync(join(import.meta.dirname, "../../../packages/ui/undo.js"), "utf8"));
+    const box = editor(regular());
+    const remove = rowsOf(box)[1]?.querySelector(
+      "button[title='playlist.remove']",
+    ) as HTMLButtonElement;
+    remove.focus();
+    remove.click();
+    expect(rowsOf(box)).toHaveLength(2);
+    expect(win.document.activeElement.className).toBe("lanstage-undo__button");
   });
 });

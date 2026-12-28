@@ -6,6 +6,7 @@
  */
 import type { Work } from "./act.js";
 import { conflict } from "./errors.js";
+import { eventWords } from "./i18n/catalog.js";
 import { newId, personOf, sideMembers } from "./store.js";
 import type { Person, RequestKind, Run } from "./types.js";
 
@@ -73,13 +74,20 @@ const target = (r: Run, key: string) => ({
   channel_id: roomOf(r, key)?.channel_id ?? null,
 });
 
-/** The run's lobby (the tournament opens it at about T−15, or the crew any time). */
-export async function openLobby(w: Work): Promise<void> {
+/**
+ * The run's lobby (the tournament opens it at about T−15, or the crew any time), named in the
+ * event's language (`language`, read only when the room is to be made); one already open or being
+ * made keeps its name.
+ */
+export async function openLobby(w: Work, language?: () => Promise<unknown>): Promise<void> {
   if (w.r.run.state === "cancelled") throw conflict("run_cancelled", "The run was cancelled.");
   if (w.r.run.state === "done") throw conflict("run_settled", "The run's score is ready.");
   if (!roomless(w.r, LOBBY)) return;
+  const say = await eventWords(language);
   await request(w, "rooms", {
-    rooms: [{ room_key: LOBBY, name: `${w.r.run.game_name} lobby`, team_id: null }],
+    rooms: [
+      { room_key: LOBBY, name: say("lobby.name", { game: w.r.run.game_name }), team_id: null },
+    ],
   });
 }
 

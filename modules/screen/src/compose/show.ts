@@ -100,7 +100,8 @@ function recap(part: Data, say: Say): Data {
 }
 
 function moment(m: Data, say: Say): Data {
-  if (m.kind === "winner") return { ...m, headline: say("show.moment.winner", { name: String(m.name) }) }; // prettier-ignore
+  // `winner`: the result line already names them, so the template draws no name under it (#1666).
+  if (m.kind === "winner") return { ...m, headline: say("show.moment.winner", { name: String(m.name) }), winner: true }; // prettier-ignore
   if (m.kind === "stat" && statOf(m.stat) !== null && num(m.value) !== null)
     return { ...m, headline: statWords(m.stat, m.value, say, m.headline).text };
   return m;

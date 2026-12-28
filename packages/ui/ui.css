@@ -715,6 +715,33 @@
       padding-bottom: 1rem;
       background: inherit;
     }
+    /* The find field stays at the menu's top while its groups scroll, as the foot stays at its
+       bottom (#1671): a page low in the menu kept it scrolled out of sight. It lies over the
+       menu's top padding the same way, and over a strip below it that the gap leaves at rest. */
+    .lanstage-menu > .lanstage-find {
+      position: sticky;
+      top: -1rem;
+      z-index: 1;
+      margin-block: -1rem -0.75rem;
+      padding-block: 1rem 0.75rem;
+      background: inherit;
+    }
+    .lanstage-menu > .lanstage-find > .lanstage-i {
+      top: 2.375rem;
+    }
+    /* Found results take the groups' place, but the sticky field would carry a long list over
+       the foot: the field's box shrinks to the room the menu leaves above the foot (a flex item
+       of the menu's fixed height) and its list scrolls inside it (find.js keeps the picked row
+       in view). */
+    .lanstage-menu > .lanstage-find:has(> .lanstage-find__list:not([hidden])) {
+      flex-shrink: 1;
+      min-height: 0;
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .lanstage-menu > .lanstage-find > .lanstage-find__list {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
     /* The banner keeps one line, so the menu knows how far down it starts. */
     .lanstage-shell:has(> .lanstage-banner) {
       --lanstage-shell-top: 6rem;
@@ -894,7 +921,8 @@
       grid-auto-columns: auto;
       justify-content: space-evenly;
     }
-    /* Three tabs fit a phone; the rest sit behind "N more", never a sideways scroll. */
+    /* As many tabs as fit a phone's row (shell.js; three without it); the rest sit behind
+       "N more", never a sideways scroll. */
     :where(.lanstage-page) .lanstage-tabs .lanstage-tabs__extra {
       display: none;
     }

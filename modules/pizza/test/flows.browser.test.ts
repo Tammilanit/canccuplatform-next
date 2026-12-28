@@ -8,7 +8,7 @@
 import type pg from "pg";
 import type { Browser } from "playwright-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { HOSTS, serve, signedIn } from "./browser.js";
+import { HOSTS, serve, signedIn, withShell } from "./browser.js";
 import type { Served } from "./browser.js";
 import { launch } from "./chromium.js";
 import { SPEC_MENU } from "./fixtures.js";
@@ -131,17 +131,18 @@ describe.skipIf(browser === undefined)("the Food pages in Chromium", { timeout: 
     expect(((await state()).holder as { name: string }).name).toBe("Crew");
     expect(w.audit.at(-1)).toMatchObject({ reason: "The holder went home" });
 
-    // The organiser has all four Food tabs, one more than the shell shows on a phone.
+    // The same day on a phone; the four Food tabs fitted by the shell (#1671), none lost.
     const phone = await signedIn(browser, s, "organiser", 390);
     const small = await phone.newPage();
+    await withShell(small);
     await small.goto(`${s.origin}/pizza/crew`);
-    // The same day schedule on a phone, and every Food tab in the row: none behind "N more".
-    expect(await small.locator(".pizza-schedule").textContent()).toContain(
-      "Order 1 · Demo Pizzeria",
-    );
-    const tabs = small.locator(".lanstage-tabs > a");
-    expect(await tabs.count()).toBe(4);
-    for (const tab of await tabs.all()) expect(await tab.isVisible()).toBe(true);
+    expect(await small.textContent(".pizza-schedule")).toContain("Order 1 · Demo Pizzeria");
+    const nav = small.locator(".lanstage-tabs");
+    expect(await nav.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true);
+    const behind = await nav.locator(".lanstage-tabs__menu a").allTextContents();
+    expect(await nav.locator(".lanstage-tabs__more").textContent()).toBe(`${behind.length} more`);
+    const shown = [...(await nav.locator(":scope > a:visible").allTextContents()), ...behind];
+    expect(shown.sort()).toEqual(["Orders", "Pizzerias and menus", "Record", "Settings"]);
     await desk.close();
     await phone.close();
   });

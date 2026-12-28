@@ -147,7 +147,10 @@ export interface World {
 let keys = 0;
 export const key = () => `k-${String(++keys).padStart(8, "0")}`;
 
-export async function world(pool: pg.Pool, o: { devTools?: boolean } = {}): Promise<World> {
+export async function world(
+  pool: pg.Pool,
+  o: Pick<AppDeps, "devTools" | "language"> = {},
+): Promise<World> {
   const db = poolDb(pool);
   const store = new MemoryStreamStore();
   const outbox = new Outbox(new Bus(store, "matches"), db);
@@ -265,7 +268,7 @@ export interface RunJson {
   next_round_open: boolean;
   placements: { place: number | null; side_id: string; entrant_ids: string[] }[] | null;
   requests: { id: string; kind: string; state: string; not_moved?: unknown[] }[];
-  rooms: { room_key: string; channel_id: string }[];
+  rooms: { room_key: string; channel_id: string; name: string }[];
 }
 
 export const runOf = (r: LightMyRequestResponse) => json(r).run as RunJson;
