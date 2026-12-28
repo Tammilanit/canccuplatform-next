@@ -72,17 +72,24 @@
       const before = others[Math.max(1, Math.min(at, others.length))] ?? null;
       if (row.nextElementSibling !== before) order.insertBefore(row, before);
     };
-    // A class the page leaves out (nothing fills it yet) keeps its place from the stored order,
-    // so the order sent still names every class (#1672).
-    const withUnshown = (shown) => {
-      const all = [...shown];
-      loadedOrder.split(",").forEach((c, i) => {
-        if (c && !all.includes(c)) all.splice(Math.min(i, all.length), 0, c);
-      });
-      return all;
+    // The draft with `row` where it now is: every other class keeps its place, one the page leaves
+    // out (nothing fills it yet) too, so the order sent names every class (#1672) and is the one
+    // the no-script arrows send (settings-views.ts, moved; #1675). Moved up, the class goes right
+    // before its new shown neighbour below; moved down, right after the one above.
+    const withUnshown = (row) => {
+      const c = row.dataset.class;
+      const shown = rows().map((r) => r.dataset.class);
+      const before = orderInput ? orderInput.value.split(",").filter(Boolean) : shown;
+      const was = before.filter((x) => shown.includes(x)).indexOf(c);
+      const now = shown.indexOf(c);
+      if (now === was) return before;
+      const next = before.filter((x) => x !== c);
+      const at = now < was ? next.indexOf(shown[now + 1]) : next.indexOf(shown[now - 1]) + 1;
+      next.splice(at, 0, c);
+      return next;
     };
     const changed = (row) => {
-      const classes = withUnshown(rows().map((r) => r.dataset.class));
+      const classes = withUnshown(row);
       if (orderInput) orderInput.value = classes.join(",");
       if (unsaved) unsaved.hidden = false;
       const url = new URL(location.href);

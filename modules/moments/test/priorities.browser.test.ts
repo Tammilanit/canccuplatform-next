@@ -10,7 +10,7 @@ import type { Page } from "playwright-core";
 import { afterAll, describe, expect, it } from "vitest";
 import { DEFAULT_AIR } from "../src/air-settings.js";
 import { DEFAULT_TIMES } from "../src/times.js";
-import { DEFAULT_ORDER } from "../src/arbiter.js";
+import { type Class, DEFAULT_ORDER } from "../src/arbiter.js";
 import type { RuleView } from "../src/rules.js";
 import { prioritiesView } from "../src/settings-views.js";
 import { launch } from "./chromium.js";
@@ -40,29 +40,34 @@ const RULE: RuleView = {
 
 const ORIGIN = "http://moments.test";
 
-async function open(width: number, height = 900): Promise<Page> {
+const view = (stored: readonly Class[]) =>
+  String(
+    prioritiesView({
+      scope: "",
+      order: stored,
+      draft: false,
+      zones: ["main"],
+      zoneName: (z) => z,
+      own: [],
+      revision: 0,
+      air: DEFAULT_AIR,
+      times: DEFAULT_TIMES,
+      preview: null,
+      rules: [RULE],
+      cues: ["tournament.start"],
+      canWrite: true,
+    }),
+  );
+
+async function open(width: number, height = 900, stored = DEFAULT_ORDER): Promise<Page> {
   if (browser === undefined) throw new Error("the suite runs only with a browser");
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
   const page = await context.newPage();
-  const body = prioritiesView({
-    scope: "",
-    order: DEFAULT_ORDER,
-    draft: false,
-    zones: ["main"],
-    zoneName: (z) => z,
-    own: [],
-    revision: 0,
-    air: DEFAULT_AIR,
-    times: DEFAULT_TIMES,
-    preview: null,
-    rules: [RULE],
-    cues: ["tournament.start"],
-    canWrite: true,
-  });
+  const body = view(stored);
   await page.route(`${ORIGIN}/**`, (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: `<!doctype html><html><head><style>${css}</style></head><body class="lanstage-page">${String(body)}<script>${script}</script></body></html>`,
+      body: `<!doctype html><html><head><style>${css}</style></head><body class="lanstage-page">${body}<script>${script}</script></body></html>`,
     }),
   );
   await page.goto(`${ORIGIN}/moments/priorities?scope=`);
@@ -100,6 +105,43 @@ describe.skipIf(browser === undefined)("Priorities in Chromium", { timeout: 30_0
     await handle(page, "announcement").focus();
     await page.keyboard.press("ArrowUp");
     expect((await order(page))[0]).toBe("emergency");
+  });
+
+  it("saves the order the no-script arrows send, wherever the hidden class is stored (#1675)", async () => {
+    // The stream is hidden and stored sixth: a move past its neighbours leaves it where it was.
+    const stored: Class[] = [
+      "emergency",
+      "announcement",
+      "spotlight",
+      "finals",
+      "storyboard",
+      "stream",
+      "tournament",
+      "hot_game",
+      "reactions",
+      "ticker",
+    ];
+    const markup = view(stored);
+    // The no-script arrow's link: the draft it sends is its `order`.
+    const arrow = (name: string, way: string) => {
+      const found = new RegExp(`href="[^"]*order=([^"&]*)"\\s+aria-label="Move ${name} ${way}"`).exec(
+        markup,
+      );
+      if (found === null) throw new Error(`no ${way} arrow for ${name}`);
+      return found[1];
+    };
+    for (const [c, name, key, way] of [
+      ["tournament", "Tournament", "ArrowUp", "up"],
+      ["storyboard", "Storyboard", "ArrowDown", "down"],
+      ["hot_game", "Hot game", "ArrowUp", "up"],
+      ["finals", "Finals", "ArrowDown", "down"],
+    ] as const) {
+      const page = await open(1280, 900, stored);
+      await handle(page, c).focus();
+      await page.keyboard.press(key);
+      expect(await page.inputValue("[data-order-input]"), `${c} ${way}`).toBe(arrow(name, way));
+      await page.context().close();
+    }
   });
 
   it("drags a class with the mouse, never above Emergency", async () => {
