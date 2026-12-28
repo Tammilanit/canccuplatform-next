@@ -345,12 +345,11 @@ async def test_the_place_comes_from_the_screens_code_and_is_remembered(full: Env
     assert full.sources.asked_screen[-1] == ("hall-b", "lanstage_zone=hall-b")
 
 
-async def test_a_zone_key_the_agenda_does_not_take_reads_the_whole_event(full: Env) -> None:
-    # Screen's zone keys may hold a hyphen, the agenda's not (contracts/agenda.md): asked with
-    # one, the agenda would answer 400 and Now would lose its Now and Next.
+async def test_a_zone_key_with_a_hyphen_reads_that_zones_items(full: Env) -> None:
+    # The agenda takes every zone key Screen allows (#1707, contracts/agenda.md), a hyphen too.
     full.sources.screen = {**SCREEN, "zone": {"key": "main-hall", "name": "Hall"}}
     r = await get(full, "/?zone=main-hall")
-    assert full.hub.now_zones == [None]
+    assert full.hub.now_zones == ["main-hall"]
     assert boxes(r)[:2] == ["now", "next"]
 
 

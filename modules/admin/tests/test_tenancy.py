@@ -136,14 +136,15 @@ class SettingsPage(Probe):
     async def seed(self, tenant: str, marker: str) -> None:
         async with self.env.client(HOSTS[tenant]) as c:
             # A free-text setting carries the marker: the time zone must be a zone (#732). Food's
-            # form moved to Food's own Settings tab (#747), so Screens' form carries it.
-            form = {"settings_version": "0", "ready_fallback_asset_id": marker}
-            r = await c.post("/settings/screen", data=form)
+            # form moved to Food's own Settings tab (#747), and Screens' fallback is a picture of
+            # the event since #1707, so the bot's form carries it.
+            form = {"settings_version": "0", "stats_since": marker}
+            r = await c.post("/settings/bot", data=form)
             assert r.status_code == 303, r.text
 
     async def read(self, tenant: str) -> object:
         async with self.env.client(HOSTS[tenant]) as c:
-            return (await c.get("/settings/screen")).text
+            return (await c.get("/settings/bot")).text
 
 
 class ProfileApi(Probe):

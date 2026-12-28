@@ -60,6 +60,7 @@ from .pages import (
 )
 from .parts_api import PartsApi
 from .people_pages import people_routes
+from .pictures import ScreenPictures
 from .platform_sign_in import PlatformHost
 from .presets import PRESETS
 from .profile_pages import profile_routes
@@ -97,6 +98,7 @@ def create_app(
     `theming_api` reads the event's theme for the Event page's Look."""
 
     zone = EventZone(tenants_api)
+    pictures = ScreenPictures.of(parts_api, identity)
     if alerts is None:  # tests that need no alerts: an engine that asks no other module
 
         async def no_settings(tenant: str) -> dict[str, object]:
@@ -252,6 +254,10 @@ def create_app(
             raise BadSettings("body needs settings_version and values")
         values = body["values"]
         service.check_settings(module, values)
+        _, stored = await service.store.get_settings(module)
+        await pictures.check(
+            request.state.tenant["tenant_id"], service.declarations.get(module, []), values, stored
+        )
         if module == ZONE_MODULE:  # admin's own: its alert settings need their right (O4)
             values = await guard_settings(
                 engine, service, session, body["settings_version"], values, refuse=True
@@ -322,7 +328,7 @@ def create_app(
             *webhook_routes(alerts, need),
             *delivery_routes(alerts),
             *platform_bot_routes(alerts, auth, watch),
-            *settings_routes(service, auth, read_session, zone),
+            *settings_routes(service, auth, read_session, zone, pictures),
             *find_routes(service, read_session),
             *alert_pages(
                 alerts,
