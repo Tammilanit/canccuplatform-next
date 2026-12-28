@@ -290,6 +290,11 @@
   pointer-events: none;
 }
 
+/* An hour's label is as tall as its words, at the top of its row, under its hour line. */
+.lanstage-sched__hours > div > span {
+  align-self: start;
+}
+
 /* The hour the now badge would lie on keeps its row, unlabelled. */
 .lanstage-sched__hour--covered {
   visibility: hidden;
@@ -356,8 +361,16 @@
     display: flex;
   }
 
+  /* One picker a row, each as wide as its chips and scrolling sideways when they are more: a
+     scroller still counts its chips in the page's least width, which the zero track stops. */
+  .lanstage-sched__bar {
+    display: grid;
+    /* lanstage-grid: fixed control — the phone's pickers and Add window, one a row */
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
   .lanstage-sched__add {
-    flex-basis: 100%;
     margin-left: 0;
   }
 
