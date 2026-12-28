@@ -571,10 +571,18 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+      # By name, one folder each: from v5 a lone pattern match unpacks into `path` itself, so a
+      # pattern download would lose the leg that uploaded when the other timed out (#1691).
       - uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
-          pattern: mutation-kit-*
-          path: reports
+          name: mutation-kit-ts
+          path: reports/mutation-kit-ts
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: mutation-kit-py
+          path: reports/mutation-kit-py
       - name: One score per package
         run: |
           node .github/scripts/mutation-score.mjs --out mutation-score \
