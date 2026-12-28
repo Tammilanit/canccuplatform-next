@@ -111,7 +111,7 @@ def _picker(fid: str, choice: PictureChoice) -> str:
         f"{''.join(_tile(choice.href, p.id, p.title) for p in pictures)}</div>"
         f'<p class="lanstage-field__hint" data-lanstage-picker-empty'
         f"{'' if not pictures else ' hidden'}>{esc(empty)}</p>"
-        '<div class="lanstage-dialog__actions lanstage-picker__actions">'
+        '<div class="lanstage-picker__actions">'
         '<button type=button class="lanstage-button lanstage-button--primary"'
         " data-lanstage-picker-use>Use this picture</button>"
         '<button type=button class="lanstage-button lanstage-button--ghost"'
