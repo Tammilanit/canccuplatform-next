@@ -26,6 +26,7 @@ from .web import (
     redirect,
     text_input,
 )
+from .zones import ZoneList
 
 TEMPLATE_ABOUT = (
     "A template fills Quick add's items: their kind, length, place, audience, reminders and "
@@ -83,7 +84,13 @@ def _summary(row: Any, kinds: dict[str, Any]) -> str:
     return " · ".join(parts)
 
 
-def _form(values: dict[str, Any], template_id: str | None, kinds: Any, error: str = "") -> str:
+def _form(
+    values: dict[str, Any],
+    template_id: str | None,
+    kinds: Any,
+    zones: ZoneList | None,
+    error: str = "",
+) -> str:
     action = f"{BASE}/templates/{esc(template_id) if template_id else 'new'}"
     minutes = values.get("minutes")
     remove = ""
@@ -103,7 +110,7 @@ def _form(values: dict[str, Any], template_id: str | None, kinds: Any, error: st
             "Empty for a moment in time, like doors opening.",
         )
         + forms.visibility_select(values.get("visibility"))
-        + forms.defaults_fields(values)
+        + forms.defaults_fields(values, zones)
         + f'<div class="lanstage-agenda-actions">{button("Save")}</div></form>'
         + remove
     )
@@ -134,7 +141,10 @@ async def edit_page(request: Request) -> Response:
         raise not_found("template")
     title = "New template" if row is None else f"Template: {row['name']}"
     values = dict(row) if row is not None else {"visibility": "public", "kind": "other"}
-    return page(request, title, _form(values, template_id, kinds), description=TEMPLATE_ABOUT)
+    zones = await deps(request).zones()
+    return page(
+        request, title, _form(values, template_id, kinds, zones), description=TEMPLATE_ABOUT
+    )
 
 
 async def save_page(request: Request) -> Response:
@@ -151,7 +161,7 @@ async def save_page(request: Request) -> Response:
         except KitError as exc:
             # Shown again as posted, so nothing typed is lost.
             shown = {**form, **_safe(form)}
-            body = _form(shown, template_id, kinds, exc.message)
+            body = _form(shown, template_id, kinds, await deps(request).zones(), exc.message)
             return page(request, "Template", body, status=400, description=TEMPLATE_ABOUT)
     return redirect("/templates")
 

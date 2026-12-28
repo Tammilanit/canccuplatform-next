@@ -81,7 +81,7 @@ def _live_lines(work: list[LiveWork]) -> str:
         '<div class="lanstage-window"><div>'
         f'<p class="lanstage-window__title">{n} event{"s are" if n > 1 else " is"} live</p>'
         f'<ul class="lanstage-restart-live">{rows}</ul>'
-        "<p>An automatic restart waits while any of these runs (E8).</p></div></div>"
+        "<p>An automatic restart waits while any of these runs.</p></div></div>"
     )
 
 
@@ -105,9 +105,8 @@ def restart_dialog(part: str, work: list[LiveWork], failed: str = "") -> str:
         'lanstage-dialog lanstage-sheet" aria-labelledby="lanstage-restart-title">'
         f'<h2 class="lanstage-card__title" id="lanstage-restart-title">Restart {esc(name)}?</h2>'
         f'<p class="lanstage-card__desc">{esc(says)}</p>{_live_lines(work)}{typed}{error}'
-        '<p class="lanstage-muted lanstage-small">Runs through the ops sidecar, which may only '
-        "restart, inspect and read the logs of the stack's parts. Recorded with your name and "
-        "the live events it touched.</p>"
+        '<p class="lanstage-muted lanstage-small">Recorded with your name and the live events it '
+        "touched.</p>"
         '<div class="lanstage-dialog__actions">'
         f'<a class="lanstage-button lanstage-button--secondary" href="{STACK}">Cancel</a>'
         '<button class="lanstage-button lanstage-button--danger" type="submit">Restart</button>'
@@ -131,8 +130,8 @@ def log_lines(part: str, lines: list[dict[str, Any]]) -> str:
     return (
         '<section class="lanstage-card">'
         f'<h2 class="lanstage-card__title">{esc(part_name(part))} · last {len(lines)} lines</h2>'
-        '<p class="lanstage-muted lanstage-small">Redacted by the kit\'s patterns before they '
-        "leave the sidecar (D13). Newest last. Superadmin only (D12).</p>"
+        '<p class="lanstage-muted lanstage-small">Passwords, keys and tokens are blanked out '
+        "before the lines are shown. Newest last. Only a superadmin sees them.</p>"
         f"{body}"
         '<div class="lanstage-dialog__actions">'
         + link_button(here, "Refresh")
@@ -221,12 +220,12 @@ def fixes_view(
         '<section><h2 class="lanstage-section-title">Auto-fix rules</h2>'
         f'<ul class="lanstage-rule-rows">{rules}</ul>'
         '<p class="lanstage-muted lanstage-small">Restart a part: turned on per part, from its '
-        f'card in <a href="{STACK}">Stack health</a>. Never for a muted subject (E7).</p>'
+        f'card in <a href="{STACK}">Stack health</a>. Never while its alert is muted.</p>'
         '</section><section><div class="lanstage-log-head">'
         '<h2 class="lanstage-section-title">Log</h2>'
         f'<nav class="lanstage-chips" aria-label="Show">{chips}</nav></div>{table}'
         '<p class="lanstage-muted lanstage-small">Each fix by a person is also in the audit log '
-        "with their name (O4). Reading a part's lines is recorded too, but is not a fix."
+        "with their name. Reading a part's lines is recorded too, but is not a fix."
         "</p></section>"
     )
 

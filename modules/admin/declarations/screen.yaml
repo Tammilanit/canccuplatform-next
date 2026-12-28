@@ -3,9 +3,10 @@ settings:
     type: integer
     min: 5
     max: 60
-    label: Screen heartbeat (seconds)
-    short: Heartbeat
-    help: How often a screen checks in.
+    label: How often a screen checks in (seconds)
+    short: Check in every
+    words: [heartbeat]
+    help: A screen tells the platform it is still on this often.
     default: 15
   - key: offline_after_seconds
     type: integer
@@ -13,14 +14,14 @@ settings:
     max: 300
     label: Screen offline after (seconds)
     short: Mark offline after
-    help: "Shorter: more false alarms on a slow uplink."
+    help: "Shorter: a screen on a slow venue connection may show as offline when it is not."
     default: 45
   # Each item must be an https:// origin; a declaration cannot say so, so the
   # screen module checks it when it reads the list.
   - key: web_allowlist
     type: list
-    label: Web pages screens may show (https:// origins)
-    help: "A screen shows a web page only from these sites. Empty: no web pages."
+    label: Web pages screens may show
+    help: "A screen shows a web page only from these sites, each starting with https://. Empty: no web pages."
     example: "https://example.org, https://stream.example.net"
     default: []
   - key: break_min_gap_seconds
@@ -356,15 +357,12 @@ groups:
     label: Web pages
     description: Outside pages a screen may show.
     keys: [web_allowlist]
-  - id: food
-    label: Food
-    description: What the screens' food box shows of the pizza orders.
-    keys: [food_holder_names]
   - id: big_moments
     label: Big moments, full screen first
     description: "A bar inside each full-screen view shows how long it stays. Confetti, fireworks, streamers and sparkles follow each zone's motion level and stand still at \"none\" and with reduced motion. The champion's and the finalists' timings are each tournament's own."
     keys:
       - food_full_minutes
+      - food_holder_names
       - milestone_full_seconds
       - milestone_minutes
       - photo_pop_seconds
@@ -375,7 +373,7 @@ groups:
       - { caption: "last call, final stretch", look: final }
   - id: marks
     label: Marks and milestones
-    description: "What the live numbers celebrate. HOT on a game follows the games module's surge."
+    description: "What the live numbers celebrate. A game is HOT while many start playing it at once, as Games sets it."
     keys:
       - busy_mark
       - busy_mark_people

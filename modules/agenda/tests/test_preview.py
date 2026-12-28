@@ -39,11 +39,26 @@ def test_a_delay_tells_screens_phones_once_per_audience_and_discord() -> None:
         ("Discord", "A post in the event's channel."),
         (
             "Phones",
-            "One notice per audience (everyone, attendees), to those who follow the schedule"
-            " by push or Discord DM.",
+            "One notice to everyone who follows the schedule, and one to the attendees who follow"
+            " it, by push or Discord DM.",
         ),
         ("Tournament", "Its sessions follow (Semis)."),
     ]
+
+
+def test_the_phones_row_says_who_gets_each_notice() -> None:
+    """#1698: who really gets it, in words, not "per audience (everyone)"."""
+    one = dict(told("delay", [change()], NOW))
+    assert one["Phones"] == (
+        "One notice to everyone who follows the schedule, by push or Discord DM."
+    )
+    crew = dict(told("cancel", [change(visibility="crew")], NOW))
+    assert crew["Phones"] == "A notice to the crew who follow the schedule, by push or Discord DM."
+    both = dict(told("cancel", [change(visibility="attendees"), change(visibility="crew")], NOW))
+    assert both["Phones"] == (
+        "A notice to the attendees who follow the schedule, and to the crew who follow it, by"
+        " push or Discord DM."
+    )
 
 
 def test_items_more_than_two_hours_out_stay_quiet_on_phones() -> None:
@@ -58,7 +73,7 @@ def test_crew_items_never_reach_screens_or_the_channel() -> None:
     rows = dict(told("cancel", [change(visibility="crew", zone="stage")], NOW))
     assert rows["Screens"] == "Nothing; crew items never show on a screen."
     assert rows["Discord"] == "No post."
-    assert "(crew only)" in rows["Phones"]
+    assert "to the crew who follow the schedule" in rows["Phones"]
 
 
 def test_zone_items_reach_only_their_zone_and_silenced_items_no_phone() -> None:

@@ -44,7 +44,7 @@ async def test_fields_come_in_their_groups_with_a_save_bar(
         "Motion",
         "When the network is slow",
         "Web pages",
-        "Food",
+        # Food's one switch is in Big moments, beside "Pizza is here" (#1698).
         "Big moments, full screen first",
         # The marks' limits and switches, and one switch per kind of milestone (#1497).
         "Marks and milestones",
@@ -74,6 +74,7 @@ async def test_fields_come_in_their_groups_with_a_save_bar(
     ]
     for key in ("food_full_minutes", "milestone_minutes", "tourney_hot_seconds"):
         assert f"name={key}" in big, key
+    assert "name=food_holder_names" in big
     network = text[text.index("When the network is slow") : text.index(">Web pages<")]
     assert "name=heartbeat_seconds" in network and "name=offline_after_seconds" in network
     # Two numbers share a row, as the sheet pairs them.

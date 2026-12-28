@@ -20,7 +20,7 @@ async def test_show_now_offers_the_announcement_and_says_who_hears_it(env: Env) 
     text = page.text
     assert "Announce it too" in text and 'name=message value="" maxlength="140"' in text
     announce = text.split("If you announce it")[1]
-    assert "Phones: a notice (everyone), to those who follow the schedule" in announce
+    assert "Phones: a notice to everyone who follows the schedule, by push" in announce
     assert "Discord: a post in the event&#x27;s channel." in announce
     assert "Phones: nothing; the item&#x27;s channels leave phones out." in quiet.text
     assert "Discord" not in quiet.text.split("If you announce it")[1]
