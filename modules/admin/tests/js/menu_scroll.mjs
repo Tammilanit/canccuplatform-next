@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
-const [shellJs, at] = process.argv.slice(2);
+const [shellJs, at, find] = process.argv.slice(2);
 // The menu starts below the header at 100 px and shows 700 px. Its sticky foot is 110 px tall,
 // 16 of them below the menu's edge (its padding, ui.css), so it covers the last 94 px.
 const TOP = 100;
@@ -18,7 +18,10 @@ const box = (offsetTop, height) => ({
   },
 });
 const item = box(Number(at), 40);
-const heading = box(16, 20);
+// With the find field (#1671) it sticks at the menu's top, its bottom 80 px down, and the first
+// heading starts 8 px below it: scrolled under the field, the heading is out of sight.
+const field = find ? { getBoundingClientRect: () => ({ top: TOP, bottom: TOP + 80 }) } : null;
+const heading = box(find ? 88 : 16, 20);
 const foot = {
   offsetHeight: 110,
   getBoundingClientRect: () => ({ top: TOP + 700 - 94, bottom: TOP + 700 + 16 }),
@@ -31,7 +34,9 @@ menu.querySelector = (sel) =>
       ? foot
       : sel.includes("label")
         ? heading
-        : null;
+        : sel.includes("find")
+          ? field
+          : null;
 const page = new EventTarget();
 Object.assign(page, {
   visibilityState: "hidden",

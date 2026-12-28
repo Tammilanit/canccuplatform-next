@@ -3,7 +3,7 @@
  * with the event's export and its hosts and limits (panels 5 and 7). The hub's "Share a moment"
  * is share-views.ts.
  */
-import { button, field, html } from "@lanstage/ui";
+import { askAttrs, button, field, html } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { FootageView, Settings, State } from "../footage.js";
 import { PREFIX, form, press } from "./kit.js";
@@ -48,7 +48,23 @@ function rowActions(f: FootageView): Html {
     action: string,
     label: string,
     variant: "primary" | "secondary" | "danger" = "secondary",
-  ) => press(at, label, { variant, fields: { action, state: f.state } });
+    held: Record<string, string | true> = {},
+  ) => press(at, label, { variant, fields: { action, state: f.state }, held });
+  // Its file goes with it, so there is nothing an Undo could keep (#1671).
+  const remove = act(
+    "delete",
+    "Delete",
+    "danger",
+    askAttrs({
+      title: `Delete this ${f.kind}?`,
+      follows: "It leaves the queue and every screen.",
+      loss:
+        f.url === null
+          ? "Only its link was kept. This can't be undone."
+          : "Its file is deleted. This can't be undone.",
+      act: `Delete the ${f.kind}`,
+    }),
+  );
   const reject = form(
     at,
     html`<input type="hidden" name="action" value="reject" /><input
@@ -65,11 +81,10 @@ function rowActions(f: FootageView): Html {
     "trn-footage__reject",
   );
   if (f.state === "pending") return html`${act("approve", "Approve", "primary")}${reject}`;
-  if (f.state === "rejected")
-    return html`${act("approve", "Approve")}${act("delete", "Delete", "danger")}`;
+  if (f.state === "rejected") return html`${act("approve", "Approve")}${remove}`;
   return html`${act(f.pinned ? "unpin" : "pin", f.pinned ? "Unpin" : "Pin")}${act("show_now", "Show now")}${
     f.kind === "clip" ? act(f.sound ? "mute" : "sound", f.sound ? "Mute" : "Allow low sound") : ""
-  }${act("delete", "Delete", "danger")}`;
+  }${remove}`;
 }
 
 /** The crew's queue (panel 3): one state's items with their actions. */

@@ -3,7 +3,7 @@
  * `packages/ui` classes. The band chart is SVG, as the pages' CSP allows no inline style.
  */
 import type { Html } from "@lanstage/ui";
-import { html, notice } from "@lanstage/ui";
+import { attrs, html, notice, undoAttrs } from "@lanstage/ui";
 import { PREFIX, formKey } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 import { conditionText } from "./scene-eval.js";
@@ -161,8 +161,14 @@ function bandChart(days: readonly DayBands[], scenes: readonly Scene[], zone: st
 }
 
 function listView(scenes: readonly Scene[], revision: number, canWrite: boolean): Html {
-  const post = (path: string, fields: Record<string, string>, label: string, aria: string) =>
-    html`<form method="post" action="${PREFIX}scenes/${path}">
+  const post = (
+    path: string,
+    fields: Record<string, string>,
+    label: string,
+    aria: string,
+    held: ReturnType<typeof undoAttrs> = {},
+  ) =>
+    html`<form${attrs({ method: "post", action: `${PREFIX}scenes/${path}`, ...held })}>
       ${Object.entries(fields).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}" />`)}
       <input type="hidden" name="revision" value="${revision}" />
       <button
@@ -175,7 +181,7 @@ function listView(scenes: readonly Scene[], revision: number, canWrite: boolean)
     </form>`;
   const rows = scenes.map(
     (s, i) =>
-      html`<li class="moments-scene">
+      html`<li class="moments-scene" id="scene-${s.key}">
         <div>
           <p class="moments-item__title">${s.name}</p>
           <p class="lanstage-small">${whenText(s)}</p>
@@ -191,7 +197,7 @@ function listView(scenes: readonly Scene[], revision: number, canWrite: boolean)
                   href="${PREFIX}scenes?edit=${s.key}"
                   >Edit</a
                 >
-                ${post("delete", { key: s.key }, "Delete", `Delete ${s.name}`)}
+                ${post("delete", { key: s.key }, "Delete", `Delete ${s.name}`, undoAttrs(`"${s.name}" deleted`, `#scene-${s.key}`))}
               </div>`
             : ""
         }
@@ -365,7 +371,7 @@ export function scenesPageView(o: {
     ${o.canTake ? crewButtons(o.scenes, o.crew, "scenes") : ""}
     ${
       o.canWrite
-        ? html`<form method="post" action="${PREFIX}scenes/reset">
+        ? html`<form${attrs({ method: "post", action: `${PREFIX}scenes/reset`, ...undoAttrs("Scenes reset to default") })}>
             <input type="hidden" name="revision" value="${o.revision}" />
             <button
               class="lanstage-button lanstage-button--ghost lanstage-button--block"

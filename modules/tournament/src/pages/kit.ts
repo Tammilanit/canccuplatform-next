@@ -41,6 +41,8 @@ export const press = (
     variant?: "primary" | "secondary" | "danger";
     fields?: Record<string, string>;
     disabled?: boolean;
+    /** What the shell's undo.js reads on the button: askAttrs or undoAttrs (#1603). */
+    held?: Record<string, string | true | undefined>;
   } = {},
 ): Html =>
   form(
@@ -50,6 +52,7 @@ export const press = (
         class: `lanstage-button lanstage-button--${o.variant ?? "secondary"}`,
         type: "submit",
         disabled: o.disabled,
+        ...o.held,
       },
     )}>${label}</button>`,
     "trn-press",
@@ -124,7 +127,7 @@ function tabs(c: PageCtx, current: CrewTab): Tab[] {
   const all: [CrewTab, string, string, boolean][] = [
     ["sessions", `${PREFIX}crew`, "Sessions", true],
     ["standings", `${PREFIX}crew/standings`, "Standings and final", true],
-    // Short: a phone shows three tabs and "1 more" in its width (packages/ui, tabsNav).
+    // Short, so more of the tabs fit a phone's row (admin's shell.js fits them, #1671).
     ["footage", `${PREFIX}crew/footage`, "Clips", true],
     ["settings", `${PREFIX}crew/settings`, "Settings", isLead(c)],
   ];

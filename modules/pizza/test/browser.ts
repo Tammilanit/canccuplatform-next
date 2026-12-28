@@ -3,9 +3,10 @@
  * own path, as `handle_path` strips it, so the pages' links, forms and redirects work as deployed.
  * Chromium reaches `demo.test` at this machine, so the event resolves by its hostname.
  */
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { Browser, BrowserContext } from "playwright-core";
+import type { Browser, BrowserContext, Page } from "playwright-core";
 import type { World } from "./helpers.js";
 
 export interface Served {
@@ -50,3 +51,14 @@ export async function signedIn(
 
 /** Chromium's flag that sends demo.test to this machine. */
 export const HOSTS = ["--host-resolver-rules=MAP demo.test 127.0.0.1"];
+
+/** Gives a page the organiser shell's script, which admin serves on a stack and Food lacks here. */
+export async function withShell(page: Page): Promise<void> {
+  const body = await readFile(
+    new URL("../../admin/src/lanstage_admin/static/shell.js", import.meta.url),
+    "utf8",
+  );
+  await page.route("**/admin/static/shell.js", (r) =>
+    r.fulfill({ contentType: "text/javascript", body }),
+  );
+}

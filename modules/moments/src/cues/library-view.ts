@@ -5,7 +5,7 @@
  * that use it by name. The page's script uploads the file to Screen, then links it.
  */
 import type { Html } from "@lanstage/ui";
-import { html } from "@lanstage/ui";
+import { askAttrs, attrs, html } from "@lanstage/ui";
 import { PREFIX } from "../page-kit.js";
 import { player } from "./controls.js";
 import { cueTitle } from "./names.js";
@@ -26,7 +26,20 @@ function soundCard(l: LibraryView, canWrite: boolean): Html {
       ? html`<details class="moments-menu moments-menu--end">
           <summary class="moments-menu__more" aria-label="More for ${l.title}">⋯</summary>
           <div class="moments-menu__list">
-            <form method="post" action="${PREFIX}cues/library/${l.id}/remove">
+            <form${attrs({
+              method: "post",
+              action: `${PREFIX}cues/library/${l.id}/remove`,
+              // Its uploaded file goes with it, so there is nothing for an Undo to keep (#1671).
+              ...askAttrs({
+                title: `Remove "${l.title}"?`,
+                follows:
+                  l.used_by.length === 0
+                    ? "It leaves the library."
+                    : `It leaves the library and the ${cuesOf(l.used_by.length)} that use it.`,
+                loss: "Its uploaded file is deleted. This can't be undone.",
+                act: "Remove the sound",
+              }),
+            })}>
               <button class="moments-menu__item" type="submit">Remove</button>
             </form>
           </div>

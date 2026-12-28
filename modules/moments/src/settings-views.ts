@@ -1,6 +1,6 @@
 /** Priorities with the built-in rules (mockup 08) and History (mockup 09): server-drawn, `packages/ui` classes. */
 import type { Html } from "@lanstage/ui";
-import { emptyState, html, notice } from "@lanstage/ui";
+import { attrs, emptyState, html, notice, undoAttrs } from "@lanstage/ui";
 
 import type { AirSettings } from "./air-settings.js";
 import type { Times } from "./times.js";
@@ -129,7 +129,7 @@ export function prioritiesView(o: {
           >
             Save order
           </button>
-          ${o.scope === "" ? html`<button class="lanstage-button lanstage-button--ghost" type="submit" name="do" value="reset">Reset to default</button>` : o.own.includes(o.scope) ? html`<button class="lanstage-button lanstage-button--ghost" type="submit" name="do" value="follow">Follow the event order</button>` : ""}
+          ${o.scope === "" ? html`<button${attrs({ class: "lanstage-button lanstage-button--ghost", type: "submit", name: "do", value: "reset", ...undoAttrs("Order reset to default") })}>Reset to default</button>` : o.own.includes(o.scope) ? html`<button${attrs({ class: "lanstage-button lanstage-button--ghost", type: "submit", name: "do", value: "follow", ...undoAttrs(`${o.zoneName(o.scope)} follows the event order`) })}>Follow the event order</button>` : ""}
         </form>
         <p class="lanstage-small" data-order-unsaved hidden>
           Not saved yet: save the order to rank what is live by it.

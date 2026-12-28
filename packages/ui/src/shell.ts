@@ -177,12 +177,14 @@ ${body}
 `;
 }
 
-/** Tabs a phone shows; the rest sit behind a count (sheet 2: no sideways scroll). */
+/** Tabs a phone shows until admin's shell.js fits as many as the row holds (#1671); the rest sit
+ * behind a count (sheet 2: no sideways scroll). */
 const PHONE_TABS = 3;
 
 /**
  * A section's sub-pages. On a phone three show, the current one among them, and the rest open
- * from "N more" (a popover, no script); a desktop shows them all in their order.
+ * from "N more" (a popover, no script); shell.js then shows as many as fit. A desktop shows them
+ * all in their order.
  */
 function tabsNav(title: string, tabs: readonly Tab[]): Html {
   const here = tabs.findIndex((t) => t.current);
