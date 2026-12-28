@@ -152,9 +152,11 @@ async def page(
 async def front(
     request: Request, title: str, card: str, status: int = 200, **shell: Any
 ) -> HTMLResponse:
-    """A front door (sign-in, first run): the event's poster and one card."""
+    """A front door (sign-in, first run): the event's poster and one card. A hostname no event
+    claims (the superadmin's too) links no event tokens, which would answer 404 there."""
+    event = await event_of(request)
     doc = front_page(
-        title, card, event=await event_of(request), css=[CSS], privacy=PRIVACY, **shell
+        title, card, event=event, css=[CSS], privacy=PRIVACY, theme=event is not None, **shell
     )
     return HTMLResponse(doc, status_code=status)
 

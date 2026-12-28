@@ -84,6 +84,7 @@ def front_page(
     poster: bool = True,
     lang: str = "en",
     platform: bool = False,
+    theme: bool = True,
 ) -> str:
     """A front door (sign-in, check-in): the event's poster, or the platform's, beside or above
     one card (HTML). `privacy` is where the Privacy tag leads: the safety element of pages that
@@ -92,7 +93,8 @@ def front_page(
     with it draws no tag, as Privacy is under its More. `poster=False` leaves the poster out, for
     a page whose menu already names the event: the card comes first. `platform` is the
     superadmin hostname's sign-in: the platform's poster with its own line, and on a phone the
-    card right under it (ui.css). `lang`: the page's language."""
+    card right under it (ui.css). `lang`: the page's language. `theme=False`: a hostname no event
+    claims, which links no event tokens (document)."""
     centre = " lanstage-front__card--center" if centred else ""
     front_card = f'<div class="lanstage-front__card{centre}">{card}</div>'
     tagged = bool(privacy) and not bar
@@ -110,7 +112,7 @@ def front_page(
     word = KIT_TEXTS.words(lang)("front.privacy")
     tag = f'<a class="lanstage-privacy-link" href="{esc(privacy)}">{word}</a>' if tagged else ""
     body = f'{bar}<div class="{cls}">{shown}{front_card}</div>{tag}'
-    return document(title, body, event=event, css=css, surface=surface, lang=lang)
+    return document(title, body, event=event, css=css, surface=surface, lang=lang, theme=theme)
 
 
 _TITLES = {
