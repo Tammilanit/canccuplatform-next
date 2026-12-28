@@ -54,14 +54,14 @@ test("the images, CI and the Python projects name one Python version", () => {
 test("an image on another Python than CI is caught", () => {
   const found = pythonVersions([
     ["modules/x/Dockerfile", "FROM python:3.15-slim@sha256:00\n"],
-    [".github/workflows/ci.yml", '      - uses: actions/setup-python@v5\n        with:\n          python-version: "3.12"\n'],
+    [".github/workflows/ci.yml", '      - uses: actions/setup-python@v5\n        with:\n          python-version: "3.14"\n'],
     ["modules/x/pyproject.toml", 'requires-python = ">=3.15"\n[tool.ruff]\ntarget-version = "py315"\n[tool.mypy]\npython_version = "3.15"\n'],
   ]);
   assert.deepEqual(
     found.map((f) => `${f.version} ${f.where}`),
     [
       "3.15 modules/x/Dockerfile: FROM python",
-      "3.12 .github/workflows/ci.yml: python-version",
+      "3.14 .github/workflows/ci.yml: python-version",
       "3.15 modules/x/pyproject.toml: requires-python",
       "3.15 modules/x/pyproject.toml: ruff target-version",
       "3.15 modules/x/pyproject.toml: mypy python_version",
