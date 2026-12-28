@@ -60,35 +60,26 @@ async function state(deps: AppDeps, request: FastifyRequest) {
 }
 
 /**
- * The event's scenes and run-of-show items, which triggers name by key, by their names (#1705).
- * Only the items the person may see are named or offered, as on Fire; a stored item they may not
- * see keeps its place in the select under a neutral label, so a save keeps it without its title.
+ * The scenes and items triggers name by key, by their names (#1705): only items the person may see,
+ * as on Fire; a stored one they may not see keeps its select place under a neutral label.
  */
-async function triggerChoices(
-  deps: AppDeps,
-  request: FastifyRequest,
-  agenda: readonly PickerItem[],
-): Promise<TriggerChoices> {
+async function triggerChoices(deps: AppDeps, r: FastifyRequest, agenda: readonly PickerItem[]) {
   const { scenes } = await deps.db.tenant((c) => loadScenes(c));
-  const rights = request.session?.rights ?? new Set<string>();
   const sceneOf = new Map(scenes.map((x) => [x.key, x.name]));
-  const seen = agenda.filter((i) => canSee(i, rights));
-  const hidden = new Set(agenda.filter((i) => !canSee(i, rights)).map((i) => i.id));
+  const seen = agenda.filter((i) => canSee(i, r.session?.rights ?? new Set<string>()));
   const itemOf = new Map(seen.map((i) => [i.id, i.title]));
+  const inAgenda = (id: string) => agenda.some((i) => i.id === id);
   return {
     names: {
       scene: (k) => sceneOf.get(k) ?? k,
-      item: (id) => itemOf.get(id) ?? (hidden.has(id) ? HIDDEN_ITEM : id),
+      item: (id) => itemOf.get(id) ?? (inAgenda(id) ? "A crew-only item" : id),
     },
     scenes: scenes.map((x) => [x.key, x.name] as const),
     items: seen
       .filter((i) => (i.status ?? "scheduled") === "scheduled")
       .map((i) => [i.id, i.title] as const),
-  };
+  } satisfies TriggerChoices;
 }
-
-/** What a trigger shows for a crew-only item the person may not see. */
-export const HIDDEN_ITEM = "A crew-only item";
 
 /** On air's and the phone's storyboards card (SU2). */
 export async function storyCard(deps: AppDeps, request: FastifyRequest): Promise<Html> {
