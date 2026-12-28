@@ -30,6 +30,15 @@ export interface TickerNow {
   source: "admin" | "bot" | "window" | null;
 }
 
+/**
+ * `TickerNow` as the ticker's own API and Studio give it (#878): with who set a person's line,
+ * their platform name then. Not in `TickerNow`, which the screens and the public
+ * `screen.ticker.changed` carry: a crew member's name is not for every screen and attendee.
+ */
+export interface TickerForCrew extends TickerNow {
+  set_by_name: string | null;
+}
+
 export const NO_TICKER: TickerNow = { text: null, until: null, source: null };
 
 export function resolveTicker(

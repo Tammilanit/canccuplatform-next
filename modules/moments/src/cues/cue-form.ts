@@ -64,7 +64,8 @@ export function cueEditor(o: {
               placeholder="raffle.draw"
               value="${o.name ?? ""}"
           /></label>`
-        : html`<p class="moments-sub">${c.name}</p>`
+        : // The title names the cue; its code is the event's own business (#1697).
+          html`<span></span>`
     }
     <label class="moments-editor__on"
       >On ${toggle({ name: "enabled", on: c?.enabled ?? true, label: "On", enabled: true })}</label

@@ -77,9 +77,10 @@ describe.skipIf(!DATABASE_URL)("the Storyboards pages", () => {
       "Remove step",
       // Fields on a grid: seconds a slider, placeholders as chips, what they fill with (6).
       'type="range"',
-      "{item.title}",
+      // A chip says what it inserts in words; the token is what it writes (#1697).
+      'data-insert="{item.title}">Item name</button>',
       "Fills with: Demo Game Cup final",
-      "+ New cue (story.starting_soon.1)",
+      "+ New cue</a",
       "/moments/cues/new?name=story.starting_soon.1",
       // The live preview with scrub (7) and the checks before saving (8).
       "data-story-scrub",
@@ -104,7 +105,8 @@ describe.skipIf(!DATABASE_URL)("the Storyboards pages", () => {
       "Meal is served",
       "Premiere",
       "Champion replay",
-      "item meal · start",
+      // The builder's labels for the same triggers (#1697).
+      "A meal item starts",
       "every 5 min · 3 rounds · until it ends",
       "Waits for a matching item in the run of show",
       "Next: Thu 19:00, Demo Game Cup final",

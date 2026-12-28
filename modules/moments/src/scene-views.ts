@@ -4,6 +4,7 @@
  */
 import type { Html } from "@lanstage/ui";
 import { attrs, html, notice, undoAttrs } from "@lanstage/ui";
+import { dayText } from "./plain-names.js";
 import { PREFIX, formKey } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 import { conditionText } from "./scene-eval.js";
@@ -68,7 +69,7 @@ export function crewButtons(scenes: readonly Scene[], crew: CrewView | null, fro
       return html`<form method="post" action="${PREFIX}scenes/${s.key}/take">
         ${formKey()}<input type="hidden" name="from" value="${from}" />
         <button
-          class="lanstage-button ${on ? "lanstage-button--secondary" : "lanstage-button--primary"} lanstage-button--block"
+          class="lanstage-button ${on ? "lanstage-button--secondary" : "lanstage-button--primary"}"
           type="submit"
         >
           ${on ? `End ${s.name}` : `${s.name} now`}
@@ -109,7 +110,7 @@ function bandChart(days: readonly DayBands[], scenes: readonly Scene[], zone: st
   const rows = days.map(
     (d) =>
       html`<div class="moments-bands__row">
-        <span class="lanstage-small">${d.date}</span>
+        <span class="lanstage-small">${dayText(d.date)}</span>
         <svg
           class="moments-bands__bar"
           viewBox="0 0 1440 20"
@@ -258,7 +259,7 @@ const check = (name: string, value: string, checked: boolean, label: string) =>
     <label class="lanstage-field__label" for="${name}-${value}">${label}</label>
   </div>`;
 
-function editView(s: Scene, zones: readonly string[], revision: number): Html {
+function editView(s: Scene, zones: readonly string[], revision: number, zoneName: ZoneName): Html {
   const time = conditionOf(s, "time");
   const agenda = conditionOf(s, "agenda");
   const presence = conditionOf(s, "presence");
@@ -278,7 +279,7 @@ function editView(s: Scene, zones: readonly string[], revision: number): Html {
     <fieldset class="moments-fieldset">
       <legend class="lanstage-field__label">Zones (none ticked: every zone)</legend>
       <div class="lanstage-grid lanstage-grid--small moments-checks">
-        ${zones.map((z) => check("zone", z, s.zones.includes(z), z))}
+        ${zones.map((z) => check("zone", z, s.zones.includes(z), zoneName(z)))}
       </div>
     </fieldset>
     <fieldset class="moments-fieldset">
@@ -298,14 +299,11 @@ function editView(s: Scene, zones: readonly string[], revision: number): Html {
       </div>
       ${check("games", "yes", conditionOf(s, "games") !== undefined, "A game is surging")}
       ${field("crew_minutes", "Crew button, holds for minutes (empty: no button)", text("crew_minutes", conditionOf(s, "crew")?.minutes, { type: "number" }))}
-      <p class="lanstage-small lanstage-muted">
-        An outside signal, such as a volume meter, is planned.
-      </p>
     </fieldset>
     <fieldset class="moments-fieldset">
       <legend class="lanstage-field__label">Then</legend>
       ${field("motion", "Motion", select("motion", t.motion ?? "", [["", "Keep the event's"], ...MOTIONS.map((m): [string, string] => [m, MOTION_TEXT[m] ?? m])]))}
-      ${zones.map((z) => field(`layout_${z}`, `Layout in ${z}`, html`<input class="lanstage-input" id="layout_${z}" name="layout_${z}" list="moments-layouts" value="${t.layouts[z] ?? ""}" />`))}
+      ${zones.map((z) => field(`layout_${z}`, `Layout in ${zoneName(z)}`, html`<input class="lanstage-input" id="layout_${z}" name="layout_${z}" list="moments-layouts" value="${t.layouts[z] ?? ""}" />`))}
       <datalist id="moments-layouts">
         ${LAYOUTS.map((l) => html`<option value="${l}"></option>`)}
       </datalist>
@@ -373,10 +371,7 @@ export function scenesPageView(o: {
       o.canWrite
         ? html`<form${attrs({ method: "post", action: `${PREFIX}scenes/reset`, ...undoAttrs("Scenes reset to default") })}>
             <input type="hidden" name="revision" value="${o.revision}" />
-            <button
-              class="lanstage-button lanstage-button--ghost lanstage-button--block"
-              type="submit"
-            >
+            <button class="lanstage-button lanstage-button--ghost" type="submit">
               Reset to default
             </button>
           </form>`
@@ -391,8 +386,9 @@ export function scenesPageView(o: {
   return html`${flash}
     <div class="lanstage-band">${side}</div>
     <div class="moments-scenes-page">
-      ${zonePicker} ${bandChart(o.days, o.scenes, o.chartZone)}
-      ${o.edit === null ? "" : editView(o.edit, o.zones, o.revision)}
+      ${zonePicker}
+      ${bandChart(o.days, o.scenes, o.chartZone === "" ? "" : o.zoneName(o.chartZone))}
+      ${o.edit === null ? "" : editView(o.edit, o.zones, o.revision, o.zoneName)}
       ${listView(o.scenes, o.revision, o.canWrite)}
     </div>`;
 }

@@ -103,6 +103,27 @@ def test_page_problems_names_inner_words() -> None:
     assert page_problems(shell_page("X", unread, description_html="For X.")) == []
 
 
+def test_page_problems_names_event_names() -> None:
+    """A module's event name is the platform's; the pages say when in words (#1697), as the
+    TypeScript twin checks. A right, a cue, a host and markup no one reads pass."""
+    from lanstage_kit.page_check import page_problems
+
+    body = (
+        "<p>On tournament.match.called</p><p>until pizza.order.done</p>"
+        '<span title="games.surge.started">Hot</span>'
+    )
+    assert page_problems(shell_page("X", body, description_html="For X.")) == [
+        "inner word on the page: 'tournament.match.called'",
+        "inner word on the page: 'pizza.order.done'",
+        "inner word on the page: 'games.surge.started'",
+    ]
+    other = (
+        "<p>Needs agenda.items.write</p><p>Cue tournament.start</p><p>demo.example.org</p>"
+        '<script>on("pizza.order.placed")</script><input name="x" value="moments.scene.changed">'
+    )
+    assert page_problems(shell_page("X", other, description_html="For X.")) == []
+
+
 def test_page_problems_names_roadmap_steps_and_the_audit_word() -> None:
     """A roadmap step and the audit are the platform's plan and its record, not the crew's
     (#1675), as the TypeScript twin checks; a numbered step of the page's own passes."""

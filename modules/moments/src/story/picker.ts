@@ -8,6 +8,7 @@ import type { Story, Trigger } from "./model.js";
 import { isVideo } from "./model.js";
 import { FOLLOWS, RULE_OF_PRESET, presetOf } from "./presets.js";
 import { localParts } from "./schedule.js";
+import { eventWords, triggerChip } from "./words.js";
 import type { EventFacts } from "./store.js";
 
 export interface PickerItem {
@@ -28,33 +29,8 @@ export interface PickerCtx {
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const minus = (n: number) => (n < 0 ? `−${String(-n)}` : n > 0 ? `+${String(n)}` : "0");
 
-export function triggerShort(t: Trigger): string {
-  switch (t.kind) {
-    case "item": {
-      const what =
-        t.item_id !== null
-          ? `item ${t.item_id}`
-          : t.kinds.length === 0
-            ? "one item (pick it)"
-            : `item ${t.kinds.join(", ")}`;
-      return `${what} · ${t.anchor}`;
-    }
-    case "domain":
-      return t.final_only ? `${t.type} (a final)` : t.type;
-    case "clock":
-      if (t.mode === "every")
-        return `clock every ${String(t.every_minutes)} min ${t.from ?? ""}–${t.until ?? ""}`;
-      if (t.mode === "once") return `clock once ${t.at ?? "(set a time)"}`;
-      if (t.mode === "daily") return `clock daily ${t.at ?? ""}`;
-      return t.mode === "event_end" ? "the event's end" : "the event's start";
-    case "take":
-      return "by hand";
-    case "scene":
-      return `scene ${t.scene_key} ${t.change}`;
-    case "milestone":
-      return `milestone ${t.count}, ${t.at === null ? "new peak" : String(t.at)}`;
-  }
-}
+/** A trigger as the builder's chip says it (#1697). */
+export const triggerShort = (t: Trigger): string => triggerChip(t);
 
 const UNTIL: Record<string, string> = {
   item_starts: "until it starts",
@@ -73,7 +49,8 @@ export function roundsShort(s: Story): string {
   ];
   if (r.mode === "every" && s.end.rounds !== null) parts.push(`${String(s.end.rounds)} rounds`);
   const u = s.end.until_event;
-  if (u !== null) parts.push(u.kind === "domain" ? `until ${u.type}` : (UNTIL[u.kind] ?? ""));
+  if (u !== null)
+    parts.push(u.kind === "domain" ? `until ${eventWords(u.type)}` : (UNTIL[u.kind] ?? ""));
   if (s.end.until_clock !== null) parts.push(`until ${s.end.until_clock}`);
   if (s.finale !== null) parts.push("finale");
   return parts.join(" · ");

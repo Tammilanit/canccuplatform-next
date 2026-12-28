@@ -29,12 +29,23 @@ def _quoted(c: Context, text: Any) -> str:
     return strip_foreign_links(str(text or ""), c.hosts)
 
 
+def _set_by(c: Context, ticker: dict[str, Any]) -> str | None:
+    """Who set the line (#878, mockup 09): Screen's `set_by_name`, the person's platform name then;
+    a window's line is "Scheduled". A line saved before Screen kept the name names no one."""
+    if ticker.get("source") == "window":
+        return say(c, "scheduled")
+    name = ticker.get("set_by_name")
+    return say(c, "set_by", name=_quoted(c, name)) if name else None
+
+
 def _set_reply(c: Context, ticker: dict[str, Any]) -> Reply:
     until = ticker.get("until")
     when = say(c, "until", time=c.hhmm(until)) if until else say(c, "for_now")
     text = _quoted(c, ticker.get("text"))
+    reply = set_reply(c, ticker, text, when) or say(c, "set", text=text, until=when)
+    who = _set_by(c, ticker)
     return Reply(
-        set_reply(c, ticker, text, when) or say(c, "set", text=text, until=when),
+        f"{reply}\n{who}" if who else reply,
         buttons=[
             Button(say(c, "stop_now"), step="stop", style="danger"),
             Button(say(c, "keep"), step="keep", style="secondary"),
@@ -78,9 +89,11 @@ async def _status(c: Context) -> Reply:
     lines = [f"**{say(c, 'now')}**"]
     if ticker.get("text"):
         lines.append(f"“{_quoted(c, ticker['text'])}”")
-        source = {"window": "from_window", "pizza": "from_food"}.get(ticker.get("source") or "")
+        who = _set_by(c, ticker) or (
+            say(c, "from_food") if ticker.get("source") == "pizza" else None
+        )
         until = ticker.get("until")
-        facts = [say(c, source)] if source else []
+        facts = [who] if who else []
         facts += [say(c, "until", time=c.hhmm(until))] if until else []
         if facts:
             lines.append(" · ".join(facts))

@@ -1222,6 +1222,13 @@ components:
             1080p screen; the player scales it to its own short side. `ticker_pixels_per_second`
             when it is set, else `ticker_speed`: slow 80, normal 120, fast 180 (#922). In a screen's
             state and stream, the zone's own `ticker_speed` wins.
+        set_by_name:
+          type: [string, "null"]
+          description: >-
+            Additive (#878), in the answers of `/api/screen/ticker` only, never in a screen's state
+            or `screen.ticker.changed`: the platform name of the person who set the line that
+            shows, as it was then (screen.md, Ticker, Who set it). Null for a window's line, no
+            line, and a line saved before #878.
         held:
           type: array
           description: >-

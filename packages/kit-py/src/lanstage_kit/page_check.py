@@ -28,10 +28,15 @@ MAX_DESCRIPTION = 240
 # setup's "Step 2 ·", a story's "Step 3") passes. So are a screen's heartbeat, the ops sidecar
 # and a brief's decision code in brackets, "(E8)" or "(D10 B)" (#1698): the pages say what the
 # setting does, and the code stays in the brief. Matched as whole words, so "outbound" passes.
+# So is a module's event name ("tournament.match.called", "pizza.order.done"), which the pages say
+# in words ("When a match is called"; #1697): a module, a noun and a past tense, so a right
+# ("agenda.items.write") or a cue ("tournament.start") is not one.
 _INNER_WORD = re.compile(
     r"\b(?:un)?bound\b|\bunbind(?:ing)?\b|\bbundles?\b|\bprio\b|\bcast track\b"
     r"|\b(?:from|in|until|by|after|before|since) step \d+[a-z]?\b|\baudited\b"
-    r"|\bheartbeats?\b|\bsidecar\b|\([DELOU]\d{1,2}(?: [A-D])?\)",
+    r"|\bheartbeats?\b|\bsidecar\b|\([DELOU]\d{1,2}(?: [A-D])?\)"
+    r"|\b(?:admin|agenda|bot|cast|games|matches|moments|notify|ops|pizza|screen|tenants|theming"
+    r"|tournament|voices)\.[a-z_]+\.(?:[a-z_]+ed|done)\b",
     re.I,
 )
 # What the page shows besides its text: a label, a tooltip, a placeholder, a confirm dialog's words.

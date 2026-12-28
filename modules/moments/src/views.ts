@@ -3,23 +3,13 @@ import type { ZoneQueue } from "./queue-data.js";
 import { queueView } from "./queue-views.js";
 import type { Html } from "@lanstage/ui";
 import { html, notice, statusChip } from "@lanstage/ui";
-import type { Class } from "./arbiter.js";
 import type { ScreenImage } from "./cues/screen.js";
 import { PREFIX, formKey } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 
-export const CLASS_NAMES: Record<Class, string> = {
-  emergency: "Emergency",
-  stream: "Stream",
-  announcement: "Announcement",
-  spotlight: "Crew spotlight",
-  storyboard: "Storyboard",
-  tournament: "Tournament",
-  finals: "Finals",
-  hot_game: "Hot game",
-  reactions: "Reactions",
-  ticker: "Ticker",
-};
+import type { Class } from "./arbiter.js";
+import { CLASS_NAMES, roleName } from "./plain-names.js";
+export { CLASS_NAMES, ROLE_NAMES, roleName } from "./plain-names.js";
 
 export interface Placement {
   zone_key: string;
@@ -73,7 +63,7 @@ function momentRow(m: MomentView, zone: string, now: Date, canAct: boolean): Htm
   const state = p === undefined ? "starting" : p.state;
   const waits =
     state === "unplaced"
-      ? "no region of its chain is free; it waits its turn"
+      ? "Waiting for a free spot; it starts when one opens"
       : state === "hidden"
         ? "under a full-screen moment; back when it ends"
         : state === "starting"
@@ -91,7 +81,7 @@ function momentRow(m: MomentView, zone: string, now: Date, canAct: boolean): Htm
       ${
         p?.role
           ? html`<span class="lanstage-badge${state === "placed" ? " lanstage-badge--primary" : ""}"
-              >${p.role}</span
+              >${roleName(p.role)}</span
             >`
           : ""
       }

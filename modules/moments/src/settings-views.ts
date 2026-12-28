@@ -13,7 +13,7 @@ import { PREFIX } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 import type { RuleView } from "./rules.js";
 import { rulesView } from "./rules-view.js";
-import { CLASS_NAMES } from "./views.js";
+import { CLASS_NAMES, roleName } from "./views.js";
 
 export function prioritiesView(o: {
   scope: string;
@@ -265,6 +265,12 @@ function airtime(air: AirSettings, canWrite: boolean, revision: number): Html {
 }
 
 const ORIGINS = ["rule", "crew", "emergency", "module"];
+// A spotlight's stored why ends in its class key (content.ts: "Demo Crew · spotlight"); the page
+// says the class's name, the stored row and the CSV keep the key (#1697).
+const whyWords = (why: string): string =>
+  why.endsWith(" · spotlight")
+    ? `${why.slice(0, -"spotlight".length)}${CLASS_NAMES.spotlight}`
+    : why;
 const REGIONS = ["full", "hero", "rail", "venue_rail", "ticker", "overlay"];
 
 export function historyView(o: {
@@ -324,15 +330,15 @@ export function historyView(o: {
                   html`<tr>
                     <td class="lanstage-num" data-label="Time">${time(r.at)}</td>
                     <td data-label="Zone">
-                      ${r.zone_key === null ? "all" : o.zoneName(r.zone_key)}
+                      ${r.zone_key === null ? "Every zone" : o.zoneName(r.zone_key)}
                     </td>
                     <td data-label="Moment">
                       <b>${r.title}</b><br /><span class="lanstage-small lanstage-muted"
                         >${r.action}</span
                       >
                     </td>
-                    <td data-label="Region">${r.region ?? "—"}</td>
-                    <td data-label="Why">${r.why}</td>
+                    <td data-label="Region">${r.region === null ? "—" : roleName(r.region)}</td>
+                    <td data-label="Why">${whyWords(r.why)}</td>
                     <td data-label="Displaced">${r.displaced ?? "—"}</td>
                     <td data-label="Ended or outcome">${r.outcome ?? "—"}</td>
                   </tr>`,
@@ -345,7 +351,7 @@ export function historyView(o: {
       method="get"
       action="${PREFIX}history"
     >
-      ${select("zone", "Zone", o.zones, o.zoneName)}${select("region", "Region", REGIONS)}${select("origin", "Source", ORIGINS)}${select("action", "Outcome", ACTIONS)}
+      ${select("zone", "Zone", o.zones, o.zoneName)}${select("region", "Region", REGIONS, roleName)}${select("origin", "Source", ORIGINS)}${select("action", "Outcome", ACTIONS)}
       <div class="lanstage-cluster">
         <button class="lanstage-button lanstage-button--secondary" type="submit">Filter</button
         ><a

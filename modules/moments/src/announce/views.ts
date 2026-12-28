@@ -6,6 +6,7 @@
 import { html, notice } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import { PREFIX, formKey } from "../page-kit.js";
+import type { ZoneName } from "../page-kit.js";
 import type { Icon, Placement } from "./chain.js";
 import type { Channels, Level, RunItem } from "./store.js";
 import type { Template } from "./templates.js";
@@ -44,6 +45,12 @@ export interface Preview {
 
 const checked = (on: boolean) => (on ? html`checked` : "");
 const selected = (on: boolean) => (on ? html`selected` : "");
+
+/** A free placeholder's field says its name in words: `{place}` is "Place" (#1697). */
+const varLabel = (v: string): string => {
+  const w = v.replaceAll("_", " ");
+  return `${w.charAt(0).toUpperCase()}${w.slice(1)}`;
+};
 
 function check(name: string, label: string, on: boolean, hint = ""): Html {
   return html`<div class="lanstage-field lanstage-field--check">
@@ -107,6 +114,7 @@ export function composerForm(o: {
   state: ComposerState;
   templates: Template[];
   zones: string[];
+  zoneName: ZoneName;
   items: RunItem[];
   timeZone: string;
   canSaveTemplate: boolean;
@@ -152,7 +160,7 @@ ${s.body}</textarea>
     ${vars.map(
       (v) =>
         html`<div class="lanstage-field">
-          <label class="lanstage-field__label" for="var_${v}">{${v}}</label
+          <label class="lanstage-field__label" for="var_${v}">${varLabel(v)}</label
           ><input
             class="lanstage-input"
             id="var_${v}"
@@ -163,11 +171,14 @@ ${s.body}</textarea>
         </div>`,
     )}
     <div class="lanstage-field">
-      <label class="lanstage-field__label" for="item_id">Run-of-show item (fills {item.…})</label>
-      <select class="lanstage-input" id="item_id" name="item_id">
+      <label class="lanstage-field__label" for="item_id">Run-of-show item</label>
+      <select class="lanstage-input" id="item_id" name="item_id" aria-describedby="item_id-hint">
         ${option("", "None", s.item_id === "")}
         ${o.items.map((i) => option(i.id, `${i.title} (${clock(i.starts_at, o.timeZone)})`, i.id === s.item_id))}
       </select>
+      <p class="lanstage-small lanstage-muted" id="item_id-hint">
+        Fills in the item's name, time and place where the text asks for them.
+      </p>
     </div>
     <input type="hidden" name="level_was" value="${s.level}" />
     <fieldset class="moments-fieldset" data-announce-level>
@@ -204,7 +215,7 @@ ${s.body}</textarea>
     </fieldset>
     <fieldset class="moments-fieldset">
       <legend class="lanstage-field__label">Zones (none ticked: every zone)</legend>
-      ${o.zones.map((z) => check(`zone_${z}`, z, s.zones.includes(z)))}
+      ${o.zones.map((z) => check(`zone_${z}`, o.zoneName(z), s.zones.includes(z)))}
     </fieldset>
     <fieldset class="moments-fieldset">
       <legend class="lanstage-field__label">When</legend>
@@ -259,7 +270,12 @@ const titled = (title: string, body: string): Html =>
   html`<p><strong>${title}</strong></p>
     ${body === "" ? "" : html`<p>${body}</p>`}`;
 
-export function previewView(p: Preview, s: ComposerState, zone: string | undefined): Html {
+export function previewView(
+  p: Preview,
+  s: ComposerState,
+  zone: string | undefined,
+  zoneName: ZoneName,
+): Html {
   const card = {
     title: p.title,
     body: p.body,
@@ -276,7 +292,7 @@ export function previewView(p: Preview, s: ComposerState, zone: string | undefin
       : html`<div class="moments-preview__frame">
             <iframe
               src="/screen/zones/${encodeURIComponent(zone)}"
-              title="Preview of ${zone}"
+              title="Preview of ${zoneName(zone)}"
               data-announce-preview
               data-zone="${zone}"
               data-card="${JSON.stringify(card)}"
@@ -286,7 +302,7 @@ export function previewView(p: Preview, s: ComposerState, zone: string | undefin
             ></iframe>
           </div>
           <p class="lanstage-small lanstage-muted" data-preview-note>
-            The real player, with the event's theme, on ${zone}.
+            The real player, with the event's theme, on ${zoneName(zone)}.
           </p>`;
   const row = (label: string, body: Html | string) =>
     html`<div class="moments-channel">
@@ -330,7 +346,7 @@ export function previewView(p: Preview, s: ComposerState, zone: string | undefin
       "Who hears about it",
       html`<p>
         ${String(p.zones.length)} zone${p.zones.length === 1 ? "" : "s"}
-        (${p.zones.join(", ")})${p.discord === null ? "" : " · the Discord channel"}${p.push === null ? "" : " · phones that follow Announcements"}
+        (${p.zones.map(zoneName).join(", ")})${p.discord === null ? "" : " · the Discord channel"}${p.push === null ? "" : " · phones that follow Announcements"}
       </p>`,
     )}
   </section>`;

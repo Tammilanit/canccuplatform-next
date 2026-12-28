@@ -133,6 +133,26 @@ describe("pageProblems (#782)", () => {
     ).toEqual([]);
   });
 
+  // A module's event name is the platform's; the pages say when in words (#1697).
+  it("names a module's event name, but not a right, a cue or a host", () => {
+    const body = raw(
+      "<p>On tournament.match.called</p><p>until pizza.order.done</p>" +
+        '<span title="games.surge.started">Hot</span>',
+    );
+    expect(pageProblems(String(shellPage({ title: "X", description: "For X.", body })))).toEqual([
+      'inner word on the page: "tournament.match.called"',
+      'inner word on the page: "pizza.order.done"',
+      'inner word on the page: "games.surge.started"',
+    ]);
+    const other = raw(
+      "<p>Needs agenda.items.write</p><p>Cue tournament.start</p><p>demo.example.org</p>" +
+        '<script>on("pizza.order.placed")</script><input name="x" value="moments.scene.changed">',
+    );
+    expect(
+      pageProblems(String(shellPage({ title: "X", description: "For X.", body: other }))),
+    ).toEqual([]);
+  });
+
   it("leaves a numbered step of the page's own: a setup's or a story's", () => {
     const body = raw(
       "<h2>Step 2 · Add it to your server</h2><p>Step 4 lists them.</p>" +

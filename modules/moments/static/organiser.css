@@ -22,10 +22,10 @@
   margin-bottom: 0.75rem;
 }
 /* Each class is a row of its own, as mockup 08 draws them: the order is all that counts. */
+/* The order is rows with dividers inside its panel, never a box per row (#1697). */
 .moments-order {
   list-style: none;
   display: grid;
-  gap: 0.375rem;
   margin: 0 0 0.75rem;
   padding: 0;
 }
@@ -36,9 +36,10 @@
   gap: 0.25rem;
   align-items: center;
   min-height: 2.75rem;
-  border: 1px solid var(--lanstage-color-border);
-  border-radius: var(--lanstage-radius);
-  background: var(--lanstage-tint);
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+}
+.moments-order__row:first-child {
+  border-top: 0;
 }
 .moments-order__name {
   font-weight: 600;
@@ -92,6 +93,7 @@
 .moments-order__row--dragging {
   position: relative;
   z-index: 1;
+  background: var(--lanstage-color-surface);
   box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.35);
   opacity: 0.95;
 }
@@ -160,10 +162,6 @@
 .moments-rule legend {
   margin-bottom: 0.375rem;
   padding: 0;
-}
-.moments-event {
-  font-size: 0.8125rem;
-  hyphens: none;
 }
 .moments-rule__seconds {
   display: grid;

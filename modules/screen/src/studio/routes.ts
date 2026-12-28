@@ -19,7 +19,7 @@ import { PIN_READ_RIGHTS, inEffect } from "../pins/routes.js";
 import { readPin } from "../pins/store.js";
 import type { ZoneStore } from "../push/store.js";
 import { tickerHeld } from "../ticker/held.js";
-import { tickerNow } from "../ticker/store.js";
+import { tickerForCrew } from "../ticker/store.js";
 import { readZones } from "../zones.js";
 import { screenOn } from "../switches.js";
 import type { Bus } from "@lanstage/kit";
@@ -357,7 +357,7 @@ export function studioRoutes(app: FastifyInstance, deps: StudioDeps): void {
       async (request, reply) => {
         const c = await context(request);
         const [ticker, held] = await deps.db.tenant(async (db) => [
-          await tickerNow(db, c.timeZone, c.nowMs),
+          await tickerForCrew(db, c.timeZone, c.nowMs),
           await tickerHeld(db, deps.zones, c.nowMs),
         ]);
         return page(request, reply, c, {

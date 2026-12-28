@@ -216,6 +216,12 @@ export const MOMENTS_PAGES = [
   ["moments-scenes-phone", "/moments/scenes", PHONE, { touch: true }],
   ["moments-scenes-edit", "/moments/scenes?edit=peak", DESK],
   [
+    "moments-scenes-edit-phone",
+    "/moments/scenes?edit=peak",
+    PHONE,
+    { touch: true },
+  ],
+  [
     "moments-screen-spotlight",
     "/screen/zones/main",
     SCREEN_VIEW,

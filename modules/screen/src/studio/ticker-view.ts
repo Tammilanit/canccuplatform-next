@@ -5,7 +5,7 @@
 import { attrs, html } from "@lanstage/ui";
 import type { Html } from "@lanstage/ui";
 import type { TickerHeld, TickerHold } from "../ticker/held.js";
-import type { TickerNow } from "../ticker/resolve.js";
+import type { TickerForCrew } from "../ticker/resolve.js";
 import type { MessageKey } from "./messages.js";
 import { clockTime } from "./views.js";
 import type { ViewContext } from "./views.js";
@@ -13,7 +13,7 @@ import type { ViewContext } from "./views.js";
 const SOURCES: Record<string, MessageKey> = {
   admin: "ticker.from.admin",
   bot: "ticker.from.bot",
-  window: "ticker.from.window",
+  window: "ticker.scheduled",
 };
 
 const WHO: Record<string, MessageKey> = {
@@ -61,15 +61,24 @@ function heldNote(
   return html`<p class="lanstage-small">${text}</p>`;
 }
 
-export function tickerView(c: ViewContext, now: TickerNow, held: TickerHeld): Html {
-  const { t } = c;
+/**
+ * Who set the line (#878, mockup 09 A): the person's name; for a line saved before Screen kept
+ * it, only where it was set, never a guess.
+ */
+function setBy(c: ViewContext, now: TickerForCrew): string {
+  if (now.set_by_name !== null) return c.t("ticker.set_by", { name: now.set_by_name });
   const source = now.source === null ? undefined : SOURCES[now.source];
+  return source ? c.t(source) : "";
+}
+
+export function tickerView(c: ViewContext, now: TickerForCrew, held: TickerHeld): Html {
+  const { t } = c;
   const showing =
     now.text === null
       ? html`<p class="lanstage-muted">${t("ticker.nothing")}</p>`
       : html`<p class="lanstage-studio-ticker-line">${t("ticker.showing", { text: now.text })}</p>
           <p class="lanstage-small lanstage-muted">
-            ${[source ? t(source) : "", now.until ? t("ticker.until", { time: clockTime(now.until, c.timeZone) }) : t("ticker.no_end")].filter(Boolean).join(" · ")}
+            ${[setBy(c, now), now.until ? t("ticker.until", { time: clockTime(now.until, c.timeZone) }) : t("ticker.no_end")].filter(Boolean).join(" · ")}
           </p>
           ${heldNote(c, now.until ?? null, held)}`;
   const choice = (value: string, key: MessageKey, checked = false) =>
