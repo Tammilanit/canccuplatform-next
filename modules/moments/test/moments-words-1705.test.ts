@@ -27,6 +27,7 @@ const row = (o: Partial<HistoryRow>): HistoryRow => ({
   why: "rule: tournament.match.called",
   displaced: null,
   outcome: null,
+  actor_name: null,
   ...o,
 });
 const said = (h: unknown) =>
@@ -91,8 +92,10 @@ describe("storyboard triggers by name", () => {
     scene: (k: string) => (k === "peak" ? "Peak" : k),
     item: (id: string) => (id === "ai_7" ? "Grand final" : id),
   };
+  const base = presetOf("starting_soon");
+  if (base === undefined) throw new Error("no Starting soon preset");
   const story: Story = {
-    ...structuredClone(presetOf("starting_soon")),
+    ...structuredClone(base),
     triggers: [
       { kind: "scene", scene_key: "peak", change: "enters" },
       { kind: "milestone", count: "checkins", at: 50 },

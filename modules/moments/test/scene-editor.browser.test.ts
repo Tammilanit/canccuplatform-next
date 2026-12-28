@@ -22,7 +22,7 @@ const browser = await launch();
 const file = (url: URL | string) => readFileSync(url, "utf8");
 const css = [
   file(createRequire(import.meta.url).resolve("@lanstage/ui/ui.css")),
-  ...["moments", "organiser", "on-air", "scenes"].map((n) =>
+  ...["moments", "organiser", "on-air", "scenes", "scene-editor"].map((n) =>
     file(new URL(`../static/${n}.css`, import.meta.url)),
   ),
 ].join("\n");
@@ -126,7 +126,9 @@ async function open(edit: Scene, width = 1280, layouts?: readonly LayoutChoice[]
 /** What the save form sends, as the server's form parser gives it. */
 async function sent(page: Page): Promise<Raw> {
   const entries = await page.$eval('form[action$="/scenes/save"]', (form) =>
-    [...new FormData(form as HTMLFormElement)].map(([k, v]) => [k, String(v)] as const),
+    [...new FormData(form as HTMLFormElement)].map(
+      ([k, v]) => [k, typeof v === "string" ? v : v.name] as const,
+    ),
   );
   const raw: Raw = {};
   for (const [k, v] of entries) {

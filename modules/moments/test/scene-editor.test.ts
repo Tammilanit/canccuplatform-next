@@ -11,7 +11,7 @@ import { moreWords, whenWords } from "../src/scene-words.js";
 import { PRESETS } from "../src/scenes.js";
 import type { Scene } from "../src/scenes.js";
 
-const [QUIET, WIND, DOORS, PEAK, DAYTIME] = PRESETS as [Scene, Scene, Scene, Scene, Scene];
+const [QUIET, WIND, , PEAK, DAYTIME] = PRESETS as [Scene, Scene, Scene, Scene, Scene];
 const NAMES: Record<string, string> = { main: "Main hall", entrance: "Entrance" };
 const KINDS = [
   { key: "tournament", name: "Tournament" },

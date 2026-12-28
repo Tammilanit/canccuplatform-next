@@ -58,7 +58,9 @@ async function eventOf(request: FastifyRequest, deps: AppDeps): Promise<EventInf
 const STORY_CSS = html`${["story-controls", "story-round", "story-side", "story-builder"].map(
   (n) => html`<link rel="stylesheet" href="${PREFIX}static/${n}.css" />`,
 )}`;
-const SCENES_CSS = html`<link rel="stylesheet" href="${PREFIX}static/scenes.css" />`;
+const SCENES_CSS = html`${["scenes", "scene-editor"].map(
+  (n) => html`<link rel="stylesheet" href="${PREFIX}static/${n}.css" />`,
+)}`;
 const SOUND_CSS = html`${["sound-desk", "sound-desk-lists", "sound-desk-pages"].map(
   (n) => html`<link rel="stylesheet" href="${PREFIX}static/${n}.css" />`,
 )}`;

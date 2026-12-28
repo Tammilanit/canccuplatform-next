@@ -35,8 +35,8 @@ export const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.s
  * run-of-show item by its title. A key with no name (the scene or item is gone) reads as it is.
  */
 export interface TriggerNames {
-  scene(key: string): string;
-  item(id: string): string;
+  scene: (key: string) => string;
+  item: (id: string) => string;
 }
 export const KEYS_ONLY: TriggerNames = { scene: (k) => k, item: (id) => id };
 
