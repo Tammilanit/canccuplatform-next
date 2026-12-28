@@ -20,6 +20,7 @@ import {
   withTenant,
 } from "@lanstage/kit";
 import { handleBotEvent } from "./answers.js";
+import { listen } from "./listen.js";
 import { buildApp } from "./app.js";
 import { APP_ROLE, MIGRATIONS_DIR, poolDb } from "./db.js";
 import { dropOldKeys } from "./idempotency.js";
@@ -73,9 +74,6 @@ async function main(): Promise<void> {
 
   const service = new ServiceIdentity({ module: config.module, key: serviceKeyFromEnv() });
   const store = ValkeyStreamStore.fromUrl(config.valkeyUrl);
-  // Subscriptions block in XREAD on their connection; the health check's PING gets its own.
-  const listenStore = ValkeyStreamStore.fromUrl(config.valkeyUrl);
-  const listener = new Bus(listenStore, config.module, log);
   const tenants = new TenantResolver({
     tenantsUrl: env("LANSTAGE_TENANTS_URL"),
     service,
@@ -111,13 +109,19 @@ async function main(): Promise<void> {
       checks: { valkey: valkeyCheck(store), postgres: postgresCheck(() => pool.query("SELECT 1")) },
     }),
   };
-  listener.subscribe(["tenants", "admin"], (event) => {
-    if (event.source === "tenants") tenants.handleEvent(event);
-    else rights.handleEvent(event);
-  });
-  // The bot's answers to the runs' requests come on each event's own bot stream.
-  listener.subscribeTenants(["bot"], (event) => handleBotEvent(deps, event));
-  listener.subscribeTenants(["admin"], (event) => adminSettings.handleEvent(event));
+  // The readers block in XREAD on connections of their own; the health check's PING has `store`.
+  const readers = listen(
+    () => ValkeyStreamStore.fromUrl(config.valkeyUrl),
+    {
+      platform: (event) => {
+        if (event.source === "tenants") tenants.handleEvent(event);
+        else rights.handleEvent(event);
+      },
+      bot: (event) => handleBotEvent(deps, event),
+      admin: (event) => adminSettings.handleEvent(event),
+    },
+    log,
+  );
 
   const app = buildApp(deps);
   await app.listen({ host: "0.0.0.0", port: PORT });
@@ -145,10 +149,7 @@ async function main(): Promise<void> {
     await app.close();
     // A dependency that is down may never answer; do not let it hold the exit.
     const grace = new Promise((resolve) => setTimeout(resolve, 2000).unref());
-    await Promise.race([
-      Promise.allSettled([store.close(), listenStore.close(), pool.end()]),
-      grace,
-    ]);
+    await Promise.race([Promise.allSettled([store.close(), readers.close(), pool.end()]), grace]);
     process.exit(0);
   };
   process.once("SIGTERM", () => void stop());
