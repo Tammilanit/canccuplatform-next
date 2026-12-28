@@ -145,7 +145,7 @@ function fakeResolver(): TenantResolver {
 let keys = 0;
 export async function appWorld(
   pool: pg.Pool,
-  o: Partial<Pick<AppDeps, "agenda" | "devTools">> = {},
+  o: Partial<Pick<AppDeps, "agenda" | "kinds" | "devTools">> = {},
 ): Promise<AppWorld> {
   const w = world(pool);
   const audit: AuditEntry[] = [];

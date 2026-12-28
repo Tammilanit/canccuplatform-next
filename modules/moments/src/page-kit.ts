@@ -58,6 +58,7 @@ async function eventOf(request: FastifyRequest, deps: AppDeps): Promise<EventInf
 const STORY_CSS = html`${["story-controls", "story-round", "story-side", "story-builder"].map(
   (n) => html`<link rel="stylesheet" href="${PREFIX}static/${n}.css" />`,
 )}`;
+const SCENES_CSS = html`<link rel="stylesheet" href="${PREFIX}static/scenes.css" />`;
 const SOUND_CSS = html`${["sound-desk", "sound-desk-lists", "sound-desk-pages"].map(
   (n) => html`<link rel="stylesheet" href="${PREFIX}static/${n}.css" />`,
 )}`;
@@ -95,7 +96,7 @@ export async function page(
       /><link
         rel="stylesheet"
         href="${PREFIX}static/on-air.css"
-      />${o.tab === "storyboards" ? STORY_CSS : o.tab === "cues" ? SOUND_CSS : ""}`,
+      />${o.tab === "storyboards" ? STORY_CSS : o.tab === "cues" ? SOUND_CSS : o.tab === "scenes" ? SCENES_CSS : ""}`,
     event: await eventOf(request, deps),
     session: request.session ?? undefined,
     // Studio → Moments is the Screen studio's Moments tab (mockups 03, 08, 09); the composer is

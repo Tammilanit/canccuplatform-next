@@ -19,6 +19,12 @@ run("the Scenes page", () => {
     }
     pool = await freshDatabase();
     w = await appWorld(pool, {
+      kinds: () =>
+        Promise.resolve([
+          { key: "tournament", name: "Tournament" },
+          { key: "ceremony", name: "Ceremony" },
+          { key: "doors", name: "Doors" },
+        ]),
       agenda: () =>
         Promise.resolve({
           agenda_version: 1,
@@ -46,111 +52,154 @@ run("the Scenes page", () => {
 
   const stored = () => w.tx("demo", (c) => loadScenes(c));
 
-  it("draws the band chart, the list in order and each zone's scene, read-only for a reader", async () => {
+  it("draws the top card, the list in order in words, read-only for a reader", async () => {
     const page = await w.call("reader", "GET", "/scenes");
     expect(page.statusCode).toBe(200);
-    for (const text of ["The event at a glance", "Quiet", "Wind down", "Doors", "Peak", "Daytime"])
-      expect(page.body).toContain(text);
-    expect(page.body).toContain("tournament or ceremony on the run of show");
+    expect(page.body).toContain("Scenes change the screens by themselves as the day goes on.");
     expect(page.body).toContain('class="moments-band');
-    expect(page.body).not.toContain("Reset to default");
-    expect(page.body).not.toContain("Peak now");
+    const order = ["Quiet", "Wind down", "Doors", "Peak", "Daytime"].map((n) =>
+      page.body.indexOf(`>${n}<`),
+    );
+    expect(order.every((at, i) => at > 0 && (i === 0 || at > (order[i - 1] ?? 0)))).toBe(true);
+    expect(page.body).toContain("Tournament or Ceremony is on, or the crew button");
+    expect(page.body).toContain("Always, when nothing above fits");
+    for (const writing of ["Reset to default", "Peak now", "+ New", "Save scene", "▲"])
+      expect(page.body).not.toContain(writing);
   });
 
-  it("adds a scene from a preset, edits its conditions and changes, moves and deletes it", async () => {
-    const add = await w.call(
+  it("opens New, adds and removes a reason without saving, then saves it above the catch-all", async () => {
+    const fresh = await w.call("admin", "GET", "/scenes?new=1");
+    expect(fresh.body).toContain('name="new" value="yes"');
+    expect(fresh.body).toContain("Always, when nothing above fits.");
+    expect(fresh.body).not.toContain(`action="/moments/scenes/delete"`);
+    const base = { new: "yes", key: "", revision: "0", name: "Late peak", reasons: "0" };
+    const added = await w.call("admin", "POST", "/scenes/draft", { ...base, add: "agenda" }, form);
+    expect(added.statusCode).toBe(200);
+    expect(added.body).toContain('name="c0_type" value="agenda"');
+    // The first kind the event has is picked, by its name, and the rest wait under "+ Kind".
+    expect(added.body).toMatch(/name="c0_kinds"\s+value="tournament"\s+checked/);
+    expect(added.body).toContain("+ Kind");
+    expect((await stored()).copied).toBe(false);
+    const dropped = await w.call(
       "admin",
       "POST",
-      "/scenes/add",
-      { preset: "peak", revision: "0" },
+      "/scenes/draft",
+      { ...base, reasons: "1", c0_type: "agenda", c0_kinds: "tournament", drop: "0" },
       form,
     );
-    expect(add.statusCode).toBe(303);
-    expect(add.headers.location).toBe("/moments/scenes?edit=peak-2");
-    const edit = await w.call("admin", "GET", "/scenes?edit=peak-2");
-    expect(edit.body).toContain('name="time_from"');
-    expect(edit.body).toContain('value="Peak (copy)"');
-    const save = await w.call(
+    expect(dropped.body).not.toContain('name="c0_type"');
+    expect(dropped.body).toContain('value="Late peak"');
+    const none = await w.call(
       "admin",
       "POST",
       "/scenes/save",
-      {
-        key: "peak-2",
-        revision: "1",
-        name: "Late peak",
-        zone: "main",
-        time_from: "22:00",
-        time_to: "03:00",
-        online_over: "150",
-        games: "yes",
-        crew_minutes: "45",
-        motion: "party",
-        layout_main: "dashboard",
-        stage_mood: "peak",
-        palette_on: "yes",
-        palette_primary: "#112233",
-        palette_accent: "#445566",
-        sound: "on",
-        hero_off: "playlist",
-        hold_minutes: "20",
-        blend_seconds: "30",
-      },
+      { ...base, reasons: "1", c0_type: "agenda", c0_mode: "on" },
       form,
     );
+    expect(none.statusCode).toBe(200);
+    expect(none.body).toContain("Pick at least one kind for the run of show");
+    const entries = [
+      ...Object.entries({ ...base, reasons: "3" }),
+      ["zone_mode", "some"],
+      ["zone", "stage"],
+      ["c0_type", "time"],
+      ["c0_from", "22:00"],
+      ["c0_to", "03:00"],
+      ["c1_type", "agenda"],
+      ["c1_kinds", "ceremony"],
+      ["c1_kinds", "tournament"],
+      ["c1_mode", "within"],
+      ["c1_within", "15"],
+      ["c2_type", "crew"],
+      ["c2_minutes", "45"],
+      ["motion", "party"],
+      ["stage_mood", "peak"],
+      ["layout_main", "dashboard"],
+      ["layout_stage", ""],
+      ["palette_primary_on", "yes"],
+      ["palette_primary", "#112233"],
+      ["palette_accent", "#445566"],
+      ["sound", "off"],
+      ["hero_off", "playlist"],
+      ["hold_minutes", "20"],
+      ["blend_seconds", "30"],
+    ];
+    const save = await w.call("admin", "POST", "/scenes/save", entries, form);
     expect(save.statusCode).toBe(303);
-    expect(save.headers.location).toContain("done=");
-    const late = (await stored()).scenes.find((s) => s.key === "peak-2");
-    expect(late).toEqual({
-      key: "peak-2",
+    expect(save.headers.location).toMatch(/^\/moments\/scenes\?edit=late-peak&done=/);
+    const list = (await stored()).scenes;
+    expect(list.map((s) => s.key)).toEqual([
+      "quiet",
+      "wind_down",
+      "doors",
+      "peak",
+      "late-peak",
+      "daytime",
+    ]);
+    expect(list[4]).toEqual({
+      key: "late-peak",
       name: "Late peak",
-      preset: "peak",
-      zones: ["main"],
+      preset: null,
+      zones: ["stage"],
       when: [
         { type: "time", from: "22:00", to: "03:00" },
-        { type: "presence", over: 150 },
-        { type: "games" },
+        { type: "agenda", kinds: ["ceremony", "tournament"], starts_within_minutes: 15 },
         { type: "crew", minutes: 45 },
       ],
       then: {
         motion: "party",
         layouts: { main: "dashboard" },
         stage_mood: "peak",
-        palette: { primary: "#112233", accent: "#445566" },
-        sound: true,
+        palette: { primary: "#112233" },
+        sound: false,
         quiet: false,
         hero_off: ["playlist"],
       },
       hold_minutes: 20,
       blend_seconds: 30,
     });
+    const page = await w.call("admin", "GET", "/scenes?edit=late-peak");
+    expect(page.body).toContain("moments-scene-row--chosen");
+    expect(page.body).toContain("Between 22:00 and 03:00, or Ceremony or Tournament start");
+  });
+
+  it("refuses in words, moves, deletes and resets", async () => {
     const bad = await w.call(
       "admin",
       "POST",
       "/scenes/save",
-      { key: "peak-2", revision: "2", name: "Bad", time_from: "25:00", time_to: "03:00" },
+      {
+        key: "peak",
+        revision: "0",
+        name: "Peak",
+        reasons: "1",
+        c0_type: "time",
+        c0_from: "25:00",
+        c0_to: "03:00",
+      },
       form,
     );
-    expect(bad.headers.location).toContain("error=");
+    expect(bad.statusCode).toBe(200);
+    expect(bad.body).toContain("Not saved");
+    expect(bad.body).not.toContain("`");
     const up = await w.call(
       "admin",
       "POST",
       "/scenes/move",
-      { key: "peak-2", by: "-1", revision: "2" },
+      { key: "peak", by: "-1", revision: "0" },
       form,
     );
     expect(up.headers.location).toContain("done=");
-    // A copy goes just above its preset, so it wins over it; ▲ moves it one up.
     expect((await stored()).scenes.map((s) => s.key)).toEqual([
       "quiet",
       "wind_down",
-      "peak-2",
-      "doors",
       "peak",
+      "doors",
       "daytime",
     ]);
-    await w.call("admin", "POST", "/scenes/delete", { key: "peak-2", revision: "3" }, form);
-    expect((await stored()).scenes.map((s) => s.key)).not.toContain("peak-2");
-    const reset = await w.call("admin", "POST", "/scenes/reset", { revision: "4" }, form);
+    await w.call("admin", "POST", "/scenes/delete", { key: "peak", revision: "1" }, form);
+    expect((await stored()).scenes.map((s) => s.key)).not.toContain("peak");
+    const reset = await w.call("admin", "POST", "/scenes/reset", { revision: "2" }, form);
     expect(reset.headers.location).toContain("done=");
   });
 

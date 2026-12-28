@@ -1,0 +1,424 @@
+/* Scenes (#1705, the accepted drawings scenes-1280, scenes-390 and scene-390): one top card, the
+   list, and the chosen scene's editor beside it on a PC or on a page of its own on a phone. The
+   bars' colours are moments.css's, shared with On air. */
+.moments-scenes-page {
+  display: grid;
+  gap: 1rem;
+}
+.moments-scenes-top {
+  display: grid;
+  gap: 0.75rem;
+}
+.moments-scenes-top__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.75rem 1.5rem;
+}
+.moments-scenes-top__head p {
+  margin: 0.25rem 0 0;
+}
+.moments-now {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.moments-now li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-items: baseline;
+}
+.moments-bands__legend {
+  margin: 0.25rem 0 0;
+  /* Under the bars, not under the day names: the drawing's legend starts where the bars do. */
+  padding-inline-start: 7rem;
+}
+.moments-bands__zones {
+  justify-content: flex-start;
+}
+
+/* The list and the editor: side by side from 64rem while one is open, else the list alone. */
+.moments-scenes-split {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+@media (min-width: 64rem) {
+  .moments-scenes-page--editing .moments-scenes-split {
+    /* lanstage-grid: fixed master-detail — the scenes and the chosen one's editor */
+    grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.9fr);
+  }
+  .moments-scenes-back {
+    display: none;
+  }
+}
+/* A phone (scene-390): the editor is a page of its own, with a way back and no head or tabs. */
+@media (max-width: 63.99rem) {
+  .moments-scenes-page--editing :is(.moments-scenes-top, .moments-scenes-list) {
+    display: none;
+  }
+  body:has(.moments-scenes-page--editing) :is(.lanstage-pagehead, .lanstage-tabs) {
+    display: none;
+  }
+}
+.moments-scenes-edit {
+  display: grid;
+  gap: 0.75rem;
+}
+.moments-scenes-back {
+  justify-self: start;
+}
+
+.moments-scenes-list__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+  padding: 1.25rem 1.25rem 1rem;
+  border-bottom: var(--lanstage-border-width) solid var(--lanstage-color-border);
+}
+.moments-scenes-list__head p {
+  margin: 0.375rem 0 0;
+}
+.moments-scenes-list__foot {
+  padding: 0.75rem 1.25rem;
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+}
+.moments-scene-row {
+  padding-block: 0.5rem;
+  padding-inline-end: 0.75rem;
+}
+.moments-scene-row--chosen {
+  background: var(--lanstage-tint);
+  box-shadow: inset 3px 0 0 var(--lanstage-color-primary);
+}
+.moments-scene-row__main {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+:where(.lanstage-page) a.moments-scene-row__main {
+  color: inherit;
+}
+.moments-scene-row__main:hover .lanstage-list__title {
+  text-decoration: underline;
+}
+.moments-scene-row__main .lanstage-list__meta {
+  display: block;
+}
+.moments-scene-row__go {
+  flex: none;
+  color: var(--lanstage-ink-muted);
+  font-size: var(--lanstage-text-lg);
+}
+.moments-order {
+  flex: none;
+  display: grid;
+  gap: 0.125rem;
+}
+.moments-order form {
+  margin: 0;
+}
+.moments-order__step {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lanstage-radius);
+  background: none;
+  color: var(--lanstage-ink-muted);
+  font: inherit;
+  font-size: var(--lanstage-text-xs);
+  cursor: pointer;
+}
+button.moments-order__step:hover {
+  background: var(--lanstage-tint);
+  color: var(--lanstage-color-text);
+}
+button.moments-order__step:focus-visible {
+  outline: 2px solid var(--lanstage-ink-primary);
+}
+
+/* The editor. */
+.moments-editor {
+  display: grid;
+  gap: 1rem;
+}
+.moments-editor__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.moments-editor__head form {
+  margin: 0;
+}
+.moments-editor__heading {
+  margin: 0;
+  padding: 0;
+  font-size: var(--lanstage-text-base);
+  font-weight: 600;
+}
+.moments-editor__rule {
+  margin: 0.5rem 0 0;
+  border: 0;
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+}
+.moments-form .moments-pair {
+  gap: 1rem 1.5rem;
+  align-items: start;
+}
+.moments-zones__some {
+  margin-top: 0.5rem;
+}
+.moments-zones:has(input[value="every"]:checked) .moments-zones__some {
+  display: none;
+}
+.moments-choice-chip {
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  padding-inline: 1rem;
+}
+.moments-chip-x {
+  color: var(--lanstage-ink-muted);
+}
+.moments-choice-chip:not(:has(> input:checked)) .moments-chip-x {
+  display: none;
+}
+
+/* "Comes on when one of these is true": a reason a row, its label, its values, its remove. */
+.moments-reasons {
+  display: grid;
+  gap: 0.75rem;
+}
+.moments-reasons > legend {
+  margin-bottom: 0.75rem;
+}
+.moments-reason {
+  display: grid;
+  /* lanstage-grid: fixed row — lays out one item's own parts: a reason's label, values and remove */
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label drop" "body body";
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+@media (min-width: 40rem) {
+  .moments-reason {
+    /* lanstage-grid: fixed row — lays out one item's own parts: label, values, remove on one line */
+    grid-template-columns: 13rem minmax(0, 1fr) auto;
+    grid-template-areas: "label body drop";
+  }
+}
+.moments-reason__label {
+  grid-area: label;
+  margin: 0;
+}
+.moments-reason__body {
+  grid-area: body;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+}
+.moments-reason__drop {
+  grid-area: drop;
+  font-size: var(--lanstage-text-lg);
+}
+.moments-reason__none {
+  margin: 0;
+}
+.moments-reason__mode {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.moments-reason__mode select {
+  width: auto;
+}
+.moments-reason__mode:has(option[value="on"]:checked) .moments-unit {
+  display: none;
+}
+.moments-kinds {
+  align-items: center;
+}
+.moments-kinds__more > summary {
+  list-style: none;
+}
+.moments-kinds__more > summary::-webkit-details-marker {
+  display: none;
+}
+.moments-kinds__more[open] > summary {
+  margin-bottom: 0.375rem;
+}
+.moments-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.moments-unit__input {
+  width: 7rem;
+}
+.moments-unit input[type="time"] {
+  width: 8rem;
+}
+.moments-unit__text {
+  color: var(--lanstage-ink-muted);
+}
+.moments-add > summary,
+.moments-more > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.moments-add > summary::-webkit-details-marker,
+.moments-more > summary::-webkit-details-marker,
+.moments-pick > summary::-webkit-details-marker {
+  display: none;
+}
+.moments-add > summary {
+  display: inline-flex;
+}
+.moments-add[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+/* A layout picker: its face like a select, its list of pictures under it. */
+.moments-pick-field {
+  min-width: 0;
+}
+.moments-pick > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.moments-pick__face {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+}
+.moments-pick__face::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-25%) rotate(45deg);
+}
+.moments-pick[open] .moments-pick__face::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+[data-pick-face] {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.moments-pick__menu {
+  display: grid;
+  margin-top: 0.375rem;
+  padding: 0.25rem;
+  max-height: 20rem;
+  overflow-y: auto;
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: var(--lanstage-radius);
+  background: var(--lanstage-color-surface);
+}
+.moments-pick__opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--lanstage-radius);
+  cursor: pointer;
+}
+.moments-pick__opt > input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.moments-pick__opt:hover {
+  background: var(--lanstage-tint);
+}
+.moments-pick__opt:has(> input:checked) {
+  background: color-mix(in srgb, var(--lanstage-color-primary) 16%, transparent);
+}
+.moments-pick__opt:has(> input:focus-visible) {
+  outline: 2px solid var(--lanstage-ink-primary);
+  outline-offset: -2px;
+}
+.moments-pick__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.moments-thumb {
+  flex: none;
+  width: 3.5rem;
+  height: 2rem;
+  border: var(--lanstage-border-width) solid var(--lanstage-color-border);
+  border-radius: 3px;
+  background: var(--lanstage-color-background);
+}
+.moments-thumb--tall {
+  width: 1.25rem;
+}
+.moments-thumb rect {
+  fill: color-mix(in srgb, var(--lanstage-color-primary) 45%, var(--lanstage-color-surface));
+}
+
+/* "More": closed, its line says what is set. */
+.moments-more__face {
+  display: grid;
+  gap: 0.25rem;
+  padding-inline-end: 1.5rem;
+  position: relative;
+}
+.moments-more__face::after {
+  content: "▾";
+  position: absolute;
+  inset-inline-end: 0;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--lanstage-ink-muted);
+}
+.moments-more[open] .moments-more__face::after {
+  content: "▴";
+}
+.moments-more__body {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.moments-more__body p {
+  margin: 0;
+}
+.moments-colour {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.moments-colour__input {
+  width: 3.5rem;
+  padding: 0.125rem;
+}
+.moments-pair__check {
+  align-self: end;
+}

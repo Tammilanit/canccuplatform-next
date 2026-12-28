@@ -8,88 +8,26 @@ import type { AppDeps } from "./http.js";
 import { PREFIX, page, pageNeeds, refusal, viaApi, zoneNames } from "./page-kit.js";
 import { bandsOf } from "./scene-eval.js";
 import { agendaItems, loadCrew, loadScenes, sceneZones } from "./scene-store.js";
-import { PRESETS } from "./scenes.js";
-import type { Condition, Scene, SceneMotion } from "./scenes.js";
+import type { Scene } from "./scenes.js";
+import {
+  blankScene,
+  draftStep,
+  formProblem,
+  freeKey,
+  insertAt,
+  num,
+  one,
+  sceneFromForm,
+} from "./scene-form.js";
+import type { Raw } from "./scene-form.js";
 import { scenesPageView } from "./scene-views.js";
 import type { ZoneSceneView } from "./scene-views.js";
 import { knownZones } from "./store.js";
 import { zonedToUtc } from "./announce/pages.js";
 
-type Raw = Record<string, string | string[] | undefined>;
 const DAY_MS = 86_400_000;
 /** The chart shows at most this many days of a long event. */
 const MAX_DAYS = 7;
-
-const one = (v: string | string[] | undefined): string =>
-  (Array.isArray(v) ? (v[0] ?? "") : (v ?? "")).trim();
-const all = (v: string | string[] | undefined): string[] =>
-  (Array.isArray(v) ? v : v === undefined ? [] : [v]).map((s) => s.trim()).filter((s) => s !== "");
-const num = (v: string | string[] | undefined): number | undefined =>
-  one(v) === "" ? undefined : Number(one(v));
-
-/** The scene the editor's form describes; the API checks it. */
-export function sceneFromForm(f: Raw, before: Scene, zones: readonly string[]): Scene {
-  const when: Condition[] = [];
-  if (one(f.time_from) !== "" || one(f.time_to) !== "")
-    when.push({ type: "time", from: one(f.time_from), to: one(f.time_to) });
-  const kinds = one(f.agenda_kinds)
-    .split(",")
-    .map((k) => k.trim())
-    .filter((k) => k !== "");
-  const within = num(f.agenda_within);
-  if (kinds.length > 0)
-    when.push({
-      type: "agenda",
-      kinds,
-      ...(within === undefined ? {} : { starts_within_minutes: within }),
-    });
-  const checkins = num(f.checkins_over);
-  if (checkins !== undefined) when.push({ type: "checkins", over: checkins });
-  const over = num(f.online_over);
-  const under = num(f.online_under);
-  if (over !== undefined || under !== undefined)
-    when.push({
-      type: "presence",
-      ...(over === undefined ? {} : { over }),
-      ...(under === undefined ? {} : { under }),
-    });
-  if (one(f.games) === "yes") when.push({ type: "games" });
-  const crew = num(f.crew_minutes);
-  if (crew !== undefined) when.push({ type: "crew", minutes: crew });
-  const layouts: Record<string, string> = {};
-  for (const z of zones) if (one(f[`layout_${z}`]) !== "") layouts[z] = one(f[`layout_${z}`]);
-  const sound = one(f.sound);
-  return {
-    key: before.key,
-    name: one(f.name),
-    preset: before.preset,
-    zones: all(f.zone),
-    when,
-    then: {
-      motion: one(f.motion) === "" ? null : (one(f.motion) as SceneMotion),
-      layouts,
-      stage_mood:
-        one(f.stage_mood) === "" ? null : (one(f.stage_mood) as Scene["then"]["stage_mood"]),
-      palette:
-        one(f.palette_on) === "yes"
-          ? { primary: one(f.palette_primary), accent: one(f.palette_accent) }
-          : null,
-      sound: sound === "" ? null : sound === "on",
-      quiet: one(f.quiet) === "yes",
-      hero_off: all(f.hero_off),
-    },
-    hold_minutes: num(f.hold_minutes) ?? 0,
-    blend_seconds: num(f.blend_seconds) ?? 0,
-  };
-}
-
-/** A key no scene has: the preset's, then `-2`, `-3`… */
-function freeKey(scenes: readonly Scene[], base: string): string {
-  for (let n = 2; ; n++) {
-    const key = `${base}-${n}`;
-    if (!scenes.some((s) => s.key === key)) return key;
-  }
-}
 
 /** The days the chart draws: the event's, at most a week, else today in the event's time zone. */
 export function chartSpan(
@@ -129,90 +67,132 @@ export function scenePages(pages: FastifyInstance, deps: AppDeps): void {
   };
   const write = { preHandler: pageNeeds(deps, SETTINGS) };
 
+  /** The page; `draft` is the editor's unsaved scene after a round trip (`/scenes/draft`). */
+  const show = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+    q: Record<string, string | undefined>,
+    draft?: { scene: Scene; isNew: boolean; error?: string },
+  ) => {
+    const ctx = tenantOf(request);
+    const now = deps.now();
+    const state = await deps.db.tenant(async (c) => ({
+      list: await loadScenes(c),
+      zones: await knownZones(c),
+      now: (await sceneZones(c)) as unknown as ZoneSceneView[],
+      crew: await loadCrew(c),
+      items: await agendaItems(c),
+    }));
+    const chartZone =
+      q.zone !== undefined && state.zones.includes(q.zone) ? q.zone : (state.zones[0] ?? "");
+    const event = await deps.tenants
+      .event(request.headers.host, request.headers.cookie)
+      .catch(() => null);
+    const days = bandsOf(state.list.scenes, {
+      timeZone: ctx.time_zone,
+      items: state.items,
+      zone: chartZone,
+      ...chartSpan(event, now, ctx.time_zone),
+    });
+    const crew = state.crew !== null && state.crew.until > now ? state.crew : null;
+    const writable = has(request, SETTINGS) && ctx.status !== "archived";
+    const stored = state.list.scenes.find((s) => s.key === q.edit) ?? null;
+    const edit = !writable
+      ? null
+      : (draft?.scene ?? (q.new === "1" ? blankScene() : stored));
+    // The pickers' reads only when the editor is open; each answers null when its module is down.
+    const [kinds, layouts] =
+      edit === null
+        ? [null, null]
+        : await Promise.all([
+            deps.kinds?.(ctx.tenant_id).catch(() => null) ?? Promise.resolve(null),
+            deps.screen.layouts(ctx.tenant_id),
+          ]);
+    return page(request, reply, deps, {
+      title: "Scenes",
+      tab: "scenes",
+      description: "Scenes change the screens by themselves as the day goes on.",
+      body: scenesPageView({
+        scenes: state.list.scenes,
+        revision: state.list.revision,
+        zones: state.zones,
+        now: state.now,
+        crew: crew === null ? null : { ...crew, until: crew.until.toISOString() },
+        days,
+        chartZone,
+        edit,
+        editNew: draft?.isNew ?? (q.new === "1" && stored === null),
+        canWrite: writable,
+        canTake: has(request, SCENES_TAKE) && ctx.status !== "archived",
+        timeZone: ctx.time_zone,
+        zoneName: await zoneNames(deps, request),
+        kinds,
+        layouts,
+        done: q.done,
+        error: draft?.error ?? q.error,
+      }),
+    });
+  };
+
   pages.get<{ Querystring: Record<string, string | undefined> }>(
     "/scenes",
     { preHandler: pageNeeds(deps, READ) },
-    async (request, reply) => {
-      const ctx = tenantOf(request);
-      const q = request.query;
-      const now = deps.now();
-      const state = await deps.db.tenant(async (c) => ({
-        list: await loadScenes(c),
-        zones: await knownZones(c),
-        now: (await sceneZones(c)) as unknown as ZoneSceneView[],
-        crew: await loadCrew(c),
-        items: await agendaItems(c),
-      }));
-      const chartZone =
-        q.zone !== undefined && state.zones.includes(q.zone) ? q.zone : (state.zones[0] ?? "");
-      const event = await deps.tenants
-        .event(request.headers.host, request.headers.cookie)
-        .catch(() => null);
-      const days = bandsOf(state.list.scenes, {
-        timeZone: ctx.time_zone,
-        items: state.items,
-        zone: chartZone,
-        ...chartSpan(event, now, ctx.time_zone),
-      });
-      const crew = state.crew !== null && state.crew.until > now ? state.crew : null;
-      const writable = has(request, SETTINGS) && ctx.status !== "archived";
-      return page(request, reply, deps, {
-        title: "Scenes",
-        tab: "scenes",
-        description:
-          "Scenes run the venue by themselves. The first scene in the list whose conditions hold is on.",
-        body: scenesPageView({
-          scenes: state.list.scenes,
-          revision: state.list.revision,
-          zones: state.zones,
-          now: state.now,
-          crew: crew === null ? null : { ...crew, until: crew.until.toISOString() },
-          days,
-          chartZone,
-          edit: writable ? (state.list.scenes.find((s) => s.key === q.edit) ?? null) : null,
-          canWrite: writable,
-          canTake: has(request, SCENES_TAKE) && ctx.status !== "archived",
-          timeZone: ctx.time_zone,
-          zoneName: await zoneNames(deps, request),
-          done: q.done,
-          error: q.error,
-        }),
-      });
-    },
+    (request, reply) => show(request, reply, request.query),
   );
 
-  pages.post("/scenes/add", write, async (request, reply) => {
-    const preset = PRESETS.find((p) => p.key === one(raw(request).preset));
-    if (preset === undefined) return back(reply, "scenes", "error", "No such preset.");
-    let key = "";
-    const a = await putList(request, (scenes) => {
-      key = freeKey(scenes, preset.key);
-      // Just above its preset, so it wins over it; at the top when the event deleted the preset.
-      const at = Math.max(
-        0,
-        scenes.findIndex((s) => s.key === preset.key),
-      );
-      scenes.splice(at, 0, { ...preset, key, name: `${preset.name} (copy)` });
-      return scenes;
-    });
-    return a.status >= 400
-      ? back(reply, "scenes", "error", refusal(a))
-      : reply.redirect(`${PREFIX}scenes?edit=${key}`, 303);
+  /** The editor's scene from its form: the stored one it edits, or a new one. */
+  const fromForm = async (f: Raw) => {
+    const { list, zones } = await deps.db.tenant(async (c) => ({
+      list: await loadScenes(c),
+      zones: await knownZones(c),
+    }));
+    const isNew = one(f.new) === "yes";
+    const before = isNew ? blankScene() : list.scenes.find((s) => s.key === one(f.key));
+    if (before === undefined) return null;
+    // A layout stored for a zone the event no longer has keeps its picker, so it saves unchanged.
+    const layoutZones = [...new Set([...zones, ...Object.keys(before.then.layouts)])];
+    return { isNew, list, scene: sceneFromForm(f, before, layoutZones) };
+  };
+
+  // Adding or removing a reason without a script: the draft drawn again, nothing saved.
+  pages.post("/scenes/draft", write, async (request, reply) => {
+    const f = raw(request);
+    const got = await fromForm(f);
+    if (got === null) return back(reply, "scenes", "error", "That scene is gone: open it again.");
+    const kinds = (await deps.kinds?.(tenantOf(request).tenant_id).catch(() => null)) ?? [];
+    const scene = draftStep(
+      f,
+      got.scene,
+      kinds.map((k) => k.key),
+    );
+    return show(request, reply, { edit: scene.key }, { scene, isNew: got.isNew });
   });
 
   pages.post("/scenes/save", write, async (request, reply) => {
     const f = raw(request);
-    const zones = await deps.db.tenant((c) => knownZones(c));
+    const got = await fromForm(f);
+    if (got === null) return back(reply, "scenes", "error", "That scene is gone: open it again.");
+    const problem = formProblem(got.scene);
+    if (problem !== null)
+      return show(request, reply, { edit: got.scene.key }, { ...got, error: problem });
+    let key = got.scene.key;
     const a = await putList(request, (scenes) => {
-      const at = scenes.findIndex((s) => s.key === one(f.key));
-      const before = scenes[at];
-      if (before === undefined) return "That scene is gone: open it again.";
-      scenes[at] = sceneFromForm(f, before, zones);
+      if (got.isNew) {
+        key = freeKey(scenes, got.scene.name);
+        scenes.splice(insertAt(scenes), 0, { ...got.scene, key });
+        return scenes;
+      }
+      const at = scenes.findIndex((s) => s.key === key);
+      if (at < 0) return "That scene is gone: open it again.";
+      scenes[at] = got.scene;
       return scenes;
     });
-    return a.status >= 400
-      ? back(reply, `scenes?edit=${encodeURIComponent(one(f.key))}`, "error", refusal(a))
-      : back(reply, "scenes", "done", "Scene saved: every zone follows it at once.");
+    if (a.status >= 400)
+      return show(request, reply, { edit: key }, { ...got, error: refusal(a) });
+    return reply.redirect(
+      `${PREFIX}scenes?edit=${encodeURIComponent(key)}&done=${encodeURIComponent("Scene saved: every zone follows it at once.")}`,
+      303,
+    );
   });
 
   pages.post("/scenes/move", write, async (request, reply) => {

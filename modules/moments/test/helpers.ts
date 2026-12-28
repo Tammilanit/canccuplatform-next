@@ -9,7 +9,7 @@ import type { Db } from "../src/db.js";
 import { Engine } from "../src/engine.js";
 import { Cues } from "../src/cues/service.js";
 import type { Counters } from "../src/cues/counters.js";
-import type { ScreenClient, ZoneSoundStatus } from "../src/cues/screen.js";
+import type { LayoutChoice, ScreenClient, ZoneSoundStatus } from "../src/cues/screen.js";
 import { noteTenant } from "../src/tick.js";
 
 /** Tests run only on a database named `*_test` (the harness refuses any other). */
@@ -93,6 +93,8 @@ export interface World {
   images: { id: string; title: string; url: string; type: string; body: Buffer }[];
   /** The zones' names the fake Screen gives, by key; a zone not set has none. */
   zoneNames: Map<string, string>;
+  /** The layouts the fake Screen offers; none by default. */
+  layouts: LayoutChoice[];
   counters: MemoryCounters;
 }
 
@@ -144,6 +146,7 @@ export function world(pool: pg.Pool): World {
   const assets: World["assets"] = new Map();
   const images: World["images"] = [];
   const zoneNames: World["zoneNames"] = new Map();
+  const layouts: World["layouts"] = [];
   const screen: ScreenClient = {
     zones: () => Promise.resolve([...zoneNames].map(([key, name]) => ({ key, name }))),
     zoneSound: (_tenant, zone) =>
@@ -155,6 +158,7 @@ export function world(pool: pg.Pool): World {
     asset: (_tenant, id) => Promise.resolve(assets.get(id) ?? null),
     images: () => Promise.resolve(images.map(({ id, title, url }) => ({ id, title, url }))),
     foodFullMinutes: () => Promise.resolve(5),
+    layouts: () => Promise.resolve(layouts),
     image: (_tenant, id) => {
       const i = images.find((x) => x.id === id);
       return Promise.resolve(i === undefined ? null : { type: i.type, body: i.body });
@@ -190,6 +194,7 @@ export function world(pool: pg.Pool): World {
     assets,
     images,
     zoneNames,
+    layouts,
     screen,
     counters,
     now: T0,
