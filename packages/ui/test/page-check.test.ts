@@ -127,9 +127,7 @@ describe("pageProblems (#782)", () => {
       'inner word on the page: "(E8)"',
       'inner word on the page: "(D10 B)"',
     ]);
-    const own = raw(
-      "<p>Press F5 (F5) or take seat (A12); Round 2 (R2) of the cup.</p>",
-    );
+    const own = raw("<p>Press F5 (F5) or take seat (A12); Round 2 (R2) of the cup.</p>");
     expect(
       pageProblems(String(shellPage({ title: "X", description: "For X.", body: own }))),
     ).toEqual([]);
