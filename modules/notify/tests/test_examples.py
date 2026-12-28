@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from typing import Any
 
 from topics import play, schedule
 
@@ -103,7 +104,7 @@ def test_games_and_the_tournament_name_a_demo_game_and_cup() -> None:
         "Demo Racer is hot",
         "14 playing right now. Join them?",
     )
-    tournament = {
+    tournament: dict[str, Any] = {
         "key": "tournament",
         "parts": {"event": {"scope": "event"}, "personal": {"scope": "user"}},
         "triggers": [

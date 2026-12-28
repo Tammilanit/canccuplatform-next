@@ -5,8 +5,8 @@ empty state with the sign-in link."""
 from __future__ import annotations
 
 import html
-import re
 import json
+import re
 from datetime import timedelta
 
 import pytest
