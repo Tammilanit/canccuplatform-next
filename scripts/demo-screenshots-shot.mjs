@@ -48,6 +48,33 @@ export const cookieOn = (pair, domain = DEMO_HOST) => {
   };
 };
 
+// What a page loads from the platform's own address and needs to draw as it should (#1713).
+const OWN_FILES = new Set(["stylesheet", "script", "font"]);
+
+/**
+ * Notes each stylesheet, script and font from the page's own address (`url`'s origin) that does
+ * not answer 200, as "<path> <status>": a page without its CSS or JS still answers 200 and is shot
+ * unstyled or half-working. A redirect is followed, so its 3xx is not counted; files from another
+ * address are not the platform's to answer.
+ */
+export function watchOwnFiles(page, url) {
+  const { origin } = new URL(url);
+  const missing = [];
+  page.on("response", (r) => {
+    const at = new URL(r.url());
+    const status = r.status();
+    if (at.origin !== origin || !OWN_FILES.has(r.request().resourceType())) return;
+    if (status !== 200 && (status < 300 || status >= 400))
+      missing.push(`${at.pathname} ${status}`);
+  });
+  return missing;
+}
+
+/** Throws, naming the files, when `watchOwnFiles` noted any. */
+export function ownFilesAnswered(missing) {
+  if (missing.length) throw new Error(`its own files answered ${missing.join(", ")}`);
+}
+
 /**
  * The page rule of the organiser pages (#782, docs/design/README.md decision 8): a page with a
  * title row says what it is for in one or two sentences, at most 240 characters. `seen` is what
@@ -133,6 +160,7 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
           refused.push(`${pathname} ${r.status()}`);
         }
       });
+      const missing = watchOwnFiles(page, url);
       const res = await page.goto(url);
       if (res?.status() !== status)
         throw new Error(`answered HTTP ${res?.status()}, not ${status}`);
@@ -147,6 +175,7 @@ export function shooter({ browser, at, out, check, book = false, fail, ok }) {
           .catch(() => undefined);
       if (refused.length)
         throw new Error(`its API reads answered ${refused.join(", ")}`);
+      ownFilesAnswered(missing);
       const described = descriptionProblem(path, await page.evaluate(pageHeadSeen));
       if (described) throw new Error(described);
       if (tall) {
@@ -218,10 +247,12 @@ export function sequencer({ browser, at, out, check, book = false, fail, ok }) {
     try {
       await context.addCookies([cookieOn(cookie)]);
       const page = await context.newPage();
+      const missing = watchOwnFiles(page, url);
       const res = await page.goto(url);
       if (res?.status() !== 200)
         throw new Error(`answered HTTP ${res?.status()}, not 200`);
       await page.locator(".lanstage-layout").first().waitFor({ timeout: 30_000 });
+      ownFilesAnswered(missing);
       await start(page);
       for (const [suffix, ready] of frames) {
         await ready(page);
