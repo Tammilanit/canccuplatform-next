@@ -1,6 +1,7 @@
 // The ticker and its windows over HTTP on Postgres, and the tick announcing what changes by
 // itself: a window starting or ending, a line running out. Each change is announced once.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { withTenant } from "@lanstage/kit";
 import { tickRunner } from "../src/tick/run.js";
 import { DATABASE_URL, TENANTS, call, code, events, harness, pairDevice } from "./helpers.js";
 import type { Harness } from "./helpers.js";
@@ -50,6 +51,7 @@ describe.skipIf(!DATABASE_URL)("ticker", () => {
       text: null,
       until: null,
       source: null,
+      set_by_name: null,
       appearance: "broadcast",
       speed: 120,
       held: [],
@@ -98,6 +100,7 @@ describe.skipIf(!DATABASE_URL)("ticker", () => {
       text: "Pizza is here",
       until,
       source: "admin",
+      set_by_name: "ticker",
       appearance: "default",
       speed: 120,
       held: [],
@@ -118,6 +121,32 @@ describe.skipIf(!DATABASE_URL)("ticker", () => {
     ).toMatchObject({ text: null });
   });
 
+  it("names who set the line, as they were named then, only to the ticker's readers (#878)", async () => {
+    const read = async () =>
+      (await call(h, "GET", "/api/screen/ticker", as("content"))).json<Record<string, unknown>>();
+    expect(await read()).toMatchObject({ text: "Pizza is here", set_by_name: "ticker" });
+    // The same line from someone else is theirs now, though it shows no change on the screens.
+    const before = changes().length;
+    const until = new Date(NOON + HOUR).toISOString();
+    const again = await call(
+      h,
+      "PUT",
+      "/api/screen/ticker",
+      as("admin", { text: "Pizza is here", until }),
+    );
+    expect(again.json()).toMatchObject({ set_by_name: "admin" });
+    expect(changes()).toHaveLength(before);
+    expect(await read()).toMatchObject({ set_by_name: "admin" });
+    // The public event never carries the name.
+    for (const change of changes()) expect(change).not.toHaveProperty("set_by_name");
+    // A line saved before #878 has no name, and none is guessed.
+    await withTenant("alpha", () =>
+      h.db.tenant((c) => c.query("UPDATE screen_ticker SET set_by_name = NULL")),
+    );
+    expect(await read()).toMatchObject({ text: "Pizza is here", set_by_name: null });
+    await call(h, "PUT", "/api/screen/ticker", as("ticker", { text: "Pizza is here", until }));
+  });
+
   it("lets the tick announce a line running out, once", async () => {
     await tickAt(NOON + HOUR - 1000);
     expect(changes()).toHaveLength(1);
@@ -132,6 +161,7 @@ describe.skipIf(!DATABASE_URL)("ticker", () => {
     });
     expect((await call(h, "GET", "/api/screen/ticker", as("content"))).json()).toMatchObject({
       text: null,
+      set_by_name: null,
     });
   });
 
@@ -142,6 +172,10 @@ describe.skipIf(!DATABASE_URL)("ticker", () => {
     expect((await call(h, "DELETE", "/api/screen/ticker", as("ticker"))).statusCode).toBe(204);
     expect(changes()).toHaveLength(before + 1);
     expect(changes().at(-1)).toMatchObject({ text: null, source: null, actor_user_id: "u_ticker" });
+    expect((await call(h, "GET", "/api/screen/ticker", as("content"))).json()).toMatchObject({
+      text: null,
+      set_by_name: null,
+    });
     // Clearing an empty ticker is no change.
     expect((await call(h, "DELETE", "/api/screen/ticker", as("ticker"))).statusCode).toBe(204);
     expect(changes()).toHaveLength(before + 1);
@@ -230,6 +264,7 @@ describe.skipIf(!DATABASE_URL)("ticker", () => {
       expect((await call(h, "GET", "/api/screen/ticker", as("content"))).json()).toMatchObject({
         text: evening.text,
         source: "window",
+        set_by_name: null,
       });
     });
 
@@ -243,6 +278,11 @@ describe.skipIf(!DATABASE_URL)("ticker", () => {
       expect(changes().at(-1)).toMatchObject({ text: "Doors close", source: "admin" });
       await call(h, "DELETE", "/api/screen/ticker", as("ticker"));
       expect(changes().at(-1)).toMatchObject({ text: evening.text, source: "window" });
+      // The window's line is no one's, so it names no one, not the person who cleared theirs.
+      expect((await call(h, "GET", "/api/screen/ticker", as("content"))).json()).toMatchObject({
+        source: "window",
+        set_by_name: null,
+      });
     });
 
     it("announces the window's end", async () => {

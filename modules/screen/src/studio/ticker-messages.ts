@@ -9,6 +9,8 @@ export const TICKER_EN = {
   "ticker.from.admin": "Set in Studio",
   "ticker.from.bot": "Set from Discord",
   "ticker.from.window": "From a scheduled line",
+  "ticker.set_by": "Set by {name}",
+  "ticker.scheduled": "Scheduled",
   "ticker.until": "until {time}",
   "ticker.no_end": "no end",
   "ticker.text": "Line",

@@ -379,7 +379,7 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     });
     const body = (await page("/admin/screen/ticker", "ticker")).body;
     expect(body).toContain("Showing: Pizza orders close at 20");
-    expect(body).toContain("Set in Studio · no end");
+    expect(body).toContain("Set by ticker · no end");
     expect(body).toContain('data-url="/api/screen/ticker"');
     // Its end is read on the event's clock by the page's own script (#539).
     expect(body).toContain('data-ticker data-time-zone="UTC"');
