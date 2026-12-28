@@ -41,14 +41,17 @@
   justify-content: flex-start;
 }
 
-/* The list and the editor: side by side from 64rem while one is open, else the list alone. */
+/* The list and the editor: side by side from 64rem while one is open, else the list alone.
+   While Delete's Undo shows, undo.js hides the editor and marks it data-lanstage-undo-was: the
+   page is the list again until Undo puts the editor back. */
 .moments-scenes-split {
   display: grid;
   gap: 1rem;
   align-items: start;
 }
 @media (min-width: 64rem) {
-  .moments-scenes-page--editing .moments-scenes-split {
+  .moments-scenes-page--editing
+    .moments-scenes-split:has(> .moments-scenes-edit:not([data-lanstage-undo-was])) {
     /* lanstage-grid: fixed master-detail — the scenes and the chosen one's editor */
     grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.9fr);
   }
@@ -58,10 +61,12 @@
 }
 /* A phone (scene-390): the editor is a page of its own, with a way back and no head or tabs. */
 @media (max-width: 63.99rem) {
-  .moments-scenes-page--editing :is(.moments-scenes-top, .moments-scenes-list) {
+  .moments-scenes-page--editing:has(.moments-scenes-edit:not([data-lanstage-undo-was]))
+    :is(.moments-scenes-top, .moments-scenes-list) {
     display: none;
   }
-  body:has(.moments-scenes-page--editing) :is(.lanstage-pagehead, .lanstage-tabs) {
+  body:has(.moments-scenes-page--editing .moments-scenes-edit:not([data-lanstage-undo-was]))
+    :is(.lanstage-pagehead, .lanstage-tabs) {
     display: none;
   }
 }

@@ -27,6 +27,8 @@ const css = [
   ),
 ].join("\n");
 const script = file(new URL("../static/moments.js", import.meta.url));
+// The shell's own, so Delete waits with Undo as on the real page.
+const undo = file(createRequire(import.meta.url).resolve("@lanstage/ui/undo.js"));
 const ORIGIN = "http://moments.test";
 
 const ZONES = ["main", "stage"];
@@ -116,7 +118,7 @@ async function open(edit: Scene, width = 1280, layouts?: readonly LayoutChoice[]
   await page.route(`${ORIGIN}/**`, (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: `<!doctype html><html><head><meta charset="utf-8" /><style>${css}</style></head><body class="lanstage-page"><div class="lanstage-pagehead"><h1>Scenes</h1></div>${body}<script>${script}</script></body></html>`,
+      body: `<!doctype html><html><head><meta charset="utf-8" /><style>${css}</style></head><body class="lanstage-page"><div class="lanstage-pagehead"><h1>Scenes</h1></div>${body}<script>${script}</script><script>${undo}</script></body></html>`,
     }),
   );
   await page.goto(`${ORIGIN}/moments/scenes?edit=${edit.key}`);
@@ -247,5 +249,26 @@ describe.skipIf(browser === undefined)("the Scenes editor in Chromium", { timeou
     const wide = await phone.evaluate(() => document.documentElement.scrollWidth);
     expect(wide).toBeLessThanOrEqual(390);
     await phone.context().close();
+  });
+
+  it("gives the list back while Delete's Undo shows, and the editor again on Undo", async () => {
+    for (const width of [1280, 390]) {
+      const page = await open(PRESETS[3] as Scene, width);
+      await page.getByRole("button", { name: "Delete Peak" }).click();
+      await page.locator(".lanstage-undo").waitFor();
+      expect(await page.locator(".moments-editor").isVisible(), String(width)).toBe(false);
+      expect(await page.locator(".moments-scenes-list").isVisible(), String(width)).toBe(true);
+      expect(await page.locator(".moments-scenes-top").isVisible(), String(width)).toBe(true);
+      expect(await page.locator(".lanstage-pagehead").isVisible(), String(width)).toBe(true);
+      const split = await page.locator(".moments-scenes-split").boundingBox();
+      const list = await page.locator(".moments-scenes-list").boundingBox();
+      expect(list?.width, String(width)).toBe(split?.width);
+      await page.locator(".lanstage-undo").getByRole("button", { name: "Undo" }).click();
+      expect(await page.locator(".moments-editor").isVisible(), String(width)).toBe(true);
+      expect(await page.locator(".moments-scenes-list").isVisible(), String(width)).toBe(
+        width === 1280,
+      );
+      await page.context().close();
+    }
   });
 });
