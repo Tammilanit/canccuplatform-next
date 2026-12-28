@@ -77,7 +77,7 @@ export function zonesView(
             title: t("zones.empty_title"),
             text: t("zones.empty_text"),
           })
-        : emptyState({ icon: "monitor", title: t("zones.none_title"), text: t("zones.what") })
+        : emptyState({ icon: "monitor", title: t("zones.none_title"), text: t("zones.none_text") })
       : html`<ul class="lanstage-list">
           ${rows}
         </ul>`;

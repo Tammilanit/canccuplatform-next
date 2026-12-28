@@ -123,6 +123,7 @@ export const LAYOUT_PAGES = [
   ["screen-zone-rotation-phone", "/admin/screen/zones/main", PHONE, { ready: editRotation }],
   ["screen-zone-screen-name", "/admin/screen/zones/main", DESK, { ready: pickHeader }],
   ["screen-zone-photo-wall", "/admin/screen/zones/main", DESK, { ready: editWall }],
+  ["screen-zone-photo-wall-phone", "/admin/screen/zones/main", PHONE, { ready: editWall }],
   ["screen-zone-boxes", "/admin/screen/zones/main", DESK, { ready: editBoxes(2) }],
   ["screen-zone-boxes-phone", "/admin/screen/zones/main", PHONE, { ready: editBoxes(2) }],
   ["screen-zone-gap", "/admin/screen/zones/main", DESK, { ready: editBoxes(1) }],
@@ -166,6 +167,7 @@ async function askEvening(page) {
 export const SCHEDULE_PAGES = [
   ["screen-schedule", "/admin/screen/schedule", WIDE],
   ["screen-schedule-all-zones", "/admin/screen/schedule?zone=all", WIDE],
+  ["screen-schedule-all-zones-phone", "/admin/screen/schedule?zone=all", PHONE],
   ["screen-schedule-phone", "/admin/screen/schedule", PHONE],
   [
     "screen-schedule-details-phone",

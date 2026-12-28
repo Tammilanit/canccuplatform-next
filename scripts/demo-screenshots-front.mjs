@@ -194,7 +194,7 @@ const SHOTS = [
         `screen-studio-archived${phone}`,
         "/admin/screen/",
         viewport,
-        { host: ARCHIVED, text: "A zone is a group of screens that show the same thing" },
+        { host: ARCHIVED, text: "Only someone who may change zones can add one" },
       ],
     ];
   }),

@@ -58,11 +58,10 @@ describe.skipIf(!DATABASE_URL)("an archived event's Studio", () => {
     // gamma.test is archived and never had a zone.
     const zones = await page("/admin/screen/zones", "gamma.test");
     const live = await page("/admin/screen/live", "gamma.test");
-    for (const body of [zones, live]) {
-      expect(body).toContain("A zone is a group of screens that show the same thing.");
-      expect(body).not.toMatch(/Add a zone|Add one in Zones/);
-    }
+    for (const body of [zones, live]) expect(body).not.toMatch(/Add a zone|Add one in Zones/);
+    expect(live).toContain("A zone is a group of screens that show the same thing.");
     expect(zones).toContain('<p class="lanstage-empty__title">No zones</p>');
+    expect(zones).toContain("Only someone who may change zones can add one.");
   });
 
   it("changes nothing for a live event", async () => {

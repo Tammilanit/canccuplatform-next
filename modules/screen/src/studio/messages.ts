@@ -169,6 +169,7 @@ const EN = {
   "zones.empty_title": "No zones yet",
   "zones.empty_text": "Add a zone, then assign screens to it in Devices.",
   "zones.none_title": "No zones",
+  "zones.none_text": "Only someone who may change zones can add one.",
   "zones.what": "A zone is a group of screens that show the same thing.",
 
   "zone.back": "All zones",
