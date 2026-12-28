@@ -7,7 +7,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { html } from "@lanstage/ui";
 import { ANNOUNCE, SETTINGS, tenantOf } from "../http.js";
 import type { AppDeps } from "../http.js";
-import { PREFIX, page, pageNeeds, refusal, viaApi } from "../page-kit.js";
+import { PREFIX, page, pageNeeds, refusal, viaApi, zoneNames } from "../page-kit.js";
 import { knownZones } from "../store.js";
 import { canSee, listAnnouncements, readAnnouncement, runOfShow } from "./store.js";
 import type { AnnouncementRow, RunItem } from "./store.js";
@@ -182,12 +182,14 @@ export function announcePages(pages: FastifyInstance, deps: AppDeps): void {
       announcements: await listAnnouncements(c),
     }));
     const archived = ctx.status === "archived";
+    const zoneName = await zoneNames(deps, request);
     const left =
       o.edit === undefined
         ? composerForm({
             state,
             templates: data.templates,
             zones: data.zones,
+            zoneName,
             items: data.items,
             timeZone: ctx.time_zone,
             canSaveTemplate: has(request, SETTINGS) && !archived,
@@ -208,7 +210,7 @@ export function announcePages(pages: FastifyInstance, deps: AppDeps): void {
               why: o.edit.why,
             });
     const preview =
-      o.preview === undefined ? "" : previewView(o.preview, state, o.preview.zones[0]);
+      o.preview === undefined ? "" : previewView(o.preview, state, o.preview.zones[0], zoneName);
     return page(request, reply, deps, {
       title: "Announcements",
       current: "announce",

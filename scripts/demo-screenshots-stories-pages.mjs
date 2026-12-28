@@ -91,6 +91,12 @@ export const STORY_PAGES = [
     DESK,
     { ready: previewed },
   ],
+  [
+    "stories-builder-loop-phone",
+    "/moments/storyboards?edit=doors_open&step=1",
+    PHONE,
+    { touch: true, ready: tab("Round") },
+  ],
 ];
 
 /**

@@ -26,9 +26,14 @@ MAX_DESCRIPTION = 240
 # version, priority. So are the roadmap's steps ("from step 6") and the audit ("Audited"), which
 # the pages say as "Recorded with your name" (#1675); a numbered step of the page's own (a
 # setup's "Step 2 ·", a story's "Step 3") passes. Matched as whole words, so "outbound" passes.
+# So is a module's event name ("tournament.match.called", "pizza.order.done"), which the pages say
+# in words ("When a match is called"; #1697): a module, a noun and a past tense, so a right
+# ("agenda.items.write") or a cue ("tournament.start") is not one.
 _INNER_WORD = re.compile(
     r"\b(?:un)?bound\b|\bunbind(?:ing)?\b|\bbundles?\b|\bprio\b|\bcast track\b"
-    r"|\b(?:from|in|until|by|after|before|since) step \d+[a-z]?\b|\baudited\b",
+    r"|\b(?:from|in|until|by|after|before|since) step \d+[a-z]?\b|\baudited\b"
+    r"|\b(?:admin|agenda|bot|cast|games|matches|moments|notify|ops|pizza|screen|tenants|theming"
+    r"|tournament|voices)\.[a-z_]+\.(?:[a-z_]+ed|done)\b",
     re.I,
 )
 # What the page shows besides its text: a label, a tooltip, a placeholder, a confirm dialog's words.

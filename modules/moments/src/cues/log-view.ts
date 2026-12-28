@@ -1,6 +1,7 @@
 /**
  * The sound desk's Log (#626, the step 4 polish sheets 03 and 04; E12–E14): each row says what
- * happened in words, the reason code the grey second line; filtered by outcome, zone and a search.
+ * happened in words, the cue by its name and the reason as a sentence, no codes (#1697); filtered
+ * by outcome, zone and a search, which still finds a code.
  * On a phone each row is a card.
  */
 import type { Html } from "@lanstage/ui";
@@ -116,9 +117,7 @@ export function logView(o: {
         <span class="moments-logrow__zone"
           >${o.zones.find((z) => z.zone_key === r.zone_key)?.name ?? r.zone_key}</span
         >
-        <span class="moments-logrow__cue"
-          ><b>${cueTitle(r.cue)}</b> <span class="moments-sub">${r.cue}</span></span
-        >
+        <span class="moments-logrow__cue"><b>${cueTitle(r.cue)}</b></span>
         <span class="moments-logrow__what"
           >${tooltip(
             html`<span
@@ -127,7 +126,7 @@ export function logView(o: {
               >${OUTCOMES[r.outcome] ?? r.outcome}</span
             >`,
             OUTCOME_TIPS[r.outcome] ?? r.outcome,
-          )} <span>${sentence(r, o.title)}</span> <span class="moments-sub">${r.reason}</span></span
+          )} <span>${sentence(r, o.title)}</span></span
         >
       </li>`,
   );

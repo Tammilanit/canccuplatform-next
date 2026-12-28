@@ -31,9 +31,18 @@
 .moments-actions {
   margin-top: 0.5rem;
 }
+/* A scene's crew button keeps its natural width on a desk and fills the width on a phone (#1697). */
 .moments-crew__buttons {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
+}
+@media (max-width: 40rem) {
+  .moments-crew__buttons > form,
+  .moments-crew__buttons .lanstage-button {
+    flex: 1 1 100%;
+    width: 100%;
+  }
 }
 /* The emergency keeps fixed colours, as on the screens (mockup 07's safety rule). */
 .moments-emergency {

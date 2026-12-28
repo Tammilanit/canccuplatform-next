@@ -25,6 +25,7 @@ import {
   toggle,
 } from "./builder-fields.js";
 import { cueTitle } from "../cues/names.js";
+import { placeholderLabel } from "./words.js";
 
 export const TEMPLATE_NAMES: Record<string, string> = {
   title_card: "Title",
@@ -286,9 +287,7 @@ function stepForm(s: StoryStep, i: number, o: Builder): Html {
         ),
         {
           name: "cue",
-          hint: html`<a href="${PREFIX}cues/new?name=${encodeURIComponent(newCue)}"
-            >+ New cue (${newCue})</a
-          >`,
+          hint: html`<a href="${PREFIX}cues/new?name=${encodeURIComponent(newCue)}">+ New cue</a>`,
         },
       )}
       <div class="moments-field moments-field--switches" data-field="marks">
@@ -302,7 +301,7 @@ function stepForm(s: StoryStep, i: number, o: Builder): Html {
         : html`<div class="moments-placeholders">
             <span class="lanstage-field__label">Placeholders</span>
             <div class="lanstage-chips">
-              ${o.placeholders.map((x) => html`<button class="lanstage-chip moments-mono" type="button" data-insert="{${x}}">{${x}}</button>`)}
+              ${o.placeholders.map((x) => html`<button class="lanstage-chip" type="button" data-insert="{${x}}">${placeholderLabel(x)}</button>`)}
             </div>
           </div>`
     }

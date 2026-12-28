@@ -16,7 +16,7 @@ import {
   triggerShort,
 } from "../src/story/picker.js";
 import { roundsText, triggerText } from "../src/story/describe.js";
-import { triggerChip } from "../src/story/builder-overview.js";
+import { triggerChip } from "../src/story/words.js";
 import { PRESETS, presetOf } from "../src/story/presets.js";
 
 const preset = (key: string): Story => JSON.parse(JSON.stringify(presetOf(key))) as Story;
@@ -45,19 +45,19 @@ const at = (items: PickerItem[] = []) => ({
 describe("the picker's words", () => {
   it("says what triggers each preset, its rounds and its sound in a few words", () => {
     expect(preset("starting_soon").triggers.map(triggerShort)).toEqual([
-      "item tournament, ceremony · start",
-      "by hand",
+      "A tournament or ceremony item starts",
+      "By hand, from On air",
     ]);
     expect(triggerShort(preset("prize_draw").triggers[0] as Story["triggers"][number])).toBe(
-      "one item (pick it) · start",
+      "One item (pick it) starts",
     );
     expect(preset("sponsor_thanks").triggers.map(triggerShort)).toEqual([
-      "clock every 60 min 10:00–22:00",
+      "Every 60 min, 10:00–22:00",
     ]);
     expect(preset("premiere").triggers.map(triggerShort)).toEqual([
-      "item premiere · start",
-      "by hand",
-      "clock once (set a time)",
+      "A premiere item starts",
+      "By hand, from On air",
+      "Once (set a time)",
     ]);
     expect(roundsShort(preset("starting_soon"))).toBe("−15, −5, −1 · until it starts · finale");
     expect(roundsShort(preset("doors_open"))).toBe("every 10 min · 3 rounds");

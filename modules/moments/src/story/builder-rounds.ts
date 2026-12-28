@@ -197,7 +197,7 @@ function finaleChip(st: Story, cues: string[]): Html {
   const face =
     f0 === undefined
       ? "Add a finale"
-      : `Finale: ${str(f0.content.title) || f0.template} · ${String(f0.duration_seconds)} s${f0.cue === null ? "" : ` · ♪ ${f0.cue}`}`;
+      : `Finale: ${str(f0.content.title) || f0.template} · ${String(f0.duration_seconds)} s${f0.cue === null ? "" : ` · ♪ ${cueTitle(f0.cue)}`}`;
   return chip(
     face,
     html`<div class="moments-grid">
