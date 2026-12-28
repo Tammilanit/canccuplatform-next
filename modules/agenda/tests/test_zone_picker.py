@@ -71,6 +71,23 @@ async def test_without_screens_answer_the_form_keeps_the_saved_zone(env: Env) ->
     assert "The zones can't be read just now; the item keeps the one it has." in html.unescape(page)
 
 
+async def test_a_zone_whose_key_the_agenda_cannot_store_is_not_offered(env: Env) -> None:
+    """Screen's zone keys may hold a hyphen; the agenda's may not, so such a zone would only
+    come back as a refused save."""
+
+    async def with_hyphen() -> list[tuple[str, str]]:
+        return [("cafe", "Café"), ("main-hall", "Main hall")]
+
+    env.deps.zones = with_hyphen
+    h = env.writer()
+    async with env.client() as c:
+        item_page = (await c.get("/items/new", headers=h)).text
+        template_page = (await c.get("/templates/new", headers=h)).text
+    for page in (item_page, template_page):
+        assert '<option value="cafe">Café</option>' in picker(page)
+        assert "main-hall" not in picker(page) and "Main hall" not in picker(page)
+
+
 async def test_a_template_picks_its_zone_too(env: Env) -> None:
     env.deps.zones = zones
     async with env.client() as c:

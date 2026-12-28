@@ -21,7 +21,7 @@ An item is one entry of the run-of-show (`Item` in the OpenAPI file).
 | `planned_starts_at`, `planned_ends_at` | The times as planned, before any delay |
 | `delay_minutes` | `starts_at` minus `planned_starts_at`, in whole minutes; 0 when on time. Screens show it ("+15 min") |
 | `location` | Where, for people ("Main stage"); optional |
-| `zone` | The screen zone it belongs to, by the zone key of the screen contract; optional. Screens of that zone show it first. The item and template forms pick it among the event's zones by name, read from Screen's zone list ([screen.md](screen.md#for-moments)); a saved zone the event no longer has stays picked, shown as no longer a zone (#1698) |
+| `zone` | The screen zone it belongs to, by the zone key of the screen contract; optional. Screens of that zone show it first. The item and template forms pick it among the event's zones by name, read from Screen's zone list ([screen.md](screen.md#for-moments)), leaving out a zone whose key holds a hyphen, which Screen allows and the agenda's key does not; a saved zone the event no longer has stays picked, shown as no longer a zone (#1698) |
 | `visibility` | Who may read it: `public` (anyone, also guests and info pages), `attendees` (members of the event, [tenants.md](tenants.md#joining-the-event)) or `crew` (right `agenda.crew.read`) |
 | `status` | `scheduled` or `cancelled`. A cancelled item stays in the agenda, so screens can show it as cancelled |
 | `reminder_leads_minutes` | Lead times for its reminders (see Reminders); `null` uses its kind's, else the event's setting; `[]` means none |

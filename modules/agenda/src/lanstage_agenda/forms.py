@@ -56,8 +56,11 @@ def visibility_select(selected: str | None) -> str:
 def zone_field(zones: ZoneList | None, saved: str | None) -> str:
     """The screen zone as a picker of the event's zones by name (#1698). A saved zone no longer
     among them stays, as such, so saving the form keeps it; with no list (Screen silent) the
-    form offers the saved one alone, by its key, as nothing better is known."""
-    options = [("", "Every screen"), *(zones or [])]
+    form offers the saved one alone, by its key, as nothing better is known. Screen's zone keys
+    may hold a hyphen, the agenda's may not: such a zone is left out, as its save would be
+    refused."""
+    storable = [(key, name) for key, name in zones or [] if model.ZONE_RE.fullmatch(key)]
+    options = [("", "Every screen"), *storable]
     if saved and saved not in {key for key, _ in options}:
         options.append((saved, saved if zones is None else f"{saved}, no longer a zone"))
     hint = "Its zone's screens show it first."
