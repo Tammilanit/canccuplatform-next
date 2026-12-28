@@ -109,16 +109,21 @@ const PAGES: Record<string, () => Html> = {
 
 const servers: { close(): unknown }[] = [];
 
-/** The page at `path`; every POST is kept in `posts` (its path) and sent back to the page. */
+/**
+ * The page at `path`; every POST is kept in `posts` (its path, and its `do` when it has one: the
+ * priorities' Reset and Follow share a path) and sent back to the page.
+ */
 async function open(path: string): Promise<{ page: Page; posts: string[] }> {
   if (browser === undefined) throw new Error("the suite runs only with a browser");
   const posts: string[] = [];
   const server = createServer((req, res) => {
-    req.resume();
+    const chunks: Buffer[] = [];
+    req.on("data", (c: Buffer) => chunks.push(c));
     req.on("end", () => {
       const url = new URL(req.url ?? "/", "http://moments.test");
       if (req.method === "POST") {
-        posts.push(url.pathname);
+        const action = new URLSearchParams(Buffer.concat(chunks).toString()).get("do");
+        posts.push(action === null ? url.pathname : `${url.pathname} do=${action}`);
         res.writeHead(303, { location: `${path}?done=Saved.` });
         return void res.end();
       }
@@ -166,13 +171,13 @@ const PLACES: Place[] = [
     name: "the priorities' Reset to default",
     path: "/moments/priorities",
     tap: (p) => p.getByRole("button", { name: "Reset to default" }).click(),
-    sends: "/moments/priorities",
+    sends: "/moments/priorities do=reset",
   },
   {
     name: "a zone's Follow the event order",
     path: "/moments/priorities/main",
     tap: (p) => p.getByRole("button", { name: "Follow the event order" }).click(),
-    sends: "/moments/priorities",
+    sends: "/moments/priorities do=follow",
   },
   {
     name: "an announcement template's Delete",
