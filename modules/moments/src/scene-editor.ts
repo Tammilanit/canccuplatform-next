@@ -123,10 +123,13 @@ function reasonBody(c: Condition, i: number, ctx: EditorContext, kindName: (k: s
         </span>`;
     }
     case "checkins":
-      return html`<span class="lanstage-muted">over</span>${number(p("over"), c.over, "Check-ins an hour, over", { min: 0, max: 100_000 })}`;
+      return html`<span class="lanstage-muted">over</span
+        >${number(p("over"), c.over, "Check-ins an hour, over", { min: 0, max: 100_000 })}`;
     case "presence":
-      return html`<span class="lanstage-muted">over</span>${number(p("over"), c.over, "People online, over", { min: 0, max: 1_000_000, required: false })}
-        <span class="lanstage-muted">or under</span>${number(p("under"), c.under, "People online, under", { min: 0, max: 1_000_000, required: false })}`;
+      return html`<span class="lanstage-muted">over</span
+        >${number(p("over"), c.over, "People online, over", { min: 0, max: 1_000_000, required: false })}
+        <span class="lanstage-muted">or under</span
+        >${number(p("under"), c.under, "People online, under", { min: 0, max: 1_000_000, required: false })}`;
     case "games":
       return html``;
     case "crew":
@@ -166,9 +169,7 @@ function reasons(s: Scene, ctx: EditorContext): Html {
     <input type="hidden" name="reasons" value="${s.when.length}" />
     ${
       rows.length === 0
-        ? html`<p class="lanstage-muted moments-reason__none">
-            Always, when nothing above fits.
-          </p>`
+        ? html`<p class="lanstage-muted moments-reason__none">Always, when nothing above fits.</p>`
         : rows
     }
     <details class="moments-add">
@@ -297,7 +298,9 @@ export function editorView(s: Scene, ctx: EditorContext): Html {
       ${remove}
     </div>
     <form class="lanstage-form moments-form" method="post" action="${PREFIX}scenes/save">
-      <button class="lanstage-sr-only" type="submit" tabindex="-1" aria-hidden="true">Save scene</button>
+      <button class="lanstage-sr-only" type="submit" tabindex="-1" aria-hidden="true">
+        Save scene
+      </button>
       <input type="hidden" name="key" value="${s.key}" />
       <input type="hidden" name="revision" value="${ctx.revision}" />
       ${ctx.isNew ? html`<input type="hidden" name="new" value="yes" />` : ""}

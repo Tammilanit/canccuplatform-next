@@ -16,9 +16,7 @@ const ZONE_OWN: LayoutChoice = {
   name: "As the zone has it",
   aspect: "16:9",
   grid: { columns: 3, rows: 2 },
-  areas: [1, 2, 3].flatMap((column) =>
-    [1, 2].map((row) => ({ column, row, columns: 1, rows: 1 })),
-  ),
+  areas: [1, 2, 3].flatMap((column) => [1, 2].map((row) => ({ column, row, columns: 1, rows: 1 }))),
 };
 
 /** A layout's boxes in miniature, at its own shape. */
@@ -115,7 +113,8 @@ export function choiceChip(
       name="${name}"
       value="${value}"
       ${checked ? "checked" : ""}
-    /><span>${label}</span>${o.x === true ? html`<span class="moments-chip-x" aria-hidden="true">×</span>` : ""}</label
+    /><span>${label}</span
+    >${o.x === true ? html`<span class="moments-chip-x" aria-hidden="true">×</span>` : ""}</label
   >`;
 }
 

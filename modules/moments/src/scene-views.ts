@@ -123,7 +123,9 @@ function bands(days: readonly DayBands[], scenes: readonly Scene[]): Html {
 
 /** "Main hall and Entrance", "Main hall, Café and Entrance". */
 const andList = (names: readonly string[]): string =>
-  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
+  names.length < 2
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
 
 /**
  * What is on now: "Now: Daytime / In Main hall and Entrance, since 14:47" when every zone has one
@@ -168,7 +170,7 @@ function topCard(o: PageInput): Html {
     o.zones.length < 2
       ? ""
       : html`<nav class="lanstage-chips moments-bands__zones" aria-label="Bars for">
-          ${o.zones.map((z) => html`<a class="lanstage-chip" href="${PREFIX}scenes?zone=${encodeURIComponent(z)}"${z === o.chartZone ? html` aria-current="true"` : ""}>${o.zoneName(z)}</a>`)}
+          ${o.zones.map((z) => html`<a class="lanstage-chip" href="${PREFIX}scenes?zone=${encodeURIComponent(z)}" ${z === o.chartZone ? html` aria-current="true"` : ""}>${o.zoneName(z)}</a>`)}
         </nav>`;
   return html`<section class="lanstage-card moments-scenes-top" aria-label="Now">
     <div class="moments-scenes-top__head">
@@ -193,7 +195,10 @@ function listView(o: PageInput): Html {
     </form>`;
   const rows = o.scenes.map((s, i) => {
     const chosen = o.edit !== null && !o.editNew && o.edit.key === s.key;
-    return html`<li class="lanstage-list__row moments-scene-row${chosen ? " moments-scene-row--chosen" : ""}" id="scene-${s.key}">
+    return html`<li
+      class="lanstage-list__row moments-scene-row${chosen ? " moments-scene-row--chosen" : ""}"
+      id="scene-${s.key}"
+    >
       ${
         o.canWrite
           ? html`<div class="moments-order">
@@ -224,7 +229,10 @@ function listView(o: PageInput): Html {
         </button>
       </form>`
     : "";
-  return html`<section class="lanstage-card lanstage-card--flush moments-scenes-list" aria-labelledby="scenes-title">
+  return html`<section
+    class="lanstage-card lanstage-card--flush moments-scenes-list"
+    aria-labelledby="scenes-title"
+  >
     <div class="moments-scenes-list__head">
       <div>
         <h2 class="lanstage-card__title" id="scenes-title">Scenes</h2>

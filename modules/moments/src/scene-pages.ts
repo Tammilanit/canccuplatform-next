@@ -97,9 +97,7 @@ export function scenePages(pages: FastifyInstance, deps: AppDeps): void {
     const crew = state.crew !== null && state.crew.until > now ? state.crew : null;
     const writable = has(request, SETTINGS) && ctx.status !== "archived";
     const stored = state.list.scenes.find((s) => s.key === q.edit) ?? null;
-    const edit = !writable
-      ? null
-      : (draft?.scene ?? (q.new === "1" ? blankScene() : stored));
+    const edit = !writable ? null : (draft?.scene ?? (q.new === "1" ? blankScene() : stored));
     // The pickers' reads only when the editor is open; each answers null when its module is down.
     const [kinds, layouts] =
       edit === null
@@ -187,8 +185,7 @@ export function scenePages(pages: FastifyInstance, deps: AppDeps): void {
       scenes[at] = got.scene;
       return scenes;
     });
-    if (a.status >= 400)
-      return show(request, reply, { edit: key }, { ...got, error: refusal(a) });
+    if (a.status >= 400) return show(request, reply, { edit: key }, { ...got, error: refusal(a) });
     return reply.redirect(
       `${PREFIX}scenes?edit=${encodeURIComponent(key)}&done=${encodeURIComponent("Scene saved: every zone follows it at once.")}`,
       303,
