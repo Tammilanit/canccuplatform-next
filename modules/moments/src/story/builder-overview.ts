@@ -21,7 +21,8 @@ import {
   toggle,
 } from "./builder-fields.js";
 import type { ZoneName } from "../page-kit.js";
-import { capital, eventWords, triggerChip } from "./words.js";
+import { COUNT_NAMES, KEYS_ONLY, capital, eventWords, triggerChip } from "./words.js";
+import type { TriggerNames } from "./words.js";
 
 const TRIGGER_NAMES: Record<(typeof ADD_TRIGGERS)[number], string> = {
   item: "A run-of-show item",
@@ -32,13 +33,40 @@ const TRIGGER_NAMES: Record<(typeof ADD_TRIGGERS)[number], string> = {
   milestone: "A count reaches a mark",
 };
 
-function triggerFields(t: Trigger, i: number): Html {
+/** What the trigger fields pick from: the event's scenes and run-of-show items, by name. */
+export interface TriggerChoices {
+  names: TriggerNames;
+  scenes: readonly (readonly [string, string])[];
+  items: readonly (readonly [string, string])[];
+}
+const NO_CHOICES: TriggerChoices = { names: KEYS_ONLY, scenes: [], items: [] };
+
+/** The choices with a stored value the event no longer has kept, so a save keeps it. */
+const keep = (
+  options: readonly (readonly [string, string])[],
+  stored: string | null,
+  name: (v: string) => string,
+): (readonly [string, string])[] =>
+  stored === null || stored === "" || options.some(([v]) => v === stored)
+    ? [...options]
+    : [...options, [stored, name(stored)] as const];
+
+function triggerFields(t: Trigger, i: number, c: TriggerChoices): Html {
   const p = (k: string) => `t${String(i)}_${k}`;
   const text = (k: string, label: string, v: string | number | null) =>
     field(p(k), label, textInput(p(k), p(k), v));
   switch (t.kind) {
     case "item":
-      return html`${text("kinds", "Item kinds", t.kinds.join(", "))}${text("item_id", "Or one item (id)", t.item_id)}
+      return html`${text("kinds", "Item kinds", t.kinds.join(", "))}${field(
+        p("item_id"),
+        "Or one item",
+        select(
+          p("item_id"),
+          p("item_id"),
+          [["", "Any item of these kinds"], ...keep(c.items, t.item_id, c.names.item)],
+          t.item_id ?? "",
+        ),
+      )}
       ${field(
         p("anchor"),
         "At its",
@@ -82,7 +110,11 @@ function triggerFields(t: Trigger, i: number): Html {
       ${text("at", "At (HH:MM, or a date-time once)", t.at)}${text("every", "Every (min, 15–240)", t.every_minutes)}
       ${text("from", "From (HH:MM)", t.from)}${text("until", "Until (HH:MM)", t.until)}`;
     case "scene":
-      return html`${text("scene", "Scene", t.scene_key)}${field(
+      return html`${field(
+        p("scene"),
+        "Scene",
+        select(p("scene"), p("scene"), keep(c.scenes, t.scene_key, c.names.scene), t.scene_key),
+      )}${field(
         p("change"),
         "When a zone",
         select(
@@ -102,7 +134,7 @@ function triggerFields(t: Trigger, i: number): Html {
         select(
           p("count"),
           p("count"),
-          ["online", "checkins", "photos"].map((x) => [x, x] as const),
+          ["online", "checkins", "photos"].map((x) => [x, COUNT_NAMES[x] ?? x] as const),
           t.count,
         ),
       )}${text("value", "Reaches (empty: a new peak)", t.at)}`;
@@ -119,16 +151,16 @@ const RUN_MODES = [
   ["ignore", "Ignored while it runs"],
 ] as const;
 
-function triggers(st: Story): Html[] {
+function triggers(st: Story, c: TriggerChoices): Html[] {
   const chips = st.triggers.map((t, i) =>
     chip(
-      triggerChip(t),
-      html`<div class="moments-grid">${triggerFields(t, i)}</div>
+      triggerChip(t, c.names),
+      html`<div class="moments-grid">${triggerFields(t, i, c)}</div>
         ${change(`t${String(i)}_remove`, "yes", "Remove this trigger", undefined, {
           text: "Trigger removed",
           hide: `#trigger-${String(i)}`,
         })}`,
-      { title: triggerText(t), id: `trigger-${String(i)}` },
+      { title: triggerText(t, c.names), id: `trigger-${String(i)}` },
     ),
   );
   const mode = RUN_MODES.find(([v]) => v === st.run_mode)?.[1] ?? st.run_mode;
@@ -256,14 +288,19 @@ function conditions(st: Story, zones: string[], zoneName: ZoneName): Html[] {
   ];
 }
 
-export function overviewCard(st: Story, zones: string[], zoneName: ZoneName): Html {
+export function overviewCard(
+  st: Story,
+  zones: string[],
+  zoneName: ZoneName,
+  choices: TriggerChoices = NO_CHOICES,
+): Html {
   return html`<section class="lanstage-card moments-builder__overview" data-tab="overview">
     <div class="moments-chiprow">
       <label class="moments-chiprow__label" for="name"><strong>Name</strong></label>
       <div class="moments-chiprow__chips">${textInput("name", "name", st.name)}</div>
     </div>
     <hr class="moments-rule-line" />
-    ${chipRow("Plays when", "any one", triggers(st))}
+    ${chipRow("Plays when", "any one", triggers(st, choices))}
     <hr class="moments-rule-line" />
     ${chipRow("Only if", "all", conditions(st, zones, zoneName))}
   </section>`;

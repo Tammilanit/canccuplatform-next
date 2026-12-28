@@ -189,6 +189,7 @@ export function freeKey(scenes: readonly Scene[], name: string): string {
   const slug = name
     .toLowerCase()
     .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 24);

@@ -159,7 +159,7 @@ function strip(o: Builder): Html {
       ${segmented(
         "full_screen",
         [
-          ["no", "Hero"],
+          ["no", "Main spot"],
           ["yes", "Full screen"],
         ],
         st.full_screen ? "yes" : "no",

@@ -67,15 +67,21 @@ describe("the picker's words", () => {
     expect(soundShort(preset("sponsor_thanks"))).toBe("none");
     expect(soundShort(preset("premiere"))).toBe("the video's own");
     // The builder's sentences for a clock with no time yet and one round at T.
-    expect(preset("premiere").triggers.map(triggerText).at(-1)).toBe("Once, at a time not set yet");
+    expect(
+      preset("premiere")
+        .triggers.map((t) => triggerText(t))
+        .at(-1),
+    ).toBe("Once, at a time not set yet");
     // #608: an item trigger with no kinds and no item is the one picked at Fire, as the picker says.
-    expect(preset("prize_draw").triggers.map(triggerText)[0]).toBe(
+    expect(preset("prize_draw").triggers.map((t) => triggerText(t))[0]).toBe(
       "One run-of-show item (pick it) · its start · follows delays",
     );
     expect(roundsText(preset("premiere"))).toMatch(/^At T · 1 rounds/);
     // #638 (P14): events in words, as an item trigger reads (P11).
-    expect(preset("match_called").triggers.map(triggerText)[0]).toBe("When a match is called");
-    expect(preset("match_called").triggers.map(triggerChip)[0]).toBe("A match is called");
+    expect(preset("match_called").triggers.map((t) => triggerText(t))[0]).toBe(
+      "When a match is called",
+    );
+    expect(preset("match_called").triggers.map((t) => triggerChip(t))[0]).toBe("A match is called");
     expect(roundsText(preset("match_called"))).toContain("until a match starts");
     expect(roundsText(preset("match_called"))).not.toMatch(/tournament\./);
   });

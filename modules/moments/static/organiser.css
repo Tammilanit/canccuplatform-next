@@ -35,7 +35,9 @@
   grid-template-columns: 2.75rem minmax(0, 1fr) auto auto;
   gap: 0.25rem;
   align-items: center;
-  min-height: 2.75rem;
+  /* A little height, so the "Drop after" boxes keep clear of each other and the dividers (#1705). */
+  min-height: 3.5rem;
+  padding-block: 0.375rem;
   border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
 .moments-order__row:first-child {

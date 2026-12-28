@@ -24,6 +24,8 @@ import { duplicated, toggled } from "./picker.js";
 import type { PickerItem } from "./picker.js";
 import { pickerView } from "./picker-view.js";
 import { builderHead, builderView } from "./builder.js";
+import type { TriggerChoices } from "./builder-overview.js";
+import { loadScenes } from "../scene-store.js";
 import { fireResult, untilEventAt } from "./fire-words.js";
 import { crewStories, fireChoices, takesWords } from "./views.js";
 import type { ItemChoice, RunView } from "./views.js";
@@ -54,6 +56,21 @@ async function state(deps: AppDeps, request: FastifyRequest) {
     })),
     now: deps.now().getTime(),
     agenda: agenda as PickerItem[],
+  };
+}
+
+/** The event's scenes and run-of-show items, which triggers name by key, by their names (#1705). */
+async function triggerChoices(
+  deps: AppDeps,
+  agenda: readonly { id: string; title: string }[],
+): Promise<TriggerChoices> {
+  const { scenes } = await deps.db.tenant((c) => loadScenes(c));
+  const sceneOf = new Map(scenes.map((x) => [x.key, x.name]));
+  const itemOf = new Map(agenda.map((i) => [i.id, i.title]));
+  return {
+    names: { scene: (k) => sceneOf.get(k) ?? k, item: (id) => itemOf.get(id) ?? id },
+    scenes: scenes.map((x) => [x.key, x.name] as const),
+    items: agenda.map((i) => [i.id, i.title] as const),
   };
 }
 
@@ -105,6 +122,7 @@ export function storyPages(pages: FastifyInstance, deps: AppDeps): void {
           "Short shows for the big moments: when each starts, what it shows and the sound it plays.",
         body: pickerView({
           ...s,
+          names: (await triggerChoices(deps, s.agenda)).names,
           ctx: { items: s.agenda, now: deps.now().getTime(), event: doc.event },
           canWrite: has(request, SETTINGS),
           canTake: has(request, TAKE),
@@ -156,6 +174,7 @@ export function storyPages(pages: FastifyInstance, deps: AppDeps): void {
         canTake: has(request, TAKE),
         step: Number(request.query.step ?? 0) || 0,
         sample: (text) => fillText(text, fill),
+        choices: await triggerChoices(deps, s.agenda),
         done: request.query.done,
         error: request.query.error,
       }),

@@ -7,6 +7,7 @@ import { cuePages } from "./cues/pages.js";
 import { filterOf, historyRows } from "./history.js";
 import { ANNOUNCE, EMERGENCY, READ, SETTINGS, TAKE, tenantOf } from "./http.js";
 import { scenePages } from "./scene-pages.js";
+import { loadScenes } from "./scene-store.js";
 import { emergencyHome, switchPages } from "./switch-pages.js";
 import { storyCard, storyPages } from "./story/pages.js";
 import type { AppDeps } from "./http.js";
@@ -374,6 +375,7 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
       const out = await deps.db.tenant(async (c) => ({
         rows: await historyRows(c, filter, PAGE + 1, Number.isInteger(before) ? before : undefined),
         zones: await knownZones(c),
+        scenes: (await loadScenes(c)).scenes,
       }));
       const more = out.rows.length > PAGE ? (out.rows[PAGE - 1]?.seq ?? null) : null;
       return page(request, reply, deps, {
@@ -387,6 +389,7 @@ export function pageRoutes(app: FastifyInstance, deps: AppDeps): void {
           filter,
           timeZone: tenantOf(request).time_zone,
           more,
+          sceneName: (key) => out.scenes.find((s) => s.key === key)?.name ?? key,
         }),
       });
     });

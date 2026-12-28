@@ -11,14 +11,14 @@ import { cueTitle } from "./cues/names.js";
 import { PREFIX } from "./page-kit.js";
 import type { ZoneName } from "./page-kit.js";
 import type { RuleView } from "./rules.js";
-import { eventWords } from "./story/words.js";
+import { capital, eventWords } from "./story/words.js";
 import { PIZZA_LATE } from "./times.js";
 import { CLASS_NAMES } from "./views.js";
 
 /** The region roles in chain order, biggest first: ticked chips save in this order. */
 const REGIONS: [string, string][] = [
   ["full", "Full screen"],
-  ["hero", "Hero"],
+  ["hero", "Main spot"],
   ["rail", "Rail"],
   ["venue_rail", "Venue rail"],
   ["ticker", "Ticker"],
@@ -126,7 +126,9 @@ function ruleRow(r: RuleView, o: RulesOptions): Html {
           value="true"
           ${r.enabled ? " checked" : ""}${dis}
         />
-        <label class="lanstage-field__label" for="on-${id}">${id.replaceAll("_", " ")}</label>
+        <label class="lanstage-field__label" for="on-${id}"
+          >${capital(id.replaceAll("_", " "))}</label
+        >
       </div>
       <p class="lanstage-small lanstage-muted">${whenText(r)}</p>
     </div>

@@ -31,14 +31,32 @@ export const eventWords = (type: string): string =>
 export const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
 /**
+ * What a trigger names by key, by the names people know (#1705): a scene by its name, a
+ * run-of-show item by its title. A key with no name (the scene or item is gone) reads as it is.
+ */
+export interface TriggerNames {
+  scene(key: string): string;
+  item(id: string): string;
+}
+export const KEYS_ONLY: TriggerNames = { scene: (k) => k, item: (id) => id };
+
+/** A milestone's count in words. */
+export const COUNT_NAMES: Readonly<Record<string, string>> = {
+  online: "People online",
+  checkins: "Check-ins",
+  photos: "Photos",
+};
+const countName = (c: string): string => COUNT_NAMES[c] ?? capital(c);
+
+/**
  * A trigger in a few words, for its builder chip and the catalogue's card (#1697); the full
  * sentence is the chip's title. An item kind reads as words ("quiet hours").
  */
-export function triggerChip(t: Trigger): string {
+export function triggerChip(t: Trigger, names: TriggerNames = KEYS_ONLY): string {
   switch (t.kind) {
     case "item": {
       const when = t.anchor === "start" ? "starts" : "ends";
-      if (t.item_id !== null) return `The item ${t.item_id} ${when}`;
+      if (t.item_id !== null) return `${names.item(t.item_id)} ${when}`;
       // No kinds and no item: the one picked when it is fired (#608), as the builder's sentence says.
       if (t.kinds.length === 0) return `One item (pick it) ${when}`;
       return `A ${t.kinds.map((k) => k.replaceAll("_", " ")).join(" or ")} item ${when}`;
@@ -54,9 +72,11 @@ export function triggerChip(t: Trigger): string {
     case "take":
       return "By hand, from On air";
     case "scene":
-      return `A zone ${t.change} ${t.scene_key}`;
+      return `A zone ${t.change} ${names.scene(t.scene_key)}`;
     case "milestone":
-      return t.at === null ? `${t.count}: a new peak` : `${t.count} reach ${String(t.at)}`;
+      return t.at === null
+        ? `${countName(t.count)}: a new peak`
+        : `${countName(t.count)} reach ${String(t.at)}`;
   }
 }
 
