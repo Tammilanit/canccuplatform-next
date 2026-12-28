@@ -345,7 +345,7 @@ jobs:
         if: github.event_name != 'schedule'
         run: node scripts/audit-deps.mjs --base HEAD^1 --list | tee -a "$GITHUB_OUTPUT"
       - if: steps.targets.outputs.npm != '' || steps.targets.outputs.pip != ''
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 26
       - if: steps.targets.outputs.pip != ''
@@ -369,7 +369,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
       - name: Tests of .github/scripts/, scripts/ and docs/design/
@@ -384,7 +384,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
       - name: Validate profiles and lint OpenAPI contracts
