@@ -137,10 +137,23 @@
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   }
 }
+/* A cue's sounds are rows with dividers in the Sound panel, not boxes inside it (#1697). */
 .moments-chosen {
   display: grid;
-  gap: 0.5rem;
   margin-bottom: 1rem;
+}
+.moments-chosen > li + li {
+  border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
+}
+.moments-chosen .moments-player {
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.moments-chosen .moments-player.is-playing {
+  background: var(--lanstage-tint);
 }
 .moments-picker {
   display: contents;
@@ -260,13 +273,11 @@
   .moments-logbar__zones {
     margin-left: 0;
   }
+  /* On a phone too a cue is a row with a divider, not a card inside the list's panel (#1697). */
   .moments-cue {
     /* lanstage-grid: fixed row — lays out one item's own parts: a cue row */
     grid-template-columns: 2.5rem minmax(0, 1fr) auto;
-    margin-bottom: 0.5rem;
-    padding: 0.625rem;
-    border: var(--lanstage-border-width) solid var(--lanstage-color-border);
-    border-radius: var(--lanstage-radius);
+    padding: 0.625rem 0;
   }
   .moments-cue__picture,
   .moments-cue__level,
