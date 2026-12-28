@@ -26,8 +26,12 @@
   border-top: var(--lanstage-border-width) solid var(--lanstage-color-border);
 }
 .moments-form .moments-pair {
-  gap: 1rem 1.5rem;
+  gap: 1.25rem 1.5rem;
   align-items: start;
+}
+/* One rhythm, the form's own gap, between rows and between fields stacked on a phone. */
+.moments-form .moments-pair > .lanstage-field {
+  margin-bottom: 0;
 }
 .moments-zones__some {
   margin-top: 0.5rem;
@@ -66,8 +70,16 @@
 @media (min-width: 40rem) {
   .moments-reason {
     /* lanstage-grid: fixed row — lays out one item's own parts: label, values, remove on one line */
-    grid-template-columns: 13rem minmax(0, 1fr) auto;
+    grid-template-columns: 11rem minmax(0, 1fr) auto;
     grid-template-areas: "label body drop";
+    /* The label and the remove stay on the values' first line when they wrap (scenes-1280). */
+    align-items: start;
+  }
+  .moments-reason__label,
+  .moments-reason__drop {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
   }
 }
 .moments-reason__label {
@@ -127,6 +139,21 @@
 .moments-unit__text {
   color: var(--lanstage-ink-muted);
 }
+/* The unit inside the box, after the number (scenes-1280: "30 min"). */
+.moments-unit:has(> .moments-unit__text) {
+  position: relative;
+}
+.moments-unit:has(> .moments-unit__text) > .moments-unit__input {
+  width: 9rem;
+  padding-inline-end: 4.5rem;
+}
+.moments-unit:has(> .moments-unit__input) > .moments-unit__text {
+  position: absolute;
+  inset-inline-end: 1rem;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+}
 .moments-add > summary,
 .moments-more > summary {
   list-style: none;
@@ -147,6 +174,10 @@
 /* A layout picker: its face like a select, its list of pictures under it. */
 .moments-pick-field {
   min-width: 0;
+}
+/* A p, not a label (the face is a summary): no paragraph margin, as the selects beside it. */
+.moments-pick-field > .lanstage-field__label {
+  margin: 0;
 }
 .moments-pick > summary {
   list-style: none;
@@ -240,6 +271,9 @@
   gap: 0.25rem;
   padding-inline-end: 1.5rem;
   position: relative;
+}
+.moments-more__face > .moments-editor__heading {
+  color: var(--lanstage-color-text);
 }
 .moments-more__face::after {
   content: "▾";
