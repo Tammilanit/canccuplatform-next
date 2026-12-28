@@ -76,7 +76,7 @@ export function scenePages(pages: FastifyInstance, deps: AppDeps): void {
     request: FastifyRequest,
     reply: FastifyReply,
     q: Record<string, string | undefined>,
-    draft?: { scene: Scene; isNew: boolean; revision: number; error?: string },
+    draft?: { scene: Scene; isNew: boolean; revision: number | undefined; error?: string },
   ) => {
     const ctx = tenantOf(request);
     const now = deps.now();
