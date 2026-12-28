@@ -337,7 +337,7 @@ export async function handleMatchesEvent(deps: AppDeps, event: Event): Promise<v
 /** How long a handled event's id is kept; a restart reads back less than this (listen.ts). */
 export const SEEN_KEEP_MS = 48 * 3_600_000;
 
-/** Seen events older than two days go: a redelivery comes within minutes (hourly upkeep). */
+/** Seen events older than `SEEN_KEEP_MS` go (hourly upkeep): a restart reads back only half that. */
 export async function dropSeen(c: SqlClient, now: Date): Promise<void> {
   await c.query(`DELETE FROM tournament_seen WHERE at < $1`, [
     new Date(now.getTime() - SEEN_KEEP_MS),
