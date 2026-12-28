@@ -103,6 +103,16 @@ async def test_another_events_picture_is_never_accepted(
     assert await stored(world) is None
 
 
+@pytest.mark.parametrize("value", ["as_poster#x", "x/../as_poster", "as_poster?tenant_id=demo"])
+async def test_an_id_that_only_looks_like_a_picture_on_a_path_is_refused(
+    world: World, caplog: pytest.LogCaptureFixture, value: str
+) -> None:
+    api = world.browser(await owner(world, caplog))
+    r = await api.post(FORM, data={"settings_version": "0", KEY: value}, headers=ORIGIN)
+    assert r.status_code == 400
+    assert await stored(world) is None
+
+
 async def test_a_picture_of_this_event_is_saved_as_its_id(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -159,6 +169,7 @@ async def test_the_picture_itself_comes_only_from_this_event(
     assert r.status_code == 200 and r.content == PNG
     assert r.headers["content-type"] == "image/png"
     assert (await api.get(f"{FORM}/pictures/as_secret")).status_code == 404
+    assert (await api.get(f"{FORM}/pictures/as_poster%23x")).status_code == 404
     assert (await api.get("/admin/settings/notify/pictures/as_poster")).status_code == 404
 
 

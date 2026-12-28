@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 from lanstage_kit import KitError, ServiceIdentity
@@ -98,6 +99,12 @@ class ScreenPictures:
             raise ScreenSilent()
         return response
 
+    async def _get_asset(self, base: str, asset_id: str, tenant: str) -> httpx.Response:
+        # The id is one escaped segment: unescaped, httpx reads `as_poster#x` as `as_poster` with a
+        # fragment and folds `x/../as_poster` to `as_poster`, so a value that names no asset would
+        # pass the save check as another picture (#1711).
+        return await self._get(f"{base}/{quote(asset_id, safe='')}", tenant)
+
     async def listed(self, tenant: str) -> tuple[Picture, ...] | None:
         """The event's pictures, newest first, as Screen's picker lists them; None when silent."""
         try:
@@ -108,7 +115,7 @@ class ScreenPictures:
 
     async def one(self, tenant: str, asset_id: str) -> Picture | None:
         """The event's picture of that id, or None when there is none (or it is no picture)."""
-        response = await self._get(f"/internal/screen/assets/{asset_id}", tenant)
+        response = await self._get_asset("/internal/screen/assets", asset_id, tenant)
         if response.status_code == 404:
             return None
         try:
@@ -121,7 +128,7 @@ class ScreenPictures:
 
     async def file(self, tenant: str, asset_id: str) -> httpx.Response | None:
         """The picture's bytes with their type, or None when the event has no such picture."""
-        response = await self._get(f"/internal/screen/images/{asset_id}", tenant)
+        response = await self._get_asset("/internal/screen/images", asset_id, tenant)
         return None if response.status_code == 404 else response
 
     async def choice(

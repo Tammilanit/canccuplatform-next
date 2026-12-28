@@ -6,6 +6,7 @@ answers under the event's row security: another event's asset is not found."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from urllib.parse import unquote
 
 import httpx
 
@@ -43,7 +44,9 @@ class FakePictures:
                 if a["kind"] == "image"
             ]
             return httpx.Response(200, json={"images": images})
-        asset_id = path.rsplit("/", 1)[-1]
+        # As Screen's router reads it: the id is the last raw segment, decoded only after routing,
+        # so an escaped `/` or `#` stays inside the id instead of naming another asset.
+        asset_id = unquote(request.url.raw_path.decode().split("?", 1)[0].rsplit("/", 1)[-1])
         found = self._found(tenant, asset_id)
         if found is None:
             return missing
