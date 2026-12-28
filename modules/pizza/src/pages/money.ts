@@ -369,13 +369,17 @@ export function moneyPages(app: FastifyInstance, deps: AppDeps): void {
     const form = (request.body ?? {}) as Record<string, unknown>;
     const total = parseEuro(formText(request, "total"));
     const prices: { item_id: string; price_cents: number }[] = [];
+    // An empty price leaves that pizza's price as it is; one that cannot be read refuses the whole
+    // form (#1696): left out, the pizza would keep its old price and an exact split be wrong.
+    let unreadable = false;
     for (const [k, v] of Object.entries(form)) {
-      const cents = typeof v === "string" ? parseEuro(v) : null;
-      if (k.startsWith("price_") && cents !== null)
-        prices.push({ item_id: k.slice(6), price_cents: cents });
+      if (!k.startsWith("price_") || typeof v !== "string" || v.trim() === "") continue;
+      const cents = parseEuro(v);
+      if (cents === null) unreadable = true;
+      else prices.push({ item_id: k.slice(6), price_cents: cents });
     }
     const receipt = formText(request, "receipt_id");
-    if (total === null) {
+    if (total === null || unreadable) {
       const c = await attendeeCtx(deps, request);
       return reply.redirect(
         `/pizza/hold/${id}/money/check?receipt=${encodeURIComponent(receipt ?? "")}&error=${encodeURIComponent(c.t("pad.invalid"))}`,
