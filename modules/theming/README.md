@@ -49,7 +49,7 @@ npm ci && npm run lint && npm run typecheck && npm test
 `packages/kit-ts` and `packages/ui` need `npm ci` first. The tests need a Postgres for RLS and skip without one. Point `LANSTAGE_DATABASE_URL` at a throwaway database whose name ends in `_test` (the tests drop and recreate the theming tables, and refuse any other name; [docs/ci.md](../../docs/ci.md#modules)) as a superuser; requests still run as the app role, which RLS binds:
 
 ```sh
-docker run -d --rm --name lanstage-theming-test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=lanstage_test -p 127.0.0.1:55433:5432 postgres:17.11-alpine
+docker run -d --rm --name lanstage-theming-test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=lanstage_test -p 127.0.0.1:55433:5432 postgres:17.12-alpine
 LANSTAGE_DATABASE_URL=postgres://postgres:test@127.0.0.1:55433/lanstage_test npm test
 docker stop lanstage-theming-test
 ```
