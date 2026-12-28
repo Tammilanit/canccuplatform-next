@@ -52,8 +52,15 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
     for (const session of ["crew", "content", "bundler"]) {
       const res = await page("/admin/screen/pins", session);
       expect(res.statusCode, session).toBe(200);
-      expect(res.body).toContain("Player version test");
+      // The screen software in words, never its version (#1699).
+      expect(res.body).toContain("<dt>Screen software</dt>");
+      expect(res.body).toContain("<dd>Current</dd>");
+      expect(res.body).not.toContain("version test");
       expect(res.body).toContain("Theme version 5");
+      // What is in effect and what is kept side by side on a PC, the freeze under them.
+      expect(res.body).toMatch(
+        /<div class="lanstage-grid lanstage-studio-pins">\s*<section class="lanstage-card" data-live="pins-now">.*?<\/section>\s*<section class="lanstage-card">.*?<\/section>\s*<\/div>/s,
+      );
       expect(res.body).toContain("Follows the platform version");
       expect(res.body).toContain("Follows the published theme");
       expect(res.body).toMatch(/<nav class="lanstage-tabs"[^>]*>.*>Pins<.*<\/nav>/s);
@@ -94,7 +101,7 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
     );
     const crew = (await page("/admin/screen/pins", "crew")).body;
     expect(crew).not.toContain("Freeze for the event");
-    expect(crew).toContain("Only someone who may keep player versions can freeze the screens.");
+    expect(crew).toContain("Only someone who may hold the screen software can freeze the screens.");
   });
 
   it("asks for the end when the event has none", async () => {
@@ -116,7 +123,7 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
     }
     expect((await put({ freeze: true, until: ENDS })).statusCode).toBe(200);
     const banner =
-      "Player version test and theme version 5 are held until Sun 4 Jan 16:00 (set by admin).";
+      "The screen software and theme version 5 are held until Sun 4 Jan 16:00 (set by admin).";
     for (const url of ["live", "devices", "zones", "ticker", "pins"]) {
       const body = (await page(`/admin/screen/${url}`, "admin")).body;
       expect(body, url).toContain("lanstage-studio-frozen");
@@ -135,6 +142,8 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
       `data-body="${JSON.stringify({ freeze: false }).replace(/"/g, "&quot;")}"`,
     );
     expect(pins).toContain("Kept by admin");
+    // Held since the freeze, in effect and kept alike.
+    expect(pins.split("<dd>Held since Thu 1 Jan 12:00</dd>")).toHaveLength(3);
     expect(pins).not.toContain("Freeze for the event");
     expect((await page("/admin/screen/pins", "crew")).body).not.toContain("Unfreeze");
   });
@@ -143,11 +152,11 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
     h.sources.theme = theme(0);
     await put({ freeze: true, until: ENDS });
     const body = (await page("/admin/screen/live", "admin")).body;
-    expect(body).toContain("Player version test is held until Sun 4 Jan 16:00 (set by admin).");
+    expect(body).toContain("The screen software is held until Sun 4 Jan 16:00 (set by admin).");
     // A publish after the freeze moves the theme: the banner still names only the bundle.
     h.sources.theme = theme(1);
     const later = (await page("/admin/screen/live", "admin")).body;
-    expect(later).toContain("Player version test is held until Sun 4 Jan 16:00 (set by admin).");
+    expect(later).toContain("The screen software is held until Sun 4 Jan 16:00 (set by admin).");
     expect(later).toContain("The theme still changes when one is published.");
     expect(later).not.toMatch(/theme version 1\b/i);
     h.sources.theme = theme(5);
@@ -157,7 +166,7 @@ describe.skipIf(!DATABASE_URL)("studio pins", () => {
     await put({ bundle_version: null, theme_revision: 5, until: ENDS });
     const body = (await page("/admin/screen/live", "admin")).body;
     expect(body).toContain(
-      "Theme version 5 is held until Sun 4 Jan 16:00 (set by admin). The player version follows the platform.",
+      "Theme version 5 is held until Sun 4 Jan 16:00 (set by admin). The screen software follows the platform.",
     );
   });
 });

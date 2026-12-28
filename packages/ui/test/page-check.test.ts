@@ -135,6 +135,26 @@ describe("pageProblems (#782)", () => {
     ).toEqual([]);
   });
 
+  // The screens' inner parts and a docs file are the platform's, not the crew's (#1699).
+  it("names the screens' inner parts and a docs path, but not a playlist, a widget or a view", () => {
+    const body = raw(
+      "<p>Plays in the playlist widget.</p><p>The hero shows its idle view.</p>" +
+        '<span title="the kiosk guide: docs/screen-kiosk.md">Guide</span>',
+    );
+    expect(pageProblems(String(shellPage({ title: "X", description: "For X.", body })))).toEqual([
+      'inner word on the page: "playlist widget"',
+      'inner word on the page: "idle view"',
+      'inner word on the page: "docs/screen-kiosk.md"',
+    ]);
+    const other = raw(
+      "<p>A playlist plays in a widget.</p><p>Pick a view.</p><p>Idle screens dim.</p>" +
+        '<a href="/docs/guide.md">Guide</a>',
+    );
+    expect(
+      pageProblems(String(shellPage({ title: "X", description: "For X.", body: other }))),
+    ).toEqual([]);
+  });
+
   it("leaves a numbered step of the page's own: a setup's or a story's", () => {
     const body = raw(
       "<h2>Step 2 · Add it to your server</h2><p>Step 4 lists them.</p>" +

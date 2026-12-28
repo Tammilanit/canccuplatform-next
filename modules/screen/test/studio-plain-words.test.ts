@@ -23,4 +23,26 @@ describe("Studio texts in plain words (#1672)", () => {
     expect(t("pins.theme_value", { revision: 8 })).toBe("Theme version 8");
     expect(t("schedule.priority", { n: 10 })).toBe("priority 10");
   });
+
+  // Screen's own inner words (#1699): the renderer, an asset, a hero's idle view, the playlist
+  // widget, the grid's size and a player version are what the code calls them, not the crew.
+  // Kept here, not in the shared check: other modules' pages may say "assets" of their own.
+  it("has none of Screen's own inner words in any message", () => {
+    const t = translator("en");
+    const inner = /\brenderer\b|\bassets?\b|\bidle view\b|\bplaylist widget\b|\bgrid\b|\bplayer versions?\b/i;
+    const found = MESSAGE_KEYS.filter((key) => key !== "devices.bundles" && inner.test(t(key)));
+    expect(found.map((key) => `${key}: ${t(key)}`)).toEqual([]);
+  });
+
+  it("says the rows of #1699 in plain words", () => {
+    const t = translator("en");
+    expect(t("content.search")).toBe("Search files and links");
+    expect(t("render.font_missing.one", { font: "Brand Sans", slides: "2" })).toBe(
+      "Brand Sans is not installed for slides: slide 2 uses a stand-in font.",
+    );
+    expect(t("schedule.breaks_desc")).toBe(
+      "A break pauses the zone's playlist and picks it up again where it left off.",
+    );
+    expect(t("schedule.idle")).toBe("Nothing scheduled: the hero picks from the zone's pool");
+  });
 });

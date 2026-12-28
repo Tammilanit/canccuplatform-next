@@ -44,24 +44,53 @@ describe("the kiosk check", () => {
     expect(row({ offsetMs: null }, "Clock")?.ok).toBe(false);
   });
 
-  it("names the autoplay flag while sound needs a tap", () => {
+  it("says what to set while sound needs a tap, without the browser's flag (#1699)", async () => {
     const blocked = row({ audio: { withoutTap: false, now: false } }, "Sound");
-    expect(blocked?.value).toContain("--autoplay-policy=no-user-gesture-required");
+    expect(blocked?.value).toBe(
+      "plays only after a tap: set the kiosk's browser to play sound without a tap",
+    );
     const tapped = row({ audio: { withoutTap: false, now: true } }, "Sound");
     expect(tapped?.ok).toBe(false);
-    expect(tapped?.value).toContain("this page only");
+    expect(tapped?.value).toBe(
+      "plays until the next reload only: set the kiosk's browser to play sound without a tap",
+    );
+    expect(row({}, "Sound")?.value).toBe("plays without a tap");
   });
 
   it("says why the device does not play", () => {
     const answer = (status: number) => ({ ...NO_ANSWER, status });
-    expect(row({ device: answer(401) }, "Device")?.value).toContain("not paired");
-    expect(row({ device: answer(403) }, "Device")?.value).toContain("not the event's venue");
+    expect(row({ device: answer(401) }, "Device")?.value).toBe(
+      "not paired: open the kiosk's start address again to pair it",
+    );
+    expect(row({ device: answer(403) }, "Device")?.value).toBe(
+      "not at the venue: connect it to the venue's network, or ask an organiser to let screens play from anywhere",
+    );
+    expect(row({ device: answer(409) }, "Device")?.value).toBe(
+      "moved, or its event has ended: open the kiosk's start address again to follow it",
+    );
     expect(row({ device: NO_ANSWER }, "Device")?.value).toBe("the server did not answer");
     const unassigned = { status: 200, code: null, body: screenState({ zone: null }) };
     expect(row({ device: unassigned }, "Device")?.ok).toBe(false);
-    expect(row({ offline: { available: false, active: false } }, "Offline")?.value).toContain(
-      "https://",
+    expect(row({ offline: { available: false, active: false } }, "Offline")?.value).toBe(
+      "off: open the screen with its https address",
     );
+    expect(row({ offline: { available: true, active: false } }, "Offline")?.value).toBe(
+      "starts once this kiosk has shown its screen",
+    );
+  });
+
+  // The crew reads results and what to do (#1699): no path, browser flag, file or version.
+  it("says every result in plain words, whatever it finds", () => {
+    const inputs: Partial<CheckInput>[] = [
+      {},
+      { audio: { withoutTap: false, now: false } },
+      { audio: { withoutTap: false, now: true } },
+      { offline: { available: false, active: false } },
+      { offline: { available: true, active: false } },
+      ...[0, 401, 403, 409, 500].map((status) => ({ device: { ...NO_ANSWER, status } })),
+    ];
+    const said = inputs.flatMap((i) => checkRows({ ...good, ...i }).map((r) => r.value));
+    expect(said.filter((v) => /\/screen\/|--|docs\/|\.md\b|version|1\.2\.3/.test(v))).toEqual([]);
   });
 
   it("measures the clock against the state's time, else the Date header", async () => {
@@ -93,7 +122,10 @@ describe("the kiosk check", () => {
     const names = [...document.querySelectorAll(".lanstage-selfcheck__name")].map(
       (n) => n.textContent,
     );
-    expect(names).toEqual(["Screen", "Clock", "Device", "Sound", "Offline", "Player"]);
+    expect(names).toEqual(["Screen", "Clock", "Device", "Sound", "Offline"]);
+    expect(document.querySelector(".lanstage-frame__foot")?.textContent).toBe(
+      "Checks again every 5 s",
+    );
     expect(document.querySelector("button.lanstage-selfcheck__unlock")).not.toBeNull();
   });
 

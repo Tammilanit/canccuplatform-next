@@ -169,10 +169,12 @@ describe.skipIf(!DATABASE_URL)("studio pages", () => {
     expect(card).toMatch(/<p class="lanstage-small">Now: [^<]+<\/p>/);
     expect(card).toContain("lanstage-studio-thumb--portrait");
     expect(card).toContain('data-src="/screen/zones/main?orientation=portrait"');
-    // Only the zone's name is its link in the zones list; the key, layout and screens are muted.
+    // Only the zone's name is its link in the zones list; its screens and layout are muted, the
+    // layout named as the zone's page names it, and the key not at all (#1699).
     const zones = (await page("/admin/screen/zones", "zoner")).body;
     expect(zones).toMatch(/<a href="\/admin\/screen\/zones\/main">[^<·]+<\/a>/);
-    expect(zones).toMatch(/<p class="lanstage-list__meta">main · [^<]+ · \d+ screens?<\/p>/);
+    expect(zones).toMatch(/<p class="lanstage-list__meta">\d+ screens? · its layout: One big<\/p>/);
+    expect(zones).not.toMatch(/>main ·|Layout pulse|Theme's layout/);
   });
 
   it("names the event's own start address in the offline steps, never the request's host", async () => {
