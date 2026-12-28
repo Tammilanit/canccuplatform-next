@@ -46,17 +46,37 @@ export interface ScheduleViewData {
 const TWO_LINES = 60;
 /** A losing stretch shorter than this is drawn but not labelled. */
 const LABELLED = 30;
+/**
+ * How far down a block its own lines reach, in minutes at 3 rem an hour: the padding 0.25 rem and
+ * a line 0.9375 rem (studio-schedule.css). A "loses to" label starts below them (#1699).
+ */
+const LINES_MINUTES = { one: 24, two: 43 };
+
+type Span = { startMinute: number; endMinute: number };
+
+/**
+ * A losing stretch's label: whether it is drawn, and how many minutes below the stretch's top, so
+ * it never prints over the block's own lines; one with too little room left goes unlabelled.
+ */
+export function lossLabel(block: Span, loss: Span): { labelled: boolean; pad: number } {
+  const tall = block.endMinute - block.startMinute >= TWO_LINES;
+  const from = Math.max(loss.startMinute, block.startMinute + LINES_MINUTES[tall ? "two" : "one"]);
+  return { labelled: loss.endMinute - from >= LABELLED, pad: from - loss.startMinute };
+}
 const ID = "lanstage-sched-";
 
 /** A date column's label, read at noon UTC so no time zone moves it to another day. */
 const dateLabel = (date: string): string => dayLabel(`${date}T12:00:00Z`, "UTC");
 
-/** Places an element between two minutes of `within` (the axis by default), and across. */
+/**
+ * Places an element between two minutes of `within` (the axis by default), and across; `pad`
+ * minutes push its text down from its top.
+ */
 type Place = (
   id: string,
   start: number,
   end: number,
-  o?: { across?: [number, number]; within?: [number, number] },
+  o?: { across?: [number, number]; within?: [number, number]; pad?: number },
 ) => void;
 
 export function scheduleView(c: ViewContext, d: ScheduleViewData): { body: Html; style: string } {
@@ -66,7 +86,8 @@ export function scheduleView(c: ViewContext, d: ScheduleViewData): { body: Html;
     const [from, to] = o.within ?? [axis.startMinute, axis.endMinute];
     const p = placement(start, end, from, to);
     const x = o.across === undefined ? "" : `;left:${pct(o.across[0])}%;width:${pct(o.across[1])}%`;
-    rules.push(`#${id}{top:${pct(p.top)}%;height:${pct(p.height)}%${x}}`);
+    const pad = o.pad ? `;padding-top:calc(var(--lanstage-sched-hour) * ${pct(o.pad / 60)} + 0.125rem)` : ""; // prettier-ignore
+    rules.push(`#${id}{top:${pct(p.top)}%;height:${pct(p.height)}%${x}${pad}}`);
   };
   const empty = d.model.days.every((day) => day.lanes.every((l) => l.blocks.length === 0));
   const body = html`<div class="lanstage-sched">
@@ -277,9 +298,12 @@ function blockView(
   ].filter((x) => x !== null);
   const insets = block.losing.map((l) => {
     const inset = next();
-    place(inset, l.startMinute, l.endMinute, { within: [block.startMinute, block.endMinute] });
-    const labelled = l !== opening && l.endMinute - l.startMinute >= LABELLED;
-    const label = labelled ? t("schedule.loses_to", { playlist: l.to }) : "";
+    // The opening stretch is said on the block's second line, so its inset stays unlabelled.
+    const { labelled, pad } = lossLabel(block, l);
+    const shown = labelled && l !== opening;
+    const within: [number, number] = [block.startMinute, block.endMinute];
+    place(inset, l.startMinute, l.endMinute, { within, ...(shown ? { pad } : {}) });
+    const label = shown ? t("schedule.loses_to", { playlist: l.to }) : "";
     return html`<span${attrs({ id: inset, class: "lanstage-sched__lose" })}>${label}</span>`;
   });
   const losing = block.losing.map((l) =>

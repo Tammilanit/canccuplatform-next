@@ -55,6 +55,18 @@ describe("the frames in the event's language (#1606)", () => {
     expect(text()).not.toContain("Pair this screen");
   });
 
+  it("says in Finnish that nothing plays until the screen is at the venue (#1699)", async () => {
+    setLanguage("fi");
+    const api = new FakeApi().on("GET /api/screen/device/state", () =>
+      problem(403, "venue_ip_refused"),
+    );
+    const player = setup(api);
+    await player.start();
+    await settle();
+    expect(text()).toContain("Mitään ei näytetä ennen kuin tämä näyttö on tapahtumapaikalla");
+    expect(text()).not.toContain("estetty");
+  });
+
   it("follows the state's language, and back again, without a reload", async () => {
     let language = "fi";
     const api = new FakeApi().on("GET /api/screen/device/state", () =>

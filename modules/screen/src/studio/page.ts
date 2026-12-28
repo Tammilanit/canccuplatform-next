@@ -12,7 +12,7 @@ import {
   newNonce,
 } from "@lanstage/kit";
 import type { RightsChecker, TenantContext } from "@lanstage/kit";
-import { html, notice, raw, shellPage } from "@lanstage/ui";
+import { html, raw, shellPage } from "@lanstage/ui";
 import type { EventInfo, Slot } from "@lanstage/ui";
 import { tenantOf } from "../http.js";
 import { PIN_READ_RIGHTS } from "../pins/routes.js";
@@ -82,7 +82,8 @@ export const tabHref = (path: string): string => (path.startsWith("/") ? path : 
 export const ANY_TAB = [...new Set(TABS.flatMap(([, , rights]) => rights))];
 /**
  * The rights to change something in the Studio. An archived event changes nothing (sheets 2 and
- * 8), so its pages are drawn without them: every action is absent, as for a reader.
+ * 8), so its pages are drawn without them: every action is absent, as for a reader. The shell's
+ * bar already says the event is read only; the Studio does not say it again (#1699).
  */
 export const CHANGE_RIGHTS = new Set([
   "screen.bundle.write",
@@ -218,7 +219,7 @@ export async function studioPage(
               current: path === o.tab,
             })),
         }),
-    body: html`${banner}${o.plain || !archived(request) ? "" : notice({ kind: "info", title: t("studio.archived") })}
+    body: html`${banner}
       <p class="lanstage-studio-notice" role="status" hidden></p>
       ${o.body}${clientText(t)}
       <script src="${STUDIO}static/studio.js" defer></script>

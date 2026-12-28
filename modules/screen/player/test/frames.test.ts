@@ -110,6 +110,9 @@ describe("the device-state frames", () => {
     // The venue check is the event's choice: the frame says who turns it off (#783).
     expect(text()).toContain("only on the venue's network");
     expect(text()).toContain("Event access");
+    // What the crew sees until then, in plain words (#1699).
+    expect(text()).toContain("Nothing plays until this screen is at the venue");
+    expect(text()).not.toContain("refused");
     await settle(RETRY_MS);
     expect(api.calls.filter((c) => c === "GET /api/screen/device/state")).toHaveLength(2);
   });
@@ -383,7 +386,8 @@ describe("while playing", () => {
     api.send("command", { command: "identify", expires_at: expires });
     await settle();
     expect(document.querySelector(".lanstage-identify")?.textContent).toContain("Hall left");
-    expect(text()).toContain("Main hall · version 1.0.0");
+    expect(text()).toContain("Main hall");
+    expect(text()).not.toContain("version");
     expect(text()).toContain("15 s left");
     await settle(15_000);
     expect(document.querySelector(".lanstage-identify")).toBeNull();

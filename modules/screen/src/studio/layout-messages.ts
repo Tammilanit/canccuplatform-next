@@ -35,8 +35,6 @@ export const LAYOUT_EN = {
   "box.wider": "Wider",
   "box.shorter": "Shorter",
   "box.taller": "Taller",
-  "box.size_hint": "Or drag a handle. Boxes snap to the {columns} × {rows} grid and never overlap.",
-  "box.size_hint_phone": "Boxes snap to the {columns} × {rows} grid and never overlap.",
   "box.blocked": "No room there: another box or the edge of the screen is in the way.",
   "box.hide": "Hide this box",
   "box.hide_hint": "Its space goes to the boxes beside it.",
